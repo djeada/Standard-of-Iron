@@ -274,7 +274,7 @@
     <name>BarracksProductionView</name>
     <message>
         <source>Barracks production queue</source>
-        <translation>Kolejka produkcji koszar</translation>
+        <translation>Kolejka rekrutacji w koszarach</translation>
     </message>
     <message>
         <source>BARRACKS</source>
@@ -6366,7 +6366,7 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     </message>
     <message>
         <source>Lead Commander</source>
-        <translation>Prowadź dowódcę</translation>
+        <translation>Steruj dowódcą</translation>
     </message>
     <message>
         <source>Lead</source>
@@ -6374,15 +6374,15 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     </message>
     <message>
         <source>Step into your commander&apos;s boots to fight and lead troops directly from the battlefield.</source>
-        <translation>Wejdź w skórę dowódcy, by walczyć i prowadzić wojska prosto z pola bitwy.</translation>
+        <translation>Wciel się w dowódcę, by osobiście walczyć i prowadzić wojska na polu bitwy.</translation>
     </message>
     <message>
         <source>Mode</source>
         <translation>Tryb</translation>
     </message>
     <message>
-        <source>Switches between tactical RTS view and 3rd-person direct commander combat.</source>
-        <translation>Przełącza między widokiem taktycznym a bezpośrednią walką dowódcą z perspektywy trzeciej osoby.</translation>
+        <source>Switch between the tactical view and fighting as your commander in third person.</source>
+        <translation>Przełączaj się między widokiem taktycznym a walką w roli dowódcy z perspektywy trzeciej osoby.</translation>
     </message>
     <message>
         <source>Return</source>
@@ -6469,7 +6469,7 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     </message>
     <message>
         <source>Planting flag</source>
-        <translation>Wbija sztandar</translation>
+        <translation>Zatykanie sztandaru</translation>
     </message>
     <message>
         <source>Moving commander</source>
@@ -6477,71 +6477,71 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     </message>
     <message>
         <source>Flag active</source>
-        <translation>Sztandar wbity</translation>
+        <translation>Sztandar zatknięty</translation>
     </message>
     <message>
         <source>Ready</source>
         <translation>Gotowe</translation>
     </message>
     <message>
-        <source>Left-click a destination to confirm the rally flag.</source>
-        <translation>Kliknij lewym miejsce, by zatwierdzić sztandar zbiórki.</translation>
+        <source>Left-click where you want the commander to plant the rally flag.</source>
+        <translation>Kliknij lewym przyciskiem myszy miejsce, w którym dowódca ma zatknąć sztandar zbiórki.</translation>
     </message>
     <message>
-        <source>The commander is planting the flag. Interruptions will cancel the rally.</source>
-        <translation>Dowódca wbija sztandar. Przerwanie anuluje zbiórkę.</translation>
+        <source>The commander is planting the flag. Interrupting him cancels the rally.</source>
+        <translation>Dowódca zatyka sztandar. Jeśli ktoś mu przeszkodzi, zbiórka zostanie odwołana.</translation>
     </message>
     <message>
-        <source>The commander is marching to the chosen point before planting the flag.</source>
-        <translation>Dowódca maszeruje do wybranego punktu, zanim wbije sztandar.</translation>
+        <source>The commander is on the way to plant the flag.</source>
+        <translation>Dowódca idzie na miejsce, by zatknąć sztandar.</translation>
     </message>
     <message>
-        <source>Troops have already received a normal move order to this rally flag.</source>
-        <translation>Oddziały dostały już zwykły rozkaz ruchu do tego sztandaru zbiórki.</translation>
+        <source>Your troops have orders to move to this flag.</source>
+        <translation>Twoje oddziały mają rozkaz dotrzeć do tego sztandaru.</translation>
     </message>
     <message>
-        <source>Choose a destination, march there, plant the flag, then order all controllable troops there.</source>
-        <translation>Wybierz miejsce, dojdź tam, wbij sztandar, a potem poślij tam wszystkie oddziały pod twoją kontrolą.</translation>
+        <source>Choose a destination. Your commander will march there, plant the flag and order all troops under your control to gather there.</source>
+        <translation>Wybierz miejsce. Dowódca pomaszeruje tam, zatknie sztandar i rozkaże wszystkim twoim oddziałom zebrać się przy nim.</translation>
     </message>
     <message>
-        <source>Cancel Rally Placement</source>
-        <translation>Anuluj ustawianie zbiórki</translation>
+        <source>Cancel Flag Placement</source>
+        <translation>Anuluj ustawianie sztandaru</translation>
     </message>
     <message>
-        <source>Rally In Progress</source>
-        <translation>Zbiórka w toku</translation>
+        <source>Rally in Progress</source>
+        <translation>Trwa zbiórka</translation>
     </message>
     <message>
-        <source>Reposition Rally [R]</source>
-        <translation>Przestaw zbiórkę [R]</translation>
+        <source>Move Rally Flag [%1]</source>
+        <translation>Przenieś sztandar [%1]</translation>
     </message>
     <message>
-        <source>Place Rally [R]</source>
-        <translation>Ustaw zbiórkę [R]</translation>
+        <source>Place Rally Flag [%1]</source>
+        <translation>Zatknij sztandar [%1]</translation>
     </message>
     <message>
         <source>Vanguard Rush</source>
         <translation>Skok straży przedniej</translation>
     </message>
     <message>
-        <source>Explode forward into the focused enemy and open a punish.</source>
-        <translation>Wybuchnij naprzód na wskazanego wroga i otwórz okno kary.</translation>
+        <source>Rush your target to knock them back and leave them briefly vulnerable.</source>
+        <translation>Szarżuj na cel, by go odepchnąć i na chwilę odsłonić.</translation>
     </message>
     <message>
         <source>Second Wind</source>
         <translation>Drugi oddech</translation>
     </message>
     <message>
-        <source>Recover posture and stamina, then steady yourself for the next exchange.</source>
-        <translation>Odzyskaj postawę i wytrzymałość, a potem zbierz się przed kolejną wymianą.</translation>
+        <source>Regain your balance and stamina and prepare to block the next blow.</source>
+        <translation>Odzyskaj równowagę i wytrzymałość, by zablokować kolejny cios.</translation>
     </message>
     <message>
         <source>Weapon Special / Shield Bash</source>
         <translation>Sztuka broni / Uderzenie tarczą</translation>
     </message>
     <message>
-        <source>Use your weapon technique, or hold guard for a shield-bash stagger burst.</source>
-        <translation>Użyj techniki broni albo przytrzymaj gardę, by uderzeniem tarczy wytrącić wroga z równowagi.</translation>
+        <source>Use your weapon technique, or hold guard and bash with your shield to stagger the enemy.</source>
+        <translation>Użyj techniki broni lub trzymaj gardę i uderz tarczą, by wytrącić wroga z równowagi.</translation>
     </message>
     <message>
         <source>Command Aura</source>
@@ -6560,8 +6560,8 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Garda złamana</translation>
     </message>
     <message>
-        <source>Punish window</source>
-        <translation>Okno kary</translation>
+        <source>Counterattack now</source>
+        <translation>Teraz kontratakuj</translation>
     </message>
     <message>
         <source>Sprinting</source>
@@ -6612,12 +6612,12 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Stan: %1</translation>
     </message>
     <message>
-        <source>Perfect guard live</source>
-        <translation>Idealna parada aktywna</translation>
+        <source>Perfect guard active</source>
+        <translation>Perfekcyjna obrona aktywna</translation>
     </message>
     <message>
-        <source>Finisher primed</source>
-        <translation>Wykończenie gotowe</translation>
+        <source>Finishing blow ready</source>
+        <translation>Cios kończący gotowy</translation>
     </message>
     <message>
         <source>Aura %1</source>
@@ -6656,8 +6656,8 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Aura dowodzenia aktywna · %1 s</translation>
     </message>
     <message>
-        <source>Activate Command Aura [3]</source>
-        <translation>Włącz aurę dowodzenia [3]</translation>
+        <source>Activate Command Aura [%1]</source>
+        <translation>Włącz aurę dowodzenia [%1]</translation>
     </message>
     <message>
         <source>Command Aura · %1s cooldown</source>
@@ -6684,8 +6684,8 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>STEROWANIE W WALCE</translation>
     </message>
     <message>
-        <source>Rally autopilot engaged until the flag is planted</source>
-        <translation>Autopilot zbiórki włączony do chwili wbicia sztandaru</translation>
+        <source>The commander moves automatically until the flag is planted.</source>
+        <translation>Dowódca porusza się samodzielnie do chwili zatknięcia sztandaru.</translation>
     </message>
     <message>
         <source>Combat HUD synced for close-quarters command</source>
@@ -6712,8 +6712,8 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>[%1] Namierz  [%2] Aura  [%3] Kamera</translation>
     </message>
     <message>
-        <source>[%1] Rally Orders  [%2] Return to RTS</source>
-        <translation>[%1] Rozkazy zbiórki  [%2] Powrót do RTS</translation>
+        <source>[%1] Rally Orders  [%2] Tactical View</source>
+        <translation>[%1] Rozkazy zbiórki  [%2] Widok taktyczny</translation>
     </message>
     <message>
         <source>[%1] Bash  [%2] Rush  [%3] Second Wind</source>
@@ -6724,8 +6724,8 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>[%1] Namierz  [%2] Skok  [%3] Drugi oddech  [%4] Aura  [%5] Tarcza</translation>
     </message>
     <message>
-        <source>[%1] Place Rally  [%2] Camera  [%3] Return to RTS</source>
-        <translation>[%1] Ustaw zbiórkę  [%2] Kamera  [%3] Powrót do RTS</translation>
+        <source>[%1] Place Flag  [%2] Camera  [%3] Tactical View</source>
+        <translation>[%1] Zatknij sztandar  [%2] Kamera  [%3] Widok taktyczny</translation>
     </message>
     <message>
         <source>[%1] Dodge  [%2] Jump  [%3] Ride</source>
@@ -8782,11 +8782,11 @@ Premie weterana · %1</translation>
     <name>MainMenu</name>
     <message>
         <source>Play Skirmish</source>
-        <translation>Zagraj potyczkę</translation>
+        <translation>Rozegraj potyczkę</translation>
     </message>
     <message>
-        <source>Choose the field and deploy armies</source>
-        <translation>Wybierz pole i rozstaw armie</translation>
+        <source>Choose a battlefield and deploy your armies</source>
+        <translation>Wybierz pole bitwy i rozstaw wojska</translation>
     </message>
     <message>
         <source>Battle</source>
@@ -8797,8 +8797,8 @@ Premie weterana · %1</translation>
         <translation>Misje</translation>
     </message>
     <message>
-        <source>One small field, one order to carry out</source>
-        <translation>Jedno małe pole, jeden rozkaz do wykonania</translation>
+        <source>Choose a standalone mission and complete its objectives</source>
+        <translation>Wybierz samodzielną misję i zrealizuj jej cele</translation>
     </message>
     <message>
         <source>Detail</source>
@@ -8809,8 +8809,8 @@ Premie weterana · %1</translation>
         <translation>Kampania</translation>
     </message>
     <message>
-        <source>March through the Second Punic War</source>
-        <translation>Przemaszeruj przez drugą wojnę punicką</translation>
+        <source>Fight the battles of the Second Punic War</source>
+        <translation>Rozegraj bitwy drugiej wojny punickiej</translation>
     </message>
     <message>
         <source>War Map</source>
@@ -8821,8 +8821,8 @@ Premie weterana · %1</translation>
         <translation>Samouczek</translation>
     </message>
     <message>
-        <source>Learn to command in a guided first battle</source>
-        <translation>Naucz się dowodzić w pierwszej bitwie</translation>
+        <source>Learn to command your troops in a guided battle</source>
+        <translation>Naucz się dowodzić wojskami w bitwie szkoleniowej</translation>
     </message>
     <message>
         <source>Training</source>
@@ -8841,16 +8841,16 @@ Premie weterana · %1</translation>
         <translation>Rozkazy</translation>
     </message>
     <message>
-        <source>Record the current campaign state</source>
-        <translation>Zapisz obecny stan kampanii</translation>
+        <source>Save your progress in this battle</source>
+        <translation>Zapisz postępy w tej bitwie</translation>
     </message>
     <message>
         <source>Archive</source>
         <translation>Archiwum</translation>
     </message>
     <message>
-        <source>Return to a saved command</source>
-        <translation>Wróć do zapisanego dowodzenia</translation>
+        <source>Choose a saved game to resume</source>
+        <translation>Wybierz zapis, aby wznowić grę</translation>
     </message>
     <message>
         <source>Return</source>
@@ -8941,8 +8941,8 @@ Premie weterana · %1</translation>
         <translation>Dalej</translation>
     </message>
     <message>
-        <source>Return to the most recent save</source>
-        <translation>Wróć do najnowszego zapisu</translation>
+        <source>Resume from your latest save</source>
+        <translation>Wznów grę od ostatniego zapisu</translation>
     </message>
     <message>
         <source>Resume</source>
@@ -8961,8 +8961,8 @@ Premie weterana · %1</translation>
         <translation>Zamknij to menu i walcz dalej</translation>
     </message>
     <message>
-        <source>Fight this battle again from the start</source>
-        <translation>Stocz tę bitwę od początku</translation>
+        <source>Restart this battle from the beginning</source>
+        <translation>Rozpocznij tę bitwę od nowa</translation>
     </message>
     <message>
         <source>Again</source>
@@ -10611,8 +10611,8 @@ by zobaczyć podgląd</translation>
         <translation>Twoje dowództwo pada — i skrzydła zwijają się do środka.</translation>
     </message>
     <message>
-        <source>Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one.</source>
-        <translation>Osiemset drewna i dwieście kamienia, a bliski zagajnik ogołociła poprzednia drużyna. To znaczy głębokie sosny, co znaczy długą drogę, co znaczy, że to, co żyje w głębokich sosnach, przyjrzy się nam. Kolumna wraca o zmierzchu i nie czeka. Podziel drużynę. Daj eskortę tej dalszej.</translation>
+        <source>Eight hundred timber and 210 stone by dusk. The last crew stripped the near grove. Split up and escort the crew taking the long road into the pines. The column won’t wait.</source>
+        <translation>800 drewna i 210 kamienia do zmierzchu. Poprzednia ekipa wycięła pobliski zagajnik. Podzielcie się i eskortujcie grupę, która ruszy dłuższą drogą do sosnowego lasu. Kolumna nie poczeka.</translation>
     </message>
     <message>
         <source>Fill the levy out of the Pinewater cut: eight hundred of timber and two hundred and ten of stone, cut and carried home before the column comes back through at dusk.</source>
@@ -15107,7 +15107,7 @@ Prawy przycisk anuluje.</translation>
     </message>
     <message>
         <source>Place commander rally flag</source>
-        <translation>Ustaw sztandar zbiórki dowódcy</translation>
+        <translation>Zatknij sztandar zbiórki dowódcy</translation>
     </message>
     <message>
         <source>Takes priority over anything else on its key while a rally can be placed</source>
@@ -15884,7 +15884,7 @@ Prawy przycisk anuluje.</translation>
     </message>
     <message>
         <source>Rally flag</source>
-        <translation>Chorągiew zbiórki</translation>
+        <translation>Sztandar zbiórki</translation>
     </message>
     <message>
         <source>Enemy</source>
@@ -16558,7 +16558,7 @@ Prawy przycisk anuluje.</translation>
     </message>
     <message>
         <source>Save payload is corrupted (expected %1 bytes, got %2)</source>
-        <translation>Ładunek zapisu jest uszkodzony (oczekiwano %1 bajtów, otrzymano %2)</translation>
+        <translation>Dane zapisu są uszkodzone (oczekiwano %1 bajtów, odczytano %2)</translation>
     </message>
     <message>
         <source>Save payload is corrupted (content checksum mismatch)</source>
@@ -18524,7 +18524,7 @@ Prawy przycisk anuluje.</translation>
     </message>
     <message>
         <source>Liby-Phoenician Spear</source>
-        <translation>Włócznia libijsko-fenicka</translation>
+        <translation>Włócznik libijsko-fenicki</translation>
     </message>
     <message>
         <source>Libyan Archer</source>

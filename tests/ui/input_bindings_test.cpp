@@ -233,6 +233,19 @@ TEST_F(InputBindingsTest, UnbindingIsRememberedSeparatelyFromNeverHavingChanged)
                   .isEmpty());
 }
 
+TEST_F(InputBindingsTest, CommanderAbilityLabelsFollowThePlayersBindings) {
+  auto* bindings = InputBindings::instance();
+  const auto rush = QStringLiteral("commander.ability_vanguard_rush");
+  const auto wind = QStringLiteral("commander.ability_second_wind");
+  EXPECT_EQ(bindings->display_shortcut_for(rush), QStringLiteral("1"));
+  EXPECT_EQ(bindings->display_shortcut_for(wind), QStringLiteral("2"));
+
+  const auto shortcut = QStringLiteral("Ctrl+O");
+  ASSERT_TRUE(bindings->assign(rush, shortcut));
+  EXPECT_EQ(bindings->display_shortcut_for(rush), InputBindings::describe(shortcut));
+  EXPECT_EQ(bindings->display_shortcut_for(wind), QStringLiteral("2"));
+}
+
 TEST_F(InputBindingsTest, WatchTargetsCanBeCycledAndReboundInCommanderMode) {
   auto* bindings = InputBindings::instance();
   const auto action = QStringLiteral("commander.next_watch_target");

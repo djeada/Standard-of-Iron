@@ -2237,7 +2237,7 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     </message>
     <message>
         <source>Certainly not. My {resource} is for Roman purposes. Yours, I fear, are merely yours.</source>
-        <translation>Desde luego que no. Mi {resource} es para fines romanos. La vuestra, me temo, es solamente vuestra.</translation>
+        <translation>Desde luego que no. Mis reservas de {resource} sirven a los intereses de Roma. Los vuestros, me temo, solo os sirven a vos.</translation>
     </message>
     <message>
         <source>Charge a camp head-on? That is how hunters become meat. Find another way and I will follow it.</source>
@@ -2281,7 +2281,7 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     </message>
     <message>
         <source>I am short. {amount} {resource} would keep my archers in the field. If you can spare it, send it.</source>
-        <translation>Ando escaso. {amount} de {resource} mantendría a mis arqueros en campaña. Si podéis prescindir de ello, enviadlo.</translation>
+        <translation>Me faltan suministros. Con {amount} de {resource} podría mantener a mis arqueros en combate. Enviadme esa cantidad si podéis prescindir de ella.</translation>
     </message>
     <message>
         <source>I am under attack myself. My men are paid to guard my walls first, and I have read the contract.</source>
@@ -6363,7 +6363,7 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     </message>
     <message>
         <source>Lead Commander</source>
-        <translation>Dirigir al comandante</translation>
+        <translation>Controlar al comandante</translation>
     </message>
     <message>
         <source>Lead</source>
@@ -6371,15 +6371,15 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     </message>
     <message>
         <source>Step into your commander&apos;s boots to fight and lead troops directly from the battlefield.</source>
-        <translation>Ponte en la piel de tu comandante para luchar y dirigir tropas directamente en el campo de batalla.</translation>
+        <translation>Asume el control del comandante para combatir y dirigir a tus tropas en el campo de batalla.</translation>
     </message>
     <message>
         <source>Mode</source>
         <translation>Modo</translation>
     </message>
     <message>
-        <source>Switches between tactical RTS view and 3rd-person direct commander combat.</source>
-        <translation>Alterna entre la vista táctica de estrategia y el combate directo del comandante en tercera persona.</translation>
+        <source>Switch between the tactical view and fighting as your commander in third person.</source>
+        <translation>Alterna entre la vista táctica y el combate en tercera persona al mando de tu comandante.</translation>
     </message>
     <message>
         <source>Return</source>
@@ -6466,71 +6466,71 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     </message>
     <message>
         <source>Planting flag</source>
-        <translation>Plantando la bandera</translation>
+        <translation>Plantando el estandarte</translation>
     </message>
     <message>
         <source>Moving commander</source>
-        <translation>Desplazando al comandante</translation>
+        <translation>Comandante en marcha</translation>
     </message>
     <message>
         <source>Flag active</source>
-        <translation>Bandera activa</translation>
+        <translation>Estandarte activo</translation>
     </message>
     <message>
         <source>Ready</source>
         <translation>Listo</translation>
     </message>
     <message>
-        <source>Left-click a destination to confirm the rally flag.</source>
-        <translation>Haz clic izquierdo en un destino para confirmar la bandera de reunión.</translation>
+        <source>Left-click where you want the commander to plant the rally flag.</source>
+        <translation>Haz clic con el botón izquierdo donde quieras que el comandante plante el estandarte de reunión.</translation>
     </message>
     <message>
-        <source>The commander is planting the flag. Interruptions will cancel the rally.</source>
-        <translation>El comandante está plantando la bandera. Cualquier interrupción cancelará la reunión.</translation>
+        <source>The commander is planting the flag. Interrupting him cancels the rally.</source>
+        <translation>El comandante está plantando el estandarte. Si lo interrumpen, se cancela la orden de reunión.</translation>
     </message>
     <message>
-        <source>The commander is marching to the chosen point before planting the flag.</source>
-        <translation>El comandante marcha al punto elegido antes de plantar la bandera.</translation>
+        <source>The commander is on the way to plant the flag.</source>
+        <translation>El comandante va de camino a plantar el estandarte.</translation>
     </message>
     <message>
-        <source>Troops have already received a normal move order to this rally flag.</source>
-        <translation>Las tropas ya han recibido una orden de movimiento normal hacia esta bandera de reunión.</translation>
+        <source>Your troops have orders to move to this flag.</source>
+        <translation>Tus tropas tienen orden de dirigirse a este estandarte.</translation>
     </message>
     <message>
-        <source>Choose a destination, march there, plant the flag, then order all controllable troops there.</source>
-        <translation>Elige un destino, marcha hasta allí, planta la bandera y ordena a todas las tropas controlables que acudan.</translation>
+        <source>Choose a destination. Your commander will march there, plant the flag and order all troops under your control to gather there.</source>
+        <translation>Elige un destino. Tu comandante marchará hasta allí, plantará el estandarte y ordenará a todas las tropas a tu mando que se reúnan allí.</translation>
     </message>
     <message>
-        <source>Cancel Rally Placement</source>
-        <translation>Cancelar la colocación de la reunión</translation>
+        <source>Cancel Flag Placement</source>
+        <translation>Cancelar colocación</translation>
     </message>
     <message>
-        <source>Rally In Progress</source>
-        <translation>Reunión en curso</translation>
+        <source>Rally in Progress</source>
+        <translation>Tropas reagrupándose</translation>
     </message>
     <message>
-        <source>Reposition Rally [R]</source>
-        <translation>Recolocar la reunión [R]</translation>
+        <source>Move Rally Flag [%1]</source>
+        <translation>Mover estandarte [%1]</translation>
     </message>
     <message>
-        <source>Place Rally [R]</source>
-        <translation>Colocar la reunión [R]</translation>
+        <source>Place Rally Flag [%1]</source>
+        <translation>Plantar estandarte [%1]</translation>
     </message>
     <message>
         <source>Vanguard Rush</source>
         <translation>Embestida de vanguardia</translation>
     </message>
     <message>
-        <source>Explode forward into the focused enemy and open a punish.</source>
-        <translation>Irrumpe hacia delante contra el enemigo enfocado y abre un castigo.</translation>
+        <source>Rush your target to knock them back and leave them briefly vulnerable.</source>
+        <translation>Carga contra el objetivo para empujarlo y dejarlo vulnerable unos instantes.</translation>
     </message>
     <message>
         <source>Second Wind</source>
         <translation>Segundo aliento</translation>
     </message>
     <message>
-        <source>Recover posture and stamina, then steady yourself for the next exchange.</source>
-        <translation>Recupera postura y aguante, luego afiánzate para el siguiente intercambio.</translation>
+        <source>Regain your balance and stamina and prepare to block the next blow.</source>
+        <translation>Recupera el equilibrio y el aguante y prepárate para bloquear el siguiente golpe.</translation>
     </message>
     <message>
         <source>Command Aura</source>
@@ -6549,8 +6549,8 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>Guardia rota</translation>
     </message>
     <message>
-        <source>Punish window</source>
-        <translation>Ventana de castigo</translation>
+        <source>Counterattack now</source>
+        <translation>Contraataca ahora</translation>
     </message>
     <message>
         <source>Sprinting</source>
@@ -6605,12 +6605,12 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>Estado: %1</translation>
     </message>
     <message>
-        <source>Perfect guard live</source>
+        <source>Perfect guard active</source>
         <translation>Guardia perfecta activa</translation>
     </message>
     <message>
-        <source>Finisher primed</source>
-        <translation>Remate preparado</translation>
+        <source>Finishing blow ready</source>
+        <translation>Remate listo</translation>
     </message>
     <message>
         <source>Aura %1</source>
@@ -6645,8 +6645,8 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>Aura de mando activa · %1 s</translation>
     </message>
     <message>
-        <source>Activate Command Aura [3]</source>
-        <translation>Activar el aura de mando [3]</translation>
+        <source>Activate Command Aura [%1]</source>
+        <translation>Activar aura de mando [%1]</translation>
     </message>
     <message>
         <source>Command Aura · %1s cooldown</source>
@@ -6669,8 +6669,8 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>CONTROLES DE COMBATE</translation>
     </message>
     <message>
-        <source>Rally autopilot engaged until the flag is planted</source>
-        <translation>Piloto automático de reunión activo hasta que se plante la bandera</translation>
+        <source>The commander moves automatically until the flag is planted.</source>
+        <translation>El comandante se mueve automáticamente hasta plantar el estandarte.</translation>
     </message>
     <message>
         <source>Combat HUD synced for close-quarters command</source>
@@ -6686,11 +6686,11 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     </message>
     <message>
         <source>Weapon Special / Shield Bash</source>
-        <translation>Especial de arma / Golpe de escudo</translation>
+        <translation>Técnica de arma / Golpe de escudo</translation>
     </message>
     <message>
-        <source>Use your weapon technique, or hold guard for a shield-bash stagger burst.</source>
-        <translation>Usa la técnica de tu arma, o mantén la guardia para un golpe de escudo aturdidor.</translation>
+        <source>Use your weapon technique, or hold guard and bash with your shield to stagger the enemy.</source>
+        <translation>Usa la técnica de tu arma o mantén la guardia y golpea con el escudo para desequilibrar al enemigo.</translation>
     </message>
     <message>
         <source>[%1] Strike  [%2] Guard</source>
@@ -6709,8 +6709,8 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>[%1] Fijar  [%2] Aura  [%3] Cámara</translation>
     </message>
     <message>
-        <source>[%1] Rally Orders  [%2] Return to RTS</source>
-        <translation>[%1] Órdenes de reunión  [%2] Volver al RTS</translation>
+        <source>[%1] Rally Orders  [%2] Tactical View</source>
+        <translation>[%1] Órdenes de reunión  [%2] Vista táctica</translation>
     </message>
     <message>
         <source>[%1] Bash  [%2] Rush  [%3] Second Wind</source>
@@ -6721,8 +6721,8 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>[%1] Fijar  [%2] Embestida  [%3] Segundo aliento  [%4] Aura  [%5] Golpe de escudo</translation>
     </message>
     <message>
-        <source>[%1] Place Rally  [%2] Camera  [%3] Return to RTS</source>
-        <translation>[%1] Colocar reunión  [%2] Cámara  [%3] Volver al RTS</translation>
+        <source>[%1] Place Flag  [%2] Camera  [%3] Tactical View</source>
+        <translation>[%1] Plantar estandarte  [%2] Cámara  [%3] Vista táctica</translation>
     </message>
     <message>
         <source>[%1] Dodge  [%2] Jump  [%3] Ride</source>
@@ -6924,7 +6924,7 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
     </message>
     <message>
         <source>Idle builders</source>
-        <translation>Constructores ociosos</translation>
+        <translation>Constructores inactivos</translation>
     </message>
     <message>
         <source>%1 idle builders. Click to select them; click again to look at them (%2).</source>
@@ -7357,7 +7357,7 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
     </message>
     <message>
         <source>Army Broken</source>
-        <translation>Ejército quebrado</translation>
+        <translation>Ejército en desbandada</translation>
     </message>
     <message>
         <source>Mission Failed</source>
@@ -8788,11 +8788,11 @@ Bonificaciones de veterano · %1</translation>
     </message>
     <message>
         <source>Play Skirmish</source>
-        <translation>Jugar escaramuza</translation>
+        <translation>Jugar una escaramuza</translation>
     </message>
     <message>
-        <source>Choose the field and deploy armies</source>
-        <translation>Elige el campo y despliega ejércitos</translation>
+        <source>Choose a battlefield and deploy your armies</source>
+        <translation>Elige un campo de batalla y despliega tus ejércitos</translation>
     </message>
     <message>
         <source>Battle</source>
@@ -8803,8 +8803,8 @@ Bonificaciones de veterano · %1</translation>
         <translation>Campaña</translation>
     </message>
     <message>
-        <source>March through the Second Punic War</source>
-        <translation>Marcha a través de la Segunda Guerra Púnica</translation>
+        <source>Fight the battles of the Second Punic War</source>
+        <translation>Libra las batallas de la segunda guerra púnica</translation>
     </message>
     <message>
         <source>Start here</source>
@@ -8827,16 +8827,16 @@ Bonificaciones de veterano · %1</translation>
         <translation>Órdenes</translation>
     </message>
     <message>
-        <source>Record the current campaign state</source>
-        <translation>Registra el estado actual de la campaña</translation>
+        <source>Save your progress in this battle</source>
+        <translation>Guarda tu progreso en esta batalla</translation>
     </message>
     <message>
         <source>Archive</source>
         <translation>Archivo</translation>
     </message>
     <message>
-        <source>Return to a saved command</source>
-        <translation>Vuelve a un mando guardado</translation>
+        <source>Choose a saved game to resume</source>
+        <translation>Elige una partida guardada para continuar</translation>
     </message>
     <message>
         <source>Return</source>
@@ -8899,8 +8899,8 @@ Bonificaciones de veterano · %1</translation>
         <translation>Tutorial</translation>
     </message>
     <message>
-        <source>Learn to command in a guided first battle</source>
-        <translation>Aprende a mandar en una primera batalla guiada</translation>
+        <source>Learn to command your troops in a guided battle</source>
+        <translation>Aprende a dirigir tus tropas en una batalla guiada</translation>
     </message>
     <message>
         <source>Training</source>
@@ -8923,8 +8923,8 @@ Bonificaciones de veterano · %1</translation>
         <translation>Misiones</translation>
     </message>
     <message>
-        <source>One small field, one order to carry out</source>
-        <translation>Un campo pequeño, una orden que cumplir</translation>
+        <source>Choose a standalone mission and complete its objectives</source>
+        <translation>Elige una misión independiente y cumple sus objetivos</translation>
     </message>
     <message>
         <source>Detail</source>
@@ -8935,8 +8935,8 @@ Bonificaciones de veterano · %1</translation>
         <translation>Continuar</translation>
     </message>
     <message>
-        <source>Return to the most recent save</source>
-        <translation>Vuelve a la partida guardada más reciente</translation>
+        <source>Resume from your latest save</source>
+        <translation>Continúa desde la última partida guardada</translation>
     </message>
     <message>
         <source>Resume</source>
@@ -8955,8 +8955,8 @@ Bonificaciones de veterano · %1</translation>
         <translation>Cerrar este menú y seguir luchando</translation>
     </message>
     <message>
-        <source>Fight this battle again from the start</source>
-        <translation>Librar esta batalla de nuevo desde el principio</translation>
+        <source>Restart this battle from the beginning</source>
+        <translation>Vuelve a jugar esta batalla desde el principio</translation>
     </message>
     <message>
         <source>Again</source>
@@ -10605,8 +10605,8 @@ para ver la vista previa</translation>
         <translation>El espolón los separa por nosotros, que es la única bondad que ofrece este terreno. Puerta de carros al oeste, senda de cabras al este, y solo se juntan donde estamos nosotros. No puedes tapar ambas bocas. Elige una, sujétala y muévete cuando lo digan los cuernos.</translation>
     </message>
     <message>
-        <source>Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one.</source>
-        <translation>Ochocientos de madera y doscientos de piedra, y el bosquecillo cercano lo peló la última cuadrilla. Eso significa los pinos profundos, lo que significa el camino largo, lo que significa que lo que viva en los pinos profundos nos echará un vistazo. La columna vuelve a pasar al anochecer y no espera. Dividid la cuadrilla. Escoltad a la que va lejos.</translation>
+        <source>Eight hundred timber and 210 stone by dusk. The last crew stripped the near grove. Split up and escort the crew taking the long road into the pines. The column won’t wait.</source>
+        <translation>800 de madera y 210 de piedra antes del anochecer. La última cuadrilla taló el bosque cercano. Dividíos y escoltad a los que toman el camino largo hasta el pinar. La columna no espera.</translation>
     </message>
     <message>
         <source>Fill the levy out of the Pinewater cut: eight hundred of timber and two hundred and ten of stone, cut and carried home before the column comes back through at dusk.</source>
@@ -15024,7 +15024,7 @@ Clic derecho para cancelar.</translation>
     </message>
     <message>
         <source>Place commander rally flag</source>
-        <translation>Colocar la bandera de reunión del comandante</translation>
+        <translation>Plantar el estandarte de reunión del comandante</translation>
     </message>
     <message>
         <source>Move forward</source>

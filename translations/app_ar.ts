@@ -274,7 +274,7 @@
     <name>BarracksProductionView</name>
     <message>
         <source>Barracks production queue</source>
-        <translation>طابور تدريب الثكنة</translation>
+        <translation>طابور التجنيد في الثكنة</translation>
     </message>
     <message>
         <source>BARRACKS</source>
@@ -1110,7 +1110,7 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
     <message>
         <source>Close weapon</source>
-        <translation>سلاح قريب</translation>
+        <translation>سلاح قتال قريب</translation>
     </message>
     <message>
         <source>Favoured weapon: includes the %1% mastery bonus.</source>
@@ -3745,12 +3745,12 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message numerus="yes">
         <source>Control group %1 holds %n unit(s). Click, or press %1, to select it.</source>
         <translation>
-            <numerusform>المجموعة %1 تضم %n وحدة. انقر أو اضغط %1 لتحديدها.</numerusform>
-            <numerusform>المجموعة %1 تضم %n وحدة. انقر أو اضغط %1 لتحديدها.</numerusform>
-            <numerusform>المجموعة %1 تضم %n وحدة. انقر أو اضغط %1 لتحديدها.</numerusform>
-            <numerusform>المجموعة %1 تضم %n وحدة. انقر أو اضغط %1 لتحديدها.</numerusform>
-            <numerusform>المجموعة %1 تضم %n وحدة. انقر أو اضغط %1 لتحديدها.</numerusform>
-            <numerusform>المجموعة %1 تضم %n وحدة. انقر أو اضغط %1 لتحديدها.</numerusform>
+            <numerusform>المجموعة %1 فارغة. انقر أو اضغط %1 لتحديدها.</numerusform>
+            <numerusform>تضمّ المجموعة %1 وحدة واحدة. انقر أو اضغط %1 لتحديدها.</numerusform>
+            <numerusform>تضمّ المجموعة %1 وحدتين. انقر أو اضغط %1 لتحديدها.</numerusform>
+            <numerusform>تضمّ المجموعة %1 ما مجموعه %n وحدات. انقر أو اضغط %1 لتحديدها.</numerusform>
+            <numerusform>تضمّ المجموعة %1 ما مجموعه %n وحدة. انقر أو اضغط %1 لتحديدها.</numerusform>
+            <numerusform>تضمّ المجموعة %1 ما مجموعه %n وحدة. انقر أو اضغط %1 لتحديدها.</numerusform>
         </translation>
     </message>
 </context>
@@ -6375,7 +6375,7 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
     <message>
         <source>Lead Commander</source>
-        <translation>قيادة القائد</translation>
+        <translation>التحكّم بالقائد</translation>
     </message>
     <message>
         <source>Lead</source>
@@ -6390,8 +6390,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>الوضع</translation>
     </message>
     <message>
-        <source>Switches between tactical RTS view and 3rd-person direct commander combat.</source>
-        <translation>يبدّل بين العرض التكتيكي وقتال القائد المباشر من منظور الشخص الثالث.</translation>
+        <source>Switch between the tactical view and fighting as your commander in third person.</source>
+        <translation>بدّل بين العرض التكتيكي والقتال بشخصية القائد من منظور الشخص الثالث.</translation>
     </message>
     <message>
         <source>Return</source>
@@ -6478,71 +6478,71 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
     <message>
         <source>Planting flag</source>
-        <translation>يغرس الراية</translation>
+        <translation>جارٍ غرس الراية</translation>
     </message>
     <message>
         <source>Moving commander</source>
-        <translation>ينقل القائد</translation>
+        <translation>القائد في الطريق</translation>
     </message>
     <message>
         <source>Flag active</source>
-        <translation>الراية فاعلة</translation>
+        <translation>الراية مرفوعة</translation>
     </message>
     <message>
         <source>Ready</source>
         <translation>جاهز</translation>
     </message>
     <message>
-        <source>Left-click a destination to confirm the rally flag.</source>
-        <translation>انقر بالزر الأيسر على وجهة لتأكيد راية التجميع.</translation>
+        <source>Left-click where you want the commander to plant the rally flag.</source>
+        <translation>انقر بزر الفأرة الأيسر حيث تريد أن يغرس القائد راية التجمّع.</translation>
     </message>
     <message>
-        <source>The commander is planting the flag. Interruptions will cancel the rally.</source>
-        <translation>القائد يغرس الراية. أي مقاطعة ستلغي التجميع.</translation>
+        <source>The commander is planting the flag. Interrupting him cancels the rally.</source>
+        <translation>يغرس القائد الراية الآن. إذا قاطعه أحد، يُلغى أمر التجمّع.</translation>
     </message>
     <message>
-        <source>The commander is marching to the chosen point before planting the flag.</source>
-        <translation>القائد يزحف إلى النقطة المختارة قبل غرس الراية.</translation>
+        <source>The commander is on the way to plant the flag.</source>
+        <translation>يتوجّه القائد إلى الموقع لغرس الراية.</translation>
     </message>
     <message>
-        <source>Troops have already received a normal move order to this rally flag.</source>
-        <translation>تلقت القوات أصلاً أمر تحرك عادياً نحو راية التجميع هذه.</translation>
+        <source>Your troops have orders to move to this flag.</source>
+        <translation>تلقّت قواتك أمرًا بالتوجّه إلى هذه الراية.</translation>
     </message>
     <message>
-        <source>Choose a destination, march there, plant the flag, then order all controllable troops there.</source>
-        <translation>اختر وجهة، وازحف إليها، واغرس الراية، ثم مُر كل القوات القابلة للسيطرة بالتوجه إليها.</translation>
+        <source>Choose a destination. Your commander will march there, plant the flag and order all troops under your control to gather there.</source>
+        <translation>اختر وجهة. سيتوجّه القائد إليها ويغرس الراية ثم يأمر جميع القوات التي تتحكّم بها بالتجمّع هناك.</translation>
     </message>
     <message>
-        <source>Cancel Rally Placement</source>
-        <translation>إلغاء وضع التجميع</translation>
+        <source>Cancel Flag Placement</source>
+        <translation>إلغاء وضع الراية</translation>
     </message>
     <message>
-        <source>Rally In Progress</source>
-        <translation>التجميع جارٍ</translation>
+        <source>Rally in Progress</source>
+        <translation>جارٍ تجميع القوات</translation>
     </message>
     <message>
-        <source>Reposition Rally [R]</source>
-        <translation>نقل التجميع [R]</translation>
+        <source>Move Rally Flag [%1]</source>
+        <translation>نقل راية التجمّع [%1]</translation>
     </message>
     <message>
-        <source>Place Rally [R]</source>
-        <translation>وضع التجميع [R]</translation>
+        <source>Place Rally Flag [%1]</source>
+        <translation>غرس راية التجمّع [%1]</translation>
     </message>
     <message>
         <source>Vanguard Rush</source>
         <translation>اندفاعة الطليعة</translation>
     </message>
     <message>
-        <source>Explode forward into the focused enemy and open a punish.</source>
-        <translation>انفجر إلى الأمام في العدو المستهدَف وافتح فرصة عقاب.</translation>
+        <source>Rush your target to knock them back and leave them briefly vulnerable.</source>
+        <translation>اندفع نحو هدفك لتدفعه إلى الخلف وتتركه عرضة للهجوم لبرهة.</translation>
     </message>
     <message>
         <source>Second Wind</source>
         <translation>النفَس الثاني</translation>
     </message>
     <message>
-        <source>Recover posture and stamina, then steady yourself for the next exchange.</source>
-        <translation>استعد اتزانك وجَلَدك، ثم تهيّأ للتبادل التالي.</translation>
+        <source>Regain your balance and stamina and prepare to block the next blow.</source>
+        <translation>استعد توازنك وقدرتك على التحمّل واستعدّ لصدّ الضربة التالية.</translation>
     </message>
     <message>
         <source>Command Aura</source>
@@ -6561,8 +6561,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>انكسرت الحراسة</translation>
     </message>
     <message>
-        <source>Punish window</source>
-        <translation>نافذة العقاب</translation>
+        <source>Counterattack now</source>
+        <translation>شُنّ هجومًا مضادًا الآن</translation>
     </message>
     <message>
         <source>Sprinting</source>
@@ -6617,12 +6617,12 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>الحالة: %1</translation>
     </message>
     <message>
-        <source>Perfect guard live</source>
-        <translation>الحراسة المثالية فاعلة</translation>
+        <source>Perfect guard active</source>
+        <translation>الصدّ المثالي نشط</translation>
     </message>
     <message>
-        <source>Finisher primed</source>
-        <translation>الضربة القاضية مهيّأة</translation>
+        <source>Finishing blow ready</source>
+        <translation>الضربة القاضية جاهزة</translation>
     </message>
     <message>
         <source>Aura %1</source>
@@ -6657,8 +6657,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>هالة القيادة فاعلة · %1 ث</translation>
     </message>
     <message>
-        <source>Activate Command Aura [3]</source>
-        <translation>تفعيل هالة القيادة [3]</translation>
+        <source>Activate Command Aura [%1]</source>
+        <translation>تفعيل هالة القيادة [%1]</translation>
     </message>
     <message>
         <source>Command Aura · %1s cooldown</source>
@@ -6681,8 +6681,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>أدوات التحكم القتالية</translation>
     </message>
     <message>
-        <source>Rally autopilot engaged until the flag is planted</source>
-        <translation>الطيار الآلي للتجميع مفعَّل حتى تُغرس الراية</translation>
+        <source>The commander moves automatically until the flag is planted.</source>
+        <translation>يتحرّك القائد تلقائيًا حتى يغرس الراية.</translation>
     </message>
     <message>
         <source>Combat HUD synced for close-quarters command</source>
@@ -6701,12 +6701,12 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>مهارة السلاح / ضربة الترس</translation>
     </message>
     <message>
-        <source>Use your weapon technique, or hold guard for a shield-bash stagger burst.</source>
-        <translation>استخدم مهارة سلاحك، أو استمر في الحراسة لضربة ترس تُصيب بالدوار.</translation>
+        <source>Use your weapon technique, or hold guard and bash with your shield to stagger the enemy.</source>
+        <translation>استخدم مهارة سلاحك، أو واصل الصدّ واضرب بالترس لتُفقد العدو توازنه.</translation>
     </message>
     <message>
         <source>[%1] Strike  [%2] Guard</source>
-        <translation>[%1] ضربة  [%2] حراسة</translation>
+        <translation>[%1] ضرب  [%2] صدّ</translation>
     </message>
     <message>
         <source>[%1] Dodge  [%2] Jump</source>
@@ -6721,8 +6721,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>[%1] قفل الهدف  [%2] الهالة  [%3] الكاميرا</translation>
     </message>
     <message>
-        <source>[%1] Rally Orders  [%2] Return to RTS</source>
-        <translation>[%1] أوامر التجميع  [%2] العودة إلى وضع RTS</translation>
+        <source>[%1] Rally Orders  [%2] Tactical View</source>
+        <translation>[%1] أوامر التجمّع  [%2] العرض التكتيكي</translation>
     </message>
     <message>
         <source>[%1] Bash  [%2] Rush  [%3] Second Wind</source>
@@ -6733,8 +6733,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>[%1] قفل الهدف  [%2] اندفاعة  [%3] النفَس الثاني  [%4] الهالة  [%5] ضربة الترس</translation>
     </message>
     <message>
-        <source>[%1] Place Rally  [%2] Camera  [%3] Return to RTS</source>
-        <translation>[%1] وضع التجميع  [%2] الكاميرا  [%3] العودة إلى وضع RTS</translation>
+        <source>[%1] Place Flag  [%2] Camera  [%3] Tactical View</source>
+        <translation>[%1] غرس الراية  [%2] الكاميرا  [%3] العرض التكتيكي</translation>
     </message>
     <message>
         <source>[%1] Dodge  [%2] Jump  [%3] Ride</source>
@@ -6936,7 +6936,7 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     </message>
     <message>
         <source>Idle builders</source>
-        <translation>بنّاؤون عاطلون</translation>
+        <translation>بنّاؤون بلا مهام</translation>
     </message>
     <message>
         <source>%1 idle builders. Click to select them; click again to look at them (%2).</source>
@@ -7369,7 +7369,7 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     </message>
     <message>
         <source>Army Broken</source>
-        <translation>تحطّم الجيش</translation>
+        <translation>انهزم الجيش</translation>
     </message>
     <message>
         <source>Mission Failed</source>
@@ -8815,8 +8815,8 @@ Veteran bonuses · %1</source>
         <translation>خُض مناوشة</translation>
     </message>
     <message>
-        <source>Choose the field and deploy armies</source>
-        <translation>اختر الميدان وانشر الجيوش</translation>
+        <source>Choose a battlefield and deploy your armies</source>
+        <translation>اختر ساحة المعركة وانشر جيوشك</translation>
     </message>
     <message>
         <source>Battle</source>
@@ -8827,8 +8827,8 @@ Veteran bonuses · %1</source>
         <translation>الحملة</translation>
     </message>
     <message>
-        <source>March through the Second Punic War</source>
-        <translation>زحف عبر الحرب البونيقية الثانية</translation>
+        <source>Fight the battles of the Second Punic War</source>
+        <translation>خُض معارك الحرب البونيقية الثانية</translation>
     </message>
     <message>
         <source>Start here</source>
@@ -8851,16 +8851,16 @@ Veteran bonuses · %1</source>
         <translation>الأوامر</translation>
     </message>
     <message>
-        <source>Record the current campaign state</source>
-        <translation>سجّل حالة الحملة الراهنة</translation>
+        <source>Save your progress in this battle</source>
+        <translation>احفظ تقدّمك في هذه المعركة</translation>
     </message>
     <message>
         <source>Archive</source>
         <translation>أرشيف</translation>
     </message>
     <message>
-        <source>Return to a saved command</source>
-        <translation>عُد إلى قيادة محفوظة</translation>
+        <source>Choose a saved game to resume</source>
+        <translation>اختر لعبة محفوظة لمتابعتها</translation>
     </message>
     <message>
         <source>Return</source>
@@ -8923,8 +8923,8 @@ Veteran bonuses · %1</source>
         <translation>الدليل التعليمي</translation>
     </message>
     <message>
-        <source>Learn to command in a guided first battle</source>
-        <translation>تعلّم القيادة في معركة أولى موجَّهة</translation>
+        <source>Learn to command your troops in a guided battle</source>
+        <translation>تعلّم قيادة قواتك في معركة تدريبية خطوة بخطوة</translation>
     </message>
     <message>
         <source>Training</source>
@@ -8947,8 +8947,8 @@ Veteran bonuses · %1</source>
         <translation>المهام</translation>
     </message>
     <message>
-        <source>One small field, one order to carry out</source>
-        <translation>ميدان صغير وأمر واحد يُنفَّذ</translation>
+        <source>Choose a standalone mission and complete its objectives</source>
+        <translation>اختر مهمة مستقلة وحقّق أهدافها</translation>
     </message>
     <message>
         <source>Detail</source>
@@ -8959,8 +8959,8 @@ Veteran bonuses · %1</source>
         <translation>متابعة</translation>
     </message>
     <message>
-        <source>Return to the most recent save</source>
-        <translation>العودة إلى أحدث حفظ</translation>
+        <source>Resume from your latest save</source>
+        <translation>تابع اللعب من آخر نقطة حفظ</translation>
     </message>
     <message>
         <source>Resume</source>
@@ -8979,8 +8979,8 @@ Veteran bonuses · %1</source>
         <translation>أغلق هذه القائمة وتابع القتال</translation>
     </message>
     <message>
-        <source>Fight this battle again from the start</source>
-        <translation>خض هذه المعركة مجددًا من البداية</translation>
+        <source>Restart this battle from the beginning</source>
+        <translation>ابدأ هذه المعركة من جديد</translation>
     </message>
     <message>
         <source>Again</source>
@@ -10629,8 +10629,8 @@ to see preview</source>
         <translation>النتوء يقسمهم عنّا، وهذه هي الرحمة الوحيدة التي تمنحها هذه الأرض. بوابة العربات غربًا، ودرب الماعز شرقًا، ولا يلتقيان إلا حيث نقف. لا تستطيع سدّ الفوهتين. اختر واحدة، والزمها، وتحرّك حين تأمرك الأبواق.</translation>
     </message>
     <message>
-        <source>Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one.</source>
-        <translation>ثمانمئة من الخشب ومئتان من الحجر، والأجمة القريبة جرّدها الفريق السابق. هذا يعني الصنوبر العميق، ويعني الطريق الطويل، ويعني أن ما يعيش في الصنوبر العميق سيلقي علينا نظرة. الرتل يعود مع الغسق ولا ينتظر. اقسم الفريق. وأرسل حرساً مع البعيد.</translation>
+        <source>Eight hundred timber and 210 stone by dusk. The last crew stripped the near grove. Split up and escort the crew taking the long road into the pines. The column won’t wait.</source>
+        <translation>نحتاج إلى 800 من الخشب و210 من الحجر قبل الغسق. قطعت الفرقة السابقة أشجار البستان القريب. انقسموا ورافقوا من يسلك الطريق الطويل إلى غابة الصنوبر. الرتل لن ينتظر.</translation>
     </message>
     <message>
         <source>Fill the levy out of the Pinewater cut: eight hundred of timber and two hundred and ten of stone, cut and carried home before the column comes back through at dusk.</source>
@@ -14491,12 +14491,12 @@ Civilians walk to a barracks with room and add to its reserve.</source>
     <message numerus="yes">
         <source>Replace %n wall(s) · Cost %1 · Recover %2 · Pay %3</source>
         <translation>
-            <numerusform>استبدال %n مقطع من السور · التكلفة %1 · المسترد %2 · المدفوع %3</numerusform>
-            <numerusform>استبدال %n مقطع من السور · التكلفة %1 · المسترد %2 · المدفوع %3</numerusform>
-            <numerusform>استبدال %n مقطع من السور · التكلفة %1 · المسترد %2 · المدفوع %3</numerusform>
-            <numerusform>استبدال %n مقاطع من السور · التكلفة %1 · المسترد %2 · المدفوع %3</numerusform>
-            <numerusform>استبدال %n مقطعًا من السور · التكلفة %1 · المسترد %2 · المدفوع %3</numerusform>
-            <numerusform>استبدال %n مقطع من السور · التكلفة %1 · المسترد %2 · المدفوع %3</numerusform>
+            <numerusform>لا مقاطع للاستبدال · التكلفة %1 · المستردّ %2 · المطلوب %3</numerusform>
+            <numerusform>استبدال مقطع واحد من السور · التكلفة %1 · المستردّ %2 · المطلوب %3</numerusform>
+            <numerusform>استبدال مقطعين من السور · التكلفة %1 · المستردّ %2 · المطلوب %3</numerusform>
+            <numerusform>استبدال %n مقاطع من السور · التكلفة %1 · المستردّ %2 · المطلوب %3</numerusform>
+            <numerusform>استبدال %n مقطعًا من السور · التكلفة %1 · المستردّ %2 · المطلوب %3</numerusform>
+            <numerusform>استبدال %n مقطع من السور · التكلفة %1 · المستردّ %2 · المطلوب %3</numerusform>
         </translation>
     </message>
 </context>
@@ -15052,7 +15052,7 @@ Right-click to cancel.</source>
     </message>
     <message>
         <source>Place commander rally flag</source>
-        <translation>وضع راية تجميع القائد</translation>
+        <translation>غرس راية تجمّع القائد</translation>
     </message>
     <message>
         <source>Move forward</source>
@@ -15905,7 +15905,7 @@ Right-click to cancel.</source>
     </message>
     <message>
         <source>Rally flag</source>
-        <translation>راية التجميع</translation>
+        <translation>راية التجمّع</translation>
     </message>
     <message>
         <source>Enemy</source>

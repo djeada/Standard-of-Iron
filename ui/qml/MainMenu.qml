@@ -223,7 +223,7 @@ Item {
         ListElement {
             idStr: "continue"
             title: QT_TR_NOOP("Continue")
-            subtitle: QT_TR_NOOP("Return to the most recent save")
+            subtitle: QT_TR_NOOP("Resume from your latest save")
             detail: QT_TR_NOOP("Resume")
             requiresSave: true
         }
@@ -231,7 +231,7 @@ Item {
         ListElement {
             idStr: "skirmish"
             title: QT_TR_NOOP("Play Skirmish")
-            subtitle: QT_TR_NOOP("Choose the field and deploy armies")
+            subtitle: QT_TR_NOOP("Choose a battlefield and deploy your armies")
             detail: QT_TR_NOOP("Battle")
             requiresSave: false
         }
@@ -239,7 +239,7 @@ Item {
         ListElement {
             idStr: "missions"
             title: QT_TR_NOOP("Missions")
-            subtitle: QT_TR_NOOP("One small field, one order to carry out")
+            subtitle: QT_TR_NOOP("Choose a standalone mission and complete its objectives")
             detail: QT_TR_NOOP("Detail")
             requiresSave: false
         }
@@ -247,7 +247,7 @@ Item {
         ListElement {
             idStr: "campaign"
             title: QT_TR_NOOP("Campaign")
-            subtitle: QT_TR_NOOP("March through the Second Punic War")
+            subtitle: QT_TR_NOOP("Fight the battles of the Second Punic War")
             detail: QT_TR_NOOP("War Map")
             requiresSave: false
         }
@@ -271,7 +271,7 @@ Item {
         ListElement {
             idStr: "tutorial"
             title: QT_TR_NOOP("Tutorial")
-            subtitle: QT_TR_NOOP("Learn to command in a guided first battle")
+            subtitle: QT_TR_NOOP("Learn to command your troops in a guided battle")
             detail: QT_TR_NOOP("Training")
             requiresSave: false
         }
@@ -287,7 +287,7 @@ Item {
         ListElement {
             idStr: "save"
             title: QT_TR_NOOP("Save Game")
-            subtitle: QT_TR_NOOP("Record the current campaign state")
+            subtitle: QT_TR_NOOP("Save your progress in this battle")
             detail: QT_TR_NOOP("Archive")
             requiresSave: false
         }
@@ -295,7 +295,7 @@ Item {
         ListElement {
             idStr: "load"
             title: QT_TR_NOOP("Load Game")
-            subtitle: QT_TR_NOOP("Return to a saved command")
+            subtitle: QT_TR_NOOP("Choose a saved game to resume")
             detail: QT_TR_NOOP("Return")
             requiresSave: false
         }
@@ -303,7 +303,7 @@ Item {
         ListElement {
             idStr: "restart"
             title: QT_TR_NOOP("Restart Battle")
-            subtitle: QT_TR_NOOP("Fight this battle again from the start")
+            subtitle: QT_TR_NOOP("Restart this battle from the beginning")
             detail: QT_TR_NOOP("Again")
             requiresSave: false
         }

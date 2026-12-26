@@ -871,8 +871,10 @@ TEST(CommanderControlRegressionTest, CommanderAbilityKitReachesTheController) {
   EXPECT_TRUE(contains(layer_source, "root.commander.second_wind()"));
   EXPECT_TRUE(
       contains(game_view_source, "commanderLayer.perform_action(actionId, event)"));
-  EXPECT_TRUE(contains(commander_hud_source, "\"key\": \"1\""));
-  EXPECT_TRUE(contains(commander_hud_source, "\"key\": \"2\""));
+  EXPECT_TRUE(contains(commander_hud_source,
+                       "\"key\": key_for(\"commander.ability_vanguard_rush\")"));
+  EXPECT_TRUE(contains(commander_hud_source,
+                       "\"key\": key_for(\"commander.ability_second_wind\")"));
   EXPECT_TRUE(contains(commander_hud_source, "game.commander.status"));
   EXPECT_TRUE(contains(commander_hud_source, "cooldown_progress"));
   EXPECT_TRUE(contains(commander_hud_source, "vanguard_rush_cooldown_remaining"));

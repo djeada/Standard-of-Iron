@@ -123,22 +123,23 @@ RowLayout {
 
     function rally_description() {
         if (status_value("rally_placing", false))
-            return qsTr("Left-click a destination to confirm the rally flag.");
+            return qsTr("Left-click where you want the commander to plant the rally flag.");
         if (status_value("rally_is_planting", false))
-            return qsTr("The commander is planting the flag. Interruptions will cancel the rally.");
+            return qsTr("The commander is planting the flag. Interrupting him cancels the rally.");
         if (status_value("rally_in_progress", false))
-            return qsTr("The commander is marching to the chosen point before planting the flag.");
+            return qsTr("The commander is on the way to plant the flag.");
         if (status_value("rally_has_flag", false))
-            return qsTr("Troops have already received a normal move order to this rally flag.");
-        return qsTr("Choose a destination, march there, plant the flag, then order all controllable troops there.");
+            return qsTr("Your troops have orders to move to this flag.");
+        return qsTr("Choose a destination. Your commander will march there, plant the flag and order all troops under your control to gather there.");
     }
 
     function rally_button_text() {
         if (status_value("rally_placing", false))
-            return qsTr("Cancel Rally Placement");
+            return qsTr("Cancel Flag Placement");
         if (status_value("rally_in_progress", false))
-            return qsTr("Rally In Progress");
-        return status_value("rally_has_flag", false) ? qsTr("Reposition Rally [R]") : qsTr("Place Rally [R]");
+            return qsTr("Rally in Progress");
+        var shortcut = key_for("rts.commander_rally");
+        return status_value("rally_has_flag", false) ? qsTr("Move Rally Flag [%1]").arg(shortcut) : qsTr("Place Rally Flag [%1]").arg(shortcut);
     }
 
     function cooldown_progress(cooldownKey, remainingKey) {
@@ -150,28 +151,28 @@ RowLayout {
     function combat_abilities() {
         return [{
                 "title": qsTr("Vanguard Rush"),
-                "key": "1",
-                "description": qsTr("Explode forward into the focused enemy and open a punish."),
+                "key": key_for("commander.ability_vanguard_rush"),
+                "description": qsTr("Rush your target to knock them back and leave them briefly vulnerable."),
                 "readyKey": "vanguard_rush_ready",
                 "cooldownKey": "vanguard_rush_cooldown",
                 "remainingKey": "vanguard_rush_cooldown_remaining"
             }, {
                 "title": qsTr("Second Wind"),
-                "key": "2",
-                "description": qsTr("Recover posture and stamina, then steady yourself for the next exchange."),
+                "key": key_for("commander.ability_second_wind"),
+                "description": qsTr("Regain your balance and stamina and prepare to block the next blow."),
                 "readyKey": "second_wind_ready",
                 "cooldownKey": "second_wind_cooldown",
                 "remainingKey": "second_wind_cooldown_remaining"
             }, {
                 "title": qsTr("Weapon Special / Shield Bash"),
-                "key": "F",
-                "description": qsTr("Use your weapon technique, or hold guard for a shield-bash stagger burst."),
+                "key": key_for("commander.special_action"),
+                "description": qsTr("Use your weapon technique, or hold guard and bash with your shield to stagger the enemy."),
                 "readyKey": "shield_bash_ready",
                 "cooldownKey": "shield_bash_cooldown",
                 "remainingKey": "shield_bash_cooldown_remaining"
             }, {
                 "title": qsTr("Command Aura"),
-                "key": "3",
+                "key": key_for("commander.ability_aura"),
                 "description": qsTr("Temporarily empower nearby troops. A glow marks every affected soldier."),
                 "readyKey": "aura_ready",
                 "cooldownKey": "aura_cooldown",
@@ -185,7 +186,7 @@ RowLayout {
         if (status_value("guard_broken", false))
             return qsTr("Guard broken");
         if (status_value("punish_active", false))
-            return qsTr("Punish window");
+            return qsTr("Counterattack now");
         if (status_value("is_running", false))
             return qsTr("Sprinting");
         return qsTr("Steady");
@@ -373,7 +374,7 @@ RowLayout {
 
             Text {
                 visible: !bottomRoot.fpv_mode
-                text: bottomRoot.status_value("perfect_guard_active", false) ? qsTr("Perfect guard live") : (bottomRoot.status_value("finisher_ready", false) ? qsTr("Finisher primed") : (bottomRoot.fpv_mode ? qsTr("Aura %1").arg(bottomRoot.status_value("aura_active", false) ? qsTr("empowers nearby troops") : qsTr("is recovering")) : qsTr("Camera: %1").arg(bottomRoot.status_value("camera_mode", qsTr("Chase")))))
+                text: bottomRoot.status_value("perfect_guard_active", false) ? qsTr("Perfect guard active") : (bottomRoot.status_value("finisher_ready", false) ? qsTr("Finishing blow ready") : (bottomRoot.fpv_mode ? qsTr("Aura %1").arg(bottomRoot.status_value("aura_active", false) ? qsTr("empowers nearby troops") : qsTr("is recovering")) : qsTr("Camera: %1").arg(bottomRoot.status_value("camera_mode", qsTr("Chase")))))
                 color: Theme.textSubLite
                 font.pixelSize: Design.Typography.caption
                 wrapMode: Text.WordWrap
@@ -529,7 +530,7 @@ RowLayout {
 
                             Layout.fillWidth: true
                             Layout.preferredHeight: bottomRoot.fpv_mode ? 34 : 42
-                            text: bottomRoot.status_value("aura_active", false) ? qsTr("Command Aura Active · %1s").arg(Number(bottomRoot.status_value("aura_remaining", 0)).toFixed(1)) : (bottomRoot.status_value("aura_ready", false) ? qsTr("Activate Command Aura [3]") : qsTr("Command Aura · %1s cooldown").arg(Number(bottomRoot.status_value("aura_cooldown_remaining", 0)).toFixed(1)))
+                            text: bottomRoot.status_value("aura_active", false) ? qsTr("Command Aura Active · %1s").arg(Number(bottomRoot.status_value("aura_remaining", 0)).toFixed(1)) : (bottomRoot.status_value("aura_ready", false) ? qsTr("Activate Command Aura [%1]").arg(bottomRoot.key_for("commander.ability_aura")) : qsTr("Command Aura · %1s cooldown").arg(Number(bottomRoot.status_value("aura_cooldown_remaining", 0)).toFixed(1)))
                             focusPolicy: Qt.NoFocus
                             ToolTip.visible: hovered
                             ToolTip.text: auraButton.allowed ? qsTr("Temporarily empower nearby troops. Every affected soldier receives a visible glow.") : qsTr("The aura is not ready yet.")
@@ -701,7 +702,7 @@ RowLayout {
                 rowSpacing: bottomRoot.fpv_mode ? 1 : 4
 
                 Repeater {
-                    model: bottomRoot.fpv_mode ? [qsTr("[%1] Strike  [%2] Guard").arg(bottomRoot.key_for("commander.primary_action")).arg(bottomRoot.key_for("commander.secondary_action")), qsTr("[%1] Dodge  [%2] Jump").arg(bottomRoot.key_for("commander.dodge")).arg(bottomRoot.key_for("commander.jump")), qsTr("[%1] Move  [%2] Sprint").arg(bottomRoot.move_keys()).arg(bottomRoot.key_for("commander.sprint")), qsTr("[%1] Lock On  [%2] Aura  [%3] Camera").arg(bottomRoot.key_for("commander.cycle_lock_on")).arg(bottomRoot.key_for("commander.ability_aura")).arg(bottomRoot.key_for("commander.toggle_camera_mode")), qsTr("[%1] Rally Orders  [%2] Return to RTS").arg(bottomRoot.key_for("commander.rally")).arg(bottomRoot.key_for("global.toggle_control_mode")), qsTr("[%1] Bash  [%2] Rush  [%3] Second Wind").arg(bottomRoot.key_for("commander.special_action")).arg(bottomRoot.key_for("commander.ability_vanguard_rush")).arg(bottomRoot.key_for("commander.ability_second_wind"))] : [qsTr("[%1] Strike  [%2] Guard").arg(bottomRoot.key_for("commander.primary_action")).arg(bottomRoot.key_for("commander.secondary_action")), qsTr("[%1] Move  [%2] Sprint").arg(bottomRoot.move_keys()).arg(bottomRoot.key_for("commander.sprint")), qsTr("[%1] Dodge  [%2] Jump  [%3] Ride").arg(bottomRoot.key_for("commander.dodge")).arg(bottomRoot.key_for("commander.jump")).arg(bottomRoot.key_for("commander.ride")), qsTr("[%1] Lock On  [%2] Rush  [%3] Second Wind  [%4] Aura  [%5] Bash").arg(bottomRoot.key_for("commander.cycle_lock_on")).arg(bottomRoot.key_for("commander.ability_vanguard_rush")).arg(bottomRoot.key_for("commander.ability_second_wind")).arg(bottomRoot.key_for("commander.ability_aura")).arg(bottomRoot.key_for("commander.special_action")), qsTr("[%1] Place Rally  [%2] Camera  [%3] Return to RTS").arg(bottomRoot.key_for("rts.commander_rally")).arg(bottomRoot.key_for("commander.toggle_camera_mode")).arg(bottomRoot.key_for("global.toggle_control_mode"))]
+                    model: bottomRoot.fpv_mode ? [qsTr("[%1] Strike  [%2] Guard").arg(bottomRoot.key_for("commander.primary_action")).arg(bottomRoot.key_for("commander.secondary_action")), qsTr("[%1] Dodge  [%2] Jump").arg(bottomRoot.key_for("commander.dodge")).arg(bottomRoot.key_for("commander.jump")), qsTr("[%1] Move  [%2] Sprint").arg(bottomRoot.move_keys()).arg(bottomRoot.key_for("commander.sprint")), qsTr("[%1] Lock On  [%2] Aura  [%3] Camera").arg(bottomRoot.key_for("commander.cycle_lock_on")).arg(bottomRoot.key_for("commander.ability_aura")).arg(bottomRoot.key_for("commander.toggle_camera_mode")), qsTr("[%1] Rally Orders  [%2] Tactical View").arg(bottomRoot.key_for("commander.rally")).arg(bottomRoot.key_for("global.toggle_control_mode")), qsTr("[%1] Bash  [%2] Rush  [%3] Second Wind").arg(bottomRoot.key_for("commander.special_action")).arg(bottomRoot.key_for("commander.ability_vanguard_rush")).arg(bottomRoot.key_for("commander.ability_second_wind"))] : [qsTr("[%1] Strike  [%2] Guard").arg(bottomRoot.key_for("commander.primary_action")).arg(bottomRoot.key_for("commander.secondary_action")), qsTr("[%1] Move  [%2] Sprint").arg(bottomRoot.move_keys()).arg(bottomRoot.key_for("commander.sprint")), qsTr("[%1] Dodge  [%2] Jump  [%3] Ride").arg(bottomRoot.key_for("commander.dodge")).arg(bottomRoot.key_for("commander.jump")).arg(bottomRoot.key_for("commander.ride")), qsTr("[%1] Lock On  [%2] Rush  [%3] Second Wind  [%4] Aura  [%5] Bash").arg(bottomRoot.key_for("commander.cycle_lock_on")).arg(bottomRoot.key_for("commander.ability_vanguard_rush")).arg(bottomRoot.key_for("commander.ability_second_wind")).arg(bottomRoot.key_for("commander.ability_aura")).arg(bottomRoot.key_for("commander.special_action")), qsTr("[%1] Place Flag  [%2] Camera  [%3] Tactical View").arg(bottomRoot.key_for("rts.commander_rally")).arg(bottomRoot.key_for("commander.toggle_camera_mode")).arg(bottomRoot.key_for("global.toggle_control_mode"))]
 
                     delegate: Text {
                         text: modelData
@@ -718,7 +719,7 @@ RowLayout {
 
             Text {
                 Layout.fillWidth: true
-                text: !bottomRoot.status_value("alive", false) ? qsTr("Commander unavailable") : (bottomRoot.status_value("rally_in_progress", false) ? qsTr("Rally autopilot engaged until the flag is planted") : (bottomRoot.fpv_mode ? qsTr("Combat HUD synced for close-quarters command") : qsTr("First-person command engaged")))
+                text: !bottomRoot.status_value("alive", false) ? qsTr("Commander unavailable") : (bottomRoot.status_value("rally_in_progress", false) ? qsTr("The commander moves automatically until the flag is planted.") : (bottomRoot.fpv_mode ? qsTr("Combat HUD synced for close-quarters command") : qsTr("First-person command engaged")))
                 color: Theme.textSubLite
                 font.pixelSize: bottomRoot.fpv_mode ? Design.Typography.caption : Design.Typography.label
                 wrapMode: Text.WordWrap

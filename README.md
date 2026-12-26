@@ -10,6 +10,8 @@ Command Rome or Carthage in an open-source real-time strategy game set during th
 
 Choose **Tutorial** from the [main menu](docs/screenshots/main-menu.webp) or start a skirmish. Drag to select troops, right-click to move or attack, and press **V** to choose a [formation](docs/FORMATION_ARCHITECTURE.md#battle-orders).
 
+You can change the interface under **Settings → System & Saves → Language**. Choose English, French, Italian, German, Spanish (Spain), Arabic, Polish, Brazilian Portuguese, Russian or Turkish. Voices stay in English. To try a language for one session, launch the game with `--language fr` or `--language it`.
+
 Under arrow fire, select your swordsmen, press **G** and click the ground. Once the shields lock, right-click ahead to march under cover. Press **G** again to open ranks and fight at full strength.
 
 |                                             Rome · Testudo                                             |                                                    Carthage · Shield wall                                                    |

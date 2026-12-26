@@ -13,6 +13,25 @@
 
 namespace {
 
+struct Language {
+  const char* code;
+  const char* locale;
+  const char* display_name;
+};
+
+constexpr Language k_languages[] = {
+    {"en", "en_us", "English"},
+    {"de", "de_de", "Deutsch (German)"},
+    {"es", "es_es", "Español (España)"},
+    {"pt_br", "pt_br", "Português (Brasil)"},
+    {"ar", "ar", "العربية (Arabic)"},
+    {"tr", "tr_tr", "Türkçe (Turkish)"},
+    {"pl", "pl_pl", "Polski (Polish)"},
+    {"ru", "ru_ru", "Русский (Russian)"},
+    {"fr", "fr_fr", "Français (French)"},
+    {"it", "it_it", "Italiano (Italian)"},
+};
+
 auto layout_direction_for(const QString& language) -> Qt::LayoutDirection {
   return language == QLatin1String("ar") ? Qt::RightToLeft : Qt::LeftToRight;
 }
@@ -23,17 +42,21 @@ LanguageManager::LanguageManager(QObject* parent)
     : QObject(parent)
     , m_current_language("en")
     , m_translator(new QTranslator(this)) {
-  m_available_languages << "en" << "de" << "es" << "pt_br" << "ar" << "tr" << "pl"
-                        << "ru";
+  for (const auto& language : k_languages) {
+    m_available_languages << QString::fromLatin1(language.code);
+  }
 
 #ifndef DEFAULT_LANG
 #define DEFAULT_LANG "en"
 #endif
 
-  QString startup_language = QString(DEFAULT_LANG);
+  QString startup_language = normalize_language_code(QString(DEFAULT_LANG));
   if (const auto saved_language = App::Core::UserSettings::load_language();
-      saved_language.has_value() && m_available_languages.contains(*saved_language)) {
-    startup_language = *saved_language;
+      saved_language.has_value()) {
+    const auto code = normalize_language_code(*saved_language);
+    if (m_available_languages.contains(code)) {
+      startup_language = code;
+    }
   }
 
   if (m_available_languages.contains(startup_language)) {
@@ -53,7 +76,8 @@ auto LanguageManager::available_languages() const -> QStringList {
   return m_available_languages;
 }
 
-void LanguageManager::set_language(const QString& language) {
+void LanguageManager::set_language(const QString& requested) {
+  const auto language = normalize_language_code(requested);
   if (!m_available_languages.contains(language)) {
     return;
   }
@@ -95,6 +119,11 @@ auto LanguageManager::is_language_temporary() const -> bool {
 auto LanguageManager::normalize_language_code(const QString& language) -> QString {
   QString code = language.trimmed().toLower();
   code.replace(QLatin1Char('-'), QLatin1Char('_'));
+  for (const auto& entry : k_languages) {
+    if (code == QLatin1String(entry.locale)) {
+      return QString::fromLatin1(entry.code);
+    }
+  }
   return code;
 }
 
@@ -122,29 +151,11 @@ auto LanguageManager::load_language(const QString& language, bool persist) -> bo
 }
 
 auto LanguageManager::language_display_name(const QString& language) -> QString {
-  if (language == "en") {
-    return "English";
-  }
-  if (language == "de") {
-    return "Deutsch (German)";
-  }
-  if (language == "es") {
-    return "Español (Spanish)";
-  }
-  if (language == "pt_br") {
-    return "Português (Brasil)";
-  }
-  if (language == "ar") {
-    return "العربية (Arabic)";
-  }
-  if (language == "tr") {
-    return "Türkçe (Turkish)";
-  }
-  if (language == "pl") {
-    return "Polski (Polish)";
-  }
-  if (language == "ru") {
-    return "Русский (Russian)";
+  const auto code = normalize_language_code(language);
+  for (const auto& entry : k_languages) {
+    if (code == QLatin1String(entry.code)) {
+      return QString::fromUtf8(entry.display_name);
+    }
   }
   return language;
 }

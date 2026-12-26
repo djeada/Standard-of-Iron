@@ -274,7 +274,7 @@
     <name>BarracksProductionView</name>
     <message>
         <source>Barracks production queue</source>
-        <translation>Kışla üretim sırası</translation>
+        <translation>Kışla eğitim sırası</translation>
     </message>
     <message>
         <source>BARRACKS</source>
@@ -373,7 +373,7 @@
     </message>
     <message>
         <source>YOUR COMMAND</source>
-        <translation>KOMUTAN</translation>
+        <translation>KOMUTANLIĞIN</translation>
     </message>
     <message>
         <source>ARMIES OF THE FIELD</source>
@@ -461,7 +461,7 @@
     </message>
     <message>
         <source>YOUR COMMANDER, IN PERSON</source>
-        <translation>KOMUTANIN, BİZZAT</translation>
+        <translation>KOMUTANININ SAVAŞ PERFORMANSI</translation>
     </message>
     <message>
         <source>%1 felled, none lost</source>
@@ -1110,7 +1110,7 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
     <message>
         <source>Close weapon</source>
-        <translation>Yakın silah</translation>
+        <translation>Yakın dövüş silahı</translation>
     </message>
     <message>
         <source>Favoured weapon: includes the %1% mastery bonus.</source>
@@ -6130,7 +6130,7 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
     <message>
         <source>Join</source>
-        <translation>Birleş</translation>
+        <translation>Birleştir</translation>
     </message>
     <message>
         <source>Result</source>
@@ -6360,7 +6360,7 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
     <message>
         <source>Lead Commander</source>
-        <translation>Komutanı yönet</translation>
+        <translation>Komutanı kontrol et</translation>
     </message>
     <message>
         <source>Lead</source>
@@ -6375,8 +6375,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Mod</translation>
     </message>
     <message>
-        <source>Switches between tactical RTS view and 3rd-person direct commander combat.</source>
-        <translation>Taktik strateji görünümü ile üçüncü şahıs doğrudan komutan savaşı arasında geçiş yapar.</translation>
+        <source>Switch between the tactical view and fighting as your commander in third person.</source>
+        <translation>Taktik görünüm ile komutanı üçüncü şahıs bakış açısından yönettiğin savaş modu arasında geçiş yap.</translation>
     </message>
     <message>
         <source>Return</source>
@@ -6467,75 +6467,75 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
     <message>
         <source>Moving commander</source>
-        <translation>Komutan yürüyor</translation>
+        <translation>Komutan yolda</translation>
     </message>
     <message>
         <source>Flag active</source>
-        <translation>Sancak etkin</translation>
+        <translation>Sancak dikildi</translation>
     </message>
     <message>
         <source>Ready</source>
         <translation>Hazır</translation>
     </message>
     <message>
-        <source>Left-click a destination to confirm the rally flag.</source>
-        <translation>Toplanma sancağını onaylamak için bir varış noktasına sol tıkla.</translation>
+        <source>Left-click where you want the commander to plant the rally flag.</source>
+        <translation>Komutanın toplanma sancağını dikeceği yere sol tıkla.</translation>
     </message>
     <message>
-        <source>The commander is planting the flag. Interruptions will cancel the rally.</source>
-        <translation>Komutan sancağı dikiyor. Bölünmeler toplanmayı iptal eder.</translation>
+        <source>The commander is planting the flag. Interrupting him cancels the rally.</source>
+        <translation>Komutan sancağı dikiyor. İşi yarıda kalırsa toplanma emri iptal olur.</translation>
     </message>
     <message>
-        <source>The commander is marching to the chosen point before planting the flag.</source>
-        <translation>Komutan, sancağı dikmeden önce seçilen noktaya yürüyor.</translation>
+        <source>The commander is on the way to plant the flag.</source>
+        <translation>Komutan sancağı dikmek üzere yola çıktı.</translation>
     </message>
     <message>
-        <source>Troops have already received a normal move order to this rally flag.</source>
-        <translation>Birliklere bu toplanma sancağına zaten olağan bir hareket emri verildi.</translation>
+        <source>Your troops have orders to move to this flag.</source>
+        <translation>Birliklerin bu sancağa ilerleme emri aldı.</translation>
     </message>
     <message>
-        <source>Choose a destination, march there, plant the flag, then order all controllable troops there.</source>
-        <translation>Bir varış noktası seç, oraya yürü, sancağı dik, sonra denetleyebildiğin bütün birliklere oraya emir ver.</translation>
+        <source>Choose a destination. Your commander will march there, plant the flag and order all troops under your control to gather there.</source>
+        <translation>Bir hedef seç. Komutan oraya yürüyüp sancağı dikecek ve emrindeki tüm birliklere orada toplanmalarını emredecek.</translation>
     </message>
     <message>
-        <source>Cancel Rally Placement</source>
-        <translation>Toplanma Yerleştirmesini İptal Et</translation>
+        <source>Cancel Flag Placement</source>
+        <translation>Sancak yerleştirmeyi iptal et</translation>
     </message>
     <message>
-        <source>Rally In Progress</source>
-        <translation>Toplanma Sürüyor</translation>
+        <source>Rally in Progress</source>
+        <translation>Birlikler toplanıyor</translation>
     </message>
     <message>
-        <source>Reposition Rally [R]</source>
-        <translation>Toplanmayı Taşı [R]</translation>
+        <source>Move Rally Flag [%1]</source>
+        <translation>Sancağı taşı [%1]</translation>
     </message>
     <message>
-        <source>Place Rally [R]</source>
-        <translation>Toplanma Yerleştir [R]</translation>
+        <source>Place Rally Flag [%1]</source>
+        <translation>Sancağı dik [%1]</translation>
     </message>
     <message>
         <source>Vanguard Rush</source>
         <translation>Öncü Hamlesi</translation>
     </message>
     <message>
-        <source>Explode forward into the focused enemy and open a punish.</source>
-        <translation>Odaklanılan düşmana doğru patlayarak atıl ve bir ceza penceresi aç.</translation>
+        <source>Rush your target to knock them back and leave them briefly vulnerable.</source>
+        <translation>Hedefine atılıp onu geri savur ve kısa süreliğine savunmasız bırak.</translation>
     </message>
     <message>
         <source>Second Wind</source>
         <translation>İkinci Nefes</translation>
     </message>
     <message>
-        <source>Recover posture and stamina, then steady yourself for the next exchange.</source>
-        <translation>Duruşunu ve dayanıklılığını topla, sonra bir sonraki alışveriş için kendini sağlama al.</translation>
+        <source>Regain your balance and stamina and prepare to block the next blow.</source>
+        <translation>Dengeni ve dayanıklılığını geri kazanıp bir sonraki darbeyi engellemeye hazırlan.</translation>
     </message>
     <message>
         <source>Weapon Special / Shield Bash</source>
-        <translation>Silah Özel / Kalkan Vuruşu</translation>
+        <translation>Silah tekniği / Kalkan darbesi</translation>
     </message>
     <message>
-        <source>Use your weapon technique, or hold guard for a shield-bash stagger burst.</source>
-        <translation>Silah tekniğini kullan ya da kalkan vuruşuyla sersemletme için siperi basılı tut.</translation>
+        <source>Use your weapon technique, or hold guard and bash with your shield to stagger the enemy.</source>
+        <translation>Silah tekniğini kullan ya da savunmayı basılı tutup kalkan darbesiyle düşmanın dengesini boz.</translation>
     </message>
     <message>
         <source>Command Aura</source>
@@ -6554,8 +6554,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Siper kırıldı</translation>
     </message>
     <message>
-        <source>Punish window</source>
-        <translation>Ceza penceresi</translation>
+        <source>Counterattack now</source>
+        <translation>Şimdi karşı saldır</translation>
     </message>
     <message>
         <source>Sprinting</source>
@@ -6606,12 +6606,12 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Durum: %1</translation>
     </message>
     <message>
-        <source>Perfect guard live</source>
-        <translation>Kusursuz siper açık</translation>
+        <source>Perfect guard active</source>
+        <translation>Kusursuz savunma etkin</translation>
     </message>
     <message>
-        <source>Finisher primed</source>
-        <translation>Bitirici hazır</translation>
+        <source>Finishing blow ready</source>
+        <translation>Bitirici vuruş hazır</translation>
     </message>
     <message>
         <source>Aura %1</source>
@@ -6650,8 +6650,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Komuta Aurası Etkin · %1sn</translation>
     </message>
     <message>
-        <source>Activate Command Aura [3]</source>
-        <translation>Komuta Aurasını Etkinleştir [3]</translation>
+        <source>Activate Command Aura [%1]</source>
+        <translation>Komuta aurasını etkinleştir [%1]</translation>
     </message>
     <message>
         <source>Command Aura · %1s cooldown</source>
@@ -6678,8 +6678,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>ÇARPIŞMA DENETİMLERİ</translation>
     </message>
     <message>
-        <source>Rally autopilot engaged until the flag is planted</source>
-        <translation>Sancak dikilene kadar toplanma otomatik sürüşte</translation>
+        <source>The commander moves automatically until the flag is planted.</source>
+        <translation>Komutan sancağı dikene kadar otomatik hareket eder.</translation>
     </message>
     <message>
         <source>Combat HUD synced for close-quarters command</source>
@@ -6706,8 +6706,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>[%1] Kilitlen  [%2] Aura  [%3] Kamera</translation>
     </message>
     <message>
-        <source>[%1] Rally Orders  [%2] Return to RTS</source>
-        <translation>[%1] Toplanma Emirleri  [%2] RTS&apos;ye Dön</translation>
+        <source>[%1] Rally Orders  [%2] Tactical View</source>
+        <translation>[%1] Toplanma emirleri  [%2] Taktik görünüm</translation>
     </message>
     <message>
         <source>[%1] Bash  [%2] Rush  [%3] Second Wind</source>
@@ -6718,8 +6718,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>[%1] Kilitlen  [%2] Hamle  [%3] İkinci Nefes  [%4] Aura  [%5] Vuruş</translation>
     </message>
     <message>
-        <source>[%1] Place Rally  [%2] Camera  [%3] Return to RTS</source>
-        <translation>[%1] Toplanma Yerleştir  [%2] Kamera  [%3] RTS&apos;ye Dön</translation>
+        <source>[%1] Place Flag  [%2] Camera  [%3] Tactical View</source>
+        <translation>[%1] Sancak dik  [%2] Kamera  [%3] Taktik görünüm</translation>
     </message>
     <message>
         <source>[%1] Dodge  [%2] Jump  [%3] Ride</source>
@@ -7354,7 +7354,7 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     </message>
     <message>
         <source>Army Broken</source>
-        <translation>Ordu Kırıldı</translation>
+        <translation>Ordu bozguna uğradı</translation>
     </message>
     <message>
         <source>Mission Failed</source>
@@ -8773,8 +8773,8 @@ Kıdem bonusları · %1</translation>
         <translation>Çatışma Oyna</translation>
     </message>
     <message>
-        <source>Choose the field and deploy armies</source>
-        <translation>Meydanı seç ve orduları yerleştir</translation>
+        <source>Choose a battlefield and deploy your armies</source>
+        <translation>Savaş alanını seç ve ordularını konuşlandır</translation>
     </message>
     <message>
         <source>Battle</source>
@@ -8785,8 +8785,8 @@ Kıdem bonusları · %1</translation>
         <translation>Görevler</translation>
     </message>
     <message>
-        <source>One small field, one order to carry out</source>
-        <translation>Küçük bir meydan, yerine getirilecek tek bir emir</translation>
+        <source>Choose a standalone mission and complete its objectives</source>
+        <translation>Bağımsız bir görev seç ve hedeflerine ulaş</translation>
     </message>
     <message>
         <source>Detail</source>
@@ -8797,8 +8797,8 @@ Kıdem bonusları · %1</translation>
         <translation>Sefer</translation>
     </message>
     <message>
-        <source>March through the Second Punic War</source>
-        <translation>İkinci Pön Savaşı boyunca yürü</translation>
+        <source>Fight the battles of the Second Punic War</source>
+        <translation>İkinci Pön Savaşı’nın muharebelerine katıl</translation>
     </message>
     <message>
         <source>War Map</source>
@@ -8809,8 +8809,8 @@ Kıdem bonusları · %1</translation>
         <translation>Eğitim</translation>
     </message>
     <message>
-        <source>Learn to command in a guided first battle</source>
-        <translation>Yol gösterilen bir ilk savaşta komuta etmeyi öğren</translation>
+        <source>Learn to command your troops in a guided battle</source>
+        <translation>Eğitim savaşında birliklerine komuta etmeyi öğren</translation>
     </message>
     <message>
         <source>Training</source>
@@ -8829,16 +8829,16 @@ Kıdem bonusları · %1</translation>
         <translation>Emirler</translation>
     </message>
     <message>
-        <source>Record the current campaign state</source>
-        <translation>Şimdiki sefer durumunu kaydet</translation>
+        <source>Save your progress in this battle</source>
+        <translation>Bu savaştaki ilerlemeni kaydet</translation>
     </message>
     <message>
         <source>Archive</source>
         <translation>Arşiv</translation>
     </message>
     <message>
-        <source>Return to a saved command</source>
-        <translation>Kayıtlı bir komutaya dön</translation>
+        <source>Choose a saved game to resume</source>
+        <translation>Devam etmek için bir kayıt seç</translation>
     </message>
     <message>
         <source>Return</source>
@@ -8929,8 +8929,8 @@ Kıdem bonusları · %1</translation>
         <translation>Sürdür</translation>
     </message>
     <message>
-        <source>Return to the most recent save</source>
-        <translation>En son kayda dön</translation>
+        <source>Resume from your latest save</source>
+        <translation>Son kaydından devam et</translation>
     </message>
     <message>
         <source>Resume</source>
@@ -8942,15 +8942,15 @@ Kıdem bonusları · %1</translation>
     </message>
     <message>
         <source>Leaves the battle in progress - you will be asked first</source>
-        <translation>Süren savaştan çıkar – önce onayınız istenir</translation>
+        <translation>Devam eden savaştan ayrılmadan önce onayın istenir</translation>
     </message>
     <message>
         <source>Close this menu and carry on fighting</source>
         <translation>Bu menüyü kapat ve savaşmaya devam et</translation>
     </message>
     <message>
-        <source>Fight this battle again from the start</source>
-        <translation>Bu savaşı baştan yeniden ver</translation>
+        <source>Restart this battle from the beginning</source>
+        <translation>Bu savaşı baştan başlat</translation>
     </message>
     <message>
         <source>Again</source>
@@ -8982,7 +8982,7 @@ Kıdem bonusları · %1</translation>
     </message>
     <message>
         <source>Watch your recorded matches</source>
-        <translation>Kaydedilmiş maçlarınızı izleyin</translation>
+        <translation>Kaydettiğin maçları izle</translation>
     </message>
     <message>
         <source>Library</source>
@@ -8994,7 +8994,7 @@ Kıdem bonusları · %1</translation>
     </message>
     <message>
         <source>Play against others over the network</source>
-        <translation>Ağ üzerinden başkalarıyla oynayın</translation>
+        <translation>Ağ üzerinden diğer oyuncularla karşılaş</translation>
     </message>
     <message>
         <source>Network</source>
@@ -10599,8 +10599,8 @@ bir harita seç</translation>
         <translation>Komutan düşer — ve kanatlar içeri kapanır.</translation>
     </message>
     <message>
-        <source>Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one.</source>
-        <translation>Sekiz yüz kereste ve iki yüz taş; yakın koruluğu da son ekip sıyırdı. Bu, derin çamlar demek; o da uzun yol demek; o da derin çamlarda yaşayan neyse onun bize bir göz atması demek. Kol akşam karanlığında geri geçer ve beklemez. Ekibi böl. Uzağa gidene muhafız ver.</translation>
+        <source>Eight hundred timber and 210 stone by dusk. The last crew stripped the near grove. Split up and escort the crew taking the long road into the pines. The column won’t wait.</source>
+        <translation>Akşama kadar 800 kereste ve 210 taş gerek. Önceki ekip yakındaki koruyu kesti. İkiye ayrılın ve çamlığa giden uzun yolu tutan ekibe eşlik edin. Kol beklemez.</translation>
     </message>
     <message>
         <source>Fill the levy out of the Pinewater cut: eight hundred of timber and two hundred and ten of stone, cut and carried home before the column comes back through at dusk.</source>
@@ -18506,7 +18506,7 @@ Right-click to cancel.</source>
     </message>
     <message>
         <source>Liby-Phoenician Spear</source>
-        <translation>Libya-Fenike Mızrağı</translation>
+        <translation>Libya-Fenike Mızrakçısı</translation>
     </message>
     <message>
         <source>Libyan Archer</source>

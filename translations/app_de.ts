@@ -274,7 +274,7 @@
     <name>BarracksProductionView</name>
     <message>
         <source>Barracks production queue</source>
-        <translation>Kasernen-Ausbildungsliste</translation>
+        <translation>Ausbildungswarteschlange der Kaserne</translation>
     </message>
     <message>
         <source>BARRACKS</source>
@@ -461,7 +461,7 @@
     </message>
     <message>
         <source>YOUR COMMANDER, IN PERSON</source>
-        <translation>DEIN BEFEHLSHABER PERSÖNLICH</translation>
+        <translation>DEIN FELDHERR IM KAMPF</translation>
     </message>
     <message>
         <source>%1 felled, none lost</source>
@@ -2237,7 +2237,7 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     </message>
     <message>
         <source>Certainly not. My {resource} is for Roman purposes. Yours, I fear, are merely yours.</source>
-        <translation>Gewiss nicht. {resource} bei mir dient römischen Zwecken. {resource} bei Euch dient, fürchte ich, nur Euch selbst.</translation>
+        <translation>Gewiss nicht. Meine Vorräte an {resource} dienen Rom. Eure Pläne dienen, fürchte ich, nur Euch selbst.</translation>
     </message>
     <message>
         <source>Charge a camp head-on? That is how hunters become meat. Find another way and I will follow it.</source>
@@ -2281,7 +2281,7 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     </message>
     <message>
         <source>I am short. {amount} {resource} would keep my archers in the field. If you can spare it, send it.</source>
-        <translation>Ich bin knapp. {amount} {resource} würde meine Bogenschützen im Feld halten. Wenn Ihr könnt, sendet {resource}.</translation>
+        <translation>Meine Vorräte werden knapp. Mit {amount} {resource} könnten meine Bogenschützen weiterkämpfen. Schickt mir, was Ihr entbehren könnt.</translation>
     </message>
     <message>
         <source>I am under attack myself. My men are paid to guard my walls first, and I have read the contract.</source>
@@ -5688,7 +5688,7 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     </message>
     <message>
         <source>Collection order</source>
-        <translation>Sammelbefehl</translation>
+        <translation>Befehl zum Rohstoffabbau</translation>
     </message>
     <message>
         <source>Barracks delivery</source>
@@ -5700,7 +5700,7 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     </message>
     <message>
         <source>Rally order</source>
-        <translation>Sammelbefehl</translation>
+        <translation>Befehl zum Sammelpunkt</translation>
     </message>
     <message>
         <source>Stop command</source>
@@ -6251,7 +6251,7 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     </message>
     <message>
         <source>Their men fill whole squads first and any left over stay together as one smaller squad. No man is lost.</source>
-        <translation>Ihre Männer füllen zuerst ganze Trupps auf; wer übrig bleibt, bildet gemeinsam einen kleineren Trupp. Kein Mann geht verloren.</translation>
+        <translation>Deine Soldaten füllen zuerst ganze Trupps auf. Die übrigen bilden einen kleineren Trupp. Niemand geht verloren.</translation>
     </message>
     <message>
         <source>Select squads of the same kind that have lost men</source>
@@ -6363,7 +6363,7 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     </message>
     <message>
         <source>Lead Commander</source>
-        <translation>Feldherr führen</translation>
+        <translation>Feldherrn steuern</translation>
     </message>
     <message>
         <source>Lead</source>
@@ -6371,15 +6371,15 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     </message>
     <message>
         <source>Step into your commander&apos;s boots to fight and lead troops directly from the battlefield.</source>
-        <translation>Schlüpfen Sie in die Rolle Ihres Feldherrn, um direkt auf dem Schlachtfeld zu kämpfen und Truppen zu führen.</translation>
+        <translation>Übernimm deinen Feldherrn, um selbst zu kämpfen und deine Truppen auf dem Schlachtfeld zu führen.</translation>
     </message>
     <message>
         <source>Mode</source>
         <translation>Modus</translation>
     </message>
     <message>
-        <source>Switches between tactical RTS view and 3rd-person direct commander combat.</source>
-        <translation>Wechselt zwischen taktischer Echtzeitansicht und direktem Feldherrnkampf in der dritten Person.</translation>
+        <source>Switch between the tactical view and fighting as your commander in third person.</source>
+        <translation>Wechsle zwischen der taktischen Ansicht und dem Kampf in der Verfolgerperspektive deines Feldherrn.</translation>
     </message>
     <message>
         <source>Return</source>
@@ -6387,11 +6387,11 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     </message>
     <message>
         <source>Press %1 again at any time to return to the tactical battle view.</source>
-        <translation>Drücken Sie jederzeit erneut %1, um zur taktischen Schlachtansicht zurückzukehren.</translation>
+        <translation>Drücke erneut %1, um jederzeit zur taktischen Ansicht zurückzukehren.</translation>
     </message>
     <message>
         <source>Select your commander to take direct control</source>
-        <translation>Wählen Sie Ihren Feldherrn, um ihn direkt zu steuern</translation>
+        <translation>Wähle deinen Feldherrn aus, um ihn direkt zu steuern</translation>
     </message>
     <message>
         <source>Formation</source>
@@ -6407,7 +6407,7 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     </message>
     <message>
         <source>Works even when builders or commanders are selected alongside your troops.</source>
-        <translation>Funktioniert auch, wenn Bauarbeiter oder Feldherren zusammen mit Ihren Truppen gewählt sind.</translation>
+        <translation>Funktioniert auch, wenn du neben deinen Truppen Bauarbeiter oder Feldherren ausgewählt hast.</translation>
     </message>
     <message>
         <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
@@ -6466,71 +6466,71 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     </message>
     <message>
         <source>Planting flag</source>
-        <translation>Flagge wird gesetzt</translation>
+        <translation>Fahne wird aufgestellt</translation>
     </message>
     <message>
         <source>Moving commander</source>
-        <translation>Befehlshaber marschiert</translation>
+        <translation>Feldherr marschiert</translation>
     </message>
     <message>
         <source>Flag active</source>
-        <translation>Flagge aktiv</translation>
+        <translation>Fahne aufgestellt</translation>
     </message>
     <message>
         <source>Ready</source>
         <translation>Bereit</translation>
     </message>
     <message>
-        <source>Left-click a destination to confirm the rally flag.</source>
-        <translation>Linksklick auf ein Ziel, um die Sammelflagge zu bestätigen.</translation>
+        <source>Left-click where you want the commander to plant the rally flag.</source>
+        <translation>Klicke mit der linken Maustaste dorthin, wo dein Feldherr die Sammelfahne aufstellen soll.</translation>
     </message>
     <message>
-        <source>The commander is planting the flag. Interruptions will cancel the rally.</source>
-        <translation>Der Befehlshaber setzt die Flagge. Unterbrechungen brechen das Sammeln ab.</translation>
+        <source>The commander is planting the flag. Interrupting him cancels the rally.</source>
+        <translation>Der Feldherr stellt die Fahne auf. Wird er unterbrochen, entfällt der Sammelbefehl.</translation>
     </message>
     <message>
-        <source>The commander is marching to the chosen point before planting the flag.</source>
-        <translation>Der Befehlshaber marschiert zum gewählten Punkt, bevor er die Flagge setzt.</translation>
+        <source>The commander is on the way to plant the flag.</source>
+        <translation>Der Feldherr ist unterwegs, um die Fahne aufzustellen.</translation>
     </message>
     <message>
-        <source>Troops have already received a normal move order to this rally flag.</source>
-        <translation>Die Truppen haben bereits einen normalen Bewegungsbefehl zu dieser Sammelflagge erhalten.</translation>
+        <source>Your troops have orders to move to this flag.</source>
+        <translation>Deine Truppen haben den Befehl, zu dieser Fahne zu marschieren.</translation>
     </message>
     <message>
-        <source>Choose a destination, march there, plant the flag, then order all controllable troops there.</source>
-        <translation>Wähle ein Ziel, marschiere dorthin, setze die Flagge und befiehl dann alle steuerbaren Truppen dorthin.</translation>
+        <source>Choose a destination. Your commander will march there, plant the flag and order all troops under your control to gather there.</source>
+        <translation>Wähle ein Ziel. Dein Feldherr marschiert dorthin, stellt die Fahne auf und ruft alle Truppen unter deinem Befehl zu sich.</translation>
     </message>
     <message>
-        <source>Cancel Rally Placement</source>
-        <translation>Setzen der Sammelflagge abbrechen</translation>
+        <source>Cancel Flag Placement</source>
+        <translation>Aufstellen abbrechen</translation>
     </message>
     <message>
-        <source>Rally In Progress</source>
-        <translation>Sammeln läuft</translation>
+        <source>Rally in Progress</source>
+        <translation>Truppen sammeln sich</translation>
     </message>
     <message>
-        <source>Reposition Rally [R]</source>
-        <translation>Sammelpunkt verlegen [R]</translation>
+        <source>Move Rally Flag [%1]</source>
+        <translation>Sammelfahne versetzen [%1]</translation>
     </message>
     <message>
-        <source>Place Rally [R]</source>
-        <translation>Sammelpunkt setzen [R]</translation>
+        <source>Place Rally Flag [%1]</source>
+        <translation>Sammelfahne setzen [%1]</translation>
     </message>
     <message>
         <source>Vanguard Rush</source>
         <translation>Vorhutansturm</translation>
     </message>
     <message>
-        <source>Explode forward into the focused enemy and open a punish.</source>
-        <translation>Stürme explosiv auf den anvisierten Feind zu und eröffne eine Strafgelegenheit.</translation>
+        <source>Rush your target to knock them back and leave them briefly vulnerable.</source>
+        <translation>Stürme auf dein Ziel zu und stoße es zurück. Es ist dann kurz verwundbar.</translation>
     </message>
     <message>
         <source>Second Wind</source>
         <translation>Zweiter Atem</translation>
     </message>
     <message>
-        <source>Recover posture and stamina, then steady yourself for the next exchange.</source>
-        <translation>Stelle Haltung und Ausdauer wieder her und sammle dich für den nächsten Schlagabtausch.</translation>
+        <source>Regain your balance and stamina and prepare to block the next blow.</source>
+        <translation>Finde dein Gleichgewicht wieder, regeneriere Ausdauer und mach dich bereit, den nächsten Schlag abzuwehren.</translation>
     </message>
     <message>
         <source>Command Aura</source>
@@ -6549,8 +6549,8 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Deckung gebrochen</translation>
     </message>
     <message>
-        <source>Punish window</source>
-        <translation>Strafgelegenheit</translation>
+        <source>Counterattack now</source>
+        <translation>Jetzt kontern</translation>
     </message>
     <message>
         <source>Sprinting</source>
@@ -6605,12 +6605,12 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Zustand: %1</translation>
     </message>
     <message>
-        <source>Perfect guard live</source>
+        <source>Perfect guard active</source>
         <translation>Perfekte Parade aktiv</translation>
     </message>
     <message>
-        <source>Finisher primed</source>
-        <translation>Finisher bereit</translation>
+        <source>Finishing blow ready</source>
+        <translation>Todesstoß bereit</translation>
     </message>
     <message>
         <source>Aura %1</source>
@@ -6645,8 +6645,8 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Befehlsaura aktiv · %1 s</translation>
     </message>
     <message>
-        <source>Activate Command Aura [3]</source>
-        <translation>Befehlsaura aktivieren [3]</translation>
+        <source>Activate Command Aura [%1]</source>
+        <translation>Befehlsaura aktivieren [%1]</translation>
     </message>
     <message>
         <source>Command Aura · %1s cooldown</source>
@@ -6669,8 +6669,8 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>KAMPFSTEUERUNG</translation>
     </message>
     <message>
-        <source>Rally autopilot engaged until the flag is planted</source>
-        <translation>Sammel-Autopilot aktiv, bis die Flagge steht</translation>
+        <source>The commander moves automatically until the flag is planted.</source>
+        <translation>Der Feldherr bewegt sich selbstständig, bis die Fahne steht.</translation>
     </message>
     <message>
         <source>Combat HUD synced for close-quarters command</source>
@@ -6689,8 +6689,8 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Waffentechnik / Schildstoß</translation>
     </message>
     <message>
-        <source>Use your weapon technique, or hold guard for a shield-bash stagger burst.</source>
-        <translation>Setze deine Waffentechnik ein oder halte die Deckung für einen betäubenden Schildstoß.</translation>
+        <source>Use your weapon technique, or hold guard and bash with your shield to stagger the enemy.</source>
+        <translation>Setze deine Waffentechnik ein oder halte die Deckung und bringe den Gegner mit einem Schildstoß ins Taumeln.</translation>
     </message>
     <message>
         <source>[%1] Strike  [%2] Guard</source>
@@ -6709,8 +6709,8 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>[%1] Anvisieren  [%2] Aura  [%3] Kamera</translation>
     </message>
     <message>
-        <source>[%1] Rally Orders  [%2] Return to RTS</source>
-        <translation>[%1] Sammelbefehle  [%2] Zurück zur RTS-Sicht</translation>
+        <source>[%1] Rally Orders  [%2] Tactical View</source>
+        <translation>[%1] Sammelbefehle  [%2] Taktikansicht</translation>
     </message>
     <message>
         <source>[%1] Bash  [%2] Rush  [%3] Second Wind</source>
@@ -6721,8 +6721,8 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>[%1] Anvisieren  [%2] Ansturm  [%3] Zweiter Atem  [%4] Aura  [%5] Stoß</translation>
     </message>
     <message>
-        <source>[%1] Place Rally  [%2] Camera  [%3] Return to RTS</source>
-        <translation>[%1] Sammelpunkt setzen  [%2] Kamera  [%3] Zurück zur RTS-Sicht</translation>
+        <source>[%1] Place Flag  [%2] Camera  [%3] Tactical View</source>
+        <translation>[%1] Fahne setzen  [%2] Kamera  [%3] Taktikansicht</translation>
     </message>
     <message>
         <source>[%1] Dodge  [%2] Jump  [%3] Ride</source>
@@ -6936,7 +6936,7 @@ Jede Rekrutierung kostet die Männer ihrer Einheit; die Reserve einer Kaserne he
     </message>
     <message>
         <source>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</source>
-        <translation>Nächstes Produktionsgebäude (%1). Truppen ausheben oder handeln, ohne die Kamera zu bewegen; mit gedrückter Umschalttaste blicken Sie dorthin.</translation>
+        <translation>Nächstes Produktionsgebäude (%1). Rekrutiere Truppen oder handle, ohne die Kamera zu bewegen. Halte die Umschalttaste gedrückt, um das Gebäude anzusehen.</translation>
     </message>
 </context>
 <context>
@@ -8791,8 +8791,8 @@ Veteranenboni · %1</translation>
         <translation>Scharmützel spielen</translation>
     </message>
     <message>
-        <source>Choose the field and deploy armies</source>
-        <translation>Wähle das Schlachtfeld und stelle Armeen auf</translation>
+        <source>Choose a battlefield and deploy your armies</source>
+        <translation>Wähle ein Schlachtfeld und stelle deine Armeen auf</translation>
     </message>
     <message>
         <source>Battle</source>
@@ -8803,8 +8803,8 @@ Veteranenboni · %1</translation>
         <translation>Feldzug</translation>
     </message>
     <message>
-        <source>March through the Second Punic War</source>
-        <translation>Ziehe durch den Zweiten Punischen Krieg</translation>
+        <source>Fight the battles of the Second Punic War</source>
+        <translation>Kämpfe im Zweiten Punischen Krieg</translation>
     </message>
     <message>
         <source>Start here</source>
@@ -8827,16 +8827,16 @@ Veteranenboni · %1</translation>
         <translation>Befehle</translation>
     </message>
     <message>
-        <source>Record the current campaign state</source>
-        <translation>Den aktuellen Feldzugsstand festhalten</translation>
+        <source>Save your progress in this battle</source>
+        <translation>Speichere deinen Fortschritt in dieser Schlacht</translation>
     </message>
     <message>
         <source>Archive</source>
         <translation>Archiv</translation>
     </message>
     <message>
-        <source>Return to a saved command</source>
-        <translation>Zu einem gespeicherten Kommando zurückkehren</translation>
+        <source>Choose a saved game to resume</source>
+        <translation>Wähle einen Spielstand zum Fortsetzen</translation>
     </message>
     <message>
         <source>Return</source>
@@ -8899,8 +8899,8 @@ Veteranenboni · %1</translation>
         <translation>Tutorial</translation>
     </message>
     <message>
-        <source>Learn to command in a guided first battle</source>
-        <translation>Lerne das Befehlen in einer geführten ersten Schlacht</translation>
+        <source>Learn to command your troops in a guided battle</source>
+        <translation>Lerne in einer Übungsschlacht, deine Truppen zu führen</translation>
     </message>
     <message>
         <source>Training</source>
@@ -8923,8 +8923,8 @@ Veteranenboni · %1</translation>
         <translation>Einsätze</translation>
     </message>
     <message>
-        <source>One small field, one order to carry out</source>
-        <translation>Ein kleines Feld, ein Befehl</translation>
+        <source>Choose a standalone mission and complete its objectives</source>
+        <translation>Wähle einen einzelnen Einsatz und erfülle seine Ziele</translation>
     </message>
     <message>
         <source>Detail</source>
@@ -8935,8 +8935,8 @@ Veteranenboni · %1</translation>
         <translation>Weiter</translation>
     </message>
     <message>
-        <source>Return to the most recent save</source>
-        <translation>Zum letzten Spielstand zurückkehren</translation>
+        <source>Resume from your latest save</source>
+        <translation>Spiele ab dem letzten Speicherpunkt weiter</translation>
     </message>
     <message>
         <source>Resume</source>
@@ -8955,8 +8955,8 @@ Veteranenboni · %1</translation>
         <translation>Dieses Menü schließen und weiterkämpfen</translation>
     </message>
     <message>
-        <source>Fight this battle again from the start</source>
-        <translation>Diese Schlacht von vorn schlagen</translation>
+        <source>Restart this battle from the beginning</source>
+        <translation>Beginne diese Schlacht von vorn</translation>
     </message>
     <message>
         <source>Again</source>
@@ -10605,8 +10605,8 @@ um die Vorschau zu sehen</translation>
         <translation>Der Sporn teilt sie für uns, und das ist die einzige Freundlichkeit, die dieser Boden bietet. Karrentor im Westen, Ziegenpfad im Osten, und sie treffen sich nur dort, wo wir stehen. Du kannst nicht beide Mündungen halten. Wähl eine, halte sie, und rühr dich, wenn die Hörner es sagen.</translation>
     </message>
     <message>
-        <source>Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one.</source>
-        <translation>Achthundert Holz und zweihundert Stein, und den nahen Bestand hat der letzte Trupp kahl geschlagen. Das heißt die tiefen Kiefern, das heißt der lange Weg, das heißt, was in den tiefen Kiefern lebt, bekommt uns zu sehen. Die Kolonne kommt in der Dämmerung zurück und sie wartet nicht. Teilt den Trupp. Gebt dem fernen Geleit.</translation>
+        <source>Eight hundred timber and 210 stone by dusk. The last crew stripped the near grove. Split up and escort the crew taking the long road into the pines. The column won’t wait.</source>
+        <translation>800 Holz und 210 Stein bis zur Dämmerung. Der letzte Trupp hat den nahen Hain gerodet. Teilt euch auf und eskortiert den Trupp auf dem langen Weg in den Kiefernwald. Die Kolonne wartet nicht.</translation>
     </message>
     <message>
         <source>Fill the levy out of the Pinewater cut: eight hundred of timber and two hundred and ten of stone, cut and carried home before the column comes back through at dusk.</source>
@@ -15312,7 +15312,7 @@ Rechtsklick zum Abbrechen.</translation>
     </message>
     <message>
         <source>Selects your next Barracks, Home, Temple, Marketplace, or Mercenary Camp so you can queue troops or trade from anywhere. Hold Shift to centre the camera on it.</source>
-        <translation>Wählt Ihre nächste Kaserne, Ihr Haus, Ihren Tempel, Marktplatz oder Söldnerlager, damit Sie von überall Truppen ausheben oder handeln können. Halten Sie Umschalt, um die Kamera darauf zu zentrieren.</translation>
+        <translation>Wählt deine nächste Kaserne, dein nächstes Haus, deinen nächsten Tempel, Marktplatz oder dein nächstes Söldnerlager aus. So kannst du von überall rekrutieren oder handeln. Halte die Umschalttaste gedrückt, um die Kamera dort zu zentrieren.</translation>
     </message>
     <message>
         <source>Open builder structure list</source>
@@ -15320,7 +15320,7 @@ Rechtsklick zum Abbrechen.</translation>
     </message>
     <message>
         <source>Enters construction mode for selected builders; press 1-9 or Alt+1-9 to pick a structure.</source>
-        <translation>Versetzt gewählte Bauarbeiter in den Baumodus; drücken Sie 1-9 oder Alt+1-9, um ein Gebäude zu wählen.</translation>
+        <translation>Versetzt ausgewählte Bauarbeiter in den Baumodus. Wähle mit 1–9 oder Alt+1–9 ein Gebäude aus.</translation>
     </message>
     <message>
         <source>Collect resource</source>
@@ -15352,7 +15352,7 @@ Rechtsklick zum Abbrechen.</translation>
     </message>
     <message>
         <source>Orders selected builders to dismantle one of your own buildings and recover part of its cost.</source>
-        <translation>Befiehlt gewählten Bauarbeitern, eines Ihrer Gebäude abzureißen und einen Teil der Kosten zurückzugewinnen.</translation>
+        <translation>Befiehlt ausgewählten Bauarbeitern, eines deiner Gebäude abzureißen. Du erhältst einen Teil der Kosten zurück.</translation>
     </message>
     <message>
         <source>Join depleted squads</source>
@@ -17192,7 +17192,7 @@ Rechtsklick zum Abbrechen.</translation>
     </message>
     <message>
         <source>Select a file to see what it will contain.</source>
-        <translation>Wählen Sie eine Datei, um zu sehen, was sie enthält.</translation>
+        <translation>Wähle eine Datei aus, um ihren Inhalt anzusehen.</translation>
     </message>
     <message>
         <source>Include a screenshot of the window</source>

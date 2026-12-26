@@ -1315,7 +1315,7 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     <name>CommanderMessagePanel</name>
     <message>
         <source>Click to dismiss</source>
-        <translation>Clique para dispensar</translation>
+        <translation>Clique para fechar</translation>
     </message>
     <message>
         <source>ALLY</source>
@@ -5230,15 +5230,15 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
     <message>
         <source>Save storage unavailable</source>
-        <translation>Armazenamento de saves indisponível</translation>
+        <translation>Armazenamento de jogos salvos indisponível</translation>
     </message>
     <message>
         <source>Save slot &apos;%1&apos; is corrupted: %2</source>
-        <translation>O slot de save &apos;%1&apos; está corrompido: %2</translation>
+        <translation>O espaço de salvamento &apos;%1&apos; está corrompido: %2</translation>
     </message>
     <message>
         <source>Exception while loading save &apos;%1&apos;: %2</source>
-        <translation>Exceção ao carregar o save &apos;%1&apos;: %2</translation>
+        <translation>Exceção ao carregar o jogo salvo &apos;%1&apos;: %2</translation>
     </message>
     <message>
         <source>Cannot write &apos;%1&apos;: %2</source>
@@ -5270,7 +5270,7 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
     <message>
         <source>&apos;%1&apos; restored no units at all, so there is no battle to return to. The save is unusable and the battle that was running was left alone.</source>
-        <translation>&apos;%1&apos; não restaurou nenhuma unidade, então não há batalha para onde voltar. O save está inutilizável e a batalha em andamento continua intacta.</translation>
+        <translation>&apos;%1&apos; não restaurou nenhuma unidade, então não há batalha para onde voltar. O jogo salvo está inutilizável e a batalha em andamento continua intacta.</translation>
     </message>
 </context>
 <context>
@@ -5809,8 +5809,8 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     <message numerus="yes">
         <source>%n attacking</source>
         <translation>
-            <numerusform>Um atacando</numerusform>
-            <numerusform>%n atacando</numerusform>
+            <numerusform>%n em ataque</numerusform>
+            <numerusform>%n em ataque</numerusform>
         </translation>
     </message>
     <message>
@@ -6363,7 +6363,7 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
     <message>
         <source>Lead Commander</source>
-        <translation>Liderar comandante</translation>
+        <translation>Controlar comandante</translation>
     </message>
     <message>
         <source>Lead</source>
@@ -6378,8 +6378,8 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Modo</translation>
     </message>
     <message>
-        <source>Switches between tactical RTS view and 3rd-person direct commander combat.</source>
-        <translation>Alterna entre a visão tática de estratégia e o combate direto do comandante em terceira pessoa.</translation>
+        <source>Switch between the tactical view and fighting as your commander in third person.</source>
+        <translation>Alterne entre a visão tática e o combate em terceira pessoa no controle do comandante.</translation>
     </message>
     <message>
         <source>Return</source>
@@ -6470,7 +6470,7 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
     <message>
         <source>Moving commander</source>
-        <translation>Movendo o comandante</translation>
+        <translation>Comandante a caminho</translation>
     </message>
     <message>
         <source>Flag active</source>
@@ -6481,56 +6481,56 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Pronto</translation>
     </message>
     <message>
-        <source>Left-click a destination to confirm the rally flag.</source>
-        <translation>Clique com o botão esquerdo em um destino para confirmar o estandarte.</translation>
+        <source>Left-click where you want the commander to plant the rally flag.</source>
+        <translation>Clique com o botão esquerdo onde o comandante deve fincar o estandarte de reunião.</translation>
     </message>
     <message>
-        <source>The commander is planting the flag. Interruptions will cancel the rally.</source>
-        <translation>O comandante está fincando o estandarte. Interrupções cancelam a reunião.</translation>
+        <source>The commander is planting the flag. Interrupting him cancels the rally.</source>
+        <translation>O comandante está fincando o estandarte. Se for interrompido, a ordem de reunião será cancelada.</translation>
     </message>
     <message>
-        <source>The commander is marching to the chosen point before planting the flag.</source>
-        <translation>O comandante está marchando até o ponto escolhido antes de fincar o estandarte.</translation>
+        <source>The commander is on the way to plant the flag.</source>
+        <translation>O comandante está a caminho para fincar o estandarte.</translation>
     </message>
     <message>
-        <source>Troops have already received a normal move order to this rally flag.</source>
-        <translation>As tropas já receberam uma ordem normal de movimento para este estandarte.</translation>
+        <source>Your troops have orders to move to this flag.</source>
+        <translation>Suas tropas receberam ordens de ir até este estandarte.</translation>
     </message>
     <message>
-        <source>Choose a destination, march there, plant the flag, then order all controllable troops there.</source>
-        <translation>Escolha um destino, marche até lá, finque o estandarte e depois ordene que todas as tropas controláveis sigam para lá.</translation>
+        <source>Choose a destination. Your commander will march there, plant the flag and order all troops under your control to gather there.</source>
+        <translation>Escolha um destino. O comandante irá até lá, fincará o estandarte e ordenará que todas as tropas sob seu controle se reúnam no local.</translation>
     </message>
     <message>
-        <source>Cancel Rally Placement</source>
-        <translation>Cancelar posicionamento da reunião</translation>
+        <source>Cancel Flag Placement</source>
+        <translation>Cancelar posicionamento</translation>
     </message>
     <message>
-        <source>Rally In Progress</source>
-        <translation>Reunião em andamento</translation>
+        <source>Rally in Progress</source>
+        <translation>Tropas em reunião</translation>
     </message>
     <message>
-        <source>Reposition Rally [R]</source>
-        <translation>Reposicionar reunião [R]</translation>
+        <source>Move Rally Flag [%1]</source>
+        <translation>Mover estandarte [%1]</translation>
     </message>
     <message>
-        <source>Place Rally [R]</source>
-        <translation>Posicionar reunião [R]</translation>
+        <source>Place Rally Flag [%1]</source>
+        <translation>Fincar estandarte [%1]</translation>
     </message>
     <message>
         <source>Vanguard Rush</source>
         <translation>Investida da vanguarda</translation>
     </message>
     <message>
-        <source>Explode forward into the focused enemy and open a punish.</source>
-        <translation>Avance explosivamente sobre o inimigo focado e abra uma janela de punição.</translation>
+        <source>Rush your target to knock them back and leave them briefly vulnerable.</source>
+        <translation>Avance contra o alvo para empurrá-lo e deixá-lo vulnerável por alguns instantes.</translation>
     </message>
     <message>
         <source>Second Wind</source>
         <translation>Segundo fôlego</translation>
     </message>
     <message>
-        <source>Recover posture and stamina, then steady yourself for the next exchange.</source>
-        <translation>Recupere postura e vigor e prepare-se para a próxima troca de golpes.</translation>
+        <source>Regain your balance and stamina and prepare to block the next blow.</source>
+        <translation>Recupere o equilíbrio e o vigor e prepare-se para bloquear o próximo golpe.</translation>
     </message>
     <message>
         <source>Command Aura</source>
@@ -6549,8 +6549,8 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Guarda quebrada</translation>
     </message>
     <message>
-        <source>Punish window</source>
-        <translation>Janela de punição</translation>
+        <source>Counterattack now</source>
+        <translation>Contra-ataque agora</translation>
     </message>
     <message>
         <source>Sprinting</source>
@@ -6605,11 +6605,11 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Estado: %1</translation>
     </message>
     <message>
-        <source>Perfect guard live</source>
-        <translation>Guarda perfeita ativa</translation>
+        <source>Perfect guard active</source>
+        <translation>Defesa perfeita ativa</translation>
     </message>
     <message>
-        <source>Finisher primed</source>
+        <source>Finishing blow ready</source>
         <translation>Golpe final pronto</translation>
     </message>
     <message>
@@ -6645,8 +6645,8 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Aura de comando ativa · %1s</translation>
     </message>
     <message>
-        <source>Activate Command Aura [3]</source>
-        <translation>Ativar aura de comando [3]</translation>
+        <source>Activate Command Aura [%1]</source>
+        <translation>Ativar aura de comando [%1]</translation>
     </message>
     <message>
         <source>Command Aura · %1s cooldown</source>
@@ -6669,8 +6669,8 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>CONTROLES DE COMBATE</translation>
     </message>
     <message>
-        <source>Rally autopilot engaged until the flag is planted</source>
-        <translation>Piloto automático de reunião ativo até o estandarte ser fincado</translation>
+        <source>The commander moves automatically until the flag is planted.</source>
+        <translation>O comandante se move automaticamente até fincar o estandarte.</translation>
     </message>
     <message>
         <source>Combat HUD synced for close-quarters command</source>
@@ -6686,11 +6686,11 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
     <message>
         <source>Weapon Special / Shield Bash</source>
-        <translation>Especial de arma / Golpe de escudo</translation>
+        <translation>Técnica de arma / Golpe de escudo</translation>
     </message>
     <message>
-        <source>Use your weapon technique, or hold guard for a shield-bash stagger burst.</source>
-        <translation>Use a técnica da sua arma ou mantenha a guarda para um golpe de escudo atordoante.</translation>
+        <source>Use your weapon technique, or hold guard and bash with your shield to stagger the enemy.</source>
+        <translation>Use a técnica da arma ou mantenha a defesa e golpeie com o escudo para desequilibrar o inimigo.</translation>
     </message>
     <message>
         <source>[%1] Strike  [%2] Guard</source>
@@ -6709,8 +6709,8 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>[%1] Travar  [%2] Aura  [%3] Câmera</translation>
     </message>
     <message>
-        <source>[%1] Rally Orders  [%2] Return to RTS</source>
-        <translation>[%1] Ordens de reunião  [%2] Voltar ao RTS</translation>
+        <source>[%1] Rally Orders  [%2] Tactical View</source>
+        <translation>[%1] Ordens de reunião  [%2] Visão tática</translation>
     </message>
     <message>
         <source>[%1] Bash  [%2] Rush  [%3] Second Wind</source>
@@ -6721,8 +6721,8 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>[%1] Travar  [%2] Investida  [%3] Segundo fôlego  [%4] Aura  [%5] Golpe</translation>
     </message>
     <message>
-        <source>[%1] Place Rally  [%2] Camera  [%3] Return to RTS</source>
-        <translation>[%1] Posicionar reunião  [%2] Câmera  [%3] Voltar ao RTS</translation>
+        <source>[%1] Place Flag  [%2] Camera  [%3] Tactical View</source>
+        <translation>[%1] Fincar estandarte  [%2] Câmera  [%3] Visão tática</translation>
     </message>
     <message>
         <source>[%1] Dodge  [%2] Jump  [%3] Ride</source>
@@ -7357,7 +7357,7 @@ Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o li
     </message>
     <message>
         <source>Army Broken</source>
-        <translation>Exército Destroçado</translation>
+        <translation>Exército em debandada</translation>
     </message>
     <message>
         <source>Mission Failed</source>
@@ -7894,7 +7894,7 @@ Bônus de veterano · %1</translation>
     </message>
     <message>
         <source>Save files found in the exports folder:</source>
-        <translation>Arquivos de save encontrados na pasta de exportações:</translation>
+        <translation>Jogos salvos na pasta de exportações:</translation>
     </message>
     <message>
         <source>Import</source>
@@ -7906,7 +7906,7 @@ Bônus de veterano · %1</translation>
     </message>
     <message>
         <source>No importable save files were found.</source>
-        <translation>Nenhum arquivo de save importável foi encontrado.</translation>
+        <translation>Nenhum jogo salvo disponível para importação.</translation>
     </message>
     <message>
         <source>Pick a saved game first.</source>
@@ -7918,11 +7918,11 @@ Bônus de veterano · %1</translation>
     </message>
     <message>
         <source>Saves are unavailable: %1</source>
-        <translation>Os saves estão indisponíveis: %1</translation>
+        <translation>Não foi possível acessar os jogos salvos. Motivo: %1</translation>
     </message>
     <message>
         <source>The save database could not be read and a new one was started. Your previous file was kept at %1.</source>
-        <translation>Não foi possível ler o banco de dados de saves, e um novo foi criado. Seu arquivo anterior foi mantido em %1.</translation>
+        <translation>Não foi possível ler o banco de dados de jogos salvos, e um novo foi criado. Seu arquivo anterior foi mantido em %1.</translation>
     </message>
     <message>
         <source>No saved games yet. Save a battle from the menu, or press the quicksave key while you play.</source>
@@ -7930,7 +7930,7 @@ Bônus de veterano · %1</translation>
     </message>
     <message>
         <source>Untitled save</source>
-        <translation>Save sem nome</translation>
+        <translation>Jogo salvo sem nome</translation>
     </message>
     <message>
         <source>Unknown map</source>
@@ -7946,11 +7946,11 @@ Bônus de veterano · %1</translation>
     </message>
     <message>
         <source>This save will load</source>
-        <translation>Este save vai carregar</translation>
+        <translation>Este jogo salvo pode ser carregado</translation>
     </message>
     <message>
         <source>This save will not load</source>
-        <translation>Este save não vai carregar</translation>
+        <translation>Não é possível carregar este jogo salvo</translation>
     </message>
     <message>
         <source>&quot;%1&quot; decompressed cleanly and contains a complete battlefield.</source>
@@ -7958,11 +7958,11 @@ Bônus de veterano · %1</translation>
     </message>
     <message>
         <source>This save was written by a different version of the game.</source>
-        <translation>Este save foi gravado por outra versão do jogo.</translation>
+        <translation>Este jogo foi salvo em outra versão.</translation>
     </message>
     <message>
         <source>Delete this save?</source>
-        <translation>Excluir este save?</translation>
+        <translation>Excluir este jogo salvo?</translation>
     </message>
     <message>
         <source>&quot;%1&quot; will be deleted. This cannot be undone.</source>
@@ -7982,7 +7982,7 @@ Bônus de veterano · %1</translation>
     </message>
     <message>
         <source>Import save</source>
-        <translation>Importar save</translation>
+        <translation>Importar jogo salvo</translation>
     </message>
     <message>
         <source>Import failed: %1</source>
@@ -8788,11 +8788,11 @@ Bônus de veterano · %1</translation>
     </message>
     <message>
         <source>Play Skirmish</source>
-        <translation>Jogar escaramuça</translation>
+        <translation>Jogar uma escaramuça</translation>
     </message>
     <message>
-        <source>Choose the field and deploy armies</source>
-        <translation>Escolha o campo e posicione os exércitos</translation>
+        <source>Choose a battlefield and deploy your armies</source>
+        <translation>Escolha o campo de batalha e posicione seus exércitos</translation>
     </message>
     <message>
         <source>Battle</source>
@@ -8803,8 +8803,8 @@ Bônus de veterano · %1</translation>
         <translation>Campanha</translation>
     </message>
     <message>
-        <source>March through the Second Punic War</source>
-        <translation>Marche através da Segunda Guerra Púnica</translation>
+        <source>Fight the battles of the Second Punic War</source>
+        <translation>Trave as batalhas da Segunda Guerra Púnica</translation>
     </message>
     <message>
         <source>Start here</source>
@@ -8827,16 +8827,16 @@ Bônus de veterano · %1</translation>
         <translation>Ordens</translation>
     </message>
     <message>
-        <source>Record the current campaign state</source>
-        <translation>Registre o estado atual da campanha</translation>
+        <source>Save your progress in this battle</source>
+        <translation>Salve seu progresso nesta batalha</translation>
     </message>
     <message>
         <source>Archive</source>
         <translation>Arquivo</translation>
     </message>
     <message>
-        <source>Return to a saved command</source>
-        <translation>Retorne a um comando salvo</translation>
+        <source>Choose a saved game to resume</source>
+        <translation>Escolha um jogo salvo para continuar</translation>
     </message>
     <message>
         <source>Return</source>
@@ -8899,8 +8899,8 @@ Bônus de veterano · %1</translation>
         <translation>Tutorial</translation>
     </message>
     <message>
-        <source>Learn to command in a guided first battle</source>
-        <translation>Aprenda a comandar em uma primeira batalha guiada</translation>
+        <source>Learn to command your troops in a guided battle</source>
+        <translation>Aprenda a comandar suas tropas em uma batalha guiada</translation>
     </message>
     <message>
         <source>Training</source>
@@ -8923,8 +8923,8 @@ Bônus de veterano · %1</translation>
         <translation>Missões</translation>
     </message>
     <message>
-        <source>One small field, one order to carry out</source>
-        <translation>Um campo pequeno, uma ordem a cumprir</translation>
+        <source>Choose a standalone mission and complete its objectives</source>
+        <translation>Escolha uma missão avulsa e cumpra os objetivos</translation>
     </message>
     <message>
         <source>Detail</source>
@@ -8935,8 +8935,8 @@ Bônus de veterano · %1</translation>
         <translation>Continuar</translation>
     </message>
     <message>
-        <source>Return to the most recent save</source>
-        <translation>Volte ao save mais recente</translation>
+        <source>Resume from your latest save</source>
+        <translation>Continue a partir do último jogo salvo</translation>
     </message>
     <message>
         <source>Resume</source>
@@ -8955,8 +8955,8 @@ Bônus de veterano · %1</translation>
         <translation>Fechar este menu e continuar lutando</translation>
     </message>
     <message>
-        <source>Fight this battle again from the start</source>
-        <translation>Travar esta batalha de novo desde o início</translation>
+        <source>Restart this battle from the beginning</source>
+        <translation>Recomece esta batalha do zero</translation>
     </message>
     <message>
         <source>Again</source>
@@ -10605,8 +10605,8 @@ para ver a prévia</translation>
         <translation>O esporão os separa por nós, que é a única gentileza que este terreno oferece. Portão de carroças a oeste, trilha de cabras a leste, e eles só se encontram onde estamos. Você não segura as duas bocas. Escolha uma, segure-a e mova-se quando as trompas mandarem.</translation>
     </message>
     <message>
-        <source>Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one.</source>
-        <translation>Oitocentos de madeira e duzentos de pedra, e o bosque próximo foi raspado pela última turma. Isso significa os pinheiros fundos, o que significa a estrada longa, o que significa que o que vive nos pinheiros fundos vai nos ver. A coluna volta a passar ao anoitecer e não espera. Divida a turma. Escolte a que for longe.</translation>
+        <source>Eight hundred timber and 210 stone by dusk. The last crew stripped the near grove. Split up and escort the crew taking the long road into the pines. The column won’t wait.</source>
+        <translation>800 de madeira e 210 de pedra até o anoitecer. A última equipe derrubou o bosque próximo. Dividam-se e escoltem quem pegar o caminho longo até o pinhal. A coluna não vai esperar.</translation>
     </message>
     <message>
         <source>Fill the levy out of the Pinewater cut: eight hundred of timber and two hundred and ten of stone, cut and carried home before the column comes back through at dusk.</source>
@@ -15024,7 +15024,7 @@ Clique com o botão direito para cancelar.</translation>
     </message>
     <message>
         <source>Place commander rally flag</source>
-        <translation>Colocar a bandeira de reunião do comandante</translation>
+        <translation>Fincar o estandarte de reunião do comandante</translation>
     </message>
     <message>
         <source>Move forward</source>
@@ -16591,7 +16591,7 @@ Clique com o botão direito para cancelar.</translation>
     </message>
     <message>
         <source>Name the save first.</source>
-        <translation>Dê um nome ao save primeiro.</translation>
+        <translation>Antes de salvar, dê um nome ao jogo.</translation>
     </message>
     <message>
         <source>That name is too long. Keep it under %1 characters.</source>
@@ -16626,19 +16626,19 @@ Clique com o botão direito para cancelar.</translation>
     </message>
     <message>
         <source>Saves are unavailable: %1</source>
-        <translation>Os saves estão indisponíveis: %1</translation>
+        <translation>Não foi possível acessar os jogos salvos. Motivo: %1</translation>
     </message>
     <message>
         <source>Save name</source>
-        <translation>Nome do save</translation>
+        <translation>Nome do jogo salvo</translation>
     </message>
     <message>
         <source>Name this save...</source>
-        <translation>Dê um nome a este save...</translation>
+        <translation>Dê um nome ao jogo salvo...</translation>
     </message>
     <message>
         <source>A save called &quot;%1&quot; already exists. Saving replaces it.</source>
-        <translation>Já existe um save chamado “%1”. Salvar vai substituí-lo.</translation>
+        <translation>Já existe um jogo salvo com o nome “%1”. Se continuar, ele será substituído.</translation>
     </message>
     <message>
         <source>Press Enter to save.</source>
@@ -16646,15 +16646,15 @@ Clique com o botão direito para cancelar.</translation>
     </message>
     <message>
         <source>Existing saves</source>
-        <translation>Saves existentes</translation>
+        <translation>Jogos salvos existentes</translation>
     </message>
     <message>
         <source>No saves yet. The name above will create the first one.</source>
-        <translation>Ainda não há saves. O nome acima criará o primeiro.</translation>
+        <translation>Ainda não há jogos salvos. O primeiro usará o nome acima.</translation>
     </message>
     <message>
         <source>Untitled save</source>
-        <translation>Save sem nome</translation>
+        <translation>Jogo salvo sem nome</translation>
     </message>
     <message>
         <source>Unknown map</source>
@@ -16670,7 +16670,7 @@ Clique com o botão direito para cancelar.</translation>
     </message>
     <message>
         <source>Replace this save?</source>
-        <translation>Substituir este save?</translation>
+        <translation>Substituir este jogo salvo?</translation>
     </message>
     <message>
         <source>&quot;%1&quot; will be replaced by the current battle. The version stored now cannot be recovered.</source>
@@ -16686,7 +16686,7 @@ Clique com o botão direito para cancelar.</translation>
     </message>
     <message>
         <source>Delete this save?</source>
-        <translation>Excluir este save?</translation>
+        <translation>Excluir este jogo salvo?</translation>
     </message>
     <message>
         <source>&quot;%1&quot; will be deleted. This cannot be undone.</source>
@@ -16695,8 +16695,8 @@ Clique com o botão direito para cancelar.</translation>
     <message numerus="yes">
         <source>%n save(s)</source>
         <translation>
-            <numerusform>%n save</numerusform>
-            <numerusform>%n saves</numerusform>
+            <numerusform>%n jogo salvo</numerusform>
+            <numerusform>%n jogos salvos</numerusform>
         </translation>
     </message>
     <message>
@@ -16814,7 +16814,7 @@ Clique com o botão direito para cancelar.</translation>
     </message>
     <message>
         <source>Save storage unavailable</source>
-        <translation>Armazenamento de saves indisponível</translation>
+        <translation>Armazenamento de jogos salvos indisponível</translation>
     </message>
 </context>
 <context>
@@ -16941,11 +16941,11 @@ Clique com o botão direito para cancelar.</translation>
     </message>
     <message>
         <source>The save database could not be opened.</source>
-        <translation>Não foi possível abrir o banco de dados de saves.</translation>
+        <translation>Não foi possível abrir o banco de dados de jogos salvos.</translation>
     </message>
     <message>
         <source>The save database is unreadable and could not be moved aside: %1</source>
-        <translation>O banco de dados de saves está ilegível e não pôde ser movido para outro lugar: %1</translation>
+        <translation>O banco de dados de jogos salvos está ilegível e não pôde ser movido para outro lugar: %1</translation>
     </message>
     <message>
         <source>integrity check failed: %1</source>
@@ -16957,7 +16957,7 @@ Clique com o botão direito para cancelar.</translation>
     </message>
     <message>
         <source>it is not a Standard of Iron save database</source>
-        <translation>não é um banco de dados de saves de Standard of Iron</translation>
+        <translation>não é um banco de dados de jogos salvos de Standard of Iron</translation>
     </message>
     <message>
         <source>it could not be upgraded from schema %1: %2</source>
@@ -16973,23 +16973,23 @@ Clique com o botão direito para cancelar.</translation>
     </message>
     <message>
         <source>Refusing to write a save with an empty slot name</source>
-        <translation>Um save com nome de slot vazio não será gravado</translation>
+        <translation>Um jogo salvo com nome de slot vazio não será gravado</translation>
     </message>
     <message>
         <source>&apos;%1&apos; holds a save that was not written by this rotation, so it will not be overwritten automatically. Delete it from the Load menu to free the slot.</source>
-        <translation>&apos;%1&apos; contém um save que não foi gravado por esta rotação, então ele não será sobrescrito automaticamente. Exclua-o no menu Carregar para liberar o slot.</translation>
+        <translation>&apos;%1&apos; contém um jogo salvo que não foi gravado por esta rotação, então ele não será sobrescrito automaticamente. Exclua-o no menu Carregar para liberar o slot.</translation>
     </message>
     <message>
         <source>The save was written but could not be read back</source>
-        <translation>O save foi gravado, mas não pôde ser lido de volta</translation>
+        <translation>O jogo salvo foi gravado, mas não pôde ser lido de volta</translation>
     </message>
     <message>
         <source>The save did not survive being written to disk. Nothing was lost in the match; try saving again.</source>
-        <translation>O save não sobreviveu à gravação no disco. Nada foi perdido na partida; tente salvar de novo.</translation>
+        <translation>Não foi possível gravar o jogo no disco. A partida continua intacta. Tente salvar novamente.</translation>
     </message>
     <message>
         <source>The save was written with the wrong header; try again.</source>
-        <translation>O save foi gravado com o cabeçalho errado; tente de novo.</translation>
+        <translation>O jogo salvo foi gravado com o cabeçalho errado; tente de novo.</translation>
     </message>
     <message>
         <source>&apos;%1&apos; was saved by a different version of Standard of Iron and cannot be loaded by this one. It has been left alone.</source>

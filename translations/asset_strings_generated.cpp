@@ -122,7 +122,7 @@ namespace {
     QT_TRANSLATE_NOOP("Missions", "Do not empty a gate to save another. Keep a reserve on the Esquiline and walk it north or east when you know which way the horns are coming from."),
     QT_TRANSLATE_NOOP("Missions", "Drowned Chapel"),
     QT_TRANSLATE_NOOP("Missions", "Ducarius the Insubrian knew the consul who burned his country, and has paid him for it. The column has lost its head. Take the town before anyone thinks to pick it up."),
-    QT_TRANSLATE_NOOP("Missions", "Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one."),
+    QT_TRANSLATE_NOOP("Missions", "Eight hundred timber and 210 stone by dusk. The last crew stripped the near grove. Split up and escort the crew taking the long road into the pines. The column won’t wait."),
     QT_TRANSLATE_NOOP("Missions", "Eighty elephants, and he has cut a lane for every one. Mercenaries in the first line, Africa's levies in the second. Hold the men of Italy back in the third. They are the last answer I have."),
     QT_TRANSLATE_NOOP("Missions", "Eighty thousand, and the command is mine today. Paullus looked at this plain and saw cavalry ground; I looked at the legions and saw the end of the war. He may keep the right by the river. I take the allied horse on the left myself."),
     QT_TRANSLATE_NOOP("Missions", "End the war with the men who lead it."),
