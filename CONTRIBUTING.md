@@ -1,5 +1,13 @@
 # Contributing to Standard of Iron
 
+## Your first contribution
+
+Start with [a short task or a battle challenge](docs/COMMUNITY.md). A report from one playthrough, a clearer mission order or a sketch can go straight into an issue comment. You can use the [free demo](https://store.steampowered.com/app/5345900/Standard_of_Iron_Demo/) without compiling the game.
+
+For a patch, [pick an open starter issue](https://github.com/djeada/Standard-of-Iron/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22good%20first%20issue%22), check the latest comments and leave a note about the part you want to take. If someone has a patch in progress, offer to test it. Link the issue in your pull request and explain how you checked the change. See the [contribution terms](#contributor-license-agreement) before submitting work.
+
+## Finding your way around the code
+
 For a first read, [follow a move order](docs/ARCHITECTURE.md) from a
 right-click to a simulation tick. The [client guide](app/README.md)
 covers input, drawing and the match lifecycle. The
