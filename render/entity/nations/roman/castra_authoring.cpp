@@ -93,12 +93,11 @@ void add_papilio(Author& a,
     }
     // A continuous triangular back flap and a recessed opening up front.
     for (float end : {-1.F, 1.F}) {
-      a.desc().add_tapered_box(
-          c + QVector3D(0, top * .5F, end * (half_l - .036F)),
-          {half_w, top * .5F, .015F},
-          BuildingTaper{.top_x = 0},
-          end < 0.F ? k_leather_dark : k_shadow,
-          k_intact);
+      a.desc().add_tapered_box(c + QVector3D(0, top * .5F, end * (half_l - .036F)),
+                               {half_w, top * .5F, .015F},
+                               BuildingTaper{.top_x = 0},
+                               end < 0.F ? k_leather_dark : k_shadow,
+                               k_intact);
     }
     for (float side : {-1.F, 1.F}) {
       a.turned(c + QVector3D(side * half_w * .47F, top * .49F, half_l),

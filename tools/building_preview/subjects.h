@@ -43,14 +43,13 @@ inline auto catalog_subjects(std::string_view filter) -> std::vector<Subject> {
 inline auto scene_subjects(std::string_view filter) -> std::vector<Subject> {
   std::vector<Subject> subjects;
   std::set<std::string> seen;
-  const auto add = [&](const std::string& nation,
-                       const std::string& type,
-                       const std::string& key) {
-    const auto name = nation + "_" + type;
-    if (name.find(filter) != std::string::npos) {
-      subjects.push_back({name, nation, type, key});
-    }
-  };
+  const auto add =
+      [&](const std::string& nation, const std::string& type, const std::string& key) {
+        const auto name = nation + "_" + type;
+        if (name.find(filter) != std::string::npos) {
+          subjects.push_back({name, nation, type, key});
+        }
+      };
   for (const auto& entry : Render::GL::building_archetype_catalog()) {
     for (const auto& key : entry.kinds) {
       if (!seen.insert(key).second) {

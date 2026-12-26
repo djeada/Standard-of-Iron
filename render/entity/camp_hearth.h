@@ -13,12 +13,17 @@
 namespace Render::GL::Camp {
 
 inline auto cauldron() -> Mesh* {
-  static auto* mesh = SharedGeometryCache::instance().get_or_build(
-      geometry_key("camp/cauldron"), [] {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("camp/cauldron"), [] {
         constexpr std::array<ProfileRing, 11> rings{{
-            {0, .21F},    {.07F, .54F}, {.25F, .86F}, {.48F, 1},
+            {0, .21F},
+            {.07F, .54F},
+            {.25F, .86F},
+            {.48F, 1},
             {.68F, .99F}, {.86F, .87F}, {.93F, .95F}, {1, .94F},
-            {1, .80F},    {.86F, .77F}, {.46F, .84F},
+            {1, .80F},
+            {.86F, .77F},
+            {.46F, .84F},
         }};
         return turned_profile(rings, 12);
       });
@@ -36,7 +41,9 @@ inline void add_hearth(BuildingArchetypeDesc& desc,
   constexpr auto normal = BuildingStateMask::Normal;
   constexpr QVector3D iron(.25F, .24F, .23F);
   const float scale = ring_radius / .42F;
-  const auto at = [&](float y) { return center + QVector3D(0, y * scale, 0); };
+  const auto at = [&](float y) {
+    return center + QVector3D(0, y * scale, 0);
+  };
   {
     BuildingPartMaterial const masonry(desc, k_building_material_stone);
     for (int i = 0; i < 10; ++i) {

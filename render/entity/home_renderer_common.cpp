@@ -56,12 +56,15 @@ auto home_palette_slots(bool punic,
       QVector3D(.90F, .69F, .43F),
       QVector3D(.88F, .62F, .49F),
       Rome::k_marble,
-      Rome::k_limestone};
-  static constexpr std::array<QVector3D, 5> k_roof_finishes{Punic::k_tile_red,
-                                                           Punic::k_sandstone,
-                                                           Punic::k_sandstone_shade,
-                                                           Punic::k_brick_dark,
-                                                           Punic::k_brick};
+      Rome::k_limestone,
+  };
+  static constexpr std::array<QVector3D, 5> k_roof_finishes{
+      Punic::k_tile_red,
+      Punic::k_sandstone,
+      Punic::k_sandstone_shade,
+      Punic::k_brick_dark,
+      Punic::k_brick,
+  };
   const auto& finishes = punic ? k_roof_finishes : k_wall_washes;
   const auto base = finishes[home_tint_pick(seed, finishes.size())];
   const auto tint = base * (1.F + home_tint_jitter(seed) * (punic ? .08F : .06F));
@@ -80,8 +83,9 @@ auto home_sets(std::string_view nation) {
   return sets;
 }
 
-auto home_archetype(bool punic, BuildingState state, int variant)
-    -> const RenderArchetype& {
+auto home_archetype(bool punic,
+                    BuildingState state,
+                    int variant) -> const RenderArchetype& {
   const auto index = static_cast<std::size_t>(variant);
   if (punic) {
     static const auto k_punic = home_sets("carthage");

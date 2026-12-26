@@ -90,10 +90,7 @@ void add_door_fittings(BuildingArchetypeDesc& desc,
   for (float side : {-1.F, 1.F}) {
     float const x = side * (leaf_half + .012F);
     for (float rail : {.311F, .567F}) {
-      desc.add_box({x, rail, face + .006F},
-                   {leaf_half, .023F, .008F},
-                   wood,
-                   intact);
+      desc.add_box({x, rail, face + .006F}, {leaf_half, .023F, .008F}, wood, intact);
     }
     for (float seam : {-.33F, .33F}) {
       desc.add_box({x + seam * leaf_half, .439F, face + .001F},

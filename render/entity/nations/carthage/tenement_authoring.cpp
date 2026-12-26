@@ -45,7 +45,11 @@ auto plaster_dome() -> Mesh* {
   static auto* mesh = SharedGeometryCache::instance().get_or_build(
       geometry_key("tenement/plaster_dome"), [] {
         constexpr std::array<ProfileRing, 9> rings{{
-            {0, 1},      {.24F, 1},    {.32F, .97F}, {.33F, .84F}, {.53F, .79F},
+            {0, 1},
+            {.24F, 1},
+            {.32F, .97F},
+            {.33F, .84F},
+            {.53F, .79F},
             {.70F, .68F}, {.86F, .51F}, {.96F, .30F}, {1, .10F},
         }};
         return turned_profile(rings);
@@ -57,7 +61,10 @@ auto smoke_vent() -> Mesh* {
   static auto* mesh = SharedGeometryCache::instance().get_or_build(
       geometry_key("tenement/smoke_vent"), [] {
         constexpr std::array<ProfileRing, 8> rings{{
-            {0, 1},      {.15F, .97F}, {.19F, .77F}, {.85F, .65F},
+            {0, 1},
+            {.15F, .97F},
+            {.19F, .77F},
+            {.85F, .65F},
             {.89F, .81F}, {.98F, .81F}, {1, .54F},    {.70F, .50F},
         }};
         return turned_profile(rings, 8);
@@ -794,10 +801,8 @@ private:
                             vent,
                             .074F,
                             BuildingPalette::k_brick);
-      m_desc.add_cylinder(vent - QVector3D(0, .05F, 0),
-                          vent - QVector3D(0, .04F, 0),
-                          .039F,
-                          k_void);
+      m_desc.add_cylinder(
+          vent - QVector3D(0, .05F, 0), vent - QVector3D(0, .04F, 0), .039F, k_void);
     }
 
     if (m_traits.roof == TenementRoof::Terrace) {

@@ -123,9 +123,11 @@ private:
                   k_column_z - .075F,
                   k_column_z + .075F,
                   m_look.stone_shade);
-      auto const at = [&](float y) { return QVector3D(x, y, k_column_z); };
-      float const neck = broken ? base + height * (.22F + .30F * roll(salt))
-                                : top - .095F;
+      auto const at = [&](float y) {
+        return QVector3D(x, y, k_column_z);
+      };
+      float const neck =
+          broken ? base + height * (.22F + .30F * roll(salt)) : top - .095F;
       m_parts.post(x, k_column_z, base + .035F, base + .06F, .064F, m_look.marble);
       m_desc.add_axial_mesh(Column::shaft,
                             at(base + .06F),

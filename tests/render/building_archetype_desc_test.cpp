@@ -136,9 +136,8 @@ TEST(BuildingArchetypeDesc, TaperedPanelsRetainMaterialColorAndStateAtDistance) 
   const auto& draw = model.lods[1].draws.front();
   EXPECT_EQ(draw.palette_slot, 1U);
   EXPECT_EQ(draw.material_id, k_building_material_stone);
-  EXPECT_TRUE(build_building_archetype(desc, BuildingState::Destroyed)
-                  .lods[0]
-                  .draws.empty());
+  const auto ruin = build_building_archetype(desc, BuildingState::Destroyed);
+  EXPECT_TRUE(ruin.lods[0].draws.empty());
 }
 
 TEST(BuildingPreview, CoversEveryBakedModelOnceAndKeepsDistantGeometry) {

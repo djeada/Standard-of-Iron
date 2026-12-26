@@ -743,9 +743,8 @@ auto main(int argc, char** argv) -> int {
   for (int first = 0; first < count; first += capacity) {
     const int cells = std::min(count - first, capacity);
     const int height = (cells + cols - 1) / cols;
-    QImage sheet(thumb * std::min(cells, cols),
-                 (thumb + label) * height,
-                 QImage::Format_ARGB32);
+    QImage sheet(
+        thumb * std::min(cells, cols), (thumb + label) * height, QImage::Format_ARGB32);
     if (sheet.isNull()) {
       std::cerr << "Could not allocate a contact sheet\n";
       return 4;
@@ -777,8 +776,8 @@ auto main(int argc, char** argv) -> int {
           subject.name + (angles > 1 ? std::string("_") + view.name : "");
       int const x = (cell % cols) * thumb;
       int const y = (cell / cols) * (thumb + label);
-      painter.drawText(x + 5, y, thumb - 10, label, Qt::AlignVCenter,
-                       QString::fromStdString(stem));
+      painter.drawText(
+          x + 5, y, thumb - 10, label, Qt::AlignVCenter, QString::fromStdString(stem));
       painter.drawImage(QRect(x, y + label, thumb, thumb), tile);
       if (!tile.save(QString::fromStdString(out_dir + "/" + stem + ".png"))) {
         std::cerr << "Failed to save " << stem << "\n";

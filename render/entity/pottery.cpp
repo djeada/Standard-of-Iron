@@ -16,27 +16,47 @@ namespace {
 // The former has a broken shoulder and a projecting triangular rim. The
 // latter carries its width higher, with small ear handles set on the body.
 constexpr std::array<ProfileRing, 14> k_italic{{
-    {0, .14F},    {.085F, .19F}, {.29F, .63F}, {.48F, .91F}, {.60F, 1},
+    {0, .14F},
+    {.085F, .19F},
+    {.29F, .63F},
+    {.48F, .91F},
+    {.60F, 1},
     {.67F, 1},    {.72F, .87F},  {.77F, .45F}, {.81F, .365F},
     {.926F, .36F}, {.97F, .53F}, {1, .49F},    {1, .30F},    {.90F, .28F},
 }};
 constexpr std::array<ProfileRing, 14> k_punic{{
-    {0, .14F},     {.068F, .20F}, {.235F, .89F}, {.305F, .98F}, {.46F, 1},
+    {0, .14F},
+    {.068F, .20F},
+    {.235F, .89F},
+    {.305F, .98F},
+    {.46F, 1},
     {.69F, 1},     {.81F, .96F},  {.865F, .82F}, {.908F, .47F},
     {.936F, .42F}, {.95F, .57F},  {1, .59F},     {1, .35F},     {.91F, .325F},
 }};
 constexpr std::array<ProfileRing, 14> k_water{{
-    {0, .49F},    {.05F, .52F},  {.08F, .46F}, {.205F, .76F}, {.38F, .965F},
+    {0, .49F},
+    {.05F, .52F},
+    {.08F, .46F},
+    {.205F, .76F},
+    {.38F, .965F},
     {.47F, 1},    {.56F, 1},     {.66F, .91F}, {.745F, .60F},
     {.79F, .37F}, {.93F, .36F},  {.985F, .55F}, {1, .30F},    {.89F, .29F},
 }};
 constexpr std::array<ProfileRing, 13> k_store{{
-    {0, .55F},    {.05F, .60F},  {.16F, .78F}, {.34F, .96F}, {.48F, 1},
+    {0, .55F},
+    {.05F, .60F},
+    {.16F, .78F},
+    {.34F, .96F},
+    {.48F, 1},
     {.59F, 1},    {.74F, .91F},  {.855F, .70F}, {.885F, .56F},
     {.93F, .68F}, {1, .65F},     {1, .48F},     {.84F, .47F},
 }};
 constexpr std::array<ProfileRing, 9> k_planter{{
-    {0, .54F},    {.09F, .61F}, {.17F, .59F}, {.61F, .83F}, {.78F, .86F},
+    {0, .54F},
+    {.09F, .61F},
+    {.17F, .59F},
+    {.61F, .83F},
+    {.78F, .86F},
     {.808F, 1},   {.97F, .98F}, {1, .81F},    {.74F, .75F},
 }};
 
@@ -62,10 +82,14 @@ auto shell() -> Mesh* {
 // Shelf ware repeats many times per shop. Keep the lip, shoulders and
 // recessed mouth, but spend fewer triangles on the sides.
 auto shelf_jar() -> Mesh* {
-  static auto* mesh = SharedGeometryCache::instance().get_or_build(
-      geometry_key("pottery/shelf"), [] {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("pottery/shelf"), [] {
         constexpr std::array<ProfileRing, 9> rings{{
-            {0, .54F},    {.12F, .72F}, {.35F, .97F}, {.47F, 1}, {.59F, 1},
+            {0, .54F},
+            {.12F, .72F},
+            {.35F, .97F},
+            {.47F, 1},
+            {.59F, 1},
             {.855F, .60F}, {.97F, .71F}, {1, .48F},    {.84F, .47F},
         }};
         return turned_profile(rings, 8);
@@ -97,13 +121,19 @@ auto handles() -> Mesh* {
         constexpr float tube = punic ? .088F : .10F;
         constexpr unsigned sides = 6;
         constexpr std::array<ProfileRing, 7> path =
-            punic ? std::array<ProfileRing, 7>{{{.837F, .82F}, {.839F, 1.06F},
-                                                {.813F, 1.15F}, {.77F, 1.195F},
-                                                {.736F, 1.158F}, {.713F, 1.09F},
+            punic ? std::array<ProfileRing, 7>{{{.837F, .82F},
+                                                {.839F, 1.06F},
+                                                {.813F, 1.15F},
+                                                {.77F, 1.195F},
+                                                {.736F, 1.158F},
+                                                {.713F, 1.09F},
                                                 {.704F, .92F}}}
-                  : std::array<ProfileRing, 7>{{{.89F, .295F}, {.905F, .61F},
-                                                {.895F, .82F}, {.865F, .94F},
-                                                {.813F, .986F}, {.759F, .95F},
+                  : std::array<ProfileRing, 7>{{{.89F, .295F},
+                                                {.905F, .61F},
+                                                {.895F, .82F},
+                                                {.865F, .94F},
+                                                {.813F, .986F},
+                                                {.759F, .95F},
                                                 {water ? .665F : .704F, .80F}}};
         std::vector<Vertex> vertices;
         std::vector<unsigned> indices;
@@ -145,10 +175,15 @@ auto handles() -> Mesh* {
 }
 
 auto foot_ring() -> Mesh* {
-  static auto* mesh = SharedGeometryCache::instance().get_or_build(
-      geometry_key("pottery/stand"), [] {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("pottery/stand"), [] {
         constexpr std::array<ProfileRing, 6> rings{{
-            {0, 1}, {.18F, 1}, {.27F, .9F}, {.72F, .88F}, {1, .97F}, {1, .56F},
+            {0, 1},
+            {.18F, 1},
+            {.27F, .9F},
+            {.72F, .88F},
+            {1, .97F},
+            {1, .56F},
         }};
         return turned_profile(rings, 10);
       });
@@ -166,7 +201,9 @@ void add_pottery(BuildingArchetypeDesc& desc,
                  const QVector3D& slip,
                  BuildingStateMask states) {
   BuildingPartMaterial const ceramic(desc, k_building_material_ceramic);
-  auto const at = [&](float t) { return foot + (lip - foot) * t; };
+  auto const at = [&](float t) {
+    return foot + (lip - foot) * t;
+  };
   auto const part = [&](BuildingMeshSource& source) {
     desc.add_axial_mesh(source, foot, lip, radius, clay, states);
   };

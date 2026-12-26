@@ -28,11 +28,11 @@ namespace Render::GL {
 [[nodiscard]] auto home_tint_jitter(std::uint32_t seed) -> float;
 
 inline constexpr std::size_t k_home_palette_slots = 2;
-[[nodiscard]] auto home_palette_slots(bool punic,
-                                       const QVector3D& team,
-                                       std::uint32_t seed,
-                                       BuildingState state)
-    -> std::array<QVector3D, k_home_palette_slots>;
+[[nodiscard]] auto
+home_palette_slots(bool punic,
+                   const QVector3D& team,
+                   std::uint32_t seed,
+                   BuildingState state) -> std::array<QVector3D, k_home_palette_slots>;
 
 struct HomeRendererConfig {
   std::string_view nation_slug;

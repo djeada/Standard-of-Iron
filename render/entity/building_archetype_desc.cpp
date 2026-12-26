@@ -292,10 +292,10 @@ void BuildingArchetypeDesc::set_label(std::string label) {
 }
 
 auto BuildingArchetypeDesc::make_part(BuildingPartKind kind,
-                                       const QVector3D& a,
-                                       const QVector3D& b,
-                                       BuildingStateMask states,
-                                       std::source_location origin) const
+                                      const QVector3D& a,
+                                      const QVector3D& b,
+                                      BuildingStateMask states,
+                                      std::source_location origin) const
     -> BuildingPartDesc {
   BuildingPartDesc part;
   part.kind = kind;

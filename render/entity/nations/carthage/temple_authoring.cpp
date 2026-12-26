@@ -92,11 +92,11 @@ void add_votive_pillar(BuildingArchetypeDesc& desc,
   }
   // A flared capital carries the square slab under the votive fire.
   desc.add_axial_mesh(Column::echinus,
-                       {x, shaft_top - .016F, z},
-                       {x, shaft_top + .13F, z},
-                       .13F,
-                       c.sandstone_light,
-                       k_building_state_mask_intact);
+                      {x, shaft_top - .016F, z},
+                      {x, shaft_top + .13F, z},
+                      .13F,
+                      c.sandstone_light,
+                      k_building_state_mask_intact);
   desc.add_box(QVector3D(x, shaft_top + 0.15F, z),
                QVector3D(0.165F, 0.02F, 0.165F),
                c.sandstone,

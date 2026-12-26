@@ -67,7 +67,9 @@ void add_column(BuildingArchetypeDesc& desc,
                 float height) {
   constexpr auto intact = k_building_state_mask_intact;
   BuildingPartMaterial const stone(desc, k_building_material_stone);
-  auto const at = [&](float y) { return QVector3D(x, base + y, z); };
+  auto const at = [&](float y) {
+    return QVector3D(x, base + y, z);
+  };
   desc.add_box(at(.024F), {.128F, .024F, .128F}, c.marble_shade);
   desc.add_axial_mesh(Column::echinus, at(.132F), at(.048F), .103F, c.marble);
   float const neck = std::max(height - .16F, .17F);
@@ -607,14 +609,10 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
     desc.add_cylinder(at(0), at(.74F), .024F, c.bronze, intact);
     desc.add_box(at(.75F), {.032F, .032F, .032F}, c.gold, BuildingStateMask::Normal);
     // Set the hanging in front of its pole and support it on a crossbar.
-    desc.add_box(at(.69F) + QVector3D(-.026F, 0, 0),
-                 {.017F, .016F, .146F},
-                 c.bronze,
-                 intact);
-    desc.add_box(at(.35F) + QVector3D(-.036F, 0, 0),
-                 {.012F, .011F, .12F},
-                 c.gold,
-                 intact);
+    desc.add_box(
+        at(.69F) + QVector3D(-.026F, 0, 0), {.017F, .016F, .146F}, c.bronze, intact);
+    desc.add_box(
+        at(.35F) + QVector3D(-.036F, 0, 0), {.012F, .011F, .12F}, c.gold, intact);
     desc.add_rotated_box(at(.52F) + QVector3D(-.052F, 0, 0),
                          {.008F, .045F, .045F},
                          {45, 0, 0},

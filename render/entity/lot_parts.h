@@ -76,10 +76,8 @@ public:
             const QVector3D& timber,
             BuildingStateMask states = k_building_state_mask_intact) {
     BuildingPartMaterial const wood(m_desc, k_building_material_wood);
-    m_desc.add_box(center,
-                   {half_width, half_height, half_height * .08F},
-                   timber * .28F,
-                   states);
+    m_desc.add_box(
+        center, {half_width, half_height, half_height * .08F}, timber * .28F, states);
     for (float side : {-1.F, 1.F}) {
       m_desc.add_box(center + QVector3D(side * half_width, 0, half_height * .14F),
                      {half_height * .10F, half_height * 1.08F, half_height * .16F},

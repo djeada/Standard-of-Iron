@@ -17,9 +17,8 @@ public:
     auto const n = QVector3D::crossProduct(c - a, b - a).normalized();
     for (auto v : {a, b, c}) {
       m_indices.push_back(static_cast<unsigned>(m_vertices.size()));
-      m_vertices.push_back({{v.x(), v.y(), v.z()},
-                            {n.x(), n.y(), n.z()},
-                            {v.x(), v.y() + .5F}});
+      m_vertices.push_back(
+          {{v.x(), v.y(), v.z()}, {n.x(), n.y(), n.z()}, {v.x(), v.y() + .5F}});
     }
   }
 
@@ -35,8 +34,8 @@ private:
 // A rosette of folded leaves. A triangular section gives the two faces of
 // the fold different light, with a closed underside for silhouettes.
 inline auto garden_herbs() -> Mesh* {
-  static auto* mesh = SharedGeometryCache::instance().get_or_build(
-      geometry_key("home/herbs"), [] {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("home/herbs"), [] {
         LeafMesh leaves;
         const QVector3D up(0, 1, 0);
         const QVector3D root(0, -.5F, 0);

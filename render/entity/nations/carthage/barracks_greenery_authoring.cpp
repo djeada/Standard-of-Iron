@@ -63,10 +63,14 @@ auto palm_frond() -> Mesh* {
 }
 
 auto fir_boughs() -> Mesh* {
-  static auto* mesh = SharedGeometryCache::instance().get_or_build(
-      geometry_key("barracks/fir"), [] {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("barracks/fir"), [] {
         constexpr std::array<ProfileRing, 5> rings{{
-            {0, .66F}, {.08F, 1}, {.20F, .76F}, {.61F, .41F}, {1, .035F},
+            {0, .66F},
+            {.08F, 1},
+            {.20F, .76F},
+            {.61F, .41F},
+            {1, .035F},
         }};
         return turned_profile(rings, 9);
       });
@@ -135,7 +139,9 @@ void add_fir(BuildingArchetypeDesc& desc,
                       k_mask_intact);
   }
   BuildingPartMaterial const foliage(desc, k_building_material_plant);
-  const auto at = [&](float t) { return base + QVector3D(0, height * t, 0); };
+  const auto at = [&](float t) {
+    return base + QVector3D(0, height * t, 0);
+  };
   for (int tier = 0; tier < 4; ++tier) {
     const float low = .18F + .14F * tier;
     const float high = low + .38F - .025F * tier;

@@ -196,8 +196,7 @@ void add_range(BuildingArchetypeDesc& desc,
   }
 
   const float range_hz = half(k_range_z0, k_range_z1);
-  const float rise =
-      k_range_roof_rise * range_hz / (range_hz + k_range_roof_overhang);
+  const float rise = k_range_roof_rise * range_hz / (range_hz + k_range_roof_overhang);
   desc.add_tapered_box({k_range_x1 - .06F, k_range_wall_top + rise * .5F, cz},
                        {.05F, rise * .5F, range_hz},
                        BuildingTaper{.top_z = 0},

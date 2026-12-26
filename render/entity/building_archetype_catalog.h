@@ -17,8 +17,8 @@ struct BuildingArchetypeCatalogEntry {
   std::vector<std::string> kinds;
 };
 
-[[nodiscard]] auto home_archetype_name(std::string_view nation, int variant)
-    -> std::string;
+[[nodiscard]] auto home_archetype_name(std::string_view nation,
+                                       int variant) -> std::string;
 
 auto building_archetype_catalog() -> const std::vector<BuildingArchetypeCatalogEntry>&;
 

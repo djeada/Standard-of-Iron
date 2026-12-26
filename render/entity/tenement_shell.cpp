@@ -30,9 +30,7 @@ TenementShell::TenementShell(BuildingArchetypeDesc& desc,
     , m_dado_slot(dado_slot) {
 }
 
-void TenementShell::add_jar(const QVector3D& foot,
-                            float scale,
-                            const QVector3D& clay) {
+void TenementShell::add_jar(const QVector3D& foot, float scale, const QVector3D& clay) {
   add_pottery(m_desc,
               VesselForm::WaterJar,
               foot,
@@ -56,12 +54,11 @@ void TenementShell::add_planter(const QVector3D& foot,
               {.28F, .19F, .12F},
               BuildingStateMask::All);
   BuildingPartMaterial const plant(m_desc, k_building_material_plant);
-  m_desc.add_axial_mesh(
-      garden_herbs,
-      foot + QVector3D(0.0F, 0.056F, 0.0F),
-      foot + QVector3D(0.0F, top, 0.0F),
-      0.062F,
-      leaf);
+  m_desc.add_axial_mesh(garden_herbs,
+                        foot + QVector3D(0.0F, 0.056F, 0.0F),
+                        foot + QVector3D(0.0F, top, 0.0F),
+                        0.062F,
+                        leaf);
 }
 
 auto TenementShell::intact() const -> bool {

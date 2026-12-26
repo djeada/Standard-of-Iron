@@ -74,10 +74,7 @@ inline void doorway(BuildingArchetypeDesc& desc, float floor, const Door& door) 
     BuildingPartMaterial const metal(desc, k_building_material_metal);
     for (float t : {-.39F, 0.F, .39F}) {
       float const y = middle + height * t;
-      desc.add_box({x - .032F, y, z},
-                   {.006F, .014F, half * .46F},
-                   door.strap,
-                   intact);
+      desc.add_box({x - .032F, y, z}, {.006F, .014F, half * .46F}, door.strap, intact);
     }
     desc.add_box({x - .040F, middle, side * .024F},
                  {.005F, height * .49F, .012F},

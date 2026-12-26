@@ -343,12 +343,17 @@ private:
 };
 
 auto fountain_bowl() -> Mesh* {
-  static auto* mesh = SharedGeometryCache::instance().get_or_build(
-      geometry_key("plaza/bowl"), [] {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("plaza/bowl"), [] {
         constexpr std::array<ProfileRing, 11> rings{{
-            {0, .31F}, {.12F, .32F}, {.27F, .50F}, {.44F, .78F},
+            {0, .31F},
+            {.12F, .32F},
+            {.27F, .50F},
+            {.44F, .78F},
             {.66F, .93F}, {.81F, .96F}, {.84F, 1}, {.96F, 1},
-            {1, .95F}, {1, .86F}, {.56F, .62F},
+            {1, .95F},
+            {1, .86F},
+            {.56F, .62F},
         }};
         return turned_profile(rings, 20);
       });
@@ -356,10 +361,14 @@ auto fountain_bowl() -> Mesh* {
 }
 
 auto fountain_finial() -> Mesh* {
-  static auto* mesh = SharedGeometryCache::instance().get_or_build(
-      geometry_key("plaza/finial"), [] {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("plaza/finial"), [] {
         constexpr std::array<ProfileRing, 10> rings{{
-            {0, .55F}, {.16F, .50F}, {.36F, .48F}, {.40F, .92F}, {.47F, .92F},
+            {0, .55F},
+            {.16F, .50F},
+            {.36F, .48F},
+            {.40F, .92F},
+            {.47F, .92F},
             {.50F, .70F}, {.60F, 1}, {.74F, .96F}, {.90F, .60F}, {1, .15F},
         }};
         return turned_profile(rings);

@@ -71,13 +71,13 @@ struct Window {
            const QVector3D& at,
            BuildingFacadePlane plane,
            float outward) const {
-    const auto box = [&](float y, float offset, float w, float h, float d,
-                         const QVector3D& color) {
-      desc.add_box(Detail::facade_point(at, plane, 0, y, offset, outward),
-                   Detail::facade_scale(plane, w, h, d),
-                   color,
-                   k_building_state_mask_intact);
-    };
+    const auto box =
+        [&](float y, float offset, float w, float h, float d, const QVector3D& color) {
+          desc.add_box(Detail::facade_point(at, plane, 0, y, offset, outward),
+                       Detail::facade_scale(plane, w, h, d),
+                       color,
+                       k_building_state_mask_intact);
+        };
     box(0, .012F, half_width, half_height, .015F, shadow);
     box(-half_height - .02F, .022F, half_width + .03F, .02F, .022F, sill);
     box(half_height + .02F, .018F, half_width + .02F, .02F, .018F, lintel);

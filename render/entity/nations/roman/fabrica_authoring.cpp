@@ -334,14 +334,8 @@ void add_fabrica_hall(Author& a, BuildingState state) {
         }
       }
     }
-    add_tiled_roof(a.desc(),
-                   {0, cl_y1, mid_z},
-                   cl_hx + .16F,
-                   .48F,
-                   .24F,
-                   false,
-                   k_intact,
-                   true);
+    add_tiled_roof(
+        a.desc(), {0, cl_y1, mid_z}, cl_hx + .16F, .48F, .24F, false, k_intact, true);
   }
 
   Motif::add_roman_bucranium(
@@ -639,8 +633,8 @@ void add_fabrica_yard(Author& a, BuildingState state) {
         const float angle = lump * .8976F + layer * .45F;
         const float radius = .32F - .13F * layer;
         a.turned(k_charcoal + QVector3D(std::cos(angle) * radius,
-                                       .36F + .094F * layer,
-                                       std::sin(angle) * radius),
+                                        .36F + .094F * layer,
+                                        std::sin(angle) * radius),
                  {.14F, .068F, .12F},
                  {layer * 8.F, angle * k_deg, 11.F - lump * 4.F},
                  weathered(k_charcoal_color, layer * 7 + lump, .26F),

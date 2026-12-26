@@ -256,7 +256,9 @@ void add_market_sack(BuildingArchetypeDesc& desc,
                      bool open,
                      BuildingStateMask mask) {
   BuildingPartMaterial cloth(desc, k_building_material_cloth);
-  const auto at = [&](float t) { return base + k_up * (height * t); };
+  const auto at = [&](float t) {
+    return base + k_up * (height * t);
+  };
   if (open) {
     desc.add_axial_mesh(open_sack_mesh, base, at(0.80F), radius, palette.burlap, mask);
     BuildingPartMaterial goods(desc, k_building_material_leather);
@@ -355,11 +357,8 @@ void add_market_scale(BuildingArchetypeDesc& desc,
   const QVector3D weight = end_b - k_up * 0.113F;
   desc.add_cylinder(
       weight, weight + k_up * 0.014F, 0.012F, palette.metal * 0.65F, mask);
-  desc.add_cylinder(weight + k_up * 0.013F,
-                    weight + k_up * 0.021F,
-                    0.005F,
-                    palette.metal,
-                    mask);
+  desc.add_cylinder(
+      weight + k_up * 0.013F, weight + k_up * 0.021F, 0.005F, palette.metal, mask);
 }
 
 void add_market_stall(BuildingArchetypeDesc& desc,

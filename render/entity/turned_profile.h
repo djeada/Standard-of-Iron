@@ -40,9 +40,8 @@ auto turned_profile(const std::array<ProfileRing, N>& rings,
       float const s = std::sin(a);
       float const dy = next.height - prev.height;
       auto const n = QVector3D(c * dy, prev.radius - next.radius, s * dy).normalized();
-      vertices.push_back({{c * radius, y - 0.5F, s * radius},
-                          {n.x(), n.y(), n.z()},
-                          {u, y}});
+      vertices.push_back(
+          {{c * radius, y - 0.5F, s * radius}, {n.x(), n.y(), n.z()}, {u, y}});
       if (j == 0) {
         continue;
       }

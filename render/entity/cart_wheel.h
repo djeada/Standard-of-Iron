@@ -15,10 +15,16 @@ namespace Render::GL {
 // The section runs around the rim and back to the first ring. Leave the
 // centre open so the spokes read cleanly against a lit yard.
 inline auto cart_rim() -> Mesh* {
-  static auto* mesh = SharedGeometryCache::instance().get_or_build(
-      geometry_key("cart/rim"), [] {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("cart/rim"), [] {
         constexpr std::array<ProfileRing, 7> rings{{
-            {0, .95F}, {.12F, 1}, {.88F, 1}, {1, .95F}, {1, .82F}, {0, .82F}, {0, .95F},
+            {0, .95F},
+            {.12F, 1},
+            {.88F, 1},
+            {1, .95F},
+            {1, .82F},
+            {0, .82F},
+            {0, .95F},
         }};
         return turned_profile(rings, 16, false);
       });

@@ -375,9 +375,7 @@ private:
         QVector3D const center(x, k_deck + .079F, z);
         QVector3D const axis(.25F * direction, 0, .026F * (i % 2 == 0 ? 1.F : -1.F));
         FarmMesh::Sheaf const sheaf{center - axis, center + axis, .087F};
-        sheaf.add_to(m_desc,
-                     weathered(k_straw, i + row * 9, .09F),
-                     m_look.timber_dark);
+        sheaf.add_to(m_desc, weathered(k_straw, i + row * 9, .09F), m_look.timber_dark);
       }
     }
   }
@@ -416,10 +414,10 @@ private:
       for (int i = 0; i < 6; ++i) {
         float const angle = static_cast<float>(i) * 1.04719755F;
         QVector3D const radial(std::cos(angle), 0, std::sin(angle));
-        FarmMesh::Sheaf const sheaf{
-            center + radial * .119F,
-            center + radial * .052F + QVector3D(0, .29F + .05F * decay_hash(i), 0),
-            .069F};
+        FarmMesh::Sheaf const sheaf{center + radial * .119F,
+                                    center + radial * .052F +
+                                        QVector3D(0, .29F + .05F * decay_hash(i), 0),
+                                    .069F};
         sheaf.add_to(m_desc, weathered(k_straw, 91 + i, .10F), m_look.timber_dark);
       }
     }
@@ -483,8 +481,7 @@ private:
                           {k_trough.x, k_trough.top * .74F, z0 + .185F},
                           .010F,
                           k_water * 1.5F);
-    m_parts.post(
-        x0 - .09F, z1 - .07F, k_yard + .03F, k_yard + .045F, .039F, k_iron);
+    m_parts.post(x0 - .09F, z1 - .07F, k_yard + .03F, k_yard + .045F, .039F, k_iron);
     BuildingPartMaterial const timber(m_desc, k_building_material_wood);
     QVector3D const foot(x0 - .09F, k_yard, z1 - .07F);
     m_desc.add_axial_mesh(

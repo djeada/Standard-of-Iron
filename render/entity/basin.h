@@ -22,7 +22,12 @@ inline void add_trough(BuildingArchetypeDesc& desc,
   const float z = half_extent.z();
   const float height = half_extent.y() * 2.F;
   const float rim = wall > 0.F ? wall : std::min(x, z) * .26F;
-  const auto box = [&](float dx, float dz, float low, float high, float hx, float hz,
+  const auto box = [&](float dx,
+                       float dz,
+                       float low,
+                       float high,
+                       float hx,
+                       float hz,
                        const QVector3D& color) {
     desc.add_box(base_center + QVector3D(dx, height * (low + high) * .5F, dz),
                  {hx, height * (high - low) * .5F, hz},
@@ -53,12 +58,17 @@ inline void add_trough(BuildingArchetypeDesc& desc,
 // A splayed foot, straight shaft and projecting coping with worn edges.
 // The inner wall runs well below the waterline, even in a dry ruin.
 inline auto curb() -> Mesh* {
-  static auto* mesh = SharedGeometryCache::instance().get_or_build(
-      geometry_key("basin/curb"), [] {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("basin/curb"), [] {
         constexpr std::array<ProfileRing, 11> rings{{
-            {0, .96F},    {.10F, .96F}, {.16F, .91F}, {.75F, .91F},
+            {0, .96F},
+            {.10F, .96F},
+            {.16F, .91F},
+            {.75F, .91F},
             {.80F, .93F}, {.84F, 1},    {.96F, 1},    {1, .97F},
-            {1, .795F},   {.95F, .76F}, {.26F, .76F},
+            {1, .795F},
+            {.95F, .76F},
+            {.26F, .76F},
         }};
         return turned_profile(rings, 16);
       });
@@ -67,10 +77,13 @@ inline auto curb() -> Mesh* {
 
 // Tapered tubs for the dyer and the well rope. Both have a rolled rim.
 inline auto tub() -> Mesh* {
-  static auto* mesh = SharedGeometryCache::instance().get_or_build(
-      geometry_key("basin/tub"), [] {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("basin/tub"), [] {
         constexpr std::array<ProfileRing, 8> rings{{
-            {0, .73F}, {.09F, .78F}, {.83F, .92F}, {.86F, 1},
+            {0, .73F},
+            {.09F, .78F},
+            {.83F, .92F},
+            {.86F, 1},
             {.96F, 1}, {1, .94F},    {.98F, .80F}, {.22F, .65F},
         }};
         return turned_profile(rings, 12);
@@ -80,8 +93,8 @@ inline auto tub() -> Mesh* {
 
 // Six sides are enough for the fine cords and threads of running water.
 inline auto strand() -> Mesh* {
-  static auto* mesh = SharedGeometryCache::instance().get_or_build(
-      geometry_key("basin/strand"), [] {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("basin/strand"), [] {
         constexpr std::array<ProfileRing, 2> rings{{{0, 1}, {1, 1}}};
         return turned_profile(rings, 6);
       });

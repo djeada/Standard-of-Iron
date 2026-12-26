@@ -521,10 +521,15 @@ void add_numidian_tent(Author& a, BuildingState state) {
 // Leave two lower panels open towards the campfire. On a vertical axial mesh
 // the starting meridian is +Z, increasing towards +X.
 auto tent_cover() -> Mesh* {
-  static auto* mesh = SharedGeometryCache::instance().get_or_build(
-      geometry_key("camp/cover"), [] {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("camp/cover"), [] {
         constexpr std::array<ProfileRing, 6> rings{{
-            {0, 1}, {.06F, .98F}, {.44F, .54F}, {.52F, .45F}, {.80F, .18F}, {1, .03F},
+            {0, 1},
+            {.06F, .98F},
+            {.44F, .54F},
+            {.52F, .45F},
+            {.80F, .18F},
+            {1, .03F},
         }};
         auto cloth = turned_profile(rings, 16, false);
         return cloth->clone_with_filtered_indices(
@@ -540,8 +545,8 @@ auto tent_cover() -> Mesh* {
 }
 
 auto tent_border() -> Mesh* {
-  static auto* mesh = SharedGeometryCache::instance().get_or_build(
-      geometry_key("camp/border"), [] {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("camp/border"), [] {
         constexpr std::array<ProfileRing, 2> rings{{{0, .548F}, {1, .458F}}};
         return turned_profile(rings, 16, false);
       });
@@ -560,7 +565,9 @@ void add_iberian_tent(Author& a, BuildingState state) {
   }
   const float tip = state == BuildingState::Damaged ? 1.45F : 2.05F;
   BuildingPartMaterial const cloth(a.desc(), k_building_material_cloth);
-  const auto at = [&](float t) { return c + QVector3D(0, t * tip, 0); };
+  const auto at = [&](float t) {
+    return c + QVector3D(0, t * tip, 0);
+  };
   a.desc().add_axial_mesh(
       tent_cover, c, at(1), .98F, weathered(k_ochre, 6, .05F), k_intact);
   a.desc().add_axial_mesh(
@@ -603,10 +610,13 @@ void add_iberian_tent(Author& a, BuildingState state) {
 }
 
 auto basket_seat() -> Mesh* {
-  static auto* mesh = SharedGeometryCache::instance().get_or_build(
-      geometry_key("camp/basket"), [] {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("camp/basket"), [] {
         constexpr std::array<ProfileRing, 8> rings{{
-            {0, .97F},    {.08F, 1},    {.17F, .96F}, {.41F, .92F},
+            {0, .97F},
+            {.08F, 1},
+            {.17F, .96F},
+            {.41F, .92F},
             {.45F, .89F}, {.50F, .91F}, {.94F, .77F}, {1, .70F},
         }};
         return turned_profile(rings, 12);
@@ -618,7 +628,10 @@ auto basket_binding() -> Mesh* {
   static auto* mesh = SharedGeometryCache::instance().get_or_build(
       geometry_key("camp/basket_binding"), [] {
         constexpr std::array<ProfileRing, 4> rings{{
-            {0, .93F}, {.17F, 1}, {.78F, .99F}, {1, .90F},
+            {0, .93F},
+            {.17F, 1},
+            {.78F, .99F},
+            {1, .90F},
         }};
         return turned_profile(rings, 12, false);
       });
@@ -627,8 +640,8 @@ auto basket_binding() -> Mesh* {
 
 void add_campfire(Author& a, BuildingState state) {
   const QVector3D c = MercenaryCamp::k_fire;
-  Camp::add_hearth(a.desc(), c, k_fire_ring, Motif::Carthage::k_basalt_light,
-                   Pal::k_wood_dark);
+  Camp::add_hearth(
+      a.desc(), c, k_fire_ring, Motif::Carthage::k_basalt_light, Pal::k_wood_dark);
   if (state == BuildingState::Destroyed) {
     return;
   }
@@ -644,7 +657,9 @@ void add_campfire(Author& a, BuildingState state) {
         0.15F,
         weathered(Pal::k_wood, 33, 0.08F),
         k_intact);
-  const auto seat = [&](float y) { return c + QVector3D(1.35F, y, .75F); };
+  const auto seat = [&](float y) {
+    return c + QVector3D(1.35F, y, .75F);
+  };
   a.desc().add_axial_mesh(
       basket_seat, seat(.02F), seat(.30F), .20F, Pal::k_rope, k_intact);
   a.desc().add_axial_mesh(
