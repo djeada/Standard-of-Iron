@@ -1,0 +1,152 @@
+{
+  "id": "hillwatch.last_watch",
+  "menu_order": 90,
+  "title": "The Last Watch",
+  "summary": "A watchman has spotted shields at the western cart gate. Turn back the first assault, then move your reserve east to the goat path.",
+  "map_path": ":/assets/maps/map_sallow_ford.json",
+  "player_setup": {
+    "nation": "hillwatch.levy",
+    "faction": "roman",
+    "color": "red",
+    "starting_units": [
+      {
+        "type": "spearman",
+        "count": 3,
+        "position": {
+          "x": 29.0,
+          "z": 58.0
+        }
+      },
+      {
+        "type": "swordsman",
+        "count": 3,
+        "position": {
+          "x": 43.0,
+          "z": 58.0
+        }
+      },
+      {
+        "type": "archer",
+        "count": 3,
+        "position": {
+          "x": 36.0,
+          "z": 59.0
+        }
+      },
+      {
+        "type": "builder",
+        "count": 1,
+        "position": {
+          "x": 30.0,
+          "z": 66.0
+        }
+      }
+    ],
+    "starting_buildings": [],
+    "starting_resources": {
+      "gold": 450,
+      "food": 300,
+      "wood": 220,
+      "stone": 160
+    }
+  },
+  "ai_setups": [
+    {
+      "id": "ford_raiders",
+      "nation": "carthage",
+      "faction": "carthaginian",
+      "color": "purple",
+      "team_id": 1,
+      "difficulty": "medium",
+      "strategy": "aggressive",
+      "personality": {
+        "aggression": 0.8,
+        "defense": 0.3,
+        "harassment": 0.45
+      },
+      "starting_units": [],
+      "starting_buildings": [],
+      "waves": [
+        {
+          "timing": 40,
+          "composition": [
+            {
+              "type": "spearman",
+              "count": 4
+            },
+            {
+              "type": "archer",
+              "count": 2
+            }
+          ],
+          "entry_point": {
+            "x": 25.0,
+            "z": 4.0
+          },
+          "phase": 1,
+          "warning_seconds": 15,
+          "label": "Spears at the cart gate"
+        },
+        {
+          "timing": 0.0,
+          "composition": [
+            {
+              "type": "swordsman",
+              "count": 5
+            },
+            {
+              "type": "archer",
+              "count": 2
+            }
+          ],
+          "entry_point": {
+            "x": 47.0,
+            "z": 4.0
+          },
+          "phase": 2,
+          "warning_seconds": 15,
+          "label": "Blades on the goat path",
+          "trigger": "after_previous_cleared",
+          "grace_seconds": 30
+        }
+      ]
+    }
+  ],
+  "victory_mode": "all",
+  "victory_conditions": [
+    {
+      "type": "survive_waves",
+      "wave_count": 2,
+      "description": "Repel both attacks on the ford."
+    }
+  ],
+  "optional_objectives": [
+    {
+      "type": "control_structures",
+      "structure_types": ["defense_tower"],
+      "min_count": 2,
+      "description": "Save the two watchtowers."
+    }
+  ],
+  "defeat_conditions": [
+    {
+      "type": "lose_structure",
+      "structure_type": "barracks",
+      "description": "The raiders took the barracks."
+    },
+    {
+      "type": "lose_commander",
+      "description": "Your commander fell at the ford."
+    },
+    {
+      "type": "only_commander_remaining",
+      "description": "Your commander has no one left to lead."
+    }
+  ],
+  "events": [],
+  "commander_voices": {
+    "generic": false
+  },
+  "teaching_goal": "Keep the Hill Guard at the gate. Send your swordsmen east as soon as the first attack breaks.",
+  "include_ambient_undead": false
+}

@@ -22,6 +22,7 @@ ProductionEmptyHint 1.0 ProductionEmptyHint.qml
 PlacementHintBar 1.0 PlacementHintBar.qml
 SaveGamePanel 1.0 SaveGamePanel.qml
 LoadGamePanel 1.0 LoadGamePanel.qml
+ModsPanel 1.0 ModsPanel.qml
 SaveSlotRow 1.0 SaveSlotRow.qml
 SaveProgressOverlay 1.0 SaveProgressOverlay.qml
 MapPreview 1.0 MapPreview.qml

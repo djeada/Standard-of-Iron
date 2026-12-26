@@ -26,7 +26,7 @@ ApplicationWindow {
 
     property bool suppress_modals: false
 
-    readonly property bool overlay_active: mainWindow.menu_visible || mapSelect.visible || missions_screen.visible || campaign_screen.visible || save_game_panel.visible || load_game_panel.visible || replay_library.visible || multiplayer_screen.visible || settingsPanel.visible || objectivesPanel.visible || help_panel.visible || commander_preview.visible || abandon_battle_dialog.visible || quickload_dialog.visible || error_dialog.visible
+    readonly property bool overlay_active: mainWindow.menu_visible || mapSelect.visible || missions_screen.visible || campaign_screen.visible || save_game_panel.visible || load_game_panel.visible || replay_library.visible || mods_panel.visible || multiplayer_screen.visible || settingsPanel.visible || objectivesPanel.visible || help_panel.visible || commander_preview.visible || abandon_battle_dialog.visible || quickload_dialog.visible || error_dialog.visible
     readonly property bool simulation_suspended: mainWindow.game_started && (mainWindow.game_paused || mainWindow.overlay_active || hud.modal_panel_open)
 
     property bool capture_view_ready: false
@@ -87,7 +87,7 @@ ApplicationWindow {
     function keyboard_focus_target() {
         if (mainWindow.menu_visible)
             return mainMenu;
-        var overlays = [commander_preview, load_game_panel, replay_library, multiplayer_screen, save_game_panel, settingsPanel, objectivesPanel, help_panel, mapSelect, campaign_screen, missions_screen];
+        var overlays = [commander_preview, load_game_panel, replay_library, mods_panel, multiplayer_screen, save_game_panel, settingsPanel, objectivesPanel, help_panel, mapSelect, campaign_screen, missions_screen];
         for (var i = 0; i < overlays.length; ++i) {
             if (overlays[i].visible)
                 return overlays[i];
@@ -147,6 +147,10 @@ ApplicationWindow {
     }
 
     function show_view(name) {
+        if (name === "multiplayer" && mainMenu.mods_active)
+            name = "mods";
+        if (name === "mods" && mainWindow.game_started)
+            return;
         mainWindow.suppress_modals = true;
         if (typeof game !== 'undefined' && game.clear_error)
             game.clear_error();
@@ -158,6 +162,7 @@ ApplicationWindow {
         settingsPanel.visible = (name === "settings");
         load_game_panel.visible = (name === "load");
         replay_library.visible = (name === "replays");
+        mods_panel.visible = (name === "mods");
         multiplayer_screen.visible = (name === "multiplayer");
         save_game_panel.visible = (name === "save");
         objectivesPanel.visible = (name === "briefing");
@@ -357,7 +362,7 @@ ApplicationWindow {
             return;
         if (campaign_screen.visible) {
             game.set_audio_frontend_context("campaign");
-        } else if (mainWindow.menu_visible || mapSelect.visible || missions_screen.visible || replay_library.visible || multiplayer_screen.visible || (!mainWindow.game_started && (save_game_panel.visible || load_game_panel.visible || settingsPanel.visible || objectivesPanel.visible || help_panel.visible))) {
+        } else if (mainWindow.menu_visible || mapSelect.visible || missions_screen.visible || replay_library.visible || mods_panel.visible || multiplayer_screen.visible || (!mainWindow.game_started && (save_game_panel.visible || load_game_panel.visible || settingsPanel.visible || objectivesPanel.visible || help_panel.visible))) {
             game.set_audio_frontend_context("menu");
         } else {
             game.set_audio_frontend_context("battle");
@@ -605,6 +610,8 @@ ApplicationWindow {
         visible: mainWindow.menu_visible
         game_started: mainWindow.game_started
         networked: mainWindow.game_started && mainWindow.network_phase !== "idle"
+        mods_active: typeof mod_manager !== "undefined" && mod_manager.has_active_mods
+        mods_error: typeof mod_manager !== "undefined" ? mod_manager.error : ""
         Component.onCompleted: {
             if (mainWindow.menu_visible)
                 mainMenu.forceActiveFocus();
@@ -662,6 +669,10 @@ ApplicationWindow {
         }
         onOpen_replays: function () {
             replay_library.visible = true;
+            mainWindow.menu_visible = false;
+        }
+        onOpen_mods: function () {
+            mods_panel.visible = true;
             mainWindow.menu_visible = false;
         }
         onOpen_multiplayer: function () {
@@ -923,6 +934,21 @@ ApplicationWindow {
         }
     }
 
+    ModsPanel {
+        id: mods_panel
+
+        anchors.fill: parent
+        z: 22
+        visible: false
+        manager: typeof mod_manager !== "undefined" ? mod_manager : null
+        labels: mainMenu.mod_labels
+        onVisibleChanged: mainWindow.sync_audio_context()
+        onCancelled: {
+            mainWindow.return_to_main_menu();
+            mods_panel.visible = false;
+        }
+    }
+
     ReplayLibraryPanel {
         id: replay_library
 
@@ -1128,7 +1154,7 @@ ApplicationWindow {
 
         anchors.fill: parent
         z: 0.5
-        visible: !mainWindow.menu_visible && !mapSelect.visible && !missions_screen.visible && !replay_library.visible && !multiplayer_screen.visible && !mainWindow.watching_replay
+        visible: !mainWindow.menu_visible && !mapSelect.visible && !missions_screen.visible && !replay_library.visible && !mods_panel.visible && !multiplayer_screen.visible && !mainWindow.watching_replay
         enabled: visible
 
         MouseArea {

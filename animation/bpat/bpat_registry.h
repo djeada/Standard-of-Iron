@@ -19,6 +19,8 @@ public:
 
   [[nodiscard]] static auto instance() noexcept -> BpatRegistry&;
 
+  [[nodiscard]] static auto asset_name(std::uint32_t id) noexcept -> std::string_view;
+  void set_override(std::string_view name, const std::string& path);
   auto load_species(std::uint32_t species_id, const std::string& path) -> bool;
 
   auto load_all(const std::string& asset_root) -> std::size_t;
@@ -52,6 +54,7 @@ private:
   [[nodiscard]] auto species_slot(std::uint32_t id) const noexcept -> const BpatBlob*;
 
   std::array<BpatBlob, k_species_count> m_blobs{};
+  std::array<std::string, k_species_count> m_overrides{};
   std::string m_last_error{};
 };
 

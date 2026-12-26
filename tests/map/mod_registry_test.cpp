@@ -1,0 +1,166 @@
+#include <QDir>
+#include <QFile>
+#include <QFileInfo>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QTemporaryDir>
+
+#include <gtest/gtest.h>
+
+#include "game/map/mission_loader.h"
+#include "game/mods/mod_registry.h"
+
+namespace {
+
+using Game::Mods::registry;
+
+class ModRegistryTest : public ::testing::Test {
+protected:
+  void SetUp() override {
+    ASSERT_TRUE(dir.isValid());
+    ASSERT_TRUE(registry().initialize(dir.path()));
+  }
+
+  void TearDown() override { EXPECT_TRUE(registry().initialize({})); }
+
+  auto put(const QString& path, const QJsonObject& data) const -> bool {
+    QFile file(dir.filePath(path));
+    const auto bytes = QJsonDocument(data).toJson();
+    return QDir().mkpath(QFileInfo(file).absolutePath()) &&
+           file.open(QIODevice::WriteOnly) && file.write(bytes) == bytes.size();
+  }
+
+  auto pack(const QString& id,
+            const QJsonObject& extra = {},
+            const QString& folder = {}) const -> bool {
+    QJsonObject spec{{"id", id},
+                     {"version", "1.0.0"},
+                     {"schema", 1},
+                     {"engine", "0.4"},
+                     {"name", id}};
+    for (auto it = extra.begin(); it != extra.end(); ++it) {
+      spec.insert(it.key(), it.value());
+    }
+    return put((folder.isEmpty() ? id : folder) + "/manifest.json", spec);
+  }
+
+  QTemporaryDir dir;
+};
+
+TEST_F(ModRegistryTest,
+       ResolvesDependenciesThenOptionalOrderAndKeepsSettingsOnFailure) {
+  ASSERT_TRUE(pack("addon", {{"dependencies", QJsonArray{"tools"}}}));
+  ASSERT_TRUE(pack("tools", {{"load_after", QJsonArray{"zeta", "absent"}}}));
+  ASSERT_TRUE(pack("zeta"));
+  EXPECT_FALSE(registry().set_enabled("addon", true));
+  EXPECT_TRUE(registry().error().contains("requires tools"));
+  EXPECT_FALSE(QFileInfo::exists(dir.filePath("enabled.json")));
+  ASSERT_TRUE(registry().set_enabled("tools", true));
+  ASSERT_TRUE(registry().set_enabled("addon", true));
+  ASSERT_TRUE(registry().set_enabled("zeta", true));
+  EXPECT_TRUE(registry().active_ids().isEmpty());
+  ASSERT_TRUE(registry().initialize(dir.path()));
+  EXPECT_EQ(registry().active_ids(), (QStringList{"zeta", "tools", "addon"}));
+  const auto profile = registry().profile_id();
+  EXPECT_FALSE(profile.isEmpty());
+  EXPECT_FALSE(registry().set_enabled("tools", false));
+  for (const auto& entry : registry().packages()) {
+    EXPECT_TRUE(entry.enabled);
+    EXPECT_TRUE(entry.active);
+  }
+  ASSERT_TRUE(registry().initialize(dir.path()));
+  EXPECT_EQ(registry().profile_id(), profile);
+  ASSERT_TRUE(registry().reset());
+  EXPECT_TRUE(registry().has_active_mods());
+  ASSERT_TRUE(registry().initialize(dir.path()));
+  EXPECT_FALSE(registry().has_active_mods());
+  EXPECT_TRUE(registry().profile_id().isEmpty());
+}
+
+TEST_F(ModRegistryTest, RejectsIncompatibleAndConflictingPacksOnlyWhenSelected) {
+  ASSERT_TRUE(pack("old", {{"engine", "0.1"}}));
+  ASSERT_TRUE(pack("future", {{"schema", 2}}));
+  ASSERT_TRUE(pack("clash"));
+  ASSERT_TRUE(pack("clash", {}, "another"));
+  ASSERT_TRUE(registry().initialize(dir.path()));
+  EXPECT_FALSE(registry().set_enabled("old", true));
+  EXPECT_FALSE(registry().set_enabled("future", true));
+  EXPECT_FALSE(registry().set_enabled("clash", true));
+  EXPECT_TRUE(registry().error().contains("Duplicate package ID clash"));
+  ASSERT_TRUE(pack("a", {{"load_after", QJsonArray{"b"}}}));
+  ASSERT_TRUE(pack("b", {{"dependencies", QJsonArray{"a"}}}));
+  ASSERT_TRUE(registry().set_enabled("a", true));
+  EXPECT_FALSE(registry().set_enabled("b", true));
+  EXPECT_EQ(registry().error(), QStringLiteral("Circular mod order: a, b"));
+}
+
+TEST_F(ModRegistryTest, InvalidSelectionFallsBackToBaseWithoutPartialContent) {
+  const QJsonObject troop{
+      {"id", "first.guard"}, {"base", "spearman"}, {"name", "Guard"}};
+  ASSERT_TRUE(pack("first", {{"troops", QJsonArray{troop}}}));
+  ASSERT_TRUE(pack("second", {{"maps", QJsonArray{"../outside.json"}}}));
+  ASSERT_TRUE(put("enabled.json", {{"enabled", QJsonArray{"first", "second"}}}));
+  EXPECT_FALSE(registry().initialize(dir.path()));
+  EXPECT_FALSE(registry().has_active_mods());
+  EXPECT_TRUE(registry().troop("first.guard").isEmpty());
+  EXPECT_TRUE(registry().profile_id().isEmpty());
+  ASSERT_TRUE(pack("first", {{"troops", QJsonArray{troop, troop}}}));
+  EXPECT_FALSE(registry().initialize(dir.path()));
+  EXPECT_TRUE(registry().error().contains("duplicate troops"));
+  ASSERT_TRUE(put("enabled.json", {{"bad", 1}}));
+  EXPECT_FALSE(registry().initialize(dir.path()));
+  EXPECT_TRUE(registry().reset());
+  EXPECT_TRUE(registry().initialize(dir.path()));
+}
+
+TEST_F(ModRegistryTest, ReloadsOnlyValidTranslationsAndRejectsConflictingOverrides) {
+  const QJsonObject entries{{"translations", QJsonObject{{"de", "text.json"}}}};
+  ASSERT_TRUE(pack("hills", entries));
+  ASSERT_TRUE(put("hills/text.json", {{"Hill", "Hügel"}}));
+  ASSERT_TRUE(registry().set_enabled("hills", true));
+  ASSERT_TRUE(registry().initialize(dir.path()));
+  const auto profile = registry().profile_id();
+  EXPECT_EQ(registry().translate("de", "Hill"), QStringLiteral("Hügel"));
+  ASSERT_TRUE(put("hills/text.json", {{"Hill", "Berg"}}));
+  ASSERT_TRUE(registry().reload_translations());
+  EXPECT_TRUE(registry().packages().front().enabled);
+  EXPECT_TRUE(registry().packages().front().active);
+  EXPECT_EQ(registry().translate("de", "Hill"), QStringLiteral("Berg"));
+  ASSERT_TRUE(pack("extra", entries));
+  ASSERT_TRUE(put("extra/text.json", {{"Hill", "Anhöhe"}}));
+  EXPECT_FALSE(registry().set_enabled("extra", true));
+  EXPECT_TRUE(registry().error().contains("duplicate de translation"));
+  auto changed = entries;
+  changed["version"] = "1.0.1";
+  ASSERT_TRUE(pack("hills", changed));
+  ASSERT_TRUE(put("hills/text.json", {{"Hill", "Höhe"}}));
+  registry().refresh();
+  EXPECT_FALSE(registry().reload_translations());
+  EXPECT_EQ(registry().translate("de", "Hill"), QStringLiteral("Berg"));
+  ASSERT_TRUE(registry().initialize(dir.path()));
+  EXPECT_NE(registry().profile_id(), profile);
+}
+
+TEST_F(ModRegistryTest, HillwatchAddsOnePlayableMissionAndTroopWithoutWritingSettings) {
+  const auto root = QFileInfo(QString::fromUtf8(__FILE__))
+                        .absoluteDir()
+                        .absoluteFilePath("../../examples/mods");
+  ASSERT_TRUE(registry().initialize(root, true)) << registry().error().toStdString();
+  EXPECT_EQ(registry().troop("hillwatch.guard").value("health").toInt(), 1180);
+  EXPECT_EQ(registry().translate("de", "The Last Watch"),
+            QStringLiteral("Die letzte Wache"));
+  ASSERT_EQ(registry().mission_paths().size(), 1);
+  Game::Mission::MissionDefinition mission;
+  QString error;
+  ASSERT_TRUE(Game::Mission::MissionLoader::load_from_json_file(
+      registry().mission_paths().front(), mission, &error))
+      << error.toStdString();
+  EXPECT_EQ(mission.id, QStringLiteral("hillwatch.last_watch"));
+  EXPECT_EQ(mission.player_setup.nation, QStringLiteral("roman_republic"));
+  ASSERT_FALSE(mission.player_setup.starting_units.empty());
+  EXPECT_EQ(mission.player_setup.starting_units.front().mod_troop_id,
+            QStringLiteral("hillwatch.guard"));
+}
+
+} // namespace

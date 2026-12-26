@@ -15,6 +15,7 @@
   ],
   "modules": {
     "domain_types": {
+      "paths": ["game/mods/"],
       "targets": ["engine_core"],
       "_comment": [
         "The vocabulary: enumerations and plain value types with no dependencies of",
@@ -495,7 +496,7 @@
         "require a match to be running or a save slot to exist, and that is what",
         "keeps campaign_tests able to check the shipped files on their own."
       ],
-      "paths": ["game/mission/"],
+      "paths": ["game/mission/", "game/mods/loader/"],
       "excluded_files": [
         "game/mission/campaign_manager.cpp",
         "game/mission/campaign_manager.h",

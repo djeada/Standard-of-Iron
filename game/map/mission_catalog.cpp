@@ -11,6 +11,8 @@
 #include "campaign_loader.h"
 #include "game/map/campaign_definition.h"
 #include "game/map/mission_definition.h"
+#include "game/map/mod_force.h"
+#include "game/mods/mod_registry.h"
 #include "game/systems/resource_json.h"
 #include "game/systems/resource_types.h"
 #include "game/units/commander_catalog.h"
@@ -36,14 +38,12 @@ auto missions_dir() -> QDir {
 
 auto mission_files() -> QStringList {
   const QDir dir = missions_dir();
-  if (!dir.exists()) {
-    return {};
-  }
   QStringList paths;
   for (const QString& entry :
        dir.entryList(QStringList() << "*.json", QDir::Files, QDir::Name)) {
     paths.append(Utils::Resources::resolve_resource_path(dir.filePath(entry)));
   }
+  paths.append(Game::Mods::registry().mission_paths());
   return paths;
 }
 
@@ -76,13 +76,15 @@ constexpr int k_local_player_id = 1;
 void add_to_force(QVariantList& force,
                   const QString& type,
                   int count,
-                  bool is_structure = false) {
+                  bool is_structure,
+                  const QString& mod_troop_id) {
   if (type.isEmpty() || count <= 0) {
     return;
   }
   for (auto& value : force) {
     QVariantMap entry = value.toMap();
     if (entry.value(QStringLiteral("type")).toString() == type &&
+        entry.value(QStringLiteral("mod_troop_id")).toString() == mod_troop_id &&
         entry.value(QStringLiteral("is_structure")).toBool() == is_structure) {
       entry[QStringLiteral("count")] =
           entry.value(QStringLiteral("count")).toInt() + count;
@@ -95,7 +97,12 @@ void add_to_force(QVariantList& force,
   entry[QStringLiteral("count")] = count;
   entry[QStringLiteral("is_structure")] = is_structure;
   Game::Units::TroopType troop{};
-  if (!is_structure && Game::Units::try_parse_troop_type(type, troop)) {
+  if (!mod_troop_id.isEmpty()) {
+    entry[QStringLiteral("mod_troop_id")] = mod_troop_id;
+    entry[QStringLiteral("display_name")] = Util::tr_asset(
+        Util::k_units_context,
+        Game::Mods::registry().troop(mod_troop_id).value(NAME).toString());
+  } else if (!is_structure && Game::Units::try_parse_troop_type(type, troop)) {
     if (const auto* commander = Game::Units::commander_definition(troop)) {
       entry["commander"] = Game::Util::tr_asset(Game::Util::k_commanders_context,
                                                 commander->display_name);
@@ -113,11 +120,17 @@ void add_authored_map_force(const QJsonObject& map_object, QVariantList& force) 
           k_local_player_id) {
         continue;
       }
-      const QString type = entry.value(QLatin1String(TYPE)).toString();
+      QString type = entry.value(QLatin1String(TYPE)).toString();
       if (is_structure && type == QStringLiteral("wall")) {
         continue;
       }
-      add_to_force(force, type, 1, is_structure);
+      QString variant;
+      QString nation = entry.value(QLatin1String(NATION)).toString();
+      if (!is_structure &&
+          !ModForce::resolve_troop(type, nation, {}, variant, nullptr)) {
+        continue;
+      }
+      add_to_force(force, type, 1, is_structure, variant);
     }
   }
 }
@@ -128,7 +141,7 @@ auto build_starting_force(const QJsonObject& map_object,
   QVariantList force;
   add_authored_map_force(map_object, force);
   for (const auto& unit : units) {
-    add_to_force(force, unit.type, std::max(1, unit.count));
+    add_to_force(force, unit.type, std::max(1, unit.count), false, unit.mod_troop_id);
   }
   return force;
 }
@@ -227,6 +240,12 @@ auto MissionCatalog::resolve_mission_file(const QString& mission_id) -> QString 
       return candidate;
     }
   }
+  // Mods declare IDs in the file. The filename need not match the ID.
+  for (const QString& path : Game::Mods::registry().mission_paths()) {
+    if (read_json_object(path).value(QLatin1String(ID)).toString() == mission_id) {
+      return path;
+    }
+  }
   return {};
 }
 
@@ -262,6 +281,10 @@ auto MissionCatalog::standalone_missions() -> QVariantList {
 
     QJsonObject map_object;
     QVariantMap entry = build_map_summary(mission.map_path, map_object);
+    if (!Game::Mods::registry().mission_map(path).isEmpty()) {
+      // Do not pass an image URL from an external battlefield to QML.
+      entry.remove(QStringLiteral("thumbnail"));
+    }
     entry[QStringLiteral("mission_id")] = mission.id;
     if (mission.teaching_goal) {
       entry[QStringLiteral("teaching_goal")] =
@@ -281,6 +304,10 @@ auto MissionCatalog::standalone_missions() -> QVariantList {
         Util::tr_asset(Util::k_missions_context, mission.summary);
     entry[QStringLiteral("victory_mode")] = mission.victory_mode;
     entry[QStringLiteral("player_nation")] = mission.player_setup.nation;
+    if (!mission.player_setup.mod_nation_name.isEmpty()) {
+      entry[QStringLiteral("player_nation_name")] =
+          Util::tr_asset(Util::k_nations_context, mission.player_setup.mod_nation_name);
+    }
     entry[QStringLiteral("player_faction")] = mission.player_setup.faction;
     entry[QStringLiteral("starting_force")] =
         build_starting_force(map_object, mission.player_setup.starting_units);
@@ -297,18 +324,20 @@ auto MissionCatalog::standalone_missions() -> QVariantList {
     entries.append(entry);
   }
 
-  std::sort(entries.begin(), entries.end(), [](const QVariant& a, const QVariant& b) {
-    const QVariantMap lhs = a.toMap();
-    const QVariantMap rhs = b.toMap();
-    const int lhs_order = lhs.value(QStringLiteral("menu_order")).toInt();
-    const int rhs_order = rhs.value(QStringLiteral("menu_order")).toInt();
-    if (lhs_order != rhs_order) {
-      return lhs_order < rhs_order;
-    }
-    return lhs.value(QStringLiteral("title"))
-               .toString()
-               .localeAwareCompare(rhs.value(QStringLiteral("title")).toString()) < 0;
-  });
+  std::stable_sort(
+      entries.begin(), entries.end(), [](const QVariant& a, const QVariant& b) {
+        const QVariantMap lhs = a.toMap();
+        const QVariantMap rhs = b.toMap();
+        const int lhs_order = lhs.value(QStringLiteral("menu_order")).toInt();
+        const int rhs_order = rhs.value(QStringLiteral("menu_order")).toInt();
+        if (lhs_order != rhs_order) {
+          return lhs_order < rhs_order;
+        }
+        return lhs.value(QStringLiteral("title"))
+                   .toString()
+                   .localeAwareCompare(rhs.value(QStringLiteral("title")).toString()) <
+               0;
+      });
 
   return entries;
 }

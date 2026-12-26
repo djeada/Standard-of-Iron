@@ -40,6 +40,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
         QML_FILES
             ui/qml/Main.qml
             ui/qml/MainMenu.qml
+            ui/qml/ModsPanel.qml
             ui/qml/ReplayControls.qml
             ui/qml/ReplayLibraryPanel.qml
             ui/qml/ReplayRecordingOptions.qml
@@ -150,6 +151,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/BootScreen.qml
         RESOURCES
             ui/qml/ui_audio.js
+            ui/qml/mod_labels.js
             ui/qml/contributors.js
         assets/shaders/include/environment_lighting.glsl
         assets/shaders/include/local_lighting.glsl

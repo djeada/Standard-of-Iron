@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "game/audio/audio_cues.h"
+#include "game/mods/mod_registry.h"
 #include "utils/resource_utils.h"
 
 namespace {
@@ -241,6 +242,10 @@ void cache_manifest_locked() {
     entry.tags = parse_tags(track_object);
     entry.resolved_path = Utils::Resources::resolve_resource_path(
         QDir(registry.manifest_dir).filePath(entry.path));
+    if (const auto path = Game::Mods::registry().audio_path(entry.id);
+        !path.isEmpty()) {
+      entry.resolved_path = path;
+    }
 
     const QJsonArray aliases = track_object.value(QStringLiteral("aliases")).toArray();
     for (const QJsonValue alias_value : aliases) {

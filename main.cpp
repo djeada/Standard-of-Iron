@@ -45,6 +45,7 @@
 #include <optional>
 #include <string_view>
 
+#include "animation/bpat/bpat_registry.h"
 #include "app/audio/audio_resource_loader.h"
 #include "app/audio/audio_status_hud.h"
 #include "app/bootstrap/campaign_mission_list.h"
@@ -64,6 +65,7 @@
 #include "app/core/game_engine.h"
 #include "app/core/game_speed.h"
 #include "app/core/language_manager.h"
+#include "app/core/mod_manager.h"
 #include "app/core/user_settings.h"
 #include "app/diagnostics/support_bundle_service.h"
 #include "app/models/graphics_settings_proxy.h"
@@ -77,6 +79,7 @@
 #include "app/viewmodels/orders_view_model.h"
 #include "app/viewmodels/production_view_model.h"
 #include "game/core/presentation_coverage.h"
+#include "game/mods/mod_registry.h"
 #include "game/systems/persistence/save_load_service.h"
 #include "render/creature/horse/horse_source_asset.h"
 #include "render/frame/graphics_settings.h"
@@ -324,6 +327,17 @@ auto main(int argc, char* argv[]) -> int {
     return exit_code;
   }
 
+  auto& mods = Game::Mods::registry();
+  if (!renderer_self_test && !release_self_test &&
+      !mods.initialize(Game::Mods::Registry::default_directory())) {
+    qWarning().noquote() << "Mods were not activated:" << mods.error();
+  }
+  const auto replacements = mods.animations();
+  for (auto it = replacements.cbegin(); it != replacements.cend(); ++it) {
+    Render::Creature::Bpat::BpatRegistry::instance().set_override(
+        it.key().toStdString(), it.value().toStdString());
+  }
+  auto mod_manager = std::make_unique<ModManager>();
   std::unique_ptr<LanguageManager> language_manager;
   std::unique_ptr<GameEngine> game_engine;
   std::unique_ptr<App::Models::GraphicsSettingsProxy> graphics_settings;
@@ -358,6 +372,11 @@ auto main(int argc, char* argv[]) -> int {
 
   qInfo() << "Adding context properties...";
   engine->rootContext()->setContextProperty("language_manager", language_manager.get());
+  engine->rootContext()->setContextProperty("mod_manager", mod_manager.get());
+  QObject::connect(mod_manager.get(),
+                   &ModManager::translations_reloaded,
+                   engine.get(),
+                   &QQmlApplicationEngine::retranslate);
   engine->rootContext()->setContextProperty("game", game_engine.get());
   engine->rootContext()->setContextProperty("map_preview_provider",
                                             map_preview_provider);

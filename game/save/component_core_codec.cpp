@@ -99,6 +99,10 @@ void write_unit(const Entity* entity, QJsonObject& entity_obj) {
     unit_obj["vision_range"] = unit->vision_range;
     unit_obj["unit_type"] =
         QString::fromStdString(Game::Units::spawn_typeToString(unit->spawn_type));
+    if (const auto* variant =
+            entity->registry()->try_get<const ModTroopComponent>(entity->get_id())) {
+      unit_obj["mod_troop_id"] = QString::fromStdString(variant->id);
+    }
     unit_obj["owner_id"] = unit->owner_id;
     unit_obj["nation_id"] = Game::Systems::nation_id_to_qstring(unit->nation_id);
     unit_obj["uses_nation_formation_profile"] = unit->uses_nation_formation_profile;
@@ -142,6 +146,11 @@ void read_unit(Entity* entity, const QJsonObject& json) {
       unit->spawn_type = Game::Units::SpawnType::Archer;
     }
 
+    const auto variant_id = unit_obj.value("mod_troop_id").toString();
+    if (!variant_id.isEmpty()) {
+      entity->registry()->emplace<ModTroopComponent>(
+          entity->get_id(), ModTroopComponent{.id = variant_id.toStdString()});
+    }
     unit->owner_id = unit_obj["owner_id"].toInt(0);
     if (unit_obj.contains("nation_id")) {
       const QString nation_str = unit_obj["nation_id"].toString();

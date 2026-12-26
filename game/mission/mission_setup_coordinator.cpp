@@ -313,6 +313,7 @@ auto MissionSetupCoordinator::apply_mission_setup(
         sp.ai_controlled =
             ai_controlled && !is_scenario_controlled_behavior(unit_setup.behavior);
         sp.nation_id = unit_nation_id;
+        sp.mod_troop_id = unit_setup.mod_troop_id;
 
         auto unit = reg->create(sp.spawn_type, ctx.world, sp);
         if (!unit) {
@@ -531,6 +532,13 @@ auto MissionSetupCoordinator::apply_mission_setup(
   apply_owner_color(local_owner_id, player_nation_id, mission.player_setup.color);
 
   verify_owner_commander(local_owner_id, QStringLiteral("the player"));
+  if (!mission.player_setup.mod_nation_name.isEmpty()) {
+    owner_registry.set_owner_name(
+        local_owner_id,
+        Game::Util::tr_asset(Game::Util::k_nations_context,
+                             mission.player_setup.mod_nation_name)
+            .toStdString());
+  }
   verify_message_speakers(local_owner_id);
   spawn_units_for_owner(
       local_owner_id, player_nation_id, mission.player_setup.starting_units, 1.0F);
@@ -564,7 +572,14 @@ auto MissionSetupCoordinator::apply_mission_setup(
 
     const auto ai_nation_id = resolve_nation_id(ai_setup.nation);
     nation_registry.set_player_nation(ai_owner_id, ai_nation_id);
-    name_ai_owner_after_nation(owner_registry, nation_registry, ai_owner_id);
+    if (ai_setup.mod_nation_name.isEmpty()) {
+      name_ai_owner_after_nation(owner_registry, nation_registry, ai_owner_id);
+    } else {
+      owner_registry.set_owner_name(
+          ai_owner_id,
+          Game::Util::tr_asset(Game::Util::k_nations_context, ai_setup.mod_nation_name)
+              .toStdString());
+    }
     apply_owner_color(ai_owner_id, ai_nation_id, ai_setup.color);
 
     verify_owner_commander(ai_owner_id, ai_setup.id);

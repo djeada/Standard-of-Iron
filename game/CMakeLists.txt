@@ -757,6 +757,8 @@ add_library(
     STATIC
     map/commander_message_grammar.cpp
     map/mission_loader.cpp
+    mods/loader/mod_registry.cpp
+    mods/loader/package_loader.cpp
     map/mission_stage_tracker.cpp
     map/mission_victory_rules.cpp
     map/wave_archetype_catalog.cpp
@@ -771,6 +773,10 @@ add_library(
     mission/tutorial_step_coaching.cpp
 )
 target_include_directories(soi_missions PUBLIC .)
+target_compile_definitions(
+    soi_missions
+    PRIVATE SOI_MOD_ENGINE="${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}"
+)
 target_link_libraries(soi_missions PUBLIC game_sim soi_campaign)
 # TutorialDirector reports step changes with signals.
 set_target_properties(soi_missions PROPERTIES AUTOMOC ON)

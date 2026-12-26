@@ -65,6 +65,7 @@ auto copy_revisioned_snapshot_component(const Entity& source,
 void copy_authoritative_snapshot_components(const Entity& source, Entity& destination) {
   copy_snapshot_component<TransformComponent>(source, destination);
   copy_snapshot_component<UnitComponent>(source, destination);
+  copy_snapshot_component<ModTroopComponent>(source, destination);
   copy_snapshot_component<RenderableComponent>(source, destination);
   copy_snapshot_component<MovementComponent>(source, destination);
   copy_snapshot_component<MovementFactsComponent>(source, destination);

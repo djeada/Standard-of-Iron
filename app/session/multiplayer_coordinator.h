@@ -54,10 +54,11 @@ public:
                           std::uint16_t port,
                           std::uint64_t seed,
                           QString* error) -> bool;
-  void join(const QString& address,
+  auto join(const QString& address,
             std::uint16_t port,
             const QString& player_name,
-            const QString& rejoin_token);
+            const QString& rejoin_token,
+            QString* error = nullptr) -> bool;
   void leave();
   void pump();
 

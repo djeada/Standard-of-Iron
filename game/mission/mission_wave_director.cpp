@@ -477,7 +477,7 @@ auto MissionWaveDirector::serialize() const -> QJsonObject {
       for (std::size_t index = 0; index < wave.composition.size(); ++index) {
         const auto& comp = wave.composition[index];
         QJsonObject slot;
-        slot["type"] = comp.type;
+        slot["type"] = comp.mod_troop_id.isEmpty() ? comp.type : comp.mod_troop_id;
         slot["count"] = comp.count;
         slot["elite"] = comp.elite;
         if (index < wave.baseline_composition.size()) {
@@ -542,7 +542,8 @@ void MissionWaveDirector::restore(const QJsonObject& state) {
       for (std::size_t slot = 0; slot < shared_slots; ++slot) {
         const QJsonObject saved = composition[static_cast<qsizetype>(slot)].toObject();
         auto& comp = wave.composition[slot];
-        if (saved.value("type").toString() != comp.type) {
+        const auto& type = comp.mod_troop_id.isEmpty() ? comp.type : comp.mod_troop_id;
+        if (saved.value("type").toString() != type) {
           layout_matches = false;
           continue;
         }
