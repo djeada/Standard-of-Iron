@@ -1,8 +1,8 @@
 ---
 name: Pull Request
 
-# Pull requests are deliberately bounded: compiler-free policy/formatting gates
-# plus a fast Linux test lane. That lane builds and runs every test binary; what
+# Pull requests run policy, formatting and media checks beside a fast Linux
+# test lane. That lane builds and runs every test binary; what
 # it leaves out is the individual tests listed in tests/extended_tests.txt --
 # headless battles and sweeps over every shipped asset, which cost seconds each
 # and had grown to over ninety minutes. Simulation budgets, the terrain audit
@@ -39,6 +39,37 @@ jobs:
     # also invoke this reusable workflow, so their quality gate must still run.
     if: github.event_name != 'push' || github.ref != 'refs/heads/main'
     uses: ./.github/workflows/quality.yml
+
+  media:
+    name: Audio and promo checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends ffmpeg
+
+      # Both checks use checked-in files and can start before Qt is installed.
+      - name: Check audio wiring and promo first frames
+        run: |
+          python scripts/ci-run.py media bash scripts/run-parallel.sh --jobs 2 --title "Media checks" \
+            "Audio wiring::make audio-check" \
+            "Promo first-frame tests::bash tests/promo_first_frame_test.sh"
+
+      - name: Upload failure diagnostics
+        if: failure() && hashFiles('ci-logs/*.log') != ''
+        uses: ./.github/actions/upload-diagnostics
+        with:
+          label: pr-media
 
   test:
     name: Fast build and test (ubuntu-24.04)
@@ -203,13 +234,21 @@ jobs:
       # is ~200 s of the ~430 s the nine took one after another). The
       # acceptance and short replay task runs beside them, once. A speed
       # regression from contention shows up in the per-test budget below.
-      - name: Fast PR tests
+      # Use the fourth core to validate the asset tree and the validator's
+      # negative cases. Wait for both processes so either failure keeps its log.
+      - name: Fast PR tests and content validation
         id: fast-tests
         env:
           QT_QPA_PLATFORM: offscreen
           SOI_TEST_REPORT_DIR: artifacts/test-reports
           SOI_TEST_JOBS: "3"
-        run: python scripts/ci-run.py fast-tests bash scripts/run-tests.sh build --gtest_brief=1
+        run: |
+          python scripts/ci-run.py validator bash tests/validator_integration_test.sh &
+          validator_pid=$!
+          status=0
+          python scripts/ci-run.py fast-tests bash scripts/run-tests.sh build --gtest_brief=1 || status=1
+          wait "$validator_pid" || status=1
+          exit "$status"
 
       # The fast lane has no display, so every test that needs a GL context
       # skips there. These run on Mesa's software rasteriser under Xvfb, and
@@ -236,17 +275,8 @@ jobs:
             --build-dir build \
             --report-dir artifacts/test-reports
 
-      # None of these reads what another writes, and each was 100+ seconds of
-      # a single core (the validator integration test also validates the whole
-      # asset tree, which is why there is no separate content_validator step),
-      # so they run together; a failure of one does not hide the others.
-      - name: Translations, audio, content and promo checks
-        run: |
-          python scripts/ci-run.py content bash scripts/run-parallel.sh --jobs 4 --title "Content checks" \
-            "Translation coverage::make translations-check" \
-            "Audio wiring::make audio-check" \
-            "Content validator integration (validates assets/)::bash tests/validator_integration_test.sh" \
-            "Promo first-frame tests::bash tests/promo_first_frame_test.sh"
+      - name: Translation coverage
+        run: python scripts/ci-run.py translations make translations-check
 
       - name: Upload failure diagnostics
         if: failure() && hashFiles('ci-logs/*.log') != ''
@@ -258,13 +288,14 @@ jobs:
     name: PR diagnostics complete
     # Keep release-tag preflight gating intact; main-only pushes seed the cache.
     if: (github.event_name != 'push' || github.ref != 'refs/heads/main') && always()
-    needs: [quality, test]
+    needs: [quality, media, test]
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - name: Summarize required lanes
         env:
           QUALITY_RESULT: ${{ needs.quality.result }}
+          MEDIA_RESULT: ${{ needs.media.result }}
           TEST_RESULT: ${{ needs.test.result }}
         run: |
           {
@@ -273,11 +304,12 @@ jobs:
             echo "| Lane | Result |"
             echo "| --- | --- |"
             echo "| Quality and source policy | ${QUALITY_RESULT} |"
+            echo "| Audio and promo checks | ${MEDIA_RESULT} |"
             echo "| Fast build and test | ${TEST_RESULT} |"
           } >> "$GITHUB_STEP_SUMMARY"
 
           status=0
-          for result in "$QUALITY_RESULT" "$TEST_RESULT"; do
+          for result in "$QUALITY_RESULT" "$MEDIA_RESULT" "$TEST_RESULT"; do
             if [ "$result" != "success" ]; then
               status=1
             fi
