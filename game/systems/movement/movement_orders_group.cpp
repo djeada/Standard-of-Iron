@@ -13,6 +13,7 @@
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
 #include "systems/navigation/route_corridor_planner.h"
+#include "units/spawn_type.h"
 #include "util/planar_vector.h"
 
 namespace Game::Systems {
@@ -248,6 +249,17 @@ void MovementSystem::GroupIssue::issue(Engine::Core::World& world,
 
   std::vector<PreparedMove> prepared = prepare_all(world, units, targets, options);
   declare_group_pace(world, prepared);
+
+  // Flyers keep the company's pace and destination slots but take no space in
+  // its ground corridor. Keep the indices aligned with the supplied targets.
+  for (std::size_t i = 0; i < prepared.size(); ++i) {
+    auto const* unit = world.try_get<Engine::Core::UnitComponent>(units[i]);
+    if (prepared[i].is_ready() && unit != nullptr &&
+        Game::Units::is_flying(unit->spawn_type)) {
+      Assignment::send(world, *prepared[i].entity, targets[i]);
+      prepared[i] = {};
+    }
+  }
 
   auto* pathfinder = NavGrid::get_pathfinder();
   std::size_t member = 0;

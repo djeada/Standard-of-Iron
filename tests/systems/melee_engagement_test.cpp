@@ -14,6 +14,8 @@
 #include "game/map/terrain_service.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/combat_system/attack_chase.h"
+#include "game/systems/combat_system/attack_processor.h"
+#include "game/systems/combat_system/combat_action_processor.h"
 #include "game/systems/combat_system/combat_utils.h"
 #include "game/systems/default_content.h"
 #include "game/systems/formation_combat_geometry.h"
@@ -22,8 +24,10 @@
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
 #include "game/systems/owner_registry.h"
+#include "game/systems/projectile_system.h"
 #include "game/systems/runtime_system_registry.h"
 #include "units/factory.h"
+#include "units/iron_dragon_geometry.h"
 #include "units/unit.h"
 
 namespace {
@@ -280,6 +284,96 @@ INSTANTIATE_TEST_SUITE_P(
                        true,
                        "squad_duels_commander"}),
     [](const testing::TestParamInfo<MixedMeleeCase>& info) { return info.param.name; });
+
+TEST_F(MeleeEngagementTest, IronDragonReleasesFireFromItsJawsAndBurnsEnemyRanks) {
+  using namespace Game::Systems;
+  namespace Dragon = Game::Units::IronDragonGeometry;
+  Engine::Core::World world;
+  world.add_system(std::make_unique<ProjectileSystem>());
+  auto* dragon = spawn(world,
+                       Game::Units::SpawnType::IronDragon,
+                       1,
+                       {0.0F, 0.0F, 0.0F},
+                       NationID::IronSepulcher);
+  ASSERT_NE(dragon, nullptr);
+  EXPECT_TRUE(world.has<Engine::Core::UndeadComponent>(dragon->get_id()));
+  auto const* attack = world.try_get<AttackComponent>(dragon->get_id());
+  ASSERT_NE(attack, nullptr);
+  EXPECT_FALSE(attack->can_melee);
+  auto const soldier = [&](float x, int owner) {
+    auto* entity = world.create_entity();
+    world.emplace<TransformComponent>(entity->get_id(), x, 0.0F, 6.0F);
+    auto* unit = world.emplace<UnitComponent>(entity->get_id(), 200, 200, 1.0F, 12.0F);
+    unit->owner_id = owner;
+    unit->render_individuals_per_unit_override = 1;
+    return entity;
+  };
+  auto* front = soldier(0.0F, 2);
+  auto* flank = soldier(1.5F, 2);
+  auto* ally = soldier(-1.0F, 1);
+  auto const query = Combat::build_combat_query_context(&world);
+  Combat::process_attacks(&world, query, 0.05F);
+  auto* projectiles = world.get_system<ProjectileSystem>();
+  ASSERT_NE(projectiles, nullptr);
+  EXPECT_TRUE(projectiles->projectiles().empty());
+  auto* state = world.try_get<Engine::Core::CombatStateComponent>(dragon->get_id());
+  Combat::process_authored_combat_action(&world, *dragon, state, 0.5F);
+  ASSERT_EQ(projectiles->projectiles().size(), 1U);
+  auto const& shot = projectiles->projectiles().front();
+  EXPECT_EQ(shot->get_kind(), ProjectileKind::Fireball);
+  EXPECT_EQ(shot->get_target_id(), front->get_id());
+  EXPECT_FLOAT_EQ(shot->get_start().y(), Dragon::k_mouth_height);
+  EXPECT_FLOAT_EQ(shot->get_start().z(), Dragon::k_mouth_forward);
+  EXPECT_EQ(world.try_get<UnitComponent>(front->get_id())->health, 200);
+  projectiles->update(&world, 1.0F);
+  EXPECT_LT(world.try_get<UnitComponent>(front->get_id())->health, 200);
+  EXPECT_LT(world.try_get<UnitComponent>(flank->get_id())->health, 200);
+  EXPECT_TRUE(world.has<Engine::Core::BurningStatusComponent>(flank->get_id()));
+  EXPECT_EQ(world.try_get<UnitComponent>(ally->get_id())->health, 200);
+  EXPECT_FALSE(world.has<Engine::Core::BurningStatusComponent>(ally->get_id()));
+  EXPECT_EQ(world.entities_with<Engine::Core::FirePatchComponent>().size(), 1U);
+}
+
+TEST_F(MeleeEngagementTest, IronDragonEscapesMeleeButArchersCanShootItDown) {
+  using namespace Game::Systems;
+  using Game::Units::SpawnType;
+  Engine::Core::World world;
+  world.add_system(std::make_unique<ProjectileSystem>());
+  auto* dragon =
+      spawn(world, SpawnType::IronDragon, 2, {0, 0, 0}, NationID::IronSepulcher);
+  auto* sword =
+      spawn(world, SpawnType::Swordsman, 1, {0, 0, 0.1F}, NationID::RomanRepublic);
+  auto* archer =
+      spawn(world, SpawnType::Archer, 1, {0, 0, -5}, NationID::RomanRepublic);
+  ASSERT_NE(dragon, nullptr);
+  ASSERT_NE(sword, nullptr);
+  ASSERT_NE(archer, nullptr);
+  order_attack(*sword, *dragon);
+  order_attack(*archer, *dragon);
+  auto* bow = world.try_get<AttackComponent>(archer->get_id());
+  ASSERT_NE(bow, nullptr);
+  bow->time_since_last = bow->cooldown;
+  auto const query = Combat::build_combat_query_context(&world);
+  Combat::process_attacks(&world, query, 0.05F);
+  EXPECT_FALSE(world.try_get<AttackComponent>(sword->get_id())->in_melee_lock);
+  EXPECT_FALSE(world.has<Engine::Core::AttackTargetComponent>(sword->get_id()));
+  EXPECT_FALSE(Combat::is_in_range(sword, dragon, 1.5F));
+  EXPECT_TRUE(Combat::is_ranged_mode(world.try_get<AttackComponent>(dragon->get_id())));
+
+  auto* state = world.try_get<Engine::Core::CombatStateComponent>(archer->get_id());
+  Combat::process_authored_combat_action(&world, *archer, state, 0.5F);
+  auto* projectiles = world.get_system<ProjectileSystem>();
+  ASSERT_NE(projectiles, nullptr);
+  ASSERT_FALSE(projectiles->projectiles().empty());
+  for (auto const& arrow : projectiles->projectiles()) {
+    EXPECT_EQ(arrow->get_target_id(), dragon->get_id());
+    EXPECT_GT(arrow->get_end().y(), 2.0F);
+  }
+  auto const* health = world.try_get<UnitComponent>(dragon->get_id());
+  int const before = health->health;
+  projectiles->update(&world, 1.0F);
+  EXPECT_LT(health->health, before);
+}
 
 TEST_F(MeleeEngagementTest, SwordsmanReachesAnElephantWithoutWaitingForItsAttack) {
   Engine::Core::World world;

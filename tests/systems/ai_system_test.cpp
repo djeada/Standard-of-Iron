@@ -1195,6 +1195,52 @@ TEST_F(AISystemTest, NoEconomyBehaviorsDoNotRequestProductionBuildersOrExpansion
   EXPECT_TRUE(commands.empty());
 }
 
+TEST_F(AISystemTest, EstablishedSepulcherShrinesRaiseOnlyOneDragon) {
+  using namespace Game::Systems::AI;
+  using Game::Units::SpawnType;
+  using Game::Units::TroopType;
+  auto& nations = Game::Systems::NationRegistry::instance();
+  Game::Systems::initialize_default_content(nations);
+  AIContext context;
+  context.player_id = 3;
+  context.nation = nations.get_nation(Game::Systems::NationID::IronSepulcher);
+  ASSERT_NE(context.nation, nullptr);
+  AISnapshot snapshot;
+  snapshot.sepulcher_expansion_enabled = true;
+  snapshot.max_troops_per_player = 360;
+  for (int id : {11, 12}) {
+    auto shrine = make_building(id, 12.0F, 10.0F, SpawnType::Barracks);
+    shrine.production.has_component = true;
+    snapshot.friendly_units.push_back(shrine);
+  }
+  for (int id = 1; id <= 5; ++id) {
+    auto unit = make_unit(id, 14.0F, 10.0F);
+    unit.spawn_type = SpawnType::SkeletonSwordsman;
+    snapshot.friendly_units.push_back(unit);
+  }
+  const auto dragons_ordered = [&] {
+    ProductionBehavior behavior;
+    std::vector<AICommand> orders;
+    behavior.execute(snapshot, context, 16.0F, orders);
+    return std::count_if(orders.begin(), orders.end(), [](const AICommand& order) {
+      return order.type == AICommandType::StartProduction &&
+             order.product_type == TroopType::IronDragon;
+    });
+  };
+  EXPECT_EQ(dragons_ordered(), 0);
+  auto priest = make_unit(6, 14.0F, 10.0F);
+  priest.spawn_type = SpawnType::GravePriest;
+  snapshot.friendly_units.push_back(priest);
+  EXPECT_EQ(dragons_ordered(), 1);
+  snapshot.friendly_units.front().production.queued = {TroopType::IronDragon};
+  EXPECT_EQ(dragons_ordered(), 0);
+  snapshot.friendly_units.front().production.queued.clear();
+  auto dragon = make_unit(7, 14.0F, 10.0F);
+  dragon.spawn_type = SpawnType::IronDragon;
+  snapshot.friendly_units.push_back(dragon);
+  EXPECT_EQ(dragons_ordered(), 0);
+}
+
 TEST_F(AISystemTest, SepulcherStateMachineStaysLocalAndReturnsToGathering) {
   register_sepulcher_nation();
 

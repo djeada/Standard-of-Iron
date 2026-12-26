@@ -242,7 +242,13 @@
             },
             {
               "type": "grave_priest",
-              "count": 2
+              "count": 1
+            },
+            {
+              "type": "iron_dragon",
+              "count": 1,
+              "elite": true,
+              "title": "The Cinder Warden"
             },
             {
               "type": "skeleton_swordsman",
@@ -344,7 +350,7 @@
         "delay": 0.5,
         "final_wave": false
       },
-      "text": "The barrows are opening. Let them come to the bridge; every one of them has to cross it, and it is only seven paces wide.",
+      "text": "The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.",
       "voice_cue": "alert.commander_message",
       "duration": 8.0,
       "priority": 60
@@ -359,7 +365,7 @@
         "delay": 0.5,
         "final_wave": true
       },
-      "text": "That is the whole of the barrows on the road, kings and all. Hold this one and nothing else comes out of the ground until spring.",
+      "text": "The barrow kings are on the road. That dragon can fly straight over the gate. Archers, spread out on the ridges and bring it down first!",
       "voice_cue": "alert.commander_message",
       "duration": 9.0,
       "priority": 65

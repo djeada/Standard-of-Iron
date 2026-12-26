@@ -23,6 +23,8 @@ namespace Game::Systems::MovementTargeting {
 [[nodiscard]] auto traveller_for(const Engine::Core::MovementComponent& movement,
                                  int doors_of) -> Traveller;
 
+[[nodiscard]] auto resolve_flight_target(const QVector3D& target) -> QVector3D;
+
 [[nodiscard]] auto is_direct_path_walkable(const QVector3D& from,
                                            const QVector3D& to,
                                            Pathfinding::Passability passability,

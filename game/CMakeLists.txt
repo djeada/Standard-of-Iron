@@ -240,6 +240,7 @@ add_library(
     units/skeleton_swordsman.cpp
     units/skeleton_archer.cpp
     units/grave_priest.cpp
+    units/iron_dragon.cpp
     units/horse_swordsman.cpp
     units/horse_archer.cpp
     units/horse_spearman.cpp

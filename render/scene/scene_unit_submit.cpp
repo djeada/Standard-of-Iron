@@ -92,6 +92,7 @@ auto unit_should_emit_rigged_body(Game::Units::SpawnType spawn_type) noexcept ->
   case Game::Units::SpawnType::Ballista:
   case Game::Units::SpawnType::Ram:
   case Game::Units::SpawnType::SiegeTower:
+  case Game::Units::SpawnType::IronDragon:
     return false;
   default:
     return Game::Units::is_troop_spawn(spawn_type);

@@ -41,6 +41,19 @@ auto traveller_for(const Engine::Core::MovementComponent& movement,
           .doors_of = doors_of};
 }
 
+auto resolve_flight_target(const QVector3D& target) -> QVector3D {
+  auto const* grid = NavGrid::get_pathfinder();
+  if (grid == nullptr || grid->grid_width() <= 0 || grid->grid_height() <= 0) {
+    return target;
+  }
+  auto const first = grid->grid_to_world({0, 0});
+  auto const last =
+      grid->grid_to_world({grid->grid_width() - 1, grid->grid_height() - 1});
+  return {std::clamp(target.x(), first.x(), last.x()),
+          target.y(),
+          std::clamp(target.z(), first.z(), last.z())};
+}
+
 auto is_direct_path_walkable(const QVector3D& from,
                              const QVector3D& to,
                              Pathfinding::Passability passability,

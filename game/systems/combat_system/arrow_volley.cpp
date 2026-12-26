@@ -39,6 +39,7 @@ struct VolleyGeometry {
   QVector3D direction;
   QVector3D color;
   std::optional<float> shield_y;
+  float airborne_height = 0.0F;
   bool target_is_structure = false;
   StructureAttackProfile structure_profile;
 };
@@ -240,6 +241,9 @@ void spawn_volley_arrow(Engine::Core::Entity* attacker,
 
   if (geometry.shield_y) {
     end.setY(*geometry.shield_y);
+  } else if (geometry.airborne_height > 0.0F) {
+    // Converge on one body instead of scattering across a whole formation.
+    end = t_pos + QVector3D(0.0F, geometry.airborne_height, 0.0F) + end_offset * 0.25F;
   }
 
   bool const damage_carrier = i == volley.arrow_count / 2;
@@ -312,6 +316,7 @@ void spawn_rts_arrow_volley(Engine::Core::Entity* attacker,
   }
 
   geometry.shield_y = DefensiveUnitLayoutService::shield_surface_y(*target);
+  geometry.airborne_height = missile_target_height(target, 0.0F);
   geometry.structure_profile = structure_attack_profile(attacker);
   QVector3D const central_aim =
       geometry.target_is_structure

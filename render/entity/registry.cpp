@@ -19,6 +19,7 @@
 #include "render/entity/elephant_renderer.h"
 #include "render/entity/farm_renderer.h"
 #include "render/entity/home_renderer.h"
+#include "render/entity/iron_dragon_renderer.h"
 #include "render/entity/marketplace_renderer.h"
 #include "render/entity/nation_building_renderer.h"
 #include "render/entity/nations/carthage/archer_renderer.h"
@@ -197,6 +198,7 @@ void register_built_in_entity_renderers(EntityRendererRegistry& registry) {
   Carthage::register_skeleton_swordsman_renderer(registry);
   Carthage::register_skeleton_archer_renderer(registry);
   Carthage::register_grave_priest_renderer(registry);
+  register_iron_dragon_renderer(registry);
 
   register_catapult_renderer(registry);
 

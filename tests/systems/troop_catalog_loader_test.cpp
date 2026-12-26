@@ -15,7 +15,7 @@
 
 namespace {
 
-constexpr std::array<Game::Units::TroopType, 21> k_all_troop_types{
+constexpr std::array<Game::Units::TroopType, 22> k_all_troop_types{
     Game::Units::TroopType::Archer,
     Game::Units::TroopType::Swordsman,
     Game::Units::TroopType::Spearman,
@@ -26,6 +26,7 @@ constexpr std::array<Game::Units::TroopType, 21> k_all_troop_types{
     Game::Units::TroopType::SkeletonSwordsman,
     Game::Units::TroopType::SkeletonArcher,
     Game::Units::TroopType::GravePriest,
+    Game::Units::TroopType::IronDragon,
     Game::Units::TroopType::Catapult,
     Game::Units::TroopType::Ballista,
     Game::Units::TroopType::Elephant,
@@ -138,6 +139,29 @@ TEST(TroopCatalogLoader, IronSepulcherTroopsLoadFromCatalog) {
   EXPECT_EQ(grave_priest->visuals.renderer_id, "troops/iron_sepulcher/grave_priest");
 }
 
+TEST(TroopCatalogLoader, IronDragonIsAnEliteAwakenedFighter) {
+  using namespace Game::Units;
+  using Game::Formation::has_role;
+  using Game::Formation::RoleTag;
+  ASSERT_TRUE(TroopCatalogLoader::load_default_catalog());
+  const auto type = try_parse_troop_type(std::string("iron_dragon"));
+  ASSERT_EQ(type, TroopType::IronDragon);
+  const auto spawn = spawn_typeFromTroopType(*type);
+  EXPECT_EQ(spawn, SpawnType::IronDragon);
+  EXPECT_EQ(spawn_typeToTroopType(spawn), type);
+  EXPECT_EQ(spawn_typeFromString(spawn_typeToString(spawn)), spawn);
+  EXPECT_TRUE(is_flying(spawn));
+  EXPECT_FALSE(is_flying(SpawnType::GravePriest));
+
+  const auto* dragon = TroopCatalog::instance().get_class(*type);
+  ASSERT_NE(dragon, nullptr);
+  ASSERT_TRUE(dragon->formation_profile.has_value());
+  const auto roles = dragon->formation_profile->roles;
+  EXPECT_TRUE(has_role(roles, RoleTag::Elite));
+  EXPECT_TRUE(has_role(roles, RoleTag::Ranged));
+  EXPECT_TRUE(has_role(roles, RoleTag::Awakened));
+}
+
 TEST(TroopCatalogLoader, ShippedTroopsCarryTheLoreTheInspectPanelDraws) {
   ASSERT_TRUE(Game::Units::TroopCatalogLoader::load_default_catalog());
 
@@ -155,7 +179,8 @@ TEST(TroopCatalogLoader, ShippedTroopsCarryTheLoreTheInspectPanelDraws) {
                           Game::Units::TroopType::Civilian,
                           Game::Units::TroopType::SkeletonSwordsman,
                           Game::Units::TroopType::SkeletonArcher,
-                          Game::Units::TroopType::GravePriest}) {
+                          Game::Units::TroopType::GravePriest,
+                          Game::Units::TroopType::IronDragon}) {
     auto const* troop_class = Game::Units::TroopCatalog::instance().get_class(type);
     ASSERT_NE(troop_class, nullptr);
     const std::string name = Game::Units::troop_typeToString(type);

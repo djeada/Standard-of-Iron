@@ -41,10 +41,11 @@ enum class TroopType {
   Slinger,
   Velites,
   Philosopher,
-  Monkey
+  Monkey,
+  IronDragon
 };
 
-inline constexpr int k_troop_type_count = static_cast<int>(TroopType::Monkey) + 1;
+inline constexpr int k_troop_type_count = static_cast<int>(TroopType::IronDragon) + 1;
 
 inline auto troop_typeToQString(TroopType type) -> QString {
   switch (type) {
@@ -64,6 +65,8 @@ inline auto troop_typeToQString(TroopType type) -> QString {
     return QStringLiteral("skeleton_archer");
   case TroopType::GravePriest:
     return QStringLiteral("grave_priest");
+  case TroopType::IronDragon:
+    return QStringLiteral("iron_dragon");
   case TroopType::MountedSwordsman:
     return QStringLiteral("horse_swordsman");
   case TroopType::HorseArcher:
@@ -147,6 +150,10 @@ inline auto try_parse_troop_type(const QString& value, TroopType& out) -> bool {
   }
   if (lowered == QStringLiteral("grave_priest")) {
     out = TroopType::GravePriest;
+    return true;
+  }
+  if (lowered == QStringLiteral("iron_dragon")) {
+    out = TroopType::IronDragon;
     return true;
   }
   if (lowered == QStringLiteral("horse_swordsman") ||

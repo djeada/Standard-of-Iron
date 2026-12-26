@@ -1006,8 +1006,10 @@ auto resolve_projectile_area_impact_hit(Engine::Core::World* world,
     }
   }
 
-  result.fire_patch_spawned = spawn_fire_patch_for_projectile_impact(
-      world, request, special_attack, attacker_owner);
+  if (!is_airborne(world->get_entity(request.primary_target_id))) {
+    result.fire_patch_spawned = spawn_fire_patch_for_projectile_impact(
+        world, request, special_attack, attacker_owner);
+  }
   return result;
 }
 
@@ -1028,6 +1030,7 @@ auto apply_fire_patch_contact_effect(Engine::Core::World* world,
   auto* target_transform = target.get_component<Engine::Core::TransformComponent>();
   if (fire_patch == nullptr || fire_patch_transform == nullptr ||
       target_transform == nullptr ||
+      (target_unit != nullptr && Game::Units::is_flying(target_unit->spawn_type)) ||
       !can_affect_with_fire(fire_patch->attacker_owner_id,
                             fire_patch->friendly_fire,
                             fire_patch->attacker_id,

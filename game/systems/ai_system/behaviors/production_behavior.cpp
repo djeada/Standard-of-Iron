@@ -572,6 +572,7 @@ void execute_sepulcher_production(const AISnapshot& snapshot,
   int sword_count = 0;
   int archer_count = 0;
   int priest_count = 0;
+  int dragon_count = 0;
   int projected_individuals = std::max(0, snapshot.troop_count);
 
   auto count_troop = [&](Game::Units::TroopType t, bool add_individuals) {
@@ -581,6 +582,8 @@ void execute_sepulcher_production(const AISnapshot& snapshot,
       ++archer_count;
     } else if (t == Game::Units::TroopType::GravePriest) {
       ++priest_count;
+    } else if (t == Game::Units::TroopType::IronDragon) {
+      ++dragon_count;
     }
     if (add_individuals) {
       const auto& prof =
@@ -622,7 +625,11 @@ void execute_sepulcher_production(const AISnapshot& snapshot,
     }
 
     const int total = std::max(1, sword_count + archer_count + priest_count);
-    std::array<std::pair<float, Game::Units::TroopType>, 3> ranked{{
+    // Only an established host can raise a dragon. Include this tick's orders
+    // in the count so several shrines cannot all start one at once.
+    const bool raise_dragon = total >= 6 && priest_count > 0 && dragon_count == 0;
+    std::array<std::pair<float, Game::Units::TroopType>, 4> ranked{{
+        {raise_dragon ? 1.0F : -1.0F, Game::Units::TroopType::IronDragon},
         {0.55F - (static_cast<float>(sword_count) / static_cast<float>(total)),
          Game::Units::TroopType::SkeletonSwordsman},
         {0.30F - (static_cast<float>(archer_count) / static_cast<float>(total)),
@@ -636,6 +643,9 @@ void execute_sepulcher_production(const AISnapshot& snapshot,
 
     for (const auto& [deficit, candidate_type] : ranked) {
       (void)deficit;
+      if (candidate_type == Game::Units::TroopType::IronDragon && !raise_dragon) {
+        continue;
+      }
       const auto* troop_def = nation.get_troop(candidate_type);
       if (troop_def == nullptr || !troop_def->recruitable ||
           !roster_allows(*troop_def, snapshot)) {

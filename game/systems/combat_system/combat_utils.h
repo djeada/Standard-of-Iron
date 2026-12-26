@@ -134,6 +134,11 @@ void send_guard_home(Engine::Core::World& world,
 
 [[nodiscard]] auto is_infantry_spawn(Game::Units::SpawnType type) noexcept -> bool;
 
+[[nodiscard]] auto is_airborne(const Engine::Core::Entity* entity) -> bool;
+
+[[nodiscard]] auto missile_target_height(const Engine::Core::Entity* target,
+                                        float ground_unit_height) -> float;
+
 [[nodiscard]] auto is_melee_mode(const Engine::Core::AttackComponent* attack) -> bool;
 
 [[nodiscard]] auto is_ranged_mode(const Engine::Core::AttackComponent* attack) -> bool;

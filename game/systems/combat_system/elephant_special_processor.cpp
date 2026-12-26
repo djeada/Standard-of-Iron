@@ -106,7 +106,8 @@ auto apply_stomp_damage(Engine::Core::Entity& elephant,
     auto* other_unit = other_entity->get_component<Engine::Core::UnitComponent>();
     auto* other_transform =
         other_entity->get_component<Engine::Core::TransformComponent>();
-    if (other_unit == nullptr || other_transform == nullptr) {
+    if (other_unit == nullptr || other_transform == nullptr ||
+        Game::Units::is_flying(other_unit->spawn_type)) {
       continue;
     }
 
@@ -219,9 +220,11 @@ void process_charge_attack(Engine::Core::Entity* elephant,
     }
 
     auto* target = query_context.find_entity(attack_target->target_id);
-    if (!may_attack(unit,
-                    target,
-                    {.intent = EngagementIntent::Ordered, .allow_buildings = false})) {
+    if (is_airborne(target) ||
+        !may_attack(
+            unit,
+            target,
+            {.intent = EngagementIntent::Ordered, .allow_buildings = false})) {
       break;
     }
 

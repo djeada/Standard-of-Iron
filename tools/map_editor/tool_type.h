@@ -52,6 +52,7 @@ enum class ToolType {
   TroopSkeletonSwordsman,
   TroopSkeletonArcher,
   TroopGravePriest,
+  TroopIronDragon,
   TroopCivilian,
   TroopBuilder,
   UndeadZone,

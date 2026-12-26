@@ -91,7 +91,8 @@ void update_combat_mode(Engine::Core::Entity* attacker,
     }
 
     auto* target_unit = target->get_component<Engine::Core::UnitComponent>();
-    if ((target_unit == nullptr) || target_unit->health <= 0) {
+    if ((target_unit == nullptr) || target_unit->health <= 0 ||
+        Game::Units::is_flying(target_unit->spawn_type)) {
       continue;
     }
 

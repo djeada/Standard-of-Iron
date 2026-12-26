@@ -23,6 +23,7 @@
 #include "horse_archer.h"
 #include "horse_spearman.h"
 #include "horse_swordsman.h"
+#include "iron_dragon.h"
 #include "marketplace.h"
 #include "nation_building.h"
 #include "philosopher.h"
@@ -208,6 +209,8 @@ void register_built_in_units(UnitFactoryRegistry& reg) {
                        [](Engine::Core::World& world, const SpawnParams& params) {
                          return GravePriest::Create(world, params);
                        });
+
+  reg.register_factory(SpawnType::IronDragon, IronDragon::Create);
 
   reg.register_factory(SpawnType::HorseArcher,
                        [](Engine::Core::World& world, const SpawnParams& params) {

@@ -7,8 +7,10 @@
 #include "../../core/commander_flight.h"
 #include "../../core/commander_ride.h"
 #include "../../core/world.h"
+#include "../../units/iron_dragon_geometry.h"
 #include "../../units/spawn_type.h"
 #include "../combat_actions/combat_action_definition.h"
+#include "../combat_system/combat_utils.h"
 #include "../combat_system/ridden_animal.h"
 #include "../combat_system/target_rules.h"
 #include "../formation_combat_geometry.h"
@@ -44,6 +46,21 @@ auto live_soldier_targets(Engine::Core::Entity& entity) -> std::vector<SoldierTa
     return result;
   }
 
+  if (Game::Units::is_flying(unit->spawn_type)) {
+    // Aim the bow at the torso. SoldierTarget positions normally refer to feet.
+    namespace Dragon = Game::Units::IronDragonGeometry;
+    result.push_back({
+        .entity = &entity,
+        .entity_id = entity.get_id(),
+        .position = {transform->position.x,
+                     transform->position.y + Dragon::k_flight_height -
+                         k_hurt_body_chest_height,
+                     transform->position.z},
+        .yaw_degrees = transform->rotation.y,
+        .body_radius = Dragon::k_body_radius,
+    });
+    return result;
+  }
   auto const layout = FormationCombat::resolve_layout(entity);
   float const scale = std::max(0.05F, transform->scale.y);
   float const body_radius = hurt_radius(entity, *unit, layout.body_radius, scale);
@@ -106,7 +123,8 @@ auto nearby_melee_foes(Engine::Core::World& world,
           return;
         }
         auto* candidate = world.get_entity(entry.id);
-        if (!Combat::may_attack(unit,
+        if (Combat::is_airborne(candidate) ||
+            !Combat::may_attack(unit,
                                 candidate,
                                 {.intent = Combat::EngagementIntent::Ordered,
                                  .allow_buildings = false})) {

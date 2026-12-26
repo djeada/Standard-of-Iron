@@ -57,11 +57,12 @@ enum class SpawnType : std::uint8_t {
   Castra,
   SupplyWagon,
   Philosopher,
-  Monkey
+  Monkey,
+  IronDragon
 };
 
 inline constexpr std::size_t k_spawn_type_count =
-    static_cast<std::size_t>(SpawnType::Philosopher) + 1U;
+    static_cast<std::size_t>(SpawnType::IronDragon) + 1U;
 
 constexpr auto spawn_type_name(SpawnType type) -> std::string_view {
   switch (type) {
@@ -83,6 +84,8 @@ constexpr auto spawn_type_name(SpawnType type) -> std::string_view {
     return "skeleton_archer";
   case SpawnType::GravePriest:
     return "grave_priest";
+  case SpawnType::IronDragon:
+    return "iron_dragon";
   case SpawnType::MountedSwordsman:
     return "horse_swordsman";
   case SpawnType::HorseArcher:
@@ -175,6 +178,8 @@ inline auto spawn_typeToQString(SpawnType type) -> QString {
     return QStringLiteral("skeleton_archer");
   case SpawnType::GravePriest:
     return QStringLiteral("grave_priest");
+  case SpawnType::IronDragon:
+    return QStringLiteral("iron_dragon");
   case SpawnType::MountedSwordsman:
     return QStringLiteral("horse_swordsman");
   case SpawnType::HorseArcher:
@@ -287,6 +292,10 @@ inline auto try_parse_spawn_type(const QString& value, SpawnType& out) -> bool {
   }
   if (lowered == QStringLiteral("grave_priest")) {
     out = SpawnType::GravePriest;
+    return true;
+  }
+  if (lowered == QStringLiteral("iron_dragon")) {
+    out = SpawnType::IronDragon;
     return true;
   }
   if (lowered == QStringLiteral("horse_swordsman")) {
@@ -460,6 +469,9 @@ inline auto spawn_typeFromString(const std::string& str) -> std::optional<SpawnT
   if (str == "grave_priest") {
     return SpawnType::GravePriest;
   }
+  if (str == "iron_dragon") {
+    return SpawnType::IronDragon;
+  }
   if (str == "horse_swordsman") {
     return SpawnType::MountedSwordsman;
   }
@@ -572,6 +584,10 @@ inline auto spawn_typeFromString(const std::string& str) -> std::optional<SpawnT
   return type == SpawnType::Slinger || type == SpawnType::Velites;
 }
 
+[[nodiscard]] constexpr auto is_flying(SpawnType type) noexcept -> bool {
+  return type == SpawnType::IronDragon;
+}
+
 [[nodiscard]] inline auto is_wildlife_spawn(SpawnType type) noexcept -> bool {
   return type == SpawnType::Sheep || type == SpawnType::Wolf ||
          type == SpawnType::Monkey;
@@ -642,6 +658,7 @@ inline auto is_wall_network_spawn(SpawnType type) -> bool {
   case SpawnType::SkeletonSwordsman:
   case SpawnType::SkeletonArcher:
   case SpawnType::GravePriest:
+  case SpawnType::IronDragon:
   case SpawnType::RomanLegionOrganizer:
   case SpawnType::RomanVeteranConsul:
   case SpawnType::RomanFieldCommander:
@@ -659,6 +676,8 @@ inline auto is_wall_network_spawn(SpawnType type) -> bool {
 
 [[nodiscard]] inline auto body_turn_speed_degrees(SpawnType type) noexcept -> float {
   switch (type) {
+  case SpawnType::IronDragon:
+    return 180.0F;
   case SpawnType::Elephant:
     return 110.0F;
   case SpawnType::Catapult:
@@ -806,6 +825,7 @@ inline auto can_use_patrol_mode(SpawnType type) -> bool {
   case SpawnType::SkeletonSwordsman:
   case SpawnType::SkeletonArcher:
   case SpawnType::GravePriest:
+  case SpawnType::IronDragon:
   case SpawnType::Catapult:
   case SpawnType::Ballista:
   case SpawnType::Ram:
@@ -851,6 +871,8 @@ inline auto spawn_typeToTroopType(SpawnType type) -> std::optional<TroopType> {
     return TroopType::SkeletonArcher;
   case SpawnType::GravePriest:
     return TroopType::GravePriest;
+  case SpawnType::IronDragon:
+    return TroopType::IronDragon;
   case SpawnType::MountedSwordsman:
     return TroopType::MountedSwordsman;
   case SpawnType::HorseArcher:
@@ -938,6 +960,8 @@ inline auto spawn_typeFromTroopType(TroopType type) -> SpawnType {
     return SpawnType::SkeletonArcher;
   case TroopType::GravePriest:
     return SpawnType::GravePriest;
+  case TroopType::IronDragon:
+    return SpawnType::IronDragon;
   case TroopType::MountedSwordsman:
     return SpawnType::MountedSwordsman;
   case TroopType::HorseArcher:

@@ -77,6 +77,7 @@ auto troop_class_of(Game::Units::SpawnType spawn_type) -> TroopClass {
   switch (spawn_type) {
   case SpawnType::Archer:
   case SpawnType::SkeletonArcher:
+  case SpawnType::IronDragon:
   case SpawnType::Slinger:
   case SpawnType::Velites:
     return TroopClass::Ranged;

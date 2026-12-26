@@ -219,7 +219,9 @@ void select_ordered_target(const Attacker& attacker,
       (target_unit != nullptr)
           ? target->get_component<Engine::Core::TransformComponent>()
           : nullptr;
-  if (target_unit == nullptr || target_transform == nullptr) {
+  if (target_unit == nullptr || target_transform == nullptr ||
+      (Game::Units::is_flying(target_unit->spawn_type) &&
+       !is_ranged_mode(attacker.attack))) {
     drop_attack_target(ctx.world, attacker.entity);
     return;
   }

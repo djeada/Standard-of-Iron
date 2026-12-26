@@ -49,6 +49,11 @@ auto stands_at(const TransformComponent& transform) -> QVector3D {
   return {transform.position.x, 0.0F, transform.position.z};
 }
 
+auto flies(const World& world, EntityID troop) -> bool {
+  auto const* unit = world.try_get<Engine::Core::UnitComponent>(troop);
+  return unit != nullptr && Game::Units::is_flying(unit->spawn_type);
+}
+
 // What ground one troop can get to.
 class Reach {
 public:
@@ -129,6 +134,7 @@ auto ground_of_others(World& world, std::vector<EntityID> movers) -> OthersGroun
                   const TransformComponent,
                   const MovementComponent>()) {
     if (own != nullptr && unit.owner_id == own->owner_id && unit.health > 0 &&
+        !Game::Units::is_flying(unit.spawn_type) &&
         !std::ranges::binary_search(movers, id)) {
       held.push_back(
           {movement.get_has_target()
@@ -168,13 +174,17 @@ auto places_around(World& world,
                    const std::vector<EntityID>& company,
                    const QVector3D& spot,
                    CommandService::Standing standing,
+                   bool airborne,
                    OthersGround others) -> ArmyFormationPlan {
   using Standing = CommandService::Standing;
   ArmyFormationRequest request;
   request.members = company;
   request.anchor = spot;
+  request.resolve_terrain = !airborne;
   request.spacing = Game::GameConfig::instance().gameplay().formation_spacing_default;
-  request.held_by_others = std::move(others);
+  if (!airborne) {
+    request.held_by_others = std::move(others);
+  }
   request.facing =
       standing == Standing::AnyOrder
           ? 0.0F
@@ -219,7 +229,9 @@ auto places_in_order(World& world,
                             : CommandService::SlotPlacement::Adjusted;
     }
     Reach const reach(world, troop);
-    if (!reach.includes(place.position)) {
+    if (flies(world, troop)) {
+      place.position = MovementTargeting::resolve_flight_target(place.position);
+    } else if (!reach.includes(place.position)) {
       auto const nearest = reach.nearest_to(place.position);
       place.placement = nearest ? CommandService::SlotPlacement::Adjusted
                                 : CommandService::SlotPlacement::Blocked;
@@ -239,11 +251,15 @@ auto places_for(World& world,
   auto company = units;
   std::ranges::sort(company);
   CommandService::GroundMovePlan plan;
-  plan.resolved_target = spot_in_reach(world, company, target);
+  bool const airborne = std::ranges::all_of(
+      company, [&](EntityID troop) { return flies(world, troop); });
+  plan.resolved_target = airborne ? MovementTargeting::resolve_flight_target(target)
+                                  : spot_in_reach(world, company, target);
   plan.member_slots = places_in_order(
       world,
       units,
-      places_around(world, company, plan.resolved_target, standing, std::move(others)));
+      places_around(
+          world, company, plan.resolved_target, standing, airborne, std::move(others)));
   plan.preserve_formation_mode = standing == CommandService::Standing::AsTheyStand;
   if (units.size() == 1U) {
     plan.resolved_target = plan.member_slots.front().position;

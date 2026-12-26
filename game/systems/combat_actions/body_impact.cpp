@@ -119,7 +119,8 @@ auto find_body_impact_contact(
   auto consider = [&](Engine::Core::Entity* candidate,
                       float& best_score,
                       BodyImpactContact& best_contact) {
-    if (candidate == nullptr || candidate == &attacker) {
+    if (candidate == nullptr || candidate == &attacker ||
+        Combat::is_airborne(candidate)) {
       return;
     }
     if (attacker_transform != nullptr) {

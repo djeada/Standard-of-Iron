@@ -638,7 +638,7 @@
         "type": "undead_stirring",
         "zone_id": "shrine_sentinels"
       },
-      "text": "One last rank coming up. Close the gaps. I want every man here for the count.",
+      "text": "Wings above the tombs. Open the ranks before it breathes fire. Archers, aim between the ribs!",
       "voice_cue": "alert.commander_message",
       "duration": 6,
       "priority": 105
