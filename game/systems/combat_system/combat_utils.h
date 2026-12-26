@@ -137,7 +137,7 @@ void send_guard_home(Engine::Core::World& world,
 [[nodiscard]] auto is_airborne(const Engine::Core::Entity* entity) -> bool;
 
 [[nodiscard]] auto missile_target_height(const Engine::Core::Entity* target,
-                                        float ground_unit_height) -> float;
+                                         float ground_unit_height) -> float;
 
 [[nodiscard]] auto is_melee_mode(const Engine::Core::AttackComponent* attack) -> bool;
 

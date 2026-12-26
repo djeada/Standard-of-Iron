@@ -251,8 +251,8 @@ auto places_for(World& world,
   auto company = units;
   std::ranges::sort(company);
   CommandService::GroundMovePlan plan;
-  bool const airborne = std::ranges::all_of(
-      company, [&](EntityID troop) { return flies(world, troop); });
+  bool const airborne =
+      std::ranges::all_of(company, [&](EntityID troop) { return flies(world, troop); });
   plan.resolved_target = airborne ? MovementTargeting::resolve_flight_target(target)
                                   : spot_in_reach(world, company, target);
   plan.member_slots = places_in_order(

@@ -221,10 +221,9 @@ void process_charge_attack(Engine::Core::Entity* elephant,
 
     auto* target = query_context.find_entity(attack_target->target_id);
     if (is_airborne(target) ||
-        !may_attack(
-            unit,
-            target,
-            {.intent = EngagementIntent::Ordered, .allow_buildings = false})) {
+        !may_attack(unit,
+                    target,
+                    {.intent = EngagementIntent::Ordered, .allow_buildings = false})) {
       break;
     }
 

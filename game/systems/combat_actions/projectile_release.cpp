@@ -156,9 +156,8 @@ auto release_projectile_for_action(Engine::Core::World* world,
   bool const dragon_fire =
       attacker_unit->spawn_type == Game::Units::SpawnType::IronDragon &&
       projectile_kind == ProjectileKind::Fireball;
-  QVector3D start =
-      attacker_pos + QVector3D(0.0F, 1.15F, 0.0F) +
-      direction * Game::Systems::Combat::Constants::k_arrow_start_offset;
+  QVector3D start = attacker_pos + QVector3D(0.0F, 1.15F, 0.0F) +
+                    direction * Game::Systems::Combat::Constants::k_arrow_start_offset;
   if (dragon_fire) {
     // Fire leaves the jaws even when the target has run underneath the dragon.
     namespace Dragon = Game::Units::IronDragonGeometry;
@@ -177,9 +176,8 @@ auto release_projectile_for_action(Engine::Core::World* world,
   float const height = Combat::missile_target_height(target, 0.85F);
   float const offset = dragon_fire ? 0.0F : Combat::Constants::k_arrow_target_offset;
   QVector3D const end =
-      target_is_structure
-          ? aim_point
-          : struck + QVector3D(0.0F, height, 0.0F) + direction * offset;
+      target_is_structure ? aim_point
+                          : struck + QVector3D(0.0F, height, 0.0F) + direction * offset;
 
   projectile_system->spawn_arrow(start,
                                  end,

@@ -121,9 +121,8 @@ auto torso() -> Joint {
              {.82F, .32F, .19F, .22F},
              {1.19F, .42F, .165F, .16F}});
   heart.loft({{-.35F, 0, .22F, .22F}, {.11F, 0, .39F, .38F}, {.45F, 0, .30F, .26F}});
-  iron.loft({{.22F, .04F, .425F, .39F},
-             {.40F, .07F, .46F, .42F},
-             {.64F, .17F, .29F, .31F}});
+  iron.loft(
+      {{.22F, .04F, .425F, .39F}, {.40F, .07F, .46F, .42F}, {.64F, .17F, .29F, .31F}});
   for (float s : {-1.F, 1.F}) {
     // The cage opens over a burning heart. The ends hook back under the keel.
     for (int i = 0; i < 5; ++i) {
@@ -246,9 +245,9 @@ auto fan(float s) -> Joint {
   // membrane stays sewn to the arm through the whole recovery stroke.
   V const wrist{s * k_wrist_x, k_wrist_y, .86F};
   std::array<V, 4> const tips{{{s * k_wrist_x, k_wrist_y, -1.42F},
-                                {s * 2.26F, -.14F, -1.26F},
-                                {s * 2.94F, -.23F, -.80F},
-                                {s * 3.46F, -.21F, .035F}}};
+                               {s * 2.26F, -.14F, -1.26F},
+                               {s * 2.94F, -.23F, -.80F},
+                               {s * 3.46F, -.21F, .035F}}};
   for (unsigned i = 0; i < tips.size(); ++i) {
     auto const a = tips[i];
     spars.taper(wrist, a, i == 3 ? .075F : .046F, .009F);
@@ -345,7 +344,7 @@ void submit_dragon(const DrawContext& ctx, ISubmitter& out) {
   auto const* pose = registry.try_get<CreaturePresentationComponent>(id);
   auto const* motion = registry.try_get<MotionPresentationComponent>(id);
   float const speed = motion != nullptr ? std::clamp(motion->speed / 4.F, 0.F, 1.F) : 0;
-  float const fall = pose && pose->is_dead ? 1.F
+  float const fall = pose && pose->is_dead    ? 1.F
                      : pose && pose->is_dying ? pose->death_progress
                                               : 0.F;
   float const sink = pose ? pose->death_sink_progress : 0.F;
@@ -358,8 +357,8 @@ void submit_dragon(const DrawContext& ctx, ISubmitter& out) {
   }
 
   // Rear back, then hold the jaws on the missile origin through release.
-  float const charge = smooth(.04F, .38F, phase) *
-                       (1.F - smooth(.54F, .88F, phase)) * (1.F - fall);
+  float const charge =
+      smooth(.04F, .38F, phase) * (1.F - smooth(.54F, .88F, phase)) * (1.F - fall);
   float const burst = smooth(.34F, .46F, phase) * (1.F - smooth(.51F, .69F, phase));
   float const rear = charge * (1.F - smooth(.28F, .45F, phase));
   float const idle = (1.F - charge) * (1.F - fall);
