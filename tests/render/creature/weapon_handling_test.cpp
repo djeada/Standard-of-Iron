@@ -131,6 +131,33 @@ TEST(WeaponHandling, ANewTimedCutOwnsTheHandsEvenWhenHitPauseCutRecoveryShort) {
   }
 }
 
+TEST(WeaponHandling, MountedSwordAimSurvivesTheShieldPoseBake) {
+  constexpr auto k_clip = Animation::k_humanoid_riding_sword_strike_clip;
+  for (auto profile : {BakeProfile::SwordReady, BakeProfile::Skeleton}) {
+    SCOPED_TRACE(static_cast<int>(profile));
+    auto const& recipe = Render::Humanoid::humanoid_bake_recipe(profile);
+    auto const last = recipe.clips[k_clip].frame_count - 1U;
+    QVector3D guard;
+    for (auto f : {0U, 2U * last / 3U, last}) {
+      std::vector<QMatrix4x4> frame;
+      recipe.bake_clip_frame(k_clip, f, frame, nullptr);
+      ASSERT_GE(frame.size(), Render::Humanoid::k_bone_count);
+      auto const joint = [&](HumanoidBone bone) {
+        return frame[static_cast<std::size_t>(bone)].column(3).toVector3D();
+      };
+      auto const neck = joint(HumanoidBone::Head) - joint(HumanoidBone::Neck);
+      auto const up = neck.normalized();
+      if (f == 0U) {
+        guard = up;
+      } else if (f == last) {
+        EXPECT_GT(QVector3D::dotProduct(up, guard), 0.999F);
+      } else {
+        EXPECT_LT(QVector3D::dotProduct(up, guard), 0.96F);
+      }
+    }
+  }
+}
+
 TEST(WeaponHandling, ThrowersPlantTheFrontFootAndRollOverTheRearToe) {
   auto const& recipe = Render::Humanoid::humanoid_bake_recipe(BakeProfile::Default);
   // At a right angle the contact lift is the full ankle-to-toe distance.
@@ -152,9 +179,8 @@ TEST(WeaponHandling, ThrowersPlantTheFrontFootAndRollOverTheRearToe) {
       recipe.bake_clip_frame(clip, f, frame, nullptr);
       ASSERT_GE(frame.size(), Render::Humanoid::k_bone_count);
       auto const& back = frame[static_cast<std::size_t>(HumanoidBone::FootR)];
-      auto const front = frame[static_cast<std::size_t>(HumanoidBone::FootL)]
-                             .column(3)
-                             .toVector3D();
+      auto const& lead = frame[static_cast<std::size_t>(HumanoidBone::FootL)];
+      auto const front = lead.column(3).toVector3D();
       auto const contact = back.map(QVector3D(0.0F, 0.0F, toe));
       if (f == 0U) {
         start = front;

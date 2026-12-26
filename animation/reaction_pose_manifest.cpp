@@ -69,23 +69,20 @@ auto resolve_humanoid_reaction_pose(const HumanoidReactionPoseInputs& inputs) no
   float const env = impact_response(inputs.kind, q);
   float const rebound = pose_arc(smooth01(segment(q, 0.46F, 0.96F)));
   auto sample = resolve_humanoid_ready_stance({.weapon = inputs.weapon});
-  auto const step_back = [&](float land,
-                             float push_off,
-                             float home,
-                             PoseVec3 target,
-                             float lift) {
-    // Let the foot land flat and bring it back in a lower arc.
-    float const out = smooth01(segment(q, 0.04F, land));
-    float const back = smooth01(segment(q, push_off, home));
-    sample.foot_r_delta = add(sample.foot_r_delta, scaled(target, out - back));
-    sample.foot_r_delta.y += lift * (pose_arc(out) + 0.70F * pose_arc(back));
-    sample.foot_pitch_r = -0.12F * pose_arc(out) + 0.08F * pose_arc(back);
+  auto const step_back =
+      [&](float land, float push_off, float home, PoseVec3 target, float lift) {
+        // Let the foot land flat and bring it back in a lower arc.
+        float const out = smooth01(segment(q, 0.04F, land));
+        float const back = smooth01(segment(q, push_off, home));
+        sample.foot_r_delta = add(sample.foot_r_delta, scaled(target, out - back));
+        sample.foot_r_delta.y += lift * (pose_arc(out) + 0.70F * pose_arc(back));
+        sample.foot_pitch_r = -0.12F * pose_arc(out) + 0.08F * pose_arc(back);
 
-    // The knees take the weight once the foot lands, after the initial shock.
-    float const peak = std::max(land, impact_peak(inputs.kind));
-    float const sink = smooth01(segment(q, 0.025F, peak));
-    return sink * (1.0F - smooth01(segment(q, peak, 1.0F)));
-  };
+        // The knees take the weight once the foot lands, after the initial shock.
+        float const peak = std::max(land, impact_peak(inputs.kind));
+        float const sink = smooth01(segment(q, 0.025F, peak));
+        return sink * (1.0F - smooth01(segment(q, peak, 1.0F)));
+      };
   // The shield drops away with the arm unless it is what meets the blow.
   sample.shield_raise *= 1.0F - env;
   switch (inputs.kind) {
