@@ -219,7 +219,7 @@ constexpr SourceConfig k_elephant_config{
     Render::Elephant::k_elephant_mesh_scale_y,
     Render::Elephant::k_elephant_mesh_scale_z,
     Render::Elephant::k_elephant_mesh_ground_y,
-    "34b00dea1c0f3fdafef08231d73c7c28b3310d341b08058432354da002721ccf"};
+    "c0879067a4e0fccd924961ab915b1a35b112514f8c00046349ed82463280e811"};
 
 struct NodePose {
   QVector3D translation;

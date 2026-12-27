@@ -1,3 +1,4 @@
+#include "character_roles.glsl"
 #include "noise.glsl"
 
 #ifndef SOI_CHARACTER_VARIANT
@@ -23,9 +24,6 @@ const float k_wildlife_back_span = 0.40;
 const float k_wildlife_rim = 0.030;
 const float k_wildlife_shadow_floor = 0.42;
 const float k_wildlife_coat_saturation = 0.58;
-const int k_elephant_material = 8;
-const int k_elephant_role_tusk = 6;
-const int k_elephant_role_eye = 7;
 
 const float k_elephant_height_local = 1.75;
 const float k_elephant_rim_cancel = 0.78;
@@ -83,39 +81,78 @@ vec3 apply_wildlife_coat(vec3 base, vec3 pos_local) {
 #endif
 
 #if SOI_CHARACTER_WANTS(SOI_CHARACTER_ELEPHANT)
-vec3 apply_elephant_hide(vec3 base, int color_role, vec3 pos_local) {
-  if (color_role == k_elephant_role_eye) {
-    return base;
-  }
-  float height = clamp(pos_local.y / k_elephant_height_local, 0.0, 1.0);
+// A narrow crease between two rounded folds. Fade it before it aliases.
+float elephant_fold(float phase, float pixel) {
+  float fold = abs(fract(phase) - 0.5);
+  float groove = 1.0 - smoothstep(0.02, 0.16, fold);
+  float roll = 1.0 - smoothstep(0.12, 0.32, fold);
+  return (0.12 * roll - 0.40 * groove) * (1.0 - smoothstep(0.18, 0.52, pixel));
+}
 
+vec3 apply_elephant_hide(vec3 base, int color_role, vec3 pos_local) {
   if (color_role == k_elephant_role_tusk) {
     float grain =
-        soi_wear_fetch(pos_local * vec3(37.0, 41.0, 39.0), vec4(71.0, 5.0, 19.0, 29.0))
+        soi_wear_fetch(pos_local * vec3(65.0, 54.0, 8.0), vec4(71.0, 5.0, 19.0, 29.0))
             .x;
-    float root = smoothstep(0.42, 0.68, height);
-    vec3 ivory = base * (0.95 + grain * 0.07);
-    ivory = mix(ivory, ivory * vec3(0.80, 0.72, 0.58), root * 0.45);
-    return clamp(ivory, 0.0, 1.0);
+    float tip = smoothstep(0.62, 1.08, pos_local.z);
+    vec3 ivory = mix(vec3(0.77, 0.68, 0.56), vec3(1.08, 1.10, 1.16), tip);
+    return base * ivory * (0.96 + 0.08 * grain);
+  }
+  if (color_role != k_elephant_role_skin) {
+    return base;
   }
 
-  vec4 coarse_bands = soi_wear_fetch(pos_local * 19.0, vec4(5.0, 29.0, 19.0, 43.0));
-  float coarse = coarse_bands.x;
-  float blotch_field = soi_wear_fetch(pos_local * 4.0, vec4(29.0, 5.0, 19.0, 43.0)).y;
-  float fine = soi_wear_fetch(pos_local * 43.0, vec4(19.0, 43.0, 5.0, 29.0)).z;
-  float fold =
-      0.5 + 0.5 * sin(pos_local.y * 46.0 + pos_local.z * 6.0 + coarse * 6.2831);
-  float crease =
-      0.5 + 0.5 * sin(pos_local.z * 31.0 + pos_local.x * 23.0 + fine * 6.2831);
-  float wrinkle = clamp(fold * 0.5 + crease * 0.5, 0.0, 1.0);
-  vec3 hide = base * (0.86 + 0.15 * wrinkle + 0.06 * (coarse - 0.5));
+  // Coordinates in the exported resting pose, centred as in shape_eyes().
+  vec3 p = pos_local;
+  p.x = abs(p.x - 0.0095);
+  float height = clamp(p.y / k_elephant_height_local, 0.0, 1.0);
+  float trunk = smoothstep(0.62, 0.78, p.z) * (1.0 - smoothstep(0.12, 0.22, p.x));
+  float ear = smoothstep(0.30, 0.48, p.x) * smoothstep(0.90, 1.16, p.y);
+  float legs = 1.0 - smoothstep(0.65, 0.93, p.y);
+  vec4 dust = soi_wear_fetch(pos_local * 4.0, vec4(29.0, 5.0, 19.0, 43.0));
+  vec4 grain = soi_wear_fetch(pos_local * 17.0, vec4(5.0, 29.0, 19.0, 43.0));
 
-  float blotch = smoothstep(0.20, 0.85, blotch_field);
+  // Narrow transverse folds on the trunk, wider ones around knees and ankles.
+  float span = length(fwidth(pos_local));
+  float bend = dust.x * 1.7 + grain.x * 0.48;
+  float rings = elephant_fold(p.y * 32.0 - p.z * 4.0 + bend, 32.0 * span);
+  float rolls = elephant_fold(p.y * 18.0 + p.z * 2.4 + bend, 18.0 * span);
+  float joints = 1.0 - smoothstep(0.035, 0.19, min(abs(p.y - 0.63), abs(p.y - 0.17)));
+  vec3 hide = base * (0.99 + 0.16 * (dust.y - 0.5) + 0.12 * (grain.y - 0.5));
+  hide *= 1.0 + mix(rolls * legs * joints * 0.56, rings, trunk) * (0.5 + grain.z);
+
+  // Fine, broken creases run across the broader folds. The volume follows the
+  // hide continuously across the shoulder, flanks and tops of the ears.
+  vec3 lattice = pos_local * vec3(69.0, 47.0, 86.0) + grain.xyz;
+  vec4 fine = soi_wear_fetch(lattice, vec4(19.0, 43.0, 5.0, 29.0));
+  float pore = 1.0 - smoothstep(0.0, 0.14, abs(fine.x - 0.5) + 0.2 * (fine.z - 0.5));
+  float detail = 1.0 - smoothstep(0.28, 1.2, span * 54.0);
+  hide *= 1.0 + detail * (0.025 - 0.09 * pore + (fine.y - 0.5) * 0.29);
+
+  // The eye sits under a raised brow. Thin ear edges show warmer skin.
+  vec3 eye = (p - vec3(0.24, 1.217, 0.64)) / vec3(0.095, 0.066, 0.09);
+  float socket = length(eye);
+  hide *= 0.63 + 0.37 * smoothstep(0.42, 1.36, socket);
+  float brow = 1.0 - smoothstep(0.1, 0.58, abs(socket - 1.14));
+  hide *= 1.0 + 0.13 * smoothstep(0.0, 0.8, eye.y) * brow;
+  hide *= mix(vec3(1.0), vec3(1.12, 0.89, 0.84), ear * (0.42 + 0.58 * dust.z));
   float back = smoothstep(0.62, 1.0, height);
-  float legs = 1.0 - smoothstep(0.04, 0.34, height);
-  float dust = clamp((back * 0.70 + legs * 0.85) * (0.40 + 0.60 * blotch), 0.0, 1.0);
-  hide = mix(hide, hide * vec3(1.10, 1.03, 0.90), dust * 0.45);
+  float feet = 1.0 - smoothstep(0.03, 0.26, height + 0.08 * (dust.z - 0.5));
+  float earth = (back * 0.52 + feet) * (0.42 + 0.58 * dust.y);
+  hide *= mix(vec3(1.0), vec3(1.22, 1.04, 0.84), earth);
   hide *= 1.0 - (1.0 - smoothstep(0.24, 0.62, height)) * k_elephant_belly_shade;
+  if (p.y < 0.10) {
+    // Three rounded nail plates around the front of each foot.
+    vec2 heel = p.z > 0.0 ? vec2(0.14, 0.13) : vec2(0.16, -0.73);
+    vec2 offset = p.xz - heel;
+    vec2 dir = vec2(abs(offset.x), offset.y) / max(length(offset), 0.001);
+    float center = length(dir - vec2(0.0, 1.0));
+    float side = length(dir - vec2(0.72, 0.69));
+    float across = min(center, side) / 0.35;
+    float edge = length(vec2(across, (p.y - 0.012) / 0.048));
+    float nail = 1.0 - smoothstep(0.78, 1.04, edge);
+    hide *= mix(vec3(1.0), vec3(1.58, 1.48, 1.32), nail);
+  }
   return clamp(hide, 0.0, 1.0);
 }
 

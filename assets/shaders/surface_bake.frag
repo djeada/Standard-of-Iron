@@ -273,8 +273,8 @@ vec2 turf(vec2 uv) {
   vec2 high = tufts(uv + 0.41, vec2(39.0), lie + 0.8, 14.0);
   vec2 blade = high.x > low.x ? high : low;
   float height = 0.10 + 0.20 * thatch.x + blade.x * 0.39 + patch * 0.11;
-  float tone = 0.35 + 0.15 * thatch.x + blade.y * smoothstep(0.0, 0.35, blade.x) +
-               patch * 0.16;
+  float light = blade.y * smoothstep(0.0, 0.35, blade.x);
+  float tone = 0.35 + 0.15 * thatch.x + light + patch * 0.16;
   return vec2(height, tone);
 }
 

@@ -86,10 +86,6 @@ SoiSurface soi_character_surface(SoiPlace at,
   if (coat) {
     return soi_clothe_surface(at, modelled, normal, k_surface_hide, 0.55, 0.7);
   }
-  if (material == k_elephant_material && !polished && role != k_elephant_role_eye &&
-      role != k_elephant_role_tusk) {
-    return soi_clothe_surface(at, modelled, normal, k_surface_leather, 1.30, 1.6);
-  }
   return soi_plain_surface(normal);
 }
 #endif
@@ -361,15 +357,11 @@ vec3 finish_close_surface(vec3 color,
   } else if (elephant && polished) {
     lit = polished_plate(color, base, normal, view_dir, light, sky, key, edge);
   } else if (elephant && role == k_elephant_role_eye && uv.x < -6.5) {
-    float spark = 1.0 - smoothstep(0.11, 0.28, length(uv - vec2(-8.25, 0.28)));
+    float spark = 1.0 - smoothstep(0.07, 0.21, length(uv - vec2(-8.25, 0.28)));
     lit = mix(lit, vec3(1.20, 1.09, 0.89) * (1.0 - night * 0.48), spark);
   } else if (elephant && role == k_elephant_role_tusk) {
     lit += 0.11 * key * pow(reflection, 31.0) + 0.05 * sky * edge * edge;
-  } else if (elephant) {
-    const vec2 wrinkles = vec2(13.0, 39.0);
-    float detail = grain_visibility(texel, wrinkles);
-    float crease = soi_noise2(uv * wrinkles);
-    lit *= 1.0 - 0.16 * detail * (1.0 - smoothstep(0.16, 0.44, crease));
+  } else if (elephant && role == k_elephant_role_skin) {
     lit += vec3(0.088, 0.046, 0.028) * key * edge * backlight;
   }
   return mix(color, lit, proximity);

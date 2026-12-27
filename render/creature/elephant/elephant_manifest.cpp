@@ -61,8 +61,15 @@ void shape_tusks(Render::Creature::Quadruped::CustomMeshNode& mesh,
   for (auto& vertex : mesh.vertices) {
     auto const& p = vertex.position;
     auto point = frame.map(QVector3D(p[0], p[1], p[2]));
-    float const tip = std::clamp((point.z() - 0.91F) / 0.27F, 0.0F, 1.0F);
-    point.setY(point.y() + 0.094F * tip * tip);
+    if (point.z() <= 1.0F) {
+      continue;
+    }
+    // The last ring lies almost flat along the tusk in the export. Turn it
+    // across the shaft and taper it inside the optional metal cap.
+    float const across = (point.z() - 1.12F) / 0.055F;
+    point.setX(0.0095F + (point.x() - 0.0095F) * 0.955F);
+    point.setY(0.852F + 0.012F * across);
+    point.setZ(1.20F - 0.012F * across);
     auto const local = inverse.map(point);
     vertex.position = {local.x(), local.y(), local.z()};
   }
@@ -70,8 +77,27 @@ void shape_tusks(Render::Creature::Quadruped::CustomMeshNode& mesh,
       mesh.vertices,
       mesh.indices,
       {.levels = std::min(levels, 1),
-       .volume_keep = 0.90F,
+       .volume_keep = 0.24F,
        .bone_count = static_cast<int>(k_elephant_source_bone_count)});
+  // Bend the refined shaft so the intermediate ring follows the curve.
+  // Transform the normals by the inverse transpose of the bend.
+  for (auto& vertex : mesh.vertices) {
+    auto const& p = vertex.position;
+    auto point = frame.map(QVector3D(p[0], p[1], p[2]));
+    float const dz = point.z() - 1.04F;
+    if (dz <= 0.0F) {
+      continue;
+    }
+    auto const& n = vertex.normal;
+    auto normal = frame.mapVector(QVector3D(n[0], n[1], n[2]));
+    constexpr float bend = 1.30F;
+    point.setY(point.y() + bend * dz * dz);
+    normal.setZ(normal.z() - 2.0F * bend * dz * normal.y());
+    auto const local = inverse.map(point);
+    normal = inverse.mapVector(normal).normalized();
+    vertex.position = {local.x(), local.y(), local.z()};
+    vertex.normal = {normal.x(), normal.y(), normal.z()};
+  }
 }
 
 auto refine_mesh_nodes(int levels)
