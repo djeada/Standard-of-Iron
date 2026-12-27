@@ -97,5 +97,6 @@ void main() {
   vec2 rim = min(v_uv, 1.0 - v_uv) / pixel;
   float inside = clamp(min(rim.x, rim.y), 0.0, 1.0);
   vec2 fade = smoothstep(vec2(1.0), vec2(0.45, 0.25), abs(v_patch));
-  frag_color = vec4(mix(u_plaster, color, inside) * k_evening, mix(1.0, fade.x * fade.y, u_calm));
+  frag_color = vec4(mix(u_plaster, color, inside) * k_evening,
+                    mix(1.0, fade.x * fade.y, u_calm));
 }
