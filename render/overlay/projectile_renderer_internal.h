@@ -18,6 +18,14 @@ projectile_night_amount(const FrameSubmitter* renderer) -> float {
 }
 
 [[nodiscard]] inline auto
+flight_position(const Game::Systems::ProjectileView& projectile, float t) -> QVector3D {
+  auto const delta = projectile.end - projectile.start;
+  auto position = projectile.start + delta * t;
+  position.setY(position.y() + projectile.arc_height * 4.0F * t * (1.0F - t));
+  return position;
+}
+
+[[nodiscard]] inline auto
 flight_tangent(const Game::Systems::ProjectileView& projectile) -> QVector3D {
   QVector3D tangent = projectile.end - projectile.start;
   tangent.setY(tangent.y() +

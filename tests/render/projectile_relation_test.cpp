@@ -1,11 +1,100 @@
+#include <algorithm>
 #include <gtest/gtest.h>
+#include <ranges>
+#include <vector>
 
+#include "game/systems/render_effects_frame.h"
 #include "render/entity/spell_effects.h"
+#include "render/frame/draw_resources.h"
 #include "render/overlay/projectile_renderer.h"
+#include "render/scene/scene_renderer.h"
 
 using Render::GL::classify_projectile_relation;
 using Render::GL::ProjectileRelation;
 using Render::GL::ProjectileViewContext;
+
+namespace {
+
+struct FireCapture final : Render::GL::Renderer {
+  std::vector<QVector3D> jet;
+  std::vector<QVector3D> flames;
+  int sparks{};
+
+  void fireball(const QVector3D& at, const QVector3D&, float, float, float) override {
+    jet.push_back(at);
+  }
+  void
+  burning_flame(const QVector3D& at, const QVector3D&, float, float, float) override {
+    flames.push_back(at);
+  }
+  void metal_spark(const QVector3D&,
+                   const QVector3D&,
+                   float,
+                   float,
+                   float,
+                   const QVector3D&) override {
+    ++sparks;
+  }
+};
+
+TEST(FireballPresentationTest, HeavyFireFollowsTheArcFromTheMouthToTheMovingTip) {
+  Game::Systems::RenderEffectsFrame frame;
+  auto& shot = frame.projectiles.emplace_back();
+  shot.kind = Game::Systems::ProjectileKind::Fireball;
+  shot.scale = 3.4F;
+  shot.start = {0.0F, 6.0F, 0.0F};
+  shot.end = {8.0F, 0.0F, 0.0F};
+  shot.arc_height = 0.2F;
+  shot.progress = 0.5F;
+  Render::GL::DrawResources resources;
+  FireCapture renderer;
+  Render::GL::render_projectiles(&renderer, &resources, frame);
+  EXPECT_GT(renderer.sparks, 0);
+  auto const full_size = renderer.jet.size();
+  EXPECT_GT(full_size, 8U);
+  EXPECT_NE(std::ranges::find(renderer.jet, shot.start), renderer.jet.end());
+  EXPECT_NE(std::ranges::find(renderer.jet, QVector3D(4.0F, 3.2F, 0.0F)),
+            renderer.jet.end());
+  EXPECT_TRUE(
+      std::ranges::all_of(renderer.jet, [](const auto& at) { return at.x() < 4.5F; }));
+
+  ProjectileViewContext view;
+  view.reduced_effects = true;
+  renderer.sparks = 0;
+  renderer.jet.clear();
+  shot.progress = 0.95F;
+  Render::GL::render_projectiles(&renderer, &resources, frame, &view);
+  EXPECT_EQ(renderer.sparks, 0);
+  EXPECT_LT(renderer.jet.size(), full_size);
+  EXPECT_FALSE(renderer.jet.empty());
+  EXPECT_TRUE(std::ranges::all_of(renderer.jet, [](const auto& at) {
+    return at.x() > 4.0F;
+  })) << "the jet should have detached from the jaws";
+}
+
+TEST(FireballPresentationTest, HeavyImpactFansOutInsideTheSplashBoundary) {
+  Game::Systems::RenderEffectsFrame frame;
+  auto& impact = frame.projectile_impacts.emplace_back();
+  impact.kind = Game::Systems::ProjectileKind::Fireball;
+  impact.position = {7.0F, 1.0F, 4.0F};
+  impact.scale = 3.4F;
+  impact.age = impact.lifetime * 0.5F;
+  Render::GL::DrawResources resources;
+  FireCapture renderer;
+  Render::GL::render_projectiles(&renderer, &resources, frame);
+  ASSERT_GE(renderer.flames.size(), 4U);
+  for (auto const& flame : renderer.flames) {
+    float const distance = (flame - impact.position).length();
+    EXPECT_GT(distance, impact.scale * 0.5F);
+    EXPECT_LT(distance, impact.scale);
+  }
+  renderer.flames.clear();
+  impact.scale = 1.0F;
+  Render::GL::render_projectiles(&renderer, &resources, frame);
+  EXPECT_TRUE(renderer.flames.empty());
+}
+
+} // namespace
 
 TEST(FireballPresentationTest, CastIsLoadedUntilTheProjectileLeavesTheHand) {
   using Render::GL::Spells::gather;
