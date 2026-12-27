@@ -1,6 +1,8 @@
+#include <QString>
 #include <QVector3D>
 
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -12,8 +14,11 @@
 #include "game/core/component_core.h"
 #include "game/core/world.h"
 #include "game/map/map_definition.h"
+#include "game/map/map_loader.h"
 #include "game/map/remembered_world_props.h"
+#include "game/map/terrain_service.h"
 #include "game/map/visibility_service.h"
+#include "game/session/session_context.h"
 #include "game/units/spawn_type.h"
 #include "render/ground/building_ground.h"
 #include "render/ground/shrine_corruption_field.h"
@@ -118,6 +123,64 @@ TEST(ShrineCorruptionFieldTest,
   EXPECT_GT(cell_at(12.0F, 12.0F), 0.85F)
       << "explored-but-fogged cells keep last-seen corruption rather than leaking "
          "unseen purification";
+}
+
+TEST(ShrineCorruptionFieldTest, ScoutedBridgeShowsBlightBeforeTheFirstRising) {
+  Game::Session::SessionContext session;
+  Game::Session::ScopedSession scope(session);
+  Game::Map::MapDefinition map;
+  QString error;
+  ASSERT_TRUE(Game::Map::MapLoader::load_from_json_file(
+      QStringLiteral("assets/maps/map_sepulcher_bridge.json"), map, &error))
+      << error.toStdString();
+  ASSERT_TRUE(map.undead_zones.empty()) << "Only the mission raises waves here";
+  session.terrain().initialize(map);
+  const auto graveyards = Render::Ground::graveyard_blight(session.terrain());
+  const auto [width, height, tile] = map.grid;
+  auto& vis = session.visibility();
+  vis.initialize(width, height, tile);
+  vis.reveal_scouted_areas(map.scouted_areas);
+  std::vector<float> perceived;
+  const auto at = [&](int x, int z) {
+    return perceived.at(static_cast<std::size_t>(z * width + x));
+  };
+  using Render::Ground::update_perceived_corruption_grid;
+  (void)update_perceived_corruption_grid(
+      width, height, tile, {}, {}, &vis, true, perceived, graveyards);
+  EXPECT_EQ(vis.state_at(48, 32), Game::Map::VisibilityState::Explored);
+  EXPECT_GT(at(48, 32), 0.9F);
+  EXPECT_FLOAT_EQ(at(48, 47), 0.0F);
+  EXPECT_FLOAT_EQ(at(48, 4), 0.0F) << "The wave entry remains unscouted";
+
+  ASSERT_EQ(map.bridges.size(), 1U);
+  const auto& south = map.bridges.front().end;
+  const std::vector<Render::Ground::ShrineCorruptionCircle> hidden_shrine{
+      {.x = south.x(), .z = south.z(), .radius = 7.0F}};
+  EXPECT_EQ(vis.state_at(48, 47), Game::Map::VisibilityState::Explored);
+  EXPECT_FALSE(update_perceived_corruption_grid(
+      width, height, tile, hidden_shrine, {}, &vis, true, perceived, graveyards));
+  EXPECT_FLOAT_EQ(at(48, 47), 0.0F) << "Scouting reveals no live shrine";
+
+  vis.reveal_all();
+  (void)update_perceived_corruption_grid(
+      width, height, tile, {}, {}, &vis, true, perceived, graveyards);
+  EXPECT_GT(at(48, 4), 0.9F);
+  for (int x = 0; x < width; ++x) {
+    EXPECT_GT(at(x, 30), 0.8F) << "north bank x=" << x;
+    EXPECT_FLOAT_EQ(at(x, 48), 0.0F) << "south bank x=" << x;
+  }
+}
+
+TEST(ShrineCorruptionFieldTest, TombsOnTheWatchCanStillBePurified) {
+  Game::Session::SessionContext session;
+  Game::Session::ScopedSession scope(session);
+  Game::Map::MapDefinition map;
+  QString error;
+  ASSERT_TRUE(Game::Map::MapLoader::load_from_json_file(
+      QStringLiteral("assets/maps/map_iron_sepulcher_watch.json"), map, &error))
+      << error.toStdString();
+  session.terrain().initialize(map);
+  EXPECT_TRUE(Render::Ground::graveyard_blight(session.terrain()).empty());
 }
 
 TEST(ShrineCorruptionFieldTest, CapturedAltarGoesDarkOnTheVictoryFrame) {

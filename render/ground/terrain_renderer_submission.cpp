@@ -297,7 +297,8 @@ void TerrainRenderer::refresh_corruption_texture(
       building_ground.shrine_pulses,
       vis,
       fog_filter,
-      m_perceived_corruption);
+      m_perceived_corruption,
+      Render::Ground::graveyard_blight(world().terrain_or_empty()));
   if (m_corruption_dirty || grid_changed) {
     m_corruption_texture.assign(m_perceived_corruption.data());
     m_corruption_dirty = false;

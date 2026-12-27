@@ -252,7 +252,7 @@ void append_world_props(const QJsonArray& arr, std::vector<WorldProp>& out) {
     prop.scale = float(obj.value(JsonKeys::SCALE).toDouble(1.0));
     prop.rotation = float(obj.value(JsonKeys::ROTATION).toDouble(0.0));
     prop.intensity = float(obj.value(JsonKeys::INTENSITY).toDouble(1.0));
-    prop.radius = float(obj.value(JsonKeys::RADIUS).toDouble(3.0));
+    prop.radius = float(obj.value(JsonKeys::RADIUS).toDouble(prop.radius));
     prop.persistent = obj.value(JsonKeys::PERSISTENT).toBool(true);
     out.push_back(prop);
   }
