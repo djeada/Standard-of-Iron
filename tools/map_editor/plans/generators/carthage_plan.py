@@ -852,6 +852,9 @@ for x, z, r in (
     p.add("wildlife", species="sheep", x=x, z=z, radius=r)
 for x, z in ((AG[0], AG[1]), (CCX, HZ), (BX, BZ), (70, -148)):
     p.add("wildlife", species="birds", x=x, z=z, radius=30)
+# The groves beside the garden of Tanit and the Megara oasis.
+for x, z in ((-117, -142), (99, -149)):
+    p.add("wildlife", species="monkeys", x=x, z=z, radius=6)
 p.add(
     "spawn",
     type="roman_veteran_consul",

@@ -30,6 +30,7 @@ enum class HumanoidAmbientStage : std::uint8_t {
   BlendIn,
   Hold,
   BlendOut,
+  Interrupted,
 };
 
 inline constexpr float k_ambient_max_step = 0.25F;
@@ -45,12 +46,20 @@ struct HumanoidAmbientRuntimeState {
   bool initialized{false};
 };
 
+enum class HumanoidAmbientRole : std::uint8_t {
+  Infantry,
+  Archer,
+  Civilian,
+  Support,
+};
+
 struct HumanoidAmbientTickInputs {
   HumanoidAmbientRuntimeState previous{};
   float sample_time{0.0F};
 
   bool eligible{false};
   bool mounted{false};
+  HumanoidAmbientRole role{HumanoidAmbientRole::Infantry};
   std::uint32_t seed{0U};
   float idle_duration{0.0F};
 };
@@ -69,6 +78,7 @@ struct HumanoidAmbientSelectionInputs {
   bool flag_rally_active{false};
   float flag_rally_phase{0.0F};
   bool mounted{false};
+  HumanoidAmbientRole role{HumanoidAmbientRole::Infantry};
   bool has_locomotion{false};
   bool attacking{false};
   bool in_hold_mode{false};
@@ -80,6 +90,9 @@ struct HumanoidAmbientSelectionInputs {
   bool dying{false};
   bool dead{false};
   bool routing{false};
+  bool has_orders{false};
+  bool in_formation{false};
+  bool scripted{false};
   std::uint32_t seed{0U};
   float idle_duration{0.0F};
 };

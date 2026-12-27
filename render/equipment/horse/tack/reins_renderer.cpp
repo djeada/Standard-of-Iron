@@ -2,6 +2,7 @@
 
 #include <array>
 
+#include "animation/rig/mounted_seat.h"
 #include "render/creature/horse/horse_spec.h"
 #include "render/equipment/equipment_submit.h"
 #include "render/equipment/horse/horse_attachment_archetype.h"
@@ -18,7 +19,7 @@ auto make_rein(float side) -> std::unique_ptr<Mesh> {
   // the shoulders so the straps can bend as the head nods.
   std::array<QVector3D, 12> const path{{
       {-0.086F + side * 0.012F, 1.617F, 0.036F},
-      {-0.095F + side * 0.010F, 1.690F, 0.082F},
+      Animation::Rig::MountedSeat::rein_grip + QVector3D(side * 0.010F, 0.0F, 0.0F),
       {-0.085F + side * 0.009F, 1.734F, 0.152F},
       {-0.063F + side * 0.015F, 1.683F, 0.235F},
       {side * 0.116F, 1.664F, 0.311F},

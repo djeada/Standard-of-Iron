@@ -1,4 +1,6 @@
+#include <array>
 #include <cmath>
+#include <utility>
 
 #include "render/creature/wildlife/monkey.h"
 #include "render/creature/wildlife/monkey_build.h"
@@ -13,16 +15,18 @@ constexpr auto role(MonkeyRole r) -> std::uint8_t {
   return static_cast<std::uint8_t>(r);
 }
 
-auto body() -> std::vector<Flesh> {
+constexpr std::array<Bone, k_leg_count> k_palm{
+    Bone::FootFL, Bone::FootFR, Bone::FootBL, Bone::FootBR};
+
+auto body(bool full) -> std::vector<Flesh> {
   const Anatomy& a = k_monkey_anatomy;
   constexpr std::uint8_t fur = role(MonkeyRole::Fur);
-  constexpr std::uint8_t face = role(MonkeyRole::Face);
   constexpr QVector3D k_round(1.0F, 1.0F, 1.0F);
   std::vector<Flesh> flesh{
       {{0, .400F, .130F},
        {0, .385F, .020F},
-       .122F,
-       .118F,
+       .132F,
+       .121F,
        Bone::Chest,
        fur,
        .05F,
@@ -30,8 +34,8 @@ auto body() -> std::vector<Flesh> {
        .012F},
       {{0, .375F, -.020F},
        {0, .368F, -.170F},
-       .120F,
-       .112F,
+       .116F,
+       .124F,
        Bone::Body,
        fur,
        .05F,
@@ -39,8 +43,8 @@ auto body() -> std::vector<Flesh> {
        .010F},
       {{0, .366F, -.215F},
        {0, .372F, -.228F},
-       .074F,
-       .066F,
+       .082F,
+       .075F,
        Bone::Body,
        fur,
        .04F,
@@ -48,81 +52,59 @@ auto body() -> std::vector<Flesh> {
        .006F},
       {a.withers - QVector3D(0, .024F, .006F),
        a.poll - QVector3D(0, .014F, .010F),
-       .098F,
-       .084F,
+       .106F,
+       .086F,
        Bone::NeckTop,
        fur,
        .04F,
        k_round,
        .014F},
-      // Skull with a full ruff of cheek fur round a flat bare face.
-      {a.poll + QVector3D(0, .010F, .004F),
-       a.poll + QVector3D(0, .010F, .026F),
-       .084F,
-       .076F,
+      // A low swept crown above the bare mask and a short, broad muzzle.
+      {a.poll + QVector3D(0, .016F, -.006F),
+       a.poll + QVector3D(0, .012F, .013F),
+       .090F,
+       .082F,
        Bone::Head,
        fur,
        .03F,
        k_round,
        .008F},
-      {a.poll + QVector3D(.040F, -.034F, .020F),
-       a.poll + QVector3D(.058F, -.052F, .012F),
-       .042F,
-       .032F,
-       Bone::Head,
-       role(MonkeyRole::Pale),
-       .025F,
-       k_round,
-       .010F},
-      {a.poll + QVector3D(-.040F, -.034F, .020F),
-       a.poll + QVector3D(-.058F, -.052F, .012F),
-       .042F,
-       .032F,
-       Bone::Head,
-       role(MonkeyRole::Pale),
-       .025F,
-       k_round,
-       .010F},
-      {a.poll + QVector3D(-.030F, .028F, .078F),
-       a.poll + QVector3D(.030F, .028F, .078F),
-       .024F,
-       .024F,
-       Bone::Head,
-       fur,
-       .018F,
-       k_round,
-       .003F},
-      {a.poll + QVector3D(0, -.006F, .066F),
-       a.poll + QVector3D(0, -.020F, .080F),
-       .046F,
+      {a.poll + QVector3D(0, .063F, .018F),
+       a.poll + QVector3D(0, .098F, -.020F),
        .040F,
+       .019F,
        Bone::Head,
-       face,
-       .020F},
-      {a.poll + QVector3D(0, -.024F, .084F),
-       a.muzzle + QVector3D(0, 0, -.022F),
-       .036F,
-       .028F,
-       Bone::Head,
-       face,
-       .024F,
-       {1.15F, .9F, 1}},
-      {a.tail_base + QVector3D(0, 0, .02F),
-       a.tail_tip,
-       .024F,
-       .014F,
-       Bone::TailBase,
        fur,
-       .02F,
-       k_round,
-       .006F},
+       .022F,
+       {1.28F, 1, 1},
+       .008F},
   };
+  for (float const side : {-1.0F, 1.0F}) {
+    // Whiskers sweep back and down past the ears, framing the face even
+    // when the animal sits up to look around.
+    flesh.push_back({a.poll + QVector3D(side * .056F, .012F, .039F),
+                     a.poll + QVector3D(side * .083F, -.049F, .006F),
+                     .039F,
+                     .032F,
+                     Bone::Head,
+                     role(MonkeyRole::Ruff),
+                     .021F,
+                     k_round,
+                     .012F});
+    flesh.push_back({a.poll + QVector3D(side * .048F, -.027F, .044F),
+                     a.poll + QVector3D(side * .065F, -.073F, .017F),
+                     .036F,
+                     .018F,
+                     Bone::Head,
+                     role(MonkeyRole::Ruff),
+                     .020F,
+                     k_round,
+                     .009F});
+  }
   constexpr std::array<Bone, k_leg_count> k_upper{
       Bone::ShoulderFL, Bone::ShoulderFR, Bone::ShoulderBL, Bone::ShoulderBR};
   constexpr std::array<Bone, k_leg_count> k_lower{
       Bone::KneeFL, Bone::KneeFR, Bone::KneeBL, Bone::KneeBR};
-  constexpr std::array<Bone, k_leg_count> k_palm{
-      Bone::FootFL, Bone::FootFR, Bone::FootBL, Bone::FootBR};
   constexpr std::uint8_t hand = role(MonkeyRole::Hand);
   for (std::size_t i = 0; i < k_leg_count; ++i) {
     const LegJoints& leg = a.legs[i];
@@ -130,7 +112,7 @@ auto body() -> std::vector<Flesh> {
     QVector3D const reach = leg.toe - leg.foot;
     flesh.push_back({leg.shoulder + QVector3D(-.15F * leg.shoulder.x(), .012F, 0),
                      leg.knee,
-                     front ? .058F : .078F,
+                     front ? .062F : .080F,
                      front ? .038F : .044F,
                      k_upper[i],
                      fur,
@@ -140,40 +122,46 @@ auto body() -> std::vector<Flesh> {
     flesh.push_back({leg.knee,
                      leg.foot + QVector3D(0, .012F, 0),
                      front ? .040F : .042F,
-                     .026F,
+                     .029F,
                      k_lower[i],
                      fur,
                      .022F,
                      k_round,
                      .006F});
     flesh.push_back({leg.foot,
-                     leg.foot + (reach * .62F),
-                     .024F,
-                     .022F,
+                     leg.foot + (reach * (full ? .49F : .89F)),
+                     .027F,
+                     .025F,
                      k_palm[i],
                      hand,
                      .016F,
                      {1.15F, .8F, 1}});
-    for (float const finger : {-1.0F, 0.0F, 1.0F}) {
-      QVector3D const spread(finger * .017F, 0, 0);
-      flesh.push_back({leg.foot + (reach * .60F) + (spread * .7F),
-                       leg.toe + spread + QVector3D(0, -.002F, .010F),
-                       .012F,
-                       .0085F,
-                       k_palm[i],
-                       hand,
-                       .006F});
-    }
-    QVector3D const inside(leg.shoulder.x() < 0.0F ? .026F : -.026F, 0, 0);
-    flesh.push_back({leg.foot + (reach * .25F) + inside * .5F,
-                     leg.foot + (reach * .60F) + inside * 1.3F,
-                     .012F,
-                     .009F,
-                     k_palm[i],
-                     hand,
-                     .008F});
   }
   return flesh;
+}
+
+// Fingers are thinner than a cell of the hide. Give them their own tapered
+// outlines so the palms stay readable when the animal reaches for food.
+void add_fingers(MeshNodes& nodes) {
+  using Render::Creature::Quadruped::TubeNode;
+  for (std::size_t i = 0; i < k_leg_count; ++i) {
+    const auto& leg = k_monkey_anatomy.legs[i];
+    const QVector3D reach = leg.toe - leg.foot;
+    const auto digit = [&](QVector3D root, QVector3D tip) {
+      nodes.push_back(make_part("monkey.digit",
+                                k_palm[i],
+                                role(MonkeyRole::Hand),
+                                TubeNode{root, tip, .010F, .007F, .004F, 3U, 6U}));
+    };
+    for (float const finger : {-1.5F, -.5F, .5F, 1.5F}) {
+      const QVector3D spread(finger * .017F, 0, 0);
+      const float length = .018F - std::abs(finger) * .007F;
+      digit(leg.foot + reach * .48F + spread * .72F,
+            leg.toe + spread + QVector3D(0, -.003F, length));
+    }
+    const QVector3D inside(leg.foot.x() < 0.0F ? .042F : -.042F, 0, 0);
+    digit(leg.foot + reach * .25F + inside * .40F, leg.foot + reach * .65F + inside);
+  }
 }
 
 auto thick_coat(const QVector3D& p) -> float {
@@ -187,33 +175,85 @@ auto markings(const QVector3D& p,
   if (from != role(MonkeyRole::Fur)) {
     return from;
   }
-  float const ragged = (coat_noise(p * 38.0F) - 0.5F) * 0.40F;
-  if (n.y() + ragged < -0.45F) {
+  // Follow the animal's anatomy. Using surface normals alone leaves dark
+  // patches on its knees and changes the boundaries at low detail.
+  const float edge = (coat_noise(p * 34.0F) - 0.5F) * 0.022F;
+  const float y = p.y() + edge;
+  if (p.z() > 0.15F && y > 0.49F) {
+    if (p.z() > 0.256F && y > 0.572F && y < 0.635F) {
+      return role(MonkeyRole::Brow);
+    }
+    return role(y > 0.628F ? MonkeyRole::Back : MonkeyRole::Fur);
+  }
+  if (y > 0.433F + 0.15F * p.z() && n.y() > 0.0F) {
+    return role(MonkeyRole::Back);
+  }
+  if (std::abs(p.x()) < .070F && y < .350F + .52F * p.z() && y > .218F) {
     return role(MonkeyRole::Pale);
   }
-  return role(n.y() + ragged > 0.55F ? MonkeyRole::Back : MonkeyRole::Fur);
+  return role(MonkeyRole::Fur);
 }
 
-void add_face(MeshNodes& nodes) {
+void add_face(MeshNodes& nodes, bool full) {
   const Anatomy& a = k_monkey_anatomy;
+  // Keep the mask on the head bone. A separate fine surface gives the
+  // cheeks a rounded outline without refining the entire body.
+  constexpr auto face = role(MonkeyRole::Face);
+  std::vector<Flesh> mask{{a.poll + QVector3D(0, -.021F, .084F),
+                           a.muzzle + QVector3D(0, 0, -.020F),
+                           .038F,
+                           .029F,
+                           Bone::Head,
+                           face,
+                           .018F,
+                           {1.28F, .72F, 1}}};
   for (float const side : {-1.0F, 1.0F}) {
-    QVector3D const eye = a.poll + QVector3D(side * .023F, .004F, .103F);
+    mask.push_back({a.poll + QVector3D(side * .026F, .008F, .072F),
+                    a.poll + QVector3D(side * .036F, -.012F, .066F),
+                    .037F,
+                    .033F,
+                    Bone::Head,
+                    face,
+                    .018F});
+  }
+  append(nodes,
+         grow_skin({.name = "monkey.mask",
+                    .flesh = std::move(mask),
+                    .cell = full ? .012F : .025F}));
+
+  const QVector3D nose = a.muzzle + QVector3D(0, .011F, 0);
+  for (float const side : {-1.0F, 1.0F}) {
+    // Leave the dark eye shapes on the distant animal, too.
+    QVector3D const eye = a.poll + QVector3D(side * .029F, .008F, .103F);
+    nodes.push_back(bead(
+        "monkey.eye", Bone::Head, role(MonkeyRole::Eye), eye, {.0165F, .0140F, .010F}));
+    if (!full) {
+      continue;
+    }
+    const QVector3D pupil = eye + QVector3D(-side * .0015F, 0, .011F);
     nodes.push_back(bead("monkey.iris",
                          Bone::Head,
                          role(MonkeyRole::Iris),
-                         eye,
-                         {.0115F, .0105F, .010F}));
+                         pupil - QVector3D(0, 0, .004F),
+                         {.012F, .012F, .006F}));
     nodes.push_back(bead("monkey.pupil",
                          Bone::Head,
                          role(MonkeyRole::Eye),
-                         eye + QVector3D(0, 0, .0065F),
-                         {.0065F, .0070F, .0055F}));
+                         pupil,
+                         {.008F, .0085F, .004F}));
+    nodes.push_back(bead("monkey.glint",
+                         Bone::Head,
+                         role(MonkeyRole::Glint),
+                         pupil + QVector3D(-.003F, .004F, .003F),
+                         {.003F, .003F, .002F}));
     nodes.push_back(bead("monkey.nostril",
                          Bone::Head,
                          role(MonkeyRole::Lip),
-                         a.muzzle + QVector3D(side * .009F, .014F, .003F),
-                         {.005F, .004F, .005F}));
+                         nose + QVector3D(side * .006F, -.003F, .007F),
+                         {.0035F, .0030F, .0025F}));
   }
+  nodes.push_back(bead(
+      "monkey.nose", Bone::Head, role(MonkeyRole::Nose), nose, {.015F, .009F, .009F}));
 }
 
 } // namespace
@@ -222,16 +262,16 @@ auto grow_monkey(SkinDetail detail) -> MeshNodes {
   const Anatomy& a = k_monkey_anatomy;
   bool const full = detail == SkinDetail::Full;
   MeshNodes nodes = grow_skin({.name = "monkey.hide",
-                               .flesh = body(),
-                               .cell = full ? 0.0170F : 0.036F,
+                               .flesh = body(full),
+                               .cell = full ? 0.018F : 0.038F,
                                .coat = &thick_coat,
                                .paint = &markings});
   append(nodes,
          grow_skin({.name = "monkey.jaw",
                     .flesh = {{a.jaw_hinge,
                                a.jaw_tip,
-                               .034F,
-                               .023F,
+                               .035F,
+                               .024F,
                                Bone::Jaw,
                                role(MonkeyRole::Face),
                                .02F,
@@ -240,27 +280,27 @@ auto grow_monkey(SkinDetail detail) -> MeshNodes {
   nodes.push_back(bead("monkey.mouth",
                        Bone::Jaw,
                        role(MonkeyRole::Lip),
-                       (a.jaw_hinge + a.jaw_tip) * .5F + QVector3D(0, .012F, .018F),
-                       {.020F, .006F, .026F}));
+                       a.jaw_tip + QVector3D(0, .011F, .009F),
+                       {.022F, .0035F, .013F}));
   for (float const side : {-1.0F, 1.0F}) {
-    bool const left = side < 0.0F;
-    auto place = [&](const QVector3D& p) {
-      return left ? mirrored(p) : p;
-    };
-    append(nodes,
-           grow_leaf({.name = "monkey.ear",
-                      .bone = left ? Bone::EarL : Bone::EarR,
-                      .outer_role = role(MonkeyRole::Fur),
-                      .inner_role = role(MonkeyRole::Face),
-                      .base = place(a.ear_base),
-                      .tip = place(a.ear_tip),
-                      .opening = {side * .5F, 0, 1},
-                      .half_width = .027F,
-                      .fullness = .8F}));
+    const bool left = side < 0.0F;
+    const auto bone = left ? Bone::EarL : Bone::EarR;
+    const auto ear = a.ear_base * .40F + a.ear_tip * .60F;
+    const auto centre = left ? mirrored(ear) : ear;
+    nodes.push_back(
+        bead("monkey.ear", bone, role(MonkeyRole::Fur), centre, {.027F, .031F, .017F}));
+    if (full) {
+      nodes.push_back(bead("monkey.inner_ear",
+                           bone,
+                           role(MonkeyRole::Face),
+                           centre + QVector3D(side * .007F, 0, .010F),
+                           {.017F, .022F, .009F}));
+    }
   }
   if (full) {
-    add_face(nodes);
+    add_fingers(nodes);
   }
+  add_face(nodes, full);
   return nodes;
 }
 

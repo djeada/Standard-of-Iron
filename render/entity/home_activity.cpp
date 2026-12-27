@@ -38,10 +38,6 @@ auto anchors() -> std::array<HomeSmokeAnchor, 2>& {
   return registered;
 }
 
-auto low32(std::uint64_t id) -> std::uint32_t {
-  return static_cast<std::uint32_t>(id) ^ static_cast<std::uint32_t>(id >> 32U);
-}
-
 auto roll(std::uint32_t seed, std::uint32_t salt) -> float {
   return static_cast<float>(mix(seed ^ (salt * 0x9e3779b9U)) & 0xffffU) / 65536.0F;
 }
@@ -89,7 +85,7 @@ auto home_bowl_archetype(bool carthage) -> Render::Creature::ArchetypeId {
 }
 
 auto hearth_character(std::uint64_t id) -> HearthCharacter {
-  const auto seed = mix(low32(id) ^ 0x3c6ef372U);
+  const auto seed = mix(household_seed(id) ^ 0x3c6ef372U);
   HearthCharacter character;
   character.size = 0.80F + (0.45F * roll(seed, 1U));
   character.density = 0.62F + (0.38F * roll(seed, 2U));
@@ -105,7 +101,7 @@ auto hearth_character(std::uint64_t id) -> HearthCharacter {
 }
 
 auto DoorstepVisit::step_seconds() const noexcept -> float {
-  return out_metres / Doorstep::k_walk_speed;
+  return out_metres / walk_speed;
 }
 
 void HomeActivity::begin_frame(Engine::Core::World* snapshot,
@@ -170,7 +166,7 @@ auto HomeActivity::meal_bias() const noexcept -> float {
 
 auto HomeActivity::hearth_intensity(std::uint64_t id, float time) const -> float {
 
-  const auto seed = mix(low32(id));
+  const auto seed = mix(household_seed(id));
 
   const float offset = static_cast<float>(seed % 1000U) / 1000.0F * k_hearth_period;
   const float period =
@@ -196,7 +192,7 @@ auto HomeActivity::hearth_intensity(std::uint64_t id, float time) const -> float
 
 auto HomeActivity::lamp_state(std::uint64_t id, float time) const -> LampState {
   LampState state;
-  const auto seed = mix(low32(id) ^ 0x9e3779b9U);
+  const auto seed = mix(household_seed(id) ^ 0x9e3779b9U);
 
   if (roll(seed, 1U) < 0.22F) {
     return state;
@@ -237,19 +233,24 @@ auto HomeActivity::lamp_state(std::uint64_t id, float time) const -> LampState {
 
 auto HomeActivity::doorstep_plan(std::uint64_t id, float time) const -> DoorstepVisit {
   DoorstepVisit visit;
-  const auto seed = mix(low32(id) ^ 0x51ed270bU);
+  const auto seed = mix(household_seed(id) ^ 0x51ed270bU);
 
   const float period = Doorstep::k_period * (0.72F + (0.70F * roll(seed, 1U)));
   const float offset = period * roll(seed, 2U);
   const float shifted = std::max(0.0F, time + offset);
   const auto cycle = static_cast<std::uint32_t>(std::floor(shifted / period));
-  const float phase = shifted - (static_cast<float>(cycle) * period);
   const auto turn = mix(seed ^ mix(cycle * 0x27d4eb2fU));
+  // A household can leave early one day and late the next. Keep the whole
+  // visit inside this cycle so the curtain and actors agree even after a seek.
+  const float departure = period * 0.35F * roll(turn, 7U);
+  const float phase = shifted - (static_cast<float>(cycle) * period) - departure;
   // Busy households recur across cycles without synchronizing neighbours.
   const float participation = 0.72F + 0.26F * roll(seed, 8U);
-  if (roll(turn, 1U) >= participation) {
+  if (phase < 0.0F || roll(turn, 1U) >= participation) {
     return visit;
   }
+  visit.seed = turn;
+  visit.walk_speed = Doorstep::k_walk_speed * (0.82F + 0.40F * roll(turn, 9U));
   visit.activity = static_cast<DoorstepActivity>(
       static_cast<int>(roll(turn, 2U) * static_cast<float>(DoorstepActivity::Count)) %
       static_cast<int>(DoorstepActivity::Count));
@@ -258,13 +259,17 @@ auto HomeActivity::doorstep_plan(std::uint64_t id, float time) const -> Doorstep
   visit.lateral = (roll(turn, 4U) - 0.5F) * 1.2F;
   visit.duration = Doorstep::k_visit_min +
                    ((Doorstep::k_visit_max - Doorstep::k_visit_min) * roll(turn, 5U));
-  if (visit.activity == DoorstepActivity::Errand) {
+  if (visit.activity == DoorstepActivity::Talk) {
+    visit.companion_delay = 0.75F + 0.8F * roll(turn, 10U);
+    const float approach = visit.step_seconds() + visit.companion_delay;
+    visit.duration = std::max(visit.duration, 2.0F * approach + 6.0F);
+  } else if (visit.activity == DoorstepActivity::Errand) {
     visit.errand_metres = 1.8F + (1.6F * roll(turn, 6U));
     visit.lateral *= 0.4F;
     visit.duration =
         std::max(visit.duration,
                  (2.0F * visit.step_seconds()) +
-                     (2.0F * visit.errand_metres / Doorstep::k_walk_speed) + 5.0F);
+                     (2.0F * visit.errand_metres / visit.walk_speed) + 5.0F);
   } else if (visit.activity == DoorstepActivity::Rest) {
     visit.out_metres = 0.75F;
     visit.lateral *= 0.5F;
@@ -292,7 +297,7 @@ auto HomeActivity::curtain_parting(std::uint64_t id, float time) const -> float 
   };
   float part = 0.0F;
   for (int r = 0; r < visit.residents; ++r) {
-    const float delay = r == 0 ? 0.0F : Doorstep::k_companion_delay;
+    const float delay = r == 0 ? 0.0F : visit.companion_delay;
     const float t = visit.t - delay;
     const float end = visit.duration - (2.0F * delay);
     if (t < 0.0F) {
@@ -305,8 +310,8 @@ auto HomeActivity::curtain_parting(std::uint64_t id, float time) const -> float 
 }
 
 auto HomeActivity::shutter_angle(std::uint64_t id, int window) const -> float {
-  const auto seed =
-      mix(low32(id) ^ 0x7f4a7c15U ^ (static_cast<std::uint32_t>(window) * 0x85ebca6bU));
+  const auto seed = mix(household_seed(id) ^ 0x7f4a7c15U ^
+                        (static_cast<std::uint32_t>(window) * 0x85ebca6bU));
 
   const float style = roll(seed, 1U);
   float angle = 0.0F;
@@ -319,7 +324,7 @@ auto HomeActivity::shutter_angle(std::uint64_t id, int window) const -> float {
   }
 
   // Rooms in one home close around a shared household schedule.
-  const float household = roll(mix(low32(id)), 14U);
+  const float household = roll(mix(household_seed(id)), 14U);
   const float threshold = 0.18F + 0.36F * household + 0.14F * roll(seed, 3U);
   const float closing = smoothstep(threshold, threshold + 0.28F, night_factor);
   return angle * (1.0F - closing);
@@ -333,11 +338,15 @@ auto HomeActivity::gag(std::uint64_t id, float time) -> float {
     const float jitter = std::max(0.0F, interval - 305.0F);
     const auto cycle =
         static_cast<std::uint32_t>(std::max(0.0F, std::floor(time / interval)));
-    const auto seed = mix(low32(id) ^ mix(cycle));
+    const auto seed = mix(household_seed(id) ^ mix(cycle));
     const float start = (static_cast<float>(cycle) * interval) +
                         ((static_cast<float>(seed % 1000U) / 1000.0F) * jitter);
+    // The spill is shorter than even the briefest visit. Checking both
+    // ends keeps it from replacing somebody who is already on the street.
+    static_assert(Spill::k_sequence_end < Doorstep::k_visit_min);
     if ((seed & 3U) == 0 && previous_time < start && time >= start &&
-        time - start < 0.5F) {
+        time - start < 0.5F && !doorstep_plan(id, time).active() &&
+        !doorstep_plan(id, time + Spill::k_sequence_end).active()) {
       gag_home = id;
       gag_started = time;
     }

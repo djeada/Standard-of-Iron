@@ -116,7 +116,7 @@ auto resolve_humanoid_playback_phase(const HumanoidPlaybackPhaseInputs& inputs) 
   if (is_attack_state(inputs.state) || inputs.state == StateId::AttackMelee) {
     return inputs.attack_phase;
   }
-  if (inputs.state == StateId::Idle &&
+  if ((inputs.state == StateId::Idle || inputs.state == StateId::RidingIdle) &&
       inputs.ambient_idle != HumanoidAmbientIdle::None) {
     return inputs.ambient_idle_phase;
   }

@@ -13,14 +13,133 @@ using namespace builders;
 
 using Command = ScenarioCommandKind;
 using Expect = ArenaExpectationKind;
+using Idle = Animation::HumanoidAmbientIdle;
 using Nation = Game::Systems::NationID;
 using Trigger = ScenarioTriggerKind;
 using Troop = Game::Units::TroopType;
+
+auto review_idle(float time, const QString& group, Idle action) -> ArenaScenarioStep {
+  auto step = at(time, Command::ReviewAmbientIdle, group);
+  step.ambient_idle = action;
+  return step;
+}
+
+void add_idle_reviews(std::vector<ArenaScenarioDefinition>& result) {
+  const QString sword = QStringLiteral("sword");
+  const QString spear = QStringLiteral("spear");
+  const QString bow = QStringLiteral("bow");
+
+  {
+    auto s = definition(QString::fromLatin1(k_idle_infantry_review_id),
+                        QStringLiteral("Infantry at Ease"),
+                        QStringLiteral("Watch each soldier settle back into a normal "
+                                       "grip between gestures, then repeat."),
+                        15.0F,
+                        {7.5F, 18.0F, 12.0F});
+    s.camera_focus = QVector3D(0.0F, 0.8F, 0.0F);
+    s.select_spawned_units = false;
+    s.suppress_procedural_props = true;
+    s.groups = {group(sword, Troop::Swordsman, 1, 1, {-2.6F, 0.0F, 0.0F}, 1),
+                group(spear, Troop::Spearman, 1, 1, {}, 1),
+                group(bow, Troop::Archer, 1, 1, {2.6F, 0.0F, 0.0F}, 1)};
+    s.steps = {review_idle(1.0F, sword, Idle::SitDown),
+               review_idle(1.5F, spear, Idle::InspectWeapon),
+               review_idle(2.0F, bow, Idle::Stretch),
+               review_idle(5.5F, sword, Idle::Jump),
+               review_idle(6.0F, spear, Idle::RaiseWeapon),
+               review_idle(6.5F, bow, Idle::TapFoot),
+               review_idle(10.0F, sword, Idle::InspectWeapon),
+               review_idle(10.5F, spear, Idle::Stretch),
+               review_idle(11.0F, bow, Idle::InspectWeapon)};
+    add_transition_continuity(s, {sword, spear, bow});
+    result.push_back(std::move(s));
+  }
+
+  {
+    auto s = definition(QString::fromLatin1(k_idle_mounted_review_id),
+                        QStringLiteral("Riders in the Saddle"),
+                        QStringLiteral("Check the supporting hand at the saddle, "
+                                       "the reins and the return to the stirrups "
+                                       "for all three cavalry loadouts."),
+                        12.0F,
+                        {11.0F, 20.0F, 20.0F});
+    s.camera_focus = QVector3D(0.0F, 1.4F, 0.0F);
+    s.select_spawned_units = false;
+    s.suppress_procedural_props = true;
+    s.groups = {group(sword, Troop::MountedSwordsman, 1, 1, {-3.5F, 0.0F, 0.0F}, 1),
+                group(spear, Troop::HorseSpearman, 1, 1, {}, 1),
+                group(bow, Troop::HorseArcher, 1, 1, {3.5F, 0.0F, 0.0F}, 1)};
+    s.steps = {review_idle(1.0F, sword, Idle::RidingHandstand),
+               review_idle(1.8F, spear, Idle::RidingBalance),
+               review_idle(2.6F, bow, Idle::RidingHandstand),
+               review_idle(6.0F, sword, Idle::RidingBalance),
+               review_idle(6.8F, spear, Idle::RidingHandstand),
+               review_idle(7.6F, bow, Idle::RidingBalance)};
+    add_transition_continuity(s, {sword, spear, bow});
+    result.push_back(std::move(s));
+  }
+
+  {
+    auto s = definition(QString::fromLatin1(k_idle_support_review_id),
+                        QStringLiteral("A Break from Work"),
+                        QStringLiteral("A civilian sneezes beside a stretching "
+                                       "builder and an impatient healer."),
+                        6.5F,
+                        {7.5F, 18.0F, 12.0F});
+    const QString builder = QStringLiteral("builder");
+    const QString civilian = QStringLiteral("civilian");
+    const QString healer = QStringLiteral("healer");
+    s.camera_focus = QVector3D(0.0F, 0.8F, 0.0F);
+    s.select_spawned_units = false;
+    s.suppress_procedural_props = true;
+    s.groups = {group(builder, Troop::Builder, 1, 1, {-2.6F, 0.0F, 0.0F}, 1),
+                group(civilian, Troop::Civilian, 1, 1, {}, 1),
+                group(healer, Troop::Healer, 1, 1, {2.6F, 0.0F, 0.0F}, 1)};
+    s.steps = {review_idle(0.6F, civilian, Idle::Sneeze),
+               review_idle(1.5F, builder, Idle::Stretch),
+               review_idle(2.4F, healer, Idle::TapFoot)};
+    add_transition_continuity(s, {builder, civilian, healer});
+    result.push_back(std::move(s));
+  }
+
+  {
+    auto s = definition(QString::fromLatin1(k_idle_order_review_id),
+                        QStringLiteral("Orders Mid-Gesture"),
+                        QStringLiteral("Interrupt a squat and a mounted handstand "
+                                       "with move orders, then halt and recover."),
+                        8.0F,
+                        {11.0F, 26.0F, 10.0F});
+    const QString rider = QStringLiteral("rider");
+    s.camera_focus = QVector3D(0.0F, 1.0F, 0.0F);
+    s.select_spawned_units = false;
+    s.suppress_procedural_props = true;
+    s.groups = {group(sword, Troop::Swordsman, 1, 1, {-2.0F, 0.0F, -2.0F}, 3),
+                group(rider, Troop::MountedSwordsman, 1, 1, {2.0F, 0.0F, -2.0F}, 1)};
+    auto march = at(2.2F, Command::Move, sword);
+    march.destination = {-2.0F, 0.0F, 3.0F};
+    auto ride = at(3.0F, Command::Move, rider);
+    ride.destination = {2.0F, 0.0F, 3.0F};
+    s.steps = {review_idle(1.0F, sword, Idle::SitDown),
+               review_idle(1.5F, rider, Idle::RidingHandstand),
+               march,
+               ride,
+               at(4.0F, Command::Stop, sword),
+               at(4.0F, Command::Stop, rider)};
+    add_transition_continuity(s, {sword, rider});
+    for (auto const& name : {sword, rider}) {
+      s.expectations.push_back(
+          expectation(Expect::AllGroupsRespondWithin, name, {}, 0.45F));
+      s.expectations.push_back(expectation(Expect::MovementAnimationObserved, name));
+    }
+    result.push_back(std::move(s));
+  }
+}
 
 } // namespace
 
 auto build_animation_matrix_definitions() -> std::vector<ArenaScenarioDefinition> {
   std::vector<ArenaScenarioDefinition> result;
+  add_idle_reviews(result);
 
   {
     auto s = definition(

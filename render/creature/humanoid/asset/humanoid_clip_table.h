@@ -132,14 +132,7 @@ enum class BakerShowcaseType : std::uint8_t {
   GestureRecoil,
 };
 
-enum class BakerAmbientIdleType : std::uint8_t {
-  None,
-  SitDown,
-  Jump,
-  RaiseWeapon,
-  ShiftWeight,
-  PlantFlag
-};
+using BakerAmbientIdleType = Animation::HumanoidAmbientIdle;
 
 struct HumanoidClipSpec {
   const char* name{};
@@ -191,6 +184,28 @@ constexpr auto astride_idle_clip(const char* name,
           .cycle_time = Animation::k_humanoid_idle_breath_cycle_time,
           .loops = true,
           .hips_as_standing = true};
+}
+
+constexpr auto ambient_clip(const char* name,
+                            BakerAmbientIdleType action) -> HumanoidClipSpec {
+  return {.name = name,
+          .state = Render::GL::HumanoidMotionState::Idle,
+          .ambient_idle_type = action,
+          .frames = 73U,
+          .fps = 24.0F,
+          .cycle_time = 3.0F};
+}
+
+constexpr auto riding_trick_clip(const char* name,
+                                 BakerRidingType seat,
+                                 BakerAmbientIdleType trick) -> HumanoidClipSpec {
+  return {.name = name,
+          .state = Render::GL::HumanoidMotionState::Idle,
+          .riding_type = seat,
+          .ambient_idle_type = trick,
+          .frames = 97U,
+          .fps = 32.0F,
+          .cycle_time = 3.0F};
 }
 
 // One leap of the horse from end to end; its own clock plays it.
@@ -1751,6 +1766,24 @@ constexpr std::array<HumanoidClipSpec, k_humanoid_baker_clip_count> k_humanoid_c
     traversal_clip("pull_up", Animation::TraversalMove::Mantle, 48U),
     traversal_clip("mount_left", Animation::TraversalMove::MountLeft, 44U),
     traversal_clip("mount_right", Animation::TraversalMove::MountRight, 44U),
+    riding_trick_clip("riding_handstand",
+                      BakerRidingType::Idle,
+                      BakerAmbientIdleType::RidingHandstand),
+    riding_trick_clip(
+        "riding_balance", BakerRidingType::Idle, BakerAmbientIdleType::RidingBalance),
+    riding_trick_clip("riding_handstand_bow",
+                      BakerRidingType::IdleBow,
+                      BakerAmbientIdleType::RidingHandstand),
+    riding_trick_clip("riding_balance_bow",
+                      BakerRidingType::IdleBow,
+                      BakerAmbientIdleType::RidingBalance),
+    ambient_clip("idle_stretch", BakerAmbientIdleType::Stretch),
+    ambient_clip("idle_tap", BakerAmbientIdleType::TapFoot),
+    ambient_clip("idle_inspect", BakerAmbientIdleType::InspectWeapon),
+    ambient_clip("idle_sneeze", BakerAmbientIdleType::Sneeze),
+    ambient_clip("idle_stretch_bow", BakerAmbientIdleType::Stretch),
+    ambient_clip("idle_tap_bow", BakerAmbientIdleType::TapFoot),
+    ambient_clip("idle_inspect_bow", BakerAmbientIdleType::InspectWeapon),
 }};
 
 } // namespace Render::Humanoid::humanoid_manifest_detail

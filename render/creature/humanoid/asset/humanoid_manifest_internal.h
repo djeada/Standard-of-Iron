@@ -198,6 +198,11 @@ auto bake_riding_pose(BakeProfile profile,
                       const Render::GL::VariationParams& variation,
                       Render::GL::HumanoidPose& pose) -> bool;
 
+// Returns the pitch of the pelvis about the saddle's right axis in degrees.
+auto apply_riding_trick(BakerAmbientIdleType trick,
+                        float phase,
+                        Render::GL::HumanoidPose& pose) -> float;
+
 auto rpg_sword_guard_key(float phase) -> AuthoredSwordPoseKey;
 
 auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys&;
@@ -235,9 +240,6 @@ void bake_hold_pose(BakeProfile profile,
 void bake_death_pose(Animation::HumanoidDeathCollapse collapse,
                      float blend,
                      Render::GL::HumanoidPose& pose);
-
-[[nodiscard]] auto
-to_ambient_idle_type(BakerAmbientIdleType t) noexcept -> Render::GL::AmbientIdleType;
 
 [[nodiscard]] auto ready_weapon_for_profile(BakeProfile profile) noexcept
     -> Animation::HumanoidReadyWeapon;

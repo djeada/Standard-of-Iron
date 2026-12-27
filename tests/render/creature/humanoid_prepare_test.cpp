@@ -1174,6 +1174,38 @@ TEST(HumanoidPrepare, BuiltInArchersPreserveBowRoleColorsBeyondLegacyLimit) {
   EXPECT_GT(render_archer_role_color_count("troops/carthage/archer"), 16U);
 }
 
+TEST(HumanoidPrepare, AmbientActionsBlendOverTheCorrectRestClipAndClock) {
+  using namespace Render::Creature;
+  using namespace Render::Creature::Pipeline;
+  using Idle = Animation::HumanoidAmbientIdle;
+  for (bool mounted : {false, true}) {
+    Render::GL::HumanoidAnimationContext anim{};
+    anim.inputs.is_mounted = mounted;
+    anim.idle_breath_phase = 0.63F;
+    anim.ambient_idle_type = mounted ? Idle::RidingHandstand : Idle::InspectWeapon;
+    anim.ambient_idle_phase = 0.12F;
+    anim.ambient_idle_blend = 0.7F;
+    UnitVisualSpec spec{};
+    spec.kind = CreatureKind::Humanoid;
+    spec.archetype_id =
+        mounted ? ArchetypeRegistry::k_rider_base : ArchetypeRegistry::k_humanoid_base;
+    auto const rest = mounted ? Animation::k_humanoid_riding_idle_clip
+                              : Animation::k_humanoid_idle_clip;
+    auto const action = mounted ? Animation::k_humanoid_riding_handstand_clip
+                                : Animation::k_humanoid_idle_inspect_clip;
+    auto const blend = resolve_humanoid_animation_selection(spec, anim, 3U);
+    EXPECT_EQ(blend.clip_id, rest);
+    EXPECT_FLOAT_EQ(blend.phase, anim.idle_breath_phase);
+    EXPECT_EQ(blend.full_body_blend.clip_id, action);
+    EXPECT_FLOAT_EQ(blend.full_body_blend.weight, anim.ambient_idle_blend);
+    EXPECT_FLOAT_EQ(blend.full_body_blend.phase, anim.ambient_idle_phase);
+    anim.ambient_idle_blend = 1.0F;
+    auto const full = resolve_humanoid_animation_selection(spec, anim, 3U);
+    EXPECT_EQ(full.clip_id, action);
+    EXPECT_FLOAT_EQ(full.phase, anim.ambient_idle_phase);
+  }
+}
+
 TEST(HumanoidPrepare, AmbientIdleVariantsAreSuppressedWhenIdleIsRemapped) {
   using Render::Creature::AnimationStateId;
   using Render::Creature::Pipeline::humanoid_clip_variant_for_state;
@@ -3967,7 +3999,19 @@ TEST(AnimationCoreAmbientPoseManifest, SelectionSuppressesAmbientWhileBusy) {
     const char* name;
     void (*apply)(Inputs&);
   };
-  constexpr std::array<Case, 8> cases{{
+  constexpr std::array<Case, 11> cases{{
+      {"gathering or ordered",
+       [](Inputs& in) {
+         in.has_orders = true;
+       }},
+      {"in formation",
+       [](Inputs& in) {
+         in.in_formation = true;
+       }},
+      {"scripted",
+       [](Inputs& in) {
+         in.scripted = true;
+       }},
       {"moving",
        [](Inputs& in) {
          in.has_locomotion = true;
@@ -4008,8 +4052,13 @@ TEST(AnimationCoreAmbientPoseManifest, SelectionSuppressesAmbientWhileBusy) {
     inputs.idle_duration = 60.0F;
     inputs.sample_time = 60.0F;
     c.apply(inputs);
-    EXPECT_FALSE(Animation::humanoid_ambient_eligible(inputs))
-        << c.name << " should block ambient idles";
+    for (bool mounted : {false, true}) {
+      inputs.mounted = mounted;
+      inputs.ambient_state.initialized = true;
+      EXPECT_FALSE(Animation::humanoid_ambient_eligible(inputs)) << c.name;
+      EXPECT_FALSE(Animation::resolve_humanoid_ambient_selection(inputs).sample.active)
+          << c.name;
+    }
   }
 
   Inputs resting{};
@@ -12537,8 +12586,8 @@ TEST(HumanoidPrepare, FormationAmbientIdlesStaggerAndRotatePerSoldier) {
   entity.add_component<Engine::Core::TransformComponent>();
   ctx.entity = &entity;
 
-  std::array<std::unordered_set<std::uint8_t>, 12> variants_by_soldier;
-  std::unordered_set<std::uint8_t> concurrently_active_variants;
+  std::array<std::unordered_set<std::uint16_t>, 12> variants_by_soldier;
+  std::unordered_set<std::uint16_t> concurrently_active_variants;
   bool saw_staggered_activation = false;
   bool saw_distinct_concurrent_variants = false;
 
@@ -12556,11 +12605,11 @@ TEST(HumanoidPrepare, FormationAmbientIdlesStaggerAndRotatePerSoldier) {
     std::size_t active_count = 0U;
     concurrently_active_variants.clear();
     for (auto const& request : prep.bodies.requests()) {
-      auto variant = request.clip_variant;
-      if (request.full_body_blend.active()) {
-        variant = request.full_body_blend.clip_variant;
-      }
-      if (variant == 0U) {
+      auto const variant = request.full_body_blend.active()
+                               ? request.full_body_blend.clip_id
+                               : request.clip_id;
+      if (variant == Animation::k_humanoid_idle_clip ||
+          variant == Animation::k_unmapped_clip) {
         continue;
       }
       ++active_count;
@@ -12578,7 +12627,7 @@ TEST(HumanoidPrepare, FormationAmbientIdlesStaggerAndRotatePerSoldier) {
   EXPECT_TRUE(saw_staggered_activation);
   EXPECT_TRUE(saw_distinct_concurrent_variants);
   for (std::size_t soldier = 0; soldier < variants_by_soldier.size(); ++soldier) {
-    EXPECT_EQ(variants_by_soldier[soldier].size(), 4U)
+    EXPECT_EQ(variants_by_soldier[soldier].size(), 7U)
         << "soldier " << soldier << " did not rotate through every ambient idle";
   }
 }

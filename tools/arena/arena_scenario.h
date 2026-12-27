@@ -12,6 +12,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "animation/clip_manifest.h"
 #include "game/commander/commander_presentation_trace.h"
 #include "game/formation/army_formation_types.h"
 #include "game/map/bridge_geometry.h"
@@ -131,6 +132,7 @@ enum class ScenarioCommandKind : std::uint8_t {
   Wheel,
 
   SetWeather,
+  ReviewAmbientIdle,
 };
 
 struct ArenaScenarioGroup {
@@ -296,6 +298,7 @@ struct ArenaScenarioStep {
   int weather_change{-1};
 
   std::optional<float> corpse_hold_seconds;
+  Animation::HumanoidAmbientIdle ambient_idle{Animation::HumanoidAmbientIdle::None};
 };
 
 enum class ArenaExpectationKind : std::uint8_t {

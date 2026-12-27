@@ -80,7 +80,7 @@ const std::array<AmbientPerson, 8> k_people{{
     AmbientPerson{.role = AmbientRole::Porter,
                   .route = k_porter_route,
                   .facing = QVector3D(0.67F, 0.35F, 0.79F)},
-    AmbientPerson{.role = AmbientRole::Squat,
+    AmbientPerson{.role = AmbientRole::Kneel,
                   .route = k_fountain_rest,
                   .facing = QVector3D(-0.30F, 0.3F, 0.0F)},
 }};

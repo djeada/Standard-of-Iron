@@ -361,6 +361,34 @@ auto resolve_soldier_construction(const SoldierScope& sc,
   return {.role = construction_role, .blend = construction_transition.pose_weight};
 }
 
+namespace {
+
+auto ambient_role(const HumanoidUnitSnapshot& unit) -> Animation::HumanoidAmbientRole {
+  using Role = Animation::HumanoidAmbientRole;
+  using Game::Units::SpawnType;
+  if (unit.unit_comp == nullptr) {
+    return Role::Support;
+  }
+  switch (unit.unit_comp->spawn_type) {
+  case SpawnType::Archer:
+  case SpawnType::SkeletonArcher:
+  case SpawnType::CarthageBowCommander:
+    return Role::Archer;
+  case SpawnType::Swordsman:
+  case SpawnType::SkeletonSwordsman:
+  case SpawnType::Spearman:
+  case SpawnType::Velites:
+  case SpawnType::Slinger:
+    return Role::Infantry;
+  case SpawnType::Civilian:
+    return Role::Civilian;
+  default:
+    return Role::Support;
+  }
+}
+
+} // namespace
+
 void apply_soldier_ambient_idle(const SoldierScope& sc,
                                 const SoldierPersistentState& persistent,
                                 bool render_has_locomotion,
@@ -370,26 +398,47 @@ void apply_soldier_ambient_idle(const SoldierScope& sc,
   if (persistent.animation != nullptr) {
     previous_ambient = persistent.animation->ambient_idle;
   }
-  Animation::HumanoidAmbientSelectionInputs ambient_inputs{
+  const auto& in = anim_ctx.inputs;
+  auto const* presentation = sc.unit.creature_presentation;
+  auto const& movement = u.visual_movement;
+  Animation::HumanoidAmbientSelectionInputs const ambient_inputs{
       .ambient_state = previous_ambient,
       .sample_time = sc.anim.time,
-
       .flag_rally_active = u.rally_pose.active,
       .flag_rally_phase = u.rally_pose.phase,
       .mounted = sc.unit.is_mounted_spawn,
-      .has_locomotion = render_has_locomotion || anim_ctx.inputs.off_his_feet,
-      .attacking = anim_ctx.inputs.is_attacking,
-      .in_hold_mode = anim_ctx.inputs.is_in_hold_mode,
-      .guarding = anim_ctx.inputs.is_guarding,
-      .exiting_guard = anim_ctx.inputs.is_exiting_guard,
-      .constructing = anim_ctx.inputs.is_constructing,
-      .healing = anim_ctx.inputs.is_healing,
-      .hit_reacting = anim_ctx.inputs.is_hit_reacting,
-      .dying = anim_ctx.inputs.is_dying,
-      .dead = anim_ctx.inputs.is_dead,
-      .routing = anim_ctx.inputs.is_routing,
+      .role = ambient_role(sc.unit),
+      .has_locomotion = render_has_locomotion || in.off_his_feet ||
+                        movement.has_velocity || movement.forced_displacement ||
+                        anim_ctx.gait.locomotion_presence > 0.01F,
+      .attacking = in.is_attacking || in.keeps_weapon_ready() || in.is_casting ||
+                   in.combat_visual.active ||
+                   in.combat_phase != Render::GL::CombatAnimPhase::Idle ||
+                   u.formation_fight_active || u.unit_attack_target_alive,
+      .in_hold_mode = in.is_in_hold_mode || in.is_exiting_hold,
+      .guarding = in.is_guarding,
+      .exiting_guard = in.is_exiting_guard,
+      .constructing = in.is_constructing || in.is_carrying_load ||
+                      anim_ctx.construction_blend > 0.0F,
+      .healing = in.is_healing,
+      .hit_reacting = in.is_hit_reacting,
+      .dying = in.is_dying,
+      .dead = in.is_dead,
+      .routing = in.is_routing,
+      .has_orders = movement.has_navigation_intent || movement.has_chase_intent ||
+                    movement.has_movement_target || anim_ctx.has_movement_target ||
+                    (presentation != nullptr &&
+                     presentation->activity.kind != Game::Systems::ActivityKind::Idle),
+      .in_formation =
+          (sc.unit.formation_presentation != nullptr &&
+           sc.unit.formation_presentation->in_army_formation) ||
+          Render::GL::in_defensive_shell(in) || sc.unit.layout_blend_ratio < 1.0F ||
+          (presentation != nullptr && (presentation->formation_guard_active ||
+                                       presentation->defensive_layout_locked)),
+      .scripted = in.has_body_clip() || in.has_authored_action_clip || in.astride ||
+                  in.simulation_owns_root_motion,
       .seed = sc.layout.inst_seed,
-      .idle_duration = anim_ctx.inputs.idle_duration,
+      .idle_duration = in.idle_duration,
   };
   auto const ambient_tick =
       Animation::resolve_humanoid_ambient_selection(ambient_inputs);
@@ -397,7 +446,10 @@ void apply_soldier_ambient_idle(const SoldierScope& sc,
   if (sc.formation.allow_animation_persistence && persistent.animation != nullptr) {
     persistent.animation->ambient_idle = ambient_tick.state;
   }
-  if (ambient_tick.sample.active) {
+  // On an order the transition layer already fades the last displayed pose.
+  // Leave the entire incoming pose (including its idle stride base) to the order.
+  if (ambient_tick.sample.active &&
+      (u.rally_pose.active || Animation::humanoid_ambient_eligible(ambient_inputs))) {
     anim_ctx.ambient_idle_type = ambient_tick.sample.type;
     anim_ctx.ambient_idle_phase = ambient_tick.sample.phase;
     anim_ctx.ambient_idle_blend = ambient_tick.sample.blend;

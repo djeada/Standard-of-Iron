@@ -196,7 +196,7 @@ const std::array<AmbientPerson, 3> k_castra_walkers{{
     {.role = AmbientRole::Porter,
      .route = k_water_route,
      .facing = Castra::k_fire,
-     .linger = AmbientRole::Squat},
+     .linger = AmbientRole::Kneel},
 }};
 const std::array<WalkSurface, 1> k_castra_surfaces{{
     {.min_x = -Castra::k_tower_x - 0.5F,
@@ -238,7 +238,7 @@ void submit_castra_people(const DrawContext& ctx, ISubmitter& out) {
       {.crew = true,
        .local = fire + QVector3D(0.55F, 0.0F, -0.45F),
        .look_at = fire,
-       .clip = Animation::k_humanoid_idle_squat_clip,
+       .clip = Animation::k_humanoid_showcase_rest_kneel_clip,
        .phase = fract(t / 3.0F)},
       // The centurion at the standards briefing two of his men.
       {.armed = true,
@@ -329,7 +329,7 @@ void submit_fabrica_people(const DrawContext& ctx, ISubmitter& out) {
       {.crew = true,
        .local = Fabrica::k_quench + QVector3D(0.0F, 0.0F, 0.50F),
        .look_at = Fabrica::k_quench,
-       .clip = Animation::k_humanoid_idle_squat_clip,
+       .clip = Animation::k_humanoid_showcase_rest_kneel_clip,
        .phase = fract(t / 3.2F)},
   }};
   submit_cast(ctx, out, cast, cast.size());

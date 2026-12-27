@@ -1,10 +1,13 @@
 #include <QVector3D>
 
 #include <gtest/gtest.h>
+#include <set>
+#include <utility>
 
 #include "core/component_combat.h"
 #include "core/component_commander.h"
 #include "core/component_economy.h"
+#include "core/component_presentation.h"
 #include "core/world.h"
 #include "game/map/map_definition.h"
 #include "game/map/terrain_service.h"
@@ -116,6 +119,92 @@ TEST_F(SettlementLifeSystemTest, AnIdleVillagerBesideAHomeIsGivenALifeOfItsOwn) 
   EXPECT_TRUE(resident->hearth_assigned);
   EXPECT_FLOAT_EQ(resident->hearth_x, 0.0F);
   EXPECT_FLOAT_EQ(resident->hearth_z, 0.0F);
+}
+
+TEST_F(SettlementLifeSystemTest, ALongVisitNeverProducesAnEmptyHandedHammerStroke) {
+  Engine::Core::World world;
+  auto* civilian = add_villager(world, 1, 0.0F, 0.0F);
+  auto* resident = civilian->add_component<SettlementResidentComponent>();
+  resident->errand = SettlementErrand::Working;
+  resident->role = Engine::Core::SettlementErrandRole::Labour;
+  resident->work_elapsed = 2.5F;
+  auto const* pose = Engine::Core::publish_creature_presentation(civilian, &world);
+  ASSERT_NE(pose, nullptr);
+  EXPECT_FALSE(pose->is_constructing);
+
+  auto* builder = add_villager(world, 1, 4.0F, 0.0F);
+  builder->get_component<Engine::Core::UnitComponent>()->spawn_type =
+      Game::Units::SpawnType::Builder;
+  auto* job = builder->add_component<Engine::Core::BuilderProductionComponent>();
+  job->in_progress = true;
+  job->work_animation_seconds = 2.5F;
+  auto const* working = Engine::Core::publish_creature_presentation(builder, &world);
+  ASSERT_NE(working, nullptr);
+  EXPECT_TRUE(working->is_constructing);
+}
+
+TEST_F(SettlementLifeSystemTest, NeighboursFaceEachOtherWhenTheyStopTogether) {
+  Engine::Core::World world;
+  auto* first = add_villager(world, 1, -1.0F, 0.0F);
+  auto* second = add_villager(world, 1, 1.0F, 0.0F);
+  for (auto* person : {first, second}) {
+    auto* resident = person->add_component<SettlementResidentComponent>();
+    resident->rng_state = 1U;
+    resident->hearth_assigned = true;
+    resident->errand = SettlementErrand::WalkingTo;
+    resident->errand_x =
+        person->get_component<Engine::Core::TransformComponent>()->position.x;
+    resident->focus_z = 8.0F;
+  }
+  Game::Systems::SettlementLifeSystem system;
+  system.update(&world, 0.1F);
+  EXPECT_NEAR(first->get_component<Engine::Core::TransformComponent>()->desired_yaw,
+              90.0F,
+              0.01F);
+  EXPECT_NEAR(second->get_component<Engine::Core::TransformComponent>()->desired_yaw,
+              -90.0F,
+              0.01F);
+}
+
+TEST_F(SettlementLifeSystemTest, AGroupSettingOutTogetherChoosesSeparateStops) {
+  Engine::Core::World world;
+  for (int i = 0; i < 10; ++i) {
+    auto* person = add_villager(world, 1, 0.0F, 0.0F);
+    auto* resident = person->add_component<SettlementResidentComponent>();
+    resident->hearth_assigned = true;
+    // Exercise contention even if the saved random states are identical.
+    resident->rng_state = 42U;
+  }
+  Game::Systems::SettlementLifeSystem system;
+  system.update(&world, 0.1F);
+  std::set<std::pair<float, float>> stops;
+  for (auto [id, resident] : world.view<const SettlementResidentComponent>()) {
+    (void)id;
+    if (resident.errand == SettlementErrand::WalkingTo) {
+      EXPECT_TRUE(stops.emplace(resident.errand_x, resident.errand_z).second);
+    } else {
+      EXPECT_EQ(resident.errand, SettlementErrand::Working);
+      EXPECT_FALSE(resident.is_labouring());
+    }
+  }
+  EXPECT_GT(stops.size(), 1U);
+}
+
+TEST_F(SettlementLifeSystemTest, TenNewResidentsStaggerTheirFirstErrand) {
+  Engine::Core::World world;
+  for (int i = 0; i < 10; ++i) {
+    auto* person = add_villager(world, 1, static_cast<float>(i), 0.0F);
+    auto* resident = person->add_component<SettlementResidentComponent>();
+    resident->hearth_assigned = true;
+  }
+  Game::Systems::SettlementLifeSystem system;
+  system.update(&world, 0.1F);
+  std::set<int> departures;
+  for (auto [id, resident] : world.view<const SettlementResidentComponent>()) {
+    (void)id;
+    departures.insert(static_cast<int>(resident.think_cooldown * 2.0F));
+  }
+  EXPECT_GE(departures.size(), 5U);
 }
 
 TEST_F(SettlementLifeSystemTest, AVillagerInOpenCountryIsLeftAlone) {

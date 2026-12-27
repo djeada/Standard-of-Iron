@@ -3,6 +3,7 @@
 #include <QJsonObject>
 #include <QTemporaryFile>
 
+#include <algorithm>
 #include <cmath>
 #include <gtest/gtest.h>
 
@@ -220,4 +221,54 @@ TEST(MapWildlifeConfigTest, MonkeysLiveOnlyWhereAMapAsksForThem) {
   EXPECT_EQ(map.wildlife.monkeys.group_count, 2);
   EXPECT_FALSE(map.wildlife.monkeys.spawn_areas.empty());
   EXPECT_FALSE(map.wildlife.sheep.enabled);
+}
+
+TEST(MapWildlifeConfigTest, MonkeyTroopsHaveRoomToRoamBesideTrees) {
+  for (const char* name :
+       {"carthage", "amber_delta", "copper_canyons", "battle_zama"}) {
+    SCOPED_TRACE(name);
+    Game::Map::MapDefinition map;
+    QString error;
+    ASSERT_TRUE(Game::Map::MapLoader::load_from_json_file(
+        QStringLiteral("assets/maps/map_%1.json").arg(name), map, &error))
+        << error.toStdString();
+    const auto& monkeys = map.wildlife.monkeys;
+    ASSERT_TRUE(map.wildlife.enabled && monkeys.enabled);
+    EXPECT_FLOAT_EQ(monkeys.aggression, 0.0F);
+    ASSERT_GT(monkeys.group_count, 0);
+    ASSERT_EQ(monkeys.spawn_areas.size(),
+              static_cast<std::size_t>(monkeys.group_count));
+
+    const float half_x = (map.grid.width - 1) * 0.5F * map.grid.tile_size;
+    const float half_z = (map.grid.height - 1) * 0.5F * map.grid.tile_size;
+    for (const auto& area : monkeys.spawn_areas) {
+      const float reach = area.radius + monkeys.roam_radius;
+      EXPECT_LT(std::abs(area.x) + reach, half_x);
+      EXPECT_LT(std::abs(area.z) + reach, half_z);
+
+      // The loader converts spawn areas to world space. Trees and forests
+      // still use the coordinates in which the map was written.
+      auto distance = [&](const auto& point) {
+        if (map.coordSystem == Game::Map::CoordSystem::Grid) {
+          return std::hypot(point.x * map.grid.tile_size - half_x - area.x,
+                            point.z * map.grid.tile_size - half_z - area.z);
+        }
+        return std::hypot(point.x - area.x, point.z - area.z);
+      };
+      EXPECT_TRUE(std::any_of(map.forests.begin(),
+                              map.forests.end(),
+                              [&](const auto& wood) {
+                                return distance(wood) <= wood.radius;
+                              }) ||
+                  std::any_of(map.world_props.begin(),
+                              map.world_props.end(),
+                              [&](const auto& prop) {
+                                return Game::Map::is_tree_world_prop_type(prop.type) &&
+                                       distance(prop) <= monkeys.roam_radius;
+                              }));
+      for (const auto& spawn : map.spawns) {
+        EXPECT_GT(distance(spawn), reach);
+      }
+    }
+  }
 }

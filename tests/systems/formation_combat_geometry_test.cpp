@@ -7,9 +7,11 @@
 #include "core/component.h"
 #include "core/world.h"
 #include "formation/army_formation_planner.h"
+#include "formation/army_formation_registry.h"
 #include "map/map_definition.h"
 #include "map/scatter/world_prop_clearance_index.h"
 #include "map/terrain_service.h"
+#include "session/session_context.h"
 #include "systems/builder_product_types.h"
 #include "systems/building_collision_registry.h"
 #include "systems/combat_actions/combat_action_definition.h"
@@ -2022,6 +2024,37 @@ TEST_F(FormationCombatGeometry, AChargingFileKeepsPaceAlongAWallItsSlotsLieBehin
           << " was left standing against the wall";
     }
   }
+}
+
+TEST_F(FormationCombatGeometry, RestingCompanyPublishesEnteringAndLeavingAnArmy) {
+  Game::Session::SessionContext session;
+  const Game::Session::ScopedSession scope(session);
+  auto& world = session.world();
+  Game::Systems::NavGrid::initialize(k_map, k_map);
+  auto* company = add_spearmen(world, 1, 0.0F, 0.0F);
+  auto const publish = [&] {
+    Game::Systems::Combat::publish_formation_presentation(world, 1.0F / 30.0F);
+  };
+  for (int tick = 0; tick < 300; ++tick) {
+    publish();
+  }
+  auto const* pose =
+      company->get_component<Engine::Core::FormationPresentationComponent>();
+  ASSERT_NE(pose, nullptr);
+  ASSERT_NE(pose->rest_key, 0U);
+  EXPECT_FALSE(pose->in_army_formation);
+  auto const revision = pose->revision;
+  auto& formations = Game::Formation::ArmyFormationRegistry::for_world(world);
+  auto const group = formations.create_group(
+      "rome", Game::Formation::ArmyFormationIntent::Line, {company->get_id()});
+  publish();
+  EXPECT_TRUE(pose->in_army_formation);
+  EXPECT_GT(pose->revision, revision);
+  auto const grouped_revision = pose->revision;
+  formations.remove_group(group);
+  publish();
+  EXPECT_FALSE(pose->in_army_formation);
+  EXPECT_GT(pose->revision, grouped_revision);
 }
 
 TEST_F(FormationCombatGeometry, ACompanyRestsBesideAWagonAndMakesRoomWhenItComes) {

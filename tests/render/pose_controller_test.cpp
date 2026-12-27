@@ -32,6 +32,7 @@ struct AmbientSim {
   float idle_duration{0.0F};
   std::uint32_t seed{0U};
   bool mounted{false};
+  Animation::HumanoidAmbientRole role{Animation::HumanoidAmbientRole::Infantry};
 
   auto step(float dt, bool eligible) -> Animation::HumanoidAmbientScheduleSample {
     time += dt;
@@ -40,6 +41,7 @@ struct AmbientSim {
     inputs.ambient_state = state;
     inputs.sample_time = time;
     inputs.mounted = mounted;
+    inputs.role = role;
     inputs.seed = seed;
     inputs.has_locomotion = !eligible;
     inputs.idle_duration = idle_duration;
@@ -196,7 +198,23 @@ TEST_F(HumanoidPoseControllerTest, AmbientIdleInterruptionBlendsOutInsteadOfCutt
   EXPECT_GT(fade_frames, 10) << "interrupted ambient snapped instead of blending out";
 }
 
-TEST_F(HumanoidPoseControllerTest, AmbientIdleRotatesThroughEveryVariant) {
+TEST_F(HumanoidPoseControllerTest, BriefOrdersNeverResumeTheCancelledGesture) {
+  for (bool mounted : {false, true}) {
+    AmbientSim sim{.seed = 42U, .mounted = mounted};
+    for (int i = 0;
+         i < 1200 && sim.state.stage != Animation::HumanoidAmbientStage::Hold;
+         ++i) {
+      sim.step(0.1F, true);
+    }
+    ASSERT_EQ(sim.state.stage, Animation::HumanoidAmbientStage::Hold);
+    sim.step(k_step, false);
+    EXPECT_FALSE(sim.step(k_step, true).active);
+    EXPECT_EQ(sim.state.stage, Animation::HumanoidAmbientStage::Dormant);
+    EXPECT_GE(sim.state.cooldown, mounted ? 65.0F : Animation::k_ambient_cooldown_min);
+  }
+}
+
+TEST_F(HumanoidPoseControllerTest, AmbientIdleVariesBetweenRoundsAndSpacesOutJumps) {
   AmbientSim sim{.seed = 909U};
   std::vector<AmbientIdleType> plays;
   AmbientIdleType current = AmbientIdleType::None;
@@ -210,23 +228,28 @@ TEST_F(HumanoidPoseControllerTest, AmbientIdleRotatesThroughEveryVariant) {
     current = type;
   }
 
-  constexpr std::size_t k_infantry_ambient_variant_count = 4U;
-  ASSERT_GE(plays.size(), k_infantry_ambient_variant_count * 2U)
-      << "ambient idles did not complete two rotations over 400s";
-
-  std::unordered_set<int> first_rotation;
-  for (std::size_t i = 0; i < k_infantry_ambient_variant_count; ++i) {
-    first_rotation.insert(static_cast<int>(plays[i]));
-  }
-  EXPECT_EQ(first_rotation.size(), k_infantry_ambient_variant_count);
-
+  constexpr std::size_t k_round = 7U;
+  ASSERT_GE(plays.size(), k_round * 2U);
+  std::unordered_set<AmbientIdleType> seen;
+  std::size_t last_jump = plays.size();
+  bool changed_order = false;
   for (std::size_t i = 0; i < plays.size(); ++i) {
+    seen.insert(plays[i]);
     if (i > 0) {
-      EXPECT_NE(plays[i], plays[i - 1]) << "same ambient idle played back to back";
+      EXPECT_NE(plays[i], plays[i - 1]);
     }
-    EXPECT_EQ(plays[i], plays[i % k_infantry_ambient_variant_count])
-        << "ambient idle sequence stopped rotating at play " << i;
+    if (i >= k_round && plays[i] != plays[i - k_round]) {
+      changed_order = true;
+    }
+    if (plays[i] == AmbientIdleType::Jump) {
+      if (last_jump < i) {
+        EXPECT_EQ(i - last_jump, k_round);
+      }
+      last_jump = i;
+    }
   }
+  EXPECT_TRUE(changed_order);
+  EXPECT_EQ(seen.size(), k_round);
 }
 
 TEST_F(HumanoidPoseControllerTest, AmbientIdleKeepsFormationParticipationSparse) {
@@ -258,18 +281,55 @@ TEST_F(HumanoidPoseControllerTest, AmbientIdleKeepsFormationParticipationSparse)
   EXPECT_GT(ever_active.size(), static_cast<std::size_t>(soldier_count * 3 / 4));
 }
 
-TEST_F(HumanoidPoseControllerTest, MountedUnitsDoNotScheduleAmbientIdles) {
+TEST_F(HumanoidPoseControllerTest, RidersOnlyDoTricksAfterLongRestAndSpaceThemOut) {
   for (std::uint32_t seed = 1U; seed <= 24U; ++seed) {
     AmbientSim sim{.seed = seed, .mounted = true};
-    for (float t = 0.0F; t < 200.0F; t += k_step) {
-      auto const sample = sim.step(k_step, true);
-      ASSERT_FALSE(sample.active)
-          << "a mounted rider scheduled an ambient idle it cannot render (seed " << seed
-          << ")";
-      ASSERT_NE(sample.type, AmbientIdleType::SitDown)
-          << "a mounted rider tried to squat on the ground (seed " << seed << ")";
+    float previous = -100.0F;
+    int handstands = 0;
+    for (int step = 0; step < 3000; ++step) {
+      auto const sample = sim.step(0.25F, true);
+      if (!sample.active || sample.phase > 0.0F) {
+        continue;
+      }
+      ASSERT_TRUE(sample.type == AmbientIdleType::RidingHandstand ||
+                  sample.type == AmbientIdleType::RidingBalance);
+      EXPECT_GE(sim.time, 24.0F);
+      EXPECT_GE(sim.time - previous, 65.0F);
+      handstands += sample.type == AmbientIdleType::RidingHandstand ? 1 : 0;
+      previous = sim.time;
+    }
+    EXPECT_GE(handstands, 1);
+    EXPECT_LE(handstands, 3);
+  }
+}
+
+TEST_F(HumanoidPoseControllerTest, CivilianStopsStayVariedAfterWalkingTogether) {
+  using Idle = AmbientIdleType;
+  std::unordered_set<int> starts;
+  std::unordered_set<Idle> gestures;
+  for (std::uint32_t seed = 1U; seed <= 10U; ++seed) {
+    AmbientSim sim{.seed = seed, .role = Animation::HumanoidAmbientRole::Civilian};
+    for (int i = 0; i < 400; ++i) {
+      ASSERT_FALSE(sim.step(0.1F, false).active);
+    }
+    Idle previous = Idle::None;
+    for (int i = 0; i < 1200; ++i) {
+      auto const sample = sim.step(0.1F, true);
+      if (!sample.active || sample.phase > 0.0F) {
+        continue;
+      }
+      if (previous == Idle::None) {
+        starts.insert(i);
+      }
+      EXPECT_NE(sample.type, previous);
+      EXPECT_TRUE(sample.type == Idle::ShiftWeight || sample.type == Idle::Stretch ||
+                  sample.type == Idle::TapFoot || sample.type == Idle::Sneeze);
+      gestures.insert(sample.type);
+      previous = sample.type;
     }
   }
+  EXPECT_GE(starts.size(), 7U);
+  EXPECT_EQ(gestures.size(), 4U);
 }
 
 TEST_F(HumanoidPoseControllerTest, AirborneJumpAmbientIdleLiftsFeetAndPelvis) {

@@ -68,6 +68,21 @@ struct LampState {
   QVector3D color{1.0F, 0.72F, 0.38F};
 };
 
+namespace Doorstep {
+inline constexpr float k_period = 96.0F;
+inline constexpr float k_visit_min = 12.0F;
+inline constexpr float k_visit_max = 34.0F;
+inline constexpr float k_walk_speed = 0.70F;
+inline constexpr float k_sit_down_seconds = 1.2F;
+} // namespace Doorstep
+
+// Mix the generation before folding it into the slot. Reused slots can
+// otherwise share the exact same schedule as a neighbouring home.
+[[nodiscard]] inline auto household_seed(std::uint64_t id) -> std::uint32_t {
+  return static_cast<std::uint32_t>(id) ^
+         ambient_hash(static_cast<std::uint32_t>(id >> 32U));
+}
+
 enum class DoorstepActivity : std::uint8_t {
   Stand,
   LookAround,
@@ -81,6 +96,9 @@ enum class DoorstepActivity : std::uint8_t {
 struct DoorstepVisit {
   float t{-1.0F};
   float duration{0.0F};
+  std::uint32_t seed{0};
+  float walk_speed{Doorstep::k_walk_speed};
+  float companion_delay{0.0F};
   float out_metres{1.5F};
   float lateral{0.0F};
   float errand_metres{0.0F};
@@ -144,12 +162,4 @@ inline constexpr float k_walk_metres_per_cycle = 0.66F;
 inline constexpr float k_walk_out_metres = 2.4F;
 } // namespace Spill
 
-namespace Doorstep {
-inline constexpr float k_period = 96.0F;
-inline constexpr float k_visit_min = 12.0F;
-inline constexpr float k_visit_max = 34.0F;
-inline constexpr float k_walk_speed = 0.70F;
-inline constexpr float k_sit_down_seconds = 1.2F;
-inline constexpr float k_companion_delay = 0.9F;
-} // namespace Doorstep
 } // namespace Render::GL

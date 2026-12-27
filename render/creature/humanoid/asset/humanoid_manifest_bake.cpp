@@ -76,25 +76,6 @@ void bake_death_pose(Animation::HumanoidDeathCollapse collapse,
   ctrl.apply_death_collapse(collapse, std::clamp(blend, 0.0F, 1.0F));
 }
 
-[[nodiscard]] auto
-to_ambient_idle_type(BakerAmbientIdleType t) noexcept -> Render::GL::AmbientIdleType {
-  switch (t) {
-  case BakerAmbientIdleType::SitDown:
-    return Render::GL::AmbientIdleType::SitDown;
-  case BakerAmbientIdleType::Jump:
-    return Render::GL::AmbientIdleType::Jump;
-  case BakerAmbientIdleType::RaiseWeapon:
-    return Render::GL::AmbientIdleType::RaiseWeapon;
-  case BakerAmbientIdleType::ShiftWeight:
-    return Render::GL::AmbientIdleType::ShiftWeight;
-  case BakerAmbientIdleType::PlantFlag:
-    return Render::GL::AmbientIdleType::PlantFlag;
-  case BakerAmbientIdleType::None:
-    break;
-  }
-  return Render::GL::AmbientIdleType::None;
-}
-
 [[nodiscard]] auto ready_weapon_for_profile(BakeProfile profile) noexcept
     -> Animation::HumanoidReadyWeapon {
   switch (profile) {
@@ -730,18 +711,37 @@ void bake_humanoid_clip_frame(BakeProfile profile,
       (void)stand_still();
       bake_hold_pose(profile, clip.hold_type, phase, pose);
     } else if (clip.ambient_idle_type != BakerAmbientIdleType::None) {
-      auto const anim_ctx = stand_still();
+      auto anim_ctx = stand_still();
       float const ambient_phase = transition_phase(frame_index, clip.frames);
+      anim_ctx.gait.is_airborne = clip.ambient_idle_type == BakerAmbientIdleType::Jump;
       Render::GL::HumanoidPoseController ctrl(pose, anim_ctx);
-      grip_oriented_by_stance = apply_ground_stance_for_profile(ctrl, profile);
-      float const idle_phase = ambient_phase * clip.cycle_time /
+      // Start and finish on frame zero of this loadout's resting stance.
+      // Live breathing continues underneath while the action fades in and out.
+      float const idle_phase = 4.0F * ambient_phase * (1.0F - ambient_phase) *
+                               clip.cycle_time /
                                Animation::k_humanoid_idle_breath_cycle_time;
+      if (name.ends_with("_bow")) {
+        ctrl.rest_bow_idle(idle_phase);
+        grip_oriented_by_stance = true;
+      } else {
+        grip_oriented_by_stance = apply_ground_stance_for_profile(ctrl, profile);
+      }
       if (!skeletal) {
         ctrl.apply_idle_breath(idle_phase, false);
       }
       head_turn = gait_detail(pose, anim_ctx.gait.state, idle_phase, skeletal);
-      ctrl.apply_ambient_idle_explicit(to_ambient_idle_type(clip.ambient_idle_type),
-                                       ambient_phase);
+      ctrl.apply_ambient_idle_explicit(clip.ambient_idle_type, ambient_phase);
+      if (clip.ambient_idle_type == BakerAmbientIdleType::InspectWeapon &&
+          phase > 0.0F && phase < 1.0F) {
+        float const lift = smooth01(phase / 0.32F) * smooth01((1.0F - phase) / 0.28F);
+        float const roll =
+            15.0F * lift * std::sin(phase * 4.0F * std::numbers::pi_v<float>);
+        auto const tilt = QQuaternion::fromEulerAngles(8.0F * lift, 0.0F, roll);
+        pose.weapon_grip.up = tilt.rotatedVector(pose.weapon_grip.up);
+        pose.weapon_grip.right = tilt.rotatedVector(pose.weapon_grip.right);
+        head_turn *=
+            QQuaternion::fromEulerAngles(13.0F * lift, 10.0F * lift, -0.3F * roll);
+      }
     } else {
       gait.cycle_phase = phase;
       Render::GL::HumanoidRendererBase::compute_locomotion_pose(
@@ -796,6 +796,12 @@ void bake_humanoid_clip_frame(BakeProfile profile,
     orient_shield(clip, pose);
   }
 
+  auto const seat = pose.pelvis_pos;
+  bool const riding_trick = clip.riding_type != BakerRidingType::None &&
+                            clip.ambient_idle_type != BakerAmbientIdleType::None;
+  float const pitch =
+      riding_trick ? apply_riding_trick(clip.ambient_idle_type, phase, pose) : 0.0F;
+
   if (grip_oriented_by_stance || shield_axis_applied ||
       is_defensive_shield_hold(clip.hold_type) ||
       clip.showcase_type != BakerShowcaseType::None ||
@@ -823,6 +829,14 @@ void bake_humanoid_clip_frame(BakeProfile profile,
 
   Render::Humanoid::BonePalette palette{};
   Render::Humanoid::evaluate_skeleton(pose, QVector3D(1.0F, 0.0F, 0.0F), palette);
+  if (riding_trick) {
+    // The rider renderer aligns the root with the live saddle. Leave the
+    // root there as the weight passes from the hips to the hand or feet.
+    palette[static_cast<std::size_t>(HumanoidBone::Root)].setColumn(
+        3, QVector4D(seat, 1.0F));
+    palette[static_cast<std::size_t>(HumanoidBone::Pelvis)].rotate(
+        pitch, 1.0F, 0.0F, 0.0F);
+  }
   auto& head = palette[static_cast<std::size_t>(HumanoidBone::Head)];
   if (drawing_bow || clip.attack_type == BakerAttackType::Sling ||
       clip.attack_type == BakerAttackType::Javelin) {

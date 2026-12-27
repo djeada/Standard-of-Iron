@@ -1,8 +1,10 @@
 #include <algorithm>
 #include <cmath>
 #include <gtest/gtest.h>
+#include <set>
 
 #include "game/wildlife/wildlife_species.h"
+#include "render/creature/wildlife/wildlife_breed.h"
 #include "render/entity/wildlife/sheep_slapstick.h"
 #include "render/entity/wildlife/wildlife_draw_state.h"
 #include "render/entity/wildlife/wildlife_renderer.h"
@@ -143,6 +145,65 @@ TEST(WildlifeClipSelection, SettledAnimalsRestCallAndForage) {
   state.grazing = true;
   EXPECT_EQ(resolve_wildlife_clip(k_monkey, state, GaitTier::Stand),
             AnimationStateId::Hold);
+}
+
+TEST(WildlifeClipSelection, MonkeysSettlingTogetherKeepDifferentRhythms) {
+  using namespace Render::GL::Wildlife;
+  auto const& breed = Render::Wildlife::k_monkey_breed;
+  auto const* feed = breed.clip(AnimationStateId::Hold);
+  auto const* idle = breed.clip(AnimationStateId::Idle);
+  auto const* startled = breed.clip(AnimationStateId::WildlifeStartle);
+  ASSERT_NE(feed, nullptr);
+  ASSERT_NE(idle, nullptr);
+  ASSERT_NE(startled, nullptr);
+  std::set<int> starts;
+  std::set<int> speeds;
+  std::set<float> hands;
+  for (std::uint32_t i = 0; i < 10; ++i) {
+    DrawState state;
+    state.seed = 0xA17700U + i;
+    (void)gait_speed(state);
+    (void)resolve_wildlife_phase(k_monkey, state, *idle);
+    auto const first = resolve_wildlife_phase(k_monkey, state, *feed);
+    EXPECT_TRUE(first == 0.0F || first == 0.5F);
+    hands.insert(first);
+    state.time += 0.10F;
+    (void)gait_speed(state);
+    float const advance = resolve_wildlife_phase(k_monkey, state, *feed) - first;
+    speeds.insert(static_cast<int>(advance * 10000.0F));
+    starts.insert(
+        static_cast<int>(resolve_wildlife_phase(k_monkey, state, *idle) * 100.0F));
+    state.flinch_progress = 0.41F;
+    EXPECT_FLOAT_EQ(resolve_wildlife_phase(k_monkey, state, *startled), 0.41F);
+  }
+  EXPECT_EQ(hands.size(), 2U);
+  EXPECT_GE(speeds.size(), 5U);
+  EXPECT_GE(starts.size(), 7U);
+}
+
+TEST(WildlifeLocomotion, SmallerMonkeysNeedMoreStepsToCoverTheSameGround) {
+  using namespace Render::GL::Wildlife;
+  auto const* walk = Render::Wildlife::k_monkey_breed.clip(AnimationStateId::Walk);
+  ASSERT_NE(walk, nullptr);
+  ASSERT_NE(walk->gait, nullptr);
+  float shortest = 1.0F;
+  float longest = 0.0F;
+  for (std::uint32_t i = 0; i < 10; ++i) {
+    DrawState state;
+    state.seed = 0xA17800U + i;
+    (void)gait_speed(state);
+    float const start = resolve_wildlife_phase(k_monkey, state, *walk);
+    state.time += 0.1F;
+    state.distance = 0.25F * Render::Wildlife::gait_advance(*walk->gait);
+    (void)gait_speed(state);
+    float const finish = resolve_wildlife_phase(k_monkey, state, *walk);
+    float const progress = finish - start + (finish < start ? 1.0F : 0.0F);
+    float const size = 1.0F + 0.26F * (hash_unit_float(state.seed, 5U) - 0.5F);
+    EXPECT_NEAR(progress * size, 0.25F, 1.0e-5F);
+    shortest = std::min(shortest, progress);
+    longest = std::max(longest, progress);
+  }
+  EXPECT_GT(longest - shortest, 0.02F);
 }
 
 TEST(WildlifeClipSelection, AMonkeyBoundsWhereASheepTrots) {

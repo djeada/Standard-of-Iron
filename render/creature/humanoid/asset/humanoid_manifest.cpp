@@ -119,6 +119,7 @@ auto bind_palette_provider() noexcept -> std::span<const QMatrix4x4> {
 // The saddle, the stage or the climb has the others.
 auto finds_its_own_ground(const HumanoidClipSpec& clip) noexcept -> bool {
   return clip.riding_type == BakerRidingType::None &&
+         clip.ambient_idle_type != BakerAmbientIdleType::Jump &&
          clip.showcase_type == BakerShowcaseType::None &&
          clip.traversal == Animation::TraversalMove::None;
 }

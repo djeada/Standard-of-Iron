@@ -23,6 +23,8 @@ auto command_name(ScenarioCommandKind kind) -> QString {
   switch (kind) {
   case ScenarioCommandKind::Stand:
     return QStringLiteral("Stand");
+  case ScenarioCommandKind::ReviewAmbientIdle:
+    return QStringLiteral("ReviewAmbientIdle");
   case ScenarioCommandKind::Move:
     return QStringLiteral("Move");
   case ScenarioCommandKind::FormationMove:
@@ -808,6 +810,16 @@ void ArenaScenarioRunner::Impl::execute_step(std::size_t index,
       weather_schedule.push_back({elapsed, step.weather_change});
     }
     break;
+  case ScenarioCommandKind::ReviewAmbientIdle: {
+    auto const& actors = ids(step.group);
+    if (actors.size() != 1 || idle_reviews.contains(actors.front())) {
+      add_issue(QStringLiteral("idle_review_not_ready"),
+                QStringLiteral("%1 needs one resting actor").arg(step.name));
+      break;
+    }
+    idle_reviews.insert(actors.front(), IdleReview{.action = step.ambient_idle});
+    break;
+  }
   case ScenarioCommandKind::Stand:
   case ScenarioCommandKind::Stop:
     stop_group(step.group, true);

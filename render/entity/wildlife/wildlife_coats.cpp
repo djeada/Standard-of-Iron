@@ -92,19 +92,23 @@ auto wolf_coat(const QVector3D& base, std::uint32_t seed) -> WildlifeVariant {
 auto monkey_coat(const QVector3D& base, std::uint32_t seed) -> WildlifeVariant {
   QVector3D const fur = mixed(
       base,
-      mixed({0.66F, 0.50F, 0.28F}, {0.48F, 0.42F, 0.33F}, hash_unit_float(seed, 41U)),
+      mixed({0.73F, 0.53F, 0.27F}, {0.47F, 0.42F, 0.34F}, hash_unit_float(seed, 41U)),
       0.82F);
   QVector3D const face =
-      mixed({0.80F, 0.58F, 0.47F}, {0.62F, 0.45F, 0.38F}, hash_unit_float(seed, 43U));
+      mixed({0.92F, 0.65F, 0.51F}, {0.73F, 0.47F, 0.38F}, hash_unit_float(seed, 43U));
   return coat_of<MonkeyRole>(
       {{MonkeyRole::Fur, fur},
        {MonkeyRole::Back, mixed(fur, {0.27F, 0.21F, 0.14F}, 0.45F)},
        {MonkeyRole::Pale, mixed(fur, {0.86F, 0.80F, 0.68F}, 0.60F)},
        {MonkeyRole::Face, face},
        {MonkeyRole::Hand, mixed(face, {0.24F, 0.18F, 0.16F}, 0.62F)},
-       {MonkeyRole::Lip, {0.30F, 0.13F, 0.12F}},
-       {MonkeyRole::Eye, {0.05F, 0.04F, 0.03F}},
-       {MonkeyRole::Iris, {0.66F, 0.42F, 0.14F}}});
+       {MonkeyRole::Lip, {0.23F, 0.10F, 0.09F}},
+       {MonkeyRole::Eye, {0.036F, 0.024F, 0.018F}},
+       {MonkeyRole::Iris, {0.65F, 0.36F, 0.10F}},
+       {MonkeyRole::Ruff, mixed(fur, {0.97F, 0.89F, 0.71F}, 0.74F)},
+       {MonkeyRole::Brow, mixed(fur, {0.20F, 0.13F, 0.09F}, 0.66F)},
+       {MonkeyRole::Nose, mixed(face, {0.50F, 0.18F, 0.16F}, 0.48F)},
+       {MonkeyRole::Glint, {1.0F, 0.96F, 0.86F}}});
 }
 
 } // namespace

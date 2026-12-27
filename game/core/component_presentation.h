@@ -291,6 +291,7 @@ public:
   EntityID target_id{0};
   bool target_alive{false};
   bool melee_ordered{false};
+  bool in_army_formation{false};
   bool allow_full_body_hit_reaction{true};
   float combat_motion_time{0.0F};
   float motion_root_x{0.0F};

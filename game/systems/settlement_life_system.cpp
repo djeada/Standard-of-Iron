@@ -6,6 +6,8 @@
 #include <algorithm>
 #include <cmath>
 #include <optional>
+#include <set>
+#include <utility>
 #include <vector>
 
 #include "../core/ambient_session.h"
@@ -15,6 +17,7 @@
 #include "../map/terrain_service.h"
 #include "building_collision_registry.h"
 #include "combat_rules.h"
+#include "game/session/deterministic_rng.h"
 #include "game/util/checkpoint_values.h"
 #include "owner_registry.h"
 #include "systems/movement/command_service.h"
@@ -34,7 +37,9 @@ constexpr float k_travel_allowance_per_metre = 1.6F;
 constexpr float k_min_travel_allowance = 6.0F;
 constexpr int k_pick_attempts = 6;
 
-constexpr float k_labour_chance = 0.62F;
+// Longer visits leave time for a civilian idle. Only actual builder jobs
+// receive tools and a construction animation.
+constexpr float k_labour_chance = 0.38F;
 constexpr float k_labour_dwell_bonus = 6.0F;
 
 auto next_random(std::uint32_t& state) -> float {
@@ -198,10 +203,9 @@ void collect_settlement_candidates(Engine::Core::World& world,
   }
 }
 
-void face_focus(Engine::Core::TransformComponent& transform,
-                const SettlementResidentComponent& resident) {
-  float const dx = resident.focus_x - transform.position.x;
-  float const dz = resident.focus_z - transform.position.z;
+void face(Engine::Core::TransformComponent& transform, float x, float z) {
+  float const dx = x - transform.position.x;
+  float const dz = z - transform.position.z;
   if (((dx * dx) + (dz * dz)) < 0.04F) {
     return;
   }
@@ -253,6 +257,49 @@ auto is_unclaimed_by_the_player(const Engine::Core::Entity& entity) -> bool {
   return movement != nullptr &&
          (!movement->get_has_target() ||
           (movement->get_vx() == 0.0F && movement->get_vz() == 0.0F));
+}
+
+// Two neighbours stopping within speaking distance acknowledge one another.
+// Only change their facing, leaving both routes and departure times intact.
+void look_around_on_arrival(Engine::Core::World& world,
+                            const Engine::Core::Entity& entity,
+                            int owner,
+                            Engine::Core::TransformComponent& transform,
+                            const SettlementResidentComponent& resident) {
+  auto const& here = transform.position;
+  Engine::Core::TransformComponent* neighbour = nullptr;
+  constexpr float k_speaking_distance = 2.8F;
+  float nearest = k_speaking_distance * k_speaking_distance;
+  if (!resident.is_labouring()) {
+    world.spatial_index().for_each_in_radius(
+        here.x, here.z, k_speaking_distance, [&](auto const& entry) {
+          if (entry.id == entity.get_id() || entry.owner_id != owner ||
+              entry.health <= 0 ||
+              entry.is(Engine::Core::WorldSpatialIndex::k_pending_removal)) {
+            return;
+          }
+          auto const* person = world.get_entity(entry.id);
+          auto const* other = world.try_get<SettlementResidentComponent>(entry.id);
+          if (other == nullptr || other->released ||
+              other->errand != SettlementErrand::Working || other->is_labouring() ||
+              person == nullptr || !is_unclaimed_by_the_player(*person)) {
+            return;
+          }
+          const float dx = entry.x - here.x;
+          const float dz = entry.z - here.z;
+          const float distance = dx * dx + dz * dz;
+          if (distance < nearest && distance > 0.36F) {
+            neighbour = world.try_get<Engine::Core::TransformComponent>(entry.id);
+            nearest = distance;
+          }
+        });
+  }
+  if (neighbour != nullptr) {
+    face(transform, neighbour->position.x, neighbour->position.z);
+    face(*neighbour, here.x, here.z);
+  } else {
+    face(transform, resident.focus_x, resident.focus_z);
+  }
 }
 
 auto endangers_residents(Game::Units::SpawnType type) -> bool {
@@ -429,6 +476,25 @@ void SettlementLifeSystem::update(Engine::Core::World* world, float delta_time) 
   }
 
   std::vector<Candidate> candidates;
+  // Reserve destinations lazily on ticks when somebody picks a new errand.
+  // Counting walkers too keeps a whole crowd from choosing the same spot.
+  std::set<std::pair<int, int>> stops;
+  bool stops_listed = false;
+  const auto claim_stop = [&](const QVector3D& place) {
+    if (!stops_listed) {
+      for (auto [id, other] : world->view<const SettlementResidentComponent>()) {
+        (void)id;
+        if (!other.released && (other.errand == SettlementErrand::WalkingTo ||
+                                other.errand == SettlementErrand::Working)) {
+          auto const cell = NavGrid::world_to_grid(other.errand_x, other.errand_z);
+          stops.emplace(cell.x, cell.y);
+        }
+      }
+      stops_listed = true;
+    }
+    auto const cell = NavGrid::world_to_grid(place.x(), place.z());
+    return stops.emplace(cell.x, cell.y).second;
+  };
 
   for (auto [entity_ref, resident_ref, unit_ref, transform_ref, movement_ref] :
        world->entity_view<SettlementResidentComponent,
@@ -479,9 +545,10 @@ void SettlementLifeSystem::update(Engine::Core::World* world, float delta_time) 
     }
 
     if (resident->rng_state == 0U) {
+      auto seed = entity->get_id();
       resident->rng_state =
-          static_cast<std::uint32_t>((entity->get_id() * 2654435761ULL) | 1ULL);
-      resident->think_cooldown = random_range(resident->rng_state, 0.0F, 2.5F);
+          static_cast<std::uint32_t>(Game::Session::splitmix64(seed)) | 1U;
+      resident->think_cooldown = random_range(resident->rng_state, 0.2F, 5.0F);
     }
 
     if (!resident->hearth_assigned) {
@@ -568,7 +635,7 @@ void SettlementLifeSystem::update(Engine::Core::World* world, float delta_time) 
         resident->errand = SettlementErrand::Working;
         resident->errand_remaining = resident->planned_dwell;
         resident->work_elapsed = 0.0F;
-        face_focus(*transform, *resident);
+        look_around_on_arrival(*world, *entity, unit->owner_id, *transform, *resident);
       } else if (!movement->get_has_target()) {
         rest_briefly(*resident);
       } else if (resident->errand_remaining <= 0.0F) {
@@ -592,6 +659,7 @@ void SettlementLifeSystem::update(Engine::Core::World* world, float delta_time) 
     collect_settlement_candidates(*world, *resident, unit->owner_id, candidates);
 
     Errand chosen;
+    QVector3D destination;
     bool has_choice = false;
     for (int attempt = 0; attempt < k_pick_attempts && !has_choice; ++attempt) {
 
@@ -623,10 +691,13 @@ void SettlementLifeSystem::update(Engine::Core::World* world, float delta_time) 
         proposal = errand_on_the_street(*resident, resident->rng_state);
       }
 
-      float const step_x = proposal.x - transform->position.x;
-      float const step_z = proposal.z - transform->position.z;
+      destination =
+          NavGrid::snap_to_walkable_ground(QVector3D(proposal.x, 0.0F, proposal.z));
+      float const step_x = destination.x() - transform->position.x;
+      float const step_z = destination.z() - transform->position.z;
       if ((step_x * step_x) + (step_z * step_z) <
-          k_min_errand_distance * k_min_errand_distance) {
+              k_min_errand_distance * k_min_errand_distance ||
+          !claim_stop(destination)) {
         continue;
       }
       chosen = proposal;
@@ -637,9 +708,6 @@ void SettlementLifeSystem::update(Engine::Core::World* world, float delta_time) 
       rest_briefly(*resident);
       continue;
     }
-
-    QVector3D const destination =
-        NavGrid::snap_to_walkable_ground(QVector3D(chosen.x, 0.0F, chosen.z));
 
     resident->errand = SettlementErrand::WalkingTo;
     resident->role = chosen.role;

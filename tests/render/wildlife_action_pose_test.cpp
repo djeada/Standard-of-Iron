@@ -214,6 +214,61 @@ TEST(WildlifeActionPose, AMonkeyStandsUpToLookAround) {
   EXPECT_LT(upright.legs[2].toe.y(), 0.05F);
 }
 
+TEST(WildlifeActionPose, MonkeyKeepsItsWeightOnPlantedHandsAndFeet) {
+  auto const rest = standing(k_monkey_breed);
+  for (auto state : {StateId::Walk, StateId::Run}) {
+    auto const* clip = k_monkey_breed.clip(state);
+    ASSERT_NE(clip, nullptr);
+    ASSERT_NE(clip->gait, nullptr);
+    auto const& gait = *clip->gait;
+    bool airborne = false;
+    for (int step = 0; step < 100; ++step) {
+      float const t = static_cast<float>(step) / 100.0F;
+      auto const pose = k_monkey_breed.pose(*clip, t);
+      int supporting = 0;
+      for (std::size_t leg = 0; leg < k_leg_count; ++leg) {
+        auto const stride = foot_at(gait, t - gait.footfall[leg]);
+        if (stride.shift.y() == 0.0F) {
+          auto ground = rest.legs[leg].toe + stride.shift;
+          auto const landing = k_monkey_breed.pose(*clip, gait.footfall[leg]);
+          ground.setX(landing.legs[leg].toe.x());
+          EXPECT_LT((pose.legs[leg].toe - ground).length(), 0.001F)
+              << clip->desc.name << " limb " << leg << " slipped at " << t;
+        }
+        if (pose.legs[leg].toe.y() < rest.legs[leg].toe.y() + 0.001F) {
+          ++supporting;
+        }
+      }
+      if (state == StateId::Walk) {
+        EXPECT_GE(supporting, 2);
+      }
+      airborne |= supporting == 0;
+    }
+    EXPECT_EQ(airborne, state == StateId::Run);
+  }
+}
+
+TEST(WildlifeActionPose, MonkeyScratchesThenExaminesItsHand) {
+  auto const scratch = at(k_monkey_breed, StateId::Idle, 0.58F);
+  auto const inspect = at(k_monkey_breed, StateId::Idle, 0.80F);
+  EXPECT_LT((scratch.legs[1].toe - scratch.ear_base_r).length(), 0.06F);
+  EXPECT_GT(inspect.legs[1].toe.z(), inspect.muzzle.z() + 0.03F);
+  EXPECT_LT(inspect.muzzle.y(), scratch.muzzle.y() - 0.04F);
+  EXPECT_NEAR(scratch.legs[0].toe.y(), inspect.legs[0].toe.y(), 0.01F);
+}
+
+TEST(WildlifeActionPose, MonkeyForagesFromGroundToMouthWithBothHands) {
+  for (std::size_t hand = 0; hand < 2; ++hand) {
+    float const start = hand == 1 ? 0.0F : 0.5F;
+    auto const pick = at(k_monkey_breed, StateId::Hold, start + 0.12F);
+    auto const eat = at(k_monkey_breed, StateId::Hold, start + 0.32F);
+    EXPECT_LT(pick.legs[hand].toe.y(), 0.02F);
+    EXPECT_GT(pick.legs[1 - hand].toe.y(), 0.15F);
+    EXPECT_LT((eat.legs[hand].toe - eat.jaw_tip).length(), 0.03F);
+    EXPECT_GT(eat.muzzle.y(), pick.muzzle.y() + 0.10F);
+  }
+}
+
 TEST(WildlifeActionState, BiteAndDeathProgressComeFromSimulationComponents) {
   Engine::Core::World world;
   auto* entity = world.create_entity();
