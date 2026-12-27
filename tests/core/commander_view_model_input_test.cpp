@@ -13,6 +13,8 @@
 #include "game/core/event_manager.h"
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
+#include "game/render_bridge/selection_controller.h"
+#include "game/session/selection_service.h"
 #include "game/session/session_context.h"
 #include "game/session/simulation_clock.h"
 #include "game/systems/building_collision_registry.h"
@@ -214,6 +216,56 @@ TEST_F(CommanderViewModelInputTest, MissionEntryHandsOffToArmyViewAtTheCommander
   const QVector3D commander_position(5.0F, 0.0F, 7.0F);
   EXPECT_EQ(army_camera.get_target(), commander_position);
   EXPECT_EQ(army_camera.get_position(), commander_position + offset);
+}
+
+TEST_F(CommanderViewModelInputTest, EveryToggleReturnsToTheCommandersCurrentPosition) {
+  Game::Session::SessionContext session;
+  const Game::Session::ScopedSession scope(session);
+  auto& world = session.world();
+  auto& selection = session.selection();
+  Game::Systems::SelectionController controller(&world, &selection, nullptr);
+  m_context.world = &world;
+  m_context.selection = &controller;
+  Render::GL::Camera army_camera;
+  const QVector3D offset(4.0F, 12.0F, -6.0F);
+  army_camera.look_at(offset, {}, {0.0F, 1.0F, 0.0F});
+  m_context.rts_camera = &army_camera;
+  auto* commander = spawn_commander(world, 0.0F, 0.0F);
+  ASSERT_NE(commander, nullptr);
+  auto* soldier = world.create_entity();
+  ASSERT_NE(soldier, nullptr);
+  soldier->add_component<Engine::Core::TransformComponent>(-6.0F, 0.0F, 8.0F);
+  auto* unit = soldier->add_component<Engine::Core::UnitComponent>();
+  ASSERT_NE(unit, nullptr);
+  unit->owner_id = 1;
+  unit->health = 100;
+
+  for (auto* selected : {soldier, commander}) {
+    selection.clear_selection();
+    selection.select_unit(selected->get_id());
+    m_camera_view_model->set_following_selection(true);
+    army_camera.zoom_distance_eased(1.0F);
+    army_camera.set_zoom_anchor(0.5F, 0.5F);
+    m_commander->toggle_mode();
+    ASSERT_TRUE(m_commander->active());
+    auto* body = commander->get_component<Engine::Core::TransformComponent>();
+    ASSERT_NE(body, nullptr);
+    auto& position = body->position;
+    position.x += 3.0F;
+    position.z -= 2.0F;
+    const QVector3D target(position.x, position.y, position.z);
+    m_commander->toggle_mode();
+    ASSERT_FALSE(m_commander->active());
+    army_camera.update(k_tick);
+    EXPECT_EQ(army_camera.get_target(), target);
+    EXPECT_EQ(army_camera.get_position(), target + offset);
+    ASSERT_EQ(selection.get_selected_units().size(), 1U);
+    EXPECT_EQ(selection.get_selected_units().front(), selected->get_id());
+    EXPECT_EQ(m_camera_view_model->following_selection(), selected == commander);
+  }
+  m_context.selection = nullptr;
+  m_context.rts_camera = nullptr;
+  m_context.world = &m_world;
 }
 
 TEST_F(CommanderViewModelInputTest, SavedDirectControlRestoresViewAndClearsButtons) {
