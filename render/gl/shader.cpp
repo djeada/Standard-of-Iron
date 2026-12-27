@@ -402,6 +402,7 @@ void Shader::replay_uniform_state() {
   pin_sampler("u_directional_shadow_depth",
               static_cast<int>(TextureUnit::directional_shadow_depth));
   pin_sampler("u_wear_volume", TextureUnit::character_wear_volume);
+  pin_sampler("u_surface_textures", TextureUnit::surface_textures);
 
   for (std::size_t slot = 0; slot < m_uniform_values.size(); ++slot) {
     const GLint location = location_for(static_cast<UniformHandle>(slot));

@@ -80,6 +80,7 @@ ALLOWED: tuple[tuple[str, str, str], ...] = (
 
 # Draws that bake something once while loading, with their reason.
 UNTALLIED = {
+    "render/gl/surface_textures.cpp": "bakes the surface textures while loading",
     "render/gl/terrain_noise_atlas.cpp": "bakes the ground's noise while loading",
 }
 

@@ -4,6 +4,7 @@
 #include "frame_data.glsl"
 #include "ground_readability.glsl"
 #include "local_lighting.glsl"
+#include "surface_detail.glsl"
 #include "visibility_mask.glsl"
 
 in vec3 v_world_pos;
@@ -74,9 +75,20 @@ void main() {
   float fissures = 1.0 - smoothstep(0.035, 0.14, fissure_field);
   fissures *= smoothstep(0.48, 0.72, stone_noise3(p * 4.6 + seed_offset * 1.7));
 
-  vec3 N = relief_normal(N_face, p, 0.10 * detail_weight);
+#if SOI_SURFACE_DETAIL
+  SoiSurface surface = soi_clothe_surface(soi_place(v_world_pos),
+                                          soi_place(p + vec3(v_seed * 19.0)),
+                                          N_face,
+                                          k_surface_rock,
+                                          1.6,
+                                          0.85);
+#else
+  SoiSurface surface =
+      soi_plain_surface(relief_normal(N_face, p, 0.10 * detail_weight));
+#endif
+  vec3 N = surface.normal;
 
-  vec3 stone = v_color * mix(0.70, 1.08, broad);
+  vec3 stone = v_color * mix(0.70, 1.08, broad) * surface.tone;
   stone *= mix(1.0, mix(0.86, 1.08, grain * 0.65 + strata * 0.35), detail_weight);
   stone *= mix(1.0, mix(0.93, 1.05, speckle), detail_weight);
   stone = mix(stone, stone * vec3(0.62, 0.61, 0.59), fissures * 0.50 * detail_weight);
@@ -110,7 +122,7 @@ void main() {
   vec3 sun = environment_primary_color() * environment_primary_intensity();
   vec3 illumination = soi_surface_lighting_scaled(N, 0.72);
   float crevice_ao = mix(1.0, 0.62, fissures * detail_weight) * mix(0.70, 1.0, hemi) *
-                     mix(1.0, 0.80, skirt);
+                     mix(1.0, 0.80, skirt) * soi_surface_cavity(surface, 0.38);
 
   float wet_surface = max(ground_damp, rain_damp);
   float wet_spec = wet_surface * pow(max(dot(N, H), 0.0), 38.0) * 0.22;

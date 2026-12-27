@@ -23,6 +23,18 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ### Changed
 
+- **The world is made of real stuff.** Ground, buildings, trees, soldiers and gear now
+  carry painted surfaces with grain and relief that catch the sun.
+    - Town walls are laid in courses of cut stone, plaster is trowelled and cracks, and
+      where it has flaked off you see the rubble behind it.
+    - Meadows are blades of grass, dry ones are straw, paths are trodden earth with
+      pebbles, cliffs and boulders are weathered rock, and snow lies in wind ripples.
+    - Tree crowns have leaves and trunks have bark. Tunics are woven, helmets and shields
+      are beaten bronze, belts and boots are leather, horses have a coat.
+    - On a clear day the sun is warmer and shadows are deeper. Dry ground is no longer
+      mustard yellow.
+    - Graphics quality Low gets the new light but keeps its plain surfaces.
+
 - **The towns are built anew.** Every building of a nation now has the same walls, socles,
   doors, roofs and crown mouldings, so a street looks as if the same masons had worked on it.
     - Stables, marketplaces, market halls, stalls, houses, tenements, docks, farms and

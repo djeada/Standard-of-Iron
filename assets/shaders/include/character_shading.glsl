@@ -63,6 +63,12 @@ const float k_night_shadow_floor_keep = 0.66;
 const float k_night_rim_boost = 3.2;
 const float k_cloth_wet_darken = 0.32;
 
+// What a metal does to the light it throws back: bronze stays golden under a blue sky.
+vec3 metal_reflectance(vec3 base) {
+  float high = max(max(base.r, base.g), max(base.b, 0.20));
+  return base * mix(1.0, min(0.88 / high, 1.45), 0.65);
+}
+
 float humanoid_equipment_metal_weight(vec3 base) {
   float high = max(max(base.r, base.g), base.b);
   float low = min(min(base.r, base.g), base.b);
@@ -163,7 +169,7 @@ vec3 shade_readable_character(vec3 base,
     float glint_power = mix(mix(48.0, 24.0, zoom), 64.0, wetness * 0.5);
     float metal_glint = pow(n_dot_h, glint_power);
     float metal_sheen = pow(n_dot_h, 9.0);
-    vec3 metal_tint = mix(base, sqrt(max(base, vec3(0.0))), 0.35);
+    vec3 metal_tint = metal_reflectance(base);
     vec3 reflected = reflect(-view_dir, surface_normal);
     float sky_view = smoothstep(-0.18, 0.38, reflected.y);
     vec3 reflected_environment = mix(

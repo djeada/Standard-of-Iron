@@ -1,5 +1,6 @@
 #include "cloth_frame.glsl"
 #include "ground_readability.glsl"
+#include "surface_detail.glsl"
 uniform sampler2D u_material_detail;
 uniform bool u_has_material_detail;
 uniform vec3 u_camera_pos;
@@ -46,28 +47,6 @@ vec2 soi_surface_lattice(vec3 world_pos, vec3 normal) {
   return world_pos.xy;
 }
 
-vec3 soi_material_normal(vec3 world_pos, vec3 normal, int material_id) {
-  if (!u_has_material_detail ||
-      (material_id != k_material_mineral && material_id != k_material_ceramic)) {
-    return normal;
-  }
-  vec2 uv = soi_surface_lattice(world_pos, normal);
-  float detail = soi_detail_mid(uv * 9.2);
-  float footprint = max(length(dFdx(uv)), length(dFdy(uv)));
-  float relief = (detail - 0.5) * (material_id == k_material_ceramic ? 0.004 : 0.009);
-
-  float visibility = 1.0 - smoothstep(0.035, 0.18, footprint);
-  vec3 dx = dFdx(world_pos);
-  vec3 dy = dFdy(world_pos);
-  vec3 rx = cross(dy, normal);
-  vec3 ry = cross(normal, dx);
-  float determinant = dot(dx, rx);
-  vec3 gradient = (dFdx(relief) * rx + dFdy(relief) * ry) * sign(determinant) /
-                  max(abs(determinant), 1e-8);
-  gradient *= min(1.0, 0.22 / max(length(gradient), 1e-5));
-  return normalize(normal - gradient * visibility);
-}
-
 vec3 soi_mineral_variation(vec3 base_color, vec2 uv, vec3 normal) {
   float broad = soi_detail_coarse(uv * 0.70) - 0.5;
   float mottle = soi_detail_mid(uv * 2.3) - 0.5;
@@ -89,6 +68,14 @@ vec3 soi_mineral_variation(vec3 base_color, vec2 uv, vec3 normal) {
   float dust = upness * smoothstep(0.62, 0.92, soi_detail_coarse(uv * 0.46));
   variation = mix(variation, variation * vec3(1.04, 0.995, 0.90), dust * 0.16);
   return variation;
+}
+
+// Timber out of doors loses its yellow to rain and sun. Paint on it does not.
+vec3 soi_weathered_timber(vec3 base_color) {
+  float bare = smoothstep(0.02, 0.10, base_color.r - base_color.g) *
+               smoothstep(0.03, 0.12, base_color.g - base_color.b);
+  float luma = dot(base_color, vec3(0.2126, 0.7152, 0.0722));
+  return mix(base_color, luma * vec3(1.10, 0.99, 0.84), bare * 0.42);
 }
 
 vec3 soi_wood_variation(
@@ -117,6 +104,65 @@ float soi_wood_hash(float n) {
 
 float soi_line_fade(float width) {
   return 1.0 - smoothstep(0.25, 0.75, width);
+}
+
+// Where a place lies on its own timber: along the grain, then across it.
+vec2 soi_timber_coord(vec2 frame) {
+  float encoded = frame.y - k_grain_frame_offset;
+  float timber = floor(encoded / k_grain_member_stride + 0.5);
+  float across = frame.x;
+  if (frame.x < -0.5) {
+    across = frame.x < -4.5   ? (-5.0 - frame.x) * 0.60
+             : frame.x < -2.5 ? (-3.0 - frame.x) * 0.12
+                              : (-1.0 - frame.x) * 0.75;
+  }
+  return vec2(encoded - timber * k_grain_member_stride,
+              across + soi_wood_hash(timber * 7.13) * 5.0);
+}
+
+// What a building is made of, up close.
+SoiSurface soi_material_surface(SoiPlace at, vec3 normal, int material_id, vec2 frame) {
+#if SOI_SURFACE_DETAIL
+  if (material_id == k_material_limewash) {
+    return soi_lay_surface(at, normal, k_surface_plaster, 2.4, 2.2);
+  }
+  if (material_id == k_material_mineral) {
+    // Walls are laid in courses. What one walks on is worn smooth.
+    bool upright = abs(normal.y) < 0.5;
+    return soi_lay_surface(at,
+                           normal,
+                           upright ? k_surface_ashlar : k_surface_plaster,
+                           upright ? 1.9 : 1.3,
+                           upright ? 1.4 : 1.2);
+  }
+  if (material_id == k_material_ceramic) {
+    return soi_lay_surface(at, normal, k_surface_clay, 0.8, 1.6);
+  }
+  if (material_id == k_material_metal) {
+    return soi_lay_surface(at, normal, k_surface_bronze, 0.55, 0.9);
+  }
+  if (material_id == k_material_leather) {
+    return soi_lay_surface(at, normal, k_surface_leather, 0.55, 1.2);
+  }
+  if (material_id == k_material_wood) {
+    if (!soi_has_grain_frame(frame)) {
+      return soi_lay_surface(at, normal, k_surface_timber, 1.0, 1.6);
+    }
+    const float k_tile = 0.9;
+    vec2 coord = soi_timber_coord(frame) / k_tile;
+    return soi_wrap_surface(
+        at, normal, coord, dFdx(coord), dFdy(coord), k_surface_timber, 1.8);
+  }
+  if (material_id == k_material_cloth) {
+    if (!soi_is_hung_cloth(frame)) {
+      return soi_lay_surface(at, normal, k_surface_wool, 0.42, 1.2);
+    }
+    vec2 coord = frame / 0.42;
+    return soi_wrap_surface(
+        at, normal, coord, dFdx(coord), dFdy(coord), k_surface_wool, 1.4);
+  }
+#endif
+  return soi_plain_surface(normal);
 }
 
 vec3 soi_wood_grain(
@@ -365,6 +411,10 @@ vec3 soi_material_variation(
     return base_color;
   }
   vec3 view_dir = normalize(u_camera_pos - world_pos);
+
+  if (material_id == k_material_wood) {
+    base_color = soi_weathered_timber(base_color);
+  }
 
   // A grain frame identifies a timber member even on dark cedar. Inferring
   // the material from its tint used to drop the grain with distance.

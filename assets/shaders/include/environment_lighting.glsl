@@ -29,9 +29,19 @@ float environment_clear_daylight() {
          (1.0 - clamp(u_env_fog_color_cloud_cover.w, 0.0, 1.0));
 }
 
+// How far the sun has gone golden on its way down or up.
+float environment_golden_hour() {
+  vec3 primary = u_env_primary_color_ambient_intensity.rgb;
+  return smoothstep(0.20, 0.45, (primary.r - primary.b) / max(primary.r, 1e-4));
+}
+
 vec3 environment_primary_color() {
-  vec3 sunlight = mix(vec3(1.0), vec3(1.20, 1.065, 0.90), environment_clear_daylight());
-  return u_env_primary_color_ambient_intensity.rgb * sunlight;
+  vec3 primary = u_env_primary_color_ambient_intensity.rgb;
+  // The noon sun is warmed; one that already hangs low and golden is only made
+  // brighter.
+  vec3 warmth =
+      mix(vec3(1.33, 1.155, 0.93), vec3(1.24, 1.13, 1.00), environment_golden_hour());
+  return primary * mix(vec3(1.0), warmth, environment_clear_daylight());
 }
 
 float environment_primary_intensity() {
@@ -69,12 +79,16 @@ float environment_cloud_cover() {
 
 vec3 environment_shadow_tint() {
 
-  vec3 shade = mix(vec3(1.0), vec3(0.87, 0.98, 1.14), environment_clear_daylight());
+  // The shadows of a golden hour are violet as it is.
+  vec3 day_shade =
+      mix(vec3(0.87, 0.98, 1.14), vec3(0.94, 1.02, 0.96), environment_golden_hour());
+  vec3 shade = mix(vec3(1.0), day_shade, environment_clear_daylight());
   return u_env_shadow_tint_strength.rgb * shade;
 }
 
 float environment_shadow_strength() {
-  return u_env_shadow_tint_strength.w;
+  // Under a clear sky a shadow is a shape of its own, not a grey breath.
+  return u_env_shadow_tint_strength.w * mix(1.0, 1.24, environment_clear_daylight());
 }
 
 float environment_shadow_softness() {
@@ -165,6 +179,7 @@ float environment_cloud_shadow_amount(vec3 world_position) {
 
 const float k_soi_sun_bounce_gain = 0.50;
 const float k_soi_horizon_fill_gain = 1.00;
+const float k_soi_horizon_fill_clear = 0.52;
 const float k_soi_dim_sky_fill = 0.85;
 const float k_soi_dim_fill_warmth = 0.55;
 
@@ -196,13 +211,17 @@ vec3 environment_ambient_light(vec3 normal) {
       (environment_ambient_intensity() * sky_fill);
   float horizon_view = 1.0 - abs(normal.y);
   vec3 horizon = environment_sky_color() * environment_ambient_intensity() *
-                 (horizon_view * k_soi_horizon_fill_gain * sky_fill);
+                 (horizon_view * sky_fill *
+                  mix(k_soi_horizon_fill_gain,
+                      k_soi_horizon_fill_clear,
+                      environment_clear_daylight()));
   dome += soi_ground_reflection(
       normal, environment_primary_direction(), primary * environment_clear_daylight());
   return dome + horizon + environment_sun_bounce() * (1.0 - hemisphere);
 }
 
 const float k_soi_shade_wrap = 0.28;
+const float k_soi_shade_wrap_clear = 0.13;
 const float k_soi_shade_band_count = 3.0;
 const float k_soi_shade_band_softness = 0.22;
 const float k_soi_shade_band_mix = 0.30;
@@ -221,7 +240,9 @@ float soi_soft_band(float value) {
 
 float soi_wrapped_diffuse(vec3 normal) {
   float ndl = dot(normal, environment_primary_direction());
-  float wrapped = clamp((ndl + k_soi_shade_wrap) / (1.0 + k_soi_shade_wrap), 0.0, 1.0);
+  float wrap =
+      mix(k_soi_shade_wrap, k_soi_shade_wrap_clear, environment_clear_daylight());
+  float wrapped = clamp((ndl + wrap) / (1.0 + wrap), 0.0, 1.0);
   return mix(wrapped, soi_soft_band(wrapped), k_soi_shade_band_mix);
 }
 

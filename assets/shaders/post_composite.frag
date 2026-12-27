@@ -43,7 +43,7 @@ const int k_ao_tap_count = 8;
 const int k_ao_ring_count = 3;
 const float k_ao_ring_spread[3] = float[3](0.09, 0.26, 0.61);
 const float k_ao_ring_weight[3] = float[3](1.0, 0.78, 0.52);
-const vec3 k_ao_tint = vec3(0.54, 0.59, 0.67);
+const vec3 k_ao_tint = vec3(0.36, 0.40, 0.47);
 
 const float k_fog_horizon_weight = 0.46;
 const float k_fog_horizon_gain = 0.48;

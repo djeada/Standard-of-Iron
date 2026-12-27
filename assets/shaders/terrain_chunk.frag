@@ -7,6 +7,7 @@
 #include "local_lighting.glsl"
 #include "noise.glsl"
 #include "shrine_corruption.glsl"
+#include "surface_detail.glsl"
 #include "terrain_noise.glsl"
 #include "visibility_mask.glsl"
 
@@ -55,6 +56,7 @@ const float k_soi_strata_lip = 0.12;
 const float k_soi_strata_undercut = 0.26;
 const float k_soi_snow_drift_frequency = 0.15;
 const float k_soi_snow_drift_relief = 1.25;
+const float k_soi_paint_relief = 0.80;
 const float k_soi_snow_crust_frequency = 1.3;
 const vec3 k_soi_snow_hollow_tone = vec3(0.86, 0.93, 1.05);
 const vec3 k_soi_snow_frozen_ground = vec3(0.66, 0.67, 0.68);
@@ -753,6 +755,102 @@ StrataLook rock_strata(vec2 world_coord, float weight, float mountain) {
   }
   return look;
 }
+
+#if SOI_SURFACE_DETAIL
+// A painted surface spread over open country: once at the size of a step, and once
+// larger and turned, so that its repeat does not show from above.
+vec4 painted_ground(SoiPlace at, vec3 axis_u, vec3 axis_v, int layer, float tile) {
+  const mat2 k_turn = mat2(0.788, 0.616, -0.616, 0.788);
+  const float k_larger = 0.24;
+  vec2 coord = vec2(dot(at.position, axis_u), dot(at.position, axis_v)) / tile;
+  vec2 dx = vec2(dot(at.dx, axis_u), dot(at.dx, axis_v)) / tile;
+  vec2 dy = vec2(dot(at.dy, axis_u), dot(at.dy, axis_v)) / tile;
+  vec4 step_wide = textureGrad(u_surface_textures, vec3(coord, layer), dx, dy);
+  // From far off it is tufts and hollows that differ, never blades as long as a man.
+  const float k_coarsest = 14.0 / 1024.0;
+  float coarser =
+      k_larger *
+      max(1.0, k_coarsest / (k_larger * max(max(length(dx), length(dy)), 1e-6)));
+  vec4 field_wide = textureGrad(u_surface_textures,
+                                vec3(k_turn * coord * k_larger, layer),
+                                k_turn * dx * coarser,
+                                k_turn * dy * coarser);
+  vec2 slope = (step_wide.gb * 2.0 - 1.0) * 0.74 +
+               (transpose(k_turn) * (field_wide.gb * 2.0 - 1.0)) * 0.55;
+  return vec4(slope,
+              (step_wide.r - 0.5) * 1.3 + (field_wide.r - 0.5) * 1.5,
+              step_wide.a * 0.62 + field_wide.a * 0.38);
+}
+
+struct GroundPaint {
+  vec3 lean; // of the relief, to take off the normal
+  float tone;
+  float cavity;
+};
+
+// Turf, trodden earth and bare rock, each where the ground is made of it. Earth shows
+// between the blades first and rock breaks through where it stands highest.
+GroundPaint ground_paint(
+    SoiPlace at, vec3 faces, float earthy, float rocky, float snow, float calm) {
+  const vec3 k_x = vec3(1.0, 0.0, 0.0);
+  const vec3 k_y = vec3(0.0, 1.0, 0.0);
+  const vec3 k_z = vec3(0.0, 0.0, 1.0);
+  GroundPaint paint = GroundPaint(vec3(0.0), 0.0, 1.0);
+  vec4 turf = vec4(0.0, 0.0, 0.0, 0.30);
+  vec4 earth = vec4(0.0, 0.0, 0.0, 0.46);
+  if (rocky < 0.98 && snow < 0.98) {
+    if (earthy < 0.98) {
+      turf = painted_ground(at, k_x, k_z, k_surface_turf, 2.6);
+    }
+    if (earthy > 0.02) {
+      earth = painted_ground(at, k_x, k_z, k_surface_earth, 3.1);
+    }
+  }
+  float bare = smoothstep(0.30, 0.70, earthy + (0.24 - turf.w) * 0.9);
+  vec4 loose =
+      mix(turf * vec4(0.62, 0.62, 1.0, 1.0), earth * vec4(0.80, 0.80, 1.0, 1.0), bare);
+  float sunk =
+      mix(smoothstep(0.02, 0.30, turf.w), smoothstep(0.00, 0.46, earth.w), bare);
+  paint.lean = vec3(loose.x, 0.0, loose.y);
+  paint.tone = loose.z;
+  paint.cavity = mix(0.72, 1.06, sunk);
+  if (snow > 0.02) {
+    // What lies on the grass hides it: grains and wind ripples in place of blades.
+    vec4 drift = painted_ground(at, k_x, k_z, k_surface_sand, 3.4);
+    paint.lean = mix(paint.lean, vec3(drift.x, 0.0, drift.y) * 0.45, snow);
+    paint.tone = mix(paint.tone, drift.z * 0.35, snow);
+    paint.cavity = mix(paint.cavity, 1.0, snow);
+  }
+  if (rocky > 0.02) {
+    vec4 stone = vec4(0.0);
+    vec3 lean = vec3(0.0);
+    if (faces.y > 0.0) {
+      vec4 side = painted_ground(at, k_x, k_z, k_surface_rock, 4.2);
+      stone += side * faces.y;
+      lean += vec3(side.x, 0.0, side.y) * faces.y;
+    }
+    if (faces.x > 0.0) {
+      vec4 side = painted_ground(at, k_z, k_y, k_surface_rock, 4.2);
+      stone += side * faces.x;
+      lean += vec3(0.0, side.y, side.x) * faces.x;
+    }
+    if (faces.z > 0.0) {
+      vec4 side = painted_ground(at, k_x, k_y, k_surface_rock, 4.2);
+      stone += side * faces.z;
+      lean += vec3(side.x, side.y, 0.0) * faces.z;
+    }
+    float bared = smoothstep(0.30, 0.70, rocky + (stone.w - 0.66) * 0.6);
+    paint.lean = mix(paint.lean, lean, bared);
+    paint.tone = mix(paint.tone, stone.z, bared);
+    paint.cavity =
+        mix(paint.cavity, mix(0.66, 1.05, smoothstep(0.20, 0.66, stone.w)), bared);
+  }
+  paint.lean *= calm;
+  paint.tone *= calm;
+  paint.cavity = mix(1.0, paint.cavity, calm);
+  return paint;
+}
+#endif
 
 const vec3 k_blight_vein_color = vec3(0.125, 0.78, 0.685);
 const float k_blight_vein_day = 0.36;
@@ -2176,6 +2274,23 @@ void main() {
   terrain_color *= 1.0 - wet_surface * 0.15;
   terrain_color *= u_tint;
 
+  GroundPaint paint = GroundPaint(vec3(0.0), 0.0, 1.0);
+#if SOI_SURFACE_DETAIL
+  float trodden = max(max(soil_mix, worn_ground * 0.8),
+                      max(bare_patch_edge * 0.8, verge_weight * 0.75));
+  trodden =
+      max(max(trodden, max(yard_ground, wall_foot)),
+          max(smoothstep(0.0, 0.3, town_ground), smoothstep(0.2, 0.7, tilled_ground)));
+  float paved_calm = 1.0 - 0.55 * smoothstep(0.40, 0.74, town_ground);
+  paint = ground_paint(soi_place(v_world_pos),
+                       projection_weights,
+                       trodden,
+                       rock_mask,
+                       smoothstep(0.25, 0.70, snow_cover),
+                       paved_calm);
+  terrain_color *= max(1.0 + paint.tone, 0.0);
+#endif
+
   vec3 L = environment_primary_direction();
 
   vec3 top_relief = relief_field(world_coord);
@@ -2231,7 +2346,8 @@ void main() {
                 vec3(farm_gradient.x, 0.0, farm_gradient.y) * k_soi_farm_relief *
                     (1.0 - snow_cover) -
                 vec3(snow_drift_gradient.x, 0.0, snow_drift_gradient.y) *
-                    k_soi_snow_drift_relief);
+                    k_soi_snow_drift_relief -
+                paint.lean * k_soi_paint_relief);
 
   float ndl = soi_wrapped_diffuse(detail_normal);
   float concavity =
@@ -2239,7 +2355,7 @@ void main() {
   float ambient_occlusion = mix(1.0, 0.74, concavity * (1.0 - 0.55 * entry_mask));
 
   ambient_occlusion *= 1.0 - relief_lost * relief_amp * 0.30;
-  ambient_occlusion *= paving_occlusion * farm_occlusion;
+  ambient_occlusion *= paving_occlusion * farm_occlusion * paint.cavity;
   ambient_occlusion *= 1.0 - 0.10 * smoothstep(0.20, 0.75, slope);
   ambient_occlusion *=
       mix(1.0, max(sheltered_ground, 0.38), 0.60 * (1.0 - 0.45 * entry_mask));

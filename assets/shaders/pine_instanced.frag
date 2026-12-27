@@ -6,6 +6,7 @@
 #include "lens_line.glsl"
 #include "local_lighting.glsl"
 #include "noise.glsl"
+#include "surface_detail.glsl"
 #include "visibility_mask.glsl"
 
 in vec3 v_normal;
@@ -35,6 +36,7 @@ const vec3 k_needle_deep = vec3(0.017, 0.074, 0.046);
 const vec3 k_needle_mid = vec3(0.045, 0.165, 0.085);
 const vec3 k_needle_light = vec3(0.128, 0.305, 0.106);
 const vec3 k_needle_sun = vec3(0.225, 0.393, 0.115);
+const float k_spray_tile = 0.26;
 #else
 const vec3 k_needle_grain = vec3(30.0, 13.0, 30.0);
 const vec3 k_needle_clump = vec3(11.0);
@@ -42,6 +44,7 @@ const vec3 k_needle_deep = vec3(0.026, 0.112, 0.079);
 const vec3 k_needle_mid = vec3(0.056, 0.211, 0.123);
 const vec3 k_needle_light = vec3(0.141, 0.346, 0.155);
 const vec3 k_needle_sun = vec3(0.243, 0.426, 0.144);
+const float k_spray_tile = 0.30;
 #endif
 
 const float PI = 3.14159265359;
@@ -100,6 +103,20 @@ void main() {
                perturb_normal(geometric_normal, v_world_pos, bump_height, 0.20),
                v_foliage_mask * mid_detail);
 
+#if SOI_SURFACE_DETAIL
+  bool leafy = v_foliage_mask > 0.5;
+  SoiSurface surface = soi_clothe_surface(soi_place(v_world_pos),
+                                          soi_place(v_local_pos),
+                                          n,
+                                          leafy ? k_surface_leaves : k_surface_bark,
+                                          leafy ? k_spray_tile : 0.34,
+                                          leafy ? 0.80 : 1.10);
+  n = surface.normal;
+  needle_color *= surface.tone;
+#else
+  SoiSurface surface = soi_plain_surface(n);
+#endif
+
   vec3 shading_normal =
       normalize(mix(n, n + vec3(0.0, 1.2, 0.0), v_foliage_mask * 0.50));
 
@@ -132,7 +149,8 @@ void main() {
   float bough_lift = mix(1.0, 1.12, bough_edge);
   float hemi = clamp(geometric_normal.y * 0.5 + 0.5, 0.0, 1.0);
   float canopy_occlusion = clamp(shelf * core * tier * bough_lift, 0.36, 1.12);
-  float ao = mix(1.0, canopy_occlusion, v_foliage_mask) * mix(0.72, 1.0, hemi);
+  float ao = mix(1.0, canopy_occlusion, v_foliage_mask) * mix(0.72, 1.0, hemi) *
+             soi_surface_cavity(surface, 0.42);
 
   float old_needles = (1.0 - smoothstep(0.42, 0.70, v_tex_coord.y)) *
                       smoothstep(0.72, 0.96, needle_fine);
@@ -145,7 +163,7 @@ void main() {
   vec3 bark_umber = vec3(0.214, 0.120, 0.074);
   vec3 bark_red = vec3(0.373, 0.182, 0.087);
   vec3 trunk_base = mix(bark_umber, bark_red, v_bark_seed) * bark_stripe;
-  vec3 trunk_color = trunk_base * (0.82 + bark_noise * 0.40);
+  vec3 trunk_color = trunk_base * (0.82 + bark_noise * 0.40) * surface.tone;
   float trunk_moss = (1.0 - smoothstep(0.02, 0.24, v_local_pos.y)) *
                      smoothstep(0.55, 0.86, bark_noise);
   trunk_color = mix(trunk_color, vec3(0.20, 0.25, 0.17), trunk_moss * 0.48);

@@ -65,6 +65,7 @@ void main() {
 
   vec3 normal = normalize(v_normal);
   int soi_material = u_material_id % 10;
+  int painted_material = soi_material;
   if (soi_material == k_material_limewash) {
     soi_material = k_material_mineral;
   }
@@ -80,8 +81,12 @@ void main() {
   color *= soi_surface_lighting(normal) + local_lighting(v_world_pos, normal);
 #else
   vec3 surface_normal = normal;
-  normal = soi_material_normal(v_world_pos, normal, soi_material);
-  color = soi_material_variation(color, v_world_pos, normal, soi_material, vec2(0.0));
+  SoiSurface surface = soi_material_surface(
+      soi_place(v_world_pos), surface_normal, painted_material, vec2(0.0));
+  normal = surface.normal;
+  color = soi_material_variation(
+      color, v_world_pos, surface_normal, soi_material, vec2(0.0));
+  color *= surface.tone * soi_surface_cavity(surface, 0.45);
   color = soi_apply_damage_soot(color, v_world_pos, soi_damage_tier);
 
   float avg_color = (color.r + color.g + color.b) / 3.0;

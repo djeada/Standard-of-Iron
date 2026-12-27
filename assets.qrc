@@ -63,6 +63,8 @@
         <file>assets/shaders/include/basin_water.glsl</file>
         <file>assets/shaders/include/fire_surface.glsl</file>
         <file>assets/shaders/include/quality.glsl</file>
+        <file>assets/shaders/include/surface_textures.glsl</file>
+        <file>assets/shaders/include/surface_detail.glsl</file>
         <file>assets/shaders/include/contact_shadow.glsl</file>
         <file>assets/shaders/include/creature_data.glsl</file>
         <file>assets/shaders/include/activity_indicator.glsl</file>
@@ -132,6 +134,7 @@
         <file>assets/shaders/terrain_chunk.frag</file>
         <file>assets/shaders/terrain_field_bake.frag</file>
         <file>assets/shaders/terrain_microdetail_bake.frag</file>
+        <file>assets/shaders/surface_bake.frag</file>
         <file>assets/shaders/terrain_chunk.vert</file>
         <file>assets/shaders/troop_shadow.frag</file>
         <file>assets/shaders/troop_shadow.vert</file>

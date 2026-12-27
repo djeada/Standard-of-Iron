@@ -7,6 +7,7 @@
 #include "lamplight.glsl"
 #include "local_lighting.glsl"
 #include "shrine_corruption.glsl"
+#include "surface_detail.glsl"
 #include "visibility_mask.glsl"
 
 in vec3 v_normal;
@@ -283,6 +284,18 @@ void main() {
 
   vec3 n_geom = normalize(v_normal);
   vec3 n_final = road_relief_normal(v_world_pos, n_geom, h);
+#if SOI_SURFACE_DETAIL
+  bool paved = u_surface_kind == 2;
+  SoiSurface surface = soi_lay_surface(soi_place(v_world_pos),
+                                       n_final,
+                                       paved ? k_surface_plaster : k_surface_earth,
+                                       paved ? 0.9 : 3.1,
+                                       paved ? 1.6 : 1.1);
+  surface = soi_blend_surface(surface, soi_plain_surface(n_final), snow_on_road * 0.85);
+  n_final = surface.normal;
+  base_color *= surface.tone;
+  ao *= mix(1.0, soi_surface_cavity(surface, 0.35), paved ? 1.0 : 0.6);
+#endif
 
   vec3 light_dir = environment_primary_direction();
   vec3 view_dir = normalize(u_camera_pos - v_world_pos);
