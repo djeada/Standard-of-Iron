@@ -56,9 +56,10 @@ void main() {
       normalize(transform_direction(world, transform_direction(skin, normal)));
   v_tex = a_tex;
   v_pos_ws = place;
-  v_pos_local = body;
   v_alpha = tint.a;
   v_material_id = int(build.w);
+  // The elephant has no skin UVs. Keep its folds on the same points as it moves.
+  v_pos_local = v_material_id == k_elephant_material ? a_position : body;
   v_color_role = int(a_pull_and_role.w);
   v_role_color_count = int(traits.x);
   // A color belongs to a whole triangle. Looked up here, a crowd needs a fraction of

@@ -254,6 +254,13 @@ TEST(ShaderSource, CombatDustAvoidsUndefinedSmoothstepEdges) {
   EXPECT_NE(frag.find("float inv_smoothstep("), std::string::npos);
 }
 
+TEST(ShaderSource, SurfaceBakeAvoidsUndefinedSmoothstepEdges) {
+  const auto shaders = find_repo_root() / "assets" / "shaders";
+  const auto bake = read_text(shaders / "surface_bake.frag");
+  ASSERT_FALSE(bake.empty());
+  expect_literal_smoothstep_edges_are_ordered(bake, "surface_bake.frag");
+}
+
 TEST(ShaderSource, ACreatureReadsOnlyTheColoursItHas) {
   const auto shaders = find_repo_root() / "assets" / "shaders";
   const auto vert = read_text(shaders / "creature.vert");
@@ -632,6 +639,8 @@ TEST(ShaderSource, TerrainFacetNormalIsTakenBeforeTheFogEarlyReturn) {
       terrain.find("visibility_is_unseen(visibility)", main_at);
   ASSERT_NE(facet_at, std::string::npos);
   ASSERT_NE(early_return_at, std::string::npos);
+  EXPECT_LT(terrain.find("ground_place(v_world_pos)", main_at), early_return_at)
+      << "the ground texture gradients also need both sides of the fog border";
   EXPECT_LT(facet_at, early_return_at)
       << "screen-space derivatives taken after the unseen early return are undefined "
          "in the 2x2 quads on the fog border; the NaN facet normal reached the "
@@ -1685,6 +1694,29 @@ void main() {
 };
 
 } // namespace
+
+TEST_F(ShaderGeometry, AshlarRepeatsAcrossTheLastCourse) {
+  Render::GL::Shader shader;
+  ASSERT_TRUE(load_probe(shader, "surface_bake.frag", R"(
+void main() {
+  vec2 uv = gl_FragCoord.xy / vec2(32.0, 8.0);
+  frag_surface = vec4(ashlar(uv), ashlar(uv + vec2(0.0, 1.0)));
+}
+)"));
+  QOpenGLFramebufferObjectFormat format;
+  format.setInternalTextureFormat(GL_RGBA32F);
+  QOpenGLFramebufferObject target(8, 8, format);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 8, 8);
+  shader.use();
+  gl.glDrawArrays(GL_TRIANGLES, 0, 3);
+  std::array<std::array<float, 4>, 64> pixels{};
+  gl.glReadPixels(0, 0, 8, 8, GL_RGBA, GL_FLOAT, pixels.data());
+  for (const auto& pixel : pixels) {
+    EXPECT_NEAR(pixel[0], pixel[2], 0.0001F) << "height";
+    EXPECT_NEAR(pixel[1], pixel[3], 0.0001F) << "tone";
+  }
+}
 
 TEST_F(ShaderGeometry, RoadReliefFollowsTheSurfaceAcrossCameraRotationAndScale) {
   Render::GL::Shader shader;

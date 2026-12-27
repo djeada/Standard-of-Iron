@@ -96,9 +96,9 @@ constexpr uint32_t k_salt_move_bob = 0x213U;
 
 namespace ElephantVariantConstants {
 
-constexpr float k_skin_base_r = 0.380F;
-constexpr float k_skin_base_g = 0.335F;
-constexpr float k_skin_base_b = 0.295F;
+constexpr float k_skin_base_r = 0.295F;
+constexpr float k_skin_base_g = 0.326F;
+constexpr float k_skin_base_b = 0.367F;
 
 constexpr float k_skin_variation_min = 0.90F;
 constexpr float k_skin_variation_max = 1.10F;
@@ -110,9 +110,9 @@ constexpr float k_ear_inner_r = 0.30F;
 constexpr float k_ear_inner_g = 0.235F;
 constexpr float k_ear_inner_b = 0.22F;
 
-constexpr float k_tusk_r = 0.56F;
-constexpr float k_tusk_g = 0.52F;
-constexpr float k_tusk_b = 0.43F;
+constexpr float k_tusk_r = 0.68F;
+constexpr float k_tusk_g = 0.62F;
+constexpr float k_tusk_b = 0.54F;
 
 constexpr float k_toenail_r = 0.40F;
 constexpr float k_toenail_g = 0.375F;

@@ -104,6 +104,34 @@ TEST(ElephantSourceAssetTest, ProductionTopologyAndSkinWeightsAreExact) {
   EXPECT_EQ(triangles, 772U);
 }
 
+TEST(ElephantSourceAssetTest, BothTusksHaveAllTheirIvoryFaces) {
+  auto const bind = Render::Elephant::elephant_source_bind_palette();
+  int left = 0;
+  int right = 0;
+  for (auto const& node : Render::Elephant::elephant_source_mesh_nodes()) {
+    if (node.debug_name != "elephant.production.tusks") {
+      continue;
+    }
+    auto const& mesh = std::get<CustomMeshNode>(node.data);
+    auto const& root = bind[static_cast<std::size_t>(node.anchor_bone)];
+    ASSERT_EQ(mesh.indices.size() % 3U, 0U);
+    for (std::size_t i = 0U; i < mesh.indices.size(); i += 3U) {
+      float x = 0.0F;
+      for (std::size_t j = 0U; j < 3U; ++j) {
+        auto const& p = mesh.vertices[mesh.indices[i + j]].position;
+        x += root.map(QVector3D(p[0], p[1], p[2])).x();
+      }
+      if (x < 0.0F) {
+        ++left;
+      } else {
+        ++right;
+      }
+    }
+  }
+  EXPECT_EQ(left, 18);
+  EXPECT_EQ(right, 18);
+}
+
 TEST(ElephantSourceAssetTest, ProductionMeshCarriesBothEyes) {
   auto const bind = Render::Elephant::elephant_source_bind_palette();
   bool found_eyes = false;

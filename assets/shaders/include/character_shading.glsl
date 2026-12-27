@@ -485,13 +485,15 @@ vec3 apply_face_features(vec3 base,
 #endif
 
 #if SOI_CHARACTER_WANTS(SOI_CHARACTER_ELEPHANT)
-  if (material_id == k_elephant_material && color_role == 7 && tex.x < -6.5) {
+  if (material_id == k_elephant_material && color_role == k_elephant_role_eye &&
+      tex.x < -6.5) {
     vec2 eye = vec2(tex.x + 8.0, tex.y);
     float radius = length(eye);
     vec3 iris = mix(vec3(0.014, 0.009, 0.006),
                     vec3(0.14, 0.063, 0.024),
                     smoothstep(0.40, 0.72, radius));
-    float light = 1.0 - smoothstep(0.10, 0.26, length(eye - vec2(-0.25, 0.28)));
+    iris *= 1.0 - 0.65 * smoothstep(0.68, 0.96, radius);
+    float light = 1.0 - smoothstep(0.07, 0.21, length(eye - vec2(-0.25, 0.28)));
     return mix(iris, vec3(0.95, 0.85, 0.67), light);
   }
 #endif

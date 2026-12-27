@@ -97,7 +97,7 @@ vec2 plaster(vec2 uv) {
 
 vec2 ashlar(vec2 uv) {
   const float k_courses = 4.0;
-  float row = floor(uv.y * k_courses);
+  float row = mod(floor(uv.y * k_courses), k_courses);
   float up = fract(uv.y * k_courses);
   float blocks = 2.0;
   float shift = 0.5 * mod(row, 2.0) + 0.16 * (soi_hash21_8b0317(vec2(row, 3.0)) - 0.5);
@@ -226,35 +226,76 @@ vec2 mail(vec2 uv) {
   return vec2(height, tone);
 }
 
+// Blades fan out from a common root. Each tuft bends with its neighbours, but
+// the two outside blades fall a little short of the one in the middle.
+vec2 tufts(vec2 uv, vec2 cells, float lie, float seed) {
+  vec2 p = uv * cells;
+  vec2 base = floor(p);
+  vec2 top = vec2(0.0);
+  for (int y = -1; y <= 1; ++y) {
+    for (int x = -1; x <= 1; ++x) {
+      vec2 cell = base + vec2(x, y);
+      vec2 scatter = cell_hash(cell, cells, seed);
+      vec2 d = p - (cell + scatter);
+      vec2 shape = cell_hash(cell, cells, seed + 5.0);
+      float angle = lie + (shape.x - 0.5) * 2.8;
+      vec2 axis = vec2(cos(angle), sin(angle));
+      float run = dot(d, axis) / (1.1 + 0.5 * shape.y) + 0.5;
+      if (run <= 0.0 || run >= 1.0) {
+        continue;
+      }
+      float side = dot(d, vec2(-axis.y, axis.x));
+      side -= (scatter.x - 0.5) * run * run * 0.48;
+      for (int blade = -1; blade <= 1; ++blade) {
+        float splay = float(blade);
+        float t = run * (1.0 + abs(splay) * 0.32 + splay * (shape.x - 0.5) * 0.5);
+        float width = (0.075 + 0.045 * scatter.y) * (1.0 - t * t);
+        float across = abs(side - splay * (0.03 + run * (0.16 + 0.32 * shape.y)));
+        if (across >= width) {
+          continue;
+        }
+        float fold = 1.0 - across / width;
+        float height = (0.46 + 0.54 * shape.y) * (0.45 + 0.55 * t) * sqrt(fold);
+        if (height > top.x) {
+          top = vec2(height, scatter.y * 0.09 + t * 0.08 + fold * 0.05);
+        }
+      }
+    }
+  }
+  return top;
+}
+
 vec2 turf(vec2 uv) {
   float patch = wrapped_fbm(uv, vec2(3.0), 3);
-  vec3 low = strokes(uv, vec2(21.0), 1.2, 6.2, vec2(0.95, 0.13), 12.0);
-  vec3 mid = strokes(uv + 0.13, vec2(27.0), 1.9, 6.2, vec2(0.95, 0.12), 13.0);
-  vec3 high = strokes(uv + 0.41, vec2(33.0), 0.6, 6.2, vec2(0.92, 0.12), 14.0);
-  float height = low.x * 0.55;
-  float tone = low.y;
-  if (mid.x * 0.75 > height) {
-    height = mid.x * 0.75;
-    tone = mid.y;
-  }
-  if (high.x > height) {
-    height = high.x;
-    tone = high.y;
-  }
-  return vec2(height * (0.86 + patch * 0.25),
-              0.36 + height * 0.20 + (tone - 0.5) * 0.17 + patch * 0.14);
+  float lie = 1.4 + 2.4 * wrapped_noise(uv + 0.25, vec2(3.0));
+  vec3 thatch = strokes(uv, vec2(29.0), 1.2, 6.2, vec2(0.90, 0.16), 12.0);
+  vec2 low = tufts(uv + 0.13, vec2(26.0), lie - 0.6, 13.0);
+  vec2 high = tufts(uv + 0.41, vec2(39.0), lie + 0.8, 14.0);
+  vec2 blade = high.x > low.x ? high : low;
+  float height = 0.10 + 0.20 * thatch.x + blade.x * 0.39 + patch * 0.11;
+  float light = blade.y * smoothstep(0.0, 0.35, blade.x);
+  float tone = 0.35 + 0.15 * thatch.x + light + patch * 0.16;
+  return vec2(height, tone);
 }
 
 vec2 earth(vec2 uv) {
   float broad = wrapped_fbm(uv, vec2(4.0), 5);
   float crumb = wrapped_fbm(uv + 0.3, vec2(34.0), 3);
-  vec3 pebble = wrapped_cells(uv, vec2(17.0), 0.95, 15.0);
-  float stone = step(0.70, pebble.z) * smoothstep(0.36, 0.10, pebble.x);
+  // Soil gathers in a narrow hollow around each half-buried stone.
+  vec2 bent = uv + 0.012 * vec2(crumb, wrapped_noise(uv.yx, vec2(21.0)));
+  vec3 pebble = wrapped_cells(bent, vec2(17.0), 0.95, 15.0);
+  float radius = 0.18 + 0.18 * fract(pebble.z * 7.0);
+  float edge = min(radius - pebble.x, 0.5 * (pebble.y - pebble.x));
+  float exposed = smoothstep(0.50, 0.75, pebble.z + broad * 0.40);
+  float stone = exposed * smoothstep(0.0, 0.10, edge);
+  float rim = exposed * (1.0 - smoothstep(0.0, 0.08, abs(edge)));
   vec3 grit = wrapped_cells(uv + 0.2, vec2(47.0), 0.95, 16.0);
-  float speck = step(0.62, grit.z) * smoothstep(0.38, 0.12, grit.x);
-  float height = 0.44 + broad * 0.24 + crumb * 0.12 + stone * 0.17 + speck * 0.07;
-  float tone = 0.49 + broad * 0.16 + crumb * 0.09 +
-               stone * (0.05 + 0.4 * (pebble.z - 0.85)) + speck * 0.05;
+  float speck = step(0.62, grit.z) * (1.0 - smoothstep(0.12, 0.38, grit.x));
+  float clod = smoothstep(0.0, 0.30, grit.y - grit.x) * (grit.z - 0.5);
+  float height = 0.45 + broad * 0.24 + crumb * 0.12 + clod * 0.07 +
+                 stone * (0.08 + 0.38 * edge) - rim * 0.035 + speck * 0.05;
+  float tone = 0.49 + broad * 0.16 + crumb * 0.10 + clod * 0.09 +
+               stone * (0.07 + 0.4 * (pebble.z - 0.80)) - rim * 0.08 + speck * 0.05;
   return vec2(height, tone);
 }
 
@@ -284,13 +325,18 @@ vec2 rock(vec2 uv) {
   vec2 small = broken_faces(bent + 0.27, vec2(8.0, 11.0), 18.0);
   float skin = wrapped_fbm(uv, vec2(18.0), 4);
   float grit = wrapped_noise(uv, vec2(90.0));
-  // Stone splits here and there; it is not tiled all over.
-  float weak = smoothstep(0.38, 0.62, wrapped_noise(uv + 0.17, vec2(4.0)));
-  float split = (1.0 - smoothstep(0.004, 0.040, broad.y)) * weak;
-  float height = 0.48 + broad.x * 0.95 + small.x * 0.34 + skin * 0.06 + grit * 0.015 -
-                 split * 0.20;
-  float tone =
-      0.50 + broad.x * 0.34 + small.x * 0.22 + skin * 0.14 + grit * 0.04 - split * 0.14;
+  // Fractures follow the meeting of two faces. A few finer ones hold pale mineral.
+  float wear = wrapped_noise(uv + 0.17, vec2(4.0)) + 0.35 * skin;
+  float weak = smoothstep(-0.12, 0.40, wear);
+  float cut = min(broad.y * 1.5, small.y) + 0.065 * skin + 0.012 * grit;
+  float split = (1.0 - smoothstep(0.004, 0.040, cut)) * weak;
+  float lip = (1.0 - smoothstep(0.030, 0.085, cut)) * weak - split;
+  float vein = (1.0 - smoothstep(0.005, 0.038, small.y + 0.045 * skin)) *
+               (1.0 - smoothstep(-0.45, -0.10, wear));
+  float height = 0.48 + broad.x * 0.95 + small.x * 0.34 + skin * 0.08 + grit * 0.015 +
+                 lip * 0.022 - split * 0.080;
+  float tone = 0.50 + broad.x * 0.34 + small.x * 0.22 + skin * 0.14 + grit * 0.04 +
+               lip * 0.035 - split * 0.13 + vein * 0.10;
   return vec2(height, tone);
 }
 
@@ -299,7 +345,7 @@ vec2 clay(vec2 uv) {
   float drag = wrapped_noise(uv, vec2(44.0, 4.0));
   vec3 spall = wrapped_cells(uv, vec2(12.0), 0.95, 19.0);
   float ragged = spall.x + 0.30 * wrapped_noise(uv, vec2(23.0));
-  float chip = step(0.86, spall.z) * smoothstep(0.24, 0.12, ragged);
+  float chip = step(0.86, spall.z) * (1.0 - smoothstep(0.12, 0.24, ragged));
   float grit = wrapped_noise(uv, vec2(80.0));
   float height = 0.68 + fire * 0.12 + drag * 0.09 + grit * 0.06 - chip * 0.22;
   float tone = 0.50 + fire * 0.18 + drag * 0.05 + grit * 0.05 + chip * 0.10;
@@ -343,11 +389,14 @@ vec2 hide(vec2 uv) {
 
 vec2 sand(vec2 uv) {
   float drift = wrapped_fbm(uv, vec2(3.0), 3);
-  float wave = 0.5 + 0.5 * sin((uv.y * 9.0 + drift * 1.1) * 6.2831853);
-  float ripple = wave * wave * (3.0 - 2.0 * wave) * (0.55 + 0.45 * drift);
+  // Ridges peter out in sheltered hollows and drop sharply on the lee side.
+  float wind = wrapped_noise(uv, vec2(3.0, 6.0));
+  float phase = fract(uv.y * 9.0 + drift * 1.5 + wind * 0.42);
+  float wave = smoothstep(0.0, 0.72, phase) - smoothstep(0.72, 1.0, phase);
+  float ripple = wave * smoothstep(-0.32, 0.32, wind + drift);
   float grain = wrapped_noise(uv, vec2(120.0));
-  float height = 0.40 + ripple * 0.34 + drift * 0.18 + grain * 0.05;
-  float tone = 0.48 + (ripple - 0.3) * 0.09 + drift * 0.12 + grain * 0.05;
+  float height = 0.40 + ripple * 0.22 + drift * 0.22 + grain * 0.035;
+  float tone = 0.48 + (ripple - 0.25) * 0.08 + drift * 0.13 + grain * 0.05;
   return vec2(height, tone);
 }
 
@@ -397,7 +446,7 @@ const float k_relief[16] = float[16](0.030,
                                      0.014,
                                      0.042,
                                      0.036,
-                                     0.040,
+                                     0.009,
                                      0.040,
                                      0.080,
                                      0.022,
@@ -409,16 +458,16 @@ const float k_relief[16] = float[16](0.030,
 // What the tone of a layer comes to over the whole tile. It is brought back to one
 // half, so that laying a surface on something never makes it darker or lighter.
 const float k_mean_tone[16] = float[16](0.500,
-                                        0.510,
+                                        0.531,
                                         0.513,
                                         0.520,
                                         0.520,
                                         0.490,
                                         0.510,
                                         0.450,
-                                        0.410,
-                                        0.500,
-                                        0.586,
+                                        0.430,
+                                        0.494,
+                                        0.592,
                                         0.500,
                                         0.510,
                                         0.440,
