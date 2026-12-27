@@ -728,6 +728,7 @@ Item {
 
                                 RowLayout {
                                     Layout.fillWidth: true
+                                    Layout.topMargin: commandItem.tight_description ? -3 : 0
                                     spacing: 10
 
                                     Text {

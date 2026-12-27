@@ -42,7 +42,7 @@ struct Pigment {
 // yet is still plaster. The light falls from the upper left.
 namespace Palette {
 
-constexpr Pigment PLASTER{198, 183, 151};
+constexpr Pigment PLASTER{178, 164, 134};
 
 constexpr Pigment GRASS_LUSH{138, 156, 96};
 constexpr Pigment GRASS_DRY{158, 164, 82};
