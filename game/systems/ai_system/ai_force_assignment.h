@@ -4,7 +4,6 @@
 
 namespace Game::Systems::AI {
 
-void update_assault_unit_ids(const AISnapshot& snapshot, AIContext& ctx);
 void update_reserve_unit_ids(const AISnapshot& snapshot, AIContext& ctx);
 void update_harass_unit_ids(const AISnapshot& snapshot, AIContext& ctx);
 

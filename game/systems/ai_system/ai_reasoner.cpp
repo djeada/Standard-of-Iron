@@ -187,7 +187,6 @@ void resolve_base_anchor(const AISnapshot& snapshot,
 }
 
 void plan_force(const AISnapshot& snapshot, AIContext& ctx) {
-  update_assault_unit_ids(snapshot, ctx);
   update_reserve_unit_ids(snapshot, ctx);
   update_harass_unit_ids(snapshot, ctx);
 

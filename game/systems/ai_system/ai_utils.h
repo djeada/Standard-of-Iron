@@ -148,10 +148,7 @@ enum class SoldierMotion {
 inline auto soldier_motion(const EntitySnapshot& entity,
                            const AIContext& context,
                            float current_time) -> SoldierMotion {
-  if (is_stood_down(entity.id, context, current_time)) {
-    return SoldierMotion::Blocked;
-  }
-  if (entity.movement.stalled || entity.movement.objective_abandoned) {
+  if (is_stood_down(entity.id, context, current_time) || entity.movement.stalled) {
     return SoldierMotion::Blocked;
   }
   if (entity.movement.has_component && entity.movement.has_target) {

@@ -5,6 +5,7 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include <map>
+#include <memory>
 #include <string_view>
 #include <unordered_map>
 #include <vector>
@@ -28,6 +29,7 @@
 #include "game/systems/ai_system/ai_reasoner.h"
 #include "game/systems/ai_system/ai_settlement_frame.h"
 #include "game/systems/ai_system/ai_snapshot_builder.h"
+#include "game/systems/ai_system/ai_stall_recovery.h"
 #include "game/systems/ai_system/ai_strategy.h"
 #include "game/systems/ai_system/ai_tribute.h"
 #include "game/systems/ai_system/ai_utils.h"
@@ -1933,8 +1935,6 @@ TEST_F(AISystemTest, AssaultBehaviorPicksSoldierOverCloserBuilding) {
 
   Game::Systems::AI::AIContext context;
   context.player_id = 3;
-  context.assault_unit_ids = {1U};
-  context.assault_unit_count = 1;
 
   std::vector<Game::Systems::AI::AICommand> commands;
   behavior.execute(snapshot, context, 1.1F, commands);
@@ -1960,8 +1960,6 @@ TEST_F(AISystemTest, AssaultBehaviorImmediatelyBreachesHostileGateAcrossAttackLa
 
   Game::Systems::AI::AIContext context;
   context.player_id = 3;
-  context.assault_unit_ids = {1U};
-  context.assault_unit_count = 1;
 
   std::vector<Game::Systems::AI::AICommand> commands;
   behavior.execute(snapshot, context, 1.1F, commands);
@@ -1990,8 +1988,6 @@ TEST_F(AISystemTest, IronDragonFliesOverTheGateWhileTheColumnBreachesIt) {
   snapshot.visible_enemies = {gate, make_enemy(102, 30.F, 0.F)};
   AIContext context;
   context.player_id = 3;
-  context.assault_unit_ids = {1U, 2U};
-  context.assault_unit_count = 2;
   std::vector<AICommand> orders;
   behavior.execute(snapshot, context, 1.1F, orders);
   ASSERT_EQ(orders.size(), 2U);
@@ -2028,13 +2024,82 @@ TEST_F(AISystemTest, AssaultBehaviorDoesNotReplaceActiveAuthoredMarch) {
 
   Game::Systems::AI::AIContext context;
   context.player_id = 3;
-  context.assault_unit_ids = {1U};
-  context.assault_unit_count = 1;
 
   std::vector<Game::Systems::AI::AICommand> commands;
   behavior.execute(snapshot, context, 1.1F, commands);
 
   EXPECT_TRUE(commands.empty());
+}
+
+TEST_F(AISystemTest, ABridgeWaveBreachesOnAStallAndKeepsAHealthyDetour) {
+  using namespace Game::Systems::AI;
+  auto skeleton = make_unit(1, 0.0F, 0.0F);
+  skeleton.spawn_type = Game::Units::SpawnType::SkeletonSwordsman;
+  skeleton.is_assault = true;
+  skeleton.has_march_target = true;
+  skeleton.march_target_x = 40.0F;
+  skeleton.movement.has_target = true;
+  auto wall = make_enemy_building(101, 3.0F, 0.0F);
+  wall.spawn_type = Game::Units::SpawnType::WallSegment;
+  AISnapshot snapshot;
+  snapshot.friendly_units = {skeleton};
+  snapshot.visible_enemies = {wall};
+  AIContext context;
+  AssaultBehavior behavior;
+  ASSERT_TRUE(behavior.should_execute(snapshot, context));
+
+  std::vector<AICommand> orders;
+  behavior.execute(snapshot, context, 1.1F, orders);
+  // A detour along the river can take time without closing the straight-line gap.
+  snapshot.game_time = 10.0F;
+  snapshot.friendly_units.front().pos_z = 1.0F;
+  behavior.execute(snapshot, context, 1.1F, orders);
+  EXPECT_TRUE(orders.empty());
+
+  auto& movement = snapshot.friendly_units.front().movement;
+  movement.stalled = true;
+  movement.has_objective = true;
+  movement.objective_x = skeleton.march_target_x;
+  update_stall_recovery(snapshot, context, orders);
+  ASSERT_EQ(orders.size(), 1U);
+  ASSERT_EQ(orders.front().type, AICommandType::MoveUnits);
+
+  AIBehaviorRegistry registry;
+  registry.register_behavior(std::make_unique<AssaultBehavior>());
+  AIExecutor::run(snapshot, context, 1.1F, registry, orders);
+  AICommandFilter filter;
+  const auto filtered = filter.filter(orders, snapshot.game_time);
+  ASSERT_EQ(filtered.size(), 1U);
+  EXPECT_EQ(filtered.front().type, AICommandType::AttackTarget);
+  EXPECT_EQ(filtered.front().target_id, wall.id);
+}
+
+TEST_F(AISystemTest, AStalledAssaultResumesAfterItsRecoveryDetour) {
+  using namespace Game::Systems::AI;
+  auto unit = make_unit(1, 0.0F, 0.0F);
+  unit.is_assault = true;
+  unit.has_march_target = true;
+  unit.march_target_x = 40.0F;
+  unit.movement.has_target = true;
+  unit.movement.stalled = true;
+  AISnapshot snapshot;
+  snapshot.friendly_units = {unit};
+  snapshot.game_time = 10.0F;
+  AIContext context;
+  auto& record = context.stalled_units[unit.id];
+  record.nudges = 1;
+  record.last_nudge = snapshot.game_time;
+  AssaultBehavior behavior;
+  std::vector<AICommand> orders;
+  behavior.execute(snapshot, context, 1.1F, orders);
+  EXPECT_TRUE(orders.empty());
+
+  snapshot.game_time += k_stall_detour_lifetime;
+  behavior.execute(snapshot, context, 1.1F, orders);
+  ASSERT_EQ(orders.size(), 1U);
+  EXPECT_EQ(orders.front().type, AICommandType::MoveUnits);
+  ASSERT_EQ(orders.front().move_target_x.size(), 1U);
+  EXPECT_GT(orders.front().move_target_x.front(), 30.0F);
 }
 
 TEST_F(AISystemTest, HarassBehaviorPicksSoldierOverCloserBuilding) {
@@ -3952,8 +4017,13 @@ TEST_F(AISystemTest, AssaultWaveUnitsAreTrackedSeparatelyFromTheStandingArmy) {
 
   Game::Systems::AI::AIReasoner::update_context(snapshot, context);
 
-  EXPECT_EQ(context.assault_unit_count, 2);
-  EXPECT_EQ(context.assault_unit_ids, (std::vector<Engine::Core::EntityID>{20U, 21U}));
+  snapshot.visible_enemies = {make_enemy(100, 95.0F, 40.0F)};
+  Game::Systems::AI::AssaultBehavior behavior;
+  ASSERT_TRUE(behavior.should_execute(snapshot, context));
+  std::vector<Game::Systems::AI::AICommand> orders;
+  behavior.execute(snapshot, context, 1.1F, orders);
+  ASSERT_EQ(orders.size(), 1U);
+  EXPECT_EQ(orders.front().units, (std::vector<Engine::Core::EntityID>{20U, 21U}));
 
   const auto attack_force =
       Game::Systems::AI::collect_attack_force_units(snapshot, context);
@@ -4013,7 +4083,6 @@ TEST_F(AISystemTest, AssaultBehaviorEngagesTargetsItHasAlreadyReached) {
 
   Game::Systems::AI::AIContext context;
   context.player_id = 3;
-  context.assault_unit_count = 1;
 
   std::vector<Game::Systems::AI::AICommand> commands;
   behavior.execute(snapshot, context, 2.0F, commands);
@@ -4043,7 +4112,6 @@ TEST_F(AISystemTest, AssaultSpreadsAWaveOverTheDefendersItReached) {
 
   Game::Systems::AI::AIContext context;
   context.player_id = 3;
-  context.assault_unit_count = 8;
 
   std::vector<Game::Systems::AI::AICommand> commands;
   behavior.execute(snapshot, context, 2.0F, commands);
@@ -4077,7 +4145,6 @@ TEST_F(AISystemTest, AssaultKeepsAUnitOnTheDefenderItIsAlreadyFighting) {
 
   Game::Systems::AI::AIContext context;
   context.player_id = 3;
-  context.assault_unit_count = 1;
 
   std::vector<Game::Systems::AI::AICommand> commands;
   behavior.execute(snapshot, context, 2.0F, commands);
@@ -4650,9 +4717,14 @@ TEST_F(AISystemTest, SnapshotBuilderMarksAssaultWaveUnitsFromTheirComponent) {
       Game::Systems::AI::AIStrategy::Defensive);
   Game::Systems::AI::AIReasoner::update_context(snapshot, context);
 
-  EXPECT_EQ(context.assault_unit_count, 1);
-  ASSERT_EQ(context.assault_unit_ids.size(), 1U);
-  EXPECT_EQ(context.assault_unit_ids.front(), wave_unit->get_id());
+  snapshot.visible_enemies = {make_enemy(100, 95.0F, 90.0F)};
+  Game::Systems::AI::AssaultBehavior behavior;
+  ASSERT_TRUE(behavior.should_execute(snapshot, context));
+  std::vector<Game::Systems::AI::AICommand> orders;
+  behavior.execute(snapshot, context, 1.1F, orders);
+  ASSERT_EQ(orders.size(), 1U);
+  ASSERT_EQ(orders.front().units.size(), 1U);
+  EXPECT_EQ(orders.front().units.front(), wave_unit->get_id());
 }
 
 TEST_F(AISystemTest, DeactivatedAssaultComponentReturnsAUnitToTheStandingArmy) {
@@ -5496,7 +5568,6 @@ TEST_F(AISystemTest, GatherLeavesAUnitThatIsStillWalkingToItsSlotAlone) {
 TEST_F(AISystemTest, GatherDoesNotOverrideAnInFlightStallDetour) {
   auto context = muster_context();
   Game::Systems::AI::AIContext::StallRecord record;
-  record.first_seen = 8.0F;
   record.last_nudge = 9.0F;
   record.nudges = 1;
   context.stalled_units.emplace(3U, record);

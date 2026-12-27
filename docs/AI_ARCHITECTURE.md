@@ -110,6 +110,12 @@ closer to its target than its previous best. After three minutes without
 progress the planner releases the wave.
 This lets the army regroup if it stalls outside a gate.
 
+Scripted mission waves use the current assault flags and march orders in
+the snapshot. A column walking along a river to reach a bridge can spend
+time moving away from its goal. The column trusts the mover's stall report
+and the route's reachability when deciding to breach a wall. A breach order
+takes priority over a generic detour issued in the same round.
+
 ### Who gets to move a company
 
 The strategic state can be `Idle`, `Gathering`, `Attacking`, `Defending`,
@@ -129,6 +135,11 @@ The [AI formation code](../game/systems/ai_system/ai_formation.cpp) omits
 unusable slots. If a company has an order but makes no progress, check
 [stall recovery](../game/systems/ai_system/ai_stall_recovery.cpp) and
 [pathfinding](PATHFINDING_ARCHITECTURE.md).
+
+When recovery gives up on an order, the company leaves the attack wave for
+20 seconds. The mover can keep reporting the abandoned order until it starts
+a new one. That report cannot extend the wait or cancel a fresh assignment.
+A live order that stalls after the wait can receive another detour.
 
 ## Defending a walled town
 
