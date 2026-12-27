@@ -47,7 +47,6 @@ QtObject {
 
     // Behind a page there is the night, and under a slip its shadow.
     readonly property color night: highContrast ? "#050505" : Core.Theme.backgroundDeep
-    readonly property color scrim: Core.Theme.dim
 
     function rowColor(selected, hovered) {
         return selected ? root.picked : hovered ? root.washLit : Qt.alpha(root.picked, 0);

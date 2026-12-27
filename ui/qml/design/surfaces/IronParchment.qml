@@ -46,26 +46,26 @@ Canvas {
             return;
         var hc = Design.Theme.highContrast;
         edge(ctx);
-        if (!hc && isImageLoaded(root.texture))
-            ctx.fillStyle = ctx.createPattern(root.texture, "repeat");
-        else
-            ctx.fillStyle = Design.Theme.parchment;
+        ctx.fillStyle = Design.Theme.parchment;
         ctx.fill();
         if (hc)
             return;
+        if (isImageLoaded(root.texture)) {
+            // The grain of the skin, no more than a breath of it.
+            ctx.globalAlpha = 0.38;
+            ctx.fillStyle = ctx.createPattern(root.texture, "repeat");
+            ctx.fill();
+            ctx.globalAlpha = 1;
+        }
         // Handling darkens the margins of a sheet.
         ctx.save();
-        edge(ctx);
         ctx.clip();
-        var burn = Math.min(width, height) * 0.35;
-        ctx.lineWidth = Math.max(6, Math.min(18, burn));
-        ctx.strokeStyle = Qt.rgba(0.35, 0.22, 0.10, 0.22);
-        edge(ctx);
+        ctx.lineWidth = Design.Metrics.space8;
+        ctx.strokeStyle = Qt.rgba(0.35, 0.22, 0.10, 0.14);
         ctx.stroke();
         ctx.restore();
         ctx.lineWidth = 1;
-        ctx.strokeStyle = Qt.rgba(0.22, 0.13, 0.06, 0.75);
-        edge(ctx);
+        ctx.strokeStyle = Qt.rgba(0.22, 0.13, 0.06, 0.5);
         ctx.stroke();
     }
 }

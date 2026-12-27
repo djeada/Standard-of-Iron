@@ -112,22 +112,18 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Design.Theme.scrim
+        color: Design.Theme.night
+        opacity: 0.45
     }
 
-    Design.IronPanel {
+    Design.IronScreenFrame {
         id: container
 
         objectName: "unitInspectCard"
 
         width: Math.min(parent.width * 0.68, Design.Metrics.space24 * 30)
         height: Math.min(parent.height * 0.84, Design.Metrics.space24 * 28)
-        anchors.centerIn: parent
         accessibleName: qsTr("Unit details")
-
-        MouseArea {
-            anchors.fill: parent
-        }
 
         ColumnLayout {
             anchors.fill: parent

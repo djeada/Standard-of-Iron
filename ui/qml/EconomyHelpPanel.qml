@@ -72,37 +72,26 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Design.Theme.scrim
+        color: Design.Theme.night
+        opacity: 0.45
     }
 
-    Design.IronPanel {
+    Design.IronScreenFrame {
         id: container
 
         width: Math.min(parent.width * 0.72, Design.Metrics.space24 * 36)
         height: Math.min(parent.height * 0.82, Design.Metrics.space24 * 28)
-        anchors.centerIn: parent
         accessibleName: qsTr("Economy guide")
-
-        MouseArea {
-            anchors.fill: parent
-        }
 
         ColumnLayout {
             anchors.fill: parent
             spacing: Design.Metrics.space8
 
-            RowLayout {
+            Design.IronScreenHeader {
                 Layout.fillWidth: true
-                spacing: Design.Metrics.space12
-
-                Text {
-                    Layout.fillWidth: true
-                    text: qsTr("Resources and Building")
-                    color: Design.Theme.ink
-                    font.family: Design.Typography.displayFamily
-                    font.pixelSize: Design.Typography.title
-                    font.weight: Design.Typography.bold
-                }
+                title: qsTr("Resources and Building")
+                subtitle: qsTr("Gather with builders, recruit troops at a barracks and train healers and philosophers at a temple.")
+                showSubtitle: true
 
                 Design.IronIconButton {
                     uiSound: "none"
@@ -110,19 +99,6 @@ Item {
                     tooltip: qsTr("Close the economy guide")
                     onClicked: root.close_requested()
                 }
-            }
-
-            Text {
-                Layout.fillWidth: true
-                text: qsTr("Gather with builders, recruit troops at a barracks and train healers and philosophers at a temple.")
-                color: Design.Theme.inkMuted
-                font.family: Design.Typography.family
-                font.pixelSize: Design.Typography.label
-                wrapMode: Text.WordWrap
-            }
-
-            Design.IronDivider {
-                Layout.fillWidth: true
             }
 
             ScrollView {

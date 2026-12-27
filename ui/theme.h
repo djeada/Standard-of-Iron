@@ -13,8 +13,6 @@ class Theme : public QObject {
   QML_ELEMENT
   QML_SINGLETON
 
-  Q_PROPERTY(QColor dim READ dim CONSTANT)
-
   Q_PROPERTY(QColor backgroundDeep READ backgroundDeep CONSTANT)
   Q_PROPERTY(QColor parchment READ parchment CONSTANT)
   Q_PROPERTY(QColor ink READ ink CONSTANT)
@@ -46,7 +44,7 @@ public:
   [[nodiscard]] static auto backgroundRaised() -> QColor { return {"#191A1E"}; }
   [[nodiscard]] static auto panelIron() -> QColor { return {"#232429"}; }
   [[nodiscard]] static auto panelLeather() -> QColor { return {"#392A24"}; }
-  [[nodiscard]] static auto parchment() -> QColor { return {"#E4CA96"}; }
+  [[nodiscard]] static auto parchment() -> QColor { return {"#EAD7AE"}; }
   [[nodiscard]] static auto ink() -> QColor { return {"#271B13"}; }
   [[nodiscard]] static auto inkMuted() -> QColor { return {"#56412A"}; }
   // Words over the open field, and the dark line that sets them off from it.
@@ -71,7 +69,6 @@ public:
   [[nodiscard]] static auto warning() -> QColor { return {"#FFA955"}; }
   [[nodiscard]] static auto danger() -> QColor { return {"#FF8674"}; }
   [[nodiscard]] static auto success() -> QColor { return {"#9DDAAB"}; }
-  [[nodiscard]] static auto dim() -> QColor { return {0, 0, 0, 150}; }
 
   [[nodiscard]] static auto hover() -> QColor { return {"#37353A"}; }
 
