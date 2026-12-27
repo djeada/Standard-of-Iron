@@ -64,6 +64,8 @@ may change in any release — see [Save compatibility](#save-compatibility).
 - **Friendly companies walk through each other.** They no longer stop, queue or push
   one another aside, in the open, in a gate or past a company at rest. The men step
   round each other one by one. Only elephants, siege engines and wagons still keep apart.
+- **Veterans take longer to make.** A company needs 5,000 experience instead of 500, and
+  hastati rise after 20 and 40 battles instead of two and four.
 - **Walls are half as high again and gates nearly twice as high.** An elephant passes
   under a gate with its flag up. Stairs of stone lead up to the walks, a ladder does it
   where there is none, and a company goes up them one man behind the other. The gates

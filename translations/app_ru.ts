@@ -11592,8 +11592,8 @@ Unseen: never scouted.</source>
         <translation>День набора: %1 граждан откликаются на призыв к оружию.</translation>
     </message>
     <message>
-        <source>A cohort of hastati has come through two battles. They fight as principes now.</source>
-        <translation>Когорта гастатов прошла через две битвы. Теперь она сражается как принципы.</translation>
+        <source>A cohort of hastati has come through %1 battles. They fight as principes now.</source>
+        <translation>Когорта гастатов прошла через %1 битв. Теперь она сражается как принципы.</translation>
     </message>
     <message>
         <source>A cohort of principes has seen enough battles to stand with the veterans.</source>

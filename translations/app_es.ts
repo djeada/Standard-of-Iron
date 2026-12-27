@@ -11590,8 +11590,8 @@ Sin ver: nunca explorado.</translation>
         <translation>Día de leva: %1 ciudadanos responden a la llamada a las armas.</translation>
     </message>
     <message>
-        <source>A cohort of hastati has come through two battles. They fight as principes now.</source>
-        <translation>Una cohorte de hastati ha superado dos batallas. Ahora lucha como principes.</translation>
+        <source>A cohort of hastati has come through %1 battles. They fight as principes now.</source>
+        <translation>Una cohorte de hastati ha superado %1 batallas. Ahora lucha como principes.</translation>
     </message>
     <message>
         <source>A cohort of principes has seen enough battles to stand with the veterans.</source>

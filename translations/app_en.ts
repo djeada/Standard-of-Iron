@@ -11590,8 +11590,8 @@ Unseen: never scouted.</translation>
         <translation>Levy day: %1 citizens answer the call to arms.</translation>
     </message>
     <message>
-        <source>A cohort of hastati has come through two battles. They fight as principes now.</source>
-        <translation>A cohort of hastati has come through two battles. They fight as principes now.</translation>
+        <source>A cohort of hastati has come through %1 battles. They fight as principes now.</source>
+        <translation>A cohort of hastati has come through %1 battles. They fight as principes now.</translation>
     </message>
     <message>
         <source>A cohort of principes has seen enough battles to stand with the veterans.</source>

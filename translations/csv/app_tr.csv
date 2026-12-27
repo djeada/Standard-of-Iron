@@ -2823,7 +2823,7 @@
 "Every player in play needs a starting base.","Oyundaki her tarafın bir başlangıç üssü olmalı."
 "The mercenaries were not paid. They fight without heart until the treasury can pay them.","Paralı askerlere ödeme yapılmadı. Hazine ödeyene kadar gönülsüz savaşıyorlar."
 "Levy day: %1 citizens answer the call to arms.","Asker toplama günü: %1 yurttaş silah çağrısına uyuyor."
-"A cohort of hastati has come through two battles. They fight as principes now.","Bir hastati kohortu iki savaştan sağ çıktı. Artık principes olarak savaşıyor."
+"A cohort of hastati has come through %1 battles. They fight as principes now.","Bir hastati kohortu %1 savaştan sağ çıktı. Artık principes olarak savaşıyor."
 "A cohort of principes has seen enough battles to stand with the veterans.","Bir principes kohortu gazilerin yanında duracak kadar savaş gördü."
 "Roman Republic","Roma Cumhuriyeti"
 "Carthaginian Empire","Kartaca İmparatorluğu"

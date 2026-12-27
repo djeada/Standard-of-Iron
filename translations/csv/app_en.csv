@@ -2823,7 +2823,7 @@
 "Every player in play needs a starting base.","Every player in play needs a starting base."
 "The mercenaries were not paid. They fight without heart until the treasury can pay them.","The mercenaries were not paid. They fight without heart until the treasury can pay them."
 "Levy day: %1 citizens answer the call to arms.","Levy day: %1 citizens answer the call to arms."
-"A cohort of hastati has come through two battles. They fight as principes now.","A cohort of hastati has come through two battles. They fight as principes now."
+"A cohort of hastati has come through %1 battles. They fight as principes now.","A cohort of hastati has come through %1 battles. They fight as principes now."
 "A cohort of principes has seen enough battles to stand with the veterans.","A cohort of principes has seen enough battles to stand with the veterans."
 "Roman Republic","Roman Republic"
 "Carthaginian Empire","Carthaginian Empire"

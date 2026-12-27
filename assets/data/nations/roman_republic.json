@@ -39,8 +39,8 @@
     },
     "veterancy": {
       "troop": "swordsman",
-      "first_rank_battles": 2,
-      "second_rank_battles": 4
+      "first_rank_battles": 20,
+      "second_rank_battles": 40
     }
   },
   "unique_buildings": [

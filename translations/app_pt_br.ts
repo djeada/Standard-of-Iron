@@ -11590,8 +11590,8 @@ Não visto: nunca explorado.</translation>
         <translation>Dia de recrutamento: %1 cidadãos atendem ao chamado às armas.</translation>
     </message>
     <message>
-        <source>A cohort of hastati has come through two battles. They fight as principes now.</source>
-        <translation>Uma coorte de hastati sobreviveu a duas batalhas. Agora luta como principes.</translation>
+        <source>A cohort of hastati has come through %1 battles. They fight as principes now.</source>
+        <translation>Uma coorte de hastati sobreviveu a %1 batalhas. Agora luta como principes.</translation>
     </message>
     <message>
         <source>A cohort of principes has seen enough battles to stand with the veterans.</source>

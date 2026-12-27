@@ -137,12 +137,12 @@ actually loses to an unblocked hit. A 40-damage strike on an enemy with
 healers and philosophers give none. Commanders have their own
 [progression](#merchants-and-training).
 
-At [500 XP](../game/core/component_core.h) the squad becomes a veteran.
+At [5,000 XP](../game/core/component_core.h) the squad becomes a veteran.
 Maximum health rises by 15% and regular attacks deal 10% more damage.
 Current health scales proportionally, so a half-wounded squad stays half
 wounded. Splitting a squad preserves rank and experience in both halves.
-Roman swordsmen can also earn the first rank by surviving two battles and
-the second by surviving four. The first rank applies once whichever way
+Roman swordsmen can also earn the first rank by surviving 20 battles and
+the second by surviving 40. The first rank applies once whichever way
 they earn it.
 
 Look for a gold double chevron at promotion, then red crests on Roman

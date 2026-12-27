@@ -11590,8 +11590,8 @@ Inconnu&#xa0;: zone jamais explorée.</translation>
         <translation>Jour de levée&#xa0;: %1 citoyens répondent à l’appel aux armes.</translation>
     </message>
     <message>
-        <source>A cohort of hastati has come through two battles. They fight as principes now.</source>
-        <translation>Une cohorte de hastati a survécu à deux batailles. Elle combat désormais dans les rangs des principes.</translation>
+        <source>A cohort of hastati has come through %1 battles. They fight as principes now.</source>
+        <translation>Une cohorte de hastati a survécu à %1 batailles. Elle combat désormais dans les rangs des principes.</translation>
     </message>
     <message>
         <source>A cohort of principes has seen enough battles to stand with the veterans.</source>

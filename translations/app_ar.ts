@@ -11598,8 +11598,8 @@ Unseen: never scouted.</source>
         <translation>يوم التجنيد: %1 من المواطنين يلبّون نداء السلاح.</translation>
     </message>
     <message>
-        <source>A cohort of hastati has come through two battles. They fight as principes now.</source>
-        <translation>خاضت فرقة من الهاستاتي معركتين. وهي تقاتل الآن كبرينسيبس.</translation>
+        <source>A cohort of hastati has come through %1 battles. They fight as principes now.</source>
+        <translation>خاضت فرقة من الهاستاتي %1 معركة. وهي تقاتل الآن كبرينسيبس.</translation>
     </message>
     <message>
         <source>A cohort of principes has seen enough battles to stand with the veterans.</source>

@@ -134,7 +134,7 @@ public:
   std::uint8_t battles_survived{0};
   std::uint8_t rank{0};
 
-  static constexpr int k_veteran_xp = 500;
+  static constexpr int k_veteran_xp = 5'000;
   int combat_xp{0};
 
   [[nodiscard]] auto is_veteran() const noexcept -> bool { return rank > 0; }

@@ -2823,7 +2823,7 @@
 "Every player in play needs a starting base.","Каждой участвующей стороне нужна стартовая база."
 "The mercenaries were not paid. They fight without heart until the treasury can pay them.","Наёмникам не заплатили. Они сражаются без души, пока казна не сможет им заплатить."
 "Levy day: %1 citizens answer the call to arms.","День набора: %1 граждан откликаются на призыв к оружию."
-"A cohort of hastati has come through two battles. They fight as principes now.","Когорта гастатов прошла через две битвы. Теперь она сражается как принципы."
+"A cohort of hastati has come through %1 battles. They fight as principes now.","Когорта гастатов прошла через %1 битв. Теперь она сражается как принципы."
 "A cohort of principes has seen enough battles to stand with the veterans.","Когорта принципов повидала достаточно битв, чтобы встать рядом с ветеранами."
 "Roman Republic","Римская республика"
 "Carthaginian Empire","Карфагенская держава"

@@ -11590,8 +11590,8 @@ Inesplorato: mai osservato.</translation>
         <translation>Giorno di leva: %1 cittadini rispondono alla chiamata alle armi.</translation>
     </message>
     <message>
-        <source>A cohort of hastati has come through two battles. They fight as principes now.</source>
-        <translation>Una coorte di astati ha superato due battaglie. Ora combatte tra i principi.</translation>
+        <source>A cohort of hastati has come through %1 battles. They fight as principes now.</source>
+        <translation>Una coorte di astati ha superato %1 battaglie. Ora combatte tra i principi.</translation>
     </message>
     <message>
         <source>A cohort of principes has seen enough battles to stand with the veterans.</source>

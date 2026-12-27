@@ -454,8 +454,9 @@ void NationEconomySystem::track_veterans(Engine::Core::World& world, float secon
       announce(unit.owner_id,
                rank == 1 ? QCoreApplication::translate(
                                "NationEconomy",
-                               "A cohort of hastati has come through two battles. "
+                               "A cohort of hastati has come through %1 battles. "
                                "They fight as principes now.")
+                               .arg(nation->economy.battles_for_first_rank)
                          : QCoreApplication::translate(
                                "NationEconomy",
                                "A cohort of principes has seen enough battles to "

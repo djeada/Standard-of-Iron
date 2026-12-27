@@ -11588,8 +11588,8 @@ Görülmemiş: hiç gözetlenmedi.</translation>
         <translation>Asker toplama günü: %1 yurttaş silah çağrısına uyuyor.</translation>
     </message>
     <message>
-        <source>A cohort of hastati has come through two battles. They fight as principes now.</source>
-        <translation>Bir hastati kohortu iki savaştan sağ çıktı. Artık principes olarak savaşıyor.</translation>
+        <source>A cohort of hastati has come through %1 battles. They fight as principes now.</source>
+        <translation>Bir hastati kohortu %1 savaştan sağ çıktı. Artık principes olarak savaşıyor.</translation>
     </message>
     <message>
         <source>A cohort of principes has seen enough battles to stand with the veterans.</source>

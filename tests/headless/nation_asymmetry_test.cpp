@@ -473,6 +473,7 @@ TEST_F(NationAsymmetryTest, ASquadLostInTheFieldIsPartlyReplaced) {
 TEST_F(NationAsymmetryTest, CombatExperienceCountsHealthLostAndPromotesOnce) {
   using Game::Systems::Combat::apply_unit_damage;
   constexpr int threshold = UnitComponent::k_veteran_xp;
+  EXPECT_EQ(threshold, 5'000);
   const auto archer = spawn(SpawnType::Archer, k_carthage, 20, 20);
   const auto wounded = spawn(SpawnType::Spearman, k_rome, 30, 20);
   const auto fresh = spawn(SpawnType::Swordsman, k_rome, 30, 30);
@@ -480,7 +481,8 @@ TEST_F(NationAsymmetryTest, CombatExperienceCountsHealthLostAndPromotesOnce) {
   ASSERT_NE(unit, nullptr);
   ASSERT_NE(unit_of(wounded), nullptr);
   ASSERT_NE(unit_of(fresh), nullptr);
-  ASSERT_GT(unit_of(fresh)->health, threshold);
+  // Give the target enough health for hits on both sides of the threshold.
+  unit_of(fresh)->health = unit_of(fresh)->max_health = 2 * threshold + 10;
   const int base_health = unit->max_health;
   unit->health = base_health / 2;
   unit_of(wounded)->health = 15;
@@ -488,17 +490,20 @@ TEST_F(NationAsymmetryTest, CombatExperienceCountsHealthLostAndPromotesOnce) {
   EXPECT_EQ(unit->combat_xp, 15);
   EXPECT_FALSE(unit->is_veteran());
 
+  auto* target = world().get_entity(fresh);
+  apply_unit_damage(&world(), target, 500, archer);
+  EXPECT_EQ(unit->combat_xp, 515);
+  EXPECT_FALSE(unit->is_veteran());
   const auto save =
       Engine::Core::Serialization::serialize_entity(world().get_entity(archer));
   Engine::Core::World restored_world;
   auto* restored = restored_world.create_entity();
   Engine::Core::Serialization::deserialize_entity(restored, save);
   ASSERT_NE(restored->get_component<UnitComponent>(), nullptr);
-  EXPECT_EQ(restored->get_component<UnitComponent>()->combat_xp, 15);
+  EXPECT_EQ(restored->get_component<UnitComponent>()->combat_xp, 515);
 
-  auto* target = world().get_entity(fresh);
   world().set_presentation_enabled(true);
-  apply_unit_damage(&world(), target, threshold - 16, archer);
+  apply_unit_damage(&world(), target, threshold - unit->combat_xp - 1, archer);
   EXPECT_FALSE(world().has<Engine::Core::ProductionCompletionComponent>(archer));
   EXPECT_EQ(unit->combat_xp, threshold - 1);
   EXPECT_EQ(unit->max_health, base_health);
@@ -573,18 +578,23 @@ TEST_F(NationAsymmetryTest, OnlyLivingTroopsFightingEnemyCombatantsGainExperienc
   EXPECT_EQ(unit_of(spear)->health, 0);
 }
 
-TEST_F(NationAsymmetryTest, HastatiThatSurviveTwoBattlesBecomePrincipes) {
+TEST_F(NationAsymmetryTest, HastatiEarnRanksAfterTwentyAndFortyBattles) {
   const EntityID hastati = spawn(SpawnType::Swordsman, k_rome, 40, 40);
   auto* unit = unit_of(hastati);
   ASSERT_NE(unit, nullptr);
   const int base_health = unit->max_health;
   run_for(1.2);
-  for (int battle = 0; battle < 2; ++battle) {
-    unit->health -= 10;
+  auto survive_battle = [&] {
+    unit->health -= 1;
     run_for(1.2);
     run_for(Game::Systems::NationEconomySystem::k_battle_over_seconds + 1.5);
+  };
+  for (int battle = 1; battle < 20; ++battle) {
+    survive_battle();
+    ASSERT_EQ(unit->rank, 0) << battle;
   }
-  EXPECT_EQ(unit->battles_survived, 2);
+  survive_battle();
+  EXPECT_EQ(unit->battles_survived, 20);
   EXPECT_EQ(unit->rank, 1);
   EXPECT_EQ(unit->max_health, static_cast<int>(std::lround(base_health * 1.15F)));
 
@@ -594,7 +604,14 @@ TEST_F(NationAsymmetryTest, HastatiThatSurviveTwoBattlesBecomePrincipes) {
   auto* restored = restored_world.create_entity();
   Engine::Core::Serialization::deserialize_entity(restored, saved);
   EXPECT_EQ(restored->get_component<UnitComponent>()->rank, 1);
-  EXPECT_EQ(restored->get_component<UnitComponent>()->battles_survived, 2);
+  EXPECT_EQ(restored->get_component<UnitComponent>()->battles_survived, 20);
+  for (int battle = 21; battle < 40; ++battle) {
+    survive_battle();
+    ASSERT_EQ(unit->rank, 1) << battle;
+  }
+  survive_battle();
+  EXPECT_EQ(unit->battles_survived, 40);
+  EXPECT_EQ(unit->rank, 2);
 }
 
 TEST_F(NationAsymmetryTest, ALoadKnowsTheBattlesOfItsSaveAndNoOthers) {

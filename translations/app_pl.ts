@@ -11592,8 +11592,8 @@ Nieznane: nigdy nie rozpoznane.</translation>
         <translation>Dzień poboru: %1 obywateli odpowiada na wezwanie do broni.</translation>
     </message>
     <message>
-        <source>A cohort of hastati has come through two battles. They fight as principes now.</source>
-        <translation>Kohorta hastatów przetrwała dwie bitwy. Teraz walczy jako principes.</translation>
+        <source>A cohort of hastati has come through %1 battles. They fight as principes now.</source>
+        <translation>Kohorta hastatów przetrwała %1 bitew. Teraz walczy jako principes.</translation>
     </message>
     <message>
         <source>A cohort of principes has seen enough battles to stand with the veterans.</source>

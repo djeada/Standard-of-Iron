@@ -127,8 +127,8 @@ struct NationEconomyTraits {
   float camp_heal_radius = 10.0F;
 
   std::optional<Game::Units::TroopType> veteran_troop;
-  int battles_for_first_rank = 2;
-  int battles_for_second_rank = 4;
+  int battles_for_first_rank = 20;
+  int battles_for_second_rank = 40;
 };
 
 struct Nation {

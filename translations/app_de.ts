@@ -11590,8 +11590,8 @@ Unbekannt: nie aufgeklärt.</translation>
         <translation>Aushebungstag: %1 Bürger folgen dem Ruf zu den Waffen.</translation>
     </message>
     <message>
-        <source>A cohort of hastati has come through two battles. They fight as principes now.</source>
-        <translation>Eine Kohorte Hastati hat zwei Schlachten überstanden. Sie kämpft nun als Principes.</translation>
+        <source>A cohort of hastati has come through %1 battles. They fight as principes now.</source>
+        <translation>Eine Kohorte Hastati hat %1 Schlachten überstanden. Sie kämpft nun als Principes.</translation>
     </message>
     <message>
         <source>A cohort of principes has seen enough battles to stand with the veterans.</source>

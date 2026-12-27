@@ -2823,7 +2823,7 @@
 "Every player in play needs a starting base.","Chaque joueur en jeu doit avoir une base de départ."
 "The mercenaries were not paid. They fight without heart until the treasury can pay them.","Les mercenaires n’ont pas reçu leur solde. Ils se battent sans conviction en attendant que le trésor les paie."
 "Levy day: %1 citizens answer the call to arms.","Jour de levée : %1 citoyens répondent à l’appel aux armes."
-"A cohort of hastati has come through two battles. They fight as principes now.","Une cohorte de hastati a survécu à deux batailles. Elle combat désormais dans les rangs des principes."
+"A cohort of hastati has come through %1 battles. They fight as principes now.","Une cohorte de hastati a survécu à %1 batailles. Elle combat désormais dans les rangs des principes."
 "A cohort of principes has seen enough battles to stand with the veterans.","Une cohorte de principes a livré assez de batailles pour rejoindre les vétérans."
 "Roman Republic","République romaine"
 "Carthaginian Empire","Empire carthaginois"
