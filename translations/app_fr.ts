@@ -990,10 +990,6 @@ Il s’agit peut-être d’une escarmouche ou les objectifs n’ont pas été d�
 <context>
     <name>ChatPanel</name>
     <message>
-        <source>Write a message…</source>
-        <translation>Écrire un message…</translation>
-    </message>
-    <message>
         <source>No messages yet.</source>
         <translation>Aucun message pour l’instant.</translation>
     </message>
@@ -1004,6 +1000,10 @@ Il s’agit peut-être d’une escarmouche ou les objectifs n’ont pas été d�
     <message>
         <source>Send</source>
         <translation>Envoyer</translation>
+    </message>
+    <message>
+        <source>Message…</source>
+        <translation>Message…</translation>
     </message>
 </context>
 <context>
@@ -5775,10 +5775,6 @@ Il s’agit peut-être d’une escarmouche ou les objectifs n’ont pas été d�
         <translation>Ennemis vaincus</translation>
     </message>
     <message>
-        <source>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</source>
-        <translation>Bâtiment de production suivant (%1). Recrutez ou commercez sans déplacer la caméra. Maintenez aussi Maj pour le voir.</translation>
-    </message>
-    <message>
         <source>idle</source>
         <translation>sans tâche</translation>
     </message>
@@ -5813,6 +5809,14 @@ Il s’agit peut-être d’une escarmouche ou les objectifs n’ont pas été d�
     <message>
         <source>%1 more</source>
         <translation>%1 de plus</translation>
+    </message>
+    <message>
+        <source>Click for your next production building (%1). Right-click to go there as well.</source>
+        <translation>Clic : bâtiment de production suivant (%1). Clic droit : s’y rendre aussi.</translation>
+    </message>
+    <message>
+        <source>Right-click to read what they are for.</source>
+        <translation>Clic droit pour lire à quoi ils servent.</translation>
     </message>
 </context>
 <context>
@@ -8170,8 +8174,12 @@ Inconnu&#xa0;: zone jamais explorée.</translation>
         <translation>Discussion</translation>
     </message>
     <message>
-        <source>To all players — Enter sends, Esc closes</source>
-        <translation>À tous les joueurs — Entrée pour envoyer, Échap pour fermer</translation>
+        <source>To all players</source>
+        <translation>À tous les joueurs</translation>
+    </message>
+    <message>
+        <source>Enter sends, Esc closes</source>
+        <translation>Entrée pour envoyer, Échap pour fermer</translation>
     </message>
 </context>
 <context>

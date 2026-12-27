@@ -36,8 +36,10 @@ WallStone {
         return Math.ceil(men / ranks_of(men)) * (men <= 3 ? 66 : 23) + 38;
     }
 
+    // How many of them are left.
+    readonly property string tally: counted ? qsTr("%1 of %2").arg(group.soldiers || 0).arg(strength) : group.count > 1 ? String(group.count) : qsTr("%1%").arg(Math.round((group.health || 0) * 100))
     words: group.name || ""
-    small_words: counted ? qsTr("%1 of %2").arg(group.soldiers || 0).arg(strength) : group.count > 1 ? String(group.count) : qsTr("%1%").arg(Math.round((group.health || 0) * 100))
+    small_words: tally
     least_width: least_width_of(most_men)
     rise: alone ? 96 : 62
 

@@ -453,12 +453,41 @@ Item {
         }
     }
 
-    Design.IronWall {
-        objectName: "mainMenuWall"
-        x: root.LayoutMirroring.enabled ? root.width - width + 16 : -16
-        y: -16
-        width: stage.anchors.leftMargin + commandColumn.width + (root.compact ? root.side_margin : 44) + 16
-        height: root.height + 16
+    // The words stand in the painting itself, where the smoke of the camp lies thickest.
+    Rectangle {
+        readonly property real reach: root.compact ? 1 : Math.min(1, (stage.anchors.leftMargin + commandColumn.width) * 1.75 / root.width)
+
+        objectName: "mainMenuSmoke"
+        x: root.LayoutMirroring.enabled ? root.width - width : 0
+        width: root.width * reach
+        height: root.height
+        transform: Scale {
+            origin.x: root.width * (root.compact ? 0.5 : Math.min(0.5, (stage.anchors.leftMargin + commandColumn.width) * 0.875 / root.width))
+            xScale: root.LayoutMirroring.enabled ? -1 : 1
+        }
+        gradient: Gradient {
+            orientation: Gradient.Horizontal
+
+            GradientStop {
+                position: 0
+                color: Qt.alpha(Design.Theme.night, 0.84)
+            }
+
+            GradientStop {
+                position: 0.42
+                color: Qt.alpha(Design.Theme.night, 0.72)
+            }
+
+            GradientStop {
+                position: 0.72
+                color: Qt.alpha(Design.Theme.night, root.compact ? 0.66 : 0.3)
+            }
+
+            GradientStop {
+                position: 1
+                color: Qt.alpha(Design.Theme.night, root.compact ? 0.6 : 0)
+            }
+        }
     }
 
     RowLayout {
@@ -505,6 +534,7 @@ Item {
                         anchors.left: parent.left
                         width: parent.width
                         text: qsTr("STANDARD OF IRON")
+                        color: Design.Theme.limewash
                         pixelSize: Design.Typography.display((root.narrow || root.short_screen) ? 38 : 48)
                         padding: Math.round(pixelSize * 0.42)
                     }
@@ -513,7 +543,7 @@ Item {
                         width: parent.width
                         text: qsTr("Rome and Carthage at the edge of empire")
                         horizontalAlignment: Text.AlignLeft
-                        color: Design.Theme.inkMuted
+                        color: Design.Theme.limewashMuted
                         font.family: Design.Typography.family
                         font.italic: true
                         font.pixelSize: root.narrow ? Design.Typography.label : Design.Typography.bodyLarge
@@ -662,7 +692,7 @@ Item {
                             anchors.fill: parent
                             visible: commandItem.selected || commandItem.hovered
                             taper: !commandItem.selected
-                            color: !commandItem.selected ? Design.Theme.washLit : commandItem.pressed ? Qt.darker(Design.Theme.pigment, 1.25) : Design.Theme.pigment
+                            color: !commandItem.selected ? Qt.alpha(Design.Theme.limewash, 0.14) : commandItem.pressed ? Qt.darker(Design.Theme.pigment, 1.25) : Design.Theme.pigment
                         }
 
                         RowLayout {
@@ -696,15 +726,33 @@ Item {
                                     Layout.fillHeight: true
                                 }
 
-                                Text {
+                                RowLayout {
                                     Layout.fillWidth: true
-                                    text: commandItem.idStr === "mods" ? root.mod_labels.title : qsTr(commandItem.title)
-                                    color: commandItem.selected ? Design.Theme.limewash : commandItem.is_primary_tier ? Design.Theme.ink : Design.Theme.inkMuted
-                                    font.family: Design.Typography.displayFamily
-                                    font.pixelSize: commandItem.is_primary_tier ? (root.narrow || root.command_row_height < 56 ? Design.Typography.bodyLarge : Design.Typography.subheading) : Design.Typography.body
-                                    font.bold: true
-                                    elide: Text.ElideRight
-                                    maximumLineCount: 1
+                                    spacing: 10
+
+                                    Text {
+                                        Layout.fillWidth: true
+                                        text: commandItem.idStr === "mods" ? root.mod_labels.title : qsTr(commandItem.title)
+                                        color: commandItem.selected || commandItem.is_primary_tier ? Design.Theme.limewash : Design.Theme.limewashMuted
+                                        font.family: Design.Typography.displayFamily
+                                        font.pixelSize: commandItem.is_primary_tier ? (root.narrow || root.command_row_height < 56 ? Design.Typography.bodyLarge : Design.Typography.subheading) : Design.Typography.body
+                                        font.bold: true
+                                        elide: Text.ElideRight
+                                        maximumLineCount: 1
+                                    }
+
+                                    // Only the advice that matters gets a word at the end of
+                                    // the line; the rest of the commands need no tag.
+                                    Text {
+                                        Layout.alignment: Qt.AlignVCenter
+                                        visible: commandItem.recommends_tutorial || commandItem.mods_warning || (commandItem.blocked_by_mods && !commandItem.show_description)
+                                        text: commandItem.mods_warning ? Design.Icons.warning : commandItem.blocked_by_mods ? root.mod_labels.title : qsTr("Start here")
+                                        color: Design.Theme.ochre
+                                        font.family: Design.Typography.displayFamily
+                                        font.italic: false
+                                        font.bold: true
+                                        font.pixelSize: Design.Typography.label
+                                    }
                                 }
 
                                 Text {
@@ -712,7 +760,7 @@ Item {
                                     objectName: "menuCommandDescription"
                                     visible: commandItem.show_description
                                     text: commandItem.blocked_by_mods ? root.mod_labels.blocked : commandItem.idStr === "continue" && root.continue_label !== "" ? root.continue_label : qsTr(commandItem.subtitle)
-                                    color: commandItem.selected ? Design.Theme.limewash : Design.Theme.inkMuted
+                                    color: commandItem.selected ? Design.Theme.limewash : Design.Theme.limewashMuted
                                     font.family: Design.Typography.family
                                     font.italic: true
                                     font.pixelSize: root.narrow || commandItem.height < 56 ? Design.Typography.caption : Design.Typography.label
@@ -723,19 +771,6 @@ Item {
                                 Item {
                                     Layout.fillHeight: true
                                 }
-                            }
-
-                            // Only the advice that matters gets a word at the end of
-                            // the line; the rest of the commands need no tag.
-                            Text {
-                                Layout.alignment: Qt.AlignVCenter
-                                visible: commandItem.recommends_tutorial || commandItem.mods_warning || (commandItem.blocked_by_mods && !commandItem.show_description)
-                                text: commandItem.mods_warning ? Design.Icons.warning : commandItem.blocked_by_mods ? root.mod_labels.title : qsTr("Start here")
-                                color: commandItem.selected ? Design.Theme.ochre : Design.Theme.rubric
-                                font.family: Design.Typography.displayFamily
-                                font.italic: false
-                                font.bold: true
-                                font.pixelSize: Design.Typography.label
                             }
                         }
                     }
@@ -820,6 +855,7 @@ Item {
 
                         Layout.maximumWidth: implicitWidth
                         stacked: hintRow.stacked
+                        lime: true
                         key: modelData === "navigate" ? "↑ ↓" : (modelData === "confirm" ? qsTr("Enter") : qsTr("Esc"))
                         action: modelData === "navigate" ? qsTr("Navigate") : (modelData === "confirm" ? qsTr("Confirm") : qsTr("Resume battle"))
                     }

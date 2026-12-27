@@ -54,6 +54,7 @@ GridLayout {
 
                 LobbySectionLabel {
                     Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
                     text: lobby.hosting ? qsTranslate("MultiplayerPanel", "INVITE COMMANDERS") : qsTranslate("MultiplayerPanel", "CONNECTION")
                 }
 
@@ -86,9 +87,9 @@ GridLayout {
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: Design.Metrics.space12
+                        anchors.leftMargin: Design.Metrics.space4
                         anchors.rightMargin: Design.Metrics.space4
-                        spacing: Design.Metrics.space8
+                        spacing: Design.Metrics.space4
 
                         Label {
                             Layout.fillWidth: true
@@ -96,11 +97,15 @@ GridLayout {
                             color: Design.Theme.ink
                             font.family: "monospace"
                             font.pixelSize: Design.Typography.caption
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: Design.Typography.minimumSize
                             elide: Text.ElideRight
                         }
 
                         Design.IronButton {
-                            implicitWidth: 74
+                            implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
+                            leftPadding: Design.Metrics.space8
+                            rightPadding: Design.Metrics.space8
                             implicitHeight: Design.Metrics.compactControlHeight + 2
                             text: is_copied ? qsTranslate("MultiplayerPanel", "Copied") : qsTranslate("MultiplayerPanel", "Copy")
                             tone: is_copied ? "primary" : "secondary"

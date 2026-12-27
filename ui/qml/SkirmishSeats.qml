@@ -38,11 +38,24 @@ Item {
             }
 
             Label {
-                text: root.economy_only ? economy_check.description : root.roster.bases.map_bases.length > 1 ? qsTranslate("MapSelect", "Click any chip to change it • pick a base on the map for the highlighted seat") : qsTranslate("MapSelect", "Click any chip to change it")
+                id: hint
+
+                readonly property string both_ways: qsTranslate("MapSelect", "Click any chip to change it • pick a base on the map for the highlighted seat")
+
+                TextMetrics {
+                    id: both_ways_metrics
+
+                    font: hint.font
+                    text: hint.both_ways
+                }
+
+                text: root.economy_only ? economy_check.description : root.roster.bases.map_bases.length > 1 && both_ways_metrics.advanceWidth < width * 1.8 ? both_ways : qsTranslate("MapSelect", "Click any chip to change it")
                 color: Design.Theme.inkMuted
                 font.pixelSize: Design.Typography.caption
                 font.italic: true
                 Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
                 elide: Text.ElideRight
             }
 

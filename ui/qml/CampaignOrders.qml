@@ -36,12 +36,15 @@ Item {
         return found.length > 0 ? [found.join(", ")] : [];
     }
 
+    // Who leads, and what he brings to his side.
     function leaders(setup) {
         var found = [];
         if (!setup)
             return found;
         if (setup.commander && setup.commander.display_name)
             found.push(setup.commander.battlefield_role ? setup.commander.display_name + ", " + setup.commander.battlefield_role : setup.commander.display_name);
+        if (setup.commander && setup.commander.bonus_summary)
+            found.push(setup.commander.bonus_summary);
         var others = setup.historical_commanders || [];
         for (var i = 0; i < others.length; ++i)
             if (others[i] && others[i].display_name)

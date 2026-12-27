@@ -990,10 +990,6 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
 <context>
     <name>ChatPanel</name>
     <message>
-        <source>Write a message…</source>
-        <translation>Napisz wiadomość…</translation>
-    </message>
-    <message>
         <source>No messages yet.</source>
         <translation>Nie ma jeszcze wiadomości.</translation>
     </message>
@@ -1004,6 +1000,10 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>Send</source>
         <translation>Wyślij</translation>
+    </message>
+    <message>
+        <source>Message…</source>
+        <translation>Wiadomość…</translation>
     </message>
 </context>
 <context>
@@ -4007,7 +4007,7 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <name>DifficultyCatalog</name>
     <message>
         <source>Difficulty</source>
-        <translation>Poziom trudności</translation>
+        <translation>Trudność</translation>
     </message>
     <message>
         <source>Difficulty changes enemy resources, starting troops and reinforcements only. Enemy tactics never change.</source>
@@ -5777,10 +5777,6 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Wrogowie pokonani</translation>
     </message>
     <message>
-        <source>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</source>
-        <translation>Następny budynek produkcyjny (%1). Rekrutuj lub handluj bez ruszania kamery; przytrzymaj Shift z klawiszem, by na niego spojrzeć.</translation>
-    </message>
-    <message>
         <source>idle</source>
         <translation>bez zajęcia</translation>
     </message>
@@ -5815,6 +5811,14 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>%1 more</source>
         <translation>jeszcze %1</translation>
+    </message>
+    <message>
+        <source>Click for your next production building (%1). Right-click to go there as well.</source>
+        <translation>Kliknij: następny budynek produkcyjny (%1). Prawy przycisk: przenieś tam także widok.</translation>
+    </message>
+    <message>
+        <source>Right-click to read what they are for.</source>
+        <translation>Kliknij prawym przyciskiem, aby przeczytać, do czego służą.</translation>
     </message>
 </context>
 <context>
@@ -8172,8 +8176,12 @@ Nieznane: nigdy nie rozpoznane.</translation>
         <translation>Czat</translation>
     </message>
     <message>
-        <source>To all players — Enter sends, Esc closes</source>
-        <translation>Do wszystkich graczy — Enter wysyła, Esc zamyka</translation>
+        <source>To all players</source>
+        <translation>Do wszystkich graczy</translation>
+    </message>
+    <message>
+        <source>Enter sends, Esc closes</source>
+        <translation>Enter wysyła, Esc zamyka</translation>
     </message>
 </context>
 <context>

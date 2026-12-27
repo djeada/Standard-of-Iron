@@ -990,10 +990,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
 <context>
     <name>ChatPanel</name>
     <message>
-        <source>Write a message…</source>
-        <translation>Bir mesaj yaz…</translation>
-    </message>
-    <message>
         <source>No messages yet.</source>
         <translation>Henüz mesaj yok.</translation>
     </message>
@@ -1004,6 +1000,10 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Send</source>
         <translation>Gönder</translation>
+    </message>
+    <message>
+        <source>Message…</source>
+        <translation>Mesaj…</translation>
     </message>
 </context>
 <context>
@@ -5773,10 +5773,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Yenilen düşmanlar</translation>
     </message>
     <message>
-        <source>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</source>
-        <translation>Sonraki üretim binası (%1). Kamerayı oynatmadan asker topla veya ticaret yap; ona bakmak için tuşla birlikte Shift&apos;e bas.</translation>
-    </message>
-    <message>
         <source>idle</source>
         <translation>boşta</translation>
     </message>
@@ -5811,6 +5807,14 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>%1 more</source>
         <translation>%1 tane daha</translation>
+    </message>
+    <message>
+        <source>Click for your next production building (%1). Right-click to go there as well.</source>
+        <translation>Tıkla: sıradaki üretim binası (%1). Sağ tıkla: oraya da git.</translation>
+    </message>
+    <message>
+        <source>Right-click to read what they are for.</source>
+        <translation>Ne işe yaradıklarını okumak için sağ tıkla.</translation>
     </message>
 </context>
 <context>
@@ -8168,8 +8172,12 @@ Görülmemiş: hiç gözetlenmedi.</translation>
         <translation>Sohbet</translation>
     </message>
     <message>
-        <source>To all players — Enter sends, Esc closes</source>
-        <translation>Tüm oyunculara — Enter gönderir, Esc kapatır</translation>
+        <source>To all players</source>
+        <translation>Tüm oyunculara</translation>
+    </message>
+    <message>
+        <source>Enter sends, Esc closes</source>
+        <translation>Enter gönderir, Esc kapatır</translation>
     </message>
 </context>
 <context>

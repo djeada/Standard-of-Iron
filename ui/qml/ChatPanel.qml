@@ -9,7 +9,8 @@ Item {
     id: root
 
     required property var session
-    property string placeholder: qsTr("Write a message…")
+    property string placeholder: qsTr("Message…")
+    property string send_hint: ""
 
     readonly property var lines: session && session.chat ? session.chat : []
     readonly property bool input_active: input.activeFocus
@@ -100,6 +101,9 @@ Item {
                 text: qsTr("Send")
                 tone: "secondary"
                 enabled: input.text.trim().length > 0
+                ToolTip.visible: hovered && root.send_hint !== ""
+                ToolTip.text: root.send_hint
+                ToolTip.delay: Design.Metrics.tooltipDelay
                 onClicked: root.send()
             }
         }

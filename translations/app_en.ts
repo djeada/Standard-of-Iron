@@ -990,10 +990,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
 <context>
     <name>ChatPanel</name>
     <message>
-        <source>Write a message…</source>
-        <translation>Write a message…</translation>
-    </message>
-    <message>
         <source>No messages yet.</source>
         <translation>No messages yet.</translation>
     </message>
@@ -1004,6 +1000,10 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>Send</source>
         <translation>Send</translation>
+    </message>
+    <message>
+        <source>Message…</source>
+        <translation>Message…</translation>
     </message>
 </context>
 <context>
@@ -5775,10 +5775,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Enemies defeated</translation>
     </message>
     <message>
-        <source>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</source>
-        <translation>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</translation>
-    </message>
-    <message>
         <source>idle</source>
         <translation>idle</translation>
     </message>
@@ -5813,6 +5809,14 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>%1 more</source>
         <translation>%1 more</translation>
+    </message>
+    <message>
+        <source>Click for your next production building (%1). Right-click to go there as well.</source>
+        <translation>Click for your next production building (%1). Right-click to go there as well.</translation>
+    </message>
+    <message>
+        <source>Right-click to read what they are for.</source>
+        <translation>Right-click to read what they are for.</translation>
     </message>
 </context>
 <context>
@@ -8170,8 +8174,12 @@ Unseen: never scouted.</translation>
         <translation>Chat</translation>
     </message>
     <message>
-        <source>To all players — Enter sends, Esc closes</source>
-        <translation>To all players — Enter sends, Esc closes</translation>
+        <source>To all players</source>
+        <translation>To all players</translation>
+    </message>
+    <message>
+        <source>Enter sends, Esc closes</source>
+        <translation>Enter sends, Esc closes</translation>
     </message>
 </context>
 <context>

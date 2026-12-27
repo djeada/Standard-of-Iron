@@ -10,6 +10,7 @@ Item {
     property int pixelSize: Design.Typography.title
     property int padding: Math.round(root.pixelSize * 0.40)
     property alias label: caption
+    property alias color: caption.color
     property alias captionObjectName: caption.objectName
 
     implicitHeight: Math.round(root.pixelSize * 1.62)

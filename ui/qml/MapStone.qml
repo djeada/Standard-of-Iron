@@ -29,7 +29,7 @@ WallStone {
     signal more_toggled
 
     pattern: 0
-    implicitWidth: Math.round((WallStyle.map_side + 12) * unit)
+    implicitWidth: Math.round(Math.max((WallStyle.map_side + 12) * unit, small_words_row.implicitWidth + 24 * unit))
     rise: 0
     sentence: true
 
@@ -77,6 +77,8 @@ WallStone {
     }
 
     Row {
+        id: small_words_row
+
         parent: root
         anchors.horizontalCenter: parent.horizontalCenter
         y: Math.round((root.words === "" ? 65 : 85) * root.unit - height / 2)

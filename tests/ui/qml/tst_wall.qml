@@ -1,4 +1,5 @@
 import QtQuick 2.15
+import QtQuick.Window 2.15
 import QtTest 1.15
 import StandardOfIron.Core 1.0 as Core
 import StandardOfIron.Design 1.0
@@ -173,6 +174,10 @@ TestCase {
     function cleanup() {
         wall.destroy();
         wall = null;
+        game.production = null;
+        game.placement = null;
+        testCase.Window.window.width = testCase.width = 1280;
+        testCase.Window.window.height = testCase.height = 720;
         wait(0);
     }
 
@@ -225,6 +230,82 @@ TestCase {
         tryVerify(() => right_end() <= wall.width, 1000, "the last stone ends at " + right_end() + " of " + wall.width);
         for (let order of stones("order_"))
             tryVerify(() => !order.cut_off, 500, order.objectName + " cuts off '" + order.words + "' or '" + order.small_words + "' at " + order.width + " units " + order.unit + " fold " + wall.fold);
+    }
+
+    // The stones take their measure from the height of the window.
+    function resize(width, height) {
+        testCase.Window.window.width = width;
+        testCase.Window.window.height = height;
+        testCase.width = width;
+        testCase.height = height;
+        tryCompare(wall, "width", width);
+        tryVerify(() => Math.abs(wall.natural_unit - WallStyle.unit_for(height)) < 0.001, 1000, "the stones measure " + wall.natural_unit + " in a window " + testCase.Window.window.height + " high");
+    }
+
+    function builder_at_work() {
+        const crew = {
+            "has_builder": true,
+            "nation_id": "roman_republic",
+            "buildable_items": ["home", "farm", "barracks", "defense_tower", "marketplace", "temple", "wall_segment", "wall_gate", "wall_ladder", "catapult", "ballista", "ram", "siege_tower", "fabrica", "castra"]
+        };
+        game.production = {
+            "has_selected_type": type => type === "builder",
+            "unit_info": () => ({}),
+            "selected_state": () => null,
+            "selected_temple_state": () => null,
+            "selected_home_state": () => null,
+            "selected_hiring_state": () => null,
+            "selected_research_state": () => ({}),
+            "selected_farm_state": () => ({}),
+            "selected_marketplace_state": () => null,
+            "selected_builder_state": () => crew,
+            "marketplace_allies": () => []
+        };
+        game.placement = {
+            "get_construction_info": () => ({
+                        "resource_costs": {
+                            "wood": 100,
+                            "stone": 60
+                        },
+                        "build_time": 45,
+                        "crew_required": 0
+                    }),
+            "is_placing_construction": false
+        };
+        game.select(1, 3, "Builder");
+        poll(orders(builder_orders));
+        wall.selection_tick += 1;
+        wall.current_command_mode = "build";
+        tryVerify(() => wall.offers_open && wall.offer_keys.length === 15, 1000, "a crew offers " + wall.offer_keys.length + " buildings");
+        wait(200);
+    }
+
+    function test_every_building_can_be_reached_data() {
+        return [{
+                "tag": "a small screen",
+                "width": 1280,
+                "height": 720,
+                "pages": 2
+            }, {
+                "tag": "a common screen",
+                "width": 1920,
+                "height": 1080,
+                "pages": 1
+            }];
+    }
+
+    function test_every_building_can_be_reached(data) {
+        resize(data.width, data.height);
+        builder_at_work();
+        verify(wall.page_starts.length <= data.pages, "the buildings are spread over " + wall.page_starts.length + " pages");
+        const reached = {};
+        for (let i = 0; i < wall.page_starts.length; ++i) {
+            stones("offer_").forEach(offer => reached[offer.objectName] = true);
+            verify(right_end() <= wall.width, "page " + i + " ends at " + right_end() + " of " + wall.width);
+            wall.page = (wall.page + 1) % wall.page_starts.length;
+            wait(200);
+        }
+        compare(Object.keys(reached).length, 15, "only " + Object.keys(reached).join(", "));
     }
 
     // Whatever is decided about the length must not depend on what stands there already.

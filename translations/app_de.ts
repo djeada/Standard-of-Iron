@@ -990,10 +990,6 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
 <context>
     <name>ChatPanel</name>
     <message>
-        <source>Write a message…</source>
-        <translation>Nachricht schreiben…</translation>
-    </message>
-    <message>
         <source>No messages yet.</source>
         <translation>Noch keine Nachrichten.</translation>
     </message>
@@ -1004,6 +1000,10 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     <message>
         <source>Send</source>
         <translation>Schicken</translation>
+    </message>
+    <message>
+        <source>Message…</source>
+        <translation>Nachricht…</translation>
     </message>
 </context>
 <context>
@@ -5775,10 +5775,6 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Besiegte Feinde</translation>
     </message>
     <message>
-        <source>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</source>
-        <translation>Nächstes Produktionsgebäude (%1). Truppen ausheben oder handeln, ohne die Kamera zu bewegen; mit gedrückter Umschalttaste blicken Sie dorthin.</translation>
-    </message>
-    <message>
         <source>idle</source>
         <translation>untätig</translation>
     </message>
@@ -5813,6 +5809,14 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     <message>
         <source>%1 more</source>
         <translation>%1 weitere</translation>
+    </message>
+    <message>
+        <source>Click for your next production building (%1). Right-click to go there as well.</source>
+        <translation>Klicken: nächstes Produktionsgebäude (%1). Rechtsklick: auch dorthin springen.</translation>
+    </message>
+    <message>
+        <source>Right-click to read what they are for.</source>
+        <translation>Rechtsklick: nachlesen, wofür sie gut sind.</translation>
     </message>
 </context>
 <context>
@@ -8170,8 +8174,12 @@ Unbekannt: nie aufgeklärt.</translation>
         <translation>Chat</translation>
     </message>
     <message>
-        <source>To all players — Enter sends, Esc closes</source>
-        <translation>An alle Spieler — Enter sendet, Esc schließt</translation>
+        <source>To all players</source>
+        <translation>An alle Spieler</translation>
+    </message>
+    <message>
+        <source>Enter sends, Esc closes</source>
+        <translation>Enter sendet, Esc schließt</translation>
     </message>
 </context>
 <context>

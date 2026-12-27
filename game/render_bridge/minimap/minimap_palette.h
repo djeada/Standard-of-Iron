@@ -42,7 +42,7 @@ struct Pigment {
 // yet is still plaster. The light falls from the upper left.
 namespace Palette {
 
-constexpr Pigment PLASTER{228, 214, 186};
+constexpr Pigment PLASTER{198, 183, 151};
 
 constexpr Pigment GRASS_LUSH{138, 156, 96};
 constexpr Pigment GRASS_DRY{158, 164, 82};
@@ -52,19 +52,19 @@ constexpr Pigment GROUND_ROCKY{175, 150, 109};
 
 constexpr Pigment FIELD{205, 181, 108};
 constexpr Pigment ROCK{168, 156, 140};
-constexpr Pigment SNOW{238, 240, 236};
+constexpr Pigment SNOW{222, 225, 222};
 constexpr Pigment WOOD{94, 119, 57};
 constexpr Pigment WOOD_LIT{128, 150, 78};
 constexpr Pigment WATER_DEEP{63, 135, 147};
 constexpr Pigment WATER_SHALLOW{125, 183, 178};
-constexpr Pigment ROAD{232, 219, 184};
+constexpr Pigment ROAD{216, 202, 166};
 constexpr Pigment CURSED{112, 96, 132};
 
 constexpr Pigment SUNLIGHT{255, 246, 220};
 constexpr Pigment SHADOW{62, 74, 80};
 
 constexpr Pigment ROOF{216, 161, 124};
-constexpr Pigment STONE{244, 235, 217};
+constexpr Pigment STONE{230, 219, 198};
 constexpr Pigment NEUTRAL{207, 197, 178};
 
 constexpr Pigment RIM_FRIEND{255, 252, 242};

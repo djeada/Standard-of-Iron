@@ -990,10 +990,6 @@ This may be a skirmish, or objectives have not been configured.</source>
 <context>
     <name>ChatPanel</name>
     <message>
-        <source>Write a message…</source>
-        <translation>Напишите сообщение…</translation>
-    </message>
-    <message>
         <source>No messages yet.</source>
         <translation>Сообщений пока нет.</translation>
     </message>
@@ -1004,6 +1000,10 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Send</source>
         <translation>Отправить</translation>
+    </message>
+    <message>
+        <source>Message…</source>
+        <translation>Сообщение…</translation>
     </message>
 </context>
 <context>
@@ -5777,10 +5777,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Врагов повержено</translation>
     </message>
     <message>
-        <source>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</source>
-        <translation>Следующее производственное здание (%1). Набирайте войска или торгуйте, не двигая камеру; удерживайте Shift с клавишей, чтобы взглянуть на него.</translation>
-    </message>
-    <message>
         <source>idle</source>
         <translation>без дела</translation>
     </message>
@@ -5815,6 +5811,14 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>%1 more</source>
         <translation>ещё %1</translation>
+    </message>
+    <message>
+        <source>Click for your next production building (%1). Right-click to go there as well.</source>
+        <translation>Щелчок: следующее производственное здание (%1). Правый щелчок: ещё и перейти к нему.</translation>
+    </message>
+    <message>
+        <source>Right-click to read what they are for.</source>
+        <translation>Правый щелчок: прочитать, для чего они нужны.</translation>
     </message>
 </context>
 <context>
@@ -8172,8 +8176,12 @@ Unseen: never scouted.</source>
         <translation>Чат</translation>
     </message>
     <message>
-        <source>To all players — Enter sends, Esc closes</source>
-        <translation>Всем игрокам — Enter отправляет, Esc закрывает</translation>
+        <source>To all players</source>
+        <translation>Всем игрокам</translation>
+    </message>
+    <message>
+        <source>Enter sends, Esc closes</source>
+        <translation>Enter отправляет, Esc закрывает</translation>
     </message>
 </context>
 <context>

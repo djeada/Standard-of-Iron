@@ -22,7 +22,7 @@ Item {
     property real name_size: Design.Typography.label
     property real title_size: unit_px < 800 ? Design.Typography.bodyLarge : Design.Typography.heading
 
-    readonly property color plaster: "#efe3cb"
+    readonly property color plaster: "#cebea2"
     readonly property color ink: "#2e1c1b"
     readonly property color sketch: "#7d2c1e"
     readonly property color road: "#641b52"

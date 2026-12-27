@@ -94,7 +94,12 @@ Rectangle {
             }
 
             Label {
-                text: root.model.isHuman ? qsTranslate("MapSelect", "Slot %1 • click to move seat").arg(Design.Numerals.roman(root.model.player_id)) : qsTranslate("MapSelect", "Slot %1 • AI").arg(Design.Numerals.roman(root.model.player_id))
+                id: slot_words
+
+                readonly property string said: root.model.isHuman ? qsTranslate("MapSelect", "Slot %1 • click to move seat").arg(Design.Numerals.roman(root.model.player_id)) : qsTranslate("MapSelect", "Slot %1 • AI").arg(Design.Numerals.roman(root.model.player_id))
+
+                // Where two lines are not enough, the tooltip says the rest.
+                text: slot_metrics.advanceWidth < width * 1.8 ? said : said.split(" • ")[0]
                 color: Design.Theme.inkMuted
                 font.pixelSize: Design.Typography.caption
                 fontSizeMode: Text.HorizontalFit
@@ -104,7 +109,20 @@ Rectangle {
                 elide: Text.ElideRight
                 Layout.fillWidth: true
 
+                TextMetrics {
+                    id: slot_metrics
+
+                    text: slot_words.said
+                    font: slot_words.font
+                }
+
+                ToolTip.visible: slot_mouse.containsMouse && slot_words.text !== slot_words.said
+                ToolTip.text: slot_words.said
+                ToolTip.delay: Design.Metrics.tooltipDelay
+
                 MouseArea {
+                    id: slot_mouse
+
                     anchors.fill: parent
                     enabled: (root.model.isHuman === true) && root.roster.map_slots.length > 1
                     hoverEnabled: enabled

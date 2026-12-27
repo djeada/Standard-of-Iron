@@ -990,10 +990,6 @@ Potrebbe trattarsi di una schermaglia o gli obiettivi potrebbero non essere conf
 <context>
     <name>ChatPanel</name>
     <message>
-        <source>Write a message…</source>
-        <translation>Scrivi un messaggio…</translation>
-    </message>
-    <message>
         <source>No messages yet.</source>
         <translation>Ancora nessun messaggio.</translation>
     </message>
@@ -1004,6 +1000,10 @@ Potrebbe trattarsi di una schermaglia o gli obiettivi potrebbero non essere conf
     <message>
         <source>Send</source>
         <translation>Invia</translation>
+    </message>
+    <message>
+        <source>Message…</source>
+        <translation>Messaggio…</translation>
     </message>
 </context>
 <context>
@@ -5775,10 +5775,6 @@ Potrebbe trattarsi di una schermaglia o gli obiettivi potrebbero non essere conf
         <translation>Nemici sconfitti</translation>
     </message>
     <message>
-        <source>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</source>
-        <translation>Edificio di produzione successivo (%1). Metti in coda truppe o commercia senza spostare la visuale. Tieni premuto Maiusc insieme al tasto per inquadrare l’edificio.</translation>
-    </message>
-    <message>
         <source>idle</source>
         <translation>senza incarico</translation>
     </message>
@@ -5813,6 +5809,14 @@ Potrebbe trattarsi di una schermaglia o gli obiettivi potrebbero non essere conf
     <message>
         <source>%1 more</source>
         <translation>altri %1</translation>
+    </message>
+    <message>
+        <source>Click for your next production building (%1). Right-click to go there as well.</source>
+        <translation>Clic: prossimo edificio di produzione (%1). Clic destro: vai anche lì.</translation>
+    </message>
+    <message>
+        <source>Right-click to read what they are for.</source>
+        <translation>Clic destro per leggere a cosa servono.</translation>
     </message>
 </context>
 <context>
@@ -8170,8 +8174,12 @@ Inesplorato: mai osservato.</translation>
         <translation>Chat</translation>
     </message>
     <message>
-        <source>To all players — Enter sends, Esc closes</source>
-        <translation>A tutti i giocatori — Invio per inviare, Esc per chiudere</translation>
+        <source>To all players</source>
+        <translation>A tutti i giocatori</translation>
+    </message>
+    <message>
+        <source>Enter sends, Esc closes</source>
+        <translation>Invio per inviare, Esc per chiudere</translation>
     </message>
 </context>
 <context>

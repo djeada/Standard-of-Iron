@@ -21,6 +21,8 @@ Rectangle {
     readonly property bool engaged: chip_mouse.containsMouse && interactive
     readonly property bool roomy: chip.width >= Design.Metrics.space24 * 5
     readonly property bool value_fits: value_metrics.advanceWidth <= text_area.width
+    // A value of several words that is too long takes the line of the caption as well.
+    readonly property bool takes_both_lines: value_metrics.advanceWidth * Design.Typography.minimumSize / Design.Typography.caption > text_area.width * 0.96 && /[\s-]/.test(chip.value)
 
     signal activated
 
@@ -102,7 +104,7 @@ Rectangle {
             Text {
                 width: parent.width
                 text: chip.caption
-                visible: chip.caption !== ""
+                visible: chip.caption !== "" && !chip.takes_both_lines
                 color: Design.Theme.inkMuted
                 font.pixelSize: Design.Typography.caption
                 fontSizeMode: Text.HorizontalFit
@@ -118,10 +120,10 @@ Rectangle {
                 font.pixelSize: Design.Typography.caption
                 font.bold: true
                 horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.NoWrap
+                wrapMode: chip.takes_both_lines ? Text.WordWrap : Text.NoWrap
                 fontSizeMode: Text.HorizontalFit
                 minimumPixelSize: Design.Typography.minimumSize
-                maximumLineCount: 1
+                maximumLineCount: chip.takes_both_lines ? 2 : 1
                 elide: Text.ElideRight
             }
         }

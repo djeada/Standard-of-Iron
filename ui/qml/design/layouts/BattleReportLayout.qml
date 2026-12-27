@@ -513,17 +513,22 @@ FocusScope {
                                 delegate: Text {
                                     required property var modelData
 
+                                    anchors.bottom: parent.bottom
                                     width: root.figureCellWidth
+                                    leftPadding: Design.Metrics.space8
                                     text: modelData.label
                                     color: Design.Theme.inkFaint
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.caption
                                     horizontalAlignment: Text.AlignRight
+                                    wrapMode: Text.WordWrap
+                                    maximumLineCount: 3
                                     elide: Text.ElideRight
                                 }
                             }
 
                             Text {
+                                anchors.bottom: parent.bottom
                                 width: root.scoreCellWidth
                                 text: qsTr("Score")
                                 color: Design.Theme.rubric
@@ -540,7 +545,7 @@ FocusScope {
                             anchors.leftMargin: Design.Metrics.space4 + Design.Metrics.space12
                             anchors.right: headerRow.left
                             anchors.rightMargin: Design.Metrics.space12
-                            anchors.verticalCenter: headerRow.verticalCenter
+                            anchors.bottom: headerRow.bottom
                             text: qsTr("Army")
                             color: Design.Theme.inkFaint
                             font.family: Design.Typography.family

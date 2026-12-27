@@ -12,6 +12,8 @@ Item {
 
     property string words: ""
     property string small_words: ""
+    // What the thing is called, where the wall is too crowded to write it down.
+    property string called: words
     // A price, in place of the small words: [{ key, amount, lacking }]
     property var costs: []
     // The words are a sentence and may take two lines.
@@ -47,7 +49,9 @@ Item {
     signal refused
 
     readonly property bool lit: pointer.containsMouse || activeFocus
-    readonly property real words_width: Math.max(sentence ? 0 : (length_with(words) - 24) * unit, small_line.visible ? small_line.implicitWidth : 0, price.visible ? price.implicitWidth : 0)
+    readonly property bool priced: costs.length > 0
+    // The same whether the stone is laid or not, else the pages of a wall would not add up.
+    readonly property real words_width: Math.max(sentence ? 0 : (length_with(words) - 24) * unit, priced ? price.implicitWidth : small_line.implicitWidth)
     readonly property bool cut_off: main_line.truncated || small_line.truncated || main_line.contentWidth > width - 6 * unit
 
     // The words as they are painted: in one line, or parted where both lines come out shortest.
@@ -86,7 +90,7 @@ Item {
     activeFocusOnTab: live
 
     Accessible.role: live ? Accessible.Button : Accessible.StaticText
-    Accessible.name: stone.words + (stone.small_words !== "" ? ", " + stone.small_words : "")
+    Accessible.name: stone.called + (stone.small_words !== "" ? ", " + stone.small_words : "")
     Accessible.description: stone.about
     Accessible.focusable: live
     Accessible.onPressAction: stone.take(Qt.LeftButton)
@@ -201,7 +205,7 @@ Item {
         width: stone.width - 8 * stone.unit
         anchors.horizontalCenter: parent.horizontalCenter
         horizontalAlignment: Text.AlignHCenter
-        visible: stone.costs.length === 0 && text !== ""
+        visible: !stone.priced && text !== ""
         text: stone.small_words
         textFormat: Text.PlainText
         color: main_line.color
@@ -219,7 +223,7 @@ Item {
         y: Math.round(85 * stone.unit - height / 2)
         anchors.horizontalCenter: parent.horizontalCenter
         spacing: 7 * stone.unit
-        visible: stone.costs.length > 0
+        visible: stone.priced
 
         Repeater {
             model: stone.costs.length

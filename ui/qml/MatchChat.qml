@@ -158,7 +158,8 @@ Item {
                 anchors.fill: parent
                 anchors.margins: Design.Metrics.space12
                 session: root.session
-                placeholder: qsTr("To all players — Enter sends, Esc closes")
+                placeholder: qsTr("To all players")
+                send_hint: qsTr("Enter sends, Esc closes")
                 onSent: root.close_chat()
                 onDismissed: root.close_chat()
                 // A click on the battlefield takes the keyboard back.

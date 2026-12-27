@@ -39,4 +39,12 @@ Item {
         mipmap: false
         opacity: root.artOpacity
     }
+
+    // The painting steps back behind what is written before it.
+    Rectangle {
+        anchors.fill: parent
+        visible: root.showsArt
+        color: Design.Theme.night
+        opacity: 0.42
+    }
 }

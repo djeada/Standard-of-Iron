@@ -990,10 +990,6 @@ This may be a skirmish, or objectives have not been configured.</source>
 <context>
     <name>ChatPanel</name>
     <message>
-        <source>Write a message…</source>
-        <translation>اكتب رسالة…</translation>
-    </message>
-    <message>
         <source>No messages yet.</source>
         <translation>لا توجد رسائل بعد.</translation>
     </message>
@@ -1004,6 +1000,10 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Send</source>
         <translation>أرسل</translation>
+    </message>
+    <message>
+        <source>Message…</source>
+        <translation>رسالة…</translation>
     </message>
 </context>
 <context>
@@ -5783,10 +5783,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>الأعداء المهزومون</translation>
     </message>
     <message>
-        <source>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</source>
-        <translation>مبنى الإنتاج التالي (%1). جنّد أو تاجر دون تحريك الكاميرا؛ اضغط Shift مع المفتاح للنظر إليه.</translation>
-    </message>
-    <message>
         <source>idle</source>
         <translation>بلا عمل</translation>
     </message>
@@ -5821,6 +5817,14 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>%1 more</source>
         <translation>%1 أخرى</translation>
+    </message>
+    <message>
+        <source>Click for your next production building (%1). Right-click to go there as well.</source>
+        <translation>انقر للانتقال إلى مبنى الإنتاج التالي (%1). انقر بالزر الأيمن للذهاب إليه أيضًا.</translation>
+    </message>
+    <message>
+        <source>Right-click to read what they are for.</source>
+        <translation>انقر بالزر الأيمن لتقرأ فائدتهم.</translation>
     </message>
 </context>
 <context>
@@ -8178,8 +8182,12 @@ Unseen: never scouted.</source>
         <translation>الدردشة</translation>
     </message>
     <message>
-        <source>To all players — Enter sends, Esc closes</source>
-        <translation>إلى جميع اللاعبين — Enter للإرسال وEsc للإغلاق</translation>
+        <source>To all players</source>
+        <translation>إلى جميع اللاعبين</translation>
+    </message>
+    <message>
+        <source>Enter sends, Esc closes</source>
+        <translation>Enter للإرسال وEsc للإغلاق</translation>
     </message>
 </context>
 <context>

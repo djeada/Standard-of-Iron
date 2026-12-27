@@ -44,13 +44,13 @@ public:
   [[nodiscard]] static auto backgroundRaised() -> QColor { return {"#191A1E"}; }
   [[nodiscard]] static auto panelIron() -> QColor { return {"#232429"}; }
   [[nodiscard]] static auto panelLeather() -> QColor { return {"#392A24"}; }
-  [[nodiscard]] static auto parchment() -> QColor { return {"#EAD7AE"}; }
+  [[nodiscard]] static auto parchment() -> QColor { return {"#CBB88F"}; }
   [[nodiscard]] static auto ink() -> QColor { return {"#271B13"}; }
-  [[nodiscard]] static auto inkMuted() -> QColor { return {"#56412A"}; }
+  [[nodiscard]] static auto inkMuted() -> QColor { return {"#4A3722"}; }
   // Words over the open field, and the dark line that sets them off from it.
-  [[nodiscard]] static auto limewash() -> QColor { return {"#FBF4E2"}; }
+  [[nodiscard]] static auto limewash() -> QColor { return {"#F3E8CF"}; }
   [[nodiscard]] static auto limewashEdge() -> QColor { return {"#C02A1810"}; }
-  [[nodiscard]] static auto rubric() -> QColor { return {"#841C19"}; }
+  [[nodiscard]] static auto rubric() -> QColor { return {"#7A1715"}; }
 
   // The face everything is read in. main() makes it the application font, so
   // text that names no family gets it too.

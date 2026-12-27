@@ -42,11 +42,12 @@ Item {
     readonly property var placement: ready && game.placement ? game.placement : null
 
     // Zero while everything fits; with every step something is drawn closer together: the
-    // men, then squads of one kind and the stores, then the words, then the stores of a crew.
+    // men, then squads of one kind and the stores, then the words, then the stores of a crew,
+    // and at last the names go and only the figures and their keys are left.
     // What a step does is asked of the step and never of the wall as it stands, or the wall
     // would swing between two lengths.
     property int fold: 0
-    readonly property var men_at: [30, 15, 15, 15, 6]
+    readonly property var men_at: [30, 15, 15, 15, 6, 4]
     readonly property bool few_squads: book.selection_count > 1 && book.selection_count <= 6
 
     function by_unit_at(level) {
@@ -55,6 +56,10 @@ Item {
 
     function short_words_at(level) {
         return level >= 3;
+    }
+
+    function nameless_at(level) {
+        return level >= 5;
     }
 
     // The wall turns its page: the words of the game itself in place of the match.
@@ -133,13 +138,15 @@ Item {
             return;
         let offered = 0;
         for (let i = 0; i < offer_stones.count; ++i)
-            offered += offer_stones.itemAt(i) ? offer_stones.itemAt(i).implicitWidth / wall.unit : 0;
-        const least_offered = wall.offers_open ? Math.min(offered, 620) : 0;
+            offered += wall.offers_open && offer_stones.itemAt(i) ? offer_stones.itemAt(i).implicitWidth / wall.unit : 0;
+        // Everything that is offered is to be seen at once. Only where the letters could no
+        // longer be read is it parted into pages.
+        const last = wall.men_at.length - (wall.offers_open ? 2 : 1);
         let level = 0;
-        while (level < wall.men_at.length - 1 && wall.measure(level) + least_offered > room)
+        while (level < last && wall.measure(level) + offered > room)
             level += 1;
         const fixed = wall.measure(level);
-        const shrink = Math.max(0.6, Math.min(1, room / (fixed + least_offered)));
+        const shrink = Math.max(wall.offers_open ? 0.84 : 0.6, Math.min(1, room / (fixed + offered)));
         wall.fold = level;
         if (Math.abs(shrink - wall.shrink) > 0.02 || shrink === 1)
             wall.shrink = shrink;
@@ -301,9 +308,19 @@ Item {
             return shown && single === wall.by_unit_at(level);
         }
 
+        readonly property bool nameless: wall.nameless_at(wall.fold)
+
         function width_at(level) {
-            return shown_at(level) ? Math.max(words_width / unit + 24, least_width_of(wall.men_at[level])) : 0;
+            const men = least_width_of(wall.men_at[level]);
+            if (!shown_at(level))
+                return 0;
+            return wall.nameless_at(level) ? men : Math.max(nameless ? length_with(called) : words_width / unit + 24, men);
         }
+
+        called: group.name || ""
+        words: nameless ? "" : called
+        small_words: nameless ? String(group.soldiers || group.count || "") : tally
+        tooltip.title: nameless ? called : ""
 
         unit: wall.unit
         nation: wall.nation
@@ -416,7 +433,7 @@ Item {
                 small_words: modelData.hotkey
                 about: modelData.about
                 tooltip.summary: about
-                chosen: false
+                chosen: modelData.key === "follow" && !!game.camera && game.camera.following_selection === true
                 onTaken: {
                     Design.UiSound.activate();
                     switch (modelData.key) {
@@ -533,8 +550,10 @@ Item {
             tooltip.title: qsTr("Manpower")
             tooltip.summary: about
             tooltip.details: tooltip.visible && wall.ready ? [report.fact(qsTr("Players"), wall.facts.owners_tooltip()), report.fact(qsTr("Enemies defeated"), game.enemy_troops_defeated)] : []
-            tooltip.status: qsTr("Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.").arg(InputBindings.display_shortcut_for("rts.cycle_production_building"))
-            onTaken: wall.facts.cycle_production_building(false)
+            tooltip.status: qsTr("Click for your next production building (%1). Right-click to go there as well.").arg(InputBindings.display_shortcut_for("rts.cycle_production_building"))
+            onTaken: function (button) {
+                wall.facts.cycle_production_building(button === Qt.RightButton);
+            }
 
             Miniature {
                 x: -width / 2
@@ -637,20 +656,26 @@ Item {
                 readonly property var entry: book.command_by_id(modelData)
 
                 function width_at(level) {
-                    return shown_at(level) ? length_with(wall.short_words_at(level) ? face.short_label : face.label) : 0;
+                    if (!shown_at(level))
+                        return 0;
+                    return wall.nameless_at(level) ? bare_width : Math.max(100, length_with(wall.short_words_at(level) ? face.short_label : face.label));
                 }
 
-                implicitWidth: Math.round(length_with(words) * unit)
+                readonly property real bare_width: 62
+                readonly property bool nameless: wall.nameless_at(wall.fold)
+
+                implicitWidth: Math.round((nameless ? bare_width : length_with(words)) * unit)
 
                 readonly property var face: (book.action_states, book.current_command_mode, book.face_of(entry))
 
                 objectName: "order_" + modelData
                 most_width: 150
                 pattern: index + 2
-                least_width: 100
+                least_width: nameless ? bare_width : 100
                 shown: !wall.more_open
-                words: wall.short_words_at(wall.fold) ? face.short_label : face.label
-                small_words: face.placing ? (modelData === "build" ? qsTr("Choose one") : qsTr("Pick a target")) : face.status !== "" ? face.status : face.coverage !== "" ? face.coverage : face.hotkey
+                called: face.label
+                words: nameless ? "" : wall.short_words_at(wall.fold) ? face.short_label : face.label
+                small_words: nameless ? face.hotkey : face.placing ? (modelData === "build" ? qsTr("Choose one") : qsTr("Pick a target")) : face.status !== "" ? face.status : face.coverage !== "" ? face.coverage : face.hotkey
                 possible: !face.blocked
                 chosen: face.active || face.placing
                 pointed_out: book.tutorial_spotlights(modelData)
@@ -760,6 +785,7 @@ Item {
                 tooltip.hotkey: offer.hotkey || ""
                 tooltip.summary: (offer.repeating ? qsTr("Recruiting on repeat. Ctrl-click to stop.") + "\n" : "") + (offer.tooltip || "")
                 tooltip.warning: possible ? "" : offer.reason || ""
+                tooltip.status: offer.unit_type ? qsTr("Right-click to read what they are for.") : ""
                 onTaken: function (button) {
                     if (button === Qt.RightButton && offer.unit_type)
                         wall.unit_profile_requested(offer.unit_type, offer.nation || "", false);
@@ -837,6 +863,49 @@ Item {
         anchors.left: row.right
         unit: wall.unit
         nation: wall.nation
+    }
+
+    // Where the stores had to make room, what is left in them is written over the map.
+    Row {
+        id: stores_line
+
+        objectName: "storesLine"
+        x: map_stone.map_zone.x
+        y: wall.map_zone.y - height - 6 * wall.unit
+        spacing: 16 * wall.unit
+        visible: wall.stores_needed && wall.fold >= 4 && !wall.more_open && !wall.facts.convoyEscort
+
+        Repeater {
+            model: stores_line.visible ? EconomyGuide.resourceOrder.concat("reserve") : []
+
+            delegate: Row {
+                id: left_of
+
+                required property string modelData
+                readonly property var entry: modelData === "reserve" ? ({
+                        "amount": wall.facts.manpower(),
+                        "shortfall": 0
+                    }) : wall.facts.resource_entry(modelData)
+
+                visible: entry !== null
+                spacing: 4 * wall.unit
+
+                Image {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.round(28 * wall.unit)
+                    height: width
+                    source: "qrc:/assets/visuals/miniatures/costs/" + left_of.modelData + ".png"
+                    fillMode: Image.PreserveAspectFit
+                    mipmap: true
+                }
+
+                Lime {
+                    text: left_of.entry ? String(left_of.entry.amount || 0) : ""
+                    refused: !!left_of.entry && left_of.entry.shortfall > 0
+                    font.pixelSize: Design.Typography.painted(25, wall.unit)
+                }
+            }
+        }
     }
 
     // What an order still needs, or why it was refused: one line over the wall.

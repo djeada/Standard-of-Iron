@@ -195,6 +195,8 @@ Item {
             }
 
             ScrollView {
+                id: facts_scroll
+
                 objectName: "unitInspectScroll"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -202,7 +204,7 @@ Item {
                 ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
                 ColumnLayout {
-                    width: container.width - Design.Metrics.space24 * 2
+                    width: facts_scroll.availableWidth - Design.Metrics.scrollBarThickness
                     spacing: Design.Metrics.space12
 
                     Text {

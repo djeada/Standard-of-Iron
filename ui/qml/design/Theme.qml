@@ -17,19 +17,21 @@ QtObject {
     // Iron-gall ink, the same thinned, and what is left of it where a thing is not to be had.
     readonly property color ink: highContrast ? "#000000" : Core.Theme.ink
     readonly property color inkMuted: highContrast ? "#1a1a1a" : Core.Theme.inkMuted
-    readonly property color inkFaint: highContrast ? "#4a4a4a" : "#7b6547"
+    readonly property color inkFaint: highContrast ? "#4a4a4a" : "#69533a"
     // The red the Romans painted into the letters of an inscription, for whatever heads a
     // passage or wants to be noticed.
     readonly property color rubric: highContrast ? "#5a0000" : Core.Theme.rubric
     readonly property color focus: ink
 
-    readonly property color success: highContrast ? "#003a10" : A11y.redGreenImpaired ? "#0f4c75" : "#2f4d1c"
+    readonly property color success: highContrast ? "#003a10" : A11y.redGreenImpaired ? "#0f4c75" : "#23400f"
     readonly property color danger: A11y.redGreenImpaired && !highContrast ? "#8a3d00" : rubric
-    readonly property color warning: highContrast ? "#5a2d00" : A11y.blueYellowImpaired ? "#7a2350" : "#74400a"
+    readonly property color warning: highContrast ? "#5a2d00" : A11y.blueYellowImpaired ? "#7a2350" : "#5c3005"
 
     // Words over the open field and on a stroke of the brush, and the dark line that sets
     // them off from the field.
     readonly property color limewash: Core.Theme.limewash
+    // The same a little thinner, for what comes second.
+    readonly property color limewashMuted: highContrast ? limewash : "#d8c9aa"
     readonly property color limewashEdge: Core.Theme.limewashEdge
     // Said over the field, a thing gained and a thing going wrong.
     readonly property color limewashGood: highContrast ? "#7ee39a" : A11y.redGreenImpaired ? "#56b4e9" : "#9ddaab"

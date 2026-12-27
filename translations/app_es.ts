@@ -990,10 +990,6 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
 <context>
     <name>ChatPanel</name>
     <message>
-        <source>Write a message…</source>
-        <translation>Escribe un mensaje…</translation>
-    </message>
-    <message>
         <source>No messages yet.</source>
         <translation>Aún no hay mensajes.</translation>
     </message>
@@ -1004,6 +1000,10 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     <message>
         <source>Send</source>
         <translation>Enviar</translation>
+    </message>
+    <message>
+        <source>Message…</source>
+        <translation>Mensaje…</translation>
     </message>
 </context>
 <context>
@@ -5775,10 +5775,6 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>Enemigos derrotados</translation>
     </message>
     <message>
-        <source>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</source>
-        <translation>Siguiente edificio de producción (%1). Recluta o comercia sin mover la cámara; mantén Mayús con la tecla para mirarlo.</translation>
-    </message>
-    <message>
         <source>idle</source>
         <translation>sin tarea</translation>
     </message>
@@ -5813,6 +5809,14 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     <message>
         <source>%1 more</source>
         <translation>%1 más</translation>
+    </message>
+    <message>
+        <source>Click for your next production building (%1). Right-click to go there as well.</source>
+        <translation>Clic: siguiente edificio de producción (%1). Clic derecho: ir también allí.</translation>
+    </message>
+    <message>
+        <source>Right-click to read what they are for.</source>
+        <translation>Clic derecho para leer para qué sirven.</translation>
     </message>
 </context>
 <context>
@@ -8170,8 +8174,12 @@ Sin ver: nunca explorado.</translation>
         <translation>Chat</translation>
     </message>
     <message>
-        <source>To all players — Enter sends, Esc closes</source>
-        <translation>A todos los jugadores: Intro envía, Esc cierra</translation>
+        <source>To all players</source>
+        <translation>A todos los jugadores</translation>
+    </message>
+    <message>
+        <source>Enter sends, Esc closes</source>
+        <translation>Intro envía, Esc cierra</translation>
     </message>
 </context>
 <context>

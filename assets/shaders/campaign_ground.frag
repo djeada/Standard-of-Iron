@@ -20,6 +20,8 @@ uniform float u_calm;
 out vec4 frag_color;
 
 const vec3 k_plaster_shade = vec3(0.66, 0.56, 0.57);
+// The wall is seen by evening light, like the pages written on it.
+const vec3 k_evening = vec3(0.86, 0.835, 0.80);
 const vec3 k_sun = vec3(1.0, 0.95, 0.82);
 const vec3 k_open_sea = vec3(0.427, 0.675, 0.682);
 const vec3 k_drawn_coast = vec3(0.54, 0.36, 0.33);
@@ -95,5 +97,5 @@ void main() {
   vec2 rim = min(v_uv, 1.0 - v_uv) / pixel;
   float inside = clamp(min(rim.x, rim.y), 0.0, 1.0);
   vec2 fade = smoothstep(vec2(1.0), vec2(0.45, 0.25), abs(v_patch));
-  frag_color = vec4(mix(u_plaster, color, inside), mix(1.0, fade.x * fade.y, u_calm));
+  frag_color = vec4(mix(u_plaster, color, inside) * k_evening, mix(1.0, fade.x * fade.y, u_calm));
 }

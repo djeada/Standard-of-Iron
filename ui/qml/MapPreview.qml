@@ -264,9 +264,9 @@ Rectangle {
             anchors.left: parent.left
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter
-            anchors.leftMargin: Design.Metrics.space8
-            anchors.rightMargin: Design.Metrics.space8
-            spacing: Design.Metrics.space8
+            anchors.leftMargin: Design.Metrics.space4
+            anchors.rightMargin: Design.Metrics.space4
+            spacing: Design.Metrics.space4
 
             Image {
                 Layout.preferredWidth: Design.Metrics.space24
