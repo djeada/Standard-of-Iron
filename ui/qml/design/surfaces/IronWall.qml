@@ -19,10 +19,15 @@ Item {
     }
 
     BorderImage {
-        anchors.fill: parent
-        anchors.leftMargin: -root.wear
-        anchors.rightMargin: -root.wear
-        anchors.topMargin: -root.wear
+        // A small piece of wall has small chips in its edge.
+        readonly property real grain: Math.max(0.3, Math.min(1, root.width / 700, root.height / 420))
+
+        x: -root.wear * grain
+        y: -root.wear * grain
+        width: root.width / grain + 2 * root.wear
+        height: root.height / grain + root.wear
+        scale: grain
+        transformOrigin: Item.TopLeft
         visible: !Design.Theme.highContrast
         source: "qrc:/assets/ui/wall_piece.png"
         border.left: 150

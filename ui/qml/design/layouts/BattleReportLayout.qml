@@ -49,7 +49,7 @@ FocusScope {
 
     readonly property real sheetWidth: Math.max(0, Math.min(root.width - Design.Metrics.space24 * 2, Design.Metrics.space24 * 44))
     readonly property bool compact: root.sheetWidth < Design.Metrics.space24 * 31
-    readonly property real figureCellWidth: Math.round(Design.Metrics.space24 * 3.2)
+    readonly property real figureCellWidth: Math.round(Design.Metrics.space24 * 3.5)
     readonly property real scoreCellWidth: Math.round(Design.Metrics.space24 * 4.4)
 
     readonly property var visibleColumns: {

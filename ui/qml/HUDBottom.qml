@@ -516,7 +516,7 @@ Item {
 
                 objectName: "store_" + modelData
                 pattern: index + 1
-                least_width: 86
+                least_width: Math.max(86, small_length(small_words))
                 goes_at: wall.stores_needed ? 4 : 2
                 shown: entry !== null && !wall.facts.convoyEscort && !wall.more_open
                 words: String(held)
@@ -541,7 +541,7 @@ Item {
         Stone {
             objectName: "menStone"
             pattern: 2
-            least_width: 94
+            least_width: Math.max(94, small_length(small_words))
             goes_at: wall.stores_needed ? 4 : 2
             shown: !wall.facts.convoyEscort && !wall.more_open
             words: String(wall.facts.manpower())
@@ -567,7 +567,7 @@ Item {
         Stone {
             objectName: "idleStone"
             pattern: 3
-            least_width: 94
+            least_width: Math.max(94, small_length(small_words))
             goes_at: 2
             shown: wall.facts.idle_builders > 0 && !wall.facts.convoyEscort && !wall.more_open && !wall.crew_selected
             words: String(wall.facts.idle_builders)

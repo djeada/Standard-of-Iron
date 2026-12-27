@@ -74,6 +74,11 @@ Item {
         return Math.max(stone.least_width, stone.longest_line(setting) * (setting.includes("\n") ? stone.two_line_share : 1) + 24);
     }
 
+    // How long it has to be for a second line that never changes, like the name of the goods.
+    function small_length(words) {
+        return WallStyle.length_of(words) * 0.74 + 10;
+    }
+
     function take(button) {
         if (!stone.live)
             return;
