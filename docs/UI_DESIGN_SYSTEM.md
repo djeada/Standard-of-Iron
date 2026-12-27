@@ -211,10 +211,10 @@ the defaults for the army view.
 | ---------------- | ------------------------------------------------ |
 | Edge scroll      | Move the cursor to a screen edge                 |
 | Pan              | Arrow keys or WASD, with Shift for a double step |
-| Drag pan         | Middle-drag                                      |
+| Drag pan         | Shift + middle-drag                              |
 | Zoom             | Mouse wheel or Page Up and Page Down             |
-| Rotate           | Q and E, or Alt + middle-drag                    |
-| Tilt             | Ctrl + Up and Ctrl + Down                        |
+| Rotate           | Middle-drag left or right, or Q and E            |
+| Tilt             | Middle-drag up or down, or Ctrl + Up / Down      |
 | Minimap jump     | Left-click or drag on the minimap                |
 | Follow selection | More, then Follow, on the wall                   |
 | Reset            | Home, or More, then To the camp                  |

@@ -573,8 +573,8 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Przesuwanie przeciąganiem</translation>
     </message>
     <message>
-        <source>Hold middle button and drag</source>
-        <translation>Przytrzymaj środkowy przycisk i przeciągnij</translation>
+        <source>Hold Shift and drag with the middle button</source>
+        <translation>Przytrzymaj Shift i przeciągnij środkowym przyciskiem myszy</translation>
     </message>
     <message>
         <source>Drags the ground under the cursor. Edge scroll pauses while you drag so the two never fight.</source>
@@ -601,16 +601,16 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Obrót</translation>
     </message>
     <message>
-        <source>Swings the view around the point you are looking at. Hold Shift to swing further, or hold Alt and drag with the middle button.</source>
-        <translation>Obraca widok wokół punktu, na który patrzysz. Przytrzymaj Shift, by obrócić dalej, albo przytrzymaj Alt i przeciągnij środkowym przyciskiem.</translation>
+        <source>Swings the view around the point you are looking at. Hold Shift with the keys to swing further.</source>
+        <translation>Obraca widok wokół punktu, na który patrzysz. Przytrzymaj Shift podczas używania klawiszy obrotu, aby obrócić widok dalej.</translation>
     </message>
     <message>
         <source>Tilt</source>
         <translation>Pochylenie</translation>
     </message>
     <message>
-        <source>Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift to tilt further.</source>
-        <translation>Podnosi kamerę ku widokowi z góry albo opuszcza ją ku horyzontowi. Przytrzymaj Shift, by pochylić dalej.</translation>
+        <source>Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift with the keys to tilt further.</source>
+        <translation>Unosi kamerę do widoku z góry lub opuszcza ją ku horyzontowi. Przytrzymaj Shift podczas używania klawiszy nachylenia, aby bardziej pochylić kamerę.</translation>
     </message>
     <message>
         <source>Click minimap</source>
@@ -655,6 +655,18 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>%1, or More and then To the camp</source>
         <translation>%1 albo Więcej, a potem Do obozu</translation>
+    </message>
+    <message>
+        <source>Shift + middle-drag</source>
+        <translation>Shift + przeciąganie środkowym</translation>
+    </message>
+    <message>
+        <source>Middle-drag left or right, or %1</source>
+        <translation>Przeciągnij środkowym przyciskiem w lewo lub w prawo albo użyj %1</translation>
+    </message>
+    <message>
+        <source>Middle-drag up or down, or %1</source>
+        <translation>Przeciągnij środkowym przyciskiem w górę lub w dół albo użyj %1</translation>
     </message>
 </context>
 <context>
@@ -15895,8 +15907,8 @@ Czas budowy: %3 s</translation>
         <translation>Przewijanie przy krawędzi</translation>
     </message>
     <message>
-        <source>Pans the camera when the cursor reaches the edge of the screen. Keyboard panning, right-drag and the minimap keep working either way.</source>
-        <translation>Przesuwa kamerę, gdy kursor dojdzie do krawędzi ekranu. Przesuwanie klawiaturą, przeciąganie prawym przyciskiem i minimapa działają tak czy inaczej.</translation>
+        <source>Pans the camera at the screen edges. You can also pan with the keyboard, the minimap or Shift + middle-drag.</source>
+        <translation>Przesuwa kamerę przy krawędziach ekranu. Możesz też użyć klawiatury, minimapy lub przeciągnąć środkowym przyciskiem z wciśniętym klawiszem Shift.</translation>
     </message>
     <message>
         <source>Edge scroll strength:</source>
@@ -16135,8 +16147,8 @@ Czas budowy: %3 s</translation>
         <translation>Prędkości kamery</translation>
     </message>
     <message>
-        <source>The three speeds below scale keyboard panning, zooming and rotation. Mouse drag and minimap movement stay unchanged.</source>
-        <translation>Trzy prędkości poniżej skalują przesuwanie, przybliżanie i obracanie klawiaturą. Przeciąganie myszą i ruch po minimapie pozostają bez zmian.</translation>
+        <source>The three speeds below scale keyboard panning, zooming and rotation. Drag with the middle button to rotate or tilt. Mouse drag and minimap movement stay unchanged.</source>
+        <translation>Trzy prędkości poniżej regulują przesuwanie, przybliżanie i obracanie klawiaturą. Przeciągnij środkowym przyciskiem, aby obrócić lub pochylić kamerę. Przeciąganie myszą i ruch po minimapie pozostają bez zmian.</translation>
     </message>
     <message>
         <source>Leading the commander</source>

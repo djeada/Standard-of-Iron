@@ -565,8 +565,8 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Ziehen-Schwenk</translation>
     </message>
     <message>
-        <source>Hold middle button and drag</source>
-        <translation>Mittlere Maustaste halten und ziehen</translation>
+        <source>Hold Shift and drag with the middle button</source>
+        <translation>Umschalt gedrückt halten und mit der mittleren Maustaste ziehen</translation>
     </message>
     <message>
         <source>Drags the ground under the cursor. Edge scroll pauses while you drag so the two never fight.</source>
@@ -581,8 +581,8 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Drehen</translation>
     </message>
     <message>
-        <source>Swings the view around the point you are looking at. Hold Shift to swing further, or hold Alt and drag with the middle button.</source>
-        <translation>Schwenkt die Ansicht um den betrachteten Punkt. Mit gehaltener Umschalttaste weiter, oder mit gehaltener Alt-Taste und der mittleren Maustaste ziehen.</translation>
+        <source>Swings the view around the point you are looking at. Hold Shift with the keys to swing further.</source>
+        <translation>Dreht die Ansicht um den betrachteten Punkt. Halte beim Drehen mit den Tasten Umschalt gedrückt, um weiter zu drehen.</translation>
     </message>
     <message>
         <source>Click minimap</source>
@@ -637,8 +637,8 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Neigen</translation>
     </message>
     <message>
-        <source>Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift to tilt further.</source>
-        <translation>Hebt die Kamera in eine Draufsicht oder senkt sie zum Horizont. Mit Umschalt neigst du weiter.</translation>
+        <source>Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift with the keys to tilt further.</source>
+        <translation>Hebt die Kamera in eine Draufsicht oder senkt sie zum Horizont. Halte beim Neigen mit den Tasten Umschalt gedrückt, um die Kamera stärker zu neigen.</translation>
     </message>
     <message>
         <source>Returns the view to your own camp, framed the way the battle opened.</source>
@@ -655,6 +655,18 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     <message>
         <source>%1, or More and then To the camp</source>
         <translation>%1 oder Mehr und dann Zum Lager</translation>
+    </message>
+    <message>
+        <source>Shift + middle-drag</source>
+        <translation>Umschalt + mittlere Taste ziehen</translation>
+    </message>
+    <message>
+        <source>Middle-drag left or right, or %1</source>
+        <translation>Mit der mittleren Maustaste nach links oder rechts ziehen oder %1 drücken</translation>
+    </message>
+    <message>
+        <source>Middle-drag up or down, or %1</source>
+        <translation>Mit der mittleren Maustaste nach oben oder unten ziehen oder %1 drücken</translation>
     </message>
 </context>
 <context>
@@ -15999,8 +16011,8 @@ Bauzeit: %3s</translation>
         <translation>ElevenLabs</translation>
     </message>
     <message>
-        <source>Pans the camera when the cursor reaches the edge of the screen. Keyboard panning, right-drag and the minimap keep working either way.</source>
-        <translation>Schwenkt die Kamera, wenn der Zeiger den Bildschirmrand erreicht. Tastatur-Schwenk, Ziehen mit rechts und die Minikarte funktionieren in jedem Fall weiter.</translation>
+        <source>Pans the camera at the screen edges. You can also pan with the keyboard, the minimap or Shift + middle-drag.</source>
+        <translation>Schwenkt die Kamera am Bildschirmrand. Du kannst auch die Tastatur oder die Minikarte nutzen oder mit gedrückter Umschalttaste und der mittleren Maustaste ziehen.</translation>
     </message>
     <message>
         <source>Edge scroll strength:</source>
@@ -16131,8 +16143,8 @@ Bauzeit: %3s</translation>
         <translation>Kamerageschwindigkeiten</translation>
     </message>
     <message>
-        <source>The three speeds below scale keyboard panning, zooming and rotation. Mouse drag and minimap movement stay unchanged.</source>
-        <translation>Die drei Geschwindigkeiten unten skalieren Schwenken, Zoomen und Drehen über die Tastatur. Ziehen mit der Maus und Bewegungen auf der Minikarte bleiben unverändert.</translation>
+        <source>The three speeds below scale keyboard panning, zooming and rotation. Drag with the middle button to rotate or tilt. Mouse drag and minimap movement stay unchanged.</source>
+        <translation>Die drei Geschwindigkeiten unten regeln Schwenken, Zoomen und Drehen über die Tastatur. Ziehe mit der mittleren Maustaste zum Drehen oder Neigen. Ziehen mit der Maus und Bewegungen auf der Minikarte bleiben unverändert.</translation>
     </message>
     <message>
         <source>Leading the commander</source>

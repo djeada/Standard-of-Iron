@@ -565,8 +565,8 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Movimento por arrasto</translation>
     </message>
     <message>
-        <source>Hold middle button and drag</source>
-        <translation>Segure o botão do meio e arraste</translation>
+        <source>Hold Shift and drag with the middle button</source>
+        <translation>Segure Shift e arraste com o botão do meio</translation>
     </message>
     <message>
         <source>Drags the ground under the cursor. Edge scroll pauses while you drag so the two never fight.</source>
@@ -581,8 +581,8 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Girar</translation>
     </message>
     <message>
-        <source>Swings the view around the point you are looking at. Hold Shift to swing further, or hold Alt and drag with the middle button.</source>
-        <translation>Gira a vista em torno do ponto que você está olhando. Segure Shift para girar mais, ou segure Alt e arraste com o botão do meio.</translation>
+        <source>Swings the view around the point you are looking at. Hold Shift with the keys to swing further.</source>
+        <translation>Gira a vista em torno do ponto que você está olhando. Segure Shift ao usar as teclas de rotação para girar mais.</translation>
     </message>
     <message>
         <source>Click minimap</source>
@@ -637,8 +637,8 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Inclinar</translation>
     </message>
     <message>
-        <source>Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift to tilt further.</source>
-        <translation>Eleva a câmera para uma visão de cima ou a baixa em direção ao horizonte. Segure Shift para inclinar mais.</translation>
+        <source>Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift with the keys to tilt further.</source>
+        <translation>Eleva a câmera para uma vista de cima ou a abaixa em direção ao horizonte. Segure Shift ao usar as teclas de inclinação para inclinar mais.</translation>
     </message>
     <message>
         <source>Returns the view to your own camp, framed the way the battle opened.</source>
@@ -655,6 +655,18 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     <message>
         <source>%1, or More and then To the camp</source>
         <translation>%1, ou Mais e depois Ao acampamento</translation>
+    </message>
+    <message>
+        <source>Shift + middle-drag</source>
+        <translation>Shift + arrastar com o botão do meio</translation>
+    </message>
+    <message>
+        <source>Middle-drag left or right, or %1</source>
+        <translation>Arraste com o botão do meio para a esquerda ou direita ou use %1</translation>
+    </message>
+    <message>
+        <source>Middle-drag up or down, or %1</source>
+        <translation>Arraste com o botão do meio para cima ou para baixo ou use %1</translation>
     </message>
 </context>
 <context>
@@ -15999,8 +16011,8 @@ Tempo de construção: %3s</translation>
         <translation>ElevenLabs</translation>
     </message>
     <message>
-        <source>Pans the camera when the cursor reaches the edge of the screen. Keyboard panning, right-drag and the minimap keep working either way.</source>
-        <translation>Move a câmera quando o cursor alcança a borda da tela. O teclado, o arrasto com o botão direito e o minimapa continuam funcionando de qualquer forma.</translation>
+        <source>Pans the camera at the screen edges. You can also pan with the keyboard, the minimap or Shift + middle-drag.</source>
+        <translation>Move a câmera nas bordas da tela. Você também pode usar o teclado, o minimapa ou arrastar com o botão do meio enquanto segura Shift.</translation>
     </message>
     <message>
         <source>Edge scroll strength:</source>
@@ -16131,8 +16143,8 @@ Tempo de construção: %3s</translation>
         <translation>Velocidades da câmera</translation>
     </message>
     <message>
-        <source>The three speeds below scale keyboard panning, zooming and rotation. Mouse drag and minimap movement stay unchanged.</source>
-        <translation>As três velocidades abaixo ajustam o deslocamento, o zoom e a rotação pelo teclado. Arrastar com o mouse e o movimento pelo minimapa não mudam.</translation>
+        <source>The three speeds below scale keyboard panning, zooming and rotation. Drag with the middle button to rotate or tilt. Mouse drag and minimap movement stay unchanged.</source>
+        <translation>As três velocidades abaixo ajustam o deslocamento, o zoom e a rotação pelo teclado. Arraste com o botão do meio para girar ou inclinar a câmera. Arrastar com o mouse e o movimento pelo minimapa não mudam.</translation>
     </message>
     <message>
         <source>Leading the commander</source>

@@ -643,7 +643,8 @@ Item {
                         is_selecting = false;
                         selectionBox.visible = false;
                     }
-                    mouseArea.middle_orbit = (mouse.modifiers & Qt.AltModifier) !== 0;
+                    // Keep the gesture chosen on press even if Shift changes mid-drag.
+                    mouseArea.middle_orbit = CameraGuide.middle_drag_orbits(mouse.modifiers);
                     if (mouseArea.middle_orbit)
                         game.camera.orbit_drag_begin(mouse.x, mouse.y);
                     else

@@ -565,8 +565,8 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Drag pan</translation>
     </message>
     <message>
-        <source>Hold middle button and drag</source>
-        <translation>Hold middle button and drag</translation>
+        <source>Hold Shift and drag with the middle button</source>
+        <translation>Hold Shift and drag with the middle button</translation>
     </message>
     <message>
         <source>Drags the ground under the cursor. Edge scroll pauses while you drag so the two never fight.</source>
@@ -581,8 +581,8 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Rotate</translation>
     </message>
     <message>
-        <source>Swings the view around the point you are looking at. Hold Shift to swing further, or hold Alt and drag with the middle button.</source>
-        <translation>Swings the view around the point you are looking at. Hold Shift to swing further, or hold Alt and drag with the middle button.</translation>
+        <source>Swings the view around the point you are looking at. Hold Shift with the keys to swing further.</source>
+        <translation>Swings the view around the point you are looking at. Hold Shift with the keys to swing further.</translation>
     </message>
     <message>
         <source>Click minimap</source>
@@ -637,8 +637,8 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Tilt</translation>
     </message>
     <message>
-        <source>Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift to tilt further.</source>
-        <translation>Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift to tilt further.</translation>
+        <source>Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift with the keys to tilt further.</source>
+        <translation>Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift with the keys to tilt further.</translation>
     </message>
     <message>
         <source>Returns the view to your own camp, framed the way the battle opened.</source>
@@ -655,6 +655,18 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>%1, or More and then To the camp</source>
         <translation>%1, or More and then To the camp</translation>
+    </message>
+    <message>
+        <source>Shift + middle-drag</source>
+        <translation>Shift + middle-drag</translation>
+    </message>
+    <message>
+        <source>Middle-drag left or right, or %1</source>
+        <translation>Middle-drag left or right, or %1</translation>
+    </message>
+    <message>
+        <source>Middle-drag up or down, or %1</source>
+        <translation>Middle-drag up or down, or %1</translation>
     </message>
 </context>
 <context>
@@ -15999,8 +16011,8 @@ Build time: %3s</translation>
         <translation>ElevenLabs</translation>
     </message>
     <message>
-        <source>Pans the camera when the cursor reaches the edge of the screen. Keyboard panning, right-drag and the minimap keep working either way.</source>
-        <translation>Pans the camera when the cursor reaches the edge of the screen. Keyboard panning, right-drag and the minimap keep working either way.</translation>
+        <source>Pans the camera at the screen edges. You can also pan with the keyboard, the minimap or Shift + middle-drag.</source>
+        <translation>Pans the camera at the screen edges. You can also pan with the keyboard, the minimap or Shift + middle-drag.</translation>
     </message>
     <message>
         <source>Edge scroll strength:</source>
@@ -16131,8 +16143,8 @@ Build time: %3s</translation>
         <translation>Camera speeds</translation>
     </message>
     <message>
-        <source>The three speeds below scale keyboard panning, zooming and rotation. Mouse drag and minimap movement stay unchanged.</source>
-        <translation>The three speeds below scale keyboard panning, zooming and rotation. Mouse drag and minimap movement stay unchanged.</translation>
+        <source>The three speeds below scale keyboard panning, zooming and rotation. Drag with the middle button to rotate or tilt. Mouse drag and minimap movement stay unchanged.</source>
+        <translation>The three speeds below scale keyboard panning, zooming and rotation. Drag with the middle button to rotate or tilt. Mouse drag and minimap movement stay unchanged.</translation>
     </message>
     <message>
         <source>Leading the commander</source>

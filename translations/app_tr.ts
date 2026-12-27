@@ -573,8 +573,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Sürükleyerek kaydırma</translation>
     </message>
     <message>
-        <source>Hold middle button and drag</source>
-        <translation>Orta tuşu basılı tutup sürükle</translation>
+        <source>Hold Shift and drag with the middle button</source>
+        <translation>Shift’i basılı tutup orta tuşla sürükle</translation>
     </message>
     <message>
         <source>Drags the ground under the cursor. Edge scroll pauses while you drag so the two never fight.</source>
@@ -601,16 +601,16 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Döndürme</translation>
     </message>
     <message>
-        <source>Swings the view around the point you are looking at. Hold Shift to swing further, or hold Alt and drag with the middle button.</source>
-        <translation>Görüşü baktığın nokta çevresinde çevirir. Daha çok çevirmek için Shift&apos;i basılı tut ya da Alt&apos;ı basılı tutup orta tuşla sürükle.</translation>
+        <source>Swings the view around the point you are looking at. Hold Shift with the keys to swing further.</source>
+        <translation>Görüşü baktığın nokta çevresinde çevirir. Daha çok çevirmek için yön tuşlarıyla birlikte Shift’i basılı tut.</translation>
     </message>
     <message>
         <source>Tilt</source>
         <translation>Eğme</translation>
     </message>
     <message>
-        <source>Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift to tilt further.</source>
-        <translation>Kamerayı tepeden görünüme yükseltir ya da ufka doğru alçaltır. Daha çok eğmek için Shift&apos;i basılı tut.</translation>
+        <source>Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift with the keys to tilt further.</source>
+        <translation>Kamerayı tepeden bakacak şekilde yükseltir veya ufka doğru indirir. Daha çok eğmek için eğim tuşlarıyla birlikte Shift’i basılı tut.</translation>
     </message>
     <message>
         <source>Click minimap</source>
@@ -655,6 +655,18 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>%1, or More and then To the camp</source>
         <translation>%1 ya da Daha, sonra Kampa</translation>
+    </message>
+    <message>
+        <source>Shift + middle-drag</source>
+        <translation>Shift + orta tuşla sürükle</translation>
+    </message>
+    <message>
+        <source>Middle-drag left or right, or %1</source>
+        <translation>Orta tuşla sağa veya sola sürükle ya da %1 kullan</translation>
+    </message>
+    <message>
+        <source>Middle-drag up or down, or %1</source>
+        <translation>Orta tuşla yukarı veya aşağı sürükle ya da %1 kullan</translation>
     </message>
 </context>
 <context>
@@ -15887,8 +15899,8 @@ Bedel: %2
         <translation>Kenardan kaydırma</translation>
     </message>
     <message>
-        <source>Pans the camera when the cursor reaches the edge of the screen. Keyboard panning, right-drag and the minimap keep working either way.</source>
-        <translation>İmleç ekranın kenarına vardığında kamerayı kaydırır. Klavyeyle kaydırma, sağ tuşla sürükleme ve mini harita her durumda çalışmayı sürdürür.</translation>
+        <source>Pans the camera at the screen edges. You can also pan with the keyboard, the minimap or Shift + middle-drag.</source>
+        <translation>İmleç ekranın kenarındayken kamerayı kaydırır. Klavyeyi veya mini haritayı da kullanabilir ya da Shift’i basılı tutup orta tuşla sürükleyebilirsin.</translation>
     </message>
     <message>
         <source>Edge scroll strength:</source>
@@ -16127,8 +16139,8 @@ Bedel: %2
         <translation>Kamera hızları</translation>
     </message>
     <message>
-        <source>The three speeds below scale keyboard panning, zooming and rotation. Mouse drag and minimap movement stay unchanged.</source>
-        <translation>Aşağıdaki üç hız, klavyeyle kaydırma, yakınlaştırma ve döndürmeyi ölçekler. Fareyle sürükleme ve mini harita hareketi değişmez.</translation>
+        <source>The three speeds below scale keyboard panning, zooming and rotation. Drag with the middle button to rotate or tilt. Mouse drag and minimap movement stay unchanged.</source>
+        <translation>Aşağıdaki üç hız, klavyeyle kaydırma, yakınlaştırma ve döndürmeyi ayarlar. Kamerayı döndürmek veya eğmek için orta tuşla sürükle. Fareyle sürükleme ve mini harita üzerinden hareket değişmez.</translation>
     </message>
     <message>
         <source>Leading the commander</source>

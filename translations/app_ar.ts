@@ -565,8 +565,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>التحريك بالسحب</translation>
     </message>
     <message>
-        <source>Hold middle button and drag</source>
-        <translation>اضغط الزر الأوسط واسحب</translation>
+        <source>Hold Shift and drag with the middle button</source>
+        <translation>اضغط باستمرار على Shift واسحب بالزر الأوسط</translation>
     </message>
     <message>
         <source>Drags the ground under the cursor. Edge scroll pauses while you drag so the two never fight.</source>
@@ -581,8 +581,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>التدوير</translation>
     </message>
     <message>
-        <source>Swings the view around the point you are looking at. Hold Shift to swing further, or hold Alt and drag with the middle button.</source>
-        <translation>يدير المنظر حول النقطة التي تنظر إليها. اضغط Shift للدوران أكثر، أو اضغط Alt واسحب بالزر الأوسط.</translation>
+        <source>Swings the view around the point you are looking at. Hold Shift with the keys to swing further.</source>
+        <translation>يدير المنظر حول النقطة التي تنظر إليها. اضغط على Shift مع مفاتيح التدوير لزيادة زاوية الدوران.</translation>
     </message>
     <message>
         <source>Click minimap</source>
@@ -637,8 +637,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>الإمالة</translation>
     </message>
     <message>
-        <source>Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift to tilt further.</source>
-        <translation>يرفع الكاميرا نحو منظر علوي أو يخفضها نحو الأفق. اضغط Shift لمزيد من الإمالة.</translation>
+        <source>Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift with the keys to tilt further.</source>
+        <translation>يرفع الكاميرا نحو منظر علوي أو يخفضها باتجاه الأفق. اضغط على Shift مع مفاتيح الإمالة لزيادة زاوية الميل.</translation>
     </message>
     <message>
         <source>Returns the view to your own camp, framed the way the battle opened.</source>
@@ -655,6 +655,18 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>%1, or More and then To the camp</source>
         <translation>%1، أو المزيد ثم إلى المعسكر</translation>
+    </message>
+    <message>
+        <source>Shift + middle-drag</source>
+        <translation>Shift + السحب بالزر الأوسط</translation>
+    </message>
+    <message>
+        <source>Middle-drag left or right, or %1</source>
+        <translation>اسحب بالزر الأوسط يمينًا أو يسارًا أو استخدم %1</translation>
+    </message>
+    <message>
+        <source>Middle-drag up or down, or %1</source>
+        <translation>اسحب بالزر الأوسط لأعلى أو لأسفل أو استخدم %1</translation>
     </message>
 </context>
 <context>
@@ -16015,8 +16027,8 @@ Build time: %3s</source>
         <translation>ElevenLabs</translation>
     </message>
     <message>
-        <source>Pans the camera when the cursor reaches the edge of the screen. Keyboard panning, right-drag and the minimap keep working either way.</source>
-        <translation>يحرّك الكاميرا عندما يصل المؤشر إلى حافة الشاشة. يظل التحريك بلوحة المفاتيح والسحب بالزر الأيمن والخريطة المصغّرة تعمل في الحالتين.</translation>
+        <source>Pans the camera at the screen edges. You can also pan with the keyboard, the minimap or Shift + middle-drag.</source>
+        <translation>يحرّك الكاميرا عند حواف الشاشة. يمكنك أيضًا استخدام لوحة المفاتيح أو الخريطة المصغّرة أو السحب بالزر الأوسط مع الضغط على Shift.</translation>
     </message>
     <message>
         <source>Edge scroll strength:</source>
@@ -16147,8 +16159,8 @@ Build time: %3s</source>
         <translation>سرعات الكاميرا</translation>
     </message>
     <message>
-        <source>The three speeds below scale keyboard panning, zooming and rotation. Mouse drag and minimap movement stay unchanged.</source>
-        <translation>تتحكّم السرعات الثلاث أدناه في تحريك العرض والتكبير والتدوير بلوحة المفاتيح. يبقى السحب بالفأرة والتنقّل عبر الخريطة المصغّرة دون تغيير.</translation>
+        <source>The three speeds below scale keyboard panning, zooming and rotation. Drag with the middle button to rotate or tilt. Mouse drag and minimap movement stay unchanged.</source>
+        <translation>تتحكّم السرعات الثلاث أدناه في تحريك العرض والتكبير والتدوير بلوحة المفاتيح. اسحب بالزر الأوسط لتدوير الكاميرا أو إمالتها. يبقى السحب بالفأرة والتنقّل عبر الخريطة المصغّرة دون تغيير.</translation>
     </message>
     <message>
         <source>Leading the commander</source>

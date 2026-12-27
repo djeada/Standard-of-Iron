@@ -53,6 +53,11 @@ QtObject {
         return root.pair_keys("rts.camera_rotate_left", "rts.camera_rotate_right");
     }
 
+    // Match the arena: the wheel button alone turns the view on both axes.
+    function middle_drag_orbits(modifiers) {
+        return (modifiers & Qt.ShiftModifier) === 0;
+    }
+
     function tilt_keys() {
         return root.pair_keys("rts.camera_tilt_up", "rts.camera_tilt_down");
     }
@@ -86,9 +91,9 @@ QtObject {
             "muted": false
         }, {
             "key": "drag_pan",
-            "compact": qsTr("Middle-drag"),
+            "compact": qsTr("Shift + middle-drag"),
             "name": qsTr("Drag pan"),
-            "control": qsTr("Hold middle button and drag"),
+            "control": qsTr("Hold Shift and drag with the middle button"),
             "detail": qsTr("Drags the ground under the cursor. Edge scroll pauses while you drag so the two never fight."),
             "state": "",
             "muted": false
@@ -102,18 +107,18 @@ QtObject {
             "muted": false
         }, {
             "key": "rotate",
-            "compact": root.rotate_keys(),
+            "compact": qsTr("%1 or %2").arg(qsTr("Middle-drag")).arg(root.rotate_keys()),
             "name": qsTr("Rotate"),
-            "control": root.rotate_keys(),
-            "detail": qsTr("Swings the view around the point you are looking at. Hold Shift to swing further, or hold Alt and drag with the middle button."),
+            "control": qsTr("Middle-drag left or right, or %1").arg(root.rotate_keys()),
+            "detail": qsTr("Swings the view around the point you are looking at. Hold Shift with the keys to swing further."),
             "state": "",
             "muted": false
         }, {
             "key": "tilt",
-            "compact": root.tilt_keys(),
+            "compact": qsTr("%1 or %2").arg(qsTr("Middle-drag")).arg(root.tilt_keys()),
             "name": qsTr("Tilt"),
-            "control": root.tilt_keys(),
-            "detail": qsTr("Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift to tilt further."),
+            "control": qsTr("Middle-drag up or down, or %1").arg(root.tilt_keys()),
+            "detail": qsTr("Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift with the keys to tilt further."),
             "state": "",
             "muted": false
         }, {
