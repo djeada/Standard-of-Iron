@@ -87,6 +87,42 @@ TEST(CommanderCameraRig, NoRingMeansExploreFraming) {
             CommanderFramingState::Explore);
 }
 
+TEST(CommanderCameraRig, FinishingShotMovesInAndAcrossBothFightersThenReleases) {
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = default_inputs();
+  inputs.fight_context = FightContext::Skirmish;
+  inputs.view_pitch_degrees = Game::Commander::k_commander_rest_view_pitch_degrees;
+  settle(rig, camera, inputs);
+  auto const eye = rig.eye();
+  auto const forward = rig.forward();
+  float const fov = rig.fov();
+  QVector3D const impact(0.65F, 0.65F, 1.3F);
+  auto const alignment = [&] {
+    return QVector3D::dotProduct(rig.forward(), (impact - rig.eye()).normalized());
+  };
+  float const before = alignment();
+
+  inputs.finishing_blow = {.focus = impact, .presence = 1.0F};
+  settle(rig, camera, inputs, 24);
+  EXPECT_LT(rig.fov(), fov - 6.0F);
+  EXPECT_LT(rig.eye().y(), eye.y());
+  EXPECT_LT((rig.eye() - impact).length(), (eye - impact).length());
+  EXPECT_GT(alignment(), before);
+  float const side = rig.eye().x();
+  inputs.finishing_blow.sweep = 1.0F;
+  settle(rig, camera, inputs, 12);
+  EXPECT_GT(std::abs(rig.eye().x() - side), 0.1F);
+  EXPECT_TRUE(camera.is_in_frustum(rig.trace().pivot, 0.0F));
+  EXPECT_TRUE(camera.is_in_frustum(impact, 0.0F));
+
+  inputs.finishing_blow = {};
+  settle(rig, camera, inputs);
+  EXPECT_NEAR(rig.fov(), fov, 0.1F);
+  EXPECT_LT((rig.eye() - eye).length(), 0.02F);
+  EXPECT_GT(QVector3D::dotProduct(rig.forward(), forward), 0.999F);
+}
+
 TEST(CommanderCameraRig, DrawingAndRecoveringKeepTheBowReticleOnTheSamePoint) {
   CommanderCameraRig rig;
   Render::GL::Camera camera;

@@ -8,6 +8,7 @@
 
 #include "camera_easing.h"
 #include "commander_camera_clearance.h"
+#include "commander_finishing_blow.h"
 #include "game/commander/commander_presentation_trace.h"
 #include "game/systems/nav_grid_types.h"
 
@@ -62,8 +63,7 @@ struct CommanderCameraInputs {
   std::optional<QVector3D> lock_target_position;
   float lock_target_scale{1.0F};
   Engine::Core::FightContext fight_context{};
-  // 0 to 1: how far the lens leans in on the blow that felled a champion.
-  float finishing_blow{0.0F};
+  FinishingShot finishing_blow{};
   float threat_side_bias{0.0F};
   float crowd_density{0.0F};
   const Game::Map::TerrainService* terrain{nullptr};

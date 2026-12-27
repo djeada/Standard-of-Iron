@@ -85,11 +85,13 @@ constexpr float k_fov_lerp = 5.0F;
 constexpr float k_aim_blend_rate = 9.0F;
 constexpr float k_aim_sway_damping = 0.72F;
 
-// Leaning in on a champion's fall: nearer, lower and through a longer lens,
-// without turning the player's view.
+// Move in low, then across the shoulder while holding both fighters in frame.
 constexpr float k_finishing_back_share = 0.70F;
 constexpr float k_finishing_up_share = 0.62F;
-constexpr float k_finishing_fov_share = 0.82F;
+constexpr float k_finishing_fov_share = 0.78F;
+constexpr float k_finishing_side_start = 0.80F;
+constexpr float k_finishing_side_end = 0.45F;
+constexpr float k_finishing_foe_share = 0.65F;
 
 // An elephant or an engine fills the picture at the distance that suits a man,
 // so the lens stands further off while one is locked.
@@ -445,7 +447,11 @@ auto CommanderCameraRig::framing_now(const CommanderCameraInputs& inputs,
       m_sight_blend * travel *
       std::tan(Game::Commander::k_commander_rest_view_pitch_degrees * k_deg2rad);
 
-  float const lean = std::clamp(inputs.finishing_blow, 0.0F, 1.0F) * comfort.motion;
+  auto const& blow = inputs.finishing_blow;
+  float const lean = blow.presence * comfort.motion;
+  float const side =
+      std::lerp(k_finishing_side_start, k_finishing_side_end, blow.sweep);
+  framing.side *= std::lerp(1.0F, side, lean);
   framing.back *= std::lerp(1.0F, k_finishing_back_share, lean);
   framing.up *= std::lerp(1.0F, k_finishing_up_share, lean);
   framing.fov *= std::lerp(1.0F, k_finishing_fov_share, lean);
@@ -808,6 +814,16 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
                            inputs.commander_position - shot.eye,
                            std::clamp(framing.centred, 0.0F, 1.0F));
   converge_bow(view, frame.visual_anchor, scale, shot);
+  auto const& blow = inputs.finishing_blow;
+  if (blow.presence > 0.0F && !inputs.bow_ready && !inputs.aiming_bow) {
+    // Aim from the eye left by wall clearance. Let a turn away from the
+    // fight override the shot without changing the player's yaw or pitch.
+    auto const pair = frame.pivot + (blow.focus - frame.pivot) * k_finishing_foe_share;
+    auto const toward = (pair - shot.eye).normalized();
+    float const alignment = std::max(0.0F, QVector3D::dotProduct(shot.sight, toward));
+    float const weight = blow.presence * motion_scale * alignment;
+    shot.sight = (shot.sight + (toward - shot.sight) * weight).normalized();
+  }
   frame.fov = open_lens(inputs, comfort, framing.fov);
 
   QVector3D const target = shot.eye + (shot.sight * (k_look_distance * scale));

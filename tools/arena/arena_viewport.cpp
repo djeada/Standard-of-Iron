@@ -473,8 +473,8 @@ void ArenaViewport::step_world(float simulation_dt,
   } else {
     // A champion's fall hangs here exactly as long as it does in the game.
     if (m_rpg_commander_id != 0 && simulation_dt > 0.0F) {
-      m_finishing_blow.follow(*m_world, m_rpg_commander_id, simulation_dt);
-      m_rpg_commander_controller->set_finishing_blow(m_finishing_blow.presence());
+      m_finishing_blow.follow(*m_world, m_rpg_commander_id, *m_camera, simulation_dt);
+      m_rpg_commander_controller->set_finishing_blow(m_finishing_blow.shot());
       clock.advance(simulation_dt * m_finishing_blow.time_scale(), true);
     } else {
       m_finishing_blow.reset();
