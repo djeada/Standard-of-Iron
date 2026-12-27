@@ -274,7 +274,6 @@ private:
   bool m_finale_body_live = false;
   App::Core::CommanderEntryDive m_entry_dive;
   App::Core::CommanderFinishingBlow m_finishing_blow;
-  bool m_center_first_army_view = false;
 
   void advance_finishing_blow(float dt);
   void show_entry_dive();

@@ -61,7 +61,7 @@ ColumnLayout {
         Design.IronCheckBox {
             Layout.columnSpan: 2
             text: qsTranslate("SettingsPanel", "Edge scrolling")
-            description: qsTranslate("SettingsPanel", "Pans the camera when the cursor reaches the edge of the screen. Keyboard panning, right-drag and the minimap keep working either way.")
+            description: qsTranslate("SettingsPanel", "Pans the camera at the screen edges. You can also pan with the keyboard, the minimap or Shift + middle-drag.")
             checked: UiPreferences.edgeScrollEnabled
             onToggled: UiPreferences.edgeScrollEnabled = checked
         }
@@ -105,7 +105,7 @@ ColumnLayout {
 
         Label {
             objectName: "cameraSpeedGroupDescription"
-            text: qsTranslate("SettingsPanel", "The three speeds below scale keyboard panning, zooming and rotation. Mouse drag and minimap movement stay unchanged.")
+            text: qsTranslate("SettingsPanel", "The three speeds below scale keyboard panning, zooming and rotation. Drag with the middle button to rotate or tilt. Mouse drag and minimap movement stay unchanged.")
             color: Design.Theme.inkMuted
             font.pixelSize: Design.Typography.label
             wrapMode: Text.WordWrap

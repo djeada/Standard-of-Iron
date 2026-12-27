@@ -565,8 +565,8 @@ Potrebbe trattarsi di una schermaglia o gli obiettivi potrebbero non essere conf
         <translation>Scorrimento a trascinamento</translation>
     </message>
     <message>
-        <source>Hold middle button and drag</source>
-        <translation>Tieni premuto il tasto centrale e trascina</translation>
+        <source>Hold Shift and drag with the middle button</source>
+        <translation>Tieni premuto Maiusc e trascina con il tasto centrale</translation>
     </message>
     <message>
         <source>Drags the ground under the cursor. Edge scroll pauses while you drag so the two never fight.</source>
@@ -581,8 +581,8 @@ Potrebbe trattarsi di una schermaglia o gli obiettivi potrebbero non essere conf
         <translation>Ruota</translation>
     </message>
     <message>
-        <source>Swings the view around the point you are looking at. Hold Shift to swing further, or hold Alt and drag with the middle button.</source>
-        <translation>Ruota la visuale attorno al punto osservato. Tieni premuto Maiusc per ruotare di più oppure tieni premuto Alt e trascina con il tasto centrale.</translation>
+        <source>Swings the view around the point you are looking at. Hold Shift with the keys to swing further.</source>
+        <translation>Ruota la visuale attorno al punto osservato. Tieni premuto Maiusc mentre usi i tasti di rotazione per ruotare di più.</translation>
     </message>
     <message>
         <source>Click minimap</source>
@@ -637,8 +637,8 @@ Potrebbe trattarsi di una schermaglia o gli obiettivi potrebbero non essere conf
         <translation>Inclina</translation>
     </message>
     <message>
-        <source>Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift to tilt further.</source>
-        <translation>Alza la visuale fino alla vista dall’alto o abbassala verso l’orizzonte. Tieni premuto Maiusc per inclinarla di più.</translation>
+        <source>Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift with the keys to tilt further.</source>
+        <translation>Solleva la telecamera verso una vista dall’alto o la abbassa verso l’orizzonte. Tieni premuto Maiusc con i tasti di inclinazione per inclinarla di più.</translation>
     </message>
     <message>
         <source>Returns the view to your own camp, framed the way the battle opened.</source>
@@ -655,6 +655,18 @@ Potrebbe trattarsi di una schermaglia o gli obiettivi potrebbero non essere conf
     <message>
         <source>%1, or More and then To the camp</source>
         <translation>%1, oppure Altro e poi All’accampamento</translation>
+    </message>
+    <message>
+        <source>Shift + middle-drag</source>
+        <translation>Maiusc + trascina col centrale</translation>
+    </message>
+    <message>
+        <source>Middle-drag left or right, or %1</source>
+        <translation>Trascina a sinistra o a destra con il tasto centrale oppure usa %1</translation>
+    </message>
+    <message>
+        <source>Middle-drag up or down, or %1</source>
+        <translation>Trascina in alto o in basso con il tasto centrale oppure usa %1</translation>
     </message>
 </context>
 <context>
@@ -15999,8 +16011,8 @@ Tempo di costruzione: %3 s</translation>
         <translation>ElevenLabs</translation>
     </message>
     <message>
-        <source>Pans the camera when the cursor reaches the edge of the screen. Keyboard panning, right-drag and the minimap keep working either way.</source>
-        <translation>Sposta la visuale quando il cursore raggiunge il bordo dello schermo. Puoi sempre usare la tastiera, trascinare con il tasto destro o usare la minimappa.</translation>
+        <source>Pans the camera at the screen edges. You can also pan with the keyboard, the minimap or Shift + middle-drag.</source>
+        <translation>Sposta la visuale ai bordi dello schermo. Puoi anche usare la tastiera, la minimappa o trascinare con il tasto centrale tenendo premuto Maiusc.</translation>
     </message>
     <message>
         <source>Edge scroll strength:</source>
@@ -16131,8 +16143,8 @@ Tempo di costruzione: %3 s</translation>
         <translation>Velocità della visuale</translation>
     </message>
     <message>
-        <source>The three speeds below scale keyboard panning, zooming and rotation. Mouse drag and minimap movement stay unchanged.</source>
-        <translation>Le tre impostazioni regolano lo scorrimento da tastiera, lo zoom e la rotazione. Non influiscono sul trascinamento con il mouse o sugli spostamenti dalla minimappa.</translation>
+        <source>The three speeds below scale keyboard panning, zooming and rotation. Drag with the middle button to rotate or tilt. Mouse drag and minimap movement stay unchanged.</source>
+        <translation>Le tre impostazioni regolano lo scorrimento da tastiera, lo zoom e la rotazione. Trascina con il tasto centrale per ruotare o inclinare la telecamera. Le impostazioni non influiscono sul trascinamento con il mouse o sugli spostamenti dalla minimappa.</translation>
     </message>
     <message>
         <source>Leading the commander</source>

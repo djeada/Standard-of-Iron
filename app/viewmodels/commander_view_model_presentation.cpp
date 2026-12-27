@@ -88,12 +88,13 @@ void CommanderViewModel::update_finale_camera(float dt) {
 }
 
 void CommanderViewModel::advance_finishing_blow(float dt) {
-  if (follows_replay() || Game::Accessibility::MotionSettings::reduced_motion()) {
+  if (follows_replay() || m_entry_dive.active()) {
     m_finishing_blow.reset();
   } else {
-    m_finishing_blow.follow(*m_context.world, m_controlled_commander_id, dt);
+    m_finishing_blow.follow(
+        *m_context.world, m_controlled_commander_id, *m_context.commander_camera, dt);
   }
-  m_control.set_finishing_blow(m_finishing_blow.presence());
+  m_control.set_finishing_blow(m_finishing_blow.shot());
 }
 
 void CommanderViewModel::show_entry_dive() {

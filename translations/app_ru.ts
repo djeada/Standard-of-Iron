@@ -573,8 +573,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Сдвиг перетаскиванием</translation>
     </message>
     <message>
-        <source>Hold middle button and drag</source>
-        <translation>Удерживайте среднюю кнопку и тяните</translation>
+        <source>Hold Shift and drag with the middle button</source>
+        <translation>Удерживайте Shift и перетаскивайте мышь с зажатой средней кнопкой</translation>
     </message>
     <message>
         <source>Drags the ground under the cursor. Edge scroll pauses while you drag so the two never fight.</source>
@@ -601,16 +601,16 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Поворот</translation>
     </message>
     <message>
-        <source>Swings the view around the point you are looking at. Hold Shift to swing further, or hold Alt and drag with the middle button.</source>
-        <translation>Вращает вид вокруг точки, на которую вы смотрите. Удерживайте Shift, чтобы повернуть дальше, или зажмите Alt и тяните средней кнопкой.</translation>
+        <source>Swings the view around the point you are looking at. Hold Shift with the keys to swing further.</source>
+        <translation>Вращает вид вокруг точки, на которую вы смотрите. Удерживайте Shift вместе с клавишами поворота, чтобы повернуть дальше.</translation>
     </message>
     <message>
         <source>Tilt</source>
         <translation>Наклон</translation>
     </message>
     <message>
-        <source>Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift to tilt further.</source>
-        <translation>Поднимает камеру к виду сверху или опускает к горизонту. Удерживайте Shift, чтобы наклонить дальше.</translation>
+        <source>Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift with the keys to tilt further.</source>
+        <translation>Поднимает камеру для обзора сверху или опускает её к горизонту. Удерживайте Shift вместе с клавишами наклона, чтобы сильнее изменить угол.</translation>
     </message>
     <message>
         <source>Click minimap</source>
@@ -655,6 +655,18 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>%1, or More and then To the camp</source>
         <translation>%1 или Ещё, затем В лагерь</translation>
+    </message>
+    <message>
+        <source>Shift + middle-drag</source>
+        <translation>Shift + средняя кнопка</translation>
+    </message>
+    <message>
+        <source>Middle-drag left or right, or %1</source>
+        <translation>Тяните средней кнопкой влево или вправо либо нажимайте %1</translation>
+    </message>
+    <message>
+        <source>Middle-drag up or down, or %1</source>
+        <translation>Тяните средней кнопкой вверх или вниз либо нажимайте %1</translation>
     </message>
 </context>
 <context>
@@ -15895,8 +15907,8 @@ Build time: %3s</source>
         <translation>Прокрутка у края</translation>
     </message>
     <message>
-        <source>Pans the camera when the cursor reaches the edge of the screen. Keyboard panning, right-drag and the minimap keep working either way.</source>
-        <translation>Двигает камеру, когда курсор доходит до края экрана. Сдвиг с клавиатуры, перетаскивание правой кнопкой и мини-карта работают в любом случае.</translation>
+        <source>Pans the camera at the screen edges. You can also pan with the keyboard, the minimap or Shift + middle-drag.</source>
+        <translation>Двигает камеру у краёв экрана. Также можно воспользоваться клавиатурой, мини-картой или перетаскиванием средней кнопкой с нажатой клавишей Shift.</translation>
     </message>
     <message>
         <source>Edge scroll strength:</source>
@@ -16135,8 +16147,8 @@ Build time: %3s</source>
         <translation>Скорости камеры</translation>
     </message>
     <message>
-        <source>The three speeds below scale keyboard panning, zooming and rotation. Mouse drag and minimap movement stay unchanged.</source>
-        <translation>Три скорости ниже задают прокрутку, масштабирование и вращение с клавиатуры. Перетаскивание мышью и перемещение по миникарте не меняются.</translation>
+        <source>The three speeds below scale keyboard panning, zooming and rotation. Drag with the middle button to rotate or tilt. Mouse drag and minimap movement stay unchanged.</source>
+        <translation>Три скорости ниже задают прокрутку, масштабирование и вращение с клавиатуры. Чтобы повернуть или наклонить камеру, тяните средней кнопкой. Настройки не влияют на перетаскивание мышью и перемещение по мини-карте.</translation>
     </message>
     <message>
         <source>Leading the commander</source>

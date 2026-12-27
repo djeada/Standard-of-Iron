@@ -84,6 +84,7 @@ void CommanderViewModel::restore_rts_camera() {
   if (m_context.rts_camera == nullptr || !m_rts_camera_bookmark.valid) {
     return;
   }
+  m_context.rts_camera->cancel_eased_motion();
   m_rts_camera_bookmark.restore(*m_context.rts_camera);
 }
 
@@ -156,9 +157,6 @@ auto CommanderViewModel::capture_view_state() const -> QJsonObject {
   QJsonObject view{{"active", true},
                    {"yaw", m_control.view_yaw()},
                    {"pitch", m_control.view_pitch()}};
-  if (m_center_first_army_view) {
-    view["center_first_army_view"] = true;
-  }
   if (const auto* data = world->try_get<Engine::Core::CommanderComponent>(id)) {
     view["close_camera"] = data->close_camera_mode;
   }
@@ -243,8 +241,6 @@ void CommanderViewModel::enter_view(const QJsonObject& saved, bool animate_entry
     m_control.update_camera_presentation(
         *world, m_controlled_commander_id, *commander_camera, 0.0F);
   }
-  m_center_first_army_view =
-      saved.isEmpty() ? !animate_entry : saved.value("center_first_army_view").toBool();
   if (animate_entry && m_context.rts_camera != nullptr && m_rts_camera_bookmark.valid &&
       !Game::Accessibility::MotionSettings::reduced_motion()) {
     m_entry_dive.begin(m_context.rts_camera->get_position(),
@@ -278,11 +274,12 @@ void CommanderViewModel::exit_mode() {
 void CommanderViewModel::leave_commander_mode() {
   const auto frame_lock = m_host.lock_frame();
   const bool was_active = active();
-  if (std::exchange(m_center_first_army_view, false) && was_active) {
+  if (was_active && !follows_replay()) {
     center_army_camera_on_commander();
   }
   clear_finale();
   m_entry_dive.end();
+  m_finishing_blow.reset();
   const auto signals_before = m_mode.state();
   const auto emit_once = qScopeGuard(
       [this, signals_before]() { emit_mode_signal_changes(signals_before); });
@@ -348,6 +345,12 @@ void CommanderViewModel::center_army_camera_on_commander() {
   const QVector3D target(position.x, position.y, position.z);
   m_rts_camera_bookmark.position += target - m_rts_camera_bookmark.target;
   m_rts_camera_bookmark.target = target;
+
+  // Following the old selection would pull the camera away on the next frame.
+  if (m_saved_rts_selection_ids.size() != 1 ||
+      m_saved_rts_selection_ids.front() != m_controlled_commander_id) {
+    m_rts_follow_selection_snapshot.reset();
+  }
 }
 
 void CommanderViewModel::cancel_active_placement() {
@@ -522,7 +525,6 @@ void CommanderViewModel::release_for_rally() {
 }
 
 void CommanderViewModel::reset_for_new_match() {
-  m_center_first_army_view = false;
   m_finishing_blow.reset();
   const auto signals_before = m_mode.state();
   const auto emit_once = qScopeGuard(

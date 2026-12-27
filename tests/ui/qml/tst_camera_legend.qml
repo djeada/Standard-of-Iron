@@ -45,6 +45,22 @@ TestCase {
         }
     }
 
+    function test_middle_drag_orbits_unless_shift_is_held() {
+        verify(CameraGuide.middle_drag_orbits(Qt.NoModifier));
+        verify(CameraGuide.middle_drag_orbits(Qt.AltModifier));
+        verify(!CameraGuide.middle_drag_orbits(Qt.ShiftModifier));
+        verify(!CameraGuide.middle_drag_orbits(Qt.ShiftModifier | Qt.ControlModifier));
+    }
+
+    function test_the_legend_shows_the_mouse_gestures() {
+        verify(testCase.entry_for("drag_pan").compact.indexOf("Shift") !== -1);
+        for (var key of ["rotate", "tilt"]) {
+            var entry = testCase.entry_for(key);
+            verify(entry.compact.indexOf("Middle-drag") !== -1, entry.compact);
+            verify(entry.control.indexOf("Middle-drag") !== -1, entry.control);
+        }
+    }
+
     function test_the_keyboard_entries_read_the_live_bindings() {
         var pan = testCase.entry_for("keyboard_pan");
         var expected = InputBindings.describe(InputBindings.shortcut_for("rts.camera_pan_up"));

@@ -126,8 +126,7 @@ public:
                                        Engine::Core::EntityID commander_id,
                                        int local_owner_id,
                                        float dt);
-  // How far the lens leans in on a champion's fall, 0 to 1.
-  void set_finishing_blow(float presence) { m_finishing_blow = presence; }
+  void set_finishing_blow(App::Core::FinishingShot shot) { m_finishing_blow = shot; }
 
   void update_camera_presentation(Engine::Core::World& world,
                                   Engine::Core::EntityID commander_id,
@@ -196,7 +195,7 @@ private:
   App::Core::CommanderLook m_look;
   App::Core::CommanderCameraRig m_camera_rig;
   App::Core::MountStride m_mount_stride;
-  float m_finishing_blow{0.0F};
+  App::Core::FinishingShot m_finishing_blow{};
   App::Core::CommanderPresentation m_presentation;
   bool m_trace_enabled = false;
   Game::Commander::CommanderPresentationTrace m_trace;

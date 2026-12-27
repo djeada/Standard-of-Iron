@@ -98,6 +98,7 @@ void CommanderControlController::reset() {
   snap_presentation_pose();
   m_look.reset();
   m_camera_rig.reset();
+  m_finishing_blow = {};
   if (!m_match_runtime) {
     runtime().reset();
   }
