@@ -739,9 +739,9 @@ TEST(HumanoidSpecTest, SkeletonSpecReusesHumanoidTopologyWithBoneGraph) {
   EXPECT_GT(skeleton.lod_minimal.primitives.size(), 8U);
 
   auto const* minimal_spine =
-      find_primitive(skeleton.lod_minimal.primitives, "skeleton_minimal_spine");
+      find_primitive(skeleton.lod_minimal.primitives, "skeleton_spine");
   auto const* minimal_rib =
-      find_primitive(skeleton.lod_minimal.primitives, "skeleton_minimal_rib_l_high");
+      find_primitive(skeleton.lod_minimal.primitives, "skeleton_rib_high");
   auto const* minimal_skull =
       find_primitive(skeleton.lod_minimal.primitives, "skeleton_minimal_skull");
 
@@ -749,10 +749,10 @@ TEST(HumanoidSpecTest, SkeletonSpecReusesHumanoidTopologyWithBoneGraph) {
   auto const* upper_spine =
       find_primitive(skeleton.lod_full.primitives, "skeleton_upper_spine");
   auto const* high_rib =
-      find_primitive(skeleton.lod_full.primitives, "skeleton_rib_l_high");
-  auto const* rib = find_primitive(skeleton.lod_full.primitives, "skeleton_rib_l_mid");
+      find_primitive(skeleton.lod_full.primitives, "skeleton_rib_high");
+  auto const* rib = find_primitive(skeleton.lod_full.primitives, "skeleton_rib_mid");
   auto const* low_rib =
-      find_primitive(skeleton.lod_full.primitives, "skeleton_rib_l_floating");
+      find_primitive(skeleton.lod_full.primitives, "skeleton_rib_floating");
   auto const* neck_base =
       find_primitive(skeleton.lod_full.primitives, "skeleton_neck_base");
   auto const* neck = find_primitive(skeleton.lod_full.primitives, "skeleton_neck");
@@ -767,7 +767,6 @@ TEST(HumanoidSpecTest, SkeletonSpecReusesHumanoidTopologyWithBoneGraph) {
       find_primitive(skeleton.lod_full.primitives, "skeleton_eye_socket_l");
   auto const* nasal_cavity =
       find_primitive(skeleton.lod_full.primitives, "skeleton_nasal_cavity");
-  auto const* cheek = find_primitive(skeleton.lod_full.primitives, "skeleton_cheek_l");
   auto const* thigh = find_primitive(skeleton.lod_full.primitives, "skeleton_thigh_l");
 
   ASSERT_NE(minimal_spine, nullptr);
@@ -784,14 +783,14 @@ TEST(HumanoidSpecTest, SkeletonSpecReusesHumanoidTopologyWithBoneGraph) {
   ASSERT_NE(skull, nullptr);
   ASSERT_NE(eye, nullptr);
   ASSERT_NE(nasal_cavity, nullptr);
-  ASSERT_NE(cheek, nullptr);
   ASSERT_NE(thigh, nullptr);
 
   EXPECT_EQ(spine->params.anchor_bone,
             static_cast<std::uint16_t>(HumanoidBone::Pelvis));
   EXPECT_EQ(skeleton.topology.bones.size(), Render::Humanoid::k_bone_count);
   EXPECT_EQ(spine->params.tail_bone, static_cast<std::uint16_t>(HumanoidBone::Chest));
-  EXPECT_EQ(upper_spine->params.tail_bone,
+  EXPECT_EQ(upper_spine->params.tail_bone, neck_base->params.anchor_bone);
+  EXPECT_EQ(neck_base->params.tail_bone,
             static_cast<std::uint16_t>(HumanoidBone::Neck));
   EXPECT_GT(neck_base->params.radius, neck->params.radius);
   EXPECT_GT(neck_base->params.head_offset.y(), 0.0F);
@@ -802,41 +801,127 @@ TEST(HumanoidSpecTest, SkeletonSpecReusesHumanoidTopologyWithBoneGraph) {
   EXPECT_GT(
       std::abs(high_rib->params.head_offset.y() - low_rib->params.head_offset.y()),
       0.28F);
-  EXPECT_GT(std::abs(high_rib->params.tail_offset.x()), 0.19F);
-  EXPECT_GT(std::abs(minimal_rib->params.tail_offset.x()), 0.19F);
+  EXPECT_GT(rib->params.half_extents.x(), high_rib->params.half_extents.x());
+  EXPECT_GT(high_rib->params.half_extents.x(), low_rib->params.half_extents.x());
+  EXPECT_EQ(minimal_rib->params.half_extents, high_rib->params.half_extents);
   EXPECT_LT(sternum->params.tail_offset.y(), 0.0F);
-  EXPECT_GT(std::abs(rib->params.tail_offset.x() - rib->params.head_offset.x()),
-            std::abs(rib->params.tail_offset.y() - rib->params.head_offset.y()));
+  EXPECT_EQ(sternum->params.tail_bone, rib->params.anchor_bone);
   EXPECT_EQ(ribcage_blob, nullptr);
   EXPECT_EQ(sternum_blob, nullptr);
-  EXPECT_EQ(rib->shape, Render::Creature::PrimitiveShape::OrientedCylinder);
-  EXPECT_EQ(minimal_rib->shape, Render::Creature::PrimitiveShape::OrientedCylinder);
-  EXPECT_EQ(minimal_skull->shape, Render::Creature::PrimitiveShape::OrientedSphere);
-  EXPECT_EQ(skull->shape, Render::Creature::PrimitiveShape::OrientedSphere);
+  for (auto const* part : {rib, high_rib, minimal_rib, minimal_skull, skull}) {
+    EXPECT_EQ(part->shape, Render::Creature::PrimitiveShape::Mesh);
+    ASSERT_NE(part->custom_mesh, nullptr);
+  }
+  EXPECT_LT(minimal_rib->custom_mesh->get_indices().size(),
+            high_rib->custom_mesh->get_indices().size());
+  EXPECT_LT(minimal_skull->custom_mesh->get_indices().size(),
+            skull->custom_mesh->get_indices().size());
   EXPECT_EQ(eye->color_role, Render::Humanoid::k_skeleton_cavity_role);
   EXPECT_EQ(nasal_cavity->color_role, Render::Humanoid::k_skeleton_cavity_role);
-  EXPECT_EQ(cheek->color_role, Render::Humanoid::k_skeleton_bone_role);
-  unsigned int sockets = 0;
-  unsigned int embers = 0;
-  for (auto const& part : skeleton.lod_full.primitives) {
-    if (part.color_role == Render::Humanoid::k_skeleton_cavity_role) {
-      ++sockets;
-    } else if (part.color_role == Render::Humanoid::k_skeleton_ember_role) {
-      ++embers;
-    } else {
-      EXPECT_EQ(part.color_role, Render::Humanoid::k_skeleton_bone_role)
-          << part.debug_name;
+  for (auto const* graph : {&skeleton.lod_full, &skeleton.lod_minimal}) {
+    unsigned int cavities = 0;
+    unsigned int embers = 0;
+    for (auto const& part : graph->primitives) {
+      if (part.color_role == Render::Humanoid::k_skeleton_cavity_role) {
+        ++cavities;
+      } else if (part.color_role == Render::Humanoid::k_skeleton_ember_role) {
+        ++embers;
+      } else {
+        EXPECT_EQ(part.color_role, Render::Humanoid::k_skeleton_bone_role)
+            << part.debug_name;
+      }
     }
+    EXPECT_EQ(cavities, graph == &skeleton.lod_full ? 4U : 3U);
+    EXPECT_EQ(embers, 2U);
   }
-  EXPECT_EQ(sockets, 4U);
-  EXPECT_EQ(embers, 2U);
-  for (auto const& part : skeleton.lod_minimal.primitives) {
-    EXPECT_EQ(part.color_role, Render::Humanoid::k_skeleton_bone_role)
-        << part.debug_name;
-  }
+  ASSERT_NE(thigh->custom_mesh, nullptr);
   EXPECT_LT(thigh->params.radius,
             find_primitive(base.lod_full.primitives, "humanoid_full_thigh_l_bot")
                 ->params.radius);
+}
+
+TEST(HumanoidSpecTest, SkeletonFaceStaysTogetherAcrossDetailLevels) {
+  auto const& spec = skeleton_humanoid_creature_spec();
+  for (auto name : {"skeleton_eye_socket_l",
+                    "skeleton_eye_socket_r",
+                    "skeleton_eye_ember_l",
+                    "skeleton_eye_ember_r",
+                    "skeleton_jaw",
+                    "skeleton_mouth_cavity",
+                    "skeleton_ramus_l",
+                    "skeleton_ramus_r"}) {
+    SCOPED_TRACE(name);
+    auto const* full = find_primitive(spec.lod_full.primitives, name);
+    auto const* minimal = find_primitive(spec.lod_minimal.primitives, name);
+    ASSERT_NE(full, nullptr);
+    ASSERT_NE(minimal, nullptr);
+    EXPECT_EQ(full->params.anchor_bone, static_cast<std::uint16_t>(HumanoidBone::Head));
+    EXPECT_EQ(minimal->params.anchor_bone, full->params.anchor_bone);
+    EXPECT_EQ(minimal->params.head_offset, full->params.head_offset);
+    EXPECT_EQ(minimal->params.half_extents, full->params.half_extents);
+    EXPECT_EQ(minimal->color_role, full->color_role);
+  }
+}
+
+TEST(HumanoidSpecTest, SkullHasAClosedSurfaceAtBothDetailLevels) {
+  auto const& spec = skeleton_humanoid_creature_spec();
+  for (auto const* graph : {&spec.lod_full, &spec.lod_minimal}) {
+    auto const* skull = find_primitive(
+        graph->primitives,
+        graph == &spec.lod_full ? "skeleton_skull" : "skeleton_minimal_skull");
+    ASSERT_NE(skull, nullptr);
+    ASSERT_NE(skull->custom_mesh, nullptr);
+    auto const& vertices = skull->custom_mesh->get_vertices();
+    auto const& indices = skull->custom_mesh->get_indices();
+    ASSERT_GT(indices.size(), 0U);
+    ASSERT_EQ(indices.size() % 3U, 0U);
+    // Every directed edge, including the caps, must have a reverse edge.
+    std::map<std::pair<unsigned int, unsigned int>, unsigned int> edges;
+    for (std::size_t i = 0; i < indices.size(); i += 3U) {
+      for (std::size_t j = 0; j < 3U; ++j) {
+        auto const a = indices[i + j], b = indices[i + (j + 1U) % 3U];
+        ASSERT_LT(a, vertices.size());
+        ++edges[{a, b}];
+      }
+    }
+    for (auto const& [edge, count] : edges) {
+      EXPECT_EQ(count, 1U);
+      EXPECT_EQ(edges.count({edge.second, edge.first}), 1U);
+    }
+    for (auto const& v : vertices) {
+      // Only the skull uses the crown panel in shade_skeleton.
+      EXPECT_GE(v.tex_coord[0], 40.0F);
+      EXPECT_LE(v.tex_coord[0], 41.0F);
+    }
+  }
+}
+
+TEST(HumanoidSpecTest, SkeletonRibsWrapFromBreastboneToSpine) {
+  auto const& spec = skeleton_humanoid_creature_spec();
+  for (auto const* graph : {&spec.lod_full, &spec.lod_minimal}) {
+    auto const* rib = find_primitive(graph->primitives, "skeleton_rib_mid");
+    auto const* spine = find_primitive(graph->primitives, "skeleton_upper_spine");
+    auto const* sternum = find_primitive(graph->primitives, "skeleton_sternum");
+    ASSERT_NE(rib, nullptr);
+    ASSERT_NE(spine, nullptr);
+    ASSERT_NE(sternum, nullptr);
+    ASSERT_NE(rib->custom_mesh, nullptr);
+    EXPECT_EQ(rib->params.anchor_bone, sternum->params.anchor_bone);
+    EXPECT_EQ(rib->params.anchor_bone, spine->params.anchor_bone);
+    float back = 0.0F;
+    float front = 0.0F;
+    float half_width = 0.0F;
+    for (auto const& v : rib->custom_mesh->get_vertices()) {
+      auto const& p = v.position;
+      float const z = rib->params.head_offset.z() + p[2] * rib->params.half_extents.z();
+      back = std::min(back, z);
+      front = std::max(front, z);
+      half_width = std::max(half_width, std::abs(p[0]) * rib->params.half_extents.x());
+    }
+    EXPECT_GT(front, sternum->params.head_offset.z());
+    EXPECT_LT(back, spine->params.head_offset.z());
+    EXPECT_GT(half_width, 0.19F);
+  }
 }
 
 TEST(HumanoidSpecTest, SkeletonProportionLayerSeatsSkullCloserToRibCage) {
