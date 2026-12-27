@@ -19,7 +19,7 @@ Under arrow fire, select your swordsmen, press **G** and click the ground. Once 
 | ![Legionaries fold their shields into a roof and advance under a volley](docs/screenshots/testudo.gif) | ![Carthaginian swordsmen bring their round shields forward and advance in staggered ranks](docs/screenshots/shield-wall.gif) |
 |                             The roof catches arrows from every direction.                              |                                       The wall moves faster. Keep it facing the enemy.                                       |
 
-When you see cavalry coming, select your spearmen and press **H** to hold. The first rank stops the riders. Send your own cavalry around the flank while the enemy archers are exposed.
+Before the enemy cavalry charges, select your spearmen and press **Ctrl+1** to store them in group 1. After selecting other troops, press **1** to get the spearmen back, or press **1** twice quickly to centre the camera on them as well. When you see the riders coming, press **H** to hold. The first rank stops the riders. Send your own cavalry around the flank while the enemy archers are exposed.
 
 ## Fight as the commander
 
