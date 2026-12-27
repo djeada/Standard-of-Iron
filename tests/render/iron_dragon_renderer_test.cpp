@@ -1,6 +1,7 @@
 #include <QVector3D>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <gtest/gtest.h>
 #include <variant>
@@ -13,6 +14,7 @@
 #include "render/entity/iron_dragon_renderer.h"
 #include "render/entity/registry.h"
 #include "render/frame/draw_queue.h"
+#include "render/frame/material_classification.h"
 #include "render/frame/submitter.h"
 #include "render/geom/mesh.h"
 
@@ -147,6 +149,37 @@ TEST(IronDragonRendererTest, FingerJointsRemainJoinedThroughBankStrikeAndFall) {
             }
           }
         }
+      }
+    }
+  }
+}
+
+TEST(IronDragonRendererTest, BothWingSkinsSampleTheSameTornMembrane) {
+  using namespace IronDragon;
+  auto hide = [](const Joint& sail) {
+    std::vector<std::array<float, 3>> points;
+    for (const auto& layer : sail) {
+      if (layer.material == Render::k_material_leather) {
+        for (const auto& vertex : layer.mesh->get_vertices()) {
+          points.push_back(vertex.position);
+        }
+      }
+    }
+    return points;
+  };
+
+  // The distant mesh drops interior rows. Every remaining sample, including
+  // the tips of the tears, should stay put when the camera crosses the threshold.
+  for (unsigned i = 0; i < k_wings.size(); ++i) {
+    const auto& close = skin(true).wings[i].sails;
+    const auto& distant = skin(false).wings[i].sails;
+    for (unsigned j = 0; j < close.size(); ++j) {
+      const auto fine = hide(close[j]);
+      const auto coarse = hide(distant[j]);
+      ASSERT_FALSE(coarse.empty());
+      EXPECT_LT(coarse.size(), fine.size());
+      for (const auto& point : coarse) {
+        EXPECT_TRUE(std::find(fine.begin(), fine.end(), point) != fine.end());
       }
     }
   }

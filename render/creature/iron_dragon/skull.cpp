@@ -29,9 +29,9 @@ void scale_plate(Sculpt& surface, V root, V tip, V across, V raised) {
 // white point. Cast iron sleeves grip the first two growth rings.
 void crown(Sculpt& iron, Sculpt& bone, Sculpt& bronze, float side, bool full) {
   V const base{side * .155F, .186F, .048F};
-  V const bow{side * .585F, .513F, -.044F};
-  V const hook{side * .465F, .317F, -.604F};
-  V const tip{side * .345F, .760F, -.685F};
+  V const bow{side * .533F, .566F, -.072F};
+  V const hook{side * .685F, .327F, -.691F};
+  V const tip{side * .641F, .781F, -.972F};
   auto axis = [&](float t) {
     float const u = 1.F - t;
     return base * (u * u * u) + bow * (3.F * t * u * u) + hook * (3.F * t * t * u) +
@@ -40,7 +40,7 @@ void crown(Sculpt& iron, Sculpt& bone, Sculpt& bronze, float side, bool full) {
   auto radius = [](float t) {
     return .004F + .142F * (1.F - t) * (1.F - .32F * t);
   };
-  int const steps = full ? 32 : 9;
+  int const steps = full ? 32 : 8;
   int const sides = full ? 10 : 6;
   std::array<V, 10> ring{};
   V v{0, 0, 1};
@@ -49,9 +49,10 @@ void crown(Sculpt& iron, Sculpt& bone, Sculpt& bronze, float side, bool full) {
     V const forward = (axis(t + .01F) - axis(t - .01F)).normalized();
     V const u = V::crossProduct(v, forward).normalized();
     v = V::crossProduct(forward, u);
-    float const r = radius(t) * (full && i % 3 == 1 ? 1.11F : 1.F);
+    float const r = radius(t) * (full && t > .32F && i % 4 == 1 ? 1.18F : 1.F);
     V const centre = axis(t);
-    Sculpt& surface = t < .32F ? iron : bone;
+    bool const band = full && (i == 5 || i == 10);
+    Sculpt& surface = band ? bronze : (t < .32F ? iron : bone);
     std::array<V, 10> next{};
     for (int j = 0; j < sides; ++j) {
       float const a = j * (2.F * std::numbers::pi_v<float> / sides);
@@ -71,21 +72,15 @@ void crown(Sculpt& iron, Sculpt& bone, Sculpt& bronze, float side, bool full) {
     }
     ring = next;
   }
-  if (full) {
-    for (float t : {.145F, .286F}) {
-      bronze.taper(
-          axis(t - .014F), axis(t + .014F), radius(t) * 1.19F, radius(t) * 1.13F, 12);
-    }
-  }
 }
 
 void eye(Sculpt& hollow, Sculpt& flame, float s, bool full) {
-  // Seat the eye inside the rim. The pupil and iris share an edge so that
-  // even a steep view from the battle camera cannot separate them.
+  // A small hot coal in a deep socket. Give the coal a slightly wider
+  // silhouette at a distance so that it survives the battle camera.
   V const centre{s * .217F, .125F, .217F};
-  V const front{s * .80F, .260F, .542F};
+  V const front{s * .76F, .335F, .556F};
   V const span{s * .083F, .053F, -.145F};
-  V const up{-s * .014F, .083F, -.012F};
+  V const up{-s * .014F, .094F, -.012F};
   int const sides = full ? 24 : 8;
   std::array<V, 24> previous{};
   auto lid = [&](Sculpt& layer, float width, float height, float depth) {
@@ -95,7 +90,7 @@ void eye(Sculpt& hollow, Sculpt& flame, float s, bool full) {
           static_cast<float>(i) * (2.F * std::numbers::pi_v<float> / sides) * s;
       float const x = std::cos(a);
       float const y = std::sin(a);
-      // A pointed almond around the eye, tapering to a vertical slit.
+      // Pinch the ends of the socket under the orbital ridge.
       next[i] = centre + span * (width * x) +
                 up * (height * y * (1.F - .48F * std::abs(x))) + front * depth;
     }
@@ -112,24 +107,28 @@ void eye(Sculpt& hollow, Sculpt& flame, float s, bool full) {
     previous[i] =
         centre - front * .071F + span * (.58F * std::cos(a)) + up * (.5F * std::sin(a));
   }
-  lid(hollow, 1.F, 1.08F, .024F);
-  lid(hollow, .82F, .71F, .030F);
-  if (full) {
-    lid(flame, .47F, .67F, .050F);
-  }
-  lid(flame, .112F, .644F, .056F);
+  lid(hollow, 1.F, 1.08F, .039F);
+  lid(hollow, full ? .43F : .55F, .54F, .028F);
+  lid(flame, .16F, .37F, .039F);
   for (int i = 0; i < sides; ++i) {
-    hollow.triangle(previous[i], previous[(i + 1) % sides], centre + front * .057F);
+    flame.triangle(previous[i], previous[(i + 1) % sides], centre + front * .048F);
   }
 }
 
 void brow(Sculpt& iron, Sculpt& bronze, Sculpt& bone, float s, bool full) {
   V const root{s * .113F, .130F, .375F};
   V const brow_tip{s * .361F, .415F, -.062F};
-  scale_plate(iron, root, brow_tip, {s * .088F, -.021F, 0}, {0, .105F, 0});
+  scale_plate(bone, root, brow_tip, {s * .088F, -.021F, 0}, {0, .105F, 0});
   V const cheek{s * .185F, .060F, .295F};
-  V const spur{s * .475F, .119F, -.284F};
+  V const spur{s * .491F, .105F, -.372F};
   scale_plate(bone, cheek, spur, {s * .033F, .069F, 0}, {s * .061F, 0, .028F});
+  bone.curve({s * .198F, .095F, .109F},
+             {s * .587F, .095F, -.128F},
+             {s * .646F, -.133F, -.584F},
+             .102F,
+             .004F,
+             full ? 7 : 3,
+             6);
   if (!full) {
     return;
   }
@@ -140,8 +139,8 @@ void brow(Sculpt& iron, Sculpt& bronze, Sculpt& bone, float s, bool full) {
              {s * .292F, .064F, .092F},
              .021F,
              .034F);
-  // Three progressively shorter spurs sweep back from the cheekbone.
-  for (int i = 0; i < 3; ++i) {
+  // Spurs sweep back from the cheekbone.
+  for (int i = 1; i < 3; ++i) {
     float const y = .095F - .076F * i;
     scale_plate(i == 1 ? bone : iron,
                 {s * .22F, y, .125F},
@@ -178,9 +177,9 @@ void fangs(Sculpt& bone, float s, bool full) {
     }
     float const z = .241F + i * .079F;
     float const x = s * (.102F + .017F * std::abs(i - 3));
-    float const length = i == 4 ? .168F : .080F + .016F * (i % 3);
+    float const length = i == 4 ? .219F : .073F + .018F * ((i + 1) % 3);
     V const gum{x, .045F, z};
-    V const tip{x + s * .013F, -length, z - .042F};
+    V const tip{x + s * .011F, -length, z - (i == 4 ? .095F : .039F)};
     float const root = i == 4 ? .049F : .031F;
     if (full) {
       bone.curve(gum, {x + s * .029F, -.055F, z + .016F}, tip, root, .003F, 4, 6);
@@ -204,7 +203,7 @@ auto skull(bool full) -> Joint {
              {.723F, .011F, .078F, .07F},
              {.745F, -.032F, .039F, .044F}});
 
-  scale_plate(iron, {0, .279F, -.156F}, {0, .106F, .512F}, {.212F, 0, 0}, {0, .16F, 0});
+  scale_plate(iron, {0, .279F, -.156F}, {0, .106F, .512F}, {.125F, 0, 0}, {0, .16F, 0});
   if (full) {
     diadem(bronze, flame);
     bone.curve({0, .305F, .036F}, {0, .39F, -.171F}, {0, .558F, -.342F}, .095F);
@@ -215,30 +214,28 @@ auto skull(bool full) -> Joint {
     eye(hollow, flame, s, full);
     fangs(bone, s, full);
     scale_plate(hollow,
-                {s * .129F, .072F, .54F},
-                {s * .074F, .055F, .713F},
-                {0, .054F, 0},
-                {s * .033F, .041F, 0});
+                {s * .131F, .089F, .516F},
+                {s * .050F, .025F, .735F},
+                {s * -.022F, .068F, 0},
+                {s * .071F, .063F, 0});
     if (full) {
       // A nasal ridge flares above each nostril and curls into the hook.
-      bone.curve({s * .103F, .097F, .489F},
-                 {s * .151F, .164F, .609F},
-                 {s * .041F, .072F, .708F},
+      bone.curve({s * .100F, .105F, .489F},
+                 {s * .151F, .210F, .615F},
+                 {s * .041F, .056F, .723F},
                  .031F,
                  .016F);
-      for (int i = 0; i < 3; ++i) {
-        float const z = .425F + .048F * i;
-        scale_plate(bone,
-                    {s * .026F, .155F, z - .047F},
-                    {s * .157F, .072F, z},
-                    {0, .012F, .044F},
-                    {s * .019F, .015F, 0});
-      }
     }
+    // A hollow separates the eye socket from the upper canine.
+    scale_plate(hollow,
+                {s * .176F, .061F, .297F},
+                {s * .132F, .048F, .475F},
+                {0, .036F, 0},
+                {s * .018F, .019F, 0});
   }
-  bone.attach(head, k_bone);
+  bone.attach(head, k_ivory);
   hollow.attach(head, k_grave_leather_dark, k_material_leather);
-  iron.attach(head, k_grave_iron);
+  iron.attach(head, k_patina);
   if (full) {
     bronze.attach(head, k_bronze);
   }
@@ -293,14 +290,17 @@ auto jaw(bool full) -> Joint {
       iron.taper({s * .177F, 0, 0}, {s * .267F, 0, 0}, .099F, .088F, 12);
       bronze.taper({s * .26F, 0, 0}, {s * .279F, 0, 0}, .071F, .057F, 10);
       iron.taper({s * .272F, 0, 0}, {s * .286F, 0, 0}, .032F, .026F, 6);
-      bone.curve({s * .126F, -.152F, .194F},
-                 {s * .19F, -.234F, .226F},
-                 {s * .223F, -.335F, .064F},
-                 .046F);
     }
+    bone.curve({s * .126F, -.152F, .194F},
+               {s * .19F, -.323F, .216F},
+               {s * .252F, -.368F, -.090F},
+               .054F,
+               .004F,
+               full ? 5 : 2,
+               6);
   }
-  bone.attach(jawbone, k_bone);
-  iron.attach(jawbone, k_grave_iron);
+  bone.attach(jawbone, k_ivory);
+  iron.attach(jawbone, k_patina);
   if (full) {
     bronze.attach(jawbone, k_bronze);
     throat.attach(jawbone, k_marrow, k_material_leather);

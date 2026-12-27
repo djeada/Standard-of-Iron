@@ -11,10 +11,10 @@ void ribcage(Joint& body, Joint& heart, bool full) {
   // brazier suspended from the old breastplate, not a solid orange trunk.
   shadow.loft({{-.84F, .055F, .135F, .13F},
                {-.58F, .03F, .30F, .26F},
-               {-.34F, .06F, .225F, .21F},
-               {.18F, .12F, .235F, .225F},
+               {-.34F, .17F, .141F, .112F},
+               {.18F, .18F, .148F, .127F},
                {.56F, .13F, .285F, .28F}});
-  core.bead({0, -.055F, -.01F}, {.334F, .295F, .40F}, full ? 16 : 8, full ? 10 : 5);
+  core.bead({0, -.055F, -.01F}, {.205F, .212F, .244F}, full ? 16 : 8, full ? 10 : 5);
   for (float s : {-1.F, 1.F}) {
     for (int i = 0; i < 6; ++i) {
       float const r = .46F - .022F * i;
@@ -25,27 +25,33 @@ void ribcage(Joint& body, Joint& heart, bool full) {
       bone.curve(spine,
                  {s * r, r * .85F, z - .15F},
                  elbow,
-                 .068F,
-                 .042F,
+                 .055F,
+                 .032F,
                  full ? 5 : 2,
                  full ? 8 : 5);
+      // Two broken floating ribs frame the opening around the furnace.
+      bool const broken = i == (s < 0 ? 4 : 5);
       bone.curve(elbow,
                  {s * r * .88F, -r * .87F, z - .095F},
-                 keel,
-                 .043F,
-                 .025F,
+                 broken ? V{s * .24F, -.26F, z - .06F} : keel,
+                 .034F,
+                 broken ? .011F : .021F,
                  full ? 5 : 2,
                  full ? 8 : 5);
       if (full) {
-        trim.taper(
-            elbow + (spine - elbow) * .01F, elbow + V{0, .052F, 0}, .050F, .054F);
-        coals.curve({s * .31F, -.015F, z - .05F},
-                    {s * .29F, .16F, z + .04F},
-                    {s * .16F, .22F, z + .10F},
-                    .025F,
-                    .013F,
-                    3,
-                    5);
+        if (i == 0 || i == 5) {
+          trim.taper(elbow, elbow + V{0, .052F, 0}, .039F, .045F);
+        }
+        if (i < 3) {
+          float const band = .11F * (i - 1);
+          coals.curve({s * .095F, -.246F, band},
+                      {s * .30F, -.093F, band + .06F},
+                      {s * .105F, .136F, band},
+                      .028F,
+                      .013F,
+                      5,
+                      5);
+        }
       }
     }
     // The high shoulder and low sternum form a protective yoke.
@@ -91,18 +97,19 @@ void ribcage(Joint& body, Joint& heart, bool full) {
     float const z = .37F - i * .149F;
     float const h = .375F - .017F * i;
     armour.bead({0, h - .08F, z}, {.164F, .153F, .159F}, full ? 9 : 5, full ? 5 : 3);
+    float const height = .41F - .031F * i;
     bone.curve({0, h, z},
-               {0, h + .153F, z - .053F},
-               {0, h + .23F, z - .185F},
-               .08F,
+               {0, h + height * .74F, z - .053F},
+               {0, h + height, z - .286F},
+               .073F,
                .003F,
                full ? 4 : 2,
                6);
   }
   shadow.attach(body, k_grave_leather_dark, k_material_leather);
-  armour.attach(body, k_grave_iron);
+  armour.attach(body, k_patina);
   trim.attach(body, k_bronze);
-  bone.attach(body, k_bone);
+  bone.attach(body, k_ivory);
   core.attach(heart, k_cinder);
   coals.attach(heart, k_ember);
 }
@@ -113,8 +120,8 @@ auto vertebra(std::size_t i, bool full) -> Joint {
   V const centre = (p + q) * .5F;
   float const r = .245F - .026F * i;
   Sculpt scales, ivory, gilt;
-  scales.taper(p, q, r, r - .027F, full ? 12 : 6);
-  scales.bead(q, {r - .02F, r - .026F, r - .014F}, full ? 10 : 6, full ? 6 : 4);
+  scales.taper(p, q, r * .69F, r * .56F, full ? 12 : 6);
+  scales.bead(q, {r * .76F, r * .71F, r * .70F}, full ? 10 : 6, full ? 6 : 4);
   for (float s : {-1.F, 1.F}) {
     V const edge = centre + V{s * r, .01F, -.024F};
     ivory.curve(centre + V{0, r, 0},
@@ -131,23 +138,27 @@ auto vertebra(std::size_t i, bool full) -> Joint {
                 .029F,
                 full ? 4 : 2,
                 6);
-    if (full) {
-      scales.taper(edge, edge + V{s * .105F, .088F, -.195F}, .072F);
-    }
+    ivory.curve(edge,
+                edge + V{s * .147F, -.042F, -.077F},
+                edge + V{s * .198F, -.128F, -.254F},
+                .064F,
+                .003F,
+                full ? 4 : 2,
+                6);
   }
   V const crest = centre + V{0, r, 0};
-  ivory.curve(crest,
-              crest + V{0, .18F, -.03F},
-              crest + V{0, .275F, -.245F},
-              .105F,
+  ivory.curve(crest - V{0, .09F, 0},
+              crest + V{0, .22F, -.05F},
+              crest + V{0, .36F, -.33F},
+              .097F,
               .004F,
               full ? 5 : 2,
               6);
   if (i == 0) {
     gilt.taper(p + (q - p) * .08F, p + (q - p) * .24F, .27F, .266F, full ? 16 : 8);
   }
-  scales.attach(joint, k_grave_iron);
-  ivory.attach(joint, k_bone);
+  scales.attach(joint, k_patina);
+  ivory.attach(joint, k_ivory);
   gilt.attach(joint, k_bronze);
   return joint;
 }
@@ -157,19 +168,21 @@ auto talons(const Leg& leg, bool hind, bool full) -> LegSkin {
   V const root = leg.socket, knee = leg.knee, ankle = leg.ankle;
   float const s = root.x() < 0 ? -1.F : 1.F;
   Sculpt thigh, shin, cuff, claws, knuckles;
-  thigh.taper(root, knee, hind ? .216F : .143F, .107F);
+  int const sides = full ? 8 : 5;
+  thigh.taper(root, knee, hind ? .193F : .131F, .093F, sides);
   thigh.bead(root, {.163F, .166F, .185F}, full ? 10 : 6, full ? 6 : 3);
   thigh.bead(knee, {.116F, .129F, .131F}, full ? 10 : 6, full ? 6 : 3);
-  thigh.taper(knee, knee + V{s * .071F, .063F, hind ? .171F : -.17F}, .078F);
-  thigh.attach(result.thigh, k_grave_iron);
-  shin.taper(knee, ankle, .079F, .056F);
+  thigh.taper(
+      knee, knee + V{s * .071F, .063F, hind ? .171F : -.17F}, .078F, .003F, sides);
+  thigh.attach(result.thigh, k_patina);
+  shin.taper(knee, ankle, .079F, .056F, sides);
   if (full) {
     shin.taper(knee + V{s * .063F, 0, 0}, ankle + V{s * .052F, 0, 0}, .041F, .029F);
   }
-  shin.attach(result.shank, k_bone);
+  shin.attach(result.shank, k_ivory);
   V const d = knee - ankle;
-  cuff.taper(ankle, ankle + d * .51F, .085F, .117F);
-  cuff.attach(result.shank, k_grave_iron);
+  cuff.taper(ankle, ankle + d * .51F, .085F, .117F, sides);
+  cuff.attach(result.shank, k_patina);
   if (full) {
     Sculpt rim;
     rim.taper(ankle + d * .445F, ankle + d * .52F, .118F, .121F);
@@ -178,14 +191,14 @@ auto talons(const Leg& leg, bool hind, bool full) -> LegSkin {
   }
   for (int i = -1; i <= 1; ++i) {
     V const pad = ankle + V{.089F * i, -.063F, .138F - .045F * std::abs(i)};
-    knuckles.taper(ankle, pad, .066F, .047F, 6);
+    knuckles.taper(ankle, pad, .066F, .047F, full ? 6 : 4);
     claws.curve(pad,
                 pad + V{.034F * i, -.107F, .086F},
                 pad + V{.039F * i, -.197F, -.041F},
                 .047F,
                 .003F,
                 full ? 5 : 2,
-                6);
+                full ? 6 : 4);
     if (full) {
       knuckles.bead(pad, {.053F, .049F, .055F}, 7, 4);
     }
@@ -196,9 +209,9 @@ auto talons(const Leg& leg, bool hind, bool full) -> LegSkin {
               .051F,
               .004F,
               full ? 5 : 2,
-              6);
+              full ? 6 : 4);
   knuckles.attach(result.foot, k_bone_shadow);
-  claws.attach(result.foot, k_bone);
+  claws.attach(result.foot, k_ivory);
   return result;
 }
 
@@ -206,8 +219,9 @@ auto tail_link(std::size_t i, bool full) -> Joint {
   Joint link;
   float const r = .186F - .019F * i;
   Sculpt iron, bone;
-  iron.taper({0, 0, .03F}, {0, 0, -k_link - .02F}, r, r - .017F, full ? 10 : 6);
-  bone.taper({0, 0, .029F}, {0, 0, -.06F}, r + .018F, r + .011F, full ? 10 : 6);
+  // Interlocking vertebrae leave a sliver of dark iron between the flared ends.
+  iron.taper({0, 0, .03F}, {0, 0, -k_link - .02F}, r * .66F, r * .55F, full ? 10 : 6);
+  bone.taper({0, 0, .029F}, {0, 0, -.19F}, r + .018F, r * .53F, full ? 10 : 6);
   bone.curve({0, r * .64F, -.08F},
              {0, r * 1.93F, -.16F},
              {0, r * 2.03F, -.30F},
@@ -216,8 +230,9 @@ auto tail_link(std::size_t i, bool full) -> Joint {
              full ? 4 : 2,
              6);
   for (float s : {-1.F, 1.F}) {
-    if (full) {
-      iron.taper({s * r * .67F, 0, -.084F}, {s * r * 1.46F, 0, -.286F}, .39F * r);
+    if (i + 1 < k_tail_count) {
+      bone.taper(
+          {s * r * .57F, 0, -.056F}, {s * r * 1.85F, 0, -.273F}, .36F * r, .004F, 5);
     }
     if (i + 1 == k_tail_count) {
       V const spur{s * .22F, 0, -.21F};
@@ -225,12 +240,18 @@ auto tail_link(std::size_t i, bool full) -> Joint {
       V const ridge{0, .09F, -.24F};
       iron.sheet({0, 0, -.325F}, spur, point);
       iron.sheet(ridge, spur, point);
-      bone.curve(spur, {s * .10F, .01F, -.31F}, point, .041F, .004F);
+      bone.curve(spur,
+                 {s * .10F, .01F, -.31F},
+                 point,
+                 .041F,
+                 .004F,
+                 full ? 5 : 2,
+                 full ? 8 : 5);
       bone.taper({0, 0, -.24F}, spur, .045F, .026F);
     }
   }
-  iron.attach(link, k_grave_iron);
-  bone.attach(link, k_bone);
+  iron.attach(link, k_patina);
+  bone.attach(link, k_ivory);
   return link;
 }
 } // namespace

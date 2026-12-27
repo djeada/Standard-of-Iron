@@ -14,11 +14,13 @@ namespace Render::GL::IronDragon {
 using V = QVector3D;
 using namespace Sepulcher;
 
-inline constexpr V k_bronze{.69F, .40F, .16F};
+inline constexpr V k_ivory{.827F, .772F, .630F};
+inline constexpr V k_patina{.157F, .196F, .218F};
+inline constexpr V k_bronze{.555F, .337F, .159F};
 inline constexpr V k_cinder{1.F, .27F, .032F};
 inline constexpr V k_ember{1.F, .68F, .135F};
-inline constexpr V k_marrow{.50F, .073F, .067F};
-inline constexpr V k_membrane{.29F, .043F, .069F};
+inline constexpr V k_marrow{.383F, .142F, .105F};
+inline constexpr V k_membrane{.258F, .128F, .123F};
 
 struct Surface {
   std::unique_ptr<Mesh> mesh;
