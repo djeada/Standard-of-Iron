@@ -586,6 +586,31 @@ TEST_F(CommanderViewModelInputTest, LandingAHitNeverSlowsTheSimulationClock) {
       << "the view model must preserve the window earned on contact";
 }
 
+TEST_F(CommanderViewModelInputTest, AFinishingShotCannotResumeOnReentry) {
+  auto* commander = spawn_commander(0.0F, 0.0F);
+  auto* enemy = spawn_enemy(0.0F, 1.5F);
+  ASSERT_NE(commander, nullptr);
+  ASSERT_NE(enemy, nullptr);
+  enemy->add_component<Engine::Core::CommanderComponent>();
+  m_commander->enter_mode();
+  ASSERT_TRUE(m_commander->active());
+  m_commander->update_camera_presentation(k_tick);
+  float const fov = m_commander_camera.get_fov();
+  auto* hits = commander->get_component<Engine::Core::RpgCommanderTargetComponent>();
+  ASSERT_NE(hits, nullptr);
+  hits->confirm_contact(enemy->get_id(), hits->k_no_soldier_slot, true, false);
+  for (int frame = 0; frame < 20; ++frame) {
+    m_commander->update_camera_presentation(k_tick);
+  }
+  ASSERT_LT(m_commander->time_effect_scale(), 1.0F);
+  EXPECT_LT(m_commander_camera.get_fov(), fov);
+  m_commander->exit_mode();
+  m_commander->enter_mode();
+  ASSERT_TRUE(m_commander->active());
+  EXPECT_FLOAT_EQ(m_commander->time_effect_scale(), 1.0F);
+  EXPECT_NEAR(m_commander_camera.get_fov(), fov, 0.1F);
+}
+
 TEST_F(CommanderViewModelInputTest, TheFieldCrawlsWhileTheBagIsOpen) {
   ASSERT_NE(spawn_commander(0.0F, 0.0F), nullptr);
   m_commander->enter_mode();

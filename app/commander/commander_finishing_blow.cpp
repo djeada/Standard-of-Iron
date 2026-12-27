@@ -52,8 +52,7 @@ void CommanderFinishingBlow::follow(const Engine::Core::World& world,
     return;
   }
 
-  auto const* aim =
-      world.try_get<Engine::Core::RpgCommanderAimComponent>(commander_id);
+  auto const* aim = world.try_get<Engine::Core::RpgCommanderAimComponent>(commander_id);
   auto const* own = world.try_get<Engine::Core::TransformComponent>(commander_id);
   if (own == nullptr ||
       (aim != nullptr && aim->stance == Engine::Core::FpvWeaponStance::Bow)) {
