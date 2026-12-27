@@ -15,6 +15,7 @@
 #include "render/equipment/weapons/spear_renderer.h"
 #include "render/equipment/weapons/sword_renderer.h"
 #include "render/equipment/weapons/weapon_forge.h"
+#include "render/geom/equipment_uv.h"
 
 namespace {
 
@@ -86,6 +87,38 @@ TEST(WeaponForge, EveryWeaponIsMadeOfClosedSolids) {
       }
     }
   }
+}
+
+TEST(WeaponForge, CuttingEdgesFollowTheBladeAndStopAtTheGrip) {
+  const auto check_blade = [](const ForgedWeapon& weapon, float root) {
+    constexpr float k_ridge = Render::GL::EquipmentUv::k_blade;
+    bool ridge = false;
+    bool edge = false;
+    bool tip = false;
+    for (const auto& mesh : weapon.meshes) {
+      for (const auto& vertex : mesh->get_vertices()) {
+        const auto [u, v] = vertex.tex_coord;
+        if (u < k_ridge) {
+          continue;
+        }
+        // A curved blade can lean below the centre of its first cut.
+        EXPECT_GE(vertex.position[1], root - 0.02F);
+        EXPECT_TRUE(u == k_ridge || u == k_ridge + 1.0F);
+        ridge |= u == k_ridge && v < 1.0F;
+        edge |= u == k_ridge + 1.0F && v < 1.0F;
+        tip |= v == 1.0F;
+      }
+    }
+    EXPECT_TRUE(ridge && edge && tip);
+  };
+  for (const auto form : k_forms) {
+    SCOPED_TRACE(static_cast<int>(form));
+    SwordRenderConfig sword;
+    sword.form = form;
+    check_blade(Render::GL::forged_sword(sword), 0.0F);
+  }
+  const SpearRenderConfig spear;
+  check_blade(Render::GL::forged_spear(spear), spear.spear_length);
 }
 
 TEST(WeaponForge, ABladeEndsInOnePointAtItsLength) {

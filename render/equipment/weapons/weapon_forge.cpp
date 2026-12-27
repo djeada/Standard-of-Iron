@@ -8,6 +8,8 @@
 #include <numbers>
 #include <ranges>
 
+#include "render/geom/equipment_uv.h"
+
 namespace Render::GL {
 namespace {
 
@@ -136,7 +138,14 @@ void WeaponForge::draw_out(std::uint8_t slot,
       }
       known.push_back(static_cast<unsigned int>(part.vertices.size()));
       part.indices.push_back(known.back());
-      part.vertices.push_back({{p.x(), p.y(), p.z()}, {n.x(), n.y(), n.z()}, {}});
+      // Each of the four bevels spans ridge to edge, even on a curved
+      // falcata. Leave the stud and socket sharing its palette slot unmarked.
+      std::array<float, 2> uv{};
+      if (stock == ForgeStock::Blade) {
+        uv = {EquipmentUv::k_blade + std::abs(section[corner % sides].x()),
+              static_cast<float>(corner / sides) / static_cast<float>(cuts.size() - 1)};
+      }
+      part.vertices.push_back({{p.x(), p.y(), p.z()}, {n.x(), n.y(), n.z()}, uv});
     }
   }
 

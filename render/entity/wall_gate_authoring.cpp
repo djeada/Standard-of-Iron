@@ -3,7 +3,9 @@
 #include <QVector3D>
 
 #include <array>
+#include <cmath>
 #include <cstdint>
+#include <numbers>
 #include <string>
 #include <tuple>
 
@@ -33,6 +35,7 @@ constexpr float k_curtain_bottom = k_gatehouse.passage_top;
 constexpr float k_curtain_top = k_gatehouse.bridge_top;
 constexpr float k_gallery = k_curtain_top - k_curtain_bottom;
 constexpr float k_ruin = 0.26F;
+static_assert(k_gallery >= k_gate_leaf_height, "Raised grates must fit in the gallery");
 
 void add_stone_tower(BuildingArchetypeDesc& desc,
                      const WallPalette& palette,
@@ -47,25 +50,23 @@ void add_stone_tower(BuildingArchetypeDesc& desc,
   const QVector3D band = wall_band_color(palette);
   const auto course = [&](float y, float half_height, const QVector3D& color) {
     desc.add_box(QVector3D(cx, y, 0.0F),
-                 QVector3D(k_tower + 0.022F, half_height, k_tower + 0.022F),
+                 QVector3D(k_tower - 0.01F, half_height, k_tower + 0.022F),
                  color,
                  k_mask_intact);
   };
 
-  Battlement::add_battered_block(desc,
-                                 QVector3D(cx, 0.0F, 0.0F),
-                                 k_tower + k_batter,
-                                 k_tower + k_batter,
-                                 k_talus,
-                                 k_batter,
-                                 (palette.wood_mid + palette.earth_light) * 0.5F);
+  // Batter the front and back only. Keep the jamb plumb right down to the road.
+  desc.add_tapered_box(QVector3D(cx, k_talus * 0.5F, 0.0F),
+                       QVector3D(k_tower, k_talus * 0.5F, k_tower + k_batter),
+                       BuildingTaper{.top_z = k_tower / (k_tower + k_batter)},
+                       (palette.wood_mid + palette.earth_light) * 0.5F);
   Fortification::add_stone_shaft(
       desc, cx, k_tower, k_talus, k_shaft_top, palette.wood_mid);
   desc.add_box(QVector3D(cx, k_tower_top * k_ruin * 0.5F, 0.0F),
                QVector3D(k_tower * 0.96F, k_tower_top * k_ruin * 0.5F, k_tower * 0.96F),
                palette.wood_mid,
                BuildingStateMask::Destroyed);
-  // The wall's two courses carry on round the tower, and a third marks its upper room.
+  // The wall's two courses continue across the faces. A third marks the upper room.
   course((WW::k_deck_height + 0.06F) * k_gate_metre, 0.05F * k_gate_metre, band);
   course((geometry.masonry_height + 0.095F) * k_gate_metre,
          0.035F * k_gate_metre,
@@ -139,21 +140,25 @@ void add_timber_tower(BuildingArchetypeDesc& desc,
   constexpr std::array<float, 5> k_beams{0.03F, 0.27F, 0.51F, 0.75F, 0.99F};
   for (const float share : k_beams) {
     desc.add_box(QVector3D(cx, k_tower_top * share, 0.0F),
-                 QVector3D(k_tower + 0.01F, 0.07F, k_tower + 0.01F),
+                 QVector3D(k_tower, 0.07F, k_tower + 0.01F),
                  palette.wood_dark,
                  k_mask_intact);
   }
+  constexpr float k_half_rise = k_tower_top * 0.12F - 0.05F;
+  const float brace = std::hypot(k_boarded, k_half_rise);
+  const float angle =
+      std::atan2(k_half_rise, k_boarded) * 180.0F / std::numbers::pi_v<float>;
   for (const float face : {-1.0F, 1.0F}) {
     for (int bay = 0; bay < 3; ++bay) {
-      const float lean = (bay % 2 == 0 ? side : -side) * 47.0F;
+      const float lean = (bay % 2 == 0 ? side : -side) * angle;
       const float y = k_tower_top * (0.15F + 0.24F * bay);
       desc.add_rotated_box({cx, y, face * k_boarded},
-                           {1.03F, .06F, .045F},
+                           {brace, .06F, .045F},
                            {0, 0, lean},
                            palette.wood_dark,
                            k_mask_intact);
       desc.add_rotated_box({cx + face * k_boarded, y, 0},
-                           {.045F, .06F, 1.03F},
+                           {.045F, .06F, brace},
                            {lean, 0, 0},
                            palette.wood_dark,
                            k_mask_intact);
@@ -161,7 +166,7 @@ void add_timber_tower(BuildingArchetypeDesc& desc,
   }
   for (const float px : {-1.0F, 1.0F}) {
     for (const float pz : {-1.0F, 1.0F}) {
-      const QVector3D foot(cx + px * k_boarded, 0.0F, pz * k_boarded);
+      const QVector3D foot(cx + px * (k_tower - k_post), 0.0F, pz * k_boarded);
       desc.add_cylinder(foot,
                         foot + QVector3D(0.0F, k_tower_top + 0.56F, 0.0F),
                         k_post,
@@ -192,21 +197,19 @@ void add_timber_tower(BuildingArchetypeDesc& desc,
 
 // The room over the passage, where the raised grates hang.
 void add_stone_curtain(BuildingArchetypeDesc& desc, const WallPalette& palette) {
-  desc.add_box(QVector3D(0.0F, (k_curtain_bottom + k_curtain_top) * 0.5F, 0.0F),
-               QVector3D(k_passage_half + 0.10F, k_gallery * 0.5F, k_curtain_z),
+  // Seat the bevel above the clear opening, even at the two jambs.
+  constexpr float k_lintel = 0.15F;
+  constexpr float k_half_span = k_passage_half + 0.10F;
+  constexpr float k_room = k_gallery - k_lintel;
+  desc.add_tapered_box(QVector3D(0, k_curtain_bottom + k_lintel * 0.5F, 0),
+                       QVector3D(k_half_span, k_lintel * 0.5F, k_curtain_z + 0.04F),
+                       BuildingTaper{.bottom_z = 0.94F},
+                       palette.masonry_accent,
+                       k_mask_intact);
+  desc.add_box(QVector3D(0.0F, k_curtain_top - k_room * 0.5F, 0.0F),
+               QVector3D(k_half_span, k_room * 0.5F, k_curtain_z),
                palette.wood_mid,
                k_mask_intact);
-  // It rests on two haunches, each a wedge whose other half is buried in its tower.
-  constexpr float k_haunch_drop = 0.44F;
-  constexpr float k_haunch_reach = k_passage_half * 0.26F;
-  for (const float side : {-1.0F, 1.0F}) {
-    desc.add_tapered_box(
-        QVector3D(side * k_passage_half, k_curtain_bottom - k_haunch_drop * 0.5F, 0.0F),
-        QVector3D(k_haunch_reach, k_haunch_drop * 0.5F, k_curtain_z),
-        BuildingTaper{.bottom_x = 0.0F},
-        palette.wood_mid,
-        k_mask_intact);
-  }
   desc.add_box(QVector3D(0.0F, k_curtain_top + 0.035F, 0.0F),
                QVector3D(k_passage_half, 0.035F, k_curtain_z + 0.03F),
                palette.wood_dark,
@@ -354,9 +357,10 @@ void add_gate_crest(BuildingArchetypeDesc& desc, std::string_view nation) {
 void add_gate_debris(BuildingArchetypeDesc& desc, const WallPalette& palette) {
   desc.set_material(k_building_material_stone);
   add_rubble_field(desc,
-                   RubbleField{.extent = QVector3D(k_outer_edge * 0.85F, 0.0F, 0.48F),
+                   RubbleField{.extent = QVector3D(k_outer_edge, 0, k_tower + .16F),
                                .stone = palette.rubble,
                                .stone_dark = palette.earth_dark,
+                               .ring_bias = k_tower_x / k_outer_edge,
                                .count = 7,
                                .seed = 73,
                                .states = BuildingStateMask::Damaged});

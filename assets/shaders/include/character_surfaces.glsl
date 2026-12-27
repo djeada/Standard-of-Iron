@@ -2,6 +2,53 @@
 #include "directional_shadows.glsl"
 #include "noise.glsl"
 
+#if SOI_SURFACE_DETAIL
+// Unit-width intervals authored in render/geom/equipment_uv.h.
+const float k_mantle_u = 30.0;
+const float k_plume_u = 32.0;
+const float k_blade_u = 34.0;
+const float k_shield_face_u = 36.0;
+const float k_shield_back_u = 38.0;
+
+bool on_panel(float u, float origin) {
+  return u >= origin && u <= origin + 1.0;
+}
+
+// Veteran wool and horsehair borrow the strap dye. Keep the actual palette
+// role for wear and team colour, but light each surface as its own material.
+int equipment_lighting_role(int role, float u) {
+  if (role == k_humanoid_role_leather_dark &&
+      (on_panel(u, k_mantle_u) || on_panel(u, k_plume_u))) {
+    return k_humanoid_role_cloth_dark;
+  }
+  if (on_panel(u, k_shield_face_u) || on_panel(u, k_shield_back_u)) {
+    return 0; // Painted wood, even if a pale faction colour resembles steel.
+  }
+  return role;
+}
+
+// Give the sharpened margin a narrow highlight and a darker grind line.
+// The coordinate follows each bevel to the point, including curved blades.
+vec3 honed_edge(vec3 base, vec2 uv) {
+  float pixel = max(fwidth(uv.x), 0.0001);
+  if (!on_panel(uv.x, k_blade_u)) {
+    return base;
+  }
+  float across = uv.x - k_blade_u;
+  float edge = smoothstep(0.82 - pixel, 0.86 + pixel, across);
+  float grind = woven_stripe(across, 0.79, 0.035, pixel);
+  float visible = 1.0 - smoothstep(0.10, 0.50, pixel);
+  return base * (1.0 + visible * (0.32 * edge - 0.17 * grind));
+}
+
+// Fade a pattern as its repeat approaches two pixels. Keep directional
+// grain on long, narrow surfaces when the other axis is foreshortened.
+float grain_visibility(vec2 texel, vec2 frequency) {
+  vec2 step_size = texel * frequency;
+  return 1.0 - smoothstep(0.24, 0.50, max(step_size.x, step_size.y));
+}
+#endif
+
 // Fixed vertex roles used by skeleton_humanoid_creature_spec. These never
 // consume an instance palette entry, even when equipment uses all 32 colours.
 const int k_skeleton_bone_role = 64;
@@ -39,13 +86,14 @@ vec3 shade_skeleton(int role, vec2 uv, vec3 world, vec3 normal, float extinguish
   float edge = 1.0 - facing;
 #if SOI_SURFACE_DETAIL
   // The porous grain follows the bone's own surface as the skeleton moves.
-  float footprint = max(fwidth(uv.x), fwidth(uv.y));
-  float detail = 1.0 - smoothstep(0.006, 0.037, footprint);
+  vec2 texel = fwidth(uv);
+  const vec2 pores = vec2(47.0, 31.0);
+  const vec2 pits_scale = vec2(11.0, 13.0);
+  float detail = grain_visibility(texel, pits_scale);
   if (detail > 0.0) {
-    float grain = soi_noise2(uv * vec2(47.0, 31.0));
-    float pits = soi_noise2(uv * vec2(11.0, 13.0));
-    ivory *=
-        1.0 + detail * (0.18 * (grain - 0.50) - 0.135 * smoothstep(0.70, 0.93, pits));
+    float grain = (soi_noise2(uv * pores) - 0.50) * grain_visibility(texel, pores);
+    float pits = soi_noise2(uv * pits_scale);
+    ivory *= 1.0 + 0.18 * grain - 0.135 * detail * smoothstep(0.70, 0.93, pits);
   }
   light = apply_directional_shadow(light, world, normal);
 #endif
@@ -72,6 +120,26 @@ float luminance_ratio(vec3 lit, vec3 base) {
   return dot(lit, luma) / max(dot(base, luma), 0.02);
 }
 
+vec3 polished_plate(vec3 color,
+                    vec3 base,
+                    vec3 normal,
+                    vec3 view_dir,
+                    vec3 light,
+                    vec3 sky,
+                    vec3 key,
+                    float edge) {
+  // Polished plate shows the scene around it, tinted by the metal: earth
+  // below, a bright band of sky on the horizon, deeper sky overhead.
+  vec3 reflected = reflect(-view_dir, normal);
+  vec3 tint = mix(base, sqrt(max(base, vec3(0.0))), 0.42);
+  float fresnel = 0.62 + 0.38 * edge * edge;
+  vec3 mirrored = polished_scene(reflected, sky, key) * fresnel;
+  float sun = max(dot(reflected, light), 0.0);
+  vec3 glint = key * (0.95 * pow(sun, 42.0) + 0.16 * pow(sun, 7.0));
+  float shade = 0.40 + 0.60 * clamp(luminance_ratio(color, base), 0.0, 1.0);
+  return color * 0.62 + tint * (mirrored + glint * shade);
+}
+
 // Close-up response to the actual sky and key for this frame. Keep the
 // existing team palette and distance shading outside the portrait range.
 vec3 finish_close_surface(vec3 color,
@@ -91,7 +159,6 @@ vec3 finish_close_surface(vec3 color,
     return color;
   }
   float proximity = 1.0 - smoothstep(25.0, 196.0, distance2);
-  float detail = 1.0 - smoothstep(0.006, 0.036, max(texel.x, texel.y));
   float night = environment_night_amount();
   vec3 view_dir = eye * inversesqrt(max(distance2, 1.e-6));
   vec3 light = environment_primary_direction();
@@ -163,6 +230,27 @@ vec3 finish_close_surface(vec3 color,
         lit +=
             tint * (0.125 * key + 0.085 * sky) * ribbon * (1.0 + 0.3 * fine * strand);
       }
+    } else if (on_panel(uv.x, k_shield_face_u) || on_panel(uv.x, k_shield_back_u)) {
+      // The paint shows a trace of the same vertical grain as the bare back.
+      bool painted = on_panel(uv.x, k_shield_face_u);
+      vec2 board = vec2(uv.x - (painted ? k_shield_face_u : k_shield_back_u), uv.y);
+      const vec2 grain = vec2(34.0, 3.0);
+      float streak = soi_noise2(board * grain) - 0.5;
+      lit *= 1.0 + (painted ? 0.10 : 0.24) * grain_visibility(texel, grain) * streak;
+      lit += key * (painted ? 0.044 : 0.018) * pow(reflection, 12.0);
+    } else if (on_panel(uv.x, k_plume_u)) {
+      // Denser roots and fine, light-catching fibres running out of the socket.
+      float u = uv.x - k_plume_u;
+      const vec2 fibres = vec2(56.0, 2.0);
+      const vec2 locks = vec2(15.0, 1.0);
+      vec2 plume = vec2(u, uv.y);
+      float streak = soi_noise2(plume * fibres) - 0.5;
+      float lock = soi_noise2(plume * locks) - 0.5;
+      float tip = smoothstep(0.0, 0.92, uv.y);
+      lit *= 0.78 + 0.30 * tip + 0.26 * grain_visibility(texel, locks) * lock +
+             0.42 * grain_visibility(texel, fibres) * streak;
+      lit += sqrt(max(base, vec3(0.0))) * (sky + key * backlight) *
+             (0.034 + 0.11 * edge) * tip;
     } else {
       float metal = role == k_humanoid_role_metal ? 1.0 : 0.0;
       if (polished) {
@@ -171,24 +259,28 @@ vec3 finish_close_surface(vec3 color,
         metal = humanoid_equipment_metal_weight(base);
       }
       if (metal > 0.0) {
-        // Polished plate shows the scene around it, tinted by the metal: earth
-        // below, a bright band of sky on the horizon, deeper sky overhead.
-        vec3 reflected = reflect(-view_dir, normal);
-        vec3 tint = mix(base, sqrt(max(base, vec3(0.0))), 0.42);
-        float fresnel = 0.62 + 0.38 * edge * edge;
-        vec3 mirrored = polished_scene(reflected, sky, key) * fresnel;
-        float sun = max(dot(reflected, light), 0.0);
-        vec3 glint = key * (0.95 * pow(sun, 42.0) + 0.16 * pow(sun, 7.0));
-        float shade = 0.40 + 0.60 * clamp(luminance_ratio(color, base), 0.0, 1.0);
-        vec3 plate = color * 0.62 + tint * (mirrored + glint * shade);
+        vec3 plate =
+            polished_plate(color, base, normal, view_dir, light, sky, key, edge);
         lit = mix(lit, plate, metal);
       } else if (role == k_humanoid_role_leather ||
                  role == k_humanoid_role_leather_dark) {
         lit += key * pow(reflection, 23.0) * 0.046;
-        lit *= 1.0 + detail * 0.12 * (soi_noise2(uv * vec2(27.0, 41.0)) - 0.5);
+        const vec2 grain = vec2(27.0, 41.0);
+        float pores = soi_noise2(uv * grain) - 0.5;
+        lit *= 1.0 + grain_visibility(texel, grain) * 0.12 * pores;
       } else if (role == k_humanoid_role_cloth || role == k_humanoid_role_cloth_dark) {
-        vec2 weave = sin(uv * vec2(377.0, 491.0));
-        lit *= 1.0 + detail * 0.052 * weave.x * weave.y;
+        const vec2 threads = vec2(60.0, 78.0);
+        vec2 weave = sin(uv * threads * 6.2831853);
+        lit *= 1.0 + grain_visibility(texel, threads) * 0.070 * weave.x * weave.y;
+        if (on_panel(uv.x, k_mantle_u)) {
+          vec2 cloth = vec2(uv.x - k_mantle_u, uv.y);
+          const vec2 nap = vec2(24.0, 14.0);
+          float fibre = soi_noise2(cloth * nap) - 0.5;
+          float selvedge = 0.5 - abs(cloth.x - 0.5);
+          float seam = woven_stripe(selvedge, 0.025, 0.006, max(texel.x, 0.0001));
+          lit *= 1.0 + 0.13 * grain_visibility(texel, nap) * fibre -
+                 0.24 * seam * (1.0 - smoothstep(0.008, 0.035, texel.x));
+        }
         lit += (key * backlight + sky) * 0.036 * edge * edge * up;
         float fold = 1.0 - smoothstep(0.12, 0.68, portrait_light_ratio(lit, base));
         lit += base * (0.046 + 0.115 * fold) * (1.0 - 0.8 * night);
@@ -214,20 +306,24 @@ vec3 finish_close_surface(vec3 color,
     vec2 scale = wool ? vec2(24.0, 18.0) : vec2(58.0, 9.0);
     float fibre = soi_noise2(uv * scale) - 0.50;
     float rough = wool ? 0.26 : 0.18;
-    lit *= 1.0 + detail * rough * fibre;
+    lit *= 1.0 + grain_visibility(texel, scale) * rough * fibre;
     lit *= mix(vec3(1.0), vec3(1.052, 0.99, 0.92), (1.0 - night) * float(wool));
     vec3 fuzz = key * (0.045 + 0.18 * backlight) + sky * 0.074;
     lit += fuzz * edge * edge * (0.35 + up * 0.65);
     if (horse && (role == 5 || role == 6)) {
       lit += 0.093 * key * pow(reflection, 12.0);
     }
+  } else if (elephant && polished) {
+    lit = polished_plate(color, base, normal, view_dir, light, sky, key, edge);
   } else if (elephant && role == k_elephant_role_eye && uv.x < -6.5) {
     float spark = 1.0 - smoothstep(0.11, 0.28, length(uv - vec2(-8.25, 0.28)));
     lit = mix(lit, vec3(1.20, 1.09, 0.89) * (1.0 - night * 0.48), spark);
   } else if (elephant && role == k_elephant_role_tusk) {
     lit += 0.11 * key * pow(reflection, 31.0) + 0.05 * sky * edge * edge;
   } else if (elephant) {
-    float crease = soi_noise2(uv * vec2(13.0, 39.0));
+    const vec2 wrinkles = vec2(13.0, 39.0);
+    float detail = grain_visibility(texel, wrinkles);
+    float crease = soi_noise2(uv * wrinkles);
     lit *= 1.0 - 0.16 * detail * (1.0 - smoothstep(0.16, 0.44, crease));
     lit += vec3(0.088, 0.046, 0.028) * key * edge * backlight;
   }

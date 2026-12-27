@@ -25,6 +25,7 @@
 #include "render/creature/elephant/elephant_source_asset.h"
 #include "render/creature/elephant/elephant_spec.h"
 #include "render/creature/elephant/prepare.h"
+#include "render/creature/gpu/rigged_mesh_bake.h"
 #include "render/creature/humanoid/humanoid_types.h"
 #include "render/creature/pipeline/creature_render_state.h"
 #include "render/creature/pipeline/prepared_submit.h"
@@ -285,6 +286,64 @@ TEST(ElephantPrepare, AFarElephantShowsAllItsPosesWithOneModel) {
   EXPECT_EQ(std::set(recorder.models.begin(), recorder.models.end()).size(), 1U);
   EXPECT_GT(std::set(recorder.poses.begin(), recorder.poses.end()).size(), 10U);
   EXPECT_EQ(recorder.rigged_mesh_cache().size(), models);
+}
+
+TEST(ElephantPrepare, OnlyVeteransWearFittedTusksAndBrowArmourAtBothLods) {
+  using namespace Render::Creature;
+  using Render::Elephant::ElephantBone;
+  Render::GL::ElephantRendererBase const renderer;
+  auto profile = make_test_elephant_profile();
+  Engine::Core::StandaloneEntity scratch(77);
+  auto& entity = scratch.entity();
+  auto* unit = entity.add_component<Engine::Core::UnitComponent>();
+  unit->spawn_type = Game::Units::SpawnType::Elephant;
+  entity.add_component<Engine::Core::TransformComponent>();
+  Render::GL::DrawContext ctx{};
+  ctx.world_view = Render::WorldView::of(Game::Session::SessionContext::active());
+  ctx.entity = &entity;
+  for (auto lod : {CreatureLOD::Full, CreatureLOD::Minimal}) {
+    for (int rank : {0, 1}) {
+      unit->rank = static_cast<std::uint8_t>(rank);
+      Render::Elephant::ElephantPreparation prep;
+      Render::Elephant::prepare_elephant_render(
+          renderer, ctx, {}, profile, nullptr, nullptr, lod, prep);
+      ASSERT_EQ(prep.bodies.requests().size(), 1U);
+      const auto& request = prep.bodies.requests().front();
+      if (rank == 0) {
+        EXPECT_EQ(request.archetype, ArchetypeRegistry::k_elephant_base);
+        continue;
+      }
+
+      const auto* desc = ArchetypeRegistry::instance().get(request.archetype);
+      ASSERT_NE(desc, nullptr);
+      BakeInput input{};
+      input.attachments = desc->attachments_view();
+      input.lod = lod;
+      auto const gear = bake_rigged_mesh_cpu(input);
+      bool left = false;
+      bool right = false;
+      bool brow = false;
+      for (auto const& vertex : gear.vertices) {
+        auto const& p = vertex.position_bone_local;
+        left |= p[0] < -0.2F && p[2] > 1.25F;
+        right |= p[0] > 0.2F && p[2] > 1.25F;
+        brow |= p[1] > 1.40F && p[2] > 0.60F;
+        EXPECT_EQ(vertex.bone_indices[0],
+                  static_cast<std::uint8_t>(ElephantBone::Head));
+        EXPECT_EQ(vertex.bone_indices[1],
+                  static_cast<std::uint8_t>(ElephantBone::SourceBone012));
+        EXPECT_GT(vertex.bone_weights[1], 0.0F);
+        EXPECT_NEAR(vertex.bone_weights[0] + vertex.bone_weights[1], 1.0F, 1e-5F);
+        EXPECT_EQ(vertex.color_role & k_role_polished_metal_flag,
+                  k_role_polished_metal_flag);
+        const auto role =
+            static_cast<std::uint8_t>(vertex.color_role & ~k_role_polished_metal_flag);
+        EXPECT_GT(role, Render::Elephant::k_elephant_role_count);
+        EXPECT_LE(role, request.role_color_count);
+      }
+      EXPECT_TRUE(left && right && brow);
+    }
+  }
 }
 
 TEST(ElephantPrepare, MotionSampleCarriesResolvedRenderState) {

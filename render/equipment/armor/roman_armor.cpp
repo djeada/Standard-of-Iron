@@ -86,21 +86,22 @@ auto roman_heavy_armor_archetype(const QMatrix4x4& plates,
   builder.add_palette_mesh(
       torso_mesh_for_armor(), plates, k_heavy_plate_slot, nullptr, 1.0F, 1);
 
+  // Flare each lower lip over the inset top of the next plate.
   static const auto lames = make_garment_shell(
       {
-          {-0.08F, 1.083F, 1.093F},
+          {-0.08F, 1.09F, 1.10F},
           {-0.045F, 1.135F, 1.14F},
-          {0.07F, 1.105F, 1.115F},
+          {0.07F, 1.125F, 1.135F},
           {0.085F, 1.045F, 1.055F},
           {0.10F, 1.105F, 1.115F},
-          {0.22F, 1.065F, 1.065F},
+          {0.22F, 1.085F, 1.085F},
           {0.235F, 1.005F, 1.005F},
           {0.25F, 1.065F, 1.065F},
-          {0.37F, 1.035F, 1.015F},
+          {0.37F, 1.055F, 1.035F},
           {0.385F, 0.975F, 0.955F},
           {0.40F, 1.035F, 1.015F},
-          {0.49F, 1.025F, 1.005F},
-          {0.505F, 0.957F, 0.922F},
+          {0.49F, 1.045F, 1.025F},
+          {0.505F, 0.968F, 0.93F},
       },
       32,
       1);

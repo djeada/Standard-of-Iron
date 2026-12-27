@@ -23,7 +23,7 @@ building_drawn_reach(Game::Units::SpawnType type,
   case SpawnType::DefenseTower:
     return 9.1F;
   case SpawnType::WallGate:
-    return 13.0F;
+    return 14.5F;
   case SpawnType::WallSegment:
     return 5.9F;
   case SpawnType::ElephantStables:
