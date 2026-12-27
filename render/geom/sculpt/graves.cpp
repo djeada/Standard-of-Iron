@@ -334,7 +334,7 @@ void append_arms(Mesh& mesh, const Field& everything) {
     weather(mesh, first, Material::Bronze, everything);
     first = mesh.vertices.size();
     append_turned(mesh, spot, k_flame, 7);
-    weather(mesh, first, Material::Flame, everything);
+    weather(mesh, first, Material::SoulFlame, everything);
   }
 }
 

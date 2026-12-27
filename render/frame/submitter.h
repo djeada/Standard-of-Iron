@@ -114,6 +114,19 @@ public:
     (void)intensity;
     (void)time;
   }
+  // Upright tongues of fire on a foot this wide. It gives no light of its own. The
+  // color says which of the two fires it is, see fire.h.
+  virtual void building_flame(const QVector3D& position,
+                              const QVector3D& color,
+                              float radius,
+                              float intensity,
+                              float time) {
+    (void)position;
+    (void)color;
+    (void)radius;
+    (void)intensity;
+    (void)time;
+  }
   virtual void combat_dust(const QVector3D& position,
                            const QVector3D& color,
                            float radius,
@@ -217,6 +230,13 @@ public:
                     float intensity,
                     float time) override {
     m_inner.hearth_smoke(position, color, radius, intensity, time);
+  }
+  void building_flame(const QVector3D& position,
+                      const QVector3D& color,
+                      float radius,
+                      float intensity,
+                      float time) override {
+    m_inner.building_flame(position, color, radius, intensity, time);
   }
   void combat_dust(const QVector3D& position,
                    const QVector3D& color,
@@ -481,6 +501,24 @@ public:
     cmd.priority = CommandPriority::Low;
     m_queue->submit(std::move(cmd));
   }
+  void building_flame(const QVector3D& position,
+                      const QVector3D& color,
+                      float radius,
+                      float intensity,
+                      float time) override {
+    if (m_queue == nullptr) {
+      return;
+    }
+    EffectBatchCmd cmd;
+    cmd.kind = EffectBatchCmd::Kind::BuildingFlame;
+    cmd.position = position;
+    cmd.color = color;
+    cmd.radius = radius;
+    cmd.intensity = intensity;
+    cmd.time = time;
+    cmd.priority = CommandPriority::Low;
+    m_queue->submit(std::move(cmd));
+  }
   void combat_dust(const QVector3D& position,
                    const QVector3D& color,
                    float radius,
@@ -671,6 +709,16 @@ public:
                     float time) override {
     if (m_fallback != nullptr) {
       m_fallback->hearth_smoke(position, color, radius, intensity, time);
+    }
+  }
+
+  void building_flame(const QVector3D& position,
+                      const QVector3D& color,
+                      float radius,
+                      float intensity,
+                      float time) override {
+    if (m_fallback != nullptr) {
+      m_fallback->building_flame(position, color, radius, intensity, time);
     }
   }
 

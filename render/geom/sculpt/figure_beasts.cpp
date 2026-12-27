@@ -361,7 +361,10 @@ auto elephant_figure() -> Figure {
   auto const beast = std::make_shared<const Elephant>();
   Figure figure;
   figure.size = 1.17F;
-  figure.plinth = {.half_x = 0.358F, .half_z = 0.310F, .shaft = 0.280F};
+  figure.plinth = {.half_x = 0.358F,
+                   .half_z = 0.310F,
+                   .shaft = 0.280F,
+                   .lamps = Material::SoulFlame};
   figure.add([beast](const QVector3D& p) { return beast->beast(p); },
              {-0.46F, -0.02F, -0.23F},
              {0.50F, 1.04F, 0.23F},

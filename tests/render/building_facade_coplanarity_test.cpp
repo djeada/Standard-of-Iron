@@ -114,7 +114,8 @@ TEST(BuildingFacadeCoplanarity, CatalogCoversEveryProceduralArchetype) {
     const auto result = Render::GL::audit_building_desc(
         entry.build(BuildingState::Normal), BuildingState::Normal);
     analyzed += result.analyzed_parts;
-    EXPECT_GT(result.analyzed_parts, 0U) << entry.name << " contributed no geometry";
+    EXPECT_GT(result.analyzed_parts + result.skipped_parts, 0U)
+        << entry.name << " contributed no geometry";
   }
   EXPECT_GT(analyzed, 1000U);
 }

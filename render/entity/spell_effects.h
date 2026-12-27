@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "render/frame/fire.h"
 #include "render/frame/frame_submitter.h"
 
 namespace Render::GL::Spells {
@@ -27,12 +28,17 @@ inline void draw_fireball(FrameSubmitter& renderer,
                           const QVector3D& center,
                           float radius,
                           float heat,
-                          float time) {
-  renderer.fireball(center, {0.34F, 0.09F, 0.02F}, radius, 0.72F * heat, time);
+                          float time,
+                          const QVector3D& kind = Fire::k_light) {
   renderer.fireball(
-      center, {1.0F, 0.42F, 0.07F}, radius * 0.63F, 1.25F * heat, time * 1.37F + 1.9F);
+      center, Fire::like(kind, {0.34F, 0.09F, 0.02F}), radius, 0.72F * heat, time);
   renderer.fireball(center,
-                    {1.0F, 0.88F, 0.55F},
+                    Fire::like(kind, {1.0F, 0.42F, 0.07F}),
+                    radius * 0.63F,
+                    1.25F * heat,
+                    time * 1.37F + 1.9F);
+  renderer.fireball(center,
+                    Fire::like(kind, {1.0F, 0.88F, 0.55F}),
                     radius * 0.28F,
                     2.15F * heat * heat,
                     time * 1.83F + 4.4F);

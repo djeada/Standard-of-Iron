@@ -33,6 +33,7 @@
         <file>assets/shaders/include/shrine_corruption.glsl</file>
         <file>assets/shaders/include/fog_reveal.glsl</file>
         <file>assets/shaders/include/noise.glsl</file>
+        <file>assets/shaders/include/cloth_frame.glsl</file>
         <file>assets/shaders/include/carved_surface.glsl</file>
         <file>assets/shaders/include/carved_vertex.glsl</file>
         <file>assets/shaders/include/farmland.glsl</file>
@@ -58,6 +59,9 @@
         <file>assets/shaders/include/surface_light.glsl</file>
         <file>assets/shaders/include/tonemap.glsl</file>
         <file>assets/shaders/include/sky_common.glsl</file>
+        <file>assets/shaders/include/water_surface.glsl</file>
+        <file>assets/shaders/include/basin_water.glsl</file>
+        <file>assets/shaders/include/fire_surface.glsl</file>
         <file>assets/shaders/include/quality.glsl</file>
         <file>assets/shaders/include/contact_shadow.glsl</file>
         <file>assets/shaders/include/creature_data.glsl</file>

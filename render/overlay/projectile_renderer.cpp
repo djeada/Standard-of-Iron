@@ -13,6 +13,7 @@
 #include "render/frame/draw_context.h"
 #include "render/frame/draw_resources.h"
 #include "render/frame/entity_appearance.h"
+#include "render/frame/fire.h"
 #include "render/frame/frame_submitter.h"
 #include "render/frame/submission_visibility.h"
 #include "render/geom/arrow.h"
@@ -360,17 +361,17 @@ void render_projectile_impact(FrameSubmitter* renderer,
     // The bright centre stays at the strike while the cooling shell rises.
     auto const rise = QVector3D(0.0F, growth * scale, 0.0F);
     renderer->fireball(impact.position + rise * (0.24F + 0.48F * progress),
-                       QVector3D(0.34F, 0.085F, 0.02F),
+                       Fire::like(impact.color, {0.34F, 0.085F, 0.02F}),
                        radius * 1.12F,
                        (0.52F + 1.0F * fade * fade) * heat,
                        time * 2.3F);
     renderer->fireball(impact.position + rise * 0.20F,
-                       QVector3D(0.92F, 0.30F, 0.05F),
+                       Fire::like(impact.color, {0.92F, 0.30F, 0.05F}),
                        radius * (1.0F - 0.28F * progress),
                        (0.55F + 1.45F * fade * fade) * heat,
                        time * 2.8F + 1.9F);
     renderer->fireball(impact.position + rise * 0.10F,
-                       QVector3D(1.0F, 0.72F, 0.29F),
+                       Fire::like(impact.color, {1.0F, 0.72F, 0.29F}),
                        radius * (0.32F + 0.22F * fade),
                        (1.55F * fade + 0.80F * flash) * heat,
                        time * 3.1F + 4.4F);
@@ -386,7 +387,7 @@ void render_projectile_impact(FrameSubmitter* renderer,
             std::cos(angle), 0.52F + 0.32F * std::sin(angle * 2.3F), std::sin(angle));
         float const travel = (0.15F + 3.8F * age) * scale;
         renderer->metal_spark(impact.position + spray * travel,
-                              QVector3D(1.0F, 0.46F, 0.09F),
+                              Fire::like(impact.color, {1.0F, 0.46F, 0.09F}),
                               0.12F * scale,
                               1.15F * fade,
                               age,
@@ -406,7 +407,7 @@ void render_projectile_impact(FrameSubmitter* renderer,
 
     Render::LocalLight blast;
     blast.position = impact.position + QVector3D(0.0F, 0.35F * scale, 0.0F);
-    blast.color = QVector3D(1.0F, 0.42F, 0.13F);
+    blast.color = Fire::like(impact.color, {1.0F, 0.42F, 0.13F});
     blast.radius = std::clamp((3.2F + 2.4F * growth) * scale, 3.0F, 7.5F);
     blast.intensity = (0.35F + 1.25F * flash) * fade * heat;
     renderer->local_light(blast);
@@ -555,7 +556,7 @@ void render_arrow_projectile(FrameSubmitter* renderer,
     float const time = reduced_effects ? 0.0F : renderer->get_animation_time();
     float const pulse = 1.0F + 0.045F * std::sin(time * 8.0F);
     float const heat = reduced_effects ? 0.72F : 1.0F;
-    Spells::draw_fireball(*renderer, pos, 0.205F * pulse, heat, time);
+    Spells::draw_fireball(*renderer, pos, 0.205F * pulse, heat, time, projectile.color);
 
     // A close, hot wake narrows and lifts as it cools. Limit its length in
     // world units so long throws never leave a string of disconnected balls.
@@ -573,8 +574,9 @@ void render_arrow_projectile(FrameSubmitter* renderer,
       QVector3D tail = projectile.start + delta * t;
       float const arc = projectile.arc_height * 4.0F * t * (1.0F - t);
       tail.setY(tail.y() + arc + 0.19F * age * age);
-      auto const tint =
-          QVector3D(0.30F, 0.06F, 0.02F) + QVector3D(0.68F, 0.30F, 0.05F) * glow;
+      auto const tint = Fire::like(projectile.color,
+                                   QVector3D(0.30F, 0.06F, 0.02F) +
+                                       QVector3D(0.68F, 0.30F, 0.05F) * glow);
       renderer->fireball(tail,
                          tint,
                          (0.18F - 0.09F * age) * pulse,
@@ -584,8 +586,11 @@ void render_arrow_projectile(FrameSubmitter* renderer,
 
     QMatrix4x4 core_model = model;
     core_model.scale(0.026F * pulse);
-    renderer->mesh(
-        fireball_mesh, core_model, QVector3D(1.0F, 0.96F, 0.80F), nullptr, 1.0F);
+    renderer->mesh(fireball_mesh,
+                   core_model,
+                   Fire::like(projectile.color, {1.0F, 0.96F, 0.80F}),
+                   nullptr,
+                   1.0F);
 
     if (!reduced_effects) {
       auto const back = -flight_tangent(projectile);
@@ -593,7 +598,7 @@ void render_arrow_projectile(FrameSubmitter* renderer,
         float const age = std::fmod(time + 0.07F * static_cast<float>(i), 0.21F);
         float const travel = std::min(age * 3.2F, projectile.progress * dist);
         renderer->metal_spark(pos + back * travel,
-                              QVector3D(1.0F, 0.55F, 0.12F),
+                              Fire::like(projectile.color, {1.0F, 0.55F, 0.12F}),
                               0.095F,
                               0.75F,
                               age,
@@ -603,7 +608,7 @@ void render_arrow_projectile(FrameSubmitter* renderer,
 
     Render::LocalLight spell_light;
     spell_light.position = pos;
-    spell_light.color = QVector3D(1.0F, 0.46F, 0.15F);
+    spell_light.color = Fire::like(projectile.color, {1.0F, 0.46F, 0.15F});
     spell_light.radius = 3.4F;
     spell_light.intensity = 0.85F * pulse * heat;
     renderer->local_light(spell_light);

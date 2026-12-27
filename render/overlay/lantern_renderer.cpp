@@ -11,6 +11,7 @@
 #include "game/core/world.h"
 #include "game/map/render_visibility_rules.h"
 #include "game/map/visibility_service.h"
+#include "render/frame/fire.h"
 #include "render/frame/frame_submitter.h"
 #include "render/frame/local_lighting.h"
 
@@ -19,8 +20,6 @@ namespace Render::GL {
 namespace {
 
 const QVector3D k_lantern_color(1.00F, 0.66F, 0.34F);
-const QVector3D k_priest_soul_light(0.32F, 0.94F, 0.72F);
-const QVector3D k_priest_soul_flame(0.30F, 1.00F, 0.72F);
 constexpr float k_lantern_height = 2.3F;
 constexpr float k_commander_radius = 13.5F;
 constexpr float k_commander_intensity = 0.55F;
@@ -113,7 +112,7 @@ void render_lanterns(FrameSubmitter* renderer,
     const float flicker = 0.88F + 0.08F * std::sin(time * 5.1F + phase) +
                           0.04F * std::sin(time * 11.3F + phase * 1.6F);
     renderer->burning_flame(at + QVector3D(0.0F, k_priest_flame_height, 0.0F),
-                            k_priest_soul_flame,
+                            Fire::k_soul_light,
                             0.11F,
                             0.80F * flicker,
                             time + phase);
@@ -125,7 +124,7 @@ void render_lanterns(FrameSubmitter* renderer,
     if (!already_lit) {
       Render::LocalLight soul;
       soul.position = at + QVector3D(0.0F, k_lantern_height, 0.0F);
-      soul.color = k_priest_soul_light;
+      soul.color = Fire::k_soul_light;
       soul.radius = k_priest_radius;
       soul.intensity = k_priest_intensity * flicker;
       renderer->local_light(soul);

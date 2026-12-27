@@ -29,7 +29,7 @@ auto temple_archetype(BuildingState state) -> const RenderArchetype& {
   return k_set.for_state(state);
 }
 
-const std::array<TorchMount, 6> k_torches{{
+const std::array<TorchMount, 4> k_torches{{
     TorchMount{.at = QVector3D(-0.36F, 2.06F, 0.96F),
                .outward = QVector3D(-1.0F, 0.0F, 0.0F)},
     TorchMount{.at = QVector3D(-0.36F, 2.06F, -0.96F),
@@ -38,12 +38,6 @@ const std::array<TorchMount, 6> k_torches{{
                .outward = QVector3D(-1.0F, 0.0F, 0.0F)},
     TorchMount{.at = QVector3D(-2.344F, 2.06F, -1.52F),
                .outward = QVector3D(-1.0F, 0.0F, 0.0F)},
-    TorchMount{.at = QVector3D(-1.66F, 0.984F, 1.2F),
-               .outward = QVector3D(-1.0F, 0.0F, 0.0F),
-               .brazier = true},
-    TorchMount{.at = QVector3D(-1.66F, 0.984F, -1.2F),
-               .outward = QVector3D(-1.0F, 0.0F, 0.0F),
-               .brazier = true},
 }};
 const std::array<QVector3D, 2> k_priest_a{QVector3D(-0.6F, 0.0F, 1.02F),
                                           QVector3D(-2.45F, 0.0F, 1.02F)};

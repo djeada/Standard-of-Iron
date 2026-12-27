@@ -1,5 +1,6 @@
 #version 330 core
 #include "environment_lighting.glsl"
+#include "fire_surface.glsl"
 #include "noise.glsl"
 out vec4 frag_color;
 in vec2 tex_coord;
@@ -24,10 +25,6 @@ float fbm(vec2 p) {
   return value / 0.875;
 }
 
-float band(float value, float edge) {
-  return smoothstep(edge - 0.06, edge + 0.06, value);
-}
-
 vec4 shade_hearth() {
   vec2 uv = tex_coord;
   float r = length(uv);
@@ -47,7 +44,7 @@ vec4 shade_hearth() {
   float pulse = 0.72 + 0.28 * sin(u_time * 2.3 + coal_cells * 9.0 + flame_phase * 3.0);
   float heat = bed * (0.35 + 0.65 * cracks) * pulse * u_glow_strength;
   vec3 charcoal = vec3(0.025, 0.017, 0.013) * lit;
-  vec3 ember = mix(vec3(0.95, 0.22, 0.05), vec3(1.9, 0.86, 0.26), cracks * pulse);
+  vec3 ember = fire_ramp(mix(0.40, 0.70, cracks * pulse), 0.0);
   colour = mix(colour, charcoal, bed);
   colour += ember * heat * clamp(intensity_val, 0.7, 1.4);
 
@@ -72,37 +69,15 @@ vec4 shade_smoke() {
 
 vec4 shade_flame() {
   float h = clamp(flame_height, 0.0, 1.0);
-  float intensity_scale = clamp(intensity_val, 0.7, 1.4);
-  float x = tex_coord.x * 2.0 - 1.0;
-
-  float rise = u_time * 1.15;
-  float lick = fbm(vec2(x * 1.4 + flame_phase * 0.7, h * 2.2 - rise));
-  float tongues = fbm(vec2(x * 2.6 + flame_phase * 1.3, h * 1.4 - rise * 1.4));
-  float bend =
-      (lick - 0.5) * 0.55 * h + sin(h * 4.0 + u_time * 2.6 + flame_phase) * 0.06 * h;
-  float px = x + bend;
-
-  float profile = pow(1.0 - h, 0.85) * (0.78 + 0.32 * smoothstep(0.0, 0.25, h));
-  float shape = profile - abs(px) * 1.05 + (tongues - 0.5) * 0.55 * h;
-  float body = smoothstep(0.0, 0.09, shape);
-  body *= smoothstep(0.0, 0.05, h + 0.02);
-  body *= 1.0 - smoothstep(0.80, 0.98, h + (tongues - 0.5) * 0.3);
-
-  float heat = shape / max(profile, 0.05) * (1.0 - h * 0.65);
-  vec3 rim = vec3(0.95, 0.24, 0.05);
-  vec3 body_col = vec3(1.35, 0.56, 0.11);
-  vec3 core_col = vec3(1.7, 1.0, 0.3);
-  vec3 base_col = vec3(1.9, 1.38, 0.62);
-  vec3 colour = rim;
-  colour = mix(colour, body_col, band(heat, 0.24));
-  colour = mix(colour, core_col, band(heat, 0.6));
-  colour = mix(colour, base_col, band(heat, 0.8) * (1.0 - smoothstep(0.08, 0.3, h)));
-
+  vec4 tongue = fire_tongue(tex_coord.x * 2.0 - 1.0,
+                            h,
+                            u_time * 1.35 + flame_phase * 5.0,
+                            fract(flame_phase * 0.159),
+                            0.0);
   float flicker = 0.9 + 0.1 * sin(u_time * 9.0 + flame_phase * 3.0 + h * 6.0);
-  colour *= flicker * mix(0.85, 1.0, u_glow_strength / 1.16) * intensity_scale;
-
-  float alpha = body * mix(0.96, 0.75, h);
-  return vec4(colour, alpha);
+  tongue.rgb *=
+      flicker * mix(0.85, 1.0, u_glow_strength / 1.16) * clamp(intensity_val, 0.7, 1.4);
+  return tongue;
 }
 
 void main() {

@@ -4,495 +4,478 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
-#include <cstdint>
+#include <span>
+#include <string>
 
-#include "game/core/component.h"
 #include "game/visuals/town_layout.h"
-#include "render/entity/building_archetype_desc.h"
-#include "render/entity/building_archetype_library.h"
+#include "render/entity/basin.h"
 #include "render/entity/building_decay.h"
-#include "render/entity/building_ornaments.h"
-#include "render/entity/building_state.h"
-#include "render/entity/home_activity.h"
-#include "render/entity/nation_motifs.h"
+#include "render/entity/building_outlines.h"
+#include "render/entity/home_yard.h"
+#include "render/entity/lot_parts.h"
+#include "render/entity/market_lot.h"
 #include "render/entity/nations/roman/building_architecture.h"
-#include "render/entity/nations/roman/building_palette.h"
-#include "render/entity/pottery.h"
-#include "render/math/math_utils.h"
+#include "render/entity/town_dress.h"
+#include "render/entity/town_roof.h"
 
 namespace Render::GL::Roman {
-
-using namespace home_detail;
-
 namespace {
-
-constexpr std::uint8_t k_home_team_slot = 0;
-
-constexpr std::uint8_t k_home_wall_slot = 1;
 
 using Game::Visuals::Town::roman_home_traits;
 using Game::Visuals::Town::RomanHomeTraits;
-namespace RomanHomeLot = Game::Visuals::Town::RomanHomeLot;
+using Roof = RomanHomeTraits::Roof;
+namespace Lot = Game::Visuals::Town::RomanHomeLot;
 
-auto build_home_desc_impl(BuildingState state, int variant) -> BuildingArchetypeDesc {
-  RomanPalette const c = make_palette(QVector3D(1.0F, 1.0F, 1.0F));
-  RomanHomeTraits const traits = roman_home_traits(variant);
-  float const wall_height = traits.wall_height;
-  float height_multiplier = 1.0F;
-  if (state == BuildingState::Damaged) {
-    height_multiplier = 0.7F;
-  } else if (state == BuildingState::Destroyed) {
-    height_multiplier = 0.4F;
-  }
+constexpr float k_face = 0.96F;
+constexpr float k_wall = 0.08F;
+constexpr float k_footing = 1.18F;
+constexpr float k_step = 0.08F;
+constexpr float k_floor = Lot::k_floor;
+constexpr float k_crown = 0.09F;
+constexpr float k_band = 0.05F;
+constexpr float k_door_frame = 0.055F;
+constexpr std::array k_door{Outline::Opening{-0.25F, 0.25F, k_floor + 0.64F}};
+// Half the length of a roof along its ridge.
+constexpr float k_verge = 1.05F;
+constexpr float k_flue_top = 1.74F;
+// The walls right of here have come down when a house has burnt out.
+constexpr float k_broken_off = 0.36F;
 
-  BuildingArchetypeDesc desc(
-      variant == 0 ? "roman_home" : "roman_home_variant_" + std::to_string(variant));
+constexpr QVector3D k_charred{0.15F, 0.12F, 0.10F};
 
-  desc.add_box(
-      QVector3D(0.0F, 0.04F, 0.0F), QVector3D(1.18F, 0.04F, 1.18F), c.limestone_dark);
-  desc.add_box(
-      QVector3D(0.0F, 0.10F, 0.0F), QVector3D(1.10F, 0.02F, 1.10F), c.limestone_shade);
-  desc.add_box(
-      QVector3D(0.0F, 0.14F, 0.0F), QVector3D(1.04F, 0.02F, 1.04F), c.limestone);
+class HomeBuilder {
+public:
+  HomeBuilder(BuildingArchetypeDesc& desc, BuildingState state, int variant)
+      : m_parts(desc)
+      , m_desc(desc)
+      , m_dress(Dress::roman_style())
+      , m_state(state)
+      , m_variant(variant)
+      , m_lot(roman_home_traits(variant))
+      , m_eave(m_lot.wall_height + Lot::k_eave_line) {}
 
-  float const wall_cy = wall_height * 0.5F * height_multiplier + 0.16F;
-  float const wall_hy = wall_height * 0.5F * height_multiplier;
-  desc.add_palette_box(QVector3D(0.0F, wall_cy, -0.88F),
-                       QVector3D(0.82F, wall_hy, 0.08F),
-                       k_home_wall_slot);
-  desc.add_palette_box(QVector3D(0.0F, wall_cy, 0.88F),
-                       QVector3D(0.82F, wall_hy, 0.08F),
-                       k_home_wall_slot);
-  desc.add_palette_box(QVector3D(-0.88F, wall_cy, 0.0F),
-                       QVector3D(0.08F, wall_hy, 0.78F),
-                       k_home_wall_slot);
-  desc.add_palette_box(QVector3D(0.88F, wall_cy, 0.0F),
-                       QVector3D(0.08F, wall_hy, 0.78F),
-                       k_home_wall_slot);
-
-  float const cornice_y = wall_height * height_multiplier + 0.18F;
-
-  desc.add_box(QVector3D(0.0F, cornice_y, -0.88F),
-               QVector3D(0.78F, 0.05F, 0.10F),
-               c.blue_accent,
-               k_building_state_mask_intact);
-  desc.add_box(QVector3D(0.0F, cornice_y, 0.88F),
-               QVector3D(0.78F, 0.05F, 0.10F),
-               c.blue_accent,
-               k_building_state_mask_intact);
-  desc.add_box(QVector3D(-0.88F, cornice_y, 0.0F),
-               QVector3D(0.103F, 0.05F, 0.98F),
-               c.blue_accent,
-               k_building_state_mask_intact);
-  desc.add_box(QVector3D(0.88F, cornice_y, 0.0F),
-               QVector3D(0.103F, 0.05F, 0.98F),
-               c.blue_accent,
-               k_building_state_mask_intact);
-
-  desc.add_box(QVector3D(0.0F, cornice_y - 0.06F, -0.88F),
-               QVector3D(0.86F, 0.02F, 0.09F),
-               c.marble,
-               k_building_state_mask_intact);
-  desc.add_box(QVector3D(0.0F, cornice_y - 0.06F, 0.88F),
-               QVector3D(0.86F, 0.02F, 0.09F),
-               c.marble,
-               k_building_state_mask_intact);
-
-  for (const float x : {-0.68F, -0.34F, 0.0F, 0.34F, 0.68F}) {
-    for (const float side : {-1.0F, 1.0F}) {
-      desc.add_box(QVector3D(x, cornice_y - 0.12F, side * 0.98F),
-                   QVector3D(0.045F, 0.055F, 0.035F),
-                   c.limestone_shade,
-                   k_building_state_mask_intact);
+  void build() {
+    {
+      BuildingPartLabel const label(m_desc, "footing");
+      Dress::add_footing(
+          m_desc,
+          m_dress,
+          {.half = k_footing, .walls = k_face, .step = k_step, .top = k_floor});
     }
-  }
-
-  for (float const xw : {-0.968F, 0.968F}) {
-    for (float z : {-0.30F, 0.30F}) {
-      const float outside = std::copysign(0.989F, xw);
-      desc.add_box({outside, 0.58F, z},
-                   {0.012F, 0.188F, 0.014F},
-                   BuildingPalette::k_cedar_light,
-                   k_building_state_mask_intact);
-      desc.add_box({outside, 0.63F, z},
-                   {0.016F, 0.015F, 0.151F},
-                   BuildingPalette::k_cedar,
-                   k_building_state_mask_intact);
+    switch (m_state) {
+    case BuildingState::Normal:
+      add_walls();
+      add_windows();
+      add_roof();
+      break;
+    case BuildingState::Damaged:
+      add_walls();
+      add_windows();
+      add_rafters();
+      break;
+    case BuildingState::Destroyed: {
+      BuildingPartLabel const label(m_desc, "walls");
+      Dress::add_ruin(m_desc,
+                      m_dress,
+                      {.x0 = -k_face,
+                       .x1 = k_face,
+                       .rear = -k_face,
+                       .front = k_face,
+                       .way_from = k_door[0].from,
+                       .way_to = k_door[0].to,
+                       .foot = k_floor,
+                       .socle = 0.05F,
+                       .thickness = k_wall,
+                       .seed = 101 + m_variant});
+      break;
     }
-    desc.add_box(QVector3D(xw, 0.58F, -0.30F),
-                 QVector3D(0.015F, 0.20F, 0.16F),
-                 c.cedar_dark,
-                 k_building_state_mask_intact);
-    desc.add_box(QVector3D(xw, 0.58F, 0.30F),
-                 QVector3D(0.015F, 0.20F, 0.16F),
-                 c.cedar_dark,
-                 k_building_state_mask_intact);
-
-    desc.add_box(QVector3D(xw, 0.38F, -0.30F),
-                 QVector3D(0.022F, 0.020F, 0.18F),
-                 c.limestone_shade,
-                 k_building_state_mask_intact);
-    desc.add_box(QVector3D(xw, 0.38F, 0.30F),
-                 QVector3D(0.022F, 0.020F, 0.18F),
-                 c.limestone_shade,
-                 k_building_state_mask_intact);
-
-    desc.add_box(QVector3D(xw, 0.80F, -0.30F),
-                 QVector3D(0.024F, 0.025F, 0.19F),
-                 c.marble,
-                 k_building_state_mask_intact);
-    desc.add_box(QVector3D(xw, 0.80F, 0.30F),
-                 QVector3D(0.024F, 0.025F, 0.19F),
-                 c.marble,
-                 k_building_state_mask_intact);
+    }
+    add_home_yard(m_desc, m_dress, k_footing, 3 + (m_variant * 17));
+    add_ruin_dressing(m_desc,
+                      RuinDressing{.extent = QVector3D(0.92F, 0.0F, 0.92F),
+                                   .stone = m_dress.stone,
+                                   .stone_dark = m_dress.stone_shade,
+                                   .timber = m_dress.timber_dark,
+                                   .ground_y = k_floor,
+                                   .scale = 1.0F,
+                                   .seed = 101});
   }
 
-  float const col_height = 0.88F;
-  float const col_radius = 0.055F;
-  QVector3D const front_cols[4] = {QVector3D(-0.72F, 0.0F, 0.92F),
-                                   QVector3D(-0.38F, 0.0F, 0.92F),
-                                   QVector3D(0.38F, 0.0F, 0.92F),
-                                   QVector3D(0.72F, 0.0F, 0.92F)};
+private:
+  [[nodiscard]] auto intact() const -> bool { return m_state == BuildingState::Normal; }
 
-  for (const QVector3D& col : front_cols) {
-
-    desc.add_box(QVector3D(col.x(), 0.18F, col.z()),
-                 QVector3D(col_radius * 1.3F, 0.04F, col_radius * 1.3F),
-                 c.marble,
-                 BuildingStateMask::All);
-
-    desc.add_cylinder(
-        QVector3D(col.x(), 0.16F, col.z()),
-        QVector3D(col.x(), 0.16F + col_height * height_multiplier, col.z()),
-        col_radius,
-        c.limestone_shade);
-
-    desc.add_box(
-        QVector3D(col.x(), 0.16F + col_height * height_multiplier + 0.04F, col.z()),
-        QVector3D(col_radius * 1.40F, 0.055F, col_radius * 1.40F),
-        c.marble,
-        k_building_state_mask_intact);
+  void add_walls() {
+    BuildingPartLabel const label(m_desc, "walls");
+    constexpr float k_fallen = k_floor + 0.30F;
+    for (const float out : {1.0F, -1.0F}) {
+      const bool front = out > 0.0F;
+      const Dress::Wall wall{.x0 = -k_face,
+                             .x1 = k_face,
+                             .foot = k_floor,
+                             .top = m_eave,
+                             .face = out * k_face,
+                             .out = out,
+                             .thickness = k_wall,
+                             .openings = std::span(k_door).first(front ? 1U : 0U),
+                             .broken = intact()
+                                           ? Outline::Break{}
+                                           : Outline::Break{.from = k_broken_off,
+                                                            .low = k_floor + 0.24F,
+                                                            .high = k_floor + 0.62F,
+                                                            .seed = m_variant * 29}};
+      Dress::add_wall(m_desc, m_dress, wall);
+      if (front) {
+        Dress::add_surrounds(m_desc, m_dress, wall, k_door_frame);
+      }
+      const float side = out;
+      const bool fallen = side > 0.0F && !intact();
+      m_parts.slot(std::min(side * k_face, side * (k_face - k_wall)),
+                   std::max(side * k_face, side * (k_face - k_wall)),
+                   k_floor,
+                   fallen ? k_fallen : m_eave,
+                   -k_face + k_wall,
+                   k_face - k_wall,
+                   k_lot_wall_slot,
+                   k_building_material_limewash);
+    }
+    const float corners = m_eave - k_crown - k_band;
+    Dress::add_corners(m_desc,
+                       m_dress,
+                       {.half_x = k_face,
+                        .half_z = k_face,
+                        .foot = k_floor,
+                        .left_top = corners,
+                        .right_top = intact() ? corners : k_fallen});
+    add_way_in();
   }
 
-  float const entab_y = 0.16F + col_height * height_multiplier + 0.12F;
-  desc.add_box(QVector3D(0.0F, entab_y, 0.96F),
-               QVector3D(0.826F, 0.04F, 0.06F),
-               c.limestone,
-               k_building_state_mask_intact);
-
-  desc.add_box(QVector3D(0.0F, entab_y + 0.06F, 0.92F),
-               QVector3D(0.80F, 0.031F, 0.088F),
-               c.blue_light,
-               k_building_state_mask_intact);
-
-  desc.add_box(
-      QVector3D(0.0F, 0.48F, 0.92F), QVector3D(0.28F, 0.42F, 0.05F), c.cedar_dark);
-
-  desc.add_box(QVector3D(0.0F, 0.72F, 0.968F),
-               QVector3D(0.32F, 0.04F, 0.02F),
-               c.blue_accent,
-               BuildingStateMask::All);
-
-  desc.add_box(
-      QVector3D(0.0F, 0.06F, 1.08F), QVector3D(0.60F, 0.04F, 0.16F), c.limestone_dark);
-  desc.add_box(QVector3D(0.0F, 0.12F, 1.04F),
-               QVector3D(0.52F, 0.04F, 0.12F),
-               c.limestone_shade,
-               k_building_state_mask_intact);
-  if (state != BuildingState::Destroyed) {
-    desc.add_box(QVector3D(0.0F, 0.18F, 1.00F),
-                 QVector3D(0.44F, 0.03F, 0.08F),
-                 c.marble,
-                 k_building_state_mask_intact);
+  // A house stands open in the daytime, with a curtain across its door. It moves in the
+  // wind and is drawn with the people who live here; its rod is not.
+  void add_way_in() {
+    BuildingPartLabel const label(m_desc, "front_door");
+    const Outline::Opening& way = k_door[0];
+    Dress::add_room(m_desc,
+                    {.x0 = way.from - 0.05F,
+                     .x1 = way.to + 0.05F,
+                     .foot = k_floor,
+                     .top = way.top + 0.04F,
+                     .front = k_face - k_wall,
+                     .depth = 0.42F});
+    constexpr float k_rod = 0.705F;
+    const float middle = k_face - (k_wall * 0.5F);
+    {
+      BuildingPartMaterial const wood(m_desc, k_building_material_wood);
+      m_desc.add_axial_mesh(Basin::strand,
+                            {way.from, k_rod, middle},
+                            {way.to, k_rod, middle},
+                            0.010F,
+                            m_dress.timber_dark);
+    }
+    Dress::add_door_head(
+        m_desc,
+        m_dress,
+        {.opening = way, .face = k_face, .width = k_door_frame, .cornice = 0.045F});
   }
 
-  desc.add_box(QVector3D(0.0F, 0.1625F, 0.0F),
-               QVector3D(0.54F, 0.005F, 0.54F),
-               c.marble,
-               k_building_state_mask_intact);
-  desc.add_box(QVector3D(0.0F, 0.158F, 0.34F),
-               QVector3D(0.48F, 0.02F, 0.03F),
-               c.limestone_dark,
-               k_building_state_mask_intact);
-  desc.add_box(QVector3D(0.0F, 0.158F, -0.34F),
-               QVector3D(0.48F, 0.02F, 0.03F),
-               c.limestone_dark,
-               k_building_state_mask_intact);
-
-  desc.add_box(QVector3D(0.34F, 0.158F, 0.0F),
-               QVector3D(0.03F, 0.02F, 0.31F),
-               c.limestone_dark,
-               k_building_state_mask_intact);
-  desc.add_box(QVector3D(-0.34F, 0.158F, 0.0F),
-               QVector3D(0.03F, 0.02F, 0.31F),
-               c.limestone_dark,
-               k_building_state_mask_intact);
-
-  desc.add_box(QVector3D(0.0F, 0.153F, 0.0F),
-               QVector3D(0.28F, 0.005F, 0.28F),
-               c.blue_light,
-               k_building_state_mask_intact);
-
-  float const eave_y = wall_height * height_multiplier + RomanHomeLot::k_eave_line;
-
-  if (traits.upper_windows && state == BuildingState::Normal) {
-    BuildingPartLabel const label(desc, "upper_windows");
-    float const sill_y = 0.16F + (wall_height - 0.28F) * height_multiplier;
-    auto const window = [&](const QVector3D& at, bool along_x) {
-      QVector3D const pane =
-          along_x ? QVector3D(0.10F, 0.10F, 0.015F) : QVector3D(0.015F, 0.10F, 0.10F);
-      QVector3D const sill =
-          along_x ? QVector3D(0.13F, 0.018F, 0.022F) : QVector3D(0.022F, 0.018F, 0.13F);
-      desc.add_box(at + QVector3D(0.0F, 0.12F, 0.0F),
-                   pane,
-                   c.cedar_dark,
-                   k_building_state_mask_intact);
-      desc.add_box(at, sill, c.marble, k_building_state_mask_intact);
+  void add_windows() {
+    BuildingPartLabel const label(m_desc, "windows");
+    const auto stands = [&](float x) {
+      return intact() || x < k_broken_off;
     };
-    for (float const xw : {-0.50F, 0.50F}) {
-      window(QVector3D(xw, sill_y, -0.968F), true);
+    for (const float x : {-0.70F, 0.70F}) {
+      if (stands(x)) {
+        Dress::add_window(
+            m_desc,
+            m_dress,
+            {.at = x,
+             .half = 0.10F,
+             .sill = k_floor + 0.31F,
+             .top = k_floor + 0.64F,
+             .face = k_face,
+             .frame = 0.036F,
+             .shut = decay_hash((m_variant * 11) + (x > 0.0F ? 1 : 2)) < 0.3F});
+      }
     }
-    for (float const xw : {-0.968F, 0.968F}) {
-      window(QVector3D(xw, sill_y, 0.0F), false);
+    for (const float x : {-0.50F, 0.50F}) {
+      if (stands(x)) {
+        Dress::add_window(m_desc,
+                          m_dress,
+                          {.at = x,
+                           .half = 0.11F,
+                           .sill = 0.48F,
+                           .top = 0.82F,
+                           .face = -k_face,
+                           .out = -1.0F});
+      }
+    }
+    for (const float side : {-1.0F, 1.0F}) {
+      if (!stands(side)) {
+        continue;
+      }
+      // The house has shutters to these, which its people open and close.
+      for (const float z : {-0.32F, 0.32F}) {
+        Dress::add_window(m_desc,
+                          m_dress,
+                          {.at = z,
+                           .half = 0.13F,
+                           .sill = 0.36F,
+                           .top = 0.80F,
+                           .face = side * k_face,
+                           .out = side,
+                           .axis = 0,
+                           .frame = 0.036F,
+                           .proud = 0.020F});
+      }
+      if (m_lot.upper_windows) {
+        Dress::add_window(m_desc,
+                          m_dress,
+                          {.half = 0.075F,
+                           .sill = 0.92F,
+                           .top = 1.11F,
+                           .face = side * k_face,
+                           .out = side,
+                           .axis = 0,
+                           .frame = 0.030F,
+                           .proud = 0.018F});
+      }
     }
   }
 
-  if (traits.porch_roof) {
-    BuildingPartLabel const label(desc, "porch_roof");
-    float const in_z = 1.00F;
-    float const out_z = 1.15F;
-    float const high = eave_y + 0.004F;
-    float const low = eave_y - 0.085F * height_multiplier;
-    float const run = out_z - in_z;
-    float const drop = high - low;
-    float const angle = std::atan2(drop, run) * 180.0F / 3.14159265F;
+  void add_roof() {
     {
-      BuildingPartMaterial const tiles(desc, k_building_material_ceramic);
-      desc.add_rotated_box(
-          QVector3D(0.0F, (low + high) * 0.5F + 0.014F, (in_z + out_z) * 0.5F),
-          QVector3D(0.88F, 0.012F, std::sqrt(run * run + drop * drop) * 0.5F),
-          QVector3D(angle, 0.0F, 0.0F),
-          c.terracotta,
-          k_building_state_mask_intact);
-      for (int roll = 0; roll < 9; ++roll) {
-        float const x = -0.80F + 0.20F * static_cast<float>(roll);
-        desc.add_cylinder(
-            QVector3D(x, low + 0.030F, out_z - 0.012F),
-            QVector3D(x, high + 0.030F, in_z + 0.012F),
-            0.012F,
-            weathered(BuildingPalette::k_terracotta_light, roll + 71, 0.06F),
-            k_building_state_mask_intact);
-      }
+      BuildingPartLabel const label(m_desc, "eaves");
+      Dress::add_band(m_desc,
+                      {.foot = {0.0F, m_eave - k_crown - k_band, 0.0F},
+                       .half_x = k_face,
+                       .half_z = k_face,
+                       .height = k_band});
+      BuildingPartMaterial const stone(m_desc, k_building_material_stone);
+      Dress::add_crown(m_desc,
+                       m_dress.head,
+                       {.foot = {0.0F, m_eave - k_crown, 0.0F},
+                        .half_x = k_face,
+                        .half_z = k_face,
+                        .height = k_crown,
+                        .flare = 0.052F,
+                        .depth = k_wall},
+                       m_dress.trim);
     }
-    BuildingPartMaterial const timber(desc, k_building_material_wood);
-    desc.add_box(QVector3D(0.0F, low - 0.012F, out_z - 0.035F),
-                 QVector3D(0.874F, 0.020F, 0.024F),
-                 c.cedar_dark,
-                 k_building_state_mask_intact);
-    for (float const side : {-1.0F, 1.0F}) {
-      desc.add_cylinder(QVector3D(side * 0.82F, 0.08F, out_z - 0.035F),
-                        QVector3D(side * 0.82F, low - 0.03F, out_z - 0.035F),
-                        0.020F,
-                        c.cedar_dark,
-                        k_building_state_mask_intact);
+    if (m_lot.porch_roof) {
+      add_porch();
     }
+    if (m_lot.roof == Roof::Compluvium) {
+      add_court();
+    } else {
+      add_gabled_roof();
+    }
+    BuildingPartLabel const label(m_desc, "flue");
+    Dress::add_flue(
+        m_desc,
+        m_dress,
+        {.foot = {0.0F, m_eave, -Lot::k_wing}, .half = 0.062F, .top = k_flue_top});
   }
 
-  if (traits.back_lean_to) {
-    BuildingPartLabel const label(desc, "back_lean_to");
-    float const x0 = -0.80F;
-    float const x1 = 0.24F;
-    float const cx = (x0 + x1) * 0.5F;
-    float const half_x = (x1 - x0) * 0.5F;
-    float const in_z = -0.968F;
-    float const out_z = -1.14F;
-    float const high = 0.80F * height_multiplier + 0.16F;
-    float const low = 0.66F * height_multiplier + 0.16F;
-    float const run = in_z - out_z;
-    float const drop = high - low;
-    float const angle = std::atan2(drop, run) * 180.0F / 3.14159265F;
+  void add_gabled_roof() {
+    BuildingPartLabel const label(m_desc, "gable_roof");
+    const bool along_z = m_lot.roof == Roof::GableZ;
+    add_tiled_roof(m_desc,
+                   {0.0F, m_eave, 0.0F},
+                   k_verge,
+                   Lot::k_eaves,
+                   m_lot.pitch,
+                   along_z,
+                   BuildingStateMask::All);
     {
-      BuildingPartMaterial const timber(desc, k_building_material_wood);
-      for (float const x : {x0 + 0.04F, cx, x1 - 0.04F}) {
-        desc.add_cylinder(QVector3D(x, 0.08F, out_z + 0.03F),
-                          QVector3D(x, low, out_z + 0.03F),
-                          0.022F,
-                          c.cedar_dark,
-                          k_building_state_mask_intact);
+      BuildingPartMaterial const plaster(m_desc, k_building_material_limewash);
+      const float rise = m_lot.pitch * 0.5F;
+      constexpr float k_thick = k_wall * 0.5F;
+      BuildingTaper taper;
+      (along_z ? taper.top_x : taper.top_z) = 0.0F;
+      for (const float end : {-1.0F, 1.0F}) {
+        const float at = end * (k_face - k_thick);
+        m_desc.add_palette_tapered_box(along_z ? QVector3D(0.0F, m_eave + rise, at)
+                                               : QVector3D(at, m_eave + rise, 0.0F),
+                                       along_z ? QVector3D(Lot::k_eaves, rise, k_thick)
+                                               : QVector3D(k_thick, rise, Lot::k_eaves),
+                                       taper,
+                                       k_lot_wall_slot);
       }
-      desc.add_box(QVector3D(cx, low + 0.010F, out_z + 0.03F),
-                   QVector3D(half_x + 0.022F, 0.018F, 0.024F),
-                   c.cedar_dark,
-                   k_building_state_mask_intact);
-      for (int board = 0; board < 4; ++board) {
-        float const x =
-            x0 + 0.16F + (half_x * 2.0F - 0.32F) * static_cast<float>(board) / 3.0F;
-        float const board_half = (low - 0.08F) * 0.30F;
-        desc.add_box(QVector3D(x, 0.08F + board_half, out_z + 0.011F),
-                     QVector3D(0.09F, board_half, 0.007F),
-                     c.cedar_dark * (1.10F + 0.06F * static_cast<float>(board % 2)),
-                     k_building_state_mask_intact);
+    }
+    // Under the roof lies the grain, which has to stay dry and cool.
+    const float sill = m_eave + (m_lot.pitch * 0.20F);
+    for (const float end : {-1.0F, 1.0F}) {
+      Dress::add_window(m_desc,
+                        m_dress,
+                        {.half = 0.065F,
+                         .sill = sill,
+                         .top = sill + (m_lot.pitch * 0.46F),
+                         .face = end * k_face,
+                         .out = end,
+                         .axis = along_z ? 2 : 0,
+                         .frame = 0.028F,
+                         .proud = 0.018F});
+    }
+  }
+
+  // Three wings round a court that is open to the sky, and slats over the front of it.
+  void add_court() {
+    BuildingPartLabel const label(m_desc, "courtyard");
+    const auto wing = [&](float x, float z, float half_length, bool ridge_along_z) {
+      add_tiled_roof(m_desc,
+                     {x, m_eave, z},
+                     half_length,
+                     Lot::k_wing_half_run,
+                     m_lot.pitch,
+                     ridge_along_z,
+                     BuildingStateMask::All);
+    };
+    constexpr float k_court = Lot::k_court_half_x;
+    for (const float side : {-1.0F, 1.0F}) {
+      const float x = side * Lot::k_wing;
+      wing(x, 0.0F, Lot::k_wing_half_length, true);
+      BuildingPartMaterial const plaster(m_desc, k_building_material_limewash);
+      for (const float end : {-1.0F, 1.0F}) {
+        m_desc.add_palette_tapered_box(
+            {x, m_eave + (m_lot.pitch * 0.5F), end * (k_face - (k_wall * 0.5F))},
+            {Lot::k_wing_half_run, m_lot.pitch * 0.5F, k_wall * 0.5F},
+            BuildingTaper{.top_x = 0.0F},
+            k_lot_wall_slot);
       }
+      const float inner = side * (k_court - 0.01F);
+      const float outer = side * (k_court + 0.05F);
+      m_parts.slot(std::min(inner, outer),
+                   std::max(inner, outer),
+                   k_floor,
+                   m_eave,
+                   -k_face + k_wall,
+                   k_face - k_wall,
+                   k_lot_wall_slot,
+                   k_building_material_limewash);
+    }
+    wing(0.0F, -Lot::k_wing, k_court - 0.01F, false);
+    m_parts.slot(-k_court,
+                 k_court,
+                 k_floor,
+                 m_eave,
+                 -Lot::k_wing + Lot::k_wing_half_run - 0.05F,
+                 -Lot::k_wing + Lot::k_wing_half_run + 0.01F,
+                 k_lot_wall_slot,
+                 k_building_material_limewash);
+    // The rain runs into the basin in the middle.
+    Basin::add_trough(
+        m_desc, {0.0F, k_floor, 0.0F}, {0.23F, 0.050F, 0.23F}, m_dress.trim);
+
+    BuildingPartMaterial const timber(m_desc, k_building_material_wood);
+    constexpr int k_slats = 7;
+    const float top = m_eave + Lot::k_slats_top;
+    for (const float side : {-1.0F, 1.0F}) {
+      m_parts.box((side * 0.39F) - 0.025F,
+                  (side * 0.39F) + 0.025F,
+                  m_eave,
+                  top - 0.036F,
+                  Lot::k_slats_from - 0.05F,
+                  k_face,
+                  m_dress.timber_dark);
+    }
+    for (int slat = 0; slat < k_slats; ++slat) {
+      m_desc.add_box(
+          {0.0F, top - 0.018F, Lot::k_slats_from + (0.090F * static_cast<float>(slat))},
+          {0.43F, 0.018F, 0.024F},
+          weathered(m_dress.timber, slat + 11, 0.06F));
+    }
+  }
+
+  // Tiles over the door, on two columns that stand on the step of the house.
+  void add_porch() {
+    BuildingPartLabel const label(m_desc, "porch");
+    constexpr float k_x = 0.62F;
+    constexpr float k_z = 1.10F;
+    constexpr float k_beam_foot = 0.945F;
+    constexpr float k_eave = 1.005F;
+    constexpr float k_rise = 0.105F;
+    constexpr float k_end = k_x + 0.09F;
+    for (const float side : {-1.0F, 1.0F}) {
+      Dress::add_support(m_desc,
+                         m_dress,
+                         {.foot = {side * k_x, k_step, k_z},
+                          .height = k_beam_foot - k_step,
+                          .radius = 0.040F});
     }
     {
-      BuildingPartMaterial const tiles(desc, k_building_material_ceramic);
-      desc.add_rotated_box(
-          QVector3D(cx, (low + high) * 0.5F + 0.020F, (in_z + out_z) * 0.5F - 0.006F),
-          QVector3D(half_x + 0.05F,
-                    0.013F,
-                    std::sqrt(run * run + drop * drop) * 0.5F + 0.012F),
-          QVector3D(-angle, 0.0F, 0.0F),
-          c.terracotta_dark * 1.06F,
-          k_building_state_mask_intact);
+      BuildingPartMaterial const stone(m_desc, k_building_material_stone);
+      m_parts.box(
+          -k_end, k_end, k_beam_foot, k_eave, k_z - 0.035F, k_z + 0.035F, m_dress.trim);
     }
-    for (int jar = 0; jar < 3; ++jar) {
-      QVector3D const at(x0 + 0.20F + 0.24F * static_cast<float>(jar), 0.12F, -1.07F);
-      add_pottery(desc,
-                  jar == 1 ? VesselForm::WaterJar : VesselForm::StoreJar,
-                  at,
-                  at + QVector3D(0, jar == 1 ? .21F : .174F, 0),
-                  .052F,
-                  c.terracotta * (0.94F + 0.04F * static_cast<float>(jar)),
-                  c.terracotta_dark,
-                  k_building_state_mask_intact);
-    }
-  }
-
-  if (traits.roof == RomanHomeTraits::Roof::Compluvium) {
-    BuildingPartLabel const label(desc, "courtyard_roof");
-
-    for (float const side : {-1.0F, 1.0F}) {
-      add_tiled_roof(desc,
-                     QVector3D(side * RomanHomeLot::k_wing, eave_y, 0.0F),
-                     RomanHomeLot::k_wing_half_length,
-                     RomanHomeLot::k_wing_half_run,
-                     traits.pitch * height_multiplier,
-                     true,
-                     k_building_state_mask_intact,
-                     true);
-      desc.add_box(QVector3D(side * 0.41F, wall_cy, -0.05F),
-                   QVector3D(0.035F, wall_hy, 0.80F),
-                   c.limestone_shade,
-                   k_building_state_mask_intact);
-    }
-    add_tiled_roof(desc,
-                   QVector3D(0.0F, eave_y, -RomanHomeLot::k_wing),
-                   RomanHomeLot::k_court_half_x - 0.01F,
-                   RomanHomeLot::k_wing_half_run,
-                   traits.pitch * height_multiplier,
-                   false,
-                   k_building_state_mask_intact,
-                   true);
     {
-      BuildingPartMaterial const timber(desc, k_building_material_wood);
-      for (float const side : {-1.0F, 1.0F}) {
-        desc.add_box(QVector3D(side * 0.39F, eave_y + 0.042F, 0.70F),
-                     QVector3D(0.025F, 0.028F, 0.34F),
-                     c.cedar_dark,
-                     k_building_state_mask_intact);
-      }
-      for (int slat = 0; slat < 7; ++slat) {
-        desc.add_box(QVector3D(0.0F,
-                               eave_y + RomanHomeLot::k_slats_top - 0.018F,
-                               RomanHomeLot::k_slats_from + slat * 0.095F),
-                     QVector3D(0.43F, 0.018F, 0.024F),
-                     c.cedar_dark * 1.22F,
-                     k_building_state_mask_intact);
+      BuildingPartMaterial const plaster(m_desc, k_building_material_limewash);
+      const BuildingOutline end{{k_face - 0.01F, k_beam_foot},
+                                {k_z - 0.03F, k_beam_foot},
+                                {k_z + 0.05F, k_eave + 0.01F},
+                                {k_face - 0.01F, k_eave + k_rise}};
+      for (const float side : {-1.0F, 1.0F}) {
+        m_desc.add_palette_extrusion(
+            end,
+            {0, (side * (k_end - 0.03F)) - 0.02F, (side * (k_end - 0.03F)) + 0.02F},
+            k_lot_wall_slot);
       }
     }
-  } else {
-    BuildingPartLabel const label(desc, "gable_roof");
-    add_tiled_roof(desc,
-                   QVector3D(0.0F, eave_y, 0.0F),
-                   1.05F,
-                   RomanHomeLot::k_eaves,
-                   traits.pitch * height_multiplier,
-                   traits.roof == RomanHomeTraits::Roof::GableZ,
-                   k_building_state_mask_intact,
-                   true);
+    add_pantile_roof(m_desc,
+                     PantileRoof{.x0 = -k_end - 0.03F,
+                                 .x1 = k_end + 0.03F,
+                                 .eave_y = k_eave,
+                                 .front_z = k_z + 0.075F,
+                                 .rear_z = k_face,
+                                 .rise = k_rise,
+                                 .tile = m_dress.tile,
+                                 .tile_light = m_dress.tile_light,
+                                 .tile_dark = m_dress.tile_dark,
+                                 .cover_pitch = 0.16F,
+                                 .scale = 0.8F,
+                                 .lean_to = true});
   }
 
-  desc.add_palette_box(QVector3D(0.0F, 0.76F, 0.97F),
-                       QVector3D(0.28F, 0.12F, 0.02F),
-                       k_home_team_slot,
-                       BuildingStateMask::All);
-
-  // The gilt trim frames the household banner above the double doors.
-  for (const float side : {-1.0F, 1.0F}) {
-    desc.add_box({side * 0.137F, 0.419F, 0.973F},
-                 {0.124F, 0.206F, 0.009F},
-                 BuildingPalette::k_cedar,
-                 k_building_state_mask_intact);
-    desc.add_box({side * 0.257F, 0.76F, 0.99F},
-                 {0.017F, 0.118F, 0.011F},
-                 BuildingPalette::k_gold,
-                 k_building_state_mask_intact);
-  }
-  desc.add_box({0, 0.642F, 0.992F},
-               {0.282F, 0.014F, 0.014F},
-               BuildingPalette::k_gold,
-               k_building_state_mask_intact);
-  add_door_fittings(desc, .982F, .124F, c.cedar_dark, BuildingPalette::k_bronze);
-  // A small bronze boss and lozenges leave the player's cloth visible.
-  {
-    BuildingPartMaterial const metal(desc, k_building_material_metal);
-    for (float x : {-.145F, 0.F, .145F}) {
-      float const half = x == 0 ? .054F : .026F;
-      desc.add_rotated_box({x, .76F, .994F},
-                           {half, half, .008F},
-                           {0, 0, 45},
-                           BuildingPalette::k_gold,
-                           k_building_state_mask_intact);
+  // The fire has taken the roof and left some of what carried it.
+  void add_rafters() {
+    BuildingPartLabel const label(m_desc, "rafters");
+    BuildingPartMaterial const timber(m_desc, k_building_material_wood);
+    for (int i = 0; i < 4; ++i) {
+      const float x = -0.76F + (0.34F * static_cast<float>(i));
+      const float burnt =
+          i % 2 == 0 ? 0.0F : 0.4F + (0.9F * decay_hash((m_variant * 5) + i));
+      m_parts.box(x - 0.026F,
+                  x + 0.026F,
+                  m_eave - 0.11F,
+                  m_eave - 0.05F,
+                  -k_face + 0.02F,
+                  k_face - 0.02F - burnt,
+                  k_charred);
     }
-    desc.add_cylinder({0, .76F, 1.F},
-                      {0, .76F, 1.020F},
-                      .032F,
-                      BuildingPalette::k_bronze,
-                      k_building_state_mask_intact);
+    constexpr float k_inside = k_face - k_wall;
+    m_parts.box(-k_inside,
+                k_inside,
+                k_floor,
+                k_floor + 0.02F,
+                -k_inside,
+                k_inside,
+                k_charred * 1.7F);
   }
-  add_home_yard(desc,
-                HomeYardStyle{.plinth_half = 1.18F,
-                              .wall_half = 0.96F,
-                              .door_half_width = 0.60F,
-                              .vent = QVector3D(0.0F, 1.66F, -0.73F),
-                              .chimney_base_y = eave_y + 0.02F,
-                              .clay_oven_chimney = false,
-                              .stone = c.limestone_shade,
-                              .clay = c.terracotta,
-                              .clay_dark = c.terracotta_dark,
-                              .chimney = c.limestone_shade,
-                              .seed = 3 + variant * 17,
-                              .wall_foot_y = 0.16F,
-                              .wall_face = 0.96F,
-                              .wall_foot_door_gap = 0.30F,
-                              .wall_foot = c.limestone_dark * 0.92F});
 
-  add_ruin_dressing(desc,
-                    RuinDressing{.extent = QVector3D(0.98F, 0.0F, 0.98F),
-                                 .stone = c.limestone_shade,
-                                 .stone_dark = c.limestone_dark,
-                                 .timber = c.terracotta_dark * 0.45F,
-                                 .ground_y = 0.16F,
-                                 .scale = 1.0F,
-                                 .seed = 101});
-
-  {
-
-    const Motif::Setter set(desc, state);
-    Motif::add_plinth(
-        desc, -0.96F, 0.96F, -0.96F, 0.96F, 0.16F, 0.11F, Motif::Rome::k_tufa_dark);
-
-    Motif::add_roman_tripod_fire(
-        desc, set.at((variant % 2 == 0 ? 0.64F : -0.64F), 1.06F, 0.4F), 1.0F);
-  }
-  return desc;
-}
+  LotParts m_parts;
+  BuildingArchetypeDesc& m_desc;
+  const Dress::Style& m_dress;
+  BuildingState m_state;
+  int m_variant;
+  RomanHomeTraits m_lot;
+  float m_eave;
+};
 
 } // namespace
 
 auto build_home_desc(BuildingState state, int variant) -> BuildingArchetypeDesc {
-  return build_home_desc_impl(state, variant);
+  BuildingArchetypeDesc desc(
+      variant == 0 ? "roman_home" : "roman_home_variant_" + std::to_string(variant));
+  HomeBuilder(desc, state, variant).build();
+  return desc;
 }
 
 } // namespace Render::GL::Roman

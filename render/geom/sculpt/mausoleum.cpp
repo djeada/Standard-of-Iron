@@ -257,7 +257,7 @@ void append_doors(Mesh& mesh, const Field& everything) {
                   k_eye,
                   9);
   }
-  weather(mesh, first, Material::Flame, everything);
+  weather(mesh, first, Material::SoulFlame, everything);
 }
 
 void append_bowls(Mesh& mesh, const Field& everything) {

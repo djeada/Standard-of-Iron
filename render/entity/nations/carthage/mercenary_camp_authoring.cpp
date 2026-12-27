@@ -2,521 +2,46 @@
 
 #include <QVector3D>
 
-#include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstdint>
-#include <string>
+#include <cstddef>
+#include <numbers>
 
+#include "render/entity/armoury.h"
 #include "render/entity/basin.h"
-#include "render/entity/building_ornaments.h"
+#include "render/entity/building_decay.h"
+#include "render/entity/building_outlines.h"
 #include "render/entity/camp_hearth.h"
+#include "render/entity/camp_tents.h"
+#include "render/entity/market_lot.h"
 #include "render/entity/mercenary_camp_layout.h"
-#include "render/entity/nation_motifs.h"
 #include "render/entity/nations/carthage/building_palette.h"
 #include "render/entity/pottery.h"
+#include "render/entity/town_dress.h"
 #include "render/entity/turned_profile.h"
 #include "render/geom/shared_geometry_cache.h"
 
 namespace Render::GL::Carthage {
-
 namespace {
 
 using namespace Render::GL::MercenaryCamp;
 namespace Pal = BuildingPalette;
 
-constexpr std::uint8_t k_team_slot = 0;
-constexpr auto k_all = BuildingStateMask::All;
 constexpr auto k_intact = k_building_state_mask_intact;
 constexpr auto k_normal = BuildingStateMask::Normal;
-constexpr auto k_ruin = BuildingStateMask::Destroyed;
-constexpr float k_deg = 57.29578F;
+constexpr float k_deg = 180.0F / std::numbers::pi_v<float>;
 
-const QVector3D k_earth{0.47F, 0.38F, 0.27F};
-const QVector3D k_earth_trod{0.56F, 0.47F, 0.34F};
-const QVector3D k_canvas{0.82F, 0.75F, 0.60F};
-const QVector3D k_canvas_shade{0.66F, 0.59F, 0.46F};
-const QVector3D k_hide{0.47F, 0.33F, 0.21F};
-const QVector3D k_hide_dark{0.33F, 0.23F, 0.15F};
-const QVector3D k_goat_hair{0.16F, 0.13F, 0.12F};
-const QVector3D k_ochre{0.66F, 0.45F, 0.22F};
-const QVector3D k_shadow{0.08F, 0.07F, 0.06F};
-const QVector3D k_ash{0.20F, 0.18F, 0.17F};
-const QVector3D k_straw{0.80F, 0.68F, 0.40F};
-const QVector3D k_silver{0.80F, 0.80F, 0.78F};
-const QVector3D k_gold{0.86F, 0.68F, 0.30F};
-const QVector3D k_iron{0.25F, 0.24F, 0.23F};
-
-class Author {
-public:
-  explicit Author(BuildingArchetypeDesc& desc)
-      : m_desc(&desc) {}
-
-  void box(const QVector3D& centre,
-           const QVector3D& half,
-           const QVector3D& color,
-           BuildingStateMask states = k_all) {
-    m_desc->add_box(centre, half, color, states);
-  }
-  void turned(const QVector3D& centre,
-              const QVector3D& half,
-              const QVector3D& euler,
-              const QVector3D& color,
-              BuildingStateMask states = k_all) {
-    m_desc->add_rotated_box(centre, half, euler, color, states);
-  }
-  void rod(const QVector3D& a,
-           const QVector3D& b,
-           float radius,
-           const QVector3D& color,
-           BuildingStateMask states = k_all) {
-    m_desc->add_cylinder(a, b, radius, color, states);
-  }
-  void cone(const QVector3D& base,
-            const QVector3D& tip,
-            float radius,
-            const QVector3D& color,
-            BuildingStateMask states = k_all) {
-    m_desc->add_cone(base, tip, radius, color, states);
-  }
-  void team_turned(const QVector3D& centre,
-                   const QVector3D& half,
-                   const QVector3D& euler,
-                   BuildingStateMask states = k_intact) {
-    m_desc->add_palette_rotated_box(centre, half, euler, k_team_slot, states);
-  }
-
-  auto desc() -> BuildingArchetypeDesc& { return *m_desc; }
-
-private:
-  BuildingArchetypeDesc* m_desc;
-};
-
-// A sloped sheet between two eave/ridge lines running along x.
-void add_slope_x(Author& a,
-                 float half_x,
-                 float ridge_y,
-                 float eave_y,
-                 float ridge_z,
-                 float eave_z,
-                 const QVector3D& color,
-                 BuildingStateMask states,
-                 bool team = false) {
-  const float rise = ridge_y - eave_y;
-  const float run = eave_z - ridge_z;
-  const float length = std::hypot(rise, run);
-  const float angle =
-      std::atan2(rise, std::abs(run)) * k_deg * (run > 0.0F ? 1.0F : -1.0F);
-  const QVector3D centre(0.0F, (ridge_y + eave_y) * 0.5F, (ridge_z + eave_z) * 0.5F);
-  const QVector3D half(half_x, 0.03F, length * 0.5F);
-  if (team) {
-    a.team_turned(centre, half, QVector3D(angle, 0.0F, 0.0F), states);
-  } else {
-    a.turned(centre, half, QVector3D(angle, 0.0F, 0.0F), color, states);
-  }
-}
-
-void add_ground(Author& a, BuildingState state) {
-  BuildingPartMaterial const earth(a.desc(), k_building_material_stone);
-  a.box(QVector3D(0.0F, -0.06F, 0.0F),
-        QVector3D(k_half_x - 0.2F, 0.08F, k_front_z - 0.3F),
-        k_earth);
-  for (int patch = 0; patch < 11; ++patch) {
-    const float angle = static_cast<float>(patch) * 2.4F;
-    const float radius = 0.8F + static_cast<float>(patch % 4) * 0.75F;
-    a.turned(QVector3D(std::cos(angle) * radius * 1.1F,
-                       0.025F,
-                       std::sin(angle) * radius * 0.85F),
-             QVector3D(0.9F, 0.006F, 0.55F),
-             QVector3D(0.0F, angle * k_deg, 0.0F),
-             weathered(k_earth_trod, patch + 2, 0.08F));
-  }
-  // Packed sand of the brawling ring.
-  a.rod(k_brawl_ring + QVector3D(0.0F, 0.0F, 0.0F),
-        k_brawl_ring + QVector3D(0.0F, 0.04F, 0.0F),
-        k_brawl_radius + 0.12F,
-        weathered(Pal::k_sandstone_shade, 4, 0.05F));
-  // Sharpened stakes (sudes) close the back and the flanks.
-  BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-  const bool ruined = state == BuildingState::Destroyed;
-  const auto stake = [&](float x, float z, float yaw, int salt) {
-    if (ruined && salt % 3 == 0) {
-      return;
-    }
-    for (const float lean : {-38.0F, 38.0F}) {
-      a.turned(QVector3D(x, 0.30F, z),
-               QVector3D(0.035F, 0.36F, 0.035F),
-               QVector3D(0.0F, yaw, lean),
-               weathered(Pal::k_palisade, salt, 0.12F));
-    }
-  };
-  for (int i = 0; i < 12; ++i) {
-    stake(-k_half_x + 0.15F + static_cast<float>(i) * 0.72F, k_back_z + 0.05F, 0.0F, i);
-  }
-  for (const float side : {-1.0F, 1.0F}) {
-    for (int i = 1; i < 7; ++i) {
-      stake(side * (k_half_x - 0.05F),
-            k_back_z + static_cast<float>(i) * 0.72F,
-            90.0F,
-            i + (side > 0.0F ? 30 : 50));
-    }
-  }
-}
-
-void add_pavilion(Author& a, BuildingState state) {
-  const QVector3D c = k_pavilion;
-  const float hx = k_pavilion_half_x;
-  const float hz = k_pavilion_half_z;
-  if (state == BuildingState::Destroyed) {
-    // Pulled down and burnt.
-    a.turned(c + QVector3D(0.2F, 0.12F, 0.1F),
-             QVector3D(hx, 0.04F, hz * 0.9F),
-             QVector3D(4.0F, 12.0F, -6.0F),
-             k_ash,
-             k_ruin);
-    a.turned(c + QVector3D(-0.6F, 0.30F, 0.4F),
-             QVector3D(0.06F, 0.06F, 1.3F),
-             QVector3D(0.0F, 30.0F, 18.0F),
-             Pal::k_wood_dark,
-             k_ruin);
-    return;
-  }
-  const bool damaged = state == BuildingState::Damaged;
-  const float ridge = damaged ? k_pavilion_ridge - 0.45F : k_pavilion_ridge;
-  {
-    BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-    for (const float sx : {-1.0F, 0.0F, 1.0F}) {
-      for (const float sz : {-1.0F, 1.0F}) {
-        a.rod(c + QVector3D(sx * hx, 0.0F, sz * hz),
-              c + QVector3D(sx * hx, k_pavilion_eave, sz * hz),
-              0.05F,
-              Pal::k_wood_dark,
-              k_intact);
-      }
-      a.rod(c + QVector3D(sx * hx, 0.0F, 0.0F),
-            c + QVector3D(sx * hx, ridge + 0.12F, 0.0F),
-            0.06F,
-            Pal::k_wood_dark,
-            k_intact);
-    }
-    a.rod(c + QVector3D(-hx - 0.1F, ridge, 0.0F),
-          c + QVector3D(hx + 0.1F, ridge, 0.0F),
-          0.05F,
-          Pal::k_wood_dark,
-          k_intact);
-  }
-  BuildingPartMaterial const cloth(a.desc(), k_building_material_cloth);
-  // Roof in the paymaster's colours with purple seams.
-  for (const float side : {-1.0F, 1.0F}) {
-    add_slope_x(a,
-                hx + 0.12F,
-                ridge,
-                k_pavilion_eave - 0.08F,
-                c.z(),
-                c.z() + side * (hz + 0.22F),
-                k_canvas,
-                k_intact,
-                true);
-    for (int seam = -2; seam <= 2; ++seam) {
-      const float x = static_cast<float>(seam) * 0.62F;
-      const float rise = ridge - k_pavilion_eave + 0.08F;
-      const float run = hz + 0.22F;
-      a.turned(QVector3D(x,
-                         (ridge + k_pavilion_eave - 0.08F) * 0.5F + 0.035F,
-                         c.z() + side * run * 0.5F),
-               QVector3D(0.05F, 0.012F, std::hypot(rise, run) * 0.5F),
-               QVector3D(std::atan2(rise, run) * k_deg * side, 0.0F, 0.0F),
-               Motif::Carthage::k_purple,
-               k_intact);
-    }
-  }
-  // Canvas walls on the back and the flanks; the front stands open.
-  a.box(c + QVector3D(0.0F, k_pavilion_eave * 0.5F, -hz),
-        QVector3D(hx, k_pavilion_eave * 0.5F, 0.02F),
-        k_canvas_shade,
-        k_intact);
-  for (const float side : {-1.0F, 1.0F}) {
-    a.box(c + QVector3D(side * hx, k_pavilion_eave * 0.5F, 0.0F),
-          QVector3D(0.02F, k_pavilion_eave * 0.5F, hz),
-          k_canvas,
-          k_intact);
-    // Gable stepped toward the ridge.
-    for (int step = 0; step < 4; ++step) {
-      const float t = (static_cast<float>(step) + 0.5F) / 4.0F;
-      const float y0 =
-          k_pavilion_eave + (ridge - k_pavilion_eave) * static_cast<float>(step) / 4.0F;
-      const float y1 = y0 + (ridge - k_pavilion_eave) / 4.0F;
-      a.box(c + QVector3D(side * hx, (y0 + y1) * 0.5F, 0.0F),
-            QVector3D(0.02F, (y1 - y0) * 0.5F, hz * (1.0F - t) + 0.02F),
-            k_canvas,
-            k_intact);
-    }
-  }
-  // Interior in shade so the open front reads.
-  a.box(c + QVector3D(0.0F, 0.02F, 0.0F),
-        QVector3D(hx - 0.05F, 0.02F, hz - 0.05F),
-        weathered(Pal::k_oxblood, 7, 0.05F) * 0.7F,
-        k_intact);
-  a.box(c + QVector3D(0.0F, k_pavilion_eave * 0.5F, -hz + 0.04F),
-        QVector3D(hx - 0.06F, k_pavilion_eave * 0.5F - 0.02F, 0.02F),
-        k_shadow * 2.0F,
-        k_intact);
-  if (!damaged) {
-    // Awning on two spears over the pay table.
-    BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-    for (const float side : {-1.0F, 1.0F}) {
-      a.rod(c + QVector3D(side * (hx - 0.25F), 0.0F, hz + 0.85F),
-            c + QVector3D(side * (hx - 0.25F), 1.95F, hz + 0.85F),
-            0.035F,
-            Pal::k_wood,
-            k_normal);
-      a.cone(c + QVector3D(side * (hx - 0.25F), 1.95F, hz + 0.85F),
-             c + QVector3D(side * (hx - 0.25F), 2.15F, hz + 0.85F),
-             0.045F,
-             k_iron,
-             k_normal);
-    }
-    add_slope_x(a,
-                hx - 0.15F,
-                k_pavilion_eave + 0.05F,
-                1.82F,
-                c.z() + hz,
-                c.z() + hz + 0.92F,
-                Motif::Carthage::k_purple,
-                k_normal);
-  }
-  // Pay table: silver in chests, a pile of coin, the scales.
-  BuildingPartMaterial const wood(a.desc(), k_building_material_wood);
-  const QVector3D table = c + QVector3D(0.0F, 0.0F, 0.45F);
-  a.box(table + QVector3D(0.0F, 0.72F, 0.0F),
-        QVector3D(0.75F, 0.04F, 0.32F),
-        Pal::k_wood_light,
-        k_intact);
-  for (const float sx : {-1.0F, 1.0F}) {
-    for (const float sz : {-1.0F, 1.0F}) {
-      a.box(table + QVector3D(sx * 0.66F, 0.35F, sz * 0.24F),
-            QVector3D(0.035F, 0.35F, 0.035F),
-            Pal::k_wood_dark,
-            k_intact);
-    }
-  }
-  for (const float sx : {-1.0F, 1.0F}) {
-    const QVector3D chest = c + QVector3D(sx * 0.95F, 0.0F, -0.35F);
-    a.box(chest + QVector3D(0.0F, 0.26F, 0.0F),
-          QVector3D(0.34F, 0.26F, 0.24F),
-          Pal::k_wood_dark,
-          k_intact);
-    BuildingPartMaterial const metal(a.desc(), k_building_material_metal);
-    a.box(chest + QVector3D(0.0F, 0.53F, 0.0F),
-          QVector3D(0.36F, 0.025F, 0.26F),
-          Motif::Carthage::k_bronze,
-          k_intact);
-    a.box(chest + QVector3D(0.0F, 0.57F, 0.0F),
-          QVector3D(0.26F, 0.04F, 0.16F),
-          k_silver,
-          k_normal);
-  }
-  {
-    BuildingPartMaterial const metal(a.desc(), k_building_material_metal);
-    for (int pile = 0; pile < 5; ++pile) {
-      const float x = -0.45F + static_cast<float>(pile) * 0.18F;
-      const float h = 0.03F + static_cast<float>((pile * 7) % 4) * 0.02F;
-      a.rod(table + QVector3D(x, 0.76F, 0.05F),
-            table + QVector3D(x, 0.76F + h, 0.05F),
-            0.06F,
-            pile % 2 == 0 ? k_silver : k_gold,
-            k_normal);
-    }
-    a.rod(table + QVector3D(0.45F, 0.76F, 0.0F),
-          table + QVector3D(0.45F, 1.12F, 0.0F),
-          0.015F,
-          Motif::Carthage::k_bronze,
-          k_normal);
-    a.rod(table + QVector3D(0.25F, 1.10F, 0.0F),
-          table + QVector3D(0.65F, 1.10F, 0.0F),
-          0.012F,
-          Motif::Carthage::k_bronze,
-          k_normal);
-    for (const float x : {0.27F, 0.63F}) {
-      a.rod(table + QVector3D(x, 0.96F, 0.0F),
-            table + QVector3D(x, 0.98F, 0.0F),
-            0.07F,
-            Motif::Carthage::k_bronze,
-            k_normal);
-    }
-  }
-  Motif::add_punic_standard(
-      a.desc(), c + QVector3D(hx + 0.35F, 0.0F, hz + 0.45F), 2.7F);
-}
-
-void add_gallic_tent(Author& a, BuildingState state) {
-  const QVector3D c = k_gallic_tent;
-  if (state == BuildingState::Destroyed) {
-    a.turned(c + QVector3D(0.0F, 0.08F, 0.0F),
-             QVector3D(0.9F, 0.04F, 1.0F),
-             QVector3D(3.0F, 20.0F, 4.0F),
-             k_hide_dark * 0.6F,
-             k_ruin);
-    return;
-  }
-  const float ridge = state == BuildingState::Damaged ? 1.15F : 1.55F;
-  const float half_w = 0.95F;
-  const float half_l = 1.0F;
-  BuildingPartMaterial const leather(a.desc(), k_building_material_leather);
-  for (const float side : {-1.0F, 1.0F}) {
-    const float rise = ridge;
-    const float run = half_w;
-    a.turned(c + QVector3D(side * run * 0.5F, rise * 0.5F, 0.0F),
-             QVector3D(std::hypot(rise, run) * 0.5F, 0.03F, half_l),
-             QVector3D(0.0F, 0.0F, -side * std::atan2(rise, run) * k_deg),
-             weathered(k_hide, side > 0.0F ? 3 : 8, 0.08F),
-             k_intact);
-  }
-  // Dark doorway in the front gable, hide flap thrown back.
-  for (int step = 0; step < 4; ++step) {
-    const float t = (static_cast<float>(step) + 0.5F) / 4.0F;
-    a.box(c + QVector3D(0.0F,
-                        ridge * (static_cast<float>(step) + 0.5F) / 4.0F,
-                        half_l - 0.02F),
-          QVector3D(half_w * (1.0F - t) * 0.55F, ridge / 8.0F, 0.015F),
-          k_shadow,
-          k_intact);
-  }
-  a.turned(c + QVector3D(0.42F, 0.55F, half_l + 0.05F),
-           QVector3D(0.30F, 0.55F, 0.02F),
-           QVector3D(0.0F, 40.0F, -10.0F),
-           k_hide_dark,
-           k_normal);
-  BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-  a.rod(c + QVector3D(0.0F, ridge, -half_l - 0.1F),
-        c + QVector3D(0.0F, ridge, half_l + 0.1F),
-        0.04F,
-        Pal::k_wood_dark,
-        k_intact);
-  for (const float sz : {-1.0F, 1.0F}) {
-    a.rod(c + QVector3D(0.0F, 0.0F, sz * (half_l + 0.08F)),
-          c + QVector3D(0.0F, ridge + 0.15F, sz * (half_l + 0.08F)),
-          0.04F,
-          Pal::k_wood_dark,
-          k_intact);
-  }
-  // Boar standard and long oval shields leaning on the tent.
-  const QVector3D pole = c + QVector3D(1.05F, 0.0F, 1.25F);
-  a.rod(pole, pole + QVector3D(0.0F, 2.3F, 0.0F), 0.035F, Pal::k_wood_dark, k_intact);
-  {
-    BuildingPartMaterial const metal(a.desc(), k_building_material_metal);
-    const QVector3D boar = pole + QVector3D(0.0F, 2.42F, 0.0F);
-    a.box(boar,
-          QVector3D(0.20F, 0.09F, 0.07F),
-          Motif::Carthage::k_bronze * 0.9F,
-          k_intact);
-    a.box(boar + QVector3D(0.22F, -0.02F, 0.0F),
-          QVector3D(0.06F, 0.05F, 0.045F),
-          Motif::Carthage::k_bronze * 0.9F,
-          k_intact);
-    a.box(boar + QVector3D(0.0F, 0.12F, 0.0F),
-          QVector3D(0.17F, 0.04F, 0.012F),
-          Motif::Carthage::k_bronze * 1.1F,
-          k_intact);
-    for (const float lx : {-0.13F, 0.13F}) {
-      a.box(boar + QVector3D(lx, -0.14F, 0.0F),
-            QVector3D(0.02F, 0.06F, 0.02F),
-            Motif::Carthage::k_bronze * 0.9F,
-            k_intact);
-    }
-  }
-  const std::array<QVector3D, 3> paint{
-      QVector3D(0.55F, 0.16F, 0.10F), QVector3D(0.22F, 0.36F, 0.20F), k_ochre};
-  for (int shield = 0; shield < 3; ++shield) {
-    const QVector3D at =
-        c +
-        QVector3D(half_w + 0.12F, 0.52F, -0.55F + static_cast<float>(shield) * 0.48F);
-    a.turned(at,
-             QVector3D(0.03F, 0.52F, 0.22F),
-             QVector3D(0.0F, 0.0F, 18.0F),
-             paint[static_cast<std::size_t>(shield)],
-             k_intact);
-    a.turned(at + QVector3D(0.035F, 0.0F, 0.0F),
-             QVector3D(0.03F, 0.12F, 0.07F),
-             QVector3D(0.0F, 0.0F, 18.0F),
-             k_iron,
-             k_normal);
-  }
-}
-
-void add_numidian_tent(Author& a, BuildingState state) {
-  // Mapalia: a long low hut of black goat hair, curved like an upturned keel.
-  const QVector3D c = k_numidian_tent;
-  if (state == BuildingState::Destroyed) {
-    a.turned(c + QVector3D(0.0F, 0.07F, 0.0F),
-             QVector3D(1.2F, 0.04F, 0.8F),
-             QVector3D(-2.0F, -14.0F, 3.0F),
-             k_goat_hair,
-             k_ruin);
-    return;
-  }
-  const float height = state == BuildingState::Damaged ? 1.0F : 1.30F;
-  const float half_w = 0.85F;
-  const float half_l = 1.15F;
-  BuildingPartMaterial const cloth(a.desc(), k_building_material_cloth);
-  constexpr int k_strips = 7;
-  for (int strip = 0; strip < k_strips; ++strip) {
-    const float a0 = static_cast<float>(strip) / k_strips * 3.14159F;
-    const float a1 = static_cast<float>(strip + 1) / k_strips * 3.14159F;
-    const QVector3D p0(std::cos(a0) * half_w, std::sin(a0) * height, 0.0F);
-    const QVector3D p1(std::cos(a1) * half_w, std::sin(a1) * height, 0.0F);
-    const QVector3D mid = (p0 + p1) * 0.5F;
-    const QVector3D d = p1 - p0;
-    a.turned(
-        c + QVector3D(mid.x(), mid.y(), 0.0F),
-        QVector3D(d.length() * 0.5F + 0.02F, 0.035F, half_l),
-        QVector3D(0.0F, 0.0F, std::atan2(d.y(), d.x()) * k_deg),
-        weathered(strip % 2 == 0 ? k_goat_hair : k_goat_hair * 1.35F, strip + 4, 0.06F),
-        k_intact);
-  }
-  // Woven end walls, the front one open.
-  a.box(c + QVector3D(0.0F, height * 0.42F, -half_l),
-        QVector3D(half_w * 0.85F, height * 0.42F, 0.02F),
-        weathered(k_ochre, 3, 0.06F) * 0.7F,
-        k_intact);
-  a.box(c + QVector3D(0.0F, height * 0.35F, half_l),
-        QVector3D(half_w * 0.45F, height * 0.35F, 0.02F),
-        k_shadow,
-        k_intact);
-  // Saddle cloths drying on a rail, javelins stacked.
-  BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-  const QVector3D rail = c + QVector3D(-1.25F, 0.0F, 1.2F);
-  for (const float dx : {-0.45F, 0.45F}) {
-    a.rod(rail + QVector3D(dx, 0.0F, 0.0F),
-          rail + QVector3D(dx, 0.95F, 0.0F),
-          0.03F,
-          Pal::k_wood_dark,
-          k_intact);
-  }
-  a.rod(rail + QVector3D(-0.5F, 0.92F, 0.0F),
-        rail + QVector3D(0.5F, 0.92F, 0.0F),
-        0.03F,
-        Pal::k_wood_dark,
-        k_intact);
-  a.turned(rail + QVector3D(-0.18F, 0.72F, 0.0F),
-           QVector3D(0.22F, 0.22F, 0.02F),
-           QVector3D(0.0F, 0.0F, 0.0F),
-           QVector3D(0.62F, 0.18F, 0.12F),
-           k_normal);
-  a.turned(rail + QVector3D(0.22F, 0.74F, 0.0F),
-           QVector3D(0.18F, 0.20F, 0.02F),
-           QVector3D(0.0F, 0.0F, 0.0F),
-           weathered(k_ochre, 9, 0.05F),
-           k_normal);
-  for (int jav = 0; jav < 5; ++jav) {
-    const float spread = (static_cast<float>(jav) - 2.0F) * 0.07F;
-    a.rod(c + QVector3D(half_w + 0.35F + spread, 0.0F, 0.9F),
-          c + QVector3D(half_w + 0.30F - spread, 1.55F, 0.95F),
-          0.014F,
-          Pal::k_wood,
-          k_intact);
-  }
-}
+constexpr QVector3D k_earth{0.53F, 0.44F, 0.31F};
+constexpr QVector3D k_sand{0.72F, 0.62F, 0.45F};
+constexpr QVector3D k_canvas{0.84F, 0.77F, 0.62F};
+constexpr QVector3D k_hide{0.50F, 0.35F, 0.22F};
+constexpr QVector3D k_hide_dark{0.33F, 0.23F, 0.15F};
+constexpr QVector3D k_goat_hair{0.20F, 0.16F, 0.14F};
+constexpr QVector3D k_ochre{0.68F, 0.47F, 0.24F};
+constexpr QVector3D k_madder{0.50F, 0.15F, 0.11F};
+constexpr QVector3D k_shadow{0.085F, 0.068F, 0.055F};
+constexpr QVector3D k_straw{0.80F, 0.68F, 0.40F};
+constexpr QVector3D k_silver{0.80F, 0.80F, 0.78F};
 
 // Leave two lower panels open towards the campfire. On a vertical axial mesh
 // the starting meridian is +Z, increasing towards +X.
@@ -553,60 +78,50 @@ auto tent_border() -> Mesh* {
   return mesh;
 }
 
-void add_iberian_tent(Author& a, BuildingState state) {
-  const QVector3D c = k_iberian_tent;
-  if (state == BuildingState::Destroyed) {
-    a.turned(c + QVector3D(0.0F, 0.06F, 0.0F),
-             QVector3D(0.9F, 0.04F, 0.9F),
-             QVector3D(4.0F, 50.0F, -3.0F),
-             weathered(k_ochre, 2, 0.06F) * 0.5F,
-             k_ruin);
-    return;
-  }
-  const float tip = state == BuildingState::Damaged ? 1.45F : 2.05F;
-  BuildingPartMaterial const cloth(a.desc(), k_building_material_cloth);
-  const auto at = [&](float t) {
-    return c + QVector3D(0, t * tip, 0);
-  };
-  a.desc().add_axial_mesh(
-      tent_cover, c, at(1), .98F, weathered(k_ochre, 6, .05F), k_intact);
-  a.desc().add_axial_mesh(
-      tent_border, at(.44F), at(.52F), .98F, QVector3D(.48F, .14F, .10F), k_normal);
-  // Recess the dim interior behind the hems. Both folded edges follow the
-  // pegged skirt and the pitch of the cloth, even when the pole sags.
-  a.cone(c, at(.94F), .82F, k_shadow, k_intact);
-  for (float side : {-1.F, 1.F}) {
-    float const angle = (-45.F + side * 22.5F) / k_deg;
-    QVector3D const radial(std::sin(angle), 0, std::cos(angle));
-    a.desc().add_axial_mesh(Basin::strand,
-                            at(.04F) + radial * .966F,
-                            at(.44F) + radial * .530F,
-                            .031F,
-                            k_canvas_shade,
-                            k_intact);
-    a.rod(c + radial * .98F, at(.068F) + radial * .96F, .025F, k_hide_dark, k_intact);
-  }
-  BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-  a.rod(c + QVector3D(0.0F, tip - 0.1F, 0.0F),
-        c + QVector3D(0.0F, tip + 0.35F, 0.0F),
-        0.03F,
-        Pal::k_wood_dark,
-        k_intact);
-  // Round caetra shields and a falcata rack.
-  for (int shield = 0; shield < 3; ++shield) {
-    const float angle = (200.0F + static_cast<float>(shield) * 32.0F) / k_deg;
-    const QVector3D at =
-        c + QVector3D(std::cos(angle) * 1.05F, 0.30F, std::sin(angle) * 1.05F);
-    const QVector3D out(std::cos(angle), 0.0F, std::sin(angle));
-    a.rod(at,
-          at + out * 0.05F,
-          0.27F,
-          shield == 1 ? QVector3D(0.24F, 0.20F, 0.16F)
-                      : weathered(k_hide, shield, 0.08F),
-          k_intact);
-    a.rod(
-        at + out * 0.05F, at + out * 0.09F, 0.08F, Motif::Carthage::k_bronze, k_normal);
-  }
+auto tent_lining() -> Mesh* {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("camp/lining"), [] {
+        constexpr std::array<ProfileRing, 4> rings{{
+            {0, 1},
+            {.48F, .53F},
+            {.85F, .17F},
+            {1, .02F},
+        }};
+        return turned_profile(rings, 16);
+      });
+  return mesh;
+}
+
+// Coins as they are poured out: a flat heap that runs out thin.
+auto coin_heap() -> Mesh* {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("camp/coins"), [] {
+        constexpr std::array<ProfileRing, 5> rings{{
+            {0, 1},
+            {.18F, .90F},
+            {.58F, .55F},
+            {.88F, .24F},
+            {1, .03F},
+        }};
+        return turned_profile(rings, 11);
+      });
+  return mesh;
+}
+
+auto log_seat() -> Mesh* {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("camp/log"), [] {
+        constexpr std::array<ProfileRing, 6> rings{{
+            {0, .86F},
+            {.03F, 1},
+            {.40F, .95F},
+            {.72F, 1},
+            {.97F, .97F},
+            {1, .84F},
+        }};
+        return turned_profile(rings, 12);
+      });
+  return mesh;
 }
 
 auto basket_seat() -> Mesh* {
@@ -641,154 +156,496 @@ auto basket_binding() -> Mesh* {
   return mesh;
 }
 
-void add_campfire(Author& a, BuildingState state) {
-  const QVector3D c = MercenaryCamp::k_fire;
-  Camp::add_hearth(
-      a.desc(), c, k_fire_ring, Motif::Carthage::k_basalt_light, Pal::k_wood_dark);
-  if (state == BuildingState::Destroyed) {
-    return;
-  }
-  // Seats: two logs and an upturned basket.
-  BuildingPartMaterial const seats(a.desc(), k_building_material_wood);
-  a.rod(c + QVector3D(-1.55F, 0.16F, -0.45F),
-        c + QVector3D(-1.55F, 0.16F, 0.55F),
-        0.15F,
-        weathered(Pal::k_wood, 31, 0.08F),
-        k_intact);
-  a.rod(c + QVector3D(0.85F, 0.16F, -1.35F),
-        c + QVector3D(1.65F, 0.16F, -0.90F),
-        0.15F,
-        weathered(Pal::k_wood, 33, 0.08F),
-        k_intact);
-  const auto seat = [&](float y) {
-    return c + QVector3D(1.35F, y, .75F);
-  };
-  a.desc().add_axial_mesh(
-      basket_seat, seat(.02F), seat(.30F), .20F, Pal::k_rope, k_intact);
-  a.desc().add_axial_mesh(
-      basket_binding, seat(.026F), seat(.053F), .208F, k_hide_dark, k_intact);
-  a.desc().add_axial_mesh(
-      basket_binding, seat(.253F), seat(.276F), .169F, k_hide_dark, k_intact);
-  // Two jars on stands and one on its side, clear of the fire.
-  for (int jar = 0; jar < 3; ++jar) {
-    const bool fallen = jar == 2;
-    const auto foot = c + QVector3D(-1.45F + static_cast<float>(jar) * .35F,
-                                    fallen ? .175F : .03F,
-                                    jar == 1 ? -1.26F : -1.15F);
-    const auto axis = fallen ? QVector3D(.42F, 0, .25F) : QVector3D(0, .64F, 0);
-    add_pottery(a.desc(),
-                VesselForm::Punic,
-                foot,
-                foot + axis,
-                .145F,
-                weathered(Pal::k_brick, jar, .10F),
-                k_ochre,
-                fallen ? k_normal : k_intact);
-  }
+// The straw a slinger aims at, bound tighter towards its middle.
+auto target() -> Mesh* {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("camp/target"), [] {
+        constexpr std::array<ProfileRing, 7> rings{{
+            {0, .90F},
+            {.22F, 1},
+            {.62F, .98F},
+            {.84F, .80F},
+            {.90F, .52F},
+            {1, .40F},
+            {1, .04F},
+        }};
+        return turned_profile(rings, 18);
+      });
+  return mesh;
 }
 
-void add_horse_line(Author& a, BuildingState state) {
-  BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-  const bool ruined = state == BuildingState::Destroyed;
-  for (const float z : {k_picket_z0, k_picket_z1}) {
-    a.rod(QVector3D(k_picket_x, 0.0F, z),
-          QVector3D(k_picket_x, ruined ? 0.4F : 1.15F, z),
-          0.06F,
-          Pal::k_wood_dark);
-  }
-  if (ruined) {
-    return;
-  }
-  a.rod(QVector3D(k_picket_x, 1.05F, k_picket_z0),
-        QVector3D(k_picket_x, 1.0F, k_picket_z1),
-        0.02F,
-        Pal::k_rope,
-        k_intact);
-  BuildingPartMaterial const plant(a.desc(), k_building_material_plant);
-  a.turned(QVector3D(k_picket_x + 0.2F, 0.10F, (k_picket_z0 + k_picket_z1) * 0.5F),
-           QVector3D(0.22F, 0.10F, 0.65F),
-           QVector3D(0.0F, 4.0F, 0.0F),
-           k_straw,
-           k_intact);
-  a.rod(QVector3D(k_picket_x + 0.35F, 0.0F, k_picket_z1 + 0.35F),
-        QVector3D(k_picket_x + 0.35F, 0.30F, k_picket_z1 + 0.35F),
-        0.17F,
-        Pal::k_wood,
-        k_intact);
-}
+class CampBuilder {
+public:
+  CampBuilder(BuildingArchetypeDesc& desc, BuildingState state)
+      : m_desc(desc)
+      , m_dress(Dress::carthage_style())
+      , m_state(state) {}
 
-void add_ranges(Author& a, BuildingState state) {
-  BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-  const bool ruined = state == BuildingState::Destroyed;
-  // Rope ring on four short posts.
-  for (int post = 0; post < 4; ++post) {
-    const float angle = 0.785F + static_cast<float>(post) * 1.5708F;
-    const QVector3D at =
-        k_brawl_ring + QVector3D(std::cos(angle) * (k_brawl_radius + 0.1F),
-                                 0.0F,
-                                 std::sin(angle) * (k_brawl_radius + 0.1F));
-    a.rod(at, at + QVector3D(0.0F, 0.62F, 0.0F), 0.04F, Pal::k_wood_dark);
-    if (!ruined) {
-      const float next = angle + 1.5708F;
-      const QVector3D to =
-          k_brawl_ring + QVector3D(std::cos(next) * (k_brawl_radius + 0.1F),
-                                   0.0F,
-                                   std::sin(next) * (k_brawl_radius + 0.1F));
-      a.rod(at + QVector3D(0.0F, 0.55F, 0.0F),
-            to + QVector3D(0.0F, 0.55F, 0.0F),
-            0.015F,
-            Pal::k_rope,
-            k_normal);
+  void build() {
+    add_ground();
+    add_stakes();
+    add_pavilion();
+    add_gallic_tent();
+    add_numidian_hut();
+    add_iberian_tent();
+    add_campfire();
+    add_horse_line();
+    add_ranges();
+  }
+
+private:
+  [[nodiscard]] auto standing() const -> bool {
+    return m_state != BuildingState::Destroyed;
+  }
+  [[nodiscard]] auto intact() const -> bool { return m_state == BuildingState::Normal; }
+
+  // Earth trodden bare, with no straight edge anywhere.
+  void add_ground() {
+    BuildingPartLabel const label(m_desc, "ground");
+    BuildingPartMaterial const earth(m_desc, k_building_material_stone);
+    constexpr int k_points = 40;
+    BuildingOutline rim;
+    for (int i = 0; i < k_points; ++i) {
+      const float turn =
+          2.0F * std::numbers::pi_v<float> * static_cast<float>(i) / k_points;
+      const float c = std::cos(turn);
+      const float s = std::sin(turn);
+      // A square with its corners rounded off, worn a little further here and there.
+      const float square =
+          1.0F /
+          std::pow(std::pow(std::abs(c), 4.0F) + std::pow(std::abs(s), 4.0F), 0.25F);
+      const float worn = 0.965F + (0.035F * std::sin((turn * 5.0F) + 1.1F));
+      rim.emplace_back(c * square * worn * (k_half_x - 0.15F),
+                       s * square * worn * (k_front_z - 0.10F));
+    }
+    m_desc.add_extrusion(rim, {1, -0.10F, 0.018F}, k_earth);
+    const auto disc = [&](const QVector3D& at, float radius, float top) {
+      BuildingOutline ring =
+          Outline::arc({at.x(), at.z()}, {radius, radius}, 0.0F, 345.0F, 23);
+      m_desc.add_extrusion(ring, {1, -0.05F, top}, k_sand);
+    };
+    disc(k_brawl_ring, k_brawl_radius + 0.14F, 0.036F);
+  }
+
+  // Crossed stakes close the back and both flanks.
+  void add_stakes() {
+    BuildingPartLabel const label(m_desc, "stakes");
+    const float lost = intact() ? 0.0F : (standing() ? 0.20F : 0.75F);
+    constexpr float k_top = 0.92F;
+    constexpr float k_side = k_half_x - 0.10F;
+    const auto run = [&](const QVector2D& from, const QVector2D& to, int seed) {
+      Camp::add_palisade(m_desc,
+                         {.from = from,
+                          .to = to,
+                          .foot = -0.02F,
+                          .top = k_top,
+                          .radius = 0.085F,
+                          .timber = Pal::k_palisade,
+                          .rail = m_dress.timber_dark,
+                          .seed = seed,
+                          .lost = lost});
+    };
+    run({-k_side, k_back_z}, {k_side, k_back_z}, 40);
+    for (const float side : {-1.0F, 1.0F}) {
+      run({side * k_side, k_back_z},
+          {side * k_side, k_flank_z},
+          side > 0.0F ? 140 : 240);
+      for (const float z : {k_back_z, k_flank_z}) {
+        Dress::add_pillar(m_desc,
+                          m_dress,
+                          {.foot = {side * k_side, 0.0F, z},
+                           .half = 0.20F,
+                           .top = standing() ? 0.92F : 0.45F,
+                           .socle = 0.18F,
+                           .crown = standing() ? 0.16F : 0.0F,
+                           .flare = 0.07F});
+      }
     }
   }
-  // The slinger's mark and his straw target.
-  a.rod(k_sling_target,
-        k_sling_target + QVector3D(0.0F, 1.1F, 0.0F),
-        0.05F,
-        Pal::k_wood_dark);
-  if (ruined) {
-    return;
+
+  // The paymaster sits under a canopy in his master's colours, open to the fire.
+  void add_pavilion() {
+    BuildingPartLabel const label(m_desc, "pavilion");
+    const float x = k_pavilion.x();
+    const float z = k_pavilion.z();
+    const float hx = k_pavilion_half_x;
+    const float hz = k_pavilion_half_z;
+    if (!standing()) {
+      BuildingPartMaterial const cloth(m_desc, k_building_material_cloth);
+      m_desc.add_extrusion({{z - hz, 0.0F},
+                            {z + hz, 0.0F},
+                            {z + (hz * 0.7F), 0.10F},
+                            {z + (hz * 0.1F), 0.16F},
+                            {z - (hz * 0.4F), 0.30F},
+                            {z - (hz * 0.8F), 0.09F}},
+                           {0, x - (hx * 0.9F), x + (hx * 0.8F)},
+                           k_canvas * 0.30F);
+      return;
+    }
+    const float eave = k_pavilion_eave;
+    const float ridge = intact() ? k_pavilion_ridge : k_pavilion_ridge - 0.40F;
+    constexpr float k_over = 0.24F;
+    // Two great cloths, dyed for the captain, meet over the ridge pole.
+    for (const float side : {-1.0F, 1.0F}) {
+      const float edge = z + (side * (hz + k_over));
+      const BuildingSheet roof{.back_from = {x - hx - 0.14F, ridge + 0.05F, z},
+                               .back_to = {x + hx + 0.14F, ridge + 0.05F, z},
+                               .front_from = {x - hx - 0.14F, eave - 0.04F, edge},
+                               .front_to = {x + hx + 0.14F, eave - 0.07F, edge},
+                               .sag = 0.17F,
+                               .droop = 0.11F,
+                               .fall = 0.17F,
+                               .ripple = 0.030F,
+                               .folds = 7,
+                               .ties = 4,
+                               .seed = side > 0.0F ? 61 : 62,
+                               .dyed = true};
+      m_desc.add_palette_cloth(roof, k_lot_team_slot);
+      for (const QVector3D& tie : building_sheet_ties(roof)) {
+        Dress::add_tent_pole(m_desc,
+                             m_dress,
+                             {.tie = tie,
+                              .radius = 0.040F,
+                              .lean = {tie.x() > x ? 0.04F : -0.04F, side * 0.05F}});
+      }
+    }
+    {
+      BuildingPartMaterial const wood(m_desc, k_building_material_wood);
+      m_desc.add_axial_mesh(rough_pole_mesh,
+                            {x - hx - 0.24F, ridge, z},
+                            {x + hx + 0.26F, ridge, z},
+                            0.045F,
+                            m_dress.timber_dark);
+    }
+    // Back and flanks are closed with hangings, the gables over them with hide.
+    const auto hanging = [&](const QVector3D& from, const QVector3D& to, int seed) {
+      const QVector3D down(0.0F, 0.24F - eave, 0.0F);
+      m_desc.add_palette_cloth({.back_from = from,
+                                .back_to = to,
+                                .front_from = from + down,
+                                .front_to = to + down,
+                                .sag = 0.0F,
+                                .droop = 0.0F,
+                                .fall = 0.20F,
+                                .ripple = 0.045F,
+                                .folds = 7,
+                                .seed = seed},
+                               k_lot_team_slot);
+    };
+    hanging({x - hx, eave, z - hz}, {x + hx, eave, z - hz}, 63);
+    for (const float side : {-1.0F, 1.0F}) {
+      const float at = x + (side * hx);
+      hanging({at, eave, z - hz}, {at, eave, z + hz}, side > 0.0F ? 64 : 65);
+      BuildingPartMaterial const hide(m_desc, k_building_material_leather);
+      m_desc.add_extrusion({{z - hz - 0.05F, eave - 0.06F},
+                            {z + hz + 0.05F, eave - 0.06F},
+                            {z + (hz * 0.5F), eave + ((ridge - eave) * 0.36F)},
+                            {z, ridge - 0.02F},
+                            {z - (hz * 0.5F), eave + ((ridge - eave) * 0.36F)}},
+                           {0, at - 0.018F, at + 0.018F},
+                           k_canvas * 0.72F);
+    }
+    BuildingPartMaterial const cloth(m_desc, k_building_material_cloth);
+    m_desc.add_box({x, 0.022F, z}, {hx - 0.03F, 0.012F, hz - 0.03F}, k_madder * 0.75F);
+    for (const float side : {-1.0F, 1.0F}) {
+      Armoury::add_banner(m_desc,
+                          m_dress,
+                          {.at = z,
+                           .half = 0.24F,
+                           .top = 1.30F,
+                           .length = 0.80F,
+                           .face = x + (side * (hx + 0.018F)),
+                           .out = side,
+                           .axis = 0});
+    }
+    add_pay_table({x, 0.0F, z + 0.45F});
   }
-  BuildingPartMaterial const plant(a.desc(), k_building_material_plant);
-  a.rod(k_sling_target + QVector3D(-0.05F, 1.05F, 0.0F),
-        k_sling_target + QVector3D(0.05F, 1.05F, 0.0F),
-        0.36F,
-        k_straw,
-        k_intact);
-  a.rod(k_sling_target + QVector3D(-0.07F, 1.05F, 0.0F),
-        k_sling_target + QVector3D(-0.055F, 1.05F, 0.0F),
-        0.20F,
-        QVector3D(0.55F, 0.16F, 0.10F),
-        k_normal);
-  a.rod(k_sling_target + QVector3D(-0.08F, 1.05F, 0.0F),
-        k_sling_target + QVector3D(-0.065F, 1.05F, 0.0F),
-        0.08F,
-        k_straw,
-        k_normal);
-  BuildingPartMaterial const stone(a.desc(), k_building_material_stone);
-  for (int pebble = 0; pebble < 6; ++pebble) {
-    a.box(k_sling_mark + QVector3D(-0.35F + static_cast<float>(pebble % 3) * 0.06F,
-                                   0.03F,
-                                   0.25F + (pebble >= 3 ? 0.06F : 0.0F)),
-          QVector3D(0.03F, 0.03F, 0.03F),
-          Motif::Carthage::k_basalt_light,
-          k_intact);
+
+  // Silver on the table, and the chests it came in.
+  void add_pay_table(const QVector3D& at) {
+    constexpr float k_top = 0.72F;
+    {
+      BuildingPartMaterial const cloth(m_desc, k_building_material_cloth);
+      // A cloth hides the trestles.
+      const float face = at.z() + 0.335F;
+      m_desc.add_palette_cloth({.back_from = {at.x() - 0.77F, k_top + 0.02F, face},
+                                .back_to = {at.x() + 0.77F, k_top + 0.02F, face},
+                                .front_from = {at.x() - 0.77F, 0.30F, face + 0.02F},
+                                .front_to = {at.x() + 0.77F, 0.30F, face + 0.02F},
+                                .sag = 0.0F,
+                                .droop = 0.0F,
+                                .fall = 0.12F,
+                                .ripple = 0.022F,
+                                .folds = 6,
+                                .seed = 66},
+                               k_lot_accent_slot);
+    }
+    {
+      BuildingPartMaterial const wood(m_desc, k_building_material_wood);
+      m_desc.add_box({at.x(), k_top + 0.02F, at.z()},
+                     {0.80F, 0.028F, 0.33F},
+                     m_dress.timber_light);
+      m_desc.add_box({at.x(), k_top * 0.5F, at.z()},
+                     {0.68F, k_top * 0.5F, 0.20F},
+                     m_dress.timber_dark);
+      for (const float side : {-1.0F, 1.0F}) {
+        const float x = at.x() + (side * 1.02F);
+        const float z = at.z() - 0.80F;
+        BuildingOutline chest{{z - 0.23F, 0.03F}, {z + 0.23F, 0.03F}};
+        const BuildingOutline lid =
+            Outline::arc({z, 0.38F}, {0.23F, 0.16F}, 0.0F, 180.0F, 10);
+        chest.insert(chest.end(), lid.begin(), lid.end());
+        m_desc.add_extrusion(chest, {0, x - 0.34F, x + 0.34F}, m_dress.timber);
+      }
+    }
+    BuildingPartMaterial const metal(m_desc, k_building_material_metal);
+    const auto coins = [&](float dx, float radius, float height) {
+      m_desc.add_axial_mesh(coin_heap,
+                            {at.x() + dx, k_top + 0.048F, at.z() + 0.02F},
+                            {at.x() + dx, k_top + 0.048F + height, at.z() + 0.02F},
+                            radius,
+                            k_silver,
+                            k_normal);
+    };
+    coins(-0.36F, 0.17F, 0.10F);
+    coins(0.02F, 0.12F, 0.065F);
+    coins(0.38F, 0.15F, 0.085F);
   }
-}
+
+  void add_gallic_tent() {
+    BuildingPartLabel const label(m_desc, "gallic_tent");
+    const float ridge = standing() ? (intact() ? 1.55F : 1.12F) : 0.24F;
+    Camp::add_ridge_tent(m_desc,
+                         {.foot = k_gallic_tent,
+                          .half = 0.96F,
+                          .length = 1.0F,
+                          .ridge = ridge,
+                          .hide = standing() ? k_hide : k_hide * 0.4F,
+                          .hem = standing() ? k_hide_dark : k_hide_dark * 0.5F,
+                          .pole = m_dress.timber_dark,
+                          .seed = 3},
+                         BuildingStateMask::All);
+  }
+
+  // A mapalia, the hut a Numidian carries with him: woven goat hair over bent rods,
+  // like a ship turned keel up.
+  void add_numidian_hut() {
+    BuildingPartLabel const label(m_desc, "numidian_hut");
+    const QVector3D& c = k_numidian_tent;
+    const float height = standing() ? (intact() ? 1.30F : 1.02F) : 0.20F;
+    constexpr float k_half = 0.86F;
+    constexpr float k_length = 1.15F;
+    const float dark = standing() ? 1.0F : 0.5F;
+    const auto hoop = [&](float grow) {
+      BuildingOutline arch =
+          Outline::arc({c.x(), 0.0F}, {k_half + grow, height + grow}, 0.0F, 180.0F, 14);
+      return arch;
+    };
+    BuildingPartMaterial const cloth(m_desc, k_building_material_cloth);
+    m_desc.add_extrusion(
+        hoop(0.0F), {2, c.z() - k_length, c.z() + k_length}, k_goat_hair * dark);
+    constexpr int k_ribs = 4;
+    for (int i = 0; i < k_ribs; ++i) {
+      const float at =
+          c.z() - k_length + 0.02F +
+          (((2.0F * k_length) - 0.04F) * static_cast<float>(i) / (k_ribs - 1));
+      BuildingOutline band = hoop(0.032F);
+      const BuildingOutline inner = hoop(-0.03F);
+      band.insert(band.end(), inner.rbegin(), inner.rend());
+      m_desc.add_extrusion(band, {2, at - 0.055F, at + 0.055F}, k_ochre * dark);
+    }
+    if (!standing()) {
+      return;
+    }
+    const Outline::Opening way{c.x() - 0.34F, c.x() + 0.34F, height * 0.68F};
+    const float front = c.z() + k_length;
+    m_desc.add_extrusion(Outline::leaf(way, 0.0F, Outline::Head::Arch),
+                         {2, front - 0.01F, front + 0.014F},
+                         k_shadow);
+    m_desc.add_extrusion(Outline::surround(way, 0.0F, 0.07F, Outline::Head::Arch),
+                         {2, front - 0.01F, front + 0.045F},
+                         k_madder);
+  }
+
+  // A round tent on one pole, two of its breadths tied back towards the fire.
+  void add_iberian_tent() {
+    BuildingPartLabel const label(m_desc, "iberian_tent");
+    const QVector3D& c = k_iberian_tent;
+    const float tip = standing() ? (intact() ? 2.05F : 1.45F) : 0.26F;
+    const auto at = [&](float t) {
+      return c + QVector3D(0.0F, t * tip, 0.0F);
+    };
+    const float dark = standing() ? 1.0F : 0.4F;
+    {
+      BuildingPartMaterial const cloth(m_desc, k_building_material_cloth);
+      m_desc.add_axial_mesh(tent_cover, c, at(1.0F), 0.98F, k_ochre * dark);
+      m_desc.add_axial_mesh(tent_border, at(0.44F), at(0.52F), 0.98F, k_madder * dark);
+      m_desc.add_axial_mesh(tent_lining, c, at(0.94F), 0.90F, k_shadow);
+      for (const float side : {-1.0F, 1.0F}) {
+        const float angle = (-45.0F + (side * 22.5F)) / k_deg;
+        const QVector3D radial(std::sin(angle), 0.0F, std::cos(angle));
+        m_desc.add_axial_mesh(Basin::strand,
+                              at(0.02F) + (radial * 0.972F),
+                              at(0.44F) + (radial * 0.530F),
+                              0.034F,
+                              k_canvas * 0.85F,
+                              k_intact);
+      }
+    }
+    if (!standing()) {
+      return;
+    }
+    {
+      BuildingPartMaterial const wood(m_desc, k_building_material_wood);
+      m_desc.add_cylinder(at(0.95F),
+                          at(1.0F) + QVector3D(0.0F, 0.30F, 0.0F),
+                          0.030F,
+                          m_dress.timber_dark);
+    }
+    for (int i = 0; i < 3; ++i) {
+      const float turn = 60.0F + (34.0F * static_cast<float>(i));
+      const QVector3D out(std::sin(turn / k_deg), 0.0F, std::cos(turn / k_deg));
+      Armoury::add_shield(m_desc,
+                          m_dress,
+                          {.at = c + (out * 1.02F) + QVector3D(0.0F, 0.31F, 0.0F),
+                           .height = 0.60F,
+                           .facing = turn});
+    }
+  }
+
+  void add_campfire() {
+    const QVector3D c = MercenaryCamp::k_fire;
+    Camp::add_hearth(m_desc, c, k_fire_ring, m_dress.stone_shade, m_dress.timber_dark);
+    if (!standing()) {
+      return;
+    }
+    // Two logs to sit on and an upturned basket.
+    BuildingPartMaterial const seats(m_desc, k_building_material_wood);
+    const auto log = [&](const QVector3D& from, const QVector3D& to) {
+      m_desc.add_axial_mesh(log_seat, c + from, c + to, 0.15F, m_dress.timber);
+    };
+    log({-1.55F, 0.15F, -0.50F}, {-1.55F, 0.15F, 0.60F});
+    log({0.82F, 0.15F, -1.38F}, {1.70F, 0.15F, -0.86F});
+    const auto seat = [&](float y) {
+      return c + QVector3D(1.35F, y, 0.75F);
+    };
+    m_desc.add_axial_mesh(basket_seat, seat(0.02F), seat(0.30F), 0.20F, Pal::k_rope);
+    m_desc.add_axial_mesh(
+        basket_binding, seat(0.026F), seat(0.053F), 0.208F, k_hide_dark);
+    m_desc.add_axial_mesh(
+        basket_binding, seat(0.253F), seat(0.276F), 0.169F, k_hide_dark);
+    for (int jar = 0; jar < 2; ++jar) {
+      const QVector3D foot =
+          c + QVector3D(-1.45F + (0.34F * static_cast<float>(jar)), 0.03F, -1.15F);
+      add_pottery(m_desc,
+                  VesselForm::Punic,
+                  foot,
+                  foot + QVector3D(0.0F, 0.64F, 0.0F),
+                  0.145F,
+                  weathered(Pal::k_brick, jar, 0.10F),
+                  k_ochre,
+                  k_intact);
+    }
+  }
+
+  void add_horse_line() {
+    BuildingPartLabel const label(m_desc, "horse_line");
+    const float top = standing() ? 1.12F : 0.42F;
+    {
+      BuildingPartMaterial const wood(m_desc, k_building_material_wood);
+      for (const float z : {k_picket_z0, k_picket_z1}) {
+        m_desc.add_tapered_box({k_picket_x, top * 0.5F, z},
+                               {0.060F, top * 0.5F, 0.060F},
+                               BuildingTaper{.top_x = 0.78F, .top_z = 0.78F},
+                               m_dress.timber);
+      }
+      if (standing()) {
+        const float middle = (k_picket_z0 + k_picket_z1) * 0.5F;
+        const QVector3D low(k_picket_x, 0.90F, middle);
+        for (const float z : {k_picket_z0, k_picket_z1}) {
+          m_desc.add_axial_mesh(
+              Basin::strand, {k_picket_x, 1.02F, z}, low, 0.020F, Pal::k_rope);
+        }
+      }
+    }
+    if (!standing()) {
+      return;
+    }
+    const float middle = (k_picket_z0 + k_picket_z1) * 0.5F;
+    Dress::add_heap(
+        m_desc, {k_picket_x + 0.28F, 0.01F, middle - 0.42F}, 0.32F, 0.24F, k_straw);
+    Dress::add_heap(
+        m_desc, {k_picket_x + 0.24F, 0.01F, middle + 0.38F}, 0.27F, 0.19F, k_straw);
+    Dress::add_straw(
+        m_desc, {k_picket_x + 0.45F, 0.02F, middle}, {0.34F, 1.05F}, k_straw, 61);
+    Basin::add_pail(m_desc,
+                    {k_picket_x + 0.34F, 0.41F, k_picket_z1 + 0.36F},
+                    0.15F,
+                    m_dress.timber,
+                    m_dress.timber_dark);
+  }
+
+  void add_ranges() {
+    BuildingPartLabel const label(m_desc, "ranges");
+    // Ropes on four posts round the ring.
+    constexpr float k_reach = k_brawl_radius + 0.10F;
+    const auto corner = [&](int post, float y) {
+      const float turn = (45.0F + (90.0F * static_cast<float>(post))) / k_deg;
+      return k_brawl_ring +
+             QVector3D(std::cos(turn) * k_reach, y, std::sin(turn) * k_reach);
+    };
+    BuildingPartMaterial const wood(m_desc, k_building_material_wood);
+    for (int post = 0; post < 4; ++post) {
+      m_desc.add_tapered_box(corner(post, 0.32F),
+                             {0.050F, 0.32F, 0.050F},
+                             BuildingTaper{.top_x = 0.78F, .top_z = 0.78F},
+                             m_dress.timber);
+      if (standing()) {
+        const QVector3D middle =
+            ((corner(post, 0.0F) + corner(post + 1, 0.0F)) * 0.5F) +
+            QVector3D(0.0F, 0.47F, 0.0F);
+        m_desc.add_axial_mesh(
+            Basin::strand, corner(post, 0.55F), middle, 0.018F, Pal::k_rope, k_normal);
+        m_desc.add_axial_mesh(Basin::strand,
+                              corner(post + 1, 0.55F),
+                              middle,
+                              0.018F,
+                              Pal::k_rope,
+                              k_normal);
+      }
+    }
+    // The slinger's target on its post.
+    m_desc.add_tapered_box(k_sling_target + QVector3D(0.06F, 0.58F, 0.0F),
+                           {0.055F, 0.58F, 0.055F},
+                           BuildingTaper{.top_x = 0.80F, .top_z = 0.80F},
+                           m_dress.timber);
+    if (!standing()) {
+      return;
+    }
+    const QVector3D straw = k_sling_target + QVector3D(0.03F, 1.02F, 0.0F);
+    {
+      BuildingPartMaterial const plant(m_desc, k_building_material_plant);
+      m_desc.add_axial_mesh(
+          target, straw, straw - QVector3D(0.13F, 0.0F, 0.0F), 0.38F, k_straw);
+    }
+    BuildingPartMaterial const cloth(m_desc, k_building_material_cloth);
+    m_desc.add_cylinder(straw - QVector3D(0.120F, 0.0F, 0.0F),
+                        straw - QVector3D(0.140F, 0.0F, 0.0F),
+                        0.145F,
+                        k_madder,
+                        k_normal);
+  }
+
+  BuildingArchetypeDesc& m_desc;
+  const Dress::Style& m_dress;
+  BuildingState m_state;
+};
 
 } // namespace
 
 auto build_mercenary_camp_desc(BuildingState state) -> BuildingArchetypeDesc {
   BuildingArchetypeDesc desc("carthage_mercenary_camp");
-  Author a(desc);
-  add_ground(a, state);
-  add_pavilion(a, state);
-  add_gallic_tent(a, state);
-  add_numidian_tent(a, state);
-  add_iberian_tent(a, state);
-  add_campfire(a, state);
-  add_horse_line(a, state);
-  add_ranges(a, state);
+  CampBuilder(desc, state).build();
   return desc;
 }
 

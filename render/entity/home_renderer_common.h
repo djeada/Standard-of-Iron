@@ -2,17 +2,15 @@
 
 #include <QVector3D>
 
-#include <array>
 #include <cstdint>
 #include <span>
 #include <string_view>
 
 #include "render/entity/building_render_common.h"
-#include "render/entity/building_state.h"
 #include "render/entity/building_torches.h"
 #include "render/entity/home_yard.h"
 #include "render/entity/registry.h"
-#include "render/frame/render_archetype.h"
+#include "render/entity/town_palette.h"
 
 namespace Engine::Core {
 class Entity;
@@ -27,15 +25,9 @@ namespace Render::GL {
 [[nodiscard]] auto home_tint_pick(std::uint32_t seed, std::size_t count) -> std::size_t;
 [[nodiscard]] auto home_tint_jitter(std::uint32_t seed) -> float;
 
-inline constexpr std::size_t k_home_palette_slots = 2;
-[[nodiscard]] auto
-home_palette_slots(bool punic,
-                   const QVector3D& team,
-                   std::uint32_t seed,
-                   BuildingState state) -> std::array<QVector3D, k_home_palette_slots>;
-
 struct HomeRendererConfig {
   std::string_view nation_slug;
+  TownPaletteResolver palette{nullptr};
   BuildingSelectionStyle selection;
   std::span<const TorchMount> torches{};
 };

@@ -18,7 +18,9 @@
 #include "game/map/terrain_service.h"
 #include "game/session/session_context.h"
 #include "game/units/building_body.h"
+#include "game/visuals/team_colors.h"
 #include "render/cache/static_building_batch.h"
+#include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_collapse.h"
 #include "render/entity/building_render_common.h"
 #include "render/entity/registry.h"
@@ -257,8 +259,15 @@ TEST(BuildingRenderCommon, UpgradedHomesAddAStoreyAndKeepTheirOriginalArchitectu
   unit->building_upgraded = true;
   draw(ctx, sink);
   ASSERT_FALSE(sink.meshes.empty());
-  EXPECT_EQ(sink.meshes.back().color, Render::k_gilt);
-  EXPECT_NEAR(sink.meshes.back().model(1, 3), 1.5F, 0.001F);
+  // Two standards in the owner's colours, one across from the other.
+  const QVector3D owner = Game::Visuals::team_colorForOwner(unit->owner_id);
+  EXPECT_EQ(std::ranges::count_if(sink.meshes,
+                                  [&](const auto& mesh) {
+                                    return mesh.color == owner &&
+                                           mesh.material_id % 10 ==
+                                               k_building_material_cloth;
+                                  }),
+            2);
   const float roman_height = highest_point(sink);
   EXPECT_GT(roman_height, 4.2F);
 

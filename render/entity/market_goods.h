@@ -2,25 +2,11 @@
 
 #include <QVector3D>
 
-#include <array>
+#include <cstdint>
 
 #include "render/entity/building_archetype_desc.h"
 
 namespace Render::GL {
-
-struct MarketPaving {
-  float min_x{-1.0F};
-  float max_x{1.0F};
-  float min_z{-1.0F};
-  float max_z{1.0F};
-  float cell{0.30F};
-  float gap{0.010F};
-  float base_y{0.0F};
-  float min_rise{0.008F};
-  float max_rise{0.012F};
-  std::array<QVector3D, 3> tones{};
-  int seed{0};
-};
 
 struct MarketGoodsPalette {
   QVector3D clay;
@@ -33,21 +19,6 @@ struct MarketGoodsPalette {
   QVector3D metal;
   QVector3D rope;
 };
-
-struct MarketStall {
-  float cx{0.0F};
-  float cz{0.0F};
-  float side{1.0F};
-  float ground_y{0.0F};
-  float counter_top{0.35F};
-  float back_post_top{0.87F};
-  float front_post_top{0.75F};
-  QVector3D board;
-  QVector3D apron;
-  QVector3D apron_panel;
-};
-
-void add_market_paving(BuildingArchetypeDesc& desc, const MarketPaving& paving);
 
 void add_market_amphora(BuildingArchetypeDesc& desc,
                         const QVector3D& base,
@@ -72,6 +43,14 @@ void add_market_sack(BuildingArchetypeDesc& desc,
                      bool open,
                      BuildingStateMask mask = BuildingStateMask::Normal);
 
+// A tied sack in the colours of its instance.
+void add_stock_sack(BuildingArchetypeDesc& desc,
+                    const QVector3D& base,
+                    float radius,
+                    float height,
+                    std::uint8_t cloth_slot,
+                    std::uint8_t rope_slot);
+
 void add_market_crate(BuildingArchetypeDesc& desc,
                       const QVector3D& center,
                       const QVector3D& half,
@@ -83,12 +62,11 @@ void add_market_fruit(BuildingArchetypeDesc& desc,
                       float radius,
                       const QVector3D& colour);
 
-void add_market_scale(BuildingArchetypeDesc& desc,
-                      const QVector3D& base,
-                      const MarketGoodsPalette& palette);
-
-void add_market_stall(BuildingArchetypeDesc& desc,
-                      const MarketStall& stall,
-                      const MarketGoodsPalette& palette);
+// What a shop shows behind its door: a few large things of one trade. `spot` is on the
+// floor in the middle of the opening.
+void add_shop_wares(BuildingArchetypeDesc& desc,
+                    const QVector3D& spot,
+                    const MarketGoodsPalette& palette,
+                    int trade);
 
 } // namespace Render::GL

@@ -54,15 +54,4 @@ void add_farm_field(BuildingArchetypeDesc& desc,
                     const FarmFieldPalette& palette,
                     int stage);
 
-void add_granary_front(BuildingArchetypeDesc& desc,
-                       const QVector3D& doorstep,
-                       const QVector3D& boards,
-                       const QVector3D& timber);
-
-void add_farm_scarecrow(BuildingArchetypeDesc& desc,
-                        const QVector3D& base,
-                        const QVector3D& timber,
-                        const QVector3D& cloth,
-                        const QVector3D& straw);
-
 } // namespace Render::GL

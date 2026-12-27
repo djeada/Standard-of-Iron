@@ -84,7 +84,6 @@ void register_home_prop_archetypes() {
   auto& registry = RenderArchetypeRegistry::instance();
   registry.register_archetype("home_soup_puddle",
                               [] { (void)soup_puddle_archetype(); });
-  registry.register_archetype("home_lamp_glow", [] { (void)lamp_glow_archetype(); });
   registry.register_archetype("home_washing_line",
                               [] { (void)washing_line_archetype(); });
   registry.register_archetype("home_washing_pole",
@@ -245,21 +244,6 @@ auto washing_pole_archetype() -> const RenderArchetype& {
                          QVector3D(0.0F, 1.0F, 0.0F),
                          0.022F,
                          QVector3D(0.44F, 0.33F, 0.20F));
-    return std::move(builder).build();
-  }();
-  return archetype;
-}
-
-auto lamp_glow_archetype() -> const RenderArchetype& {
-
-  static const RenderArchetype archetype = []() {
-    RenderArchetypeBuilder builder{"home_lamp_glow"};
-    const QVector3D warm(0.92F, 0.66F, 0.32F);
-    builder.add_cylinder(
-        QVector3D(0, 0.004F, 0), QVector3D(0, 0.010F, 0), 0.62F, warm * 0.55F);
-    builder.add_cylinder(
-        QVector3D(0, 0.006F, 0), QVector3D(0, 0.012F, 0), 0.36F, warm * 0.85F);
-    builder.add_cylinder(QVector3D(0, 0.008F, 0), QVector3D(0, 0.014F, 0), 0.17F, warm);
     return std::move(builder).build();
   }();
   return archetype;

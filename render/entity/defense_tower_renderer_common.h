@@ -24,8 +24,6 @@ struct DefenseTowerRendererConfig {
   DefenseTowerArchetypeResolver archetype;
   DefenseTowerBannerDrawer draw_banner;
   BuildingSelectionStyle selection;
-  float night_brazier_deck_y = 2.90F;
-  float night_brazier_offset = 0.62F;
   std::span<const TorchMount> torches{};
   float lookout_deck_top = 0.0F;
   float lookout_deck_top_damaged = 0.0F;

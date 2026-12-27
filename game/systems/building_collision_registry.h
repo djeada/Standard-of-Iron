@@ -95,7 +95,7 @@ struct BuildingRoof {
   // a parapet does, or lower, as the ledge of a podium does.
   float rim{0.0F};
   float parapet{0.0F};
-  std::array<BuildingRoofCrown, 4> crowns{};
+  std::array<BuildingRoofCrown, 5> crowns{};
   // Walls that stand back from the edge of the lot. Empty when they fill it.
   BuildingPlan walls{};
 

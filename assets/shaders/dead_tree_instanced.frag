@@ -43,7 +43,7 @@ void main() {
                                 k_age);
 
   vec3 color;
-  if (carved_is(spot, k_carved_flame)) {
+  if (carved_burns(spot)) {
     // Not every log has a lodger.
     bool taken = fract(v_quarry_offset.x * 1.7) < 0.40;
     color = carved_flame(spot, max(dot(N, V), 0.0));

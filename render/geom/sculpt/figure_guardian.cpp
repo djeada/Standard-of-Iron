@@ -226,7 +226,7 @@ struct Charun {
                     12);
     }
     weather(mesh, first, Material::Bronze, everything);
-    append_inlaid_eyes(mesh, head, k_head, Material::Flame);
+    append_inlaid_eyes(mesh, head, k_head, Material::SoulFlame);
   }
 };
 
@@ -236,7 +236,10 @@ auto guardian_figure() -> Figure {
   auto const him = std::make_shared<const Charun>();
   Figure figure;
   figure.size = 1.12F;
-  figure.plinth = {.half_x = 0.335F, .half_z = 0.335F, .shaft = 0.170F};
+  figure.plinth = {.half_x = 0.335F,
+                   .half_z = 0.335F,
+                   .shaft = 0.170F,
+                   .lamps = Material::SoulFlame};
   figure.add([](const QVector3D& p) { return Charun::tunic(p); },
              {-0.22F, 0.56F, -0.27F},
              {0.22F, 1.62F, 0.27F},

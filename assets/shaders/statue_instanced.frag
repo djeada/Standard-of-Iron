@@ -43,7 +43,7 @@ void main() {
                                 k_age);
 
   vec3 color;
-  if (carved_is(spot, k_carved_flame)) {
+  if (carved_burns(spot)) {
     color = carved_flame(spot, max(dot(N, V), 0.0));
     if (color.r < 0.02) {
       discard;

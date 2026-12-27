@@ -67,34 +67,21 @@ TEST(BarracksFlagRenderer, DrawsHangingBannerPieces) {
   ctx.entity = &entity;
 
   RecordingSubmitter submitter;
-  BarracksFlagRenderer::draw_hanging_banner(
-      ctx,
-      submitter,
-      fake_mesh(1),
-      fake_texture(2),
-      QVector3D(0.8F, 0.2F, 0.1F),
-      QVector3D(0.5F, 0.2F, 0.1F),
-      {.pole_base = QVector3D(0.0F, 0.0F, -2.0F),
-       .pole_color = QVector3D(0.3F, 0.2F, 0.1F),
-       .beam_color = QVector3D(0.3F, 0.2F, 0.1F),
-       .connector_color = QVector3D(0.8F, 0.8F, 0.8F),
-       .ornament_offset = QVector3D(0.0F, 3.2F, 0.0F),
-       .ornament_size = QVector3D(0.12F, 0.10F, 0.12F),
-       .ornament_color = QVector3D(0.9F, 0.8F, 0.2F),
-       .ring_count = 3,
-       .ring_y_start = 0.5F,
-       .ring_spacing = 0.6F,
-       .ring_height = 0.03F,
-       .ring_radius_scale = 2.2F,
-       .ring_color = QVector3D(0.9F, 0.8F, 0.2F)});
+  BarracksFlagRenderer::draw_hanging_banner(ctx,
+                                            submitter,
+                                            fake_mesh(1),
+                                            fake_texture(2),
+                                            QVector3D(0.8F, 0.2F, 0.1F),
+                                            QVector3D(0.5F, 0.2F, 0.1F),
+                                            {.pole_base = QVector3D(0.0F, 0.0F, -2.0F),
+                                             .wood = QVector3D(0.3F, 0.2F, 0.1F),
+                                             .metal = QVector3D(0.9F, 0.8F, 0.2F)});
 
-  ASSERT_EQ(submitter.meshes.size(), 8U);
+  ASSERT_EQ(submitter.meshes.size(), 4U);
+  EXPECT_EQ(submitter.meshes[0].mesh, BarracksFlagRenderer::standard_pole());
+  EXPECT_EQ(submitter.meshes[1].mesh, BarracksFlagRenderer::standard_head());
+  EXPECT_EQ(submitter.meshes[2].mesh, BarracksFlagRenderer::standard_crossbar());
   EXPECT_EQ(submitter.meshes[3].mesh, fake_mesh(1));
-  EXPECT_EQ(submitter.meshes[4].mesh, fake_mesh(1));
-  EXPECT_EQ(submitter.meshes[0].mesh, get_unit_cylinder());
-  EXPECT_EQ(submitter.meshes[1].mesh, get_unit_cylinder());
-  EXPECT_EQ(submitter.meshes[2].mesh, get_unit_cylinder());
-  EXPECT_EQ(submitter.meshes[5].mesh, get_unit_cylinder());
 }
 
 TEST(BarracksFlagRenderer, UsesClothMeshWhenAvailable) {
@@ -109,25 +96,18 @@ TEST(BarracksFlagRenderer, UsesClothMeshWhenAvailable) {
   BarracksFlagRenderer::ClothBannerResources const cloth{
       .cloth_mesh = fake_mesh(99),
       .banner_shader = reinterpret_cast<Shader*>(static_cast<intptr_t>(123))};
-  BarracksFlagRenderer::draw_hanging_banner(
-      ctx,
-      submitter,
-      fake_mesh(1),
-      fake_texture(2),
-      QVector3D(0.8F, 0.2F, 0.1F),
-      QVector3D(0.5F, 0.2F, 0.1F),
-      {.pole_base = QVector3D(2.0F, 0.0F, -1.5F),
-       .pole_color = QVector3D(0.3F, 0.2F, 0.1F),
-       .beam_color = QVector3D(0.3F, 0.2F, 0.1F),
-       .connector_color = QVector3D(0.8F, 0.8F, 0.8F),
-       .ornament_offset = QVector3D(0.0F, 2.8F, 0.0F),
-       .ornament_size = QVector3D(0.1F, 0.1F, 0.1F),
-       .ornament_color = QVector3D(0.9F, 0.8F, 0.2F),
-       .ring_count = 0,
-       .ring_color = QVector3D(0.9F, 0.8F, 0.2F)},
-      &cloth);
+  BarracksFlagRenderer::draw_hanging_banner(ctx,
+                                            submitter,
+                                            fake_mesh(1),
+                                            fake_texture(2),
+                                            QVector3D(0.8F, 0.2F, 0.1F),
+                                            QVector3D(0.5F, 0.2F, 0.1F),
+                                            {.pole_base = QVector3D(2.0F, 0.0F, -1.5F),
+                                             .wood = QVector3D(0.3F, 0.2F, 0.1F),
+                                             .metal = QVector3D(0.9F, 0.8F, 0.2F)},
+                                            &cloth);
 
-  ASSERT_GE(submitter.meshes.size(), 5U);
+  ASSERT_EQ(submitter.meshes.size(), 4U);
   EXPECT_EQ(submitter.meshes[3].mesh, fake_mesh(99));
 }
 
@@ -205,7 +185,6 @@ TEST(BarracksFlagRenderer, ClothBannerKeepsItsShaderThroughSubmitterWrappers) {
                                                  QVector3D(0.0F, 2.5F, 0.0F),
                                                  0.45F,
                                                  0.3F,
-                                                 0.02F,
                                                  QVector3D(0.2F, 0.4F, 0.9F),
                                                  QVector3D(0.9F, 0.8F, 0.3F),
                                                  &cloth);

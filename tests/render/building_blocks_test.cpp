@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "game/visuals/town_layout.h"
 #include "render/entity/building_archetype_catalog.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_blocks.h"
@@ -284,22 +285,20 @@ TEST(BuildingBlocks, WhateverIsJoinedABlockStaysWholeAllAround) {
 }
 
 TEST(BuildingBlocks, NoTenementShowsWhereItsWallsWereCut) {
-  // Every seam of a house's front wall, looked at a little beside its windows.
+  // The front wall with all its openings is one piece, from corner to corner.
+  namespace Lot = Game::Visuals::Town::TenementLot;
   const auto& catalog = building_archetype_catalog();
   const auto entry = std::find_if(catalog.begin(), catalog.end(), [](const auto& e) {
     return e.name == "roman_tenement_variant_0";
   });
   ASSERT_NE(entry, catalog.end());
   const auto desc = entry->build(BuildingState::Normal);
-  std::vector<BuildingBlock> blocks;
-  for (const auto& part : desc.parts()) {
-    if (part.kind == BuildingPartKind::PaletteBox) {
-      blocks.push_back({.center = part.point_a,
-                        .axes = {{{1, 0, 0}, {0, 1, 0}, {0, 0, 1}}},
-                        .half = part.point_b});
-    }
-  }
-  const auto joints = joints_of(blocks);
-  const auto alone = std::count(joints.begin(), joints.end(), BlockJoints{});
-  EXPECT_LT(static_cast<double>(alone), 0.1 * static_cast<double>(blocks.size()));
+  const auto whole =
+      std::count_if(desc.parts().begin(), desc.parts().end(), [](const auto& part) {
+        return part.kind == BuildingPartKind::Extrusion && part.axis == 2 &&
+               part.point_b.x() > Lot::k_half_width * 0.95F &&
+               part.point_b.y() > 0.5F &&
+               std::abs(part.point_a.z() + part.point_b.z() - Lot::k_front) < 0.02F;
+      });
+  EXPECT_EQ(whole, 1);
 }

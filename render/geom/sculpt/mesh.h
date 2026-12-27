@@ -37,7 +37,9 @@ enum class Material : std::uint8_t {
   // Bare wood whose grain runs along x.
   Heartwood = 13,
   // A statue's bronze: brown where it is touched, green where the rain runs.
-  Cast = 14
+  Cast = 14,
+  // The blue fire of the dead and of Carthage; see render/frame/fire.h.
+  SoulFlame = 15
 };
 
 [[nodiscard]] auto

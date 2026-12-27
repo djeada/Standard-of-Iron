@@ -5,894 +5,531 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstdint>
+#include <cstddef>
+#include <span>
 
+#include "render/entity/armoury.h"
 #include "render/entity/basin.h"
+#include "render/entity/building_decay.h"
 #include "render/entity/building_ornaments.h"
+#include "render/entity/building_outlines.h"
 #include "render/entity/elephant_stables_layout.h"
-#include "render/entity/nation_motifs.h"
-#include "render/entity/nations/carthage/building_palette.h"
-#include "render/entity/pottery.h"
+#include "render/entity/lot_parts.h"
+#include "render/entity/market_lot.h"
+#include "render/entity/town_dress.h"
 
 namespace Render::GL::Carthage {
-
 namespace {
 
 using namespace Render::GL::ElephantStables;
-namespace Pal = BuildingPalette;
 
-constexpr std::uint8_t k_team_slot = 0;
-constexpr auto k_all = BuildingStateMask::All;
-constexpr auto k_intact = k_building_state_mask_intact;
-constexpr auto k_normal = BuildingStateMask::Normal;
-constexpr auto k_ruin = BuildingStateMask::Destroyed;
+constexpr float k_yard = 0.03F;
+constexpr float k_wall = 0.40F;
+constexpr float k_socle = 0.42F;
+// The walls end just under the deck they carry.
+constexpr float k_walls = k_deck - 0.012F;
+// So much of the hall is left when one of its stalls has fallen in.
+constexpr float k_broken_off = k_pier_x[2];
 
-const QVector3D k_straw{0.80F, 0.68F, 0.40F};
-const QVector3D k_straw_dark{0.46F, 0.37F, 0.21F};
-const QVector3D k_stall_shadow{0.11F, 0.09F, 0.08F};
-const QVector3D k_stall_floor{0.30F, 0.24F, 0.17F};
-const QVector3D k_sand{0.80F, 0.71F, 0.53F};
-const QVector3D k_sand_dark{0.62F, 0.53F, 0.38F};
-const QVector3D k_water{0.20F, 0.36F, 0.42F};
-const QVector3D k_leaf_dark{0.076F, 0.328F, 0.123F};
-const QVector3D k_iron{0.22F, 0.21F, 0.20F};
+constexpr QVector3D k_sand{0.80F, 0.71F, 0.53F};
+constexpr QVector3D k_trodden{0.70F, 0.60F, 0.43F};
+constexpr QVector3D k_straw{0.80F, 0.68F, 0.40F};
+constexpr QVector3D k_leaves{0.33F, 0.41F, 0.18F};
 
-class Author {
+auto bays(float half, float top) -> std::array<Outline::Opening, k_way_x.size()> {
+  std::array<Outline::Opening, k_way_x.size()> openings{};
+  for (std::size_t i = 0; i < k_way_x.size(); ++i) {
+    openings[i] = {k_way_x[i] - half, k_way_x[i] + half, top};
+  }
+  return openings;
+}
+
+class ElephantStablesBuilder {
 public:
-  explicit Author(BuildingArchetypeDesc& desc)
-      : m_desc(&desc) {}
+  ElephantStablesBuilder(BuildingArchetypeDesc& desc, BuildingState state)
+      : m_parts(desc)
+      , m_desc(desc)
+      , m_dress(Dress::carthage_style())
+      , m_state(state)
+      , m_right(state == BuildingState::Normal ? k_hall_half_x : k_broken_off) {}
 
-  void box(const QVector3D& centre,
-           const QVector3D& half,
-           const QVector3D& color,
-           BuildingStateMask states = k_all) {
-    m_desc->add_box(centre, half, color, states);
+  void build() {
+    add_yard();
+    add_yard_wall();
+    add_gate();
+    add_trough();
+    if (m_state == BuildingState::Destroyed) {
+      add_stumps();
+    } else {
+      add_hall();
+      add_stalls();
+      add_roof();
+      add_loft();
+      add_steps();
+      add_fodder();
+    }
+    add_ruin_dressing(m_desc,
+                      RuinDressing{.center = QVector3D(0.0F, 0.0F, -3.1F),
+                                   .extent = QVector3D(4.4F, 0.0F, 1.7F),
+                                   .stone = m_dress.stone,
+                                   .stone_dark = m_dress.socle,
+                                   .timber = m_dress.timber_dark,
+                                   .ground_y = k_yard,
+                                   .apron_y = k_yard + 0.02F,
+                                   .scale = 2.0F,
+                                   .seed = 431});
   }
-  void span(float x0,
-            float x1,
-            float y0,
-            float y1,
-            float z0,
-            float z1,
-            const QVector3D& color,
-            BuildingStateMask states = k_all) {
-    m_desc->add_box(QVector3D((x0 + x1) * 0.5F, (y0 + y1) * 0.5F, (z0 + z1) * 0.5F),
-                    QVector3D((x1 - x0) * 0.5F, (y1 - y0) * 0.5F, (z1 - z0) * 0.5F),
-                    color,
-                    states);
-  }
-  void turned(const QVector3D& centre,
-              const QVector3D& half,
-              const QVector3D& euler,
-              const QVector3D& color,
-              BuildingStateMask states = k_all) {
-    m_desc->add_rotated_box(centre, half, euler, color, states);
-  }
-  void rod(const QVector3D& a,
-           const QVector3D& b,
-           float radius,
-           const QVector3D& color,
-           BuildingStateMask states = k_all) {
-    m_desc->add_cylinder(a, b, radius, color, states);
-  }
-  void team(const QVector3D& centre,
-            const QVector3D& half,
-            BuildingStateMask states = k_normal) {
-    m_desc->add_palette_box(centre, half, k_team_slot, states);
-  }
-
-  auto desc() -> BuildingArchetypeDesc& { return *m_desc; }
 
 private:
-  BuildingArchetypeDesc* m_desc;
-};
+  [[nodiscard]] auto intact() const -> bool { return m_state == BuildingState::Normal; }
 
-auto stone(int salt, float amount = 0.05F) -> QVector3D {
-  return weathered(Pal::k_sandstone, salt, amount);
-}
-
-void add_ground(Author& a) {
-  {
-    BuildingPartMaterial const earth(a.desc(), k_building_material_stone);
-    a.span(-k_half_x, k_half_x, -0.12F, 0.03F, k_hall_front_z, k_front_z, k_sand);
-    // Trodden ring where the walked elephant goes round.
-    for (int step = 0; step < 18; ++step) {
-      const float t = static_cast<float>(step) / 18.0F * 6.2831853F;
-      const QVector3D at =
-          k_walk_centre +
-          QVector3D(std::cos(t) * k_walk_radius_x, 0.0F, std::sin(t) * k_walk_radius_z);
-      a.turned(QVector3D(at.x(), 0.034F, at.z()),
-               QVector3D(0.55F, 0.004F, 0.42F),
-               QVector3D(0.0F, -t * 57.29578F, 0.0F),
-               weathered(k_sand_dark, step + 5, 0.08F));
-    }
-    // Flagged apron in front of the stalls.
-    a.span(-k_hall_half_x,
-           k_hall_half_x,
-           0.0F,
-           0.05F,
-           k_hall_front_z,
-           k_hall_front_z + 0.75F,
-           weathered(Pal::k_sandstone_shade, 3, 0.05F));
+  void plaster(float x0, float x1, float y0, float y1, float z0, float z1) {
+    m_parts.slot(x0, x1, y0, y1, z0, z1, k_lot_wall_slot, k_building_material_limewash);
   }
-}
 
-void add_hall(Author& a, BuildingState state) {
-  const bool ruined = state == BuildingState::Destroyed;
-  {
-    BuildingPartMaterial const plinth(a.desc(), k_building_material_stone);
-    // The stalls are floored at ground level so the elephants stand on it;
-    // the basalt plinth runs under the back wall and each pier.
-    a.span(-k_hall_half_x - 0.18F,
-           k_hall_half_x + 0.18F,
-           -0.05F,
-           0.16F,
-           k_back_z - 0.14F,
-           k_back_z + 0.55F,
-           Motif::Carthage::k_basalt);
-    a.span(-k_hall_half_x - 0.08F,
-           k_hall_half_x + 0.08F,
-           0.16F,
-           k_plinth_top,
-           k_back_z - 0.05F,
-           k_back_z + 0.46F,
-           Motif::Carthage::k_basalt_light);
-    for (const float px : k_pier_x) {
-      a.span(px - k_pier_half_width - 0.14F,
-             px + k_pier_half_width + 0.14F,
-             -0.05F,
-             0.16F,
-             k_back_z,
-             k_hall_front_z + 0.14F,
-             Motif::Carthage::k_basalt);
-      a.span(px - k_pier_half_width - 0.06F,
-             px + k_pier_half_width + 0.06F,
-             0.16F,
-             k_plinth_top,
-             k_back_z,
-             k_hall_front_z + 0.06F,
-             Motif::Carthage::k_basalt_light);
-    }
-    for (const float bx : k_bay_x) {
-      a.span(bx - k_bay_half_width + 0.12F,
-             bx + k_bay_half_width - 0.12F,
-             -0.05F,
-             0.045F,
-             k_back_z + 0.4F,
-             k_hall_front_z + 0.1F,
-             k_stall_floor);
+  // Raked sand with the ring the elephants have trodden into it, and broad slabs before
+  // the stalls.
+  void add_yard() {
+    BuildingPartLabel const label(m_desc, "yard");
+    constexpr float k_slabs = k_hall_front_z + 1.0F;
+    Dress::add_paving(m_desc,
+                      m_dress,
+                      {.x0 = -k_hall_half_x,
+                       .x1 = k_hall_half_x,
+                       .z0 = k_hall_front_z - k_wall,
+                       .z1 = k_slabs,
+                       .foot = -0.12F,
+                       .top = k_yard + 0.02F,
+                       .across = 8,
+                       .deep = 1,
+                       .seed = 3});
+    BuildingPartMaterial const earth(m_desc, k_building_material_stone);
+    m_parts.box(
+        -k_yard_half_x, k_yard_half_x, -0.12F, k_yard, k_slabs, k_yard_front_z, k_sand);
+    const QVector2D middle(k_walk_centre.x(), k_walk_centre.z());
+    const QVector2D way(k_walk_radius_x, k_walk_radius_z);
+    const QVector2D half(0.46F, 0.46F);
+    for (const float from : {0.0F, 180.0F}) {
+      BuildingOutline ring = Outline::arc(middle, way + half, from, from + 180.0F, 16);
+      const BuildingOutline inner =
+          Outline::arc(middle, way - half, from + 180.0F, from, 16);
+      ring.insert(ring.end(), inner.begin(), inner.end());
+      m_desc.add_extrusion(ring, {1, k_yard - 0.01F, k_yard + 0.012F}, k_trodden);
     }
   }
 
-  BuildingPartMaterial const masonry(a.desc(), k_building_material_stone);
-  const float wall_top = ruined ? 1.15F : k_wall_top;
-  // Back wall, shadowed stall interiors.
-  a.span(-k_hall_half_x,
-         k_hall_half_x,
-         k_plinth_top,
-         wall_top,
-         k_back_z,
-         k_back_z + 0.40F,
-         stone(1));
-  for (const float bx : k_bay_x) {
-    a.span(bx - k_bay_half_width + 0.02F,
-           bx + k_bay_half_width - 0.02F,
-           0.0F,
-           k_bay_top - 0.02F,
-           k_back_z + 0.40F,
-           k_back_z + 0.44F,
-           k_stall_shadow,
-           k_intact);
-    // Stall ceiling in shadow so the opening reads as deep.
-    a.span(bx - k_bay_half_width,
-           bx + k_bay_half_width,
-           k_bay_top - 0.04F,
-           k_bay_top,
-           k_back_z + 0.40F,
-           k_hall_front_z - 0.2F,
-           k_stall_shadow * 1.4F,
-           k_intact);
-  }
-  // Piers and the stall partitions behind them.
-  for (std::size_t i = 0; i < k_pier_x.size(); ++i) {
-    const float px = k_pier_x[i];
-    const float pier_half = k_pier_half_width;
-    a.span(px - pier_half,
-           px + pier_half,
-           k_plinth_top,
-           ruined ? 1.38F + 0.22F * static_cast<float>(i % 2) : wall_top,
-           k_back_z + 0.06F,
-           k_hall_front_z,
-           stone(static_cast<int>(i) + 7));
-    if (!ruined) {
-      // Pilaster with a palm capital band.
-      a.span(px - pier_half - 0.06F,
-             px + pier_half + 0.06F,
-             k_plinth_top,
-             k_plinth_top + 0.30F,
-             k_hall_front_z - 0.12F,
-             k_hall_front_z + 0.06F,
-             Motif::Carthage::k_basalt);
-      a.span(px - pier_half - 0.08F,
-             px + pier_half + 0.08F,
-             k_bay_top - 0.24F,
-             k_bay_top - 0.06F,
-             k_hall_front_z - 0.10F,
-             k_hall_front_z + 0.08F,
-             Motif::Carthage::k_whitewash,
-             k_intact);
-      a.span(px - pier_half - 0.04F,
-             px + pier_half + 0.04F,
-             k_bay_top - 0.31F,
-             k_bay_top - 0.24F,
-             k_hall_front_z - 0.08F,
-             k_hall_front_z + 0.07F,
-             Pal::k_teal,
-             k_intact);
-    }
-  }
-
-  if (ruined) {
-    // Fallen lintels and blocks across the stall mouths.
-    for (int block = 0; block < 9; ++block) {
-      const float x = -4.0F + static_cast<float>(block) * 1.0F;
-      const float z =
-          k_hall_front_z + 0.4F + std::sin(static_cast<float>(block) * 2.3F) * 0.5F;
-      a.turned(QVector3D(x, 0.22F, z),
-               QVector3D(0.42F, 0.20F, 0.30F),
-               QVector3D(std::sin(static_cast<float>(block)) * 14.0F,
-                         static_cast<float>(block) * 37.0F,
-                         std::cos(static_cast<float>(block)) * 11.0F),
-               stone(block + 30, 0.10F),
-               k_ruin);
-    }
-    a.turned(QVector3D(1.2F, 0.38F, k_hall_front_z + 1.4F),
-             QVector3D(1.9F, 0.18F, 0.24F),
-             QVector3D(0.0F, 18.0F, 6.0F),
-             Motif::Carthage::k_whitewash * 0.8F,
-             k_ruin);
-    a.span(-k_hall_half_x,
-           k_hall_half_x,
-           k_plinth_top,
-           0.55F,
-           k_back_z + 0.4F,
-           k_hall_front_z - 0.3F,
-           Pal::k_earth_dark,
-           k_ruin);
-    return;
-  }
-
-  // Lintel course over the stall mouths with a purple frieze.
-  a.span(-k_hall_half_x,
-         k_hall_half_x,
-         k_bay_top,
-         k_wall_top,
-         k_hall_front_z - 0.45F,
-         k_hall_front_z + 0.03F,
-         stone(19),
-         k_intact);
-  a.span(-k_hall_half_x - 0.02F,
-         k_hall_half_x + 0.02F,
-         k_bay_top + 0.12F,
-         k_bay_top + 0.24F,
-         k_hall_front_z - 0.40F,
-         k_hall_front_z + 0.02F,
-         Motif::Carthage::k_purple,
-         k_intact);
-  // Stepped corbels: the Punic flat arch.
-  for (const float bx : k_bay_x) {
+  void add_yard_wall() {
+    BuildingPartLabel const label(m_desc, "yard_wall");
+    const auto run = [&](int axis, float across, float from, float to, int seed) {
+      const int pieces =
+          intact() ? 1 : std::max(1, static_cast<int>(std::lround((to - from) / 1.2F)));
+      const float length = (to - from) / static_cast<float>(pieces);
+      for (int i = 0; i < pieces; ++i) {
+        const float chance = decay_hash(seed + i);
+        float top = Lot::k_fence_top;
+        if (m_state == BuildingState::Destroyed) {
+          top = 0.30F + (0.50F * chance);
+        } else if (!intact() && chance < 0.34F) {
+          top = 0.42F + chance;
+        }
+        const float at = from + (length * static_cast<float>(i));
+        Dress::add_yard_wall(m_desc,
+                             m_dress,
+                             {.axis = axis,
+                              .across = across,
+                              .from = at,
+                              .to = at + length,
+                              .top = top,
+                              .broken = top < Lot::k_fence_top});
+      }
+    };
     for (const float side : {-1.0F, 1.0F}) {
-      const float edge = bx + side * k_bay_half_width;
-      a.span(std::min(edge, edge - side * 0.26F),
-             std::max(edge, edge - side * 0.26F),
-             k_bay_top - 0.20F,
-             k_bay_top,
-             k_hall_front_z - 0.40F,
-             k_hall_front_z - 0.02F,
-             stone(23),
-             k_intact);
-      a.span(std::min(edge, edge - side * 0.13F),
-             std::max(edge, edge - side * 0.13F),
-             k_bay_top - 0.38F,
-             k_bay_top - 0.20F,
-             k_hall_front_z - 0.40F,
-             k_hall_front_z - 0.02F,
-             stone(29),
-             k_intact);
-    }
-    // Rolled hide curtain above the opening.
-    {
-      BuildingPartMaterial const leather(a.desc(), k_building_material_leather);
-      a.rod(
-          QVector3D(
-              bx - k_bay_half_width + 0.32F, k_bay_top - 0.12F, k_hall_front_z - 0.05F),
-          QVector3D(
-              bx + k_bay_half_width - 0.32F, k_bay_top - 0.12F, k_hall_front_z - 0.05F),
-          0.10F,
-          Pal::k_oxblood * 0.85F,
-          k_normal);
+      const int seed = side > 0.0F ? 61 : 17;
+      run(2, side * k_yard_half_x, k_hall_front_z - 0.20F, k_yard_front_z, seed);
+      const float gate = side * k_gate_pillar_x;
+      const float corner = side * k_yard_half_x;
+      run(0, k_yard_front_z, std::min(gate, corner), std::max(gate, corner), seed + 9);
+      const float corner_top = intact() ? 1.24F : 0.70F + (0.4F * decay_hash(seed));
+      Dress::add_pillar(m_desc,
+                        m_dress,
+                        {.foot = {corner, 0.0F, k_yard_front_z},
+                         .half = 0.28F,
+                         .top = corner_top,
+                         .socle = 0.27F,
+                         .crown = intact() ? 0.24F : 0.0F,
+                         .flare = 0.10F});
     }
   }
 
-  // Egyptian gorge cornice, the hallmark of Punic monuments.
-  const float cornice_z = k_hall_front_z + 0.02F;
-  a.span(-k_hall_half_x - 0.10F,
-         k_hall_half_x + 0.10F,
-         k_wall_top,
-         k_wall_top + 0.06F,
-         k_back_z - 0.08F,
-         cornice_z + 0.04F,
-         Motif::Carthage::k_whitewash,
-         k_intact);
-  a.turned(QVector3D(0.0F, k_wall_top + 0.15F, cornice_z + 0.13F),
-           QVector3D(k_hall_half_x + 0.16F, 0.15F, 0.035F),
-           QVector3D(-38.0F, 0.0F, 0.0F),
-           Motif::Carthage::k_whitewash * 0.96F,
-           k_intact);
-  a.span(-k_hall_half_x - 0.22F,
-         k_hall_half_x + 0.22F,
-         k_wall_top + 0.25F,
-         k_cornice_top,
-         k_back_z - 0.14F,
-         cornice_z + 0.26F,
-         Motif::Carthage::k_whitewash,
-         k_intact);
-  // Blue and gold torus moulding under the gorge.
-  a.rod(QVector3D(-k_hall_half_x - 0.06F, k_wall_top + 0.03F, cornice_z + 0.04F),
-        QVector3D(k_hall_half_x + 0.06F, k_wall_top + 0.03F, cornice_z + 0.04F),
-        0.045F,
-        Pal::k_teal,
-        k_intact);
-  for (const float side : {-1.0F, 1.0F}) {
-    a.turned(QVector3D(side * (k_hall_half_x + 0.13F),
-                       k_wall_top + 0.15F,
-                       (k_back_z + k_hall_front_z) * 0.5F),
-             QVector3D(0.035F, 0.15F, (k_hall_front_z - k_back_z) * 0.5F + 0.1F),
-             QVector3D(0.0F, 0.0F, side * 38.0F),
-             Motif::Carthage::k_whitewash * 0.93F,
-             k_intact);
-  }
-  // Roof terrace.
-  a.span(-k_hall_half_x,
-         k_hall_half_x,
-         k_wall_top,
-         k_cornice_top - 0.02F,
-         k_back_z,
-         k_hall_front_z,
-         stone(41),
-         k_intact);
-
-  // Cedar beam ends under the cornice.
-  {
-    BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-    for (int beam = 0; beam < 25; ++beam) {
-      const float x = -k_hall_half_x + 0.22F + static_cast<float>(beam) * 0.4325F;
-      a.rod(QVector3D(x, k_wall_top - 0.10F, k_hall_front_z - 0.05F),
-            QVector3D(x, k_wall_top - 0.10F, k_hall_front_z + 0.12F),
-            0.055F,
-            weathered(Motif::Carthage::k_cedar, beam + 17, 0.10F),
-            k_intact);
-    }
-  }
-}
-
-void add_stall_fittings(Author& a, BuildingState state) {
-  if (state == BuildingState::Destroyed) {
-    return;
-  }
-  for (std::size_t bay = 0; bay < k_bay_x.size(); ++bay) {
-    const float bx = k_bay_x[bay];
-    {
-      BuildingPartMaterial const straw(a.desc(), k_building_material_plant);
-      a.span(bx - k_bay_half_width + 0.08F,
-             bx + k_bay_half_width - 0.08F,
-             0.045F,
-             0.075F,
-             k_back_z + 0.45F,
-             k_hall_front_z - 0.25F,
-             weathered(k_straw_dark, static_cast<int>(bay) + 3, 0.08F),
-             k_intact);
-    }
-    BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-    // Manger against the back wall.
-    a.span(bx - 0.65F,
-           bx + 0.65F,
-           0.0F,
-           1.05F,
-           k_back_z + 0.42F,
-           k_back_z + 0.80F,
-           Pal::k_wood_dark,
-           k_intact);
-    a.span(bx - 0.58F,
-           bx + 0.58F,
-           1.0F,
-           1.10F,
-           k_back_z + 0.48F,
-           k_back_z + 0.74F,
-           k_leaf_dark,
-           k_normal);
-    // Tether ring and chain.
-    BuildingPartMaterial const metal(a.desc(), k_building_material_metal);
-    a.rod(QVector3D(bx + 0.85F, 1.15F, k_back_z + 0.40F),
-          QVector3D(bx + 0.85F, 1.15F, k_back_z + 0.48F),
-          0.09F,
-          k_iron,
-          k_intact);
-    a.rod(QVector3D(bx + 0.85F, 1.10F, k_back_z + 0.48F),
-          QVector3D(bx + 0.55F, 0.08F, k_back_z + 1.40F),
-          0.025F,
-          k_iron,
-          k_normal);
-  }
-}
-
-void add_roof_dressing(Author& a, BuildingState state) {
-  if (state == BuildingState::Destroyed) {
-    return;
-  }
-  const bool damaged = state == BuildingState::Damaged;
-  // Hayloft pavilion on the terrace, its awning in the owner's colour.
-  const float loft_x = 2.6F;
-  const float loft_z0 = k_back_z + 0.35F;
-  const float loft_z1 = -2.75F;
-  const float loft_top = k_cornice_top + 1.25F;
-  {
-    BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-    for (const float px : {-loft_x, 0.0F, loft_x}) {
-      for (const float pz : {loft_z0, loft_z1}) {
-        a.rod(QVector3D(px, k_cornice_top, pz),
-              QVector3D(px, loft_top, pz),
-              0.075F,
-              Motif::Carthage::k_cedar,
-              k_intact);
-      }
-    }
-    a.rod(QVector3D(-loft_x, loft_top, loft_z1),
-          QVector3D(loft_x, loft_top, loft_z1),
-          0.06F,
-          Motif::Carthage::k_cedar,
-          k_intact);
-  }
-  {
-    BuildingPartMaterial const straw(a.desc(), k_building_material_plant);
-    for (int bale = 0; bale < 7; ++bale) {
-      const float x = -2.0F + static_cast<float>(bale % 4) * 1.32F;
-      const float y = k_cornice_top + 0.22F + (bale >= 4 ? 0.42F : 0.0F);
-      a.turned(QVector3D(x + (bale >= 4 ? 0.6F : 0.0F), y, -3.7F),
-               QVector3D(0.55F, 0.21F, 0.34F),
-               QVector3D(0.0F, static_cast<float>(bale * 7 % 11) - 5.0F, 0.0F),
-               weathered(k_straw, bale + 2, 0.08F),
-               k_intact);
-    }
-  }
-  if (!damaged) {
-    BuildingPartMaterial const cloth(a.desc(), k_building_material_cloth);
-    const float run = loft_z1 - loft_z0;
-    for (int strip = 0; strip < 4; ++strip) {
-      const float x = -loft_x + 0.59F + static_cast<float>(strip) * 1.175F;
-      a.desc().add_palette_rotated_box(
-          QVector3D(x, loft_top + 0.10F, (loft_z0 + loft_z1) * 0.5F),
-          QVector3D(0.58F, 0.025F, run * 0.5F + 0.22F),
-          QVector3D(-8.0F, 0.0F, 0.0F),
-          k_team_slot,
-          k_normal);
-    }
-    a.turned(QVector3D(0.0F, loft_top - 0.02F, loft_z1 + 0.2F),
-             QVector3D(loft_x + 0.05F, 0.12F, 0.02F),
-             QVector3D(-8.0F, 0.0F, 0.0F),
-             Motif::Carthage::k_purple,
-             k_normal);
-  }
-
-  // Ivory tusks crown the centre stall.
-  Motif::add_punic_tusks(a.desc(),
-                         QVector3D(0.0F, k_cornice_top + 0.02F, k_hall_front_z + 0.1F),
-                         3.4F,
-                         4.2F);
-  {
-    BuildingPartMaterial const stone_mat(a.desc(), k_building_material_stone);
-    a.box(QVector3D(0.0F, k_cornice_top + 0.18F, k_hall_front_z + 0.1F),
-          QVector3D(0.42F, 0.18F, 0.20F),
-          Motif::Carthage::k_basalt,
-          k_intact);
-    a.rod(QVector3D(0.0F, k_cornice_top + 0.42F, k_hall_front_z + 0.12F),
-          QVector3D(0.0F, k_cornice_top + 0.42F, k_hall_front_z + 0.34F),
-          0.26F,
-          Motif::Carthage::k_bronze * 1.1F,
-          k_intact);
-  }
-}
-
-void add_fence(Author& a, BuildingState state) {
-  const bool ruined = state == BuildingState::Destroyed;
-  const bool damaged = state == BuildingState::Damaged;
-  BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-  const auto post = [&](float x, float z, int salt) {
-    const float top = ruined && (salt % 3 != 0) ? 0.45F : 1.55F;
-    a.rod(QVector3D(x, 0.0F, z),
-          QVector3D(x, top, z),
-          0.10F,
-          weathered(Motif::Carthage::k_cedar, salt, 0.12F));
-    if (!ruined) {
-      a.box(QVector3D(x, top + 0.03F, z),
-            QVector3D(0.13F, 0.03F, 0.13F),
-            Motif::Carthage::k_basalt_light,
-            k_intact);
-    }
-  };
-  const auto rails = [&](const QVector3D& from, const QVector3D& to, int salt) {
-    if (ruined && salt % 2 == 0) {
-      return;
-    }
-    for (int rail = 0; rail < 3; ++rail) {
-      if ((damaged && (salt + rail) % 5 == 0) || (ruined && rail > 0)) {
-        continue;
-      }
-      const float y = 0.48F + static_cast<float>(rail) * 0.45F;
-      a.rod(QVector3D(from.x(), y, from.z()),
-            QVector3D(to.x(), y, to.z()),
-            0.065F,
-            weathered(Pal::k_wood, salt * 3 + rail, 0.10F));
-    }
-  };
-  // Side fences run from the hall to the front corner.
-  for (const float side : {-1.0F, 1.0F}) {
-    const float x = side * k_half_x;
-    const int posts = 6;
-    for (int i = 0; i < posts; ++i) {
-      const float z0 = k_hall_front_z + static_cast<float>(i) *
-                                            (k_front_z - k_hall_front_z) / (posts - 1);
-      post(x, z0, i + (side > 0.0F ? 20 : 0));
-      if (i + 1 < posts) {
-        const float z1 = k_hall_front_z + static_cast<float>(i + 1) *
-                                              (k_front_z - k_hall_front_z) /
-                                              (posts - 1);
-        rails(
-            QVector3D(x, 0.0F, z0), QVector3D(x, 0.0F, z1), i + (side > 0.0F ? 20 : 0));
-      }
-    }
-    // Front fence between the corner and the gate pillar.
-    const float inner = side * (k_gate_pillar_x + 0.30F);
-    const float mid = (x + inner) * 0.5F;
-    post(mid, k_front_z, side > 0.0F ? 41 : 43);
-    rails(QVector3D(x, 0.0F, k_front_z),
-          QVector3D(mid, 0.0F, k_front_z),
-          side > 0.0F ? 44 : 45);
-    rails(QVector3D(mid, 0.0F, k_front_z),
-          QVector3D(inner, 0.0F, k_front_z),
-          side > 0.0F ? 46 : 47);
-  }
-
-  // Gate pillars: basalt foot, whitewashed shaft, horned crown.
-  {
-    BuildingPartMaterial const masonry(a.desc(), k_building_material_stone);
+  // Two pillars in the owner's colours; its leaves stand open to the yard.
+  void add_gate() {
+    BuildingPartLabel const label(m_desc, "gate");
+    constexpr float k_half = 0.33F;
     for (const float side : {-1.0F, 1.0F}) {
       const float x = side * k_gate_pillar_x;
-      const float top = ruined ? 0.85F : k_gate_pillar_top;
-      a.span(x - 0.32F,
-             x + 0.32F,
-             0.0F,
-             0.40F,
-             k_front_z - 0.32F,
-             k_front_z + 0.32F,
-             Motif::Carthage::k_basalt);
-      a.span(x - 0.26F,
-             x + 0.26F,
-             0.40F,
-             top,
-             k_front_z - 0.26F,
-             k_front_z + 0.26F,
-             weathered(Motif::Carthage::k_whitewash, side > 0.0F ? 5 : 9, 0.04F));
-      if (!ruined) {
-        a.span(x - 0.31F,
-               x + 0.31F,
-               top,
-               top + 0.10F,
-               k_front_z - 0.31F,
-               k_front_z + 0.31F,
-               Motif::Carthage::k_whitewash,
-               k_intact);
-        a.span(x - 0.27F,
-               x + 0.27F,
-               top - 0.30F,
-               top - 0.22F,
-               k_front_z - 0.27F,
-               k_front_z + 0.27F,
-               Pal::k_teal,
-               k_intact);
+      const bool whole =
+          intact() || (side < 0.0F && m_state != BuildingState::Destroyed);
+      Dress::add_pillar(m_desc,
+                        m_dress,
+                        {.foot = {x, 0.0F, k_yard_front_z},
+                         .half = k_half,
+                         .top = whole ? 2.15F : 0.95F + (side * 0.25F),
+                         .socle = 0.34F,
+                         .crown = whole ? 0.34F : 0.0F,
+                         .flare = 0.13F});
+      if (!whole) {
+        continue;
+      }
+      Armoury::add_banner(m_desc,
+                          m_dress,
+                          {.at = x,
+                           .half = 0.18F,
+                           .top = 1.86F,
+                           .length = 0.94F,
+                           .face = k_yard_front_z + (k_half * 0.92F)});
+      add_gate_leaf(side);
+    }
+  }
+
+  void add_gate_leaf(float side) {
+    constexpr int k_planks = 6;
+    constexpr float k_plank = 0.19F;
+    constexpr float k_foot = 0.10F;
+    constexpr float k_height = 1.24F;
+    constexpr float k_hinge = k_yard_front_z - 0.12F;
+    const float x = side * (k_gate_pillar_x - 0.38F);
+    BuildingPartMaterial const timber(m_desc, k_building_material_wood);
+    for (int i = 0; i < k_planks; ++i) {
+      m_desc.add_box({x,
+                      k_foot + (k_height * 0.5F),
+                      k_hinge - (k_plank * (static_cast<float>(i) + 0.5F))},
+                     {0.030F, k_height * 0.5F, (k_plank * 0.5F) - 0.004F},
+                     weathered(m_dress.timber, i + (side > 0.0F ? 20 : 0), 0.07F));
+    }
+    constexpr float k_half = k_plank * static_cast<float>(k_planks) * 0.5F;
+    for (const float y : {0.36F, 1.08F}) {
+      m_desc.add_box({x - (side * 0.045F), y, k_hinge - k_half},
+                     {0.018F, 0.065F, k_half},
+                     m_dress.timber_dark);
+    }
+  }
+
+  // Water runs into it from a pillar.
+  void add_trough() {
+    BuildingPartLabel const label(m_desc, "trough");
+    constexpr auto k_trough = Lot::k_trough;
+    Basin::add_trough(m_desc,
+                      {k_trough.x, 0.0F, k_trough.z},
+                      {k_trough.half_x, k_trough.top * 0.5F, k_trough.half_z},
+                      m_dress.trim,
+                      BuildingStateMask::All,
+                      0.10F);
+    if (m_state == BuildingState::Destroyed) {
+      return;
+    }
+    constexpr float k_pillar = 0.20F;
+    constexpr float k_end = k_trough.z - k_trough.half_z;
+    Dress::add_pillar(m_desc,
+                      m_dress,
+                      {.foot = {k_trough.x, 0.0F, k_end - k_pillar},
+                       .half = k_pillar,
+                       .top = 1.05F,
+                       .socle = 0.20F,
+                       .crown = 0.20F,
+                       .flare = 0.08F});
+    if (!intact()) {
+      return;
+    }
+    Basin::add_fall(m_desc,
+                    {k_trough.x, 0.80F, k_end - 0.03F},
+                    {k_trough.x, Basin::waterline(k_trough.top), k_end + 0.32F},
+                    0.034F,
+                    m_dress.trim * 0.62F);
+  }
+
+  void add_hall() {
+    BuildingPartLabel const label(m_desc, "hall");
+    const auto openings = bays(k_way_half, k_way_top);
+    const std::size_t standing = intact() ? openings.size() : openings.size() - 1;
+    const Dress::Wall front{.x0 = -k_hall_half_x,
+                            .x1 = m_right,
+                            .top = k_walls,
+                            .face = k_hall_front_z,
+                            .thickness = k_wall,
+                            .openings = std::span(openings.data(), standing)};
+    Dress::add_wall(m_desc, m_dress, front);
+    Dress::add_surrounds(m_desc, m_dress, front, 0.16F);
+    Dress::add_socle(m_desc, m_dress, front, k_socle, 0.06F);
+    Dress::add_door_head(m_desc,
+                         m_dress,
+                         {.opening = openings[1],
+                          .face = k_hall_front_z,
+                          .width = 0.16F,
+                          .board = 0.15F,
+                          .cornice = 0.12F});
+
+    const auto blind = bays(1.22F, 2.30F);
+    Dress::add_blind_wall(m_desc,
+                          m_dress,
+                          {.x0 = -k_hall_half_x,
+                           .x1 = k_hall_half_x,
+                           .socle_top = k_socle,
+                           .top = k_walls,
+                           .face = k_hall_rear_z,
+                           .out = -1.0F,
+                           .thickness = k_wall,
+                           .relief = 0.10F,
+                           .proud = 0.045F,
+                           .bays = blind});
+    for (const float side : {-1.0F, 1.0F}) {
+      const bool fallen = side > 0.0F && !intact();
+      Dress::add_end_wall(m_desc,
+                          m_dress,
+                          {.face = side * k_hall_half_x,
+                           .out = side,
+                           .rear = k_hall_rear_z + k_wall,
+                           .front = k_hall_front_z - k_wall,
+                           .socle_top = k_socle,
+                           .top = fallen ? k_deck * 0.45F : k_walls,
+                           .thickness = k_wall,
+                           .proud = 0.045F});
+      if (fallen) {
+        continue;
+      }
+      for (const float z : {-4.05F, -2.75F}) {
+        Dress::add_window(m_desc,
+                          m_dress,
+                          {.at = z,
+                           .half = 0.23F,
+                           .sill = 1.72F,
+                           .top = 2.42F,
+                           .face = side * k_hall_half_x,
+                           .out = side,
+                           .axis = 0,
+                           .frame = 0.085F,
+                           .proud = 0.055F});
       }
     }
   }
-  if (ruined) {
-    return;
-  }
-  // Heavy gate leaves swung open into the paddock.
-  for (const float side : {-1.0F, 1.0F}) {
-    const QVector3D hinge(side * (k_gate_pillar_x - 0.28F), 0.0F, k_front_z - 0.10F);
-    const float swing = side * 68.0F;
-    const float yaw = 90.0F + swing;
-    const float rad = yaw * 3.14159265F / 180.0F;
-    const QVector3D along(std::sin(rad) * -side, 0.0F, std::cos(rad) * -side);
-    for (int bar = 0; bar < 3; ++bar) {
-      const float y = 0.42F + static_cast<float>(bar) * 0.46F;
-      a.rod(hinge + QVector3D(0.0F, y, 0.0F),
-            hinge + QVector3D(0.0F, y, 0.0F) + along * 1.12F,
-            0.06F,
-            weathered(Pal::k_wood, bar + 61, 0.10F),
-            k_intact);
-    }
-    a.rod(hinge + along * 1.10F,
-          hinge + along * 1.10F + QVector3D(0.0F, 1.40F, 0.0F),
-          0.07F,
-          Pal::k_wood_dark,
-          k_intact);
-    a.rod(hinge + QVector3D(0.0F, 0.40F, 0.0F),
-          hinge + along * 1.10F + QVector3D(0.0F, 1.34F, 0.0F),
-          0.05F,
-          Pal::k_wood_dark,
-          k_intact);
-  }
-  Motif::add_punic_standard(
-      a.desc(), QVector3D(-k_gate_pillar_x - 0.62F, 0.0F, k_front_z + 0.05F), 3.0F);
-  Motif::add_punic_stele(a.desc(),
-                         QVector3D(k_gate_pillar_x + 0.70F, 0.0F, k_front_z + 0.12F),
-                         3.4F,
-                         1.0F,
-                         4);
-}
 
-void add_trough(Author& a, BuildingState state) {
-  const bool ruined = state == BuildingState::Destroyed;
-  BuildingPartMaterial const masonry(a.desc(), k_building_material_stone);
-  if (ruined) {
-    a.span(k_trough_x - .36F,
-           k_trough_x + .36F,
-           0.F,
-           .30F,
-           k_trough_z0,
-           k_trough_z1,
-           Motif::Carthage::k_basalt_light);
-  } else {
-    Basin::add_trough(a.desc(),
-                      {k_trough_x, 0, (k_trough_z0 + k_trough_z1) * .5F},
-                      {.378F, k_trough_top * .5F, (k_trough_z1 - k_trough_z0) * .5F},
-                      Motif::Carthage::k_basalt,
-                      k_water,
-                      k_intact,
-                      .126F);
-  }
-  // Cistern head and its sweep for refilling the trough.
-  const QVector3D well(k_trough_x - 0.05F, 0.0F, k_trough_z1 + 0.85F);
-  a.desc().add_axial_mesh(Basin::curb,
-                          well,
-                          well + QVector3D(0.0F, 0.70F, 0.0F),
-                          0.48F,
-                          Motif::Carthage::k_whitewash * 0.92F,
-                          k_all);
-  if (ruined) {
-    return;
-  }
-  Basin::fill(a.desc(), well + QVector3D(0.0F, 0.43F, 0.0F), 0.48F, k_water, k_intact);
-  {
-    BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-    QVector3D const pivot = well + QVector3D(-0.5F, 1.78F, 0.42F);
-    QVector3D const tip = well + QVector3D(0.0F, 2.25F, 0.0F);
-    QVector3D const tail = pivot + (pivot - tip) * 1.20F;
-    QVector3D const knot = well + QVector3D(0.0F, 1.28F, 0.0F);
-    a.rod(
-        pivot - QVector3D(0.0F, 1.78F, 0.0F), pivot, 0.07F, Pal::k_wood_dark, k_intact);
-    a.rod(tail, tip, 0.05F, Pal::k_wood, k_normal);
-    a.desc().add_axial_mesh(Basin::strand, tip, knot, 0.014F, Pal::k_rope, k_normal);
-    Basin::add_pail(a.desc(), knot, 0.145F, Pal::k_wood, Pal::k_rope);
-    // A stone tied to the other end balances the pail.
-    a.rod(tail, tail - QVector3D(0.0F, 0.13F, 0.0F), 0.024F, Pal::k_rope, k_normal);
-    BuildingPartMaterial const weight(a.desc(), k_building_material_stone);
-    a.desc().add_tapered_box(tail - QVector3D(0.0F, 0.19F, 0.0F),
-                             QVector3D(0.14F, 0.095F, 0.11F),
-                             {.top_x = 0.76F, .top_z = 0.78F},
-                             Pal::k_sandstone_shade,
-                             k_normal);
-  }
-  for (int jar = 0; jar < 3; ++jar) {
-    const QVector3D at(k_trough_x - (jar == 1 ? .055F : .15F),
-                       .03F,
-                       k_trough_z0 - .45F - static_cast<float>(jar) * .42F);
-    add_pottery(a.desc(),
-                jar == 1 ? VesselForm::StoreJar : VesselForm::WaterJar,
-                at,
-                at + QVector3D(0, jar == 1 ? .51F : .65F, 0),
-                .17F,
-                weathered(Pal::k_brick, jar + 9, .10F),
-                Pal::k_brick * .58F,
-                k_intact);
-  }
-}
-
-void add_mounting_ramp(Author& a, BuildingState state) {
-  const bool ruined = state == BuildingState::Destroyed;
-  BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-  const float x0 = k_ramp_x0;
-  const float x1 = k_ramp_x1;
-  const float deck = ruined ? 0.6F : k_ramp_deck_top;
-  for (const float px : {x0 + 0.1F, x1 - 0.1F}) {
-    for (const float pz : {k_ramp_deck_z0 + 0.1F, k_ramp_deck_z1 - 0.1F}) {
-      a.rod(QVector3D(px, 0.0F, pz),
-            QVector3D(px, deck, pz),
-            0.09F,
-            Motif::Carthage::k_cedar);
+  // Fodder lies at the back of every stall, and straw is trodden out before it.
+  void add_stalls() {
+    BuildingPartLabel const label(m_desc, "stall");
+    constexpr float k_inside = k_hall_front_z - k_wall;
+    constexpr float k_depth = 2.48F;
+    constexpr float k_floor = k_yard + 0.02F;
+    for (std::size_t i = 0; i < k_way_x.size(); ++i) {
+      const float x = k_way_x[i];
+      if (x > m_right) {
+        continue;
+      }
+      Dress::add_room(m_desc,
+                      {.x0 = x - k_way_half - 0.10F,
+                       .x1 = x + k_way_half + 0.10F,
+                       .foot = k_floor,
+                       .top = k_way_top + 0.10F,
+                       .front = k_inside,
+                       .depth = k_depth});
+      {
+        BuildingPartMaterial const plant(m_desc, k_building_material_plant);
+        m_desc.add_extrusion(
+            Outline::heap({x, k_floor}, 1.05F, 0.66F),
+            {2, k_inside - k_depth + 0.02F, k_inside - k_depth + 0.62F},
+            i == 1 ? k_leaves * 0.55F : k_straw * 0.55F);
+      }
+      Dress::add_straw(m_desc,
+                       {x, k_floor, k_hall_front_z + 0.05F},
+                       {0.92F, 0.52F},
+                       k_straw * 0.88F,
+                       static_cast<int>(i));
     }
   }
-  if (ruined) {
-    a.turned(QVector3D((x0 + x1) * 0.5F, 0.35F, 0.6F),
-             QVector3D(0.6F, 0.05F, 1.3F),
-             QVector3D(22.0F, 8.0F, 14.0F),
-             Pal::k_wood_dark,
-             k_ruin);
-    return;
-  }
-  a.span(x0,
-         x1,
-         deck - 0.08F,
-         deck,
-         k_ramp_deck_z0,
-         k_ramp_deck_z1,
-         Pal::k_wood_light,
-         k_intact);
-  // Steps down toward the gate.
-  constexpr int k_steps = 8;
-  for (int step = 0; step < k_steps; ++step) {
-    const float t0 = static_cast<float>(step) / k_steps;
-    const float z0 = k_ramp_deck_z1 + t0 * (k_ramp_foot_z - k_ramp_deck_z1);
-    const float z1 = z0 + (k_ramp_foot_z - k_ramp_deck_z1) / k_steps;
-    const float top = deck * (1.0F - t0) - 0.04F;
-    a.span(x0 + 0.06F,
-           x1 - 0.06F,
-           0.0F,
-           std::max(top, 0.06F),
-           z0,
-           z1,
-           weathered(Pal::k_wood, step + 70, 0.08F),
-           k_intact);
-  }
-  // Hand rail on the outer side and the open side.
-  a.rod(QVector3D(x0 + 0.05F, deck + 0.8F, k_ramp_deck_z0),
-        QVector3D(x0 + 0.05F, deck + 0.8F, k_ramp_deck_z1),
-        0.04F,
-        Pal::k_wood_dark,
-        k_intact);
-  a.rod(QVector3D(x0 + 0.05F, deck + 0.8F, k_ramp_deck_z1),
-        QVector3D(x0 + 0.05F, 0.80F, k_ramp_foot_z),
-        0.04F,
-        Pal::k_wood_dark,
-        k_intact);
-  a.rod(QVector3D(x0 + 0.05F, 0.0F, k_ramp_foot_z),
-        QVector3D(x0 + 0.05F, 0.80F, k_ramp_foot_z),
-        0.05F,
-        Pal::k_wood_dark,
-        k_intact);
-  a.rod(QVector3D(x0 + 0.05F, deck, k_ramp_deck_z0),
-        QVector3D(x0 + 0.05F, deck + 0.8F, k_ramp_deck_z0),
-        0.05F,
-        Pal::k_wood_dark,
-        k_intact);
-  // A spare howdah waiting on the deck.
-  BuildingPartMaterial const cloth(a.desc(), k_building_material_cloth);
-  const float hx = (x0 + x1) * 0.5F;
-  const float hz = (k_ramp_deck_z0 + k_ramp_deck_z1) * 0.5F;
-  a.span(hx - 0.42F,
-         hx + 0.42F,
-         deck,
-         deck + 0.05F,
-         hz - 0.55F,
-         hz + 0.55F,
-         Pal::k_oxblood,
-         k_normal);
-  BuildingPartMaterial const wood2(a.desc(), k_building_material_wood);
-  for (const float side : {-1.0F, 1.0F}) {
-    a.span(hx + side * 0.34F - 0.03F,
-           hx + side * 0.34F + 0.03F,
-           deck + 0.05F,
-           deck + 0.42F,
-           hz - 0.44F,
-           hz + 0.44F,
-           Pal::k_wood,
-           k_normal);
-    a.span(hx - 0.34F,
-           hx + 0.34F,
-           deck + 0.05F,
-           deck + 0.42F,
-           hz + side * 0.44F - 0.03F,
-           hz + side * 0.44F + 0.03F,
-           Pal::k_wood,
-           k_normal);
-  }
-}
 
-void add_fodder(Author& a, BuildingState state) {
-  if (state == BuildingState::Destroyed) {
-    BuildingPartMaterial const ash(a.desc(), k_building_material_plant);
-    a.span(k_hay_stack.x() - 0.8F,
-           k_hay_stack.x() + 0.8F,
-           0.0F,
-           0.12F,
-           k_hay_stack.z() - 0.5F,
-           k_hay_stack.z() + 0.5F,
-           Pal::k_earth_dark,
-           k_ruin);
-    return;
+  // A terrace with a low vault on either side of the loft.
+  void add_roof() {
+    BuildingPartLabel const label(m_desc, "roof");
+    Dress::add_terrace(
+        m_desc,
+        m_dress,
+        {.x0 = -k_hall_half_x,
+         .x1 = m_right,
+         .rear = k_hall_rear_z,
+         .front = k_hall_front_z,
+         .deck = k_deck,
+         .top = k_deck + 0.34F,
+         .crown = 0.44F,
+         .flare = 0.17F,
+         .rear_flare = 0.10F,
+         .parapet = 0.16F,
+         .band = 0.11F,
+         .ends = intact() ? Dress::TerraceEnds::Crowned : Dress::TerraceEnds::Open});
+    BuildingPartMaterial const limewash(m_desc, k_building_material_limewash);
+    for (const float side : {-1.0F, 1.0F}) {
+      if (side * k_way_x[2] < m_right) {
+        m_desc.add_palette_extrusion(
+            Outline::heap({side * k_way_x[2], k_deck - 0.01F}, 1.52F, 0.36F),
+            {2, k_hall_rear_z + 0.26F, k_hall_front_z - 0.26F},
+            k_lot_wall_slot);
+      }
+    }
+    if (intact()) {
+      return;
+    }
+    BuildingPartMaterial const timber(m_desc, k_building_material_wood);
+    for (int i = 0; i < 4; ++i) {
+      const float x = m_right + 0.55F + (0.85F * static_cast<float>(i));
+      m_parts.box(x - 0.07F,
+                  x + 0.07F,
+                  k_deck - 0.20F,
+                  k_deck - 0.04F,
+                  k_hall_rear_z + 0.16F,
+                  k_hall_front_z - (1.9F * decay_hash(i + 19)),
+                  m_dress.timber_dark * 0.6F);
+    }
   }
-  BuildingPartMaterial const plant(a.desc(), k_building_material_plant);
-  // Cut palm and olive boughs lie in a low heap for the elephants.
-  constexpr QVector3D k_bough{0.36F, 0.42F, 0.19F};
-  constexpr QVector3D k_bough_dark{0.25F, 0.32F, 0.15F};
-  for (int bough = 0; bough < 6; ++bough) {
-    const float angle = static_cast<float>(bough) * 1.05F;
-    const QVector3D at =
-        k_fodder_heap + QVector3D(std::cos(angle) * 0.30F,
-                                  0.07F + static_cast<float>(bough / 2) * 0.11F,
-                                  std::sin(angle) * 0.24F);
-    a.turned(
-        at,
-        QVector3D(0.58F, 0.06F, 0.17F),
-        QVector3D(0.0F, angle * 57.29578F, static_cast<float>(bough % 3) * 5.0F - 5.0F),
-        bough % 2 == 0 ? k_bough : k_bough_dark,
-        k_intact);
-  }
-  // Hay rick under a thatch cap.
-  a.desc().add_cylinder(k_hay_stack,
-                        k_hay_stack + QVector3D(0.0F, 0.95F, 0.0F),
-                        0.62F,
-                        k_straw,
-                        k_intact);
-  a.desc().add_cone(k_hay_stack + QVector3D(0.0F, 0.95F, 0.0F),
-                    k_hay_stack + QVector3D(0.0F, 1.65F, 0.0F),
-                    0.70F,
-                    k_straw_dark,
-                    k_intact);
-  BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-  a.rod(k_hay_stack + QVector3D(0.0F, 1.5F, 0.0F),
-        k_hay_stack + QVector3D(0.0F, 1.95F, 0.0F),
-        0.04F,
-        Pal::k_wood_dark,
-        k_normal);
-  // Hay fork and basket by the rick.
-  a.rod(k_hay_stack + QVector3D(0.80F, 0.0F, -0.55F),
-        k_hay_stack + QVector3D(0.66F, 1.2F, -0.35F),
-        0.025F,
-        Pal::k_wood,
-        k_normal);
-  a.desc().add_cylinder(k_fodder_heap + QVector3D(-0.9F, 0.0F, 0.3F),
-                        k_fodder_heap + QVector3D(-0.9F, 0.34F, 0.3F),
-                        0.24F,
-                        Pal::k_rope,
-                        k_intact);
-}
 
-void add_fires(Author& a, BuildingState state) {
-  if (state == BuildingState::Destroyed) {
-    return;
+  // Where the fodder is kept dry. Its door opens onto the terrace under a cloth.
+  void add_loft() {
+    BuildingPartLabel const label(m_desc, "loft");
+    constexpr auto k_loft = Lot::k_loft;
+    constexpr float k_front = k_loft.z + k_loft.half_z;
+    constexpr float k_crown = 0.28F;
+    constexpr float k_neck = k_loft.top - k_crown;
+    plaster(-k_loft.half_x,
+            k_loft.half_x,
+            k_deck - 0.02F,
+            k_neck + 0.02F,
+            k_loft.z - k_loft.half_z,
+            k_front);
+    {
+      BuildingPartMaterial const paint(m_desc, k_building_material_limewash);
+      m_desc.add_palette_box({0.0F, k_neck - 0.045F, k_loft.z},
+                             {k_loft.half_x + 0.012F, 0.045F, k_loft.half_z + 0.012F},
+                             k_lot_accent_slot);
+    }
+    {
+      BuildingPartMaterial const stone(m_desc, k_building_material_stone);
+      Dress::add_crown(m_desc,
+                       m_dress.head,
+                       {.foot = {0.0F, k_neck, k_loft.z},
+                        .half_x = k_loft.half_x,
+                        .half_z = k_loft.half_z,
+                        .height = k_crown,
+                        .flare = 0.11F},
+                       m_dress.trim);
+    }
+    Dress::add_window(m_desc,
+                      m_dress,
+                      {.half = 0.34F,
+                       .sill = k_deck + 0.05F,
+                       .top = k_deck + 0.92F,
+                       .face = k_front,
+                       .frame = 0.075F,
+                       .proud = 0.045F});
+    for (const float x : {-0.98F, 0.98F}) {
+      Dress::add_window(m_desc,
+                        m_dress,
+                        {.at = x,
+                         .half = 0.15F,
+                         .sill = k_deck + 0.50F,
+                         .top = k_deck + 0.90F,
+                         .face = k_front,
+                         .frame = 0.055F,
+                         .proud = 0.040F});
+    }
+    if (!intact()) {
+      return;
+    }
+    constexpr float k_reach = k_front + 1.05F;
+    constexpr float k_eave = k_deck + 0.88F;
+    const Dress::Awning awning{.x0 = -k_loft.half_x,
+                               .x1 = k_loft.half_x,
+                               .back = {k_front, k_deck + 1.12F},
+                               .front = {k_reach, k_eave},
+                               .sag = 0.20F,
+                               .fall = 0.15F,
+                               .ties = 3,
+                               .seed = 8,
+                               .cloth_slot = k_lot_team_slot};
+    Dress::add_awning(m_desc, awning);
+    Dress::add_awning_poles(m_desc, m_dress, awning, k_deck);
   }
-  // Incense stands burn the Punic green flame either side of the centre stall.
-  for (const float side : {-1.0F, 1.0F}) {
-    Motif::add_punic_incense_stand(
-        a.desc(), QVector3D(side * k_pier_x[2], 0.05F, k_hall_front_z + 0.60F), 2.6F);
+
+  // The mahout climbs onto his elephant from these.
+  void add_steps() {
+    BuildingPartLabel const label(m_desc, "steps");
+    constexpr int k_steps = 8;
+    constexpr float k_top = Lot::k_steps.top;
+    constexpr float k_run =
+        (k_steps_foot_z - k_steps_deck_z1) / static_cast<float>(k_steps);
+    constexpr float k_rise = k_top / static_cast<float>(k_steps);
+    constexpr float k_cheek = 0.15F;
+    BuildingOutline flight{{k_steps_deck_z0, 0.0F}, {k_steps_foot_z, 0.0F}};
+    for (int step = 0; step < k_steps; ++step) {
+      const float z = k_steps_foot_z - (k_run * static_cast<float>(step));
+      const float y = k_rise * static_cast<float>(step + 1);
+      flight.push_back({z, y});
+      flight.push_back({z - k_run, y});
+    }
+    flight.push_back({k_steps_deck_z0, k_top});
+    {
+      BuildingPartMaterial const stone(m_desc, k_building_material_stone);
+      m_desc.add_extrusion(
+          flight, {0, k_steps_x0 + k_cheek, k_steps_x1 - k_cheek}, m_dress.trim);
+    }
+    // Between two cheeks that rake down with it.
+    constexpr float k_above = 0.15F;
+    const BuildingOutline cheek{{k_steps_deck_z0, 0.0F},
+                                {k_steps_foot_z + 0.03F, 0.0F},
+                                {k_steps_foot_z + 0.03F, k_rise + k_above},
+                                {k_steps_deck_z1 + k_run, k_top + k_above},
+                                {k_steps_deck_z0, k_top + k_above}};
+    BuildingPartMaterial const limewash(m_desc, k_building_material_limewash);
+    m_desc.add_palette_extrusion(
+        cheek, {0, k_steps_x0, k_steps_x0 + k_cheek}, k_lot_wall_slot);
+    m_desc.add_palette_extrusion(
+        cheek, {0, k_steps_x1 - k_cheek, k_steps_x1}, k_lot_wall_slot);
   }
-}
+
+  void add_fodder() {
+    BuildingPartLabel const label(m_desc, "fodder");
+    const QVector3D on_the_ground(0.0F, k_yard, 0.0F);
+    Dress::add_straw(
+        m_desc, k_hay_stack + on_the_ground, {0.98F, 0.86F}, k_straw * 0.92F, 5);
+    Dress::add_heap(m_desc, k_hay_stack + on_the_ground, 0.68F, 1.20F, k_straw);
+    Dress::add_heap(m_desc, k_fodder_heap + on_the_ground, 0.72F, 0.70F, k_leaves);
+  }
+
+  void add_stumps() {
+    BuildingPartLabel const label(m_desc, "hall");
+    Dress::add_ruin(m_desc,
+                    m_dress,
+                    {.x0 = -k_hall_half_x,
+                     .x1 = k_hall_half_x,
+                     .rear = k_hall_rear_z,
+                     .front = k_hall_front_z,
+                     .way_from = k_way_x[0] - k_way_half,
+                     .way_to = k_way_x[1] + k_way_half,
+                     .low = 0.55F,
+                     .high = 1.70F,
+                     .socle = k_socle,
+                     .thickness = k_wall,
+                     .stone = 0.34F,
+                     .seed = 30});
+  }
+
+  LotParts m_parts;
+  BuildingArchetypeDesc& m_desc;
+  const Dress::Style& m_dress;
+  BuildingState m_state;
+  float m_right;
+};
 
 } // namespace
 
 auto build_elephant_stables_desc(BuildingState state) -> BuildingArchetypeDesc {
   BuildingArchetypeDesc desc("carthage_elephant_stables");
-  Author a(desc);
-  add_ground(a);
-  add_hall(a, state);
-  add_stall_fittings(a, state);
-  add_roof_dressing(a, state);
-  add_fence(a, state);
-  add_trough(a, state);
-  add_mounting_ramp(a, state);
-  add_fodder(a, state);
-  add_fires(a, state);
+  ElephantStablesBuilder(desc, state).build();
   return desc;
 }
 

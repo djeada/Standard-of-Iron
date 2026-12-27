@@ -217,7 +217,7 @@ void append_votive_lamps(Mesh& mesh, const Plinth& plinth, const Field& everythi
     weather(mesh, first, Material::Bronze, everything);
     first = mesh.vertices.size();
     append_turned(mesh, spot, k_flame, 6);
-    weather(mesh, first, Material::Flame, everything);
+    weather(mesh, first, plinth.lamps, everything);
   }
 }
 

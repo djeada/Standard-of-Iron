@@ -1,4 +1,5 @@
 #version 330 core
+#include "basin_water.glsl"
 #include "directional_shadows.glsl"
 #include "environment_lighting.glsl"
 #include "frame_data.glsl"
@@ -68,6 +69,12 @@ void main() {
     soi_material = k_material_mineral;
   }
   int soi_damage_tier = u_material_id / 10;
+  if (soi_material == k_material_water) {
+    vec3 view_dir = normalize(u_camera_pos - v_world_pos);
+    color = basin_water(v_world_pos, normal, view_dir, v_tex_coord, color).rgb;
+    frag_color = vec4(color, soi_resolve_ghost_alpha(u_alpha));
+    return;
+  }
 #if SOI_QUALITY_TIER == SOI_TIER_LOW
   color = soi_apply_damage_soot(color, v_world_pos, soi_damage_tier);
   color *= soi_surface_lighting(normal) + local_lighting(v_world_pos, normal);

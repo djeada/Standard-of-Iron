@@ -20,8 +20,6 @@ void register_home_prop_archetypes();
 inline constexpr int k_cloth_strips = 5;
 inline constexpr float k_cloth_link_length = 0.17F;
 
-[[nodiscard]] auto lamp_glow_archetype() -> const RenderArchetype&;
-
 [[nodiscard]] auto shutter_leaf_archetype(bool carthage) -> const RenderArchetype&;
 
 inline constexpr int k_laundry_colours = 4;

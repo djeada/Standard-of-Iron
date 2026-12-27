@@ -14,6 +14,8 @@ struct Plinth {
   float shaft{0.40F};
   // Only the two bottom steps are left, cracked and missing a corner.
   bool ruined{false};
+  // What burns in the votive lamps.
+  Material lamps{Material::Flame};
 };
 
 // How high the figure's feet stand above the ground.

@@ -13,7 +13,6 @@
 #include "render/cache/static_building_batch.h"
 #include "render/creature/runtime_bake_guard.h"
 #include "render/entity/building_archetype_catalog.h"
-#include "render/entity/nation_motifs.h"
 #include "render/frame/draw_commands.h"
 #include "render/frame/submitter.h"
 
@@ -101,11 +100,6 @@ auto build_set(const BuildingArchetypeCatalogEntry& entry) -> BuildingArchetypeS
           "baked building mesh " + building_mesh_key(entry.name, state));
     }
 
-    const BuildingStateMask visible =
-        state == BuildingState::Normal
-            ? BuildingStateMask::Normal
-            : (state == BuildingState::Damaged ? BuildingStateMask::Damaged
-                                               : BuildingStateMask::Destroyed);
     const BuildingArchetypeDesc desc = entry.build(state);
     if (set.states[i].merged_full != nullptr) {
       auto& model = set.states[i];
@@ -119,14 +113,8 @@ auto build_set(const BuildingArchetypeCatalogEntry& entry) -> BuildingArchetypeS
         }
       }
     }
-    for (const BuildingPartDesc& part : desc.parts()) {
-      if ((part.states & visible) == BuildingStateMask::None ||
-          !part.name.starts_with(Motif::k_fire_label)) {
-        continue;
-      }
-      set.states[i].fires.push_back({.at = part.point_a,
-                                     .size = part.radius / Motif::k_fire_radius,
-                                     .ghost = part.name == Motif::k_ghost_fire_label});
+    if (state == BuildingState::Normal) {
+      set.states[i].fires = desc.fires();
     }
   }
   return set;
@@ -174,8 +162,10 @@ auto building_archetype_set(std::string_view catalog_name)
 void request_nation_buildings(std::string_view nation_slug) {
   std::string prefix(nation_slug);
   prefix += '_';
+  // Upgrades and stores look the same in every nation.
   for (const auto& entry : building_archetype_catalog()) {
-    if (entry.name.starts_with(prefix) || entry.name.starts_with("upgrade_")) {
+    if (entry.name.starts_with(prefix) || entry.name.starts_with("upgrade_") ||
+        entry.name.starts_with("stock_")) {
       (void)building_archetype_set(entry.name);
     }
   }

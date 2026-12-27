@@ -11,6 +11,8 @@ namespace Render::GL::MercenaryCamp {
 inline constexpr float k_half_x = 4.2F;
 inline constexpr float k_back_z = -3.8F;
 inline constexpr float k_front_z = 3.8F;
+// The stakes run along the back and so far down either flank.
+inline constexpr float k_flank_z = -1.25F;
 
 inline constexpr QVector3D k_pavilion{0.0F, 0.0F, -2.45F};
 inline constexpr float k_pavilion_half_x = 1.55F;

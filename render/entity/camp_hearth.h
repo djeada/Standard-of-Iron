@@ -33,6 +33,25 @@ inline auto cauldron() -> Mesh* {
   return mesh;
 }
 
+// The kerb round a fire, worn round on both sides.
+inline auto hearth_kerb() -> Mesh* {
+  static auto* mesh =
+      SharedGeometryCache::instance().get_or_build(geometry_key("camp/kerb"), [] {
+        constexpr std::array<ProfileRing, 8> rings{{
+            {0, 1},
+            {.55F, .99F},
+            {.86F, .95F},
+            {1, .88F},
+            {.96F, .80F},
+            {.70F, .75F},
+            {.10F, .73F},
+            {.05F, .02F},
+        }};
+        return turned_profile(rings, 18);
+      });
+  return mesh;
+}
+
 // All the parts rest on the same patch of ground. Scale the ring, the fuel
 // and the tripod together so the flame reaches the pot in either camp.
 inline void add_hearth(BuildingArchetypeDesc& desc,
@@ -49,15 +68,8 @@ inline void add_hearth(BuildingArchetypeDesc& desc,
   };
   {
     BuildingPartMaterial const masonry(desc, k_building_material_stone);
-    for (int i = 0; i < 10; ++i) {
-      const float angle = static_cast<float>(i) * .628319F;
-      const QVector3D radial(std::cos(angle), 0, std::sin(angle));
-      desc.add_rotated_box(at(.06F) + radial * ring_radius,
-                           QVector3D(.10F, .07F, .08F) * scale,
-                           {0, 36.F * i, 0},
-                           weathered(stone, i + 11, .12F));
-    }
-    desc.add_cylinder(center, at(.03F), .37F * scale, {.20F, .18F, .17F});
+    desc.add_axial_mesh(hearth_kerb, center, at(.13F), ring_radius * 1.22F, stone);
+    desc.add_cylinder(center, at(.035F), .40F * scale, {.20F, .18F, .17F});
   }
   {
     BuildingPartMaterial const timber(desc, k_building_material_wood);
@@ -71,12 +83,7 @@ inline void add_hearth(BuildingArchetypeDesc& desc,
                         weathered(wood, log, .10F) * .7F,
                         intact);
     }
-    BuildingPartLabel const flame(desc, std::string(Motif::k_fire_label));
-    desc.add_cone(at(.12F),
-                  at(.62F),
-                  Motif::k_fire_radius * 3.2F * scale,
-                  {.98F, .52F, .14F},
-                  normal);
+    desc.add_fire({.at = at(.11F), .radius = .23F * scale});
   }
   BuildingPartMaterial const metal(desc, k_building_material_metal);
   const auto apex = at(1.25F);

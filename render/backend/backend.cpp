@@ -500,8 +500,7 @@ void Backend::upload_frame_uniform_buffers(const QMatrix4x4& view_proj,
       if (effect == nullptr) {
         continue;
       }
-      if (effect->kind != EffectBatchCmd::Kind::BuildingFlame &&
-          effect->kind != EffectBatchCmd::Kind::BurningFlame &&
+      if (effect->kind != EffectBatchCmd::Kind::BurningFlame &&
           effect->kind != EffectBatchCmd::Kind::Fireball) {
         continue;
       }

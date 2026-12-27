@@ -5,14 +5,17 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <limits>
 #include <string>
 #include <string_view>
+#include <utility>
 
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_decay.h"
 #include "render/entity/building_ornaments.h"
 #include "render/entity/building_state.h"
+#include "render/entity/fire_stand.h"
 
 namespace Render::GL::Motif {
 
@@ -22,7 +25,6 @@ inline constexpr QVector3D k_tufa_dark{0.29F, 0.26F, 0.23F};
 inline constexpr QVector3D k_oxblood{0.598F, 0.063F, 0.104F};
 inline constexpr QVector3D k_bronze{0.46F, 0.38F, 0.22F};
 inline constexpr QVector3D k_verdigris{0.30F, 0.44F, 0.38F};
-inline constexpr QVector3D k_ember{0.96F, 0.44F, 0.10F};
 inline constexpr QVector3D k_soot{0.13F, 0.11F, 0.10F};
 inline constexpr QVector3D k_bone{0.84F, 0.80F, 0.70F};
 inline constexpr QVector3D k_terracotta{0.56F, 0.27F, 0.18F};
@@ -34,17 +36,12 @@ inline constexpr QVector3D k_basalt_light{0.31F, 0.29F, 0.30F};
 inline constexpr QVector3D k_blue{0.036F, 0.405F, 0.394F};
 inline constexpr QVector3D k_purple{0.40F, 0.14F, 0.38F};
 inline constexpr QVector3D k_bronze{0.62F, 0.46F, 0.21F};
-inline constexpr QVector3D k_ghost_fire{0.36F, 0.88F, 0.78F};
 inline constexpr QVector3D k_bone{0.90F, 0.86F, 0.74F};
 inline constexpr QVector3D k_cedar{0.30F, 0.20F, 0.15F};
 inline constexpr QVector3D k_whitewash{0.93F, 0.90F, 0.82F};
 } // namespace Carthage
 
 inline constexpr auto k_intact = k_building_state_mask_intact;
-
-inline constexpr std::string_view k_fire_label = "motif_fire";
-inline constexpr std::string_view k_ghost_fire_label = "motif_fire_ghost";
-inline constexpr float k_fire_radius = 0.050F;
 
 [[nodiscard]] inline auto
 surface_top(const BuildingArchetypeDesc& desc,
@@ -105,6 +102,41 @@ surface_top(const BuildingArchetypeDesc& desc,
           std::abs(z - part.point_a.z()) <= part.point_b.z() * part.taper.top_z) {
         consider(part.point_a.y() + part.point_b.y());
       }
+      break;
+    case BuildingPartKind::Extrusion: {
+      const ExtrusionAxes axes = extrusion_axes(part.axis);
+      const QVector3D at = (QVector3D(x, 0.0F, z) - part.point_a) / part.point_b;
+      if (axes.up != 1) {
+        if (std::abs(at.x()) <= 1.0F && std::abs(at.z()) <= 1.0F) {
+          consider(part.point_a.y() + part.point_b.y());
+        }
+        break;
+      }
+      if (std::abs(at[axes.along]) > 1.0F) {
+        break;
+      }
+      // The highest place where the section stands over this point.
+      const std::size_t points = part.outline.size();
+      for (std::size_t i = 0; i < points; ++i) {
+        QVector2D a = part.outline[i];
+        QVector2D b = part.outline[(i + 1) % points];
+        if (a.x() > b.x()) {
+          std::swap(a, b);
+        }
+        if (at[axes.across] < a.x() || at[axes.across] > b.x()) {
+          continue;
+        }
+        const float run = b.x() - a.x();
+        const float share = run > 1.0e-6F ? (at[axes.across] - a.x()) / run : 0.0F;
+        consider(part.point_a.y() +
+                 (part.point_b.y() * (run > 1.0e-6F ? a.y() + ((b.y() - a.y()) * share)
+                                                    : std::max(a.y(), b.y()))));
+      }
+      break;
+    }
+    case BuildingPartKind::Cloth:
+    case BuildingPartKind::Water:
+      // Nothing stands on a cloth or on water.
       break;
     case BuildingPartKind::Cylinder:
     case BuildingPartKind::PaletteCylinder:
@@ -198,254 +230,76 @@ inline void add_plinth(BuildingArchetypeDesc& desc,
   }
 }
 
+// A fire in what its nation burns it in: `stand` with the rim of its bowl so high over
+// its foot, and the coals in it. Carthage burns soul fire, see fire.h.
+struct FirePlace {
+  BuildingMeshSource* stand;
+  float rim;
+  float radius;
+  QVector3D metal;
+  bool soul{false};
+};
+
+inline void add_fire(BuildingArchetypeDesc& desc,
+                     const FirePlace& place,
+                     const QVector3D& foot,
+                     float scale) {
+  const QVector3D up(0.0F, scale, 0.0F);
+  const QVector3D rim = foot + (up * place.rim);
+  {
+    BuildingPartMaterial const metal(desc, k_building_material_metal);
+    desc.add_axial_mesh(
+        *place.stand, foot, rim, place.radius * scale, place.metal, k_intact);
+  }
+  {
+    BuildingPartMaterial const stone(desc, k_building_material_stone);
+    desc.add_axial_mesh(FireStand::coals,
+                        rim - (up * 0.022F),
+                        rim + (up * 0.010F),
+                        place.radius * 0.80F * scale,
+                        Rome::k_soot,
+                        k_intact);
+  }
+  desc.add_fire(
+      {.at = rim, .radius = place.radius * 1.15F * scale, .soul = place.soul});
+}
+
 inline void add_roman_tripod_fire(BuildingArchetypeDesc& desc,
                                   const QVector3D& base,
                                   float scale = 1.0F) {
-  BuildingPartMaterial const metal(desc, k_building_material_metal);
-  const float bowl_y = 0.30F * scale;
-  for (int leg = 0; leg < 3; ++leg) {
-    const float angle = (2.0943951F * static_cast<float>(leg)) + 0.5F;
-    const QVector3D foot(
-        std::cos(angle) * 0.085F * scale, 0.0F, std::sin(angle) * 0.085F * scale);
-    desc.add_cylinder(base + foot,
-                      base + (foot * 0.42F) + QVector3D(0.0F, bowl_y, 0.0F),
-                      0.012F * scale,
-                      Rome::k_bronze,
-                      k_intact);
-  }
-  desc.add_cylinder(base + QVector3D(0.0F, bowl_y * 0.52F, 0.0F),
-                    base + QVector3D(0.0F, (bowl_y * 0.52F) + (0.012F * scale), 0.0F),
-                    0.060F * scale,
-                    Rome::k_verdigris,
-                    k_intact);
-  desc.add_cone(base + QVector3D(0.0F, bowl_y + (0.045F * scale), 0.0F),
-                base + QVector3D(0.0F, bowl_y - (0.035F * scale), 0.0F),
-                0.090F * scale,
-                Rome::k_verdigris,
-                k_intact);
-  desc.add_cylinder(base + QVector3D(0.0F, bowl_y + (0.040F * scale), 0.0F),
-                    base + QVector3D(0.0F, bowl_y + (0.058F * scale), 0.0F),
-                    0.094F * scale,
-                    Rome::k_bronze,
-                    k_intact);
-  desc.add_cylinder(base + QVector3D(0.0F, bowl_y + (0.050F * scale), 0.0F),
-                    base + QVector3D(0.0F, bowl_y + (0.066F * scale), 0.0F),
-                    0.074F * scale,
-                    Rome::k_soot,
-                    k_intact);
-
-  BuildingPartLabel const fire(desc, std::string(k_fire_label));
-  desc.add_cone(base + QVector3D(0.0F, bowl_y + (0.060F * scale), 0.0F),
-                base + QVector3D(0.0F, bowl_y + (0.200F * scale), 0.0F),
-                k_fire_radius * scale,
-                Rome::k_ember,
-                BuildingStateMask::Normal);
+  static constexpr FirePlace k_place{.stand = FireStand::tripod,
+                                     .rim = 0.36F,
+                                     .radius = 0.095F,
+                                     .metal = Rome::k_bronze};
+  add_fire(desc, k_place, base, scale);
 }
 
-inline void add_roman_trophy(BuildingArchetypeDesc& desc,
-                             const QVector3D& base,
-                             float scale = 1.0F,
-                             int salt = 0) {
-  const float s = scale;
-  {
-    BuildingPartMaterial const timber(desc, k_building_material_wood);
-    desc.add_cylinder(base,
-                      base + QVector3D(0.0F, 0.74F * s, 0.0F),
-                      0.028F * s,
-                      Rome::k_tufa_dark * 1.2F,
-                      k_intact);
-    desc.add_cylinder(base + QVector3D(-0.20F * s, 0.52F * s, 0.0F),
-                      base + QVector3D(0.20F * s, 0.52F * s, 0.0F),
-                      0.020F * s,
-                      Rome::k_tufa_dark * 1.2F,
-                      k_intact);
-
-    for (const float side : {-1.0F, 1.0F}) {
-      desc.add_rotated_box(base + QVector3D(0.0F, 0.50F * s, -0.03F * s),
-                           QVector3D(0.008F, 0.52F, 0.008F) * s,
-                           QVector3D(0.0F, 0.0F, side * 24.0F),
-                           Rome::k_tufa_dark * 1.5F,
-                           k_intact);
-    }
-  }
-  {
-    BuildingPartMaterial const metal(desc, k_building_material_metal);
-
-    desc.add_box(base + QVector3D(0.0F, 0.44F * s, 0.012F * s),
-                 QVector3D(0.075F, 0.105F, 0.045F) * s,
-                 Rome::k_bronze,
-                 k_intact);
-    desc.add_box(base + QVector3D(0.0F, 0.325F * s, 0.012F * s),
-                 QVector3D(0.082F, 0.022F, 0.050F) * s,
-                 Rome::k_oxblood,
-                 k_intact);
-    desc.add_cylinder(base + QVector3D(0.0F, 0.72F * s, 0.0F),
-                      base + QVector3D(0.0F, 0.80F * s, 0.0F),
-                      0.052F * s,
-                      Rome::k_verdigris,
-                      k_intact);
-    desc.add_cone(base + QVector3D(0.0F, 0.80F * s, 0.0F),
-                  base + QVector3D(0.0F, 0.86F * s, 0.0F),
-                  0.052F * s,
-                  Rome::k_verdigris,
-                  k_intact);
-    desc.add_box(base + QVector3D(0.0F, 0.89F * s, 0.0F),
-                 QVector3D(0.010F, 0.045F, 0.060F) * s,
-                 Rome::k_oxblood,
-                 k_intact);
-  }
-
-  for (const float side : {-1.0F, 1.0F}) {
-    const QVector3D boss = base + QVector3D(side * 0.19F * s, 0.44F * s, 0.02F * s);
-    desc.add_cylinder(boss,
-                      boss + QVector3D(0.0F, 0.0F, 0.018F * s),
-                      0.098F * s,
-                      side > 0.0F ? Rome::k_oxblood : Rome::k_tufa * 1.25F,
-                      k_intact);
-    desc.add_cylinder(boss + QVector3D(0.0F, 0.0F, 0.008F * s),
-                      boss + QVector3D(0.0F, 0.0F, 0.032F * s),
-                      0.030F * s,
-                      Rome::k_bronze,
-                      k_intact);
-  }
-
-  const QVector3D skull =
-      base +
-      QVector3D((0.10F + (0.04F * decay_hash(salt + 5))) * s, 0.035F * s, 0.07F * s);
-  desc.add_box(skull, QVector3D(0.034F, 0.030F, 0.038F) * s, Rome::k_bone, k_intact);
-  desc.add_box(skull + QVector3D(0.0F, -0.022F * s, 0.012F * s),
-               QVector3D(0.024F, 0.012F, 0.022F) * s,
-               Rome::k_bone * 0.9F,
-               k_intact);
-  desc.add_box(skull + QVector3D(0.0F, 0.004F * s, 0.036F * s),
-               QVector3D(0.022F, 0.008F, 0.004F) * s,
-               Rome::k_soot,
-               k_intact);
-}
-
-inline void add_roman_bucranium(BuildingArchetypeDesc& desc,
-                                const QVector3D& center,
-                                float scale = 1.0F,
-                                float facing = 1.0F) {
-  const float s = scale;
-  const float out = facing * 0.012F * s;
-  desc.add_box(center + QVector3D(0.0F, 0.0F, out),
-               QVector3D(0.040F, 0.050F, 0.012F) * s,
-               Rome::k_bone,
-               k_intact);
-  desc.add_box(center + QVector3D(0.0F, -0.062F * s, out),
-               QVector3D(0.022F, 0.026F, 0.010F) * s,
-               Rome::k_bone * 0.92F,
-               k_intact);
-  for (const float side : {-1.0F, 1.0F}) {
-    desc.add_rotated_box(center + QVector3D(side * 0.070F * s, 0.052F * s, out),
-                         QVector3D(0.042F, 0.010F, 0.008F) * s,
-                         QVector3D(0.0F, 0.0F, side * 28.0F),
-                         Rome::k_bone * 0.85F,
-                         k_intact);
-    desc.add_box(center + QVector3D(side * 0.016F * s, 0.012F * s, out * 2.1F),
-                 QVector3D(0.008F, 0.010F, 0.003F) * s,
-                 Rome::k_soot,
-                 k_intact);
-
-    desc.add_rotated_box(center + QVector3D(side * 0.150F * s, -0.020F * s, out * 0.8F),
-                         QVector3D(0.075F, 0.016F, 0.008F) * s,
-                         QVector3D(0.0F, 0.0F, side * -20.0F),
-                         Rome::k_oxblood,
-                         k_intact);
-  }
-}
-
-inline void dress_roman_barracks(BuildingArchetypeDesc& desc, BuildingState state) {
-  const Setter set(desc, state);
-  for (const float side : {-1.0F, 1.0F}) {
-    add_roman_tripod_fire(desc, set.at(side * 0.42F, 1.74F, 0.4F), 1.05F);
-  }
-}
-
-inline void add_punic_standard(BuildingArchetypeDesc& desc,
-                               const QVector3D& base,
-                               float scale = 1.0F) {
-  const float s = scale;
-  {
-    BuildingPartMaterial const timber(desc, k_building_material_wood);
-    desc.add_cylinder(base,
-                      base + QVector3D(0.0F, 0.70F * s, 0.0F),
-                      0.014F * s,
-                      Carthage::k_cedar,
-                      k_intact);
-  }
-  {
-    BuildingPartMaterial const metal(desc, k_building_material_metal);
-    const QVector3D head = base + QVector3D(0.0F, 0.80F * s, 0.0F);
-    for (int step = -3; step <= 3; ++step) {
-      const float angle = static_cast<float>(step) * 0.36F;
-      desc.add_rotated_box(head + QVector3D(std::sin(angle) * 0.105F * s,
-                                            (0.105F - (std::cos(angle) * 0.105F)) * s,
-                                            0.0F),
-                           QVector3D(0.022F, 0.014F, 0.012F) * s,
-                           QVector3D(0.0F, 0.0F, angle * 57.29578F),
-                           Carthage::k_bronze,
-                           k_intact);
-    }
-    desc.add_cylinder(head + QVector3D(0.0F, 0.085F * s, -0.008F * s),
-                      head + QVector3D(0.0F, 0.085F * s, 0.008F * s),
-                      0.050F * s,
-                      Carthage::k_bronze * 1.15F,
-                      k_intact);
-    desc.add_box(head + QVector3D(0.0F, -0.045F * s, 0.0F),
-                 QVector3D(0.050F, 0.010F, 0.010F) * s,
-                 Carthage::k_bronze,
-                 k_intact);
-  }
-  BuildingPartMaterial const cloth(desc, k_building_material_cloth);
-  desc.add_box(base + QVector3D(0.035F * s, 0.56F * s, 0.0F),
-               QVector3D(0.030F, 0.110F, 0.004F) * s,
-               Carthage::k_purple,
-               BuildingStateMask::Normal);
+// The low bowl on a pillar or beside a flight of steps, with the fire of either nation.
+inline void add_fire_bowl(BuildingArchetypeDesc& desc,
+                          const QVector3D& base,
+                          bool punic,
+                          float scale = 1.0F) {
+  static constexpr FirePlace k_rome{.stand = FireStand::bowl,
+                                    .rim = 0.095F,
+                                    .radius = 0.092F,
+                                    .metal = Rome::k_bronze};
+  static constexpr FirePlace k_carthage{.stand = FireStand::bowl,
+                                        .rim = 0.095F,
+                                        .radius = 0.092F,
+                                        .metal = Carthage::k_bronze,
+                                        .soul = true};
+  add_fire(desc, punic ? k_carthage : k_rome, base, scale);
 }
 
 inline void add_punic_incense_stand(BuildingArchetypeDesc& desc,
                                     const QVector3D& base,
                                     float scale = 1.0F) {
-  const float s = scale;
-  {
-    BuildingPartMaterial const stone(desc, k_building_material_stone);
-    desc.add_box(base + QVector3D(0.0F, 0.020F * s, 0.0F),
-                 QVector3D(0.060F, 0.020F, 0.060F) * s,
-                 Carthage::k_basalt,
-                 k_intact);
-  }
-  BuildingPartMaterial const metal(desc, k_building_material_metal);
-  desc.add_cylinder(base + QVector3D(0.0F, 0.040F * s, 0.0F),
-                    base + QVector3D(0.0F, 0.40F * s, 0.0F),
-                    0.016F * s,
-                    Carthage::k_bronze,
-                    k_intact);
-
-  for (const float y : {0.20F, 0.31F}) {
-    desc.add_cone(base + QVector3D(0.0F, (y + 0.035F) * s, 0.0F),
-                  base + QVector3D(0.0F, (y - 0.030F) * s, 0.0F),
-                  0.052F * s,
-                  Carthage::k_bronze * 0.9F,
-                  k_intact);
-  }
-  desc.add_cone(base + QVector3D(0.0F, 0.455F * s, 0.0F),
-                base + QVector3D(0.0F, 0.385F * s, 0.0F),
-                0.070F * s,
-                Carthage::k_bronze,
-                k_intact);
-  desc.add_cylinder(base + QVector3D(0.0F, 0.450F * s, 0.0F),
-                    base + QVector3D(0.0F, 0.462F * s, 0.0F),
-                    0.058F * s,
-                    Carthage::k_basalt,
-                    k_intact);
-  BuildingPartLabel const fire(desc, std::string(k_ghost_fire_label));
-  desc.add_cone(base + QVector3D(0.0F, 0.458F * s, 0.0F),
-                base + QVector3D(0.0F, 0.640F * s, 0.0F),
-                k_fire_radius * s,
-                Carthage::k_ghost_fire,
-                BuildingStateMask::Normal);
+  static constexpr FirePlace k_place{.stand = FireStand::thymiaterion,
+                                     .rim = 0.46F,
+                                     .radius = 0.074F,
+                                     .metal = Carthage::k_bronze,
+                                     .soul = true};
+  add_fire(desc, k_place, base, scale);
 }
 
 inline void add_punic_stele(BuildingArchetypeDesc& desc,
@@ -495,52 +349,6 @@ inline void add_punic_stele(BuildingArchetypeDesc& desc,
       0.016F * s,
       Carthage::k_whitewash,
       k_intact);
-}
-
-inline void add_punic_tusks(BuildingArchetypeDesc& desc,
-                            const QVector3D& base,
-                            float span,
-                            float scale = 1.0F) {
-  const float s = scale;
-  constexpr int k_segments = 5;
-  for (const float side : {-1.0F, 1.0F}) {
-    for (int segment = 0; segment < k_segments; ++segment) {
-      const float t0 = static_cast<float>(segment) / static_cast<float>(k_segments);
-      const float t1 = static_cast<float>(segment + 1) / static_cast<float>(k_segments);
-      const auto point = [&](float t) {
-        const float angle = t * 1.75F;
-        return base +
-               QVector3D(side * ((span * 0.5F) - (std::sin(angle) * span * 0.62F)),
-                         (1.0F - std::cos(angle)) * 0.36F * s,
-                         side * 0.012F * s);
-      };
-      desc.add_cylinder(point(t0),
-                        point(t1),
-                        (0.040F - (0.030F * t1)) * s,
-                        Carthage::k_bone * (1.0F - (0.10F * t0)),
-                        k_intact);
-    }
-  }
-}
-
-inline void add_punic_beam_ends(BuildingArchetypeDesc& desc,
-                                float x0,
-                                float x1,
-                                float y,
-                                float z,
-                                float facing,
-                                float pitch = 0.20F) {
-  BuildingPartMaterial const timber(desc, k_building_material_wood);
-  const int count = std::max(2, static_cast<int>(std::floor((x1 - x0) / pitch)));
-  const float step = (x1 - x0) / static_cast<float>(count);
-  for (int beam = 0; beam < count; ++beam) {
-    const float x = x0 + (step * (static_cast<float>(beam) + 0.5F));
-    desc.add_cylinder(QVector3D(x, y, z - (facing * 0.02F)),
-                      QVector3D(x, y, z + (facing * 0.055F)),
-                      0.020F,
-                      weathered(Carthage::k_cedar, beam + 17, 0.10F),
-                      k_intact);
-  }
 }
 
 } // namespace Render::GL::Motif

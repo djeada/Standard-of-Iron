@@ -1,717 +1,385 @@
 #include <QVector3D>
 
+#include <algorithm>
 #include <array>
 #include <cmath>
-#include <cstdint>
-#include <string>
+#include <cstddef>
+#include <span>
 
+#include "render/entity/armoury.h"
 #include "render/entity/basin.h"
+#include "render/entity/building_decay.h"
 #include "render/entity/building_ornaments.h"
-#include "render/entity/cart_wheel.h"
-#include "render/entity/nation_motifs.h"
-#include "render/entity/nations/roman/building_architecture.h"
-#include "render/entity/nations/roman/building_palette.h"
-#include "render/entity/nations/roman/military_building_parts.h"
+#include "render/entity/building_outlines.h"
+#include "render/entity/lot_parts.h"
+#include "render/entity/market_lot.h"
 #include "render/entity/nations/roman/nation_buildings_authoring.h"
 #include "render/entity/roman_nation_buildings_layout.h"
+#include "render/entity/town_dress.h"
+#include "render/entity/town_roof.h"
 
 namespace Render::GL::Roman {
-
 namespace {
 
-namespace Pal = BuildingPalette;
-using namespace MilitaryBuilding;
+using namespace RomanFabrica;
 
-void add_fabrica_hall(Author& a, BuildingState state) {
-  using namespace RomanFabrica;
-  const bool ruined = state == BuildingState::Destroyed;
-  const float hx = k_half_x - 0.12F;
-  const float plinth_y = 0.24F;
-  const float wall_top = ruined ? 1.0F : k_hall_eave;
+constexpr float k_yard = 0.035F;
+constexpr float k_wall = 0.28F;
+constexpr float k_socle = 0.30F;
+// So much of the hall is left when half of it has fallen in.
+constexpr float k_broken_off = 0.48F;
+// Rome's houses are authored smaller than they stand; a workshop in metres is not.
+constexpr float k_tile_scale = 1.7F;
 
-  {
-    BuildingPartMaterial const stone(a.desc(), k_building_material_stone);
-    // Stepped tufa plinth under the workshop hall and a crisp travertine-flagged yard
-    // with low stone perimeter curbs (cohesive with roman_barracks &
-    // roman_marketplace).
-    a.span(-hx - 0.18F,
-           hx + 0.18F,
-           -0.06F,
-           0.10F,
-           k_back_z - 0.18F,
-           k_front_z + 0.04F,
-           Motif::Rome::k_tufa_dark);
-    a.span(-hx - 0.10F,
-           hx + 0.10F,
-           0.10F,
-           plinth_y,
-           k_back_z - 0.10F,
-           k_hall_front_z + 0.16F,
-           Motif::Rome::k_tufa);
-    // Flagged limestone workshop yard + front steps up to the hall.
-    a.span(-hx - 0.06F,
-           hx + 0.06F,
-           0.04F,
-           0.12F,
-           k_hall_front_z + 0.16F,
-           k_front_z - 0.06F,
-           weathered(Pal::k_limestone_shade, 4, 0.04F));
-    // Low stone yard enclosure curbs on the left, right, and front corners.
+constexpr float k_forge_way = 0.94F;
+constexpr std::array k_ways{
+    Outline::Opening{
+        k_forges[0].x() - k_forge_way, k_forges[0].x() + k_forge_way, 1.72F},
+    Outline::Opening{-0.34F, 0.34F, 1.32F},
+    Outline::Opening{
+        k_forges[1].x() - k_forge_way, k_forges[1].x() + k_forge_way, 1.72F}};
+constexpr std::array k_blind_rear{Outline::Opening{-2.75F, -1.15F, 1.62F},
+                                  Outline::Opening{-0.80F, 0.80F, 1.62F},
+                                  Outline::Opening{1.15F, 2.75F, 1.62F}};
+
+constexpr QVector3D k_coal{0.15F, 0.135F, 0.135F};
+
+class FabricaBuilder {
+public:
+  FabricaBuilder(BuildingArchetypeDesc& desc, BuildingState state)
+      : m_parts(desc)
+      , m_desc(desc)
+      , m_dress(Dress::roman_style())
+      , m_state(state)
+      , m_right(state == BuildingState::Normal ? k_half_x : k_broken_off) {}
+
+  void build() {
+    add_yard();
+    add_yard_walls();
+    if (m_state == BuildingState::Destroyed) {
+      BuildingPartLabel const label(m_desc, "hall");
+      Dress::add_ruin(m_desc,
+                      m_dress,
+                      {.x0 = -k_half_x,
+                       .x1 = k_half_x,
+                       .rear = k_rear_z,
+                       .front = k_hall_front_z,
+                       .way_from = k_ways[0].from,
+                       .way_to = k_ways[1].to,
+                       .low = 0.40F,
+                       .high = 1.20F,
+                       .socle = k_socle,
+                       .thickness = k_wall,
+                       .stone = 0.30F,
+                       .seed = 71});
+    } else {
+      add_hall();
+      add_roof();
+      for (const QVector3D& forge : k_forges) {
+        add_forge(forge);
+      }
+      add_yard_work();
+      add_shields();
+    }
+    add_ruin_dressing(m_desc,
+                      RuinDressing{.center = QVector3D(0.0F, 0.0F, k_hall.z),
+                                   .extent = QVector3D(2.9F, 0.0F, 1.3F),
+                                   .stone = m_dress.stone,
+                                   .stone_dark = m_dress.socle,
+                                   .timber = m_dress.timber_dark,
+                                   .ground_y = k_yard,
+                                   .apron_y = k_yard + 0.02F,
+                                   .scale = 1.7F,
+                                   .seed = 377});
+  }
+
+private:
+  static constexpr auto k_hall = Lot::k_hall;
+
+  [[nodiscard]] auto intact() const -> bool { return m_state == BuildingState::Normal; }
+
+  void add_yard() {
+    BuildingPartLabel const label(m_desc, "yard");
+    Dress::add_paving(m_desc,
+                      m_dress,
+                      {.x0 = -k_yard_half_x,
+                       .x1 = k_yard_half_x,
+                       .z0 = k_hall_front_z - k_wall,
+                       .z1 = k_yard_front_z,
+                       .foot = -0.12F,
+                       .top = k_yard,
+                       .across = 7,
+                       .deep = 4,
+                       .seed = 11});
+  }
+
+  void add_yard_walls() {
+    BuildingPartLabel const label(m_desc, "yard_wall");
+    constexpr float k_half = 0.15F;
+    const auto run = [&](int axis, float across, float from, float to, int seed) {
+      const int pieces = intact() ? 1 : 2;
+      const float length = (to - from) / static_cast<float>(pieces);
+      for (int i = 0; i < pieces; ++i) {
+        const float chance = decay_hash(seed + i);
+        const bool broken =
+            m_state == BuildingState::Destroyed || (!intact() && chance < 0.45F);
+        const float at = from + (length * static_cast<float>(i));
+        Dress::add_yard_wall(
+            m_desc,
+            m_dress,
+            {.axis = axis,
+             .across = across,
+             .from = at,
+             .to = at + length,
+             .top = broken ? 0.22F + (0.22F * chance) : Lot::k_fence_top,
+             .half = k_half,
+             .broken = broken});
+      }
+    };
     for (const float side : {-1.0F, 1.0F}) {
-      a.span(side > 0.0F ? hx - 0.12F : -hx - 0.08F,
-             side > 0.0F ? hx + 0.08F : -hx + 0.12F,
-             0.10F,
-             0.36F,
-             k_hall_front_z + 0.16F,
-             k_front_z - 0.06F,
-             Motif::Rome::k_tufa,
-             k_intact);
-      // Front corner stone bollards framing the yard entry.
-      a.span(side * (hx - 0.06F) - 0.18F,
-             side * (hx - 0.06F) + 0.18F,
-             0.10F,
-             0.62F,
-             k_front_z - 0.34F,
-             k_front_z - 0.02F,
-             Pal::k_limestone,
-             k_intact);
-      a.span(side * (hx - 0.06F) - 0.22F,
-             side * (hx - 0.06F) + 0.22F,
-             0.62F,
-             0.70F,
-             k_front_z - 0.38F,
-             k_front_z + 0.02F,
-             Pal::k_limestone_shade,
-             k_intact);
+      const int seed = side > 0.0F ? 41 : 23;
+      const float corner = side * k_yard_half_x;
+      const float gate = side * k_gate_pillar_x;
+      run(2, corner, k_hall_front_z - 0.10F, k_yard_front_z, seed);
+      run(0, k_yard_front_z, std::min(corner, gate), std::max(corner, gate), seed + 5);
+      const auto pillar = [&](float x, float half, float top) {
+        const bool whole =
+            intact() || (side < 0.0F && m_state != BuildingState::Destroyed);
+        Dress::add_pillar(m_desc,
+                          m_dress,
+                          {.foot = {x, 0.0F, k_yard_front_z},
+                           .half = half,
+                           .top = whole ? top : top * 0.55F,
+                           .socle = half * 0.95F,
+                           .crown = whole ? half * 0.90F : 0.0F,
+                           .flare = half * 0.38F});
+      };
+      pillar(corner, 0.19F, 0.72F);
+      pillar(gate, 0.22F, 1.06F);
+    }
+  }
+
+  void add_hall() {
+    BuildingPartLabel const label(m_desc, "hall");
+    const Dress::Wall front{
+        .x0 = -k_half_x,
+        .x1 = m_right,
+        .top = k_eave,
+        .face = k_hall_front_z,
+        .thickness = k_wall,
+        .openings = std::span(k_ways.data(), intact() ? k_ways.size() : 2U)};
+    Dress::add_wall(m_desc, m_dress, front);
+    Dress::add_surrounds(m_desc, m_dress, front, 0.11F);
+    Dress::add_socle(m_desc, m_dress, front, k_socle, 0.045F);
+    // The owner's colour runs along under the eaves and hangs beside the arches.
+    {
+      BuildingPartMaterial const paint(m_desc, k_building_material_limewash);
+      m_desc.add_palette_box({(m_right - k_half_x) * 0.5F, 1.985F, k_hall_front_z},
+                             {(m_right + k_half_x) * 0.5F, 0.065F, 0.014F},
+                             k_lot_team_slot);
+    }
+    for (const float x : {-2.97F, 2.97F}) {
+      if (x < m_right) {
+        Armoury::add_banner(m_desc,
+                            m_dress,
+                            {.at = x,
+                             .half = 0.17F,
+                             .top = 1.675F,
+                             .length = 0.82F,
+                             .face = k_hall_front_z});
+      }
     }
 
-    // Back and side walls: Pompeian oxblood lower dado + travertine belt + warm Roman
-    // plaster.
-    const float dado_y = ruined ? 0.72F : 0.92F;
-    a.span(
-        -hx, hx, plinth_y, dado_y, k_back_z, k_back_z + 0.32F, Motif::Rome::k_oxblood);
-    if (!ruined) {
-      a.span(-hx + 0.28F,
-             hx - 0.28F,
-             dado_y,
-             dado_y + 0.08F,
-             k_back_z - 0.03F,
-             k_back_z + 0.335F,
-             Pal::k_limestone,
-             k_intact);
-      a.span(-hx,
-             hx,
-             dado_y + 0.08F,
-             wall_top,
-             k_back_z,
-             k_back_z + 0.32F,
-             weathered(Pal::k_plaster, 2, 0.04F),
-             k_intact);
-    }
-
+    Dress::add_blind_wall(m_desc,
+                          m_dress,
+                          {.x0 = -k_half_x,
+                           .x1 = k_half_x,
+                           .socle_top = k_socle,
+                           .top = k_eave,
+                           .face = k_rear_z,
+                           .out = -1.0F,
+                           .thickness = k_wall,
+                           .relief = 0.08F,
+                           .proud = 0.035F,
+                           .bays = k_blind_rear});
     for (const float side : {-1.0F, 1.0F}) {
-      const float wx0 = side > 0.0F ? hx - 0.32F : -hx;
-      const float wx1 = side > 0.0F ? hx : -hx + 0.32F;
-      a.span(wx0,
-             wx1,
-             plinth_y,
-             dado_y,
-             k_back_z + 0.32F,
-             k_hall_front_z,
-             Motif::Rome::k_oxblood);
-      if (!ruined) {
-        a.span(wx0 - 0.03F,
-               wx1 + 0.03F,
-               dado_y,
-               dado_y + 0.08F,
-               k_back_z + 0.30F,
-               k_hall_front_z + 0.03F,
-               Pal::k_limestone,
-               k_intact);
-        a.span(wx0,
-               wx1,
-               dado_y + 0.08F,
-               wall_top,
-               k_back_z + 0.32F,
-               k_hall_front_z,
-               weathered(Pal::k_plaster, side > 0.0F ? 6 : 7, 0.04F),
-               k_intact);
-        // Recessed side ventilation window with stone sill & lintel.
-        const float mid_w_z = (k_back_z + k_hall_front_z) * 0.5F;
-        const float outer_x = side > 0.0F ? hx : -hx;
-        a.span(outer_x - 0.03F,
-               outer_x + 0.03F,
-               1.22F,
-               1.66F,
-               mid_w_z - 0.36F,
-               mid_w_z + 0.36F,
-               k_shadow,
-               k_intact);
-        a.span(outer_x - 0.06F,
-               outer_x + 0.06F,
-               1.16F,
-               1.22F,
-               mid_w_z - 0.44F,
-               mid_w_z + 0.44F,
-               Pal::k_limestone,
-               k_intact);
-        a.span(outer_x - 0.06F,
-               outer_x + 0.06F,
-               1.66F,
-               1.73F,
-               mid_w_z - 0.44F,
-               mid_w_z + 0.44F,
-               Pal::k_limestone,
-               k_intact);
-      }
-      // Corner travertine pilasters framing the facade and rear.
-      for (const float pz : {k_back_z + 0.14F, k_hall_front_z - 0.14F}) {
-        a.span(side * (hx - 0.12F) - 0.16F,
-               side * (hx - 0.12F) + 0.16F,
-               plinth_y,
-               wall_top - 0.02F,
-               pz - 0.16F,
-               pz + 0.16F,
-               Pal::k_limestone,
-               k_intact);
+      const bool fallen = side > 0.0F && !intact();
+      Dress::add_end_wall(m_desc,
+                          m_dress,
+                          {.face = side * k_half_x,
+                           .out = side,
+                           .rear = k_rear_z + k_wall,
+                           .front = k_hall_front_z - k_wall,
+                           .socle_top = k_socle,
+                           .top = fallen ? k_eave * 0.40F : k_eave,
+                           .thickness = k_wall,
+                           .proud = 0.035F});
+      if (!fallen) {
+        Dress::add_window(m_desc,
+                          m_dress,
+                          {.at = k_hall.z,
+                           .half = 0.24F,
+                           .sill = 1.10F,
+                           .top = 1.78F,
+                           .face = side * k_half_x,
+                           .out = side,
+                           .axis = 0,
+                           .frame = 0.075F,
+                           .proud = 0.045F});
       }
     }
+    Dress::add_room(m_desc,
+                    {.x0 = -k_half_x + k_wall,
+                     .x1 = m_right - 0.05F,
+                     .foot = k_yard,
+                     .top = 1.95F,
+                     .front = k_hall_front_z - k_wall,
+                     .depth = k_hall_front_z - k_rear_z - (2.0F * k_wall)});
+  }
 
-    // Open workshop arcade across the front: heavy moulded limestone piers with bases &
-    // capitals.
-    for (const float px : {-hx + 1.56F, 0.0F, hx - 1.56F}) {
-      a.span(px - 0.22F,
-             px + 0.22F,
-             plinth_y,
-             plinth_y + 0.16F,
-             k_hall_front_z - 0.34F,
-             k_hall_front_z + 0.04F,
-             Pal::k_limestone_shade);
-      a.span(px - 0.17F,
-             px + 0.17F,
-             plinth_y + 0.16F,
-             ruined ? 0.65F : wall_top - 0.14F,
-             k_hall_front_z - 0.30F,
-             k_hall_front_z,
-             weathered(Pal::k_limestone, static_cast<int>(px * 10.0F) + 30, 0.04F));
-      if (!ruined) {
-        a.span(px - 0.23F,
-               px + 0.23F,
-               wall_top - 0.14F,
-               wall_top,
-               k_hall_front_z - 0.35F,
-               k_hall_front_z + 0.05F,
-               Pal::k_limestone,
-               k_intact);
-      }
+  void add_roof() {
+    BuildingPartLabel const label(m_desc, "hall_roof");
+    constexpr float k_overhang = 0.24F;
+    constexpr float k_gable_side = 0.16F;
+    const float front = k_hall_front_z + k_overhang;
+    const float rear = k_rear_z - 0.09F;
+    for (const float side : {-1.0F, 1.0F}) {
+      Dress::add_cornice(m_desc,
+                         m_dress,
+                         {.x0 = -k_half_x,
+                          .x1 = m_right,
+                          .face = side > 0.0F ? k_hall_front_z : k_rear_z,
+                          .out = side,
+                          .foot = k_eave - 0.21F,
+                          .height = 0.21F,
+                          .flare = side > 0.0F ? 0.15F : 0.06F,
+                          .depth = 0.08F,
+                          .band = side > 0.0F ? 0.0F : 0.10F});
     }
-
-    // Shadowed workshop interior so the open arcade reads deep and warm against the
-    // forges.
-    a.span(-hx + 0.32F,
-           hx - 0.32F,
-           plinth_y,
-           plinth_y + 0.02F,
-           k_back_z + 0.32F,
-           k_hall_front_z,
-           k_charcoal_color * 2.4F,
-           k_intact);
-    a.span(-hx + 0.33F,
-           hx - 0.33F,
-           plinth_y + 0.02F,
-           wall_top - 0.02F,
-           k_back_z + 0.34F,
-           k_back_z + 0.36F,
-           k_shadow * 2.2F,
-           k_intact);
-
-    if (!ruined) {
-      // Heavy limestone entablature + Pompeian oxblood frieze + team banner accent.
-      a.span(-hx - 0.10F,
-             hx + 0.10F,
-             wall_top - 0.12F,
-             wall_top + 0.04F,
-             k_hall_front_z - 0.36F,
-             k_hall_front_z + 0.09F,
-             Pal::k_limestone,
-             k_intact);
-      a.span(-hx - 0.06F,
-             hx + 0.06F,
-             wall_top - 0.28F,
-             wall_top - 0.12F,
-             k_hall_front_z - 0.03F,
-             k_hall_front_z + 0.068F,
-             Motif::Rome::k_oxblood,
-             k_intact);
-      // Team-colored legionary workshop plaques flanking the central bucranium.
-      for (const float sx : {-1.0F, 1.0F}) {
-        a.desc().add_palette_rotated_box(
-            QVector3D(sx * 0.85F, wall_top - 0.20F, k_hall_front_z + 0.082F),
-            QVector3D(0.32F, 0.065F, 0.014F),
-            QVector3D(0.0F, 0.0F, 0.0F),
-            k_team_slot,
-            k_normal);
-      }
+    add_pantile_roof(m_desc,
+                     PantileRoof{.x0 = -k_half_x - k_gable_side,
+                                 .x1 = m_right + (intact() ? k_gable_side : 0.0F),
+                                 .eave_y = k_eave,
+                                 .front_z = front,
+                                 .rear_z = rear,
+                                 .rise = k_hall.rise,
+                                 .tile = m_dress.tile,
+                                 .tile_light = m_dress.tile_light,
+                                 .tile_dark = m_dress.tile_dark,
+                                 .cover_pitch = 0.34F,
+                                 .scale = k_tile_scale});
+    const auto gable = [&](float x0, float x1) {
+      m_parts.gable(x0,
+                    x1,
+                    k_eave,
+                    k_hall.rise,
+                    rear,
+                    front,
+                    k_lot_wall_slot,
+                    k_building_material_limewash);
+    };
+    gable(-k_half_x, -k_half_x + k_wall);
+    if (intact()) {
+      gable(k_half_x - k_wall, k_half_x);
+      return;
+    }
+    BuildingPartMaterial const timber(m_desc, k_building_material_wood);
+    for (int i = 0; i < 4; ++i) {
+      const float x = m_right + 0.35F + (0.62F * static_cast<float>(i));
+      m_parts.box(x - 0.045F,
+                  x + 0.045F,
+                  k_eave - 0.12F,
+                  k_eave - 0.02F,
+                  k_rear_z + 0.05F,
+                  k_hall_front_z - (1.3F * decay_hash(i + 19)),
+                  m_dress.timber_dark * 0.6F);
     }
   }
 
-  if (ruined) {
-    BuildingPartMaterial const tiles(a.desc(), k_building_material_ceramic);
-    for (int heap = 0; heap < 6; ++heap) {
-      a.turned(QVector3D(-2.4F + static_cast<float>(heap) * 0.95F,
-                         0.35F,
-                         -1.7F + std::sin(static_cast<float>(heap) * 1.9F) * 0.6F),
-               QVector3D(0.45F, 0.12F, 0.35F),
-               QVector3D(static_cast<float>(heap * 11 % 25),
-                         static_cast<float>(heap * 47),
-                         6.0F),
-               weathered(Pal::k_terracotta_dark, heap, 0.1F),
-               k_ruin);
-    }
-    return;
+  void add_forge(const QVector3D& forge) {
+    BuildingPartLabel const label(m_desc, "forge");
+    const bool lit = intact() || forge.x() < m_right;
+    Armoury::add_forge(m_desc,
+                       m_dress,
+                       {.foot = forge + QVector3D(0.0F, k_yard, 0.0F),
+                        .flue_top = k_flue_top,
+                        .coals = lit,
+                        .flame = lit});
   }
 
-  // Timber roof truss tie-beams, knee-braces, and overhanging rafter tails.
-  const float ridge =
-      state == BuildingState::Damaged ? k_hall_ridge - 0.22F : k_hall_ridge;
-  const float mid_z = (k_back_z + k_hall_front_z) * 0.5F;
-  const float half_depth = (k_hall_front_z - k_back_z) * 0.5F + 0.38F;
-  {
-    BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-    for (const float px : {-hx + 1.56F, 0.0F, hx - 1.56F}) {
-      for (const float dir : {-1.0F, 1.0F}) {
-        a.rod(QVector3D(px, wall_top - 0.44F, k_hall_front_z - 0.14F),
-              QVector3D(px + dir * 0.34F, wall_top - 0.12F, k_hall_front_z - 0.14F),
-              0.042F,
-              Pal::k_cedar_dark,
-              k_intact);
-      }
+  // Where the smiths work: an anvil before either forge, the trough between them, and
+  // behind the gate the stone they grind on and their charcoal.
+  void add_yard_work() {
+    BuildingPartLabel const label(m_desc, "yard_work");
+    for (const QVector3D& anvil : k_anvils) {
+      Armoury::add_anvil(m_desc, m_dress, anvil);
     }
-    // Exposed dark cedar rafter tails projecting under the front & back eaves.
-    for (int r = 0; r < 11; ++r) {
-      const float rx =
-          -hx + 0.10F + static_cast<float>(r) * ((2.0F * hx - 0.20F) / 10.0F);
-      a.rod(QVector3D(rx, wall_top - 0.03F, k_back_z - 0.32F),
-            QVector3D(rx, wall_top - 0.03F, k_hall_front_z + 0.32F),
-            0.035F,
-            Pal::k_cedar_dark,
-            k_normal);
-    }
+    Basin::add_trough(m_desc,
+                      k_quench,
+                      {0.52F, 0.20F, 0.27F},
+                      m_dress.stone,
+                      k_building_state_mask_intact,
+                      0.10F);
+    add_grindstone();
+    Dress::add_heap(
+        m_desc, k_charcoal + QVector3D(0.04F, k_yard, 0.04F), 0.46F, 0.46F, k_coal);
   }
 
-  // The workshop and its smoke vent use the same roof courses as the houses.
-  add_tiled_roof(a.desc(),
-                 {0, k_hall_eave + .025F, mid_z},
-                 hx + .30F,
-                 half_depth,
-                 ridge - k_hall_eave,
-                 false,
-                 k_intact,
-                 true);
-  {
-    // Raised timber-louvered forge ventilation clerestory centered on the roof ridge.
-    const float cl_hx = 1.15F;
-    const float cl_y0 = ridge + 0.02F;
-    const float cl_y1 = ridge + 0.42F;
+  void add_grindstone() {
+    constexpr float k_axle = 0.56F;
+    constexpr float k_radius = 0.34F;
+    const QVector2D middle(k_grindstone.z(), k_axle);
+    BuildingOutline wheel =
+        Outline::arc(middle, {k_radius, k_radius}, 0.0F, 340.0F, 17);
     {
-      BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-      a.span(-cl_hx,
-             cl_hx,
-             cl_y0,
-             cl_y1,
-             mid_z - 0.34F,
-             mid_z + 0.34F,
-             k_shadow,
-             k_intact);
-      for (int p = 0; p < 5; ++p) {
-        const float px = -cl_hx + static_cast<float>(p) * (2.0F * cl_hx / 4.0F);
-        for (const float sz : {-0.34F, 0.34F}) {
-          a.rod(QVector3D(px, cl_y0, mid_z + sz),
-                QVector3D(px, cl_y1 + 0.04F, mid_z + sz),
-                0.036F,
-                Pal::k_cedar_dark,
-                k_intact);
-        }
-      }
+      BuildingPartMaterial const stone(m_desc, k_building_material_stone);
+      m_desc.add_extrusion(wheel,
+                           {0, k_grindstone.x() - 0.075F, k_grindstone.x() + 0.075F},
+                           m_dress.stone);
     }
-    add_tiled_roof(
-        a.desc(), {0, cl_y1, mid_z}, cl_hx + .16F, .48F, .24F, false, k_intact, true);
-  }
-
-  Motif::add_roman_bucranium(
-      a.desc(),
-      QVector3D(0.0F, k_hall_eave - 0.20F, k_hall_front_z + 0.06F),
-      2.6F,
-      1.0F);
-}
-
-void add_fabrica_forges(Author& a, BuildingState state) {
-  using namespace RomanFabrica;
-  const bool ruined = state == BuildingState::Destroyed;
-  for (std::size_t i = 0; i < k_forges.size(); ++i) {
-    const QVector3D f = k_forges[i];
-    {
-      BuildingPartMaterial const brick(a.desc(), k_building_material_stone);
-      // Stepped Roman brick hearth with tufa stone workbench mantel.
-      a.span(f.x() - 0.62F,
-             f.x() + 0.62F,
-             0.24F,
-             0.84F,
-             f.z() - 0.50F,
-             f.z() + 0.48F,
-             weathered(k_brick, static_cast<int>(i) + 3, 0.06F));
-      a.span(f.x() - 0.66F,
-             f.x() + 0.66F,
-             0.84F,
-             0.90F,
-             f.z() - 0.54F,
-             f.z() + 0.52F,
-             Motif::Rome::k_tufa,
-             k_intact);
-      a.span(f.x() - 0.40F,
-             f.x() + 0.40F,
-             0.90F,
-             0.94F,
-             f.z() - 0.30F,
-             f.z() + 0.30F,
-             k_charcoal_color,
-             k_intact);
-      if (!ruined) {
-        // Corbelled brick forge hood supported by twin brick cheek piers.
-        for (const float side : {-1.0F, 1.0F}) {
-          a.span(f.x() + side * 0.48F - 0.08F,
-                 f.x() + side * 0.48F + 0.08F,
-                 0.90F,
-                 1.48F,
-                 f.z() - 0.44F,
-                 f.z() + 0.42F,
-                 weathered(k_brick_dark, 21 + static_cast<int>(i), 0.06F),
-                 k_intact);
-        }
-        a.span(f.x() - 0.58F,
-               f.x() + 0.58F,
-               1.46F,
-               1.72F,
-               f.z() - 0.52F,
-               f.z() + 0.46F,
-               weathered(k_brick, static_cast<int>(i) + 7, 0.06F),
-               k_intact);
-        a.span(f.x() - 0.44F,
-               f.x() + 0.44F,
-               1.72F,
-               1.96F,
-               f.z() - 0.46F,
-               f.z() + 0.28F,
-               weathered(k_brick_dark, static_cast<int>(i) + 8, 0.06F),
-               k_intact);
-        // Ashlar-trimmed chimney stack rising cleanly through the terracotta roof with
-        // limestone collar & cornice cap.
-        const float chim_top = k_hall_ridge + 0.88F;
-        a.span(f.x() - 0.28F,
-               f.x() + 0.28F,
-               1.96F,
-               chim_top,
-               f.z() - 0.42F,
-               f.z() + 0.12F,
-               weathered(k_brick, static_cast<int>(i) + 9, 0.05F),
-               k_intact);
-        a.span(f.x() - 0.34F,
-               f.x() + 0.34F,
-               chim_top - 0.14F,
-               chim_top - 0.06F,
-               f.z() - 0.48F,
-               f.z() + 0.18F,
-               Pal::k_limestone,
-               k_intact);
-        a.span(f.x() - 0.36F,
-               f.x() + 0.36F,
-               chim_top,
-               chim_top + 0.10F,
-               f.z() - 0.50F,
-               f.z() + 0.20F,
-               Motif::Rome::k_tufa_dark,
-               k_intact);
-      }
-    }
-    if (ruined) {
-      continue;
-    }
-    {
-      BuildingPartLabel const flame(a.desc(), std::string(Motif::k_fire_label));
-      a.cone(f + QVector3D(0.0F, 0.92F, 0.0F),
-             f + QVector3D(0.0F, 1.38F, 0.0F),
-             Motif::k_fire_radius * 3.1F,
-             Motif::Rome::k_ember,
-             k_normal);
-    }
-    // Framed leather bellows feeding the forge.
-    const float side = i == 0 ? -1.0F : 1.0F;
-    {
-      BuildingPartMaterial const wood(a.desc(), k_building_material_wood);
-      a.rod(f + QVector3D(side * 0.88F, 0.24F, -0.20F),
-            f + QVector3D(side * 0.88F, 0.60F, -0.05F),
-            0.032F,
-            Pal::k_cedar_dark,
-            k_intact);
-      a.rod(f + QVector3D(side * 0.88F, 0.24F, 0.12F),
-            f + QVector3D(side * 0.88F, 0.60F, -0.05F),
-            0.032F,
-            Pal::k_cedar_dark,
-            k_intact);
-    }
-    {
-      BuildingPartMaterial const leather(a.desc(), k_building_material_leather);
-      a.turned(f + QVector3D(side * 0.88F, 0.60F, -0.05F),
-               QVector3D(0.24F, 0.11F, 0.34F),
-               QVector3D(8.0F, 0.0F, 0.0F),
-               k_leather_dark,
-               k_intact);
-    }
-    // Iron-banded oak anvil block & horned Roman anvil in the yard.
-    const QVector3D anvil = k_anvils[i];
-    {
-      BuildingPartMaterial const wood(a.desc(), k_building_material_wood);
-      a.rod(anvil + QVector3D(0.0F, 0.08F, 0.0F),
-            anvil + QVector3D(0.0F, 0.46F, 0.0F),
-            0.18F,
-            Pal::k_cedar_dark,
-            k_intact);
-    }
-    {
-      BuildingPartMaterial const metal(a.desc(), k_building_material_metal);
-      a.rod(anvil + QVector3D(0.0F, 0.36F, 0.0F),
-            anvil + QVector3D(0.0F, 0.42F, 0.0F),
-            0.19F,
-            k_iron,
-            k_normal);
-      a.box(anvil + QVector3D(0.0F, 0.54F, 0.0F),
-            QVector3D(0.22F, 0.085F, 0.11F),
-            k_iron,
-            k_intact);
-      a.cone(anvil + QVector3D(0.20F, 0.56F, 0.0F),
-             anvil + QVector3D(0.42F, 0.58F, 0.0F),
-             0.065F,
-             k_iron,
-             k_intact);
-      a.box(anvil + QVector3D(-0.02F, 0.635F, 0.0F),
-            QVector3D(0.17F, 0.012F, 0.028F),
-            k_iron_hot,
-            k_normal);
+    BuildingPartMaterial const wood(m_desc, k_building_material_wood);
+    const BuildingOutline trestle{{middle.x() - 0.34F, 0.0F},
+                                  {middle.x() - 0.23F, 0.0F},
+                                  {middle.x(), k_axle - 0.11F},
+                                  {middle.x() + 0.23F, 0.0F},
+                                  {middle.x() + 0.34F, 0.0F},
+                                  {middle.x() + 0.065F, k_axle + 0.06F},
+                                  {middle.x() - 0.065F, k_axle + 0.06F}};
+    for (const float side : {-1.0F, 1.0F}) {
+      const float x = k_grindstone.x() + (side * 0.15F);
+      m_desc.add_extrusion(trestle, {0, x - 0.030F, x + 0.030F}, m_dress.timber_dark);
     }
   }
-}
 
-void add_fabrica_yard(Author& a, BuildingState state) {
-  using namespace RomanFabrica;
-  if (state == BuildingState::Destroyed) {
-    return;
-  }
-
-  Basin::add_trough(a.desc(),
-                    k_quench + QVector3D(0, .12F, 0),
-                    {.56F, .19F, .30F},
-                    Motif::Rome::k_tufa,
-                    {.16F, .30F, .34F});
-
-  // Covered racks shelter the equipment on either side of the yard.
-  for (const float side : {-1.0F, 1.0F}) {
-    const float x = side * (k_half_x - 0.44F);
-    {
-      BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-      for (const float pz : {0.28F, 1.62F}) {
-        a.rod(QVector3D(x, 0.08F, pz),
-              QVector3D(x, 1.68F, pz),
-              0.048F,
-              Pal::k_cedar_dark,
-              k_intact);
-        a.rod(QVector3D(x + side * 0.28F, 0.08F, pz),
-              QVector3D(x + side * 0.28F, 1.88F, pz),
-              0.048F,
-              Pal::k_cedar_dark,
-              k_intact);
-      }
-      a.rod(QVector3D(x, 1.18F, 0.28F),
-            QVector3D(x, 1.18F, 1.62F),
-            0.036F,
-            Pal::k_cedar,
-            k_intact);
-      a.rod(QVector3D(x, 1.66F, 0.26F),
-            QVector3D(x, 1.66F, 1.64F),
-            0.042F,
-            Pal::k_cedar_dark,
-            k_intact);
-    }
-    // Terracotta lean-to awning sheltering each weapon rack.
-    {
-      BuildingPartMaterial const tiles(a.desc(), k_building_material_ceramic);
-      a.turned(QVector3D(x + side * 0.14F, 1.80F, 0.95F),
-               QVector3D(0.38F, 0.035F, 0.78F),
-               QVector3D(0.0F, 0.0F, side * 24.0F),
-               Pal::k_terracotta,
-               k_intact);
-      for (int rib = 0; rib < 5; ++rib) {
-        const float rz = 0.28F + static_cast<float>(rib) * (1.34F / 4.0F);
-        a.turned(QVector3D(x + side * 0.14F, 1.84F, rz),
-                 QVector3D(0.37F, 0.022F, 0.030F),
-                 QVector3D(0.0F, 0.0F, side * 24.0F),
-                 Pal::k_terracotta_dark,
-                 k_normal);
+  // Finished shields stand in a row against the yard's wall.
+  void add_shields() {
+    BuildingPartLabel const label(m_desc, "shields");
+    constexpr float k_height = 0.70F;
+    for (int i = 0; i < 4; ++i) {
+      if (intact() || i % 2 == 0) {
+        Armoury::add_shield(m_desc,
+                            m_dress,
+                            {.at = {-k_yard_half_x + 0.20F,
+                                    k_yard + (k_height * 0.5F),
+                                    -0.12F + (0.46F * static_cast<float>(i))},
+                             .height = k_height,
+                             .facing = 90.0F});
       }
     }
   }
 
-  for (int shield = 0; shield < 3; ++shield) {
-    add_scutum(
-        a,
-        QVector3D(-k_half_x + 0.54F, 0.50F, 0.52F + static_cast<float>(shield) * 0.44F),
-        90.0F,
-        12.0F);
-  }
-  {
-    BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-    for (int pilum = 0; pilum < 7; ++pilum) {
-      const float z = 0.44F + static_cast<float>(pilum) * 0.165F;
-      a.rod(QVector3D(k_half_x - 0.60F, 0.08F, z),
-            QVector3D(k_half_x - 0.46F, 1.48F, z),
-            0.015F,
-            Pal::k_cedar_light,
-            k_intact);
-    }
-    BuildingPartMaterial const metal(a.desc(), k_building_material_metal);
-    for (int pilum = 0; pilum < 7; ++pilum) {
-      const float z = 0.44F + static_cast<float>(pilum) * 0.165F;
-      a.rod(QVector3D(k_half_x - 0.46F, 1.48F, z),
-            QVector3D(k_half_x - 0.43F, 1.82F, z),
-            0.009F,
-            k_iron_bright,
-            k_normal);
-    }
-  }
-
-  // Grindstone on its timber A-frame.
-  {
-    BuildingPartMaterial const stone(a.desc(), k_building_material_stone);
-    a.rod(k_grindstone + QVector3D(-0.07F, 0.66F, 0.0F),
-          k_grindstone + QVector3D(0.07F, 0.66F, 0.0F),
-          0.34F,
-          Motif::Rome::k_tufa,
-          k_intact);
-    BuildingPartMaterial const timber(a.desc(), k_building_material_wood);
-    for (const float dx : {-0.19F, 0.19F}) {
-      a.rod(k_grindstone + QVector3D(dx, 0.08F, -0.32F),
-            k_grindstone + QVector3D(dx, 0.66F, 0.0F),
-            0.032F,
-            Pal::k_cedar_dark,
-            k_intact);
-      a.rod(k_grindstone + QVector3D(dx, 0.08F, 0.32F),
-            k_grindstone + QVector3D(dx, 0.66F, 0.0F),
-            0.032F,
-            Pal::k_cedar_dark,
-            k_intact);
-    }
-    a.rod(k_grindstone + QVector3D(-0.26F, 0.66F, 0.0F),
-          k_grindstone + QVector3D(0.26F, 0.66F, 0.0F),
-          0.025F,
-          k_iron,
-          k_normal);
-  }
-
-  // Walled charcoal bunker & stacked iron/bronze ingots on timber pallets.
-  {
-    BuildingPartMaterial const stone(a.desc(), k_building_material_stone);
-    a.span(k_charcoal.x() - 0.62F,
-           k_charcoal.x() + 0.62F,
-           0.08F,
-           0.32F,
-           k_charcoal.z() - 0.56F,
-           k_charcoal.z() + 0.56F,
-           Motif::Rome::k_tufa_dark,
-           k_intact);
-    // Three courses of loose charcoal sit above the retaining wall.
-    for (int layer = 0; layer < 3; ++layer) {
-      for (int lump = 0; lump < 7; ++lump) {
-        const float angle = lump * .8976F + layer * .45F;
-        const float radius = .32F - .13F * layer;
-        a.turned(k_charcoal + QVector3D(std::cos(angle) * radius,
-                                        .36F + .094F * layer,
-                                        std::sin(angle) * radius),
-                 {.14F, .068F, .12F},
-                 {layer * 8.F, angle * k_deg, 11.F - lump * 4.F},
-                 weathered(k_charcoal_color, layer * 7 + lump, .26F),
-                 k_intact);
-      }
-    }
-    BuildingPartMaterial const metal(a.desc(), k_building_material_metal);
-    for (int bar = 0; bar < 6; ++bar) {
-      a.box(QVector3D(1.48F + static_cast<float>(bar % 3) * 0.15F,
-                      0.14F + (bar >= 3 ? 0.085F : 0.0F),
-                      2.02F),
-            QVector3D(0.055F, 0.042F, 0.34F),
-            bar % 2 == 0 ? k_iron_bright : Pal::k_bronze,
-            k_intact);
-    }
-  }
-
-  // Detailed Roman supply cart with side-rails, iron wheel hubs, and loaded scuta.
-  {
-    BuildingPartMaterial const wood(a.desc(), k_building_material_wood);
-    const QVector3D cart(-1.05F, 0.12F, 2.15F);
-    a.span(cart.x() - 0.58F,
-           cart.x() + 0.58F,
-           0.40F,
-           0.48F,
-           cart.z() - 0.38F,
-           cart.z() + 0.38F,
-           Pal::k_cedar_light,
-           k_intact);
-    // Plank side rails.
-    for (const float sz : {-0.37F, 0.37F}) {
-      a.span(cart.x() - 0.56F,
-             cart.x() + 0.56F,
-             0.48F,
-             0.64F,
-             cart.z() + sz - 0.025F,
-             cart.z() + sz + 0.025F,
-             Pal::k_cedar,
-             k_intact);
-    }
-    const auto axle = cart + QVector3D(0, .33F, 0);
-    a.rod(axle - QVector3D(0, 0, .45F),
-          axle + QVector3D(0, 0, .45F),
-          .048F,
-          Pal::k_cedar_dark,
-          k_intact);
-    for (float side : {-1.F, 1.F}) {
-      add_cart_wheel(a.desc(),
-                     axle + QVector3D(0, 0, side * .45F),
-                     .33F,
-                     Pal::k_cedar_dark,
-                     k_iron);
-      a.rod(cart + QVector3D(.58F, .34F, side * .14F),
-            cart + QVector3D(1.36F, .04F, side * .14F),
-            .028F,
-            Pal::k_cedar_dark,
-            k_intact);
-    }
-    add_scutum(a, cart + QVector3D(-.18F, .50F, 0), 180.F, 72.F, k_normal);
-    add_scutum(a, cart + QVector3D(.24F, .54F, 0), 180.F, 72.F, k_normal);
-  }
-
-  // Twin Roman bronze braziers flanking the Fabrica courtyard entry.
-  for (const float side : {-1.0F, 1.0F}) {
-    Motif::add_roman_tripod_fire(
-        a.desc(), {side * 1.85F, .12F, k_front_z - .22F}, 2.24F);
-  }
-}
+  LotParts m_parts;
+  BuildingArchetypeDesc& m_desc;
+  const Dress::Style& m_dress;
+  BuildingState m_state;
+  float m_right;
+};
 
 } // namespace
 
 auto build_fabrica_desc(BuildingState state) -> BuildingArchetypeDesc {
   BuildingArchetypeDesc desc("roman_fabrica");
-  MilitaryBuilding::Author a(desc);
-  add_fabrica_hall(a, state);
-  add_fabrica_forges(a, state);
-  add_fabrica_yard(a, state);
+  FabricaBuilder(desc, state).build();
   return desc;
 }
 

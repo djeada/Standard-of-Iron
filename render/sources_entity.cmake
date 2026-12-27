@@ -3,15 +3,16 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/ambient_people.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/ambient_reach.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/settlement_birds.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/entity/street_features.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/street_mood.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/archer_renderer_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/ballista_geometry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/ballista_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/armoury.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/barracks_activity.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/barracks_activity_submit.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/barracks_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/barracks_renderer_common.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/barracks_stock_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/barracks_stockpile.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/builder_renderer_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_archetype_catalog.cpp
@@ -21,11 +22,16 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/blade_trail.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_collapse.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_decay.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_cloth.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_extrusion.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_outlines.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_geometry_audit.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_render_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_torches.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_upgrade.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_upgrade_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_worksite.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/camp_tents.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/carried_load_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/catapult_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/civilian_actor.cpp
@@ -45,6 +51,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/farm_activity.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/farm_activity_submit.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/farm_field.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/farm_lot_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/farm_meshes.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/farm_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/farm_renderer_common.cpp
@@ -53,6 +60,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/healer_renderer_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/healing_beam_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/healing_waves_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/fire_stand.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/home_activity.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/home_activity_submit.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/home_props.cpp
@@ -63,6 +71,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/horse_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/iron_dragon_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/horse_spearman_renderer_base.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/market_booth.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/market_goods.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/pottery.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/marketplace_renderer.cpp
@@ -85,7 +94,6 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/defense_tower_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/defense_tower_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/elephant_renderer.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/farm_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/farm_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/healer_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/healer_style.cpp
@@ -125,7 +133,6 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/defense_tower_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/defense_tower_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/fabrica_authoring.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/farm_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/farm_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/healer_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/healer_style.cpp
@@ -136,7 +143,6 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/horse_swordsman_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/marketplace_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/marketplace_renderer.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/military_building_parts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/spearman_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/spearman_style.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/swordsman_renderer.cpp
@@ -144,9 +150,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/temple_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/temple_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/tenement_authoring.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/tenement_dressing.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/tenement_renderer.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/tenement_roof.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/wall_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/sepulcher/barracks_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/philosopher_renderer.cpp
@@ -173,10 +177,13 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/mercenary_camp_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/roman_nation_buildings_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/temple_renderer_common.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/tenement_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/tenement_layout.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/town_dress.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/town_palette.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/lot_building_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/market_lot.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/market_square_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/masonry_wall_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/admiralty_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/byrsa_palace_authoring.cpp
@@ -189,10 +196,10 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/dock_ship.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/dock_vessel.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/tenement_renderer_common.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/entity/tenement_shell.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/wading_effects_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/weapon_magic_status_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/wall_authoring.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/wall_walk_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/wall_gate_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/wall_gate_renderer_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/wall_renderer.cpp

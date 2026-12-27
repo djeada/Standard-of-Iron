@@ -7,17 +7,17 @@
 
 #include "game/visuals/building_asset_key.h"
 #include "game/visuals/town_layout.h"
+#include "render/entity/barracks_stock_authoring.h"
 #include "render/entity/building_upgrade.h"
 #include "render/entity/city_landmark_authoring.h"
 #include "render/entity/dock_authoring.h"
 #include "render/entity/farm_field.h"
+#include "render/entity/farm_lot_authoring.h"
 #include "render/entity/home_yard.h"
 #include "render/entity/masonry_wall_renderer.h"
-#include "render/entity/nation_motifs.h"
 #include "render/entity/nations/carthage/barracks_authoring.h"
 #include "render/entity/nations/carthage/defense_tower_authoring.h"
 #include "render/entity/nations/carthage/elephant_stables_authoring.h"
-#include "render/entity/nations/carthage/farm_authoring.h"
 #include "render/entity/nations/carthage/home_authoring.h"
 #include "render/entity/nations/carthage/marketplace_authoring.h"
 #include "render/entity/nations/carthage/mercenary_camp_authoring.h"
@@ -27,7 +27,6 @@
 #include "render/entity/nations/iberians/wall_authoring.h"
 #include "render/entity/nations/roman/barracks_authoring.h"
 #include "render/entity/nations/roman/defense_tower_authoring.h"
-#include "render/entity/nations/roman/farm_authoring.h"
 #include "render/entity/nations/roman/home_authoring.h"
 #include "render/entity/nations/roman/marketplace_authoring.h"
 #include "render/entity/nations/roman/nation_buildings_authoring.h"
@@ -38,6 +37,7 @@
 #include "render/entity/portico_authoring.h"
 #include "render/entity/stable_authoring.h"
 #include "render/entity/tenement_layout.h"
+#include "render/entity/town_dress.h"
 #include "render/entity/wall_authoring.h"
 #include "render/entity/wall_gate_authoring.h"
 
@@ -61,7 +61,7 @@ void add_nation_buildings(std::vector<BuildingArchetypeCatalogEntry>& out,
                           BuildingArchetypeDesc (*tower)(BuildingState),
                           BuildingArchetypeDesc (*marketplace)(BuildingState),
                           BuildingArchetypeDesc (*temple)(BuildingState),
-                          BuildingArchetypeDesc (*farm)(BuildingState, int)) {
+                          const Dress::Style& style) {
   for (int variant = 0; variant < k_home_visual_variant_count; ++variant) {
     const auto name = home_archetype_name(nation, variant);
     out.push_back(
@@ -77,15 +77,11 @@ void add_nation_buildings(std::vector<BuildingArchetypeCatalogEntry>& out,
 
   for (int stage = 0; stage < k_farm_render_stage_count; ++stage) {
     out.push_back({nation + "_farm_stage_" + std::to_string(stage),
-                   [farm, stage](BuildingState state) { return farm(state, stage); },
+                   [&style, stage](BuildingState state) {
+                     return build_farm_desc(style, state, stage);
+                   },
                    {kind_of(nation, "farm")}});
   }
-}
-
-auto roman_barracks_desc(BuildingState state) -> BuildingArchetypeDesc {
-  BuildingArchetypeDesc desc = Roman::build_barracks_desc(state);
-  Motif::dress_roman_barracks(desc, state);
-  return desc;
 }
 
 void add_nation_walls(std::vector<BuildingArchetypeCatalogEntry>& out,
@@ -93,7 +89,7 @@ void add_nation_walls(std::vector<BuildingArchetypeCatalogEntry>& out,
                       const WallPalette& palette,
                       const WallGeometry& geometry,
                       const WallPalette* timber_palette = nullptr) {
-  // Masonry walls still use timber for grates, decking and ladders.
+  // Masonry walls still use timber for grates and ladders.
   const WallPalette& timber = timber_palette != nullptr ? *timber_palette : palette;
   const std::string prefix = nation + "_wall_variant";
 
@@ -121,24 +117,22 @@ void add_nation_walls(std::vector<BuildingArchetypeCatalogEntry>& out,
                  },
                  {kind_of(nation, "wall_gate")}});
   out.push_back({prefix + "_walk_span",
-                 [prefix, &timber](BuildingState) {
-                   return build_wall_walk_span_desc(prefix, timber);
+                 [prefix, &palette, &geometry](BuildingState) {
+                   return build_wall_walk_span_desc(
+                       prefix, palette, geometry.solid_masonry);
                  },
                  segment_kinds});
   out.push_back({prefix + "_walk_landing",
-                 [prefix, &timber](BuildingState) {
-                   return build_wall_walk_landing_desc(prefix, timber);
+                 [prefix, &palette, &geometry](BuildingState) {
+                   return build_wall_walk_landing_desc(
+                       prefix, palette, geometry.solid_masonry);
                  },
                  segment_kinds});
   for (const int hand : {1, -1}) {
     out.push_back({wall_stair_name(prefix, hand),
                    [prefix, &palette, &geometry, hand](BuildingState) {
-                     return build_wall_walk_stair_desc(prefix,
-                                                       palette,
-                                                       geometry.solid_masonry
-                                                           ? k_building_material_stone
-                                                           : k_building_material_wood,
-                                                       hand);
+                     return build_wall_walk_stair_desc(
+                         prefix, palette, geometry.solid_masonry, hand);
                    },
                    segment_kinds});
   }
@@ -155,11 +149,11 @@ auto build_catalog() -> std::vector<BuildingArchetypeCatalogEntry> {
   add_nation_buildings(out,
                        "roman",
                        &Roman::build_home_desc,
-                       &roman_barracks_desc,
+                       &Roman::build_barracks_desc,
                        &Roman::build_tower_desc,
                        &Roman::build_marketplace_desc,
                        &Roman::build_temple_desc,
-                       &Roman::build_farm_desc);
+                       Dress::roman_style());
   add_nation_buildings(out,
                        "carthage",
                        &Carthage::build_home_desc,
@@ -167,7 +161,7 @@ auto build_catalog() -> std::vector<BuildingArchetypeCatalogEntry> {
                        &Carthage::build_tower_desc,
                        &Carthage::build_marketplace_desc,
                        &Carthage::build_temple_desc,
-                       &Carthage::build_farm_desc);
+                       Dress::carthage_style());
 
   for (int variant = 0; variant < k_tenement_variant_count; ++variant) {
     out.push_back(
@@ -232,7 +226,7 @@ auto build_catalog() -> std::vector<BuildingArchetypeCatalogEntry> {
   }
 
   for (const PlazaLook* look : {&roman_plaza_look(), &carthage_plaza_look()}) {
-    const char* nation = look->punic ? "carthage" : "roman";
+    const char* nation = look->dress.punic() ? "carthage" : "roman";
     for (int variant = 0; variant < Game::Visuals::Town::StallsLot::k_variant_count;
          ++variant) {
       out.push_back(
@@ -254,7 +248,7 @@ auto build_catalog() -> std::vector<BuildingArchetypeCatalogEntry> {
     out.push_back(
         {std::string(look->name_prefix) + "0",
          [look](BuildingState state) { return build_stable_desc(*look, state); },
-         {kind_of(look->tiled_roof ? "roman" : "carthage",
+         {kind_of(look->dress.punic() ? "carthage" : "roman",
                   Game::Visuals::styled_building_type("marketplace", "stable"))}});
   }
 
@@ -267,6 +261,22 @@ auto build_catalog() -> std::vector<BuildingArchetypeCatalogEntry> {
   out.push_back({"carthage_barracks_grounds",
                  &Carthage::build_barracks_grounds_desc,
                  {kind_of("carthage", "barracks")}});
+  for (const Dress::Style* style : {&Dress::roman_style(), &Dress::carthage_style()}) {
+    const std::string nation = style->punic() ? "carthage" : "roman";
+    out.push_back(
+        {nation + "_barracks_stock_yard",
+         [style](BuildingState state) { return build_stock_yard_desc(*style, state); },
+         {kind_of(nation, "barracks")}});
+  }
+  for (const StockLoad load : k_stock_loads) {
+    for (int pieces = 1; pieces <= stock_pieces(load); ++pieces) {
+      out.push_back({stock_load_name(load, pieces),
+                     [load, pieces](BuildingState) {
+                       return build_stock_load_desc(load, pieces);
+                     },
+                     {kind_of("roman", "barracks"), kind_of("carthage", "barracks")}});
+    }
+  }
   out.push_back({"carthage_barracks_firs",
                  &Carthage::build_barracks_firs_desc,
                  {kind_of("carthage", "barracks")}});

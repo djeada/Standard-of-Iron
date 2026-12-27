@@ -84,6 +84,10 @@ void render_structure_flames(FrameSubmitter& renderer,
                             size * swell,
                             strength,
                             animation_time + (scatter(seed + 5) * 40.0F));
+    renderer.local_light({.position = foot + QVector3D(0.0F, 0.8F, 0.0F),
+                          .color = k_flame_color,
+                          .radius = std::clamp(size * swell * 5.0F, 3.0F, 12.0F),
+                          .intensity = std::clamp(strength, 0.0F, 2.5F)});
     if (flame % 2 == 0) {
       renderer.hearth_smoke(foot + QVector3D(0.0F, size * 1.3F, 0.0F),
                             k_fire_smoke,

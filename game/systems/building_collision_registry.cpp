@@ -292,16 +292,12 @@ void hang_over_the_street(BuildingRoof& roof, int variant, bool punic) {
   if (traits.balcony_storey > 0) {
     auto const& bay = punic ? Town::k_punic_bay : Town::k_roman_balcony;
     float const floor = Town::tenement_floor(traits.balcony_storey);
-    *next++ = hung_out(-bay.half_x,
-                       bay.half_x,
-                       Lot::k_front,
-                       Lot::k_front + bay.reach,
-                       floor + bay.below,
-                       floor + bay.above);
-  }
-  if (!punic && Town::has_woodshed(variant)) {
-    auto const& tiles = Town::k_roman_woodshed;
-    *next = hung_out(tiles, Lot::k_rear - tiles.reach, Lot::k_rear);
+    *next = hung_out(-bay.half_x,
+                     bay.half_x,
+                     Lot::k_front,
+                     Lot::k_front + bay.reach,
+                     floor + bay.below,
+                     floor + bay.above);
   }
 }
 
@@ -321,15 +317,12 @@ auto tenement_deck(int variant, bool punic) -> BuildingRoof {
   }
   BuildingRoof roof{.eave = deck * k_home_scale.vertical,
                     .rim = Lot::k_parapet_width * k_home_scale.horizontal,
-                    .parapet = (punic ? Lot::k_punic_parapet : Lot::k_roman_parapet) *
-                               k_home_scale.vertical,
+                    .parapet = Lot::k_parapet * k_home_scale.vertical,
                     .walls = walls};
-  if (!terrace) {
-    stand_on(roof, {Lot::k_punic_dome});
-  } else if (punic) {
-    stand_on(roof, {Lot::k_punic_room, Lot::k_punic_awning});
+  if (terrace) {
+    stand_on(roof, {Lot::k_roof_room, Lot::k_roof_shade});
   } else {
-    stand_on(roof, {Lot::k_roman_hut, Lot::k_roman_pergola});
+    stand_on(roof, {Lot::roof_vault(variant)});
   }
   return roof;
 }
@@ -483,7 +476,8 @@ auto yard_roof(const BuildingFootprint& lot, std::string_view type) -> BuildingR
             .parapet = Stables::k_fence_top - Town::k_yard_ground,
             .crowns = {crown_of(Stables::k_gate),
                        crown_of(Stables::k_hall),
-                       crown_of(Stables::k_ramp),
+                       crown_of(Stables::k_loft),
+                       crown_of(Stables::k_steps),
                        crown_of(Stables::k_trough)}};
   }
   if (type == "castra") {
@@ -502,8 +496,11 @@ auto yard_roof(const BuildingFootprint& lot, std::string_view type) -> BuildingR
                        crown_of(Camp::k_praetorium)}};
   }
   if (type == "fabrica") {
+    namespace Fabrica = Town::FabricaLot;
     return {.eave = Town::k_yard_ground,
-            .crowns = {crown_of(Town::FabricaLot::k_hall)}};
+            .rim = Fabrica::k_fence,
+            .parapet = Fabrica::k_fence_top - Town::k_yard_ground,
+            .crowns = {crown_of(Fabrica::k_gate), crown_of(Fabrica::k_hall)}};
   }
   return {};
 }

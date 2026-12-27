@@ -7,11 +7,7 @@
 
 namespace Game::Systems {
 
-inline constexpr float k_stockpile_center_x = 5.20F;
-inline constexpr float k_stockpile_center_z = 0.0F;
-inline constexpr float k_stockpile_half_width = 1.45F;
-inline constexpr float k_stockpile_half_depth = 2.10F;
-
+// Where carriers put their load down: inside `Game::Visuals::Town::StockYardLot`.
 inline constexpr float k_stockpile_drop_x = 5.95F;
 inline constexpr float k_stockpile_drop_z = 0.0F;
 

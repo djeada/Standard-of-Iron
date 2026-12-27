@@ -674,9 +674,9 @@ STOCKPILE_YARDS = {"barracks": (5.20, 0.0, 1.45, 2.10)}
 """Building types that draw a goods yard beside themselves.
 
 `(offset_x, offset_z, half_x, half_z)` in the building's own space, mirrored from
-`k_stockpile_center_x`/`k_stockpile_half_width` in game/systems/resource_stockpile.h,
-which render/entity/barracks_stockpile.cpp lays the crib and the wood, stone and
-iron bays out from. The yard reaches 6.65 m along the building's x while the
+`StockYardLot` in game/visuals/town_layout.h, which
+render/entity/barracks_stock_authoring.cpp lays the wood, stone and iron bays out
+from. The yard reaches 6.65 m along the building's x while the
 barracks body itself stops at 4.325, so the last 2.3 m of it is ground the audit
 could not see: on map_pinewater_cut a firecamp sits inside the timber camp's yard
 and nothing reported it.

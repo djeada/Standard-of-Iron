@@ -53,11 +53,11 @@ struct RenderArchetypeSlice {
   float max_distance = std::numeric_limits<float>::infinity();
 };
 
+// Where something burns while the building is sound, how wide, and with which fire.
 struct RenderArchetypeFire {
   QVector3D at;
-  float size{1.0F};
-
-  bool ghost{false};
+  float radius{0.1F};
+  bool soul{false};
 };
 
 // A box the baked mesh fills completely, in the mesh's own space, and the box

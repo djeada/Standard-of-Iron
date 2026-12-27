@@ -63,7 +63,7 @@ TEST(SculptedProps, NoneFloatsAboveTheGround) {
 }
 
 TEST(SculptedProps, EveryCornerIsOfAMaterialTheShaderKnows) {
-  constexpr int k_last = static_cast<int>(Render::GL::Sculpt::Material::Cast);
+  constexpr int k_last = static_cast<int>(Render::GL::Sculpt::Material::SoulFlame);
   for (std::string_view const name : k_sculpted_prop_names) {
     auto const mesh = StaticMeshLibrary::instance().load(name);
     ASSERT_NE(mesh, nullptr) << name;
@@ -73,6 +73,27 @@ TEST(SculptedProps, EveryCornerIsOfAMaterialTheShaderKnows) {
     });
     EXPECT_EQ(lost, 0) << name;
   }
+}
+
+TEST(SculptedProps, TheDeadAndCarthageBurnSoulFire) {
+  using Render::GL::Sculpt::Material;
+  auto const burns = [](SculptedProp prop, Material fire) {
+    auto const mesh = StaticMeshLibrary::instance().load(name_of(prop));
+    return mesh != nullptr &&
+           std::ranges::any_of(mesh->vertices, [fire](auto const& vertex) {
+             return vertex.material.back() == static_cast<int>(fire);
+           });
+  };
+  for (auto const prop : {SculptedProp::Graves,
+                          SculptedProp::Mausoleum,
+                          SculptedProp::StatueGuardian,
+                          SculptedProp::StatueBaal,
+                          SculptedProp::StatueTanit}) {
+    EXPECT_TRUE(burns(prop, Material::SoulFlame)) << static_cast<int>(prop);
+    EXPECT_FALSE(burns(prop, Material::Flame)) << static_cast<int>(prop);
+  }
+  EXPECT_TRUE(burns(SculptedProp::StatueMinerva, Material::Flame));
+  EXPECT_FALSE(burns(SculptedProp::StatueMinerva, Material::SoulFlame));
 }
 
 // The commander's camera rises over a prop by the height the map code declares.

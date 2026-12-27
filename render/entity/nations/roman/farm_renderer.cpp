@@ -14,13 +14,10 @@
 #include "render/entity/farm_renderer_common.h"
 #include "render/entity/nations/roman/building_architecture.h"
 #include "render/entity/nations/roman/building_palette.h"
-#include "render/entity/nations/roman/farm_authoring.h"
 #include "render/entity/registry.h"
 #include "render/frame/render_archetype.h"
 
 namespace Render::GL::Roman {
-
-using namespace farm_detail;
 
 namespace {
 
@@ -29,11 +26,11 @@ auto farm_archetype(BuildingState state, int stage) -> const RenderArchetype& {
 }
 
 const std::array<TorchMount, 3> k_torches{{
-    TorchMount{.at = QVector3D(0.94F, 0.16F, 0.2F),
+    TorchMount{.at = QVector3D(0.985F, 0.09F, 0.18F),
                .outward = QVector3D(1.0F, 0.0F, 0.0F)},
-    TorchMount{.at = QVector3D(0.94F, 0.16F, 0.42F),
+    TorchMount{.at = QVector3D(0.985F, 0.09F, 0.44F),
                .outward = QVector3D(1.0F, 0.0F, 0.0F)},
-    TorchMount{.at = QVector3D(0.36F, 0.25F, 0.51F),
+    TorchMount{.at = QVector3D(0.39F, 0.25F, 0.49F),
                .outward = QVector3D(0.0F, 0.0F, -1.0F)},
 }};
 
@@ -44,6 +41,7 @@ void register_farm_renderer(EntityRendererRegistry& registry) {
       registry,
       FarmRendererConfig{.nation_slug = "roman",
                          .archetype = &farm_archetype,
+                         .palette = &roman_town_palette,
                          .selection = BuildingSelectionStyle{2.2F, 2.2F},
                          .torches = k_torches});
 }

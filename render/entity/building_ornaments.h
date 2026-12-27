@@ -6,9 +6,11 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <numbers>
 #include <utility>
 
 #include "render/entity/building_archetype_desc.h"
+#include "render/entity/building_outlines.h"
 
 namespace Render::GL {
 
@@ -118,26 +120,68 @@ inline auto relief_layer_depth(int step) -> std::pair<float, float> {
   return {(front + back) * 0.5F, (front - back) * 0.5F};
 }
 
-struct EagleFeather {
-  float horizontal;
-  float vertical;
-  float half_length;
-  float half_thickness;
-  float sweep_degrees;
-};
+// Draws a figure on a facade out from `back` to `front`. Its points are measured from
+// `center`, in units of `scale`.
+inline void add_figure(BuildingArchetypeDesc& desc,
+                       const BuildingOutline& figure,
+                       const QVector3D& center,
+                       BuildingFacadePlane plane,
+                       float scale,
+                       float back,
+                       float front,
+                       const QVector3D& color,
+                       BuildingStateMask states,
+                       float outward) {
+  const bool along_x = plane == BuildingFacadePlane::XY;
+  BuildingOutline placed;
+  placed.reserve(figure.size());
+  for (const QVector2D& point : figure) {
+    placed.emplace_back((along_x ? center.x() : center.z()) + (point.x() * scale),
+                        center.y() + (point.y() * scale));
+  }
+  const float wall = along_x ? center.z() : center.x();
+  desc.add_extrusion(
+      placed,
+      {along_x ? 2 : 0, wall + (back * outward), wall + (front * outward)},
+      color,
+      states);
+}
 
-inline constexpr std::array<EagleFeather, 4> k_eagle_wing{{
-    {0.115F, 0.055F, 0.150F, 0.062F, 8.0F},
-    {0.255F, 0.105F, 0.130F, 0.048F, 24.0F},
-    {0.370F, 0.170F, 0.105F, 0.036F, 42.0F},
-    {0.455F, 0.245F, 0.075F, 0.026F, 58.0F},
-}};
+// A figure from its right half, which goes from its foot to its head.
+inline auto mirrored(BuildingOutline half) -> BuildingOutline {
+  for (std::size_t i = half.size(); i-- > 0;) {
+    if (std::abs(half[i].x()) > 1.0e-4F) {
+      half.emplace_back(-half[i].x(), half[i].y());
+    }
+  }
+  return half;
+}
 
-inline constexpr std::array<EagleFeather, 3> k_eagle_tail{{
-    {0.000F, -0.205F, 0.100F, 0.030F, 0.0F},
-    {0.058F, -0.190F, 0.090F, 0.026F, 16.0F},
-    {0.115F, -0.160F, 0.075F, 0.022F, 30.0F},
-}};
+// A legion's eagle with raised wings, its feathers cut into the lower edge.
+inline auto eagle_figure() -> const BuildingOutline& {
+  static const BuildingOutline k_figure = [] {
+    BuildingOutline eagle = mirrored({
+        {0.000F, -0.325F}, {0.055F, -0.315F}, {0.105F, -0.280F}, {0.060F, -0.170F},
+        {0.092F, -0.090F}, {0.150F, -0.150F}, {0.185F, -0.135F}, {0.200F, -0.050F},
+        {0.262F, -0.095F}, {0.298F, -0.070F}, {0.305F, 0.015F},  {0.365F, -0.015F},
+        {0.398F, 0.015F},  {0.398F, 0.095F},  {0.450F, 0.085F},  {0.476F, 0.120F},
+        {0.480F, 0.215F},  {0.450F, 0.290F},  {0.398F, 0.305F},  {0.330F, 0.268F},
+        {0.250F, 0.205F},  {0.160F, 0.150F},  {0.090F, 0.140F},  {0.052F, 0.170F},
+        {0.046F, 0.225F},
+    });
+    // The head looks to the eagle's own right.
+    const std::array<QVector2D, 5> head{QVector2D(0.060F, 0.262F),
+                                        {0.112F, 0.248F},
+                                        {0.088F, 0.292F},
+                                        {0.040F, 0.322F},
+                                        {-0.012F, 0.318F}};
+    const auto neck = std::find_if(
+        eagle.begin(), eagle.end(), [](const QVector2D& at) { return at.x() < 0.0F; });
+    eagle.insert(neck, head.begin(), head.end());
+    return eagle;
+  }();
+  return k_figure;
+}
 
 inline void add_eagle_silhouette(BuildingArchetypeDesc& desc,
                                  const QVector3D& center,
@@ -145,85 +189,33 @@ inline void add_eagle_silhouette(BuildingArchetypeDesc& desc,
                                  float scale,
                                  float depth,
                                  const QVector3D& bronze,
-                                 const QVector3D& shade,
                                  BuildingStateMask states,
                                  float outward = 1.0F) {
   BuildingPartMaterial const metal(desc, k_building_material_metal);
-  const auto point = [&](float horizontal, float vertical, float normal) {
-    return facade_point(
-        center, plane, horizontal * scale, vertical * scale, normal, outward);
-  };
-  const auto size = [&](float horizontal, float vertical, float thickness) {
-    return facade_scale(plane, horizontal * scale, vertical * scale, thickness);
-  };
-
-  const float relief = depth * 0.55F;
-
-  for (float const side : {-1.0F, 1.0F}) {
-    for (auto const& feather : k_eagle_wing) {
-      desc.add_rotated_box(point(side * feather.horizontal, feather.vertical, relief),
-                           size(feather.half_length, feather.half_thickness, relief),
-                           facade_rotation(plane, side * feather.sweep_degrees),
-                           shade,
-                           states);
-      desc.add_rotated_box(
-          point(side * feather.horizontal, feather.vertical + 0.022F, depth),
-          size(feather.half_length * 0.88F, feather.half_thickness * 0.72F, depth),
-          facade_rotation(plane, side * feather.sweep_degrees),
-          bronze,
-          states);
-    }
-
-    desc.add_rotated_box(point(side * 0.085F, 0.115F, depth),
-                         size(0.085F, 0.050F, depth),
-                         facade_rotation(plane, side * 34.0F),
-                         bronze,
-                         states);
-  }
-
-  for (auto const& feather : k_eagle_tail) {
-    for (float const side : {-1.0F, 1.0F}) {
-      if (feather.horizontal == 0.0F && side < 0.0F) {
-        continue;
-      }
-      desc.add_rotated_box(point(side * feather.horizontal, feather.vertical, depth),
-                           size(feather.half_thickness, feather.half_length, depth),
-                           facade_rotation(plane, side * feather.sweep_degrees),
-                           bronze,
-                           states);
-    }
-  }
-
-  const float body_front = depth * 2.25F;
-  const auto stacked = [&](float back, float front) {
-    return std::pair<float, float>{(front + back) * 0.5F, (front - back) * 0.5F};
-  };
-  const auto [body_offset, body_half] = stacked(-depth * 0.25F, body_front);
-  const auto [chest_offset, chest_half] =
-      stacked(body_front - depth, body_front + k_relief_layer_step);
-  const auto [head_offset, head_half] =
-      stacked(body_front - depth * .5F, body_front + (2.0F * k_relief_layer_step));
-
-  desc.add_box(point(0.0F, -0.015F, body_offset),
-               size(0.072F, 0.155F, body_half),
-               bronze,
-               states);
-  desc.add_box(point(0.0F, 0.075F, chest_offset),
-               size(0.055F, 0.070F, chest_half),
-               bronze,
-               states);
-
-  desc.add_box(point(0.018F, 0.180F, head_offset),
-               size(0.046F, 0.055F, head_half),
-               bronze,
-               states);
-  desc.add_cone(point(0.048F, 0.184F, head_offset),
-                point(0.104F, 0.156F, head_offset),
-                0.020F * scale,
-                bronze,
-                states);
+  add_figure(desc,
+             eagle_figure(),
+             center,
+             plane,
+             scale,
+             -depth * 0.5F,
+             depth * 1.1F,
+             bronze,
+             states,
+             outward);
+  // The breast stands out before the wings.
+  add_figure(desc,
+             Outline::arc({0.0F, 0.0F}, {0.070F, 0.150F}, 0.0F, 340.0F, 17),
+             center,
+             plane,
+             scale,
+             depth * 0.5F,
+             depth * 1.9F,
+             bronze,
+             states,
+             outward);
 }
 
+// A wreath tied below and open above.
 inline void add_laurel_wreath(BuildingArchetypeDesc& desc,
                               const QVector3D& center,
                               BuildingFacadePlane plane,
@@ -234,82 +226,49 @@ inline void add_laurel_wreath(BuildingArchetypeDesc& desc,
                               BuildingStateMask states,
                               float outward = 1.0F) {
   BuildingPartMaterial const metal(desc, k_building_material_metal);
-  constexpr int k_leaves = 14;
-  for (int index = 0; index < k_leaves; ++index) {
-    float const t = static_cast<float>(index) / static_cast<float>(k_leaves);
-    float const angle = (t * 6.2831853F) - 1.5707963F;
-
-    if (std::sin(angle) > 0.72F) {
-      continue;
-    }
-    float const horizontal = std::cos(angle) * radius;
-    float const vertical = std::sin(angle) * radius;
-    desc.add_rotated_box(
-        facade_point(
-            center, plane, horizontal * scale, vertical * scale, depth * 0.6F, outward),
-        facade_scale(plane, 0.052F * scale, 0.024F * scale, depth * 0.6F),
-        facade_rotation(plane, (angle * 180.0F / 3.14159265F) + 90.0F),
-        color,
-        states);
+  constexpr int k_leaves = 26;
+  BuildingOutline wreath;
+  // Leaf points alternate with the stem on the outside; the inside runs smooth.
+  for (int i = 0; i <= k_leaves; ++i) {
+    const float angle = (-236.0F + (292.0F * static_cast<float>(i) / k_leaves)) *
+                        std::numbers::pi_v<float> / 180.0F;
+    const float reach = radius + (i % 2 == 0 ? 0.012F : 0.058F);
+    wreath.emplace_back(std::cos(angle) * reach, std::sin(angle) * reach);
   }
+  const BuildingOutline inside =
+      Outline::arc({}, {radius - 0.022F, radius - 0.022F}, 56.0F, -236.0F, k_leaves);
+  wreath.insert(wreath.end(), inside.begin(), inside.end());
+  add_figure(
+      desc, wreath, center, plane, scale, 0.0F, depth * 0.8F, color, states, outward);
 }
 
-inline void add_tanit_sign(BuildingArchetypeDesc& desc,
-                           const QVector3D& center,
-                           BuildingFacadePlane plane,
-                           float scale,
-                           int symbol_step,
-                           int shade_step,
-                           const QVector3D& symbol,
-                           const QVector3D& shade,
-                           BuildingStateMask states,
-                           float outward) {
-  BuildingPartMaterial const metal(desc, k_building_material_metal);
-  const auto [symbol_offset, symbol_half] = relief_layer_depth(symbol_step);
-  const auto [shade_offset, shade_half] = relief_layer_depth(shade_step);
+// The sign of Tanit in one piece: a robe, two raised arms and the sun for a head.
+inline auto tanit_figure() -> const BuildingOutline& {
+  static const BuildingOutline k_figure = [] {
+    BuildingOutline half{{0.0F, -0.290F},
+                         {0.215F, -0.290F},
+                         {0.052F, 0.062F},
+                         {0.262F, 0.062F},
+                         {0.322F, 0.168F},
+                         {0.272F, 0.190F},
+                         {0.234F, 0.122F},
+                         {0.046F, 0.122F}};
+    const BuildingOutline sun =
+        Outline::arc({0.0F, 0.236F}, {0.112F, 0.112F}, -64.0F, 90.0F, 10);
+    half.insert(half.end(), sun.begin(), sun.end());
+    return mirrored(half);
+  }();
+  return k_figure;
+}
 
-  const auto point = [&](float horizontal, float vertical, float normal) {
-    return facade_point(
-        center, plane, horizontal * scale, vertical * scale, normal, outward);
-  };
-  const auto size = [&](float horizontal, float vertical, float thickness) {
-    return facade_scale(plane, horizontal * scale, vertical * scale, thickness);
-  };
-
-  desc.add_cylinder(point(0.0F, 0.235F, -k_relief_embed),
-                    point(0.0F, 0.235F, symbol_offset + symbol_half),
-                    0.098F * scale,
-                    symbol,
-                    states);
-  desc.add_cylinder(point(0.0F, 0.235F, -k_relief_embed),
-                    point(0.0F, 0.235F, shade_offset + shade_half),
-                    0.114F * scale,
-                    shade,
-                    states);
-
-  const auto [bar_offset, bar_half] = relief_layer_depth(symbol_step + 1);
-  desc.add_box(
-      point(0.0F, 0.085F, bar_offset), size(0.235F, 0.032F, bar_half), symbol, states);
-  for (float const side : {-1.0F, 1.0F}) {
-    desc.add_rotated_box(point(side * 0.272F, 0.124F, bar_offset),
-                         size(0.075F, 0.030F, bar_half),
-                         facade_rotation(plane, side * -38.0F),
-                         symbol,
-                         states);
-  }
-
-  constexpr std::array<std::pair<float, float>, 4> k_body{
-      {{0.060F, 0.020F}, {0.104F, -0.058F}, {0.148F, -0.136F}, {0.192F, -0.214F}}};
-  for (auto const& course : k_body) {
-    desc.add_box(point(0.0F, course.second, symbol_offset),
-                 size(course.first, 0.042F, symbol_half),
-                 symbol,
-                 states);
-  }
-  desc.add_box(point(0.0F, -0.262F, shade_offset),
-               size(0.215F, 0.030F, shade_half),
-               shade,
-               states);
+// A standing stone: straight sides under a round head.
+inline auto stele_figure(float half_width, float half_height) -> BuildingOutline {
+  const float rise = std::min(half_width * 0.62F, half_height);
+  BuildingOutline stele{{-half_width, -half_height}, {half_width, -half_height}};
+  const BuildingOutline head =
+      Outline::arc({0.0F, half_height - rise}, {half_width, rise}, 0.0F, 180.0F, 14);
+  stele.insert(stele.end(), head.begin(), head.end());
+  return stele;
 }
 
 } // namespace Detail
@@ -320,27 +279,27 @@ add_roman_aquila_relief(BuildingArchetypeDesc& desc,
                         BuildingFacadePlane plane,
                         float scale,
                         const QVector3D& bronze,
-                        const QVector3D& shadow,
+                        const QVector3D& field,
                         BuildingStateMask states = k_building_state_mask_intact,
                         float outward = 1.0F) {
-  const float depth = 0.028F * scale;
-
   BuildingPartLabel const label(desc, "roman_aquila_relief");
-
-  const auto [plate_offset, plate_half] = Detail::relief_layer_depth(1);
-  desc.add_box(Detail::facade_point(center, plane, 0.0F, 0.0F, plate_offset, outward),
-               Detail::facade_scale(plane, 0.58F * scale, 0.54F * scale, plate_half),
-               weathered(shadow, 3, 0.10F),
-               states);
-
-  // Start the embossing at the plate face. On a small sign the thickness
-  // of the backing can otherwise swallow the wreath and the wing feathers.
+  const float depth = 0.028F * scale;
+  const auto panel = [&](float half_x, float half_y, int step, const QVector3D& color) {
+    const auto [offset, half] = Detail::relief_layer_depth(step);
+    desc.add_box(Detail::facade_point(center, plane, 0.0F, 0.0F, offset, outward),
+                 Detail::facade_scale(plane, half_x * scale, half_y * scale, half),
+                 color,
+                 states);
+  };
+  // A painted panel in a bronze rim.
+  panel(0.58F, 0.54F, 1, bronze);
+  panel(0.545F, 0.505F, 2, field);
   auto const face = Detail::facade_point(
-      center, plane, 0, 0, Detail::k_relief_layer_step - .001F, outward);
+      center, plane, 0, 0, (2.0F * Detail::k_relief_layer_step) - .001F, outward);
   Detail::add_laurel_wreath(
-      desc, face, plane, scale, depth, .36F, bronze, states, outward);
+      desc, face, plane, scale, depth, .40F, bronze, states, outward);
   Detail::add_eagle_silhouette(
-      desc, face, plane, scale, depth, bronze, shadow, states, outward);
+      desc, face, plane, scale * 0.80F, depth, bronze, states, outward);
 }
 
 inline void
@@ -352,86 +311,34 @@ add_punic_tanit_relief(BuildingArchetypeDesc& desc,
                        const QVector3D& backing,
                        BuildingStateMask states = k_building_state_mask_intact,
                        float outward = 1.0F) {
-
-  const auto [plate_offset, plate_half] = Detail::relief_layer_depth(1);
-  const auto [field_offset, field_half] = Detail::relief_layer_depth(2);
-  const auto [border_offset, border_half] = Detail::relief_layer_depth(3);
-
   BuildingPartLabel const label(desc, "punic_tanit_relief");
-
-  desc.add_box(Detail::facade_point(center, plane, 0.0F, 0.0F, plate_offset, outward),
-               Detail::facade_scale(plane, 0.58F * scale, 0.74F * scale, plate_half),
-               backing,
-               states);
-  desc.add_box(Detail::facade_point(center, plane, 0.0F, 0.0F, field_offset, outward),
-               Detail::facade_scale(plane, 0.48F * scale, 0.64F * scale, field_half),
-               weathered(backing, 7, 0.12F),
-               states);
-
-  for (float const side : {-1.0F, 1.0F}) {
-    desc.add_box(
-        Detail::facade_point(
-            center, plane, side * 0.52F * scale, 0.0F, border_offset, outward),
-        Detail::facade_scale(plane, 0.032F * scale, 0.72F * scale, border_half),
-        symbol,
-        states);
-  }
-
-  Detail::add_tanit_sign(
-      desc, center, plane, scale, 4, 3, symbol, backing, states, outward);
-}
-
-inline void
-add_roman_roof_standard(BuildingArchetypeDesc& desc,
-                        const QVector3D& base,
-                        float scale,
-                        const QVector3D& bronze,
-                        const QVector3D& crimson,
-                        BuildingStateMask states = k_building_state_mask_intact) {
-
-  desc.add_box(base + QVector3D(0.0F, 0.030F * scale, 0.0F),
-               QVector3D(0.150F, 0.030F, 0.120F) * scale,
-               crimson,
-               states);
-  desc.add_box(base + QVector3D(0.0F, 0.078F * scale, 0.0F),
-               QVector3D(0.100F, 0.022F, 0.082F) * scale,
-               bronze,
-               states);
-  desc.add_cylinder(base + QVector3D(0.0F, 0.085F * scale, 0.0F),
-                    base + QVector3D(0.0F, 0.560F * scale, 0.0F),
-                    0.026F * scale,
-                    bronze,
-                    states);
-
-  desc.add_box(base + QVector3D(0.0F, 0.330F * scale, 0.0F),
-               QVector3D(0.150F, 0.088F, 0.030F) * scale,
-               crimson,
-               states);
-  desc.add_box(base + QVector3D(0.0F, 0.330F * scale, 0.033F * scale),
-               QVector3D(0.098F, 0.044F, 0.011F) * scale,
-               bronze,
-               states);
-  for (float const side : {-1.0F, 1.0F}) {
-    desc.add_box(base + QVector3D(side * 0.135F * scale, 0.238F * scale, 0.0F),
-                 QVector3D(0.016F, 0.030F, 0.016F) * scale,
-                 bronze,
-                 states);
-  }
-
-  desc.add_cylinder(base + QVector3D(0.0F, 0.560F * scale, -0.02F * scale),
-                    base + QVector3D(0.0F, 0.560F * scale, 0.02F * scale),
-                    0.058F * scale,
-                    bronze,
-                    states);
-
-  Detail::add_eagle_silhouette(desc,
-                               base + QVector3D(0.0F, 0.700F * scale, 0.0F),
-                               BuildingFacadePlane::XY,
-                               scale * 0.68F,
-                               0.030F * scale,
-                               bronze,
-                               crimson,
-                               states);
+  constexpr float k_layer = Detail::k_relief_layer_step;
+  const auto stele = [&](float rim, float front, const QVector3D& color) {
+    Detail::add_figure(desc,
+                       Detail::stele_figure(0.58F - rim, 0.74F - rim),
+                       center,
+                       plane,
+                       scale,
+                       -Detail::k_relief_embed,
+                       front,
+                       color,
+                       states,
+                       outward);
+  };
+  // A painted stele in a gilded rim, and the sign raised on it.
+  stele(0.0F, k_layer, symbol);
+  stele(0.045F, k_layer * 2.0F, backing);
+  BuildingPartMaterial const metal(desc, k_building_material_metal);
+  Detail::add_figure(desc,
+                     Detail::tanit_figure(),
+                     center,
+                     plane,
+                     scale * 1.35F,
+                     0.0F,
+                     (k_layer * 2.0F) + (0.05F * scale),
+                     symbol,
+                     states,
+                     outward);
 }
 
 inline void
@@ -441,7 +348,7 @@ add_punic_horned_crown(BuildingArchetypeDesc& desc,
                        const QVector3D& obsidian,
                        const QVector3D& bronze,
                        BuildingStateMask states = k_building_state_mask_intact) {
-  // The sign of Tanit's sky: a disc under a crescent, raised on a plain staff.
+  // The sign of Tanit's sky: a disc in a crescent, raised on a plain staff.
   desc.add_box(base + QVector3D(0.0F, 0.030F * scale, 0.0F),
                QVector3D(0.130F, 0.030F, 0.110F) * scale,
                obsidian,
@@ -458,29 +365,21 @@ add_punic_horned_crown(BuildingArchetypeDesc& desc,
                     bronze,
                     states);
 
-  constexpr int k_crescent_steps = 9;
-  constexpr float k_crescent_span = 0.74F;
-  for (int index = 0; index < k_crescent_steps; ++index) {
-    float const t =
-        static_cast<float>(index) / static_cast<float>(k_crescent_steps - 1);
-    float const angle = 3.14159265F * (k_crescent_span * (t - 0.5F));
-    float const radius = 0.255F * scale;
-    desc.add_rotated_box(
-        base + QVector3D(std::sin(angle) * radius,
-                         (0.900F * scale) + (std::cos(angle) * radius * 0.55F),
-                         0.0F),
-        QVector3D(0.036F, 0.052F, 0.036F) * scale,
-        QVector3D(0.0F, 0.0F, -(angle * 180.0F / 3.14159265F)),
-        bronze,
-        states);
-  }
-  for (float const side : {-1.0F, 1.0F}) {
-    desc.add_cone(base + QVector3D(side * 0.222F * scale, 0.928F * scale, 0.0F),
-                  base + QVector3D(side * 0.262F * scale, 1.115F * scale, 0.0F),
-                  0.036F * scale,
-                  bronze,
-                  states);
-  }
+  // The moon lies on its back round the sun.
+  BuildingOutline moon = Outline::arc({}, {0.285F, 0.285F}, 172.0F, 368.0F, 18);
+  const BuildingOutline hollow =
+      Outline::arc({0.0F, 0.075F}, {0.225F, 0.235F}, 352.0F, 188.0F, 16);
+  moon.insert(moon.end(), hollow.begin(), hollow.end());
+  Detail::add_figure(desc,
+                     moon,
+                     base + QVector3D(0.0F, 0.740F * scale, 0.0F),
+                     BuildingFacadePlane::XY,
+                     scale,
+                     -0.030F * scale,
+                     0.030F * scale,
+                     bronze,
+                     states,
+                     1.0F);
 }
 
 } // namespace Render::GL

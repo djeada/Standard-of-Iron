@@ -214,7 +214,10 @@ auto tanit_figure() -> Figure {
   auto const her = std::make_shared<const Tanit>();
   Figure figure;
   figure.size = 1.12F;
-  figure.plinth = {.half_x = 0.300F, .half_z = 0.300F, .shaft = 0.180F};
+  figure.plinth = {.half_x = 0.300F,
+                   .half_z = 0.300F,
+                   .shaft = 0.180F,
+                   .lamps = Material::SoulFlame};
   figure.add([her](const QVector3D& p) { return her->dress(p); },
              {-0.20F, -0.01F, -0.34F},
              {0.22F, 1.62F, 0.34F},

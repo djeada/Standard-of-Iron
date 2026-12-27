@@ -819,16 +819,6 @@ void submit_home_activity(const DrawContext& ctx,
     const auto lamp = activity->lamp_state(id, ctx.animation_time);
     const auto lamp_at = to_world(anchor.lamp);
     if (lamp.strength > 0.01F && visible(lamp_at, 1.0F)) {
-      auto model = ctx.model;
-      model.translate(anchor.lamp);
-      auto glow = model.column(3);
-      model = QMatrix4x4{};
-      model.setColumn(3, glow);
-      submit_render_instance(
-          out,
-          RenderInstance{.archetype = &lamp_glow_archetype(),
-                         .world = model,
-                         .alpha_multiplier = 0.42F * lamp.strength * house_gain});
       Render::LocalLight light;
       light.position = lamp_at + QVector3D(0.0F, 0.45F, 0.0F);
       light.color = lamp.color;

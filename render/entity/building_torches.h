@@ -15,9 +15,7 @@ struct TorchMount {
   QVector3D at;
   QVector3D outward{0.0F, 0.0F, 1.0F};
 
-  bool brazier{false};
-
-  bool ghost{false};
+  bool soul{false};
 };
 
 void submit_building_torches(const DrawContext& ctx,

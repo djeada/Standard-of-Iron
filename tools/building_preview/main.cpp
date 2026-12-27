@@ -354,26 +354,14 @@ auto preview_scale(std::string_view kind) -> QVector3D {
 auto catalog_draw(const BuildingPreview::Subject& subject,
                   Render::GL::BuildingState state) -> Render::GL::RenderFunc {
   using namespace Render::GL;
-  const auto type = subject.kind();
   const auto& name = subject.source->name;
   const bool punic = subject.nation == "carthage";
   const auto team = subject.nation == "iberians" ? Nation::k_iberian_materials.cloth
                     : punic                      ? Nation::k_carthage_materials.cloth
                                                  : Nation::k_roman_materials.cloth;
   const auto seed = home_placement_seed(0.F, 0.F, 1U);
-  TownPalette palette{team};
-  if (name.find("upgrade_") != std::string::npos) {
-    palette[1] = punic ? Carthage::BuildingPalette::k_sandstone_light
-                       : Roman::BuildingPalette::k_limestone;
-    palette[2] = punic ? Carthage::BuildingPalette::k_teal
-                       : Roman::BuildingPalette::k_blue_accent;
-  } else if (type == "home") {
-    const auto home = home_palette_slots(punic, team, seed, state);
-    std::copy(home.begin(), home.end(), palette.begin());
-  } else if (type == "home_tenement" || type.starts_with("marketplace_")) {
-    palette = punic ? carthage_town_palette(team, seed, state)
-                    : roman_town_palette(team, seed, state);
-  }
+  const TownPalette palette = punic ? carthage_town_palette(team, seed, state)
+                                    : roman_town_palette(team, seed, state);
   const auto* model = &building_archetype_set(name).for_state(state);
   return [model, palette](const DrawContext& draw, ISubmitter& out) {
     submit_building_instance(out, draw, *model, palette);

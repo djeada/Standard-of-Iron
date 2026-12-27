@@ -74,10 +74,18 @@ wall_merlon_colors(const WallPalette& palette) -> Battlement::MerlonColors {
   return palette.painted_band ? palette.band : palette.masonry_accent;
 }
 
+// The leaning course a stone wall stands on, and its towers and stairs with it.
+[[nodiscard]] inline auto wall_base_color(const WallPalette& palette) -> QVector3D {
+  return (palette.wood_mid + palette.earth_light) * 0.5F;
+}
+
+// Of stone a walk lies on corbels, of timber on struts.
 auto build_wall_walk_span_desc(std::string_view name_prefix,
-                               const WallPalette& palette) -> BuildingArchetypeDesc;
+                               const WallPalette& palette,
+                               bool masonry) -> BuildingArchetypeDesc;
 auto build_wall_walk_landing_desc(std::string_view name_prefix,
-                                  const WallPalette& palette) -> BuildingArchetypeDesc;
+                                  const WallPalette& palette,
+                                  bool masonry) -> BuildingArchetypeDesc;
 // The stair on either hand of a man who looks out of the town: 1 right, -1 left.
 inline auto wall_stair_name(std::string_view name_prefix, int hand) -> std::string {
   return std::string(name_prefix) +
@@ -85,7 +93,7 @@ inline auto wall_stair_name(std::string_view name_prefix, int hand) -> std::stri
 }
 auto build_wall_walk_stair_desc(std::string_view name_prefix,
                                 const WallPalette& palette,
-                                int material,
+                                bool masonry,
                                 int hand) -> BuildingArchetypeDesc;
 auto build_wall_ladder_desc(std::string_view name_prefix,
                             const WallPalette& palette) -> BuildingArchetypeDesc;

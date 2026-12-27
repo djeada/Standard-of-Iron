@@ -112,7 +112,10 @@ panel(const QVector3D& p, float low, float high, float half_width) -> float {
 auto stela_figure() -> Figure {
   Figure figure;
   figure.size = 1.35F;
-  figure.plinth = {.half_x = 0.170F, .half_z = 0.330F, .shaft = 0.020F};
+  figure.plinth = {.half_x = 0.170F,
+                   .half_z = 0.330F,
+                   .shaft = 0.020F,
+                   .lamps = Material::SoulFlame};
   figure.add(slab, {-0.09F, -0.02F, -0.24F}, {0.09F, 1.32F, 0.24F}, 0.0085F, 900);
   figure.add(
       sign_of_tanit, {0.02F, 0.10F, -0.16F}, {0.08F, 0.60F, 0.16F}, 0.0052F, 420);

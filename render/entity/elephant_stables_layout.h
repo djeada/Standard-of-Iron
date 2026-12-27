@@ -10,39 +10,35 @@
 // scale 1, so a stall fits the same war elephant the stables recruit.
 namespace Render::GL::ElephantStables {
 
-inline constexpr float k_half_x = 5.65F;
-inline constexpr float k_back_z = -5.0F;
-inline constexpr float k_front_z = 5.0F;
+// What the commander walks round is what stands here.
+namespace Lot = Game::Visuals::Town::ElephantStablesLot;
 
-inline constexpr float k_hall_half_x = 5.30F;
-inline constexpr float k_hall_front_z = -1.7F;
-inline constexpr float k_plinth_top = 0.34F;
-inline constexpr float k_bay_half_width = 1.35F;
-inline constexpr float k_bay_top = 2.62F;
-inline constexpr float k_wall_top = 3.05F;
-inline constexpr float k_cornice_top = 3.32F;
-inline constexpr std::array<float, 3> k_bay_x{-3.35F, 0.0F, 3.35F};
+inline constexpr float k_hall_half_x = Lot::k_hall.half_x;
+inline constexpr float k_hall_rear_z = Lot::k_hall.z - Lot::k_hall.half_z;
+inline constexpr float k_hall_front_z = Lot::k_hall.z + Lot::k_hall.half_z;
+inline constexpr float k_deck = Lot::k_hall.top;
+
+// The ways into the stalls, and the piers between them.
+inline constexpr float k_way_half = 1.35F;
+inline constexpr float k_way_top = 2.62F;
+inline constexpr std::array<float, 3> k_way_x{-3.35F, 0.0F, 3.35F};
 inline constexpr std::array<float, 4> k_pier_x{-5.0F, -1.675F, 1.675F, 5.0F};
-inline constexpr float k_pier_half_width = 0.325F;
 
-inline constexpr float k_gate_half_width = 1.30F;
+// The middle line of the yard's wall, with a pillar where it turns and on either side
+// of the gate.
+inline constexpr float k_yard_half_x = 5.52F;
+inline constexpr float k_yard_front_z = 4.93F;
 inline constexpr float k_gate_pillar_x = 1.62F;
-inline constexpr float k_gate_pillar_top = 2.30F;
 
-inline constexpr float k_trough_x = 5.0F;
-inline constexpr float k_trough_z0 = -0.9F;
-inline constexpr float k_trough_z1 = 2.0F;
-inline constexpr float k_trough_top = 0.56F;
+// Steps from which a mahout climbs onto his elephant.
+inline constexpr float k_steps_x0 = Lot::k_steps.x - Lot::k_steps.half_x;
+inline constexpr float k_steps_x1 = Lot::k_steps.x + Lot::k_steps.half_x;
+inline constexpr float k_steps_deck_z0 = Lot::k_steps.z - Lot::k_steps.half_z;
+inline constexpr float k_steps_deck_z1 = Lot::k_steps.z + Lot::k_steps.half_z;
+inline constexpr float k_steps_foot_z = 2.55F;
 
-inline constexpr float k_ramp_x0 = -5.40F;
-inline constexpr float k_ramp_x1 = -4.20F;
-inline constexpr float k_ramp_deck_z0 = -1.45F;
-inline constexpr float k_ramp_deck_z1 = -0.05F;
-inline constexpr float k_ramp_deck_top = 1.62F;
-inline constexpr float k_ramp_foot_z = 2.55F;
-
-inline constexpr QVector3D k_fodder_heap{4.25F, 0.0F, 4.15F};
-inline constexpr QVector3D k_hay_stack{-4.6F, 0.0F, 4.3F};
+inline constexpr QVector3D k_fodder_heap{4.25F, 0.0F, 4.05F};
+inline constexpr QVector3D k_hay_stack{-4.55F, 0.0F, 4.0F};
 
 // Ambient elephants: one dozes in the west stall, one drinks at the trough,
 // one is walked round the paddock by its mahout.
@@ -55,15 +51,5 @@ inline constexpr float k_walk_radius_x = 1.75F;
 inline constexpr float k_walk_radius_z = 1.55F;
 
 inline constexpr QVector3D k_selection_scale{6.0F, 0.0F, 5.5F};
-
-// What the commander walks round is what stands here.
-namespace Lot = Game::Visuals::Town::ElephantStablesLot;
-static_assert(Lot::k_hall.half_x == k_hall_half_x && Lot::k_hall.top == k_cornice_top &&
-              Game::Visuals::Town::same_measure(Lot::k_hall.z + Lot::k_hall.half_z,
-                                                k_hall_front_z) &&
-              Game::Visuals::Town::same_measure(Lot::k_hall.z - Lot::k_hall.half_z,
-                                                k_back_z));
-static_assert(Lot::k_ramp.top == k_ramp_deck_top && Lot::k_trough.top == k_trough_top &&
-              Lot::k_trough.x == k_trough_x && Lot::k_gate.half_x == k_gate_half_width);
 
 } // namespace Render::GL::ElephantStables

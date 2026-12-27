@@ -30,6 +30,7 @@
 #include "render/entity/entity_presentation.h"
 #include "render/entity/home_activity.h"
 #include "render/entity/mercenary_camp_layout.h"
+#include "render/entity/town_palette.h"
 #include "render/frame/draw_context.h"
 #include "render/frame/draw_resources.h"
 #include "render/frame/entity_appearance.h"
@@ -375,32 +376,20 @@ void draw_camp_banner(const DrawContext& ctx, ISubmitter& out, const QVector3D& 
   const QVector3D base =
       k_pavilion +
       QVector3D(-k_pavilion_half_x - 0.45F, 0.0F, k_pavilion_half_z + 0.35F);
-  BarracksFlagRenderer::draw_hanging_banner(
-      ctx,
-      out,
-      unit,
-      ctx.resources->white(),
-      team,
-      purple,
-      {.pole_base = base,
-       .pole_height = 3.4F,
-       .pole_radius = 0.05F,
-       .banner_width = 0.85F,
-       .banner_height = 1.15F,
-       .connector_drop_ratio = 0.5F,
-       .pole_color = QVector3D(0.30F, 0.20F, 0.15F),
-       .beam_color = QVector3D(0.30F, 0.20F, 0.15F),
-       .connector_color = bronze,
-       .ornament_offset = QVector3D(0.0F, 3.52F, 0.0F),
-       .ornament_size = QVector3D(0.07F, 0.16F, 0.07F),
-       .ornament_color = bronze,
-       .ring_count = 2,
-       .ring_y_start = 0.5F,
-       .ring_spacing = 0.9F,
-       .ring_height = 0.03F,
-       .ring_radius_scale = 1.6F,
-       .ring_color = bronze},
-      &cloth);
+  BarracksFlagRenderer::draw_hanging_banner(ctx,
+                                            out,
+                                            unit,
+                                            ctx.resources->white(),
+                                            team,
+                                            purple,
+                                            {.pole_base = base,
+                                             .pole_height = 3.4F,
+                                             .pole_radius = 0.05F,
+                                             .banner_width = 0.85F,
+                                             .banner_height = 1.15F,
+                                             .wood = QVector3D(0.30F, 0.20F, 0.15F),
+                                             .metal = bronze},
+                                            &cloth);
 }
 
 const std::array<QVector3D, 1> k_smoke{k_fire + QVector3D(0.0F, 0.75F, 0.0F)};
@@ -424,8 +413,8 @@ void register_camp(EntityRendererRegistry& registry, std::string_view nation_slu
         }
         const BuildingState state = presented_building_state(presentation, ctx);
         const QVector3D team = Render::entity_color(*ctx.entity);
-        const std::array<QVector3D, 1> palette{team};
-        submit_building_instance(out, ctx, set->for_state(state), palette);
+        submit_building_instance(
+            out, ctx, set->for_state(state), carthage_town_palette(team, 0U, state));
         draw_building_selection_overlay(out, ctx, selection);
         if (state == BuildingState::Destroyed) {
           return;

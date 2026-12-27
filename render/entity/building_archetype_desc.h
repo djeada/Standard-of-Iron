@@ -10,6 +10,8 @@
 #include <vector>
 
 #include "render/entity/building_blocks.h"
+#include "render/entity/building_cloth.h"
+#include "render/entity/building_extrusion.h"
 #include "render/entity/building_state.h"
 #include "render/frame/recorded_mesh_cmd.h"
 #include "render/frame/render_archetype.h"
@@ -25,7 +27,10 @@ enum class BuildingPartKind : std::uint8_t {
   RotatedBox,
   PaletteRotatedBox,
   AxialMesh,
-  TaperedBox
+  TaperedBox,
+  Extrusion,
+  Cloth,
+  Water
 };
 
 // How far the bottom and top faces of a tapered box reach towards its corners,
@@ -56,6 +61,16 @@ auto operator&(BuildingStateMask lhs, BuildingStateMask rhs) -> BuildingStateMas
 inline constexpr auto k_building_state_mask_intact =
     static_cast<BuildingStateMask>((1U << 0U) | (1U << 1U));
 
+// A section drawn out along x (0), y (1) or z (2) between two places on that axis. Its
+// points are (z, y) if it runs along x, (x, z) along y and (x, y) along z.
+struct ExtrusionRun {
+  int axis{0};
+  float from{0.0F};
+  float to{0.0F};
+  // See building_extrusion_mesh.
+  float mitre{0.0F};
+};
+
 struct BuildingPartDesc {
   BuildingPartKind kind{BuildingPartKind::Box};
 
@@ -73,6 +88,12 @@ struct BuildingPartDesc {
   Material* material{nullptr};
   BuildingMeshSource* mesh_source{nullptr};
   BuildingTaper taper{};
+  // Of an extrusion: its section, filling the box from -1 to 1, and the axis it runs.
+  BuildingOutline outline;
+  int axis{0};
+  float mitre{0.0F};
+  // Of a cloth, its edges taken from the middle of the box round it.
+  BuildingSheet sheet;
   BuildingStateMask states{BuildingStateMask::All};
 };
 
@@ -145,6 +166,23 @@ public:
                       BuildingStateMask states = BuildingStateMask::All,
                       std::source_location origin = std::source_location::current());
   void
+  add_palette_axial_mesh(BuildingMeshSource& source,
+                         const QVector3D& start,
+                         const QVector3D& end,
+                         float radius,
+                         std::uint8_t palette_slot,
+                         BuildingStateMask states = BuildingStateMask::All,
+                         std::source_location origin = std::source_location::current());
+  // A flat sheet of water that fills a round or a square basin. `floor` is the color of
+  // what lies under it. See basin.h.
+  void add_water(BuildingMeshSource& source,
+                 const QVector3D& middle,
+                 float half_x,
+                 float half_z,
+                 const QVector3D& floor,
+                 BuildingStateMask states = BuildingStateMask::All,
+                 std::source_location origin = std::source_location::current());
+  void
   add_palette_cylinder(const QVector3D& start,
                        const QVector3D& end,
                        float radius,
@@ -152,7 +190,35 @@ public:
                        BuildingStateMask states = BuildingStateMask::All,
                        std::source_location origin = std::source_location::current());
 
+  void add_extrusion(const BuildingOutline& outline,
+                     const ExtrusionRun& run,
+                     const QVector3D& color,
+                     BuildingStateMask states = BuildingStateMask::All,
+                     std::source_location origin = std::source_location::current());
+  void
+  add_palette_extrusion(const BuildingOutline& outline,
+                        const ExtrusionRun& run,
+                        std::uint8_t palette_slot,
+                        BuildingStateMask states = BuildingStateMask::All,
+                        std::source_location origin = std::source_location::current());
+
+  void add_cloth(const BuildingSheet& sheet,
+                 const QVector3D& dye,
+                 BuildingStateMask states = BuildingStateMask::All,
+                 std::source_location origin = std::source_location::current());
+  void add_palette_cloth(const BuildingSheet& sheet,
+                         std::uint8_t palette_slot,
+                         BuildingStateMask states = BuildingStateMask::All,
+                         std::source_location origin = std::source_location::current());
+
+  void add_fire(const RenderArchetypeFire& fire) { m_fires.push_back(fire); }
+  [[nodiscard]] auto fires() const -> const std::vector<RenderArchetypeFire>& {
+    return m_fires;
+  }
+
   void scale_uniformly(float factor);
+  // Turns what looked along +z so that it looks along -x, as a market square does.
+  void turn_to_minus_x();
 
   // The next piece of this wall or arcade begins this far from the middle along x (0)
   // or z (2). What runs up to there goes on beneath it, so that no seam shows.
@@ -174,11 +240,20 @@ private:
                                const QVector3D& b,
                                BuildingStateMask states,
                                std::source_location origin) const -> BuildingPartDesc;
+  [[nodiscard]] auto
+  make_extrusion(const BuildingOutline& outline,
+                 const ExtrusionRun& run,
+                 BuildingStateMask states,
+                 std::source_location origin) const -> BuildingPartDesc;
+  [[nodiscard]] auto make_cloth(const BuildingSheet& sheet,
+                                BuildingStateMask states,
+                                std::source_location origin) const -> BuildingPartDesc;
 
   std::string m_name;
   std::string m_label;
   int m_material{0};
   std::vector<BuildingPartDesc> m_parts;
+  std::vector<RenderArchetypeFire> m_fires;
   std::vector<BuildingContinuation> m_continuations;
 };
 
@@ -191,6 +266,7 @@ inline constexpr int k_building_material_wood = 2;
 inline constexpr int k_building_material_cloth = 3;
 inline constexpr int k_building_material_leather = 4;
 inline constexpr int k_building_material_ceramic = 9;
+inline constexpr int k_building_material_water = 8;
 
 class BuildingPartMaterial {
 public:

@@ -17,6 +17,7 @@ layout(location = 10) in vec4 a_instance_palette3;
 layout(location = 11) in vec3 a_part_color;
 layout(location = 12) in vec4 a_part_material;
 
+#include "cloth_frame.glsl"
 #include "environment_lighting.glsl"
 #include "frame_data.glsl"
 
@@ -32,6 +33,7 @@ flat out vec4 v_instance_tint;
 // FarmMesh tags flexible blades, stems and ears with U = -1.
 const float k_flexible_plant_u = -1.0;
 const int k_material_plant = 6;
+const int k_material_cloth = 3;
 
 vec3 soi_transform_normal(mat3 m, vec3 n) {
   mat3 cofactor = mat3(cross(m[1], m[2]), cross(m[2], m[0]), cross(m[0], m[1]));
@@ -102,9 +104,21 @@ void main() {
     float bend = smoothstep(0.072, 0.23, a_position.y);
     world_pos4.xz += surface_wind_direction() * (0.16 * gust * bend);
   }
+  vec2 frame = a_tex_coord;
+  if (base_material == k_material_cloth && soi_is_hung_cloth(frame)) {
+    float loose = soi_cloth_looseness(frame);
+    if (!unseen && !ghost) {
+      // It lifts with the gust, and a slower wave runs through it towards the hem.
+      float time = environment_cloud_time() * 1.35;
+      float gust = wind_gust(world_pos4.xz, time);
+      float wave = sin(4.1 * time + 3.4 * frame.y - 2.3 * frame.x + world_pos4.x);
+      world_pos4.y += loose * (0.055 * (gust - 0.45) + 0.022 * gust * wave);
+      world_pos4.xz += surface_wind_direction() * (loose * gust * 0.022 * (1.0 + wave));
+    }
+  }
   v_world_pos = world_pos4.xyz;
   v_normal = soi_transform_normal(mat3(model), a_normal);
-  v_tex_coord = a_tex_coord;
+  v_tex_coord = frame;
   v_ground_height = a_instance_model_col1.w;
 
   v_instance_tint = soi_building_instance_tint(

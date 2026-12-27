@@ -218,6 +218,8 @@ void Backend::execute_static_batch(const StaticBuildingBatch& batch,
   }
   render_state().disable(GL_POLYGON_OFFSET_FILL);
   CullFaceScope const no_backs(true);
+  // Water in a building marks itself with an alpha above one, which must not blend.
+  BlendScope const solid(false);
   for (const std::uint32_t index : batch.front_to_back()) {
     const StaticBatchDraw& draw = batch.draws()[index];
     m_last_playback_stats.static_batch_hidden += draw.count - draw.seen;
@@ -234,6 +236,7 @@ void Backend::execute_static_batch(const StaticBuildingBatch& batch,
     // Those come last.
     if (draw.ghost) {
       render_state().disable(GL_CULL_FACE);
+      render_state().enable(GL_BLEND);
     }
     m_mesh_instancing_pipeline->draw_merged(
         *draw.mesh,

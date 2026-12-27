@@ -9,6 +9,7 @@ layout(location = 4) in vec4 a_instance_model_col1;
 layout(location = 5) in vec4 a_instance_model_col2;
 layout(location = 6) in vec4 a_instance_color_alpha;
 
+#include "cloth_frame.glsl"
 #include "frame_data.glsl"
 
 uniform int u_material_id;
@@ -43,6 +44,9 @@ void main() {
   v_world_pos = world_pos4.xyz;
   v_normal = soi_transform_normal(mat3(model), a_normal);
   v_tex_coord = a_tex_coord;
+  if (u_material_id == 3 && soi_is_hung_cloth(v_tex_coord)) {
+    soi_cloth_looseness(v_tex_coord);
+  }
   v_instance_color = a_instance_color_alpha.rgb;
   v_instance_alpha = a_instance_color_alpha.a;
   v_material_id = u_material_id;

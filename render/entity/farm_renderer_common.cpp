@@ -10,6 +10,7 @@
 #include "render/entity/building_decay.h"
 #include "render/entity/farm_activity_submit.h"
 #include "render/entity/farm_worker_props.h"
+#include "render/frame/entity_appearance.h"
 #include "render/frame/submitter.h"
 
 namespace Render::GL {
@@ -47,7 +48,11 @@ void register_farm_renderer_variant(EntityRendererRegistry& registry,
           stage = farm->growth_stage();
         }
         const BuildingState state = presented_building_state(presentation, ctx);
-        submit_building_instance(out, ctx, config.archetype(state, stage));
+        submit_building_instance(
+            out,
+            ctx,
+            config.archetype(state, stage),
+            config.palette(Render::entity_color(*ctx.entity), 0U, state));
         submit_farm_activity(
             ctx, out, config.nation_slug == "carthage", presentation.farm);
         submit_building_torches(ctx, out, config.torches);

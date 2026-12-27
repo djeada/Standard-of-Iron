@@ -1,4 +1,5 @@
 #version 330 core
+#include "basin_water.glsl"
 #include "directional_shadows.glsl"
 #include "environment_lighting.glsl"
 #include "frame_data.glsl"
@@ -98,6 +99,21 @@ void main() {
     soi_material = k_material_mineral;
   }
   int soi_damage_tier = v_material_id / 10;
+  if (soi_material == k_material_water) {
+    vec3 view_dir = normalize(u_camera_pos - v_world_pos);
+    vec4 water = basin_water(v_world_pos, normal, view_dir, v_tex_coord, color);
+#if SOI_QUALITY_TIER > SOI_TIER_LOW
+    float shade = directional_shadow_amount(v_world_pos, normal);
+    water.rgb = mix(water.rgb, water.rgb * environment_shadow_tint(), shade);
+#endif
+    water.rgb += color * local_lighting(v_world_pos, normal);
+    frag_color = vec4(water.rgb, soi_resolve_ghost_alpha(v_instance_alpha));
+#ifdef SOI_OPAQUE_ONLY
+    // As in river.frag: what is more than opaque mirrors the scene.
+    frag_color.a = 1.0 + water.a;
+#endif
+    return;
+  }
   vec3 surface_normal = normal;
 #if SOI_QUALITY_TIER > SOI_TIER_LOW
   normal = soi_material_normal(v_world_pos, normal, soi_material);
@@ -195,15 +211,12 @@ void main() {
     float reach = 1.0 - smoothstep(1.4, 3.2, storey);
     color += albedo * soi_lamplight(v_world_pos, surface_normal, v_ground_height) *
              (reach * k_lamp_wall_gain);
-    // A dark opening in a wall is a room with a lamp in it, in most houses:
-    // the black behind a window, or a door or shutter of dark timber.
-    float room_void = 1.0 - smoothstep(0.112, 0.132, tint_luma);
-    float dark_timber = (soi_material == k_material_wood && v_instance_tint.a < 1.03)
-                            ? (1.0 - smoothstep(0.24, 0.31, tint_luma)) *
-                                  (1.0 - smoothstep(2.6, 3.4, storey))
-                            : 0.0;
-    float opening =
-        max(room_void, 0.35 * dark_timber) * wall_face * smoothstep(0.35, 0.65, storey);
+    // The black behind a window or an open door is a room with a lamp in it, in most
+    // houses. Wood, however dark, never is: posts and yards would light up as well.
+    float room_void = soi_material == k_material_wood
+                          ? 0.0
+                          : 1.0 - smoothstep(0.112, 0.132, tint_luma);
+    float opening = room_void * wall_face * smoothstep(0.35, 0.65, storey);
     if (opening > 0.0) {
       vec2 room = floor(v_world_pos.xz * 0.34) + floor(v_world_pos.y * 0.72) * 13.0;
       // Neighbouring rooms share an evening activity bias.

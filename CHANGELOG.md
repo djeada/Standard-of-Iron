@@ -23,6 +23,24 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ### Changed
 
+- **The towns are built anew.** Every building of a nation now has the same walls, socles,
+  doors, roofs and crown mouldings, so a street looks as if the same masons had worked on it.
+    - Stables, marketplaces, market halls, stalls, houses, tenements, docks, farms and
+      barracks have new shapes, and so have the elephant stables, the workshop and the camps.
+    - The stairs on town walls are solid flights with a kerb and a store under them, and
+      the sign of the city stands over its gates on a block of its own.
+    - Awnings, stalls, tents and banners are woven wool that sags between rough poles
+      and stirs in the wind. The striped shades with a cut edge are gone.
+    - Fountains, troughs, wells and house basins hold the same water as the rivers: it
+      moves, mirrors the sky and the walls round it, and runs from its spouts in an arc.
+    - Torches, fire bowls, hearths and forges burn with the same flames as a house on
+      fire. Rome burns orange. The soul fire of Carthage, the graves and the grave priest
+      is blue.
+    - Ships carry a carved horse's or goose's head and a fan of plumes over the stern.
+    - At night only windows and open doors are lit. Dark posts, cranes and oars glowed
+      yellow as well, and pale discs hung before the doors of tenements.
+    - An upgraded house gets a real second storey with a balcony. Towers and walls get
+      buttresses, and two standards in your colours go up before every other building.
 - **A wall of little men instead of the grey bars.** The controls of a battle stand on a
   low wall at the foot of the screen, and the rest of the picture belongs to the field.
     - An order is a man doing it, goods are a heap of what you own, and a squad stands
