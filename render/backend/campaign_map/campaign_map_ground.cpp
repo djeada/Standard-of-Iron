@@ -336,6 +336,7 @@ void CampaignMapRenderer::draw_quiet_places(const QMatrix4x4& mvp) {
                static_cast<GLsizeiptr>(vertices.size() * sizeof(float)),
                vertices.data(),
                GL_STREAM_DRAW);
+  Render::GL::note_buffer_storage(vertices.size() * sizeof(float), true);
   constexpr GLsizei k_stride = 5 * sizeof(float);
   constexpr std::array<GLint, 3> k_sizes{2, 2, 1};
   std::size_t offset = 0;

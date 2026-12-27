@@ -54,7 +54,8 @@ void burn(const DrawContext& ctx,
           const RenderArchetypeFire& fire,
           const Glow& glow,
           std::uint32_t seed) {
-  // Whitewash throws blue back almost whole: at full strength it turns into a white glare.
+  // Whitewash throws blue back almost whole: at full strength it turns into a white
+  // glare.
   constexpr float k_soul_share = 0.34F;
   const float coverage = ambient_visibility(ctx.distance_sq, k_far_metres);
   const float time = ctx.animation_time;
