@@ -171,7 +171,12 @@ Item {
 
                         property int selected_index: -1
 
+                        objectName: "loadGameListView"
                         spacing: Theme.spacingSmall
+                        onSelected_indexChanged: Qt.callLater(function () {
+                                if (loadListView.selected_index >= 0 && loadListView.selected_index < loadListView.count)
+                                    loadListView.positionViewAtIndex(loadListView.selected_index, ListView.Contain);
+                            })
 
                         model: ListModel {
                             id: loadListModel
