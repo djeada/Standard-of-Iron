@@ -216,7 +216,7 @@ TEST_F(MissionStartupTest, ModdedTroopsKeepIdentityAcrossForcesAndSaves) {
     return file.open(QIODevice::WriteOnly) && file.write(data) == data.size();
   };
   ASSERT_TRUE(write("hillwatch/manifest.json", R"({
-    "schema":1,"id":"hillwatch","version":"1.0.0","engine":"0.4","name":"Hillwatch",
+    "schema":1,"id":"hillwatch","version":"1.0.0","engine":"0.5","name":"Hillwatch",
     "troops":[{"id":"hillwatch.guard","name":"Hill Guard","base":"spearman",
                "health":937,"speed":2.5,"melee_damage":71,"vision_range":19}],
     "nations":[{"id":"hillwatch.watch","name":"The Watch","base":"roman_republic",

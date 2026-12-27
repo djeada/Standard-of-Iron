@@ -55,7 +55,7 @@ protected:
   QTemporaryDir directory;
   QJsonObject manifest{{"id", "hillwatch"},
                        {"schema", 1},
-                       {"engine", "0.4"},
+                       {"engine", "0.5"},
                        {"name", "Hillwatch"},
                        {"version", "1.0.0"}};
 };

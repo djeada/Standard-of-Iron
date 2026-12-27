@@ -9,7 +9,26 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-12-27
+
 ### Added
+
+- **The Iron Dragon.** The Iron Sepulcher has a beast that flies over walls and water and
+  breathes fire. You meet it in the last fights of Iron Sepulcher Watch and Hold the
+  Sepulcher Bridge, and an established host of the dead can raise one of its own.
+    - A ring on the ground closes while it draws breath. Get your men out of it: the
+      dragon keeps to that spot, and the ground burns for four seconds.
+    - When it finds no troops it sets fire to a building.
+    - Swords do not reach it. Archers do, all through its dive and its climb.
+
+- **Mods.** Open Mods in the main menu to switch on missions, maps, soldiers, nations,
+  translations, sounds and animations made by other players. A mod is a folder of data
+  without scripts. The Hillwatch example is a small mission to play and to copy, and
+  `docs/MODS.md` explains the rest. Saves made with mods are kept apart from your others,
+  and multiplayer is closed while a mod is active.
+
+- **Landmarks.** Rome has its Colosseum and the Curia Julia, Carthage the palace on the
+  Byrsa and the Admiralty.
 
 - **French and Italian.** Choose Français or Italiano in Settings to switch the
   interface, tutorial, field manual and campaign text. For one session, launch
@@ -34,6 +53,18 @@ may change in any release — see [Save compatibility](#save-compatibility).
     - On a clear day the sun is warmer and shadows are deeper. Dry ground is no longer
       mustard yellow.
     - Graphics quality Low gets the new light but keeps its plain surfaces.
+
+- **Spells and fights look as heavy as they are.**
+    - The grave priest hurls his fireball with the whole arm, and it drags a tail of fire
+      behind it. Lightning gathers in the philosopher's palm before it strikes. Burning,
+      frozen and poisoned arrows each leave their own trail.
+    - Men plant their feet when they strike, throw or take a blow, and find their guard
+      again afterwards.
+- **Veterans and beasts have new gear and new skins.** Veteran elephants wear bronze and
+  iron on their tusks and a guard on the brow. Elephants have creased skin, dusty legs and
+  curved ivory. The skeletons of the Sepulcher have real skulls, jaws and ribs.
+- **The far bank at the Sepulcher Bridge is a graveyard,** and you see it from the start.
+  The dead who wait there stay hidden.
 
 - **The towns are built anew.** Every building of a nation now has the same walls, socles,
   doors, roofs and crown mouldings, so a street looks as if the same masons had worked on it.
@@ -103,6 +134,8 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ### Fixed
 
+- **Enemy assaults no longer stand still.** A company that gave up on one order could wait
+  forever for the next.
 - **Troops keep out of walls, gates and stairs.** Soldiers go up a stair step by step,
   keep to the boards of the walk and come down the way they went up. A commander you
   lead yourself takes the same stairs, and from outside he climbs over the parapet.
@@ -2123,7 +2156,8 @@ While the project is at 0.x this is the intended behaviour, and any release may
 trigger it. Before 1.0 the policy needs to become one of: migrate forward, or
 warn the player before the wipe rather than only writing to the log.
 
-[unreleased]: https://github.com/djeada/Standard-of-Iron/compare/v0.4.2...HEAD
+[unreleased]: https://github.com/djeada/Standard-of-Iron/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/djeada/Standard-of-Iron/compare/v0.4.2...v0.5.0
 [0.4.2]: https://github.com/djeada/Standard-of-Iron/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/djeada/Standard-of-Iron/compare/v0.3.0...v0.4.1
 [0.4.0]: https://github.com/djeada/Standard-of-Iron/compare/v0.3.0...v0.4.0

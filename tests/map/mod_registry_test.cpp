@@ -44,7 +44,7 @@ protected:
     QJsonObject spec{{"id", id},
                      {"version", "1.0.0"},
                      {"schema", 1},
-                     {"engine", "0.4"},
+                     {"engine", "0.5"},
                      {"name", id}};
     for (auto it = extra.begin(); it != extra.end(); ++it) {
       spec.insert(it.key(), it.value());
@@ -92,7 +92,7 @@ TEST_F(ModRegistryTest, RejectsIncompatibleAndConflictingPacksOnlyWhenSelected) 
   ASSERT_TRUE(pack("clash", {}, "another"));
   ASSERT_TRUE(registry().initialize(dir.path()));
   EXPECT_FALSE(registry().set_enabled("old", true));
-  EXPECT_TRUE(registry().error().contains("engine 0.4"));
+  EXPECT_TRUE(registry().error().contains("engine 0.5"));
   EXPECT_TRUE(registry().error().contains("targets 0.1"));
   EXPECT_FALSE(registry().set_enabled("future", true));
   EXPECT_TRUE(registry().error().contains("schema 1"));

@@ -281,7 +281,7 @@ TEST_F(SaveLoadServiceTest, DisablingModsRestoresTheBaseSlotsAndRejectsModdedImp
   ASSERT_TRUE(manifest.open(QIODevice::WriteOnly));
   ASSERT_GT(
       manifest.write(
-          R"({"id":"hillwatch","name":"Hillwatch","version":"1.0.0","schema":1,"engine":"0.4"})"),
+          R"({"id":"hillwatch","name":"Hillwatch","version":"1.0.0","schema":1,"engine":"0.5"})"),
       0);
   manifest.close();
   const QString path = directory.filePath("hillwatch.soisave");

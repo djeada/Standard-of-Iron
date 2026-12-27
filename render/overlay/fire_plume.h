@@ -6,7 +6,6 @@
 #include <cmath>
 #include <numbers>
 
-#include "game/systems/render_effects_frame.h"
 #include "render/entity/spell_effects.h"
 #include "render/frame/fire.h"
 #include "render/frame/frame_submitter.h"

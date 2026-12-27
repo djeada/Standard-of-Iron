@@ -32,7 +32,7 @@ A small working manifest for an existing mission file looks like this.
 ```json
 {
     "schema": 1,
-    "engine": "0.4",
+    "engine": "0.5",
     "id": "riverguard",
     "version": "1.0.0",
     "name": "River Guard",
@@ -44,7 +44,7 @@ The mission file needs its own ID, such as `riverguard.ford`. Use [last_watch.js
 
 ### Manifest rules
 
-- Use UTF-8 JSON. The five fields above the content list are required. Schema 1 matches the engine's major and minor version exactly. Patch updates within 0.4 are compatible. Use three decimal components for your mod version.
+- Use UTF-8 JSON. The five fields above the content list are required. Schema 1 matches the engine's major and minor version exactly. Patch updates within 0.5 are compatible. Use three decimal components for your mod version.
 - Package IDs start with a lowercase ASCII letter and contain up to 48 lowercase letters, digits, underscores or hyphens. Troop, nation and mission IDs use `package.local_id` with the same rules for each part. Each content ID has one owner. Duplicate package IDs invalidate both copies.
 - Optional metadata includes `description`, `author` and `license`. Use plain text. Unknown fields in the manifest, troop definitions and nation presets are errors. Check the spelling and the reported entry if validation fails.
 - `"dependencies": ["riverguard"]` requires players to enable River Guard first. List every other package whose units or nations you reference. `"load_after": ["riverguard"]` only orders the two packages when both are enabled. Among packages ready to load, the first ID in alphabetical order wins. Cycles are errors.
