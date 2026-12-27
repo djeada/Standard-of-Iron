@@ -102,6 +102,19 @@ forest and get within 5.5 m. Firing from cover preserves concealment. Even
 after the target is visible, the forest reduces ordinary ranged damage to
 60% of its usual value.
 
+### Surviving an Iron Dragon
+
+Keep archers near the bridge. The dragon cruises above melee reach and dives
+to breathe fire. The inner ring closes as it inhales. Move troops outside the
+outer ring before the shot lands. The dragon commits to that spot, so running
+can leave it scorching empty ground. Wait four seconds before crossing the
+burning patch.
+
+With no troops in reach, a dragon without orders can attack an exposed enemy
+building. Even a hit on the edge of a large building can light it. Each
+damaging breath refreshes the same seven-second fire. Archers can hit the
+dragon throughout its dive and climb.
+
 ### Melee and damage
 
 A melee lock keeps opponents in contact through a swing. Locked troops can

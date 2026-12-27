@@ -6,13 +6,16 @@
 #include <numbers>
 #include <optional>
 
+#include "../../core/ambient_session.h"
 #include "../../core/commander_ride.h"
 #include "../../core/component_gameplay.h"
+#include "../../core/ownership_constants.h"
 #include "../../core/world.h"
 #include "../../units/spawn_type.h"
 #include "../combat_rules.h"
 #include "../defensive_unit_layout_service.h"
 #include "../formation_combat_geometry.h"
+#include "../owner_registry.h"
 #include "../rpg_combat_system/body_wounds.h"
 #include "../rpg_combat_system/rpg_commander_damage.h"
 #include "../rpg_combat_system/rpg_damage_resolver.h"
@@ -21,7 +24,9 @@
 #include "damage_application.h"
 #include "damage_processor.h"
 #include "mounted_charge_processor.h"
+#include "structure_combat.h"
 #include "structure_fire.h"
+#include "target_rules.h"
 
 namespace Game::Systems::Combat {
 
@@ -339,13 +344,19 @@ auto fire_reaches(Engine::Core::Entity& unit,
   if (!centre_only) {
     return FormationCombat::blast_reaches(unit, impact, radius);
   }
+  // Fireballs strike the near face. The centre of a large building can be
+  // outside the blast even on a direct hit.
+  if (is_building(&unit)) {
+    return structure_surface_distance(unit, impact) <= radius;
+  }
   float const dx = at.position.x - impact.x();
   float const dz = at.position.z - impact.z();
   return dx * dx + dz * dz <= radius * radius;
 }
 
 [[nodiscard]] auto
-can_affect_with_fire(int attacker_owner_id,
+can_affect_with_fire(const OwnerRegistry* owners,
+                     int attacker_owner_id,
                      bool friendly_fire,
                      Engine::Core::EntityID attacker_id,
                      const Engine::Core::Entity* candidate,
@@ -358,7 +369,7 @@ can_affect_with_fire(int attacker_owner_id,
     return false;
   }
   if (!friendly_fire && attacker_owner_id != 0 &&
-      candidate_unit->owner_id == attacker_owner_id) {
+      are_friends(owners, attacker_owner_id, candidate_unit->owner_id)) {
     return false;
   }
   return true;
@@ -963,6 +974,7 @@ auto resolve_projectile_area_impact_hit(Engine::Core::World* world,
 
   auto const* special_attack = resolve_special_attack(world, request.attacker_id);
   int const attacker_owner = projectile_attacker_owner_id(world, request.attacker_id);
+  auto const& owners = *Game::Session::services_for(*world).owners;
   float const radius = std::max(k_min_projectile_area_radius, request.radius);
   float const splash_multiplier = std::max(0.0F, request.splash_damage_multiplier);
   bool const dragon_fire = request.projectile_kind == ProjectileKind::Fireball &&
@@ -981,7 +993,8 @@ auto resolve_projectile_area_impact_hit(Engine::Core::World* world,
       continue;
     }
 
-    if (!can_affect_with_fire(attacker_owner,
+    if (!can_affect_with_fire(&owners,
+                              attacker_owner,
                               request.friendly_fire,
                               request.attacker_id,
                               candidate,
@@ -994,6 +1007,12 @@ auto resolve_projectile_area_impact_hit(Engine::Core::World* world,
                       request.impact_point,
                       radius,
                       dragon_fire)) {
+      continue;
+    }
+
+    if (dragon_fire && is_building(candidate) &&
+        (Game::Core::is_neutral_owner(candidate_unit->owner_id) ||
+         !may_attack(owners, attacker_owner, candidate, {}))) {
       continue;
     }
 
@@ -1038,8 +1057,9 @@ auto resolve_projectile_area_impact_hit(Engine::Core::World* world,
 auto apply_fire_patch_contact_effect(Engine::Core::World* world,
                                      Engine::Core::Entity& fire_patch_entity,
                                      Engine::Core::Entity& target) -> bool {
-  (void)world;
-  if (fire_patch_entity.has_component<Engine::Core::PendingRemovalComponent>() ||
+  // Structures already have a separate fire clock, started by the impact.
+  if (is_building(&target) ||
+      fire_patch_entity.has_component<Engine::Core::PendingRemovalComponent>() ||
       target.has_component<Engine::Core::PendingRemovalComponent>()) {
     return false;
   }
@@ -1051,13 +1071,8 @@ auto apply_fire_patch_contact_effect(Engine::Core::World* world,
   auto* target_unit = target.get_component<Engine::Core::UnitComponent>();
   auto* target_transform = target.get_component<Engine::Core::TransformComponent>();
   if (fire_patch == nullptr || fire_patch_transform == nullptr ||
-      target_transform == nullptr ||
-      (target_unit != nullptr && Game::Units::is_flying(target_unit->spawn_type)) ||
-      !can_affect_with_fire(fire_patch->attacker_owner_id,
-                            fire_patch->friendly_fire,
-                            fire_patch->attacker_id,
-                            &target,
-                            target_unit)) {
+      target_transform == nullptr || target_unit == nullptr ||
+      Game::Units::is_flying(target_unit->spawn_type)) {
     return false;
   }
 
@@ -1072,7 +1087,15 @@ auto apply_fire_patch_contact_effect(Engine::Core::World* world,
     return false;
   }
 
-  return refresh_burning_status_from_fire_patch(target, *fire_patch);
+  auto const* owners =
+      world != nullptr ? Game::Session::services_for(*world).owners : nullptr;
+  return can_affect_with_fire(owners,
+                              fire_patch->attacker_owner_id,
+                              fire_patch->friendly_fire,
+                              fire_patch->attacker_id,
+                              &target,
+                              target_unit) &&
+         refresh_burning_status_from_fire_patch(target, *fire_patch);
 }
 
 auto resolve_mounted_charge_impact_hit(

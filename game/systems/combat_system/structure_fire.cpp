@@ -7,6 +7,7 @@
 #include "../../core/component_gameplay.h"
 #include "../../core/event_manager.h"
 #include "../../core/world.h"
+#include "../../units/spawn_type.h"
 #include "damage_application.h"
 #include "target_rules.h"
 
@@ -88,8 +89,19 @@ auto apply_structure_incendiary_damage(Engine::Core::Entity& structure,
     fire->tick_interval = k_structure_fire_tick_interval;
   }
 
+  auto const* registry = structure.registry();
+  auto const* attacker =
+      registry != nullptr ? registry->try_get<Engine::Core::UnitComponent>(attacker_id)
+                          : nullptr;
   fire->attacker_id = attacker_id;
-  fire->ignition_progress += static_cast<float>(applied_damage);
+  // A dragon lights even a large roof on the first damaging hit. The ordinary
+  // fire still owns the tick clock, duration, sound and extinguishing.
+  if (attacker != nullptr &&
+      attacker->spawn_type == Game::Units::SpawnType::IronDragon) {
+    fire->ignition_progress = fire->ignition_threshold;
+  } else {
+    fire->ignition_progress += static_cast<float>(applied_damage);
+  }
   if (fire->ignition_progress < fire->ignition_threshold) {
     return false;
   }
@@ -104,7 +116,6 @@ auto apply_structure_incendiary_damage(Engine::Core::Entity& structure,
     fire->tick_accumulator = 0.0F;
     auto cue = Engine::Core::AudioCueEvent::for_owner(unit->owner_id,
                                                       "build.building_burning");
-    auto const* registry = structure.registry();
     if (const auto* transform =
             registry != nullptr ? registry->try_get<Engine::Core::TransformComponent>(
                                       structure.get_id())

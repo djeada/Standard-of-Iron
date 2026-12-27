@@ -8,6 +8,7 @@
 
 #include "../../core/commander_ride.h"
 #include "../../core/component.h"
+#include "../../core/ownership_constants.h"
 #include "../../core/world.h"
 #include "../../units/spawn_type.h"
 #include "../../units/squad.h"
@@ -275,6 +276,26 @@ void acquire_nearby_target(const Attacker& attacker,
                                   {.intent = EngagementIntent::AutoAcquired,
                                    .allow_buildings = false,
                                    .in_reach = true});
+  // Unordered dragons can burn an exposed building once the defenders are
+  // gone. Keep flying over walls and leave neutral sites for capture.
+  if (best == nullptr &&
+      attacker.unit->spawn_type == Game::Units::SpawnType::IronDragon) {
+    auto const exposed = [&](Engine::Core::Entity* target) {
+      auto const* unit = target->get_component<Engine::Core::UnitComponent>();
+      return unit != nullptr && !Game::Core::is_neutral_owner(unit->owner_id) &&
+             !Game::Units::is_wall_network_spawn(unit->spawn_type) &&
+             unit->spawn_type != Game::Units::SpawnType::WallLadder &&
+             within_guard_reach(attacker.entity, target);
+    };
+    best = find_nearest_enemy(
+        attacker.entity,
+        ctx.query,
+        stats.range,
+        nullptr,
+        exposed,
+        nullptr,
+        {.allow_buildings = true, .allow_troops = false, .in_reach = true});
+  }
   bool const melee = !is_ranged_mode(attacker.attack);
   if (best != nullptr && melee &&
       structure_separates_combatants(attacker.entity, best)) {
