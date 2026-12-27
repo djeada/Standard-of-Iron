@@ -17,6 +17,7 @@
 #include "render/creature/pipeline/tracked_bone.h"
 #include "render/entity/building_collapse.h"
 #include "render/entity/combat_dust_renderer_internal.h"
+#include "render/entity/spell_effects.h"
 #include "render/entity/structure_flames.h"
 #include "render/frame/camera_visibility.h"
 #include "render/frame/combat_dust_defaults.h"
@@ -512,55 +513,31 @@ void render_combat_dust(FrameSubmitter* renderer,
       continue;
     }
 
-    float const charge = std::clamp(presentation->combat_phase_progress, 0.0F, 1.0F);
     float const size_scale = std::max(
         0.5F, std::max({transform->scale.x, transform->scale.y, transform->scale.z}));
+    auto const caster_id = static_cast<std::uint32_t>(caster->get_id());
     if (presentation->cast == Engine::Core::CreatureCastPresentation::Thunderbolt) {
       if (!presentation->authored_action_running) {
         continue;
       }
       render_gathered_lightning(renderer,
-                                static_cast<std::uint32_t>(caster->get_id()),
+                                caster_id,
                                 size_scale,
                                 presentation->authored_action_phase,
-                                animation_time);
+                                animation_time,
+                                reduced_motion);
       continue;
     }
 
-    float const swell = std::sin(charge * std::numbers::pi_v<float>);
-    if (swell <= 0.02F) {
-      continue;
-    }
-
+    float const phase = std::clamp(presentation->combat_phase_progress, 0.0F, 1.0F);
+    float const charge = presentation->authored_action_running
+                             ? Spells::gather(presentation->authored_action_phase)
+                             : std::sin(phase * std::numbers::pi_v<float>);
     UnitFlameAnchor const hand{
         0.17F, 1.12F, 0.42F, 0.0F, 1.0F, 0.0F, QVector3D(1.0F, 0.5F, 0.1F)};
-    QVector3D const hand_position = transform_unit_anchor(*transform, hand, size_scale);
-    float const flicker =
-        0.92F + 0.08F * std::sin(animation_time * 21.0F + transform->position.x);
-
-    renderer->fireball(hand_position,
-                       QVector3D(0.36F, 0.10F, 0.02F),
-                       (0.085F + 0.115F * swell) * size_scale * flicker,
-                       0.85F * swell,
-                       animation_time * 1.6F);
-    renderer->fireball(hand_position,
-                       QVector3D(1.0F, 0.52F, 0.10F),
-                       (0.048F + 0.075F * swell) * size_scale * flicker,
-                       1.9F * swell,
-                       animation_time * 2.3F + 1.7F);
-    renderer->fireball(hand_position,
-                       QVector3D(1.0F, 0.86F, 0.52F),
-                       (0.018F + 0.032F * swell) * size_scale,
-                       2.2F * swell * swell,
-                       animation_time * 3.1F + 4.2F);
-
-    Render::LocalLight charge_light;
-    charge_light.position = hand_position;
-    // Redder than the flame itself: it falls on ground his soul-light turns green.
-    charge_light.color = QVector3D(1.0F, 0.28F, 0.05F);
-    charge_light.radius = 1.8F;
-    charge_light.intensity = 0.55F * swell;
-    renderer->local_light(charge_light);
+    auto const fallback = transform_unit_anchor(*transform, hand, size_scale);
+    render_gathered_fire(
+        *renderer, caster_id, fallback, size_scale, charge, reduced_motion);
   }
   Render::Creature::Pipeline::forget_unwatched_bones();
 

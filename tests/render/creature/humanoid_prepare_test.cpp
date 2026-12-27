@@ -4262,8 +4262,9 @@ TEST(AnimationCoreAttackPoseManifest, MountedSwordStrikeCommitsBodyAtImpact) {
   EXPECT_NEAR(sample.torso_commit, 0.10F, 0.0001F);
   EXPECT_NEAR(sample.counter_lift, 0.05F, 0.0001F);
   EXPECT_NEAR(sample.left_hand_up_offset, -0.045F, 0.0001F);
-  EXPECT_NEAR(sample.head_forward_tilt, 0.20F, 0.0001F);
-  EXPECT_NEAR(sample.head_side_tilt, 0.08F, 0.0001F);
+  // The head is already tracking the cut while the arm is halfway through.
+  EXPECT_NEAR(sample.head_forward_tilt, 0.33831F, 0.0001F);
+  EXPECT_NEAR(sample.head_side_tilt, 0.12464F, 0.0001F);
   EXPECT_STREQ(sample.debug_label, "sword_strike");
 }
 

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string_view>
+
 #include "game/units/spawn_type.h"
 
 namespace Render::GL {
@@ -8,24 +10,32 @@ namespace Render::GL {
 // authored scale, over every style and nation. A building is off screen only when
 // this sphere is; BuildingBodyFootprintTest measures the models against it.
 [[nodiscard]] constexpr auto
-building_drawn_reach(Game::Units::SpawnType type) noexcept -> float {
+building_drawn_reach(Game::Units::SpawnType type,
+                     std::string_view renderer_id = {}) noexcept -> float {
   using Game::Units::SpawnType;
   switch (type) {
   case SpawnType::Barracks:
     return 17.8F;
   case SpawnType::Temple:
-    return 10.4F;
+    return renderer_id.ends_with("/temple_admiralty") ? 13.8F : 10.4F;
   case SpawnType::Farm:
     return 10.1F;
   case SpawnType::DefenseTower:
     return 9.1F;
   case SpawnType::WallGate:
-    return 13.0F;
+    return 14.5F;
   case SpawnType::WallSegment:
     return 5.9F;
   case SpawnType::ElephantStables:
     return 8.3F;
   case SpawnType::Marketplace:
+    if (renderer_id.starts_with("troops/roman/marketplace_colosseum")) {
+      return 21.0F;
+    }
+    if (renderer_id.ends_with("/marketplace_curia_julia") ||
+        renderer_id.ends_with("/marketplace_byrsa_palace")) {
+      return 12.0F;
+    }
     return 7.0F;
   default:
     return 8.0F;

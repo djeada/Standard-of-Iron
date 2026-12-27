@@ -10,6 +10,7 @@
 #include <atomic>
 #include <chrono>
 #include <functional>
+#include <limits>
 
 namespace App::Session {
 
@@ -36,10 +37,16 @@ public:
   }
 
   [[nodiscard]] auto active() const -> bool {
-    return m_active.load(std::memory_order_acquire);
+    return m_state.load(std::memory_order_acquire) != 0;
   }
   [[nodiscard]] auto armed_load() const -> quint64 {
-    return m_armed_load.load(std::memory_order_acquire);
+    const auto state = m_state.load(std::memory_order_acquire);
+    return state == k_preparing ? 0 : state;
+  }
+  // The world may be drawn as soon as the load is armed. The overlay stays
+  // visible while the renderer warms up and presents its first frames.
+  [[nodiscard]] auto loading_world() const -> bool {
+    return m_state.load(std::memory_order_acquire) == k_preparing;
   }
   [[nodiscard]] auto waiting_for_first_frame() const -> bool {
     return armed_load() != 0;
@@ -68,8 +75,10 @@ signals:
   void first_frames_timed_out();
 
 private:
-  std::atomic_bool m_active{false};
-  std::atomic<quint64> m_armed_load{0};
+  // One publication for the render and simulation threads. Zero means idle,
+  // k_preparing holds the world, and any other value identifies an armed load.
+  static constexpr quint64 k_preparing = std::numeric_limits<quint64>::max();
+  std::atomic<quint64> m_state{0};
   quint64 m_load_sequence = 0;
   int m_frames_remaining = 0;
   QElapsedTimer m_timer;
@@ -78,7 +87,6 @@ private:
   std::chrono::milliseconds m_first_frames_timeout;
   std::chrono::milliseconds m_first_frames_remaining{0};
   bool m_window_minimized = false;
-  bool m_finalize_progress = false;
   bool m_show_objectives = false;
   bool m_wait_for_initial_ai = false;
 };

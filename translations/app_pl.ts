@@ -16042,6 +16042,18 @@ Prawy przycisk anuluje.</translation>
         <source>Merchant</source>
         <translation>Kupiec</translation>
     </message>
+    <message>
+        <source>Curia Julia · Roman Senate</source>
+        <translation>Kuria Julijska · Senat rzymski</translation>
+    </message>
+    <message>
+        <source>King&apos;s Palace · Byrsa</source>
+        <translation>Pałac królewski · Byrsa</translation>
+    </message>
+    <message>
+        <source>Admiralty · Cothon</source>
+        <translation>Admiralicja · Koton</translation>
+    </message>
 </context>
 <context>
     <name>RpgChampionBar</name>

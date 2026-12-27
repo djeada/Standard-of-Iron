@@ -18,8 +18,10 @@
 #include "render/entity/building_collapse.h"
 #include "render/entity/building_render_common.h"
 #include "render/entity/registry.h"
+#include "render/entity/wall_renderer.h"
 #include "render/entity/wall_renderer_common.h"
 #include "render/frame/entity_appearance.h"
+#include "render/frame/render_archetype.h"
 #include "render/frame/submitter.h"
 #include "render/geom/mesh.h"
 
@@ -308,6 +310,53 @@ TEST(BuildingRenderCommon, RoomsRiseBeforeTheRoofAndReducedMotionShowsTheResult)
   Motion::set_reduced_motion(true);
   EXPECT_FLOAT_EQ(at(0.0F), complete);
   Motion::set_reduced_motion(reduced);
+}
+
+TEST(BuildingRenderCommon, GateFramesAndGratesClearTheFullRoad) {
+  using namespace Render::GL;
+  using Engine::Core::GateComponent;
+  constexpr auto& k_gate = Game::Systems::WallWalk::k_gatehouse;
+  constexpr float k_tolerance = 0.001F;
+  Engine::Core::StandaloneEntity entity(106);
+  auto* unit = entity.entity().add_component<Engine::Core::UnitComponent>();
+  unit->spawn_type = Game::Units::SpawnType::WallGate;
+  unit->max_health = 100;
+  auto* gate = entity.entity().add_component<GateComponent>();
+  DrawContext ctx;
+  ctx.entity = &entity.entity();
+  ctx.model.scale(Game::Units::k_wall_gate_scale);
+  EntityRendererRegistry registry;
+  register_wall_renderer(registry);
+  for (const auto* slug :
+       {"roman", "carthage", "iberians", "roman_masonry", "carthage_masonry"}) {
+    const auto render = registry.get(building_renderer_key(slug, "wall_gate"));
+    ASSERT_TRUE(static_cast<bool>(render)) << slug;
+    for (int health : {100, 50}) {
+      unit->health = health;
+      for (float open : {0.0F, GateComponent::k_passable_open_amount, 1.0F}) {
+        gate->open_amount = open;
+        RecordingSubmitter sink;
+        render(ctx, sink);
+        // A lintel can span the whole road with every corner outside it.
+        float clearance = k_gate.tower_top;
+        for (const auto& draw : sink.meshes) {
+          auto bounds = empty_bounding_box();
+          for (const auto& vertex : draw.mesh->get_vertices()) {
+            const auto& p = vertex.position;
+            bounds.expand(draw.model.map(QVector3D(p[0], p[1], p[2])));
+          }
+          if (bounds.min.x() < k_gate.passage_half - k_tolerance &&
+              bounds.max.x() > -k_gate.passage_half + k_tolerance) {
+            clearance = std::min(clearance, bounds.min.y());
+          }
+        }
+        EXPECT_NEAR(clearance,
+                    Game::Systems::WallWalk::portcullis_lift(k_gate, open),
+                    k_tolerance)
+            << slug << " health=" << health << " open=" << open;
+      }
+    }
+  }
 }
 
 TEST(BuildingRenderCommon, ReinforcedGateTowersLeaveThePassageClear) {

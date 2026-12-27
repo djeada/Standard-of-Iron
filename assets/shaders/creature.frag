@@ -60,12 +60,19 @@ void main() {
       base, v_material_id, color_role, v_tex, v_eyelid_closure, v_mouth_gap);
   float zoom = readable_zoom(v_pos_ws);
 
+  int lighting_role = color_role;
   vec4 readable_wear = v_wear_params;
   readable_wear.x *= mix(1.0, k_readable_wear_far, zoom);
   readable_wear.y *= mix(1.0, k_readable_grime_far, zoom);
   readable_wear.z *= mix(1.0, k_readable_blood_far, zoom);
 #if SOI_SURFACE_DETAIL
   base = apply_wear(base, v_material_id, color_role, v_pos_local, readable_wear);
+#if SOI_CHARACTER_WANTS(SOI_CHARACTER_HUMANOID)
+  if (v_material_id == 0) {
+    lighting_role = equipment_lighting_role(color_role, v_tex.x);
+    base = honed_edge(base, v_tex);
+  }
+#endif
 #endif
 
   vec3 surface_normal = normalize(v_normal_ws);
@@ -73,7 +80,7 @@ void main() {
       blade_glow
           ? soi_blade_steel(base, surface_normal, v_pos_ws, u_camera_position, zoom)
           : shade_readable_character(
-                base, surface_normal, v_pos_ws, v_material_id, color_role, zoom);
+                base, surface_normal, v_pos_ws, v_material_id, lighting_role, zoom);
   float shadow =
       v_shadow >= 0.0 ? v_shadow : directional_shadow_amount(v_pos_ws, surface_normal);
   color *= mix(vec3(1.0), environment_shadow_tint(), shadow);
@@ -97,7 +104,7 @@ void main() {
                                v_pos_ws,
                                u_camera_position,
                                v_material_id,
-                               color_role,
+                               lighting_role,
                                zoom);
 #if SOI_SURFACE_DETAIL
   color = finish_close_surface(color,
@@ -106,7 +113,7 @@ void main() {
                                v_pos_ws,
                                v_tex,
                                v_material_id,
-                               color_role,
+                               lighting_role,
                                v_role_color_count,
                                v_eyelid_closure,
                                finish == k_role_polished_metal_flag);

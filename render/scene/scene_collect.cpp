@@ -15,6 +15,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <unordered_map>
 #include <unordered_set>
@@ -175,19 +176,21 @@ float compute_unit_cull_radius(const Engine::Core::UnitComponent& unit,
 }
 
 float building_cull_radius(Game::Units::SpawnType type,
-                           const Engine::Core::TransformComponent& transform) {
+                           const Engine::Core::TransformComponent& transform,
+                           std::string_view renderer_id) {
   const QVector3D authored =
       Game::Units::building_transform_scale(Game::Units::spawn_type_name(type));
   const float grown = std::max({std::abs(transform.scale.x) / authored.x(),
                                 std::abs(transform.scale.y) / authored.y(),
                                 std::abs(transform.scale.z) / authored.z()});
-  return building_drawn_reach(type) * grown;
+  return building_drawn_reach(type, renderer_id) * grown;
 }
 
 float get_unit_cull_radius(const Engine::Core::UnitComponent& unit,
-                           const Engine::Core::TransformComponent& transform) {
+                           const Engine::Core::TransformComponent& transform,
+                           std::string_view renderer_id) {
   if (Game::Units::is_building_spawn(unit.spawn_type)) {
-    return building_cull_radius(unit.spawn_type, transform);
+    return building_cull_radius(unit.spawn_type, transform, renderer_id);
   }
   const float base_radius = get_unit_base_cull_radius(unit.spawn_type);
   if (!is_formation_render_spawn(unit.spawn_type)) {
@@ -307,7 +310,7 @@ void Renderer::collect_unit_entries(Engine::Core::World& world,
           QVector3D const position(
               transform->position.x, transform->position.y, transform->position.z);
           float const radius = std::max(
-              get_unit_cull_radius(*unit_comp, *transform),
+              get_unit_cull_radius(*unit_comp, *transform, renderable->renderer_id),
               published_soldier_extent(world,
                                        entity_id,
                                        position,
@@ -366,7 +369,8 @@ void Renderer::collect_unit_entries(Engine::Core::World& world,
         unit_pos.setY(unit_pos.y() + creature_presentation->jump_height_offset);
       }
       float const cull_radius = std::max(
-          get_unit_cull_radius(*unit_comp, *cached.transform),
+          get_unit_cull_radius(
+              *unit_comp, *cached.transform, cached.renderable->renderer_id),
           published_soldier_extent(world,
                                    entity_id,
                                    unit_pos,

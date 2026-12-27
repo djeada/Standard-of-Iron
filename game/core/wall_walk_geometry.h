@@ -279,8 +279,8 @@ inline constexpr float k_siege_bridge_height = k_crest_height - 0.04F;
 
 // The gatehouse: two square towers either side of the road and a bridge between them.
 // It takes the place of three pieces of wall, and its towers stand on the next two. The
-// road beneath is open up to `passage_top`, which clears an elephant and the flag on
-// its howdah.
+// road must clear the veteran canopy (3.03 m at scale 2.1), with room for its
+// stride even as the grates reach the passable threshold.
 struct Gatehouse {
   float passage_half;
   float tower_half;
@@ -304,12 +304,15 @@ struct Gatehouse {
             bridge_top * scale};
   }
 };
+// The two half-height grates stack side by side over the open road.
+inline constexpr float k_passage_height = 6.90F;
+inline constexpr float k_gallery_top = 1.5F * k_passage_height + 0.15F;
 inline constexpr Gatehouse k_gatehouse{.passage_half = 3.0F * k_piece_half_length,
                                        .tower_half = 1.20F,
-                                       .tower_top = 10.65F,
+                                       .tower_top = k_gallery_top + 1.95F,
                                        .bridge_half_across = 0.915F,
-                                       .passage_top = 5.70F,
-                                       .bridge_top = 8.70F};
+                                       .passage_top = k_passage_height,
+                                       .bridge_top = k_gallery_top};
 
 // Its towers and its bridge, seen from the middle of the road, which goes along `road`.
 template <typename Visit>

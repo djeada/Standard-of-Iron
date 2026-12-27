@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "strategic_event_walk.h"
+
 namespace Game::Strategic {
 
 namespace {
@@ -14,10 +16,6 @@ auto fail(QString* error, const QString& message) -> bool {
     *error = message;
   }
   return false;
-}
-
-auto known_faction(const WorldDefinition& def, const QString& faction) -> bool {
-  return faction == QLatin1String(k_neutral_faction) || def.faction(faction) != nullptr;
 }
 
 auto strength_text(const ArmyState& army) -> QString {
@@ -38,7 +36,7 @@ auto apply_controller(const WorldDefinition& def,
                       WorldState& state,
                       const Effect& effect,
                       QString* error) -> bool {
-  if (!known_faction(def, effect.faction)) {
+  if (!def.known_faction(effect.faction)) {
     return fail(error, QStringLiteral("unknown faction '%1'").arg(effect.faction));
   }
   if (def.site(effect.target) != nullptr) {
@@ -67,7 +65,7 @@ auto apply_army_effect(const WorldDefinition& def,
           error,
           QStringLiteral("create_army location '%1' is not a site").arg(effect.to));
     }
-    if (!known_faction(def, effect.faction)) {
+    if (!def.known_faction(effect.faction)) {
       return fail(error, QStringLiteral("unknown faction '%1'").arg(effect.faction));
     }
     if (!effect.commander.isEmpty() && def.commander(effect.commander) == nullptr) {
@@ -144,7 +142,7 @@ auto apply_commander(const WorldDefinition& def,
   if (def.commander(effect.target) == nullptr) {
     return fail(error, QStringLiteral("unknown commander '%1'").arg(effect.target));
   }
-  if (!effect.faction.isEmpty() && !known_faction(def, effect.faction)) {
+  if (!effect.faction.isEmpty() && !def.known_faction(effect.faction)) {
     return fail(error, QStringLiteral("unknown faction '%1'").arg(effect.faction));
   }
   if (!effect.army.isEmpty() && state.army(effect.army) == nullptr) {
@@ -159,8 +157,7 @@ auto apply_commander(const WorldDefinition& def,
   if (!effect.faction.isEmpty()) {
     commander.faction = effect.faction;
   }
-  const bool leaves_army = commander.status == CommanderStatus::Dead ||
-                           commander.status == CommanderStatus::Captured ||
+  const bool leaves_army = commander_absent(commander.status) ||
                            commander.status == CommanderStatus::Recalled;
   if (leaves_army || !effect.army.isEmpty()) {
     for (auto& army : state.armies) {
@@ -295,24 +292,12 @@ auto apply_event(const WorldDefinition& def,
                  WorldState& state,
                  const WorldEvent& event,
                  QVector<EffectError>* errors) -> bool {
-  if (state.applied_events.contains(event.id)) {
+  const auto on_error = [&](int index, const QString& message) {
     if (errors != nullptr) {
-      errors->append({event.id, -1, QStringLiteral("event already applied")});
+      errors->append({event.id, index, message});
     }
-    return false;
-  }
-  bool ok = true;
-  for (int i = 0; i < event.effects.size(); ++i) {
-    QString message;
-    if (!apply_effect(def, state, event.effects[i], &message)) {
-      ok = false;
-      if (errors != nullptr) {
-        errors->append({event.id, i, message});
-      }
-    }
-  }
-  state.applied_events.append(event.id);
-  return ok;
+  };
+  return Detail::walk_event(def, state, event, [](const Effect&) {}, on_error);
 }
 
 auto state_after(const WorldDefinition& def,

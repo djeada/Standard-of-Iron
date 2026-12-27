@@ -15,6 +15,7 @@
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/runtime_bake_guard.h"
 #include "render/frame/render_archetype.h"
+#include "render/geom/equipment_uv.h"
 #include "render/geom/primitives.h"
 #include "render/geom/sheet_mesh.h"
 
@@ -26,6 +27,20 @@ constexpr std::uint8_t k_dye = 1;
 constexpr std::uint8_t k_team = 2;
 constexpr float k_pi = std::numbers::pi_v<float>;
 
+struct Panel {
+  std::uint8_t slot;
+  float thickness;
+  float u_origin = 0.0F;
+  float lift = 0.0F;
+};
+
+// The sheet grows inward. Centre the binding over the fabric so neither
+// face of the trim is coplanar with the surface below it.
+constexpr auto binding(Panel fabric) -> Panel {
+  constexpr float k_lift = 0.002F;
+  return {k_gold, fabric.thickness + 2.0F * k_lift, 0.0F, k_lift};
+}
+
 struct Regalia {
   // RenderArchetype holds non-owning mesh views. Keep the two sets of
   // tailored panels alive for the lifetime of the baked attachments.
@@ -34,10 +49,9 @@ struct Regalia {
   GL::RenderArchetype mantle;
 
   void panel(GL::RenderArchetypeBuilder& builder,
-             std::uint8_t slot,
+             Panel surface,
              int across,
              int down,
-             float thickness,
              const auto& position) {
     GL::SheetGrid grid;
     grid.columns = across + 1;
@@ -47,11 +61,17 @@ struct Regalia {
       for (int column = 0; column <= across; ++column) {
         const float u = static_cast<float>(column) / static_cast<float>(across);
         grid.positions.push_back(position(2.0F * u - 1.0F, v));
-        grid.uvs.emplace_back(u, v);
+        grid.uvs.emplace_back(surface.u_origin + u, v);
       }
     }
-    panels.push_back(GL::make_thick_sheet_mesh(grid, false, thickness));
-    builder.add_palette_mesh(panels.back().get(), {}, slot);
+    if (surface.lift > 0.0F) {
+      const auto normals = GL::sheet_grid_normals(grid, false);
+      for (std::size_t i = 0; i < normals.size(); ++i) {
+        grid.positions[i] += normals[i] * surface.lift;
+      }
+    }
+    panels.push_back(GL::make_thick_sheet_mesh(grid, false, surface.thickness));
+    builder.add_palette_mesh(panels.back().get(), {}, surface.slot);
   }
 };
 
@@ -74,12 +94,13 @@ void roman_crest(Regalia& gear, GL::RenderArchetypeBuilder& crest) {
                      -0.010F - 0.055F * v * v + 0.003F * std::cos(16.0F * k_pi * u));
   };
   // Slim bronze crest holder sitting cleanly on the helmet bowl.
-  gear.panel(crest, k_gold, 12, 2, 0.038F, [fan](float u, float v) {
+  gear.panel(crest, {k_gold, 0.038F}, 12, 2, [fan](float u, float v) {
     return fan(u * 0.88F, 0.19F * v);
   });
   stud(crest, {0.0F, 0.192F, 0.004F}, {0.044F, 0.026F, 0.034F}, k_gold);
   // Flowing transverse horsehair crest.
-  gear.panel(crest, k_dye, 28, 5, 0.044F, [fan](float u, float v) {
+  constexpr Panel k_fan{k_dye, 0.044F, GL::EquipmentUv::k_plume};
+  gear.panel(crest, k_fan, 28, 5, [fan](float u, float v) {
     return fan(u, 0.175F + 0.825F * v);
   });
 }
@@ -98,9 +119,10 @@ void punic_crest(Regalia& gear, GL::RenderArchetypeBuilder& crest) {
                        0.018F - spread * 0.038F - v * v * 0.255F -
                            width * u * u * 0.45F);
     };
-    gear.panel(crest, k_dye, 4, 8, 0.022F, feather);
-    gear.panel(crest, k_gold, 1, 8, 0.026F, [feather](float u, float v) {
-      return feather(0.11F * u, v * 0.90F);
+    constexpr Panel k_vane{k_dye, 0.022F, GL::EquipmentUv::k_plume};
+    gear.panel(crest, k_vane, 4, 8, feather);
+    gear.panel(crest, binding(k_vane), 1, 8, [feather](float u, float v) {
+      return feather(0.11F * u, std::min(v, 0.90F));
     });
   }
 }
@@ -115,22 +137,24 @@ void dress_mantle(Regalia& gear, GL::RenderArchetypeBuilder& mantle, bool roman)
                      0.054F - (0.76F - cut) * v,
                      -0.128F - 0.175F * v + 0.056F * u * u + 0.016F * fold);
   };
-  gear.panel(mantle, k_dye, 22, 4, 0.008F, cape);
-  gear.panel(mantle, k_gold, 22, 1, 0.012F, [cape](float u, float v) {
+  constexpr Panel k_wool{k_dye, 0.008F, GL::EquipmentUv::k_mantle};
+  gear.panel(mantle, k_wool, 22, 4, cape);
+  gear.panel(mantle, binding(k_wool), 22, 1, [cape](float u, float v) {
     return cape(u, 0.925F + 0.048F * v);
   });
 
-  // Tailored shoulder drapes with fine gold edging and realistic fibula
-  // brooches fastening the cloak at the collarbones.
+  // Run both shoulders in the same direction so both outer faces point up.
+  // Only the position of the binding is mirrored.
   for (const float side : {-1.0F, 1.0F}) {
     const auto shoulder = [side](float u, float v) {
-      return QVector3D(side * (0.188F + 0.078F * u),
+      return QVector3D(side * 0.188F - 0.078F * u,
                        0.118F - 0.072F * u * u - 0.145F * v * v,
                        -0.142F + 0.275F * v);
     };
-    gear.panel(mantle, k_dye, 6, 4, 0.012F, shoulder);
-    gear.panel(mantle, k_gold, 1, 4, 0.016F, [shoulder](float u, float v) {
-      return shoulder(0.78F + 0.12F * u, v);
+    constexpr Panel k_drape{k_dye, 0.012F, GL::EquipmentUv::k_mantle};
+    gear.panel(mantle, k_drape, 6, 4, shoulder);
+    gear.panel(mantle, binding(k_drape), 1, 4, [shoulder, side](float u, float v) {
+      return shoulder(-side * 0.78F + 0.12F * u, v);
     });
     stud(mantle, {side * 0.172F, 0.006F, 0.156F}, {0.024F, 0.025F, 0.014F}, k_gold);
     stud(mantle, {side * 0.172F, 0.006F, 0.168F}, {0.012F, 0.013F, 0.007F}, k_team);
@@ -142,7 +166,7 @@ void dress_mantle(Regalia& gear, GL::RenderArchetypeBuilder& mantle, bool roman)
                      0.008F - 0.020F * v - (1.0F - u * u) * 0.054F,
                      0.188F - 0.034F * u * u);
   };
-  gear.panel(mantle, k_gold, 12, 1, 0.011F, torc);
+  gear.panel(mantle, {k_gold, 0.011F}, 12, 1, torc);
   stud(mantle, {0.0F, -0.054F, 0.194F}, {0.027F, 0.027F, 0.012F}, k_gold);
   stud(mantle, {0.0F, -0.054F, 0.204F}, {0.013F, 0.013F, 0.006F}, k_dye);
 }

@@ -16063,6 +16063,18 @@ Right-click to cancel.</source>
         <source>Merchant</source>
         <translation>التاجر</translation>
     </message>
+    <message>
+        <source>Curia Julia · Roman Senate</source>
+        <translation>كوريا يوليا · مجلس الشيوخ الروماني</translation>
+    </message>
+    <message>
+        <source>King&apos;s Palace · Byrsa</source>
+        <translation>قصر الملك · بيرصا</translation>
+    </message>
+    <message>
+        <source>Admiralty · Cothon</source>
+        <translation>دار قيادة الأسطول · الكوثون</translation>
+    </message>
 </context>
 <context>
     <name>RpgChampionBar</name>

@@ -30,7 +30,7 @@ void GameEngine::launch_multiplayer_match(const Game::Net::MatchStart& start) {
   set_selected_player_id_for_match(start.owner_id);
   m_session->set_rng_seed(start.seed);
   m_runtime.paused = false;
-  publish_client_context();
+  m_client.networked = networked_match();
   if (m_commander_view_model->active()) {
     m_commander_view_model->leave_commander_mode();
   }
@@ -41,7 +41,7 @@ void GameEngine::launch_multiplayer_match(const Game::Net::MatchStart& start) {
                 .map_path = map,
                 .player_configs = start.lobby.player_configs()});
   m_launching_multiplayer = false;
-  if (!m_runtime.loading) {
+  if (!m_loading_overlay.loading_world()) {
     drop_multiplayer_match();
   }
 }
@@ -53,7 +53,7 @@ void GameEngine::drop_multiplayer_match() {
     m_player_id_before_multiplayer.reset();
     m_session->set_rng_seed(Game::Session::SessionContext::Config{}.rng_seed);
   }
-  publish_client_context();
+  m_client.networked = networked_match();
 }
 
 void GameEngine::end_dropped_multiplayer_match() {
@@ -83,7 +83,7 @@ auto GameEngine::attach_multiplayer_match() -> bool {
   // A returning player has just had the whole battle replaced under them.
   m_world->ensure_render_snapshot();
   GameStateRestorer::rebuild_entity_cache(
-      m_world, m_entity_cache, m_runtime.local_owner_id);
+      m_world, m_entity_cache, m_client.local_owner_id);
   m_multiplayer_view_model->match_attached();
   return true;
 }

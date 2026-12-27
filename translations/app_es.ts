@@ -16035,6 +16035,18 @@ Clic derecho para cancelar.</translation>
         <source>Merchant</source>
         <translation>Mercader</translation>
     </message>
+    <message>
+        <source>Curia Julia · Roman Senate</source>
+        <translation>Curia Julia · Senado romano</translation>
+    </message>
+    <message>
+        <source>King&apos;s Palace · Byrsa</source>
+        <translation>Palacio del rey · Birsa</translation>
+    </message>
+    <message>
+        <source>Admiralty · Cothon</source>
+        <translation>Almirantazgo · Cotón</translation>
+    </message>
 </context>
 <context>
     <name>RpgChampionBar</name>

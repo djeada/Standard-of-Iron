@@ -236,6 +236,7 @@
       "paths": ["game/formation/"],
       "files": [
         "game/systems/cohort_system",
+        "game/systems/combat_actions/combat_action_catalog",
         "game/systems/combat_actions/combat_action_definition",
         "game/systems/combat_actions/weapon_trace_baked",
         "game/systems/combat_actions/weapon_trace_sampling",

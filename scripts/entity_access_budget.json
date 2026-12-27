@@ -15,7 +15,7 @@
   "game/map": 12,
   "game/mission": 22,
   "game/render_bridge": 17,
-  "game/save": 106,
+  "game/save": 12,
   "game/systems": 876,
   "game/units": 185,
   "game/wildlife": 34,

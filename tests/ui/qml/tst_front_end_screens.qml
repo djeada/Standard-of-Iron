@@ -147,6 +147,36 @@ TestCase {
         host.destroy();
     }
 
+    function test_audio_restore_does_not_write_back_to_the_mixer() {
+        var writes = [];
+        var mixer = {
+            "get_listening_preset": () => 1,
+            "get_master_volume": () => 0.75,
+            "get_music_volume": () => 0.4,
+            "get_sound_volume": () => 0.3,
+            "get_voice_volume": () => 0.9,
+            "get_ambience_volume": () => 0.8,
+            "set_master_volume": value => writes.push(["master", value]),
+            "set_music_volume": value => writes.push(["music", value]),
+            "set_sound_volume": value => writes.push(["sound", value]),
+            "set_voice_volume": value => writes.push(["voice", value]),
+            "set_ambience_volume": value => writes.push(["ambience", value])
+        };
+        var page = createTemporaryObject(audioComponent, testCase, {
+                "audio": mixer
+            });
+        verify(page !== null);
+        var slider = findChild(page, "music_volume_slider");
+        compare(slider.value, 40);
+        slider.value = 25;
+        compare(writes.length, 0);
+        slider.moved();
+        compare(writes, [["music", 0.25]]);
+        page.refresh();
+        compare(slider.value, 40);
+        compare(writes.length, 1);
+    }
+
     function test_window_mode_reflects_the_real_window() {
         var host = make(settingsComponent);
         var combo = findChild(host, "windowModeComboBox");
@@ -667,6 +697,14 @@ TestCase {
         id: hostComponent
 
         Item {
+        }
+    }
+
+    Component {
+        id: audioComponent
+
+        AudioSettings {
+            label_column: 180
         }
     }
 

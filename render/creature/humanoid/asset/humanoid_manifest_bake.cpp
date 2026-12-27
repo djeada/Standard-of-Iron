@@ -1,3 +1,5 @@
+#include "animation/locomotion_manifest.h"
+#include "animation/pose_curve.h"
 #include "animation/rig/mounted_seat.h"
 #include "render/creature/humanoid/asset/humanoid_gait_detail.h"
 #include "render/creature/humanoid/asset/humanoid_manifest_internal.h"
@@ -314,6 +316,24 @@ void orient_shield(const HumanoidClipSpec& clip, Render::GL::HumanoidPose& pose)
 
 namespace {
 
+void throw_step(Render::GL::HumanoidPose& pose,
+                const QVector3D& stride,
+                float plant,
+                float drive) {
+  // Lift the lead sole on the way out and back. Keep it flat through release.
+  auto const step = Animation::plant_step(plant);
+  pose.foot_l += QVector3D(
+      stride.x() * step.travel, stride.y() * step.lift, stride.z() * step.travel);
+  pose.foot_pitch_l += 0.16F * step.lift * (2.0F * plant - 1.0F);
+
+  // Roll the rear heel up about a fixed toe. The ankle follows a circular
+  // arc, with forward travel equal to the rise times tan(half the angle).
+  float const angle = 0.16F * drive;
+  float const rise = Animation::humanoid_foot_contact_lift(-angle);
+  pose.foot_pitch_r -= angle;
+  pose.foot_r += QVector3D(0.0F, rise, rise * std::tan(0.5F * angle));
+}
+
 void bake_sling_throw(Render::GL::HumanoidPoseController& ctrl,
                       float phase,
                       Render::GL::HumanoidPose& pose) {
@@ -381,13 +401,8 @@ void bake_sling_throw(Render::GL::HumanoidPoseController& ctrl,
   pose.hip_l_delta -= QVector3D(
       half_span * (std::cos(hip_twist) - 1.0F), 0.0F, half_span * std::sin(hip_twist));
 
-  // Lead foot steps toward the target during the set; the back heel rises as
-  // the weight rolls forward through the cast.
   float const plant = ramp(0.03F, 0.20F) * engaged;
-  float const lift = std::sin(k_pi * ramp(0.03F, 0.20F)) + std::sin(k_pi * recover);
-  pose.foot_l += QVector3D(0.03F * plant, 0.04F * lift, 0.20F * plant);
-  pose.foot_r += QVector3D(
-      0.02F * plant, 0.022F * cast * (1.0F - follow * 0.5F) * engaged, -0.07F * plant);
+  throw_step(pose, {0.03F, 0.04F, 0.20F}, plant, cast * (1.0F - follow));
   ctrl.crouch((0.030F * set + 0.035F * cast + 0.030F * follow) * engaged);
   ctrl.tilt_torso((-0.05F * set + 0.04F * cast) * engaged,
                   (-0.05F * set + 0.17F * cast + 0.04F * follow) * engaged);
@@ -516,17 +531,13 @@ void bake_humanoid_clip_frame(BakeProfile profile,
       bake_sling_throw(ctrl, phase, pose);
       break;
     case BakerAttackType::Javelin: {
-      constexpr float k_pi = std::numbers::pi_v<float>;
       float const windup = smooth01(phase / 0.34F);
       float const release = smooth01((phase - 0.34F) / 0.12F);
       float const follow = smooth01((phase - 0.46F) / 0.16F);
       float const recover = smooth01((phase - 0.62F) / 0.38F);
 
       float const plant = smooth01((phase - 0.06F) / 0.24F) * (1.0F - recover);
-      pose.foot_l += QVector3D(-0.03F * plant,
-                               0.025F * std::sin(k_pi * smooth01(phase / 0.28F)),
-                               0.18F * plant);
-      pose.foot_r += QVector3D(0.02F * plant, 0.0F, -0.06F * plant);
+      throw_step(pose, {-0.03F, 0.032F, 0.18F}, plant, release * (1.0F - follow));
       ctrl.crouch((0.035F * windup + 0.030F * follow) * (1.0F - recover));
       ctrl.tilt_torso((-0.11F * windup + 0.14F * release) * (1.0F - recover),
                       (-0.14F * windup + 0.28F * release) * (1.0F - recover));
@@ -804,7 +815,17 @@ void bake_humanoid_clip_frame(BakeProfile profile,
 
   Render::Humanoid::BonePalette palette{};
   Render::Humanoid::evaluate_skeleton(pose, QVector3D(1.0F, 0.0F, 0.0F), palette);
-  palette[static_cast<std::size_t>(HumanoidBone::Head)].rotate(head_turn);
+  auto& head = palette[static_cast<std::size_t>(HumanoidBone::Head)];
+  if (clip.attack_type == BakerAttackType::Sling ||
+      clip.attack_type == BakerAttackType::Javelin) {
+    // Let the shoulders drive through the throw while the eyes stay on target.
+    // Express world up in the head frame so this only counters the neck tilt.
+    QVector3D const up(0.0F, 1.0F, 0.0F);
+    auto const level = QQuaternion::rotationTo(up, head.transposed().mapVector(up));
+    float const aim = smooth01(phase / 0.20F) * smooth01((1.0F - phase) / 0.35F);
+    head_turn = QQuaternion::slerp({}, level, 0.80F * aim);
+  }
+  head.rotate(head_turn);
   for (std::size_t b = 0; b < Render::Humanoid::k_bone_count; ++b) {
     out_palettes.push_back(palette[b]);
   }

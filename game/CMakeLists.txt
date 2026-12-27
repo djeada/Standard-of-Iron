@@ -713,11 +713,14 @@ add_library(
     strategic/strategic_world.cpp
     strategic/strategic_geometry.cpp
     strategic/strategic_json.cpp
+    strategic/strategic_json_format.cpp
     strategic/strategic_graph.cpp
     strategic/strategic_supply.cpp
     strategic/strategic_events.cpp
     strategic/strategic_encounter.cpp
     strategic/strategic_validation.cpp
+    strategic/strategic_map_checks.cpp
+    strategic/strategic_campaign_checks.cpp
     strategic/strategic_assets.cpp
 )
 target_include_directories(soi_strategic PUBLIC .)

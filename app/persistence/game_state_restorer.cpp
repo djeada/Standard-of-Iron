@@ -15,8 +15,6 @@
 #include "game/systems/match_snapshot.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/owner_registry.h"
-#include "game/units/troop_config.h"
-#include "game/units/troop_type.h"
 #include "render/ground/biome_renderer.h"
 #include "render/ground/firecamp_renderer.h"
 #include "render/ground/fog_renderer.h"
@@ -34,34 +32,15 @@
 void GameStateRestorer::rebuild_entity_cache(Engine::Core::World* world,
                                              EntityCache& entity_cache,
                                              int local_owner_id) {
+  entity_cache.reset();
   if (world == nullptr) {
-    entity_cache.reset();
     return;
   }
 
-  entity_cache.reset();
-
-  auto& owners = Game::Session::session_for(*world).owners();
-  auto entities = world->collect_entities_with<Engine::Core::UnitComponent>();
-  for (auto* e : entities) {
-    auto* unit = e->get_component<Engine::Core::UnitComponent>();
-    if ((unit == nullptr) || unit->health <= 0) {
-      continue;
-    }
-
-    if (unit->owner_id == local_owner_id) {
-      if (unit->spawn_type == Game::Units::SpawnType::Barracks) {
-        entity_cache.player_barracks_alive = true;
-      } else {
-        int const production_cost =
-            Game::Units::TroopConfig::instance().get_production_cost(unit->spawn_type);
-        entity_cache.player_troop_count += production_cost;
-      }
-    } else if (owners.is_ai(unit->owner_id)) {
-      if (unit->spawn_type == Game::Units::SpawnType::Barracks) {
-        entity_cache.enemy_barracks_count++;
-        entity_cache.enemy_barracks_alive = true;
-      }
+  const auto& owners = Game::Session::session_for(*world).owners();
+  for (auto [id, unit] : world->view<Engine::Core::UnitComponent>()) {
+    if (unit.health > 0) {
+      entity_cache.add_unit(unit.owner_id, unit.spawn_type, local_owner_id, owners);
     }
   }
 }

@@ -1,5 +1,11 @@
 #pragma once
 
+#include <cstdint>
+
+namespace Game::Units {
+enum class SpawnType : std::uint8_t;
+}
+
 namespace Engine::Core {
 class UnitSpawnedEvent;
 class UnitDiedEvent;
@@ -11,10 +17,21 @@ class OwnerRegistry;
 
 struct EntityCache {
   int player_troop_count = 0;
-  bool player_barracks_alive = false;
-  bool enemy_barracks_alive = false;
+  int player_barracks_count = 0;
   int enemy_barracks_count = 0;
 
+  [[nodiscard]] auto player_barracks_alive() const -> bool {
+    return player_barracks_count > 0;
+  }
+  [[nodiscard]] auto enemy_barracks_alive() const -> bool {
+    return enemy_barracks_count > 0;
+  }
+
+  // Rebuilding from a save and applying live spawns must cost the same.
+  void add_unit(int owner_id,
+                Game::Units::SpawnType type,
+                int local_owner_id,
+                const Game::Systems::OwnerRegistry& owners);
   void apply_spawn(const Engine::Core::UnitSpawnedEvent& event,
                    int local_owner_id,
                    const Game::Systems::OwnerRegistry& owners);
@@ -22,10 +39,12 @@ struct EntityCache {
                    int local_owner_id,
                    const Game::Systems::OwnerRegistry& owners);
 
-  void reset() {
-    player_troop_count = 0;
-    player_barracks_alive = false;
-    enemy_barracks_alive = false;
-    enemy_barracks_count = 0;
-  }
+  void reset() { *this = {}; }
+
+private:
+  void apply_delta(int owner_id,
+                   Game::Units::SpawnType type,
+                   int local_owner_id,
+                   const Game::Systems::OwnerRegistry& owners,
+                   int delta);
 };

@@ -3,7 +3,9 @@
 #include <QElapsedTimer>
 #include <QString>
 
+#include <cstdint>
 #include <memory>
+#include <optional>
 #include <string>
 
 class AudioCoordinator;
@@ -24,6 +26,10 @@ class NationRegistry;
 
 namespace App::Models {
 class AudioSystemProxy;
+}
+
+namespace Render::GL {
+class Camera;
 }
 
 namespace App::Core {
@@ -49,6 +55,10 @@ public:
 
   void set_frontend_context(const QString& context);
 
+  static void place_listener(const Render::GL::Camera& camera,
+                             Engine::Core::World* world,
+                             std::optional<std::uint64_t> commander);
+  void end_match(const std::string& map_path);
   void shutdown(const std::string& map_path);
 
 private:

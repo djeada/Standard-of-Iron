@@ -1,6 +1,7 @@
 #include "render/entity/siege_renderer_common.h"
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <memory>
 #include <numbers>
@@ -10,17 +11,39 @@
 #include "game/core/component_gameplay.h"
 #include "game/core/death_sequence.h"
 #include "game/core/world.h"
+#include "render/entity/cart_wheel.h"
+#include "render/entity/turned_profile.h"
 #include "render/frame/draw_resources.h"
 #include "render/frame/entity_appearance.h"
 #include "render/frame/frame_submitter.h"
 #include "render/frame/terrain_contact.h"
 #include "render/geom/primitives.h"
+#include "render/geom/shared_geometry_cache.h"
 #include "render/geom/transforms.h"
 
 namespace Render::GL {
 
 namespace {
 constexpr float k_siege_max_ground_tilt_degrees = 20.0F;
+
+// Match the sixteen facets of the cart rim. The iron band fits over the
+// outer edge, leaving both cheeks of the timber visible.
+auto wheel_tyre() -> Mesh* {
+  static auto* mesh = SharedGeometryCache::instance().get_or_build(
+      geometry_key("siege/wheel_tyre"), [] {
+        constexpr std::array<ProfileRing, 7> rings{{
+            {0, .977F},
+            {.13F, 1},
+            {.87F, 1},
+            {1, .977F},
+            {1, .929F},
+            {0, .929F},
+            {0, .977F},
+        }};
+        return turned_profile(rings, 16, false);
+      });
+  return mesh;
+}
 } // namespace
 
 auto siege_winding(float progress) -> float {
@@ -133,32 +156,28 @@ void draw_siege_wheel(ISubmitter& out,
   auto wheel = model;
   wheel.translate(hub);
   wheel.rotate(roll * 180.0F / std::numbers::pi_v<float>, 1.0F, 0.0F, 0.0F);
-  auto* cylinder_mesh = get_unit_cylinder(12);
-  const auto cylinder =
-      [&](const QVector3D& a, const QVector3D& b, float r, const QVector3D& color) {
-        out.mesh(cylinder_mesh,
-                 wheel * Render::Geom::cylinder_between(a, b, r),
-                 color,
-                 white,
-                 1.0F);
-      };
+  const auto axial = [&](Mesh* mesh, float half, float r, const QVector3D& color) {
+    const QVector3D axis(half, 0, 0);
+    const auto part = Render::Geom::cylinder_between(-axis, axis, r);
+    out.mesh(mesh, wheel * part, color, white);
+  };
+  axial(cart_rim(), radius * .11F, radius * .947F, wood);
+  axial(wheel_tyre(), radius * .09F, radius, iron);
 
-  constexpr int segments = 16;
-  for (int i = 0; i < segments; ++i) {
-    const float a = static_cast<float>(i) * 2.0F * std::numbers::pi_v<float> / segments;
-    const float b =
-        static_cast<float>(i + 1) * 2.0F * std::numbers::pi_v<float> / segments;
-    const QVector3D start(0.0F, std::sin(a), std::cos(a));
-    const QVector3D end(0.0F, std::sin(b), std::cos(b));
-    cylinder(start * radius * 0.84F, end * radius * 0.84F, radius * 0.12F, wood);
-    cylinder(start * radius * 0.96F, end * radius * 0.96F, radius * 0.04F, iron);
-    if (i % 2 == 0) {
-      cylinder(start * radius * 0.17F, start * radius * 0.84F, radius * 0.075F, wood);
-    }
+  auto* spoke = get_unit_tapered_cylinder(1.F, .72F, 8);
+  for (int i = 0; i < 8; ++i) {
+    const float angle = static_cast<float>(i) * std::numbers::pi_v<float> * .25F;
+    const auto radial = QVector3D(0, std::sin(angle), std::cos(angle)) * radius;
+    const auto shaft =
+        Render::Geom::cylinder_between(radial * .22F, radial * .81F, radius * .08F);
+    out.mesh(spoke, wheel * shaft, wood * 1.08F, white);
   }
-  cylinder(QVector3D(-0.045F, 0, 0), QVector3D(0.045F, 0, 0), radius * 0.25F, wood);
-  cylinder(QVector3D(-0.055F, 0, 0), QVector3D(0.055F, 0, 0), radius * 0.16F, bronze);
-  cylinder(QVector3D(-0.059F, 0, 0), QVector3D(0.059F, 0, 0), radius * 0.07F, iron);
+
+  auto* hub_mesh = get_unit_cylinder(12);
+  const float half = std::max(.045F, radius * .16F);
+  axial(hub_mesh, half, radius * .25F, wood);
+  axial(hub_mesh, half + .010F, radius * .16F, bronze);
+  axial(hub_mesh, half + .014F, radius * .07F, iron);
 }
 
 void draw_siege_regalia(const DrawContext& ctx,
@@ -198,28 +217,34 @@ void draw_siege_regalia(const DrawContext& ctx,
   const float top = (ballista ? 0.86F : 1.08F) + promotion * 0.30F;
   if (promotion > 0.0F) {
     for (const float side : {-1.0F, 1.0F}) {
+      // Seat the ballista shield on its axle cap, clear of the rolling spokes.
+      const float mount = ballista ? .421F : width + .068F;
       auto shield = ctx.model;
-      shield.translate(side * (width + 0.068F), deck + 0.065F * promotion, 0.0F);
+      shield.translate(side * mount, deck + .065F * promotion, ballista ? .02F : 0.F);
       shield.rotate(90.0F, 0.0F, 0.0F, 1.0F);
       auto disc = [&](float offset, float radius, const QVector3D& color) {
         auto layer = shield;
         layer.translate(0.0F, -side * offset, 0.0F);
-        layer.scale(radius * promotion, 0.019F, radius * promotion);
+        // The unit cylinder expects the handedness of cylinder_between.
+        layer.scale(radius * promotion, -.019F, radius * promotion);
         out.mesh(get_unit_cylinder(16), layer, color, white, 1.0F);
       };
       disc(0.0F, 0.178F, bronze);
       disc(0.014F, 0.145F, team * 0.78F);
-      disc(0.028F, 0.058F, bronze * 1.06F);
+      auto boss = shield;
+      boss.translate(0.F, -side * .023F, 0.F);
+      boss.scale(.058F * promotion, .027F * promotion, .058F * promotion);
+      out.mesh(get_unit_sphere(6, 10), boss, bronze * 1.06F, white);
 
       // Swept tapered eagle-wing blades flanking the standard finial.
       for (int i = 0; i < 3; ++i) {
         const float row = static_cast<float>(i);
-        const float span = 0.115F - 0.022F * row;
+        const float span = 0.138F - 0.022F * row;
         const QVector3D root(-width, top + (0.045F - 0.028F * row) * promotion, 0.32F);
         const QVector3D tip(-width + side * span * promotion,
                             top + (0.105F - 0.032F * row) * promotion,
                             0.32F);
-        out.mesh(get_unit_cylinder(8),
+        out.mesh(get_unit_tapered_cylinder(1.F, .24F, 8),
                  ctx.model * Render::Geom::cylinder_between(
                                  root, tip, (0.014F - 0.002F * row) * promotion),
                  bronze * 1.04F,
@@ -244,8 +269,8 @@ void draw_siege_regalia(const DrawContext& ctx,
   auto finial = ctx.model;
   finial.translate(crown);
   finial.translate(0.0F, 0.057F * promotion, 0.0F);
-  finial.scale(0.025F + 0.05F * promotion,
-               0.04F + 0.059F * promotion,
+  finial.scale(0.025F + 0.026F * promotion,
+               0.04F + 0.045F * promotion,
                0.025F + 0.035F * promotion);
   out.mesh(get_unit_sphere(6, 10), finial, bronze, white, 1.0F);
   const float seed =

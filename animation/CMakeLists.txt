@@ -18,6 +18,8 @@ add_library(
     elephant_gait_manifest.cpp
     elephant_motion_manifest.cpp
     attack_pose_manifest.cpp
+    construction_pose_manifest.cpp
+    mounted_attack_manifest.cpp
     guard_manifest.cpp
     hold_pose_manifest.cpp
     horse_gait_manifest.cpp
@@ -25,6 +27,7 @@ add_library(
     intent_manifest.cpp
     layout_manifest.cpp
     locomotion_manifest.cpp
+    locomotion_pose.cpp
     melee_swing_manifest.cpp
     micro_variation_manifest.cpp
     mounted_pose_manifest.cpp

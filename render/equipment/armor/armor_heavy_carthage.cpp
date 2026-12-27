@@ -65,13 +65,15 @@ auto armor_heavy_carthage_archetype(const std::array<QMatrix4x4, 2>& torsos)
   static const auto bronze_rim = make_garment_shell(
       {
           {0.36F, 0.938F, 0.913F},
-          {0.375F, 0.973F, 0.954F},
-          {0.47F, 0.985F, 0.963F},
-          {0.495F, 1.004F, 0.981F},
+          {0.375F, 0.985F, 0.965F, 0.0F, 0.012F},
+          {0.47F, 1.005F, 0.983F, 0.0F, 0.024F},
+          {0.495F, 1.018F, 0.993F},
           {0.51F, 0.96F, 0.92F},
       },
       32,
-      2);
+      2,
+      false,
+      8);
   builder.add_palette_mesh(
       bronze_rim.get(), torsos[1], k_carthage_heavy_bronze_core_slot, nullptr, 1.0F, 1);
 

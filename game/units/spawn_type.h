@@ -2,6 +2,7 @@
 
 #include <QString>
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <functional>
@@ -61,195 +62,134 @@ enum class SpawnType : std::uint8_t {
   IronDragon
 };
 
-inline constexpr std::size_t k_spawn_type_count =
-    static_cast<std::size_t>(SpawnType::IronDragon) + 1U;
+namespace Detail {
+
+struct SpawnEntry {
+  SpawnType type;
+  std::string_view name;
+  std::optional<TroopType> troop;
+
+  constexpr SpawnEntry(SpawnType spawn, TroopType unit)
+      : type(spawn)
+      , name(troop_type_name(unit))
+      , troop(unit) {}
+
+  constexpr SpawnEntry(SpawnType spawn, std::string_view key)
+      : type(spawn)
+      , name(key) {}
+};
+
+// Both conversion directions and both string APIs use this one mapping.
+// Troop and spawn enum values diverge after Builder.
+inline constexpr auto k_spawns = std::to_array<SpawnEntry>({
+    {SpawnType::Archer, TroopType::Archer},
+    {SpawnType::Swordsman, TroopType::Swordsman},
+    {SpawnType::Spearman, TroopType::Spearman},
+    {SpawnType::SkeletonSwordsman, TroopType::SkeletonSwordsman},
+    {SpawnType::SkeletonArcher, TroopType::SkeletonArcher},
+    {SpawnType::GravePriest, TroopType::GravePriest},
+    {SpawnType::MountedSwordsman, TroopType::MountedSwordsman},
+    {SpawnType::HorseArcher, TroopType::HorseArcher},
+    {SpawnType::HorseSpearman, TroopType::HorseSpearman},
+    {SpawnType::Healer, TroopType::Healer},
+    {SpawnType::Catapult, TroopType::Catapult},
+    {SpawnType::Ballista, TroopType::Ballista},
+    {SpawnType::Ram, TroopType::Ram},
+    {SpawnType::SiegeTower, TroopType::SiegeTower},
+    {SpawnType::Elephant, TroopType::Elephant},
+    {SpawnType::RomanLegionOrganizer, TroopType::RomanLegionOrganizer},
+    {SpawnType::RomanVeteranConsul, TroopType::RomanVeteranConsul},
+    {SpawnType::RomanFieldCommander, TroopType::RomanFieldCommander},
+    {SpawnType::CarthageSpearCommander, TroopType::CarthageSpearCommander},
+    {SpawnType::CarthageBowCommander, TroopType::CarthageBowCommander},
+    {SpawnType::CarthageSwordCommander, TroopType::CarthageSwordCommander},
+    {SpawnType::Civilian, TroopType::Civilian},
+    {SpawnType::Builder, TroopType::Builder},
+    {SpawnType::Barracks, "barracks"},
+    {SpawnType::DefenseTower, "defense_tower"},
+    {SpawnType::Home, "home"},
+    {SpawnType::WallSegment, "wall_segment"},
+    {SpawnType::Marketplace, "marketplace"},
+    {SpawnType::WallGate, "wall_gate"},
+    {SpawnType::Temple, "temple"},
+    {SpawnType::Sheep, TroopType::Sheep},
+    {SpawnType::Wolf, TroopType::Wolf},
+    {SpawnType::Farm, "farm"},
+    {SpawnType::WallLadder, "wall_ladder"},
+    {SpawnType::Slinger, TroopType::Slinger},
+    {SpawnType::Velites, TroopType::Velites},
+    {SpawnType::MercenaryCamp, "mercenary_camp"},
+    {SpawnType::ElephantStables, "elephant_stables"},
+    {SpawnType::Fabrica, "fabrica"},
+    {SpawnType::Castra, "castra"},
+    {SpawnType::SupplyWagon, "supply_wagon"},
+    {SpawnType::Philosopher, TroopType::Philosopher},
+    {SpawnType::Monkey, TroopType::Monkey},
+    {SpawnType::IronDragon, TroopType::IronDragon},
+});
+
+consteval auto index_troops() {
+  std::array<SpawnType, k_troop_type_count> result{};
+  for (const auto& entry : k_spawns) {
+    if (entry.troop) {
+      result[static_cast<std::size_t>(*entry.troop)] = entry.type;
+    }
+  }
+  return result;
+}
+
+inline constexpr auto k_troop_spawns = index_troops();
+
+consteval auto valid_spawn_index() -> bool {
+  for (std::size_t i = 0; i < k_spawns.size(); ++i) {
+    const auto& entry = k_spawns[i];
+    if (static_cast<std::size_t>(entry.type) != i || entry.name.empty()) {
+      return false;
+    }
+    for (std::size_t j = 0; j < i; ++j) {
+      if (entry.name == k_spawns[j].name) {
+        return false;
+      }
+    }
+  }
+  for (std::size_t i = 0; i < k_troop_spawns.size(); ++i) {
+    const auto spawn = static_cast<std::size_t>(k_troop_spawns[i]);
+    if (k_spawns[spawn].troop != static_cast<TroopType>(i)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+static_assert(valid_spawn_index());
+
+constexpr auto spawn_by_name(std::string_view name) -> std::optional<SpawnType> {
+  if (name == "village") {
+    return SpawnType::Barracks;
+  }
+  for (const auto& entry : k_spawns) {
+    if (name == entry.name) {
+      return entry.type;
+    }
+  }
+  return std::nullopt;
+}
+
+} // namespace Detail
+
+inline constexpr std::size_t k_spawn_type_count = Detail::k_spawns.size();
+static_assert(k_spawn_type_count ==
+              static_cast<std::size_t>(SpawnType::IronDragon) + 1U);
 
 constexpr auto spawn_type_name(SpawnType type) -> std::string_view {
-  switch (type) {
-  case SpawnType::Slinger:
-    return "slinger";
-  case SpawnType::Velites:
-    return "velites";
-  case SpawnType::SupplyWagon:
-    return "supply_wagon";
-  case SpawnType::Archer:
-    return "archer";
-  case SpawnType::Swordsman:
-    return "swordsman";
-  case SpawnType::Spearman:
-    return "spearman";
-  case SpawnType::SkeletonSwordsman:
-    return "skeleton_swordsman";
-  case SpawnType::SkeletonArcher:
-    return "skeleton_archer";
-  case SpawnType::GravePriest:
-    return "grave_priest";
-  case SpawnType::IronDragon:
-    return "iron_dragon";
-  case SpawnType::MountedSwordsman:
-    return "horse_swordsman";
-  case SpawnType::HorseArcher:
-    return "horse_archer";
-  case SpawnType::HorseSpearman:
-    return "horse_spearman";
-  case SpawnType::Healer:
-    return "healer";
-  case SpawnType::Philosopher:
-    return "philosopher";
-  case SpawnType::Catapult:
-    return "catapult";
-  case SpawnType::Ballista:
-    return "ballista";
-  case SpawnType::Ram:
-    return "ram";
-  case SpawnType::SiegeTower:
-    return "siege_tower";
-  case SpawnType::Elephant:
-    return "elephant";
-  case SpawnType::RomanLegionOrganizer:
-    return "roman_legion_organizer";
-  case SpawnType::RomanVeteranConsul:
-    return "roman_veteran_consul";
-  case SpawnType::RomanFieldCommander:
-    return "roman_field_commander";
-  case SpawnType::CarthageSpearCommander:
-    return "carthage_spear_commander";
-  case SpawnType::CarthageBowCommander:
-    return "carthage_bow_commander";
-  case SpawnType::CarthageSwordCommander:
-    return "carthage_sword_commander";
-  case SpawnType::Civilian:
-    return "civilian";
-  case SpawnType::Builder:
-    return "builder";
-  case SpawnType::Barracks:
-    return "barracks";
-  case SpawnType::DefenseTower:
-    return "defense_tower";
-  case SpawnType::Home:
-    return "home";
-  case SpawnType::WallSegment:
-    return "wall_segment";
-  case SpawnType::Marketplace:
-    return "marketplace";
-  case SpawnType::WallGate:
-    return "wall_gate";
-  case SpawnType::Temple:
-    return "temple";
-  case SpawnType::Sheep:
-    return "sheep";
-  case SpawnType::Wolf:
-    return "wolf";
-  case SpawnType::Monkey:
-    return "monkey";
-  case SpawnType::Farm:
-    return "farm";
-  case SpawnType::WallLadder:
-    return "wall_ladder";
-  case SpawnType::MercenaryCamp:
-    return "mercenary_camp";
-  case SpawnType::ElephantStables:
-    return "elephant_stables";
-  case SpawnType::Fabrica:
-    return "fabrica";
-  case SpawnType::Castra:
-    return "castra";
-  }
-  return "archer";
+  const auto index = static_cast<std::size_t>(type);
+  return index < k_spawn_type_count ? Detail::k_spawns[index].name
+                                    : Detail::k_spawns.front().name;
 }
 
 inline auto spawn_typeToQString(SpawnType type) -> QString {
-  switch (type) {
-  case SpawnType::Slinger:
-    return QStringLiteral("slinger");
-  case SpawnType::Velites:
-    return QStringLiteral("velites");
-  case SpawnType::SupplyWagon:
-    return QStringLiteral("supply_wagon");
-  case SpawnType::Archer:
-    return QStringLiteral("archer");
-  case SpawnType::Swordsman:
-    return QStringLiteral("swordsman");
-  case SpawnType::Spearman:
-    return QStringLiteral("spearman");
-  case SpawnType::SkeletonSwordsman:
-    return QStringLiteral("skeleton_swordsman");
-  case SpawnType::SkeletonArcher:
-    return QStringLiteral("skeleton_archer");
-  case SpawnType::GravePriest:
-    return QStringLiteral("grave_priest");
-  case SpawnType::IronDragon:
-    return QStringLiteral("iron_dragon");
-  case SpawnType::MountedSwordsman:
-    return QStringLiteral("horse_swordsman");
-  case SpawnType::HorseArcher:
-    return QStringLiteral("horse_archer");
-  case SpawnType::HorseSpearman:
-    return QStringLiteral("horse_spearman");
-  case SpawnType::Healer:
-    return QStringLiteral("healer");
-  case SpawnType::Philosopher:
-    return QStringLiteral("philosopher");
-  case SpawnType::Catapult:
-    return QStringLiteral("catapult");
-  case SpawnType::Ballista:
-    return QStringLiteral("ballista");
-  case SpawnType::Ram:
-    return QStringLiteral("ram");
-  case SpawnType::SiegeTower:
-    return QStringLiteral("siege_tower");
-  case SpawnType::Elephant:
-    return QStringLiteral("elephant");
-  case SpawnType::RomanLegionOrganizer:
-    return QStringLiteral("roman_legion_organizer");
-  case SpawnType::RomanVeteranConsul:
-    return QStringLiteral("roman_veteran_consul");
-  case SpawnType::RomanFieldCommander:
-    return QStringLiteral("roman_field_commander");
-  case SpawnType::CarthageSpearCommander:
-    return QStringLiteral("carthage_spear_commander");
-  case SpawnType::CarthageBowCommander:
-    return QStringLiteral("carthage_bow_commander");
-  case SpawnType::CarthageSwordCommander:
-    return QStringLiteral("carthage_sword_commander");
-  case SpawnType::Civilian:
-    return QStringLiteral("civilian");
-  case SpawnType::Builder:
-    return QStringLiteral("builder");
-  case SpawnType::Barracks:
-    return QStringLiteral("barracks");
-  case SpawnType::DefenseTower:
-    return QStringLiteral("defense_tower");
-  case SpawnType::Home:
-    return QStringLiteral("home");
-  case SpawnType::WallSegment:
-    return QStringLiteral("wall_segment");
-  case SpawnType::Marketplace:
-    return QStringLiteral("marketplace");
-  case SpawnType::WallGate:
-    return QStringLiteral("wall_gate");
-  case SpawnType::Temple:
-    return QStringLiteral("temple");
-  case SpawnType::Sheep:
-    return QStringLiteral("sheep");
-  case SpawnType::Wolf:
-    return QStringLiteral("wolf");
-  case SpawnType::Monkey:
-    return QStringLiteral("monkey");
-  case SpawnType::Farm:
-    return QStringLiteral("farm");
-  case SpawnType::WallLadder:
-    return QStringLiteral("wall_ladder");
-  case SpawnType::MercenaryCamp:
-    return QStringLiteral("mercenary_camp");
-  case SpawnType::ElephantStables:
-    return QStringLiteral("elephant_stables");
-  case SpawnType::Fabrica:
-    return QStringLiteral("fabrica");
-  case SpawnType::Castra:
-    return QStringLiteral("castra");
-  }
-  return QStringLiteral("archer");
+  const auto name = spawn_type_name(type);
+  return QString::fromLatin1(name.data(), static_cast<qsizetype>(name.size()));
 }
 
 inline auto spawn_typeToString(SpawnType type) -> std::string {
@@ -257,327 +197,19 @@ inline auto spawn_typeToString(SpawnType type) -> std::string {
 }
 
 inline auto try_parse_spawn_type(const QString& value, SpawnType& out) -> bool {
-  const QString lowered = value.trimmed().toLower();
-  if (lowered == QStringLiteral("slinger")) {
-    out = SpawnType::Slinger;
-    return true;
+  const auto key = value.trimmed().toLower().toLatin1();
+  const auto parsed =
+      Detail::spawn_by_name({key.constData(), static_cast<std::size_t>(key.size())});
+  if (!parsed) {
+    return false;
   }
-  if (lowered == QStringLiteral("velites")) {
-    out = SpawnType::Velites;
-    return true;
-  }
-  if (lowered == QStringLiteral("supply_wagon")) {
-    out = SpawnType::SupplyWagon;
-    return true;
-  }
-  if (lowered == QStringLiteral("archer")) {
-    out = SpawnType::Archer;
-    return true;
-  }
-  if (lowered == QStringLiteral("swordsman")) {
-    out = SpawnType::Swordsman;
-    return true;
-  }
-  if (lowered == QStringLiteral("spearman")) {
-    out = SpawnType::Spearman;
-    return true;
-  }
-  if (lowered == QStringLiteral("skeleton_swordsman")) {
-    out = SpawnType::SkeletonSwordsman;
-    return true;
-  }
-  if (lowered == QStringLiteral("skeleton_archer")) {
-    out = SpawnType::SkeletonArcher;
-    return true;
-  }
-  if (lowered == QStringLiteral("grave_priest")) {
-    out = SpawnType::GravePriest;
-    return true;
-  }
-  if (lowered == QStringLiteral("iron_dragon")) {
-    out = SpawnType::IronDragon;
-    return true;
-  }
-  if (lowered == QStringLiteral("horse_swordsman")) {
-    out = SpawnType::MountedSwordsman;
-    return true;
-  }
-  if (lowered == QStringLiteral("horse_archer")) {
-    out = SpawnType::HorseArcher;
-    return true;
-  }
-  if (lowered == QStringLiteral("horse_spearman")) {
-    out = SpawnType::HorseSpearman;
-    return true;
-  }
-  if (lowered == QStringLiteral("healer")) {
-    out = SpawnType::Healer;
-    return true;
-  }
-  if (lowered == QStringLiteral("philosopher")) {
-    out = SpawnType::Philosopher;
-    return true;
-  }
-  if (lowered == QStringLiteral("catapult")) {
-    out = SpawnType::Catapult;
-    return true;
-  }
-  if (lowered == QStringLiteral("ballista")) {
-    out = SpawnType::Ballista;
-    return true;
-  }
-  if (lowered == QStringLiteral("ram")) {
-    out = SpawnType::Ram;
-    return true;
-  }
-  if (lowered == QStringLiteral("siege_tower")) {
-    out = SpawnType::SiegeTower;
-    return true;
-  }
-  if (lowered == QStringLiteral("elephant")) {
-    out = SpawnType::Elephant;
-    return true;
-  }
-  if (lowered == QStringLiteral("roman_legion_organizer")) {
-    out = SpawnType::RomanLegionOrganizer;
-    return true;
-  }
-  if (lowered == QStringLiteral("roman_veteran_consul")) {
-    out = SpawnType::RomanVeteranConsul;
-    return true;
-  }
-  if (lowered == QStringLiteral("roman_field_commander")) {
-    out = SpawnType::RomanFieldCommander;
-    return true;
-  }
-  if (lowered == QStringLiteral("carthage_spear_commander")) {
-    out = SpawnType::CarthageSpearCommander;
-    return true;
-  }
-  if (lowered == QStringLiteral("carthage_bow_commander")) {
-    out = SpawnType::CarthageBowCommander;
-    return true;
-  }
-  if (lowered == QStringLiteral("carthage_sword_commander")) {
-    out = SpawnType::CarthageSwordCommander;
-    return true;
-  }
-  if (lowered == QStringLiteral("civilian")) {
-    out = SpawnType::Civilian;
-    return true;
-  }
-  if (lowered == QStringLiteral("builder")) {
-    out = SpawnType::Builder;
-    return true;
-  }
-  if (lowered == QStringLiteral("sheep")) {
-    out = SpawnType::Sheep;
-    return true;
-  }
-  if (lowered == QStringLiteral("monkey")) {
-    out = SpawnType::Monkey;
-    return true;
-  }
-  if (lowered == QStringLiteral("wolf")) {
-    out = SpawnType::Wolf;
-    return true;
-  }
-  if (lowered == QStringLiteral("barracks")) {
-    out = SpawnType::Barracks;
-    return true;
-  }
-  if (lowered == QStringLiteral("village")) {
-    out = SpawnType::Barracks;
-    return true;
-  }
-  if (lowered == QStringLiteral("defense_tower")) {
-    out = SpawnType::DefenseTower;
-    return true;
-  }
-  if (lowered == QStringLiteral("home")) {
-    out = SpawnType::Home;
-    return true;
-  }
-  if (lowered == QStringLiteral("wall_segment")) {
-    out = SpawnType::WallSegment;
-    return true;
-  }
-  if (lowered == QStringLiteral("marketplace")) {
-    out = SpawnType::Marketplace;
-    return true;
-  }
-  if (lowered == QStringLiteral("wall_gate")) {
-    out = SpawnType::WallGate;
-    return true;
-  }
-  if (lowered == QStringLiteral("temple")) {
-    out = SpawnType::Temple;
-    return true;
-  }
-  if (lowered == QStringLiteral("farm")) {
-    out = SpawnType::Farm;
-    return true;
-  }
-  if (lowered == QStringLiteral("wall_ladder")) {
-    out = SpawnType::WallLadder;
-    return true;
-  }
-  if (lowered == QStringLiteral("mercenary_camp")) {
-    out = SpawnType::MercenaryCamp;
-    return true;
-  }
-  if (lowered == QStringLiteral("elephant_stables")) {
-    out = SpawnType::ElephantStables;
-    return true;
-  }
-  if (lowered == QStringLiteral("fabrica")) {
-    out = SpawnType::Fabrica;
-    return true;
-  }
-  if (lowered == QStringLiteral("castra")) {
-    out = SpawnType::Castra;
-    return true;
-  }
-  return false;
+  out = *parsed;
+  return true;
 }
 
+// The std::string entry point intentionally requires exact spelling.
 inline auto spawn_typeFromString(const std::string& str) -> std::optional<SpawnType> {
-  if (str == "slinger") {
-    return SpawnType::Slinger;
-  }
-  if (str == "velites") {
-    return SpawnType::Velites;
-  }
-  if (str == "supply_wagon") {
-    return SpawnType::SupplyWagon;
-  }
-  if (str == "archer") {
-    return SpawnType::Archer;
-  }
-  if (str == "swordsman") {
-    return SpawnType::Swordsman;
-  }
-  if (str == "spearman") {
-    return SpawnType::Spearman;
-  }
-  if (str == "skeleton_swordsman") {
-    return SpawnType::SkeletonSwordsman;
-  }
-  if (str == "skeleton_archer") {
-    return SpawnType::SkeletonArcher;
-  }
-  if (str == "grave_priest") {
-    return SpawnType::GravePriest;
-  }
-  if (str == "iron_dragon") {
-    return SpawnType::IronDragon;
-  }
-  if (str == "horse_swordsman") {
-    return SpawnType::MountedSwordsman;
-  }
-  if (str == "horse_archer") {
-    return SpawnType::HorseArcher;
-  }
-  if (str == "horse_spearman") {
-    return SpawnType::HorseSpearman;
-  }
-  if (str == "healer") {
-    return SpawnType::Healer;
-  }
-  if (str == "philosopher") {
-    return SpawnType::Philosopher;
-  }
-  if (str == "catapult") {
-    return SpawnType::Catapult;
-  }
-  if (str == "ballista") {
-    return SpawnType::Ballista;
-  }
-  if (str == "ram") {
-    return SpawnType::Ram;
-  }
-  if (str == "siege_tower") {
-    return SpawnType::SiegeTower;
-  }
-  if (str == "elephant") {
-    return SpawnType::Elephant;
-  }
-  if (str == "roman_legion_organizer") {
-    return SpawnType::RomanLegionOrganizer;
-  }
-  if (str == "roman_veteran_consul") {
-    return SpawnType::RomanVeteranConsul;
-  }
-  if (str == "roman_field_commander") {
-    return SpawnType::RomanFieldCommander;
-  }
-  if (str == "carthage_spear_commander") {
-    return SpawnType::CarthageSpearCommander;
-  }
-  if (str == "carthage_bow_commander") {
-    return SpawnType::CarthageBowCommander;
-  }
-  if (str == "carthage_sword_commander") {
-    return SpawnType::CarthageSwordCommander;
-  }
-  if (str == "civilian") {
-    return SpawnType::Civilian;
-  }
-  if (str == "builder") {
-    return SpawnType::Builder;
-  }
-  if (str == "barracks") {
-    return SpawnType::Barracks;
-  }
-  if (str == "village") {
-    return SpawnType::Barracks;
-  }
-  if (str == "defense_tower") {
-    return SpawnType::DefenseTower;
-  }
-  if (str == "home") {
-    return SpawnType::Home;
-  }
-  if (str == "wall_segment") {
-    return SpawnType::WallSegment;
-  }
-  if (str == "marketplace") {
-    return SpawnType::Marketplace;
-  }
-  if (str == "wall_gate") {
-    return SpawnType::WallGate;
-  }
-  if (str == "temple") {
-    return SpawnType::Temple;
-  }
-  if (str == "sheep") {
-    return SpawnType::Sheep;
-  }
-  if (str == "monkey") {
-    return SpawnType::Monkey;
-  }
-  if (str == "wolf") {
-    return SpawnType::Wolf;
-  }
-  if (str == "farm") {
-    return SpawnType::Farm;
-  }
-  if (str == "wall_ladder") {
-    return SpawnType::WallLadder;
-  }
-  if (str == "mercenary_camp") {
-    return SpawnType::MercenaryCamp;
-  }
-  if (str == "elephant_stables") {
-    return SpawnType::ElephantStables;
-  }
-  if (str == "fabrica") {
-    return SpawnType::Fabrica;
-  }
-  if (str == "castra") {
-    return SpawnType::Castra;
-  }
-  return std::nullopt;
+  return Detail::spawn_by_name(str);
 }
 
 [[nodiscard]] inline auto is_skirmisher_spawn(SpawnType type) noexcept -> bool {
@@ -854,158 +486,14 @@ inline auto can_use_patrol_mode(SpawnType type) -> bool {
 }
 
 inline auto spawn_typeToTroopType(SpawnType type) -> std::optional<TroopType> {
-  switch (type) {
-  case SpawnType::Slinger:
-    return TroopType::Slinger;
-  case SpawnType::Velites:
-    return TroopType::Velites;
-  case SpawnType::Archer:
-    return TroopType::Archer;
-  case SpawnType::Swordsman:
-    return TroopType::Swordsman;
-  case SpawnType::Spearman:
-    return TroopType::Spearman;
-  case SpawnType::SkeletonSwordsman:
-    return TroopType::SkeletonSwordsman;
-  case SpawnType::SkeletonArcher:
-    return TroopType::SkeletonArcher;
-  case SpawnType::GravePriest:
-    return TroopType::GravePriest;
-  case SpawnType::IronDragon:
-    return TroopType::IronDragon;
-  case SpawnType::MountedSwordsman:
-    return TroopType::MountedSwordsman;
-  case SpawnType::HorseArcher:
-    return TroopType::HorseArcher;
-  case SpawnType::HorseSpearman:
-    return TroopType::HorseSpearman;
-  case SpawnType::Healer:
-    return TroopType::Healer;
-  case SpawnType::Philosopher:
-    return TroopType::Philosopher;
-  case SpawnType::Catapult:
-    return TroopType::Catapult;
-  case SpawnType::Ballista:
-    return TroopType::Ballista;
-  case SpawnType::Ram:
-    return TroopType::Ram;
-  case SpawnType::SiegeTower:
-    return TroopType::SiegeTower;
-  case SpawnType::Elephant:
-    return TroopType::Elephant;
-  case SpawnType::RomanLegionOrganizer:
-    return TroopType::RomanLegionOrganizer;
-  case SpawnType::RomanVeteranConsul:
-    return TroopType::RomanVeteranConsul;
-  case SpawnType::RomanFieldCommander:
-    return TroopType::RomanFieldCommander;
-  case SpawnType::CarthageSpearCommander:
-    return TroopType::CarthageSpearCommander;
-  case SpawnType::CarthageBowCommander:
-    return TroopType::CarthageBowCommander;
-  case SpawnType::CarthageSwordCommander:
-    return TroopType::CarthageSwordCommander;
-  case SpawnType::Civilian:
-    return TroopType::Civilian;
-  case SpawnType::Builder:
-    return TroopType::Builder;
-  case SpawnType::Barracks:
-    return std::nullopt;
-  case SpawnType::DefenseTower:
-    return std::nullopt;
-  case SpawnType::Home:
-    return std::nullopt;
-  case SpawnType::WallSegment:
-    return std::nullopt;
-  case SpawnType::Marketplace:
-    return std::nullopt;
-  case SpawnType::WallGate:
-    return std::nullopt;
-  case SpawnType::Temple:
-    return std::nullopt;
-  case SpawnType::Farm:
-    return std::nullopt;
-  case SpawnType::WallLadder:
-  case SpawnType::MercenaryCamp:
-  case SpawnType::ElephantStables:
-  case SpawnType::Fabrica:
-  case SpawnType::Castra:
-  case SpawnType::SupplyWagon:
-    return std::nullopt;
-  case SpawnType::Sheep:
-    return TroopType::Sheep;
-  case SpawnType::Wolf:
-    return TroopType::Wolf;
-  case SpawnType::Monkey:
-    return TroopType::Monkey;
-  }
-  return std::nullopt;
+  const auto index = static_cast<std::size_t>(type);
+  return index < k_spawn_type_count ? Detail::k_spawns[index].troop : std::nullopt;
 }
 
 inline auto spawn_typeFromTroopType(TroopType type) -> SpawnType {
-  switch (type) {
-  case TroopType::Slinger:
-    return SpawnType::Slinger;
-  case TroopType::Velites:
-    return SpawnType::Velites;
-  case TroopType::Archer:
-    return SpawnType::Archer;
-  case TroopType::Swordsman:
-    return SpawnType::Swordsman;
-  case TroopType::Spearman:
-    return SpawnType::Spearman;
-  case TroopType::SkeletonSwordsman:
-    return SpawnType::SkeletonSwordsman;
-  case TroopType::SkeletonArcher:
-    return SpawnType::SkeletonArcher;
-  case TroopType::GravePriest:
-    return SpawnType::GravePriest;
-  case TroopType::IronDragon:
-    return SpawnType::IronDragon;
-  case TroopType::MountedSwordsman:
-    return SpawnType::MountedSwordsman;
-  case TroopType::HorseArcher:
-    return SpawnType::HorseArcher;
-  case TroopType::HorseSpearman:
-    return SpawnType::HorseSpearman;
-  case TroopType::Healer:
-    return SpawnType::Healer;
-  case TroopType::Philosopher:
-    return SpawnType::Philosopher;
-  case TroopType::Catapult:
-    return SpawnType::Catapult;
-  case TroopType::Ballista:
-    return SpawnType::Ballista;
-  case TroopType::Ram:
-    return SpawnType::Ram;
-  case TroopType::SiegeTower:
-    return SpawnType::SiegeTower;
-  case TroopType::Elephant:
-    return SpawnType::Elephant;
-  case TroopType::RomanLegionOrganizer:
-    return SpawnType::RomanLegionOrganizer;
-  case TroopType::RomanVeteranConsul:
-    return SpawnType::RomanVeteranConsul;
-  case TroopType::RomanFieldCommander:
-    return SpawnType::RomanFieldCommander;
-  case TroopType::CarthageSpearCommander:
-    return SpawnType::CarthageSpearCommander;
-  case TroopType::CarthageBowCommander:
-    return SpawnType::CarthageBowCommander;
-  case TroopType::CarthageSwordCommander:
-    return SpawnType::CarthageSwordCommander;
-  case TroopType::Civilian:
-    return SpawnType::Civilian;
-  case TroopType::Builder:
-    return SpawnType::Builder;
-  case TroopType::Sheep:
-    return SpawnType::Sheep;
-  case TroopType::Wolf:
-    return SpawnType::Wolf;
-  case TroopType::Monkey:
-    return SpawnType::Monkey;
-  }
-  return SpawnType::Archer;
+  const auto index = static_cast<std::size_t>(type);
+  return index < Detail::k_troop_spawns.size() ? Detail::k_troop_spawns[index]
+                                               : SpawnType::Archer;
 }
 
 } // namespace Game::Units

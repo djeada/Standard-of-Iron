@@ -79,11 +79,17 @@ def _unique_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     return result
 
 
+def _reject_constant(token: str) -> Any:
+    """Reject NaN / Infinity / -Infinity, which are not valid JSON tokens."""
+    raise ValueError(f"invalid JSON constant: {token}")
+
+
 def reformat(text: str) -> str:
     """Canonical layout of an existing document, number text untouched."""
     return dumps(
         json.loads(
             text,
+            parse_constant=_reject_constant,
             parse_int=_Number,
             parse_float=_Number,
             object_pairs_hook=_unique_keys,

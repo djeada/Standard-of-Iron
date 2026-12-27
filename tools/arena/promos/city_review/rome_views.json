@@ -28,18 +28,18 @@
     {
       "name": "rome_D_forum",
       "view": "D",
-      "center": [30, -21],
-      "distance": 64,
-      "tilt": 36,
-      "yaw": 200
+      "center": [-50, 2],
+      "distance": 75,
+      "tilt": 38,
+      "yaw": 151
     },
     {
       "name": "rome_E_forum_low",
       "view": "E",
-      "center": [20, -40],
-      "distance": 46,
-      "tilt": 18,
-      "yaw": 215
+      "center": [-70, -27],
+      "distance": 30,
+      "tilt": 25,
+      "yaw": 158
     },
     {
       "name": "rome_F_wharves",
@@ -56,6 +56,22 @@
       "distance": 84,
       "tilt": 40,
       "yaw": 180
+    },
+    {
+      "name": "rome_F_colosseum",
+      "view": "F",
+      "center": [46, 30],
+      "distance": 98,
+      "tilt": 39,
+      "yaw": 204
+    },
+    {
+      "name": "rome_F_arcades",
+      "view": "F",
+      "center": [53, 58],
+      "distance": 43,
+      "tilt": 26,
+      "yaw": 202
     }
   ]
 }

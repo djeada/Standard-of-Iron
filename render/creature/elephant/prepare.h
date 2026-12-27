@@ -31,6 +31,8 @@ namespace Render::Elephant {
 
 using ElephantPreparation = Render::Creature::Pipeline::CreaturePreparationResult;
 
+[[nodiscard]] auto veteran_elephant_archetype() -> Creature::ArchetypeId;
+
 void prepare_elephant_render(
     const Render::GL::ElephantRendererBase& owner,
     const Render::GL::DrawContext& ctx,

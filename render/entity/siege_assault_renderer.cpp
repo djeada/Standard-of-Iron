@@ -245,8 +245,10 @@ void draw_ram_body(const DrawContext& p,
           -L - 0.08F +
           (2.0F * L + 0.16F) * static_cast<float>(i) / static_cast<float>(k_strips);
       float const zc = z0 + (L + 0.08F) / static_cast<float>(k_strips);
+      // Lift alternate overlapping hides to keep their faces distinct.
+      const float lift = i % 2 == 0 ? .030F : .034F;
       g.tilted_box({side * slope_run * 0.5F,
-                    (k_ram_eave - 0.04F + k_ram_ridge) * 0.5F + 0.03F,
+                    (k_ram_eave - 0.04F + k_ram_ridge) * 0.5F + lift,
                     zc},
                    {slope_len * 0.5F, 0.018F, (L + 0.08F) / k_strips + 0.02F},
                    {0.0F, 0.0F, 1.0F},
@@ -308,6 +310,7 @@ void draw_ram_body(const DrawContext& p,
 }
 
 constexpr float k_tower_base_half = 0.60F;
+constexpr float k_tower_wheel_radius = 0.22F;
 constexpr float k_tower_top_half = 0.46F;
 constexpr float k_tower_chassis = 0.32F;
 constexpr float k_tower_bridge_floor = Game::Units::k_siege_tower_bridge_floor;
@@ -373,6 +376,8 @@ void clad_band(const Painter& g,
     place(gap + side_half, side_half, tone + 1);
   }
 
+  // Raise the straps far enough to clear the outer face of the hide.
+  const float strap = out + .014F;
   for (float a : {-half * 0.5F, 0.0F, half * 0.5F}) {
     if (gap > 0.0F && std::abs(a) < gap) {
       continue;
@@ -381,19 +386,19 @@ void clad_band(const Painter& g,
     QVector3D size;
     switch (face) {
     case 0:
-      pos = {a, ym, out + 0.006F};
+      pos = {a, ym, strap};
       size = {0.006F, hh, 0.006F};
       break;
     case 1:
-      pos = {a, ym, -out - 0.006F};
+      pos = {a, ym, -strap};
       size = {0.006F, hh, 0.006F};
       break;
     case 2:
-      pos = {-out - 0.006F, ym, a};
+      pos = {-strap, ym, a};
       size = {0.006F, hh, 0.006F};
       break;
     default:
-      pos = {out + 0.006F, ym, a};
+      pos = {strap, ym, a};
       size = {0.006F, hh, 0.006F};
       break;
     }
@@ -421,7 +426,10 @@ void draw_tower_body(const DrawContext& p,
   for (float z : {-B, 0.0F, B}) {
     g.box({0.0F, 0.28F, z}, {B, 0.045F, 0.045F}, c.wood_frame);
   }
-  draw_wheels(ctx, out, white, c, motion, B + 0.11F, 0.22F, {-0.36F, 0.0F, 0.36F});
+  // Three axles, with a finger of clearance between adjacent tyres.
+  constexpr float radius = k_tower_wheel_radius;
+  constexpr float spacing = 2.F * radius + .01F;
+  draw_wheels(ctx, out, white, c, motion, B + .11F, radius, {-spacing, 0.F, spacing});
 
   for (float sx : {-1.0F, 1.0F}) {
     for (float sz : {-1.0F, 1.0F}) {
@@ -610,7 +618,7 @@ void register_variant(EntityRendererRegistry& registry, const Variant& v) {
                           ? history->travel[ctx.entity->get_id()]
                           : transient;
         bool const tower = v.kind == AssaultKind::Tower;
-        const float wheel = tower ? 0.22F : 0.20F;
+        const float wheel = tower ? k_tower_wheel_radius : 0.20F;
         const float track =
             tower ? k_tower_base_half + 0.11F : k_ram_half_width + 0.08F;
         const auto motion = siege_motion(ctx, state, wheel, track);

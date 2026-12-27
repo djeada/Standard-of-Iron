@@ -40,8 +40,8 @@ TEST(AmbientStateHysteresisTest,
      SettlementRelaxesToPeacefulWhenEnemyBaseAndTroopsAreFarAway) {
   Engine::Core::World world;
   EntityCache cache;
-  cache.player_barracks_alive = true;
-  cache.enemy_barracks_alive = true;
+  cache.player_barracks_count = 1;
+  cache.enemy_barracks_count = 1;
 
   add_unit(world, k_local_owner, 0.0F);
   auto* enemy = add_unit(world, k_enemy_owner, 200.0F);
@@ -73,8 +73,8 @@ TEST(AmbientStateHysteresisTest,
 TEST(AmbientStateHysteresisTest, ContactRaisesCombatOnTheNextSample) {
   Engine::Core::World world;
   EntityCache cache;
-  cache.player_barracks_alive = true;
-  cache.enemy_barracks_alive = true;
+  cache.player_barracks_count = 1;
+  cache.enemy_barracks_count = 1;
   add_unit(world, k_local_owner, 0.0F);
   add_unit(world, k_enemy_owner, 5.0F);
 
@@ -88,8 +88,8 @@ TEST(AmbientStateHysteresisTest, ContactRaisesCombatOnTheNextSample) {
 TEST(AmbientStateHysteresisTest, ASkirmisherDriftingOutOfRangeDoesNotDropCombat) {
   Engine::Core::World world;
   EntityCache cache;
-  cache.player_barracks_alive = true;
-  cache.enemy_barracks_alive = true;
+  cache.player_barracks_count = 1;
+  cache.enemy_barracks_count = 1;
   add_unit(world, k_local_owner, 0.0F);
   auto* enemy = add_unit(world, k_enemy_owner, 5.0F);
 
@@ -115,8 +115,8 @@ TEST(AmbientStateHysteresisTest, ASkirmisherDriftingOutOfRangeDoesNotDropCombat)
 TEST(AmbientStateHysteresisTest, SustainedQuietEventuallyReleasesCombat) {
   Engine::Core::World world;
   EntityCache cache;
-  cache.player_barracks_alive = true;
-  cache.enemy_barracks_alive = true;
+  cache.player_barracks_count = 1;
+  cache.enemy_barracks_count = 1;
   add_unit(world, k_local_owner, 0.0F);
   auto* enemy = add_unit(world, k_enemy_owner, 5.0F);
 
@@ -134,8 +134,8 @@ TEST(AmbientStateHysteresisTest, SustainedQuietEventuallyReleasesCombat) {
 TEST(AmbientStateHysteresisTest, DefeatIsNeverHeldBackByTheSettle) {
   Engine::Core::World world;
   EntityCache cache;
-  cache.player_barracks_alive = true;
-  cache.enemy_barracks_alive = true;
+  cache.player_barracks_count = 1;
+  cache.enemy_barracks_count = 1;
 
   AmbientStateManager manager;
   manager.update(2.0F, &world, k_local_owner, cache, QStringLiteral("defeat"));
@@ -153,8 +153,8 @@ struct Battlefield {
   int changes = 0;
 
   Battlefield() {
-    cache.player_barracks_alive = true;
-    cache.enemy_barracks_alive = true;
+    cache.player_barracks_count = 1;
+    cache.enemy_barracks_count = 1;
     add_unit(world, k_local_owner, 0.0F);
     enemy = add_unit(world, k_enemy_owner, 40.0F)
                 ->get_component<Engine::Core::TransformComponent>();

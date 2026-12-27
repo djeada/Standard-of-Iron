@@ -16,6 +16,7 @@
 #include "game/systems/nation_registry.h"
 #include "game/units/building_body.h"
 #include "game/units/building_spawn_setup.h"
+#include "game/visuals/building_asset_key.h"
 #include "render/entity/building_archetype_catalog.h"
 #include "render/entity/building_drawn_reach.h"
 #include "render/entity/home_renderer_common.h"
@@ -280,6 +281,43 @@ TEST_F(BuildingBodyFootprintTest, NoBuildingIsDrawnPastTheSphereThatCullsIt) {
           << nation << " " << drawn.renderer_key
           << ": its far edge would vanish while still on screen";
     }
+  }
+}
+
+TEST_F(BuildingBodyFootprintTest, CityLandmarkCullingCoversTheStyledMesh) {
+  using Game::Systems::NationID;
+  using Game::Units::SpawnType;
+  struct Landmark {
+    NationID nation;
+    SpawnType type;
+    const char* style;
+  };
+  constexpr std::array<Landmark, 9> k_landmarks{{
+      {NationID::RomanRepublic, SpawnType::Marketplace, "curia_julia"},
+      {NationID::RomanRepublic, SpawnType::Marketplace, "colosseum"},
+      {NationID::RomanRepublic, SpawnType::Marketplace, "colosseum_left"},
+      {NationID::RomanRepublic, SpawnType::Marketplace, "colosseum_right"},
+      {NationID::RomanRepublic, SpawnType::Marketplace, "colosseum_turn"},
+      {NationID::RomanRepublic, SpawnType::Marketplace, "colosseum_turn_left"},
+      {NationID::RomanRepublic, SpawnType::Marketplace, "colosseum_turn_right"},
+      {NationID::Carthage, SpawnType::Marketplace, "byrsa_palace"},
+      {NationID::Carthage, SpawnType::Temple, "admiralty"},
+  }};
+  for (const auto& landmark : k_landmarks) {
+    SCOPED_TRACE(landmark.style);
+    const auto type = Game::Units::spawn_type_name(landmark.type);
+    const auto key = Game::Visuals::styled_building_type(type, landmark.style);
+    const auto renderer =
+        Game::Visuals::styled_building_asset_key(landmark.nation, type, landmark.style);
+    ASSERT_EQ(renderer, Game::Visuals::building_asset_key(landmark.nation, key));
+
+    BoundsSubmitter submitter;
+    submitter.scale = Game::Units::building_transform_scale(type);
+    const std::string nation(Game::Visuals::nation_asset_slug(landmark.nation));
+    ASSERT_TRUE(measure(submitter, nation, key, 1U, {}).valid());
+    const float reach = std::sqrt(submitter.reach_squared);
+    EXPECT_GT(reach, Render::GL::building_drawn_reach(landmark.type));
+    EXPECT_LE(reach, Render::GL::building_drawn_reach(landmark.type, renderer));
   }
 }
 
