@@ -451,6 +451,11 @@ TEST(BpatRegistry, UnarmedClipsBakeGuardDistinctStrikesAndBalancedRecovery) {
     return palette[static_cast<std::size_t>(bone)].column(3).toVector3D();
   };
 
+  constexpr std::array<HumanoidBone, 3> k_stepping_feet{
+      {HumanoidBone::FootL, HumanoidBone::FootR, HumanoidBone::FootL}};
+  constexpr std::array<HumanoidBone, 3> k_planted_feet{
+      {HumanoidBone::FootR, HumanoidBone::FootL, HumanoidBone::FootR}};
+
   std::array<std::array<QMatrix4x4, 64>, 3> contacts{};
   for (std::size_t i = 0; i < k_clips.size(); ++i) {
     auto const clip = blob->clip(k_clips[i]);
@@ -474,10 +479,12 @@ TEST(BpatRegistry, UnarmedClipsBakeGuardDistinctStrikesAndBalancedRecovery) {
                     contacts[i][static_cast<std::size_t>(HumanoidBone::Pelvis)]),
               0.01F)
         << k_names[i] << " lacks hip drive";
-    EXPECT_GT(delta(guard[static_cast<std::size_t>(HumanoidBone::FootL)],
-                    contacts[i][static_cast<std::size_t>(HumanoidBone::FootL)]),
-              0.01F)
-        << k_names[i] << " lacks lead-foot movement";
+    auto const stepping = static_cast<std::size_t>(k_stepping_feet[i]);
+    auto const planted = static_cast<std::size_t>(k_planted_feet[i]);
+    EXPECT_GT(delta(guard[stepping], contacts[i][stepping]), 0.01F)
+        << k_names[i] << " lacks its step";
+    EXPECT_LT(delta(guard[planted], contacts[i][planted]), 1.0e-4F)
+        << k_names[i] << " slides its supporting foot";
   }
 
   QVector3D const jab_l = position(contacts[0], HumanoidBone::HandL);

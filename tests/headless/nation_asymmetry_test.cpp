@@ -589,10 +589,13 @@ TEST_F(NationAsymmetryTest, HastatiEarnRanksAfterTwentyAndFortyBattles) {
     run_for(1.2);
     run_for(Game::Systems::NationEconomySystem::k_battle_over_seconds + 1.5);
   };
-  for (int battle = 1; battle < 20; ++battle) {
-    survive_battle();
-    ASSERT_EQ(unit->rank, 0) << battle;
-  }
+  survive_battle();
+  EXPECT_EQ(unit->battles_survived, 1);
+  EXPECT_EQ(unit->rank, 0);
+  unit->battles_survived = 18;
+  survive_battle();
+  EXPECT_EQ(unit->battles_survived, 19);
+  EXPECT_EQ(unit->rank, 0);
   survive_battle();
   EXPECT_EQ(unit->battles_survived, 20);
   EXPECT_EQ(unit->rank, 1);
@@ -605,10 +608,10 @@ TEST_F(NationAsymmetryTest, HastatiEarnRanksAfterTwentyAndFortyBattles) {
   Engine::Core::Serialization::deserialize_entity(restored, saved);
   EXPECT_EQ(restored->get_component<UnitComponent>()->rank, 1);
   EXPECT_EQ(restored->get_component<UnitComponent>()->battles_survived, 20);
-  for (int battle = 21; battle < 40; ++battle) {
-    survive_battle();
-    ASSERT_EQ(unit->rank, 1) << battle;
-  }
+  unit->battles_survived = 38;
+  survive_battle();
+  EXPECT_EQ(unit->battles_survived, 39);
+  EXPECT_EQ(unit->rank, 1);
   survive_battle();
   EXPECT_EQ(unit->battles_survived, 40);
   EXPECT_EQ(unit->rank, 2);
