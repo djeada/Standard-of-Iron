@@ -112,6 +112,19 @@ Verifies and installs required toolchain and Qt/QML runtime modules for Linux (D
 
 Converts CSV translation files to Qt `.ts` format.
 
+It needs a CSV file (`-i`) and the `.ts` file to update (`-t`). This example imports the German CSV into a temporary directory. Run it from the repository root:
+
+```bash
+out=$(mktemp -d)
+bash scripts/csv2ts.sh -i translations/csv/app_de.csv -t translations/app_de.ts -o "$out"
+```
+
+The output is `$out/app_de.ts`. The files in `translations/` stay unchanged. Preview what the CSV changes with:
+
+```bash
+git diff --no-index translations/app_de.ts "$out/app_de.ts"
+```
+
 ### `ts2csv.sh` - Qt Translation Files to CSV
 
 Exports Qt `.ts` translation files to CSV format for easier editing.
@@ -119,7 +132,6 @@ Exports Qt `.ts` translation files to CSV format for easier editing.
 **Usage:**
 
 ```bash
-./scripts/csv2ts.sh    # Convert CSV to .ts files
 ./scripts/ts2csv.sh    # Convert .ts files to CSV
 ```
 
