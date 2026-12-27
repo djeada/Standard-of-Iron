@@ -115,6 +115,23 @@ TEST(SampleWindowTest, LifetimeAccessorsStillSeeEvictedSamples) {
   EXPECT_EQ(window.pushes(), 3U);
 }
 
+TEST(SampleWindowTest, LifetimeMaximumStartsAtTheFirstSample) {
+  SampleWindow<2> window;
+  window.push(-2.0);
+  window.push(-5.0);
+  EXPECT_DOUBLE_EQ(window.distribution().maximum, -2.0);
+  EXPECT_DOUBLE_EQ(window.lifetime_maximum(), -2.0);
+
+  window.push(-7.0);
+  EXPECT_DOUBLE_EQ(window.distribution().maximum, -5.0);
+  EXPECT_DOUBLE_EQ(window.lifetime_maximum(), -2.0);
+
+  window.clear();
+  EXPECT_DOUBLE_EQ(window.lifetime_maximum(), 0.0);
+  window.push(-9.0);
+  EXPECT_DOUBLE_EQ(window.lifetime_maximum(), -9.0);
+}
+
 TEST(SampleWindowTest, ClearResetsEverything) {
   SampleWindow<4> window;
   window.push(5.0);

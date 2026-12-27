@@ -95,8 +95,8 @@ public:
     m_cursor = (m_cursor + 1U) % Capacity;
     m_count = std::min<std::size_t>(m_count + 1U, Capacity);
     m_total += value;
+    m_maximum = m_pushes == 0U ? value : std::max(m_maximum, value);
     ++m_pushes;
-    m_maximum = std::max(m_maximum, value);
   }
 
   void clear() noexcept {
