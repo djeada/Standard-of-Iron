@@ -826,7 +826,12 @@ def make_structure(key: str, structure: dict, path_name: str) -> Placeable:
             "start/end, so it has no position to check"
         )
 
-    body = building_body(body_type)
+    style = str(structure.get("style", ""))
+    body = building_body(body_type, style)
+    # The end bays carry a gallery over the gatehouse. Like the towers in a
+    # wall run, their masonry joins the gate on either side of the passage.
+    arena = body_type == "marketplace" and style.startswith("colosseum")
+    gate_bay = arena and style.endswith(("_left", "_right"))
     facing = math.radians(structure_facing(structure))
     cosine, sine = math.cos(facing), math.sin(facing)
     offset_x = body.offset_x * cosine + body.offset_z * sine
@@ -842,12 +847,12 @@ def make_structure(key: str, structure: dict, path_name: str) -> Placeable:
         half_x=body.width * 0.5,
         half_z=body.depth * 0.5,
         rotation=-facing,
-        priority=priority,
+        priority=PRIORITY_IMMOVABLE if arena else priority,
         payload=structure,
         body_type=body_type,
         avoids_roads=body_type not in WALL_TYPES,
         avoids_slope_rims=body_type not in WALL_TYPES,
-        is_ring=body_type in WALL_TYPES,
+        is_ring=body_type in WALL_TYPES or gate_bay,
     )
 
 

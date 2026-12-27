@@ -86,9 +86,16 @@ def building_bodies() -> dict[str, BuildingBody]:
     for name, values in extents.items():
         scale = scales.get(name, (1.0, 1.0))[0]
         bodies[name] = BuildingBody(*(value * scale for value in values))
+    for style, dimensions in _rows(
+        _block(header, "k_marketplace_landmark_plans{{"), 2
+    ).items():
+        bodies[f"marketplace_{style}"] = BuildingBody(*dimensions)
     bodies.update(_wall_bodies())
     return bodies
 
 
-def building_body(building_type: str) -> BuildingBody:
-    return building_bodies().get(building_type) or BuildingBody(*FALLBACK_BODY)
+def building_body(building_type: str, style: str = "") -> BuildingBody:
+    bodies = building_bodies()
+    if style and (styled := bodies.get(f"{building_type}_{style}")):
+        return styled
+    return bodies.get(building_type) or BuildingBody(*FALLBACK_BODY)

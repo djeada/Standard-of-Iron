@@ -16028,6 +16028,18 @@ Right-click to cancel.</source>
         <source>Merchant</source>
         <translation>Tüccar</translation>
     </message>
+    <message>
+        <source>Curia Julia · Roman Senate</source>
+        <translation>Curia Julia · Roma Senatosu</translation>
+    </message>
+    <message>
+        <source>King&apos;s Palace · Byrsa</source>
+        <translation>Kral Sarayı · Byrsa</translation>
+    </message>
+    <message>
+        <source>Admiralty · Cothon</source>
+        <translation>Donanma Komutanlığı · Kothon</translation>
+    </message>
 </context>
 <context>
     <name>RpgChampionBar</name>

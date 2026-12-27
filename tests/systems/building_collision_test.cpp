@@ -5,6 +5,7 @@
 #include <utility>
 #include <vector>
 
+#include "core/component_structures.h"
 #include "systems/building_collision_registry.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
@@ -24,6 +25,39 @@ protected:
 
   void TearDown() override { BuildingCollisionRegistry::instance().clear(); }
 };
+
+TEST_F(BuildingCollisionRegistryTest, CityLandmarksFollowTheirOwnPlans) {
+  Engine::Core::BuildingComponent building;
+  building.original_nation_id = NationID::RomanRepublic;
+  building.visual_style = "curia_julia";
+  auto const senate =
+      BuildingCollisionRegistry::describe_building("marketplace", 0, 0, 90, &building);
+  EXPECT_NEAR(senate.width, 10.0F, 0.001F);
+  EXPECT_NEAR(senate.depth, 7.8F, 0.001F);
+  EXPECT_FLOAT_EQ(senate.body_half_z, 5.F);
+  EXPECT_TRUE(senate.roof.ridge_along_z);
+
+  building.visual_style = "colosseum_turn_left";
+  auto const bay =
+      BuildingCollisionRegistry::describe_building("marketplace", 0, 0, 0, &building);
+  EXPECT_FLOAT_EQ(bay.body_depth, 14.F);
+  auto const& gallery = bay.roof.hangings.front();
+  EXPECT_LT(gallery.plan.x + gallery.plan.half_x, -bay.body_half_x);
+  EXPECT_GT(gallery.bottom, 2.F);
+
+  building.original_nation_id = NationID::Carthage;
+  building.visual_style = "byrsa_palace";
+  auto const palace =
+      BuildingCollisionRegistry::describe_building("marketplace", 0, 0, 0, &building);
+  EXPECT_FLOAT_EQ(palace.body_width, 15.8F);
+  EXPECT_FLOAT_EQ(palace.width, palace.body_width);
+  EXPECT_GT(palace.roof.crowns.front().top, palace.roof.eave);
+
+  building.visual_style = "admiralty";
+  auto const admiralty =
+      BuildingCollisionRegistry::describe_building("temple", 0, 0, 90, &building);
+  EXPECT_GT(admiralty.roof.crowns.front().top, 10.F);
+}
 
 TEST_F(BuildingCollisionRegistryTest, PointInsideBuilding) {
   auto& registry = BuildingCollisionRegistry::instance();

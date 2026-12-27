@@ -57,7 +57,7 @@ void Temple::init(const SpawnParams& params) {
     e->add_component<Engine::Core::AIControlledComponent>();
   }
 
-  m_r = add_building_renderable(*e, nation_id, m_type_string);
+  m_r = add_building_renderable(*e, nation_id, m_type_string, params.visual_style);
 
   if (!Game::Core::is_neutral_owner(m_u->owner_id) && params.enables_production) {
     if (auto* prod = e->add_component<Engine::Core::ProductionComponent>()) {
@@ -84,7 +84,8 @@ void Temple::init(const SpawnParams& params) {
       m_t->position.x,
       m_t->position.z,
       m_u->owner_id,
-      m_t->rotation.y);
+      m_t->rotation.y,
+      m_world->try_get<Engine::Core::BuildingComponent>(m_id));
 
   Engine::Core::EventManager::instance().publish(Engine::Core::UnitSpawnedEvent(
       m_id, m_u->owner_id, m_u->spawn_type, params.is_initial_spawn));
