@@ -61,6 +61,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/home_yard.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/horse_archer_renderer_base.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/horse_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/iron_dragon_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/horse_spearman_renderer_base.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/market_goods.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/pottery.cpp

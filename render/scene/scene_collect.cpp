@@ -102,6 +102,7 @@ float get_unit_base_cull_radius(Game::Units::SpawnType spawn_type) {
   case Game::Units::SpawnType::Ram:
     return 4.0F;
   case Game::Units::SpawnType::SiegeTower:
+  case Game::Units::SpawnType::IronDragon:
     return 7.0F;
   case Game::Units::SpawnType::Elephant:
     return 5.0F;

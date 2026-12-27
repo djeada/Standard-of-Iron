@@ -3,6 +3,7 @@
 #include <utility>
 
 #include "../core/component.h"
+#include "../util/checkpoint_values.h"
 #include "component_fields.h"
 #include "entity_codec.h"
 
@@ -49,6 +50,21 @@ void read_healing_recovery(Entity* entity, const QJsonObject& json) {
   }
 }
 
+void breath_fields(auto field, auto& attack) {
+  if constexpr (decltype(field)::reading) {
+    float x{}, y{}, z{};
+    if (Game::CheckpointValues::read(field.json.value("breath_target"), x, y, z)) {
+      attack.breath_target.emplace(x, y, z);
+    }
+  } else if (const auto& mark = attack.breath_target) {
+    field.json["breath_target"] =
+        Game::CheckpointValues::write(mark->x(), mark->y(), mark->z());
+  }
+  if (attack.breath_target) {
+    field("banking", attack.banking, false);
+  }
+}
+
 template <typename Archive>
 void ability_fields(Archive archive) {
   component<HealerComponent>(archive, "healer", [](auto field, auto& healer) {
@@ -87,6 +103,7 @@ void ability_fields(Archive archive) {
         field("burn_duration", special_attack.burn_duration);
         field("burn_tick_interval", special_attack.burn_tick_interval);
         field("burn_damage_per_tick", special_attack.burn_damage_per_tick);
+        breath_fields(field, special_attack);
       });
 
   component<FirePatchComponent>(
@@ -100,6 +117,9 @@ void ability_fields(Archive archive) {
         field("attacker_owner_id", fire_patch.attacker_owner_id);
         field.legacy_id("attacker_id", fire_patch.attacker_id);
         field("friendly_fire", fire_patch.friendly_fire);
+        if (decltype(field)::reading || fire_patch.centre_only) {
+          field("centre_only", fire_patch.centre_only, false);
+        }
         field("fire_bonus_multiplier", fire_patch.fire_bonus_multiplier);
       });
 

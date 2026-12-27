@@ -5652,6 +5652,141 @@
         "origin": "Synthesised by `tools/audio_synth/cues.py`, recipe `combat.thunderbolt_strike`",
         "licence": "Own work (MIT)"
       }
+    },
+    {
+      "id": "sfx.combat.dragon_rouse",
+      "path": "sfx/undead/dragon_rouse.ogg",
+      "category": "sfx",
+      "priority": 6,
+      "cooldown_ms": 2500,
+      "load_policy": "startup",
+      "tags": {
+        "source": "synth"
+      },
+      "provenance": {
+        "origin": "Synthesised by `tools/audio_synth/cues.py`, recipe `combat.dragon_rouse`",
+        "licence": "Own work (MIT)"
+      }
+    },
+    {
+      "id": "sfx.move.dragon_wing",
+      "path": "sfx/undead/dragon_wing.ogg",
+      "category": "sfx",
+      "priority": 3,
+      "cooldown_ms": 1100,
+      "load_policy": "startup",
+      "tags": {
+        "source": "synth"
+      },
+      "provenance": {
+        "origin": "Synthesised by `tools/audio_synth/cues.py`, recipe `move.dragon_wing`",
+        "licence": "Own work (MIT)"
+      }
+    },
+    {
+      "id": "sfx.move.dragon_wing_v2",
+      "path": "sfx/undead/dragon_wing_v2.ogg",
+      "category": "sfx",
+      "priority": 3,
+      "cooldown_ms": 1100,
+      "load_policy": "startup",
+      "tags": {
+        "source": "synth"
+      },
+      "provenance": {
+        "origin": "Synthesised by `tools/audio_synth/cues.py`, recipe `move.dragon_wing`",
+        "licence": "Own work (MIT)"
+      }
+    },
+    {
+      "id": "sfx.move.dragon_wing_v3",
+      "path": "sfx/undead/dragon_wing_v3.ogg",
+      "category": "sfx",
+      "priority": 3,
+      "cooldown_ms": 1100,
+      "load_policy": "startup",
+      "tags": {
+        "source": "synth"
+      },
+      "provenance": {
+        "origin": "Synthesised by `tools/audio_synth/cues.py`, recipe `move.dragon_wing`",
+        "licence": "Own work (MIT)"
+      }
+    },
+    {
+      "id": "sfx.combat.dragon_inhale",
+      "path": "sfx/undead/dragon_inhale.ogg",
+      "category": "sfx",
+      "priority": 6,
+      "cooldown_ms": 600,
+      "load_policy": "startup",
+      "tags": {
+        "source": "synth"
+      },
+      "provenance": {
+        "origin": "Synthesised by `tools/audio_synth/cues.py`, recipe `combat.dragon_inhale`",
+        "licence": "Own work (MIT)"
+      }
+    },
+    {
+      "id": "sfx.combat.dragon_inhale_v2",
+      "path": "sfx/undead/dragon_inhale_v2.ogg",
+      "category": "sfx",
+      "priority": 6,
+      "cooldown_ms": 600,
+      "load_policy": "startup",
+      "tags": {
+        "source": "synth"
+      },
+      "provenance": {
+        "origin": "Synthesised by `tools/audio_synth/cues.py`, recipe `combat.dragon_inhale`",
+        "licence": "Own work (MIT)"
+      }
+    },
+    {
+      "id": "sfx.combat.dragon_fire",
+      "path": "sfx/undead/dragon_fire.ogg",
+      "category": "sfx",
+      "priority": 6,
+      "cooldown_ms": 500,
+      "load_policy": "startup",
+      "tags": {
+        "source": "synth"
+      },
+      "provenance": {
+        "origin": "Synthesised by `tools/audio_synth/cues.py`, recipe `combat.dragon_fire`",
+        "licence": "Own work (MIT)"
+      }
+    },
+    {
+      "id": "sfx.combat.dragon_fire_v2",
+      "path": "sfx/undead/dragon_fire_v2.ogg",
+      "category": "sfx",
+      "priority": 6,
+      "cooldown_ms": 500,
+      "load_policy": "startup",
+      "tags": {
+        "source": "synth"
+      },
+      "provenance": {
+        "origin": "Synthesised by `tools/audio_synth/cues.py`, recipe `combat.dragon_fire`",
+        "licence": "Own work (MIT)"
+      }
+    },
+    {
+      "id": "sfx.combat.dragon_fall",
+      "path": "sfx/undead/dragon_fall.ogg",
+      "category": "sfx",
+      "priority": 6,
+      "cooldown_ms": 1400,
+      "load_policy": "startup",
+      "tags": {
+        "source": "synth"
+      },
+      "provenance": {
+        "origin": "Synthesised by `tools/audio_synth/cues.py`, recipe `combat.dragon_fall`",
+        "licence": "Own work (MIT)"
+      }
     }
   ]
 }

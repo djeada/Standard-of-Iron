@@ -41,6 +41,7 @@ add_executable(
     render/battle_render_optimizer_test.cpp
     render/barracks_flag_renderer_test.cpp
     render/carried_load_renderer_test.cpp
+    render/iron_dragon_renderer_test.cpp
     render/building_archetype_desc_test.cpp
     render/building_battlements_test.cpp
     render/building_blocks_test.cpp

@@ -11,6 +11,7 @@
 #include "../core/component_gameplay.h"
 #include "../core/component_structures.h"
 #include "../core/world.h"
+#include "../units/spawn_type.h"
 #include "owner_registry.h"
 #include "systems/movement/order_service.h"
 #include "systems/navigation/nav_grid.h"
@@ -54,7 +55,8 @@ private:
 
 auto may_take_cover(const Engine::Core::Entity& entity,
                     const Engine::Core::UnitComponent& unit) -> bool {
-  return unit.health > 0 && !entity.has_component<Engine::Core::BuildingComponent>() &&
+  return unit.health > 0 && !Game::Units::is_flying(unit.spawn_type) &&
+         !entity.has_component<Engine::Core::BuildingComponent>() &&
          !entity.has_component<Engine::Core::WildlifeComponent>() &&
          !entity.has_component<Engine::Core::PendingRemovalComponent>();
 }

@@ -2,7 +2,7 @@
   "id": "hold_the_sepulcher_bridge",
   "menu_order": 25,
   "title": "Hold the Sepulcher Bridge",
-  "summary": "The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men.",
+  "summary": "Hold the bridge over the Grey Water through four risings of the dead. Reinforce the gate between waves. Keep archers on both ridges for the Cinder Warden, the dragon buried beneath the road.",
   "map_path": ":/assets/maps/map_sepulcher_bridge.json",
   "player_setup": {
     "nation": "roman_republic",
@@ -226,7 +226,8 @@
           "grace_seconds": 35.0,
           "clear_reward": {
             "wood": 180,
-            "iron": 180
+            "iron": 180,
+            "gold": 40
           }
         },
         {
@@ -242,7 +243,13 @@
             },
             {
               "type": "grave_priest",
-              "count": 2
+              "count": 1
+            },
+            {
+              "type": "iron_dragon",
+              "count": 1,
+              "elite": true,
+              "title": "The Cinder Warden"
             },
             {
               "type": "skeleton_swordsman",
@@ -274,12 +281,12 @@
             }
           ],
           "phase": 4,
-          "warning_seconds": 24.0,
-          "label": "The last rising",
+          "warning_seconds": 40.0,
+          "label": "The Cinder Warden",
           "trigger": "after_previous_cleared",
           "grace_seconds": 40.0,
           "clear_reward": {
-            "gold": 300,
+            "gold": 260,
             "food": 200
           }
         }
@@ -291,7 +298,7 @@
     {
       "type": "survive_waves",
       "wave_count": 4,
-      "description": "Break all four risings on the bridge."
+      "description": "Break all four risings and bring down the Cinder Warden."
     }
   ],
   "optional_objectives": [
@@ -344,7 +351,7 @@
         "delay": 0.5,
         "final_wave": false
       },
-      "text": "The barrows are opening. Let them come to the bridge; every one of them has to cross it, and it is only seven paces wide.",
+      "text": "The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.",
       "voice_cue": "alert.commander_message",
       "duration": 8.0,
       "priority": 60
@@ -359,9 +366,9 @@
         "delay": 0.5,
         "final_wave": true
       },
-      "text": "That is the whole of the barrows on the road, kings and all. Hold this one and nothing else comes out of the ground until spring.",
+      "text": "The Cinder Warden is coming over the water. Get another company of archers up there. Leave four paces between companies and hold position. If the ground glows, move!",
       "voice_cue": "alert.commander_message",
-      "duration": 9.0,
+      "duration": 10.0,
       "priority": 65
     },
     {
@@ -406,7 +413,7 @@
       "priority": 120
     }
   ],
-  "theme": "Seven paces of stone, and everything in the barrows has to walk across it.",
+  "theme": "Seven paces of stone for the dead. The whole sky for their dragon.",
   "commander_voices": {
     "generic": false
   }

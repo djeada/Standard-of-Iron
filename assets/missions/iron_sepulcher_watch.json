@@ -175,15 +175,11 @@
         "on_zone_cleared": "old_graveyard"
       },
       {
-        "label": "The barrow diggers",
+        "label": "The barrow bowmen",
         "composition": [
           {
-            "type": "swordsman",
-            "count": 1
-          },
-          {
-            "type": "spearman",
-            "count": 1
+            "type": "archer",
+            "count": 2
           }
         ],
         "entry_point": {
@@ -445,7 +441,7 @@
     {
       "type": "purify_shrine",
       "zone_id": "shrine_sentinels",
-      "description": "Defeat the guardians and hold the Iron Sepulcher."
+      "description": "Slay the Iron Dragon and its guardians, then hold the Iron Sepulcher."
     }
   ],
   "optional_objectives": [
@@ -586,7 +582,7 @@
         "type": "undead_cleared",
         "zone_id": "ruins_guard"
       },
-      "text": "The list ends at the Iron Sepulcher. The high road runs north, the tomb road east.",
+      "text": "The bowmen know what sleeps under the shrine. Keep them alive. Take the high road north or the tomb road east.",
       "voice_cue": "alert.commander_message",
       "duration": 6,
       "priority": 110
@@ -625,7 +621,7 @@
         "type": "undead_awakened",
         "zone_id": "shrine_sentinels"
       },
-      "text": "My name this time. Form up between the statues. Let them come to us.",
+      "text": "My name this time. Spears between the statues. Archers, take opposite flanks and hold position.",
       "voice_cue": "alert.commander_message",
       "duration": 6,
       "priority": 110
@@ -638,7 +634,7 @@
         "type": "undead_stirring",
         "zone_id": "shrine_sentinels"
       },
-      "text": "One last rank coming up. Close the gaps. I want every man here for the count.",
+      "text": "Wings above the tombs! If a ring of fire forms under you, run clear. Archers, aim between the ribs!",
       "voice_cue": "alert.commander_message",
       "duration": 6,
       "priority": 105

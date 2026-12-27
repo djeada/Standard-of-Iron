@@ -20,6 +20,7 @@
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
 #include "game/session/session_context.h"
+#include "game/units/iron_dragon_geometry.h"
 #include "game/units/spawn_type.h"
 
 namespace Game::Audio {
@@ -771,6 +772,7 @@ void CitySoundscape::update_emitters(float dt,
     std::size_t static_idx = static_cast<std::size_t>(-1);
     std::uint64_t entity_id = 0;
     float next_cd = 15.0F;
+    float y = 0.0F;
   };
   PendingCue best;
 
@@ -803,7 +805,25 @@ void CitySoundscape::update_emitters(float dt,
             Game::Units::is_troop_spawn(u->spawn_type)) {
           const float vx = mv->get_vx();
           const float vz = mv->get_vz();
-          if ((vx * vx) + (vz * vz) >= 0.25F) {
+          bool const moving = (vx * vx) + (vz * vz) >= 0.25F;
+          // Even at rest the dragon hovers. Let an occasional downstroke
+          // through the local emitter budget and keep it out of the foot count.
+          if (u->spawn_type == Game::Units::SpawnType::IronDragon) {
+            if (m_entity_cooldowns[id] <= 0.0F) {
+              consider(PendingCue{
+                  .cue_id = Cue::k_move_dragon_wing,
+                  .x = tr.position.x,
+                  .z = tr.position.z,
+                  .volume = moving ? 0.88F : 0.56F,
+                  .dist_sq = d2,
+                  .entity_id = id,
+                  .next_cd = moving ? next_random(2.4F, 4.0F) : next_random(4.0F, 7.0F),
+                  .y = tr.position.y +
+                       Game::Units::IronDragonGeometry::k_flight_height});
+            }
+            continue;
+          }
+          if (moving) {
             if (Game::Units::is_cavalry(u->spawn_type)) {
               ++moving_cavalry;
               cav_x += tr.position.x;
@@ -986,7 +1006,7 @@ void CitySoundscape::update_emitters(float dt,
   }
 
   if (best.cue_id != nullptr) {
-    (void)play_cue_at(best.cue_id, WorldPoint{best.x, 0.0F, best.z}, best.volume);
+    (void)play_cue_at(best.cue_id, WorldPoint{best.x, best.y, best.z}, best.volume);
     if (best.static_idx != static_cast<std::size_t>(-1)) {
       m_static_emitters[best.static_idx].cooldown = best.next_cd;
     }

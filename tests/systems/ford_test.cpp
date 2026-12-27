@@ -24,6 +24,7 @@
 #include "game/systems/default_content.h"
 #include "game/systems/ford_system.h"
 #include "game/systems/movement/command_service.h"
+#include "game/systems/movement/movement_pipeline.h"
 #include "game/systems/movement/route_follow_system_gate.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/navigation/nav_grid.h"
@@ -328,6 +329,33 @@ TEST_F(FordTest, PathfindingWadesTheFordWhenNoBridgeIsNear) {
       << "region connectivity (what the AI checks) joins the banks";
 }
 
+TEST_F(FordTest, ADragonFliesAcrossASealedRiverWithoutAPathOrAFord) {
+  auto* grid = build_navigation(make_river_map());
+  ASSERT_NE(grid, nullptr);
+  QVector3D const west(-10.0F, 0.0F, 0.0F);
+  QVector3D const east(10.0F, 0.0F, 0.0F);
+  ASSERT_FALSE(reaches(path_between(*grid, west, east), *grid, east));
+
+  Engine::Core::World world;
+  auto const dragon = add_unit(world, west)->get_id();
+  auto* unit = world.try_get<Engine::Core::UnitComponent>(dragon);
+  unit->spawn_type = Game::Units::SpawnType::IronDragon;
+  unit->speed = 5.0F;
+  Game::Systems::CommandService::send_company(
+      world, {dragon}, east, Game::Systems::MoveOrderKind::PlayerMove);
+  auto const* motion = world.try_get<Engine::Core::MovementComponent>(dragon);
+  EXPECT_FLOAT_EQ(motion->get_route().length(), 20.0F);
+
+  Game::Systems::MovementPipeline pipeline;
+  for (int tick = 0; tick < 180; ++tick) {
+    pipeline.update(&world, k_tick);
+  }
+  auto const& pos = world.try_get<Engine::Core::TransformComponent>(dragon)->position;
+  EXPECT_NEAR(pos.x, east.x(), 1.0F);
+  EXPECT_NEAR(pos.z, east.z(), 0.1F);
+  EXPECT_FALSE(motion->is_under_way());
+}
+
 TEST_F(FordTest, PathfindingPrefersABridgeCloseByAndWadesWhenItIsFar) {
   auto map = make_river_map();
   map.fords = {ford_at(0.0F, 10.0F)};
@@ -412,6 +440,9 @@ TEST_F(FordTest, FordSystemTagsWadersAndTheChillLingers) {
   Game::Systems::FordSystem system({.terrain = TerrainService::instance()});
 
   auto* wader = add_unit(world, QVector3D(0.0F, 0.0F, 0.0F));
+  auto const dragon = add_unit(world, QVector3D(0.0F, 0.0F, 0.0F))->get_id();
+  world.try_get<Engine::Core::UnitComponent>(dragon)->spawn_type =
+      Game::Units::SpawnType::IronDragon;
   auto* dry = add_unit(world, QVector3D(25.0F, 0.0F, 0.0F));
   auto* stamina = world.try_get<Engine::Core::StaminaComponent>(wader->get_id());
   float const stamina_before = stamina->stamina;
@@ -426,6 +457,7 @@ TEST_F(FordTest, FordSystemTagsWadersAndTheChillLingers) {
   EXPECT_GT(wading->chill, 0.3F);
   EXPECT_LT(stamina->stamina, stamina_before) << "icy water saps the men";
   EXPECT_EQ(world.try_get<Engine::Core::WadingComponent>(dry->get_id()), nullptr);
+  EXPECT_EQ(world.try_get<Engine::Core::WadingComponent>(dragon), nullptr);
 
   auto const* unit = world.try_get<Engine::Core::UnitComponent>(wader->get_id());
   float const wading_speed =

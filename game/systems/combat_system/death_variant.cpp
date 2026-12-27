@@ -100,6 +100,7 @@ auto resolve_death_variant(Engine::Core::Entity* target,
     return infantry_death_variant(target, attacker, slot);
   case Engine::Core::DeathSequenceProfile::Structure:
     return structure_fall_heading(target, attacker);
+  case Engine::Core::DeathSequenceProfile::IronDragon:
   case Engine::Core::DeathSequenceProfile::MountedRider:
   case Engine::Core::DeathSequenceProfile::Elephant:
   case Engine::Core::DeathSequenceProfile::Horse:

@@ -394,6 +394,7 @@ QStringList MissionData::supported_troops() {
           "skeleton_swordsman",
           "skeleton_archer",
           "grave_priest",
+          "iron_dragon",
           "horse_swordsman",
           "horse_archer",
           "horse_spearman",

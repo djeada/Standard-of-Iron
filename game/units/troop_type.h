@@ -43,7 +43,8 @@ enum class TroopType {
   Slinger,
   Velites,
   Philosopher,
-  Monkey
+  Monkey,
+  IronDragon
 };
 
 // Enum ordinals travel in saves. Keep the table in that order and append new
@@ -78,9 +79,10 @@ inline constexpr auto k_troop_names = std::to_array<std::string_view>({
     "velites",
     "philosopher",
     "monkey",
+    "iron_dragon",
 });
 inline constexpr int k_troop_type_count = static_cast<int>(k_troop_names.size());
-static_assert(k_troop_type_count == static_cast<int>(TroopType::Monkey) + 1);
+static_assert(k_troop_type_count == static_cast<int>(TroopType::IronDragon) + 1);
 
 constexpr auto troop_type_name(TroopType type) -> std::string_view {
   const auto index = static_cast<std::size_t>(type);

@@ -225,6 +225,30 @@ TEST(MissionWaveDirectorTest, ClearingEarlyPullsTheNextWaveForward) {
   EXPECT_EQ(director.advance().waves_to_spawn.size(), 1U);
 }
 
+TEST(MissionWaveDirectorTest, LastRisingRequiresTheWardenToFall) {
+  Engine::Core::World world;
+  std::vector<PendingMissionWave> waves{make_wave("the_risen_barrows", 4, 0.0F)};
+  waves.front().final_wave = true;
+  MissionWaveDirector director;
+  director.bind(&waves, &world);
+  director.set_elapsed(0.0F);
+  ASSERT_EQ(director.advance().waves_to_spawn.size(), 1U);
+
+  auto const units = spawn_into(director, world, 0, 26);
+  auto* boss = world.try_get<Engine::Core::UnitComponent>(units[0]);
+  ASSERT_NE(boss, nullptr);
+  boss->spawn_type = Game::Units::SpawnType::IronDragon;
+  for (std::size_t i = 2; i < units.size(); ++i) {
+    kill(world, units[i]);
+  }
+  director.set_elapsed(30.F);
+  EXPECT_TRUE(director.advance().cleared_waves.empty());
+
+  kill(world, units[0]);
+  director.set_elapsed(31.F);
+  EXPECT_EQ(director.advance().cleared_waves.size(), 1U);
+}
+
 TEST(MissionWaveDirectorTest, RoutedSurvivorsDoNotHoldAWaveOpen) {
   Engine::Core::World world;
   std::vector<PendingMissionWave> waves{make_wave("roman", 1, 0.0F)};

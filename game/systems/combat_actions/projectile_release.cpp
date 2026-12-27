@@ -4,9 +4,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 
 #include "../../core/component_gameplay.h"
 #include "../../core/world.h"
+#include "../../units/iron_dragon_geometry.h"
 #include "../../visuals/team_colors.h"
 #include "../combat_system/arrow_volley.h"
 #include "../combat_system/combat_types.h"
@@ -151,20 +153,36 @@ auto release_projectile_for_action(Engine::Core::World* world,
                     definition.damage.base_multiplier))));
   QVector3D const team_color =
       Game::Visuals::team_colorForOwner(attacker_unit->owner_id);
-  QVector3D const start =
-      attacker_pos + QVector3D(0.0F, 1.15F, 0.0F) +
-      direction * Game::Systems::Combat::Constants::k_arrow_start_offset;
-  // A spell bursts among the men, wherever they have run to.
+  bool const dragon_fire =
+      attacker_unit->spawn_type == Game::Units::SpawnType::IronDragon &&
+      projectile_kind == ProjectileKind::Fireball;
+  QVector3D start = attacker_pos + QVector3D(0.0F, 1.15F, 0.0F) +
+                    direction * Game::Systems::Combat::Constants::k_arrow_start_offset;
+  if (dragon_fire) {
+    // Fire leaves the jaws even when the target has run underneath the dragon.
+    namespace Dragon = Game::Units::IronDragonGeometry;
+    float const yaw =
+        attacker_transform->rotation.y * std::numbers::pi_v<float> / 180.0F;
+    start = attacker_pos + QVector3D(std::sin(yaw) * Dragon::k_mouth_forward,
+                                     Dragon::k_mouth_height,
+                                     std::cos(yaw) * Dragon::k_mouth_forward);
+  }
+  // A dragon commits when it inhales. Infantry may have cleared the marked
+  // ground by release, even while the original target is still alive.
+  auto const* mark = dragon_fire && special_attack && special_attack->breath_target
+                         ? &*special_attack->breath_target
+                         : nullptr;
   QVector3D const struck =
-      Game::Systems::is_area_spell_kind(projectile_kind)
+      mark != nullptr ? *mark
+      : Game::Systems::is_area_spell_kind(projectile_kind)
           ? FormationCombat::man_in_the_middle(*target, target_pos.y())
                 .value_or(target_pos)
           : target_pos;
+  float const height = Combat::missile_target_height(target, 0.85F);
+  float const offset = dragon_fire ? 0.0F : Combat::Constants::k_arrow_target_offset;
   QVector3D const end =
-      target_is_structure
-          ? aim_point
-          : struck + QVector3D(0.0F, 0.85F, 0.0F) +
-                direction * Game::Systems::Combat::Constants::k_arrow_target_offset;
+      target_is_structure ? aim_point
+                          : struck + QVector3D(0.0F, height, 0.0F) + direction * offset;
 
   projectile_system->spawn_arrow(start,
                                  end,
@@ -180,7 +198,9 @@ auto release_projectile_for_action(Engine::Core::World* world,
                                  splash_damage_multiplier,
                                  friendly_fire,
                                  Game::Systems::ArrowVisualStyle::Focused,
-                                 target_pos);
+                                 mark != nullptr ? *mark : target_pos,
+                                 dragon_fire ? 0.08F : 1.0F,
+                                 dragon_fire ? 1.5F : 1.0F);
 
   result.released = true;
   result.target_id = target->get_id();

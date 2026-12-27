@@ -11739,16 +11739,8 @@ to see preview</source>
         <translation>Отведите разбитые ряды за ворота и поставьте на гребень свежих людей. С мёртвыми никто не дерётся в открытом поле.</translation>
     </message>
     <message>
-        <source>That is the whole of the barrows on the road, kings and all. Hold this one and nothing else comes out of the ground until spring.</source>
-        <translation>Это все курганы разом, вместе с королями. Выдержите эту волну, и до весны из земли больше ничего не выйдет.</translation>
-    </message>
-    <message>
-        <source>The barrows are opening. Let them come to the bridge; every one of them has to cross it, and it is only seven paces wide.</source>
-        <translation>Курганы раскрываются. Пусть идут к мосту: каждому из них придётся по нему пройти, а он всего семь шагов в ширину.</translation>
-    </message>
-    <message>
-        <source>The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men.</source>
-        <translation>Курганы на северном берегу раскрылись, и всё, что в них лежало, идёт на юг. Через Серую Воду ведёт лишь один мост. Удержите его против четырёх восстаний мёртвых, каждое больше предыдущего, имея стену, два гребня и слишком мало людей.</translation>
+        <source>Hold the bridge over the Grey Water through four risings of the dead. Reinforce the gate between waves. Keep archers on both ridges for the Cinder Warden, the dragon buried beneath the road.</source>
+        <translation>Удержите мост через Серую Воду, отразив четыре волны мёртвых. Между волнами укрепляйте ворота. Держите лучников на обеих грядах, чтобы встретить Стража Пепла, дракона, погребённого под дорогой.</translation>
     </message>
     <message>
         <source>The bridge is gone. Take the south road and do not stop, and do not look back at who is following.</source>
@@ -11767,8 +11759,8 @@ to see preview</source>
         <translation>Первое восстание</translation>
     </message>
     <message>
-        <source>The last rising</source>
-        <translation>Последнее восстание</translation>
+        <source>The Cinder Warden</source>
+        <translation>Страж Пепла</translation>
     </message>
     <message>
         <source>The second rising</source>
@@ -12119,8 +12111,8 @@ to see preview</source>
         <translation>Вы проигрываете, если гибнет ваш полководец. Держите его за копьями: если он падёт, всё войско дрогнет и битва окончена.</translation>
     </message>
     <message>
-        <source>The barrow diggers</source>
-        <translation>Раскопщики курганов</translation>
+        <source>The barrow bowmen</source>
+        <translation>Лучники с курганов</translation>
     </message>
     <message>
         <source>The last cohort</source>
@@ -12323,8 +12315,8 @@ to see preview</source>
         <translation>Отразите обе волны мертвецов на Поле курганов.</translation>
     </message>
     <message>
-        <source>Defeat the guardians and hold the Iron Sepulcher.</source>
-        <translation>Одолейте стражей и удержите Железную Гробницу.</translation>
+        <source>Slay the Iron Dragon and its guardians, then hold the Iron Sepulcher.</source>
+        <translation>Убейте Железного дракона и его стражей, затем удержите Железную Гробницу.</translation>
     </message>
     <message>
         <source>Drowned Chapel</source>
@@ -12359,8 +12351,8 @@ to see preview</source>
         <translation>Я сам проведу перекличку. На этот раз можете отвечать.</translation>
     </message>
     <message>
-        <source>My name this time. Form up between the statues. Let them come to us.</source>
-        <translation>На этот раз моё имя. Стройтесь между статуями. Пусть идут к нам.</translation>
+        <source>My name this time. Spears between the statues. Archers, take opposite flanks and hold position.</source>
+        <translation>На этот раз моё имя. Копейщики — между статуями! Лучники, займите оба фланга и удерживайте позиции.</translation>
     </message>
     <message>
         <source>North Watch</source>
@@ -12369,10 +12361,6 @@ to see preview</source>
     <message>
         <source>Now to the shrine. Hold it until our standard goes up.</source>
         <translation>Теперь к святилищу. Держитесь, пока не поднимется наше знамя.</translation>
-    </message>
-    <message>
-        <source>One last rank coming up. Close the gaps. I want every man here for the count.</source>
-        <translation>Поднимается последняя шеренга. Сомкните ряды. Хочу видеть всех на перекличке.</translation>
     </message>
     <message>
         <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
@@ -12423,8 +12411,8 @@ to see preview</source>
         <translation>Лекарства уже в лазарете. На рассвете стража снова печёт хлеб.</translation>
     </message>
     <message>
-        <source>The list ends at the Iron Sepulcher. The high road runs north, the tomb road east.</source>
-        <translation>Список заканчивается в Железной Гробнице. Верхняя дорога ведёт на север, путь через склепы — на восток.</translation>
+        <source>The bowmen know what sleeps under the shrine. Keep them alive. Take the high road north or the tomb road east.</source>
+        <translation>Лучники знают, что спит под святилищем. Не дайте им погибнуть. Идите по верхней дороге на север или через склепы на восток.</translation>
     </message>
     <message>
         <source>The roll goes on. Now they&apos;re reading our names.</source>
@@ -12471,8 +12459,8 @@ to see preview</source>
         <translation>Разбейте все пять колонн у брода.</translation>
     </message>
     <message>
-        <source>Break all four risings on the bridge.</source>
-        <translation>Отбейте все четыре восстания мёртвых на мосту.</translation>
+        <source>Break all four risings and bring down the Cinder Warden.</source>
+        <translation>Отбейте все четыре волны мёртвых и сбейте Стража Пепла.</translation>
     </message>
     <message>
         <source>Bring home 800 timber and 210 stone.</source>
@@ -12753,6 +12741,18 @@ to see preview</source>
     <message>
         <source>Break the old grave north of your hill before the Romans count its dead as theirs.</source>
         <translation>Разорите старую могилу к северу от вашего холма, пока римляне не записали её мёртвых в свои.</translation>
+    </message>
+    <message>
+        <source>The Cinder Warden is coming over the water. Get another company of archers up there. Leave four paces between companies and hold position. If the ground glows, move!</source>
+        <translation>Страж Пепла летит над водой. Ещё одну роту лучников наверх! Между ротами оставьте четыре шага и держите позиции. Если земля засияет, бегите!</translation>
+    </message>
+    <message>
+        <source>The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.</source>
+        <translation>Курганы раскрываются. Пусть первые ряды подойдут к мосту. Семь шагов в ширину, и ни шагу мы не уступим.</translation>
+    </message>
+    <message>
+        <source>Wings above the tombs! If a ring of fire forms under you, run clear. Archers, aim between the ribs!</source>
+        <translation>Крылья над гробницами! Если под ногами появится огненное кольцо, выбегайте за его пределы. Лучники, цельтесь между рёбер!</translation>
     </message>
 </context>
 <context>
@@ -18889,6 +18889,26 @@ Right-click to cancel.</source>
     <message>
         <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</source>
         <translation>Выберите философа, чтобы изучать жилищное строительство или каменную кладку. Два философа могут одновременно работать над разными проектами. Прикажите ему атаковать, и он призовёт молнию, которая ранит и замедляет всех вокруг цели.</translation>
+    </message>
+    <message>
+        <source>Flies over walls and rivers, circles packed ranks and sets the ground beneath them alight.</source>
+        <translation>Перелетает через стены и реки, кружит над сомкнутыми рядами и поджигает землю под ногами воинов.</translation>
+    </message>
+    <message>
+        <source>Iron Dragon</source>
+        <translation>Железный дракон</translation>
+    </message>
+    <message>
+        <source>Watch the ground as its ribs glow. Scatter before it breathes fire and loose arrows while it turns.</source>
+        <translation>Когда рёбра дракона раскалятся, следите за землёй. Рассредоточьтесь, пока он не выдохнул пламя, и осыпьте его стрелами, когда он пойдёт на разворот.</translation>
+    </message>
+    <message>
+        <source>The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried.</source>
+        <translation>Могильные жрецы скрепили кости дракона железными полосами, сорванными с разбитых ворот. Между рёбер они подвесили жаровню и кормили её огонь именами погребённых.</translation>
+    </message>
+    <message>
+        <source>Winged tomb guardian</source>
+        <translation>Крылатый страж гробниц</translation>
     </message>
 </context>
 <context>

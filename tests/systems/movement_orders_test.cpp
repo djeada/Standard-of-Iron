@@ -12,6 +12,7 @@
 #include "game/map/terrain_service.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/movement/command_service.h"
+#include "game/systems/movement/movement_pipeline.h"
 #include "game/systems/movement/movement_system.h"
 #include "game/systems/movement/route_follow_system.h"
 #include "game/systems/navigation/nav_grid.h"
@@ -92,6 +93,55 @@ TEST_F(MovementOrdersTest, ASecondMoveSupersedesTheFirst) {
 
   EXPECT_GT(movement.get_order_sequence(), first_order);
   EXPECT_LT(goal_distance(movement, {0.0F, 0.0F, 9.0F}), 1.0F);
+}
+
+TEST_F(MovementOrdersTest, ADragonCanHoverOverABuildingWhileItsEscortWalksAround) {
+  Engine::Core::World world;
+  auto const dragon = spawn(world, -9.0F, 0.0F);
+  world.try_get<UnitComponent>(dragon)->spawn_type = Game::Units::SpawnType::IronDragon;
+  auto const escort = spawn(world, -9.0F, 4.0F);
+  Game::Systems::BuildingCollisionRegistry::instance().register_footprint(
+      {0.0F, 0.0F, 5.0F, 5.0F, 1, world.create_entity()->get_id(), 0.0F});
+  QVector3D const roof(0.0F, 0.0F, 0.0F);
+  ASSERT_FALSE(Game::Systems::NavGrid::is_world_position_walkable(roof));
+
+  CommandService::move_units(world, {dragon, escort}, {roof, roof});
+  EXPECT_FLOAT_EQ(goal_distance(movement_of(world, dragon), roof), 0.0F);
+  EXPECT_GT(goal_distance(movement_of(world, escort), roof), 2.0F);
+
+  Game::Systems::MovementPipeline pipeline;
+  for (int tick = 0; tick < 180; ++tick) {
+    pipeline.update(&world, 1.0F / 30.0F);
+  }
+  auto const& position = world.try_get<TransformComponent>(dragon)->position;
+  EXPECT_LT(std::hypot(position.x, position.z), 1.0F);
+  EXPECT_FALSE(movement_of(world, dragon).is_under_way());
+  auto const* facts = world.try_get<Engine::Core::MovementFactsComponent>(dragon);
+  ASSERT_NE(facts, nullptr);
+  EXPECT_FLOAT_EQ(facts->progress.off_ground.seconds, 0.0F);
+  EXPECT_FLOAT_EQ(facts->motor.penetration_depth, 0.0F);
+
+  // A moving formation slot can shift a little each tick over blocked ground.
+  CommandService::MoveOptions options;
+  options.follow_formation_slots = true;
+  std::vector<CommandService::MoveIntent> intents{{dragon, roof, 0.0F}};
+  CommandService::move_units(world, intents, options);
+  intents.front().target.setX(0.5F);
+  CommandService::move_units(world, intents, options);
+  EXPECT_FLOAT_EQ(movement_of(world, dragon).get_goal_x(), 0.5F);
+}
+
+TEST_F(MovementOrdersTest, DragonChasesStayInsideTheBattlefield) {
+  Engine::Core::World world;
+  auto const dragon = spawn(world, 0.0F, 0.0F);
+  world.try_get<UnitComponent>(dragon)->spawn_type = Game::Units::SpawnType::IronDragon;
+  CommandService::move_unit(
+      world, dragon, {80.0F, 0.0F, -90.0F}, {.kind = MoveOrderKind::AttackChase});
+  auto const& movement = movement_of(world, dragon);
+  auto const edge = Game::Systems::NavGrid::grid_to_world({47, 0});
+  EXPECT_FLOAT_EQ(goal_distance(movement, edge), 0.0F);
+  EXPECT_FALSE(movement.falls_short());
+  EXPECT_TRUE(movement.get_precise_arrival());
 }
 
 TEST_F(MovementOrdersTest, ChaseOrdersArriveExactlyAndRetargetWithTheirIssuer) {

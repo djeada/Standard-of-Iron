@@ -152,6 +152,7 @@ void CrowdBoard::enlist(const Engine::Core::World& world,
   auto const* unit = world.try_get<Engine::Core::UnitComponent>(id);
   auto const* transform = world.try_get<Engine::Core::TransformComponent>(id);
   if (unit == nullptr || transform == nullptr ||
+      Game::Units::is_flying(unit->spawn_type) ||
       Game::Units::rigid_body_shape(unit->spawn_type).has_value() ||
       world.has<Engine::Core::RaftRiderComponent>(id)) {
     return;

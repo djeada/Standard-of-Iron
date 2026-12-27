@@ -240,6 +240,7 @@ add_library(
     units/skeleton_swordsman.cpp
     units/skeleton_archer.cpp
     units/grave_priest.cpp
+    units/iron_dragon.cpp
     units/horse_swordsman.cpp
     units/horse_archer.cpp
     units/horse_spearman.cpp
@@ -446,6 +447,7 @@ add_library(
     systems/combat_system/combat_status_effect_processor.cpp
     systems/combat_system/combat_state_processor.cpp
     systems/combat_system/attack_processor.cpp
+    systems/combat_system/iron_dragon_breath.cpp
     systems/combat_system/attack_control.cpp
     systems/combat_system/attack_chase.cpp
     systems/combat_system/attack_eligibility.cpp

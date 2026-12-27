@@ -14,6 +14,7 @@
 #include "order_service.h"
 #include "systems/combat_rules.h"
 #include "systems/formation_combat_geometry.h"
+#include "units/spawn_type.h"
 #include "util/planar_vector.h"
 
 namespace Game::Systems {
@@ -173,13 +174,17 @@ void MovementSystem::follow_formation_slot(Engine::Core::World& world,
   movement->declared_group_pace = intent.pace;
 
   auto& entity = *world.get_entity(intent.unit_id);
-  auto const slot = on_the_ground(intent.target);
+  auto const* unit = world.try_get<Engine::Core::UnitComponent>(intent.unit_id);
+  bool const airborne = unit != nullptr && Game::Units::is_flying(unit->spawn_type);
+  auto const slot =
+      on_the_ground(airborne ? resolve_flight_target(intent.target) : intent.target);
   PlanarPoint const here{.x = transform->position.x, .z = transform->position.z};
-  bool const is_direct = !Assignment::goes_over_a_wall(world, entity, intent.target) &&
-                         is_direct_path_walkable(level(here),
-                                                 intent.target,
-                                                 passability_for(*movement),
-                                                 movement->get_navigation_clearance());
+  bool const is_direct =
+      airborne || (!Assignment::goes_over_a_wall(world, entity, intent.target) &&
+                   is_direct_path_walkable(level(here),
+                                           intent.target,
+                                           passability_for(*movement),
+                                           movement->get_navigation_clearance()));
   auto const& detour_to = movement->sent_to;
   if (is_direct) {
     // Refreshing pace or facing must not erase what was tried at the same slot.

@@ -11757,16 +11757,8 @@ to see preview</source>
         <translation>اسحب الصفوف المكسورة خلف البوابة وضع رجالًا جددًا على التل. لا أحد يقاتل الموتى في أرض مكشوفة.</translation>
     </message>
     <message>
-        <source>That is the whole of the barrows on the road, kings and all. Hold this one and nothing else comes out of the ground until spring.</source>
-        <translation>هذه كل ما في المدافن على الطريق، ملوكها وكل شيء. اصمد أمام هذه، ولن يخرج شيء آخر من الأرض حتى الربيع.</translation>
-    </message>
-    <message>
-        <source>The barrows are opening. Let them come to the bridge; every one of them has to cross it, and it is only seven paces wide.</source>
-        <translation>المدافن تنفتح. دعهم يأتون إلى الجسر؛ على كل واحد منهم أن يعبره، وعرضه سبع خطوات فقط.</translation>
-    </message>
-    <message>
-        <source>The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men.</source>
-        <translation>انفتحت المدافن على الضفة الشمالية، وكل ما كان فيها يسير جنوبًا. ثمة جسر واحد فوق المياه الرمادية. احمِه في وجه أربع نهضات للموتى، كل واحدة أكبر من سابقتها، بسور وتلّين ومئة رجل.</translation>
+        <source>Hold the bridge over the Grey Water through four risings of the dead. Reinforce the gate between waves. Keep archers on both ridges for the Cinder Warden, the dragon buried beneath the road.</source>
+        <translation>احمِ الجسر فوق المياه الرمادية في وجه أربع نهضات للموتى. عزّز دفاعات البوابة بين الموجات. أبقِ الرماة على كلا التلّين لمواجهة حارس الجمر، التنين المدفون تحت الطريق.</translation>
     </message>
     <message>
         <source>The bridge is gone. Take the south road and do not stop, and do not look back at who is following.</source>
@@ -11785,8 +11777,8 @@ to see preview</source>
         <translation>النهضة الأولى</translation>
     </message>
     <message>
-        <source>The last rising</source>
-        <translation>النهضة الأخيرة</translation>
+        <source>The Cinder Warden</source>
+        <translation>حارس الجمر</translation>
     </message>
     <message>
         <source>The second rising</source>
@@ -12137,8 +12129,8 @@ to see preview</source>
         <translation>تخسر إذا مات قائدك. أبقه خلف الرماح: إذا سقط انهار الجيش كله وانتهت المعركة.</translation>
     </message>
     <message>
-        <source>The barrow diggers</source>
-        <translation>حفّارو التلال</translation>
+        <source>The barrow bowmen</source>
+        <translation>رماة المدافن</translation>
     </message>
     <message>
         <source>The last cohort</source>
@@ -12341,8 +12333,8 @@ to see preview</source>
         <translation>اصدد موجتَي الموتى في حقل المدافن.</translation>
     </message>
     <message>
-        <source>Defeat the guardians and hold the Iron Sepulcher.</source>
-        <translation>اهزم الحراس وسيطر على ضريح الحديد.</translation>
+        <source>Slay the Iron Dragon and its guardians, then hold the Iron Sepulcher.</source>
+        <translation>اقتل التنين الحديدي وحرّاسه، ثم أحكم سيطرتك على ضريح الحديد.</translation>
     </message>
     <message>
         <source>Drowned Chapel</source>
@@ -12377,8 +12369,8 @@ to see preview</source>
         <translation>سأنادي الأسماء بنفسي. هذه المرّة يمكنكم الإجابة.</translation>
     </message>
     <message>
-        <source>My name this time. Form up between the statues. Let them come to us.</source>
-        <translation>اسمي هذه المرّة. اصطفّوا بين التماثيل. دعوهم يأتون إلينا.</translation>
+        <source>My name this time. Spears between the statues. Archers, take opposite flanks and hold position.</source>
+        <translation>اسمي هذه المرّة. حملة الرماح، بين التماثيل. أيها الرماة، توزّعوا على الجناحين واثبتوا في مواقعكم.</translation>
     </message>
     <message>
         <source>North Watch</source>
@@ -12387,10 +12379,6 @@ to see preview</source>
     <message>
         <source>Now to the shrine. Hold it until our standard goes up.</source>
         <translation>إلى المزار الآن. اثبتوا حتى ترتفع رايتنا.</translation>
-    </message>
-    <message>
-        <source>One last rank coming up. Close the gaps. I want every man here for the count.</source>
-        <translation>ينهض صفّ أخير. سدّوا الثغرات. أريد الجميع هنا حين أنادي الأسماء.</translation>
     </message>
     <message>
         <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
@@ -12441,8 +12429,8 @@ to see preview</source>
         <translation>وصل الدواء إلى مرضى الحمى. ومع الفجر تفوح رائحة الخبز من فرن الحامية مجددًا.</translation>
     </message>
     <message>
-        <source>The list ends at the Iron Sepulcher. The high road runs north, the tomb road east.</source>
-        <translation>تنتهي القائمة عند ضريح الحديد. الطريق المرتفع يتجه شمالًا وطريق القبور شرقًا.</translation>
+        <source>The bowmen know what sleeps under the shrine. Keep them alive. Take the high road north or the tomb road east.</source>
+        <translation>يعرف الرماة ما يرقد تحت المزار. أبقوهم أحياء. اسلكوا الطريق المرتفع شمالًا أو طريق القبور شرقًا.</translation>
     </message>
     <message>
         <source>The roll goes on. Now they&apos;re reading our names.</source>
@@ -12489,8 +12477,8 @@ to see preview</source>
         <translation>حطّم الأرتال الخمسة كلها عند المخاضة.</translation>
     </message>
     <message>
-        <source>Break all four risings on the bridge.</source>
-        <translation>حطّم الانبعاثات الأربعة كلها على الجسر.</translation>
+        <source>Break all four risings and bring down the Cinder Warden.</source>
+        <translation>اكسر نهضات الموتى الأربع وأسقط حارس الجمر.</translation>
     </message>
     <message>
         <source>Bring home 800 timber and 210 stone.</source>
@@ -12771,6 +12759,18 @@ to see preview</source>
     <message>
         <source>Break the old grave north of your hill before the Romans count its dead as theirs.</source>
         <translation>اكسر القبر القديم شمال تلّك قبل أن يعدّ الرومان موتاه من موتاهم.</translation>
+    </message>
+    <message>
+        <source>The Cinder Warden is coming over the water. Get another company of archers up there. Leave four paces between companies and hold position. If the ground glows, move!</source>
+        <translation>حارس الجمر يقترب محلّقًا فوق الماء. أرسلوا سرية أخرى من الرماة إلى هناك في الأعلى. اتركوا أربع خطوات بين كل سريّتين واثبتوا في مواقعكم. إن توهّجت الأرض، تحرّكوا!</translation>
+    </message>
+    <message>
+        <source>The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.</source>
+        <translation>المدافن تنفتح. دعوا الصفوف الأولى تتقدّم إلى الجسر. عرضه سبع خطوات، ولن نفرّط في خطوة واحدة.</translation>
+    </message>
+    <message>
+        <source>Wings above the tombs! If a ring of fire forms under you, run clear. Archers, aim between the ribs!</source>
+        <translation>أجنحة فوق القبور! إن تشكّلت حلقة من النار تحت أقدامكم، اركضوا خارجها. أيها الرماة، سدّدوا بين أضلاعه!</translation>
     </message>
 </context>
 <context>
@@ -18916,6 +18916,26 @@ Right-click to cancel.</source>
     <message>
         <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</source>
         <translation>اختر فيلسوفًا لدراسة الإسكان أو البناء بالحجر. يمكن لفيلسوفين العمل على مشروعين مختلفين في الوقت نفسه. مُره بالهجوم فيستدعي صاعقة تؤذي وتبطئ كل من حول الهدف.</translation>
+    </message>
+    <message>
+        <source>Flies over walls and rivers, circles packed ranks and sets the ground beneath them alight.</source>
+        <translation>يحلّق فوق الأسوار والأنهار، ويدور فوق الصفوف المتراصّة ويُضرم النار في الأرض تحتها.</translation>
+    </message>
+    <message>
+        <source>Iron Dragon</source>
+        <translation>التنين الحديدي</translation>
+    </message>
+    <message>
+        <source>Watch the ground as its ribs glow. Scatter before it breathes fire and loose arrows while it turns.</source>
+        <translation>راقب الأرض حين تتوهّج أضلاعه. فرّق قواتك قبل أن ينفث النار، وأطلق السهام وهو يستدير.</translation>
+    </message>
+    <message>
+        <source>The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried.</source>
+        <translation>شدّ كهنة القبور عظام تنين بعضها إلى بعض بأطواق حديدية انتزعوها من بوابة محطّمة. وعلّقوا بين أضلاعه مجمرةً وأطعموا نارها أسماء المدفونين.</translation>
+    </message>
+    <message>
+        <source>Winged tomb guardian</source>
+        <translation>حارس القبور المجنّح</translation>
     </message>
 </context>
 <context>

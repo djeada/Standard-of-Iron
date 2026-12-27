@@ -1093,6 +1093,80 @@
       "spatial": true
     },
     {
+      "id": "combat.dragon_rouse",
+      "description": "An Iron Dragon rises from a Sepulcher shrine.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 0.83,
+      "priority": 6,
+      "cooldown_ms": 2500,
+      "resources": [
+        "sfx.combat.dragon_rouse"
+      ],
+      "wanted": "Grave chains above a bellow that opens out and drops to a rumble.",
+      "spatial": true
+    },
+    {
+      "id": "move.dragon_wing",
+      "description": "A nearby Iron Dragon beats its wings in flight.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 0.72,
+      "priority": 3,
+      "cooldown_ms": 1100,
+      "resources": [
+        "sfx.move.dragon_wing",
+        "sfx.move.dragon_wing_v2",
+        "sfx.move.dragon_wing_v3"
+      ],
+      "wanted": "Leather drawing tight and a heavy downstroke, without a looping wind bed.",
+      "spatial": true
+    },
+    {
+      "id": "combat.dragon_inhale",
+      "description": "An Iron Dragon draws breath before spitting fire.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 0.89,
+      "priority": 6,
+      "cooldown_ms": 600,
+      "resources": [
+        "sfx.combat.dragon_inhale",
+        "sfx.combat.dragon_inhale_v2"
+      ],
+      "wanted": "A dry rising rasp sucked in through the ribs. Stop short of the blast.",
+      "spatial": true
+    },
+    {
+      "id": "combat.dragon_fire",
+      "description": "An Iron Dragon releases its fireball.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 0.95,
+      "priority": 6,
+      "cooldown_ms": 500,
+      "resources": [
+        "sfx.combat.dragon_fire",
+        "sfx.combat.dragon_fire_v2"
+      ],
+      "wanted": "A throat snapping open, outward rush of flame and a brief spray of sparks.",
+      "spatial": true
+    },
+    {
+      "id": "combat.dragon_fall",
+      "description": "An Iron Dragon is brought down.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 0.91,
+      "priority": 6,
+      "cooldown_ms": 1400,
+      "resources": [
+        "sfx.combat.dragon_fall"
+      ],
+      "wanted": "A failing roar, wind through the wings and the crash of iron and bone.",
+      "spatial": true
+    },
+    {
       "id": "combat.thunderbolt_cast",
       "description": "A philosopher gathers lightning in his hand and hurls it.",
       "category": "sfx",

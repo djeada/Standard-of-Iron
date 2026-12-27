@@ -11733,16 +11733,8 @@ to see preview</translation>
         <translation>Pull the broken files back behind the gate and put fresh men on the ridge. Nobody fights the dead on open ground.</translation>
     </message>
     <message>
-        <source>That is the whole of the barrows on the road, kings and all. Hold this one and nothing else comes out of the ground until spring.</source>
-        <translation>That is the whole of the barrows on the road, kings and all. Hold this one and nothing else comes out of the ground until spring.</translation>
-    </message>
-    <message>
-        <source>The barrows are opening. Let them come to the bridge; every one of them has to cross it, and it is only seven paces wide.</source>
-        <translation>The barrows are opening. Let them come to the bridge; every one of them has to cross it, and it is only seven paces wide.</translation>
-    </message>
-    <message>
-        <source>The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men.</source>
-        <translation>The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men.</translation>
+        <source>Hold the bridge over the Grey Water through four risings of the dead. Reinforce the gate between waves. Keep archers on both ridges for the Cinder Warden, the dragon buried beneath the road.</source>
+        <translation>Hold the bridge over the Grey Water through four risings of the dead. Reinforce the gate between waves. Keep archers on both ridges for the Cinder Warden, the dragon buried beneath the road.</translation>
     </message>
     <message>
         <source>The bridge is gone. Take the south road and do not stop, and do not look back at who is following.</source>
@@ -11761,8 +11753,8 @@ to see preview</translation>
         <translation>The first rising</translation>
     </message>
     <message>
-        <source>The last rising</source>
-        <translation>The last rising</translation>
+        <source>The Cinder Warden</source>
+        <translation>The Cinder Warden</translation>
     </message>
     <message>
         <source>The second rising</source>
@@ -12113,8 +12105,8 @@ to see preview</translation>
         <translation>You lose if your commander dies. Keep him behind the spears: when he falls, the whole army breaks and the battle is over.</translation>
     </message>
     <message>
-        <source>The barrow diggers</source>
-        <translation>The barrow diggers</translation>
+        <source>The barrow bowmen</source>
+        <translation>The barrow bowmen</translation>
     </message>
     <message>
         <source>The last cohort</source>
@@ -12317,8 +12309,8 @@ to see preview</translation>
         <translation>Defeat both risings at Barrow Field.</translation>
     </message>
     <message>
-        <source>Defeat the guardians and hold the Iron Sepulcher.</source>
-        <translation>Defeat the guardians and hold the Iron Sepulcher.</translation>
+        <source>Slay the Iron Dragon and its guardians, then hold the Iron Sepulcher.</source>
+        <translation>Slay the Iron Dragon and its guardians, then hold the Iron Sepulcher.</translation>
     </message>
     <message>
         <source>Drowned Chapel</source>
@@ -12353,8 +12345,8 @@ to see preview</translation>
         <translation>I&apos;ll call the roll myself. This time, you may answer.</translation>
     </message>
     <message>
-        <source>My name this time. Form up between the statues. Let them come to us.</source>
-        <translation>My name this time. Form up between the statues. Let them come to us.</translation>
+        <source>My name this time. Spears between the statues. Archers, take opposite flanks and hold position.</source>
+        <translation>My name this time. Spears between the statues. Archers, take opposite flanks and hold position.</translation>
     </message>
     <message>
         <source>North Watch</source>
@@ -12363,10 +12355,6 @@ to see preview</translation>
     <message>
         <source>Now to the shrine. Hold it until our standard goes up.</source>
         <translation>Now to the shrine. Hold it until our standard goes up.</translation>
-    </message>
-    <message>
-        <source>One last rank coming up. Close the gaps. I want every man here for the count.</source>
-        <translation>One last rank coming up. Close the gaps. I want every man here for the count.</translation>
     </message>
     <message>
         <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
@@ -12417,8 +12405,8 @@ to see preview</translation>
         <translation>The fever ward has medicine. By dawn the watch is baking bread again.</translation>
     </message>
     <message>
-        <source>The list ends at the Iron Sepulcher. The high road runs north, the tomb road east.</source>
-        <translation>The list ends at the Iron Sepulcher. The high road runs north, the tomb road east.</translation>
+        <source>The bowmen know what sleeps under the shrine. Keep them alive. Take the high road north or the tomb road east.</source>
+        <translation>The bowmen know what sleeps under the shrine. Keep them alive. Take the high road north or the tomb road east.</translation>
     </message>
     <message>
         <source>The roll goes on. Now they&apos;re reading our names.</source>
@@ -12465,8 +12453,8 @@ to see preview</translation>
         <translation>Break all five columns at the ford.</translation>
     </message>
     <message>
-        <source>Break all four risings on the bridge.</source>
-        <translation>Break all four risings on the bridge.</translation>
+        <source>Break all four risings and bring down the Cinder Warden.</source>
+        <translation>Break all four risings and bring down the Cinder Warden.</translation>
     </message>
     <message>
         <source>Bring home 800 timber and 210 stone.</source>
@@ -12747,6 +12735,18 @@ to see preview</translation>
     <message>
         <source>Break the old grave north of your hill before the Romans count its dead as theirs.</source>
         <translation>Break the old grave north of your hill before the Romans count its dead as theirs.</translation>
+    </message>
+    <message>
+        <source>The Cinder Warden is coming over the water. Get another company of archers up there. Leave four paces between companies and hold position. If the ground glows, move!</source>
+        <translation>The Cinder Warden is coming over the water. Get another company of archers up there. Leave four paces between companies and hold position. If the ground glows, move!</translation>
+    </message>
+    <message>
+        <source>The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.</source>
+        <translation>The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.</translation>
+    </message>
+    <message>
+        <source>Wings above the tombs! If a ring of fire forms under you, run clear. Archers, aim between the ribs!</source>
+        <translation>Wings above the tombs! If a ring of fire forms under you, run clear. Archers, aim between the ribs!</translation>
     </message>
 </context>
 <context>
@@ -18880,6 +18880,26 @@ Right-click to cancel.</translation>
     <message>
         <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</source>
         <translation>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</translation>
+    </message>
+    <message>
+        <source>Flies over walls and rivers, circles packed ranks and sets the ground beneath them alight.</source>
+        <translation>Flies over walls and rivers, circles packed ranks and sets the ground beneath them alight.</translation>
+    </message>
+    <message>
+        <source>Iron Dragon</source>
+        <translation>Iron Dragon</translation>
+    </message>
+    <message>
+        <source>Watch the ground as its ribs glow. Scatter before it breathes fire and loose arrows while it turns.</source>
+        <translation>Watch the ground as its ribs glow. Scatter before it breathes fire and loose arrows while it turns.</translation>
+    </message>
+    <message>
+        <source>The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried.</source>
+        <translation>The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried.</translation>
+    </message>
+    <message>
+        <source>Winged tomb guardian</source>
+        <translation>Winged tomb guardian</translation>
     </message>
 </context>
 <context>

@@ -72,6 +72,8 @@ void copy_authoritative_snapshot_components(const Entity& source, Entity& destin
   copy_snapshot_component<BuildingComponent>(source, destination);
   copy_snapshot_component<PendingRemovalComponent>(source, destination);
   copy_snapshot_component<AttackComponent>(source, destination);
+  // A dragon's fire is aimed at the ground it marked when it inhaled.
+  copy_snapshot_component<SpecialAttackComponent>(source, destination);
   copy_snapshot_component<SiegeTowerComponent>(source, destination);
   copy_snapshot_component<WallWalkerComponent>(source, destination);
   copy_snapshot_component<WallSegmentComponent>(source, destination);

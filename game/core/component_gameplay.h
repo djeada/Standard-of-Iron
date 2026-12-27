@@ -435,6 +435,7 @@ public:
   int attacker_owner_id{0};
   EntityID attacker_id{0};
   bool friendly_fire{false};
+  bool centre_only{false};
   float fire_bonus_multiplier{1.0F};
 };
 
@@ -461,7 +462,8 @@ enum class DeathSequenceProfile : std::uint8_t {
   Horse = 2,
   Elephant = 3,
   Structure = 4,
-  SiegeEngine = 5
+  SiegeEngine = 5,
+  IronDragon = 6
 };
 
 enum class DeathSequenceState : std::uint8_t {
@@ -610,6 +612,10 @@ public:
   float burn_duration{0.0F};
   float burn_tick_interval{0.5F};
   int burn_damage_per_tick{0};
+
+  // Ground point chosen at inhalation and held through the dragon's release.
+  std::optional<QVector3D> breath_target;
+  bool banking{false};
 };
 
 class CatapultLoadingComponent {

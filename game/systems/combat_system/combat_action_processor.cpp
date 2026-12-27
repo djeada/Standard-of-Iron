@@ -9,6 +9,7 @@
 #include "../../core/entity.h"
 #include "../../core/fighter_cue.h"
 #include "../../core/world.h"
+#include "../../units/iron_dragon_geometry.h"
 #include "../combat_actions/combat_action_definition.h"
 #include "../combat_actions/combat_action_events.h"
 #include "../combat_actions/projectile_release.h"
@@ -199,6 +200,22 @@ void sound_the_swing(const Engine::Core::Entity& entity,
   }
 }
 
+// Both sides need to hear the warning. A cancelled attack never gets the
+// second half of the sound, which belongs to the projectile leaving the jaws.
+void sound_dragon_inhale(const Engine::Core::World& world, Engine::Core::EntityID id) {
+  auto const* unit = world.try_get<Engine::Core::UnitComponent>(id);
+  if (unit == nullptr || unit->spawn_type != Game::Units::SpawnType::IronDragon) {
+    return;
+  }
+  if (auto const* tr = world.try_get<Engine::Core::TransformComponent>(id)) {
+    Engine::Core::AudioCueEvent cue(Game::Audio::Cue::k_combat_dragon_inhale);
+    cue.at(tr->position.x,
+           tr->position.y + Game::Units::IronDragonGeometry::k_mouth_height,
+           tr->position.z);
+    Engine::Core::EventManager::instance().publish(cue);
+  }
+}
+
 void handle_action_events(Engine::Core::World& world,
                           Engine::Core::Entity& entity,
                           Engine::Core::RpgCommanderActionComponent& action,
@@ -208,6 +225,10 @@ void handle_action_events(Engine::Core::World& world,
   auto const contact_event = action_contact_event(definition);
   for (auto const& event : events) {
     bool const advanced_rts_melee = is_advanced_rts_commander_melee(entity, definition);
+    if (event.type == CA::CombatActionEventType::WindupStart &&
+        definition.id == CA::CombatActionId::RtsBowShot) {
+      sound_dragon_inhale(world, entity.get_id());
+    }
     if (event.type == CA::CombatActionEventType::WeaponTraceStart) {
       sound_the_swing(entity, definition);
     }

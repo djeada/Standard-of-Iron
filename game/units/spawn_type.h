@@ -58,7 +58,8 @@ enum class SpawnType : std::uint8_t {
   Castra,
   SupplyWagon,
   Philosopher,
-  Monkey
+  Monkey,
+  IronDragon
 };
 
 namespace Detail {
@@ -124,6 +125,7 @@ inline constexpr auto k_spawns = std::to_array<SpawnEntry>({
     {SpawnType::SupplyWagon, "supply_wagon"},
     {SpawnType::Philosopher, TroopType::Philosopher},
     {SpawnType::Monkey, TroopType::Monkey},
+    {SpawnType::IronDragon, TroopType::IronDragon},
 });
 
 consteval auto index_troops() {
@@ -176,7 +178,8 @@ constexpr auto spawn_by_name(std::string_view name) -> std::optional<SpawnType> 
 } // namespace Detail
 
 inline constexpr std::size_t k_spawn_type_count = Detail::k_spawns.size();
-static_assert(k_spawn_type_count == static_cast<std::size_t>(SpawnType::Monkey) + 1U);
+static_assert(k_spawn_type_count ==
+              static_cast<std::size_t>(SpawnType::IronDragon) + 1U);
 
 constexpr auto spawn_type_name(SpawnType type) -> std::string_view {
   const auto index = static_cast<std::size_t>(type);
@@ -211,6 +214,10 @@ inline auto spawn_typeFromString(const std::string& str) -> std::optional<SpawnT
 
 [[nodiscard]] inline auto is_skirmisher_spawn(SpawnType type) noexcept -> bool {
   return type == SpawnType::Slinger || type == SpawnType::Velites;
+}
+
+[[nodiscard]] constexpr auto is_flying(SpawnType type) noexcept -> bool {
+  return type == SpawnType::IronDragon;
 }
 
 [[nodiscard]] inline auto is_wildlife_spawn(SpawnType type) noexcept -> bool {
@@ -283,6 +290,7 @@ inline auto is_wall_network_spawn(SpawnType type) -> bool {
   case SpawnType::SkeletonSwordsman:
   case SpawnType::SkeletonArcher:
   case SpawnType::GravePriest:
+  case SpawnType::IronDragon:
   case SpawnType::RomanLegionOrganizer:
   case SpawnType::RomanVeteranConsul:
   case SpawnType::RomanFieldCommander:
@@ -300,6 +308,8 @@ inline auto is_wall_network_spawn(SpawnType type) -> bool {
 
 [[nodiscard]] inline auto body_turn_speed_degrees(SpawnType type) noexcept -> float {
   switch (type) {
+  case SpawnType::IronDragon:
+    return 180.0F;
   case SpawnType::Elephant:
     return 110.0F;
   case SpawnType::Catapult:
@@ -447,6 +457,7 @@ inline auto can_use_patrol_mode(SpawnType type) -> bool {
   case SpawnType::SkeletonSwordsman:
   case SpawnType::SkeletonArcher:
   case SpawnType::GravePriest:
+  case SpawnType::IronDragon:
   case SpawnType::Catapult:
   case SpawnType::Ballista:
   case SpawnType::Ram:

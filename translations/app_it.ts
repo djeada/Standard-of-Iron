@@ -11733,16 +11733,8 @@ per vedere l’anteprima</translation>
         <translation>Ritira le file scompaginate dietro la porta e manda uomini freschi sul crinale. Nessuno affronti i morti in campo aperto.</translation>
     </message>
     <message>
-        <source>That is the whole of the barrows on the road, kings and all. Hold this one and nothing else comes out of the ground until spring.</source>
-        <translation>Tutti i morti dei tumuli sono sulla strada, re compresi. Resisti e fino a primavera non uscirà più nulla dalla terra.</translation>
-    </message>
-    <message>
-        <source>The barrows are opening. Let them come to the bridge; every one of them has to cross it, and it is only seven paces wide.</source>
-        <translation>I tumuli si aprono. Lascia che vengano al ponte. Devono attraversarlo tutti ed è largo solo sette passi.</translation>
-    </message>
-    <message>
-        <source>The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men.</source>
-        <translation>I tumuli della riva nord si sono aperti e tutto ciò che contenevano marcia a sud. Un solo ponte attraversa le Acque Grigie. Difendilo contro quattro insurrezioni dei morti sempre più grandi con un muro, due crinali e cento uomini.</translation>
+        <source>Hold the bridge over the Grey Water through four risings of the dead. Reinforce the gate between waves. Keep archers on both ridges for the Cinder Warden, the dragon buried beneath the road.</source>
+        <translation>Difendi il ponte sulle Acque Grigie contro quattro insurrezioni dei morti. Rinforza il portone tra un’ondata e l’altra. Tieni gli arcieri su entrambi i crinali per affrontare il Custode delle ceneri, il drago sepolto sotto la strada.</translation>
     </message>
     <message>
         <source>The bridge is gone. Take the south road and do not stop, and do not look back at who is following.</source>
@@ -11761,8 +11753,8 @@ per vedere l’anteprima</translation>
         <translation>La prima insurrezione</translation>
     </message>
     <message>
-        <source>The last rising</source>
-        <translation>L’ultima insurrezione</translation>
+        <source>The Cinder Warden</source>
+        <translation>Il Custode delle ceneri</translation>
     </message>
     <message>
         <source>The second rising</source>
@@ -12113,8 +12105,8 @@ per vedere l’anteprima</translation>
         <translation>Se muore il tuo comandante, perdi. Tienilo dietro i lancieri. Quando cade, tutto l’esercito si disperde e la battaglia finisce.</translation>
     </message>
     <message>
-        <source>The barrow diggers</source>
-        <translation>Gli scavatori dei tumuli</translation>
+        <source>The barrow bowmen</source>
+        <translation>Gli arcieri dei tumuli</translation>
     </message>
     <message>
         <source>The last cohort</source>
@@ -12317,8 +12309,8 @@ per vedere l’anteprima</translation>
         <translation>Respingi entrambe le insurrezioni al Campo dei Tumuli.</translation>
     </message>
     <message>
-        <source>Defeat the guardians and hold the Iron Sepulcher.</source>
-        <translation>Sconfiggi i guardiani e tieni il Sepolcro di ferro.</translation>
+        <source>Slay the Iron Dragon and its guardians, then hold the Iron Sepulcher.</source>
+        <translation>Uccidi il Drago di ferro e i suoi guardiani, poi tieni il Sepolcro di ferro.</translation>
     </message>
     <message>
         <source>Drowned Chapel</source>
@@ -12353,8 +12345,8 @@ per vedere l’anteprima</translation>
         <translation>Farò io l’appello. Stavolta potete rispondere.</translation>
     </message>
     <message>
-        <source>My name this time. Form up between the statues. Let them come to us.</source>
-        <translation>Il mio nome, stavolta. In formazione tra le statue. Lasciamoli venire da noi.</translation>
+        <source>My name this time. Spears between the statues. Archers, take opposite flanks and hold position.</source>
+        <translation>Il mio nome, stavolta. Lancieri, tra le statue! Arcieri, schieratevi sui due fianchi e mantenete la posizione.</translation>
     </message>
     <message>
         <source>North Watch</source>
@@ -12363,10 +12355,6 @@ per vedere l’anteprima</translation>
     <message>
         <source>Now to the shrine. Hold it until our standard goes up.</source>
         <translation>Ora al santuario. Tenetelo finché non si alza la nostra insegna.</translation>
-    </message>
-    <message>
-        <source>One last rank coming up. Close the gaps. I want every man here for the count.</source>
-        <translation>Arriva un’ultima fila. Serrate i ranghi. Voglio tutti presenti all’appello.</translation>
     </message>
     <message>
         <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
@@ -12417,8 +12405,8 @@ per vedere l’anteprima</translation>
         <translation>Gli ammalati di febbre hanno i medicinali. All’alba la guardia ricomincia a cuocere il pane.</translation>
     </message>
     <message>
-        <source>The list ends at the Iron Sepulcher. The high road runs north, the tomb road east.</source>
-        <translation>La lista finisce al Sepolcro di ferro. La strada alta va a nord, quella delle tombe a est.</translation>
+        <source>The bowmen know what sleeps under the shrine. Keep them alive. Take the high road north or the tomb road east.</source>
+        <translation>Gli arcieri sanno cosa dorme sotto il santuario. Teneteli in vita. Prendete la strada alta verso nord o quella delle tombe verso est.</translation>
     </message>
     <message>
         <source>The roll goes on. Now they&apos;re reading our names.</source>
@@ -12465,8 +12453,8 @@ per vedere l’anteprima</translation>
         <translation>Spezza tutte e cinque le colonne al guado.</translation>
     </message>
     <message>
-        <source>Break all four risings on the bridge.</source>
-        <translation>Respingi tutte e quattro le insurrezioni sul ponte.</translation>
+        <source>Break all four risings and bring down the Cinder Warden.</source>
+        <translation>Respingi tutte e quattro le insurrezioni e abbatti il Custode delle ceneri.</translation>
     </message>
     <message>
         <source>Bring home 800 timber and 210 stone.</source>
@@ -12747,6 +12735,18 @@ per vedere l’anteprima</translation>
     <message>
         <source>Break the old grave north of your hill before the Romans count its dead as theirs.</source>
         <translation>Distruggi la vecchia tomba a nord della tua collina prima che i romani contino i suoi morti tra i loro.</translation>
+    </message>
+    <message>
+        <source>The Cinder Warden is coming over the water. Get another company of archers up there. Leave four paces between companies and hold position. If the ground glows, move!</source>
+        <translation>Il Custode delle ceneri sorvola il fiume. Mandate lassù un’altra compagnia di arcieri. Lasciate quattro passi tra le compagnie e mantenete la posizione. Se il terreno si illumina, spostatevi!</translation>
+    </message>
+    <message>
+        <source>The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.</source>
+        <translation>I tumuli si aprono. Lasciate che le prime file arrivino al ponte. È largo sette passi e li difenderemo tutti e sette.</translation>
+    </message>
+    <message>
+        <source>Wings above the tombs! If a ring of fire forms under you, run clear. Archers, aim between the ribs!</source>
+        <translation>Ali sopra le tombe! Se sotto i vostri piedi si forma un cerchio di fuoco, correte fuori. Arcieri, mirate fra le costole!</translation>
     </message>
 </context>
 <context>
@@ -18880,6 +18880,26 @@ Clic destro per annullare.</translation>
     <message>
         <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</source>
         <translation>Seleziona un filosofo per studiare Abitazioni o Muratura. Due filosofi possono lavorare contemporaneamente su progetti diversi. Ordinagli di attaccare per evocare un fulmine che danneggia e rallenta chiunque sia vicino al bersaglio.</translation>
+    </message>
+    <message>
+        <source>Flies over walls and rivers, circles packed ranks and sets the ground beneath them alight.</source>
+        <translation>Sorvola mura e fiumi, gira intorno alle truppe a ranghi serrati e dà fuoco al terreno sotto i loro piedi.</translation>
+    </message>
+    <message>
+        <source>Iron Dragon</source>
+        <translation>Drago di ferro</translation>
+    </message>
+    <message>
+        <source>Watch the ground as its ribs glow. Scatter before it breathes fire and loose arrows while it turns.</source>
+        <translation>Quando le sue costole si illuminano, tieni d’occhio il terreno. Disperdi le truppe prima che sputi fuoco e scocca le frecce mentre vira.</translation>
+    </message>
+    <message>
+        <source>The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried.</source>
+        <translation>I sacerdoti delle tombe legarono insieme le ossa di un drago con le fasce di ferro di un portone spezzato. Gli appesero un braciere fra le costole e ne alimentarono le braci con i nomi dei sepolti.</translation>
+    </message>
+    <message>
+        <source>Winged tomb guardian</source>
+        <translation>Guardiano alato delle tombe</translation>
     </message>
 </context>
 <context>

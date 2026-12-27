@@ -560,6 +560,60 @@
       }
     },
     {
+      "id": "iron_dragon",
+      "display_name": "Iron Dragon",
+      "production": {
+        "cost": 0,
+        "population": 1,
+        "build_time": 300.0,
+        "priority": 5,
+        "is_melee": false
+      },
+      "combat": {
+        "health": 1100,
+        "max_health": 1100,
+        "speed": 4.5,
+        "vision_range": 18.0,
+        "ranged_range": 7.5,
+        "ranged_damage": 60,
+        "ranged_cooldown": 2.8,
+        "melee_range": 0.0,
+        "melee_damage": 0,
+        "melee_cooldown": 1.0,
+        "can_ranged": true,
+        "can_melee": false
+      },
+      "visuals": {
+        "render_scale": 1.0,
+        "selection_ring_size": 1.35,
+        "renderer_id": "troops/iron_sepulcher/iron_dragon"
+      },
+      "formation": {
+        "individuals_per_unit": 1,
+        "max_units_per_row": 1,
+        "roles": [
+          "ranged",
+          "elite",
+          "awakened"
+        ],
+        "unit_layout": "beast_spread",
+        "defensive_layout": "beast_spread",
+        "army_roles": [
+          "ranged",
+          "reserve"
+        ]
+      },
+      "abilities": [
+        "fireball"
+      ],
+      "lore": {
+        "role": "Winged tomb guardian",
+        "strengths": "Flies over walls and rivers, circles packed ranks and sets the ground beneath them alight.",
+        "weaknesses": "Watch the ground as its ribs glow. Scatter before it breathes fire and loose arrows while it turns.",
+        "history": "The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried."
+      }
+    },
+    {
       "id": "grave_priest",
       "display_name": "Grave Priest",
       "production": {
