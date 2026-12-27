@@ -490,6 +490,107 @@ TestCase {
         row.destroy();
     }
 
+    function selected_save_is_visible(list) {
+        var row = list.itemAtIndex(list.selected_index);
+        if (!row || !row.selected)
+            return false;
+        var top = row.mapToItem(list, 0, 0).y;
+        return top >= -1 && top + row.height <= list.height + 1;
+    }
+
+    function test_load_game_keyboard_keeps_selected_save_visible() {
+        var entries = [];
+        for (var i = 0; i < 24; ++i)
+            entries.push({
+                    "slot_name": "save_" + i,
+                    "loadable": i !== 22
+                });
+        var saves = createTemporaryObject(mockSavesComponent, testCase, {
+                "slots": entries
+            });
+        verify(saves !== null);
+        var host = make(loadComponent, {
+                "saves": saves
+            });
+        try {
+            var screen = host.children[0];
+            var list = findChild(screen, "loadGameListView");
+            verify(list !== null);
+            tryCompare(list, "count", entries.length);
+            tryCompare(screen, "activeFocus", true);
+            tryCompare(list, "selected_index", 0);
+            verify(list.contentHeight > list.height);
+            tryVerify(function () {
+                return selected_save_is_visible(list);
+            });
+            var start_y = list.contentY;
+            var loaded = createTemporaryObject(restartSpy, testCase, {
+                    "target": screen,
+                    "signalName": "load_requested"
+                });
+            verify(loaded.valid);
+
+            for (var down = 1; down < entries.length; ++down) {
+                keyClick(Qt.Key_Down);
+                compare(list.selected_index, down);
+                tryVerify(function () {
+                    return selected_save_is_visible(list);
+                });
+            }
+            verify(list.contentY > start_y);
+            keyClick(Qt.Key_Down);
+            compare(list.selected_index, 23);
+            keyClick(Qt.Key_Return);
+            compare(loaded.count, 1);
+            compare(loaded.signalArguments[0][0], "save_23");
+
+            keyClick(Qt.Key_Up);
+            compare(list.selected_index, 22);
+            keyClick(Qt.Key_Return);
+            compare(loaded.count, 1);
+
+            for (var up = 21; up >= 0; --up) {
+                keyClick(Qt.Key_Up);
+                compare(list.selected_index, up);
+                tryVerify(function () {
+                    return selected_save_is_visible(list);
+                });
+            }
+            keyClick(Qt.Key_Up);
+            compare(list.selected_index, 0);
+            compare(loaded.count, 1);
+        } finally {
+            host.destroy();
+        }
+    }
+
+    function test_empty_load_game_ignores_arrow_keys_and_enter() {
+        var saves = createTemporaryObject(mockSavesComponent, testCase);
+        verify(saves !== null);
+        var host = make(loadComponent, {
+                "saves": saves
+            });
+        try {
+            var screen = host.children[0];
+            var list = findChild(screen, "loadGameListView");
+            verify(list !== null);
+            tryCompare(screen, "activeFocus", true);
+            compare(list.count, 0);
+            var loaded = createTemporaryObject(restartSpy, testCase, {
+                    "target": screen,
+                    "signalName": "load_requested"
+                });
+            verify(loaded.valid);
+            keyClick(Qt.Key_Down);
+            keyClick(Qt.Key_Up);
+            keyClick(Qt.Key_Return);
+            compare(list.selected_index, -1);
+            compare(loaded.count, 0);
+        } finally {
+            host.destroy();
+        }
+    }
+
     function test_field_manual_tabs_fit_720p() {
         var tabs = [4, 5];
         for (var t = 0; t < tabs.length; ++t) {
@@ -604,6 +705,23 @@ TestCase {
         id: slotRowComponent
 
         SaveSlotRow {
+        }
+    }
+
+    Component {
+        id: mockSavesComponent
+
+        QtObject {
+            property bool storage_healthy: true
+            property string recovered_database_path: ""
+            property string storage_error: ""
+            property var slots: []
+
+            signal save_slots_changed
+
+            function get_save_slots() {
+                return slots;
+            }
         }
     }
 
