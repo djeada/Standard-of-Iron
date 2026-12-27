@@ -1,7 +1,10 @@
 #pragma once
 
 #include <QObject>
+#include <QPoint>
 #include <QString>
+
+#include <atomic>
 
 #include "app/input/cursor_mode.h"
 
@@ -22,10 +25,17 @@ public:
   static auto global_cursor_x(QQuickWindow* window) -> qreal;
   static auto global_cursor_y(QQuickWindow* window) -> qreal;
 
+  // Sample on the window thread and publish the two coordinates together.
+  void sample_position(QQuickWindow* window);
+  [[nodiscard]] auto last_position() const -> QPoint {
+    return m_position.load(std::memory_order_relaxed);
+  }
+
 signals:
   void mode_changed();
   void global_cursor_changed();
 
 private:
   CursorMode m_cursor_mode{CursorMode::Normal};
+  std::atomic<QPoint> m_position{QPoint(-1, -1)};
 };

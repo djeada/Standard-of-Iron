@@ -398,7 +398,7 @@
     </message>
     <message>
         <source>YOUR COMMANDER, IN PERSON</source>
-        <translation>DEIN BEFEHLSHABER PERSÖNLICH</translation>
+        <translation>DEIN FELDHERR IM KAMPF</translation>
     </message>
     <message>
         <source>%1 felled, none lost</source>
@@ -2233,7 +2233,7 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     </message>
     <message>
         <source>Certainly not. My {resource} is for Roman purposes. Yours, I fear, are merely yours.</source>
-        <translation>Gewiss nicht. {resource} bei mir dient römischen Zwecken. {resource} bei Euch dient, fürchte ich, nur Euch selbst.</translation>
+        <translation>Gewiss nicht. Meine Vorräte an {resource} dienen Rom. Eure Pläne dienen, fürchte ich, nur Euch selbst.</translation>
     </message>
     <message>
         <source>Charge a camp head-on? That is how hunters become meat. Find another way and I will follow it.</source>
@@ -2277,7 +2277,7 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     </message>
     <message>
         <source>I am short. {amount} {resource} would keep my archers in the field. If you can spare it, send it.</source>
-        <translation>Ich bin knapp. {amount} {resource} würde meine Bogenschützen im Feld halten. Wenn Ihr könnt, sendet {resource}.</translation>
+        <translation>Meine Vorräte werden knapp. Mit {amount} {resource} könnten meine Bogenschützen weiterkämpfen. Schickt mir, was Ihr entbehren könnt.</translation>
     </message>
     <message>
         <source>I am under attack myself. My men are paid to guard my walls first, and I have read the contract.</source>
@@ -7285,8 +7285,8 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Scharmützel spielen</translation>
     </message>
     <message>
-        <source>Choose the field and deploy armies</source>
-        <translation>Wähle das Schlachtfeld und stelle Armeen auf</translation>
+        <source>Choose a battlefield and deploy your armies</source>
+        <translation>Wähle ein Schlachtfeld und stelle deine Armeen auf</translation>
     </message>
     <message>
         <source>Battle</source>
@@ -7297,8 +7297,8 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Feldzug</translation>
     </message>
     <message>
-        <source>March through the Second Punic War</source>
-        <translation>Ziehe durch den Zweiten Punischen Krieg</translation>
+        <source>Fight the battles of the Second Punic War</source>
+        <translation>Kämpfe im Zweiten Punischen Krieg</translation>
     </message>
     <message>
         <source>Start here</source>
@@ -7321,16 +7321,16 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Befehle</translation>
     </message>
     <message>
-        <source>Record the current campaign state</source>
-        <translation>Den aktuellen Feldzugsstand festhalten</translation>
+        <source>Save your progress in this battle</source>
+        <translation>Speichere deinen Fortschritt in dieser Schlacht</translation>
     </message>
     <message>
         <source>Archive</source>
         <translation>Archiv</translation>
     </message>
     <message>
-        <source>Return to a saved command</source>
-        <translation>Zu einem gespeicherten Kommando zurückkehren</translation>
+        <source>Choose a saved game to resume</source>
+        <translation>Wähle einen Spielstand zum Fortsetzen</translation>
     </message>
     <message>
         <source>Return</source>
@@ -7393,8 +7393,8 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Tutorial</translation>
     </message>
     <message>
-        <source>Learn to command in a guided first battle</source>
-        <translation>Lerne das Befehlen in einer geführten ersten Schlacht</translation>
+        <source>Learn to command your troops in a guided battle</source>
+        <translation>Lerne in einer Übungsschlacht, deine Truppen zu führen</translation>
     </message>
     <message>
         <source>Training</source>
@@ -7417,8 +7417,8 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Einsätze</translation>
     </message>
     <message>
-        <source>One small field, one order to carry out</source>
-        <translation>Ein kleines Feld, ein Befehl</translation>
+        <source>Choose a standalone mission and complete its objectives</source>
+        <translation>Wähle einen einzelnen Einsatz und erfülle seine Ziele</translation>
     </message>
     <message>
         <source>Detail</source>
@@ -7429,8 +7429,8 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Weiter</translation>
     </message>
     <message>
-        <source>Return to the most recent save</source>
-        <translation>Zum letzten Spielstand zurückkehren</translation>
+        <source>Resume from your latest save</source>
+        <translation>Spiele ab dem letzten Speicherpunkt weiter</translation>
     </message>
     <message>
         <source>Resume</source>
@@ -7449,8 +7449,8 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Dieses Menü schließen und weiterkämpfen</translation>
     </message>
     <message>
-        <source>Fight this battle again from the start</source>
-        <translation>Diese Schlacht von vorn schlagen</translation>
+        <source>Restart this battle from the beginning</source>
+        <translation>Beginne diese Schlacht von vorn</translation>
     </message>
     <message>
         <source>Again</source>
@@ -8926,8 +8926,8 @@ Unbekannt: nie aufgeklärt.</translation>
         <translation>Der Sporn teilt sie für uns, und das ist die einzige Freundlichkeit, die dieser Boden bietet. Karrentor im Westen, Ziegenpfad im Osten, und sie treffen sich nur dort, wo wir stehen. Du kannst nicht beide Mündungen halten. Wähl eine, halte sie, und rühr dich, wenn die Hörner es sagen.</translation>
     </message>
     <message>
-        <source>Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one.</source>
-        <translation>Achthundert Holz und zweihundert Stein, und den nahen Bestand hat der letzte Trupp kahl geschlagen. Das heißt die tiefen Kiefern, das heißt der lange Weg, das heißt, was in den tiefen Kiefern lebt, bekommt uns zu sehen. Die Kolonne kommt in der Dämmerung zurück und sie wartet nicht. Teilt den Trupp. Gebt dem fernen Geleit.</translation>
+        <source>Eight hundred timber and 210 stone by dusk. The last crew stripped the near grove. Split up and escort the crew taking the long road into the pines. The column won’t wait.</source>
+        <translation>800 Holz und 210 Stein bis zur Dämmerung. Der letzte Trupp hat den nahen Hain gerodet. Teilt euch auf und eskortiert den Trupp auf dem langen Weg in den Kiefernwald. Die Kolonne wartet nicht.</translation>
     </message>
     <message>
         <source>Fill the levy out of the Pinewater cut: eight hundred of timber and two hundred and ten of stone, cut and carried home before the column comes back through at dusk.</source>
@@ -10054,16 +10054,8 @@ Unbekannt: nie aufgeklärt.</translation>
         <translation>Zieht die zerschlagenen Reihen hinter das Tor zurück und stellt frische Männer auf den Kamm. Niemand kämpft auf offenem Feld gegen die Toten.</translation>
     </message>
     <message>
-        <source>That is the whole of the barrows on the road, kings and all. Hold this one and nothing else comes out of the ground until spring.</source>
-        <translation>Das sind alle Hügelgräber auf der Straße, Könige und alles. Haltet diese Welle, und bis zum Frühjahr kommt nichts mehr aus der Erde.</translation>
-    </message>
-    <message>
-        <source>The barrows are opening. Let them come to the bridge; every one of them has to cross it, and it is only seven paces wide.</source>
-        <translation>Die Hügelgräber öffnen sich. Lasst sie zur Brücke kommen; jeder von ihnen muss hinüber, und sie ist nur sieben Schritte breit.</translation>
-    </message>
-    <message>
-        <source>The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men.</source>
-        <translation>Die Hügelgräber am Nordufer haben sich geöffnet, und alles, was in ihnen lag, zieht nach Süden. Über das Graue Wasser führt nur eine Brücke. Haltet sie gegen vier Erhebungen der Toten, jede größer als die vorige, mit einer Mauer, zwei Kämmen und hundert Männern.</translation>
+        <source>Hold the bridge over the Grey Water through four risings of the dead. Reinforce the gate between waves. Keep archers on both ridges for the Cinder Warden, the dragon buried beneath the road.</source>
+        <translation>Haltet die Brücke über das Graue Wasser gegen vier Erhebungen der Toten. Verstärkt zwischen den Wellen das Tor. Haltet auf beiden Kämmen Bogenschützen für den Glutwächter bereit, den Drachen, der unter der Straße begraben liegt.</translation>
     </message>
     <message>
         <source>The bridge is gone. Take the south road and do not stop, and do not look back at who is following.</source>
@@ -10082,8 +10074,8 @@ Unbekannt: nie aufgeklärt.</translation>
         <translation>Die erste Erhebung</translation>
     </message>
     <message>
-        <source>The last rising</source>
-        <translation>Die letzte Erhebung</translation>
+        <source>The Cinder Warden</source>
+        <translation>Der Glutwächter</translation>
     </message>
     <message>
         <source>The second rising</source>
@@ -10434,8 +10426,8 @@ Unbekannt: nie aufgeklärt.</translation>
         <translation>Du verlierst, wenn dein Befehlshaber stirbt. Halte ihn hinter den Speeren: Fällt er, zerbricht das ganze Heer und die Schlacht ist vorbei.</translation>
     </message>
     <message>
-        <source>The barrow diggers</source>
-        <translation>Die Grabhügelgräber</translation>
+        <source>The barrow bowmen</source>
+        <translation>Die Bogenschützen der Hügelgräber</translation>
     </message>
     <message>
         <source>The last cohort</source>
@@ -10638,8 +10630,8 @@ Unbekannt: nie aufgeklärt.</translation>
         <translation>Schlagt beide Wellen bei den Hügelgräbern zurück.</translation>
     </message>
     <message>
-        <source>Defeat the guardians and hold the Iron Sepulcher.</source>
-        <translation>Besiegt die Wächter und haltet das Eiserne Grabmal.</translation>
+        <source>Slay the Iron Dragon and its guardians, then hold the Iron Sepulcher.</source>
+        <translation>Erschlagt den Eisendrachen und seine Wächter und haltet dann das Eiserne Grabmal.</translation>
     </message>
     <message>
         <source>Drowned Chapel</source>
@@ -10674,8 +10666,8 @@ Unbekannt: nie aufgeklärt.</translation>
         <translation>Ich rufe die Namen selbst auf. Diesmal dürft ihr antworten.</translation>
     </message>
     <message>
-        <source>My name this time. Form up between the statues. Let them come to us.</source>
-        <translation>Diesmal ist es mein Name. Antreten zwischen den Statuen. Lasst sie zu uns kommen.</translation>
+        <source>My name this time. Spears between the statues. Archers, take opposite flanks and hold position.</source>
+        <translation>Diesmal ist es mein Name. Speerträger zwischen die Statuen! Bogenschützen, verteilt euch auf beide Flanken und haltet die Stellung.</translation>
     </message>
     <message>
         <source>North Watch</source>
@@ -10684,10 +10676,6 @@ Unbekannt: nie aufgeklärt.</translation>
     <message>
         <source>Now to the shrine. Hold it until our standard goes up.</source>
         <translation>Jetzt zum Schrein. Haltet ihn, bis unsere Standarte weht.</translation>
-    </message>
-    <message>
-        <source>One last rank coming up. Close the gaps. I want every man here for the count.</source>
-        <translation>Ein letztes Glied erhebt sich. Schließt die Lücken. Beim Appell will ich jeden Mann hier sehen.</translation>
     </message>
     <message>
         <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
@@ -10738,8 +10726,8 @@ Unbekannt: nie aufgeklärt.</translation>
         <translation>Die Fieberstation hat Arznei. Bei Tagesanbruch backt die Wache wieder Brot.</translation>
     </message>
     <message>
-        <source>The list ends at the Iron Sepulcher. The high road runs north, the tomb road east.</source>
-        <translation>Die Liste endet am Eisernen Grabmal. Der Höhenweg führt nach Norden, der Gräberweg nach Osten.</translation>
+        <source>The bowmen know what sleeps under the shrine. Keep them alive. Take the high road north or the tomb road east.</source>
+        <translation>Die Bogenschützen wissen, was unter dem Schrein schläft. Haltet sie am Leben. Nehmt den Höhenweg nach Norden oder den Gräberweg nach Osten.</translation>
     </message>
     <message>
         <source>The roll goes on. Now they&apos;re reading our names.</source>
@@ -10786,8 +10774,8 @@ Unbekannt: nie aufgeklärt.</translation>
         <translation>Zerschlagt alle fünf Kolonnen an der Furt.</translation>
     </message>
     <message>
-        <source>Break all four risings on the bridge.</source>
-        <translation>Zerschlagt alle vier Erhebungen auf der Brücke.</translation>
+        <source>Break all four risings and bring down the Cinder Warden.</source>
+        <translation>Schlagt alle vier Erhebungen der Toten nieder und holt den Glutwächter vom Himmel.</translation>
     </message>
     <message>
         <source>Bring home 800 timber and 210 stone.</source>
@@ -11068,6 +11056,18 @@ Unbekannt: nie aufgeklärt.</translation>
     <message>
         <source>Break the old grave north of your hill before the Romans count its dead as theirs.</source>
         <translation>Brich das alte Grab nördlich deines Hügels, ehe die Römer seine Toten als die ihren zählen.</translation>
+    </message>
+    <message>
+        <source>The Cinder Warden is coming over the water. Get another company of archers up there. Leave four paces between companies and hold position. If the ground glows, move!</source>
+        <translation>Der Glutwächter kommt übers Wasser. Schickt noch eine Kompanie Bogenschützen da hinauf! Lasst vier Schritt zwischen den Kompanien und haltet die Stellung. Wenn der Boden glüht, weg da!</translation>
+    </message>
+    <message>
+        <source>The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.</source>
+        <translation>Die Hügelgräber öffnen sich. Lasst die ersten Reihen bis zur Brücke kommen. Sieben Schritt ist sie breit, und wir halten jeden einzelnen.</translation>
+    </message>
+    <message>
+        <source>Wings above the tombs! If a ring of fire forms under you, run clear. Archers, aim between the ribs!</source>
+        <translation>Flügel über den Gräbern! Bildet sich unter euren Füßen ein Feuerring, lauft hinaus. Bogenschützen, zielt zwischen die Rippen!</translation>
     </message>
 </context>
 <context>
@@ -11787,6 +11787,98 @@ Rechtsklick zum Abbrechen.</translation>
         <translation>Brich den letzten Auftrag für diese Einheit in diesem Tempel ab und beende die wiederholte Ausbildung. Die Kosten werden nicht erstattet.</translation>
     </message>
     <message>
+        <source>Send civilians</source>
+        <translation>Zivilisten schicken</translation>
+    </message>
+    <message>
+        <source>by itself</source>
+        <translation>von selbst</translation>
+    </message>
+    <message>
+        <source>on your word</source>
+        <translation>auf dein Wort</translation>
+    </message>
+    <message>
+        <source>This home raises its civilians while food allows, and they walk to a barracks with room on their own. Click to recruit and deliver them yourself.</source>
+        <translation>Dieses Haus zieht seine Zivilisten auf, solange die Nahrung reicht, und sie gehen von selbst zu einer Kaserne mit Platz. Klicke, um sie selbst zu rekrutieren und zu liefern.</translation>
+    </message>
+    <message>
+        <source>This home waits for you. Recruit civilians here and send them to a barracks with Deliver. Click to let it do both by itself.</source>
+        <translation>Dieses Haus wartet auf dich. Rekrutiere hier Zivilisten und schicke sie mit Liefern zu einer Kaserne. Klicke, damit es beides von selbst tut.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 raised</source>
+        <translation>%1 von %2 aufgezogen</translation>
+    </message>
+    <message>
+        <source>Reserve %1 / %2</source>
+        <translation>Reserve %1 / %2</translation>
+    </message>
+    <message>
+        <source>Next levy</source>
+        <translation>Nächste Aushebung</translation>
+    </message>
+    <message>
+        <source>in %1 s</source>
+        <translation>in %1 s</translation>
+    </message>
+    <message>
+        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
+        <translation>Reserve erschöpft: %1 Mann vorrätig, die günstigste Rekrutierung braucht %2. In einem Haus aufgezogene Zivilisten bringen mehr Männer.</translation>
+    </message>
+    <message>
+        <source>Harvest</source>
+        <translation>Ernte</translation>
+    </message>
+    <message>
+        <source>%1 food</source>
+        <translation>%1 Nahrung</translation>
+    </message>
+    <message>
+        <source>Harvests so far</source>
+        <translation>Ernten bisher</translation>
+    </message>
+    <message>
+        <source>Ripe</source>
+        <translation>Reif</translation>
+    </message>
+    <message>
+        <source>%1% grown</source>
+        <translation>%1% gereift</translation>
+    </message>
+    <message>
+        <source>A builder is on its way to harvest.</source>
+        <translation>Ein Baumeister ist auf dem Weg zur Ernte.</translation>
+    </message>
+    <message>
+        <source>Send a builder with Collect, or leave Auto Gather running.</source>
+        <translation>Schicke einen Baumeister mit Sammeln oder lass „Selbst sammeln“ laufen.</translation>
+    </message>
+    <message>
+        <source>Upkeep</source>
+        <translation>Unterhalt</translation>
+    </message>
+    <message>
+        <source>%1 gold a minute</source>
+        <translation>%1 Gold pro Minute</translation>
+    </message>
+    <message>
+        <source>Trade brings</source>
+        <translation>Handel bringt</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>In Warteschlange</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 von %2</translation>
+    </message>
+    <message>
+        <source>Elephants %1 / %2</source>
+        <translation>Elefanten %1 / %2</translation>
+    </message>
+    <message>
         <source>%1 builders join the crew when construction finishes.</source>
         <translation>Nach Abschluss des Baus wechseln %1 Bauleute zur Besatzung.</translation>
     </message>
@@ -12339,98 +12431,6 @@ Build time: %3s</source>
 %1
 Kosten: %2
 Bauzeit: %3s</translation>
-    </message>
-    <message>
-        <source>Send civilians</source>
-        <translation>Zivilisten schicken</translation>
-    </message>
-    <message>
-        <source>by itself</source>
-        <translation>von selbst</translation>
-    </message>
-    <message>
-        <source>on your word</source>
-        <translation>auf dein Wort</translation>
-    </message>
-    <message>
-        <source>This home raises its civilians while food allows, and they walk to a barracks with room on their own. Click to recruit and deliver them yourself.</source>
-        <translation>Dieses Haus zieht seine Zivilisten auf, solange die Nahrung reicht, und sie gehen von selbst zu einer Kaserne mit Platz. Klicke, um sie selbst zu rekrutieren und zu liefern.</translation>
-    </message>
-    <message>
-        <source>This home waits for you. Recruit civilians here and send them to a barracks with Deliver. Click to let it do both by itself.</source>
-        <translation>Dieses Haus wartet auf dich. Rekrutiere hier Zivilisten und schicke sie mit Liefern zu einer Kaserne. Klicke, damit es beides von selbst tut.</translation>
-    </message>
-    <message>
-        <source>%1 of %2 raised</source>
-        <translation>%1 von %2 aufgezogen</translation>
-    </message>
-    <message>
-        <source>Reserve %1 / %2</source>
-        <translation>Reserve %1 / %2</translation>
-    </message>
-    <message>
-        <source>Next levy</source>
-        <translation>Nächste Aushebung</translation>
-    </message>
-    <message>
-        <source>in %1 s</source>
-        <translation>in %1 s</translation>
-    </message>
-    <message>
-        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
-        <translation>Reserve erschöpft: %1 Mann vorrätig, die günstigste Rekrutierung braucht %2. In einem Haus aufgezogene Zivilisten bringen mehr Männer.</translation>
-    </message>
-    <message>
-        <source>Harvest</source>
-        <translation>Ernte</translation>
-    </message>
-    <message>
-        <source>%1 food</source>
-        <translation>%1 Nahrung</translation>
-    </message>
-    <message>
-        <source>Ripe</source>
-        <translation>Reif</translation>
-    </message>
-    <message>
-        <source>%1% grown</source>
-        <translation>%1% gereift</translation>
-    </message>
-    <message>
-        <source>A builder is on its way to harvest.</source>
-        <translation>Ein Baumeister ist auf dem Weg zur Ernte.</translation>
-    </message>
-    <message>
-        <source>Send a builder with Collect, or leave Auto Gather running.</source>
-        <translation>Schicke einen Baumeister mit Sammeln oder lass „Selbst sammeln“ laufen.</translation>
-    </message>
-    <message>
-        <source>Upkeep</source>
-        <translation>Unterhalt</translation>
-    </message>
-    <message>
-        <source>%1 gold a minute</source>
-        <translation>%1 Gold pro Minute</translation>
-    </message>
-    <message>
-        <source>Trade brings</source>
-        <translation>Handel bringt</translation>
-    </message>
-    <message>
-        <source>Queued</source>
-        <translation>In Warteschlange</translation>
-    </message>
-    <message>
-        <source>%1 of %2</source>
-        <translation>%1 von %2</translation>
-    </message>
-    <message>
-        <source>Elephants %1 / %2</source>
-        <translation>Elefanten %1 / %2</translation>
-    </message>
-    <message>
-        <source>Harvests so far</source>
-        <translation>Ernten bisher</translation>
     </message>
 </context>
 <context>
@@ -13144,8 +13144,8 @@ Bauzeit: %3s</translation>
         <translation>Modus</translation>
     </message>
     <message>
-        <source>Switches between tactical RTS view and 3rd-person direct commander combat.</source>
-        <translation>Wechselt zwischen taktischer Echtzeitansicht und direktem Feldherrnkampf in der dritten Person.</translation>
+        <source>Switch between the tactical view and fighting as your commander in third person.</source>
+        <translation>Wechsle zwischen der taktischen Ansicht und dem Kampf in der Verfolgerperspektive deines Feldherrn.</translation>
     </message>
     <message>
         <source>Return</source>
@@ -14164,7 +14164,7 @@ Bauzeit: %3s</translation>
     </message>
     <message>
         <source>Selects your next Barracks, Home, Temple, Marketplace, or Mercenary Camp so you can queue troops or trade from anywhere. Hold Shift to centre the camera on it.</source>
-        <translation>Wählt Ihre nächste Kaserne, Ihr Haus, Ihren Tempel, Marktplatz oder Söldnerlager, damit Sie von überall Truppen ausheben oder handeln können. Halten Sie Umschalt, um die Kamera darauf zu zentrieren.</translation>
+        <translation>Wählt deine nächste Kaserne, dein nächstes Haus, deinen nächsten Tempel, Marktplatz oder dein nächstes Söldnerlager aus. So kannst du von überall rekrutieren oder handeln. Halte die Umschalttaste gedrückt, um die Kamera dort zu zentrieren.</translation>
     </message>
     <message>
         <source>Open builder structure list</source>
@@ -14172,7 +14172,7 @@ Bauzeit: %3s</translation>
     </message>
     <message>
         <source>Enters construction mode for selected builders; press 1-9 or Alt+1-9 to pick a structure.</source>
-        <translation>Versetzt gewählte Bauarbeiter in den Baumodus; drücken Sie 1-9 oder Alt+1-9, um ein Gebäude zu wählen.</translation>
+        <translation>Versetzt ausgewählte Bauarbeiter in den Baumodus. Wähle mit 1–9 oder Alt+1–9 ein Gebäude aus.</translation>
     </message>
     <message>
         <source>Collect resource</source>
@@ -14204,7 +14204,7 @@ Bauzeit: %3s</translation>
     </message>
     <message>
         <source>Orders selected builders to dismantle one of your own buildings and recover part of its cost.</source>
-        <translation>Befiehlt gewählten Bauarbeitern, eines Ihrer Gebäude abzureißen und einen Teil der Kosten zurückzugewinnen.</translation>
+        <translation>Befiehlt ausgewählten Bauarbeitern, eines deiner Gebäude abzureißen. Du erhältst einen Teil der Kosten zurück.</translation>
     </message>
     <message>
         <source>Join depleted squads</source>
@@ -14883,6 +14883,18 @@ Bauzeit: %3s</translation>
     <message>
         <source>Merchant</source>
         <translation>Händler</translation>
+    </message>
+    <message>
+        <source>Curia Julia · Roman Senate</source>
+        <translation>Curia Julia · Römischer Senat</translation>
+    </message>
+    <message>
+        <source>King&apos;s Palace · Byrsa</source>
+        <translation>Königspalast · Byrsa</translation>
+    </message>
+    <message>
+        <source>Admiralty · Cothon</source>
+        <translation>Admiralität · Kothon</translation>
     </message>
 </context>
 <context>
@@ -15953,7 +15965,7 @@ Bauzeit: %3s</translation>
     </message>
     <message>
         <source>Select a file to see what it will contain.</source>
-        <translation>Wählen Sie eine Datei, um zu sehen, was sie enthält.</translation>
+        <translation>Wähle eine Datei aus, um ihren Inhalt anzusehen.</translation>
     </message>
     <message>
         <source>Include a screenshot of the window</source>
@@ -17985,6 +17997,26 @@ Jede Rekrutierung kostet die Männer ihrer Einheit; die Reserve einer Kaserne he
     <message>
         <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</source>
         <translation>Wähle einen Philosophen, um Wohnungsbau oder Mauerwerk zu erforschen. Zwei Philosophen können gleichzeitig an verschiedenen Projekten arbeiten. Befiehl ihm einen Angriff, und er ruft einen Blitz herab, der alle um das Ziel verletzt und verlangsamt.</translation>
+    </message>
+    <message>
+        <source>Flies over walls and rivers, circles packed ranks and sets the ground beneath them alight.</source>
+        <translation>Fliegt über Mauern und Flüsse, kreist über dicht gedrängten Reihen und setzt den Boden darunter in Brand.</translation>
+    </message>
+    <message>
+        <source>Iron Dragon</source>
+        <translation>Eisendrache</translation>
+    </message>
+    <message>
+        <source>Watch the ground as its ribs glow. Scatter before it breathes fire and loose arrows while it turns.</source>
+        <translation>Achtet auf den Boden, wenn seine Rippen glühen. Verteilt euch, bevor er Feuer speit, und schießt, während er wendet.</translation>
+    </message>
+    <message>
+        <source>The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried.</source>
+        <translation>Die Grabpriester banden die Knochen eines Drachen mit den Eisenbändern eines zerbrochenen Tores zusammen. In seinen Brustkorb hängten sie eine Feuerschale und nährten die Glut mit den Namen der Toten.</translation>
+    </message>
+    <message>
+        <source>Winged tomb guardian</source>
+        <translation>Geflügelter Grabwächter</translation>
     </message>
 </context>
 <context>

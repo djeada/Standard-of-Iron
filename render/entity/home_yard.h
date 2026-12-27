@@ -31,6 +31,12 @@ struct HomeYardStyle {
   QVector3D wall_foot{0.45F, 0.40F, 0.33F};
 };
 
+void add_door_fittings(BuildingArchetypeDesc& desc,
+                       float face,
+                       float leaf_half,
+                       const QVector3D& wood,
+                       const QVector3D& bronze);
+
 void add_home_yard(BuildingArchetypeDesc& desc, const HomeYardStyle& style);
 
 } // namespace Render::GL

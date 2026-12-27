@@ -3,6 +3,8 @@
 #include <QPoint>
 #include <QVector3D>
 
+#include <optional>
+
 #include "app/commander/commander_frame_intent.h"
 #include "app/commander/commander_pointer_capture.h"
 #include "game/commander/commander_input_port.h"
@@ -62,14 +64,9 @@ private:
   float m_previous_view_pitch = 0.0F;
 
   CommanderFrameIntent m_frame_intent;
-  float m_intent_sample_yaw = 0.0F;
-  float m_intent_sample_pitch = 0.0F;
-  bool m_intent_sample_valid = false;
 
   CommanderPointerCapture m_pointer;
-  QPoint m_mouse_center;
-  bool m_mouse_center_valid = false;
-  bool m_mouse_recentering = false;
+  std::optional<QPoint> m_mouse_center;
 };
 
 } // namespace App::Core

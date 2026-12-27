@@ -39,6 +39,16 @@ class CanonicalJsonTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             canonical_json.reformat('{"a": 1, "a": 2}')
 
+    def test_bare_nan_and_infinity_are_rejected(self):
+        for token in ("NaN", "Infinity", "-Infinity"):
+            with self.assertRaises(ValueError) as raised:
+                canonical_json.reformat(f'{{"x": {token}}}')
+            self.assertIn(token, str(raised.exception), token)
+
+    def test_quoted_nan_string_still_works(self):
+        text = canonical_json.reformat('{"x": "NaN", "y": "Infinity"}')
+        self.assertEqual(text, '{\n  "x": "NaN",\n  "y": "Infinity"\n}\n')
+
     def test_shipped_map_data_is_already_canonical(self):
         for folder in ("maps", "campaign_map"):
             for path in sorted((ROOT / "assets" / folder).glob("*.json")):

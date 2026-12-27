@@ -14,6 +14,7 @@ set(RENDER_CREATURE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/elephant/elephant_species.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/elephant/howdah_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/elephant/prepare.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/elephant/war_gear.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/gpu/creature_mesh_library.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/gpu/posed_vertices.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/gpu/rigged_mesh_bake.cpp
@@ -75,6 +76,12 @@ set(RENDER_CREATURE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/runtime/style_palette.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/runtime/unit_layout_spacing.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/schema/skeleton_schema.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/iron_dragon/clips.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/iron_dragon/rig.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/iron_dragon/sculpt.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/iron_dragon/skin.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/iron_dragon/skull.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/iron_dragon/wings.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/part_graph.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/pipeline/creature_asset.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/pipeline/creature_asset_init.cpp

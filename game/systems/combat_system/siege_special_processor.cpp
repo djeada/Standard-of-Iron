@@ -91,7 +91,8 @@ void start_loading(Engine::Core::Entity* siege,
           ? structure_impact_point(
                 *target, source, 0.0F, structure_attack_profile(siege).impact_height)
           : QVector3D(target_transform->position.x,
-                      target_transform->position.y + 0.85F,
+                      target_transform->position.y +
+                          missile_target_height(target, 0.85F),
                       target_transform->position.z);
   loading->state = Engine::Core::CatapultLoadingComponent::LoadingState::Loading;
   if (!keep_loading_progress) {
@@ -409,13 +410,14 @@ void spawn_tower_arrows(Engine::Core::Entity* tower,
   std::uint32_t const seed = static_cast<std::uint32_t>(tower->get_id() * 2246822519U) ^
                              static_cast<std::uint32_t>(target->get_id() * 3266489917U);
 
+  float const height = missile_target_height(target, 0.8F);
   for (int i = 0; i < k_arrows_per_volley; ++i) {
     float const lateral_offset =
         deterministic_range(seed, static_cast<std::uint32_t>(i + 1), -0.3F, 0.3F);
 
     QVector3D const start = tower_pos + dir * 0.5F + perpendicular * lateral_offset;
     QVector3D const end =
-        target_pos + QVector3D(0.0F, 0.8F, 0.0F) + perpendicular * lateral_offset;
+        target_pos + QVector3D(0.0F, height, 0.0F) + perpendicular * lateral_offset;
     bool const damage_carrier = i == 0;
     projectile_sys->spawn_arrow(start,
                                 end,

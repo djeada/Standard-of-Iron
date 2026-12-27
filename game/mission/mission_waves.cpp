@@ -404,6 +404,7 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
       sp.ai_controlled = ai_controlled;
       sp.is_initial_spawn = !wave.reinforcement && wave.convoy_checkpoint.isEmpty();
       sp.nation_id = Game::Systems::authored_nation_or(comp.nation, wave.nation_id);
+      sp.mod_troop_id = comp.mod_troop_id;
 
       auto unit = reg->create(sp.spawn_type, ctx.world, sp);
       if (!unit) {

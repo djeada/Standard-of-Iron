@@ -19,6 +19,7 @@ add_library(
     preferences.cpp
     hints.cpp
     input_bindings.cpp
+    input_catalog.cpp
     edge_scroll.cpp
     game_speeds.cpp
     icon_art.cpp

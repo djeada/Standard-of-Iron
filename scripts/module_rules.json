@@ -15,6 +15,7 @@
   ],
   "modules": {
     "domain_types": {
+      "paths": ["game/mods/"],
       "targets": ["engine_core"],
       "_comment": [
         "The vocabulary: enumerations and plain value types with no dependencies of",
@@ -42,6 +43,7 @@
         "game/systems/harvest_yields",
         "game/units/spawn_type",
         "game/units/building_body",
+        "game/units/iron_dragon_geometry",
         "game/units/rigid_body",
         "game/units/combat_role",
         "game/units/troop_type",
@@ -234,6 +236,7 @@
       "paths": ["game/formation/"],
       "files": [
         "game/systems/cohort_system",
+        "game/systems/combat_actions/combat_action_catalog",
         "game/systems/combat_actions/combat_action_definition",
         "game/systems/combat_actions/weapon_trace_baked",
         "game/systems/combat_actions/weapon_trace_sampling",
@@ -495,7 +498,7 @@
         "require a match to be running or a save slot to exist, and that is what",
         "keeps campaign_tests able to check the shipped files on their own."
       ],
-      "paths": ["game/mission/"],
+      "paths": ["game/mission/", "game/mods/loader/"],
       "excluded_files": [
         "game/mission/campaign_manager.cpp",
         "game/mission/campaign_manager.h",

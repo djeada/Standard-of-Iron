@@ -2,6 +2,7 @@
 
 #include <QVector3D>
 
+#include <atomic>
 #include <cstdint>
 
 namespace App::Core {
@@ -36,8 +37,10 @@ public:
   void advance(float real_seconds);
   void end();
 
-  [[nodiscard]] auto active() const -> bool { return m_kind != Kind::None; }
-  [[nodiscard]] auto kind() const -> Kind { return m_kind; }
+  [[nodiscard]] auto active() const -> bool { return kind() != Kind::None; }
+  [[nodiscard]] auto kind() const -> Kind {
+    return m_kind.load(std::memory_order_acquire);
+  }
   [[nodiscard]] auto elapsed() const -> float { return m_elapsed; }
   [[nodiscard]] auto progress() const -> float;
   [[nodiscard]] auto expired() const -> bool {
@@ -48,7 +51,9 @@ public:
   [[nodiscard]] auto take_hand_back() -> bool;
 
 private:
-  Kind m_kind{Kind::None};
+  // QML reads the kind without the frame lock. Pose and timing stay
+  // exclusively on the frame thread.
+  std::atomic<Kind> m_kind{Kind::None};
   float m_elapsed{0.0F};
   bool m_handed_back{false};
   float m_scale{1.0F};
@@ -65,16 +70,15 @@ public:
 
   void begin(const QVector3D& eye, const QVector3D& target);
   void advance(float real_seconds);
-  void end() { m_active = false; }
+  void end() { m_elapsed = k_duration_seconds; }
 
-  [[nodiscard]] auto active() const -> bool { return m_active; }
+  [[nodiscard]] auto active() const -> bool { return m_elapsed < k_duration_seconds; }
 
   [[nodiscard]] auto
   blend(const CommanderFinalePose& chase) const -> CommanderFinalePose;
 
 private:
-  bool m_active{false};
-  float m_elapsed{0.0F};
+  float m_elapsed{k_duration_seconds};
   QVector3D m_eye{};
   QVector3D m_target{};
 };

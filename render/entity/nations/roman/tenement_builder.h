@@ -48,7 +48,6 @@ private:
   void add_shell();
 
   void add_passage_front();
-  void add_jar(const QVector3D& foot, float scale, const QVector3D& clay);
   void add_pot(const QVector3D& foot, int salt);
   void add_window_dressing(Side side, const Opening& opening, int salt, bool shutters);
   void add_door_leaf(Side side, const Opening& opening, const QVector3D& timber);

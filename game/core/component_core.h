@@ -96,6 +96,12 @@ public:
   bool structure_foundation_visible{true};
 };
 
+// Sparse identity for modded troops. Ordinary squads retain their original
+// footprint and keep using the built-in type for simulation and rendering.
+struct ModTroopComponent {
+  std::string id;
+};
+
 class UnitComponent {
 public:
   UnitComponent(int health = Defaults::k_unit_default_health,

@@ -214,27 +214,40 @@ TEST_F(EntityCacheEventsTest, LocalSpawnsAndDeathsMoveTheTroopTotalAndNeverBelow
   EXPECT_EQ(m_cache.player_troop_count, 0) << "the total is clamped at zero";
 }
 
+TEST_F(EntityCacheEventsTest, BarracksSurviveUntilTheLastOneFalls) {
+  m_cache.add_unit(k_local, SpawnType::Barracks, k_local, m_owners);
+  m_cache.apply_spawn(
+      UnitSpawnedEvent(2, k_local, SpawnType::Barracks), k_local, m_owners);
+  m_cache.apply_death(
+      UnitDiedEvent(1, k_local, SpawnType::Barracks), k_local, m_owners);
+  EXPECT_TRUE(m_cache.player_barracks_alive());
+  EXPECT_EQ(m_cache.player_barracks_count, 1);
+  m_cache.reset();
+  EXPECT_FALSE(m_cache.player_barracks_alive());
+  EXPECT_FALSE(m_cache.enemy_barracks_alive());
+}
+
 TEST_F(EntityCacheEventsTest, BarracksAreTrackedForTheLocalPlayerAndAiOpponents) {
   m_cache.apply_spawn(
       UnitSpawnedEvent(1, k_local, SpawnType::Barracks), k_local, m_owners);
-  EXPECT_TRUE(m_cache.player_barracks_alive);
+  EXPECT_TRUE(m_cache.player_barracks_alive());
   EXPECT_EQ(m_cache.player_troop_count, 0) << "a barracks is not a troop";
   m_cache.apply_death(
       UnitDiedEvent(1, k_local, SpawnType::Barracks), k_local, m_owners);
-  EXPECT_FALSE(m_cache.player_barracks_alive);
+  EXPECT_FALSE(m_cache.player_barracks_alive());
 
   m_cache.apply_spawn(
       UnitSpawnedEvent(2, k_enemy, SpawnType::Barracks), k_local, m_owners);
   m_cache.apply_spawn(
       UnitSpawnedEvent(3, k_enemy, SpawnType::Barracks), k_local, m_owners);
   EXPECT_EQ(m_cache.enemy_barracks_count, 2);
-  EXPECT_TRUE(m_cache.enemy_barracks_alive);
+  EXPECT_TRUE(m_cache.enemy_barracks_alive());
   m_cache.apply_death(
       UnitDiedEvent(2, k_enemy, SpawnType::Barracks), k_local, m_owners);
-  EXPECT_TRUE(m_cache.enemy_barracks_alive);
+  EXPECT_TRUE(m_cache.enemy_barracks_alive());
   m_cache.apply_death(
       UnitDiedEvent(3, k_enemy, SpawnType::Barracks), k_local, m_owners);
-  EXPECT_FALSE(m_cache.enemy_barracks_alive);
+  EXPECT_FALSE(m_cache.enemy_barracks_alive());
   m_cache.apply_death(
       UnitDiedEvent(4, k_enemy, SpawnType::Barracks), k_local, m_owners);
   EXPECT_EQ(m_cache.enemy_barracks_count, 0);

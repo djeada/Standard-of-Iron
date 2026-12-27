@@ -18,7 +18,9 @@
 
 #include "../systems/resource_json.h"
 #include "commander_message_grammar.h"
+#include "game/mods/mod_registry.h"
 #include "game/units/spawn_type.h"
+#include "mod_force.h"
 
 namespace Game::Mission {
 
@@ -51,7 +53,8 @@ namespace {
 auto parse_unit_nation(const QJsonObject& obj, const QString& unit_type) -> QString {
   const QString nation = obj["nation"].toString().trimmed();
   Game::Systems::NationID parsed{};
-  if (!nation.isEmpty() && !Game::Systems::try_parse_nation_id(nation, parsed)) {
+  if (!nation.isEmpty() && !nation.contains(QLatin1Char('.')) &&
+      !Game::Systems::try_parse_nation_id(nation, parsed)) {
     qWarning() << "MissionLoader: unknown nation" << nation << "on" << unit_type
                << "- it will fight under its owner's nation";
   }
@@ -652,7 +655,12 @@ auto MissionLoader::parse_convoy(const QJsonObject& authored,
       return invalid(QStringLiteral("relief waves need a checkpoint, label, entry "
                                     "point and composition"));
     }
-    for (const auto& comp : wave.composition) {
+    const auto preset = Game::Mods::registry().nation(mission.player_setup.nation);
+    for (auto& comp : wave.composition) {
+      if (!Game::Map::ModForce::resolve_troop(
+              comp.type, comp.nation, preset, comp.mod_troop_id, error_msg)) {
+        return std::nullopt;
+      }
       Game::Units::SpawnType spawn{};
       if (!Game::Units::try_parse_spawn_type(comp.type, spawn) ||
           !Game::Units::is_troop_spawn(spawn) || comp.count < 1) {
@@ -674,6 +682,39 @@ auto MissionLoader::parse_convoy(const QJsonObject& authored,
   }
   return convoy;
 }
+
+namespace {
+
+auto resolve_mod_waves(std::vector<Wave>& waves,
+                       const QJsonObject& preset,
+                       QString* error) -> bool {
+  for (auto& wave : waves) {
+    for (auto& member : wave.composition) {
+      if (!Game::Map::ModForce::resolve_troop(
+              member.type, member.nation, preset, member.mod_troop_id, error)) {
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+auto resolve_mod_force(auto& force, std::vector<Wave>& waves, QString* error) -> bool {
+  QJsonObject preset;
+  if (!Game::Map::ModForce::resolve_nation(force.nation, preset, error)) {
+    return false;
+  }
+  force.mod_nation_name = preset.value("name").toString();
+  for (auto& unit : force.starting_units) {
+    if (!Game::Map::ModForce::resolve_troop(
+            unit.type, unit.nation, preset, unit.mod_troop_id, error)) {
+      return false;
+    }
+  }
+  return resolve_mod_waves(waves, preset, error);
+}
+
+} // namespace
 
 auto MissionLoader::load_from_json_file(const QString& file_path,
                                         MissionDefinition& out_mission,
@@ -709,8 +750,11 @@ auto MissionLoader::load_from_json_file(const QString& file_path,
   out_mission.id = root["id"].toString();
   out_mission.title = root["title"].toString();
   out_mission.summary = root["summary"].toString();
-  out_mission.map_path =
-      resolve_mission_relative_path(root["map_path"].toString(), file_path);
+  out_mission.map_path = Game::Mods::registry().mission_map(file_path);
+  if (out_mission.map_path.isEmpty()) {
+    out_mission.map_path =
+        resolve_mission_relative_path(root["map_path"].toString(), file_path);
+  }
 
   if (root.contains("teaching_goal")) {
     out_mission.teaching_goal = root["teaching_goal"].toString();
@@ -796,6 +840,16 @@ auto MissionLoader::load_from_json_file(const QString& file_path,
     out_mission.convoy =
         parse_convoy(root["convoy"].toObject(), out_mission, error_msg);
     if (!out_mission.convoy.has_value()) {
+      return false;
+    }
+  }
+
+  auto& player = out_mission.player_setup;
+  if (!resolve_mod_force(player, player.reinforcements, error_msg)) {
+    return false;
+  }
+  for (auto& ai : out_mission.ai_setups) {
+    if (!resolve_mod_force(ai, ai.waves, error_msg)) {
       return false;
     }
   }

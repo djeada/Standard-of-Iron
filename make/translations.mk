@@ -11,7 +11,8 @@
 LUPDATE ?= $(shell command -v lupdate 2>/dev/null || echo /usr/lib/qt6/bin/lupdate)
 TS_FILES := translations/app_en.ts translations/app_de.ts translations/app_es.ts \
 	translations/app_pt_br.ts translations/app_ar.ts translations/app_tr.ts \
-	translations/app_pl.ts translations/app_ru.ts
+	translations/app_pl.ts translations/app_ru.ts \
+	translations/app_fr.ts translations/app_it.ts
 TS_SOURCE_DIRS := ui app game scene render main.cpp
 # lupdate only parses code, so player-visible text authored in assets/ (mission
 # briefings, objective lines, map and unit names) is mirrored into a generated
@@ -56,9 +57,5 @@ translations-check:
 			exit 1; \
 		fi; \
 	done
-	@if grep -q 'type="unfinished"' $(TS_FILES); then \
-		echo "$(RED)Untranslated strings remain:$(RESET)"; \
-		grep -l 'type="unfinished"' $(TS_FILES); \
-		exit 1; \
-	fi
+	@$(PYTHON) scripts/check-translations.py $(TS_FILES)
 	@echo "$(GREEN)✓ Every UI string is translated$(RESET)"

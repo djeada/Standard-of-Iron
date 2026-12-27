@@ -291,6 +291,9 @@ struct WorldDefinition {
   QVector<LoadIssue> load_issues;
 
   [[nodiscard]] auto faction(const QString& id) const -> const Faction*;
+  [[nodiscard]] auto known_faction(const QString& id) const -> bool {
+    return id == QLatin1String(k_neutral_faction) || faction(id) != nullptr;
+  }
   [[nodiscard]] auto region(const QString& id) const -> const Region*;
   [[nodiscard]] auto site(const QString& id) const -> const Site*;
   [[nodiscard]] auto route(const QString& id) const -> const Route*;
@@ -325,6 +328,10 @@ private:
   mutable QHash<QString, int> m_route_index;
   mutable QHash<QString, int> m_region_index;
 };
+
+[[nodiscard]] constexpr auto commander_absent(CommanderStatus status) -> bool {
+  return status == CommanderStatus::Dead || status == CommanderStatus::Captured;
+}
 
 [[nodiscard]] auto site_controller(const WorldDefinition& def,
                                    const WorldState& state,

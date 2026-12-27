@@ -3,6 +3,7 @@
 #include "game/core/component_combat.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/world.h"
+#include "game/mods/mod_registry.h"
 #include "game/systems/formation_combat_geometry.h"
 #include "game/systems/nation_id.h"
 #include "game/systems/troop_profile_service.h"
@@ -56,6 +57,14 @@ auto describe_unit(const Engine::Core::World* world,
   } else {
     out.name =
         QString::fromStdString(Game::Units::spawn_typeToString(unit->spawn_type));
+  }
+  if (const auto* variant = world->try_get<Engine::Core::ModTroopComponent>(id)) {
+    const auto definition =
+        Game::Mods::registry().troop(QString::fromStdString(variant->id));
+    if (!definition.isEmpty()) {
+      out.name = Game::Util::tr_asset(Game::Util::k_units_context,
+                                      definition.value("name").toString());
+    }
   }
   out.health = unit->health;
   out.max_health = unit->max_health;

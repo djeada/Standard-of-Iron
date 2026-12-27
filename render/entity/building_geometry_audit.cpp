@@ -122,7 +122,7 @@ auto exposed_fraction(const std::vector<AuditBox>& boxes,
                       float plane,
                       const std::array<float, 2>& span_u,
                       const std::array<float, 2>& span_v) -> float {
-  constexpr int k_samples = 9;
+  constexpr std::size_t k_samples = 9;
   constexpr float k_plane_tolerance = 1.0e-4F;
 
   const int u = (axis + 1) % 3;
@@ -130,30 +130,41 @@ auto exposed_fraction(const std::vector<AuditBox>& boxes,
   const float step_u = (span_u[1] - span_u[0]) / static_cast<float>(k_samples);
   const float step_v = (span_v[1] - span_v[0]) / static_cast<float>(k_samples);
 
-  int exposed = 0;
-  for (int iu = 0; iu < k_samples; ++iu) {
-    const float su = span_u[0] + (step_u * (static_cast<float>(iu) + 0.5F));
-    for (int iv = 0; iv < k_samples; ++iv) {
-      const float sv = span_v[0] + (step_v * (static_cast<float>(iv) + 0.5F));
+  // Test each box against the face once, then mark the samples it covers.
+  // Overlapping boxes cover a sample only once, including on their edges.
+  std::array<float, k_samples> samples_u{};
+  std::array<float, k_samples> samples_v{};
+  for (std::size_t i = 0; i < k_samples; ++i) {
+    const float offset = static_cast<float>(i) + 0.5F;
+    samples_u[i] = span_u[0] + (step_u * offset);
+    samples_v[i] = span_v[0] + (step_v * offset);
+  }
 
-      bool covered = false;
-      for (std::size_t k = 0; k < boxes.size() && !covered; ++k) {
-        if (k == skip_a || k == skip_b) {
-          continue;
+  std::array<bool, k_samples * k_samples> covered{};
+  for (std::size_t k = 0; k < boxes.size(); ++k) {
+    if (k == skip_a || k == skip_b) {
+      continue;
+    }
+    const AuditBox& other = boxes[k];
+    const bool beyond = outward > 0 ? other.max[axis] > plane + k_plane_tolerance
+                                    : other.min[axis] < plane - k_plane_tolerance;
+    if (!beyond || other.max[u] < samples_u.front() ||
+        other.min[u] > samples_u.back() || other.max[v] < samples_v.front() ||
+        other.min[v] > samples_v.back()) {
+      continue;
+    }
+    for (std::size_t iu = 0; iu < k_samples; ++iu) {
+      if (samples_u[iu] >= other.min[u] && samples_u[iu] <= other.max[u]) {
+        for (std::size_t iv = 0; iv < k_samples; ++iv) {
+          if (samples_v[iv] >= other.min[v] && samples_v[iv] <= other.max[v]) {
+            covered[iu * k_samples + iv] = true;
+          }
         }
-        const AuditBox& other = boxes[k];
-        const bool beyond = outward > 0 ? other.max[axis] > plane + k_plane_tolerance
-                                        : other.min[axis] < plane - k_plane_tolerance;
-        if (!beyond) {
-          continue;
-        }
-        covered = su >= other.min[u] && su <= other.max[u] && sv >= other.min[v] &&
-                  sv <= other.max[v];
       }
-      exposed += covered ? 0 : 1;
     }
   }
 
+  const auto exposed = std::count(covered.begin(), covered.end(), false);
   return static_cast<float>(exposed) / static_cast<float>(k_samples * k_samples);
 }
 

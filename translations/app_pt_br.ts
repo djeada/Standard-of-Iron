@@ -1311,7 +1311,7 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     <name>CommanderMessagePanel</name>
     <message>
         <source>Click to dismiss</source>
-        <translation>Clique para dispensar</translation>
+        <translation>Clique para fechar</translation>
     </message>
     <message>
         <source>ALLY</source>
@@ -5266,15 +5266,15 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
     <message>
         <source>Save storage unavailable</source>
-        <translation>Armazenamento de saves indisponível</translation>
+        <translation>Armazenamento de jogos salvos indisponível</translation>
     </message>
     <message>
         <source>Save slot &apos;%1&apos; is corrupted: %2</source>
-        <translation>O slot de save &apos;%1&apos; está corrompido: %2</translation>
+        <translation>O espaço de salvamento &apos;%1&apos; está corrompido: %2</translation>
     </message>
     <message>
         <source>Exception while loading save &apos;%1&apos;: %2</source>
-        <translation>Exceção ao carregar o save &apos;%1&apos;: %2</translation>
+        <translation>Exceção ao carregar o jogo salvo &apos;%1&apos;: %2</translation>
     </message>
     <message>
         <source>Cannot write &apos;%1&apos;: %2</source>
@@ -5306,7 +5306,7 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
     <message>
         <source>&apos;%1&apos; restored no units at all, so there is no battle to return to. The save is unusable and the battle that was running was left alone.</source>
-        <translation>&apos;%1&apos; não restaurou nenhuma unidade, então não há batalha para onde voltar. O save está inutilizável e a batalha em andamento continua intacta.</translation>
+        <translation>&apos;%1&apos; não restaurou nenhuma unidade, então não há batalha para onde voltar. O jogo salvo está inutilizável e a batalha em andamento continua intacta.</translation>
     </message>
 </context>
 <context>
@@ -6265,7 +6265,7 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
     <message>
         <source>Army Broken</source>
-        <translation>Exército Destroçado</translation>
+        <translation>Exército em debandada</translation>
     </message>
     <message>
         <source>Mission Failed</source>
@@ -6388,7 +6388,7 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
     <message>
         <source>Save files found in the exports folder:</source>
-        <translation>Arquivos de save encontrados na pasta de exportações:</translation>
+        <translation>Jogos salvos na pasta de exportações:</translation>
     </message>
     <message>
         <source>Import</source>
@@ -6400,7 +6400,7 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
     <message>
         <source>No importable save files were found.</source>
-        <translation>Nenhum arquivo de save importável foi encontrado.</translation>
+        <translation>Nenhum jogo salvo disponível para importação.</translation>
     </message>
     <message>
         <source>Pick a saved game first.</source>
@@ -6412,11 +6412,11 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
     <message>
         <source>Saves are unavailable: %1</source>
-        <translation>Os saves estão indisponíveis: %1</translation>
+        <translation>Não foi possível acessar os jogos salvos. Motivo: %1</translation>
     </message>
     <message>
         <source>The save database could not be read and a new one was started. Your previous file was kept at %1.</source>
-        <translation>Não foi possível ler o banco de dados de saves, e um novo foi criado. Seu arquivo anterior foi mantido em %1.</translation>
+        <translation>Não foi possível ler o banco de dados de jogos salvos, e um novo foi criado. Seu arquivo anterior foi mantido em %1.</translation>
     </message>
     <message>
         <source>No saved games yet. Save a battle from the menu, or press the quicksave key while you play.</source>
@@ -6424,7 +6424,7 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
     <message>
         <source>Untitled save</source>
-        <translation>Save sem nome</translation>
+        <translation>Jogo salvo sem nome</translation>
     </message>
     <message>
         <source>Unknown map</source>
@@ -6440,11 +6440,11 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
     <message>
         <source>This save will load</source>
-        <translation>Este save vai carregar</translation>
+        <translation>Este jogo salvo pode ser carregado</translation>
     </message>
     <message>
         <source>This save will not load</source>
-        <translation>Este save não vai carregar</translation>
+        <translation>Não é possível carregar este jogo salvo</translation>
     </message>
     <message>
         <source>&quot;%1&quot; decompressed cleanly and contains a complete battlefield.</source>
@@ -6452,11 +6452,11 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
     <message>
         <source>This save was written by a different version of the game.</source>
-        <translation>Este save foi gravado por outra versão do jogo.</translation>
+        <translation>Este jogo foi salvo em outra versão.</translation>
     </message>
     <message>
         <source>Delete this save?</source>
-        <translation>Excluir este save?</translation>
+        <translation>Excluir este jogo salvo?</translation>
     </message>
     <message>
         <source>&quot;%1&quot; will be deleted. This cannot be undone.</source>
@@ -6476,7 +6476,7 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
     <message>
         <source>Import save</source>
-        <translation>Importar save</translation>
+        <translation>Importar jogo salvo</translation>
     </message>
     <message>
         <source>Import failed: %1</source>
@@ -7282,11 +7282,11 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
     <message>
         <source>Play Skirmish</source>
-        <translation>Jogar escaramuça</translation>
+        <translation>Jogar uma escaramuça</translation>
     </message>
     <message>
-        <source>Choose the field and deploy armies</source>
-        <translation>Escolha o campo e posicione os exércitos</translation>
+        <source>Choose a battlefield and deploy your armies</source>
+        <translation>Escolha o campo de batalha e posicione seus exércitos</translation>
     </message>
     <message>
         <source>Battle</source>
@@ -7297,8 +7297,8 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Campanha</translation>
     </message>
     <message>
-        <source>March through the Second Punic War</source>
-        <translation>Marche através da Segunda Guerra Púnica</translation>
+        <source>Fight the battles of the Second Punic War</source>
+        <translation>Trave as batalhas da Segunda Guerra Púnica</translation>
     </message>
     <message>
         <source>Start here</source>
@@ -7321,16 +7321,16 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Ordens</translation>
     </message>
     <message>
-        <source>Record the current campaign state</source>
-        <translation>Registre o estado atual da campanha</translation>
+        <source>Save your progress in this battle</source>
+        <translation>Salve seu progresso nesta batalha</translation>
     </message>
     <message>
         <source>Archive</source>
         <translation>Arquivo</translation>
     </message>
     <message>
-        <source>Return to a saved command</source>
-        <translation>Retorne a um comando salvo</translation>
+        <source>Choose a saved game to resume</source>
+        <translation>Escolha um jogo salvo para continuar</translation>
     </message>
     <message>
         <source>Return</source>
@@ -7393,8 +7393,8 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Tutorial</translation>
     </message>
     <message>
-        <source>Learn to command in a guided first battle</source>
-        <translation>Aprenda a comandar em uma primeira batalha guiada</translation>
+        <source>Learn to command your troops in a guided battle</source>
+        <translation>Aprenda a comandar suas tropas em uma batalha guiada</translation>
     </message>
     <message>
         <source>Training</source>
@@ -7417,8 +7417,8 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Missões</translation>
     </message>
     <message>
-        <source>One small field, one order to carry out</source>
-        <translation>Um campo pequeno, uma ordem a cumprir</translation>
+        <source>Choose a standalone mission and complete its objectives</source>
+        <translation>Escolha uma missão avulsa e cumpra os objetivos</translation>
     </message>
     <message>
         <source>Detail</source>
@@ -7429,8 +7429,8 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Continuar</translation>
     </message>
     <message>
-        <source>Return to the most recent save</source>
-        <translation>Volte ao save mais recente</translation>
+        <source>Resume from your latest save</source>
+        <translation>Continue a partir do último jogo salvo</translation>
     </message>
     <message>
         <source>Resume</source>
@@ -7449,8 +7449,8 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Fechar este menu e continuar lutando</translation>
     </message>
     <message>
-        <source>Fight this battle again from the start</source>
-        <translation>Travar esta batalha de novo desde o início</translation>
+        <source>Restart this battle from the beginning</source>
+        <translation>Recomece esta batalha do zero</translation>
     </message>
     <message>
         <source>Again</source>
@@ -8926,8 +8926,8 @@ Não visto: nunca explorado.</translation>
         <translation>O esporão os separa por nós, que é a única gentileza que este terreno oferece. Portão de carroças a oeste, trilha de cabras a leste, e eles só se encontram onde estamos. Você não segura as duas bocas. Escolha uma, segure-a e mova-se quando as trompas mandarem.</translation>
     </message>
     <message>
-        <source>Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one.</source>
-        <translation>Oitocentos de madeira e duzentos de pedra, e o bosque próximo foi raspado pela última turma. Isso significa os pinheiros fundos, o que significa a estrada longa, o que significa que o que vive nos pinheiros fundos vai nos ver. A coluna volta a passar ao anoitecer e não espera. Divida a turma. Escolte a que for longe.</translation>
+        <source>Eight hundred timber and 210 stone by dusk. The last crew stripped the near grove. Split up and escort the crew taking the long road into the pines. The column won’t wait.</source>
+        <translation>800 de madeira e 210 de pedra até o anoitecer. A última equipe derrubou o bosque próximo. Dividam-se e escoltem quem pegar o caminho longo até o pinhal. A coluna não vai esperar.</translation>
     </message>
     <message>
         <source>Fill the levy out of the Pinewater cut: eight hundred of timber and two hundred and ten of stone, cut and carried home before the column comes back through at dusk.</source>
@@ -10054,16 +10054,8 @@ Não visto: nunca explorado.</translation>
         <translation>Recue as fileiras rompidas para trás do portão e ponha homens descansados na crista. Ninguém luta contra os mortos em campo aberto.</translation>
     </message>
     <message>
-        <source>That is the whole of the barrows on the road, kings and all. Hold this one and nothing else comes out of the ground until spring.</source>
-        <translation>Ali estão todos os túmulos na estrada, reis e tudo. Resista a esta e nada mais sairá da terra até a primavera.</translation>
-    </message>
-    <message>
-        <source>The barrows are opening. Let them come to the bridge; every one of them has to cross it, and it is only seven paces wide.</source>
-        <translation>Os túmulos estão se abrindo. Deixe-os vir até a ponte; todos eles têm de atravessá-la, e ela tem só sete passos de largura.</translation>
-    </message>
-    <message>
-        <source>The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men.</source>
-        <translation>Os túmulos da margem norte se abriram, e tudo o que havia neles marcha para o sul. Há uma única ponte sobre a Água Cinzenta. Defenda-a contra quatro levas de mortos, cada uma maior que a anterior, com um muro, duas cristas e cem homens.</translation>
+        <source>Hold the bridge over the Grey Water through four risings of the dead. Reinforce the gate between waves. Keep archers on both ridges for the Cinder Warden, the dragon buried beneath the road.</source>
+        <translation>Defenda a ponte sobre a Água Cinzenta contra quatro levas de mortos. Reforce o portão entre as ondas. Mantenha arqueiros nas duas cristas para enfrentar o Guardião das Brasas, o dragão enterrado sob a estrada.</translation>
     </message>
     <message>
         <source>The bridge is gone. Take the south road and do not stop, and do not look back at who is following.</source>
@@ -10082,8 +10074,8 @@ Não visto: nunca explorado.</translation>
         <translation>A primeira leva</translation>
     </message>
     <message>
-        <source>The last rising</source>
-        <translation>A última leva</translation>
+        <source>The Cinder Warden</source>
+        <translation>O Guardião das Brasas</translation>
     </message>
     <message>
         <source>The second rising</source>
@@ -10434,8 +10426,8 @@ Não visto: nunca explorado.</translation>
         <translation>Você perde se o seu comandante morrer. Mantenha-o atrás das lanças: se ele cair, todo o exército se desfaz e a batalha acaba.</translation>
     </message>
     <message>
-        <source>The barrow diggers</source>
-        <translation>Os escavadores de túmulos</translation>
+        <source>The barrow bowmen</source>
+        <translation>Os arqueiros dos túmulos</translation>
     </message>
     <message>
         <source>The last cohort</source>
@@ -10638,8 +10630,8 @@ Não visto: nunca explorado.</translation>
         <translation>Derrote as duas levas de mortos no Campo dos Túmulos.</translation>
     </message>
     <message>
-        <source>Defeat the guardians and hold the Iron Sepulcher.</source>
-        <translation>Derrote os guardiões e mantenha o controle do Sepulcro de Ferro.</translation>
+        <source>Slay the Iron Dragon and its guardians, then hold the Iron Sepulcher.</source>
+        <translation>Mate o Dragão de Ferro e seus guardiões e depois mantenha o controle do Sepulcro de Ferro.</translation>
     </message>
     <message>
         <source>Drowned Chapel</source>
@@ -10674,8 +10666,8 @@ Não visto: nunca explorado.</translation>
         <translation>Eu mesmo vou fazer a chamada. Desta vez, podem responder.</translation>
     </message>
     <message>
-        <source>My name this time. Form up between the statues. Let them come to us.</source>
-        <translation>Agora chamaram meu nome. Formem fileiras entre as estátuas. Deixem que venham até nós.</translation>
+        <source>My name this time. Spears between the statues. Archers, take opposite flanks and hold position.</source>
+        <translation>Agora chamaram meu nome. Lanceiros, entre as estátuas. Arqueiros, dividam-se entre os dois flancos e mantenham posição.</translation>
     </message>
     <message>
         <source>North Watch</source>
@@ -10684,10 +10676,6 @@ Não visto: nunca explorado.</translation>
     <message>
         <source>Now to the shrine. Hold it until our standard goes up.</source>
         <translation>Agora, ao santuário. Segurem a posição até que nosso estandarte seja erguido.</translation>
-    </message>
-    <message>
-        <source>One last rank coming up. Close the gaps. I want every man here for the count.</source>
-        <translation>A última fileira está se levantando. Fechem as brechas. Quero todos aqui para a chamada.</translation>
     </message>
     <message>
         <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
@@ -10738,8 +10726,8 @@ Não visto: nunca explorado.</translation>
         <translation>A enfermaria recebeu remédios. Ao amanhecer, a guarda volta a assar pão.</translation>
     </message>
     <message>
-        <source>The list ends at the Iron Sepulcher. The high road runs north, the tomb road east.</source>
-        <translation>A lista termina no Sepulcro de Ferro. A estrada alta vai para o norte, a dos túmulos para o leste.</translation>
+        <source>The bowmen know what sleeps under the shrine. Keep them alive. Take the high road north or the tomb road east.</source>
+        <translation>Os arqueiros sabem o que dorme sob o santuário. Mantenham-nos vivos. Sigam pela estrada alta para o norte ou pela dos túmulos para o leste.</translation>
     </message>
     <message>
         <source>The roll goes on. Now they&apos;re reading our names.</source>
@@ -10786,8 +10774,8 @@ Não visto: nunca explorado.</translation>
         <translation>Destrua as cinco colunas no vau.</translation>
     </message>
     <message>
-        <source>Break all four risings on the bridge.</source>
-        <translation>Derrote os quatro levantes na ponte.</translation>
+        <source>Break all four risings and bring down the Cinder Warden.</source>
+        <translation>Repila as quatro levas de mortos e derrube o Guardião das Brasas.</translation>
     </message>
     <message>
         <source>Bring home 800 timber and 210 stone.</source>
@@ -11068,6 +11056,18 @@ Não visto: nunca explorado.</translation>
     <message>
         <source>Break the old grave north of your hill before the Romans count its dead as theirs.</source>
         <translation>Rompa o velho túmulo ao norte da sua colina antes que os romanos contem os mortos dele como seus.</translation>
+    </message>
+    <message>
+        <source>The Cinder Warden is coming over the water. Get another company of archers up there. Leave four paces between companies and hold position. If the ground glows, move!</source>
+        <translation>O Guardião das Brasas vem sobrevoando o rio. Mandem mais uma companhia de arqueiros lá para cima. Deixem quatro passos entre as companhias e mantenham posição. Se o chão brilhar, saiam daí!</translation>
+    </message>
+    <message>
+        <source>The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.</source>
+        <translation>Os túmulos estão se abrindo. Deixem as primeiras fileiras chegar à ponte. São sete passos de largura, e vamos defender cada um deles.</translation>
+    </message>
+    <message>
+        <source>Wings above the tombs! If a ring of fire forms under you, run clear. Archers, aim between the ribs!</source>
+        <translation>Asas sobre os túmulos! Se um anel de fogo se formar sob seus pés, corram para fora dele. Arqueiros, mirem entre as costelas!</translation>
     </message>
 </context>
 <context>
@@ -11787,6 +11787,98 @@ Clique com o botão direito para cancelar.</translation>
         <translation>Cancele a última ordem para esta unidade neste templo e interrompa a repetição do treinamento. O custo não será devolvido.</translation>
     </message>
     <message>
+        <source>Send civilians</source>
+        <translation>Enviar civis</translation>
+    </message>
+    <message>
+        <source>by itself</source>
+        <translation>sozinha</translation>
+    </message>
+    <message>
+        <source>on your word</source>
+        <translation>às suas ordens</translation>
+    </message>
+    <message>
+        <source>This home raises its civilians while food allows, and they walk to a barracks with room on their own. Click to recruit and deliver them yourself.</source>
+        <translation>Esta casa cria seus civis enquanto houver comida, e eles vão sozinhos a um quartel com espaço. Clique para recrutá-los e entregá-los você mesmo.</translation>
+    </message>
+    <message>
+        <source>This home waits for you. Recruit civilians here and send them to a barracks with Deliver. Click to let it do both by itself.</source>
+        <translation>Esta casa espera por você. Recrute civis aqui e mande-os a um quartel com Entregar. Clique para que ela faça as duas coisas sozinha.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 raised</source>
+        <translation>%1 de %2 criados</translation>
+    </message>
+    <message>
+        <source>Reserve %1 / %2</source>
+        <translation>Reserva %1 / %2</translation>
+    </message>
+    <message>
+        <source>Next levy</source>
+        <translation>Próximo recrutamento</translation>
+    </message>
+    <message>
+        <source>in %1 s</source>
+        <translation>em %1 s</translation>
+    </message>
+    <message>
+        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
+        <translation>Reserva esgotada: %1 homens disponíveis, o recruta mais barato precisa de %2. Civis criados numa Casa trazem mais homens.</translation>
+    </message>
+    <message>
+        <source>Harvest</source>
+        <translation>Colheita</translation>
+    </message>
+    <message>
+        <source>%1 food</source>
+        <translation>%1 de comida</translation>
+    </message>
+    <message>
+        <source>Harvests so far</source>
+        <translation>Colheitas até agora</translation>
+    </message>
+    <message>
+        <source>Ripe</source>
+        <translation>Maduro</translation>
+    </message>
+    <message>
+        <source>%1% grown</source>
+        <translation>%1% crescido</translation>
+    </message>
+    <message>
+        <source>A builder is on its way to harvest.</source>
+        <translation>Um construtor está a caminho para colher.</translation>
+    </message>
+    <message>
+        <source>Send a builder with Collect, or leave Auto Gather running.</source>
+        <translation>Envie um construtor com Coletar ou deixe a Coleta automática ativa.</translation>
+    </message>
+    <message>
+        <source>Upkeep</source>
+        <translation>Manutenção</translation>
+    </message>
+    <message>
+        <source>%1 gold a minute</source>
+        <translation>%1 de ouro por minuto</translation>
+    </message>
+    <message>
+        <source>Trade brings</source>
+        <translation>O comércio rende</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>Na fila</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
+    </message>
+    <message>
+        <source>Elephants %1 / %2</source>
+        <translation>Elefantes %1 / %2</translation>
+    </message>
+    <message>
         <source>%1 builders join the crew when construction finishes.</source>
         <translation>%1 construtores vão integrar a equipe quando a construção terminar.</translation>
     </message>
@@ -12339,98 +12431,6 @@ Build time: %3s</source>
 %1
 Custo: %2
 Tempo de construção: %3s</translation>
-    </message>
-    <message>
-        <source>Send civilians</source>
-        <translation>Enviar civis</translation>
-    </message>
-    <message>
-        <source>by itself</source>
-        <translation>sozinha</translation>
-    </message>
-    <message>
-        <source>on your word</source>
-        <translation>às suas ordens</translation>
-    </message>
-    <message>
-        <source>This home raises its civilians while food allows, and they walk to a barracks with room on their own. Click to recruit and deliver them yourself.</source>
-        <translation>Esta casa cria seus civis enquanto houver comida, e eles vão sozinhos a um quartel com espaço. Clique para recrutá-los e entregá-los você mesmo.</translation>
-    </message>
-    <message>
-        <source>This home waits for you. Recruit civilians here and send them to a barracks with Deliver. Click to let it do both by itself.</source>
-        <translation>Esta casa espera por você. Recrute civis aqui e mande-os a um quartel com Entregar. Clique para que ela faça as duas coisas sozinha.</translation>
-    </message>
-    <message>
-        <source>%1 of %2 raised</source>
-        <translation>%1 de %2 criados</translation>
-    </message>
-    <message>
-        <source>Reserve %1 / %2</source>
-        <translation>Reserva %1 / %2</translation>
-    </message>
-    <message>
-        <source>Next levy</source>
-        <translation>Próximo recrutamento</translation>
-    </message>
-    <message>
-        <source>in %1 s</source>
-        <translation>em %1 s</translation>
-    </message>
-    <message>
-        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
-        <translation>Reserva esgotada: %1 homens disponíveis, o recruta mais barato precisa de %2. Civis criados numa Casa trazem mais homens.</translation>
-    </message>
-    <message>
-        <source>Harvest</source>
-        <translation>Colheita</translation>
-    </message>
-    <message>
-        <source>%1 food</source>
-        <translation>%1 de comida</translation>
-    </message>
-    <message>
-        <source>Ripe</source>
-        <translation>Maduro</translation>
-    </message>
-    <message>
-        <source>%1% grown</source>
-        <translation>%1% crescido</translation>
-    </message>
-    <message>
-        <source>A builder is on its way to harvest.</source>
-        <translation>Um construtor está a caminho para colher.</translation>
-    </message>
-    <message>
-        <source>Send a builder with Collect, or leave Auto Gather running.</source>
-        <translation>Envie um construtor com Coletar ou deixe a Coleta automática ativa.</translation>
-    </message>
-    <message>
-        <source>Upkeep</source>
-        <translation>Manutenção</translation>
-    </message>
-    <message>
-        <source>%1 gold a minute</source>
-        <translation>%1 de ouro por minuto</translation>
-    </message>
-    <message>
-        <source>Trade brings</source>
-        <translation>O comércio rende</translation>
-    </message>
-    <message>
-        <source>Queued</source>
-        <translation>Na fila</translation>
-    </message>
-    <message>
-        <source>%1 of %2</source>
-        <translation>%1 de %2</translation>
-    </message>
-    <message>
-        <source>Elephants %1 / %2</source>
-        <translation>Elefantes %1 / %2</translation>
-    </message>
-    <message>
-        <source>Harvests so far</source>
-        <translation>Colheitas até agora</translation>
     </message>
 </context>
 <context>
@@ -13144,8 +13144,8 @@ Tempo de construção: %3s</translation>
         <translation>Modo</translation>
     </message>
     <message>
-        <source>Switches between tactical RTS view and 3rd-person direct commander combat.</source>
-        <translation>Alterna entre a visão tática de estratégia e o combate direto do comandante em terceira pessoa.</translation>
+        <source>Switch between the tactical view and fighting as your commander in third person.</source>
+        <translation>Alterne entre a visão tática e o combate em terceira pessoa no controle do comandante.</translation>
     </message>
     <message>
         <source>Return</source>
@@ -13884,7 +13884,7 @@ Tempo de construção: %3s</translation>
     </message>
     <message>
         <source>Place commander rally flag</source>
-        <translation>Colocar a bandeira de reunião do comandante</translation>
+        <translation>Fincar o estandarte de reunião do comandante</translation>
     </message>
     <message>
         <source>Move forward</source>
@@ -14884,6 +14884,18 @@ Tempo de construção: %3s</translation>
         <source>Merchant</source>
         <translation>Mercador</translation>
     </message>
+    <message>
+        <source>Curia Julia · Roman Senate</source>
+        <translation>Cúria Júlia · Senado romano</translation>
+    </message>
+    <message>
+        <source>King&apos;s Palace · Byrsa</source>
+        <translation>Palácio do rei · Birsa</translation>
+    </message>
+    <message>
+        <source>Admiralty · Cothon</source>
+        <translation>Almirantado · Côton</translation>
+    </message>
 </context>
 <context>
     <name>RpgEquipmentPanel</name>
@@ -15352,7 +15364,7 @@ Tempo de construção: %3s</translation>
     </message>
     <message>
         <source>Name the save first.</source>
-        <translation>Dê um nome ao save primeiro.</translation>
+        <translation>Antes de salvar, dê um nome ao jogo.</translation>
     </message>
     <message>
         <source>That name is too long. Keep it under %1 characters.</source>
@@ -15387,19 +15399,19 @@ Tempo de construção: %3s</translation>
     </message>
     <message>
         <source>Saves are unavailable: %1</source>
-        <translation>Os saves estão indisponíveis: %1</translation>
+        <translation>Não foi possível acessar os jogos salvos. Motivo: %1</translation>
     </message>
     <message>
         <source>Save name</source>
-        <translation>Nome do save</translation>
+        <translation>Nome do jogo salvo</translation>
     </message>
     <message>
         <source>Name this save...</source>
-        <translation>Dê um nome a este save...</translation>
+        <translation>Dê um nome ao jogo salvo...</translation>
     </message>
     <message>
         <source>A save called &quot;%1&quot; already exists. Saving replaces it.</source>
-        <translation>Já existe um save chamado “%1”. Salvar vai substituí-lo.</translation>
+        <translation>Já existe um jogo salvo com o nome “%1”. Se continuar, ele será substituído.</translation>
     </message>
     <message>
         <source>Press Enter to save.</source>
@@ -15407,15 +15419,15 @@ Tempo de construção: %3s</translation>
     </message>
     <message>
         <source>Existing saves</source>
-        <translation>Saves existentes</translation>
+        <translation>Jogos salvos existentes</translation>
     </message>
     <message>
         <source>No saves yet. The name above will create the first one.</source>
-        <translation>Ainda não há saves. O nome acima criará o primeiro.</translation>
+        <translation>Ainda não há jogos salvos. O primeiro usará o nome acima.</translation>
     </message>
     <message>
         <source>Untitled save</source>
-        <translation>Save sem nome</translation>
+        <translation>Jogo salvo sem nome</translation>
     </message>
     <message>
         <source>Unknown map</source>
@@ -15431,7 +15443,7 @@ Tempo de construção: %3s</translation>
     </message>
     <message>
         <source>Replace this save?</source>
-        <translation>Substituir este save?</translation>
+        <translation>Substituir este jogo salvo?</translation>
     </message>
     <message>
         <source>&quot;%1&quot; will be replaced by the current battle. The version stored now cannot be recovered.</source>
@@ -15447,7 +15459,7 @@ Tempo de construção: %3s</translation>
     </message>
     <message>
         <source>Delete this save?</source>
-        <translation>Excluir este save?</translation>
+        <translation>Excluir este jogo salvo?</translation>
     </message>
     <message>
         <source>&quot;%1&quot; will be deleted. This cannot be undone.</source>
@@ -15456,8 +15468,8 @@ Tempo de construção: %3s</translation>
     <message numerus="yes">
         <source>%n save(s)</source>
         <translation>
-            <numerusform>%n save</numerusform>
-            <numerusform>%n saves</numerusform>
+            <numerusform>%n jogo salvo</numerusform>
+            <numerusform>%n jogos salvos</numerusform>
         </translation>
     </message>
     <message>
@@ -15575,7 +15587,7 @@ Tempo de construção: %3s</translation>
     </message>
     <message>
         <source>Save storage unavailable</source>
-        <translation>Armazenamento de saves indisponível</translation>
+        <translation>Armazenamento de jogos salvos indisponível</translation>
     </message>
 </context>
 <context>
@@ -15702,11 +15714,11 @@ Tempo de construção: %3s</translation>
     </message>
     <message>
         <source>The save database could not be opened.</source>
-        <translation>Não foi possível abrir o banco de dados de saves.</translation>
+        <translation>Não foi possível abrir o banco de dados de jogos salvos.</translation>
     </message>
     <message>
         <source>The save database is unreadable and could not be moved aside: %1</source>
-        <translation>O banco de dados de saves está ilegível e não pôde ser movido para outro lugar: %1</translation>
+        <translation>O banco de dados de jogos salvos está ilegível e não pôde ser movido para outro lugar: %1</translation>
     </message>
     <message>
         <source>integrity check failed: %1</source>
@@ -15718,7 +15730,7 @@ Tempo de construção: %3s</translation>
     </message>
     <message>
         <source>it is not a Standard of Iron save database</source>
-        <translation>não é um banco de dados de saves de Standard of Iron</translation>
+        <translation>não é um banco de dados de jogos salvos de Standard of Iron</translation>
     </message>
     <message>
         <source>it could not be upgraded from schema %1: %2</source>
@@ -15734,23 +15746,23 @@ Tempo de construção: %3s</translation>
     </message>
     <message>
         <source>Refusing to write a save with an empty slot name</source>
-        <translation>Um save com nome de slot vazio não será gravado</translation>
+        <translation>Um jogo salvo com nome de slot vazio não será gravado</translation>
     </message>
     <message>
         <source>&apos;%1&apos; holds a save that was not written by this rotation, so it will not be overwritten automatically. Delete it from the Load menu to free the slot.</source>
-        <translation>&apos;%1&apos; contém um save que não foi gravado por esta rotação, então ele não será sobrescrito automaticamente. Exclua-o no menu Carregar para liberar o slot.</translation>
+        <translation>&apos;%1&apos; contém um jogo salvo que não foi gravado por esta rotação, então ele não será sobrescrito automaticamente. Exclua-o no menu Carregar para liberar o slot.</translation>
     </message>
     <message>
         <source>The save was written but could not be read back</source>
-        <translation>O save foi gravado, mas não pôde ser lido de volta</translation>
+        <translation>O jogo salvo foi gravado, mas não pôde ser lido de volta</translation>
     </message>
     <message>
         <source>The save did not survive being written to disk. Nothing was lost in the match; try saving again.</source>
-        <translation>O save não sobreviveu à gravação no disco. Nada foi perdido na partida; tente salvar de novo.</translation>
+        <translation>Não foi possível gravar o jogo no disco. A partida continua intacta. Tente salvar novamente.</translation>
     </message>
     <message>
         <source>The save was written with the wrong header; try again.</source>
-        <translation>O save foi gravado com o cabeçalho errado; tente de novo.</translation>
+        <translation>O jogo salvo foi gravado com o cabeçalho errado; tente de novo.</translation>
     </message>
     <message>
         <source>&apos;%1&apos; was saved by a different version of Standard of Iron and cannot be loaded by this one. It has been left alone.</source>
@@ -17985,6 +17997,26 @@ Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o li
     <message>
         <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</source>
         <translation>Selecione um filósofo para estudar Habitação ou Alvenaria. Dois filósofos podem trabalhar em projetos diferentes ao mesmo tempo. Ordene um ataque e ele invoca um raio que fere e retarda todos em volta do alvo.</translation>
+    </message>
+    <message>
+        <source>Flies over walls and rivers, circles packed ranks and sets the ground beneath them alight.</source>
+        <translation>Voa por cima de muralhas e rios, circula sobre as fileiras cerradas e incendeia o chão sob elas.</translation>
+    </message>
+    <message>
+        <source>Iron Dragon</source>
+        <translation>Dragão de Ferro</translation>
+    </message>
+    <message>
+        <source>Watch the ground as its ribs glow. Scatter before it breathes fire and loose arrows while it turns.</source>
+        <translation>Quando as costelas dele brilharem, fique de olho no chão. Disperse as tropas antes que ele cuspa fogo e dispare flechas enquanto ele faz a curva.</translation>
+    </message>
+    <message>
+        <source>The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried.</source>
+        <translation>Os sacerdotes sepulcrais ataram os ossos de um dragão com as cintas de ferro de um portão quebrado. Penduraram um braseiro entre as costelas dele e alimentaram as brasas com os nomes dos mortos.</translation>
+    </message>
+    <message>
+        <source>Winged tomb guardian</source>
+        <translation>Guardião alado das tumbas</translation>
     </message>
 </context>
 <context>

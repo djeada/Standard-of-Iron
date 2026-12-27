@@ -54,6 +54,7 @@ add_executable(
     systems/commander_duel_test.cpp
     systems/blow_step_test.cpp
     systems/commander_combo_test.cpp
+    systems/combat_action_catalog_test.cpp
     systems/commander_equipment_test.cpp
     systems/commander_progression_test.cpp
     systems/melee_engagement_test.cpp

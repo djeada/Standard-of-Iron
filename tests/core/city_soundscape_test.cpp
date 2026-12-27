@@ -189,6 +189,7 @@ TEST_F(CitySoundscapeTest, RomeWalkCrossfadesDistinctDistrictZonesSmoothly) {
                   QStringLiteral("roman"));
   EXPECT_GT(scape.zone_count(), rome.ambience_zones.size());
   EXPECT_EQ(scape.district_at(-141.2F, 124.0F), QStringLiteral("emporium_quay"));
+  EXPECT_EQ(scape.district_at(-73.59F, -22.26F), QStringLiteral("curia_julia"));
   EXPECT_EQ(scape.district_at(46.0F, 30.0F), QStringLiteral("colosseum_bowl"));
   EXPECT_EQ(scape.district_at(14.0F, 30.0F), QStringLiteral("colosseum_west_tunnel"));
   // The garden centre lies inside the Circus sound bed as well.
@@ -257,6 +258,8 @@ TEST_F(CitySoundscapeTest, CarthageWalkCrossfadesHarbourAgoraBazaarAndByrsa) {
                   QStringLiteral("carthage"));
   EXPECT_EQ(scape.district_at(160.5F, 167.5F), QStringLiteral("merchant_harbour"));
   EXPECT_EQ(scape.district_at(-70.0F, 30.0F), QStringLiteral("byrsa_precinct"));
+  EXPECT_EQ(scape.district_at(-75.5F, 21.0F), QStringLiteral("byrsa_palace"));
+  EXPECT_EQ(scape.district_at(105.01F, 202.0F), QStringLiteral("admiralty"));
   EXPECT_EQ(scape.district_at(144.0F, 196.0F), QStringLiteral("cothon_harbour"));
 
   std::set<std::string> heard_along_walk;
@@ -766,6 +769,36 @@ TEST_F(CitySoundscapeTest,
   coordinator.stop_mission_ambience();
   handler.shutdown();
   nations.clear();
+}
+
+TEST_F(CitySoundscapeTest, ADragonBesideFiveMenDoesNotCompleteAMarchingColumn) {
+  RenderedClockScope clock_scope;
+  Engine::Core::World world;
+  auto& scape = CitySoundscape::instance();
+  scape.configure(
+      nullptr, QStringLiteral("ambient.mediterranean_plains"), QStringLiteral("roman"));
+  set_listener_xz(0.0F, 0.0F);
+
+  for (int i = 0; i < 6; ++i) {
+    auto const id = world.create_entity()->get_id();
+    world.emplace<Engine::Core::TransformComponent>(id, 1.0F + float(i), 0.0F, 0.0F);
+    auto* unit = world.emplace<Engine::Core::UnitComponent>(id, 100, 100, 2.0F, 9.0F);
+    unit->spawn_type =
+        i == 0 ? Game::Units::SpawnType::IronDragon : Game::Units::SpawnType::Swordsman;
+    world.emplace<Engine::Core::MovementComponent>(id)->set_manual_velocity(2.0F, 0.0F);
+  }
+  scape.update(2.0F, &world, 0.0F, true);
+  EXPECT_EQ(
+      CueTrace::instance().record_for(Game::Audio::Cue::k_move_dragon_wing).requests,
+      0U);
+  scape.update(2.0F, &world, 0.0F);
+  AudioSystem::get_instance().wait_until_idle();
+  EXPECT_EQ(
+      CueTrace::instance().record_for(Game::Audio::Cue::k_move_dragon_wing).accepted,
+      1U);
+  EXPECT_EQ(
+      CueTrace::instance().record_for(Game::Audio::Cue::k_move_army_march).requests,
+      0U);
 }
 
 TEST_F(CitySoundscapeTest, MovingInfantryAndCavalryColumnsEmitSpatialMarchCues) {

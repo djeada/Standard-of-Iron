@@ -5,7 +5,6 @@
 #include <QFile>
 #include <QFileInfo>
 #include <QPromise>
-#include <QStandardPaths>
 #include <QThreadPool>
 #include <QUuid>
 #include <QVariantMap>
@@ -17,6 +16,7 @@
 #include "app/session/replay_coordinator.h"
 #include "app/session/replay_view_track.h"
 #include "game/command/replay.h"
+#include "game/mods/profile_paths.h"
 
 namespace App::Session {
 namespace {
@@ -58,8 +58,7 @@ auto copy_replay(const QString& source, const QString& destination) -> bool {
 
 ReplayLibrary::ReplayLibrary(QObject* parent)
     : ReplayLibrary(
-          QDir(QStandardPaths::writableLocation(QStandardPaths::AppDataLocation))
-              .filePath(QStringLiteral("replays")),
+          QDir(Game::Mods::profile_data_root()).filePath(QStringLiteral("replays")),
           parent) {
 }
 

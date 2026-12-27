@@ -1,8 +1,12 @@
 #include "factory.h"
 
+#include <QJsonObject>
+
+#include "../core/component_combat.h"
 #include "../core/component_commander.h"
 #include "../core/component_core.h"
 #include "../core/world.h"
+#include "../mods/mod_registry.h"
 #include "archer.h"
 #include "ballista.h"
 #include "barracks.h"
@@ -19,6 +23,7 @@
 #include "horse_archer.h"
 #include "horse_spearman.h"
 #include "horse_swordsman.h"
+#include "iron_dragon.h"
 #include "marketplace.h"
 #include "nation_building.h"
 #include "philosopher.h"
@@ -38,6 +43,29 @@
 
 namespace Game::Units {
 namespace {
+
+void apply_mod_troop(Engine::Core::World& world,
+                     Engine::Core::EntityID id,
+                     const QString& variant_id,
+                     const QJsonObject& variant) {
+  auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
+  if (unit == nullptr) {
+    return;
+  }
+  world.emplace<Engine::Core::ModTroopComponent>(
+      id, Engine::Core::ModTroopComponent{.id = variant_id.toStdString()});
+  if (variant.contains("health")) {
+    unit->max_health = variant.value("health").toInt(unit->max_health);
+    unit->health = unit->max_health;
+  }
+  unit->speed = static_cast<float>(variant.value("speed").toDouble(unit->speed));
+  unit->vision_range =
+      static_cast<float>(variant.value("vision_range").toDouble(unit->vision_range));
+  if (auto* attack = world.try_get<Engine::Core::AttackComponent>(id)) {
+    attack->melee_damage = variant.value("melee_damage").toInt(attack->melee_damage);
+    attack->damage = variant.value("ranged_damage").toInt(attack->damage);
+  }
+}
 
 auto owner_has_living_commander(Engine::Core::World& world, int owner_id) -> bool {
   for (auto* entity : world.collect_entities_with<Engine::Core::UnitComponent>()) {
@@ -89,10 +117,22 @@ auto UnitFactoryRegistry::create(SpawnType type,
   if (it == m_factories.end()) {
     return nullptr;
   }
+  QJsonObject variant;
+  if (!params.mod_troop_id.isEmpty()) {
+    variant = Game::Mods::registry().troop(params.mod_troop_id);
+    SpawnType base{};
+    if (!try_parse_spawn_type(variant.value("base").toString(), base) || base != type ||
+        !is_troop_spawn(base)) {
+      return nullptr;
+    }
+  }
   auto unit = it->second(world, resolved_params);
 
   apply_forest_passability(world, unit.get(), type);
   apply_historical_commander(world, unit.get(), resolved_params);
+  if (unit && !variant.isEmpty()) {
+    apply_mod_troop(world, unit->id(), params.mod_troop_id, variant);
+  }
   return unit;
 }
 
@@ -169,6 +209,8 @@ void register_built_in_units(UnitFactoryRegistry& reg) {
                        [](Engine::Core::World& world, const SpawnParams& params) {
                          return GravePriest::Create(world, params);
                        });
+
+  reg.register_factory(SpawnType::IronDragon, IronDragon::Create);
 
   reg.register_factory(SpawnType::HorseArcher,
                        [](Engine::Core::World& world, const SpawnParams& params) {

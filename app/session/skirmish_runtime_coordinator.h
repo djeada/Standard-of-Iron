@@ -1,10 +1,8 @@
 #pragma once
 
-#include <QElapsedTimer>
 #include <QString>
 #include <QVariantList>
 
-#include <atomic>
 #include <functional>
 
 #include "app/core/app_scene_context.h"
@@ -15,23 +13,13 @@
 
 class CampaignManager;
 class LoadingProgressTracker;
-class MinimapManager;
-class VisibilityCoordinator;
 
 namespace Engine::Core {
 class World;
 }
 
-namespace App::Session {
-class LoadingOverlay;
-}
-
 namespace Game::Session {
 class SessionContext;
-}
-
-namespace Game::Systems {
-class VictoryService;
 }
 
 namespace Render::GL {
@@ -48,9 +36,6 @@ struct PerformSkirmishLoadContext {
   QVariantList player_configs;
   int selected_player_id = 1;
   AppSceneContext scene;
-  Game::Systems::VictoryService* victory_service = nullptr;
-  MinimapManager* minimap_manager = nullptr;
-  VisibilityCoordinator* visibility_coordinator = nullptr;
   bool allow_default_player_barracks = true;
   bool defer_ai_initialization = false;
   LoadingProgressTracker* loading_progress_tracker = nullptr;
@@ -81,40 +66,20 @@ struct InitializePlayerResourcesContext {
   int starting_gold = -1;
 };
 
-struct FinalizeSkirmishLoadContext {
-  bool& runtime_loading;
-  App::Session::LoadingOverlay& loading_overlay;
-  bool is_mission_match = false;
-};
-
 struct LoadingTipHints {
   QString mission_id;
   bool mission_has_undead = false;
 };
 
-struct FinalizeSkirmishLoadEffects {
-  bool emit_is_loading_changed = true;
-  bool rebuild_entity_cache = true;
-  bool emit_troop_count_changed = true;
-  bool sync_scatter_world_props = true;
-  bool sync_selected_player_state = true;
-  bool reset_ambient_state = true;
-  bool apply_spectator_mode = true;
-  bool emit_owner_info_changed = true;
-  bool emit_spectator_mode_changed = true;
-};
-
 class SkirmishRuntimeCoordinator {
 public:
-  [[nodiscard]] auto perform_load(const PerformSkirmishLoadContext& ctx) const
-      -> PerformSkirmishLoadEffects;
+  [[nodiscard]] static auto
+  perform_load(const PerformSkirmishLoadContext& ctx) -> PerformSkirmishLoadEffects;
 
-  void center_camera_on_local_forces(const CenterCameraOnLocalForcesContext& ctx) const;
+  static void
+  center_camera_on_local_forces(const CenterCameraOnLocalForcesContext& ctx);
 
-  void initialize_player_resources(const InitializePlayerResourcesContext& ctx) const;
-
-  [[nodiscard]] auto finalize_load(const FinalizeSkirmishLoadContext& ctx) const
-      -> FinalizeSkirmishLoadEffects;
+  static void initialize_player_resources(const InitializePlayerResourcesContext& ctx);
 
   [[nodiscard]] static auto
   loading_tip_hints(const CampaignManager* campaign) -> LoadingTipHints;

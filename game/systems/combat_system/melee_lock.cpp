@@ -394,7 +394,8 @@ auto enter_melee_lock(Engine::Core::Entity* attacker,
     return (charge != nullptr && charge->intent_requested) ||
            mounted_charge_in_progress(*entity);
   };
-  if (charge_precedes_melee(attacker) || charge_precedes_melee(target)) {
+  if (is_airborne(attacker) || is_airborne(target) || charge_precedes_melee(attacker) ||
+      charge_precedes_melee(target)) {
     return false;
   }
   if (structure_separates_combatants(attacker, target)) {
@@ -475,6 +476,7 @@ auto can_be_locked(const Engine::Core::World& world,
   }
   auto const* unit = world.try_get<Engine::Core::UnitComponent>(id);
   return unit != nullptr && unit->health > 0 &&
+         !Game::Units::is_flying(unit->spawn_type) &&
          world.has<Engine::Core::AttackComponent>(id);
 }
 

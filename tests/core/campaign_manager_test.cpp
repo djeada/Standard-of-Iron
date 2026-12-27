@@ -1,6 +1,8 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QFileInfo>
+#include <QScopeGuard>
 #include <QStandardPaths>
 #include <QString>
 #include <QTemporaryDir>
@@ -12,6 +14,7 @@
 
 #include "game/map/mission_context.h"
 #include "game/mission/campaign_manager.h"
+#include "game/mods/mod_registry.h"
 #include "game/systems/persistence/save_load_service.h"
 
 namespace {
@@ -308,6 +311,49 @@ TEST_F(CampaignManagerTest, ABundledMissionIsRememberedByItsResourcePath) {
   manager->restore_mission_context(context);
   ASSERT_TRUE(manager->current_mission_definition().has_value());
   EXPECT_EQ(manager->current_mission_definition()->id, QLatin1String(k_first_mission));
+}
+
+TEST(CampaignModRestoreTest, FindsHillwatchAfterMovingThePackage) {
+  QTemporaryDir directory;
+  ASSERT_TRUE(directory.isValid());
+  QDir root(directory.path());
+  ASSERT_TRUE(root.mkdir("hillwatch"));
+  const QDir example(QFileInfo(QString::fromUtf8(__FILE__))
+                         .absoluteDir()
+                         .absoluteFilePath("../../examples/mods/hillwatch"));
+  for (const auto* name : {"manifest.json", "last_watch.json", "de.json"}) {
+    ASSERT_TRUE(QFile::copy(example.filePath(name),
+                            root.filePath(QStringLiteral("hillwatch/") + name)));
+  }
+
+  auto& mods = Game::Mods::registry();
+  const auto cleanup = qScopeGuard([&mods] { mods.initialize(QString{}); });
+  ASSERT_TRUE(mods.initialize(directory.path(), true)) << mods.error().toStdString();
+  const auto profile = mods.profile_id();
+  ASSERT_FALSE(profile.isEmpty());
+  ASSERT_EQ(mods.mission_paths().size(), 1);
+  CampaignManager manager;
+  int selected_player_id = 1;
+  QString error;
+  ASSERT_TRUE(manager.start_mission_file(
+      mods.mission_paths().front(), selected_player_id, &error))
+      << error.toStdString();
+  const auto context = manager.current_mission_context();
+  ASSERT_EQ(context.mission_id, QStringLiteral("hillwatch.last_watch"));
+  manager.set_skirmish_context(QStringLiteral("assets/maps/map_crossing_rhone.json"));
+
+  ASSERT_TRUE(root.rename("hillwatch", "renamed"));
+  ASSERT_FALSE(QFile::exists(context.mission_file));
+  ASSERT_TRUE(mods.initialize(directory.path(), true)) << mods.error().toStdString();
+  ASSERT_EQ(mods.profile_id(), profile);
+  manager.restore_mission_context(context);
+  ASSERT_TRUE(manager.current_mission_definition().has_value());
+  const auto& restored = *manager.current_mission_definition();
+  EXPECT_EQ(restored.id, context.mission_id);
+  EXPECT_EQ(restored.map_path, QStringLiteral(":/assets/maps/map_sallow_ford.json"));
+  EXPECT_FALSE(restored.victory_conditions.empty());
+  EXPECT_EQ(manager.current_mission_context().mission_file,
+            QFileInfo(root.filePath("renamed/last_watch.json")).canonicalFilePath());
 }
 
 TEST_F(CampaignManagerTest, AMissionStartedFromAnArbitraryPathIsReloadedFromIt) {

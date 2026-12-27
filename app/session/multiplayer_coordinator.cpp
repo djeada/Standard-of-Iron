@@ -2,6 +2,7 @@
 
 #include <utility>
 
+#include "game/mods/mod_registry.h"
 #include "game/net/guest_session.h"
 #include "game/net/host_session.h"
 #include "game/net/tcp_link.h"
@@ -11,6 +12,22 @@ namespace App::Session {
 
 using Game::Net::GuestSession;
 using Game::Net::HostSession;
+
+namespace {
+
+// Session creation is the last common entry point for UI and direct callers.
+// Check the active profile before opening a listener or a client socket.
+auto network_available(QString* error) -> bool {
+  if (!Game::Mods::registry().has_active_mods()) {
+    return true;
+  }
+  if (error != nullptr) {
+    *error = QStringLiteral("Disable all mods and restart to play multiplayer.");
+  }
+  return false;
+}
+
+} // namespace
 
 MultiplayerCoordinator::MultiplayerCoordinator() = default;
 
@@ -24,6 +41,9 @@ auto MultiplayerCoordinator::host(Game::Net::Lobby lobby,
                                   std::uint64_t seed,
                                   QString* error) -> bool {
   leave();
+  if (!network_available(error)) {
+    return false;
+  }
   auto listener = std::make_unique<Game::Net::TcpListener>();
   if (!listener->listen(port)) {
     if (error != nullptr) {
@@ -37,15 +57,20 @@ auto MultiplayerCoordinator::host(Game::Net::Lobby lobby,
   return true;
 }
 
-void MultiplayerCoordinator::join(const QString& address,
+auto MultiplayerCoordinator::join(const QString& address,
                                   std::uint16_t port,
                                   const QString& player_name,
-                                  const QString& rejoin_token) {
+                                  const QString& rejoin_token,
+                                  QString* error) -> bool {
   leave();
+  if (!network_available(error)) {
+    return false;
+  }
   m_guest = std::make_unique<GuestSession>(Game::Net::connect_tcp(address, port),
                                            player_name,
                                            Game::Net::Identity::current(),
                                            rejoin_token);
+  return true;
 }
 
 void MultiplayerCoordinator::leave() {

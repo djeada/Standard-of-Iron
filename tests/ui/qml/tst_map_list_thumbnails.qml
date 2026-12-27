@@ -83,14 +83,17 @@ TestCase {
     function test_the_battlefield_list_screen_carries_a_thumbnail_source() {
         var screen = mapSelectComponent.createObject(testCase);
         verify(screen !== null, "MapSelect was not created");
-        var found = null;
-        for (var i = 0; i < screen.children.length; ++i) {
-            if (screen.children[i].source_for !== undefined) {
-                found = screen.children[i];
-                break;
+        function source_in(item) {
+            if (item.source_for !== undefined)
+                return item;
+            for (var i = 0; i < item.children.length; ++i) {
+                var found = source_in(item.children[i]);
+                if (found !== null)
+                    return found;
             }
+            return null;
         }
-        verify(found !== null, "the battlefield list screen has no thumbnail source");
+        verify(source_in(screen) !== null, "the battlefield list screen has no thumbnail source");
         screen.destroy();
     }
 

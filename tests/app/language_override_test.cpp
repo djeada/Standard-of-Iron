@@ -2,6 +2,7 @@
 #include <QSettings>
 #include <QStringList>
 #include <QTemporaryDir>
+#include <QTranslator>
 #include <QtGlobal>
 
 #include <gtest/gtest.h>
@@ -80,6 +81,36 @@ TEST_F(LanguageOverrideTest, RegionalCodesAreMatchedCaseInsensitively) {
 
   ASSERT_TRUE(language_manager.apply_temporary_language(QStringLiteral("pt-br")));
   EXPECT_EQ(language_manager.current_language(), QStringLiteral("pt_br"));
+}
+
+TEST_F(LanguageOverrideTest, SteamInterfaceLanguagesAreSelectableAndEmbedded) {
+  LanguageManager manager;
+  const auto languages = manager.available_languages();
+  for (const auto* code :
+       {"en", "fr", "it", "de", "es", "ar", "pl", "pt_br", "ru", "tr"}) {
+    SCOPED_TRACE(code);
+    const auto language = QString::fromLatin1(code);
+    EXPECT_TRUE(languages.contains(language));
+    EXPECT_NE(LanguageManager::language_display_name(language), language);
+    QTranslator catalogue;
+    const auto path = QStringLiteral(":/translations/app_%1.qm").arg(language);
+    ASSERT_TRUE(catalogue.load(path));
+    EXPECT_FALSE(catalogue.translate("SettingsPanel", "Language").isEmpty());
+  }
+}
+
+TEST_F(LanguageOverrideTest, FrenchAndItalianSwitchWithoutLosingTheSavedChoice) {
+  LanguageManager manager;
+  manager.set_language(QStringLiteral("fr-FR"));
+  ASSERT_EQ(manager.current_language(), QStringLiteral("fr"));
+  EXPECT_EQ(QCoreApplication::translate("SettingsPanel", "Language"),
+            QStringLiteral("Langue"));
+
+  ASSERT_TRUE(manager.apply_temporary_language(QStringLiteral(" IT_it ")));
+  EXPECT_EQ(manager.current_language(), QStringLiteral("it"));
+  EXPECT_EQ(QCoreApplication::translate("SettingsPanel", "Language"),
+            QStringLiteral("Lingua"));
+  EXPECT_EQ(App::Core::UserSettings::load_language(), QStringLiteral("fr"));
 }
 
 TEST_F(LanguageOverrideTest, UnsupportedLanguageWarnsAndKeepsTheSavedLanguage) {

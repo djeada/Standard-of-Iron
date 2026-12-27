@@ -3,10 +3,12 @@
 #include <QString>
 
 #include <algorithm>
-#include <cctype>
+#include <array>
+#include <cstddef>
 #include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 
 #include "../systems/nation_id.h"
 
@@ -41,202 +43,82 @@ enum class TroopType {
   Slinger,
   Velites,
   Philosopher,
-  Monkey
+  Monkey,
+  IronDragon
 };
 
-inline constexpr int k_troop_type_count = static_cast<int>(TroopType::Monkey) + 1;
+// Enum ordinals travel in saves. Keep the table in that order and append new
+// types. Spawns with a troop counterpart share the same spelling.
+inline constexpr auto k_troop_names = std::to_array<std::string_view>({
+    "archer",
+    "swordsman",
+    "spearman",
+    "skeleton_swordsman",
+    "skeleton_archer",
+    "grave_priest",
+    "horse_swordsman",
+    "horse_archer",
+    "horse_spearman",
+    "healer",
+    "catapult",
+    "ballista",
+    "ram",
+    "siege_tower",
+    "elephant",
+    "roman_legion_organizer",
+    "roman_veteran_consul",
+    "roman_field_commander",
+    "carthage_spear_commander",
+    "carthage_bow_commander",
+    "carthage_sword_commander",
+    "civilian",
+    "builder",
+    "sheep",
+    "wolf",
+    "slinger",
+    "velites",
+    "philosopher",
+    "monkey",
+    "iron_dragon",
+});
+inline constexpr int k_troop_type_count = static_cast<int>(k_troop_names.size());
+static_assert(k_troop_type_count == static_cast<int>(TroopType::IronDragon) + 1);
+
+constexpr auto troop_type_name(TroopType type) -> std::string_view {
+  const auto index = static_cast<std::size_t>(type);
+  return index < k_troop_names.size() ? k_troop_names[index] : k_troop_names.front();
+}
 
 inline auto troop_typeToQString(TroopType type) -> QString {
-  switch (type) {
-  case TroopType::Slinger:
-    return QStringLiteral("slinger");
-  case TroopType::Velites:
-    return QStringLiteral("velites");
-  case TroopType::Archer:
-    return QStringLiteral("archer");
-  case TroopType::Swordsman:
-    return QStringLiteral("swordsman");
-  case TroopType::Spearman:
-    return QStringLiteral("spearman");
-  case TroopType::SkeletonSwordsman:
-    return QStringLiteral("skeleton_swordsman");
-  case TroopType::SkeletonArcher:
-    return QStringLiteral("skeleton_archer");
-  case TroopType::GravePriest:
-    return QStringLiteral("grave_priest");
-  case TroopType::MountedSwordsman:
-    return QStringLiteral("horse_swordsman");
-  case TroopType::HorseArcher:
-    return QStringLiteral("horse_archer");
-  case TroopType::HorseSpearman:
-    return QStringLiteral("horse_spearman");
-  case TroopType::Healer:
-    return QStringLiteral("healer");
-  case TroopType::Philosopher:
-    return QStringLiteral("philosopher");
-  case TroopType::Catapult:
-    return QStringLiteral("catapult");
-  case TroopType::Ballista:
-    return QStringLiteral("ballista");
-  case TroopType::Ram:
-    return QStringLiteral("ram");
-  case TroopType::SiegeTower:
-    return QStringLiteral("siege_tower");
-  case TroopType::Elephant:
-    return QStringLiteral("elephant");
-  case TroopType::RomanLegionOrganizer:
-    return QStringLiteral("roman_legion_organizer");
-  case TroopType::RomanVeteranConsul:
-    return QStringLiteral("roman_veteran_consul");
-  case TroopType::RomanFieldCommander:
-    return QStringLiteral("roman_field_commander");
-  case TroopType::CarthageSpearCommander:
-    return QStringLiteral("carthage_spear_commander");
-  case TroopType::CarthageBowCommander:
-    return QStringLiteral("carthage_bow_commander");
-  case TroopType::CarthageSwordCommander:
-    return QStringLiteral("carthage_sword_commander");
-  case TroopType::Civilian:
-    return QStringLiteral("civilian");
-  case TroopType::Builder:
-    return QStringLiteral("builder");
-  case TroopType::Sheep:
-    return QStringLiteral("sheep");
-  case TroopType::Wolf:
-    return QStringLiteral("wolf");
-  case TroopType::Monkey:
-    return QStringLiteral("monkey");
-  }
-  return QStringLiteral("archer");
+  const auto name = troop_type_name(type);
+  return QString::fromLatin1(name.data(), static_cast<qsizetype>(name.size()));
 }
 
 inline auto troop_typeToString(TroopType type) -> std::string {
-  return troop_typeToQString(type).toStdString();
+  return std::string(troop_type_name(type));
 }
 
 inline auto try_parse_troop_type(const QString& value, TroopType& out) -> bool {
-  const QString lowered = value.trimmed().toLower();
-  if (lowered == QStringLiteral("slinger")) {
-    out = TroopType::Slinger;
-    return true;
+  const auto key = value.trimmed().toLower();
+  for (std::size_t i = 0; i < k_troop_names.size(); ++i) {
+    const auto name = k_troop_names[i];
+    if (key == QLatin1String(name.data(), static_cast<qsizetype>(name.size()))) {
+      out = static_cast<TroopType>(i);
+      return true;
+    }
   }
-  if (lowered == QStringLiteral("velites")) {
-    out = TroopType::Velites;
-    return true;
-  }
-  if (lowered == QStringLiteral("archer")) {
-    out = TroopType::Archer;
-    return true;
-  }
-  if (lowered == QStringLiteral("swordsman") ||
-      lowered == QStringLiteral("swordsman")) {
-    out = TroopType::Swordsman;
-    return true;
-  }
-  if (lowered == QStringLiteral("spearman")) {
-    out = TroopType::Spearman;
-    return true;
-  }
-  if (lowered == QStringLiteral("skeleton_swordsman")) {
-    out = TroopType::SkeletonSwordsman;
-    return true;
-  }
-  if (lowered == QStringLiteral("skeleton_archer")) {
-    out = TroopType::SkeletonArcher;
-    return true;
-  }
-  if (lowered == QStringLiteral("grave_priest")) {
-    out = TroopType::GravePriest;
-    return true;
-  }
-  if (lowered == QStringLiteral("horse_swordsman") ||
-      lowered == QStringLiteral("horseswordsman")) {
+
+  // Compact horse names are accepted only in the troop vocabulary.
+  if (key == QStringLiteral("horseswordsman")) {
     out = TroopType::MountedSwordsman;
-    return true;
-  }
-  if (lowered == QStringLiteral("horse_archer") ||
-      lowered == QStringLiteral("horsearcher")) {
+  } else if (key == QStringLiteral("horsearcher")) {
     out = TroopType::HorseArcher;
-    return true;
-  }
-  if (lowered == QStringLiteral("horse_spearman") ||
-      lowered == QStringLiteral("horsespearman")) {
+  } else if (key == QStringLiteral("horsespearman")) {
     out = TroopType::HorseSpearman;
-    return true;
+  } else {
+    return false;
   }
-  if (lowered == QStringLiteral("healer")) {
-    out = TroopType::Healer;
-    return true;
-  }
-  if (lowered == QStringLiteral("philosopher")) {
-    out = TroopType::Philosopher;
-    return true;
-  }
-  if (lowered == QStringLiteral("catapult")) {
-    out = TroopType::Catapult;
-    return true;
-  }
-  if (lowered == QStringLiteral("ballista")) {
-    out = TroopType::Ballista;
-    return true;
-  }
-  if (lowered == QStringLiteral("ram")) {
-    out = TroopType::Ram;
-    return true;
-  }
-  if (lowered == QStringLiteral("siege_tower")) {
-    out = TroopType::SiegeTower;
-    return true;
-  }
-  if (lowered == QStringLiteral("elephant")) {
-    out = TroopType::Elephant;
-    return true;
-  }
-  if (lowered == QStringLiteral("roman_legion_organizer")) {
-    out = TroopType::RomanLegionOrganizer;
-    return true;
-  }
-  if (lowered == QStringLiteral("roman_veteran_consul")) {
-    out = TroopType::RomanVeteranConsul;
-    return true;
-  }
-  if (lowered == QStringLiteral("roman_field_commander")) {
-    out = TroopType::RomanFieldCommander;
-    return true;
-  }
-  if (lowered == QStringLiteral("carthage_spear_commander")) {
-    out = TroopType::CarthageSpearCommander;
-    return true;
-  }
-  if (lowered == QStringLiteral("carthage_bow_commander")) {
-    out = TroopType::CarthageBowCommander;
-    return true;
-  }
-  if (lowered == QStringLiteral("carthage_sword_commander")) {
-    out = TroopType::CarthageSwordCommander;
-    return true;
-  }
-  if (lowered == QStringLiteral("civilian")) {
-    out = TroopType::Civilian;
-    return true;
-  }
-  if (lowered == QStringLiteral("builder")) {
-    out = TroopType::Builder;
-    return true;
-  }
-  if (lowered == QStringLiteral("sheep")) {
-    out = TroopType::Sheep;
-    return true;
-  }
-  if (lowered == QStringLiteral("monkey")) {
-    out = TroopType::Monkey;
-    return true;
-  }
-  if (lowered == QStringLiteral("wolf")) {
-    out = TroopType::Wolf;
-    return true;
-  }
-  return false;
+  return true;
 }
 
 inline auto troop_typeFromString(const std::string& str) -> TroopType {
@@ -264,20 +146,6 @@ inline auto try_parse_troop_type(const std::string& str) -> std::optional<TroopT
          type == TroopType::Monkey;
 }
 
-[[nodiscard]] inline auto is_commander_troop(TroopType type) noexcept -> bool {
-  switch (type) {
-  case TroopType::RomanLegionOrganizer:
-  case TroopType::RomanVeteranConsul:
-  case TroopType::RomanFieldCommander:
-  case TroopType::CarthageSpearCommander:
-  case TroopType::CarthageBowCommander:
-  case TroopType::CarthageSwordCommander:
-    return true;
-  default:
-    return false;
-  }
-}
-
 [[nodiscard]] inline auto commander_troop_nation(TroopType type) noexcept
     -> std::optional<Game::Systems::NationID> {
   switch (type) {
@@ -292,6 +160,10 @@ inline auto try_parse_troop_type(const std::string& str) -> std::optional<TroopT
   default:
     return std::nullopt;
   }
+}
+
+[[nodiscard]] inline auto is_commander_troop(TroopType type) noexcept -> bool {
+  return commander_troop_nation(type).has_value();
 }
 
 [[nodiscard]] inline auto default_commander_troop_for_nation(

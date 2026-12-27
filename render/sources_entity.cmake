@@ -61,8 +61,10 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/home_yard.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/horse_archer_renderer_base.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/horse_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/iron_dragon_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/horse_spearman_renderer_base.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/market_goods.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/pottery.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/marketplace_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/marketplace_renderer_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/mounted_humanoid_renderer_base.cpp
@@ -176,6 +178,10 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/lot_building_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/market_lot.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/masonry_wall_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/admiralty_authoring.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/byrsa_palace_authoring.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/colosseum_authoring.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/curia_julia_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/plaza_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/stable_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/portico_authoring.cpp

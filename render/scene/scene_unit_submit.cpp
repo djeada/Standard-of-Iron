@@ -92,6 +92,7 @@ auto unit_should_emit_rigged_body(Game::Units::SpawnType spawn_type) noexcept ->
   case Game::Units::SpawnType::Ballista:
   case Game::Units::SpawnType::Ram:
   case Game::Units::SpawnType::SiegeTower:
+  case Game::Units::SpawnType::IronDragon:
     return false;
   default:
     return Game::Units::is_troop_spawn(spawn_type);
@@ -138,6 +139,7 @@ auto stable_combat_creature_lod(const Engine::Core::UnitComponent* unit,
     case SpawnType::MountedSwordsman:
       full_distance = settings.horse_full_detail_distance();
       break;
+    case SpawnType::IronDragon:
     case SpawnType::Elephant:
       full_distance = settings.elephant_full_detail_distance();
       break;

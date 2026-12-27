@@ -18,6 +18,7 @@
 #include "render/entity/market_goods.h"
 #include "render/entity/market_lot.h"
 #include "render/entity/portico_authoring.h"
+#include "render/entity/pottery.h"
 #include "render/entity/stable_authoring.h"
 #include "render/geom/mesh.h"
 
@@ -75,6 +76,59 @@ TEST(MarketLot, BothAmphoraShapesStandOnTheirFootAndStayOnTheCounter) {
       EXPECT_LE(vertex.position[1], .5F);
     }
   }
+}
+
+TEST(MarketLot, PotteryKeepsItsMouthOpenAndRespectsTheBuildingState) {
+  using namespace Render::GL;
+  for (auto form : {VesselForm::Italic,
+                    VesselForm::Punic,
+                    VesselForm::WaterJar,
+                    VesselForm::StoreJar,
+                    VesselForm::Planter}) {
+    BuildingArchetypeDesc desc("test_pottery");
+    desc.set_material(k_building_material_wood);
+    add_pottery(desc,
+                form,
+                {},
+                {0.F, .14F, 0.F},
+                .04F,
+                {.71F, .24F, .10F},
+                {.40F, .12F, .05F},
+                k_building_state_mask_intact);
+    EXPECT_EQ(desc.material(), k_building_material_wood);
+    ASSERT_FALSE(desc.parts().empty());
+    for (const auto& part : desc.parts()) {
+      EXPECT_EQ(part.states, k_building_state_mask_intact);
+      EXPECT_EQ(part.material_id, k_building_material_ceramic);
+    }
+
+    // The lip turns back down into the neck, even on the small shelf jars.
+    const auto source = desc.parts().front().mesh_source;
+    ASSERT_NE(source, nullptr);
+    const auto& vertices = source()->get_vertices();
+    EXPECT_TRUE(std::any_of(vertices.begin(), vertices.end(), [](const Vertex& v) {
+      const auto& p = v.position;
+      const float radial = p[0] * v.normal[0] + p[2] * v.normal[2];
+      return p[1] > .20F && p[1] < .48F && radial < -.1F;
+    }));
+  }
+}
+
+TEST(MarketLot, FallenPunicJarRestsOnItsBellyWithHandlesToTheSides) {
+  using namespace Render::GL;
+  BuildingArchetypeDesc desc("fallen_jar");
+  add_pottery(desc,
+              VesselForm::Punic,
+              {0.F, .10F, 0.F},
+              {0.F, .10F, .40F},
+              .10F,
+              {.71F, .24F, .10F},
+              {.40F, .12F, .05F},
+              BuildingStateMask::Normal);
+  const Extent full = extent_of(desc, BuildingState::Normal);
+  EXPECT_NEAR(full.top, .20F, .002F);
+  EXPECT_GT(full.reach_x, .11F);
+  EXPECT_EQ(extent_of(desc, BuildingState::Damaged).top, 0.F);
 }
 
 TEST(MarketStyles, EveryStyleHasARendererKeyForBothNations) {

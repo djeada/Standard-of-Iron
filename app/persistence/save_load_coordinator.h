@@ -11,6 +11,7 @@
 #include "app/core/client_context.h"
 #include "app/core/entity_cache.h"
 #include "app/input/cursor_mode.h"
+#include "app/persistence/saved_match_state.h"
 #include "game/map/mission_context.h"
 #include "game/mission/difficulty_profile.h"
 #include "game/systems/match_snapshot.h"
@@ -29,7 +30,6 @@ class SessionContext;
 
 namespace Game::Systems {
 class SaveLoadService;
-class VictoryService;
 } // namespace Game::Systems
 
 namespace Render::GL {
@@ -78,12 +78,7 @@ struct SaveToSlotContext {
   Game::Systems::Save::SlotKind kind = Game::Systems::Save::SlotKind::Manual;
   double play_time_seconds = 0.0;
   int autosave_retention = 0;
-  QJsonObject mission_wave_state;
-  QJsonObject mission_stage_state;
-  QJsonObject commander_message_state;
-  QJsonObject commander_view_state;
-  QJsonObject tutorial_state;
-  QJsonObject battle_stats;
+  SavedMatchState match;
 };
 
 struct SaveToSlotEffects {
@@ -98,7 +93,6 @@ struct LoadFromSlotContext {
   QString slot;
   CampaignManager* campaign_manager = nullptr;
   Game::Systems::LevelSnapshot& level;
-  Render::GL::Camera* camera = nullptr;
   int viewport_width = 0;
   int viewport_height = 0;
   Game::Systems::RuntimeSnapshot& runtime_snapshot;
@@ -107,14 +101,9 @@ struct LoadFromSlotContext {
   AppSceneContext scene;
   EntityCache& entity_cache;
   AudioCoordinator* audio_coordinator = nullptr;
-  Game::Systems::VictoryService* victory_service = nullptr;
   std::function<void()> configure_victory;
   std::function<void()> emit_troop_count_changed;
-  std::function<void(const QJsonObject&)> restore_mission_waves;
-  std::function<void(const QJsonObject&)> restore_mission_stages;
-  std::function<void(const QJsonObject&)> restore_commander_messages;
-  std::function<void(const QJsonObject&)> restore_tutorial;
-  std::function<void(const QJsonObject&)> restore_battle_stats;
+  std::function<void(const SavedMatchState&)> restore_match;
 };
 
 struct LoadFromSlotEffects {
@@ -124,8 +113,6 @@ struct LoadFromSlotEffects {
   std::optional<MatchLaunch> launch;
   QJsonObject commander_view_state;
 
-  bool emit_selected_units_changed = false;
-  bool emit_owner_info_changed = false;
   QString error;
 
   bool world_discarded = false;
@@ -140,15 +127,15 @@ void write_launch(const MatchLaunch& launch, QJsonObject& saved);
 
 class SaveLoadCoordinator {
 public:
-  [[nodiscard]] auto to_runtime_snapshot(const SaveRuntimeContext& context) const
+  [[nodiscard]] static auto to_runtime_snapshot(const SaveRuntimeContext& context)
       -> Game::Systems::RuntimeSnapshot;
-  void apply_runtime_snapshot(const Game::Systems::RuntimeSnapshot& snapshot,
-                              ApplyRuntimeContext context) const;
+  static void apply_runtime_snapshot(const Game::Systems::RuntimeSnapshot& snapshot,
+                                     ApplyRuntimeContext context);
 
-  [[nodiscard]] auto
-  begin_save_to_slot(const SaveToSlotContext& context) const -> SaveToSlotEffects;
-  [[nodiscard]] auto
-  load_from_slot(const LoadFromSlotContext& context) const -> LoadFromSlotEffects;
+  [[nodiscard]] static auto
+  begin_save_to_slot(const SaveToSlotContext& context) -> SaveToSlotEffects;
+  [[nodiscard]] static auto
+  load_from_slot(const LoadFromSlotContext& context) -> LoadFromSlotEffects;
 };
 
 } // namespace App::Core

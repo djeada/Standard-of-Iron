@@ -7,6 +7,7 @@
 #include <span>
 
 #include "camera_easing.h"
+#include "commander_camera_clearance.h"
 #include "game/commander/commander_presentation_trace.h"
 #include "game/systems/nav_grid_types.h"
 
@@ -89,7 +90,9 @@ public:
   }
   [[nodiscard]] auto eye() const -> const QVector3D& { return m_trace.eye_resolved; }
   [[nodiscard]] auto forward() const -> const QVector3D& { return m_forward; }
-  [[nodiscard]] auto fov() const -> float { return m_fov; }
+  [[nodiscard]] auto fov() const -> float {
+    return m_trace.valid ? m_trace.fov : 75.0F;
+  }
   // 0 from the hip, 1 with the bow fully up to the eye.
   [[nodiscard]] auto aim_blend() const -> float { return m_aim_blend; }
   // What the last frame showed. `valid` once there has been one.
@@ -126,19 +129,16 @@ private:
     QVector3D sight;
   };
 
-  // The way the lens rides and the view is turning, in metres and radians a second.
-  struct Course {
-    QVector3D velocity{};
-    float turn{0.0F};
-  };
-
   struct Style;
   struct Comfort;
   struct View;
 
   static auto style_of(CommanderFramingState state) -> Style;
 
-  void follow_course(const CommanderCameraInputs& inputs, const View& view);
+  static auto framing_for(const CommanderCameraInputs& inputs,
+                          CommanderFramingState previous) -> CommanderFramingState;
+  void follow_course(const CommanderCameraInputs& inputs,
+                     const CommanderCameraTrace& frame);
 
   auto choose_framing(const CommanderCameraInputs& inputs) -> CommanderFramingState;
   // The chosen framing with what the moment adds to it: the wheel, the run, the
@@ -147,12 +147,13 @@ private:
                                  const Comfort& comfort) const -> Framing;
   // True when a foot comes down.
   auto advance_stride(const CommanderCameraInputs& inputs) -> bool;
-  void follow_feet(const CommanderCameraInputs& inputs,
+  auto follow_feet(const CommanderCameraInputs& inputs,
                    const Game::Systems::CameraObstructionField& obstruction,
-                   const View& view);
+                   const View& view) -> QVector3D;
 
   void follow_lock(const CommanderCameraInputs& inputs,
                    const View& view,
+                   const QVector3D& anchor,
                    float motion_scale);
   void choose_shoulder(const Game::Systems::CameraObstructionField& obstruction,
                        const QVector3D& pivot,
@@ -169,18 +170,14 @@ private:
                              const Framing& framing,
                              const Comfort& comfort,
                              float scale) const -> Shot;
-  // Keeps the lens under any roof he is under, draws it in from what stands
-  // between it and him, and lifts it over what is low.
-  void keep_clear(const CommanderCameraInputs& inputs,
-                  const Game::Systems::CameraObstructionField& obstruction,
-                  Shot& shot,
-                  CommanderCameraTrace& frame);
-  void converge_bow(const View& view, float scale, Shot& shot) const;
-  void open_lens(const CommanderCameraInputs& inputs,
-                 const Comfort& comfort,
-                 float framed_fov);
+  void converge_bow(const View& view,
+                    const QVector3D& anchor,
+                    float scale,
+                    Shot& shot) const;
+  [[nodiscard]] auto open_lens(const CommanderCameraInputs& inputs,
+                               const Comfort& comfort,
+                               float framed_fov) const -> float;
 
-  [[nodiscard]] auto anchor() const -> QVector3D;
   // 1 with his weapon in hand, 0 with the bow up to the eye.
   [[nodiscard]] auto from_hip() const -> float { return 1.0F - m_aim_blend; }
   [[nodiscard]] auto lock_weight() const -> float;
@@ -190,7 +187,6 @@ private:
   Spring<float> m_zoom{};
   // 0 at a walk, 1 at a run. Out of breath with the run still held it stays.
   Spring<float> m_run_share{};
-  float m_fov{75.0F};
   float m_aim_blend{0.0F};
 
   // 0 standing, 1 in full stride.
@@ -198,9 +194,6 @@ private:
   float m_bob_phase{0.0F};
   float m_breath_phase{0.0F};
 
-  // The body as the lens follows it: level with the ground, and in height.
-  float m_anchor_x{0.0F};
-  float m_anchor_z{0.0F};
   Spring<float> m_anchor_height{};
 
   std::optional<Foe> m_foe{};
@@ -222,16 +215,11 @@ private:
   // Where he looked a frame ago.
   float m_looked{0.0F};
 
-  Course m_course{};
+  CommanderCameraClearance::Course m_course{};
   // From his feet to the middle between the walls on either side of him.
   Spring<QVector3D> m_to_the_middle{};
 
-  Spring<float> m_eye_lift{};
-  // How far the eye is held down to stay under a ceiling he has walked under.
-  Spring<float> m_ceiling_drop{};
-  // How much of the boom the lens is out on.
-  Spring<float> m_boom_share{};
-
+  CommanderCameraClearance m_clearance;
   QVector3D m_forward{0.0F, 0.0F, 1.0F};
   CommanderCameraTrace m_trace{};
 };

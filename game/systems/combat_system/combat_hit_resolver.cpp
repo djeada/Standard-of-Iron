@@ -329,6 +329,21 @@ projectile_attacker_owner_id(Engine::Core::World* world,
   return entity.has_component<Engine::Core::UndeadComponent>();
 }
 
+// A dragon marks the centre of a squad. It must be possible to escape the
+// warning circle without waiting for the last man in a wide line to follow.
+auto fire_reaches(Engine::Core::Entity& unit,
+                  const Engine::Core::TransformComponent& at,
+                  const QVector3D& impact,
+                  float radius,
+                  bool centre_only) -> bool {
+  if (!centre_only) {
+    return FormationCombat::blast_reaches(unit, impact, radius);
+  }
+  float const dx = at.position.x - impact.x();
+  float const dz = at.position.z - impact.z();
+  return dx * dx + dz * dz <= radius * radius;
+}
+
 [[nodiscard]] auto
 can_affect_with_fire(int attacker_owner_id,
                      bool friendly_fire,
@@ -612,6 +627,7 @@ void apply_projectile_impact_effects_if_needed(
   fire_patch->attacker_owner_id = attacker_owner_id;
   fire_patch->attacker_id = request.attacker_id;
   fire_patch->friendly_fire = request.friendly_fire;
+  fire_patch->centre_only = is_airborne(world->get_entity(request.attacker_id));
   fire_patch->fire_bonus_multiplier =
       special_attack->bonus_damage_multiplier_vs_fire_vulnerable;
   return true;
@@ -949,6 +965,8 @@ auto resolve_projectile_area_impact_hit(Engine::Core::World* world,
   int const attacker_owner = projectile_attacker_owner_id(world, request.attacker_id);
   float const radius = std::max(k_min_projectile_area_radius, request.radius);
   float const splash_multiplier = std::max(0.0F, request.splash_damage_multiplier);
+  bool const dragon_fire = request.projectile_kind == ProjectileKind::Fireball &&
+                           is_airborne(world->get_entity(request.attacker_id));
   float const fire_bonus =
       special_attack != nullptr
           ? special_attack->bonus_damage_multiplier_vs_fire_vulnerable
@@ -971,7 +989,11 @@ auto resolve_projectile_area_impact_hit(Engine::Core::World* world,
       continue;
     }
 
-    if (!FormationCombat::blast_reaches(*candidate, request.impact_point, radius)) {
+    if (!fire_reaches(*candidate,
+                      candidate_transform_ref,
+                      request.impact_point,
+                      radius,
+                      dragon_fire)) {
       continue;
     }
 
@@ -1006,8 +1028,10 @@ auto resolve_projectile_area_impact_hit(Engine::Core::World* world,
     }
   }
 
-  result.fire_patch_spawned = spawn_fire_patch_for_projectile_impact(
-      world, request, special_attack, attacker_owner);
+  if (!is_airborne(world->get_entity(request.primary_target_id))) {
+    result.fire_patch_spawned = spawn_fire_patch_for_projectile_impact(
+        world, request, special_attack, attacker_owner);
+  }
   return result;
 }
 
@@ -1028,6 +1052,7 @@ auto apply_fire_patch_contact_effect(Engine::Core::World* world,
   auto* target_transform = target.get_component<Engine::Core::TransformComponent>();
   if (fire_patch == nullptr || fire_patch_transform == nullptr ||
       target_transform == nullptr ||
+      (target_unit != nullptr && Game::Units::is_flying(target_unit->spawn_type)) ||
       !can_affect_with_fire(fire_patch->attacker_owner_id,
                             fire_patch->friendly_fire,
                             fire_patch->attacker_id,
@@ -1039,7 +1064,11 @@ auto apply_fire_patch_contact_effect(Engine::Core::World* world,
   QVector3D const fire(fire_patch_transform->position.x,
                        fire_patch_transform->position.y,
                        fire_patch_transform->position.z);
-  if (!FormationCombat::blast_reaches(target, fire, fire_patch->radius)) {
+  if (!fire_reaches(target,
+                    *target_transform,
+                    fire,
+                    fire_patch->radius,
+                    fire_patch->centre_only)) {
     return false;
   }
 

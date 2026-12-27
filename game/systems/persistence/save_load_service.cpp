@@ -8,7 +8,6 @@
 #include <QJsonArray>
 #include <QJsonParseError>
 #include <QSaveFile>
-#include <QStandardPaths>
 #include <QThread>
 
 #include <algorithm>
@@ -18,6 +17,8 @@
 #include "game/core/component_core.h"
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
+#include "game/mods/mod_registry.h"
+#include "game/mods/profile_paths.h"
 #include "game/save/serialization.h"
 #include "game/session/session_context.h"
 #include "save_storage.h"
@@ -28,6 +29,14 @@ namespace {
 
 constexpr int k_min_autosave_retention = 1;
 constexpr int k_max_autosave_retention = 20;
+constexpr const char* k_profile_key = "mod_profile";
+
+auto same_profile(const Save::Record& record) -> bool {
+  const auto saved = record.metadata.value(QLatin1String(k_profile_key));
+  const QString active = Game::Mods::registry().profile_id();
+  return saved.isUndefined() ? active.isEmpty()
+                             : saved.isString() && saved.toString() == active;
+}
 
 auto clamp_retention(int retention) -> int {
   return std::clamp(retention, k_min_autosave_retention, k_max_autosave_retention);
@@ -79,7 +88,7 @@ auto SaveLoadService::instance() -> SaveLoadService* {
 }
 
 auto SaveLoadService::saves_directory() -> QString {
-  return QStandardPaths::writableLocation(QStandardPaths::AppDataLocation) + "/saves";
+  return Game::Mods::profile_data_root() + QStringLiteral("/saves");
 }
 
 auto SaveLoadService::exports_directory() -> QString {
@@ -280,6 +289,12 @@ void SaveLoadService::run_write_job(SaveStorage& storage, const Job& job) {
         record.created_at = now_iso();
         record.updated_at = record.created_at;
         record.metadata = job.request.metadata;
+        const QString profile = Game::Mods::registry().profile_id();
+        if (profile.isEmpty()) {
+          record.metadata.remove(QLatin1String(k_profile_key));
+        } else {
+          record.metadata.insert(QLatin1String(k_profile_key), profile);
+        }
         record.screenshot = job.request.screenshot;
         record.world = Save::pack(world_bytes);
 
@@ -342,6 +357,11 @@ auto SaveLoadService::load_game_from_slot(Engine::Core::World& world,
     if (!m_storage->read_slot(slot_name, record, &error)) {
       set_last_error(error);
       qWarning() << "SaveLoadService: failed to read slot" << error;
+      return false;
+    }
+    if (!same_profile(record)) {
+      set_last_error(QStringLiteral(
+          "Restore the mods and load order used by this save, then restart."));
       return false;
     }
 
@@ -604,6 +624,13 @@ auto SaveLoadService::import_package(const QString& file_path,
 
   Save::Record record;
   if (!Save::decode_package(file.readAll(), record, out_error)) {
+    return false;
+  }
+  if (!same_profile(record)) {
+    if (out_error != nullptr) {
+      *out_error = QStringLiteral(
+          "Restore the mods and load order used by this save, then restart.");
+    }
     return false;
   }
 

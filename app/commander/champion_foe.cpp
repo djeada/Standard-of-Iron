@@ -77,6 +77,7 @@ auto is_champion(const Engine::Core::World& world, Engine::Core::EntityID id) ->
   }
   auto const* unit = world.try_get<Engine::Core::UnitComponent>(id);
   return unit != nullptr && (unit->spawn_type == Game::Units::SpawnType::Elephant ||
+                             unit->spawn_type == Game::Units::SpawnType::IronDragon ||
                              unit->spawn_type == Game::Units::SpawnType::GravePriest);
 }
 

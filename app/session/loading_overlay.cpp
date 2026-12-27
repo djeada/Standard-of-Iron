@@ -38,17 +38,17 @@ auto LoadingOverlay::describe(bool renderer_up,
 
 auto LoadingOverlay::begin() -> quint64 {
   abort();
-  ++m_load_sequence;
+  if (++m_load_sequence == k_preparing) {
+    m_load_sequence = 1;
+  }
   m_visible_timer.restart();
-  m_active.store(true, std::memory_order_release);
+  m_state.store(k_preparing, std::memory_order_release);
   return m_load_sequence;
 }
 
 void LoadingOverlay::abort() {
   m_first_frames_timer.stop();
-  m_armed_load.store(0, std::memory_order_release);
-  m_active.store(false, std::memory_order_release);
-  m_finalize_progress = false;
+  m_state.store(0, std::memory_order_release);
   m_show_objectives = false;
   m_wait_for_initial_ai = false;
 }
@@ -56,9 +56,8 @@ void LoadingOverlay::abort() {
 void LoadingOverlay::arm_after_load(bool wait_for_initial_ai) {
   m_frames_remaining = k_frames_before_release;
   m_timer.restart();
-  m_finalize_progress = true;
   m_wait_for_initial_ai = wait_for_initial_ai;
-  m_armed_load.store(m_load_sequence, std::memory_order_release);
+  m_state.store(m_load_sequence, std::memory_order_release);
   m_first_frames_remaining = m_first_frames_timeout;
   if (!m_window_minimized) {
     m_first_frames_timer.start(m_first_frames_remaining);
@@ -105,7 +104,7 @@ auto LoadingOverlay::poll(quint64 rendered_load,
                << pending.join(", ");
   }
   const Release release{.released = true,
-                        .finalize_progress = m_finalize_progress,
+                        .finalize_progress = true,
                         .show_objectives = m_show_objectives};
   abort();
   return release;

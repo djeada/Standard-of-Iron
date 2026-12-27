@@ -5,6 +5,7 @@
 
 #include "render/equipment/equipment_submit.h"
 #include "render/equipment/horse/horse_attachment_archetype.h"
+#include "render/frame/material_classification.h"
 #include "render/frame/render_archetype.h"
 #include "render/geom/sheet_mesh.h"
 
@@ -37,7 +38,7 @@ auto make_saddlecloth() -> std::unique_ptr<Mesh> {
   }};
   auto const origin = horse_baseline_back_center_frame().origin;
   SheetGrid grid;
-  constexpr int half_rows = 5;
+  constexpr int half_rows = 6;
   grid.columns = static_cast<int>(sections.size());
   grid.rows = 2 * half_rows + 1;
   for (int r = -half_rows; r <= half_rows; ++r) {
@@ -52,6 +53,8 @@ auto make_saddlecloth() -> std::unique_ptr<Mesh> {
            {0.83F * s.width, s.spine_y - 0.082F},
            {0.98F * s.width, s.spine_y - 0.187F},
            {s.width, 1.247F},
+           // Turn the fabric under at the start of the woven hem.
+           {s.width + 0.011F, std::lerp(s.spine_y, s.hem_y, 0.916F)},
            {s.width + 0.006F, s.hem_y}}};
       auto const& p = section[row];
       float const u =
@@ -73,7 +76,8 @@ auto blanket_archetype() -> const RenderArchetype& {
   static const RenderArchetype archetype = [] {
     static const auto cloth = make_saddlecloth();
     RenderArchetypeBuilder builder("horse_blanket");
-    builder.add_palette_mesh(cloth.get(), {}, k_blanket_slot, nullptr, 1.0F, 4);
+    builder.add_palette_mesh(
+        cloth.get(), {}, k_blanket_slot, nullptr, 1.0F, k_material_cloth);
     return std::move(builder).build();
   }();
   return archetype;

@@ -7,6 +7,7 @@
 #include "game/core/component.h"
 #include "game/core/entity.h"
 #include "game/systems/troop_profile_service.h"
+#include "game/units/iron_dragon_geometry.h"
 #include "game/units/spawn_type.h"
 #include "game/units/troop_config.h"
 #include "render/entity/building_render_common.h"
@@ -19,6 +20,9 @@ namespace {
 [[nodiscard]] auto
 resolve_indicator_height(const Render::WorldView& world,
                          const Engine::Core::UnitComponent& unit) -> float {
+  if (unit.spawn_type == Game::Units::SpawnType::IronDragon) {
+    return Game::Units::IronDragonGeometry::k_flight_height + 1.45F;
+  }
   float ring_size = 1.0F;
   float render_scale = 1.0F;
 

@@ -3,15 +3,8 @@
 #include <QCursor>
 #include <QMetaObject>
 #include <QPoint>
-#include <QPointer>
 #include <QQuickWindow>
 #include <QThread>
-#include <qglobal.h>
-#include <qobject.h>
-#include <qpoint.h>
-#include <qtmetamacros.h>
-
-#include "app/input/cursor_mode.h"
 
 namespace {
 auto window_local_cursor_pos(QQuickWindow* window) -> QPoint {
@@ -62,4 +55,11 @@ auto CursorManager::global_cursor_x(QQuickWindow* window) -> qreal {
 auto CursorManager::global_cursor_y(QQuickWindow* window) -> qreal {
   QPoint const local_pos = window_local_cursor_pos(window);
   return local_pos.y();
+}
+
+void CursorManager::sample_position(QQuickWindow* window) {
+  const auto current = window_local_cursor_pos(window);
+  if (m_position.exchange(current, std::memory_order_relaxed) != current) {
+    emit global_cursor_changed();
+  }
 }

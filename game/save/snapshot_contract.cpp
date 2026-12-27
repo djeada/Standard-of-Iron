@@ -78,6 +78,10 @@ constexpr std::array k_fields = std::to_array<FieldSpec>({
      AuthoritativeSerialized,
      "Names the visual asset and stores authored rendering options."},
     {"UnitComponent", AuthoritativeSerialized, "Health, owner, type."},
+    {"ModTroopComponent",
+     AuthoritativeSerialized,
+     "Optional namespaced variant ID. Combat values stay in the unit and attack "
+     "records."},
     {"MovementComponent", AuthoritativeSerialized, "Path and destination."},
     {"MovementFactsComponent",
      DerivedRebuilt,

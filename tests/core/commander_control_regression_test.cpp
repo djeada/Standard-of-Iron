@@ -81,6 +81,12 @@ auto app_source(const std::filesystem::path& root,
   return {};
 }
 
+auto commander_view_source(const std::filesystem::path& root) -> std::string {
+  return app_source(root, "commander_view_model.cpp") +
+         app_source(root, "commander_view_model_actions.cpp") +
+         app_source(root, "commander_view_model_presentation.cpp");
+}
+
 auto commander_control_source(const std::filesystem::path& root) -> std::string {
   std::string combined;
   for (const std::string_view name : {"commander_control_controller.cpp",
@@ -133,7 +139,7 @@ TEST(CommanderControlRegressionTest, CommanderStrafeUsesRightHandedBasis) {
 
 TEST(CommanderControlRegressionTest, CommanderMouseLookIsPolledEveryRenderedFrame) {
   const auto root = find_repo_root();
-  const auto engine_source = app_source(root, "commander_view_model.cpp");
+  const auto engine_source = commander_view_source(root);
   const auto controller_source = commander_control_source(root);
   const auto game_engine_source = app_source(root, "game_engine.cpp");
   ASSERT_FALSE(engine_source.empty());
@@ -166,7 +172,7 @@ TEST(CommanderControlRegressionTest,
 TEST(CommanderControlRegressionTest, CommanderInputLayerReleasesEveryHeldInputAtOnce) {
   const auto root = find_repo_root();
   const auto source = read_text(root / "ui" / "qml" / "CommanderInputLayer.qml");
-  const auto view_model_source = app_source(root, "commander_view_model.cpp");
+  const auto view_model_source = commander_view_source(root);
   ASSERT_FALSE(source.empty());
   ASSERT_FALSE(view_model_source.empty());
 
@@ -291,7 +297,7 @@ TEST(CommanderControlRegressionTest,
 
   const auto engine_source = app_source(root, "game_engine.cpp") +
                              app_source(root, "game_engine_composition.cpp");
-  const auto commander_source = app_source(root, "commander_view_model.cpp");
+  const auto commander_source = commander_view_source(root);
   ASSERT_FALSE(engine_source.empty());
   ASSERT_FALSE(commander_source.empty());
 
@@ -360,7 +366,7 @@ TEST(CommanderControlRegressionTest, CommanderRallyKeyReachesTheCommanderSlice) 
   const auto root = find_repo_root();
   const auto layer_source = read_text(root / "ui" / "qml" / "CommanderInputLayer.qml");
   const auto view_model_header = app_source(root, "commander_view_model.h");
-  const auto view_model_source = app_source(root, "commander_view_model.cpp");
+  const auto view_model_source = commander_view_source(root);
   ASSERT_FALSE(layer_source.empty());
   ASSERT_FALSE(view_model_header.empty());
   ASSERT_FALSE(view_model_source.empty());
@@ -375,7 +381,7 @@ TEST(CommanderControlRegressionTest, CommanderAuraKeyReachesTheCommanderSlice) {
   const auto root = find_repo_root();
   const auto layer_source = read_text(root / "ui" / "qml" / "CommanderInputLayer.qml");
   const auto view_model_header = app_source(root, "commander_view_model.h");
-  const auto view_model_source = app_source(root, "commander_view_model.cpp");
+  const auto view_model_source = commander_view_source(root);
 
   EXPECT_TRUE(contains(layer_source, "case \"commander.ability_aura\":"));
   EXPECT_TRUE(contains(layer_source, "root.commander.trigger_aura()"));
@@ -386,7 +392,7 @@ TEST(CommanderControlRegressionTest, CommanderAuraKeyReachesTheCommanderSlice) {
 TEST(CommanderControlRegressionTest, CommanderModePreservesAndRestoresRtsSelection) {
   const auto root = find_repo_root();
   const auto view_model_header = app_source(root, "commander_view_model.h");
-  const auto view_model_source = app_source(root, "commander_view_model.cpp");
+  const auto view_model_source = commander_view_source(root);
   const auto game_view_source = read_text(root / "ui" / "qml" / "GameView.qml");
   ASSERT_FALSE(view_model_header.empty());
   ASSERT_FALSE(view_model_source.empty());
@@ -404,7 +410,7 @@ TEST(CommanderControlRegressionTest, CommanderModePreservesAndRestoresRtsSelecti
   EXPECT_TRUE(contains(view_model_source, "store_rts_selection();"));
   EXPECT_TRUE(contains(view_model_source, "select_controlled_commander();"));
   EXPECT_TRUE(contains(view_model_source, "restore_rts_selection();"));
-  EXPECT_TRUE(contains(view_model_source, "m_mode->select_controlled_commander("));
+  EXPECT_TRUE(contains(view_model_source, "m_mode.select_controlled_commander("));
   EXPECT_TRUE(contains(game_view_source, "game.commander.cancel_barracks_rally();"));
 }
 
@@ -435,7 +441,7 @@ TEST(CommanderControlRegressionTest, BarracksRallyPlacementUsesDedicatedCursorMo
 
 TEST(CommanderControlRegressionTest, SaveAndLoadKeepThePlayersControlMode) {
   const auto root = find_repo_root();
-  const auto engine_source = app_source(root, "game_engine.cpp");
+  const auto engine_source = app_source(root, "game_engine_persistence.cpp");
   ASSERT_FALSE(engine_source.empty());
 
   EXPECT_TRUE(contains(engine_source,
@@ -484,7 +490,7 @@ TEST(CommanderControlRegressionTest,
 
 TEST(CommanderControlRegressionTest, FpvCommanderHitOverlayUsesRichDamageBurstData) {
   const auto root = find_repo_root();
-  const auto view_model_source = app_source(root, "commander_view_model.cpp");
+  const auto view_model_source = commander_view_source(root);
   const auto store_source = read_text(root / "app" / "world" / "world_feedback.cpp");
   const auto hud_source = read_text(root / "ui" / "qml" / "HUD.qml");
   const auto numbers_source = read_text(root / "ui" / "qml" / "FloatingNumbers.qml");
@@ -773,7 +779,7 @@ TEST(CommanderControlRegressionTest, CommanderJumpKeyReachesTheController) {
   const auto layer_source = read_text(root / "ui" / "qml" / "CommanderInputLayer.qml");
   const auto game_view_source = read_text(root / "ui" / "qml" / "GameView.qml");
   const auto view_model_header = app_source(root, "commander_view_model.h");
-  const auto view_model_source = app_source(root, "commander_view_model.cpp");
+  const auto view_model_source = commander_view_source(root);
   const auto controller_header = app_source(root, "commander_control_controller.h");
   const auto controller_source = commander_control_source(root);
   ASSERT_FALSE(layer_source.empty());
@@ -800,7 +806,7 @@ TEST(CommanderControlRegressionTest, CommanderCameraToggleReachesTheController) 
   const auto layer_source = read_text(root / "ui" / "qml" / "CommanderInputLayer.qml");
   const auto game_view_source = read_text(root / "ui" / "qml" / "GameView.qml");
   const auto view_model_header = app_source(root, "commander_view_model.h");
-  const auto view_model_source = app_source(root, "commander_view_model.cpp");
+  const auto view_model_source = commander_view_source(root);
   const auto controller_header = app_source(root, "commander_control_controller.h");
   const auto controller_source = commander_control_source(root);
   ASSERT_FALSE(layer_source.empty());
@@ -829,7 +835,7 @@ TEST(CommanderControlRegressionTest, CommanderAbilityKitReachesTheController) {
   const auto commander_wall_source =
       read_text(root / "ui" / "qml" / "CommanderWall.qml");
   const auto view_model_header = app_source(root, "commander_view_model.h");
-  const auto view_model_source = app_source(root, "commander_view_model.cpp");
+  const auto view_model_source = commander_view_source(root);
   const auto controller_header = app_source(root, "commander_control_controller.h");
   ASSERT_FALSE(layer_source.empty());
   ASSERT_FALSE(game_view_source.empty());
@@ -847,6 +853,9 @@ TEST(CommanderControlRegressionTest, CommanderAbilityKitReachesTheController) {
   EXPECT_TRUE(contains(commander_wall_source, "vanguard_rush"));
   EXPECT_TRUE(contains(commander_wall_source, "second_wind"));
   EXPECT_TRUE(contains(commander_wall_source, "shield_bash"));
+  EXPECT_TRUE(contains(commander_wall_source, "\"commander.ability_vanguard_rush\""));
+  EXPECT_TRUE(contains(commander_wall_source, "\"commander.ability_second_wind\""));
+  EXPECT_TRUE(contains(commander_wall_source, "host.key_for(modelData.action)"));
   EXPECT_TRUE(contains(view_model_header, "Q_INVOKABLE void vanguard_rush();"));
   EXPECT_TRUE(contains(view_model_header, "Q_INVOKABLE void second_wind();"));
   EXPECT_TRUE(contains(view_model_source, "void CommanderViewModel::vanguard_rush()"));

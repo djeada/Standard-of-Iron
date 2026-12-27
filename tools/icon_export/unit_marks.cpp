@@ -138,6 +138,11 @@ void troops(Marks& marks) {
             "M7 13 L8.5 16 L5.5 16 Z");
   marks["skeleton_archer"] = skull + short_bow;
   marks["skeleton_swordsman"] = skull + sword;
+  marks["iron_dragon"] =
+      shape("M1 11 L5 7 L5 4 L8 5 Q12 5 17 1 L14 6 L19 5 L15 9 "
+            "Q20 11 20 16 L23 15 L20 19 L22 22 L6 22 Q14 18 11 14 "
+            "L6 17 L3 15 L8 12 L3 14 L1 13 Z "
+            "M6 9 L11 7 L9 10 Z M14 11 Q18 14 16 19 L14 20 Q16 15 14 11 Z");
   marks["grave_priest"] = shape("M3 19 Q4 5 12 1 Q20 5 21 19 L15 22 L15 17 Q19 12 12 7 "
                                 "Q5 12 9 17 L9 22 Z") +
                           fit(skull, 8.5, 10, 7, 9);

@@ -200,9 +200,9 @@ inline void add_eagle_silhouette(BuildingArchetypeDesc& desc,
   };
   const auto [body_offset, body_half] = stacked(-depth * 0.25F, body_front);
   const auto [chest_offset, chest_half] =
-      stacked(-depth * 0.20F, body_front + k_relief_layer_step);
+      stacked(body_front - depth, body_front + k_relief_layer_step);
   const auto [head_offset, head_half] =
-      stacked(-depth * 0.20F, body_front + (2.0F * k_relief_layer_step));
+      stacked(body_front - depth * .5F, body_front + (2.0F * k_relief_layer_step));
 
   desc.add_box(point(0.0F, -0.015F, body_offset),
                size(0.072F, 0.155F, body_half),
@@ -231,7 +231,8 @@ inline void add_laurel_wreath(BuildingArchetypeDesc& desc,
                               float depth,
                               float radius,
                               const QVector3D& color,
-                              BuildingStateMask states) {
+                              BuildingStateMask states,
+                              float outward = 1.0F) {
   BuildingPartMaterial const metal(desc, k_building_material_metal);
   constexpr int k_leaves = 14;
   for (int index = 0; index < k_leaves; ++index) {
@@ -244,7 +245,8 @@ inline void add_laurel_wreath(BuildingArchetypeDesc& desc,
     float const horizontal = std::cos(angle) * radius;
     float const vertical = std::sin(angle) * radius;
     desc.add_rotated_box(
-        facade_point(center, plane, horizontal * scale, vertical * scale, depth * 0.6F),
+        facade_point(
+            center, plane, horizontal * scale, vertical * scale, depth * 0.6F, outward),
         facade_scale(plane, 0.052F * scale, 0.024F * scale, depth * 0.6F),
         facade_rotation(plane, (angle * 180.0F / 3.14159265F) + 90.0F),
         color,
@@ -319,20 +321,26 @@ add_roman_aquila_relief(BuildingArchetypeDesc& desc,
                         float scale,
                         const QVector3D& bronze,
                         const QVector3D& shadow,
-                        BuildingStateMask states = k_building_state_mask_intact) {
+                        BuildingStateMask states = k_building_state_mask_intact,
+                        float outward = 1.0F) {
   const float depth = 0.028F * scale;
 
   BuildingPartLabel const label(desc, "roman_aquila_relief");
 
   const auto [plate_offset, plate_half] = Detail::relief_layer_depth(1);
-  desc.add_box(Detail::facade_point(center, plane, 0.0F, 0.0F, plate_offset),
+  desc.add_box(Detail::facade_point(center, plane, 0.0F, 0.0F, plate_offset, outward),
                Detail::facade_scale(plane, 0.58F * scale, 0.54F * scale, plate_half),
                weathered(shadow, 3, 0.10F),
                states);
 
-  Detail::add_laurel_wreath(desc, center, plane, scale, depth, 0.36F, bronze, states);
+  // Start the embossing at the plate face. On a small sign the thickness
+  // of the backing can otherwise swallow the wreath and the wing feathers.
+  auto const face = Detail::facade_point(
+      center, plane, 0, 0, Detail::k_relief_layer_step - .001F, outward);
+  Detail::add_laurel_wreath(
+      desc, face, plane, scale, depth, .36F, bronze, states, outward);
   Detail::add_eagle_silhouette(
-      desc, center, plane, scale, depth, bronze, shadow, states);
+      desc, face, plane, scale, depth, bronze, shadow, states, outward);
 }
 
 inline void

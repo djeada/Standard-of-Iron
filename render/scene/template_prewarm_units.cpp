@@ -518,6 +518,7 @@ void Renderer::prewarm_unit_templates(
       return true;
     }
 
+    PrewarmScratch scratch;
     AnimKey idle_key{};
     idle_key.state = Render::Creature::PoseIntent::Idle;
     idle_key.combat_phase = CombatAnimPhase::Idle;
@@ -543,6 +544,7 @@ void Renderer::prewarm_unit_templates(
       const PrewarmProfile& profile = profiles[profile_idx];
       for (std::uint8_t variant = 0; variant < k_template_variant_count; ++variant) {
         execute_template_prewarm_item(*this,
+                                      scratch,
                                       profile_idx,
                                       profile.spawn_type,
                                       profile.nation_id,
@@ -563,6 +565,7 @@ void Renderer::prewarm_unit_templates(
         }
         for (FacialHairStyle const style : k_facial_hair_styles) {
           execute_template_prewarm_item(*this,
+                                        scratch,
                                         profile_idx,
                                         profile.spawn_type,
                                         profile.nation_id,
@@ -650,6 +653,7 @@ void Renderer::prewarm_unit_templates(
   std::atomic<bool> cancel_requested{false};
 
   auto worker = [&]() {
+    PrewarmScratch scratch;
     while (true) {
       if (cancel_requested.load(std::memory_order_relaxed)) {
         break;
@@ -665,6 +669,7 @@ void Renderer::prewarm_unit_templates(
       std::lock_guard<std::mutex> const profile_lock(
           profile_mutexes[item.profile_index]);
       execute_template_prewarm_item(*this,
+                                    scratch,
                                     item.profile_index,
                                     profile.spawn_type,
                                     profile.nation_id,

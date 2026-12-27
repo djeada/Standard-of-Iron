@@ -1,12 +1,18 @@
 #include "app/audio/audio_coordinator.h"
 #include "app/core/audio_services.h"
 #include "app/core/game_engine.h"
+#include "app/core/mission_session.h"
+#include "app/core/order_feedback_presenter.h"
 #include "app/economy/economy_read_model.h"
+#include "app/economy/production_manager.h"
+#include "app/input/cursor_manager.h"
+#include "app/input/hover_tracker.h"
 #include "app/input/rts_camera_controller.h"
-#include "app/mission/commander_message_runtime.h"
-#include "app/mission/mission_runtime.h"
-#include "app/mission/tutorial_runtime.h"
+#include "app/models/selected_units_model.h"
+#include "app/orders/command_controller.h"
+#include "app/persistence/save_slot_controller.h"
 #include "app/session/environment_runtime.h"
+#include "app/session/loading_progress_tracker.h"
 #include "app/session/renderer_bootstrap.h"
 #include "app/session/replay_coordinator.h"
 #include "app/session/replay_library.h"
@@ -27,17 +33,22 @@
 #include "app/viewmodels/wave_view_model.h"
 #include "app/world/ally_announcements.h"
 #include "app/world/battle_stats.h"
-#include "app/world/focus_tracker.h"
-#include "app/world/targeting_presentation.h"
+#include "app/world/minimap_events.h"
+#include "app/world/minimap_manager.h"
+#include "app/world/visibility_coordinator.h"
 #include "game/command/command_queue.h"
 #include "game/core/world.h"
+#include "game/mission/campaign_manager.h"
 #include "game/render_bridge/camera_service.h"
 #include "game/render_bridge/picking_service.h"
+#include "game/render_bridge/selection_controller.h"
 #include "game/session/session_context.h"
+#include "game/session/session_snapshot.h"
 #include "game/systems/default_content.h"
 #include "game/systems/global_stats_registry.h"
 #include "game/systems/owner_registry.h"
 #include "game/systems/persistence/save_load_service.h"
+#include "game/systems/victory_service.h"
 #include "render/ground/ambient_fog_renderer.h"
 #include "render/ground/fog_renderer.h"
 #include "render/ground/map_boundary_fog_renderer.h"
@@ -48,6 +59,35 @@
 #include "render/scene/scene_renderer.h"
 #include "render/scene/terrain_scene_proxy.h"
 #include "scene/camera.h"
+
+GameEngine::GameEngine(QObject* parent)
+    : QObject(parent)
+    , m_save_load_service(Game::Systems::SaveLoadService::instance())
+    , m_selected_units_model(new SelectedUnitsModel(m_client, this)) {
+  build_client_and_view_models();
+  build_services_and_controllers();
+  connect(&m_loading_overlay,
+          &App::Session::LoadingOverlay::first_frames_timed_out,
+          this,
+          &GameEngine::handle_first_frames_timeout);
+}
+
+GameEngine::~GameEngine() {
+  Game::Session::SessionSnapshot::forget_contributor("victory");
+  stop_simulation_thread();
+  Game::Systems::PickingService::unbind_surface(m_world);
+
+  if (m_orders_view_model) {
+    m_orders_view_model->detach_from_events();
+  }
+
+  if (m_saves) {
+    m_saves->shutdown();
+  }
+  if (m_audio) {
+    m_audio->shutdown(m_level.map_path.toStdString());
+  }
+}
 
 void GameEngine::build_client_and_view_models() {
   create_session();
@@ -105,19 +145,25 @@ void GameEngine::create_view_models() {
 
 void GameEngine::create_feature_runtimes() {
   m_economy = std::make_unique<App::Core::EconomyReadModel>(m_economy_view_model.get());
-  m_tutorial = std::make_unique<App::Mission::TutorialRuntime>(this);
-  m_tutorial->director()->set_command_mutex(&m_lifecycle.frame_mutex());
-  m_mission = std::make_unique<App::Mission::MissionRuntime>(
-      m_mission_view_model.get(),
-      m_wave_view_model.get(),
+  m_mission = std::make_unique<App::Core::MissionSession>(
+      [this]() {
+        return App::Mission::MissionBinding{.world = m_world,
+                                            .session = m_session.get(),
+                                            .campaign = m_campaign_manager.get(),
+                                            .level = &m_level,
+                                            .victory_service = m_victory_service.get(),
+                                            .minimap = m_minimap_manager.get(),
+                                            .local_owner_id = m_client.local_owner_id};
+      },
       [this](const QString& text, bool headline) {
         emit mission_announcement(text, headline);
-      });
-  m_commander_messages = std::make_unique<App::Mission::CommanderMessageRuntime>(
-      m_commander_message_view_model.get());
+      },
+      m_mission_view_model.get(),
+      m_wave_view_model.get(),
+      m_commander_message_view_model.get(),
+      this);
+  m_mission->tutorial.director()->set_command_mutex(&m_lifecycle.frame_mutex());
   m_battle_stats = std::make_unique<App::World::BattleStats>();
-  m_targeting = std::make_unique<App::World::TargetingPresentation>();
-  m_focus = std::make_unique<App::World::FocusTracker>();
   m_replay = std::make_unique<App::Session::ReplayCoordinator>();
   m_replay_library = std::make_unique<App::Session::ReplayLibrary>();
   App::ViewModels::ReplayPlayback& playback = *this;
@@ -138,7 +184,7 @@ void GameEngine::create_feature_runtimes() {
               [this](quint32 appeal_id) { emit ally_appeal_closed(appeal_id); },
           .commander_fact =
               [this](const Game::Mission::CommanderMessageFact& fact) {
-                m_commander_messages->director().notify_fact(fact);
+                m_mission->messages.director().notify_fact(fact);
               },
           .appeal_markers =
               [this](const QVariantList& markers) {
@@ -192,7 +238,7 @@ void GameEngine::wire_view_models() {
   connect(m_camera_view_model.get(),
           &App::ViewModels::CameraViewModel::moved,
           this,
-          [this] { m_tutorial->notes().camera_used = true; });
+          [this] { m_mission->tutorial.notes().camera_used = true; });
   connect(m_commander_view_model.get(),
           &App::ViewModels::CommanderViewModel::active_camera_requested,
           this,
@@ -209,13 +255,15 @@ void GameEngine::wire_view_models() {
           this,
           [this] {
             emit selected_units_changed();
-            m_focus->sync_focus_targets(focus_inputs());
+            m_presentation_frame.refresh_focus(*m_activity_view_model,
+                                               m_commander_view_model->active());
           });
-  connect(m_commander_message_view_model.get(),
-          &App::ViewModels::CommanderMessageViewModel::dismiss_requested,
-          this,
-          [this]() { m_commander_messages->dismiss_active(commander_binding()); });
-  connect(m_tutorial->director(),
+  connect(
+      m_commander_message_view_model.get(),
+      &App::ViewModels::CommanderMessageViewModel::dismiss_requested,
+      this,
+      [this]() { m_mission->messages.dismiss_active(m_mission->commander_binding()); });
+  connect(m_mission->tutorial.director(),
           &Game::Mission::TutorialDirector::start_requested,
           m_match_setup_view_model.get(),
           &App::ViewModels::MatchSetupViewModel::start_tutorial);
@@ -241,6 +289,8 @@ void GameEngine::create_render_services() {
   m_rts_camera = std::move(rendering.camera);
   m_commander_camera = std::make_unique<Render::GL::Camera>(*m_rts_camera);
   m_commander_camera->set_rts_constraints(false);
+  m_client.rts_camera = m_rts_camera.get();
+  m_client.commander_camera = m_commander_camera.get();
   set_active_camera(m_rts_camera.get());
   m_terrain_scene = std::move(rendering.terrain_scene);
   m_surface = std::move(rendering.surface);
@@ -256,4 +306,29 @@ void GameEngine::create_render_services() {
   RendererBootstrap::initialize_world_systems(*m_world);
 
   m_picking_service = std::make_unique<Game::Systems::PickingService>();
+}
+
+void GameEngine::publish_client_context() {
+  m_client.session = m_session.get();
+  m_client.world = m_world;
+  m_client.level = &m_level;
+
+  m_client.feedback = &m_player_feedback;
+
+  m_client.picking = m_picking_service.get();
+  m_client.selection = m_selection_controller.get();
+
+  m_client.camera_controller = m_camera_controller.get();
+  m_client.minimap = m_minimap_manager.get();
+  m_client.visibility = m_visibility_coordinator.get();
+  m_client.input = m_input_handler.get();
+  m_client.commands = m_command_controller.get();
+  m_client.production = m_production_manager.get();
+  m_client.cursor = m_cursor_manager.get();
+
+  m_client.campaign = m_campaign_manager.get();
+  m_client.saves = m_save_load_service;
+
+  m_client.viewport = &m_viewport;
+  m_client.motion = &m_presentation_frame.motion();
 }

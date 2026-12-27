@@ -23,6 +23,7 @@
 #include "game/map/terrain_service.h"
 #include "game/mission/campaign_manager.h"
 #include "game/mission/mission_wave_runtime.h"
+#include "game/mods/mod_registry.h"
 #include "game/render_bridge/game_state_serializer.h"
 #include "game/save/serialization.h"
 #include "game/session/deterministic_rng.h"
@@ -111,7 +112,7 @@ auto read_launch(const QJsonObject& saved,
                      .difficulty = saved.value("difficulty").toString()};
 }
 
-auto SaveLoadCoordinator::to_runtime_snapshot(const SaveRuntimeContext& context) const
+auto SaveLoadCoordinator::to_runtime_snapshot(const SaveRuntimeContext& context)
     -> Game::Systems::RuntimeSnapshot {
   Game::Systems::RuntimeSnapshot snapshot;
   snapshot.paused = context.paused;
@@ -132,7 +133,7 @@ auto SaveLoadCoordinator::to_runtime_snapshot(const SaveRuntimeContext& context)
 }
 
 void SaveLoadCoordinator::apply_runtime_snapshot(
-    const Game::Systems::RuntimeSnapshot& snapshot, ApplyRuntimeContext context) const {
+    const Game::Systems::RuntimeSnapshot& snapshot, ApplyRuntimeContext context) {
 
   context.paused = false;
   context.time_scale = snapshot.time_scale;
@@ -155,7 +156,7 @@ void SaveLoadCoordinator::apply_runtime_snapshot(
   context.cursor_mode = static_cast<CursorMode>(snapshot.cursor_mode);
 }
 
-auto SaveLoadCoordinator::begin_save_to_slot(const SaveToSlotContext& context) const
+auto SaveLoadCoordinator::begin_save_to_slot(const SaveToSlotContext& context)
     -> SaveToSlotEffects {
   QJsonObject metadata = Game::Systems::GameStateSerializer::build_metadata(
       context.world, context.camera, context.level, context.runtime_snapshot);
@@ -165,24 +166,7 @@ auto SaveLoadCoordinator::begin_save_to_slot(const SaveToSlotContext& context) c
   }
   metadata["session_snapshot"] = Game::Session::SessionSnapshot::capture(
       Game::Session::SnapshotScope{.world = &context.world, .map = nullptr});
-  if (!context.mission_wave_state.isEmpty()) {
-    metadata["mission_waves"] = context.mission_wave_state;
-  }
-  if (!context.mission_stage_state.isEmpty()) {
-    metadata["mission_stages"] = context.mission_stage_state;
-  }
-  if (!context.commander_message_state.isEmpty()) {
-    metadata["commander_messages"] = context.commander_message_state;
-  }
-  if (!context.commander_view_state.isEmpty()) {
-    metadata["commander_view"] = context.commander_view_state;
-  }
-  if (!context.tutorial_state.isEmpty()) {
-    metadata["tutorial"] = context.tutorial_state;
-  }
-  if (!context.battle_stats.isEmpty()) {
-    metadata["battle_stats"] = context.battle_stats;
-  }
+  context.match.write_to(metadata);
 
   Game::Systems::SaveRequest request;
   request.slot_name = context.slot;
@@ -247,7 +231,7 @@ auto SaveLoadCoordinator::begin_save_to_slot(const SaveToSlotContext& context) c
   return {.queued = true, .job_id = job_id};
 }
 
-auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context) const
+auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context)
     -> LoadFromSlotEffects {
   QString partial_restore_warning;
 
@@ -275,12 +259,26 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context) con
       restore_match_context(record, session, context.campaign_manager);
   effects.launch = read_launch(
       metadata.value(QLatin1String(k_match_launch_key)).toObject(), record.map_path);
-  effects.commander_view_state = metadata.value("commander_view").toObject();
+  auto match = SavedMatchState::read_from(metadata);
+  effects.commander_view_state = match.commander_view;
 
   Game::Systems::GameStateSerializer::restore_player_nations_from_metadata(
       session.nations(), metadata);
   Game::Systems::GameStateSerializer::restore_level_from_metadata(metadata,
                                                                   context.level);
+  // The save service already matched the content profile. A mission's local
+  // terrain follows its package if the player moved or renamed the folder.
+  const auto& mods = Game::Mods::registry();
+  const auto installed = mods.mission_path(record.mission_id);
+  if (!installed.isEmpty()) {
+    context.level.map_path = mods.mission_map(installed);
+    if (effects.launch.has_value()) {
+      effects.launch->map_path = context.level.map_path;
+      if (effects.launch->kind == QLatin1String("mission-file")) {
+        effects.launch->reference = installed;
+      }
+    }
+  }
   Game::Systems::GameStateSerializer::restore_runtime_from_metadata(
       metadata, context.runtime_snapshot);
   context.apply_runtime_snapshot(context.runtime_snapshot);
@@ -293,7 +291,10 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context) con
       context.scene.minimap_manager,
       context.scene.visibility_coordinator);
   Game::Systems::GameStateSerializer::restore_camera_from_metadata(
-      metadata, context.camera, context.viewport_width, context.viewport_height);
+      metadata,
+      context.scene.active_camera,
+      context.viewport_width,
+      context.viewport_height);
 
   Game::Systems::GameStateSerializer::restore_visibility_from_metadata(
       session, context.runtime_snapshot.local_owner_id, metadata);
@@ -319,14 +320,10 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context) con
         Game::Map::MapContextStore::acquire(context.level.map_path, &map_error);
     if (!map_context.valid()) {
 
-      const QString map_warning =
+      partial_restore_warning =
           QObject::tr("Loaded, but '%1' could not be read, so wildlife, undead "
                       "zones and cursed veins were not restored.")
               .arg(context.level.map_path);
-      partial_restore_warning =
-          partial_restore_warning.isEmpty()
-              ? map_warning
-              : partial_restore_warning + QStringLiteral(" ") + map_warning;
       qWarning() << "SaveLoadCoordinator: failed to load map data for the save:"
                  << map_error;
     }
@@ -340,7 +337,7 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context) con
   const auto report = Game::Session::restore_map_session(
       {.world = &context.world,
        .map = map_context.definition(),
-       .victory_service = context.victory_service,
+       .victory_service = context.scene.victory_service,
        .configure_victory_rules = context.configure_victory,
        .snapshot = metadata.value("session_snapshot").toObject()});
   for (const auto& key : report.missing_from_save) {
@@ -359,24 +356,9 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context) con
                   "unsealed";
   }
 
-  if (context.restore_mission_waves) {
-    QJsonObject wave_state = metadata.value("mission_waves").toObject();
-    wave_state.insert(QLatin1String(Game::Mission::MissionWaveRuntime::k_play_time_key),
-                      record.play_time_seconds);
-    context.restore_mission_waves(wave_state);
-  }
-  if (context.restore_mission_stages) {
-    context.restore_mission_stages(metadata.value("mission_stages").toObject());
-  }
-  if (context.restore_commander_messages) {
-    context.restore_commander_messages(metadata.value("commander_messages").toObject());
-  }
-  if (context.restore_tutorial) {
-    context.restore_tutorial(metadata.value("tutorial").toObject());
-  }
-  if (context.restore_battle_stats) {
-    context.restore_battle_stats(metadata.value("battle_stats").toObject());
-  }
+  match.waves.insert(QLatin1String(Game::Mission::MissionWaveRuntime::k_play_time_key),
+                     record.play_time_seconds);
+  context.restore_match(match);
 
   prewarm_match_render_templates(context.world, context.scene);
 
@@ -386,8 +368,6 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context) con
   context.emit_troop_count_changed();
 
   effects.success = true;
-  effects.emit_selected_units_changed = true;
-  effects.emit_owner_info_changed = true;
   effects.warning = partial_restore_warning;
   return effects;
 }

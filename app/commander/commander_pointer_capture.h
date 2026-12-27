@@ -2,6 +2,8 @@
 
 #include <QPoint>
 
+#include <optional>
+
 namespace App::Core {
 
 class PointerDevice {
@@ -21,7 +23,7 @@ class CommanderPointerCapture {
 public:
   void capture() { m_captured = true; }
   void release();
-  void suspend() { m_anchor_valid = false; }
+  void suspend() { m_anchor.reset(); }
 
   [[nodiscard]] auto captured() const -> bool { return m_captured; }
   [[nodiscard]] auto warp_supported() const -> bool {
@@ -37,10 +39,8 @@ private:
   auto
   recentre(PointerDevice& device, const QPoint& here, const QPoint& centre) -> QPoint;
 
-  QPoint m_anchor;
-  QPoint m_rest;
-  bool m_anchor_valid = false;
-  bool m_rest_valid = false;
+  std::optional<QPoint> m_anchor;
+  std::optional<QPoint> m_rest;
   bool m_captured = false;
   int m_refused_warps = 0;
   int m_polls_since_refusal = 0;

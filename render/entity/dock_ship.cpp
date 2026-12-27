@@ -8,6 +8,7 @@
 #include "render/entity/building_ornaments.h"
 #include "render/entity/dock_vessel.h"
 #include "render/entity/market_lot.h"
+#include "render/entity/pottery.h"
 
 namespace Render::GL {
 namespace Dock {
@@ -465,37 +466,14 @@ void add_dock_amphora(BuildingArchetypeDesc& desc,
                       float z,
                       float base,
                       float scale) {
-  BuildingPartMaterial const ceramic(desc, k_building_material_ceramic);
-  const float r = 0.055F * scale;
-  desc.add_cone(
-      QVector3D(x, base + (0.05F * scale), z), QVector3D(x, base, z), r * 0.85F, clay);
-  desc.add_cylinder(QVector3D(x, base + (0.045F * scale), z),
-                    QVector3D(x, base + (0.19F * scale), z),
-                    r,
-                    clay);
-  desc.add_cone(QVector3D(x, base + (0.185F * scale), z),
-                QVector3D(x, base + (0.27F * scale), z),
-                r,
-                clay);
-  desc.add_cylinder(QVector3D(x, base + (0.24F * scale), z),
-                    QVector3D(x, base + (0.31F * scale), z),
-                    r * 0.36F,
-                    clay * 0.9F);
-  desc.add_cylinder(QVector3D(x, base + 0.299F * scale, z),
-                    QVector3D(x, base + 0.315F * scale, z),
-                    r * 0.49F,
-                    clay);
-  for (const float side : {-1.0F, 1.0F}) {
-    const QVector3D elbow(x, base + 0.272F * scale, z + side * r * 1.15F);
-    desc.add_cylinder(QVector3D(x, base + 0.282F * scale, z + side * r * 0.3F),
-                      elbow,
-                      r * 0.13F,
-                      clay);
-    desc.add_cylinder(elbow,
-                      QVector3D(x, base + 0.196F * scale, z + side * r * 0.80F),
-                      r * 0.13F,
-                      clay);
-  }
+  add_pottery(desc,
+              VesselForm::Italic,
+              {x, base, z},
+              {x, base + .315F * scale, z},
+              .055F * scale,
+              clay,
+              clay * .67F,
+              BuildingStateMask::All);
 }
 
 void add_dock_vessel(BuildingArchetypeDesc& desc,

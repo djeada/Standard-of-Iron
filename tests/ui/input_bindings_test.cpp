@@ -235,6 +235,19 @@ TEST_F(InputBindingsTest, UnbindingIsRememberedSeparatelyFromNeverHavingChanged)
                   .isEmpty());
 }
 
+TEST_F(InputBindingsTest, CommanderAbilityLabelsFollowThePlayersBindings) {
+  auto* bindings = InputBindings::instance();
+  const auto rush = QStringLiteral("commander.ability_vanguard_rush");
+  const auto wind = QStringLiteral("commander.ability_second_wind");
+  EXPECT_EQ(bindings->display_shortcut_for(rush), QStringLiteral("1"));
+  EXPECT_EQ(bindings->display_shortcut_for(wind), QStringLiteral("2"));
+
+  const auto shortcut = QStringLiteral("Ctrl+O");
+  ASSERT_TRUE(bindings->assign(rush, shortcut));
+  EXPECT_EQ(bindings->display_shortcut_for(rush), InputBindings::describe(shortcut));
+  EXPECT_EQ(bindings->display_shortcut_for(wind), QStringLiteral("2"));
+}
+
 TEST_F(InputBindingsTest, WatchTargetsCanBeCycledAndReboundInCommanderMode) {
   auto* bindings = InputBindings::instance();
   const auto action = QStringLiteral("commander.next_watch_target");
@@ -865,6 +878,31 @@ TEST(InputBindingsQml, OnlyTheScreensThatListEveryBindingReadTheCatalogue) {
            "follow rebinding";
   }
   EXPECT_GE(revision_readers, 2) << "the commander HUD follows rebinding by revision";
+}
+
+TEST_F(InputBindingsTest, MouseModifiersUseTheSameFallbackPriorityAsKeys) {
+  auto* bindings = InputBindings::instance();
+  const QString context = QStringLiteral("rts");
+  const QString action = QStringLiteral("rts.order_move");
+  ASSERT_TRUE(bindings->assign(action, QStringLiteral("Ctrl+Mouse Left")));
+  EXPECT_EQ(bindings->actions_for_mouse(Qt::LeftButton, Qt::ControlModifier, context),
+            QStringList{action});
+  EXPECT_EQ(bindings->actions_for_mouse(Qt::LeftButton, Qt::ShiftModifier, context),
+            QStringList{QStringLiteral("rts.select")});
+  EXPECT_TRUE(bindings->actions_for_mouse(0, Qt::NoModifier, context).isEmpty());
+  EXPECT_TRUE(bindings->actions_for_key(0, Qt::NoModifier, context).isEmpty());
+}
+
+TEST_F(InputBindingsTest, ReassigningAnAlternateToPrimaryClearsOnlyThatAlternate) {
+  auto* bindings = InputBindings::instance();
+  const auto id = QStringLiteral("rts.camera_pan_up");
+  bindings->assign_overriding(id, QStringLiteral("W"), InputBindings::Primary);
+  EXPECT_EQ(bindings->shortcut_for(id), QStringLiteral("W"));
+  EXPECT_TRUE(bindings->shortcut_for(id, InputBindings::Alternate).isEmpty());
+  EXPECT_EQ(bindings->actions_for_key(Qt::Key_W, 0, QStringLiteral("commander")),
+            QStringList{QStringLiteral("commander.move_forward")});
+  bindings->reload_from_settings();
+  EXPECT_TRUE(bindings->shortcut_for(id, InputBindings::Alternate).isEmpty());
 }
 
 } // namespace

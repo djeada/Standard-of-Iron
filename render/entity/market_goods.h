@@ -69,7 +69,8 @@ void add_market_sack(BuildingArchetypeDesc& desc,
                      float height,
                      const MarketGoodsPalette& palette,
                      const QVector3D& content,
-                     bool open);
+                     bool open,
+                     BuildingStateMask mask = BuildingStateMask::Normal);
 
 void add_market_crate(BuildingArchetypeDesc& desc,
                       const QVector3D& center,

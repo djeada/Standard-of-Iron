@@ -191,6 +191,20 @@ void draw_glyph(QPainter& painter, const QRectF& bounds, const QString& type) {
     painter.drawPath(bow);
     painter.drawLine(QPointF(16.0, 6.0), QPointF(16.0, 18.0));
     painter.drawLine(QPointF(13.0, 12.0), QPointF(19.5, 12.0));
+  } else if (type == QStringLiteral("iron_dragon")) {
+    QPainterPath wings;
+    wings.moveTo(12.0, 20.0);
+    wings.lineTo(9.0, 14.0);
+    wings.quadTo(6.0, 11.0, 2.0, 15.0);
+    wings.lineTo(4.0, 5.0);
+    wings.lineTo(12.0, 11.0);
+    wings.lineTo(20.0, 5.0);
+    wings.lineTo(22.0, 15.0);
+    wings.quadTo(18.0, 11.0, 15.0, 14.0);
+    wings.closeSubpath();
+    painter.drawPath(wings);
+    painter.drawPolyline(
+        QPolygonF{QPointF(10.0, 4.0), QPointF(12.0, 10.0), QPointF(14.0, 4.0)});
   } else if (type == QStringLiteral("grave_priest")) {
     painter.drawEllipse(QPointF(12.0, 7.0), 2.7, 2.7);
     QPainterPath robe;

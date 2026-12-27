@@ -32,6 +32,8 @@ set(SOI_TS_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/translations/app_tr.ts"
     "${CMAKE_CURRENT_SOURCE_DIR}/translations/app_pl.ts"
     "${CMAKE_CURRENT_SOURCE_DIR}/translations/app_ru.ts"
+    "${CMAKE_CURRENT_SOURCE_DIR}/translations/app_fr.ts"
+    "${CMAKE_CURRENT_SOURCE_DIR}/translations/app_it.ts"
 )
 
 # Some distributions ship the lrelease binary without the LinguistTools CMake

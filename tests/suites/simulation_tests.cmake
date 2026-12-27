@@ -22,6 +22,7 @@ add_executable(
     core/movement_trace_test.cpp
     core/ground_type_test.cpp
     core/building_spawn_setup_test.cpp
+    core/unit_type_test.cpp
     core/wall_walk_way_test.cpp
     map/terrain_profiles_test.cpp
     map/map_loader_test.cpp

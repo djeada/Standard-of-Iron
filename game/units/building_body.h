@@ -40,6 +40,26 @@ inline constexpr std::array<BuildingBodyExtent, 9> k_building_body_extents{{
     {"sepulcher_shrine", 1.2F, 1.2F, 0.0F, 0.0F},
 }};
 
+// These civic buildings occupy market lots but have their own ground plans.
+// Dimensions are in world metres. The amphitheatre's rectangular bodies
+// follow the chord halfway down each wedge, clear of the gate passages.
+struct LandmarkPlan {
+  std::string_view style;
+  float width;
+  float depth;
+};
+
+inline constexpr std::array<LandmarkPlan, 8> k_marketplace_landmark_plans{{
+    {"curia_julia", 7.8F, 10.0F},
+    {"byrsa_palace", 15.8F, 5.3F},
+    {"colosseum", 4.30F, 14.0F},
+    {"colosseum_left", 4.30F, 14.0F},
+    {"colosseum_right", 4.30F, 14.0F},
+    {"colosseum_turn", 3.84F, 14.0F},
+    {"colosseum_turn_left", 3.84F, 14.0F},
+    {"colosseum_turn_right", 3.84F, 14.0F},
+}};
+
 // Below this share of its health a building is drawn battered, and what it hung out
 // over the street is down.
 inline constexpr float k_whole_building = 0.70F;

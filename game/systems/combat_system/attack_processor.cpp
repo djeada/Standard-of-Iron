@@ -27,6 +27,7 @@
 #include "combat_utils.h"
 #include "damage_processor.h"
 #include "elephant_lane_run.h"
+#include "iron_dragon_breath.h"
 #include "melee_lock.h"
 #include "mounted_charge_processor.h"
 #include "rts_commander_attack.h"
@@ -219,7 +220,9 @@ void select_ordered_target(const Attacker& attacker,
       (target_unit != nullptr)
           ? target->get_component<Engine::Core::TransformComponent>()
           : nullptr;
-  if (target_unit == nullptr || target_transform == nullptr) {
+  if (target_unit == nullptr || target_transform == nullptr ||
+      (Game::Units::is_flying(target_unit->spawn_type) &&
+       !is_ranged_mode(attacker.attack))) {
     drop_attack_target(ctx.world, attacker.entity);
     return;
   }
@@ -419,6 +422,9 @@ void apply_attack_effect(const Attacker& attacker,
 
   if (attacker_uses_bow_action(attacker, special_projectile)) {
     begin_rts_bow_action(*ctx.world, attacker.entity, choice.target, damage, cooldown);
+    if (attacker.unit->spawn_type == Game::Units::SpawnType::IronDragon) {
+      commit_dragon_breath(*ctx.world, *attacker.entity, *choice.target);
+    }
   } else if (show_arrow_vfx && ranged_unit && ctx.projectiles != nullptr) {
     spawn_rts_arrow_volley(attacker.entity, choice.target, ctx.projectiles, damage);
   } else if (defer_melee_strike) {
@@ -519,7 +525,12 @@ void process_attacker(Engine::Core::Entity* entity, TickContext& ctx) {
   bool const in_melee_lock =
       attacker.attack != nullptr && attacker.attack->in_melee_lock &&
       Game::Systems::CombatRules::participates_in_rts_melee_lock(entity);
-  TargetChoice const choice = select_target(attacker, ctx, stats, in_melee_lock);
+  bool const dragon = attacker.unit->spawn_type == Game::Units::SpawnType::IronDragon;
+  if (dragon &&
+      continue_dragon_pass(*ctx.world, *entity, attack_ready, ctx.chase_move_intents)) {
+    return;
+  }
+  TargetChoice choice = select_target(attacker, ctx, stats, in_melee_lock);
   if (choice.abandon_tick) {
     return;
   }
@@ -528,6 +539,9 @@ void process_attacker(Engine::Core::Entity* entity, TickContext& ctx) {
     return;
   }
 
+  if (dragon && attack_ready) {
+    choice.set(dragon_breath_target(ctx.query, *entity, *choice.target, stats.range));
+  }
   engage_target(attacker, choice, in_melee_lock);
   if (mounted_charge_in_progress(*entity)) {
     return;

@@ -8,6 +8,7 @@
 #include "game/visuals/building_asset_key.h"
 #include "game/visuals/town_layout.h"
 #include "render/entity/building_upgrade.h"
+#include "render/entity/city_landmark_authoring.h"
 #include "render/entity/dock_authoring.h"
 #include "render/entity/farm_field.h"
 #include "render/entity/home_yard.h"
@@ -41,6 +42,12 @@
 #include "render/entity/wall_gate_authoring.h"
 
 namespace Render::GL {
+
+auto home_archetype_name(std::string_view nation, int variant) -> std::string {
+  std::string const prefix = std::string(nation) + "_home";
+  return variant == 0 ? prefix : prefix + "_variant_" + std::to_string(variant);
+}
+
 namespace {
 
 auto kind_of(const std::string& nation, std::string_view type) -> std::string {
@@ -56,8 +63,7 @@ void add_nation_buildings(std::vector<BuildingArchetypeCatalogEntry>& out,
                           BuildingArchetypeDesc (*temple)(BuildingState),
                           BuildingArchetypeDesc (*farm)(BuildingState, int)) {
   for (int variant = 0; variant < k_home_visual_variant_count; ++variant) {
-    const std::string name =
-        nation + "_home" + (variant == 0 ? "" : "_variant_" + std::to_string(variant));
+    const auto name = home_archetype_name(nation, variant);
     out.push_back(
         {name,
          [home, variant](BuildingState state) { return home(state, variant); },
@@ -176,6 +182,22 @@ auto build_catalog() -> std::vector<BuildingArchetypeCatalogEntry> {
                    },
                    {kind_of("carthage",
                             Game::Visuals::styled_building_type("home", "tenement"))}});
+  }
+
+  for (const auto& landmark : k_city_landmarks) {
+    out.push_back(
+        {std::string(landmark.prefix) + "0",
+         landmark.build,
+         {Game::Visuals::building_asset_key(
+             landmark.nation,
+             Game::Visuals::styled_building_type(landmark.type, landmark.style))}});
+  }
+  for (const auto& bay : k_colosseum_bays) {
+    out.push_back(
+        {std::string(bay.prefix) + "0",
+         [bay](BuildingState state) { return build_colosseum_desc(state, bay); },
+         {kind_of("roman",
+                  Game::Visuals::styled_building_type("marketplace", bay.style))}});
   }
 
   struct MarketLook {

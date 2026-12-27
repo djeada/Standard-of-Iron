@@ -5,8 +5,11 @@
 #include <cstdint>
 #include <string>
 
+#include "render/entity/basin.h"
 #include "render/entity/building_ornaments.h"
+#include "render/entity/cart_wheel.h"
 #include "render/entity/nation_motifs.h"
+#include "render/entity/nations/roman/building_architecture.h"
 #include "render/entity/nations/roman/building_palette.h"
 #include "render/entity/nations/roman/military_building_parts.h"
 #include "render/entity/nations/roman/nation_buildings_authoring.h"
@@ -211,7 +214,7 @@ void add_fabrica_hall(Author& a, BuildingState state) {
            plinth_y + 0.02F,
            k_back_z + 0.32F,
            k_hall_front_z,
-           k_charcoal * 2.4F,
+           k_charcoal_color * 2.4F,
            k_intact);
     a.span(-hx + 0.33F,
            hx - 0.33F,
@@ -296,41 +299,16 @@ void add_fabrica_hall(Author& a, BuildingState state) {
     }
   }
 
-  // Ribbed Roman terracotta roof + raised louvered smoke clerestory monitor along the
-  // ridge!
+  // The workshop and its smoke vent use the same roof courses as the houses.
+  add_tiled_roof(a.desc(),
+                 {0, k_hall_eave + .025F, mid_z},
+                 hx + .30F,
+                 half_depth,
+                 ridge - k_hall_eave,
+                 false,
+                 k_intact,
+                 true);
   {
-    BuildingPartMaterial const tiles(a.desc(), k_building_material_ceramic);
-    const float rise = ridge - k_hall_eave;
-    const float angle = std::atan2(rise, half_depth) * k_deg;
-    for (const float side : {-1.0F, 1.0F}) {
-      a.turned(QVector3D(0.0F,
-                         k_hall_eave + rise * 0.5F + 0.03F,
-                         mid_z + side * half_depth * 0.5F),
-               QVector3D(hx + 0.30F, 0.05F, std::hypot(rise, half_depth) * 0.5F),
-               QVector3D(side * angle, 0.0F, 0.0F),
-               Pal::k_terracotta,
-               k_intact);
-      for (int rib = 0; rib < 15; ++rib) {
-        const float x =
-            -hx - 0.10F + static_cast<float>(rib) * ((2.0F * hx + 0.20F) / 14.0F);
-        a.turned(QVector3D(x,
-                           k_hall_eave + rise * 0.5F + 0.085F,
-                           mid_z + side * half_depth * 0.5F),
-                 QVector3D(0.044F, 0.030F, std::hypot(rise, half_depth) * 0.5F),
-                 QVector3D(side * angle, 0.0F, 0.0F),
-                 weathered(Pal::k_terracotta_dark, rib, 0.08F),
-                 k_normal);
-      }
-    }
-    a.span(-hx - 0.32F,
-           hx + 0.32F,
-           ridge,
-           ridge + 0.09F,
-           mid_z - 0.09F,
-           mid_z + 0.09F,
-           Pal::k_terracotta_dark,
-           k_intact);
-
     // Raised timber-louvered forge ventilation clerestory centered on the roof ridge.
     const float cl_hx = 1.15F;
     const float cl_y0 = ridge + 0.02F;
@@ -356,31 +334,8 @@ void add_fabrica_hall(Author& a, BuildingState state) {
         }
       }
     }
-    for (const float side : {-1.0F, 1.0F}) {
-      a.turned(QVector3D(0.0F, cl_y1 + 0.12F, mid_z + side * 0.24F),
-               QVector3D(cl_hx + 0.16F, 0.035F, 0.32F),
-               QVector3D(side * 24.0F, 0.0F, 0.0F),
-               Pal::k_terracotta,
-               k_intact);
-    }
-    a.span(-cl_hx - 0.18F,
-           cl_hx + 0.18F,
-           cl_y1 + 0.22F,
-           cl_y1 + 0.29F,
-           mid_z - 0.06F,
-           mid_z + 0.06F,
-           Pal::k_terracotta_dark,
-           k_intact);
-
-    // Plastered gables close both ends under the tiles.
-    BuildingPartMaterial const stone(a.desc(), k_building_material_stone);
-    for (const float side : {-1.0F, 1.0F}) {
-      a.desc().add_tapered_box(QVector3D(side * hx, k_hall_eave + rise * 0.5F, mid_z),
-                               QVector3D(0.16F, rise * 0.5F, half_depth - 0.34F),
-                               BuildingTaper{.top_z = 0.0F},
-                               Pal::k_plaster,
-                               k_intact);
-    }
+    add_tiled_roof(
+        a.desc(), {0, cl_y1, mid_z}, cl_hx + .16F, .48F, .24F, false, k_intact, true);
   }
 
   Motif::add_roman_bucranium(
@@ -419,7 +374,7 @@ void add_fabrica_forges(Author& a, BuildingState state) {
              0.94F,
              f.z() - 0.30F,
              f.z() + 0.30F,
-             k_charcoal,
+             k_charcoal_color,
              k_intact);
       if (!ruined) {
         // Corbelled brick forge hood supported by twin brick cheek piers.
@@ -486,7 +441,7 @@ void add_fabrica_forges(Author& a, BuildingState state) {
       a.cone(f + QVector3D(0.0F, 0.92F, 0.0F),
              f + QVector3D(0.0F, 1.38F, 0.0F),
              Motif::k_fire_radius * 3.1F,
-             k_fire,
+             Motif::Rome::k_ember,
              k_normal);
     }
     // Framed leather bellows feeding the forge.
@@ -552,35 +507,13 @@ void add_fabrica_yard(Author& a, BuildingState state) {
     return;
   }
 
-  // Stone-rimmed quenching cistern with cool water & bronze-hooped water barrel.
-  {
-    BuildingPartMaterial const stone(a.desc(), k_building_material_stone);
-    a.span(k_quench.x() - 0.52F,
-           k_quench.x() + 0.52F,
-           0.08F,
-           0.48F,
-           k_quench.z() - 0.26F,
-           k_quench.z() + 0.26F,
-           Motif::Rome::k_tufa_dark);
-    a.span(k_quench.x() - 0.56F,
-           k_quench.x() + 0.56F,
-           0.44F,
-           0.50F,
-           k_quench.z() - 0.30F,
-           k_quench.z() + 0.30F,
-           Pal::k_limestone_shade,
-           k_intact);
-    a.span(k_quench.x() - 0.42F,
-           k_quench.x() + 0.42F,
-           0.42F,
-           0.46F,
-           k_quench.z() - 0.18F,
-           k_quench.z() + 0.18F,
-           QVector3D(0.16F, 0.30F, 0.34F),
-           k_intact);
-  }
+  Basin::add_trough(a.desc(),
+                    k_quench + QVector3D(0, .12F, 0),
+                    {.56F, .19F, .30F},
+                    Motif::Rome::k_tufa,
+                    {.16F, .30F, .34F});
 
-  // Covered timber-and-terracotta weapon & armor rack bays along both yard flanks!
+  // Covered racks shelter the equipment on either side of the yard.
   for (const float side : {-1.0F, 1.0F}) {
     const float x = side * (k_half_x - 0.44F);
     {
@@ -694,10 +627,20 @@ void add_fabrica_yard(Author& a, BuildingState state) {
            k_charcoal.z() + 0.56F,
            Motif::Rome::k_tufa_dark,
            k_intact);
-    a.cone(k_charcoal + QVector3D(0.0F, 0.12F, 0.0F),
-           k_charcoal + QVector3D(0.0F, 0.64F, 0.0F),
-           0.58F,
-           k_charcoal);
+    // Three courses of loose charcoal sit above the retaining wall.
+    for (int layer = 0; layer < 3; ++layer) {
+      for (int lump = 0; lump < 7; ++lump) {
+        const float angle = lump * .8976F + layer * .45F;
+        const float radius = .32F - .13F * layer;
+        a.turned(k_charcoal + QVector3D(std::cos(angle) * radius,
+                                        .36F + .094F * layer,
+                                        std::sin(angle) * radius),
+                 {.14F, .068F, .12F},
+                 {layer * 8.F, angle * k_deg, 11.F - lump * 4.F},
+                 weathered(k_charcoal_color, layer * 7 + lump, .26F),
+                 k_intact);
+      }
+    }
     BuildingPartMaterial const metal(a.desc(), k_building_material_metal);
     for (int bar = 0; bar < 6; ++bar) {
       a.box(QVector3D(1.48F + static_cast<float>(bar % 3) * 0.15F,
@@ -712,7 +655,7 @@ void add_fabrica_yard(Author& a, BuildingState state) {
   // Detailed Roman supply cart with side-rails, iron wheel hubs, and loaded scuta.
   {
     BuildingPartMaterial const wood(a.desc(), k_building_material_wood);
-    const QVector3D cart(-1.05F, 0.08F, 2.15F);
+    const QVector3D cart(-1.05F, 0.12F, 2.15F);
     a.span(cart.x() - 0.58F,
            cart.x() + 0.58F,
            0.40F,
@@ -732,35 +675,32 @@ void add_fabrica_yard(Author& a, BuildingState state) {
              Pal::k_cedar,
              k_intact);
     }
-    for (const float side : {-1.0F, 1.0F}) {
-      a.rod(cart + QVector3D(0.0F, 0.33F, side * 0.40F),
-            cart + QVector3D(0.0F, 0.33F, side * 0.48F),
-            0.33F,
+    const auto axle = cart + QVector3D(0, .33F, 0);
+    a.rod(axle - QVector3D(0, 0, .45F),
+          axle + QVector3D(0, 0, .45F),
+          .048F,
+          Pal::k_cedar_dark,
+          k_intact);
+    for (float side : {-1.F, 1.F}) {
+      add_cart_wheel(a.desc(),
+                     axle + QVector3D(0, 0, side * .45F),
+                     .33F,
+                     Pal::k_cedar_dark,
+                     k_iron);
+      a.rod(cart + QVector3D(.58F, .34F, side * .14F),
+            cart + QVector3D(1.36F, .04F, side * .14F),
+            .028F,
             Pal::k_cedar_dark,
             k_intact);
-      a.rod(cart + QVector3D(0.0F, 0.33F, side * 0.47F),
-            cart + QVector3D(0.0F, 0.33F, side * 0.52F),
-            0.08F,
-            k_iron,
-            k_normal);
     }
-    a.rod(cart + QVector3D(0.58F, 0.44F, -0.14F),
-          cart + QVector3D(1.36F, 0.14F, -0.14F),
-          0.028F,
-          Pal::k_cedar_dark,
-          k_intact);
-    a.rod(cart + QVector3D(0.58F, 0.44F, 0.14F),
-          cart + QVector3D(1.36F, 0.14F, 0.14F),
-          0.028F,
-          Pal::k_cedar_dark,
-          k_intact);
-    add_scutum(a, cart + QVector3D(-0.18F, 0.72F, 0.0F), 180.0F, 72.0F, k_normal);
-    add_scutum(a, cart + QVector3D(0.24F, 0.76F, 0.0F), 180.0F, 72.0F, k_normal);
+    add_scutum(a, cart + QVector3D(-.18F, .50F, 0), 180.F, 72.F, k_normal);
+    add_scutum(a, cart + QVector3D(.24F, .54F, 0), 180.F, 72.F, k_normal);
   }
 
   // Twin Roman bronze braziers flanking the Fabrica courtyard entry.
   for (const float side : {-1.0F, 1.0F}) {
-    add_roman_brazier(a, QVector3D(side * 1.85F, 0.08F, k_front_z - 0.22F));
+    Motif::add_roman_tripod_fire(
+        a.desc(), {side * 1.85F, .12F, k_front_z - .22F}, 2.24F);
   }
 }
 

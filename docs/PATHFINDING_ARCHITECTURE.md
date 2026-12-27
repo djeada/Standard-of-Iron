@@ -1,506 +1,381 @@
-# How Troops Find Their Way
+# Pathfinding and movement
 
-Click a hilltop on the far side of a river, and two hundred men have to find the
-bridge, file across it, climb by the ramp rather than the cliff, and arrive in
-the shape they left in. At the same moment they must not walk through each
-other, stall behind a friend, or slide into a wall when a crowd presses on them.
-On a city map this happens for thousands of bodies every tick.
+Send a line of infantry across a narrow bridge. The line closes up at the
+entrance, crosses the deck and spreads out on the far bank. Three different
+parts of the simulation make that possible.
 
-The design splits the problem in two and keeps the halves apart:
+The navigation grid decides whether a route exists. The route planner finds
+room for the troop along it. Each soldier then makes small adjustments to keep
+clear of neighbours and scenery. A bridge can carry a troop wider than its
+deck because the search only needs a path wide enough for one soldier.
 
-- **The navigation grid** answers one question: _can this patch of ground be
-  crossed?_ It knows terrain, buildings, gates, bridges and resources. It knows
-  nothing about units.
-- **The movement pipeline** moves bodies along the routes the grid allows. It
-  keeps them from overlapping, keeps them out of the scenery, and notices when
-  one has stopped getting anywhere.
+To follow that crossing in [Arena](../tools/arena/README.md), run this from
+the repository root after building `arena_app`.
+
+```sh
+build/bin/arena_app --scenario path_bridge_column
+```
+
+## From a click to a route
+
+[Movement orders](../game/systems/movement/movement_orders.cpp) record the
+player's destination separately from the point a troop is steering towards.
+That distinction matters in a fight. A troop chasing an enemy can move away
+from its orders, then [resume the march](../game/systems/order_resume_system.cpp)
+when the fight ends. A troop already locked in melee can receive a new order
+while it waits to disengage.
+
+A click inside a building needs a usable destination. The
+[target resolver](../game/systems/movement/movement_orders_targets.cpp)
+finds the nearest place to stand and also searches back towards the troop.
+It prefers the approach side if that adds at most 1.5 m to the distance from
+the click. Otherwise it uses the nearest point.
+
+Once the planner has a destination, two values in
+[`MovementComponent`](../game/core/component_core.h) describe the trip.
+
+- `sent_to` holds the requested destination when the order has one.
+- [`Route`](../game/core/route.h) stores the corners of the path, the distance
+  along the path at each corner and the distance already travelled.
+
+The next corner, endpoint and remaining distance all come from the route.
+A route can end short of the order. For example, a closed gate may leave the
+troop at the wall with no way to the courtyard. `falls_short()` detects a
+missing route or an endpoint more than 0.75 m from `sent_to`. This is a useful
+first check when a troop appears to have arrived but still has an order.
 
 ## The grid
 
-`Game::Systems::Pathfinding` keeps a flat array with one byte per cell. Each
-cell says what the ground is: `Walkable`, `Blocked`, `Forest`, `Occupied` by
-something drawn, or the kind of resource standing there (`Tree`, `Boulder`,
-`IronOre`). Resource cells are blocked but named, because the gather cursor needs
-to know it is pointing at a tree.
+[`Pathfinding`](../game/systems/navigation/pathfinding.h) stores a byte per
+cell. Walkable ground, blocked terrain and forest each have a value.
+`Occupied` marks scenery that leaves no room to stand. Trees, boulders and iron
+ore get distinct values so a gather order can identify the resource.
 
-Units move in continuous world space; the grid is integer cells.
-`CommandService` owns the conversion, and gameplay code asks its shared queries
-rather than rounding coordinates by hand.
+The grid contains no moving troops. A column crossing the bridge can change
+position every tick without invalidating the route behind it. The simulation
+queries the world for nearby troops and the visibility grid for what an owner
+can see. Use the shared queries in
+[`CommandService`](../game/systems/movement/command_service.cpp) and
+[`NavGrid`](../game/systems/navigation/nav_grid.cpp) to convert between
+continuous world coordinates and grid cells.
 
-Every cell is composed by one function, `Pathfinding::update_region`, in a fixed
-order where each layer may overrule the ones before it:
+### How a cell gets its value
 
-```text
-1. everything starts walkable
-2. terrain: mountains and slopes block, rivers block except at fords
-3. forests, which only light troops enter
-4. finished building footprints, with a margin round them
-5. doorways: gates, and the gaps a wall network leaves
-6. map crossings: bridge decks and hill entrances
-7. props: trees, boulders, ore, tents, carts
-8. room: cells in which the drawn things leave no place for a man
-9. gates that are shut
-```
+[`Pathfinding::update_region`](../game/systems/navigation/pathfinding_grid_build.cpp)
+rebuilds a rectangle in a particular order. A bridge has to override the
+water beneath it, but a boulder on the deck still has to block the way.
 
-A doorway reopens only the structure it belongs to: a gate never punches through
-the wall beside it. A map crossing beats terrain (that is the point of a bridge)
-and the margin round a building, but never the building itself. Props come after
-both, because whoever walks there meets them: when a boulder on a ramp was open
-ground to the grid and solid to the body, a commander sent up that ramp walked
-into the boulder and stayed there.
+1. Read the terrain and mark forest on open ground.
+2. Apply building footprints and their margins. Reopen eligible strips of
+   padding next to slopes, then apply doorways, bridge decks and hill entrances.
+   A passage can clear a margin while leaving solid masonry intact.
+3. Add props, including resources, and test the remaining space against
+   buildings, props and bridge rails.
+4. Close shut gates and refresh elevation and clearance data around the region.
 
-The room comes last because it looks at all of them together. Two tents 28 cm apart
-each leave the ground between them open, and a rail takes the edge of a bridge.
-`StandingRoom` knows the houses, the rails and the props as the boxes they are drawn
-as, and the grid closes every cell in which a man finds no place among them. It also
-closes each cell a rail runs through, even where a man would fit beside it: open cells
-on both sides of a rail would make a road through it. The commander is stopped by the
-same boxes, so nobody is led where he cannot walk.
+Footprints, passages and gates use `cells_covering()` to agree on which cells
+a rectangle covers. [`StandingRoom`](../game/systems/navigation/standing_room.cpp)
+answers a harder question. Two tents may leave an apparent gap too small for a
+soldier. It tests the cell centre and, if necessary, a 5 × 5 grid of positions
+against the nearby shapes. A rail crossing a cell rules it out even if one
+side has room. Otherwise consecutive open cells could lead straight through
+the rail.
 
-Anything that needs to agree with the grid about where a rectangle _is_ goes
-through `Pathfinding::cells_covering`: footprints, doorways, crossings, gate
-blockers. It returns the cells a rectangle covers by area, not every cell it
-grazes, so footprints never grow by a cell depending on which code asked.
+A gate closing or a tree falling marks a region dirty. Rebuilding the affected
+area avoids revisiting all 640,000 cells of an 800 × 800 map. A change to the
+terrain topology can still require a full rebuild.
 
-The grid is rebuilt only where something changed. A finished building, a
-felled tree or a gate swinging shut marks a dirty rectangle, and only that
-rectangle is recomposed. On an 800×800 map a full rebuild is 640,000 cells.
-When a gate used to trigger one, it cost a 934 ms frame.
+### Forests, hills and water
 
-### Forests are for light troops
+Forest cells admit light troops. Archers, slingers, builders and commanders can
+use them, while swordsmen, cavalry, elephants and siege engines go around.
+[`can_enter_forest()`](../game/units/spawn_type.h) lists the exceptions by
+spawn type. Roads cut through the forest mask. An individual tree remains an
+obstacle even for a troop that can enter the woods.
 
-Open ground inside an authored forest is `Forest`, the one cell whose
-walkability depends on who is asking. Light troops (archers, slingers, velites,
-healers, builders, civilians, commanders, the undead and wildlife) may walk in.
-Heavy troops (swordsmen, spearmen, cavalry, elephants, siege engines) must go
-round. `Game::Units::can_enter_forest` is the single list, and the answer is
-stamped on each unit when it spawns.
+A plateau is accessible through its authored entrances. Slopes around the
+rim block movement, including attempts to place individual soldiers there.
+A* charges for climbing, so two routes of similar length can have different
+costs. Rivers block movement along the visible course of the water, including
+meanders. Fords allow wading, and bridge decks provide dry crossings.
 
-### Hills are climbed by their entrances
+## Searching for a path
 
-A hill is a plateau with slopes around it. Slope cells are blocked, and
-authored entrance cells are forced open, so troops climb by the ramps. Squad
-centres always obeyed that, but individual soldiers once spilled over rims, so
-now everything that moves a body (formation slots, crowd pushes, escapes,
-knockback) refuses to land it on a slope. A* also charges extra for climbing, so
-given two routes of similar length, troops take the flatter one.
+[`RouteCorridorPlanner::plan`](../game/systems/navigation/route_corridor_planner.cpp)
+first tests whether the troop can walk straight to the destination with room
+to spare. On clear ground the destination itself is the only corner needed.
 
-### Rivers, bridges and fords
+For a grid search, [A*](../game/systems/navigation/pathfinding_astar.cpp)
+uses eight neighbours. A straight step costs 10 and a diagonal costs 14.
+Turning costs one extra point, as does entering a cell next to an obstacle.
+Climbs and fords add further penalties. The octile heuristic counts as many
+diagonals as possible and covers the remaining distance with straight steps.
+For a goal three cells east and two north, that gives a lower bound of
+`2 × 14 + 10 = 38`.
 
-Rivers block, except at authored bridges and fords. The blocked band is as wide
-as the water _drawn on screen_, including its meander, rather than the
-authored half-width, which used to leave walkable ground under visible water.
-Bridge decks are open ground whatever forest or margin reaches over them.
+Both side cells must be open for a diagonal step. Without that check, a
+palisade with corners touching would leak troops between segments. The
+Arena scenario `path_diagonal_wall_seal` reproduces this case.
 
-## Enemies are not empty ground
+The search caps clearance at a soldier's radius of 0.34 m. Asking for the
+width of the whole line would rule out the bridge before the formation had
+a chance to narrow.
 
-The grid has no idea where anybody is standing, and that is deliberate. A
-troop is an entity with an owner, health and a position; writing it into the
-grid would mean rebuilding the grid every tick, and every moving body would
-block every other route. So the grid says what the ground allows, the world
-says who is on it, and the visibility grid says who can see it. Three questions,
-three systems.
+### Regions, gates and cached paths
 
-## A*
+[Region labels](../game/systems/navigation/pathfinding_regions.cpp) identify
+connected ground for each passability class. Before expanding cells towards
+a sealed goal, the search looks for a reachable alternative nearby. This
+avoids exploring a whole island in search of a way off it.
 
-Paths are found by A* on the grid with eight-way movement:
+A closed gate normally separates two regions. A move order supplies the
+owner ID so the planner can include gates that will open for that side.
+A troop with an attack target omits this privilege. A scout outside the
+walls should have a harder time drawing out the garrison.
 
-```text
-straight step   10
-diagonal step   14   (a diagonal really is longer)
-+1  entering a cell that touches anything blocked
-+1  turning instead of carrying straight on
-+   climbing, and wading through a ford
-```
+The path cache distinguishes endpoints, passability, clearance and gates
+available to the traveller. It can reuse partial paths too. When the grid
+changes, the pathfinder checks which cached routes the change affects.
+Generation numbers let successive searches reuse the cost, parent and
+closed-set arrays without clearing the entire grid.
 
-The heuristic is octile distance, the exact cost of the cheapest unobstructed
-route, so the search stays admissible. Charging diagonals like straight steps
-makes every sideways detour free, and the search wanders; Manhattan distance
-overestimates diagonals and turns A* into a greedy walk. The two `+1`s are
-tie-breakers worth a tenth of a step: they prefer routes that keep clear of
-walls and go straight, without ever refusing a tight gap.
+### From grid cells to corners
 
-A diagonal step may not squeeze between two blocked corners. A wall drawn on the
-diagonal, one cell thick, only holds if nothing is willing to slip through a
-corner, and the Arena scenario `path_diagonal_wall_seal` checks exactly that.
+A shallow diagonal on the grid alternates straight and diagonal steps.
+If a long column followed every change of heading, it would keep swinging
+through 45°. The corridor planner measures how far the route can shift
+sideways, including the space a few steps ahead and behind because a troop
+has depth. It allows extra room beside walls and centres the route where
+the passage is too narrow. Soldiers can step around individual resources,
+so these don't count as continuous walls in the width calculation.
 
-The search does not inflate obstacles by unit size. A formation can be ten
-metres wide, but it routes as if it were one man (0.34 m), so a one-cell bridge
-or a narrow street is passable. The formation compresses to get through and
-spreads out again afterwards. Routing with the full width once made every goal
-near a wall or a tree look unreachable, and on a 1,000-unit benchmark that meant
-0.22 A* searches per unit per tick. With the one-man rule it is 0.004.
-
-Some smaller rules keep it fast:
-
-- **Unreachable goals are caught before the search.** Every cell carries a
-  region label. A goal in another region (inside a sealed fortress, on an island)
-  is moved to the nearest reachable cell first, so the search is directed
-  instead of flooding the map. A shut gate seals its region for this purpose. For
-  the question "can the enemy reach us?" it does not, because otherwise nobody
-  would ever march on a gate.
-- **A gate is a door to its own side.** A route for men on a walk leads through
-  the gates that open for them, shut or not. Men running after an enemy get no
-  such door, or a garrison would pour out behind every scout.
-- **Searches reuse their memory.** Closed flags, costs and parents live in
-  generation-stamped arrays, so a new search does not clear anything.
-- **Partial results are cached**, and a chasing unit that re-issues its move
-  every few ticks keeps the route it has while it is still good.
-
-### One rule lays every road
-
-A grid path is a staircase that scrapes along walls. `RouteCorridorPlanner` makes
-a road of it. Every step is moved sideways until a company has its own width and a
-little more on either side, or to the middle where there is less room than that.
-What closes the ground a few steps ahead or behind counts as well, because a
-company has depth. A tree or a boulder does not count: men walk round those.
-
-Then the road is pulled taut. A place is left out as long as the straight line
-past it stays within the room that was found there. A goal 27° off-axis comes
-back from the grid as diagonal cells, then straight cells, then diagonals again,
-and a column of twenty horses following them cell by cell swung 45° one way and
-back about once a second.
-
-Bridges, ramps, gateways and streets need no rule of their own. They had one: the
-middle line of every bridge and ramp was kept in a second place, and each new road
-began by stepping onto it. A commander who had just left a bridge was led back to
-it and out again, for ever.
-
-A road starts where the company stands and ends where it was sent, so it closes in
-on its line over the first and the last few metres. The first leg can lead away
-from the destination when the only way out is a ramp or a gate behind the unit.
+The planner then removes intermediate points wherever a straight segment
+stays clear and within the corridor. Bridges, ramps, streets and gateways
+all use this rule. A separate bridge centreline used to lead troops back
+onto the deck just after they had stepped off it.
 
 ## Moving a group
 
-A group order plans one shared corridor when its members start and finish in
-the same regions, instead of one A* each. Every member then follows the
-corridor in its own _lane_, offset sideways by its place in the formation, and
-peels off to its own slot at the exit. The lane offset is measured across the
-direction of the whole march, from the group's centre at the start to its
-centre at the destination. Measuring it across the corridor's last leg once
-flattened a broad line into single file whenever the route ended by turning
-along the line. In a narrow street the lanes fold towards the middle, and
-they open again once the street widens. Members that cannot share (a different
-start region, a sealed pocket) get their own search, a few of them per tick.
+A regular group move has a shared destination, but each troop needs its own
+approach. [`GroupIssue`](../game/systems/movement/movement_orders_group.cpp)
+computes the start and target centres in entity ID order. It uses the largest
+clearance in the group and heavy passability if any member needs it. A mixed
+group of archers and cavalry therefore plans around a forest.
 
-An order onto ground nobody can stand on (a slope, a wall, water) is first
-moved to standable ground on the unit's own side, the same way for a single
-order and for every member of a group.
+For a shared route, each troop's final position determines its offset across
+the direction of the whole march. Suppose a line marches north through a gate
+and turns east just before it arrives. Measuring offsets against that last
+eastward leg would project an east-west line onto a single lane. Using the
+full march keeps the files in order. The lanes narrow where space runs out
+and widen again on the far side.
+
+Members can take a short independent route when the order allows it. If a
+troop cannot join the corridor, individual searches run within a per-tick
+budget. A group that needs to climb a wall takes individual routes from the
+start.
 
 ### Places are found on arrival
 
-A company is sent to a _spot_. The order holds nothing else, and on the march
-everybody walks towards a forecast of where his place would be.
-`CompanyArrivalSystem` settles who stands where when the first of them come near
-(8 m, and more for a bigger company). By then the ground is what they really
-find: somebody may have taken part of it, a wall may have fallen. Places used to
-be chosen at the click, and whoever did not fit inside a town wall was sent to
-the grass outside it, the nearest free ground on the map.
+The first set of slots is provisional. For a shared destination,
+[`CompanyArrivalSystem`](../game/systems/movement/company_arrival_system.cpp)
+groups troops by owner, order kind and destination, excluding anyone with
+an attack target. It assigns final places as soon as one member's remaining
+route drops to [`8 + 3 × √n` metres](../game/formation/army_formation_tuning.h).
+For nine troops that means 17 m. Waiting until then lets the planner account
+for a newly built wall or a courtyard that filled up during the march.
 
-Near means near _on foot_. `GroundAround` walks outwards from the spot and hands
-out ground in the order one gets to it. What lies over a wall, a river or a cliff
-is far away however close it looks, and the far side of a gateway, open or shut,
-comes after everything on this side. A company too big for its ground stands
-closer, down to half its usual room, before anybody is left on the other side.
+[`GroundAround`](../game/systems/navigation/ground_around.cpp) ranks nearby
+cells by walking cost. A patch of ground two metres away across a wall may be
+a long walk from the destination. Crossing a gateway carries a large penalty
+unless the destination is inside the gateway itself. The planner tries closer
+spacing before placing troops on the far side.
 
-One troop alone goes exactly where it is sent, whoever stands there.
-
-### An order lasts until somebody gets there
-
-Only arriving or another order ends an order. A fight interrupts it: whoever was
-caught up in one, or was held in a melee when the order came, goes on once it is
-over (`OrderResumeSystem`).
-
-A troop has one road (`Route`) and one place it is sent to, both in its
-`MovementComponent`. The road is its corners and how far along them the troop has
-come. Everything else follows from the two: whether it is walking, where to, what is
-left, and whether the road falls short of the order. The route follower, the save, the
-AI and the trace all read them there, and nobody keeps a copy.
-
-A road that cannot reach the spot ends as near as it can. When something gives way (a
-gate broken, a tree felled), everybody who fell short gets a new road, the nearest
-first and a few per tick.
-
-How the formation itself is shaped, fitted to the ground and kept together on
-the march is in [FORMATION_ARCHITECTURE.md](FORMATION_ARCHITECTURE.md).
+A [standing army formation](FORMATION_ARCHITECTURE.md#on-the-march) also has
+an anchor, facing and assigned roles to preserve while the troops move.
 
 ## Keeping bodies apart
 
-**Friends never block friends.** Two friendly companies that meet walk through one
-another at the pace each would march alone, in the open, in a gate and through a
-company at rest. It is their men who make way. So the pathfinder never has to know
-about troops, and no unit waits, queues or plans again because of a friend.
+[`MovementPipeline::update`](../game/systems/movement/movement_pipeline.cpp)
+runs five stages each tick. The route follower publishes desired motion.
+Local avoidance adjusts the direction. The motor applies the movement, body
+contact resolves overlaps and the traversal layout adapts the ranks to the
+available width.
 
-The movement pipeline runs, every tick: **route following → avoidance → motor →
-contact → formation layout**.
+An infantry troop has one simulation position and many individual soldiers.
+Two friendly troops can pass through each other's centres without queuing.
+An elephant or wagon has a single body, so it needs a different rule.
 
-**Avoidance** (`LocalAvoidanceSystem`) is for whatever is drawn as one body: an
-elephant, an engine, a wagon, a beast. It has no men to make way, so where there is
-room it leans to the side on which a friend of its kind leaves more of it. Head-on,
-both lean to their own right. Companies never lean, and nobody is slowed.
+[Local avoidance](../game/systems/movement/local_avoidance_system.cpp) steers
+single bodies around friendly peers where space permits. Head-on, both turn
+to their own right. [Body contact](../game/systems/movement/body_contact_system.cpp)
+separates enemies and pairs of friendly single bodies. In a one-lane passage
+even those friends can pass. A moving body can slide sideways around an
+anchored one, such as a builder at work or a fighter in a melee lock. A
+correction still has to fit on the ground.
 
-**Contact** (`BodyContactSystem`) keeps apart the bodies that must not pass: enemies,
-and two friends that are both drawn as one body. Two that overlap on the move are
-pushed apart by half the overlap each. A body that is anchored (a rank holding, a
-builder at work, a duellist in a melee lock) takes no push, and the mover goes round
-it. A moving body's correction is taken sideways, never along its travel, so contact
-can nudge it aside but never brake it. Every push is checked against the ground first,
-so a crowd can never shove anyone into a wall or off a bridge.
+### How soldiers pass each other
 
-### Men make way
+[`CrowdBoard`](../game/systems/combat_system/formation_crowd.cpp) first
+compares the bounds and velocities of whole troops. Only pairs that can
+meet within the next second need individual comparisons. The board keeps
+soldier data together by troop, so the inner loop can scan a contiguous
+range. A stationary troop can skip most of this work until something nearby
+moves.
 
-`walk_formation_slot()` gives every man the same rule. He looks one second ahead for
-anybody he would walk into, his own rank included, and steps aside by what room will
-be missing as they pass. The other does the same from his side. Two who come straight
-at each other both go to their own right. When it is clear he comes back to his place.
-In a fight nobody looks ahead: men only keep off those who stand too close.
+[`walk_formation_slot()`](../game/systems/combat_system/formation_soldier_walk.cpp)
+estimates the closest approach to each neighbour, including soldiers in the
+same rank. Each sidesteps to make up the predicted shortage of space. A
+stationary rank closes up promptly once the last soldier passes. During a
+march the offset decays more slowly, which keeps a file from weaving in and
+out. In combat soldiers respond to immediate crowding.
 
-`CrowdBoard` answers who is in the way, and is built so that thousands of men stay
-cheap:
-
-- Companies are asked before men. Each has a box round its men and the range of their
-  speeds. Two companies meet only when the gap between the boxes can close within the
-  second they look ahead, so an army that marches together, however tightly, hardly
-  meets itself.
-- The men lie in flat columns, company after company. A man is held against a whole
-  company in one short loop.
-- A company at rest is not walked at all until a friend beside it visibly moves.
-
-The board is rebuilt every tick from where the men are. Nothing about a passage is
-remembered between ticks or saved.
-
-### What stands about
-
-What a man meets that stands still is one of two things, and he is given the few of
-each that stand near his company:
-
-- An **obstacle** is walked round: a tree, a rock, a cart, a tent, a wagon, the stair up
-  to a wall walk. Nobody's place lies in one. A file on the march leans aside before it
-  gets there, and a man takes the corner when one stands between him and his place.
-- A **wall** parts the ground: a house, a tower of a gate, a run of wall. His place stays
-  on his company's side of it, and his step stops at the face and goes on along it.
-
-Both are a `TurnedBox`, turned as it is drawn, and `box_walk.h` holds every rule about
-getting past one. A `BoxField` finds those that stand near. The props keep one, the
-building registry keeps another, and each is built again only when a prop or a building
-changes. Wagons and stairs come and go while those stand, so `standing_grounds()` lists
-them every tick. A company at rest is woken when something near it changes.
-
-The **motor** integrates velocity towards the steered target. Because every
-body uses the same motor, a body's radius, passability and facade rules come
-from one place, `body_profile_for()`. The commander you steer by hand is a body
-like any other. Your keys replace the route follower, and what is drawn replaces
-the cells (see [The commander on foot](#the-commander-on-foot)); anything else
-that differs between the two modes is a bug.
-
-### Melee holds its ground
-
-Melee lock is a combat rule, not a movement state: a soldier locked in a duel
-does not walk until the fight lets him go. `CommandService::move_unit()` only
-notes where he was sent, and the movement system keeps his facing on his
-opponent. See
-[COMBAT_SYSTEM.md](COMBAT_SYSTEM.md).
+The same code treats a cart as something to walk around and a wall as a
+boundary. A soldier whose slot would fall beyond a wall stays on the troop's
+side and slides along the face. Both kinds of obstacle use oriented boxes.
+[`BoxField`](../game/util/box_field.h) locates nearby boxes and
+[`box_walk.h`](../game/util/box_walk.h) provides the movement tests.
 
 ## When a unit gets stuck
 
+Start by checking whether the unit can stand where it is. A building
+finishing underneath a troop and a blocked turn on an otherwise valid route
+trigger different recovery paths.
+
 ### Standing on invalid ground
 
-A building can finish on top of a troop, or a bridge can disappear under one.
-The movement gate suspends route following while the **motor** corrects the
-position. An idle unit stays idle and an ordered unit keeps the player's
-objective. Once clear, the follower plans from the new position. Troops on the
-march who are walled in walk out through the building cells around them. Nobody
-does that to get at an enemy. Direct control, wall walking and raft riding keep
-their own movement rules.
+The route follower pauses while the
+[motor](../game/systems/movement/movement_system_motor.cpp) moves the troop
+towards a standable cell. An idle troop stays idle afterwards. A marching
+troop keeps its destination and replans from the exit. A troop sealed inside
+a building can have a special first leg out of the footprint. Pursuit and
+formation tracking cannot use that escape to cut through walls.
 
-The motor checks the nearest standable cell for this body each tick, using
-grid order to break ties. It excludes routes through a closed gate or from
-land across unwalkable terrain. The troop moves towards the exit at its
-normal speed. Every second the motor checks whether the root got at least
-one centimetre closer. Steady progress allows a long walk out of a large
-footprint.
-
-Only a failed window permits a snap, and only within 8 m. Recent damage or
-an enemy within 4 m of the correction path rules it out. After the first
-window even an immobile unit can be eased out at 0.5 m/s. If no safe cell
-exists the motor retries once per second. A snap publishes `InvalidCellEjectedEvent`
-with the unit and both positions and marks the movement trace
-`InvalidCellEjection`. It adds no walking distance.
+The motor checks progress once a second. If it gains less than a centimetre,
+it can move the troop directly to an exit within 8 m. Recent damage prevents
+this, as does a live enemy within a circle centred halfway to the exit with
+radius `4 m + half the exit distance`. The correction emits
+`InvalidCellEjectedEvent` and adds no walking distance. After the first second
+even an immobile unit can move out at 0.5 m/s. With no exit, the motor
+retries once a second.
 
 ### Following a blocked route
 
-A step counts against the retry budget when the motor tries to move a body
-on an active route and contact rejects the whole step. A partial slide, an
-idle tick, a new order, a new route or reaching the next waypoint clears
-the streak. The motor reports the result. Only `ObjectiveStall` decides when
-to change the route.
+[`ObjectiveStall`](../game/systems/movement/route_follow_system_stall.cpp)
+compares progress along the route with 20% of the distance the troop could
+cover that tick. A sideways shuffle can move a unit without advancing it.
+For a moving formation slot the motor projects the accepted step onto the
+route direction, since the slot may stay the same distance ahead.
 
-Twelve consecutive reverts advance the existing recovery ladder by one
-rung. A unit that moves but makes too little progress along its route climbs
-the same ladder on the ordinary clock.
+1. After 1.5 seconds of insufficient progress, replan. For a run of rejected
+   steps, first try skipping a blocked corner with a clear approach beyond it.
+2. After 4 seconds, try a sidestep and resume from there.
+3. After 12 seconds, end the order as unreachable.
 
-1. **Replan** after 1.5 seconds. For a blocked turn, first try a later
-   corner with a clear approach and keep the rest of the road.
-   Otherwise plan again to the requested objective.
-2. **Sidestep** after 4 seconds. Try a clear step to either side and resume
-   the order from there.
-3. **Abandon** after 12 seconds. Report an unreachable objective once.
-
-A walk that needed help 24 times on one order is going round in circles and is
-abandoned too. Its road always starts on open ground the troop can walk to: whoever
-stands close beside a tent is not sent off from the tent's far side.
-
-A replan preserves the time already spent pinned. Real route progress resets
-the ladder. A moving formation slot can stay the same distance ahead for an
-entire march. For these slots the motor projects the accepted step onto the
-route direction. Stall recovery and movement traces use that same measurement.
-The separate one-second displacement sample feeds diagnostics and the AI.
-Formation width and compression still belong to traversal layout.
+Twelve consecutive fully rejected steps can advance recovery one stage early.
+A partial slide breaks that streak. Replanning preserves the elapsed stall
+time, and a limit of 24 recovery attempts prevents endless retries. At the end
+of a [short route](../game/systems/movement/route_follow_system_arrival.cpp),
+a troop can wait for an obstruction to clear without repeatedly sidestepping
+against the wall.
 
 ### Showing movement
 
-The walking and running states require accepted motion and a translating
-root in the current simulation tick. A chase order, builder target or stale
-velocity cannot animate a stationary body. The directly controlled commander
-uses the displacement accepted by the commander motor, which can run before
-the world records its initial pose.
-
-The headless recovery, tight-gap and motion presentation tests cover these
-rules. The eleven `stuck_*` Arena scenarios include a blocked spawn, a house
-placed across an active march, a sealed objective and a narrow gate.
+Walking and running animations use accepted motion and displacement of the
+troop centre during the current tick. A target or a stale velocity alone
+cannot make a stationary troop walk in place. Direct control uses the
+displacement accepted by the commander motor, which can run before the
+world records its initial pose.
 
 ## On the walls
 
-`wall_walk_geometry.h` says what a wall is made of: the crest, the boards behind it,
-the solid stair and the towers of a gate, each a box with a bottom and a top. The
-drawing, the grid, soldiers' feet, the camera, sight and the mouse all read those same
-boxes, so nothing is drawn where nothing stands and nobody stands in what is drawn.
+A wall needs more than a blocked strip of ground. The crest, walkway, stair
+and gate towers have both a footprint and a height. The renderer, navigation,
+camera, sight and picking code share those dimensions through
+[`wall_walk_geometry.h`](../game/core/wall_walk_geometry.h).
 
-- `WallWalkNetwork` has one place to stand behind each piece of wall and joins the
-  places a man can step between. It also decides where the stairs stand: one for every
-  16 m of wall, and one at least for each walk that has room for it. It is laid anew
-  only when a wall, a gate or a ladder comes or goes.
-- A company bound for a wall gets one **way**: a line of spots in the world, up the
-  stair, along the boards and down again. Its men follow one behind the other, and how
-  far each has come is all that is kept.
-- `WallWalkSystem` moves the companies along their ways, one company to a stair at a
-  time. The others wait before it.
-- A gate's towers are not part of any walk, so a walk ends beside them.
+[`WallWalkNetwork`](../game/systems/navigation/wall_walk_network.cpp)
+connects walkable positions along the wall. It aims for a stair every 16 m
+and at least one per walk where space allows. Gate towers end a walk.
+Adding or removing a wall, gate or ladder changes the network.
+
+The ordinary ground route leads to the foot of the stair.
+[`WallWalkSystem`](../game/systems/wall_walk_system.cpp) then moves the
+troop along a shared sequence of world positions. One troop uses a stair at
+a time and its soldiers follow in single file, each tracking progress along
+the same path.
 
 ## The commander on foot
 
-The grid is sized for formations: whole cells are blocked around buildings,
-trees and boulders so a marching block keeps clear of them. A commander you
-control directly is one person, so `CommanderControlController` moves a body
-instead of following a path, and that body does not ask the grid. Its
-`BodyProfile` carries the height of his feet, and `Walkability` then answers from
-`LedGround`: the shapes that are drawn and how high they stand.
+Under direct control, movement starts with the player's keys. The commander
+can walk beneath a balcony, land on it from above or collide with its edge.
+All three positions can occupy the same grid cell. [`LedGround`](../game/systems/navigation/led_ground.cpp)
+tests the actual shapes at the height of the commander's feet.
 
-- Anything up to 0.45 m above his feet is a step, so a jump clears what a walk
-  cannot. Low stones and bridge rails hold him up once he is on them.
-- Going down is never refused. Going up stops at a grade of 2 on hills and 1 on
-  mountains.
-- Water stops him where it is deep, measured from the bank that is drawn.
-
-A step into something is pushed back out along its face, so he slides along a
-wall at any angle. Met nearly head on, anything he could pass within 1.2 m to
-either side he goes around. Wagons, siege engines, the carcass of a fallen
-elephant and the boulders stacked over a ramp come from `rigid_bodies.h`, which
-the camera and the bow ask too. Only the commander meets a standing siege engine
-this way; men in ranks still walk through one. A lunge at an engine stops at its
-side. A falling elephant shoves him clear of where its body comes to lie.
-`rpg_obstacle_slide` and `rpg_close_quarters` in the Arena hold this behaviour in
-place.
+A step can rise up to 0.45 m. The uphill grade limit is 2 on hills and 1
+on mountains. Deep water blocks movement. A glancing impact slides along
+the surface. Wagons, siege engines and fallen elephants also have solid
+bodies, so a lunge at a siege engine ends at its side. The Arena scenarios
+`rpg_obstacle_slide` and `rpg_close_quarters` exercise these contacts.
 
 ### Traversing ledges in RPG mode
 
-`JumpPressed` is one takeoff request. `JumpHeld` keeps the hands reaching
-and allows a new vault, climb or gap jump when the terrain calls for it.
-Neither replay nor key repeat creates extra presses. Older recordings only
-set the press bit. Only a directly controlled commander gets these moves.
+[`commander_jump.cpp`](../game/commander/commander_jump.cpp) distinguishes
+a fresh press from a held key. A press can request a leap up to 1.6 m before
+a gap. Holding Jump while running waits for the edge. The game samples the
+flight and checks for clear footing up to 2 m below takeoff. The normal
+motor still handles steering and collisions during the jump.
 
-`commander_jump.cpp` uses the approach velocity and the normal flight
-integrator to check a gap as the commander reaches the edge. A held jump
-needs an unobstructed arc to a stable landing within 0.90 m below takeoff.
-It never snaps the player onto a target. Steering and collision still run
-through the motor. Walking off a lip gives 0.12 seconds of late takeoff.
-The existing 0.20 second movement buffer also covers the end of a pull-up.
+[`commander_traversal.cpp`](../game/commander/commander_traversal.cpp)
+looks for a low obstacle with clear ground behind it, a ledge with room to
+stand or a parapet with a walk behind it. It checks the crossing against
+gates, rigid bodies and overhead obstructions. If an awning blocks the climb,
+the search tries nearby positions along the wall.
 
-`commander_traversal.cpp` checks the landing against `LedGround`, gates and
-rigid bodies. It can vault narrow cover up to 1.20 m high, scramble onto a
-shelf, climb a parapet or pull up to a roof. A standing climb can rise
-3.35 m. A running approach gives 20% more launch speed and a wall step
-up to 3.95 m. A mid-air catch reaches 1.45 m above the feet, or 2.95 m
-during a rising running approach. Holding Jump extends the catch past the
-apex until the downward speed exceeds the standing jump's launch speed.
+[`CommanderClimbComponent`](../game/core/commander_climb.h) records the
+starting point, approach velocity, lip, direction, landing point and elapsed
+time. The vault height limit is 0.90 m and the climb search reaches up to
+7.40 m. A fresh jump while braced against a wall can push the commander
+towards another surface. Dodge or stagger can release the grip while the
+commander is still hanging. Losing support also ends the climb.
 
-Homes, tenements, dock sheds and porticos share their roof profiles with
-the renderer, camera and bow. Cart loads, canvas covers and broken walls
-provide flat footholds at their drawn heights. Narrow columns stay solid.
-Small details such as chimneys have no separate foothold.
-
-What hangs over the street, an awning, a bay or a balcony, is part of the same roof
-profile (`BuildingRoof::hangings`), and so is the tiled roof over a Roman watchtower.
-`town_layout.h` gives its measures to the renderer and to the registry alike. The
-commander meets such a part at the height he is at: it stops his head from below and his
-shoulder from the side, and it carries him when he comes down on it. It is never a face or
-a ledge to climb, so he goes up the wall beside it. A building battered below 70 % health
-is drawn without its hanging parts, and `BuildingRoof::battered` keeps them off the
-profile until it is repaired. A gate's bridge is a floor above and a ceiling below in the same way. The treads of a wall
-stair stand in the way from the side and catch whoever falls onto them, whoever owns the
-wall.
-
-A climb costs the usual jump plus 8 stamina per metre of ascent. Catching
-a ledge in flight only charges for the remaining climb. Dodge releases a
-grip before the feet cross the lip. Stagger or loss of support can also
-break the climb. Steering away and pressing Jump during a high climb spends
-one jump to spring away. Low vaults preserve speed while moving forward.
-
-The temporary `CommanderClimbComponent` records one crossing. It disappears
-on release or landing. The ordinary foot offset carries the height of roofs and
-wall walks alike. No building changes its grid passability. Releasing control on a roof uses the same ground recovery as
-other obstructed positions, then the commander drops to street level.
+The climb component lasts for one crossing. Landing on a roof changes the
+commander's height and leaves the navigation grid unchanged. A climb itself
+has zero stamina cost in [the locomotion code](../game/commander/commander_locomotion.cpp).
+A jump to reach the wall still costs stamina.
 
 ### On the back of an animal
 
-`CommanderRideComponent` names the animal a led commander is on and how far he
-is with getting on or off it. It is all the state there is: `mount_under()`,
-`rider_of()` and the rest in `game/core/commander_ride.h` are read from it.
-While he rides, his own position stays the truth. The motor moves the seat
-with the long body of the animal round it, and the animal is put under him at
-the end of the tick. The rider's own yaw is the way he looks. The animal keeps
-its own, and turns no faster than `MountBuild` allows at its pace.
+Press J beside a stable horse or a friendly elephant to mount.
+[`CommanderRideComponent`](../game/core/commander_ride.h) records the
+mount and the transition on or off it. The rider's position drives the
+animation and movement of the pair. The motor moves the seat with clearance
+for the animal, then positions the animal under the rider at the end of the
+tick. The rider looks independently of the mount's slower turn.
 
-`CommanderRuntime::clear_way()` looks ahead as far as the animal gets in a third
-of a second and takes the nearest way round what stands there. Where it has no
-room to turn it goes straight on, or backs out.
-
-An elephant stays the unit it is, with its owner and its health. Only its
-orders are dropped, every tick, and a raft no longer waits for it. A horse from
-a stable is no unit. Nobody selects it, counts it or attacks it, and
-`SaddleHorseSystem` moves it only when it has lost its rider at speed: it runs
-out, and pulls up before whatever is in its way.
+[`CommanderRuntime::clear_way()`](../game/commander/commander_riding.cpp)
+looks about 0.35 seconds ahead for a clear heading. When the animal lacks
+room to turn it can continue straight or back out. A ridden elephant retains
+its owner and health, but its ordinary orders are cleared. A stable horse
+cannot be selected, counted or attacked as a troop. If it loses its rider
+at speed, it runs on and slows before the next obstacle.
 
 ## Changing movement safely
 
-- Ask `CommandService`'s shared queries; do not re-derive terrain or grid
-  answers.
-- Never write units into the grid.
-- A new blocker needs a cell value, a place in the composition order, a dirty
-  rectangle whenever it appears or disappears, and a test that it blocks and
-  clears.
-- Any fix for "a unit never arrives" needs a scenario test with a time budget.
-- Measure before claiming a navigation cost changed: `arena --profile` and
-  `sim_benchmark` print per-tick counters (searches, cells expanded, cache hits,
-  dirty cells rebuilt).
+For a new blocker, check how the grid represents it, what can reopen its
+cells and which region becomes dirty when it appears or disappears. Test
+both placing and removing it. For an arrival bug, set a time limit and
+check the outcome of the order as well as the final position.
 
-| File                                              | Owns                                                       |
-| ------------------------------------------------- | ---------------------------------------------------------- |
-| `game/systems/navigation/pathfinding*.{h,cpp}`    | the grid, its composition, A*, regions                     |
-| `game/systems/movement/command_service.*`         | order entry, shared walkability queries                    |
-| `game/systems/movement/`                          | route following, avoidance, motor, contact, stall recovery |
-| `game/systems/movement/movement_orders_group.cpp` | group corridors and lanes                                  |
-| `game/core/wall_walk_geometry.h`                  | the measures of walls, walks, stairs and gatehouses        |
-| `game/systems/navigation/wall_walk_*.{h,cpp}`     | the walks on the walls, and the ways up, along and down    |
-| `game/systems/wall_walk_system.cpp`               | leading companies over them                                |
-| `game/util/{turned_box,box_field,box_walk}.h`     | boxes on the ground, finding the near ones, passing them   |
+The [recovery tests](../tests/headless/stuck_recovery_test.cpp) include
+a sealed objective, an invalid spawn, a replacement order and a formation
+wider than a gate. After building the [test suite](../tests/README.md),
+run them from the repository root.
+
+```sh
+build/bin/combat_balance_tests --gtest_filter='StuckRecoveryTest.*'
+```
+
+When a change affects performance, compare the same scenario before and
+after. The [navigation counters](../game/core/nav_profile.cpp) distinguish
+search work (`cells_expanded`), reuse (`route_cache_hits` and
+`route_cache_misses`) and grid updates (`dirty_cells_rebuilt`).

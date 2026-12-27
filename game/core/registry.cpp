@@ -68,7 +68,7 @@ auto Registry::create_entity_with_id(EntityID entity_id) -> EntityID {
     for (std::size_t i = previous_size; i < index; ++i) {
       m_free_slots.push_back(static_cast<std::uint32_t>(i));
     }
-  } else {
+  } else if (!m_slots[index].alive) {
     std::erase(m_free_slots, index);
   }
 

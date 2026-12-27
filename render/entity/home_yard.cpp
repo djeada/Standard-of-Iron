@@ -6,6 +6,9 @@
 #include <cstdint>
 
 #include "render/entity/building_decay.h"
+#include "render/entity/garden_herbs.h"
+#include "render/entity/market_goods.h"
+#include "render/entity/pottery.h"
 
 namespace Render::GL {
 namespace {
@@ -38,19 +41,14 @@ void add_jar(BuildingArchetypeDesc& desc,
              float scale,
              const QVector3D& clay,
              const QVector3D& band) {
-  auto const at = [&](float y) {
-    return foot + QVector3D(0.0F, y * scale, 0.0F);
-  };
-  float const r = 0.070F * scale;
-  desc.add_cone(at(0.050F), at(-0.004F), r * 0.95F, clay, k_building_state_mask_intact);
-  desc.add_cylinder(at(0.048F), at(0.180F), r, clay, k_building_state_mask_intact);
-  desc.add_cylinder(
-      at(0.118F), at(0.132F), r * 1.02F, band, k_building_state_mask_intact);
-  desc.add_cone(at(0.178F), at(0.262F), r, clay, k_building_state_mask_intact);
-  desc.add_cylinder(
-      at(0.226F), at(0.288F), r * 0.36F, clay, k_building_state_mask_intact);
-  desc.add_cylinder(
-      at(0.280F), at(0.296F), r * 0.52F, band, k_building_state_mask_intact);
+  add_pottery(desc,
+              VesselForm::WaterJar,
+              foot,
+              foot + QVector3D(0, .296F * scale, 0),
+              .070F * scale,
+              clay,
+              band,
+              k_building_state_mask_intact);
 }
 
 void add_wall_foot_wear(BuildingArchetypeDesc& desc, const HomeYardStyle& style) {
@@ -80,6 +78,36 @@ void add_wall_foot_wear(BuildingArchetypeDesc& desc, const HomeYardStyle& style)
 }
 
 } // namespace
+
+void add_door_fittings(BuildingArchetypeDesc& desc,
+                       float face,
+                       float leaf_half,
+                       const QVector3D& wood,
+                       const QVector3D& bronze) {
+  BuildingPartLabel const label(desc, "door_fittings");
+  constexpr auto intact = k_building_state_mask_intact;
+  BuildingPartMaterial const timber(desc, k_building_material_wood);
+  for (float side : {-1.F, 1.F}) {
+    float const x = side * (leaf_half + .012F);
+    for (float rail : {.311F, .567F}) {
+      desc.add_box({x, rail, face + .006F}, {leaf_half, .023F, .008F}, wood, intact);
+    }
+    for (float seam : {-.33F, .33F}) {
+      desc.add_box({x + seam * leaf_half, .439F, face + .001F},
+                   {.004F, .108F, .003F},
+                   wood * .78F,
+                   intact);
+    }
+    BuildingPartMaterial const metal(desc, k_building_material_metal);
+    QVector3D const at(side * .075F, .422F, face);
+    desc.add_rotated_box(at + QVector3D(0, 0, .006F),
+                         {.032F, .032F, .01F},
+                         {0, 0, 45},
+                         bronze * .70F,
+                         intact);
+    desc.add_cylinder(at, at + QVector3D(0, 0, .038F), .018F, bronze, intact);
+  }
+}
 
 void add_home_yard(BuildingArchetypeDesc& desc, const HomeYardStyle& style) {
   float const p = style.plinth_half;
@@ -136,11 +164,13 @@ void add_home_yard(BuildingArchetypeDesc& desc, const HomeYardStyle& style) {
         -0.44F + 0.125F * static_cast<float>(plant) + jitter(plant_seed, 1) * 0.03F;
     float const height = 0.07F + decay_hash(plant_seed) * 0.08F;
     QVector3D const base(bed_x + jitter(plant_seed, 2) * 0.03F, 0.102F, z);
-    desc.add_cone(base,
-                  base + QVector3D(0.0F, height, 0.0F),
-                  0.050F + decay_hash(plant_seed + 5) * 0.022F,
-                  leaf(seed, plant),
-                  k_building_state_mask_intact);
+    BuildingPartMaterial const herb(desc, k_building_material_plant);
+    desc.add_axial_mesh(garden_herbs,
+                        base,
+                        base + QVector3D(0.0F, height, 0.0F),
+                        0.050F + decay_hash(plant_seed + 5) * 0.022F,
+                        leaf(seed, plant),
+                        k_building_state_mask_intact);
     if (decay_hash(plant_seed + 9) > 0.55F) {
       auto const bloom =
           k_blossoms[static_cast<std::size_t>(plant) % k_blossoms.size()];
@@ -161,36 +191,30 @@ void add_home_yard(BuildingArchetypeDesc& desc, const HomeYardStyle& style) {
           style.clay,
           style.clay_dark);
   QVector3D const pithos(w * 0.55F, 0.0F, -(p + 0.12F));
-  desc.add_cylinder(pithos,
-                    pithos + QVector3D(0.0F, 0.15F, 0.0F),
-                    0.105F,
-                    style.clay,
-                    k_building_state_mask_intact);
-  desc.add_cone(pithos + QVector3D(0.0F, 0.148F, 0.0F),
-                pithos + QVector3D(0.0F, 0.215F, 0.0F),
-                0.105F,
-                style.clay,
-                k_building_state_mask_intact);
-  desc.add_cylinder(pithos + QVector3D(0.0F, 0.196F, 0.0F),
-                    pithos + QVector3D(0.0F, 0.208F, 0.0F),
-                    0.060F,
-                    k_plank,
-                    k_building_state_mask_intact);
+  add_pottery(desc,
+              VesselForm::StoreJar,
+              pithos,
+              pithos + QVector3D(0, .223F, 0),
+              .105F,
+              style.clay,
+              style.clay_dark,
+              k_building_state_mask_intact);
+  MarketGoodsPalette supplies{};
+  supplies.rope = k_plank;
   for (int sack = 0; sack < 3; ++sack) {
     QVector3D const at(w * 0.55F - 0.20F - 0.11F * static_cast<float>(sack % 2),
                        0.0F,
                        -(p + 0.08F + 0.05F * static_cast<float>(sack / 2)));
     float const lift = sack == 2 ? 0.085F : 0.0F;
-    desc.add_cylinder(at + QVector3D(0.0F, lift, 0.0F),
-                      at + QVector3D(0.0F, lift + 0.09F, 0.0F),
-                      0.055F,
-                      k_sack * (0.94F + decay_hash(seed + sack * 3) * 0.10F),
-                      k_building_state_mask_intact);
-    desc.add_cone(at + QVector3D(0.0F, lift + 0.088F, 0.0F),
-                  at + QVector3D(0.0F, lift + 0.118F, 0.0F),
-                  0.050F,
-                  k_sack * 0.92F,
-                  k_building_state_mask_intact);
+    supplies.burlap = k_sack * (0.94F + decay_hash(seed + sack * 3) * 0.10F);
+    add_market_sack(desc,
+                    at + QVector3D(0, lift, 0),
+                    .055F,
+                    .108F,
+                    supplies,
+                    {},
+                    false,
+                    k_building_state_mask_intact);
   }
 
   add_wall_foot_wear(desc, style);

@@ -31,6 +31,7 @@ signals:
 private:
   QString m_current_language;
   QTranslator* m_translator;
+  QTranslator* m_mod_translator = nullptr;
   QStringList m_available_languages;
   bool m_language_is_temporary = false;
 

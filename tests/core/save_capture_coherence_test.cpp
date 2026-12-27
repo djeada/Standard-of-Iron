@@ -12,6 +12,7 @@
 #include <string>
 #include <thread>
 
+#include "app/persistence/saved_match_state.h"
 #include "game/core/component.h"
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
@@ -73,6 +74,29 @@ protected:
 };
 
 } // namespace
+
+TEST(SavedMatchStateTest, ExistingKeysRoundTripAndEmptySectionsStayAbsent) {
+  const QJsonObject original{{"title", "Lacus"},
+                             {"mission_waves", QJsonObject{{"wave", 2}}},
+                             {"mission_stages", QJsonObject{{"stage", 3}}},
+                             {"commander_messages", QJsonObject{{"line", 4}}},
+                             {"commander_view", QJsonObject{{"active", true}}},
+                             {"tutorial", QJsonObject{{"step", 5}}},
+                             {"battle_stats", QJsonObject{{"defeated", 6}}}};
+  const auto match = App::Core::SavedMatchState::read_from(original);
+  EXPECT_EQ(match.waves.value("wave").toInt(), 2);
+  EXPECT_EQ(match.stages.value("stage").toInt(), 3);
+  EXPECT_EQ(match.messages.value("line").toInt(), 4);
+  EXPECT_TRUE(match.commander_view.value("active").toBool());
+  EXPECT_EQ(match.tutorial.value("step").toInt(), 5);
+  EXPECT_EQ(match.battle_stats.value("defeated").toInt(), 6);
+
+  QJsonObject metadata{{"title", "Lacus"}};
+  App::Core::SavedMatchState{}.write_to(metadata);
+  EXPECT_EQ(metadata.size(), 1);
+  match.write_to(metadata);
+  EXPECT_EQ(metadata, original);
+}
 
 TEST_F(SaveCaptureCoherenceTest, SerializedWorldCarriesTheSessionTickAndDrawCount) {
   SessionContext session;
@@ -188,7 +212,8 @@ TEST_F(SaveCaptureCoherenceTest, MetadataReadInsideTheCaptureLockIsNeverTorn) {
 TEST_F(SaveCaptureCoherenceTest, TheSaveCaptureAlwaysRunsUnderTheFrameLock) {
   const auto root = find_repo_root();
   ASSERT_FALSE(root.empty());
-  const std::string source = read_text(root / "app" / "core" / "game_engine.cpp");
+  const std::string source =
+      read_text(root / "app" / "core" / "game_engine_persistence.cpp");
   ASSERT_FALSE(source.empty());
 
   const std::size_t capture = source.find("auto GameEngine::capture_save_to_slot(");

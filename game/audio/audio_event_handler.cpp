@@ -19,6 +19,7 @@
 #include "audio_cues.h"
 #include "audio_system.h"
 #include "core/event_manager.h"
+#include "units/iron_dragon_geometry.h"
 #include "units/spawn_type.h"
 
 namespace Game::Audio {
@@ -236,6 +237,10 @@ auto impact_cue_for(const Engine::Core::World* world,
   if (is_led_in_person(world, event.target_id)) {
     // What his own shield takes, his guard has already sounded.
     return event.on_shield ? nullptr : Cue::k_combat_struck;
+  }
+  if (event.attacker_type == Game::Units::SpawnType::IronDragon) {
+    // The fireball has one impact cue, even when it hits a whole formation.
+    return nullptr;
   }
   if (event.target_is_structure && !is_siege_engine(event.attacker_type)) {
     return Cue::k_combat_hit_structure;
@@ -515,6 +520,17 @@ void AudioEventHandler::on_unit_spawned(const Engine::Core::UnitSpawnedEvent& ev
     return;
   }
 
+  // A nearby enemy should hear a dragon rise too. Keep this spatial so a
+  // distant shrine does not announce itself as a global recruitment alert.
+  if (event.spawn_type == Game::Units::SpawnType::IronDragon) {
+    WorldPoint where;
+    if (entity_point(m_world, event.unit_id, where)) {
+      where.y += Game::Units::IronDragonGeometry::k_flight_height;
+      play_cue_at(Cue::k_combat_dragon_rouse, where);
+    }
+    return;
+  }
+
   if (!m_audience.includes(event.owner_id)) {
     return;
   }
@@ -569,10 +585,13 @@ void AudioEventHandler::on_unit_died(const Engine::Core::UnitDiedEvent& event) {
     return;
   }
 
+  auto const* death = event.spawn_type == Game::Units::SpawnType::IronDragon
+                          ? Cue::k_combat_dragon_fall
+                          : Cue::k_combat_death;
   if (located) {
-    play_cue_at(Cue::k_combat_death, where, get_volume_variation());
+    play_cue_at(death, where, get_volume_variation());
   } else {
-    play_cue(Cue::k_combat_death, get_volume_variation());
+    play_cue(death, get_volume_variation());
   }
 
   if (m_audience.is_local(event.owner_id)) {

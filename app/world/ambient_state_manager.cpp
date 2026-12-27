@@ -145,8 +145,8 @@ auto AmbientStateManager::observe_state(Engine::Core::World* world,
   if (is_threat_nearby(world, local_owner_id)) {
     return Engine::Core::AmbientState::TENSE;
   }
-  if (world == nullptr && entity_cache.enemy_barracks_alive &&
-      entity_cache.player_barracks_alive) {
+  if (world == nullptr && entity_cache.enemy_barracks_alive() &&
+      entity_cache.player_barracks_alive()) {
     return Engine::Core::AmbientState::TENSE;
   }
   return Engine::Core::AmbientState::PEACEFUL;

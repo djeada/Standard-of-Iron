@@ -292,7 +292,10 @@ TEST(NationLoader, IronSepulcherMetadataLoadsAsNonPlayableRoster) {
   EXPECT_FALSE(it->has_economy);
   EXPECT_EQ(it->ai_profile, "sepulcher_defense");
   EXPECT_FALSE(it->selectable_in_skirmish);
-  ASSERT_EQ(it->available_troops.size(), 3U);
+  ASSERT_EQ(it->available_troops.size(), 4U);
+  auto const* dragon = it->get_troop(Game::Units::TroopType::IronDragon);
+  ASSERT_NE(dragon, nullptr);
+  EXPECT_EQ(dragon->max_squads, 1);
   EXPECT_NE(it->get_troop(Game::Units::TroopType::SkeletonSwordsman), nullptr);
   EXPECT_NE(it->get_troop(Game::Units::TroopType::SkeletonArcher), nullptr);
   EXPECT_NE(it->get_troop(Game::Units::TroopType::GravePriest), nullptr);
@@ -333,6 +336,14 @@ TEST(NationLoader, IronSepulcherProfilesResolveUndeadRenderers) {
   EXPECT_EQ(grave_priest.visuals.renderer_id, "troops/iron_sepulcher/grave_priest");
   EXPECT_TRUE(skeleton_archer.has_ability("cursed_arrow_volley"));
   EXPECT_TRUE(grave_priest.has_ability("fireball"));
+
+  const auto dragon = profiles.get_profile(Game::Systems::NationID::IronSepulcher,
+                                           Game::Units::TroopType::IronDragon);
+  EXPECT_EQ(dragon.visuals.renderer_id, "troops/iron_sepulcher/iron_dragon");
+  EXPECT_TRUE(dragon.has_ability("fireball"));
+  EXPECT_EQ(dragon.individuals_per_unit, 1);
+  EXPECT_TRUE(dragon.combat.can_ranged);
+  EXPECT_FALSE(dragon.combat.can_melee);
 }
 
 TEST(NationLoader, CarthageAlliesRoundTripNationIds) {

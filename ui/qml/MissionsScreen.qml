@@ -107,8 +107,8 @@ Item {
                 parts.push(unit.commander);
                 continue;
             }
-            var label = EconomyGuide.item_label(String(unit.type));
-            if (label === unit.type)
+            var label = unit.display_name || EconomyGuide.item_label(String(unit.type));
+            if (!unit.display_name && label === unit.type)
                 label = Design.Icons.humanise(String(unit.type));
             parts.push(qsTr("%1 × %2").arg(Design.Numerals.grouped(unit.count)).arg(label));
         }
@@ -157,6 +157,8 @@ Item {
     function player_faction_label(mission) {
         if (!mission)
             return "";
+        if (mission.player_nation_name)
+            return String(mission.player_nation_name);
         var raw = String(mission.player_nation || mission.player_faction || "").toLowerCase();
         if (raw.length === 0)
             return "";
@@ -326,6 +328,7 @@ Item {
                                 objectName: "missionRowTitle"
                                 Layout.fillWidth: true
                                 text: row.modelData ? String(row.modelData.title) : ""
+                                textFormat: Text.PlainText
                                 color: row.is_selected ? Design.Theme.accent : Design.Theme.textPrimary
                                 font.family: Design.Typography.displayFamily
                                 font.pixelSize: Design.Typography.body
@@ -342,6 +345,7 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     text: row.modelData && row.modelData.map_name ? String(row.modelData.map_name) : ""
+                                    textFormat: Text.PlainText
                                     color: Design.Theme.textSecondary
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.caption
@@ -450,6 +454,7 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             text: root.selected ? String(root.selected.title) : ""
+                            textFormat: Text.PlainText
                             color: Design.Theme.textPrimary
                             font.family: Design.Typography.displayFamily
                             font.pixelSize: root.shallow ? Design.Typography.heading : Design.Typography.title
@@ -473,6 +478,7 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 text: root.mission_meta(root.selected)
+                                textFormat: Text.PlainText
                                 color: Design.Theme.textSecondary
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.label
@@ -595,6 +601,7 @@ Item {
                             Layout.fillWidth: true
                             visible: text.length > 0
                             text: root.selected && root.selected.summary ? String(root.selected.summary) : ""
+                            textFormat: Text.PlainText
                             color: Design.Theme.textPrimary
                             font.family: Design.Typography.displayFamily
                             font.pixelSize: Design.Typography.body

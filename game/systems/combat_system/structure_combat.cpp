@@ -217,6 +217,7 @@ auto structure_attack_profile(const Engine::Core::Entity* attacker)
     profile.impact_height = 0.75F;
     profile.impact_style = StructureImpactStyle::Elephant;
     break;
+  case SpawnType::IronDragon:
   case SpawnType::GravePriest:
   case SpawnType::Philosopher:
     profile.damage_multiplier = 0.35F;

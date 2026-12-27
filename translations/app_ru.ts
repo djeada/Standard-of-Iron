@@ -1106,7 +1106,7 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
     <message>
         <source>Close weapon</source>
-        <translation>Ближнее оружие</translation>
+        <translation>Оружие ближнего боя</translation>
     </message>
     <message>
         <source>Favoured weapon: includes the %1% mastery bonus.</source>
@@ -6442,11 +6442,11 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
     <message>
         <source>This save will load</source>
-        <translation>Это сохранение загрузится</translation>
+        <translation>Это сохранение можно загрузить</translation>
     </message>
     <message>
         <source>This save will not load</source>
-        <translation>Это сохранение не загрузится</translation>
+        <translation>Это сохранение нельзя загрузить</translation>
     </message>
     <message>
         <source>&quot;%1&quot; decompressed cleanly and contains a complete battlefield.</source>
@@ -7154,7 +7154,7 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
     <message>
         <source>Commander</source>
-        <translation>Командир</translation>
+        <translation>Полководец</translation>
     </message>
     <message>
         <source>Colour</source>
@@ -7272,11 +7272,11 @@ This may be a skirmish, or objectives have not been configured.</source>
     <name>MainMenu</name>
     <message>
         <source>Play Skirmish</source>
-        <translation>Сыграть стычку</translation>
+        <translation>Начать стычку</translation>
     </message>
     <message>
-        <source>Choose the field and deploy armies</source>
-        <translation>Выберите поле и расставьте армии</translation>
+        <source>Choose a battlefield and deploy your armies</source>
+        <translation>Выберите поле боя и расставьте войска</translation>
     </message>
     <message>
         <source>Battle</source>
@@ -7287,8 +7287,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Задания</translation>
     </message>
     <message>
-        <source>One small field, one order to carry out</source>
-        <translation>Одно небольшое поле, один приказ к исполнению</translation>
+        <source>Choose a standalone mission and complete its objectives</source>
+        <translation>Выберите отдельную миссию и выполните все задачи</translation>
     </message>
     <message>
         <source>Detail</source>
@@ -7299,8 +7299,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Кампания</translation>
     </message>
     <message>
-        <source>March through the Second Punic War</source>
-        <translation>Пройдите Вторую Пуническую войну</translation>
+        <source>Fight the battles of the Second Punic War</source>
+        <translation>Примите участие в сражениях Второй Пунической войны</translation>
     </message>
     <message>
         <source>War Map</source>
@@ -7311,8 +7311,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Обучение</translation>
     </message>
     <message>
-        <source>Learn to command in a guided first battle</source>
-        <translation>Научитесь командовать в первом бою</translation>
+        <source>Learn to command your troops in a guided battle</source>
+        <translation>Научитесь командовать войсками в учебном бою</translation>
     </message>
     <message>
         <source>Training</source>
@@ -7331,16 +7331,16 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Приказы</translation>
     </message>
     <message>
-        <source>Record the current campaign state</source>
-        <translation>Записать нынешнее состояние кампании</translation>
+        <source>Save your progress in this battle</source>
+        <translation>Сохраните ход текущего сражения</translation>
     </message>
     <message>
         <source>Archive</source>
         <translation>Архив</translation>
     </message>
     <message>
-        <source>Return to a saved command</source>
-        <translation>Вернуться к сохранённому командованию</translation>
+        <source>Choose a saved game to resume</source>
+        <translation>Выберите сохранение, чтобы продолжить игру</translation>
     </message>
     <message>
         <source>Return</source>
@@ -7431,8 +7431,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Далее</translation>
     </message>
     <message>
-        <source>Return to the most recent save</source>
-        <translation>Вернуться к последнему сохранению</translation>
+        <source>Resume from your latest save</source>
+        <translation>Продолжите игру с последнего сохранения</translation>
     </message>
     <message>
         <source>Resume</source>
@@ -7451,8 +7451,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Закрыть меню и продолжить бой</translation>
     </message>
     <message>
-        <source>Fight this battle again from the start</source>
-        <translation>Провести эту битву с самого начала</translation>
+        <source>Restart this battle from the beginning</source>
+        <translation>Начните этот бой заново</translation>
     </message>
     <message>
         <source>Again</source>
@@ -8928,8 +8928,8 @@ Unseen: never scouted.</source>
         <translation>Ваше командование падает — и крылья складываются внутрь.</translation>
     </message>
     <message>
-        <source>Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one.</source>
-        <translation>Восемьсот древесины и двести камня, а ближнюю рощу свела прошлая артель. Значит, глубокие сосны, значит, долгая дорога, значит, то, что живёт в глубоких соснах, на нас поглядит. Колонна возвращается в сумерках и не ждёт. Раздели артель. Дай дальней охрану.</translation>
+        <source>Eight hundred timber and 210 stone by dusk. The last crew stripped the near grove. Split up and escort the crew taking the long road into the pines. The column won’t wait.</source>
+        <translation>800 единиц древесины и 210 камня до сумерек. Прошлая бригада вырубила ближнюю рощу. Разделитесь и сопроводите тех, кто пойдёт дальней дорогой в сосновый бор. Колонна ждать не будет.</translation>
     </message>
     <message>
         <source>Fill the levy out of the Pinewater cut: eight hundred of timber and two hundred and ten of stone, cut and carried home before the column comes back through at dusk.</source>
@@ -10045,7 +10045,7 @@ Unseen: never scouted.</source>
     </message>
     <message>
         <source>One bridge, two ridges and a gate. Bows on both ridges, spears behind the gate, and nobody stands on that bridge unless I am standing on it with him. The dead do not tire, so we do not stand where they can reach us for longer than we must.</source>
-        <translation>Один мост, два гребня и сотню человек.</translation>
+        <translation>Один мост, две гряды холмов и ворота. Лучников — на обе гряды, копейщиков — за ворота. Никому не стоять на мосту, если я сам не стою рядом. Мёртвые не знают усталости, так что не остаёмся в пределах их досягаемости ни мгновением дольше, чем нужно.</translation>
     </message>
     <message>
         <source>One officer and no line. The dead do not slow down for one man.</source>
@@ -10056,16 +10056,8 @@ Unseen: never scouted.</source>
         <translation>Отведите разбитые ряды за ворота и поставьте на гребень свежих людей. С мёртвыми никто не дерётся в открытом поле.</translation>
     </message>
     <message>
-        <source>That is the whole of the barrows on the road, kings and all. Hold this one and nothing else comes out of the ground until spring.</source>
-        <translation>Это все курганы разом, вместе с королями. Выдержите эту волну, и до весны из земли больше ничего не выйдет.</translation>
-    </message>
-    <message>
-        <source>The barrows are opening. Let them come to the bridge; every one of them has to cross it, and it is only seven paces wide.</source>
-        <translation>Курганы раскрываются. Пусть идут к мосту: каждому из них придётся по нему пройти, а он всего семь шагов в ширину.</translation>
-    </message>
-    <message>
-        <source>The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men.</source>
-        <translation>Курганы на северном берегу раскрылись, и всё, что в них лежало, идёт на юг. Через Серую Воду ведёт лишь один мост. Удержите его против четырёх восстаний мёртвых, каждое больше предыдущего, имея стену, два гребня и слишком мало людей.</translation>
+        <source>Hold the bridge over the Grey Water through four risings of the dead. Reinforce the gate between waves. Keep archers on both ridges for the Cinder Warden, the dragon buried beneath the road.</source>
+        <translation>Удержите мост через Серую Воду, отразив четыре волны мёртвых. Между волнами укрепляйте ворота. Держите лучников на обеих грядах, чтобы встретить Стража Пепла, дракона, погребённого под дорогой.</translation>
     </message>
     <message>
         <source>The bridge is gone. Take the south road and do not stop, and do not look back at who is following.</source>
@@ -10084,8 +10076,8 @@ Unseen: never scouted.</source>
         <translation>Первое восстание</translation>
     </message>
     <message>
-        <source>The last rising</source>
-        <translation>Последнее восстание</translation>
+        <source>The Cinder Warden</source>
+        <translation>Страж Пепла</translation>
     </message>
     <message>
         <source>The second rising</source>
@@ -10436,8 +10428,8 @@ Unseen: never scouted.</source>
         <translation>Вы проигрываете, если гибнет ваш полководец. Держите его за копьями: если он падёт, всё войско дрогнет и битва окончена.</translation>
     </message>
     <message>
-        <source>The barrow diggers</source>
-        <translation>Раскопщики курганов</translation>
+        <source>The barrow bowmen</source>
+        <translation>Лучники с курганов</translation>
     </message>
     <message>
         <source>The last cohort</source>
@@ -10640,8 +10632,8 @@ Unseen: never scouted.</source>
         <translation>Отразите обе волны мертвецов на Поле курганов.</translation>
     </message>
     <message>
-        <source>Defeat the guardians and hold the Iron Sepulcher.</source>
-        <translation>Одолейте стражей и удержите Железную Гробницу.</translation>
+        <source>Slay the Iron Dragon and its guardians, then hold the Iron Sepulcher.</source>
+        <translation>Убейте Железного дракона и его стражей, затем удержите Железную Гробницу.</translation>
     </message>
     <message>
         <source>Drowned Chapel</source>
@@ -10676,8 +10668,8 @@ Unseen: never scouted.</source>
         <translation>Я сам проведу перекличку. На этот раз можете отвечать.</translation>
     </message>
     <message>
-        <source>My name this time. Form up between the statues. Let them come to us.</source>
-        <translation>На этот раз моё имя. Стройтесь между статуями. Пусть идут к нам.</translation>
+        <source>My name this time. Spears between the statues. Archers, take opposite flanks and hold position.</source>
+        <translation>На этот раз моё имя. Копейщики — между статуями! Лучники, займите оба фланга и удерживайте позиции.</translation>
     </message>
     <message>
         <source>North Watch</source>
@@ -10686,10 +10678,6 @@ Unseen: never scouted.</source>
     <message>
         <source>Now to the shrine. Hold it until our standard goes up.</source>
         <translation>Теперь к святилищу. Держитесь, пока не поднимется наше знамя.</translation>
-    </message>
-    <message>
-        <source>One last rank coming up. Close the gaps. I want every man here for the count.</source>
-        <translation>Поднимается последняя шеренга. Сомкните ряды. Хочу видеть всех на перекличке.</translation>
     </message>
     <message>
         <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
@@ -10740,8 +10728,8 @@ Unseen: never scouted.</source>
         <translation>Лекарства уже в лазарете. На рассвете стража снова печёт хлеб.</translation>
     </message>
     <message>
-        <source>The list ends at the Iron Sepulcher. The high road runs north, the tomb road east.</source>
-        <translation>Список заканчивается в Железной Гробнице. Верхняя дорога ведёт на север, путь через склепы — на восток.</translation>
+        <source>The bowmen know what sleeps under the shrine. Keep them alive. Take the high road north or the tomb road east.</source>
+        <translation>Лучники знают, что спит под святилищем. Не дайте им погибнуть. Идите по верхней дороге на север или через склепы на восток.</translation>
     </message>
     <message>
         <source>The roll goes on. Now they&apos;re reading our names.</source>
@@ -10788,8 +10776,8 @@ Unseen: never scouted.</source>
         <translation>Разбейте все пять колонн у брода.</translation>
     </message>
     <message>
-        <source>Break all four risings on the bridge.</source>
-        <translation>Отбейте все четыре восстания мёртвых на мосту.</translation>
+        <source>Break all four risings and bring down the Cinder Warden.</source>
+        <translation>Отбейте все четыре волны мёртвых и сбейте Стража Пепла.</translation>
     </message>
     <message>
         <source>Bring home 800 timber and 210 stone.</source>
@@ -11071,6 +11059,18 @@ Unseen: never scouted.</source>
         <source>Break the old grave north of your hill before the Romans count its dead as theirs.</source>
         <translation>Разорите старую могилу к северу от вашего холма, пока римляне не записали её мёртвых в свои.</translation>
     </message>
+    <message>
+        <source>The Cinder Warden is coming over the water. Get another company of archers up there. Leave four paces between companies and hold position. If the ground glows, move!</source>
+        <translation>Страж Пепла летит над водой. Ещё одну роту лучников наверх! Между ротами оставьте четыре шага и держите позиции. Если земля засияет, бегите!</translation>
+    </message>
+    <message>
+        <source>The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.</source>
+        <translation>Курганы раскрываются. Пусть первые ряды подойдут к мосту. Семь шагов в ширину, и ни шагу мы не уступим.</translation>
+    </message>
+    <message>
+        <source>Wings above the tombs! If a ring of fire forms under you, run clear. Archers, aim between the ribs!</source>
+        <translation>Крылья над гробницами! Если под ногами появится огненное кольцо, выбегайте за его пределы. Лучники, цельтесь между рёбер!</translation>
+    </message>
 </context>
 <context>
     <name>MissionsScreen</name>
@@ -11191,7 +11191,7 @@ Unseen: never scouted.</source>
     </message>
     <message>
         <source>Commander</source>
-        <translation>Командир</translation>
+        <translation>Полководец</translation>
     </message>
     <message>
         <source>Battlefield</source>
@@ -11789,6 +11789,98 @@ Right-click to cancel.</source>
         <translation>Отменяет последний заказ на эту единицу в этом храме и отключает повтор обучения. Затраты не возмещаются.</translation>
     </message>
     <message>
+        <source>Send civilians</source>
+        <translation>Отправлять жителей</translation>
+    </message>
+    <message>
+        <source>by itself</source>
+        <translation>сам</translation>
+    </message>
+    <message>
+        <source>on your word</source>
+        <translation>по вашему слову</translation>
+    </message>
+    <message>
+        <source>This home raises its civilians while food allows, and they walk to a barracks with room on their own. Click to recruit and deliver them yourself.</source>
+        <translation>Этот дом растит жителей, пока хватает еды, и они сами идут в казарму со свободным местом. Щёлкните, чтобы набирать и доставлять их самому.</translation>
+    </message>
+    <message>
+        <source>This home waits for you. Recruit civilians here and send them to a barracks with Deliver. Click to let it do both by itself.</source>
+        <translation>Этот дом ждёт вас. Набирайте здесь жителей и отправляйте их в казарму командой «Доставить». Щёлкните, чтобы он делал и то и другое сам.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 raised</source>
+        <translation>Выращено %1 из %2</translation>
+    </message>
+    <message>
+        <source>Reserve %1 / %2</source>
+        <translation>Резерв %1 / %2</translation>
+    </message>
+    <message>
+        <source>Next levy</source>
+        <translation>Следующий набор</translation>
+    </message>
+    <message>
+        <source>in %1 s</source>
+        <translation>через %1 с</translation>
+    </message>
+    <message>
+        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
+        <translation>Резерв исчерпан: в запасе %1 чел., самый дешёвый рекрут требует %2. Гражданские, нанятые в Доме, приводят больше людей.</translation>
+    </message>
+    <message>
+        <source>Harvest</source>
+        <translation>Урожай</translation>
+    </message>
+    <message>
+        <source>%1 food</source>
+        <translation>%1 еды</translation>
+    </message>
+    <message>
+        <source>Harvests so far</source>
+        <translation>Собрано урожаев</translation>
+    </message>
+    <message>
+        <source>Ripe</source>
+        <translation>Созрело</translation>
+    </message>
+    <message>
+        <source>%1% grown</source>
+        <translation>созрело: %1%</translation>
+    </message>
+    <message>
+        <source>A builder is on its way to harvest.</source>
+        <translation>Строитель уже идёт на жатву.</translation>
+    </message>
+    <message>
+        <source>Send a builder with Collect, or leave Auto Gather running.</source>
+        <translation>Отправьте строителя приказом «Собрать» либо оставьте автосбор включённым.</translation>
+    </message>
+    <message>
+        <source>Upkeep</source>
+        <translation>Содержание</translation>
+    </message>
+    <message>
+        <source>%1 gold a minute</source>
+        <translation>%1 золота в минуту</translation>
+    </message>
+    <message>
+        <source>Trade brings</source>
+        <translation>Торговля приносит</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>В очереди</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 из %2</translation>
+    </message>
+    <message>
+        <source>Elephants %1 / %2</source>
+        <translation>Слоны %1 / %2</translation>
+    </message>
+    <message>
         <source>%1 builders join the crew when construction finishes.</source>
         <translation>После завершения строительства %1 строителей войдут в расчёт.</translation>
     </message>
@@ -12341,98 +12433,6 @@ Build time: %3s</source>
 %1
 Стоимость: %2
 Время постройки: %3 с</translation>
-    </message>
-    <message>
-        <source>Send civilians</source>
-        <translation>Отправлять жителей</translation>
-    </message>
-    <message>
-        <source>by itself</source>
-        <translation>сам</translation>
-    </message>
-    <message>
-        <source>on your word</source>
-        <translation>по вашему слову</translation>
-    </message>
-    <message>
-        <source>This home raises its civilians while food allows, and they walk to a barracks with room on their own. Click to recruit and deliver them yourself.</source>
-        <translation>Этот дом растит жителей, пока хватает еды, и они сами идут в казарму со свободным местом. Щёлкните, чтобы набирать и доставлять их самому.</translation>
-    </message>
-    <message>
-        <source>This home waits for you. Recruit civilians here and send them to a barracks with Deliver. Click to let it do both by itself.</source>
-        <translation>Этот дом ждёт вас. Набирайте здесь жителей и отправляйте их в казарму командой «Доставить». Щёлкните, чтобы он делал и то и другое сам.</translation>
-    </message>
-    <message>
-        <source>%1 of %2 raised</source>
-        <translation>Выращено %1 из %2</translation>
-    </message>
-    <message>
-        <source>Reserve %1 / %2</source>
-        <translation>Резерв %1 / %2</translation>
-    </message>
-    <message>
-        <source>Next levy</source>
-        <translation>Следующий набор</translation>
-    </message>
-    <message>
-        <source>in %1 s</source>
-        <translation>через %1 с</translation>
-    </message>
-    <message>
-        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
-        <translation>Резерв исчерпан: в запасе %1 чел., самый дешёвый рекрут требует %2. Гражданские, нанятые в Доме, приводят больше людей.</translation>
-    </message>
-    <message>
-        <source>Harvest</source>
-        <translation>Урожай</translation>
-    </message>
-    <message>
-        <source>%1 food</source>
-        <translation>%1 еды</translation>
-    </message>
-    <message>
-        <source>Ripe</source>
-        <translation>Созрело</translation>
-    </message>
-    <message>
-        <source>%1% grown</source>
-        <translation>созрело: %1%</translation>
-    </message>
-    <message>
-        <source>A builder is on its way to harvest.</source>
-        <translation>Строитель уже идёт на жатву.</translation>
-    </message>
-    <message>
-        <source>Send a builder with Collect, or leave Auto Gather running.</source>
-        <translation>Отправьте строителя приказом «Собрать» либо оставьте автосбор включённым.</translation>
-    </message>
-    <message>
-        <source>Upkeep</source>
-        <translation>Содержание</translation>
-    </message>
-    <message>
-        <source>%1 gold a minute</source>
-        <translation>%1 золота в минуту</translation>
-    </message>
-    <message>
-        <source>Trade brings</source>
-        <translation>Торговля приносит</translation>
-    </message>
-    <message>
-        <source>Queued</source>
-        <translation>В очереди</translation>
-    </message>
-    <message>
-        <source>%1 of %2</source>
-        <translation>%1 из %2</translation>
-    </message>
-    <message>
-        <source>Elephants %1 / %2</source>
-        <translation>Слоны %1 / %2</translation>
-    </message>
-    <message>
-        <source>Harvests so far</source>
-        <translation>Собрано урожаев</translation>
     </message>
 </context>
 <context>
@@ -13146,8 +13146,8 @@ Build time: %3s</source>
         <translation>Режим</translation>
     </message>
     <message>
-        <source>Switches between tactical RTS view and 3rd-person direct commander combat.</source>
-        <translation>Переключает между тактическим видом и прямым боем полководцем от третьего лица.</translation>
+        <source>Switch between the tactical view and fighting as your commander in third person.</source>
+        <translation>Переключайтесь между тактическим обзором и боем за полководца от третьего лица.</translation>
     </message>
     <message>
         <source>Return</source>
@@ -13955,7 +13955,7 @@ Build time: %3s</source>
     </message>
     <message>
         <source>Place commander rally flag</source>
-        <translation>Поставить знамя сбора полководца</translation>
+        <translation>Установить знамя сбора полководца</translation>
     </message>
     <message>
         <source>Takes priority over anything else on its key while a rally can be placed</source>
@@ -14886,6 +14886,18 @@ Build time: %3s</source>
     <message>
         <source>Merchant</source>
         <translation>Торговец</translation>
+    </message>
+    <message>
+        <source>Curia Julia · Roman Senate</source>
+        <translation>Курия Юлия · Римский сенат</translation>
+    </message>
+    <message>
+        <source>King&apos;s Palace · Byrsa</source>
+        <translation>Царский дворец · Бирса</translation>
+    </message>
+    <message>
+        <source>Admiralty · Cothon</source>
+        <translation>Адмиралтейство · Котон</translation>
     </message>
 </context>
 <context>
@@ -17640,7 +17652,7 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     </message>
     <message>
         <source>Liby-Phoenician Spear</source>
-        <translation>Ливо-финикийское копьё</translation>
+        <translation>Ливийско-финикийский копейщик</translation>
     </message>
     <message>
         <source>Libyan Archer</source>
@@ -17993,6 +18005,26 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</source>
         <translation>Выберите философа, чтобы изучать жилищное строительство или каменную кладку. Два философа могут одновременно работать над разными проектами. Прикажите ему атаковать, и он призовёт молнию, которая ранит и замедляет всех вокруг цели.</translation>
+    </message>
+    <message>
+        <source>Flies over walls and rivers, circles packed ranks and sets the ground beneath them alight.</source>
+        <translation>Перелетает через стены и реки, кружит над сомкнутыми рядами и поджигает землю под ногами воинов.</translation>
+    </message>
+    <message>
+        <source>Iron Dragon</source>
+        <translation>Железный дракон</translation>
+    </message>
+    <message>
+        <source>Watch the ground as its ribs glow. Scatter before it breathes fire and loose arrows while it turns.</source>
+        <translation>Когда рёбра дракона раскалятся, следите за землёй. Рассредоточьтесь, пока он не выдохнул пламя, и осыпьте его стрелами, когда он пойдёт на разворот.</translation>
+    </message>
+    <message>
+        <source>The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried.</source>
+        <translation>Могильные жрецы скрепили кости дракона железными полосами, сорванными с разбитых ворот. Между рёбер они подвесили жаровню и кормили её огонь именами погребённых.</translation>
+    </message>
+    <message>
+        <source>Winged tomb guardian</source>
+        <translation>Крылатый страж гробниц</translation>
     </message>
 </context>
 <context>

@@ -29,10 +29,9 @@ inline const QVector3D k_scutum{0.58F, 0.14F, 0.11F};
 inline const QVector3D k_iron{0.24F, 0.24F, 0.25F};
 inline const QVector3D k_iron_bright{0.46F, 0.46F, 0.48F};
 inline const QVector3D k_iron_hot{0.96F, 0.44F, 0.10F};
-inline const QVector3D k_charcoal{0.10F, 0.09F, 0.09F};
+inline const QVector3D k_charcoal_color{0.10F, 0.09F, 0.09F};
 inline const QVector3D k_brick{0.56F, 0.29F, 0.20F};
 inline const QVector3D k_brick_dark{0.41F, 0.20F, 0.15F};
-inline const QVector3D k_fire{0.98F, 0.50F, 0.12F};
 
 class Author {
 public:
@@ -83,11 +82,6 @@ public:
 private:
   BuildingArchetypeDesc* m_desc;
 };
-
-// A Roman bronze tripod brazier with glowing embers (matching barracks & marketplace).
-void add_roman_brazier(Author& a,
-                       const QVector3D& at,
-                       BuildingStateMask states = k_intact);
 
 void add_scutum(Author& a,
                 const QVector3D& at,

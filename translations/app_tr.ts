@@ -310,7 +310,7 @@
     </message>
     <message>
         <source>YOUR COMMAND</source>
-        <translation>KOMUTAN</translation>
+        <translation>KOMUTANLIĞIN</translation>
     </message>
     <message>
         <source>ARMIES OF THE FIELD</source>
@@ -398,7 +398,7 @@
     </message>
     <message>
         <source>YOUR COMMANDER, IN PERSON</source>
-        <translation>KOMUTANIN, BİZZAT</translation>
+        <translation>KOMUTANININ SAVAŞ PERFORMANSI</translation>
     </message>
     <message>
         <source>%1 felled, none lost</source>
@@ -1106,7 +1106,7 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
     <message>
         <source>Close weapon</source>
-        <translation>Yakın silah</translation>
+        <translation>Yakın dövüş silahı</translation>
     </message>
     <message>
         <source>Favoured weapon: includes the %1% mastery bonus.</source>
@@ -6263,7 +6263,7 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
     <message>
         <source>Army Broken</source>
-        <translation>Ordu Kırıldı</translation>
+        <translation>Ordu bozguna uğradı</translation>
     </message>
     <message>
         <source>Mission Failed</source>
@@ -7271,8 +7271,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Çatışma Oyna</translation>
     </message>
     <message>
-        <source>Choose the field and deploy armies</source>
-        <translation>Meydanı seç ve orduları yerleştir</translation>
+        <source>Choose a battlefield and deploy your armies</source>
+        <translation>Savaş alanını seç ve ordularını konuşlandır</translation>
     </message>
     <message>
         <source>Battle</source>
@@ -7283,8 +7283,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Görevler</translation>
     </message>
     <message>
-        <source>One small field, one order to carry out</source>
-        <translation>Küçük bir meydan, yerine getirilecek tek bir emir</translation>
+        <source>Choose a standalone mission and complete its objectives</source>
+        <translation>Bağımsız bir görev seç ve hedeflerine ulaş</translation>
     </message>
     <message>
         <source>Detail</source>
@@ -7295,8 +7295,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Sefer</translation>
     </message>
     <message>
-        <source>March through the Second Punic War</source>
-        <translation>İkinci Pön Savaşı boyunca yürü</translation>
+        <source>Fight the battles of the Second Punic War</source>
+        <translation>İkinci Pön Savaşı’nın muharebelerine katıl</translation>
     </message>
     <message>
         <source>War Map</source>
@@ -7307,8 +7307,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Eğitim</translation>
     </message>
     <message>
-        <source>Learn to command in a guided first battle</source>
-        <translation>Yol gösterilen bir ilk savaşta komuta etmeyi öğren</translation>
+        <source>Learn to command your troops in a guided battle</source>
+        <translation>Eğitim savaşında birliklerine komuta etmeyi öğren</translation>
     </message>
     <message>
         <source>Training</source>
@@ -7327,16 +7327,16 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Emirler</translation>
     </message>
     <message>
-        <source>Record the current campaign state</source>
-        <translation>Şimdiki sefer durumunu kaydet</translation>
+        <source>Save your progress in this battle</source>
+        <translation>Bu savaştaki ilerlemeni kaydet</translation>
     </message>
     <message>
         <source>Archive</source>
         <translation>Arşiv</translation>
     </message>
     <message>
-        <source>Return to a saved command</source>
-        <translation>Kayıtlı bir komutaya dön</translation>
+        <source>Choose a saved game to resume</source>
+        <translation>Devam etmek için bir kayıt seç</translation>
     </message>
     <message>
         <source>Return</source>
@@ -7427,8 +7427,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Sürdür</translation>
     </message>
     <message>
-        <source>Return to the most recent save</source>
-        <translation>En son kayda dön</translation>
+        <source>Resume from your latest save</source>
+        <translation>Son kaydından devam et</translation>
     </message>
     <message>
         <source>Resume</source>
@@ -7440,15 +7440,15 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
     <message>
         <source>Leaves the battle in progress - you will be asked first</source>
-        <translation>Süren savaştan çıkar – önce onayınız istenir</translation>
+        <translation>Devam eden savaştan ayrılmadan önce onayın istenir</translation>
     </message>
     <message>
         <source>Close this menu and carry on fighting</source>
         <translation>Bu menüyü kapat ve savaşmaya devam et</translation>
     </message>
     <message>
-        <source>Fight this battle again from the start</source>
-        <translation>Bu savaşı baştan yeniden ver</translation>
+        <source>Restart this battle from the beginning</source>
+        <translation>Bu savaşı baştan başlat</translation>
     </message>
     <message>
         <source>Again</source>
@@ -7480,7 +7480,7 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
     <message>
         <source>Watch your recorded matches</source>
-        <translation>Kaydedilmiş maçlarınızı izleyin</translation>
+        <translation>Kaydettiğin maçları izle</translation>
     </message>
     <message>
         <source>Library</source>
@@ -7492,7 +7492,7 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
     <message>
         <source>Play against others over the network</source>
-        <translation>Ağ üzerinden başkalarıyla oynayın</translation>
+        <translation>Ağ üzerinden diğer oyuncularla karşılaş</translation>
     </message>
     <message>
         <source>Network</source>
@@ -8924,8 +8924,8 @@ Görülmemiş: hiç gözetlenmedi.</translation>
         <translation>Komutan düşer — ve kanatlar içeri kapanır.</translation>
     </message>
     <message>
-        <source>Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one.</source>
-        <translation>Sekiz yüz kereste ve iki yüz taş; yakın koruluğu da son ekip sıyırdı. Bu, derin çamlar demek; o da uzun yol demek; o da derin çamlarda yaşayan neyse onun bize bir göz atması demek. Kol akşam karanlığında geri geçer ve beklemez. Ekibi böl. Uzağa gidene muhafız ver.</translation>
+        <source>Eight hundred timber and 210 stone by dusk. The last crew stripped the near grove. Split up and escort the crew taking the long road into the pines. The column won’t wait.</source>
+        <translation>Akşama kadar 800 kereste ve 210 taş gerek. Önceki ekip yakındaki koruyu kesti. İkiye ayrılın ve çamlığa giden uzun yolu tutan ekibe eşlik edin. Kol beklemez.</translation>
     </message>
     <message>
         <source>Fill the levy out of the Pinewater cut: eight hundred of timber and two hundred and ten of stone, cut and carried home before the column comes back through at dusk.</source>
@@ -10052,16 +10052,8 @@ Görülmemiş: hiç gözetlenmedi.</translation>
         <translation>Dağılan sıraları kapının arkasına çek ve sırta taze adamlar koy. Kimse ölülerle açık arazide savaşmaz.</translation>
     </message>
     <message>
-        <source>That is the whole of the barrows on the road, kings and all. Hold this one and nothing else comes out of the ground until spring.</source>
-        <translation>Yoldakiler höyüklerin hepsi, kralları dahil. Bunu tutarsan bahara kadar yerden başka hiçbir şey çıkmaz.</translation>
-    </message>
-    <message>
-        <source>The barrows are opening. Let them come to the bridge; every one of them has to cross it, and it is only seven paces wide.</source>
-        <translation>Höyükler açılıyor. Köprüye gelsinler; her biri onu geçmek zorunda ve köprü yalnızca yedi adım genişliğinde.</translation>
-    </message>
-    <message>
-        <source>The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men.</source>
-        <translation>Kuzey kıyısındaki höyükler açıldı ve içlerindeki her şey güneye yürüyor. Gri Su&apos;nun üzerinde tek bir köprü var. Bir sur, iki sırt ve yüz adamla, her biri öncekinden büyük dört ölü dirilişine karşı onu tut.</translation>
+        <source>Hold the bridge over the Grey Water through four risings of the dead. Reinforce the gate between waves. Keep archers on both ridges for the Cinder Warden, the dragon buried beneath the road.</source>
+        <translation>Gri Su üzerindeki köprüyü ölülerin dört dirilişine karşı savun. Dalgalar arasında kapıyı takviye et. Yolun altına gömülü ejderha Köz Muhafızı’na karşı her iki sırtta da okçu bulundur.</translation>
     </message>
     <message>
         <source>The bridge is gone. Take the south road and do not stop, and do not look back at who is following.</source>
@@ -10080,8 +10072,8 @@ Görülmemiş: hiç gözetlenmedi.</translation>
         <translation>İlk diriliş</translation>
     </message>
     <message>
-        <source>The last rising</source>
-        <translation>Son diriliş</translation>
+        <source>The Cinder Warden</source>
+        <translation>Köz Muhafızı</translation>
     </message>
     <message>
         <source>The second rising</source>
@@ -10432,8 +10424,8 @@ Görülmemiş: hiç gözetlenmedi.</translation>
         <translation>Komutanın ölürse kaybedersin. Onu mızrakların arkasında tut: düşerse bütün ordu dağılır ve savaş biter.</translation>
     </message>
     <message>
-        <source>The barrow diggers</source>
-        <translation>Höyük kazıcıları</translation>
+        <source>The barrow bowmen</source>
+        <translation>Höyük okçuları</translation>
     </message>
     <message>
         <source>The last cohort</source>
@@ -10636,8 +10628,8 @@ Görülmemiş: hiç gözetlenmedi.</translation>
         <translation>Höyükler Ovası’nda iki dalga hâlinde dirilen ölüleri yen.</translation>
     </message>
     <message>
-        <source>Defeat the guardians and hold the Iron Sepulcher.</source>
-        <translation>Muhafızları yen ve Demir Kabir’i elinde tut.</translation>
+        <source>Slay the Iron Dragon and its guardians, then hold the Iron Sepulcher.</source>
+        <translation>Demir Ejderha’yı ve muhafızlarını öldür, ardından Demir Kabir’i elinde tut.</translation>
     </message>
     <message>
         <source>Drowned Chapel</source>
@@ -10672,8 +10664,8 @@ Görülmemiş: hiç gözetlenmedi.</translation>
         <translation>Yoklamayı kendim alacağım. Bu kez cevap verebilirsiniz.</translation>
     </message>
     <message>
-        <source>My name this time. Form up between the statues. Let them come to us.</source>
-        <translation>Bu kez benim adım. Heykellerin arasında saf tutun. Bırakın bize gelsinler.</translation>
+        <source>My name this time. Spears between the statues. Archers, take opposite flanks and hold position.</source>
+        <translation>Bu kez benim adım. Mızraklılar, heykellerin arasına! Okçular, iki kanada ayrılın ve mevzinizi tutun.</translation>
     </message>
     <message>
         <source>North Watch</source>
@@ -10682,10 +10674,6 @@ Görülmemiş: hiç gözetlenmedi.</translation>
     <message>
         <source>Now to the shrine. Hold it until our standard goes up.</source>
         <translation>Şimdi sunağa. Sancağımız yükselene kadar orayı tutun.</translation>
-    </message>
-    <message>
-        <source>One last rank coming up. Close the gaps. I want every man here for the count.</source>
-        <translation>Son bir sıra daha diriliyor. Safları sıklaştırın. Yoklamada herkesi burada istiyorum.</translation>
     </message>
     <message>
         <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
@@ -10736,8 +10724,8 @@ Görülmemiş: hiç gözetlenmedi.</translation>
         <translation>Hastalara ilaç ulaştı. Şafak sökerken nöbetçiler yeniden ekmek pişiriyor.</translation>
     </message>
     <message>
-        <source>The list ends at the Iron Sepulcher. The high road runs north, the tomb road east.</source>
-        <translation>Liste Demir Kabir’de bitiyor. Yukarı yol kuzeye, mezar yolu doğuya gider.</translation>
+        <source>The bowmen know what sleeps under the shrine. Keep them alive. Take the high road north or the tomb road east.</source>
+        <translation>Okçular sunağın altında neyin uyuduğunu biliyor. Onları sağ tutun. Ya yukarı yoldan kuzeye ya da mezar yolundan doğuya gidin.</translation>
     </message>
     <message>
         <source>The roll goes on. Now they&apos;re reading our names.</source>
@@ -10784,8 +10772,8 @@ Görülmemiş: hiç gözetlenmedi.</translation>
         <translation>Geçitte beş kolun hepsini kır.</translation>
     </message>
     <message>
-        <source>Break all four risings on the bridge.</source>
-        <translation>Köprüde dört dirilişin hepsini kır.</translation>
+        <source>Break all four risings and bring down the Cinder Warden.</source>
+        <translation>Dört dirilişi de püskürt ve Köz Muhafızı’nı gökten indir.</translation>
     </message>
     <message>
         <source>Bring home 800 timber and 210 stone.</source>
@@ -11066,6 +11054,18 @@ Görülmemiş: hiç gözetlenmedi.</translation>
     <message>
         <source>Break the old grave north of your hill before the Romans count its dead as theirs.</source>
         <translation>Romalılar ölülerini kendilerininmiş gibi saymadan önce tepenin kuzeyindeki eski mezarı kır.</translation>
+    </message>
+    <message>
+        <source>The Cinder Warden is coming over the water. Get another company of archers up there. Leave four paces between companies and hold position. If the ground glows, move!</source>
+        <translation>Köz Muhafızı suyun üzerinden uçarak geliyor. Yukarıya bir bölük daha okçu gönderin. Bölükler arasında dört adım bırakın ve mevzinizi tutun. Yer parıldarsa hemen çekilin!</translation>
+    </message>
+    <message>
+        <source>The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.</source>
+        <translation>Höyükler açılıyor. Bırakın ön saflar köprüye gelsin. Köprünün eni yedi adım, tek adımını bile vermeyiz.</translation>
+    </message>
+    <message>
+        <source>Wings above the tombs! If a ring of fire forms under you, run clear. Archers, aim between the ribs!</source>
+        <translation>Mezarların üstünde kanatlar! Ayaklarınızın altında bir ateş çemberi belirirse koşup dışına çıkın. Okçular, kaburgalarının arasına nişan alın!</translation>
     </message>
 </context>
 <context>
@@ -11785,6 +11785,98 @@ Right-click to cancel.</source>
         <translation>Bu tapınakta bu birim için verilen son emri iptal eder ve tekrarlanan eğitimi durdurur. Harcanan kaynaklar iade edilmez.</translation>
     </message>
     <message>
+        <source>Send civilians</source>
+        <translation>Sivil gönder</translation>
+    </message>
+    <message>
+        <source>by itself</source>
+        <translation>kendiliğinden</translation>
+    </message>
+    <message>
+        <source>on your word</source>
+        <translation>senin sözünle</translation>
+    </message>
+    <message>
+        <source>This home raises its civilians while food allows, and they walk to a barracks with room on their own. Click to recruit and deliver them yourself.</source>
+        <translation>Bu ev yiyecek yettikçe sivillerini yetiştirir ve onlar kendiliğinden yeri olan bir kışlaya yürür. Onları kendin toplayıp teslim etmek için tıkla.</translation>
+    </message>
+    <message>
+        <source>This home waits for you. Recruit civilians here and send them to a barracks with Deliver. Click to let it do both by itself.</source>
+        <translation>Bu ev seni bekler. Sivilleri burada topla ve Teslim ile bir kışlaya gönder. İkisini de kendiliğinden yapması için tıkla.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 raised</source>
+        <translation>%1 / %2 yetişti</translation>
+    </message>
+    <message>
+        <source>Reserve %1 / %2</source>
+        <translation>Yedek %1 / %2</translation>
+    </message>
+    <message>
+        <source>Next levy</source>
+        <translation>Sonraki asker toplama</translation>
+    </message>
+    <message>
+        <source>in %1 s</source>
+        <translation>%1 sn sonra</translation>
+    </message>
+    <message>
+        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
+        <translation>Yedek tükendi: %1 adam elde, en ucuz asker %2 gerektirir. Bir Evde yetişen siviller daha fazla adam getirir.</translation>
+    </message>
+    <message>
+        <source>Harvest</source>
+        <translation>Hasat</translation>
+    </message>
+    <message>
+        <source>%1 food</source>
+        <translation>%1 yiyecek</translation>
+    </message>
+    <message>
+        <source>Harvests so far</source>
+        <translation>Şimdiye dek hasat</translation>
+    </message>
+    <message>
+        <source>Ripe</source>
+        <translation>Olgun</translation>
+    </message>
+    <message>
+        <source>%1% grown</source>
+        <translation>%%1 olgun</translation>
+    </message>
+    <message>
+        <source>A builder is on its way to harvest.</source>
+        <translation>Bir inşaatçı hasat için yolda.</translation>
+    </message>
+    <message>
+        <source>Send a builder with Collect, or leave Auto Gather running.</source>
+        <translation>Topla ile bir inşaatçı yolla ya da Otomatik Topla&apos;yı açık bırak.</translation>
+    </message>
+    <message>
+        <source>Upkeep</source>
+        <translation>Bakım</translation>
+    </message>
+    <message>
+        <source>%1 gold a minute</source>
+        <translation>Dakikada %1 altın</translation>
+    </message>
+    <message>
+        <source>Trade brings</source>
+        <translation>Ticaret getirisi</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>Sırada</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>Elephants %1 / %2</source>
+        <translation>Filler %1 / %2</translation>
+    </message>
+    <message>
         <source>%1 builders join the crew when construction finishes.</source>
         <translation>İnşaat tamamlandığında %1 inşaatçı mürettebata katılır.</translation>
     </message>
@@ -12337,98 +12429,6 @@ Build time: %3s</source>
 %1
 Bedel: %2
 İnşa süresi: %3sn</translation>
-    </message>
-    <message>
-        <source>Send civilians</source>
-        <translation>Sivil gönder</translation>
-    </message>
-    <message>
-        <source>by itself</source>
-        <translation>kendiliğinden</translation>
-    </message>
-    <message>
-        <source>on your word</source>
-        <translation>senin sözünle</translation>
-    </message>
-    <message>
-        <source>This home raises its civilians while food allows, and they walk to a barracks with room on their own. Click to recruit and deliver them yourself.</source>
-        <translation>Bu ev yiyecek yettikçe sivillerini yetiştirir ve onlar kendiliğinden yeri olan bir kışlaya yürür. Onları kendin toplayıp teslim etmek için tıkla.</translation>
-    </message>
-    <message>
-        <source>This home waits for you. Recruit civilians here and send them to a barracks with Deliver. Click to let it do both by itself.</source>
-        <translation>Bu ev seni bekler. Sivilleri burada topla ve Teslim ile bir kışlaya gönder. İkisini de kendiliğinden yapması için tıkla.</translation>
-    </message>
-    <message>
-        <source>%1 of %2 raised</source>
-        <translation>%1 / %2 yetişti</translation>
-    </message>
-    <message>
-        <source>Reserve %1 / %2</source>
-        <translation>Yedek %1 / %2</translation>
-    </message>
-    <message>
-        <source>Next levy</source>
-        <translation>Sonraki asker toplama</translation>
-    </message>
-    <message>
-        <source>in %1 s</source>
-        <translation>%1 sn sonra</translation>
-    </message>
-    <message>
-        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
-        <translation>Yedek tükendi: %1 adam elde, en ucuz asker %2 gerektirir. Bir Evde yetişen siviller daha fazla adam getirir.</translation>
-    </message>
-    <message>
-        <source>Harvest</source>
-        <translation>Hasat</translation>
-    </message>
-    <message>
-        <source>%1 food</source>
-        <translation>%1 yiyecek</translation>
-    </message>
-    <message>
-        <source>Ripe</source>
-        <translation>Olgun</translation>
-    </message>
-    <message>
-        <source>%1% grown</source>
-        <translation>%%1 olgun</translation>
-    </message>
-    <message>
-        <source>A builder is on its way to harvest.</source>
-        <translation>Bir inşaatçı hasat için yolda.</translation>
-    </message>
-    <message>
-        <source>Send a builder with Collect, or leave Auto Gather running.</source>
-        <translation>Topla ile bir inşaatçı yolla ya da Otomatik Topla&apos;yı açık bırak.</translation>
-    </message>
-    <message>
-        <source>Upkeep</source>
-        <translation>Bakım</translation>
-    </message>
-    <message>
-        <source>%1 gold a minute</source>
-        <translation>Dakikada %1 altın</translation>
-    </message>
-    <message>
-        <source>Trade brings</source>
-        <translation>Ticaret getirisi</translation>
-    </message>
-    <message>
-        <source>Queued</source>
-        <translation>Sırada</translation>
-    </message>
-    <message>
-        <source>%1 of %2</source>
-        <translation>%1 / %2</translation>
-    </message>
-    <message>
-        <source>Elephants %1 / %2</source>
-        <translation>Filler %1 / %2</translation>
-    </message>
-    <message>
-        <source>Harvests so far</source>
-        <translation>Şimdiye dek hasat</translation>
     </message>
 </context>
 <context>
@@ -13142,8 +13142,8 @@ Bedel: %2
         <translation>Mod</translation>
     </message>
     <message>
-        <source>Switches between tactical RTS view and 3rd-person direct commander combat.</source>
-        <translation>Taktik strateji görünümü ile üçüncü şahıs doğrudan komutan savaşı arasında geçiş yapar.</translation>
+        <source>Switch between the tactical view and fighting as your commander in third person.</source>
+        <translation>Taktik görünüm ile komutanı üçüncü şahıs bakış açısından yönettiğin savaş modu arasında geçiş yap.</translation>
     </message>
     <message>
         <source>Return</source>
@@ -14880,6 +14880,18 @@ Bedel: %2
     <message>
         <source>Merchant</source>
         <translation>Tüccar</translation>
+    </message>
+    <message>
+        <source>Curia Julia · Roman Senate</source>
+        <translation>Curia Julia · Roma Senatosu</translation>
+    </message>
+    <message>
+        <source>King&apos;s Palace · Byrsa</source>
+        <translation>Kral Sarayı · Byrsa</translation>
+    </message>
+    <message>
+        <source>Admiralty · Cothon</source>
+        <translation>Donanma Komutanlığı · Kothon</translation>
     </message>
 </context>
 <context>
@@ -17624,7 +17636,7 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     </message>
     <message>
         <source>Liby-Phoenician Spear</source>
-        <translation>Libya-Fenike Mızrağı</translation>
+        <translation>Libya-Fenike Mızrakçısı</translation>
     </message>
     <message>
         <source>Libyan Archer</source>
@@ -17977,6 +17989,26 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</source>
         <translation>Konut veya Taş İşçiliği araştırmak için bir filozof seçin. İki filozof aynı anda farklı projeler üzerinde çalışabilir. Saldırmasını emredin, hedefin çevresindeki herkesi yaralayan ve yavaşlatan bir yıldırım çağırsın.</translation>
+    </message>
+    <message>
+        <source>Flies over walls and rivers, circles packed ranks and sets the ground beneath them alight.</source>
+        <translation>Surların ve nehirlerin üzerinden uçar, sık safların üzerinde daireler çizer ve askerlerin ayaklarının altındaki toprağı ateşe verir.</translation>
+    </message>
+    <message>
+        <source>Iron Dragon</source>
+        <translation>Demir Ejderha</translation>
+    </message>
+    <message>
+        <source>Watch the ground as its ribs glow. Scatter before it breathes fire and loose arrows while it turns.</source>
+        <translation>Kaburgaları parladığında yere dikkat et. Ateş püskürtmeden önce birliklerini dağıt ve dönüş yaparken ok yağdır.</translation>
+    </message>
+    <message>
+        <source>The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried.</source>
+        <translation>Mezar rahipleri bir ejderhanın kemiklerini kırık bir kapıdan söktükleri demir kuşaklarla birbirine bağladılar. Kaburgalarının arasına bir mangal astılar ve közlerini toprağa gömülenlerin adlarıyla beslediler.</translation>
+    </message>
+    <message>
+        <source>Winged tomb guardian</source>
+        <translation>Kanatlı mezar muhafızı</translation>
     </message>
 </context>
 <context>

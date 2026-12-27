@@ -11,6 +11,10 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ### Added
 
+- **French and Italian.** Choose Français or Italiano in Settings to switch the
+  interface, tutorial, field manual and campaign text. For one session, launch
+  with `--language fr` or `--language it`. Audio stays in English.
+
 - **Horses and elephants to ride.** When you lead a commander yourself, press J beside a
   horse or one of your own elephants to get on. Rome, Carthage and Aurelia Magna have
   stables where horses stand ready. A horse gallops, jumps and rides men down, but a

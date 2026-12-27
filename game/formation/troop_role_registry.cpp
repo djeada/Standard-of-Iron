@@ -77,6 +77,14 @@ auto default_troop_formation_profile(TroopType troop) -> TroopFormationProfile {
     profile.marching_layout = "dense_advance";
     break;
 
+  case TroopType::IronDragon:
+    profile.roles = mask({RoleTag::Ranged, RoleTag::Elite, RoleTag::Awakened});
+    profile.army_roles = {ArmyRole::Ranged, ArmyRole::Reserve};
+    profile.unit_layout = "beast_spread";
+    profile.defensive_layout = "beast_spread";
+    profile.marching_layout = "beast_spread";
+    break;
+
   case TroopType::GravePriest:
     profile.roles =
         mask({RoleTag::Caster, RoleTag::Support, RoleTag::Elite, RoleTag::Awakened});

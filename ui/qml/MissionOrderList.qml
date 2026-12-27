@@ -43,6 +43,7 @@ ColumnLayout {
             Text {
                 Layout.fillWidth: true
                 text: modelData
+                textFormat: Text.PlainText
                 color: Design.Theme.textPrimary
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.body

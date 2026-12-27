@@ -8,6 +8,7 @@
 #include "game/map/mission_catalog.h"
 #include "game/map/mission_loader.h"
 #include "game/mission/mission_commander_setup.h"
+#include "game/mods/mod_registry.h"
 #include "game/units/commander_catalog.h"
 #include "game/units/troop_type.h"
 #include "game/util/asset_text.h"
@@ -94,12 +95,22 @@ auto build_stage_list(const std::vector<Game::Mission::MissionStage>& stages)
   return list;
 }
 
+void describe_variant(QVariantMap& item, const QString& id) {
+  if (!id.isEmpty()) {
+    item["mod_troop_id"] = id;
+    item["display_name"] =
+        Game::Util::tr_asset(Game::Util::k_units_context,
+                             Game::Mods::registry().troop(id).value("name").toString());
+  }
+}
+
 auto build_unit_setup_list(const std::vector<Game::Mission::UnitSetup>& units)
     -> QVariantList {
   QVariantList list;
   for (const auto& unit : units) {
     QVariantMap entry;
     entry["type"] = unit.type;
+    describe_variant(entry, unit.mod_troop_id);
     entry["count"] = unit.count;
     entry["x"] = unit.position.x;
     entry["z"] = unit.position.z;
@@ -166,6 +177,7 @@ auto build_wave_list(const std::vector<Game::Mission::Wave>& waves) -> QVariantL
     for (const auto& member : wave.composition) {
       QVariantMap component;
       component["type"] = member.type;
+      describe_variant(component, member.mod_troop_id);
       component["count"] = member.count;
       composition.append(component);
     }
@@ -270,6 +282,10 @@ auto build_player_setup_map(const Game::Mission::PlayerSetup& setup,
     -> QVariantMap {
   QVariantMap map;
   map["nation"] = setup.nation;
+  if (!setup.mod_nation_name.isEmpty()) {
+    map["nation_name"] =
+        Game::Util::tr_asset(Game::Util::k_nations_context, setup.mod_nation_name);
+  }
   map["faction"] = setup.faction;
   map["color"] = setup.color;
 
@@ -296,6 +312,10 @@ auto build_ai_setup_map(const Game::Mission::AISetup& setup,
   QVariantMap map;
   map["id"] = setup.id;
   map["nation"] = setup.nation;
+  if (!setup.mod_nation_name.isEmpty()) {
+    map["nation_name"] =
+        Game::Util::tr_asset(Game::Util::k_nations_context, setup.mod_nation_name);
+  }
   map["faction"] = setup.faction;
   map["color"] = setup.color;
   map["difficulty"] = setup.difficulty;

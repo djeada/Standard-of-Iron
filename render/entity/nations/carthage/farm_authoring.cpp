@@ -6,11 +6,13 @@
 #include <cmath>
 #include <string>
 
+#include "render/entity/basin.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_decay.h"
 #include "render/entity/building_ornaments.h"
 #include "render/entity/building_state.h"
 #include "render/entity/farm_meshes.h"
+#include "render/entity/lot_parts.h"
 #include "render/entity/market_goods.h"
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/carthage/building_palette.h"
@@ -126,6 +128,13 @@ void add_storehouse(BuildingArchetypeDesc& desc, const CarthageFarmPalette& c) {
 
   add_granary_front(
       desc, centre + QVector3D(0.0F, 0.093F, -k_half_z), c.palm_wood, c.palm_dark);
+
+  // The rear vents and front slats let air cross the grain store.
+  LotParts parts(desc);
+  for (float side : {-1.F, 1.F}) {
+    parts.vent(
+        centre + QVector3D(side * .16F, .278F, k_half_z), .085F, .044F, c.palm_dark);
+  }
 
   float const roof_y = 0.09F + k_wall_h;
   desc.add_box(centre + QVector3D(0.0F, roof_y + 0.012F, 0.0F),
@@ -252,30 +261,13 @@ void add_threshing_floor(BuildingArchetypeDesc& desc, const CarthageFarmPalette&
 void add_well(BuildingArchetypeDesc& desc,
               const CarthageFarmPalette& c,
               const QVector3D& centre) {
-  desc.add_cylinder(centre,
-                    centre + QVector3D(0.0F, 0.13F, 0.0F),
-                    0.11F,
-                    c.sandstone_shade,
-                    BuildingStateMask::All);
-  constexpr int k_coping_stones = 12;
-  for (int stone = 0; stone < k_coping_stones; ++stone) {
-    float const angle =
-        static_cast<float>(stone) * 6.2831853F / static_cast<float>(k_coping_stones);
-    QVector3D const stone_center =
-        centre + QVector3D(std::cos(angle) * 0.095F,
-                           0.14F + (decay_hash(601 + stone) - 0.5F) * 0.006F,
-                           std::sin(angle) * 0.095F);
-    desc.add_rotated_box(stone_center,
-                         QVector3D(0.034F, 0.014F, 0.025F),
-                         QVector3D(0.0F, 90.0F - angle * 57.29578F, 0.0F),
-                         stone % 3 == 0 ? c.sandstone_shade : c.sandstone,
-                         k_building_state_mask_intact);
+  {
+    BuildingPartMaterial const stone(desc, k_building_material_stone);
+    desc.add_axial_mesh(
+        Basin::curb, centre, centre + QVector3D(0, .155F, 0), .119F, c.sandstone);
+    Basin::fill(desc, centre + QVector3D(0, .110F, 0), .119F, c.water);
   }
-  desc.add_cylinder(centre + QVector3D(0.0F, 0.11F, 0.0F),
-                    centre + QVector3D(0.0F, 0.135F, 0.0F),
-                    0.075F,
-                    c.water,
-                    BuildingStateMask::All);
+  BuildingPartMaterial const timber(desc, k_building_material_wood);
   for (float const sx : {-1.0F, 1.0F}) {
     desc.add_cylinder(centre + QVector3D(sx * 0.10F, 0.10F, 0.0F),
                       centre + QVector3D(sx * 0.10F, 0.40F, 0.0F),
@@ -293,36 +285,14 @@ void add_well(BuildingArchetypeDesc& desc,
                     0.024F,
                     c.straw,
                     k_building_state_mask_intact);
-  const auto knot = centre + QVector3D(0, 0.249F, 0);
-  desc.add_cylinder(centre + QVector3D(0.0F, 0.36F, 0.0F),
-                    knot,
-                    0.004F,
-                    c.palm_dark,
-                    k_building_state_mask_intact);
-  for (const float side : {-1.0F, 1.0F}) {
-    desc.add_cylinder(knot,
-                      centre + QVector3D(0.028F * side, 0.206F, 0),
-                      0.003F,
+  const auto knot = centre + QVector3D(0, .249F, 0);
+  desc.add_axial_mesh(Basin::strand,
+                      centre + QVector3D(0, .36F, 0),
+                      knot,
+                      .004F,
                       c.palm_dark,
-                      k_building_state_mask_intact);
-  }
-  desc.add_cylinder(centre + QVector3D(0.0F, 0.16F, 0.0F),
-                    centre + QVector3D(0.0F, 0.209F, 0.0F),
-                    0.03F,
-                    c.palm_wood,
-                    k_building_state_mask_intact);
-  for (const float y : {0.165F, 0.205F}) {
-    desc.add_cylinder(centre + QVector3D(0, y, 0),
-                      centre + QVector3D(0, y + 0.006F, 0),
-                      0.032F,
-                      c.palm_dark,
-                      k_building_state_mask_intact);
-  }
-  desc.add_cylinder(centre + QVector3D(0.0F, 0.208F, 0.0F),
-                    centre + QVector3D(0.0F, 0.212F, 0.0F),
-                    0.025F,
-                    c.water,
-                    k_building_state_mask_intact);
+                      BuildingStateMask::Normal);
+  Basin::add_pail(desc, knot, .032F, c.palm_wood, c.palm_dark);
 }
 
 void add_grain_sacks(BuildingArchetypeDesc& desc, const CarthageFarmPalette& c) {
@@ -389,7 +359,6 @@ auto build_farm_desc_impl(BuildingState state, int stage) -> BuildingArchetypeDe
                                  .seed = 457});
 
   {
-
     const Motif::Setter set(desc, state);
     Motif::add_punic_stele(desc, set.at(-0.86F, 0.86F, 0.2F), 0.38F, 1.0F, 9);
   }

@@ -89,7 +89,7 @@
         "type": "mission_start",
         "delay": 2.0
       },
-      "text": "Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one.",
+      "text": "Eight hundred timber and 210 stone by dusk. The last crew stripped the near grove. Split up and escort the crew taking the long road into the pines. The column won’t wait.",
       "voice_cue": "alert.commander_message",
       "duration": 9.0,
       "priority": 100

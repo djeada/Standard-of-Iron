@@ -8,7 +8,6 @@
 #include <optional>
 
 #include "app/session/level_orchestrator.h"
-#include "app/session/loading_overlay.h"
 #include "game/core/component_commander.h"
 #include "game/core/component_core.h"
 #include "game/core/startup_profiler.h"
@@ -26,8 +25,8 @@
 
 namespace App::Core {
 
-auto SkirmishRuntimeCoordinator::perform_load(
-    const PerformSkirmishLoadContext& ctx) const -> PerformSkirmishLoadEffects {
+auto SkirmishRuntimeCoordinator::perform_load(const PerformSkirmishLoadContext& ctx)
+    -> PerformSkirmishLoadEffects {
   LevelOrchestrator orchestrator;
   const LevelLoadResult load_result =
       orchestrator.load_skirmish(ctx.map_path,
@@ -37,9 +36,9 @@ auto SkirmishRuntimeCoordinator::perform_load(
                                  ctx.scene,
                                  ctx.level,
                                  ctx.entity_cache,
-                                 ctx.victory_service,
-                                 ctx.minimap_manager,
-                                 ctx.visibility_coordinator,
+                                 ctx.scene.victory_service,
+                                 ctx.scene.minimap_manager,
+                                 ctx.scene.visibility_coordinator,
                                  ctx.emit_owner_info_changed,
                                  ctx.allow_default_player_barracks,
                                  ctx.defer_ai_initialization,
@@ -52,7 +51,7 @@ auto SkirmishRuntimeCoordinator::perform_load(
 }
 
 void SkirmishRuntimeCoordinator::center_camera_on_local_forces(
-    const CenterCameraOnLocalForcesContext& ctx) const {
+    const CenterCameraOnLocalForcesContext& ctx) {
   if (ctx.world == nullptr || ctx.camera == nullptr) {
     return;
   }
@@ -116,7 +115,7 @@ void SkirmishRuntimeCoordinator::center_camera_on_local_forces(
 }
 
 void SkirmishRuntimeCoordinator::initialize_player_resources(
-    const InitializePlayerResourcesContext& ctx) const {
+    const InitializePlayerResourcesContext& ctx) {
   const bool is_mission = ctx.mission_definition != nullptr;
 
   Game::Systems::ResourceAmounts stock = ctx.level.starting_resources;
@@ -131,14 +130,6 @@ void SkirmishRuntimeCoordinator::initialize_player_resources(
                                stock,
                                ctx.difficulty,
                                ctx.local_owner_id);
-}
-
-auto SkirmishRuntimeCoordinator::finalize_load(
-    const FinalizeSkirmishLoadContext& ctx) const -> FinalizeSkirmishLoadEffects {
-  ctx.runtime_loading = false;
-  ctx.loading_overlay.arm_after_load();
-  ctx.loading_overlay.set_show_objectives_after_loading(ctx.is_mission_match);
-  return {};
 }
 
 auto SkirmishRuntimeCoordinator::loading_tip_hints(const CampaignManager* campaign)

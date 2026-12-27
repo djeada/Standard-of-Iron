@@ -14,6 +14,7 @@
 # is soi_missions, and it links neither.
 add_executable(
     campaign_tests
+    map/mod_registry_test.cpp
     map/mission_loader_test.cpp
     map/mission_asset_rules_test.cpp
     map/mission_stage_tracker_test.cpp

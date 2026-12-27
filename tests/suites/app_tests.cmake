@@ -14,6 +14,7 @@ add_executable(
     app/render_thread_isolation_test.cpp
     app/startup_supervisor_test.cpp
     app/language_override_test.cpp
+    core/mod_runtime_test.cpp
     core/audio_system_test.cpp
     world/ambient_state_hysteresis_test.cpp
     world/troops_under_attack_alarm_test.cpp
@@ -154,6 +155,4 @@ target_link_libraries(
 set_target_properties(app_tests PROPERTIES AUTORCC ON)
 soi_register_test_binary(app_tests)
 add_dependencies(app_tests translations_qm)
-if(TARGET bake_creature_assets)
-    add_dependencies(app_tests bake_creature_assets)
-endif()
+soi_require_baked_assets(app_tests)

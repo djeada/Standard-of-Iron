@@ -553,6 +553,14 @@ auto roof_for(const BuildingFootprint& lot,
   if (type == "defense_tower") {
     return watchtower_roof(terrace);
   }
+  if (type == "temple" && terrace && style == "admiralty") {
+    return {.eave = 4.62F,
+            .crowns = {BuildingRoofCrown{.x = -0.5F,
+                                         .half_x = 2.30F,
+                                         .half_z = 2.30F,
+                                         .top = 10.32F,
+                                         .rise = 1.08F}}};
+  }
   if (type == "temple" && terrace) {
     namespace Temple = Town::PunicTempleLot;
     constexpr auto scale = Game::Units::building_spawn_scale("temple");
@@ -640,6 +648,41 @@ auto roof_for(const BuildingFootprint& lot,
   }
   if (type != "marketplace") {
     return yard_roof(lot, type);
+  }
+  if (style == "curia_julia" && !terrace) {
+    return {.eave = 8.44F,
+            .rise = 1.25F,
+            .half_run = 3.84F,
+            .ridge_along_z = true,
+            .walls = {.z = -0.88F, .half_x = 3.60F, .half_z = 3.91F}};
+  }
+  if (style == "byrsa_palace" && terrace) {
+    auto const tower = [](float x) {
+      return BuildingRoofCrown{
+          .x = x, .z = -0.22F, .half_x = 1.3F, .half_z = 2.24F, .top = 6.51F};
+    };
+    return {.eave = 4.25F,
+            .crowns = {BuildingRoofCrown{
+                           .z = -0.22F, .half_x = 2.55F, .half_z = 2.24F, .top = 8.84F},
+                       tower(-6.48F),
+                       tower(6.48F)}};
+  }
+  if (!terrace && style.starts_with("colosseum")) {
+    // The stands climb towards local +Z, then the outside wall rises above them.
+    BuildingRoof roof{.eave = 1.54F,
+                      .rise = 9.40F,
+                      .ridge = 5.0F,
+                      .half_run = 12.0F,
+                      .crowns = {BuildingRoofCrown{
+                          .z = 6.0F, .half_x = 2.6F, .half_z = 1.5F, .top = 16.21F}}};
+    if (style.ends_with("_left") || style.ends_with("_right")) {
+      float const side = style.ends_with("_left") ? -1.F : 1.F;
+      roof.hangings.front() = {
+          .plan = {.x = 5.1F * side, .z = 5.8F, .half_x = 2.6F, .half_z = 1.1F},
+          .bottom = 8.F,
+          .top = 16.21F};
+    }
+    return roof;
   }
   if (style.empty() && !terrace) {
     namespace Square = Town::RomanMarketLot;
@@ -785,16 +828,36 @@ auto BuildingCollisionRegistry::describe_building(
     float center_z,
     float facing_degrees,
     const Engine::Core::BuildingComponent* building) -> BuildingFootprint {
-  BuildingSize const size =
-      axis_aligned_size(get_building_size(building_type), facing_degrees);
+  auto nav = get_building_size(building_type);
+  auto body = get_building_body(building_type);
+  float padding = get_building_grid_padding(building_type);
+  if (building != nullptr && building_type == "marketplace") {
+    std::string_view const style = building->visual_style;
+    auto const nation = Game::Visuals::nation_asset_slug(building->original_nation_id);
+    for (auto const& plan : Game::Units::k_marketplace_landmark_plans) {
+      if (plan.style != style ||
+          nation != (style == "byrsa_palace" ? "carthage" : "roman")) {
+        continue;
+      }
+      nav = {plan.width, plan.depth};
+      body = {plan.width, plan.depth, 0, 0};
+      if (style.starts_with("colosseum")) {
+        // The axis-aligned cells of two tilted bays approach the gate axis.
+        padding = 0.1F;
+      }
+      break;
+    }
+  }
+  BuildingSize const size = axis_aligned_size(nav, facing_degrees);
   BuildingFootprint lot(center_x, center_z, size.width, size.depth, 0, 0);
+  lot.grid_padding = padding;
   lot.wall_link = is_wall_link_building_type(building_type);
   lot.wall_gate = building_type == "wall_gate";
   lot.wall_tower = is_wall_tower_building_type(building_type);
   // Until the wall network knows better, a piece of wall just runs on.
   auto const facing = direction_from_yaw_degrees(facing_degrees);
   lot.wall.inward = {.x = facing.x, .z = facing.z};
-  lay_body(lot, get_building_body(building_type), facing_degrees);
+  lay_body(lot, body, facing_degrees);
   lot.roof = roof_for(lot, building_type, building);
   return lot;
 }
@@ -818,7 +881,6 @@ void BuildingCollisionRegistry::register_building(
       describe_building(building_type, center_x, center_z, facing_degrees, building);
   footprint.owner_id = owner_id;
   footprint.entity_id = entity_id;
-  footprint.grid_padding = get_building_grid_padding(building_type);
   register_footprint(footprint);
 }
 

@@ -13,15 +13,13 @@
 #include <memory>
 #include <mutex>
 #include <optional>
-#include <vector>
 
 #include "app/core/app_scene_context.h"
-#include "app/core/battlefield_look.h"
 #include "app/core/battlefield_presenter.h"
 #include "app/core/client_context.h"
 #include "app/core/deferred_presentation_queue.h"
 #include "app/core/entity_cache.h"
-#include "app/core/motion_track.h"
+#include "app/core/presentation_publisher.h"
 #include "app/core/runtime_frame_orchestrator.h"
 #include "app/core/simulation_lifecycle.h"
 #include "app/input/cursor_mode.h"
@@ -40,7 +38,6 @@
 
 class ProductionManager;
 class CampaignManager;
-class SelectionQueryService;
 class VisibilityCoordinator;
 class MinimapManager;
 class CursorManager;
@@ -70,9 +67,6 @@ class CameraService;
 class SaveLoadService;
 class SelectionController;
 } // namespace Systems
-namespace Mission {
-struct MissionDefinition;
-} // namespace Mission
 } // namespace Game
 
 namespace Game::Net {
@@ -85,7 +79,6 @@ class TerrainSceneProxy;
 class TerrainSurfaceManager;
 class TerrainFeatureManager;
 class TerrainScatterManager;
-class ResourceManager;
 class FogRenderer;
 class MapBoundaryFogRenderer;
 class AmbientFogRenderer;
@@ -118,23 +111,15 @@ class CommandController;
 namespace Core {
 class AudioServices;
 class EconomyReadModel;
+class MissionSession;
 class OrderFeedbackPresenter;
 class SaveSlotController;
-class SaveLoadCoordinator;
-class SkirmishRuntimeCoordinator;
 struct LoadFromSlotContext;
 struct LoadFromSlotEffects;
 struct PerformSkirmishLoadEffects;
 struct OrderOutcome;
 struct SaveToSlotEffects;
 } // namespace Core
-namespace Mission {
-class CommanderMessageRuntime;
-class MissionRuntime;
-class TutorialRuntime;
-struct CommanderMessageBinding;
-struct MissionBinding;
-} // namespace Mission
 namespace Session {
 class EnvironmentRuntime;
 class ReplayCoordinator;
@@ -143,11 +128,7 @@ class ReplayLibrary;
 namespace World {
 class AllyAnnouncementPresenter;
 class BattleStats;
-class FocusTracker;
 class MinimapEvents;
-class TargetingPresentation;
-struct FocusInputs;
-struct TargetingInputs;
 } // namespace World
 } // namespace App
 
@@ -290,7 +271,7 @@ public:
   [[nodiscard]] bool is_spectator_mode() const { return m_level.is_spectator_mode; }
 
   [[nodiscard]] bool is_loading() const {
-    return !renderer_has_failed() && (m_runtime.loading || m_loading_overlay.active());
+    return !renderer_has_failed() && m_loading_overlay.active();
   }
 
   [[nodiscard]] float loading_progress() const;
@@ -356,7 +337,6 @@ public:
   void update_presentation(float dt);
   void publish_presentation_frame();
   void publish_frame_snapshots();
-  void capture_render_selection();
   void update(float dt);
   [[nodiscard]] auto render(int pixel_width, int pixel_height) -> quint64;
   void notify_loading_frame_presented(quint64 rendered_load);
@@ -409,24 +389,15 @@ public:
   [[nodiscard]] auto last_save_capture_us() const -> std::uint64_t;
 
 private:
-  void remember_first_launch_graphics_quality();
+  static void remember_first_launch_graphics_quality();
 
   struct RuntimeState {
     bool initialized = false;
     bool paused = false;
-    bool loading = false;
     float time_scale = 1.0F;
-    int local_owner_id = 1;
     QString victory_state = "";
     QString defeat_reason = "";
-    CursorMode cursor_mode{CursorMode::Normal};
     QString last_error = "";
-    Qt::CursorShape current_cursor = Qt::ArrowCursor;
-    int last_troop_count = 0;
-    qreal last_cursor_x = -1.0;
-    qreal last_cursor_y = -1.0;
-    int selection_refresh_counter = 0;
-    float minimap_unit_update_accumulator = 0.0F;
   };
 
   void build_client_and_view_models();
@@ -465,16 +436,12 @@ private:
   void set_selected_player_id_for_match(int id);
   void advance_frame_orchestrator(float dt);
   void update_control_presentation(float dt);
+  [[nodiscard]] auto free_replay_camera() const -> bool;
   void place_audio_listener();
   [[nodiscard]] static auto world_freeze_refused_message() -> QString;
 
-  bool screen_to_ground(const QPointF& screen_pt, QVector3D& out_world);
   void sync_selection_flags();
   void drop_lost_selection();
-  void sync_target_presentation(float dt);
-  [[nodiscard]] auto targeting_inputs() -> App::World::TargetingInputs;
-  [[nodiscard]] auto focus_inputs() -> App::World::FocusInputs;
-
   void prewarm_overlay_gpu_resources();
   void render_effects_pass(const App::Core::PresentationFrame& presentation);
 
@@ -497,6 +464,8 @@ private:
 
   void start_skirmish_internal(const App::Core::MatchLaunch& launch);
   void reset_match_outcome();
+  void clear_verdict();
+  [[nodiscard]] auto can_load_world() const -> bool;
   [[nodiscard]] auto begin_match_loading(const QString& map_path) -> quint64;
   void preload_mission_audio();
   void complete_match_load(const App::Core::MatchLaunch& launch);
@@ -509,29 +478,12 @@ private:
   void fail_loading(const QString& error);
   void handle_first_frames_timeout();
   void apply_mission_setup();
-  void apply_skirmish_commander_setup(const QVariantList& player_configs);
   [[nodiscard]] auto mission_startup_pending_components() const -> QStringList;
-  void configure_mission_victory_conditions();
   void reset_preload_interaction_state();
   void reset_mission_runtime_state();
-  [[nodiscard]] auto
-  current_mission_definition() const -> const Game::Mission::MissionDefinition*;
-  [[nodiscard]] auto
-  authored_mission_definition() const -> const Game::Mission::MissionDefinition*;
 
-  [[nodiscard]] auto mission_binding() -> App::Mission::MissionBinding;
-  [[nodiscard]] auto commander_binding() -> App::Mission::CommanderMessageBinding;
   void update_mission_waves(float dt);
   void update_mission_stages(float delta_time);
-  void configure_mission_stages();
-  void publish_wave_status();
-  void update_commander_messages(float delta_time);
-  void update_tutorial(float real_dt);
-
-  void restore_mission_stages(const QJsonObject& stage_state);
-  void restore_mission_waves(const QJsonObject& wave_state);
-  void restore_commander_message_state(const QJsonObject& state);
-  void restore_tutorial_state(const QJsonObject& state);
   void restore_battle_stats(const QJsonObject& state);
 
   void update_loading_overlay(quint64 rendered_load);
@@ -554,9 +506,7 @@ private:
   void set_cursor_mode(CursorMode mode) override;
 
   void adopt_view_size();
-  void record_motion();
   void set_active_camera(Render::GL::Camera* camera);
-  void get_selected_unit_ids(std::vector<Engine::Core::EntityID>& out) const;
 
   void publish_client_context();
   App::Core::ClientContext m_client;
@@ -579,24 +529,13 @@ private:
   std::unique_ptr<Game::Session::SessionContext> m_session;
   std::unique_ptr<Game::Session::ScopedSession> m_session_scope;
   Engine::Core::World* m_world = nullptr;
-  std::vector<Engine::Core::EntityID> m_selected_render_ids;
-  std::vector<Engine::Core::EntityID> m_scratch_selected_ids;
   std::unique_ptr<Render::GL::Renderer> m_renderer;
   std::unique_ptr<Render::GL::Camera> m_rts_camera;
   std::unique_ptr<Render::GL::Camera> m_commander_camera;
-  Render::GL::Camera* m_camera = nullptr;
-  // Written by the simulation thread and handed over whole in m_presentation_frame.
-  App::Core::BattlefieldLook m_look;
-  App::Core::PacedMotion m_motion;
-  App::Core::PresentationDelay m_presentation_delay{
-      App::Core::SimulationLifecycle::k_tick_period};
-  std::optional<App::Core::MotionTrack::Clock::time_point> m_tick_time;
-  const Render::GL::Camera* m_recorded_camera = nullptr;
-  std::shared_ptr<const App::Core::PresentationFrame> m_presentation_frame;
+  App::Core::PresentationPublisher m_presentation_frame{m_client};
   // The render thread's own; see BattlefieldPresenter.
   App::Core::BattlefieldPresenter m_presenter;
   std::unique_ptr<Render::GL::TerrainSceneProxy> m_terrain_scene;
-  std::shared_ptr<Render::GL::ResourceManager> m_resources;
   std::unique_ptr<Render::GL::TerrainSurfaceManager> m_surface;
   std::unique_ptr<Render::GL::TerrainFeatureManager> m_features;
   std::unique_ptr<Render::GL::TerrainScatterManager> m_scatter;
@@ -612,15 +551,11 @@ private:
   std::unique_ptr<HoverTracker> m_hover_tracker;
   App::Core::PlayerFeedbackBus m_player_feedback;
   std::unique_ptr<App::Core::OrderFeedbackPresenter> m_order_feedback;
-  std::unique_ptr<App::World::TargetingPresentation> m_targeting;
-  std::unique_ptr<App::World::FocusTracker> m_focus;
   std::unique_ptr<Game::Systems::CameraService> m_camera_service;
   std::unique_ptr<Game::Systems::SelectionController> m_selection_controller;
   std::unique_ptr<App::Controllers::CommandController> m_command_controller;
   std::unique_ptr<App::Core::AudioServices> m_audio;
-  std::unique_ptr<App::Core::SaveLoadCoordinator> m_save_load_coordinator;
   std::unique_ptr<App::Core::SaveSlotController> m_saves;
-  std::unique_ptr<App::Core::SkirmishRuntimeCoordinator> m_skirmish_runtime;
   std::unique_ptr<MinimapManager> m_minimap_manager;
   std::unique_ptr<App::World::MinimapEvents> m_minimap_events;
   std::unique_ptr<VisibilityCoordinator> m_visibility_coordinator;
@@ -629,7 +564,6 @@ private:
   std::unique_ptr<LoadingProgressTracker> m_loading_progress_tracker;
   std::unique_ptr<ProductionManager> m_production_manager;
   std::unique_ptr<CampaignManager> m_campaign_manager;
-  std::unique_ptr<SelectionQueryService> m_selection_query_service;
   std::unique_ptr<App::Session::ReplayCoordinator> m_replay;
   std::unique_ptr<App::Session::ReplayLibrary> m_replay_library;
   std::unique_ptr<App::ViewModels::ReplayViewModel> m_replay_view_model;
@@ -638,8 +572,7 @@ private:
   std::unique_ptr<App::ViewModels::MultiplayerViewModel> m_multiplayer_view_model;
   bool m_launching_multiplayer = false;
   std::optional<int> m_player_id_before_multiplayer;
-  std::unique_ptr<App::Mission::MissionRuntime> m_mission;
-  std::unique_ptr<App::Mission::CommanderMessageRuntime> m_commander_messages;
+  std::unique_ptr<App::Core::MissionSession> m_mission;
   App::Platform::AchievementTracker m_achievements{
       std::shared_ptr<App::Platform::AchievementSink>(
           App::Platform::make_platform_achievement_sink())};
@@ -649,11 +582,9 @@ private:
   App::Platform::SessionTimeline m_timeline{
       std::shared_ptr<App::Platform::TimelineSink>(
           App::Platform::make_platform_timeline_sink())};
-  std::unique_ptr<App::Mission::TutorialRuntime> m_tutorial;
   std::unique_ptr<App::Core::EconomyReadModel> m_economy;
   std::unique_ptr<App::World::BattleStats> m_battle_stats;
   std::unique_ptr<App::World::AllyAnnouncementPresenter> m_ally_announcements;
-  QQuickWindow* m_window = nullptr;
   RuntimeState m_runtime;
   ViewportState m_viewport;
   ViewportMailbox m_view_size;

@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "id": "hillwatch",
+  "name": "Hillwatch",
+  "version": "1.0.0",
+  "engine": "0.4",
+  "description": "Lead the Hill Guard in The Last Watch, a two-wave defense of Sallow Ford.",
+  "dependencies": [],
+  "load_after": [],
+  "troops": [
+    {
+      "id": "hillwatch.guard",
+      "name": "Hill Guard",
+      "base": "spearman",
+      "health": 1180,
+      "speed": 2.2,
+      "melee_damage": 24,
+      "vision_range": 16
+    }
+  ],
+  "nations": [
+    {
+      "id": "hillwatch.levy",
+      "name": "Hillwatch Levy",
+      "base": "roman_republic",
+      "troops": {
+        "spearman": "hillwatch.guard"
+      }
+    }
+  ],
+  "missions": ["last_watch.json"],
+  "translations": {
+    "de": "de.json"
+  }
+}

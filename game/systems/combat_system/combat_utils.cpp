@@ -15,6 +15,7 @@
 #include "../../core/world.h"
 #include "../../core/world_spatial_index.h"
 #include "../../formation/army_formation_registry.h"
+#include "../../units/iron_dragon_geometry.h"
 #include "../../units/rigid_body.h"
 #include "../../units/spawn_type.h"
 #include "../attack_range.h"
@@ -393,7 +394,22 @@ void send_guard_home(Engine::Core::World& world,
 
 auto is_infantry_spawn(Game::Units::SpawnType type) noexcept -> bool {
   return !Game::Units::is_cavalry(type) && type != Game::Units::SpawnType::Elephant &&
-         !Game::Units::is_siege_engine_spawn(type);
+         !Game::Units::is_siege_engine_spawn(type) && !Game::Units::is_flying(type);
+}
+
+auto is_airborne(const Engine::Core::Entity* entity) -> bool {
+  auto const* registry = entity != nullptr ? entity->registry() : nullptr;
+  auto const* unit =
+      registry != nullptr
+          ? registry->try_get<Engine::Core::UnitComponent>(entity->get_id())
+          : nullptr;
+  return unit != nullptr && Game::Units::is_flying(unit->spawn_type);
+}
+
+auto missile_target_height(const Engine::Core::Entity* target,
+                           float ground_unit_height) -> float {
+  return is_airborne(target) ? Game::Units::IronDragonGeometry::k_flight_height
+                             : ground_unit_height;
 }
 
 auto is_melee_mode(const Engine::Core::AttackComponent* attack) -> bool {
@@ -607,6 +623,9 @@ auto melee_walled_off_from(Engine::Core::Entity* attacker,
     return false;
   }
   const bool melee_only = fights_hand_to_hand(attacker);
+  if (melee_only && is_airborne(target)) {
+    return true;
+  }
 
   // Nobody strikes at a man so far above him or below him, and up there no wall stands
   // between two men.
@@ -680,7 +699,8 @@ auto is_in_range(Engine::Core::Entity* attacker,
     return true;
   }
 
-  if (melee && structure_separates_combatants(attacker, target)) {
+  if ((melee && structure_separates_combatants(attacker, target)) ||
+      (!is_ranged_mode(attacker_atk) && is_airborne(target))) {
     return false;
   }
 
@@ -808,6 +828,9 @@ auto may_engage(Engine::Core::Entity* unit,
   bool const answering_fire = trigger == EngagementTrigger::Retaliation ||
                               trigger == EngagementTrigger::SquadAlert;
   auto const* attack_comp = unit->get_component<Engine::Core::AttackComponent>();
+  if (is_airborne(enemy) && !opens_fire_without_closing(unit)) {
+    return false;
+  }
   if (attack_comp != nullptr && attack_comp->in_melee_lock) {
     return false;
   }
@@ -971,6 +994,10 @@ auto find_nearest_enemy(Engine::Core::Entity* unit,
   }
 
   const int attacker_owner_id = unit_comp->owner_id;
+  auto const* attack =
+      query_context.world != nullptr
+          ? query_context.world->try_get<Engine::Core::AttackComponent>(unit->get_id())
+          : nullptr;
   query = query_for(unit_comp, query);
 
   for (auto target_id : nearby_ids) {
@@ -988,7 +1015,8 @@ auto find_nearest_enemy(Engine::Core::Entity* unit,
     }
 
     auto* target_unit = target->get_component<Engine::Core::UnitComponent>();
-    if (target_unit == nullptr) {
+    if (target_unit == nullptr ||
+        (Game::Units::is_flying(target_unit->spawn_type) && !is_ranged_mode(attack))) {
       continue;
     }
 

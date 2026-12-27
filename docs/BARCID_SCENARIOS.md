@@ -1,6 +1,6 @@
 # The Barcid Road scenario notes
 
-The ordered campaign in `assets/campaigns/second_punic_war.json` has eight battles. The strategic map also offers Victumulae. The playthrough suite includes two alternative city defences. All eleven are covered here. The tutorial, standalone supply missions and fictional Sepulcher encounters have separate progression.
+[The Barcid Road](../assets/campaigns/second_punic_war.json) has eight battles. The strategic map also offers Victumulae. The playthrough suite includes two alternative city defences. All eleven are covered here. The tutorial, standalone supply missions and fictional Sepulcher encounters have separate progression.
 
 ## Reading the sources
 
@@ -8,34 +8,102 @@ The chapter references below use [Polybius III](https://penelope.uchicago.edu/Th
 
 ## Main route
 
-| Mission              | Evidence and limits                                                                                                                                                   | Player decision and design liberty                                                                                                                                                                                                                                                                                                                              |
-| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Rhône, 218 BC        | Polybius III.42–49 and Livy XXI.26–29 describe a contested landing and a smoke signal. Livy names the Volcae and records competing accounts of the elephant crossing. | Screen against scouts or concentrate at the pontoon. At 40 seconds three Iberian companies arrive behind the guards. Either group can reach the landing marker. The Roman camps and bridges are fictional. Ready rafts represent boats already procured locally. Requiring construction here would leave a force without builders dependent on a later capture. |
-| Alps, 218 BC         | Polybius III.50–56 and Livy XXI.32–38 describe attacks above the road and work on a broken descent. The precise pass remains disputed.                                | Split the column between scouting and protecting workers. The first sortie pays food and gold. Only harvesting advances the 400 wood, 175 stone and 135 iron road quota. The quarry economy and paid Roman garrisons are inventions.                                                                                                                            |
-| Ticino, 218 BC       | Polybius III.65–66 and Livy XXI.46 describe the cavalry action. Livy reports alternative rescuers of the wounded Scipio.                                              | Meet Scipio in the open, where he rides ahead of his town with horse and javelins, or make for the camps past him. Once he is dead the consular town belongs to nobody. The reserve camp has a commander of its own and sends two columns. Two waves are optional. The two camps turn a reconnaissance clash into a pursuit.                                    |
-| Trebia, 218 BC       | Polybius III.71–74 describes the cold crossing and Mago’s concealed force. His reported numbers are approximate.                                                      | Commit the line at the fords, then redirect four companies arriving from cover at 150 seconds. The three assault phases divide one battle into successive commitments.                                                                                                                                                                                          |
-| Trasimene, 217 BC    | Polybius III.82–85 and Livy XXII.4–6 describe mist and an extended marching column. The precise dispositions along the shore are uncertain.                           | Flaminius rides in the middle of the marching column. Strike it from the ridge and choose how much of the force to leave at the camp. Two waves are optional. The marching town, the shore camp and both commanders must fall within the invented twenty-minute window. A warning comes with two minutes left.                                                  |
-| Cannae, 216 BC       | Polybius III.107–117 describes the grain depot, yielding centre and cavalry returning to the rear. Ancient army totals vary.                                          | Contain two fronts together for grain or push for an early capture. The river reserve tests whether a mobile force remains. Three capture sites abstract two historical camps and the battle line.                                                                                                                                                              |
-| Campania, 216–211 BC | Livy XXIII.2–10 and XXVI.4–6 describe Capua’s alliance and the later Roman siege.                                                                                     | The scenario compresses years into three assaults. Between them, spend the purse on Gallic and Iberian warbands and the recovered building materials on walls, and keep the market district standing. The successful defence reverses Capua’s eventual fall.                                                                                                    |
-| Zama, 202 BC         | Polybius XV.9–16 describes Scipio’s lanes and the return of the cavalry. The exact battlefield is uncertain.                                                          | Keep an escort in reserve as the Numidians return and the northern and Italian columns converge. Clearing four phases is optional. Four camps and two supernatural attacks replace the historical Roman victory with a possible Punic one.                                                                                                                      |
+### [Rhône, 218 BC](../assets/missions/crossing_the_rhone.json)
+
+Screen against scouts or concentrate at the pontoon. At 40 seconds three Iberian companies arrive behind the guards. Either group can reach the landing marker. The Roman camps and bridges are fictional. Ready rafts represent boats already procured locally. Requiring construction here would leave a force without builders dependent on a later capture.
+
+Polybius III.42–49 and Livy XXI.26–29 describe a contested landing and a smoke signal. Livy names the Volcae and records competing accounts of the elephant crossing.
+
+### [Alps, 218 BC](../assets/missions/crossing_the_alps.json)
+
+Split the column between scouting and protecting workers. The first sortie pays food and gold. Only harvesting advances the 400 wood, 175 stone and 135 iron road quota. The quarry economy and paid Roman garrisons are inventions.
+
+Polybius III.50–56 and Livy XXI.32–38 describe attacks above the road and work on a broken descent. The precise pass remains disputed.
+
+### [Ticino, 218 BC](../assets/missions/battle_of_ticino.json)
+
+Meet Scipio in the open, where he rides ahead of his town with horse and javelins, or make for the camps past him. Once he is dead the consular town belongs to nobody. The reserve camp has a commander of its own and sends two columns. Two waves are optional. The two camps turn a reconnaissance clash into a pursuit.
+
+Polybius III.65–66 and Livy XXI.46 describe the cavalry action. Livy reports alternative rescuers of the wounded Scipio.
+
+### [Trebia, 218 BC](../assets/missions/battle_of_trebia.json)
+
+Commit the line at the fords, then redirect four companies arriving from cover at 150 seconds. The three assault phases divide one battle into successive commitments.
+
+Polybius III.71–74 describes the cold crossing and Mago’s concealed force. His reported numbers are approximate.
+
+### [Trasimene, 217 BC](../assets/missions/battle_of_trasimene.json)
+
+Flaminius rides in the middle of the marching column. Strike it from the ridge and choose how much of the force to leave at the camp. Two waves are optional. The marching town, the shore camp and both commanders must fall within the invented twenty-minute window. A warning comes with two minutes left.
+
+Polybius III.82–85 and Livy XXII.4–6 describe mist and an extended marching column. The precise dispositions along the shore are uncertain.
+
+### [Cannae, 216 BC](../assets/missions/battle_of_cannae.json)
+
+Contain two fronts together for grain or push for an early capture. The river reserve tests whether a mobile force remains. Three capture sites abstract two historical camps and the battle line.
+
+Polybius III.107–117 describes the grain depot, yielding centre and cavalry returning to the rear. Ancient army totals vary.
+
+### [Campania, 216–211 BC](../assets/missions/campania_campaign.json)
+
+The scenario compresses years into three assaults. Between them, spend the purse on Gallic and Iberian warbands and the recovered building materials on walls, and keep the market district standing. The successful defence reverses Capua’s eventual fall.
+
+Livy XXIII.2–10 and XXVI.4–6 describe Capua’s alliance and the later Roman siege.
+
+### [Zama, 202 BC](../assets/missions/battle_of_zama.json)
+
+Keep an escort in reserve as the Numidians return and the northern and Italian columns converge. Clearing four phases is optional. Four camps and two supernatural attacks replace the historical Roman victory with a possible Punic one.
+
+Polybius XV.9–16 describes Scipio’s lanes and the return of the cavalry. The exact battlefield is uncertain.
 
 ## Other historical scenarios
 
-| Mission                     | Evidence and limits                                                                                                            | Player decision and design liberty                                                                                                                                                   |
-| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Victumulae, winter 218 BC   | Livy XXI.57 describes the sack. The linked translation calls the place Victumviae. The account gives no precise fortress plan. | Two engines earn the construction objective. Either combination counts. The double enclosure and relief columns create a choice between pressing uphill and protecting the approach. |
-| Hannibal ad Portas, 211 BC  | Livy XXVI.7–11 describes the move toward Rome during the siege of Capua.                                                       | Play Rome, choosing between a sortie and enduring five assaults. A civic levy arrives before the second attack. The sustained siege is counterfactual.                               |
-| Hannibal Comes Home, 203 BC | Livy XXX.19–20 and 29 describe the recall and African campaign. Hannibal landed at Hadrumetum.                                 | Choose between an early sortie and holding the isthmus through three assaults for the optional objective. A direct defence of Carthage substitutes for the march inland.             |
+### [Victumulae, winter 218 BC](../assets/missions/storming_of_victumulae.json)
+
+Two engines earn the construction objective. Either combination counts. The double enclosure and relief columns create a choice between pressing uphill and protecting the approach.
+
+Livy XXI.57 describes the sack. The linked translation calls the place Victumviae. The account gives no precise fortress plan.
+
+### [Hannibal ad Portas, 211 BC](../assets/missions/hannibal_ad_portas.json)
+
+Play Rome, choosing between a sortie and enduring five assaults. A civic levy arrives before the second attack. The sustained siege is counterfactual.
+
+Livy XXVI.7–11 describes the move toward Rome during the siege of Capua.
+
+### [Hannibal Comes Home, 203 BC](../assets/missions/hannibal_comes_home.json)
+
+March out against the Roman camp or hold the city through all five assaults. Holding the isthmus through the first three completes an optional objective. A direct defence of Carthage substitutes for the march inland.
+
+Livy XXX.19–20 and 29 describe the recall and African campaign. Hannibal landed at Hadrumetum.
 
 ## Verification
 
-Run `build/bin/campaign_tests` for asset validation, rule construction, reinforcement timing and save restoration. Run `build/bin/app_tests --gtest_filter='CampaignPlaythroughTest.*'` from the repository root for the headless scenarios. One scripted general plays every mission (`tests/core/campaign_general.h`). He keeps his army together, meets whoever comes near it, takes one camp at a time, leaves a guard at home and turns men and gold into new companies. The Rhône adds the ferry, the Alps the quarry, Trasimene the ambush and the two cities a watch that stays on its walls. Each of these plans has to end in a victory on Normal. Victumulae checks how the garrison defends itself. A win shows that a steady plan is enough. It says nothing about how a mission feels to play.
+Run the [campaign suite](../tests/README.md) to check asset loading, rule
+construction, reinforcement timing and save restoration. To watch a scripted
+commander tackle the Rhône crossing, run the second command from the
+repository root after building the tests.
 
-Player reinforcements initially guard the commander and accept new orders. They never add an enemy phase. The wave director saves spawned entity IDs so a reload after the signal cannot grant a second detachment. Route markers guide movement without adding permanent victory gates. The city scenarios allow either victory route. All eight main missions require every primary condition.
+```sh
+build/bin/campaign_tests
+SOI_PLAYTHROUGH_NARRATE=1 QT_QPA_PLATFORM=offscreen build/bin/app_tests \
+  --gtest_filter='CampaignPlaythroughTest.CrossingTheRhoneIsWinnable'
+```
+
+The [playthrough test](../tests/core/campaign_playthrough_test.cpp)
+uses a [scripted general](../tests/core/campaign_general.h) to attack the
+fort, ferry the army across the eastern branch and take the river town.
+Change the filter to `'CampaignPlaythroughTest.*'` to run the other
+scenarios as well. The current campaign plans allow up to 30 minutes of
+simulation time. Victumulae has separate checks for garrison behaviour.
+
+The eight main missions require all primary conditions. Both city defences
+allow either victory route. Player reinforcements begin by guarding the
+commander and can take new orders. The wave director saves spawned entity
+IDs so reloading after a signal cannot create another detachment.
 
 ### Balance observations for issue 1755
 
-The normal headless plans ran each scenario independently with a 25-minute simulation limit. These runs exercise orders, AI and the mission runtime. They do not model equipment carried between battles or human use of the UI.
+These earlier runs used a 25-minute limit for each scenario on Normal. They exercised orders, AI and the mission runtime. Each battle started independently, so the results exclude equipment carried over from a previous victory.
 
 | Scenario   | Observed result                                                    | Remaining balance check                                                                              |
 | ---------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------- |

@@ -457,7 +457,7 @@
       "wave_delay": 8,
       "waves": [
         {"trigger": "initial", "units": {"skeleton_swordsman": 4, "skeleton_archer": {"count": 2, "source_zone": "old_graveyard"}}},
-        {"trigger": "after_clear", "units": {"skeleton_swordsman": 4, "grave_priest": {"count": 2, "source_zone": "sunken_necropolis"}}}
+        {"trigger": "after_clear", "units": {"skeleton_swordsman": 3, "iron_dragon": 1, "grave_priest": {"count": 2, "source_zone": "sunken_necropolis"}}}
       ],
       "clear_reward": {"gold": 150, "iron": 60}
     }

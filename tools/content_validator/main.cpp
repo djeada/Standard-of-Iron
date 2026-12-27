@@ -22,6 +22,7 @@
 #include "../../game/systems/building_collision_registry.h"
 #include "game/formation/formation_data_loader.h"
 #include "game/mission/commander_voice_bank.h"
+#include "game/mods/mod_registry.h"
 #include "game/session/session_context.h"
 #include "game/strategic/strategic_assets.h"
 #include "game/strategic/strategic_validation.h"
@@ -760,6 +761,21 @@ auto main(int argc, char* argv[]) -> int {
   Game::Session::SessionContext session;
   Game::Session::ScopedSession const active_session(session);
 
+  if (argc == 3 && QString::fromLocal8Bit(argv[1]) == QStringLiteral("--mods")) {
+    auto& mods = Game::Mods::registry();
+    if (!mods.initialize(QString::fromLocal8Bit(argv[2]), true)) {
+      std::cerr << mods.error().toStdString() << '\n';
+      return 1;
+    }
+    bool ok = true;
+    for (const auto& path : mods.mission_paths()) {
+      const auto result = validateMissionFile(path);
+      printResults(result, path);
+      ok = ok && result.success;
+    }
+    std::cout << "Mod order: " << mods.active_ids().join(", ").toStdString() << '\n';
+    return ok ? 0 : 1;
+  }
   if (argc == 3 && QString::fromLocal8Bit(argv[1]) == QStringLiteral("--mission")) {
     const QString mission_path = QString::fromLocal8Bit(argv[2]);
     const ValidationResult result = validateMissionFile(mission_path);
@@ -769,6 +785,7 @@ auto main(int argc, char* argv[]) -> int {
 
   if (argc < 2) {
     std::cerr << "Usage: content_validator <assets_directory>\n"
+                 "       content_validator --mods <mods_directory>\n"
                  "       content_validator --mission <mission.json>"
               << '\n';
     std::cerr << "  Validates all mission and campaign JSON files in the "

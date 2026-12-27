@@ -10,6 +10,8 @@
 #include <vector>
 
 #include "render/entity/civilian_actor.h"
+#include "render/entity/pottery.h"
+#include "render/entity/turned_profile.h"
 #include "render/geom/primitives.h"
 #include "render/geom/shared_geometry_cache.h"
 #include "render/geom/transforms.h"
@@ -27,64 +29,6 @@ const QVector3D k_up{0.0F, 1.0F, 0.0F};
 
 auto intact_goods() -> BuildingStateMask {
   return BuildingStateMask::Normal;
-}
-
-// A single turned shell from the foot to the folded lip and down into the
-// neck. The carrier maps unit Y to the vessel height and reverses winding.
-struct PotRing {
-  float height;
-  float radius;
-};
-
-template <bool Slender>
-auto market_vessel() -> Mesh* {
-  static auto* mesh = SharedGeometryCache::instance().get_or_build(
-      geometry_key("market/amphora", Slender), [] {
-        constexpr unsigned sides = 12;
-        constexpr std::array<PotRing, 13> rings{{{0.0F, .44F},
-                                                 {.047F, .48F},
-                                                 {.086F, .45F},
-                                                 {.24F, Slender ? .82F : .90F},
-                                                 {.42F, 1.F},
-                                                 {.56F, 1.F},
-                                                 {.68F, Slender ? .99F : .90F},
-                                                 {.776F, .74F},
-                                                 {.83F, .37F},
-                                                 {.927F, .35F},
-                                                 {.95F, .49F},
-                                                 {1.F, .48F},
-                                                 {1.F, .30F}}};
-        std::vector<Vertex> vertices;
-        std::vector<unsigned> indices;
-        vertices.reserve(sides * rings.size() + 1);
-        for (unsigned j = 0; j < rings.size(); ++j) {
-          auto const r = rings[j];
-          auto const prev = rings[j == 0 ? 0 : j - 1];
-          auto const next =
-              rings[std::min(j + 1U, static_cast<unsigned>(rings.size() - 1U))];
-          for (unsigned i = 0; i < sides; ++i) {
-            float const a = k_tau * i / sides;
-            float const c = std::cos(a), s = std::sin(a);
-            float const dy = next.height - prev.height;
-            auto const normal =
-                QVector3D(c * dy, prev.radius - next.radius, s * dy).normalized();
-            vertices.push_back({{c * r.radius, r.height - .5F, s * r.radius},
-                                {normal.x(), normal.y(), normal.z()},
-                                {static_cast<float>(i) / sides, r.height}});
-            if (j == 0)
-              continue;
-            unsigned const bottom = (j - 1) * sides;
-            unsigned const u = bottom + i, v = bottom + (i + 1) % sides;
-            indices.insert(indices.end(), {u, v, u + sides, u + sides, v, v + sides});
-          }
-        }
-        auto const bottom = static_cast<unsigned>(vertices.size());
-        vertices.push_back({{0, -.5F, 0}, {0, -1, 0}, {}});
-        for (unsigned i = 0; i < sides; ++i)
-          indices.insert(indices.end(), {bottom, (i + 1) % sides, i});
-        return std::make_unique<Mesh>(vertices, indices);
-      });
-  return mesh;
 }
 
 } // namespace
@@ -131,14 +75,112 @@ void add_market_paving(BuildingArchetypeDesc& desc, const MarketPaving& paving) 
   }
 }
 
+namespace {
+
+// Keep the small wares cheap even when repeated across an entire stall. Only
+// the dimensions and colours vary per instance, never the source geometry.
+template <std::size_t N>
+auto goods_mesh(std::uint64_t key,
+                const std::array<ProfileRing, N>& rings,
+                unsigned sides) -> Mesh* {
+  return SharedGeometryCache::instance().get_or_build(
+      key, [&] { return turned_profile(rings, sides); });
+}
+
+auto fruit_mesh() -> Mesh* {
+  // Rounded shoulders roll in towards the stem.
+  constexpr std::array<ProfileRing, 5> rings{
+      {{0.F, .36F}, {.20F, .81F}, {.55F, 1.F}, {.88F, .81F}, {1.F, .38F}}};
+  static auto* mesh = goods_mesh(geometry_key("market/fruit"), rings, 7);
+  return mesh;
+}
+
+auto basket_mesh() -> Mesh* {
+  // Shallow steps separate the courses of reeds on the flaring wall.
+  constexpr std::array<ProfileRing, 9> rings{{{0.F, .72F},
+                                              {.12F, .82F},
+                                              {.31F, .88F},
+                                              {.36F, .85F},
+                                              {.49F, .92F},
+                                              {.65F, .96F},
+                                              {.70F, .93F},
+                                              {.84F, .99F},
+                                              {1.F, 1.F}}};
+  static auto* mesh = goods_mesh(geometry_key("market/basket"), rings, 10);
+  return mesh;
+}
+
+auto binding_mesh() -> Mesh* {
+  constexpr std::array<ProfileRing, 6> rings{{{0.F, .88F},
+                                              {.22F, .97F},
+                                              {.60F, 1.F},
+                                              {1.F, .95F},
+                                              {.97F, .86F},
+                                              {.42F, .79F}}};
+  static auto* mesh = goods_mesh(geometry_key("market/binding"), rings, 10);
+  return mesh;
+}
+
+auto open_sack_mesh() -> Mesh* {
+  // A soft belly below the folded cuff, with the mouth turned back inside.
+  constexpr std::array<ProfileRing, 10> rings{{{0.F, .71F},
+                                               {.08F, .93F},
+                                               {.28F, 1.F},
+                                               {.60F, .93F},
+                                               {.81F, .87F},
+                                               {.84F, .98F},
+                                               {.94F, 1.F},
+                                               {1.F, .94F},
+                                               {.99F, .84F},
+                                               {.83F, .81F}}};
+  static auto* mesh = goods_mesh(geometry_key("market/sack/open"), rings, 10);
+  return mesh;
+}
+
+auto tied_sack_mesh() -> Mesh* {
+  constexpr std::array<ProfileRing, 7> rings{{{0.F, .71F},
+                                              {.07F, .94F},
+                                              {.23F, 1.F},
+                                              {.60F, .93F},
+                                              {.78F, .82F},
+                                              {.95F, .31F},
+                                              {1.F, .22F}}};
+  static auto* mesh = goods_mesh(geometry_key("market/sack/tied"), rings, 10);
+  return mesh;
+}
+
+auto grain_mesh() -> Mesh* {
+  constexpr std::array<ProfileRing, 4> rings{
+      {{0.F, 1.F}, {.38F, .83F}, {.87F, .38F}, {1.F, .14F}}};
+  static auto* mesh = goods_mesh(geometry_key("market/grain"), rings, 10);
+  return mesh;
+}
+
+auto pan_mesh() -> Mesh* {
+  constexpr std::array<ProfileRing, 8> rings{{{0.F, .34F},
+                                              {.21F, .62F},
+                                              {.68F, .89F},
+                                              {.89F, 1.F},
+                                              {1.F, .99F},
+                                              {1.F, .90F},
+                                              {.36F, .55F},
+                                              {.14F, .30F}}};
+  static auto* mesh = goods_mesh(geometry_key("market/scale/pan"), rings, 12);
+  return mesh;
+}
+
+} // namespace
+
 void add_market_fruit(BuildingArchetypeDesc& desc,
                       const QVector3D& centre,
                       float radius,
                       const QVector3D& colour) {
-  desc.add_cone(
-      centre, centre + k_up * (radius * 0.95F), radius, colour, intact_goods());
-  desc.add_cone(
-      centre, centre - k_up * (radius * 0.85F), radius, colour * 0.84F, intact_goods());
+  desc.add_axial_mesh(fruit_mesh,
+                      centre - k_up * (radius * 0.90F),
+                      centre + k_up * (radius * 0.95F),
+                      radius,
+                      colour,
+                      intact_goods());
 }
 
 void add_market_amphora(BuildingArchetypeDesc& desc,
@@ -147,29 +189,14 @@ void add_market_amphora(BuildingArchetypeDesc& desc,
                         const QVector3D& band,
                         float scale,
                         bool slender) {
-  BuildingPartMaterial ceramic(desc, k_building_material_ceramic);
-  float const radius = (slender ? .057F : .063F) * scale;
-  float const height = (slender ? .276F : .298F) * scale;
-  auto const mask = intact_goods();
-  auto p = [&](float x, float y) {
-    return base + QVector3D(x * radius, y * height, 0);
-  };
-  auto const source = slender ? &market_vessel<true> : &market_vessel<false>;
-  desc.add_axial_mesh(*source, base, p(0, 1), radius, clay, mask);
-  // A recessed opening, a dyed slip band and a narrow line of pale clay.
-  desc.add_cylinder(p(0, .955F), p(0, .98F), .355F * radius, clay * .19F, mask);
-  desc.add_cylinder(p(0, .454F), p(0, .511F), 1.019F * radius, band, mask);
-  desc.add_cylinder(p(0, .524F), p(0, .537F), 1.014F * radius, clay * 1.27F, mask);
-  // Leave daylight under both handles. Seat the lower ends in the shoulder.
-  for (float side : {-1.F, 1.F}) {
-    auto const a = p(side * .33F, .901F);
-    auto const b = p(side * .85F, .907F);
-    auto const c = p(side * 1.023F, .838F);
-    auto const d = p(side * .84F, .666F);
-    desc.add_cylinder(a, b, .12F * radius, clay, mask);
-    desc.add_cylinder(b, c, .122F * radius, clay, mask);
-    desc.add_cylinder(c, d, .125F * radius, clay, mask);
-  }
+  add_pottery(desc,
+              slender ? VesselForm::Punic : VesselForm::Italic,
+              base,
+              base + k_up * ((slender ? .276F : .298F) * scale),
+              (slender ? .057F : .063F) * scale,
+              clay,
+              band,
+              intact_goods());
 }
 
 void add_market_basket(BuildingArchetypeDesc& desc,
@@ -182,49 +209,42 @@ void add_market_basket(BuildingArchetypeDesc& desc,
   const BuildingStateMask mask = intact_goods();
   {
     BuildingPartMaterial wicker(desc, k_building_material_wood);
-    desc.add_cylinder(
-        base, base + k_up * (h * 0.42F), radius * 0.86F, palette.wicker, mask);
-    desc.add_cylinder(base + k_up * (h * 0.40F),
-                      base + k_up * h,
-                      radius * 0.95F,
-                      palette.wicker * 1.06F,
-                      mask);
-    desc.add_cylinder(base + k_up * (h * 0.16F),
-                      base + k_up * (h * 0.16F + 0.008F),
-                      radius * 0.86F + 0.003F,
-                      palette.wicker_dark,
-                      mask);
-    desc.add_cylinder(base + k_up * (h * 0.64F),
-                      base + k_up * (h * 0.64F + 0.008F),
-                      radius * 0.95F + 0.003F,
-                      palette.wicker_dark,
-                      mask);
-    desc.add_cylinder(base + k_up * (h - 0.010F),
-                      base + k_up * (h + 0.006F),
-                      radius * 0.95F + 0.009F,
-                      palette.wicker_dark,
-                      mask);
+    desc.add_axial_mesh(basket_mesh,
+                        base,
+                        base + k_up * (h * 0.90F),
+                        radius * 0.96F,
+                        palette.wicker,
+                        mask);
+    desc.add_axial_mesh(binding_mesh,
+                        base + k_up * (h * 0.06F),
+                        base + k_up * (h * 0.21F),
+                        radius * 0.85F,
+                        palette.wicker_dark,
+                        mask);
+    desc.add_axial_mesh(binding_mesh,
+                        base + k_up * (h * 0.82F),
+                        base + k_up * (h * 1.05F),
+                        radius * 1.05F,
+                        palette.wicker_dark,
+                        mask);
   }
+
+  // Seat five pieces inside the rim with one resting on their shoulders.
   BuildingPartMaterial produce(desc, k_building_material_leather);
-  desc.add_cone(base + k_up * (h - 0.004F),
-                base + k_up * (h + radius * 0.34F),
-                radius * 0.92F,
-                goods_a * 0.80F,
-                mask);
-  const float fruit = radius * 0.27F;
+  const float bed = h * 0.91F;
+  const float fruit = radius * 0.28F;
   const float seed_angle = (base.x() * 7.3F + base.z() * 3.1F);
   for (int i = 0; i < 5; ++i) {
     const float angle = seed_angle + static_cast<float>(i) * (k_tau / 5.0F);
-    const QVector3D centre = base + QVector3D(std::cos(angle) * radius * 0.54F,
-                                              h + fruit * 0.85F,
-                                              std::sin(angle) * radius * 0.54F);
+    const float size = fruit * (1.0F + 0.06F * std::sin(angle * 3.0F));
+    const QVector3D centre = base + QVector3D(std::cos(angle) * radius * 0.49F,
+                                              bed + size * 0.88F,
+                                              std::sin(angle) * radius * 0.49F);
     const QVector3D colour = ((i % 2) == 0 ? goods_a : goods_b) *
                              (0.92F + 0.04F * static_cast<float>(i % 3));
-    const float size = fruit * (0.96F + 0.12F * std::sin(angle * 3.0F));
-    add_market_fruit(desc, centre + k_up * (size - fruit), size, colour);
+    add_market_fruit(desc, centre, size, colour);
   }
-  add_market_fruit(
-      desc, base + k_up * (h + radius * 0.34F + fruit * 0.35F), fruit, goods_b);
+  add_market_fruit(desc, base + k_up * (bed + fruit * 1.81F), fruit, goods_b);
 }
 
 void add_market_sack(BuildingArchetypeDesc& desc,
@@ -233,45 +253,34 @@ void add_market_sack(BuildingArchetypeDesc& desc,
                      float height,
                      const MarketGoodsPalette& palette,
                      const QVector3D& content,
-                     bool open) {
-  const BuildingStateMask mask = intact_goods();
-  const QVector3D dark = palette.burlap * 0.78F;
+                     bool open,
+                     BuildingStateMask mask) {
   BuildingPartMaterial cloth(desc, k_building_material_cloth);
-  desc.add_cylinder(base, base + k_up * (height * 0.16F), radius * 1.07F, dark, mask);
-  desc.add_cylinder(base + k_up * (height * 0.14F),
-                    base + k_up * (height * 0.72F),
-                    radius,
-                    palette.burlap,
-                    mask);
+  const auto at = [&](float t) {
+    return base + k_up * (height * t);
+  };
   if (open) {
-    desc.add_cylinder(base + k_up * (height * 0.66F),
-                      base + k_up * (height * 0.80F),
-                      radius * 1.08F,
-                      dark,
-                      mask);
+    desc.add_axial_mesh(open_sack_mesh, base, at(0.80F), radius, palette.burlap, mask);
     BuildingPartMaterial goods(desc, k_building_material_leather);
-    desc.add_cone(base + k_up * (height * 0.78F),
-                  base + k_up * (height * 0.78F + radius * 0.62F),
-                  radius * 0.98F,
-                  content,
-                  mask);
+    desc.add_axial_mesh(grain_mesh,
+                        at(0.70F),
+                        at(0.78F) + k_up * (radius * 0.53F),
+                        radius * 0.87F,
+                        content,
+                        mask);
     return;
   }
-  desc.add_cone(base + k_up * (height * 0.70F),
-                base + k_up * (height * 1.02F),
-                radius,
-                palette.burlap,
-                mask);
-  desc.add_cylinder(base + k_up * (height * 0.88F),
-                    base + k_up * (height * 0.94F),
-                    radius * 0.26F,
-                    palette.rope,
-                    mask);
-  desc.add_cone(base + k_up * (height * 0.93F),
-                base + k_up * (height * 1.12F),
-                radius * 0.30F,
-                dark,
-                mask);
+
+  // Let the spare cloth above the tie flop to one side. The loaded part
+  // stays level so the broad foot sits flat even on the short counter sacks.
+  desc.add_axial_mesh(tied_sack_mesh, base, at(0.92F), radius, palette.burlap, mask);
+  desc.add_axial_mesh(binding_mesh,
+                      at(0.90F),
+                      at(1.09F) + QVector3D(radius * 0.16F, 0.F, radius * 0.08F),
+                      radius * 0.34F,
+                      palette.burlap * 0.87F,
+                      mask);
+  desc.add_cylinder(at(0.88F), at(0.94F), radius * 0.35F, palette.rope * 0.78F, mask);
 }
 
 void add_market_crate(BuildingArchetypeDesc& desc,
@@ -334,20 +343,22 @@ void add_market_scale(BuildingArchetypeDesc& desc,
   const QVector3D end_b = base + QVector3D(0.0F, 0.206F, 0.118F);
   desc.add_cylinder(end_a, end_b, 0.0048F, palette.metal * 1.08F, mask);
   for (const QVector3D& end : {end_a, end_b}) {
-    const float pan_y = end.y() - 0.115F;
-    for (float const dx : {-0.030F, 0.030F}) {
-      desc.add_cylinder(end,
-                        QVector3D(end.x() + dx, pan_y + 0.008F, end.z()),
-                        0.0018F,
-                        palette.metal * 0.7F,
-                        mask);
+    // Suspend each dished pan at three points on the rolled rim.
+    const QVector3D bottom = end - k_up * 0.115F;
+    desc.add_axial_mesh(
+        pan_mesh, bottom, bottom + k_up * 0.016F, 0.044F, palette.metal, mask);
+    for (int i = 0; i < 3; ++i) {
+      const float a = static_cast<float>(i) * (k_tau / 3.0F);
+      const QVector3D rim(std::cos(a) * 0.041F, 0.015F, std::sin(a) * 0.041F);
+      desc.add_cylinder(end, bottom + rim, 0.0018F, palette.metal * 0.7F, mask);
     }
-    desc.add_cylinder(QVector3D(end.x(), pan_y, end.z()),
-                      QVector3D(end.x(), pan_y + 0.008F, end.z()),
-                      0.044F,
-                      palette.metal,
-                      mask);
   }
+  // A small bronze weight accounts for the tilt of the beam.
+  const QVector3D weight = end_b - k_up * 0.113F;
+  desc.add_cylinder(
+      weight, weight + k_up * 0.014F, 0.012F, palette.metal * 0.65F, mask);
+  desc.add_cylinder(
+      weight + k_up * 0.013F, weight + k_up * 0.021F, 0.005F, palette.metal, mask);
 }
 
 void add_market_stall(BuildingArchetypeDesc& desc,

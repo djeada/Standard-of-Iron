@@ -568,4 +568,41 @@ TEST_F(ShippedStrategicWorld, TheAlpsAreTheOnlyOverlandWayIntoItaly) {
       << "Roman-allied Massalia is not a safe road";
 }
 
+TEST(StrategicValidation, MissionFactsObserveTheStateBeforeTheirOwnEvent) {
+  auto def = micro_world();
+  def.commanders[1].catalog_id = QStringLiteral("consul_record");
+  auto context = micro_context();
+  context.mission_facts.insert(QStringLiteral("siege_of_citadel"),
+                               {{{QStringLiteral("rome_side"),
+                                  QStringLiteral("rome"),
+                                  {QStringLiteral("consul_record")}}},
+                                0,
+                                0});
+  // The consul dies in the second event. He can still fight in its battle.
+  EXPECT_FALSE(
+      S::validate_world(def, context).has(QStringLiteral("mission_commander_absent")));
+  S::WorldEvent later;
+  later.id = QStringLiteral("aftermath");
+  later.year = -217;
+  later.mission = QStringLiteral("siege_of_citadel");
+  def.events.append(later);
+  const auto report = S::validate_world(def, context);
+  QStringList absent;
+  for (const auto& issue : report.issues) {
+    if (issue.code == QLatin1String("mission_commander_absent")) {
+      absent.append(issue.entity);
+    }
+  }
+  EXPECT_EQ(absent, QStringList{later.id});
+}
+
+TEST(StrategicValidation, ARouteReferencingItselfIsReportedAsAnInvalidEndpoint) {
+  auto def = micro_world();
+  auto& route = def.routes.first();
+  route.name.clear();
+  route.from = route.id;
+  EXPECT_TRUE(S::validate_world(def, micro_context())
+                  .has(QStringLiteral("route_endpoint_unknown")));
+}
+
 } // namespace

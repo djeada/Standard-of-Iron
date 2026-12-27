@@ -1,141 +1,130 @@
-# Sound
+# How the game mixes sound
 
-A battle of a thousand men is loud, and the hard part of its sound is not making
-noise but keeping it readable: you should hear your own gate open but not the
-enemy's, a war horn over a melee, and a quiet market under the clash of shields.
-This document explains how a sound gets from the game to your speakers, and the
-decisions that keep the mix clear.
+Three builders reach the stockpile a second apart. The player gets
+credit for all three loads but may hear only two deposits. To find out
+why, follow `economy.income` from the yard to the speakers.
 
-## The path of one sound
+## Following a delivery
 
-Everything you hear follows one path:
+The [delivery system](../game/systems/economy/resource_delivery_system.cpp)
+credits the load at the yard and publishes an `AudioCueEvent` for the
+owner. The [event handler](../game/audio/audio_event_handler.cpp) checks
+the audience. An opponent's delivery stops here with the trace outcome
+`audience_filtered`. A spectator can hear both sides.
 
-```text
-gameplay event or QML
-      │  "play cue combat.sword_hit at (x, z)"
-      ▼
-AudioEventHandler ── not your business? (another player's gate) ──► dropped
-      │
-CueRegistry ── picks one recording of that cue from the manifest
-      │
-AudioSystem ── cooldowns, priority, channel caps ──► dropped if it loses
-      │
-miniaudio backend ── buses, ducking, limiter ──► speakers
+A cue names something that happened. A resource identifies a particular
+recording. The [cue catalogue](../assets/audio/audio_cues.json) gives
+`economy.income` four recordings, priority 3, volume 0.78 and a cooldown
+of 1,500 ms. The [manifest](../assets/audio/audio_manifest.json) gives
+each recording its file path, category, load policy and playback limits.
+
+The [cue registry](../game/audio/audio_cues.cpp) checks the cooldown
+before choosing a recording. If the first request goes through at 0 ms,
+the request at 1,000 ms is too early. At 2,000 ms another take can play.
+Adding a fifth recording would give the sound more variety but leave the
+same gap between requests.
+
+When picking a take, the registry prefers recordings outside its recent
+history and off their own cooldowns. It falls back to a wider pool if
+necessary. The [audio thread](../game/audio/audio_system.cpp) checks the
+chosen resource's instance limit, cooldown, volume and priority before
+sending it to the [miniaudio backend](../game/audio/miniaudio_backend.cpp).
+A cue can pass the registry and still lose its place here.
+
+## Where a sound comes from
+
+The sound of a gate opening, `build.gate_open`, has a position. In the
+army view the listener sits at the ground point the camera looks at.
+Measuring from the elevated camera would make even a gate in the middle
+of the screen sound distant. In direct control the listener follows the
+commander.
+
+The [spatial calculation](../game/audio/spatial.h) keeps full volume
+through 14 m and reaches silence at 90 m. The falloff is quadratic.
+Halfway through that range, at 52 m, the gain is one quarter. Pan uses
+the offset along the listener's right axis and reaches its limit of
+±0.85 at 26 m to either side.
+
+## What survives a busy battle
+
+The [first-run settings](../game/audio/audio_settings.h) set master
+volume to 0.85, effects and voice to 1.0, ambience to 0.54 and music to
+0.68. A saved preference overrides its default. Check the settings before
+comparing a recording from an existing profile with a fresh installation.
+
+The [channel limits](../game/audio/audio_constants.h) allow 32 active
+sound channels overall, with caps of 16 for effects, two for voice and
+four for ambience. Music has a separate four-channel setting. When a
+sound would exceed a limit, it must outrank the lowest-priority candidate
+to replace it. Ties among candidates favour evicting the oldest.
+
+A category controls volume and channel limits. A [mix bus](../game/audio/gameplay_mix.h)
+groups sounds whose levels should change together. For example, both
+`order.gate_mode` and `build.gate_open` are effects. The button goes to
+the Interface bus and the gate itself goes to Economy.
+
+The mixer counts active Combat, Economy and Environment sounds together.
+With three or fewer it leaves their density gain at one. With twelve it
+halves it. The Night preset applies another factor of 0.70 to those buses.
+Voice lowers music, ambience, weather and those three foreground buses to
+0.85 of their previous target. A critical voice or alert uses 0.63.
+The Interface bus stays clear of that adjustment.
+
+The gains change smoothly, with a 20 ms attack and a 350 ms release.
+A [look-ahead limiter](../game/audio/bus_limiter.h) processes the sum.
+Headphones, Speakers and Night set how much compression the listener hears.
+
+## Music, ambience and loading
+
+The [audio coordinator](../app/audio/audio_coordinator.cpp) builds
+playlists from manifest tags for the current screen, faction and battle
+state. The mission states are peaceful, tense, combat, victory and defeat.
+When the battle returns to a state within 90 seconds, the event handler
+can reuse the previous track if it is still loaded. An incoming enemy
+final wave can hold the final assault selection until the wave clears
+or the battle ends.
+
+Biome, weather, time of day and nearby features determine the ambience.
+In a city, the [soundscape](../app/audio/city_soundscape.cpp) adds
+local sounds around places such as markets and harbours.
+
+The [decode worker](../game/audio/decode_worker.cpp) gives short effects
+priority over bulk work. The [decoder](../game/audio/track_decoder.cpp)
+reads floating-point samples, resamples them to the mixer rate and applies
+the [mastering profile](../game/audio/audio_mastering.cpp) for the material.
+For music and ambience it also smooths the seam where the track loops.
+Doing this at load time keeps analysis out of the mixer callback.
+
+## Diagnosing a missing cue
+
+With a Linux build, start the game from the repository root, play a
+mission and return to the menu. The first command logs each request and
+writes a summary. The second matches that summary to the catalogue.
+
+```sh
+SOI_AUDIO_TRACE=1 SOI_AUDIO_TRACE_SUMMARY=artifacts/audio/mission.json \
+  ./build/bin/standard_of_iron
+python3 scripts/audio_report.py --runtime artifacts/audio/mission.json --stdout
 ```
 
-A **cue** is a gameplay meaning ("a sword hit", "construction finished", "the
-base is under attack"). A **resource** is a recording. Two catalogues connect
-them:
+Look for the cue ID in the [trace](../game/audio/cue_trace.cpp). The
+outcome tells you where to look next.
 
-- `assets/audio/audio_manifest.json` lists every shipped file: its id, path,
-  category, when to load it, its tags and its playback limits.
-- `assets/audio/audio_cues.json` lists every cue: which resources answer it, at
-  what volume and priority, how often it may repeat, and whether it is heard in
-  space. Cue ids used from C++ are constants in `game/audio/cue_ids.h`.
+- `unbound` points to a missing cue binding. For `no_loaded_resource`,
+  check the manifest and the recording's load policy.
+- `cue_cooldown` applies to the event. `resource_cooldown` and
+  `instance_limit` apply to the selected recording.
+- `category_priority` or `global_priority` means the request lost a
+  place in the mix. For `muted`, check the listener and volume settings.
+- `accepted` means the audio system passed the request to the backend.
+  If it still sounds faint, inspect bus gains and competing sounds.
 
-When a cue has several takes, the registry avoids the last half of its picks and
-prefers takes that are off cooldown, so a two-take cue never repeats back to
-back. Every request ends in exactly one recorded outcome (played, or dropped for
-a named reason), so "why didn't I hear that?" always has an answer.
+## Working with audio assets
 
-**You hear your own side.** An event that belongs to another player is filtered
-out before it is even considered: you do not hear an AI open its own gate. A
-spectator (watching an AI match, or an Arena capture) hears every side, but owns
-no base, so is never told it is under attack.
-
-## Music and ambience are chosen by tags
-
-No music or ambience track is named in code. They are chosen by tags in the
-manifest, so the sound set can change without touching C++ or QML:
-
-- **Menu music** rotates through the tracks tagged for each screen.
-- **Mission music** follows the battle's mood (`peaceful`, `tense`, `combat`,
-  `victory`, `defeat`), picked from the tracks tagged for that mood (for combat
-  and the verdict, your own faction's first). A mood change rotates the track and
-  may play a short stinger. Returning to a mood within 90 seconds resumes its last
-  track, so a lull does not turn the score over twice. Combat is entered at once
-  and released only after 20 seconds of quiet, and a wave still marching on you
-  keeps it. When a mission announces its final wave, the densest combat track
-  plays and holds until the wave is broken. Slow, melancholic pieces are tagged
-  for defeat, never combat, so a battle never gets a dirge.
-- **Ambience beds** come from the map's biome, weather and time of day. A city
-  map adds beds per zone (market, harbour, temple), and only the beds a map uses
-  are loaded.
-
-Composed music is ElevenLabs-generated. Most effects are recorded or composed
-from field recordings, some are synthesised, and a few are generated; every
-file's origin and licence is listed in `AUDIO_LICENSES.md` at the repository
-root, which `scripts/audio_provenance.py` keeps in step with the manifest.
-
-## Space
-
-A cue marked spatial is heard relative to a listener, and the listener is the
-**ground point the camera looks at**, not the camera itself. The RTS camera
-hangs tens of metres up, and measuring from the lens put everything on screen
-30–70% of the way into the fade. Volume falls off with distance from that point
-and pan follows the sound's offset along the camera's right-hand side. When you
-are fighting as the commander, the listener moves to his position. An animal
-he rides is heard hoof by hoof: `MountStride` beats out its walk, canter or
-gallop at the pace it is drawn with, and grass sounds softer than a street.
-
-## The mix
-
-Sounds are limited at two levels. At most 32 play at once, with per-category
-caps:
-
-| Category | First-run volume | At once       |
-| -------- | ---------------- | ------------- |
-| master   | 0.70             | 32            |
-| sfx      | 1.00             | 16            |
-| voice    | 1.00             | 2             |
-| ambience | 0.30             | 4             |
-| music    | 0.45             | 4, crossfaded |
-
-A new sound over a cap replaces the lowest-priority, oldest sound only if it
-outranks it; otherwise it is dropped.
-
-Every playing sound also sits on a **bus**, chosen from its cue id: Music,
-Ambience, Combat, Voice, Interface or Economy. The bus gains move every few
-milliseconds:
-
-- **Density.** Combat, economy and environment sounds are scaled down as more of
-  them play (by one over the square root of a third of the count), so a large
-  melee does not sum into a wall of noise.
-- **Ducking.** While a voice plays, everything else drops to 0.85×, and a
-  high-priority voice or alert drops it to 0.63×, so an order acknowledgement or
-  "the base is under attack" always cuts through.
-
-The sum passes through a look-ahead limiter with a soft knee and a hard
-ceiling. The listening preset in the settings chooses how hard it works below that
-ceiling: _Headphones_ only limits, _Speakers_ (the default) compresses gently,
-and _Night_ compresses hard and turns battle noise down further.
-Volumes and the preset are saved in the settings file.
-
-## Mastered once, at load
-
-Every file is processed once, on a background decode worker, when it is loaded:
-decoded to float stereo, resampled to the device rate with a clean polyphase
-filter, analysed (loudness, presence, resonances), corrected with its category's
-profile (loudness, spectral tilt, notches for harsh resonances, a limiter), and,
-for music and ambience, given a seamless loop with a short crossfade.
-
-Loudness is matched _within_ a category, never across categories. The chain
-never lifts a quiet effect, so the level baked into an effect is the design
-decision: a replacement must land at the level of the file it replaces, or the
-mix changes. The import tools match it automatically.
-
-**Loading.** Short effects load with the mission, because a one-shot that is not
-ready when it is needed is simply lost. Ambience beds are lazy, so a map pays
-only for its own. There is one decode worker with two queues, effects first,
-then long tracks. The loading screen waits for the effects and for any long track
-something has already asked to play; everything else decodes behind the battle,
-and asking for a track moves it to the front.
-
-**Packaging.** Effects, voices and both catalogues are embedded in the
-executable. Music and ambience are installed beside it. A file on disk wins over
-the embedded copy, so audio can be patched without a rebuild.
-
-## Making sounds
+Run `make audio-check` to validate cue bindings, assets and provenance.
+`make audio-scan` checks the recordings for silence and boundary clicks.
+`make audio-report` writes `artifacts/audio/AUDIO_WISHLIST.md`.
+See [the audio targets](../make/audio.mk) for the commands each one runs.
 
 | Material                 | Recipe                                                 | Rebuild                               |
 | ------------------------ | ------------------------------------------------------ | ------------------------------------- |
@@ -146,22 +135,8 @@ the embedded copy, so audio can be patched without a rebuild.
 | Generated cues and music | `tools/audio_import/import_cues.py`, `import_music.py` | `--source DIR`                        |
 | New drop-ins             | files in `new sfx/`                                    | `make audio-import`                   |
 
-Each file in the manifest is tagged with the pipeline that owns it, and the
-other pipelines leave it alone. When a recorded or generated file replaces a
-synthesised one, delete its recipe too.
-
-## Listening for problems
-
-- `SOI_AUDIO_TRACE=1` prints one line per cue request: the time, the listener,
-  the cue, the take chosen, the outcome and the call site.
-- `SOI_AUDIO_TRACE_SUMMARY=<path>` writes a JSON summary per mission, including
-  the cues the mission asked for that you never heard.
-- `scripts/audio_report.py` checks every link between a cue and the ear:
-  declared in the catalogue, fired by code, backed by files that exist, and heard
-  in a real run (from a summary). It writes the list of audio still missing.
-- To test levels without hearing anything, record through the game's null sink
-  (`SOI_AUDIO_OFFLINE=1`) and measure the file.
-
-Tests cover the registry, the backend, mastering, ambience beds (every bed at
-the mixer rate, with harsh frequencies held down), weather sound, and whole
-gameplay scenarios through the production paths.
+Use the pipeline named in the manifest for each file. Rebuilding
+synthesised cues requires FFmpeg with libvorbis. The field recording
+targets download their source material. For new effects, `make audio-import`
+prints a proposal by default. Review it before applying changes and keep
+the [audio credits](../AUDIO_LICENSES.md) in sync.

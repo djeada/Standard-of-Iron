@@ -396,12 +396,15 @@ void BodyContactSystem::run(Engine::Core::SystemContext& context) {
     if (body.player_driven() && is_off_the_ground(world, entry.id)) {
       continue;
     }
-    body.transform = transform;
-    body.facts = facts;
     if (auto const* unit = world.try_get<Engine::Core::UnitComponent>(entry.id)) {
+      if (Game::Units::is_flying(unit->spawn_type)) {
+        continue;
+      }
       body.soft = has_soft_body(*unit);
       body.one_body = is_one_body(*unit);
     }
+    body.transform = transform;
+    body.facts = facts;
     body.radius = CommandService::get_unit_radii(world, entry.id).core;
     body.profile = body_profile_for(*entity);
     body.movable = body_is_movable(world, entry.id, body.facts);

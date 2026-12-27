@@ -7,8 +7,10 @@
 #include <string>
 
 #include "game/visuals/town_layout.h"
+#include "render/entity/basin.h"
 #include "render/entity/building_decay.h"
 #include "render/entity/building_ornaments.h"
+#include "render/entity/farm_meshes.h"
 #include "render/entity/lot_parts.h"
 #include "render/entity/market_lot.h"
 #include "render/entity/nations/carthage/building_palette.h"
@@ -363,15 +365,18 @@ private:
           m_look.stone,
           k_building_material_stone);
     }
-    // Hay dries in long rows.
-    BuildingPartMaterial const straw(m_desc, k_building_material_plant);
+    // Turn the cut ends alternately towards the two parapets. Keep the
+    // bundles clear of the horse heads even at the ends of the terrace.
     for (int row = 0; row < 2; ++row) {
-      const float z = k_rear + 0.27F + (0.36F * static_cast<float>(row));
-      const float shift = row == 0 ? 0.0F : 0.10F;
-      m_parts.cylinder(QVector3D(-1.02F + shift, k_deck - 0.03F, z),
-                       QVector3D(0.86F + shift, k_deck - 0.03F, z + 0.02F),
-                       0.115F,
-                       weathered(k_straw, row + 51, 0.07F));
+      float const z = k_rear + .29F + .36F * static_cast<float>(row);
+      for (int i = 0; i < 4; ++i) {
+        float const x = -.86F + .54F * static_cast<float>(i) + .08F * row;
+        float const direction = (i + row) % 2 == 0 ? 1.F : -1.F;
+        QVector3D const center(x, k_deck + .079F, z);
+        QVector3D const axis(.25F * direction, 0, .026F * (i % 2 == 0 ? 1.F : -1.F));
+        FarmMesh::Sheaf const sheaf{center - axis, center + axis, .087F};
+        sheaf.add_to(m_desc, weathered(k_straw, i + row * 9, .09F), m_look.timber_dark);
+      }
     }
   }
 
@@ -399,18 +404,22 @@ private:
     }
   }
 
-  // Loose hay on a heap, with the fork left in it.
+  // Bundled fodder drying around the fork.
   void add_hay() {
     BuildingPartLabel const label(m_desc, "hay");
     constexpr auto k_hay = Lot::k_hay;
     {
       BuildingPartMaterial const straw(m_desc, k_building_material_plant);
-      const float belly = k_yard + ((k_hay.top - k_yard) * 0.42F);
-      m_parts.post(k_hay.x, k_hay.z, 0.0F, belly, k_hay.half_x, k_straw * 0.93F);
-      m_desc.add_cone(QVector3D(k_hay.x, belly - 0.01F, k_hay.z),
-                      QVector3D(k_hay.x, k_hay.top + 0.05F, k_hay.z),
-                      k_hay.half_x * 1.10F,
-                      k_straw);
+      QVector3D const center(k_hay.x, k_yard, k_hay.z);
+      for (int i = 0; i < 6; ++i) {
+        float const angle = static_cast<float>(i) * 1.04719755F;
+        QVector3D const radial(std::cos(angle), 0, std::sin(angle));
+        FarmMesh::Sheaf const sheaf{center + radial * .119F,
+                                    center + radial * .052F +
+                                        QVector3D(0, .29F + .05F * decay_hash(i), 0),
+                                    .069F};
+        sheaf.add_to(m_desc, weathered(k_straw, 91 + i, .10F), m_look.timber_dark);
+      }
     }
     if (!intact()) {
       return;
@@ -432,29 +441,19 @@ private:
     BuildingPartLabel const label(m_desc, "trough");
     BuildingPartMaterial const stone(m_desc, k_building_material_stone);
     constexpr auto k_trough = Lot::k_trough;
-    constexpr float k_rim = 0.035F;
     constexpr float x0 = k_trough.x - k_trough.half_x;
-    constexpr float x1 = k_trough.x + k_trough.half_x;
     constexpr float z0 = k_trough.z - k_trough.half_z;
     constexpr float z1 = k_trough.z + k_trough.half_z;
-    constexpr float x2 = x0 + k_rim;
-    constexpr float x3 = x1 - k_rim;
-    m_parts.box(
-        x2, x3, 0.0F, k_trough.top - 0.05F, z0 + k_rim, z1 - k_rim, m_look.stone_shade);
-    m_parts.box(x0, x2, 0.0F, k_trough.top, z0, z1, m_look.stone);
-    m_parts.box(x3, x1, 0.0F, k_trough.top, z0, z1, m_look.stone);
-    m_parts.box(x2, x3, 0.0F, k_trough.top, z0, z0 + k_rim, m_look.stone);
-    m_parts.box(x2, x3, 0.0F, k_trough.top, z1 - k_rim, z1, m_look.stone);
+    Basin::add_trough(m_desc,
+                      {k_trough.x, 0, k_trough.z},
+                      {k_trough.half_x, k_trough.top * .5F, k_trough.half_z},
+                      m_look.stone,
+                      k_water,
+                      BuildingStateMask::All,
+                      .035F);
     if (m_state == BuildingState::Destroyed) {
       return;
     }
-    m_parts.box(x2,
-                x3,
-                k_trough.top - 0.05F,
-                k_trough.top - 0.028F,
-                z0 + k_rim,
-                z1 - k_rim,
-                k_water);
     constexpr float k_pillar = 0.075F;
     constexpr float k_pillar_top = 0.44F;
     m_parts.box(k_trough.x - k_pillar,
@@ -476,15 +475,17 @@ private:
     if (!intact()) {
       return;
     }
-    m_parts.cylinder(QVector3D(k_trough.x, spout.y() + 0.055F, z0 + 0.145F),
-                     QVector3D(k_trough.x, k_trough.top - 0.03F, z0 + 0.185F),
-                     0.010F,
-                     k_water * 1.5F);
+    BuildingPartMaterial const metal(m_desc, k_building_material_metal);
+    m_desc.add_axial_mesh(Basin::strand,
+                          spout + QVector3D(0, .10F, .156F),
+                          {k_trough.x, k_trough.top * .74F, z0 + .185F},
+                          .010F,
+                          k_water * 1.5F);
+    m_parts.post(x0 - .09F, z1 - .07F, k_yard + .03F, k_yard + .045F, .039F, k_iron);
     BuildingPartMaterial const timber(m_desc, k_building_material_wood);
-    m_parts.post(
-        x0 - 0.09F, z1 - 0.07F, k_yard, k_yard + 0.095F, 0.045F, m_look.timber);
-    m_parts.post(
-        x0 - 0.09F, z1 - 0.07F, k_yard + 0.03F, k_yard + 0.045F, 0.048F, k_iron);
+    QVector3D const foot(x0 - .09F, k_yard, z1 - .07F);
+    m_desc.add_axial_mesh(
+        Basin::tub, foot, foot + QVector3D(0, .095F, 0), .045F, m_look.timber);
   }
 
   // A carved horse's head on its neck. It looks along z, turned by so many degrees.

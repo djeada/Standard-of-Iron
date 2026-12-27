@@ -9,6 +9,7 @@
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/route_corridor_planner.h"
 #include "systems/navigation/wall_walk_orders.h"
+#include "units/spawn_type.h"
 #include "util/planar_vector.h"
 
 namespace Game::Systems {
@@ -79,6 +80,15 @@ void MovementSystem::Assignment::send(Engine::Core::World& world,
   auto* movement = world.try_get<Engine::Core::MovementComponent>(id);
   auto const* transform = world.try_get<Engine::Core::TransformComponent>(id);
   if (movement == nullptr || transform == nullptr) {
+    return;
+  }
+  if (auto const* unit = world.try_get<Engine::Core::UnitComponent>(id);
+      unit != nullptr && Game::Units::is_flying(unit->spawn_type)) {
+    auto const goal = on_the_ground(resolve_flight_target(requested_target));
+    Engine::Core::Route flight;
+    flight.lay({.x = transform->position.x, .z = transform->position.z}, goal);
+    movement->send_to(goal);
+    movement->take_road(std::move(flight));
     return;
   }
   movement->send_to(on_the_ground(requested_target));

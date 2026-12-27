@@ -87,6 +87,19 @@ auto BpatRegistry::load_species(std::uint32_t species_id,
   return true;
 }
 
+auto BpatRegistry::asset_name(std::uint32_t id) noexcept -> std::string_view {
+  return id < k_species_count ? k_species_asset_name[id] : std::string_view{};
+}
+
+void BpatRegistry::set_override(std::string_view name, const std::string& path) {
+  for (std::uint32_t i = 0; i < k_species_count; ++i) {
+    if (asset_name(i) == name) {
+      m_overrides[i] = path;
+      return;
+    }
+  }
+}
+
 auto BpatRegistry::load_all(const std::string& asset_root) -> std::size_t {
   const std::string resolved_root = find_existing_asset_root(asset_root);
   std::size_t loaded = 0U;
@@ -96,7 +109,8 @@ auto BpatRegistry::load_all(const std::string& asset_root) -> std::size_t {
       path += '/';
     }
     path.append(k_species_asset_name[i]);
-    if (load_species(i, path)) {
+    if ((!m_overrides[i].empty() && load_species(i, m_overrides[i])) ||
+        load_species(i, path)) {
       ++loaded;
     }
   }

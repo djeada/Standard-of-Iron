@@ -544,6 +544,9 @@ auto make_healer_spec(std::string_view renderer_key,
   if (renderer_key == "troops/iron_sepulcher/grave_priest") {
     out.animation_manifest.pose_policy =
         Render::Humanoid::HumanoidPosePolicy::GravePriestCast;
+    // The overarm throw releases the fireball on the RTS projectile cue.
+    out.animation_manifest.ranged_clip_override =
+        Animation::k_humanoid_javelin_throw_clip;
   }
   return out;
 }

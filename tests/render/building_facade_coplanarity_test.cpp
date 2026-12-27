@@ -46,6 +46,26 @@ TEST(BuildingFacadeCoplanarity, NoArchetypeHasTiedVisibleFaces) {
   }
 }
 
+TEST(BuildingFacadeCoplanarity, OverlappingBoxesCoverEachSampleOnce) {
+  Render::GL::BuildingArchetypeDesc desc("partial_cover");
+  desc.add_box({0, 4.5F, 0}, {4.5F, 4.5F, 1}, {1, 0, 0});
+  desc.add_box({0, 4.5F, 0.5F}, {4.5F, 4.5F, 0.5F}, {0, 0, 1});
+  // The front face samples x = -4 through 4. The two boxes cover -4 through
+  // -1 and -3 through 0 respectively, leaving four columns visible.
+  desc.add_box({-3, 4.5F, 2}, {2, 4.5F, 0.5F}, {0, 1, 0});
+  desc.add_box({-1.5F, 4.5F, 3}, {1.5F, 4.5F, 0.5F}, {0, 1, 0});
+
+  const auto audit = Render::GL::audit_building_desc(desc, BuildingState::Normal);
+  for (const auto& conflict : audit.conflicts) {
+    if (conflict.part_a == 0 && conflict.part_b == 1 && conflict.axis == 2 &&
+        conflict.outward == 1) {
+      EXPECT_FLOAT_EQ(conflict.exposure, 4.0F / 9.0F);
+      return;
+    }
+  }
+  FAIL() << "missing partially exposed front face";
+}
+
 TEST(BuildingFacadeCoplanarity, CarthageHomeDoorwayIsLayered) {
   for (const auto& entry : Render::GL::building_archetype_catalog()) {
     if (entry.name != "carthage_home") {

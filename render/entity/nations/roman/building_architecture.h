@@ -35,6 +35,19 @@ inline void add_tiled_roof(BuildingArchetypeDesc& desc,
                                        : QVector3D(side * angle, 0.0F, 0.0F),
                          BuildingPalette::k_terracotta,
                          states);
+    // The shallow overlap of each row of pan tiles catches grazing light.
+    // Keep the joins below the crowns of the cover tiles running downhill.
+    int const rows = std::max(1, static_cast<int>(std::round(slope / .28F)));
+    for (int row = 1; row < rows; ++row) {
+      float const t = static_cast<float>(row) / static_cast<float>(rows);
+      desc.add_rotated_box(
+          point(0, rise * t + thickness / std::cos(theta), side * half_depth * (1 - t)),
+          size(half_length - .012F, thickness * .22F, .009F),
+          ridge_along_z ? QVector3D(0, 0, -side * angle)
+                        : QVector3D(side * angle, 0, 0),
+          weathered(BuildingPalette::k_terracotta, row + 7, .07F) * .81F,
+          states);
+    }
     const int rolls = std::max(3, static_cast<int>(half_length * 2.0F / 0.22F));
     const float lift = thickness / std::cos(theta) + 0.004F;
     for (int i = 0; i <= rolls; ++i) {
@@ -73,20 +86,15 @@ inline void add_tiled_roof(BuildingArchetypeDesc& desc,
   if (close_gables) {
     BuildingPartMaterial const gable_material(desc, k_building_material_stone);
 
-    constexpr int k_courses = 16;
-    const float course_h = rise / static_cast<float>(k_courses);
+    // A continuous pediment closes the rakes without a staircase of box ends.
+    BuildingTaper taper;
+    (ridge_along_z ? taper.top_x : taper.top_z) = 0;
     for (const float end : {-1.0F, 1.0F}) {
-      for (int i = 0; i < k_courses; ++i) {
-        const float top = static_cast<float>(i + 1) * course_h;
-        const float width = half_depth * (1.0F - top / rise);
-        if (width <= 0.0F) {
-          continue;
-        }
-        desc.add_box(point(end * (half_length - 0.06F), top - course_h * 0.5F, 0.0F),
-                     size(0.025F, course_h * 0.5F, width),
-                     BuildingPalette::k_plaster,
-                     states);
-      }
+      desc.add_tapered_box(point(end * (half_length - .06F), rise * .5F, 0),
+                           size(.025F, rise * .5F, half_depth),
+                           taper,
+                           BuildingPalette::k_plaster,
+                           states);
     }
   }
 }

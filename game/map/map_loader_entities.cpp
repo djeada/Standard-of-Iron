@@ -14,6 +14,7 @@
 #include "json_keys.h"
 #include "map/map_definition.h"
 #include "map_loader_internal.h"
+#include "mod_force.h"
 #include "systems/resource_json.h"
 #include "units/commander_catalog.h"
 #include "units/spawn_type.h"
@@ -126,13 +127,19 @@ void read_wildlife_config(const QJsonObject& obj,
   Game::Wildlife::sanitize(out);
 }
 
-void read_spawns(const QJsonArray& arr, std::vector<UnitSpawn>& out) {
+auto read_spawns(const QJsonArray& arr,
+                 std::vector<UnitSpawn>& out,
+                 QString* error) -> bool {
   out.clear();
   out.reserve(arr.size());
   for (const auto spawn_val : arr) {
     auto spawn_obj = spawn_val.toObject();
     UnitSpawn spawn;
-    const QString type_str = spawn_obj.value(TYPE).toString();
+    QString type_str = spawn_obj.value(TYPE).toString();
+    QString nation_str = spawn_obj.value(NATION).toString();
+    if (!ModForce::resolve_troop(type_str, nation_str, {}, spawn.mod_troop_id, error)) {
+      return false;
+    }
     const auto* cameo = Game::Units::historical_commander_definition(
         type_str.trimmed().toLower().toStdString());
     if (cameo != nullptr) {
@@ -162,7 +169,6 @@ void read_spawns(const QJsonArray& arr, std::vector<UnitSpawn>& out) {
         spawn_obj.value(MAX_POPULATION).toInt(default_max_population);
 
     if (spawn_obj.contains(NATION)) {
-      const QString nation_str = spawn_obj.value(NATION).toString();
       if (Game::Systems::NationID parsed_nation_id;
           Game::Systems::try_parse_nation_id(nation_str, parsed_nation_id)) {
         spawn.nation = parsed_nation_id;
@@ -210,6 +216,7 @@ void read_spawns(const QJsonArray& arr, std::vector<UnitSpawn>& out) {
 
     out.push_back(spawn);
   }
+  return true;
 }
 
 void append_fire_camps_as_world_props(const QJsonArray& arr,
@@ -713,7 +720,9 @@ auto read_map_units(const QJsonObject& root,
     if (find_structure_in_spawns(root.value(SPAWNS).toArray(), out_error)) {
       return false;
     }
-    read_spawns(root.value(SPAWNS).toArray(), out_map.spawns);
+    if (!read_spawns(root.value(SPAWNS).toArray(), out_map.spawns, out_error)) {
+      return false;
+    }
   } else {
     out_map.spawns.clear();
   }

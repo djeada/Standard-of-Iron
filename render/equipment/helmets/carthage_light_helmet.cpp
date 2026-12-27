@@ -1,6 +1,7 @@
 #include "render/equipment/helmets/carthage_light_helmet.h"
 
 #include <array>
+#include <cmath>
 
 #include "render/creature/humanoid/runtime/style_palette.h"
 #include "render/equipment/attachment_builder.h"
@@ -14,6 +15,8 @@ namespace Render::GL {
 using Render::GL::Humanoid::saturate_color;
 
 namespace {
+
+constexpr float k_brow_radius = 1.64F;
 
 enum CarthageLightPaletteSlot : std::uint8_t {
   k_metal_slot = 0U,
@@ -30,7 +33,7 @@ auto carthage_light_helmet_shell_archetype() -> const RenderArchetype& {
         generated_sphere(QVector3D(0.0F, 0.58F, 0.0F), 1.55F, k_metal_slot, 1.0F, 2),
         generated_cylinder(QVector3D(0.0F, -0.38F, 0.0F),
                            QVector3D(0.0F, -0.05F, 0.0F),
-                           1.64F,
+                           k_brow_radius,
                            k_metal_dark_slot,
                            1.0F,
                            2),
@@ -40,7 +43,7 @@ auto carthage_light_helmet_shell_archetype() -> const RenderArchetype& {
                            k_leather_slot,
                            1.0F,
                            2),
-        generated_cone(QVector3D(0.0F, 2.13F, 0.0F),
+        generated_cone(QVector3D(0.0F, 2.02F, 0.0F),
                        QVector3D(0.0F, 3.76F, 0.47F),
                        0.465F,
                        k_metal_slot,
@@ -83,8 +86,8 @@ auto carthage_light_helmet_neck_guard_archetype() -> const RenderArchetype& {
 auto carthage_light_helmet_nasal_guard_archetype() -> const RenderArchetype& {
   static const RenderArchetype archetype = [] {
     std::array<GeneratedEquipmentPrimitive, 1> const primitives{{
-        generated_cylinder(QVector3D(0.0F, -0.08F, 0.90F),
-                           QVector3D(0.0F, 0.56F, 0.72F),
+        generated_cylinder(QVector3D(0.0F, -0.08F, k_brow_radius - 0.06F),
+                           QVector3D(0.0F, 0.56F, 1.52F),
                            0.09F,
                            k_metal_slot,
                            1.0F,
@@ -178,13 +181,13 @@ auto carthage_light_helmet_crest_archetype(bool high_detail) -> const RenderArch
 
 auto carthage_light_helmet_rivets_archetype() -> const RenderArchetype& {
   static const RenderArchetype archetype = [] {
-    std::array<GeneratedEquipmentPrimitive, 5> const primitives{{
-        generated_sphere(QVector3D(-0.50F, 0.46F, 0.64F), 0.05F, k_metal_slot, 1.0F, 2),
-        generated_sphere(QVector3D(-0.25F, 0.46F, 0.64F), 0.05F, k_metal_slot, 1.0F, 2),
-        generated_sphere(QVector3D(0.0F, 0.46F, 0.64F), 0.05F, k_metal_slot, 1.0F, 2),
-        generated_sphere(QVector3D(0.25F, 0.46F, 0.64F), 0.05F, k_metal_slot, 1.0F, 2),
-        generated_sphere(QVector3D(0.50F, 0.46F, 0.64F), 0.05F, k_metal_slot, 1.0F, 2),
-    }};
+    std::array<GeneratedEquipmentPrimitive, 5> primitives{};
+    for (std::size_t i = 0; i < primitives.size(); ++i) {
+      float const angle = (static_cast<float>(i) - 2.0F) * 0.22F;
+      constexpr float k_r = k_brow_radius - 0.02F;
+      QVector3D const center(k_r * std::sin(angle), -0.21F, k_r * std::cos(angle));
+      primitives[i] = generated_sphere(center, 0.065F, k_metal_slot, 1.0F, 2);
+    }
     return build_generated_equipment_archetype("carthage_light_rivets", primitives);
   }();
   return archetype;

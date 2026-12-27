@@ -1,161 +1,114 @@
-# Standard of Iron — test suite
+# Running the tests
 
-Around 2,700 GoogleTest cases across nine binaries, plus a QtQuickTest suite for
-the QML design system. The split is not organisational tidiness: each binary
-links a different slice of the project, so the boundary it sits behind is
-enforced by the link step rather than by review.
+Run tests from the repository root. Several suites load maps, registries
+and expected results by relative path. The default [build](../README.md#building-from-source)
+enables testing and fetches GoogleTest during configuration.
 
-## The binaries
-
-| Binary                    | Links                                                               | Covers                                                                                                                  |
-| ------------------------- | ------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `simulation_tests`        | `engine_core`, `game_sim`, `soi_persistence`                        | The kernel: session, command pipeline, ECS, terrain and map loading, production, wildlife, and the architecture guards  |
-| `combat_balance_tests`    | `+ soi_runtime`, `soi_persistence`                                  | Combat, formations, and the headless battles that drive the production system registry                                  |
-| `ai_tests`                | `+ soi_ai`, `soi_runtime`                                           | The computer opponent, and the two scenarios that need one to be meaningful                                             |
-| `campaign_tests`          | `+ soi_missions` (which brings `soi_campaign`)                      | Mission and campaign content, victory rules, wave archetypes, the map/mission catalogue                                 |
-| `persistence_tests`       | `+ soi_persistence`, `soi_missions`                                 | The snapshot contract, the save format, the save database and mission progress                                          |
-| `render_tests`            | `+ render_gl`                                                       | The renderer, the creature/equipment pipeline, the software rasteriser                                                  |
-| `app_tests`               | `+ app_core`, `ui_shell`                                            | View models, controllers, the widget shell, and the gameplay services that need a camera or the application around them |
-| `arena_tests`             | `+ render_gl`, `arena_scenario_harness`, `arena_panels`             | The arena scenarios, runner, frame continuity, promo capture schedule and panel population                              |
-| `tools_tests`             | `engine_core`, `game_sim`, `map_editor_core`, `balance_sim_harness` | The map editor document model and the balance runner. Links no renderer at all                                          |
-| `design_system_qml_tests` | `ui_shell`                                                          | The QML design system, driven by QtQuickTest. Skipped when Qt QuickTest is not installed                                |
-
-Three rules keep the split meaningful:
-
-- **A test binary links production targets.** It never re-lists a production
-  `.cpp` in its own source list — a separately compiled copy can pass while the
-  object the game ships is broken.
-- **A test binary links the domains it uses and no more.** Reaching for
-  `game_systems` because it is convenient puts the AI and the save database into
-  a binary that was supposed to prove it needed neither. (`simulation_tests` and
-  `combat_balance_tests` do link `soi_persistence`, for three "survives a save"
-  assertions. It sits _above_ `game_sim`, and a kernel file reaching down into it
-  fails `scripts/check-modules.py` — so the boundary is still enforced, just by
-  the module check rather than by the link step.)
-- **No test is quarantined.** Nothing is excluded from the default run, and no
-  test source is listed behind an `if(EXISTS)`. A test that cannot build or
-  cannot pass is fixed or deleted with an issue. The fast pull-request profile
-  below skips some tests, but the default run is still everything, and
-  `scripts/check-test-speed.py` fails if a skipped test's name has stopped
-  matching anything.
-
-All three are checked, not just asserted:
-`tests/architecture/module_boundary_test.cpp` fails if a production `.cpp`
-appears in this directory's source lists (`CMakeLists.txt` and `suites/*.cmake`), and if `scripts/run-tests.sh` and
-`soi_test_binaries` disagree about which suites exist.
-
-`simulation_tests` is the one to watch. It links the kernel and nothing else —
-no AI, no save stack, no runtime, no camera — so a gameplay file that starts
-needing any of them breaks its link step.
-`tests/architecture/layering_test.cpp` says the same thing about includes,
-`module_boundary_test.cpp` covers the module map across the kernel targets, and
-`documentation_accuracy_test.cpp` checks that the README and
-`docs/ARCHITECTURE.md` still describe the code that exists.
-
-## Running them
-
-```bash
-make test              # configure, build the test binaries, run all of them
-make test-only         # run them without rebuilding
+```sh
+make test
 ```
 
-`make test` shells out to `scripts/run-tests.sh`, which the CI workflows also
-call — so there is one answer to "what does running the tests mean" rather than
-one per workflow.
+This configures the build, compiles the `soi_test_binaries` target and
+runs the full profile. Use `make test-build` to stop after compilation
+or `make test-only` to rerun the existing binaries.
 
-Directly:
+## Running one test
 
-```bash
-./build/bin/simulation_tests
-./build/bin/render_tests --gtest_filter=CarthageArmorBoundsTest.*
-bash scripts/run-tests.sh build --gtest_brief=1
+Suppose you changed how the game loads a save. To build just the persistence
+suite and run its save service tests, use the following commands.
+
+```sh
+make configure
+cmake --build build --target persistence_tests
+SOI_TEST_SUITES=persistence_tests make test-only TEST_ARGS='--gtest_filter=SaveLoadServiceTest.*'
 ```
 
-Anything that opens a window needs `QT_QPA_PLATFORM=offscreen`;
-`scripts/run-tests.sh` sets it. `TEST_ARGS` forwards GoogleTest flags through
-the Makefile:
+`SOI_TEST_SUITES` selects which binaries run. `--gtest_filter` selects
+cases inside each binary. Using both avoids starting eight unrelated suites
+and running the full acceptance scenarios. To see the names available in a
+binary, run `./build/bin/persistence_tests --gtest_list_tests`.
 
-```bash
-make test-only TEST_ARGS="--gtest_filter=SaveLoadServiceTest.*"
+The [runner](../scripts/run-tests.sh) defaults `QT_QPA_PLATFORM` to
+`offscreen`. Set it yourself when starting a graphical test directly
+without a display.
+
+```sh
+QT_QPA_PLATFORM=offscreen ./build/bin/render_tests --gtest_filter='CarthageArmorBoundsTest.*'
 ```
 
-Two focused binaries exist alongside the nine: `horse_model_tests` and
-`elephant_model_tests` build one contract file each, so they stay runnable when
-an unrelated translation unit in the render suite has interface drift. Both of
-those sources are also compiled into `render_tests`, which is where they run on
-the default path — the focused binaries are a debugging convenience, not a
-second verification route.
+## Choosing a suite
 
-## Adding a test
+The links go to the source lists and link targets in [suites](suites/).
+Choose the smallest binary that already has the production dependencies
+your test needs.
 
-1. Put the file under the directory matching what it exercises (`systems/`,
-   `render/`, `map/`, `db/`, …).
-2. Add it to the source list of the binary whose link surface it needs, in
-   `tests/CMakeLists.txt`. If a kernel test needs the renderer in order to
-   compile, that dependency is the finding — fix it rather than moving the test
-   up a tier.
-3. `make test`.
+| Suite                                                     | What it exercises                                                                         |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| [simulation_tests](suites/simulation_tests.cmake)         | Entities, sessions, commands, maps, terrain, production, wildlife and architecture checks |
+| [combat_balance_tests](suites/combat_balance_tests.cmake) | Combat, formations and battles using the runtime system registry                          |
+| [ai_tests](suites/ai_tests.cmake)                         | AI decisions, coordination and battles with computer opponents                            |
+| [campaign_tests](suites/campaign_tests.cmake)             | Mission setup, campaign content, waves and victory rules                                  |
+| [persistence_tests](suites/persistence_tests.cmake)       | Snapshot contracts, serialization, SQLite saves and campaign progress                     |
+| [render_tests](suites/render_tests.cmake)                 | Rendering, creature models, equipment and the software rasterizer                         |
+| [app_tests](suites/app_tests.cmake)                       | View models, controls and services that need the client or camera                         |
+| [arena_tests](suites/arena_tests.cmake)                   | Scenarios, playback, capture and Arena panels                                             |
+| [tools_tests](suites/tools_tests.cmake)                   | The map editor and balance simulator without a renderer                                   |
 
-Fixtures should leave nothing behind. A `SessionContext` plus `ScopedSession`
-gives a test its own world, terrain, ownership, economy and clock; anything
-reached through a registry `instance()` resolves through that session, so tests
-no longer leak into each other through globals. A signal connection made to a
-process-wide singleton must be bound to a context object that dies with the
-test, or it will outlive the stack it captured.
+A separate [Qt QuickTest suite](suites/design_system_qml_tests.cmake)
+exercises QML when Qt QuickTest is installed. Its binary is
+`design_system_qml_tests` and its CTest name is `design_system_qml`.
+The [horse and elephant targets](suites/model_tests.cmake) let you build
+one model test in isolation. Their tests also run in `render_tests`.
 
-## Conventions
+## Full and pull request profiles
 
-- `EXPECT_*` continues on failure, `ASSERT_*` stops. Use `ASSERT_*` when the
-  rest of the test would crash or assert nothing.
-- Name the case after the behaviour, not the method:
-  `HeavyArmorHangsBelowTheLightOneButStaysOffTheGround`.
-- Prefer relationships and frame-relative bounds over tuned constants, so a test
-  keeps meaning when the thing it measures is re-authored.
-- One behaviour per case; keep cases independent of ordering.
+Both profiles run all nine GoogleTest binaries unless you select specific
+suites. A missing required binary is an error.
 
-## Profiles
+The default `full` profile runs every case, the battlefield verifier, the
+QML suite when available, and [headless replay checks](../scripts/check-headless-replay.sh)
+on a bot skirmish and two maps. The replay checks also resume from
+checkpoints and compare the final state with the original match.
 
-`scripts/run-tests.sh` runs the same nine binaries either way. `SOI_TEST_PROFILE`
-picks how much of them:
+The `pr` profile skips expensive cases listed in
+[extended_tests.txt](extended_tests.txt). It still records and verifies
+a short bot skirmish. It skips the separate battlefield verifier and QML
+suite. To reproduce the [pull request run](../.github/workflows/pr.yml)
+with an existing build, use the following.
 
-|                                        | `full` (default) | `pr`                             |
-| -------------------------------------- | ---------------- | -------------------------------- |
-| binaries built and run                 | all nine         | all nine                         |
-| tests                                  | every one        | minus `tests/extended_tests.txt` |
-| verifier, QML suite, replay round trip | yes              | no                               |
-
-The `pr` profile exists because a few dozen tests are acceptance checks against
-content -- they simulate a battle tick by tick, or walk every shipped map and
-asset on disk. They cost seconds each, which in a Debug build is minutes, and
-they are answering questions about content that a pull request has usually not
-touched. Before the split the pull-request lane spent over ninety minutes here
-and was killed by its own timeout.
-
-`tests/extended_tests.txt` names them, one GoogleTest filter pattern per line
-with the reason. Add to it only for the reasons already listed there, and only
-after measuring. `scripts/check-test-speed.py` fails a fast run in which any
-test exceeded the per-test budget, and fails if a pattern in the manifest has
-stopped matching a real test:
-
-```bash
-SOI_TEST_PROFILE=pr SOI_TEST_REPORT_DIR=artifacts/test-reports \
+```sh
+SOI_TEST_PROFILE=pr SOI_TEST_JOBS=3 SOI_TEST_REPORT_DIR=artifacts/test-reports \
   bash scripts/run-tests.sh build --gtest_brief=1
 python3 scripts/check-test-speed.py --build-dir build \
   --report-dir artifacts/test-reports
 ```
 
-Fixtures leaving nothing behind is what makes the split safe. A test that only
-passes because a neighbour ran first passes in the full profile and fails in the
-fast one, which is how `FormationCombatGeometry` was found leaning on
-`MovementMotorTest` to seat the nation registry and the navigation grid for it.
+`SOI_TEST_JOBS` controls how many suites can run concurrently. The speed
+check uses the JSON reports to flag slow cases and patterns that no longer
+match a test. Measure the cost before adding a pattern to the extended
+list and record why the test needs a longer run.
 
-## CI
+## Adding a test
 
-`.github/workflows/pr.yml` builds `soi_test_binaries` and runs
-`scripts/run-tests.sh` with `SOI_TEST_PROFILE=pr`;
-`.github/workflows/extended-validation.yml` and the weekly sanitizer and
-coverage lanes run the full profile, and the three platform build workflows run
-the same script after their build. A suite missing from the build directory is
-an error there, not a skip.
-`SOI_TEST_JOBS=N` runs the suites N at a time (pull requests use 3); see
-`docs/ARCHITECTURE.md`.
+Put the source beside similar tests and add it to the relevant
+`tests/suites/*.cmake` file. Link the production target. Compiling a
+second copy of a production source can let the test pass against different
+build settings from the game.
+
+Some simulation and combat tests round-trip state through a save, so both
+binaries link `soi_persistence`. The simulation library itself still has
+to build without that dependency. The [module checker](../scripts/check-modules.py)
+enforces this boundary. The [suite definitions](CMakeLists.txt) collect
+the executables in `soi_test_binaries`.
+
+Give the fixture its own `SessionContext` and bind it with `ScopedSession`.
+Keep it independent of test order. Tie signal connections to objects with
+the fixture's lifetime. If a fixture owns a world and clears registries in
+`TearDown`, call [`TestSupport::quiesce_ai(world)`](support/ai_quiesce.h)
+first. A pending AI job can still be reading a nation's troop list after
+the test body returns.
+
+Name the case for the behaviour it protects. Use `ASSERT_*` before a
+step that requires a valid result, such as dereferencing an entity. Use
+`EXPECT_*` for independent observations so one run can report several
+failures. Rerun the focused test and then its suite without a filter.

@@ -427,7 +427,6 @@ TEST_F(DrawnGroundTest, AWallHoldsHimBackBelowItsCrestAndCarriesHimAboveIt) {
 
 TEST_F(DrawnGroundTest, AGateIsTwoTowersAndABridgeOverAnOpenRoad) {
   constexpr auto const& k_gate = Game::Systems::WallWalk::k_gatehouse;
-  constexpr float k_highest_climb = 11.0F;
   auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
   registry.register_building(96U, "wall_gate", 10.0F, 0.0F, 1);
   float const tower_x = 10.0F + k_gate.tower_offset();
@@ -458,10 +457,10 @@ TEST_F(DrawnGroundTest, AGateIsTwoTowersAndABridgeOverAnOpenRoad) {
     }
   }
 
-  // A tower is higher than anybody climbs in one go, and the bridge between the two
-  // carries him.
+  // Reaching the bridge is not enough to clear a tower. Reaching its top is.
+  EXPECT_FALSE(LedGround::ledge_height(tower_x, 0.0F, k_body, 0.0F, k_gate.bridge_top));
   auto const top =
-      LedGround::ledge_height(tower_x, 0.0F, k_body, 0.0F, k_highest_climb);
+      LedGround::ledge_height(tower_x, 0.0F, k_body, 0.0F, k_gate.tower_top);
   ASSERT_TRUE(top);
   EXPECT_NEAR(*top, k_gate.tower_top, 0.01F);
   auto const bridge = LedGround::contact(10.0F, 0.0F, k_body, k_gate.bridge_top);
@@ -479,7 +478,7 @@ TEST_F(DrawnGroundTest, AGateIsTwoTowersAndABridgeOverAnOpenRoad) {
   registry.clear();
   ASSERT_TRUE(registry.restore_checkpoint(state));
   auto const again =
-      LedGround::ledge_height(tower_x, 0.0F, k_body, 0.0F, k_highest_climb);
+      LedGround::ledge_height(tower_x, 0.0F, k_body, 0.0F, k_gate.tower_top);
   ASSERT_TRUE(again);
   EXPECT_NEAR(*again, k_gate.tower_top, 0.01F);
 }

@@ -1,68 +1,127 @@
-# game/ navigation guide
+# The simulation
 
-`game/` is the simulation and its domain services: ECS, session state, commands, movement, combat, formations, economy, AI, missions, maps, persistence formats. It compiles without Qt Quick or the renderer so that headless tools reuse the production paths. The dependency map is `scripts/module_rules.json` (enforced by `scripts/check-modules.py`) together with the target graph in `game/CMakeLists.txt`; the narrative is in [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
+Start with a [move order](command/command.h). Its unit IDs and destination
+are enough to follow an ordinary march from the command log to the first
+change in position. No camera, mouse coordinates or QML objects have to
+survive that journey. The [client](../app/README.md#issuing-an-order)
+has already turned the click into a request the simulation can run.
 
-## Where things live
+## Executing an order
 
-| Directory                             | Owns                                                                                                                                                                                                                                                 | Start reading at                          |
-| ------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| `core/`                               | ECS: `World`, entities, components, events, simulation timing, deferred mutations, render snapshot, movement traces                                                                                                                                  | `world.h`, `component.h`                  |
-| `session/`                            | `SessionContext` (world, clock, RNG, command queue, registries), `MapSession`, `SessionSnapshot`, `SelectionService`, world digest                                                                                                                   | `session_context.h`                       |
-| `command/`                            | Typed command payloads, validator, `CommandQueue`, dispatcher, `CommandSystem`, replay                                                                                                                                                               | `command_queue.h`, `command_dispatcher.h` |
-| `systems/`                            | Simulation systems and services, grouped by CMake domain: `navigation/`, `movement/`, `economy/`, `persistence/` (save storage and service), `combat_system/`, `combat_actions/`, `rpg_combat_system/`, `ai_system/`; the rest sits at the top level | `runtime_system_registry.cpp`             |
-| `formation/`                          | Unit layouts, army formation planning, registry and runtime                                                                                                                                                                                          | `army_formation_planner.h`                |
-| `map/`                                | Map/content definitions and loading, terrain data and service, campaign catalog, victory rules, environment                                                                                                                                          | `map_loader.h`, `terrain_service.h`       |
-| `mission/`                            | Mission runtime: campaign manager, wave director, commander messages, tutorial director, difficulty                                                                                                                                                  | `campaign_manager.h`                      |
-| `save/`                               | World serialization and the snapshot-field contract                                                                                                                                                                                                  | `serialization.h`, `snapshot_contract.h`  |
-| `render_bridge/`                      | Data the client needs from the world: camera services, picking, selection controller, minimap generators, save metadata                                                                                                                              | `selection_controller.h`                  |
-| `units/`                              | Unit definitions, factories, troop catalog                                                                                                                                                                                                           |                                           |
-| `wildlife/`                           | Wildlife and bird-flock simulation                                                                                                                                                                                                                   | `wildlife_system.h`                       |
-| `audio/`                              | Audio engine, cue ids, music, mastering                                                                                                                                                                                                              | `audio_system.h`                          |
-| `visuals/`, `util/`, `accessibility/` | Building asset keys and team colours; small shared helpers; accessibility settings                                                                                                                                                                   |                                           |
+1. [`game/command/command_queue.cpp` `submit`](command/command_queue.cpp)
+   finds the session bound to the world. A world without a session normally
+   refuses the order. Tests that deliberately bypass the queue can opt into
+   `ScopedImmediateDispatch`.
+2. [`game/command/command_log.cpp` `CommandLog::submit`](command/command_log.cpp)
+   assigns a sequence number and the next open input tick plus any configured
+   delay. A network guest forwards player orders to the host. A replay
+   accepts its inputs from the recording.
+3. [`game/command/command_system.cpp` `CommandSystem::update`](command/command_system.cpp)
+   drains inputs for the current tick. It handles direct commander actions
+   and input frames alongside ordinary orders.
+4. [`game/command/command_queue.cpp` `CommandQueue::drain`](command/command_queue.cpp)
+   seals the tick. `execute` validates each order against the world as it
+   stands at that point. An earlier order in the same tick may have changed it.
+5. [`game/command/command_validator.cpp` `validate_move`](command/command_validator.cpp)
+   keeps the units the owner can still move. One shared target stays shared.
+   If each unit has its own target, the validator keeps the matching targets
+   and facing angles as it removes ineligible units.
+6. [`game/command/command_dispatcher.cpp` `dispatch`](command/command_dispatcher.cpp)
+   visits the validated payload.
+   [`game/command/command_unit_orders.cpp` `apply_move`](command/command_unit_orders.cpp)
+   appends a leg if the new move has `queue` set and the unit is already
+   marching. For immediate moves it sends a group with one destination
+   through `send_company` and passes individual intents to `move_units`.
 
-Map/content versus mission runtime: `game/map/` defines and loads what a match is made of (terrain, props, spawns, campaign and mission definitions as data). `game/mission/` runs what happens during a match (waves, stages, messages, tutorial). Loading never advances mission state; mission state never re-parses map data.
+A useful debugging distinction is whether the unit has a destination.
+If it never received one, inspect the validation result and queued legs.
+If it has a destination but makes no progress, follow
+[`game/systems/movement/movement_system.cpp` `MovementSystem::move_unit`](systems/movement/movement_system.cpp)
+and the [route planner](../docs/PATHFINDING_ARCHITECTURE.md).
+For an attack, follow the target into
+[`game/systems/combat_system/attack_processor.cpp` `process_attacks`](systems/combat_system/attack_processor.cpp).
 
-## Ownership rules
+## Advancing the world
 
-- `SessionContext` is the per-match owner. Registry `instance()` calls resolve through the session bound to the world; they are not process globals.
-- Gameplay mutations go through `game/command/`. Systems mutate the world during their tick phase; UI code never writes components directly.
-- Presentation reads immutable snapshots (`World::acquire_render_snapshot`, `Published<T>` in `app/`).
-- Simulation is deterministic: same seed and commands give the same digest (`soi_headless --replay --verify`). Keep iteration order, tie-breaking and RNG consumption stable in refactors.
+[`game/session/session_context.cpp` `SessionContext::advance`](session/session_context.cpp)
+asks the [simulation clock](session/simulation_clock.cpp) how many fixed
+steps are due. Before each step, `prepare_tick` feeds replay records and applies
+clock changes. `run_tick` advances visibility and calls the supplied step
+function, or the session's default step for callers that supply none.
 
-## Worked call paths
+[`game/systems/runtime_system_registry.cpp` `register_runtime_systems`](systems/runtime_system_registry.cpp)
+sets the order once during setup. In a running match,
+[`game/core/world.cpp` `World::update`](core/world.cpp) visits the systems
+in that order. The phases are input, movement, combat, strategy, economy,
+ambient, presentation and cleanup. Deferred mutations take effect when the
+phase changes and again after the last system.
 
-Steps use the format `` `path` `Symbol` `` so `scripts/check-navigation-guides.py` can verify them. The application-side halves of these paths are in [app/README.md](../app/README.md).
+That timing matters when adding a system. If it defers the removal of an
+entity during movement, another movement system can still see the entity.
+By the combat phase the world has applied the removal.
 
-### 1. From a submitted command to a simulation effect
+When a renderer has requested snapshots,
+[`game/core/world.cpp` `World::publish_render_snapshot`](core/world.cpp)
+updates a free buffer and publishes it for readers. An occupied buffer
+stays intact. Headless callers can run the same systems without requesting
+a copy for drawing.
 
-1. `game/command/command_queue.cpp` `submit`: finds the world's `SessionContext` and pushes onto the pending queue (mutex-guarded). Non-replay commands are dropped in replay-only mode.
-2. `game/systems/runtime_system_registry.cpp` `register_runtime_systems`: registers `CommandSystem` ahead of the systems that read its results.
-3. `game/command/command_system.cpp` `CommandSystem::update`: replay digest check and feed, then drain.
-4. `game/command/command_queue.cpp` `CommandQueue::drain`: swaps the pending batch out, re-validates each command, counts and reports rejections, notifies the observer, dispatches.
-5. `game/command/command_dispatcher.cpp` `dispatch`: visits the payload and calls the domain service (for example `CommandService::move_units`, `CommandService::attack_target`).
-6. `game/systems/movement/movement_system.cpp` `MovementSystem::move_unit` and `game/systems/combat_system/attack_processor.cpp` `process_attacks`: consume the components the command changed on later phases of the same tick.
+After the step, the session records or checks any digests due and completes
+the tick in the log. If a replay diverges, inspect
+[`game/session/world_digest.cpp` `subsystem_digests`](session/world_digest.cpp).
+Check iteration order, ties and random draws in the first subsystem that
+differs. The [replay example](../docs/ARCHITECTURE.md#why-a-replay-can-reproduce-a-battle)
+also exercises restoration from a checkpoint.
 
-### 2. One simulation tick
+## Building a world from a map
 
-1. `game/session/session_context.cpp` `SessionContext::advance`: converts elapsed time into fixed ticks from the `SimulationClock`.
-2. `game/core/world.cpp` `World::update`: runs registered systems in declared order, verifying declared component access, then applies deferred mutations.
-3. `game/core/world.cpp` `World::publish_render_snapshot`: copies presentation components into the immutable snapshot the render thread reads.
+[`game/map/map_context.cpp` `MapContextStore::acquire`](map/map_context.cpp)
+resolves the map path and checks the file size and modification time. On
+a cache miss, [`game/map/map_loader.cpp` `MapLoader::load_from_json_file`](map/map_loader.cpp)
+parses the JSON into a `MapDefinition`. The roster, level loader and other
+readers can then share that definition.
 
-### 3. Loading map content into a world
+[`game/map/match_loader.cpp` `load_match`](map/match_loader.cpp) initializes
+the terrain through [`game/map/terrain_service.cpp` `TerrainService::initialize`](map/terrain_service.cpp).
+It passes the definition and player overrides to `MapTransformer::apply_to_world`
+to create the starting entities.
 
-1. `game/map/map_loader.cpp` `MapLoader::load_from_json_file`: JSON to `MapDefinition` (grid, biome, terrain features, rivers, roads, structures, spawns, mission configuration).
-2. `game/map/match_loader.cpp` `load_match`: acquires the parsed map from `MapContextStore`, populates the world through `MapTransformer::apply_to_world`, applies the environment.
-3. `game/map/terrain_service.cpp` `TerrainService::initialize`: builds the height map and derived queries; `seal` marks it read-only for the match.
+The distinction between [map data](map/) and [mission runtime](mission/)
+is easiest to see with reinforcements. The definition describes which troops
+arrive and when. The running mission decides when a wave is due and brings
+the troops into the world. See [maps and missions](../docs/WORLD_AND_MISSIONS.md)
+for the file formats.
 
-### 4. Capturing and restoring a world
+## Saving and restoring state
 
-1. `game/save/serialization.cpp` `Serialization::serialize_world`: envelope (capture stamp, owner registry, army formations, terrain) plus `serialize_entity` per entity.
-2. `game/save/serialization.cpp` `Serialization::read_capture_stamp`: the stamp the application compares against the live tick and RNG to detect a torn capture.
-3. `game/systems/persistence/save_load_service.cpp` `SaveLoadService::begin_save`: worker job; `game/systems/persistence/save_slots.cpp` `SaveStorage::write_slot` writes the packed record inside a transaction.
-4. Restore reverses the order: `SaveStorage::read_slot`, `Save::unpack`, `Serialization::deserialize_world` into a staging world first, then into the live world, then `restore_map_session` restores the session-snapshot contributors.
+The [client](../app/README.md#saving-and-restoring) captures the session and
+calls [`game/save/serialization.cpp` `Serialization::serialize_world`](save/serialization.cpp)
+for entities, formations, terrain and ownership.
+[`game/save/serialization.cpp` `Serialization::read_capture_stamp`](save/serialization.cpp)
+lets the client compare the world's tick and random draw count with the
+session snapshot.
 
-## Conventions
+[`game/systems/persistence/save_load_service.cpp` `SaveLoadService::begin_save`](systems/persistence/save_load_service.cpp)
+queues the document. The worker encodes it as compact JSON, packs it and
+calls [`game/systems/persistence/save_slots.cpp` `SaveStorage::write_slot`](systems/persistence/save_slots.cpp)
+to update SQLite in a transaction.
 
-- New components need a snapshot contract entry (`game/save/snapshot_contract.cpp`) and, if presented, a render-snapshot whitelist entry.
-- Keep tolerances and constants named with units; keep directory moves separate from behaviour changes.
-- Add a new cross-module dependency only in the direction `scripts/module_rules.json` allows; do not add a tolerated baseline.
+On load, [`game/systems/persistence/save_load_service.cpp` `SaveLoadService::load_game_from_slot`](systems/persistence/save_load_service.cpp)
+reads and unpacks the slot. It deserializes into a temporary session first
+so a bad record can fail while the current match is intact. After rebuilding
+the live world, [`game/session/map_session.cpp` `restore_map_session`](session/map_session.cpp)
+configures map systems and victory rules before restoring session state.
+
+## Adding a component
+
+Decide which system writes it, which phase first needs to see it, and
+whether a saved game could reconstruct it from other state. Record that
+decision in the [snapshot contract](save/snapshot_contract.cpp). If the
+renderer needs the component, check the render snapshot separately. A value
+can survive a save and still be missing from the picture.
+
+Check the [target definitions](CMakeLists.txt) and
+[module rules](../scripts/module_rules.json) before introducing a dependency.
+The [architecture overview](../docs/ARCHITECTURE.md) explains the library
+boundaries. The [test guide](../tests/README.md) shows how to exercise a
+change in isolation.

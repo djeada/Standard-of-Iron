@@ -31,6 +31,31 @@ Item {
 
     readonly property alias opponent: opponent
 
+    function show_experience(before, after) {
+        if (after < before)
+            lesson.stop();
+        else if (before >= 0 && after > before)
+            lesson.add(after - before);
+    }
+
+    function forget_experience() {
+        lesson.stop();
+    }
+
+    // A flurry of hits gives one running total, even across a level boundary.
+    Timer {
+        id: lesson
+
+        property int gain: 0
+
+        function add(amount) {
+            gain = (running ? gain : 0) + amount;
+            restart();
+        }
+
+        interval: 1500
+    }
+
     implicitHeight: course + figures + (stacked ? course + figures : 0)
 
     component Stone: WallStone {
@@ -77,7 +102,7 @@ Item {
 
                 objectName: "rpgLevel"
 
-                readonly property string text: wall.host.xpGain > 0 ? qsTr("+%1 XP").arg(wall.host.xpGain) : wall.progress.level > 0 ? qsTr("Level %1").arg(wall.progress.level) : ""
+                readonly property string text: lesson.running ? qsTr("+%1 XP").arg(lesson.gain) : wall.progress.level > 0 ? qsTr("Level %1").arg(wall.progress.level) : ""
             }
         }
 

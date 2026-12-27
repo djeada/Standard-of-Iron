@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QString>
 #include <QVector3D>
 
 #include <cstdint>
@@ -40,6 +41,7 @@ struct SpawnParams {
   std::string commander_id;
 
   std::string visual_style;
+  QString mod_troop_id{};
 };
 
 class Unit {

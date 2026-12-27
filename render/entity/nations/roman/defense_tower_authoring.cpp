@@ -14,6 +14,7 @@
 #include "render/entity/building_battlements.h"
 #include "render/entity/building_decay.h"
 #include "render/entity/building_ornaments.h"
+#include "render/entity/garrison_facade.h"
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/roman/building_architecture.h"
 #include "render/entity/nations/roman/building_palette.h"
@@ -72,20 +73,33 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                  QVector3D(k_shaft_half + 0.035F, 0.03F, k_shaft_half + 0.035F),
                  c.marble);
 
-    const auto slit =
-        [&desc](const QVector3D& centre, const QVector3D& half, const QVector3D& col) {
-          desc.add_box(centre, half, col, BuildingStateMask::All);
-        };
-    add_embrasures(slit,
-                   belt - 0.28F,
-                   k_shaft_half - 0.004F,
-                   QVector3D(0.035F, 0.17F, 0.012F),
-                   c.limestone_dark * 0.45F);
-    add_embrasures(slit,
-                   shaft_top - 0.42F,
-                   k_shaft_half - 0.004F,
-                   QVector3D(0.035F, 0.14F, 0.012F),
-                   c.limestone_dark * 0.45F);
+    // Two treads bring the entrance up to the top of the battered foot.
+    desc.add_box({0, .35F, .96F}, {.34F, .05F, .18F}, c.limestone_shade);
+    desc.add_box({0, .46F, .86F}, {.31F, .06F, .16F}, c.limestone);
+    Garrison::add_door(desc,
+                       {0, k_shaft_foot, k_shaft_half + .01F},
+                       .21F,
+                       .62F,
+                       c.limestone_shade,
+                       c.cedar,
+                       c.bronze);
+
+    // The entrance takes the place of the lower front slit.
+    for (bool upper : {false, true}) {
+      const float y = upper ? shaft_top - .42F : belt - .28F;
+      const Garrison::Window slit{.035F,
+                                  upper ? .14F : .17F,
+                                  c.limestone_dark * .45F,
+                                  c.limestone_shade,
+                                  c.limestone_shade};
+      for (float side : {-1.F, 1.F}) {
+        const float reach = side * k_shaft_half;
+        slit.add(desc, {reach, y, 0}, BuildingFacadePlane::ZY, side);
+        if (upper || side < 0.F) {
+          slit.add(desc, {0, y, reach}, BuildingFacadePlane::XY, side);
+        }
+      }
+    }
 
     // The cornice swells out of the shaft to carry the lookout.
     desc.add_tapered_box(

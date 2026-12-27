@@ -26,6 +26,7 @@ Item {
 
     Text {
         id: label
+        textFormat: Text.PlainText
         anchors.centerIn: parent
         color: root.paper ? Design.Theme.written(root, root.tone) : Design.Theme.highContrast ? root.tone : Qt.lighter(root.tone, 1.12)
         font.family: Design.Typography.family

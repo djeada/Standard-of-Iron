@@ -29,6 +29,7 @@ enum class CombatRole : std::uint8_t {
   case SpawnType::SkeletonSwordsman:
   case SpawnType::SkeletonArcher:
   case SpawnType::GravePriest:
+  case SpawnType::IronDragon:
   case SpawnType::MountedSwordsman:
   case SpawnType::HorseArcher:
   case SpawnType::HorseSpearman:

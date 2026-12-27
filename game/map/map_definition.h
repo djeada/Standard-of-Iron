@@ -64,6 +64,7 @@ struct UnitSpawn {
   QString commander_id;
 
   std::optional<float> rotation;
+  QString mod_troop_id{};
 };
 
 struct PointStructureGeometry {

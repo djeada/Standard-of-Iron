@@ -11,6 +11,7 @@
 #include <utility>
 
 #include "app/core/client_context.h"
+#include "game/mods/mod_registry.h"
 #include "game/net/lobby_builder.h"
 #include "game/net/tcp_link.h"
 #include "game/session/session_context.h"
@@ -157,7 +158,9 @@ auto MultiplayerViewModel::host(const QString& map_path,
                           static_cast<std::uint16_t>(port),
                           m_context.session->rng_seed(),
                           &why)) {
-    remember_error(tr("Cannot open port %1: %2").arg(port).arg(why));
+    remember_error(Game::Mods::registry().has_active_mods()
+                       ? why
+                       : tr("Cannot open port %1: %2").arg(port).arg(why));
     return false;
   }
   m_name = name;
@@ -185,7 +188,11 @@ auto MultiplayerViewModel::join(const QString& address,
   m_token.clear();
   m_error.clear();
   m_desync_logged = false;
-  m_coordinator.join(m_address, m_port, m_name, {});
+  QString why;
+  if (!m_coordinator.join(m_address, m_port, m_name, {}, &why)) {
+    remember_error(why);
+    return false;
+  }
   m_lobby_pump.start();
   publish();
   return true;
@@ -201,7 +208,11 @@ auto MultiplayerViewModel::rejoin() -> bool {
   m_token = token;
   m_error.clear();
   m_desync_logged = false;
-  m_coordinator.join(m_address, m_port, m_name, token);
+  QString why;
+  if (!m_coordinator.join(m_address, m_port, m_name, token, &why)) {
+    remember_error(why);
+    return false;
+  }
   m_lobby_pump.start();
   publish();
   return true;

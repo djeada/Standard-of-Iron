@@ -10,6 +10,7 @@
 #include "../core/component_structures.h"
 #include "../core/world.h"
 #include "../map/terrain_service.h"
+#include "../units/spawn_type.h"
 #include "game/core/ford_rules.h"
 
 namespace Game::Systems {
@@ -65,7 +66,7 @@ void FordSystem::update(Engine::Core::World* world, float delta_time) {
   for (auto [id, unit, transform] :
        world->view<Engine::Core::UnitComponent, Engine::Core::TransformComponent>()) {
     auto* wading = world->try_get<Engine::Core::WadingComponent>(id);
-    bool const eligible = unit.health > 0 &&
+    bool const eligible = unit.health > 0 && !Game::Units::is_flying(unit.spawn_type) &&
                           !world->has<Engine::Core::BuildingComponent>(id) &&
                           !world->has<Engine::Core::PendingRemovalComponent>(id) &&
                           !world->has<Engine::Core::RaftRiderComponent>(id);

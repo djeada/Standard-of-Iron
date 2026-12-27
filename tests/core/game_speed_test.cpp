@@ -13,6 +13,26 @@ namespace {
 
 namespace Speed = App::Core::GameSpeed;
 
+TEST(GameSpeedTest, PacingFollowsTheActiveClock) {
+  Speed::Pacing pace{.commander_scale = 0.25F};
+  EXPECT_FLOAT_EQ(pace.scale(), 0.25F);
+  pace.settled = true;
+  EXPECT_FLOAT_EQ(pace.scale(), 0.0F);
+  pace.settled = false;
+  pace.replay_has_next_tick = true;
+  EXPECT_FLOAT_EQ(pace.scale(), 1.0F);
+  pace.replay_has_next_tick = false;
+  EXPECT_FLOAT_EQ(pace.scale(), 0.0F);
+  pace.paused = true;
+  pace.shared_may_tick = true;
+  EXPECT_FLOAT_EQ(pace.scale(), 1.0F);
+  pace.loading_overlay = true;
+  EXPECT_FLOAT_EQ(pace.scale(), 0.0F);
+  pace.loading_overlay = false;
+  pace.shared_may_tick = false;
+  EXPECT_FLOAT_EQ(pace.scale(), 0.0F);
+}
+
 TEST(GameSpeedTest, TheCatalogueRunsFromHalfSpeedToQuadruple) {
   ASSERT_FALSE(Speed::k_options.empty());
   EXPECT_FLOAT_EQ(Speed::k_min, 0.5F);

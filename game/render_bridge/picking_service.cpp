@@ -18,6 +18,7 @@
 #include "../core/world.h"
 #include "../map/terrain_service.h"
 #include "../systems/building_collision_registry.h"
+#include "../units/iron_dragon_geometry.h"
 #include "../units/spawn_type.h"
 #include "../util/planar_math.h"
 #include "../util/planar_vector.h"
@@ -31,6 +32,15 @@ constexpr float k_building_pick_height = 4.5F;
 
 std::atomic<const Game::Map::TerrainService*> g_bound_terrain{nullptr};
 std::atomic<const Engine::Core::World*> g_bound_world{nullptr};
+
+auto pick_position(const Engine::Core::TransformComponent& transform,
+                   const Engine::Core::UnitComponent& unit) -> QVector3D {
+  auto const& p = transform.position;
+  const float lift = Game::Units::is_flying(unit.spawn_type)
+                         ? Game::Units::IronDragonGeometry::k_flight_height
+                         : 0.0F;
+  return {p.x, p.y + lift, p.z};
+}
 
 auto ray_hits_terrain(const Game::Map::TerrainService& terrain_service,
                       const QVector3D& ray_origin,
@@ -403,8 +413,7 @@ auto PickingService::pick_nearest(float sx,
     }
 
     QPointF sp;
-    if (!projector.project(QVector3D(t->position.x, t->position.y, t->position.z),
-                           sp)) {
+    if (!projector.project(pick_position(*t, *u), sp)) {
       continue;
     }
     auto const dx = float(sx - sp.x());
@@ -483,7 +492,8 @@ auto PickingService::pick_nearest(float sx,
     } else {
       float unit_d2 = d2;
       QPointF torso_sp;
-      if (projector.project(
+      if (!Game::Units::is_flying(u->spawn_type) &&
+          projector.project(
               QVector3D(t->position.x, t->position.y + 1.1F, t->position.z),
               torso_sp)) {
         auto const tdx = float(sx - torso_sp.x());
@@ -610,8 +620,7 @@ auto PickingService::pick_in_rect(float x1,
     }
     auto* t = e->get_component<Engine::Core::TransformComponent>();
     QPointF sp;
-    if (!projector.project(QVector3D(t->position.x, t->position.y, t->position.z),
-                           sp)) {
+    if (!projector.project(pick_position(*t, *u), sp)) {
       continue;
     }
     if (sp.x() >= min_x && sp.x() <= max_x && sp.y() >= min_y && sp.y() <= max_y) {

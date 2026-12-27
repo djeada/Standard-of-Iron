@@ -240,6 +240,7 @@ add_library(
     units/skeleton_swordsman.cpp
     units/skeleton_archer.cpp
     units/grave_priest.cpp
+    units/iron_dragon.cpp
     units/horse_swordsman.cpp
     units/horse_archer.cpp
     units/horse_spearman.cpp
@@ -446,6 +447,7 @@ add_library(
     systems/combat_system/combat_status_effect_processor.cpp
     systems/combat_system/combat_state_processor.cpp
     systems/combat_system/attack_processor.cpp
+    systems/combat_system/iron_dragon_breath.cpp
     systems/combat_system/attack_control.cpp
     systems/combat_system/attack_chase.cpp
     systems/combat_system/attack_eligibility.cpp
@@ -570,6 +572,7 @@ add_library(
     command/json_u64.cpp
     command/log_format.cpp
     command/replay.cpp
+    command/replay_runtime.cpp
     map/match_loader.cpp
     map/skirmish_camp_start.cpp
     map/skirmish_roster.cpp
@@ -653,8 +656,9 @@ string(
     "${CMAKE_CXX_COMPILER_ID}-${CMAKE_CXX_COMPILER_VERSION}-${SOI_FP_MODE}-$<CONFIG>-"
     "Qt${Qt6_VERSION}-${SOI_SIMULATION_FLAGS_HASH}"
 )
-# Only replay.cpp reads the build ID. A target-wide definition would invalidate
-# every simulation object and its precompiled header whenever HEAD changes.
+# Keep the per-commit ID with replay file I/O. SessionContext also runs in
+# build tools such as bpat_baker, which only need replay_runtime.cpp. Linking
+# the ID into that executable would invalidate the bake on every commit.
 set_property(
     SOURCE command/replay.cpp
     APPEND
@@ -709,11 +713,14 @@ add_library(
     strategic/strategic_world.cpp
     strategic/strategic_geometry.cpp
     strategic/strategic_json.cpp
+    strategic/strategic_json_format.cpp
     strategic/strategic_graph.cpp
     strategic/strategic_supply.cpp
     strategic/strategic_events.cpp
     strategic/strategic_encounter.cpp
     strategic/strategic_validation.cpp
+    strategic/strategic_map_checks.cpp
+    strategic/strategic_campaign_checks.cpp
     strategic/strategic_assets.cpp
 )
 target_include_directories(soi_strategic PUBLIC .)
@@ -757,6 +764,8 @@ add_library(
     STATIC
     map/commander_message_grammar.cpp
     map/mission_loader.cpp
+    mods/loader/mod_registry.cpp
+    mods/loader/package_loader.cpp
     map/mission_stage_tracker.cpp
     map/mission_victory_rules.cpp
     map/wave_archetype_catalog.cpp
@@ -771,6 +780,10 @@ add_library(
     mission/tutorial_step_coaching.cpp
 )
 target_include_directories(soi_missions PUBLIC .)
+target_compile_definitions(
+    soi_missions
+    PRIVATE SOI_MOD_ENGINE="${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}"
+)
 target_link_libraries(soi_missions PUBLIC game_sim soi_campaign)
 # TutorialDirector reports step changes with signals.
 set_target_properties(soi_missions PROPERTIES AUTOMOC ON)

@@ -168,6 +168,7 @@ public:
                             float dt);
 
 private:
+  [[nodiscard]] auto runtime() const -> Game::Commander::CommanderRuntime&;
   [[nodiscard]] auto capture_input(Engine::Core::EntityID commander_id)
       -> Game::Command::CommanderInputFrame;
   [[nodiscard]] auto update_impl(Engine::Core::World& world,
@@ -191,7 +192,6 @@ private:
   Game::Core::PlayerFeedbackBus* m_feedback = nullptr;
   std::unique_ptr<Game::Commander::CommanderRuntime> m_preview_runtime;
   std::shared_ptr<Game::Commander::CommanderRuntime> m_match_runtime;
-  Game::Commander::CommanderRuntime* m_runtime;
   Game::Commander::CommanderInputPort m_input_port;
   App::Core::CommanderLook m_look;
   App::Core::CommanderCameraRig m_camera_rig;

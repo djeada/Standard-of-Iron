@@ -1,6 +1,6 @@
 # Make a skirmish map
 
-Open **Skirmish → Editor** in Standard of Iron. Press **F1** for the short guide and the location of your exported maps.
+Open **Skirmish → Editor** in Standard of Iron. From a source checkout, run `make editor` at the repository root. Press **F1** for the short guide and the location of your exported maps.
 
 The editor opens in **Blueprint** so you can edit immediately. Use **F6** to switch to **Painted** for a terrain preview. Press **F6** again to resume editing while a preview is rendering.
 
@@ -20,6 +20,8 @@ Choose **Test → Inspect Path**, select **Light** or **Heavy**, then click a st
 
 Light troops such as archers can enter forest cells. Line infantry, cavalry, elephants and siege engines follow heavy routes. Both use the game's single-body routing clearance. Open **Legend** for the terrain colours. Orange marks a one-cell lane. A ring shows the area around an authored ground spawn that the game keeps clear of generated props. A red slash warns that the spawn itself is blocked or that fewer than two of its four neighbouring approaches are clear.
 
+To test a crossing, draw a river from edge to edge and inspect a route between the banks. Add a bridge and check the same two points again. The [walkability tests](../tests/tools/map_editor_walkability_test.cpp) exercise both layouts with the [game pathfinder](PATHFINDING_ARCHITECTURE.md).
+
 The preview uses the current draft, including solid scenery, buildings and initial gate positions. Edits clear the old route while the overlay updates. The preview requires a tile size of 1. Use **F5** to check changes in gate state, moving formations, crowded crossings, wall walkers and spawn relocation.
 
 ## Where files live
@@ -36,4 +38,4 @@ New drafts default to the **drafts** folder or your last writable location. Play
 
 My Maps supports local single-player skirmish battlefields. Version 1 is the game's UTF-8 battlefield JSON with top-level `"player_map_version": 1`. The supported grid is 10–1000 cells on each side. Exports must fit in 16 MiB, pass the game loader and editor error checks, and have troops or buildings for two or more players. Terrain warnings are advisory. The game regenerates previews from geometry and excludes linked files, invalid documents, unversioned drafts and unrecognized format versions from My Maps.
 
-The editor also opens unversioned battlefield drafts and mission definitions with `map_path` and `player_setup`. Keep a mission together with its linked battlefield and use **Playtest** for it. Mission objectives, campaign worlds and multiplayer distribution are outside the skirmish export format. Generator and advanced placement audit features require the developer scripts. You can make and play a map without them. Keep a backup before editing with a new game release.
+The editor also opens unversioned battlefield drafts and [mission definitions](WORLD_AND_MISSIONS.md#missions) with `map_path` and `player_setup`. Keep a mission together with its linked battlefield and use **Playtest** for it. Mission objectives, campaign worlds and multiplayer distribution are outside the skirmish export format. Generator and advanced placement audit features require the developer scripts. You can make and play a map without them. Keep a backup before editing with a new game release.

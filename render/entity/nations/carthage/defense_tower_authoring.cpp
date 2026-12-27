@@ -14,6 +14,7 @@
 #include "render/entity/building_battlements.h"
 #include "render/entity/building_decay.h"
 #include "render/entity/building_ornaments.h"
+#include "render/entity/garrison_facade.h"
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/carthage/building_palette.h"
 #include "render/geom/primitives.h"
@@ -68,6 +69,13 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
   add_shaft(desc, k_dado_top, shaft_top, c.stone_light);
 
   if (!destroyed) {
+    Garrison::add_door(desc,
+                       {0, k_foot_y, k_foot_half + .008F},
+                       .21F,
+                       .69F,
+                       c.stone_base,
+                       c.wood,
+                       c.bronze);
     // The sign of Tanit hangs on an upright pier, clear of the leaning wall.
     const float pier_face = half_at(k_dado_top) + 0.012F;
     constexpr float k_pier_depth = 0.20F;
@@ -94,6 +102,14 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                            {0.008F, 0.19F, 0.05F},
                            {0, 0, side * tilt},
                            dark);
+    }
+
+    // A projecting sill sits under each slit, clear of the leaning face.
+    const float sill = slit_y - .216F;
+    const float edge = half_at(sill) + .008F;
+    desc.add_box({0, sill, -edge}, {.096F, .025F, .033F}, c.stone_base);
+    for (float side : {-1.F, 1.F}) {
+      desc.add_box({side * edge, sill, 0}, {.033F, .025F, .096F}, c.stone_base);
     }
 
     const float band_low = shaft_top - 0.26F;

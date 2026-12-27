@@ -9,6 +9,7 @@
 
 #include "animation/clip_manifest.h"
 #include "game/core/component.h"
+#include "render/entity/basin.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_state.h"
 #include "render/entity/civilian_actor.h"
@@ -138,13 +139,9 @@ void add_barracks_grounds(BuildingArchetypeDesc& desc,
     desc.add_cylinder(
         anvil, anvil + QVector3D(0.0F, 0.26F, 0.0F), 0.10F, s.timber_dark, intact);
     const QVector3D barrel = c + k_barrel_offset;
-    desc.add_cylinder(
-        barrel, barrel + QVector3D(0.0F, 0.30F, 0.0F), 0.11F, s.timber, intact);
-    desc.add_cylinder(barrel + QVector3D(0.0F, 0.285F, 0.0F),
-                      barrel + QVector3D(0.0F, 0.30F, 0.0F),
-                      0.095F,
-                      QVector3D(0.20F, 0.33F, 0.40F),
-                      normal);
+    desc.add_axial_mesh(
+        Basin::tub, barrel, barrel + QVector3D(0, .30F, 0), .11F, s.timber, intact);
+    Basin::fill(desc, barrel + QVector3D(0, .24F, 0), .11F, {.20F, .33F, .40F}, normal);
     for (const float px : {-0.80F, -0.10F}) {
       for (const float pz : {-0.44F, 0.44F}) {
         const float top = pz > 0.0F ? 1.22F : 1.02F;

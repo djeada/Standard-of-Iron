@@ -1106,7 +1106,7 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
     <message>
         <source>Close weapon</source>
-        <translation>سلاح قريب</translation>
+        <translation>سلاح قتال قريب</translation>
     </message>
     <message>
         <source>Favoured weapon: includes the %1% mastery bonus.</source>
@@ -3781,12 +3781,12 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message numerus="yes">
         <source>Control group %1 holds %n unit(s). Click, or press %1, to select it.</source>
         <translation>
-            <numerusform>المجموعة %1 تضم %n وحدة. انقر أو اضغط %1 لتحديدها.</numerusform>
-            <numerusform>المجموعة %1 تضم %n وحدة. انقر أو اضغط %1 لتحديدها.</numerusform>
-            <numerusform>المجموعة %1 تضم %n وحدة. انقر أو اضغط %1 لتحديدها.</numerusform>
-            <numerusform>المجموعة %1 تضم %n وحدة. انقر أو اضغط %1 لتحديدها.</numerusform>
-            <numerusform>المجموعة %1 تضم %n وحدة. انقر أو اضغط %1 لتحديدها.</numerusform>
-            <numerusform>المجموعة %1 تضم %n وحدة. انقر أو اضغط %1 لتحديدها.</numerusform>
+            <numerusform>المجموعة %1 فارغة. انقر أو اضغط %1 لتحديدها.</numerusform>
+            <numerusform>تضمّ المجموعة %1 وحدة واحدة. انقر أو اضغط %1 لتحديدها.</numerusform>
+            <numerusform>تضمّ المجموعة %1 وحدتين. انقر أو اضغط %1 لتحديدها.</numerusform>
+            <numerusform>تضمّ المجموعة %1 ما مجموعه %n وحدات. انقر أو اضغط %1 لتحديدها.</numerusform>
+            <numerusform>تضمّ المجموعة %1 ما مجموعه %n وحدة. انقر أو اضغط %1 لتحديدها.</numerusform>
+            <numerusform>تضمّ المجموعة %1 ما مجموعه %n وحدة. انقر أو اضغط %1 لتحديدها.</numerusform>
         </translation>
     </message>
 </context>
@@ -6273,7 +6273,7 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
     <message>
         <source>Army Broken</source>
-        <translation>تحطّم الجيش</translation>
+        <translation>انهزم الجيش</translation>
     </message>
     <message>
         <source>Mission Failed</source>
@@ -7293,8 +7293,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>خُض مناوشة</translation>
     </message>
     <message>
-        <source>Choose the field and deploy armies</source>
-        <translation>اختر الميدان وانشر الجيوش</translation>
+        <source>Choose a battlefield and deploy your armies</source>
+        <translation>اختر ساحة المعركة وانشر جيوشك</translation>
     </message>
     <message>
         <source>Battle</source>
@@ -7305,8 +7305,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>الحملة</translation>
     </message>
     <message>
-        <source>March through the Second Punic War</source>
-        <translation>زحف عبر الحرب البونيقية الثانية</translation>
+        <source>Fight the battles of the Second Punic War</source>
+        <translation>خُض معارك الحرب البونيقية الثانية</translation>
     </message>
     <message>
         <source>Start here</source>
@@ -7329,16 +7329,16 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>الأوامر</translation>
     </message>
     <message>
-        <source>Record the current campaign state</source>
-        <translation>سجّل حالة الحملة الراهنة</translation>
+        <source>Save your progress in this battle</source>
+        <translation>احفظ تقدّمك في هذه المعركة</translation>
     </message>
     <message>
         <source>Archive</source>
         <translation>أرشيف</translation>
     </message>
     <message>
-        <source>Return to a saved command</source>
-        <translation>عُد إلى قيادة محفوظة</translation>
+        <source>Choose a saved game to resume</source>
+        <translation>اختر لعبة محفوظة لمتابعتها</translation>
     </message>
     <message>
         <source>Return</source>
@@ -7401,8 +7401,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>الدليل التعليمي</translation>
     </message>
     <message>
-        <source>Learn to command in a guided first battle</source>
-        <translation>تعلّم القيادة في معركة أولى موجَّهة</translation>
+        <source>Learn to command your troops in a guided battle</source>
+        <translation>تعلّم قيادة قواتك في معركة تدريبية خطوة بخطوة</translation>
     </message>
     <message>
         <source>Training</source>
@@ -7425,8 +7425,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>المهام</translation>
     </message>
     <message>
-        <source>One small field, one order to carry out</source>
-        <translation>ميدان صغير وأمر واحد يُنفَّذ</translation>
+        <source>Choose a standalone mission and complete its objectives</source>
+        <translation>اختر مهمة مستقلة وحقّق أهدافها</translation>
     </message>
     <message>
         <source>Detail</source>
@@ -7437,8 +7437,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>متابعة</translation>
     </message>
     <message>
-        <source>Return to the most recent save</source>
-        <translation>العودة إلى أحدث حفظ</translation>
+        <source>Resume from your latest save</source>
+        <translation>تابع اللعب من آخر نقطة حفظ</translation>
     </message>
     <message>
         <source>Resume</source>
@@ -7457,8 +7457,8 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>أغلق هذه القائمة وتابع القتال</translation>
     </message>
     <message>
-        <source>Fight this battle again from the start</source>
-        <translation>خض هذه المعركة مجددًا من البداية</translation>
+        <source>Restart this battle from the beginning</source>
+        <translation>ابدأ هذه المعركة من جديد</translation>
     </message>
     <message>
         <source>Again</source>
@@ -8934,8 +8934,8 @@ Unseen: never scouted.</source>
         <translation>النتوء يقسمهم عنّا، وهذه هي الرحمة الوحيدة التي تمنحها هذه الأرض. بوابة العربات غربًا، ودرب الماعز شرقًا، ولا يلتقيان إلا حيث نقف. لا تستطيع سدّ الفوهتين. اختر واحدة، والزمها، وتحرّك حين تأمرك الأبواق.</translation>
     </message>
     <message>
-        <source>Eight hundred of timber and two hundred of stone, and the near stand was stripped by the last detail. That means the deep pines, which means the long road, which means whatever is living in the deep pines gets a look at us. The column comes back through at dusk and it does not wait. Split the crew. Escort the far one.</source>
-        <translation>ثمانمئة من الخشب ومئتان من الحجر، والأجمة القريبة جرّدها الفريق السابق. هذا يعني الصنوبر العميق، ويعني الطريق الطويل، ويعني أن ما يعيش في الصنوبر العميق سيلقي علينا نظرة. الرتل يعود مع الغسق ولا ينتظر. اقسم الفريق. وأرسل حرساً مع البعيد.</translation>
+        <source>Eight hundred timber and 210 stone by dusk. The last crew stripped the near grove. Split up and escort the crew taking the long road into the pines. The column won’t wait.</source>
+        <translation>نحتاج إلى 800 من الخشب و210 من الحجر قبل الغسق. قطعت الفرقة السابقة أشجار البستان القريب. انقسموا ورافقوا من يسلك الطريق الطويل إلى غابة الصنوبر. الرتل لن ينتظر.</translation>
     </message>
     <message>
         <source>Fill the levy out of the Pinewater cut: eight hundred of timber and two hundred and ten of stone, cut and carried home before the column comes back through at dusk.</source>
@@ -10062,16 +10062,8 @@ Unseen: never scouted.</source>
         <translation>اسحب الصفوف المكسورة خلف البوابة وضع رجالًا جددًا على التل. لا أحد يقاتل الموتى في أرض مكشوفة.</translation>
     </message>
     <message>
-        <source>That is the whole of the barrows on the road, kings and all. Hold this one and nothing else comes out of the ground until spring.</source>
-        <translation>هذه كل ما في المدافن على الطريق، ملوكها وكل شيء. اصمد أمام هذه، ولن يخرج شيء آخر من الأرض حتى الربيع.</translation>
-    </message>
-    <message>
-        <source>The barrows are opening. Let them come to the bridge; every one of them has to cross it, and it is only seven paces wide.</source>
-        <translation>المدافن تنفتح. دعهم يأتون إلى الجسر؛ على كل واحد منهم أن يعبره، وعرضه سبع خطوات فقط.</translation>
-    </message>
-    <message>
-        <source>The barrows on the north bank have opened, and everything in them is walking south. There is one bridge over the Grey Water. Hold it through four risings of the dead, each larger than the last, with a wall, two ridges and a hundred men.</source>
-        <translation>انفتحت المدافن على الضفة الشمالية، وكل ما كان فيها يسير جنوبًا. ثمة جسر واحد فوق المياه الرمادية. احمِه في وجه أربع نهضات للموتى، كل واحدة أكبر من سابقتها، بسور وتلّين ومئة رجل.</translation>
+        <source>Hold the bridge over the Grey Water through four risings of the dead. Reinforce the gate between waves. Keep archers on both ridges for the Cinder Warden, the dragon buried beneath the road.</source>
+        <translation>احمِ الجسر فوق المياه الرمادية في وجه أربع نهضات للموتى. عزّز دفاعات البوابة بين الموجات. أبقِ الرماة على كلا التلّين لمواجهة حارس الجمر، التنين المدفون تحت الطريق.</translation>
     </message>
     <message>
         <source>The bridge is gone. Take the south road and do not stop, and do not look back at who is following.</source>
@@ -10090,8 +10082,8 @@ Unseen: never scouted.</source>
         <translation>النهضة الأولى</translation>
     </message>
     <message>
-        <source>The last rising</source>
-        <translation>النهضة الأخيرة</translation>
+        <source>The Cinder Warden</source>
+        <translation>حارس الجمر</translation>
     </message>
     <message>
         <source>The second rising</source>
@@ -10442,8 +10434,8 @@ Unseen: never scouted.</source>
         <translation>تخسر إذا مات قائدك. أبقه خلف الرماح: إذا سقط انهار الجيش كله وانتهت المعركة.</translation>
     </message>
     <message>
-        <source>The barrow diggers</source>
-        <translation>حفّارو التلال</translation>
+        <source>The barrow bowmen</source>
+        <translation>رماة المدافن</translation>
     </message>
     <message>
         <source>The last cohort</source>
@@ -10646,8 +10638,8 @@ Unseen: never scouted.</source>
         <translation>اصدد موجتَي الموتى في حقل المدافن.</translation>
     </message>
     <message>
-        <source>Defeat the guardians and hold the Iron Sepulcher.</source>
-        <translation>اهزم الحراس وسيطر على ضريح الحديد.</translation>
+        <source>Slay the Iron Dragon and its guardians, then hold the Iron Sepulcher.</source>
+        <translation>اقتل التنين الحديدي وحرّاسه، ثم أحكم سيطرتك على ضريح الحديد.</translation>
     </message>
     <message>
         <source>Drowned Chapel</source>
@@ -10682,8 +10674,8 @@ Unseen: never scouted.</source>
         <translation>سأنادي الأسماء بنفسي. هذه المرّة يمكنكم الإجابة.</translation>
     </message>
     <message>
-        <source>My name this time. Form up between the statues. Let them come to us.</source>
-        <translation>اسمي هذه المرّة. اصطفّوا بين التماثيل. دعوهم يأتون إلينا.</translation>
+        <source>My name this time. Spears between the statues. Archers, take opposite flanks and hold position.</source>
+        <translation>اسمي هذه المرّة. حملة الرماح، بين التماثيل. أيها الرماة، توزّعوا على الجناحين واثبتوا في مواقعكم.</translation>
     </message>
     <message>
         <source>North Watch</source>
@@ -10692,10 +10684,6 @@ Unseen: never scouted.</source>
     <message>
         <source>Now to the shrine. Hold it until our standard goes up.</source>
         <translation>إلى المزار الآن. اثبتوا حتى ترتفع رايتنا.</translation>
-    </message>
-    <message>
-        <source>One last rank coming up. Close the gaps. I want every man here for the count.</source>
-        <translation>ينهض صفّ أخير. سدّوا الثغرات. أريد الجميع هنا حين أنادي الأسماء.</translation>
     </message>
     <message>
         <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
@@ -10746,8 +10734,8 @@ Unseen: never scouted.</source>
         <translation>وصل الدواء إلى مرضى الحمى. ومع الفجر تفوح رائحة الخبز من فرن الحامية مجددًا.</translation>
     </message>
     <message>
-        <source>The list ends at the Iron Sepulcher. The high road runs north, the tomb road east.</source>
-        <translation>تنتهي القائمة عند ضريح الحديد. الطريق المرتفع يتجه شمالًا وطريق القبور شرقًا.</translation>
+        <source>The bowmen know what sleeps under the shrine. Keep them alive. Take the high road north or the tomb road east.</source>
+        <translation>يعرف الرماة ما يرقد تحت المزار. أبقوهم أحياء. اسلكوا الطريق المرتفع شمالًا أو طريق القبور شرقًا.</translation>
     </message>
     <message>
         <source>The roll goes on. Now they&apos;re reading our names.</source>
@@ -10794,8 +10782,8 @@ Unseen: never scouted.</source>
         <translation>حطّم الأرتال الخمسة كلها عند المخاضة.</translation>
     </message>
     <message>
-        <source>Break all four risings on the bridge.</source>
-        <translation>حطّم الانبعاثات الأربعة كلها على الجسر.</translation>
+        <source>Break all four risings and bring down the Cinder Warden.</source>
+        <translation>اكسر نهضات الموتى الأربع وأسقط حارس الجمر.</translation>
     </message>
     <message>
         <source>Bring home 800 timber and 210 stone.</source>
@@ -11076,6 +11064,18 @@ Unseen: never scouted.</source>
     <message>
         <source>Break the old grave north of your hill before the Romans count its dead as theirs.</source>
         <translation>اكسر القبر القديم شمال تلّك قبل أن يعدّ الرومان موتاه من موتاهم.</translation>
+    </message>
+    <message>
+        <source>The Cinder Warden is coming over the water. Get another company of archers up there. Leave four paces between companies and hold position. If the ground glows, move!</source>
+        <translation>حارس الجمر يقترب محلّقًا فوق الماء. أرسلوا سرية أخرى من الرماة إلى هناك في الأعلى. اتركوا أربع خطوات بين كل سريّتين واثبتوا في مواقعكم. إن توهّجت الأرض، تحرّكوا!</translation>
+    </message>
+    <message>
+        <source>The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.</source>
+        <translation>المدافن تنفتح. دعوا الصفوف الأولى تتقدّم إلى الجسر. عرضه سبع خطوات، ولن نفرّط في خطوة واحدة.</translation>
+    </message>
+    <message>
+        <source>Wings above the tombs! If a ring of fire forms under you, run clear. Archers, aim between the ribs!</source>
+        <translation>أجنحة فوق القبور! إن تشكّلت حلقة من النار تحت أقدامكم، اركضوا خارجها. أيها الرماة، سدّدوا بين أضلاعه!</translation>
     </message>
 </context>
 <context>
@@ -11795,6 +11795,98 @@ Right-click to cancel.</source>
         <translation>يلغي آخر أمر يخص هذه الوحدة في هذا المعبد ويوقف تكرار التدريب. لن تُسترد التكلفة.</translation>
     </message>
     <message>
+        <source>Send civilians</source>
+        <translation>إرسال المدنيين</translation>
+    </message>
+    <message>
+        <source>by itself</source>
+        <translation>تلقائيًا</translation>
+    </message>
+    <message>
+        <source>on your word</source>
+        <translation>بأمرك</translation>
+    </message>
+    <message>
+        <source>This home raises its civilians while food allows, and they walk to a barracks with room on their own. Click to recruit and deliver them yourself.</source>
+        <translation>يربّي هذا البيت مدنييه ما دام الطعام يكفي، ويمشون وحدهم إلى ثكنة فيها متسع. انقر لتجنّدهم وتوصلهم بنفسك.</translation>
+    </message>
+    <message>
+        <source>This home waits for you. Recruit civilians here and send them to a barracks with Deliver. Click to let it do both by itself.</source>
+        <translation>ينتظرك هذا البيت. جنّد المدنيين هنا وأرسلهم إلى ثكنة بأمر «أوصل». انقر ليفعل الأمرين تلقائيًا.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 raised</source>
+        <translation>نشأ %1 من %2</translation>
+    </message>
+    <message>
+        <source>Reserve %1 / %2</source>
+        <translation>الاحتياطي %1 / %2</translation>
+    </message>
+    <message>
+        <source>Next levy</source>
+        <translation>التجنيد التالي</translation>
+    </message>
+    <message>
+        <source>in %1 s</source>
+        <translation>بعد %1 ث</translation>
+    </message>
+    <message>
+        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
+        <translation>نفد الاحتياطي: %1 رجلاً متاحين، وأرخص مجنّد يحتاج %2. المدنيون الذين يُربَّون في منزل يجلبون مزيداً من الرجال.</translation>
+    </message>
+    <message>
+        <source>Harvest</source>
+        <translation>الحصاد</translation>
+    </message>
+    <message>
+        <source>%1 food</source>
+        <translation>%1 طعام</translation>
+    </message>
+    <message>
+        <source>Harvests so far</source>
+        <translation>مرات الحصاد حتى الآن</translation>
+    </message>
+    <message>
+        <source>Ripe</source>
+        <translation>ناضج</translation>
+    </message>
+    <message>
+        <source>%1% grown</source>
+        <translation>نما %1%</translation>
+    </message>
+    <message>
+        <source>A builder is on its way to harvest.</source>
+        <translation>بنّاء في طريقه للحصاد.</translation>
+    </message>
+    <message>
+        <source>Send a builder with Collect, or leave Auto Gather running.</source>
+        <translation>أرسل بنّاءً بأمر جمع، أو اترك الجمع التلقائي يعمل.</translation>
+    </message>
+    <message>
+        <source>Upkeep</source>
+        <translation>الإعالة</translation>
+    </message>
+    <message>
+        <source>%1 gold a minute</source>
+        <translation>%1 ذهب في الدقيقة</translation>
+    </message>
+    <message>
+        <source>Trade brings</source>
+        <translation>التجارة تجلب</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>في الطابور</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 من %2</translation>
+    </message>
+    <message>
+        <source>Elephants %1 / %2</source>
+        <translation>الفيلة %1 / %2</translation>
+    </message>
+    <message>
         <source>%1 builders join the crew when construction finishes.</source>
         <translation>ينضم %1 من البنّائين إلى الطاقم عند اكتمال البناء.</translation>
     </message>
@@ -12347,98 +12439,6 @@ Build time: %3s</source>
 %1
 التكلفة: %2
 مدة البناء: %3 ث</translation>
-    </message>
-    <message>
-        <source>Send civilians</source>
-        <translation>إرسال المدنيين</translation>
-    </message>
-    <message>
-        <source>by itself</source>
-        <translation>تلقائيًا</translation>
-    </message>
-    <message>
-        <source>on your word</source>
-        <translation>بأمرك</translation>
-    </message>
-    <message>
-        <source>This home raises its civilians while food allows, and they walk to a barracks with room on their own. Click to recruit and deliver them yourself.</source>
-        <translation>يربّي هذا البيت مدنييه ما دام الطعام يكفي، ويمشون وحدهم إلى ثكنة فيها متسع. انقر لتجنّدهم وتوصلهم بنفسك.</translation>
-    </message>
-    <message>
-        <source>This home waits for you. Recruit civilians here and send them to a barracks with Deliver. Click to let it do both by itself.</source>
-        <translation>ينتظرك هذا البيت. جنّد المدنيين هنا وأرسلهم إلى ثكنة بأمر «أوصل». انقر ليفعل الأمرين تلقائيًا.</translation>
-    </message>
-    <message>
-        <source>%1 of %2 raised</source>
-        <translation>نشأ %1 من %2</translation>
-    </message>
-    <message>
-        <source>Reserve %1 / %2</source>
-        <translation>الاحتياطي %1 / %2</translation>
-    </message>
-    <message>
-        <source>Next levy</source>
-        <translation>التجنيد التالي</translation>
-    </message>
-    <message>
-        <source>in %1 s</source>
-        <translation>بعد %1 ث</translation>
-    </message>
-    <message>
-        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
-        <translation>نفد الاحتياطي: %1 رجلاً متاحين، وأرخص مجنّد يحتاج %2. المدنيون الذين يُربَّون في منزل يجلبون مزيداً من الرجال.</translation>
-    </message>
-    <message>
-        <source>Harvest</source>
-        <translation>الحصاد</translation>
-    </message>
-    <message>
-        <source>%1 food</source>
-        <translation>%1 طعام</translation>
-    </message>
-    <message>
-        <source>Ripe</source>
-        <translation>ناضج</translation>
-    </message>
-    <message>
-        <source>%1% grown</source>
-        <translation>نما %1%</translation>
-    </message>
-    <message>
-        <source>A builder is on its way to harvest.</source>
-        <translation>بنّاء في طريقه للحصاد.</translation>
-    </message>
-    <message>
-        <source>Send a builder with Collect, or leave Auto Gather running.</source>
-        <translation>أرسل بنّاءً بأمر جمع، أو اترك الجمع التلقائي يعمل.</translation>
-    </message>
-    <message>
-        <source>Upkeep</source>
-        <translation>الإعالة</translation>
-    </message>
-    <message>
-        <source>%1 gold a minute</source>
-        <translation>%1 ذهب في الدقيقة</translation>
-    </message>
-    <message>
-        <source>Trade brings</source>
-        <translation>التجارة تجلب</translation>
-    </message>
-    <message>
-        <source>Queued</source>
-        <translation>في الطابور</translation>
-    </message>
-    <message>
-        <source>%1 of %2</source>
-        <translation>%1 من %2</translation>
-    </message>
-    <message>
-        <source>Elephants %1 / %2</source>
-        <translation>الفيلة %1 / %2</translation>
-    </message>
-    <message>
-        <source>Harvests so far</source>
-        <translation>مرات الحصاد حتى الآن</translation>
     </message>
 </context>
 <context>
@@ -13152,8 +13152,8 @@ Build time: %3s</source>
         <translation>الوضع</translation>
     </message>
     <message>
-        <source>Switches between tactical RTS view and 3rd-person direct commander combat.</source>
-        <translation>يبدّل بين العرض التكتيكي وقتال القائد المباشر من منظور الشخص الثالث.</translation>
+        <source>Switch between the tactical view and fighting as your commander in third person.</source>
+        <translation>بدّل بين العرض التكتيكي والقتال بشخصية القائد من منظور الشخص الثالث.</translation>
     </message>
     <message>
         <source>Return</source>
@@ -13684,12 +13684,12 @@ Build time: %3s</source>
     <message numerus="yes">
         <source>Replace %n wall(s) · Cost %1 · Recover %2 · Pay %3</source>
         <translation>
-            <numerusform>استبدال %n مقطع من السور · التكلفة %1 · المسترد %2 · المدفوع %3</numerusform>
-            <numerusform>استبدال %n مقطع من السور · التكلفة %1 · المسترد %2 · المدفوع %3</numerusform>
-            <numerusform>استبدال %n مقطع من السور · التكلفة %1 · المسترد %2 · المدفوع %3</numerusform>
-            <numerusform>استبدال %n مقاطع من السور · التكلفة %1 · المسترد %2 · المدفوع %3</numerusform>
-            <numerusform>استبدال %n مقطعًا من السور · التكلفة %1 · المسترد %2 · المدفوع %3</numerusform>
-            <numerusform>استبدال %n مقطع من السور · التكلفة %1 · المسترد %2 · المدفوع %3</numerusform>
+            <numerusform>لا مقاطع للاستبدال · التكلفة %1 · المستردّ %2 · المطلوب %3</numerusform>
+            <numerusform>استبدال مقطع واحد من السور · التكلفة %1 · المستردّ %2 · المطلوب %3</numerusform>
+            <numerusform>استبدال مقطعين من السور · التكلفة %1 · المستردّ %2 · المطلوب %3</numerusform>
+            <numerusform>استبدال %n مقاطع من السور · التكلفة %1 · المستردّ %2 · المطلوب %3</numerusform>
+            <numerusform>استبدال %n مقطعًا من السور · التكلفة %1 · المستردّ %2 · المطلوب %3</numerusform>
+            <numerusform>استبدال %n مقطع من السور · التكلفة %1 · المستردّ %2 · المطلوب %3</numerusform>
         </translation>
     </message>
 </context>
@@ -13896,7 +13896,7 @@ Build time: %3s</source>
     </message>
     <message>
         <source>Place commander rally flag</source>
-        <translation>وضع راية تجميع القائد</translation>
+        <translation>غرس راية تجمّع القائد</translation>
     </message>
     <message>
         <source>Move forward</source>
@@ -14738,7 +14738,7 @@ Build time: %3s</source>
     </message>
     <message>
         <source>Rally flag</source>
-        <translation>راية التجميع</translation>
+        <translation>راية التجمّع</translation>
     </message>
     <message>
         <source>Enemy</source>
@@ -14895,6 +14895,18 @@ Build time: %3s</source>
     <message>
         <source>Merchant</source>
         <translation>التاجر</translation>
+    </message>
+    <message>
+        <source>Curia Julia · Roman Senate</source>
+        <translation>كوريا يوليا · مجلس الشيوخ الروماني</translation>
+    </message>
+    <message>
+        <source>King&apos;s Palace · Byrsa</source>
+        <translation>قصر الملك · بيرصا</translation>
+    </message>
+    <message>
+        <source>Admiralty · Cothon</source>
+        <translation>دار قيادة الأسطول · الكوثون</translation>
     </message>
 </context>
 <context>
@@ -18017,6 +18029,26 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Select a philosopher to study Housing or Masonry. Two philosophers can work on different projects at the same time. Order one to attack and he calls a thunderbolt that hurts and slows everyone around its target.</source>
         <translation>اختر فيلسوفًا لدراسة الإسكان أو البناء بالحجر. يمكن لفيلسوفين العمل على مشروعين مختلفين في الوقت نفسه. مُره بالهجوم فيستدعي صاعقة تؤذي وتبطئ كل من حول الهدف.</translation>
+    </message>
+    <message>
+        <source>Flies over walls and rivers, circles packed ranks and sets the ground beneath them alight.</source>
+        <translation>يحلّق فوق الأسوار والأنهار، ويدور فوق الصفوف المتراصّة ويُضرم النار في الأرض تحتها.</translation>
+    </message>
+    <message>
+        <source>Iron Dragon</source>
+        <translation>التنين الحديدي</translation>
+    </message>
+    <message>
+        <source>Watch the ground as its ribs glow. Scatter before it breathes fire and loose arrows while it turns.</source>
+        <translation>راقب الأرض حين تتوهّج أضلاعه. فرّق قواتك قبل أن ينفث النار، وأطلق السهام وهو يستدير.</translation>
+    </message>
+    <message>
+        <source>The grave priests bound the bones of a dragon with the iron bands of a broken gate. They hung a brazier inside its ribs and fed it the names of the buried.</source>
+        <translation>شدّ كهنة القبور عظام تنين بعضها إلى بعض بأطواق حديدية انتزعوها من بوابة محطّمة. وعلّقوا بين أضلاعه مجمرةً وأطعموا نارها أسماء المدفونين.</translation>
+    </message>
+    <message>
+        <source>Winged tomb guardian</source>
+        <translation>حارس القبور المجنّح</translation>
     </message>
 </context>
 <context>

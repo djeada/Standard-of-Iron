@@ -108,6 +108,29 @@ endforeach()
 
 include(${CMAKE_SOURCE_DIR}/cmake/CreatureBakeInputs.cmake)
 
+# A clean CI checkout has no Ninja history. Only reuse a restored bake when
+# the executable, data, command and every expected frame and sidecar agree.
+option(SOI_REUSE_CREATURE_BAKE "Verify and reuse complete creature bakes across builds" OFF)
+if(SOI_REUSE_CREATURE_BAKE)
+    find_package(Python3 3.11 REQUIRED COMPONENTS Interpreter)
+    set(_soi_bake_wrapper "${CMAKE_SOURCE_DIR}/scripts/ci-bake.py")
+    set(_soi_bake_launcher
+        "${Python3_EXECUTABLE}"
+        "${_soi_bake_wrapper}"
+        --record
+        "${_soi_bake_metadata_dir}/creature-bake.sha256"
+        --qt-version
+        "${Qt6_VERSION}"
+        --inputs
+        ${SOI_CREATURE_BAKE_INPUTS}
+        --outputs
+        ${_soi_creature_asset_baked}
+        ${_soi_mesh_asset_baked}
+        ${_soi_asset_sidecars}
+        --
+    )
+endif()
+
 # Make checks the stamp even when the baker reuses every frame. Ninja restats
 # the individual frame outputs and skips the copy when they are all unchanged.
 set(_soi_bake_stamp "${CMAKE_CURRENT_BINARY_DIR}/bake.stamp")
@@ -121,10 +144,10 @@ add_custom_command(
         "${CMAKE_COMMAND}" -E make_directory "${_soi_creature_assets_build_dir}"
         "${_soi_mesh_assets_build_dir}" "${_soi_bake_metadata_dir}"
     COMMAND
-        "$<TARGET_FILE:bpat_baker>" "${_soi_creature_assets_build_dir}"
+        ${_soi_bake_launcher} "$<TARGET_FILE:bpat_baker>" "${_soi_creature_assets_build_dir}"
         "${_soi_mesh_assets_build_dir}" "${_soi_bake_profile}" "${_soi_bake_metadata_dir}"
     COMMAND "${CMAKE_COMMAND}" -E touch "${_soi_bake_stamp}"
-    DEPENDS bpat_baker ${SOI_CREATURE_BAKE_INPUTS} "${_soi_bake_profile_file}"
+    DEPENDS bpat_baker ${SOI_CREATURE_BAKE_INPUTS} "${_soi_bake_profile_file}" ${_soi_bake_wrapper}
     WORKING_DIRECTORY "${CMAKE_SOURCE_DIR}"
     COMMENT "Baking creature animation and static mesh assets"
     VERBATIM

@@ -13,6 +13,7 @@
 #include "game/visuals/building_asset_key.h"
 #include "game/visuals/town_layout.h"
 #include "render/entity/building_archetype_library.h"
+#include "render/entity/city_landmark_authoring.h"
 #include "render/entity/entity_presentation.h"
 #include "render/entity/home_renderer_common.h"
 #include "render/entity/market_lot.h"
@@ -106,6 +107,28 @@ void register_lot_building_renderer(EntityRendererRegistry& registry,
 }
 
 void register_market_lot_renderers(EntityRendererRegistry& registry) {
+  for (const auto& landmark : k_city_landmarks) {
+    register_lot_building_renderer(
+        registry,
+        LotBuildingConfig{
+            .nation_slug = landmark.nation,
+            .building_type = landmark.type,
+            .style = landmark.style,
+            .archetype_prefix = landmark.prefix,
+            .palette = landmark.nation == "roman" ? &roman_town_palette
+                                                  : &carthage_town_palette,
+            .selection = {landmark.selection_radius, landmark.selection_radius}});
+  }
+  for (const auto& bay : k_colosseum_bays) {
+    register_lot_building_renderer(registry,
+                                   LotBuildingConfig{.nation_slug = "roman",
+                                                     .building_type = "marketplace",
+                                                     .style = bay.style,
+                                                     .archetype_prefix = bay.prefix,
+                                                     .palette = &roman_town_palette,
+                                                     .selection = {7.4F, 7.4F}});
+  }
+
   struct Nation {
     std::string_view slug;
     TownPaletteResolver palette;

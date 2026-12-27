@@ -12,7 +12,10 @@
 #include "render/entity/building_ornaments.h"
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/carthage/building_palette.h"
+#include "render/entity/pottery.h"
 #include "render/entity/tenement_shell.h"
+#include "render/entity/turned_profile.h"
+#include "render/geom/shared_geometry_cache.h"
 
 namespace Render::GL::Carthage {
 namespace {
@@ -37,6 +40,43 @@ constexpr QVector3D k_charred{0.15F, 0.12F, 0.10F};
 constexpr QVector3D k_paving{0.70F, 0.63F, 0.50F};
 constexpr QVector3D k_paving_edge{0.55F, 0.49F, 0.39F};
 constexpr QVector3D k_whitewash{0.93F, 0.90F, 0.82F};
+
+auto plaster_dome() -> Mesh* {
+  static auto* mesh = SharedGeometryCache::instance().get_or_build(
+      geometry_key("tenement/plaster_dome"), [] {
+        constexpr std::array<ProfileRing, 9> rings{{
+            {0, 1},
+            {.24F, 1},
+            {.32F, .97F},
+            {.33F, .84F},
+            {.53F, .79F},
+            {.70F, .68F},
+            {.86F, .51F},
+            {.96F, .30F},
+            {1, .10F},
+        }};
+        return turned_profile(rings);
+      });
+  return mesh;
+}
+
+auto smoke_vent() -> Mesh* {
+  static auto* mesh = SharedGeometryCache::instance().get_or_build(
+      geometry_key("tenement/smoke_vent"), [] {
+        constexpr std::array<ProfileRing, 8> rings{{
+            {0, 1},
+            {.15F, .97F},
+            {.19F, .77F},
+            {.85F, .65F},
+            {.89F, .81F},
+            {.98F, .81F},
+            {1, .54F},
+            {.70F, .50F},
+        }};
+        return turned_profile(rings, 8);
+      });
+  return mesh;
+}
 
 class PunicTenementBuilder : public TenementShell {
 public:
@@ -253,27 +293,11 @@ private:
     return intact() || mid < k_break_x || cap(mid) > opening.y1 + 0.06F;
   }
 
-  void add_jar(const QVector3D& foot, float scale, const QVector3D& clay) {
-    const auto at = [&](float y) {
-      return foot + QVector3D(0.0F, y * scale, 0.0F);
-    };
-    const float r = 0.058F * scale;
-    m_desc.add_cone(at(0.045F), at(-0.004F), r * 0.9F, clay);
-    m_desc.add_cylinder(at(0.043F), at(0.165F), r, clay);
-    m_desc.add_cone(at(0.163F), at(0.235F), r, clay);
-    m_desc.add_cylinder(at(0.205F), at(0.262F), r * 0.38F, clay * 0.9F);
-  }
-
   void add_pot(const QVector3D& foot, int salt) {
-    m_desc.add_cylinder(foot,
-                        foot + QVector3D(0.0F, 0.07F, 0.0F),
-                        0.045F,
-                        weathered(BuildingPalette::k_brick, salt, 0.08F));
-    BuildingPartMaterial const plant(m_desc, k_building_material_plant);
-    m_desc.add_cone(foot + QVector3D(0.0F, 0.06F, 0.0F),
-                    foot + QVector3D(0.0F, 0.22F + (0.08F * roll(salt)), 0.0F),
-                    0.062F,
-                    (salt % 2) == 0 ? k_leaf : k_leaf_light);
+    add_planter(foot,
+                weathered(BuildingPalette::k_brick, salt, .08F),
+                (salt % 2) == 0 ? k_leaf : k_leaf_light,
+                .22F + .08F * roll(salt));
   }
 
   void add_light(Side side, const Opening& opening, int salt) {
@@ -518,18 +542,23 @@ private:
       }
       for (int ware = 0; ware < 4; ++ware) {
         const float x = shop.x0 + 0.16F + (0.19F * static_cast<float>(ware));
-        m_desc.add_cylinder(
-            QVector3D(x, p + 0.275F, k_front - 0.14F),
-            QVector3D(x, p + 0.33F + (0.04F * roll(ware + 3)), k_front - 0.14F),
-            0.040F,
-            weathered((ware % 2) == 0 ? BuildingPalette::k_brick
-                                      : BuildingPalette::k_bronze,
-                      ware + 21,
-                      0.10F));
-        m_desc.add_cylinder(QVector3D(x + 0.04F, p + 0.478F, back + 0.055F),
-                            QVector3D(x + 0.04F, p + 0.56F, back + 0.055F),
-                            0.030F,
-                            weathered(BuildingPalette::k_brick, ware + 31, 0.12F));
+        auto const clay = weathered(BuildingPalette::k_brick, ware + 21, .10F);
+        add_pottery(m_desc,
+                    VesselForm::StoreJar,
+                    {x, p + .275F, k_front - .14F},
+                    {x, p + .33F + .04F * roll(ware + 3), k_front - .14F},
+                    .04F,
+                    clay,
+                    clay * .60F,
+                    BuildingStateMask::All);
+        add_pottery(m_desc,
+                    VesselForm::StoreJar,
+                    {x + .04F, p + .478F, back + .055F},
+                    {x + .04F, p + .56F, back + .055F},
+                    .03F,
+                    clay * 1.12F,
+                    clay * .78F,
+                    BuildingStateMask::All);
       }
       if (intact()) {
 
@@ -771,10 +800,16 @@ private:
     }
 
     const QVector3D vent = tenement_vent(m_variant);
-    m_desc.add_cylinder(QVector3D(vent.x(), deck, vent.z()),
-                        QVector3D(vent.x(), vent.y(), vent.z()),
-                        0.05F,
-                        BuildingPalette::k_brick);
+    {
+      BuildingPartMaterial const clay(m_desc, k_building_material_ceramic);
+      m_desc.add_axial_mesh(smoke_vent,
+                            {vent.x(), deck, vent.z()},
+                            vent,
+                            .074F,
+                            BuildingPalette::k_brick);
+      m_desc.add_cylinder(
+          vent - QVector3D(0, .05F, 0), vent - QVector3D(0, .04F, 0), .039F, k_void);
+    }
 
     if (m_traits.roof == TenementRoof::Terrace) {
 
@@ -825,25 +860,25 @@ private:
                k_tenement_cloth_slot);
     } else {
       constexpr auto dome = TenementLot::k_punic_dome;
-      const auto ring = [&](float from, float to, float radius, float shade) {
-        m_desc.add_cylinder(QVector3D(dome.x, deck + from, dome.z),
-                            QVector3D(dome.x, deck + to, dome.z),
-                            radius,
-                            k_whitewash * shade);
-      };
-      ring(0.0F, 0.10F, dome.half_x + 0.05F, 1.0F);
-      ring(0.10F, dome.top, dome.half_x, 0.98F);
-      ring(dome.top, dome.top + 0.04F, 0.10F, 0.96F);
+      {
+        BuildingPartMaterial const plaster(m_desc, k_building_material_limewash);
+        m_desc.add_axial_mesh(plaster_dome,
+                              {dome.x, deck, dome.z},
+                              {dome.x, deck + dome.top + .04F, dome.z},
+                              dome.half_x + .05F,
+                              k_whitewash);
+      }
 
       BuildingPartMaterial const reed(m_desc, k_building_material_cloth);
-      box(0.10F, 0.56F, deck, deck + 0.012F, k_mid_z + 0.10F, k_front - 0.20F, k_reed);
-      box(0.62F,
-          1.00F,
-          deck,
-          deck + 0.010F,
-          k_mid_z + 0.22F,
-          k_front - 0.26F,
-          k_reed * 0.9F);
+      auto const mat = [&](float x0, float x1, float z0, float z1, float shade) {
+        box(x0, x1, deck, deck + .012F, z0, z1, k_reed * shade);
+        for (float end : {z0 + .045F, z1 - .045F}) {
+          box(x0, x1, deck + .011F, deck + .016F, end, end + .018F, k_reed * .57F);
+          box(x0, x1, deck + .011F, deck + .016F, end - .02F, end - .01F, k_whitewash);
+        }
+      };
+      mat(.10F, .56F, k_mid_z + .10F, k_front - .20F, 1.F);
+      mat(.62F, 1.F, k_mid_z + .22F, k_front - .26F, .9F);
     }
     add_pot(QVector3D(0.94F, deck, k_rear + 0.20F), 31);
     add_pot(QVector3D(0.74F, deck, k_rear + 0.18F), 32);

@@ -14,6 +14,7 @@
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
 #include "systems/navigation/walkability.h"
+#include "units/spawn_type.h"
 
 namespace Game::Systems {
 
@@ -57,6 +58,16 @@ auto is_movement_point_allowed(const QVector3D& pos,
 
   auto const* ground = NavGrid::get_pathfinder();
   Point const ground_cell = NavGrid::world_to_grid(pos.x(), pos.z());
+  auto const* registry = entity.registry();
+  auto const* unit =
+      registry != nullptr
+          ? registry->try_get<Engine::Core::UnitComponent>(entity.get_id())
+          : nullptr;
+  if (unit != nullptr && Game::Units::is_flying(unit->spawn_type)) {
+    return ground == nullptr ||
+           (ground_cell.x >= 0 && ground_cell.x < ground->grid_width() &&
+            ground_cell.y >= 0 && ground_cell.y < ground->grid_height());
+  }
   bool const on_terrain =
       ground == nullptr || ground->is_terrain_walkable(ground_cell.x, ground_cell.y);
   if (auto const* builder_prod =

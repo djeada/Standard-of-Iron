@@ -423,6 +423,15 @@
         <file>assets/audio/sfx/ui/tab_slide.ogg</file>
         <file>assets/audio/sfx/ui/tab_slide_v2.ogg</file>
         <file>assets/audio/sfx/ui/toggle_latch.ogg</file>
+        <file>assets/audio/sfx/undead/dragon_fall.ogg</file>
+        <file>assets/audio/sfx/undead/dragon_fire.ogg</file>
+        <file>assets/audio/sfx/undead/dragon_fire_v2.ogg</file>
+        <file>assets/audio/sfx/undead/dragon_inhale.ogg</file>
+        <file>assets/audio/sfx/undead/dragon_inhale_v2.ogg</file>
+        <file>assets/audio/sfx/undead/dragon_rouse.ogg</file>
+        <file>assets/audio/sfx/undead/dragon_wing.ogg</file>
+        <file>assets/audio/sfx/undead/dragon_wing_v2.ogg</file>
+        <file>assets/audio/sfx/undead/dragon_wing_v3.ogg</file>
         <file>assets/audio/sfx/undead/skeletons_rise.ogg</file>
         <file>assets/audio/sfx/wildlife/bird_chirp.ogg</file>
         <file>assets/audio/sfx/wildlife/sheep_bleat.ogg</file>
@@ -587,6 +596,7 @@
         <file>assets/visuals/icons/skeleton_swordsman.png</file>
         <file>assets/visuals/icons/skeleton_archer.png</file>
         <file>assets/visuals/icons/grave_priest.png</file>
+        <file>assets/visuals/icons/iron_dragon.png</file>
         <file>assets/visuals/icons/sheep.png</file>
         <file>assets/visuals/icons/wolf.png</file>
         <file>assets/visuals/icons/monkey.png</file>

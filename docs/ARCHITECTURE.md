@@ -1,359 +1,231 @@
-# How Standard of Iron Is Built
+# How Standard of Iron works
 
-Standard of Iron is a real-time strategy game about Rome and Carthage, with
-battles of hundreds of soldiers, cities of a thousand buildings, an opponent that
-plans, and a commander you can step down into and fight as. Under all of it sits
-one idea:
+Select three units and right-click a clearing. The game has to answer two
+different questions. Can these units take the order now? Where will each one
+stand when it gets there?
 
-> **The simulation owns the match. Everything else watches it or asks it for
-> something.**
+The distinction matters on a crowded battlefield. By the time the units cross
+a bridge, another company may have occupied the clearing. The game can record
+one destination when you click and find room for each unit as it arrives.
+That choice shows up in the input handler, the simulation and the replay file.
 
-The renderer draws a copy of the world; it never touches the real one. The UI
-shows numbers the simulation computed; it never keeps its own. The computer
-opponent thinks on another thread from a snapshot, and its decisions go into the
-same queue as your mouse clicks. Saves write what the simulation owns and rebuild
-everything else. Once you see that rule, most of the code layout explains itself.
+## From a click to a march
 
-This is the entry point to the documentation. The other nine documents go deep
-on one part each:
+The [input handler](../app/input/input_command_handler.cpp) first works out
+what you clicked. An enemy can turn the gesture into an attack. A builder
+clicking a resource can start a job. On open ground,
+[the movement code](../app/orders/movement_utils.cpp) projects the cursor
+onto the terrain and checks whether the selected units can be placed there.
 
-| Document                                                   | What it covers                                                                    |
-| ---------------------------------------------------------- | --------------------------------------------------------------------------------- |
-| [RENDERING_ARCHITECTURE.md](RENDERING_ARCHITECTURE.md)     | How a frame is drawn, graphics presets, terrain, fog, animation and model formats |
-| [PATHFINDING_ARCHITECTURE.md](PATHFINDING_ARCHITECTURE.md) | The navigation grid, A*, group movement, hills, bridges and gates                 |
-| [FORMATION_ARCHITECTURE.md](FORMATION_ARCHITECTURE.md)     | Troop layouts, army formations, and how they hold together on the ground          |
-| [COMBAT_SYSTEM.md](COMBAT_SYSTEM.md)                       | Targeting, melee and missiles, unit balance, nations, victory, and the commander  |
-| [AI_ARCHITECTURE.md](AI_ARCHITECTURE.md)                   | How the computer opponent sees, plans, fights and builds                          |
-| [ECONOMY.md](ECONOMY.md)                                   | Resources, farms, homes, markets, and how the game teaches them                   |
-| [WORLD_AND_MISSIONS.md](WORLD_AND_MISSIONS.md)             | Maps, terrain features, wildlife, the campaign and the mission format             |
-| [AUDIO_SYSTEM.md](AUDIO_SYSTEM.md)                         | Sound cues, music, the mix and the asset pipeline                                 |
-| [UI_DESIGN_SYSTEM.md](UI_DESIGN_SYSTEM.md)                 | The Iron and Ember interface, typography, camera controls and accessibility       |
+For an ordinary group move the resulting
+[`Move`](../game/command/command.h) contains three entity IDs and one target.
+That shape has a meaning. `sends_a_company()` is true when several units
+share a single destination. A climb onto a wall needs individual positions
+on the walkway, so the planner can also supply one target per unit.
 
-For a guided walk through the source, [app/README.md](../app/README.md) and
-[game/README.md](../game/README.md) say what each directory owns and trace four
-real call paths step by step: issuing an order, advancing a frame, loading a
-match, and saving and restoring one. `scripts/check-navigation-guides.py` fails
-the build if any step names a file or function that no longer exists, so those
-walks stay true.
+[Order submission](../app/orders/order_submission.cpp) checks the request
+for immediate feedback. The simulation makes the final decision when the
+order runs. Suppose one unit dies in between. The
+[validator](../game/command/command_validator.cpp) removes it, keeps the
+shared destination and lets the other two march. If all three are gone, it
+returns `NoSubjects`. With individual targets, each survivor keeps its own
+position even if the first unit in the list died.
 
-## The layers
+The [order handler](../game/command/command_unit_orders.cpp) can now send
+the company together or issue individual moves. Follow
+[how units find a route](PATHFINDING_ARCHITECTURE.md) for what happens at
+the bridge, or [how formations work](FORMATION_ARCHITECTURE.md) for how
+soldiers arrange themselves around a unit.
 
-The build is a stack of libraries, and each one may only lean on the ones below:
+For the exact functions to put breakpoints on, start with the
+[application guide](../app/README.md) and continue in the
+[simulation guide](../game/README.md).
 
-```text
-   engine_core            ECS, entity handles, world and session primitives
-        │
-   domain libraries       navigation, units, formations, movement, economy,
-        │                 combat, terrain, wildlife
-        │
-     game_sim             everything needed to run a match without a window
-       ├── soi_ai               the computer opponent
-       ├── soi_missions         missions and the campaign
-       ├── soi_persistence      saves and replays
-       ├── game_view            camera, picking and minimap services
-       └── render_gl            the renderer
-                │
-             app_core           Qt-facing controllers and view models
-                │
-        standard_of_iron        the executable and its QML
+## What belongs to a match
+
+[SessionContext](../game/session/session_context.cpp) owns the world, terrain,
+player registries, stockpiles, command queue, clock and random generator.
+Use `Game::Session::session_for(world)` to reach the services for a particular
+world. A test can run two battles in one process, each with its own clock
+and seed.
+
+The world uses an entity-component system. An entity is identified by a
+[64-bit handle](../game/core/entity_id.h). The low 32 bits select a slot
+and the high 32 bits identify its generation. If a dead unit's slot is
+reused before the move runs, its old handle cannot send the new occupant
+marching. Components hold data such as position and health. Systems query
+the combinations they need and update them in a defined order.
+
+The [build targets](../game/CMakeLists.txt) reflect that division of work.
+`engine_core` provides the world. `game_sim` combines the session and commands
+with movement, combat, economy and wildlife. The game and the headless runner
+share this code. The AI, missions, save storage and networking live in separate
+targets. `game_view` supplies services such as camera control and picking.
+
+In the [root build](../CMakeLists.txt), `render_gl` links `game_sim`.
+The simulation can run without a renderer or a Qt Quick window. The
+application brings these pieces together in `app_core` and exposes view
+models to QML.
+
+## What happens in one tick
+
+The default step is [1/60 of a second](../game/core/simulation_timing.h).
+At normal speed, 50 ms of elapsed time gives the simulation three steps.
+At a high frame rate, two frames can show the same tick. The
+[clock](../game/session/simulation_clock.cpp) carries fractional time into
+the next update.
+
+For each step, the session prepares the next tick's inputs, applies clock
+changes and advances visibility. In the client, `GameEngine::advance_match_tick`
+updates mission waves and stages, runs the world and updates the player's
+view of the battlefield. The frame orchestrator then checks victory.
+
+Inside [`World::update`](../game/core/world.cpp), the
+[system registry](../game/systems/runtime_system_registry.cpp) sets the
+order. Input runs before movement, movement before combat, and strategy
+before the economy. The world applies deferred changes between phases
+and after the final system. To understand why a unit can move on the tick
+its order runs, look at where `CommandSystem` and `MovementSystem` sit in
+that list.
+
+The [client](../app/core/runtime_frame_orchestrator.cpp) normally allows
+eight simulation steps per update at 1× speed. The budget grows with speed
+up to 64. If a local match falls further behind, the clock counts and
+discards excess whole steps. The match slows down relative to wall time.
+A replay or a network guest follows a recorded sequence of ticks and
+preserves the backlog.
+
+## Why a replay can reproduce a battle
+
+The [command log](../game/command/command_log.cpp) assigns a tick and a
+sequence number to each local input. Once `CommandQueue` seals a tick,
+new orders go to a later tick. The log also carries direct commander input,
+clock changes and markers that say when a tick is complete.
+
+The [AI](AI_ARCHITECTURE.md) plans from a snapshot of what its player can
+see. Worker jobs have scheduled completion ticks. The simulation waits for
+a late result so that CPU speed cannot decide which tick receives an order.
+Random choices use the session's generator. A change to iteration order,
+tie-breaking or the number of random draws can affect the next decision
+even if the current frame looks identical.
+
+[Replay playback](../game/command/replay.cpp) checks the format, simulation
+build and content digest before it starts. During playback the session feeds
+recorded inputs into the log and checks the resulting state. Two kinds of
+records serve different purposes.
+
+- A **digest** summarizes the state for comparison with the original run.
+  The default interval is 30 ticks. If the digests agree at tick 90 and
+  differ at tick 120, start by inspecting ticks 91 through 120.
+- A **checkpoint** stores enough state to resume partway through the match.
+  The default interval is 3,600 ticks. Seeking restores a checkpoint and
+  runs the remaining ticks to the requested point.
+
+The [digest code](../game/session/world_digest.cpp) separates movement,
+combat, status, economy and other state so a failure can name the first
+subsystem that differs. To exercise recording, playback and seeking without
+opening the game, run this from the repository root after installing the
+[build dependencies](../README.md#building-from-source).
+
+```sh
+make configure
+cmake --build build --target soi_headless
+bash scripts/check-headless-replay.sh bot_skirmish 8 7
 ```
 
-`game_sim` is the heart of it. The game, the headless runner `soi_headless`, the
-replay verifier, `balance_sim`, the Arena test bench and the performance tools
-all link the same `game_sim`, so a battle simulated by a tool is the battle you
-would have played. `render_gl` links `game_sim`, never the other way round: the
-simulation has no idea it is being drawn. CMake enforces the direction, and
-`scripts/check-pr-policy.py` adds compiler-free checks for the boundaries CMake
-cannot see.
+The [script](../scripts/check-headless-replay.sh) records eight seconds with
+seed 7, replays the match twice and checks the final digest. It shortens the
+checkpoint interval to 240 ticks so even this small example tests a seek.
 
-## One match, one session
+In multiplayer the [host](../game/net/host_session.cpp) runs the AI and
+assigns each incoming order to the seat that sent it. A
+[guest](../game/net/guest_session.cpp) forwards local orders to the host
+and runs only ticks the host has completed. Both sides can compare the same
+subsystem digests used by replays.
 
-Everything that belongs to a single match lives in a
-`Game::Session::SessionContext`: the ECS `World`, terrain, owners and nations,
-stockpiles, the fixed-step clock, the deterministic random generator, the command
-log, and the systems registered for that match. Code that needs a match service
-asks for the session its world belongs to, with
-`Game::Session::services_for(world)`.
+## How a tick becomes a frame
 
-Older code reached match state through process-wide singletons. That path still
-exists as a fallback for worlds created outside a session, and the remaining
-call sites are counted (see _Known limitations_). Setting
-`SOI_STRICT_WORLD_BINDING=1` turns the fallback into a crash, which is how the
-tests catch new uses.
+The simulation publishes two views of the match. The world snapshot holds
+the entities and effects needed for drawing. A separate
+[`PresentationFrame`](../app/core/game_engine.cpp) holds the camera,
+lighting, fog, selection, order markers and previews. This is why a marker
+can appear under the cursor before a unit takes its first step.
 
-Entities are 64-bit handles: a 32-bit slot index and a 32-bit generation. When a
-soldier dies and the slot is reused, an old handle stops resolving instead of
-quietly pointing at the newcomer. Components are plain data, and systems query
-the world for the combinations they need.
+The render thread can still be reading a snapshot when the simulation is
+ready to publish another. `World::publish_render_snapshot` looks for a
+buffer that readers have released. If none is free, the previous snapshot
+stays available and the simulation keeps going. Loading a different world
+uses a [barrier](../app/core/frame_barrier.h) to let both threads finish
+their current work before replacement.
 
-## Every order goes through one door
+The [rendering guide](RENDERING_ARCHITECTURE.md) follows the frame to the
+screen. The [interface guide](UI_DESIGN_SYSTEM.md) covers the QML side,
+and the [audio guide](AUDIO_SYSTEM.md) follows a sound from an event to the
+mixer.
 
-Your clicks, the AI's decisions, a replay being played back and a mission
-script all produce the same thing: a typed command placed on the `CommandQueue`.
+## Starting and restoring a match
 
-```text
-player input ─┐
-AI            ├──► CommandQueue ─► CommandLog ─► validate ─► dispatch ─► systems
-mission/tools ┘                       ▲
-replay / network peers ───────────────┘
-```
+A [skirmish load](../app/session/skirmish_loader.cpp) starts with a parsed
+map. Terrain, spawns, collision and navigation use the same map definition.
+Mission setup supplies owners, teams, objectives and starting forces before
+the AI prepares its first decisions. The [world and mission guide](WORLD_AND_MISSIONS.md)
+explains how the files fit together. For a small editable example, start
+with the [map editor](MAP_EDITOR.md).
 
-The log stamps each command with a tick and a sequence number, and validation
-happens at that tick, for every source alike. There is exactly one definition of
-what a legal move is, and the player cannot do something the AI could not, or
-the other way round. The UI may ask the simulation whether an action is
-available, to grey out a button, but the decision is made when the command runs.
+The clock stays still behind the loading screen. That creates a small
+problem. Normally a tick publishes the first world snapshot. Waiting for
+that tick would leave the renderer warming up an empty battlefield.
+`GameEngine::simulate` therefore publishes a snapshot of the stationary
+world. The [loading overlay](../app/session/loading_overlay.cpp) normally
+waits for five ready frames and at least one second of visibility. After
+15 seconds of waiting for components, it logs what is pending and releases
+the overlay. Use `SOI_STARTUP_TRACE=1` to investigate a slow start.
 
-This is also how multiplayer works (`game/net`). It is host-authoritative
-lockstep over the same log. The host stamps every command, runs the computer
-opponents, and sends each finished tick to the guests, who replay it. A guest's
-orders travel to the host and take effect a fixed number of ticks later; which
-seat they act for comes from the connection, not the message. Peers compare
-digests of the world now and then, and a guest that disagrees leaves the match.
+A save has a different job from a replay. It captures the current world
+and session state, including the clock, random generator, explored terrain,
+stockpiles and AI strategy. The [snapshot contract](../game/save/snapshot_contract.cpp)
+distinguishes stored state from data rebuilt on load. An order still
+waiting in the session command queue is lost on reload. Once the order
+has run, any remaining Shift-queued waypoints belong to the unit and
+survive in its `QueuedMovesComponent`.
 
-## Fixed steps and determinism
+The [save coordinator](../app/persistence/save_load_coordinator.cpp)
+normally builds the world document on the simulation thread and checks
+its tick and random draw count against the session capture. The [save worker](../game/systems/persistence/save_load_service.cpp)
+packs the result and writes it to SQLite. On load, the service tries the
+data in a staging world before clearing the live one. It then deserializes
+into the live world and restores the map session. A failure during that
+last stage can end the match.
 
-Gameplay advances in fixed ticks. Timers, cooldowns, AI scheduling and replay
-checks all count ticks, never frames, so the frame rate cannot change what
-happens. If a frame falls so far behind that it cannot run the backlog, the
-backlog is dropped and counted (the F10 overlay shows `dropped N ticks`). The
-battle then runs slower than real time, but every tick that does run is the same
-tick a headless replay would run.
+## Where to investigate a problem
 
-Replays depend on that, and a few rules keep it true:
+If an order was accepted but the unit stands still, inspect the validated
+payload before tracing its route. If a soldier reaches the target but
+never attacks, start with [combat and targeting](COMBAT_SYSTEM.md). If the town has food
+but a barracks refuses a recruit, trace the delivery that supplies its
+[reserve](ECONOMY.md).
 
-- **Randomness belongs to the session.** Every draw comes from the session's
-  `DeterministicRng`. A `static` generator would carry its sequence from one match
-  into the next one played in the same process.
-- **AI results land on a scheduled tick.** A decision job carries the tick it is
-  due on. If the worker thread is late, the simulation waits for it rather than
-  applying it one tick later, so a slower CPU costs time but never changes the
-  game.
-- **Revisions are unique per process.** Terrain revisions (props, navigation
-  topology) come from one process-wide counter, so a cache keyed on a revision can
-  never mistake a new map for the previous one. When each map counted from zero, a
-  second AI match in the same test binary inherited the first match's obstacles.
+For a visual problem, [Arena](../tools/arena/README.md) can repeat a scene
+with the game renderer. For a hitch, check the
+[frame pacing measurements](../render/profiling/frame_pacing.h). A frame
+taking 70 ms can be obvious to a player even when average FPS is high.
+The report separates presentation intervals, CPU and GPU time, and uploads.
 
-A replay file (format 8) is a build header followed by checksummed,
-length-prefixed records, with periodic checkpoints for seeking. Every 30 ticks
-the recorder stores digests of the world: identity, movement, combat, economy and
-wildlife per entity, plus the clock, the random draw count, and every session
-system that registers a digest. A divergence is reported at the first checkpoint
-that disagrees. The victory service and mission waves are owned by `GameEngine`
-rather than the session, so they are not covered by the digest yet.
-
-## The renderer draws a copy
-
-The render thread never reads the live world. At the end of a tick the
-simulation publishes a _render snapshot_: everything needed to draw that moment,
-frozen. The render thread builds its draw work from the newest snapshot while the
-simulation carries on. If no snapshot is ready, the frame is skipped rather than
-taking a peek at the live world. What a picture needs besides the world, such as the
-camera, the light, the fog, the weather and the order markers, crosses over the same
-way, in one frozen `PresentationFrame`. The simulation never calls the renderer, and
-`scripts/check-frame-lock.py` fails the build if it starts to: a call would land in the
-middle of a picture and shake it. That buys three things: the simulation keeps
-sole ownership of mutation, a frame always sees one consistent moment, and every
-renderer cache can be thrown away and rebuilt without touching gameplay.
-
-The full path from snapshot to pixels is in
-[RENDERING_ARCHITECTURE.md](RENDERING_ARCHITECTURE.md).
-
-## The opponent thinks from a snapshot
-
-The computer opponent is a command producer, not a second simulation. The main
-thread builds a compact, immutable `AISnapshot` of what an owner can know;
-worker threads reason over it and hand back typed commands, which go through the
-same queue as yours. Workers never hold the live world, so threading the AI did
-not turn every component into shared mutable state. See
-[AI_ARCHITECTURE.md](AI_ARCHITECTURE.md).
-
-## The application and the interface
-
-`app/` composes the running game. It owns the Qt-facing controllers and the view
-models QML binds to (selection, command availability, save status,
-preferences), but it is not a second simulation. When a tooltip shows a unit's
-damage, the number comes from the simulation's data through a view model, not
-from a constant in QML. QML reads published snapshots and takes a lock only to
-send commands; `scripts/check-frame-lock.py` keeps it that way.
-
-That separation is what lets the simulation tests run without Qt Quick, and the
-headless tools without a window.
-
-## Starting a match
-
-Loading a battle is a series of separate steps, and the loading screen stays up
-until the last one is done.
-
-1. **The map is parsed once.** `MapContextStore` keeps the parsed map, keyed by
-   path, size and modification time, and every subsystem that needs it (world
-   building, mission setup, terrain, AI, minimap) shares the same immutable copy.
-   An edited map file is parsed again.
-2. **The world is built.** Terrain, authored entities, environment, collision and
-   navigation indexes. The navigation grid and its region labels are prewarmed
-   here; otherwise the first path query of the match paid for them (about 30 ms
-   on Ticino) inside a tick.
-3. **The mission is applied.** Owners, nations, teams, starting forces,
-   objectives, waves and commanders. This has to happen before the AI starts,
-   because the AI cannot take its first look at an owner that does not exist yet.
-4. **The AI makes its first decisions.** The engine waits up to 1.5 seconds for
-   them before moving on.
-5. **The reveal waits for readiness.** The loading overlay stays up until the
-   first render snapshot is published, the terrain scatter is on the GPU, the AI's
-   first decisions are in, the unit templates are baked and the mission's audio is
-   decoded. Anything left lazy at the reveal would be paid for in the first
-   seconds of play as hitches. After 15 seconds the engine reveals anyway and logs
-   what was still pending.
-
-`SOI_STARTUP_TRACE=1` prints the phase timings; the counters `map.parses` and
-`map.reuses` are the quickest way to see whether a map was parsed twice.
-
-On Windows a default launch runs the game under a small supervisor process. The
-child tries the graphics driver first and reports its progress through a status
-file; if it dies before the first frame, the supervisor relaunches it on the
-bundled software renderer, so a broken driver costs a slower game instead of a
-crash at startup.
-
-## Saving and loading
-
-Saves live in one SQLite database (WAL mode, `synchronous=FULL`) together with
-campaign progress and mission results. A save stores what the simulation owns:
-entities and their components, terrain and authored props, owners and nations,
-stockpiles, statistics, the clock, the random generator's state, the explored
-fog, mission progress, the AI's strategic memory. Everything derived (spatial
-indexes, movement facts, engagement caches, renderer state) is rebuilt on load.
-`game/save/snapshot_contract.*` sorts each piece of state into one of those
-categories so that a cache never quietly becomes a second source of truth.
-Commands that were queued but not yet run are not saved.
-
-The capture happens on the simulation thread; serialising, compressing and
-writing happen on a worker. Each payload carries two SHA-256 checksums, one of
-the stored blob and one of the unpacked world, so corruption is caught on both
-sides of decompression. An older database is copied to a backup before its
-schema is migrated, and a database that fails its integrity check is quarantined
-rather than overwritten.
-
-Loading is staged so that a bad save cannot destroy the battle you are in: the
-slot is read, verified, unpacked and parsed into a candidate world first, and
-only a candidate that passes replaces the live match. The rebuild then goes
-through `Game::Session::restore_map_session()`, the same sequence a fresh launch
-uses. When loading had its own list of calls, every gap in it was a system that
-came back empty: victory conditions that never fired, a garrison that dissolved,
-shrines in the wrong place. Clearing the world also advances its content epoch,
-so the renderer cannot mistake a restored entity for the one that held the same
-handle before the load.
-
-## Speed
-
-The heaviest scene in the game is the Siege of Aurelia Magna: a 769×769
-generated city with about a thousand buildings (half a million building parts),
-840 people, 17 gates and 56 towers. The first serious pass on it went from 10 to
-23 frames per second. A* stopped flooding the whole map for goals it could never
-reach. Instanced mesh batches went from 7,287 per frame to 45, and creatures that
-failed to load stopped retrying 680 times a second. Most of the lasting lessons
-are now structure:
-
-- **Shared spatial indexes** answer "who is near here" for every system, instead
-  of each one scanning the world. Full-world scans are counted and budgeted.
-- **The cost of a big battle is contact geometry.** Contact and walkability
-  probes are most of a crowded tick, so that is where simulation work goes first.
-- **Detail is not traded away.** High and Ultra draw everything at full detail;
-  performance work must keep the picture identical (within 2/255 per channel).
-- **Nothing is built after the reveal.** The frame-pacing gate treats any GPU
-  resource created after the battle becomes playable as a failure.
-
-The frame-pacing gate (`render/profiling/frame_pacing.h` holds the budgets)
-measures real gameplay, not average FPS. It records presentation intervals,
-render-thread CPU time, delayed GPU timings and upload traffic for each frame. It
-judges percentiles: a renderer can average 8 ms and still stall for 70 ms every
-few seconds. A frame over 33 ms is a hitch; more than two a minute, or two in a
-row, fails the preset. Every hitch is charged to the render phase that cost most.
-A run must cover at least 30 seconds and 120 frames, at the preset that was
-requested, with no compiler or second game running beside it.
-`SOI_TRACE_PLAYABLE_GL=1` records where any late GPU resource was created.
-
-## Testing and continuous integration
-
-CI is arranged around feedback time.
-
-- **Every pull request** runs the compiler-free policy checks
-  (`scripts/check-pr-policy.py`: architecture boundaries, this document's
-  numbers, QML frame-lock rules, migration ratchets), formatting and linting, and
-  a Debug build of all nine test binaries. A handful of tests that simulate whole
-  battles or AI matches are listed in `tests/extended_tests.txt` and skipped
-  here.
-- **Weekly** the whole project runs under sanitizers and coverage, and the
-  Windows and macOS packages are built as a dry run.
-- **Extended validation** runs the long tests on demand, and the frame-pacing
-  workflow runs on a dedicated performance machine.
-
-Tests run from the repository root, since goldens and registries are found
-relative to it. `tests/README.md` lists the suites and how to run one.
-
-## Tools that use the real game
-
-A tool is only worth trusting if it runs production code, so all of these do:
-
-- **Arena** (`tools/arena`) stages a scenario (two armies, a hill, a gate) on
-  the real simulation and renderer, records traces and screenshots, and checks
-  expectations. Most visual and movement fixes are proven there first. See
-  `tools/arena/README.md`.
-- **soi_headless** plays a map or mission without a window, and an AI-against-AI
-  duel of twenty minutes finishes in about fifteen seconds.
-- **battlefield_capture** runs fixed battle scenarios at 30 Hz from a seed and
-  writes every tick as JSON lines, for replay comparison and metrics.
-- **Film mode** (`--film`) records the real game, HUD included, at 60 fps; the
-  promotional capture and campaign-map film tools build on it.
-- **content_validator** loads every authored file through the runtime's own
-  loaders.
-
-## Releases
-
-Releases are built by `.github/workflows/release.yml`, which calls one packaging
-workflow per platform. On Windows, `standard_of_iron.exe` is signed with
-Authenticode when the `WINDOWS_CERTIFICATE` (a base64 `.pfx`) and
-`WINDOWS_CERTIFICATE_PASSWORD` secrets are present; the signature and its RFC
-3161 timestamp are verified before packaging continues. On macOS,
-`scripts/sign-and-notarize-macos.sh` signs with a Developer ID and notarises. It
-signs nothing unless all five credentials are present, because a signed but
-unnotarised app is still blocked by Gatekeeper and only looks finished. The app
-is deliberately not sandboxed, because Steam cannot launch or overlay a sandboxed
-app.
-
-When a player reports a bug, **Settings → Diagnostics → Export support bundle**
-writes one zip with the build, the graphics adapter, the settings and the end of
-the log. Home directories and paths are redacted, saves and replays are never
-included, and the archive is capped at 4 MiB so it fits on an issue.
+The [test guide](../tests/README.md) explains how to run one suite or the
+same profile as a pull request. The [contributing guide](../CONTRIBUTING.md)
+covers build options, code style, CI and releases.
 
 ## Known limitations
 
-These are measured facts about the code today, not plans:
-
-- **49 call sites still reach per-match state through the ambient access path:**
-  `app/world` 2, `game/core` 1, `game/formation` 2, `game/map` 11,
+- 49 call sites still reach per-match state through the ambient access path.
+  The [budget](../scripts/ambient_instance_budget.json) breaks them down by
+  directory. `app/world` 2, `game/core` 1, `game/formation` 2, `game/map` 11,
   `game/systems` 20, `game/units` 9, `game/visuals` 1, `game/wildlife` 3.
-  `scripts/ambient_instance_budget.json` is the source of truth, and
-  `scripts/check-architecture-doc.py` fails when this sentence disagrees with it.
-- **72 full-world entity scans remain, of which 0 are allow-listed as loop-nested
-  scans.** `scripts/world_scan_budget.json` and
-  `scripts/world_scan_nested_allow.json` hold those counts, checked by the same
-  script.
-- **Unbound worlds fall back to the ambient session** unless strict binding is
-  on, as described under _One match, one session_.
-- **Victory and mission waves sit outside the session**, so replay digests do not
-  cover them.
-
-## Where to look in the source
-
-| Concern                  | Where                                                         |
-| ------------------------ | ------------------------------------------------------------- |
-| ECS and entity handles   | `game/core/`                                                  |
-| The session              | `game/session/`                                               |
-| Commands                 | `game/command/`                                               |
-| Simulation systems       | `game/systems/`                                               |
-| The AI                   | `game/systems/ai_system/`                                     |
-| Maps, missions, campaign | `game/map/`, `assets/maps/`, `assets/missions/`               |
-| Saves and replays        | `game/save/`, `game/systems/persistence/`, `app/persistence/` |
-| Rendering                | `render/`, `scene/`, `animation/`                             |
-| Application and UI       | `app/`, `ui/`                                                 |
-| Policy checks            | `scripts/`, `tests/architecture/`                             |
+  Use `SOI_STRICT_WORLD_BINDING=1` to catch fallback access from an unbound
+  world during development.
+- 72 full-world entity scans remain, of which 0 are allowed inside loops.
+  The [scan budget](../scripts/world_scan_budget.json) and
+  [nested scan exceptions](../scripts/world_scan_nested_allow.json) track
+  these counts.
+- The client owns the victory service and mission waves. The session digest
+  cannot detect a difference confined to that state.

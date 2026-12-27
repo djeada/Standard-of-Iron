@@ -5,7 +5,9 @@
 #include <cmath>
 #include <numbers>
 
+#include "../pose_interpolation.h"
 #include "../pose_manifest.h"
+#include "humanoid_rig_metrics.h"
 
 namespace Animation::PoseFk {
 
@@ -63,10 +65,7 @@ struct Mat3 {
   return degrees * (std::numbers::pi_v<float> / 180.0F);
 }
 
-[[nodiscard]] inline auto smoothstep(float t) noexcept -> float {
-  t = std::clamp(t, 0.0F, 1.0F);
-  return t * t * (3.0F - (2.0F * t));
-}
+using PoseInterpolation::smoothstep;
 
 [[nodiscard]] inline auto ramp(float phase, float start, float span) noexcept -> float {
   return smoothstep((phase - start) / std::max(1.0e-4F, span));
@@ -105,19 +104,5 @@ blend_limb(const LimbAim& a, const LimbAim& b, float t) noexcept -> LimbAim {
           a.yaw + ((b.yaw - a.yaw) * t),
           a.bend + ((b.bend - a.bend) * t)};
 }
-
-struct HumanoidRigMetrics {
-  float pelvis_y{0.975F};
-  float neck_rise{0.540F};
-  float head_rise{0.140F};
-  float shoulder_rise{0.450F};
-  float shoulder_half_width{0.252F};
-  float hip_half_width{0.100F};
-  float hip_drop{0.020F};
-  float upper_arm_len{0.320F};
-  float fore_arm_len{0.270F};
-  float upper_leg_len{0.500F};
-  float lower_leg_len{0.470F};
-};
 
 } // namespace Animation::PoseFk

@@ -1,7 +1,7 @@
 # Synthesised cue sounds and ambience
 
-Twelve of the game's sound effects are not recordings. They are generated from
-the recipes in this directory by `make audio-assets`.
+Run `make audio-assets` to recreate the seventeen synthesised effects in this
+directory, including the Iron Dragon's calls, wings and fire.
 
 ## Why generate them
 
@@ -19,6 +19,7 @@ the recipes in this directory by `make audio-assets`.
 | -------------------- | ------------------------------------------------------------------------------ |
 | `dsp.py`             | Buffers, envelopes, filters and effects. Standard library only.                |
 | `instruments.py`     | Physical bodies: struck wood and bronze, mail, paper, creaks, scrapes, breath. |
+| `dragon.py`          | A pulse train, resonances and breath shared across the Iron Dragon's calls.    |
 | `cues.py`            | One recipe per cue, plus where the file lands and how loud it may peak.        |
 | `synthesize_cues.py` | Renders recipes to `assets/audio` and encodes with ffmpeg.                     |
 | `register_cues.py`   | Adds the manifest tracks and points each cue at its resource.                  |
