@@ -118,6 +118,7 @@ Rectangle {
         Design.IronWell {
             Layout.preferredWidth: 128
             Layout.preferredHeight: 80
+            color: Design.Theme.wash
             clip: true
 
             Image {

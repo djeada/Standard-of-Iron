@@ -816,7 +816,7 @@ Item {
         id: selectionBox
 
         visible: false
-        readonly property color stroke: Design.Theme.highContrast ? Design.Theme.focus : Design.Theme.rubric
+        readonly property color stroke: Design.Theme.ochre
         border.color: stroke
         border.width: 2
         color: Qt.alpha(stroke, 0.09)

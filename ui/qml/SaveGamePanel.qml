@@ -104,6 +104,7 @@ Item {
             Design.IronWell {
                 Layout.fillWidth: true
                 visible: !root.storage_ready
+                ruled: true
                 edge: Design.Theme.danger
                 edgeWidth: Design.Metrics.borderThin
                 implicitHeight: storage_warning.implicitHeight + Theme.spacingMedium * 2

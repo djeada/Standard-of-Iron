@@ -160,6 +160,7 @@ ScrollView {
                     Design.IronWell {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Design.A11y.scaled(idle_scroll.shallow ? 116 : 148)
+                        color: Design.Theme.wash
                         clip: true
 
                         Image {

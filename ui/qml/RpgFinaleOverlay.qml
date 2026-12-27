@@ -10,7 +10,7 @@ Item {
 
     readonly property bool showing: kind !== ""
     readonly property real resolutionScale: Math.max(0.75, Math.min(2.0, height / 1080))
-    readonly property color toneColor: kind === "victory" ? Design.Theme.focus : Design.Theme.danger
+    readonly property color toneColor: kind === "victory" ? Design.Theme.ochre : Design.Theme.limewashBad
     readonly property real barHeight: Math.round(root.height * 0.105)
 
     property string shownKind: ""
@@ -119,7 +119,7 @@ Item {
             width: Math.min(implicitWidth, root.width * 0.86)
             horizontalAlignment: Text.AlignHCenter
             text: root.title_text()
-            color: Design.Theme.ink
+            color: Design.Theme.limewash
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: Design.Typography.display(22 * root.resolutionScale)
             font.family: Design.Typography.titleFamily

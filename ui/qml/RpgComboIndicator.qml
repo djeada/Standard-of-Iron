@@ -66,7 +66,7 @@ RpgPassing {
                     height: hud.scaled(index === 3 ? 20 : 15)
                     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
                     rotation: 12
-                    color: lit ? comboIndicator.said.finisher ? hud.bronzeBright : hud.lime : hud.shade(hud.lime, 0.2)
+                    color: lit ? comboIndicator.said.finisher ? hud.ochre : hud.lime : hud.shade(hud.lime, 0.2)
                     border.color: hud.shade(hud.iron, 0.55)
                     antialiasing: true
 

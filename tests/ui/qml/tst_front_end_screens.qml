@@ -332,19 +332,19 @@ TestCase {
         }
     }
 
-    function test_a_picked_mission_wears_brass_even_when_it_is_won() {
+    function test_a_picked_mission_is_marked_the_same_even_when_it_is_won() {
         var host = make(missionsComponent, {
                 "missions": testCase.missions,
                 "selected_index": 0
             });
         var screen = host.children[0];
         verify(testCase.missions[0].completed, "the first sample mission is the completed one");
-        verify(Qt.colorEqual(screen.selected_tone, Design.Theme.accent), "selection takes the colour of the mission's status");
+        verify(Qt.colorEqual(screen.selected_tone, Design.Theme.rubric), "selection takes the colour of the mission's status");
         verify(Qt.colorEqual(screen.status_tone, Design.Theme.success), "a won mission no longer says so");
         screen.selected_index = 1;
         wait(30);
-        verify(Qt.colorEqual(screen.selected_tone, Design.Theme.accent));
-        verify(Qt.colorEqual(screen.status_tone, Design.Theme.accent));
+        verify(Qt.colorEqual(screen.selected_tone, Design.Theme.rubric));
+        verify(Qt.colorEqual(screen.status_tone, Design.Theme.rubric));
         host.destroy();
     }
 
@@ -480,11 +480,10 @@ TestCase {
         compare(row.slot_name, "autosave_3", "operations keep the raw slot id");
         compare(row.human_title("quicksave", "quicksave"), qsTr("Quicksave"));
         compare(row.human_title("Before the ford", "Before the ford"), "Before the ford");
-        var card = Theme.cardBase;
         var states = [false, true];
         for (var i = 0; i < states.length; ++i) {
             row.selected = states[i];
-            var background = over(Design.Theme.rowColor(row.selected, false), card);
+            var background = over(Design.Theme.rowColor(row.selected, false), Design.Theme.parchment);
             var saved = findChild(row, "saveSlotSavedAt");
             verify(contrast(saved.color, background) >= 4.5, "the saved-at line is unreadable (selected=" + states[i] + "): " + contrast(saved.color, background).toFixed(2));
         }
@@ -548,18 +547,6 @@ TestCase {
         compare(menu.tutorial_pending, pending);
         menu.tutorial_started = true;
         verify(!menu.tutorial_pending);
-        host.destroy();
-    }
-
-    function test_menu_tagline_sits_on_a_scrim() {
-        var host = make(menuComponent, {
-                "game_started": false
-            });
-        var tagline = findChild(host, "mainMenuTagline");
-        var scrim = findChild(host, "mainMenuTaglineScrim");
-        verify(tagline !== null && scrim !== null);
-        verify(scrim.width >= tagline.contentWidth, "the scrim must cover the tagline");
-        verify(contrast(tagline.color, over(scrim.color, Qt.rgba(0.35, 0.3, 0.25, 1))) >= 4.5, "the tagline is unreadable even over bright art");
         host.destroy();
     }
 

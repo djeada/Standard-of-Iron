@@ -16,12 +16,10 @@
         <file alias="RpgEquipmentDetails.qml">../../ui/qml/RpgEquipmentDetails.qml</file>
         <file alias="RpgEquipmentHands.qml">../../ui/qml/RpgEquipmentHands.qml</file>
         <file alias="RpgEquipmentPack.qml">../../ui/qml/RpgEquipmentPack.qml</file>
-        <file alias="RpgMagicGlow.qml">../../ui/qml/RpgMagicGlow.qml</file>
         <file alias="RpgOfferCard.qml">../../ui/qml/RpgOfferCard.qml</file>
         <file alias="RpgPassing.qml">../../ui/qml/RpgPassing.qml</file>
         <file alias="RpgTakePrompt.qml">../../ui/qml/RpgTakePrompt.qml</file>
         <file alias="RpgWeaponSlot.qml">../../ui/qml/RpgWeaponSlot.qml</file>
-        <file alias="RpgMeter.qml">../../ui/qml/RpgMeter.qml</file>
         <file alias="RpgEquipmentPanel.qml">../../ui/qml/RpgEquipmentPanel.qml</file>
         <file alias="RpgSkillsAndMarket.qml">../../ui/qml/RpgSkillsAndMarket.qml</file>
         <file alias="WeaponIcon.qml">../../ui/qml/WeaponIcon.qml</file>

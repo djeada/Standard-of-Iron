@@ -2,8 +2,8 @@ import QtQuick 2.15
 import QtQuick.Controls 2.15
 import ".." as Design
 
-// Where the player writes: a slot cut into the plate. One field for names,
-// addresses, searches and chat, so a place to type always looks like one.
+// Where the player writes: a line on the page. One field for names, addresses,
+// searches and chat, so a place to type always looks like one.
 TextField {
     id: control
 
@@ -24,8 +24,9 @@ TextField {
     property bool invalid: false
 
     background: Design.IronWell {
-        color: control.hovered || control.activeFocus ? Design.Theme.washLit : Design.Theme.wash
-        edge: control.invalid ? Design.Theme.danger : control.activeFocus ? Design.Theme.focus : "transparent"
-        edgeWidth: control.invalid || control.activeFocus ? Design.Metrics.borderFocus : 0
+        ruled: true
+        color: control.hovered || control.activeFocus ? Design.Theme.wash : "transparent"
+        edge: control.invalid ? Design.Theme.danger : control.activeFocus ? Design.Theme.focus : Design.Theme.line
+        edgeWidth: control.invalid || control.activeFocus ? Design.Metrics.borderFocus : Design.Metrics.borderThin
     }
 }

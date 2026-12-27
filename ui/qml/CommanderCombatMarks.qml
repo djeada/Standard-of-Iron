@@ -85,7 +85,7 @@ Item {
             y: mark ? mark.top + root.badgeHeight - 2 : 0
             width: Math.hypot(dx, dy)
             height: Math.max(2, root.unit * 3)
-            color: mark && mark.enemy ? Design.Theme.danger : Design.Theme.limewash
+            color: mark && mark.enemy ? Design.Theme.limewashBad : Design.Theme.limewash
             border.color: Design.Theme.limewashEdge
             transformOrigin: Item.Left
             rotation: Math.atan2(dy, dx) * 180 / Math.PI
@@ -99,7 +99,7 @@ Item {
             id: crest
             required property int index
             readonly property var mark: root.placements[index] || null
-            readonly property color ink: mark && mark.enemy ? Design.Theme.danger : Design.Theme.limewash
+            readonly property color ink: mark && mark.enemy ? Design.Theme.limewashBad : Design.Theme.limewash
             objectName: "commanderCrest" + index
             visible: mark !== null
             width: root.badgeWidth

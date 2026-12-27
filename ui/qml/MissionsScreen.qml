@@ -51,7 +51,7 @@ Item {
 
         MapPreview {
             objectName: "missionReconnaissanceMap"
-            color: Design.Theme.night
+            color: Design.Theme.wash
             border.color: Design.Theme.lineFaint
             border.width: Design.Metrics.borderThin
             legend_text: ""

@@ -12,7 +12,7 @@ Item {
     property bool inlineOrder: false
 
     readonly property string marker: objectiveState === "complete" ? "✓" : objectiveState === "failed" ? "✕" : objectiveState === "current" ? "▶" : objectiveState === "optional" ? Design.Icons.objective : objectiveState === "risk" ? "!" : "◇"
-    readonly property color tone: objectiveState === "complete" ? Design.Theme.ink : Design.Theme.rubric
+    readonly property color tone: objectiveState === "complete" ? Design.Theme.success : objectiveState === "failed" ? Design.Theme.danger : objectiveState === "optional" ? Design.Theme.inkMuted : objectiveState === "risk" ? Design.Theme.warning : objectiveState === "active" ? Design.Theme.ink : Design.Theme.rubric
 
     implicitHeight: body.implicitHeight + (inlineOrder ? Design.Metrics.space8 : Design.Metrics.space16)
     implicitWidth: Design.Metrics.space24 * 10
@@ -20,8 +20,6 @@ Item {
     Accessible.role: Accessible.StaticText
     Accessible.name: root.objectiveText
     Accessible.description: root.objectiveState
-
-
 
     Row {
         id: body

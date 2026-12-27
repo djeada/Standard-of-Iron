@@ -223,7 +223,7 @@ TestCase {
         menu.destroy();
     }
 
-    function test_hero_plaques_open_their_commander() {
+    function test_the_two_captains_open_their_war() {
         var host = sizedMenuComponent.createObject(testCase, {
                 "width": 1600,
                 "height": 900
@@ -237,7 +237,7 @@ TestCase {
         wait(800);
         var keys = ["hannibal", "scipio"];
         for (var k = 0; k < keys.length; ++k) {
-            var plaque = find_named(menu, "mainMenuHeroPlaque_" + keys[k]);
+            var plaque = find_named(menu, "mainMenuCaptain_" + keys[k]);
             verify(plaque !== null, "plaque " + keys[k] + " not found");
             mouseClick(plaque, plaque.width / 2, plaque.height / 2);
             compare(spy.count, k + 1, "clicking the " + keys[k] + " plaque did nothing");

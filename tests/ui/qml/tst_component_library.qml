@@ -261,10 +261,10 @@ TestCase {
         host.destroy();
     }
 
-    function test_a_picked_row_is_leather_not_red() {
+    function test_a_picked_row_differs_from_the_rest_and_from_an_order() {
         verify(!Qt.colorEqual(Theme.rowColor(true, false), Theme.rowColor(false, false)), "a picked row looks like the rest");
         verify(!Qt.colorEqual(Theme.rowColor(false, true), Theme.rowColor(false, false)), "hovering a row shows nothing");
-        verify(!Qt.colorEqual(Theme.rowColor(true, false), Theme.selection), "selection borrowed the colour of the order to march");
+        verify(!Qt.colorEqual(Theme.rowColor(true, false), Theme.pigment), "selection borrowed the colour of the order to march");
     }
 
     function test_a_panel_can_pass_wheel_input_without_passing_clicks() {

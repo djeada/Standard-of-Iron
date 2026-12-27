@@ -227,7 +227,6 @@ Design.IronPanel {
                     Layout.preferredWidth: cycleLabel.implicitWidth + Design.Metrics.space8
                     Layout.preferredHeight: cycleLabel.implicitHeight + Design.Metrics.space2
                     color: Design.Theme.rubric
-                    radius: Design.Metrics.radiusSmall
 
                     Text {
                         id: cycleLabel

@@ -130,6 +130,7 @@ Item {
             Design.IronWell {
                 Layout.fillWidth: true
                 visible: !root.storage_ready || (root.saves && root.saves.recovered_database_path !== "")
+                ruled: true
                 edge: Design.Theme.danger
                 edgeWidth: Design.Metrics.borderFocus
                 implicitHeight: storage_notice.implicitHeight + Theme.spacingMedium * 2

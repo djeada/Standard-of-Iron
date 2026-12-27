@@ -11,7 +11,6 @@ QtObject {
             "id": "",
             "name": qsTr("Standard"),
             "accent": Theme.rubric,
-            "accentDeep": Theme.line,
             "glyph": "◈",
             "emblem": "",
             "motto": qsTr("Iron and Ember")
@@ -57,7 +56,6 @@ QtObject {
 
     readonly property var active: root.describe(root.activeFaction)
     readonly property color accent: active.accent
-    readonly property color accentDeep: active.accentDeep
 
     function emblemFor(factionId) {
         var emblems = Core.Theme.nationEmblems;
@@ -71,8 +69,7 @@ QtObject {
         if (!entry)
             return root.neutral;
         return Object.assign({}, entry, {
-                "accent": Core.Theme.factionAccent(factionId, false),
-                "accentDeep": Core.Theme.factionAccent(factionId, true)
+                "accent": Core.Theme.factionAccent(factionId)
             });
     }
 

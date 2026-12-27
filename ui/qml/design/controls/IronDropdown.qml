@@ -77,9 +77,10 @@ ComboBox {
     }
 
     background: Design.IronWell {
-        color: control.hovered || control.popup.visible ? Design.Theme.washLit : Design.Theme.wash
-        edge: Design.Theme.focus
-        edgeWidth: control.showFocusRing && control.interactive ? Design.Metrics.borderFocus : 0
+        ruled: true
+        color: control.interactive && (control.hovered || control.popup.visible) ? Design.Theme.wash : "transparent"
+        edge: !control.interactive ? Design.Theme.lineFaint : control.showFocusRing ? Design.Theme.focus : Design.Theme.line
+        edgeWidth: control.showFocusRing && control.interactive ? Design.Metrics.borderFocus : Design.Metrics.borderThin
     }
 
     indicator: Text {

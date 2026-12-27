@@ -1864,7 +1864,7 @@ TestCase {
         verify(Qt.colorEqual(vignette.tint, host.overlay.ember), "a blow that hurt is shown in the danger colour");
         host.overlay.status = struckStatus(6, 1, 180, 1);
         compare(edge.rotation, 180, "the next blow, from behind, lights the bottom edge");
-        verify(Qt.colorEqual(vignette.tint, host.overlay.bronze), "a blocked blow is shown, but not as a wound");
+        verify(Qt.colorEqual(vignette.tint, host.overlay.ochre), "a blocked blow is shown, but not as a wound");
         host.destroy();
     }
 

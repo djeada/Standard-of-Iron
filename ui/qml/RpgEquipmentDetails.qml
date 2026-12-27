@@ -1,16 +1,23 @@
 import QtQuick 2.15
 import StandardOfIron.Design 1.0 as Design
 
-Design.IronWell {
+// What is to be said of the weapon that is picked, beside the wall it hangs on.
+Item {
     id: details
     required property var bagPanel
     objectName: "rpgEquipmentDetails"
     readonly property var item: bagPanel.selectedItem
-    readonly property color tierColor: item !== null ? bagPanel.tier_color(item.tier) : bagPanel.bronze
+    readonly property color tierColor: item !== null ? bagPanel.tier_color(item.tier) : Design.Theme.rubric
     function reset_scroll() {
         detailScroll.contentY = 0;
     }
 
+
+    Design.IronDivider {
+        vertical: true
+        height: parent.height
+        x: -bagPanel.s(8)
+    }
 
     Text {
         visible: details.item === null
@@ -19,7 +26,7 @@ Design.IronWell {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
         text: qsTranslate("RpgEquipmentPanel", "Pick a weapon to see what it does.")
-        color: bagPanel.alpha(bagPanel.bone, 0.5)
+        color: Design.Theme.inkMuted
         font.family: Design.Typography.family
         font.pixelSize: bagPanel.fs(Design.Typography.body)
     }
@@ -44,13 +51,6 @@ Design.IronWell {
                 width: parent.width
                 height: bagPanel.s(92)
 
-                RpgMagicGlow {
-                    panel: bagPanel
-                    anchors.centerIn: bigIcon
-                    width: bigIcon.width * 0.85
-                    magic: details.item !== null ? String(details.item.magic_color) : ""
-                }
-
                 WeaponIcon {
                     id: bigIcon
                     objectName: "rpgEquipmentDetailIcon"
@@ -69,7 +69,7 @@ Design.IronWell {
                 maximumLineCount: 3
                 elide: Text.ElideRight
                 text: details.item !== null ? details.item.name : ""
-                color: bagPanel.bone
+                color: Design.Theme.ink
                 font.family: Design.Typography.titleFamily
                 font.pixelSize: bagPanel.fs(Design.Typography.subheading)
                 font.weight: Design.Typography.bold
@@ -89,13 +89,13 @@ Design.IronWell {
                             "color": details.tierColor
                         }, {
                             "text": details.item.family_label,
-                            "color": bagPanel.bone
+                            "color": Design.Theme.ink
                         }].concat(String(details.item.magic_label).length > 0 ? [{
                                 "text": details.item.magic_label,
-                                "color": Qt.color(details.item.magic_color)
+                                "color": bagPanel.painted(details.item.magic_color)
                             }] : []).concat([{
                                 "text": details.item.equipped ? qsTranslate("RpgEquipmentPanel", "In hand") : qsTranslate("RpgEquipmentPanel", "In pack"),
-                                "color": details.item.equipped ? bagPanel.bronzeBright : bagPanel.alpha(bagPanel.bone, 0.7)
+                                "color": details.item.equipped ? Design.Theme.rubric : Design.Theme.inkMuted
                             }])
 
                     Design.IronBadge {
@@ -112,7 +112,7 @@ Design.IronWell {
                 width: parent.width
                 wrapMode: Text.WordWrap
                 text: details.item !== null && details.item.mastery ? details.item.mastery : ""
-                color: details.item !== null && details.item.favoured === true ? Design.Theme.success : bagPanel.alpha(bagPanel.bone, 0.68)
+                color: details.item !== null && details.item.favoured === true ? Design.Theme.success : Design.Theme.inkMuted
                 font.family: Design.Typography.family
                 font.pixelSize: bagPanel.fs(Design.Typography.caption)
                 font.weight: Design.Typography.bold
@@ -123,7 +123,7 @@ Design.IronWell {
                 width: parent.width
                 wrapMode: Text.WordWrap
                 text: qsTranslate("RpgEquipmentPanel", "Compared with the weapon in hand")
-                color: bagPanel.alpha(bagPanel.bone, 0.5)
+                color: Design.Theme.inkMuted
                 font.family: Design.Typography.family
                 font.pixelSize: bagPanel.fs(Design.Typography.caption)
                 font.italic: true
@@ -143,7 +143,7 @@ Design.IronWell {
                         anchors.left: parent.left
                         anchors.top: parent.top
                         text: modelData.label
-                        color: bagPanel.alpha(bagPanel.bone, 0.78)
+                        color: Design.Theme.inkMuted
                         font.family: Design.Typography.family
                         font.pixelSize: bagPanel.fs(Design.Typography.caption)
                     }
@@ -154,7 +154,7 @@ Design.IronWell {
                         anchors.top: parent.top
                         visible: String(modelData.delta).length > 0
                         text: (modelData.trend > 0 ? "▲ " : (modelData.trend < 0 ? "▼ " : "")) + modelData.delta
-                        color: modelData.trend > 0 ? Design.Theme.success : (modelData.trend < 0 ? Design.Theme.danger : bagPanel.alpha(bagPanel.bone, 0.6))
+                        color: modelData.trend > 0 ? Design.Theme.success : (modelData.trend < 0 ? Design.Theme.danger : Design.Theme.inkMuted)
                         font.family: Design.Typography.family
                         font.pixelSize: bagPanel.fs(Design.Typography.caption)
                         font.weight: Design.Typography.bold
@@ -165,44 +165,33 @@ Design.IronWell {
                         anchors.rightMargin: statDelta.visible ? bagPanel.s(8) : 0
                         anchors.top: parent.top
                         text: modelData.value
-                        color: bagPanel.bone
+                        color: Design.Theme.ink
                         font.family: Design.Typography.family
                         font.pixelSize: bagPanel.fs(Design.Typography.label)
                         font.weight: Design.Typography.bold
                     }
 
-                    RpgMeter {
+                    Design.IronProgressBar {
                         anchors.left: parent.left
                         anchors.right: parent.right
                         anchors.bottom: parent.bottom
                         anchors.bottomMargin: bagPanel.s(2)
-                        height: Math.max(6, bagPanel.s(7))
+                        height: Math.max(3, bagPanel.s(4))
                         value: Math.max(0.04, Number(modelData.bar))
-                        fillColor: modelData.trend > 0 ? Design.Theme.success : (modelData.trend < 0 ? Design.Theme.danger : details.tierColor)
+                        fillColor: modelData.trend > 0 ? Design.Theme.success : modelData.trend < 0 ? Design.Theme.danger : Design.Theme.inkMuted
                     }
                 }
             }
 
-            Design.IronWell {
-                visible: details.item !== null && String(details.item.magic_text).length > 0
+            Text {
                 width: parent.width
-                height: magicText.implicitHeight + bagPanel.s(16)
-                fill: visible ? Qt.tint(Design.Theme.panelIron, bagPanel.alpha(Qt.color(details.item.magic_color), 0.14)) : Design.Theme.panelIron
-                chamfer: bagPanel.s(4)
-
-                Text {
-                    id: magicText
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.verticalCenter: parent.verticalCenter
-                    anchors.margins: bagPanel.s(8)
-                    wrapMode: Text.WordWrap
-                    text: details.item !== null ? details.item.magic_text : ""
-                    color: details.item !== null && String(details.item.magic_color).length > 0 ? Qt.lighter(Qt.color(details.item.magic_color), 1.25) : bagPanel.bone
-                    font.family: Design.Typography.family
-                    font.pixelSize: bagPanel.fs(Design.Typography.caption)
-                    font.weight: Design.Typography.bold
-                }
+                visible: text.length > 0
+                wrapMode: Text.WordWrap
+                text: details.item !== null ? details.item.magic_text : ""
+                color: details.item !== null && String(details.item.magic_color).length > 0 ? bagPanel.painted(details.item.magic_color) : Design.Theme.ink
+                font.family: Design.Typography.family
+                font.pixelSize: bagPanel.fs(Design.Typography.caption)
+                font.weight: Design.Typography.bold
             }
 
             Text {
@@ -210,7 +199,7 @@ Design.IronWell {
                 wrapMode: Text.WordWrap
                 text: details.item !== null ? details.item.description : ""
                 visible: text.length > 0
-                color: bagPanel.alpha(bagPanel.bone, 0.68)
+                color: Design.Theme.inkMuted
                 font.family: Design.Typography.displayFamily
                 font.pixelSize: bagPanel.fs(Design.Typography.caption)
                 font.italic: true
@@ -218,26 +207,7 @@ Design.IronWell {
         }
     }
 
-    // More below: the last lines fade out and a thin bar shows where the
-    // view sits, so a long weapon's text is not mistaken for cut off.
-    Rectangle {
-        visible: detailScroll.visible && detailScroll.contentY + detailScroll.height < detailScroll.contentHeight - 2
-        anchors.left: detailScroll.left
-        anchors.right: detailScroll.right
-        anchors.bottom: detailScroll.bottom
-        height: bagPanel.s(28)
-        gradient: Gradient {
-            GradientStop {
-                position: 0.0
-                color: "transparent"
-            }
-            GradientStop {
-                position: 1.0
-                color: Qt.rgba(bagPanel.plate.r, bagPanel.plate.g, bagPanel.plate.b, 0.92)
-            }
-        }
-    }
-
+    // More below: a thin line shows where the view sits.
     Rectangle {
         objectName: "rpgEquipmentDetailScrollbar"
         visible: detailScroll.visible && detailScroll.contentHeight > detailScroll.height + 2
@@ -258,55 +228,28 @@ Design.IronWell {
         height: bagPanel.s(40)
         spacing: bagPanel.s(10)
 
-        OrderButton {
+        Order {
             objectName: "rpgEquipmentEquip"
             blocked: details.item === null || details.item.equipped === true
+            tone: "primary"
             width: blocked ? actions.width : (actions.width - actions.spacing) * 0.62
-            caption: blocked ? qsTranslate("RpgEquipmentPanel", "IN HAND") : qsTranslate("RpgEquipmentPanel", "EQUIP")
-            readonly property color order: Qt.darker(Design.Theme.pigment, Design.Theme.highContrast ? 2.4 : 1.25)
-            background: containsMouse && !pressed ? Qt.lighter(order, 1.22) : order
-            ink: bagPanel.bronzeBright
+            text: blocked ? qsTranslate("RpgEquipmentPanel", "IN HAND") : qsTranslate("RpgEquipmentPanel", "EQUIP")
             onClicked: bagPanel.try_equip(details.item)
         }
 
-        OrderButton {
+        Order {
             objectName: "rpgEquipmentDrop"
             visible: details.item !== null && details.item.equipped !== true
+            tone: "destructive"
             width: (actions.width - actions.spacing) * 0.38
-            caption: qsTranslate("RpgEquipmentPanel", "DROP")
-            background: containsMouse ? Qt.darker(Design.Theme.danger, 3.2) : Qt.lighter(Design.Theme.panelIron, 1.16)
-            ink: containsMouse ? Qt.lighter(Design.Theme.danger, 1.8) : bagPanel.bone
+            text: qsTranslate("RpgEquipmentPanel", "DROP")
             onClicked: bagPanel.try_drop(details.item)
         }
     }
 
-    component OrderButton: MouseArea {
-        id: button
-
-        required property string caption
-        required property color background
-        required property color ink
-        property bool blocked: false
-
+    component Order: Design.IronButton {
         height: parent.height
-        hoverEnabled: true
-        cursorShape: blocked ? Qt.ForbiddenCursor : Qt.PointingHandCursor
-
-        Design.IronWell {
-            anchors.fill: parent
-            fill: button.blocked ? Design.Theme.surfaceDisabled : button.background
-            bevel: button.blocked ? 0.4 : 1
-            recessed: button.pressed && !button.blocked
-            chamfer: bagPanel.s(4)
-        }
-
-        Text {
-            anchors.centerIn: parent
-            text: button.caption
-            color: button.blocked ? bagPanel.alpha(bagPanel.bone, 0.45) : button.ink
-            font.family: Design.Typography.displayFamily
-            font.pixelSize: bagPanel.fs(Design.Typography.label)
-            font.weight: Design.Typography.bold
-        }
+        focusPolicy: Qt.NoFocus
+        uiSound: "none"
     }
 }

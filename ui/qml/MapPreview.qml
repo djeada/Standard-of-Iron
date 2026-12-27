@@ -78,7 +78,6 @@ Rectangle {
         return entry === undefined ? null : entry;
     }
 
-    radius: Design.Metrics.radiusSmall
     color: Design.Theme.wash
     border.color: Design.Theme.line
     border.width: 1
@@ -145,7 +144,7 @@ Rectangle {
 
                     Behavior on opacity  {
                         NumberAnimation {
-                            duration: Theme.animFast
+                            duration: Design.Motion.fast
                         }
                     }
                 }

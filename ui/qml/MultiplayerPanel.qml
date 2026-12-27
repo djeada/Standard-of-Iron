@@ -123,6 +123,7 @@ FocusScope {
                 Layout.fillWidth: true
                 visible: (lobby_model.info.error || "").length > 0
                 implicitHeight: error_row.implicitHeight + Design.Metrics.space12 * 2
+                ruled: true
                 edge: Design.Theme.danger
                 edgeWidth: Design.Metrics.borderFocus
 

@@ -79,7 +79,6 @@ Rectangle {
     Design.IronRowFace {
         anchors.fill: parent
         selected: seat.local
-        focusRing: focused
     }
 
     MouseArea {
@@ -88,13 +87,12 @@ Rectangle {
         onClicked: root.focus_requested()
     }
 
-    // The colour the side wears on the battlefield.
+    // The colour the side wears on the battlefield, laid on thicker for the one being placed.
     Rectangle {
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        width: root.seat.local ? 5 : 4
-        radius: 1
+        width: root.focused ? Design.Metrics.space12 : Design.Metrics.space4
         color: root.is_closed ? Design.Theme.lineFaint : (root.seat.color_hex || root.faction_accent)
     }
 

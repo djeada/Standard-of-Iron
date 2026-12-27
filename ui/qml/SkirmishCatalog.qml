@@ -143,7 +143,7 @@ Item {
 
                         width: root.narrow ? 64 : 92
                         height: root.narrow ? 48 : 64
-                        color: Design.Theme.night
+                        color: Design.Theme.wash
                         clip: true
 
                         anchors {
@@ -168,7 +168,7 @@ Item {
                             visible: !thumb_image.visible
                             text: Design.Icons.map
                             font.pixelSize: Design.Typography.glyphSmall
-                            color: map_card.current ? Design.Theme.focus : Design.Theme.inkFaint
+                            color: map_card.current ? Design.Theme.ink : Design.Theme.inkFaint
                         }
                     }
 

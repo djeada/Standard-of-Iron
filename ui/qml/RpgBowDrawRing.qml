@@ -21,7 +21,7 @@ RpgPassing {
         antialiasing: true
 
         readonly property real progress: drawRing.said.progress || 0
-        readonly property color ringColor: drawRing.said.strained ? hud.ember : (drawRing.said.full ? hud.bronzeBright : hud.shade(hud.bone, 0.85))
+        readonly property color ringColor: drawRing.said.strained ? hud.ember : (drawRing.said.full ? hud.ochre : hud.shade(hud.lime, 0.85))
 
         onProgressChanged: requestPaint()
         onRingColorChanged: requestPaint()
@@ -56,7 +56,7 @@ RpgPassing {
         radius: width / 2
         color: "transparent"
         border.width: Design.Metrics.borderFocus
-        border.color: hud.bronzeBright
+        border.color: hud.ochre
         visible: drawRing.said.full === true
         opacity: 0.35 + 0.35 * hud.slowPulse
     }

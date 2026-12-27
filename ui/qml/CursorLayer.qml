@@ -246,7 +246,7 @@ Item {
                 onPaint: {
                     var ctx = getContext("2d");
                     ctx.clearRect(0, 0, width, height);
-                    ctx.strokeStyle = Theme.accentBright;
+                    ctx.strokeStyle = Design.Theme.limewash;
                     ctx.lineWidth = 3;
                     ctx.beginPath();
                     ctx.moveTo(16, 4);
@@ -256,7 +256,7 @@ Item {
                     ctx.moveTo(4, 16);
                     ctx.lineTo(28, 16);
                     ctx.stroke();
-                    ctx.fillStyle = Theme.accentBright;
+                    ctx.fillStyle = Design.Theme.limewash;
                     ctx.beginPath();
                     ctx.arc(16, 16, 4, 0, Math.PI * 2);
                     ctx.fill();
@@ -265,7 +265,7 @@ Item {
                     ctx.beginPath();
                     ctx.arc(16, 16, 7, 0, Math.PI * 2);
                     ctx.stroke();
-                    ctx.strokeStyle = Theme.accentBright;
+                    ctx.strokeStyle = Design.Theme.limewash;
                     ctx.lineWidth = 2;
                     ctx.beginPath();
                     ctx.moveTo(8, 12);
@@ -319,8 +319,8 @@ Item {
             onPaint: {
                 var ctx = getContext("2d");
                 ctx.clearRect(0, 0, width, height);
-                ctx.fillStyle = Theme.thumbBr;
-                ctx.strokeStyle = Theme.panelBr;
+                ctx.fillStyle = Design.Theme.pigment;
+                ctx.strokeStyle = Design.Theme.limewash;
                 ctx.lineWidth = 2;
                 ctx.beginPath();
                 ctx.moveTo(16, 6);
@@ -332,7 +332,7 @@ Item {
                 ctx.closePath();
                 ctx.fill();
                 ctx.stroke();
-                ctx.strokeStyle = Theme.textMain;
+                ctx.strokeStyle = Design.Theme.limewash;
                 ctx.lineWidth = 2;
                 ctx.beginPath();
                 ctx.moveTo(13, 16);
@@ -351,12 +351,12 @@ Item {
             onPaint: {
                 var ctx = getContext("2d");
                 ctx.clearRect(0, 0, width, height);
-                ctx.strokeStyle = Theme.accent;
+                ctx.strokeStyle = Design.Theme.ochre;
                 ctx.lineWidth = 2;
                 ctx.beginPath();
                 ctx.arc(16, 16, 10, 0, Math.PI * 2);
                 ctx.stroke();
-                ctx.fillStyle = Theme.accent;
+                ctx.fillStyle = Design.Theme.ochre;
                 ctx.beginPath();
                 ctx.moveTo(26, 16);
                 ctx.lineTo(22, 13);
@@ -384,7 +384,7 @@ Item {
             onPaint: {
                 var ctx = getContext("2d");
                 ctx.clearRect(0, 0, width, height);
-                ctx.strokeStyle = Theme.accentBright;
+                ctx.strokeStyle = Design.Theme.limewash;
                 ctx.fillStyle = Design.Theme.pigment;
                 ctx.lineWidth = 2;
                 ctx.beginPath();

@@ -90,18 +90,12 @@ auto Theme::accentBright() -> QColor {
   return QColor::fromRgb(Game::Visuals::k_parchment_light);
 }
 
-auto Theme::factionAccent(const QString& nation, bool deep) const -> QColor {
+auto Theme::factionAccent(const QString& nation) const -> QColor {
   Game::Systems::NationID id{};
   if (!Game::Systems::try_parse_nation_id(nation, id)) {
-    return deep ? borderStrong() : accent();
+    return rubric();
   }
-  auto const colors = Game::Visuals::faction_accent(id);
-  return QColor::fromRgb(deep ? colors.deep : colors.light);
-}
-
-QVariantMap Theme::unitIcons() {
-
-  return {};
+  return QColor::fromRgb(Game::Visuals::faction_accent(id).deep);
 }
 
 QVariantMap Theme::nationEmblems() {
@@ -344,11 +338,11 @@ QToolTip {
            hex(text),
            hex(panel),
            hex(line),
-           hex(hoverBg()),
+           hex(hover()),
            hex(raised),
            hex(emphasis),
            hex(selection()),
-           hex(selectedBg()),
+           hex(selection()),
            hex(disabledBg()),
            hex(muted),
            hex(danger()),

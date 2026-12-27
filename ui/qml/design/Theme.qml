@@ -32,13 +32,13 @@ QtObject {
     readonly property color limewash: Core.Theme.limewash
     readonly property color limewashEdge: Core.Theme.limewashEdge
     // Said over the field, a thing gained and a thing going wrong.
-    readonly property color limewashGood: A11y.redGreenImpaired ? "#a9d8ff" : "#c9f0b4"
-    readonly property color limewashBad: A11y.redGreenImpaired ? "#ffc48a" : "#ffb9a6"
+    readonly property color limewashGood: highContrast ? "#7ee39a" : A11y.redGreenImpaired ? "#56b4e9" : "#9ddaab"
+    readonly property color limewashBad: highContrast ? "#ff6767" : A11y.redGreenImpaired ? "#ff8c42" : "#ff8674"
     readonly property color ochre: "#ffdb8c"
 
     // The red of the brush: an order, and the mark on what is picked.
     readonly property color pigment: highContrast ? "#5a0000" : A11y.blueYellowImpaired ? "#6b2f86" : Core.Theme.selection
-    readonly property color picked: highContrast ? "#ffd27a" : Qt.alpha(pigment, 0.24)
+    readonly property color picked: highContrast ? "#ffd27a" : Qt.alpha(pigment, 0.18)
     // A thin wash of ink, for a place to write in and for what the pointer is on.
     readonly property color wash: Qt.alpha(ink, 0.08)
     readonly property color washLit: Qt.alpha(ink, 0.16)
@@ -50,7 +50,7 @@ QtObject {
     readonly property color scrim: Core.Theme.dim
 
     function rowColor(selected, hovered) {
-        return selected ? root.picked : hovered ? root.washLit : "transparent";
+        return selected ? root.picked : hovered ? root.washLit : Qt.alpha(root.picked, 0);
     }
 
     function statusColor(status) {

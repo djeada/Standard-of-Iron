@@ -15,9 +15,6 @@ QtObject {
     readonly property int space24: A11y.scaled(24)
     readonly property int space32: A11y.scaled(32)
 
-    readonly property int radiusSmall: Core.Theme.radiusSmall
-    readonly property int radiusMedium: Core.Theme.radiusMedium
-    readonly property int radiusLarge: Core.Theme.radiusLarge
 
 
     readonly property int borderThin: 1

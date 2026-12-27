@@ -389,7 +389,7 @@ ApplicationWindow {
     LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
     title: qsTr("Standard of Iron - RTS game")
-    color: Theme.bg
+    color: Design.Theme.night
     Component.onCompleted: {
         mainWindow.theme_shared_tooltip();
         Design.UiSound.audioSystem = (typeof game !== 'undefined') ? game.audio_system : null;

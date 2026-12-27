@@ -31,7 +31,6 @@ ConvoyTracker 1.0 ConvoyTracker.qml
 ErrandTracker 1.0 ErrandTracker.qml
 RpgFinaleOverlay 1.0 RpgFinaleOverlay.qml
 RpgFpvOverlay 1.0 RpgFpvOverlay.qml
-RpgMeter 1.0 RpgMeter.qml
 RpgEquipmentPanel 1.0 RpgEquipmentPanel.qml
 RpgSkillsAndMarket 1.0 RpgSkillsAndMarket.qml
 WeaponIcon 1.0 WeaponIcon.qml
@@ -88,7 +87,6 @@ RpgDamageVignette 1.0 RpgDamageVignette.qml
 RpgEquipmentDetails 1.0 RpgEquipmentDetails.qml
 RpgEquipmentHands 1.0 RpgEquipmentHands.qml
 RpgEquipmentPack 1.0 RpgEquipmentPack.qml
-RpgMagicGlow 1.0 RpgMagicGlow.qml
 RpgOfferCard 1.0 RpgOfferCard.qml
 RpgPassing 1.0 RpgPassing.qml
 RpgTakePrompt 1.0 RpgTakePrompt.qml

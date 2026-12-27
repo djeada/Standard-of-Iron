@@ -107,10 +107,49 @@ TestCase {
     }
 
     function test_high_contrast_changes_the_surface_palette() {
-        var base = Theme.backgroundDeep.toString();
+        var base = Theme.parchment.toString();
         Core.UiPreferences.highContrast = true;
         verify(Theme.highContrast, "Theme did not follow the high contrast preference");
-        verify(Theme.backgroundDeep.toString() !== base, "high contrast reused the default background");
+        verify(Theme.parchment.toString() !== base, "high contrast reused the default background");
+    }
+
+    function luminance(c) {
+        return [c.r, c.g, c.b].reduce((sum, v, i) => sum + [0.2126, 0.7152, 0.0722][i] * (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)), 0);
+    }
+
+    function contrast(a, b) {
+        var la = luminance(a), lb = luminance(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+
+    function test_every_ink_is_readable_on_parchment_data() {
+        return [{
+                "tag": "plain"
+            }, {
+                "tag": "high contrast",
+                "highContrast": true
+            }, {
+                "tag": "red and green alike",
+                "vision": "deuteranopia"
+            }, {
+                "tag": "blue and yellow alike",
+                "vision": "tritanopia"
+            }];
+    }
+
+    // The limewashed wall is lighter than parchment, so this is the harder of the two.
+    function test_every_ink_is_readable_on_parchment(data) {
+        Core.UiPreferences.highContrast = data.highContrast === true;
+        Core.UiPreferences.colorVisionMode = data.vision || "none";
+        ["ink", "inkMuted", "rubric", "success", "danger", "warning"].forEach(name => {
+                verify(contrast(Theme[name], Theme.parchment) >= 4.5, name + " on parchment: " + contrast(Theme[name], Theme.parchment).toFixed(2));
+            });
+        verify(contrast(Theme.inkFaint, Theme.parchment) >= 3, "what is not to be had can still be read");
+        ["limewash", "ochre"].forEach(name => {
+                verify(contrast(Theme[name], Theme.pigment) >= 4.5, name + " on the red brush: " + contrast(Theme[name], Theme.pigment).toFixed(2));
+            });
+        Core.UiPreferences.highContrast = false;
+        Core.UiPreferences.colorVisionMode = "none";
     }
 
     function test_red_green_modes_repaint_status_colors() {
@@ -132,7 +171,7 @@ TestCase {
         compare(Theme.statusColor("success").toString(), Theme.success.toString());
         compare(Theme.statusColor("danger").toString(), Theme.danger.toString());
         compare(Theme.statusColor("warning").toString(), Theme.warning.toString());
-        compare(Theme.statusColor("selected").toString(), Theme.selection.toString());
-        compare(Theme.statusColor("something-new").toString(), Theme.accent.toString());
+        compare(Theme.statusColor("selected").toString(), Theme.pigment.toString());
+        compare(Theme.statusColor("something-new").toString(), Theme.rubric.toString());
     }
 }

@@ -78,9 +78,9 @@ Item {
     readonly property real pixelsPerDegree: (width * 0.5 - root.edgeInset) / halfSpanDegrees
     readonly property real edgeInset: Math.round(14 * unit)
     readonly property color plate: Design.Theme.limewashEdge
-    readonly property color bronze: Design.Theme.rubric
-    readonly property color bone: Design.Theme.limewash
-    readonly property color ember: Design.Theme.danger
+    readonly property color ochre: Design.Theme.ochre
+    readonly property color lime: Design.Theme.limewash
+    readonly property color ember: Design.Theme.limewashBad
 
     // Choose one legible glyph where bearings meet, including at the
     // two ends of the strip. A shop must never obscure a threat.
@@ -174,16 +174,16 @@ Item {
         case "enemy":
             return root.ember;
         case "smoke":
-            return Design.Theme.warning;
+            return root.ochre;
         case "market":
         case "errand":
-            return Design.Theme.focus;
+            return root.ochre;
         case "army":
         case "convoy":
         case "objective":
-            return root.bronze;
+            return root.ochre;
         default:
-            return root.bone;
+            return root.lime;
         }
     }
 
@@ -237,7 +237,7 @@ Item {
                 y: major ? dial.height * 0.5 - height * 0.5 : dial.height - height - Math.round(5 * root.unit)
                 width: Math.max(1, Math.round((major ? 2 : 1) * root.unit))
                 height: Math.round((major ? 14 : 8) * root.unit)
-                color: cardinal ? "transparent" : Qt.rgba(root.bone.r, root.bone.g, root.bone.b, major ? 0.9 : 0.6)
+                color: cardinal ? "transparent" : Qt.rgba(root.lime.r, root.lime.g, root.lime.b, major ? 0.9 : 0.6)
 
                 Lime {
                     anchors.centerIn: parent
@@ -256,7 +256,7 @@ Item {
         anchors.top: parent.top
         width: Math.max(2, Math.round(3 * root.unit))
         height: Math.round(8 * root.unit)
-        color: Design.Theme.focus
+        color: root.ochre
     }
 
     Repeater {
@@ -347,7 +347,7 @@ Item {
             horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
             text: caption.entry !== null ? root.caption_for(caption.entry) : arrival.running ? arrival.name : ""
-            color: caption.entry !== null ? Qt.lighter(root.color_for(caption.entry.kind), 1.25) : root.bone
+            color: caption.entry !== null ? Qt.lighter(root.color_for(caption.entry.kind), 1.25) : root.lime
             font.pixelSize: Math.round(root.fontPixels * 1.15)
         }
     }

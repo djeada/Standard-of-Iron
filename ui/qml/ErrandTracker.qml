@@ -46,7 +46,7 @@ Design.IronPanel {
             Text {
                 objectName: "errandClock"
                 text: root.seconds > 0 ? Math.floor(root.seconds / 60) + ":" + String(root.seconds % 60).padStart(2, "0") : qsTr("Bonus")
-                color: root.seconds > 0 && root.seconds <= 10 ? Design.Theme.rubric : Design.Theme.rubric
+                color: Design.Theme.rubric
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.caption
                 font.weight: Design.Typography.bold

@@ -9,7 +9,6 @@ RpgPassing {
 
     required property var hud
     required property bool suppressed
-    required property color tierColor
 
     // Hold the last weapon through the fade. A change of distance updates
     // the text without invalidating the icon on every poll.
@@ -73,7 +72,7 @@ RpgPassing {
                         parts.push(qsTranslate("RpgFpvOverlay", "%1 m away").arg(Number(takePrompt.nearby.distance || 0).toFixed(0)));
                     return parts.join(" \u00b7 ");
                 }
-                color: Qt.lighter(takePrompt.tierColor, 1.25)
+                color: takePrompt.nearby.tier === "rare" ? Design.Theme.ochre : takePrompt.nearby.tier === "improved" ? "#a9cdf2" : Design.Theme.limewash
                 font.pixelSize: hud.fontSize(Design.Typography.caption)
             }
         }

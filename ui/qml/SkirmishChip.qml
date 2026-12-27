@@ -29,16 +29,18 @@ Rectangle {
     color: "transparent"
     opacity: dimmed ? 0.45 : 1
 
-    // A chip you can change is an iron key; a fact about the map is lettered
-    // straight onto the board. Either one carries an edge only when the edge
-    // means something: a seat's colour, a problem, the seat in focus.
+    // What can be changed stands on a line; a fact about the map is only written. The line
+    // is drawn thicker where its colour means something: the seat's own, a problem, the
+    // seat in focus.
     readonly property bool marked: !Qt.colorEqual(chip.outline, Design.Theme.line)
 
     Design.IronWell {
         anchors.fill: parent
         visible: chip.interactive || chip.marked
-        edge: chip.marked ? chip.outline : "transparent"
-        edgeWidth: chip.marked ? Design.Metrics.borderFocus : 0
+        ruled: true
+        color: chip.engaged ? Design.Theme.wash : "transparent"
+        edge: chip.outline
+        edgeWidth: chip.marked ? Design.Metrics.space4 : Design.Metrics.borderThin
     }
     ToolTip.visible: chip_mouse.containsMouse && tooltip_text !== ""
     ToolTip.text: chip.value_fits ? tooltip_text : chip.value + "\n" + tooltip_text

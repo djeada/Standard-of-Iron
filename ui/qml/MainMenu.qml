@@ -731,7 +731,7 @@ Item {
                                 Layout.alignment: Qt.AlignVCenter
                                 visible: commandItem.recommends_tutorial || commandItem.mods_warning || (commandItem.blocked_by_mods && !commandItem.show_description)
                                 text: commandItem.mods_warning ? Design.Icons.warning : commandItem.blocked_by_mods ? root.mod_labels.title : qsTr("Start here")
-                                color: commandItem.mods_warning ? Design.Theme.warning : Design.Theme.rubric
+                                color: commandItem.selected ? Design.Theme.ochre : Design.Theme.rubric
                                 font.family: Design.Typography.displayFamily
                                 font.italic: false
                                 font.bold: true

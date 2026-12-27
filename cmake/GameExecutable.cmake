@@ -139,12 +139,10 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/RpgEquipmentDetails.qml
             ui/qml/RpgEquipmentHands.qml
             ui/qml/RpgEquipmentPack.qml
-            ui/qml/RpgMagicGlow.qml
             ui/qml/RpgOfferCard.qml
             ui/qml/RpgPassing.qml
             ui/qml/RpgTakePrompt.qml
             ui/qml/RpgWeaponSlot.qml
-            ui/qml/RpgMeter.qml
             ui/qml/RpgEquipmentPanel.qml
             ui/qml/RpgSkillsAndMarket.qml
             ui/qml/WeaponIcon.qml

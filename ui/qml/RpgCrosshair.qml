@@ -14,7 +14,7 @@ RpgPassing {
     goes: Design.Motion.fast
 
     property real strength: hud.guarding ? 0.44 : 0.96
-    readonly property color crossColor: hud.bowStrained ? hud.ember : (hud.bowFullDraw || hud.targetInReach ? hud.bronzeBright : hud.bone)
+    readonly property color crossColor: hud.bowStrained ? hud.ember : (hud.bowFullDraw || hud.targetInReach ? hud.ochre : hud.lime)
     readonly property real tickGap: Math.max(hud.scaled(6), hud.bowSpreadPixels)
 
     Behavior on strength  {

@@ -45,7 +45,7 @@ CheckBox {
         y: (control.height - height) / 2
         implicitWidth: Design.Metrics.iconSmall
         implicitHeight: Design.Metrics.iconSmall
-        color: control.hovered && control.interactive ? Design.Theme.washLit : Design.Theme.wash
+        color: control.hovered && control.interactive ? Design.Theme.wash : "transparent"
         edge: control.showFocusRing ? Design.Theme.focus : Design.Theme.inkFaint
         edgeWidth: control.showFocusRing ? Design.Metrics.borderFocus : Design.Metrics.borderThin
 

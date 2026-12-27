@@ -25,7 +25,7 @@ Item {
     // order done, and nothing until then.
     property var answer: null
     property string feedback: ""
-    property color feedbackColor: Design.Theme.parchment
+    property color feedbackColor: Design.Theme.ink
 
     signal equipRequested(string key)
     signal dropRequested(string key)
@@ -50,14 +50,6 @@ Item {
     readonly property int packIndex: bag.findIndex(item => item.key === selectedKey)
     readonly property bool narrow: width < s(940)
 
-    readonly property color ordinaryColor: Qt.rgba(0.86, 0.82, 0.72, 1.0)
-    readonly property color improvedColor: Qt.rgba(0.38, 0.66, 1.0, 1.0)
-    readonly property color rareColor: Qt.rgba(1.0, 0.74, 0.24, 1.0)
-    readonly property color plate: Design.Theme.night
-    readonly property color bronze: Design.Theme.rubric
-    readonly property color bronzeBright: Design.Theme.focus
-    readonly property color bone: Design.Theme.parchment
-
     function s(value) {
         return host ? host.scaled(value) : value;
     }
@@ -66,8 +58,9 @@ Item {
         return host ? host.fontSize(rung) : rung;
     }
 
-    function alpha(base, a) {
-        return Qt.rgba(base.r, base.g, base.b, a);
+    // A colour of light, as it is painted on the wall.
+    function painted(colour) {
+        return Qt.darker(colour, 1 + 1.6 * Qt.color(colour).hslLightness);
     }
 
     function key_for(actionId) {
@@ -75,11 +68,7 @@ Item {
     }
 
     function tier_color(tier) {
-        if (tier === "rare")
-            return panel.rareColor;
-        if (tier === "improved")
-            return panel.improvedColor;
-        return panel.ordinaryColor;
+        return tier === "rare" ? Design.Theme.warning : tier === "improved" ? "#1d4a78" : Design.Theme.inkMuted;
     }
 
     function find_item(key) {
@@ -306,14 +295,10 @@ Item {
         }
     }
 
-    Design.IronWell {
-        id: frame
-        anchors.fill: parent
-
-        Design.IronShadow {
-            chamfer: s(14)
-            spread: s(16)
-        }
+    // The wall he keeps his weapons on. It stands behind the stones at the foot of the screen.
+    Design.IronWall {
+        width: panel.width
+        height: panel.host ? panel.host.height - panel.y : panel.height
     }
 
     // Header: title, pack count, close hint.
@@ -355,7 +340,7 @@ Item {
             anchors.leftMargin: s(18)
             anchors.verticalCenter: parent.verticalCenter
             text: panel.full ? qsTr("Pack full %1 / %2").arg(panel.count).arg(panel.capacity) : qsTr("Pack %1 / %2").arg(panel.count).arg(panel.capacity)
-            tone: panel.full ? Design.Theme.warning : panel.bone
+            tone: panel.full ? Design.Theme.rubric : Design.Theme.inkMuted
             pixelSize: panel.fs(Design.Typography.caption)
         }
 
@@ -365,7 +350,7 @@ Item {
             anchors.rightMargin: s(12)
             anchors.verticalCenter: parent.verticalCenter
             text: qsTr("[%1] close").arg(panel.key_for("commander.equipment_bag"))
-            color: alpha(panel.bone, 0.6)
+            color: Design.Theme.inkMuted
             font.family: Design.Typography.family
             font.pixelSize: panel.fs(Design.Typography.caption)
         }
@@ -378,15 +363,11 @@ Item {
             width: s(30)
             height: s(30)
 
-            Design.IronWell {
-                anchors.fill: parent
-            }
-
             Text {
                 anchors.centerIn: parent
                 text: "✕"
-                color: panel.bone
-                font.pixelSize: panel.fs(Design.Typography.label)
+                color: closeArea.containsMouse ? Design.Theme.rubric : Design.Theme.ink
+                font.pixelSize: panel.fs(Design.Typography.bodyLarge)
             }
 
             MouseArea {
@@ -480,7 +461,7 @@ Item {
             width: parent.width * 0.38
             elide: Text.ElideRight
             text: panel.feedback || (panel.tabCount > 1 ? qsTr("PgUp / PgDn switch pages") : "")
-            color: panel.feedback ? panel.feedbackColor : alpha(panel.bone, 0.65)
+            color: panel.feedback ? panel.feedbackColor : Design.Theme.inkMuted
             font.family: Design.Typography.family
             font.pixelSize: panel.fs(Design.Typography.caption)
             font.weight: Design.Typography.bold
@@ -496,7 +477,7 @@ Item {
             maximumLineCount: 2
             elide: Text.ElideRight
             text: panel.tab === 0 ? qsTr("Enter equips · Del, right-click or ✕ drops · [%1] picks up from the ground").arg(panel.key_for("commander.take_weapon")) : panel.tab === 1 ? qsTr("Arrows select · Enter spends one skill point") : qsTr("Arrows select · Enter buys, then puts a weapon in hand")
-            color: alpha(panel.bone, 0.5)
+            color: Design.Theme.inkMuted
             font.family: Design.Typography.family
             font.pixelSize: panel.fs(Design.Typography.caption)
         }

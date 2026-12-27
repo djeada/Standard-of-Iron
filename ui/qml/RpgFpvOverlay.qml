@@ -91,10 +91,8 @@ Item {
         return Qt.rgba(base.r, base.g, base.b, alpha);
     }
 
-    readonly property color ember: Design.Theme.danger
-    readonly property color bronze: Design.Theme.rubric
-    readonly property color bronzeBright: Design.Theme.focus
-    readonly property color bone: Design.Theme.ink
+    readonly property color ember: Design.Theme.limewashBad
+    readonly property color ochre: Design.Theme.ochre
     readonly property color lime: Design.Theme.limewash
     readonly property color iron: Design.Theme.night
     readonly property color steel: Qt.rgba(0.63, 0.69, 0.75, 1.0)
@@ -372,7 +370,7 @@ Item {
         objectName: "rpgPerfectGuard"
         width: root.scaled(76)
         tilt: 26
-        ink: root.bronzeBright
+        ink: root.ochre
     }
 
     GuardPulse {
@@ -411,7 +409,7 @@ Item {
 
         readonly property bool flash: said.flash === true
         readonly property bool unblockable: said.unblockable === true
-        readonly property color ink: unblockable ? root.ember : (flash ? root.bone : root.bronzeBright)
+        readonly property color ink: unblockable ? root.ember : (flash ? root.lime : root.ochre)
 
         // The point faces the weapon. A second chevron means it bypasses guard.
         Repeater {
@@ -442,7 +440,7 @@ Item {
 
         property bool killed: false
         property bool blocked: false
-        readonly property color ink: killed ? root.bronzeBright : (blocked ? root.steel : root.bone)
+        readonly property color ink: killed ? root.ochre : (blocked ? root.steel : root.lime)
         duration: killed ? 420 : 225
         width: root.scaled(killed ? 48 : 36)
         height: width
@@ -476,7 +474,7 @@ Item {
             width: root.scaled(10)
             height: width
             border.color: root.iron
-            color: root.bronzeBright
+            color: root.ochre
             antialiasing: true
         }
     }
@@ -509,7 +507,7 @@ Item {
                 anchors.fill: parent
                 opacity: 0.55 + 0.35 * root.slowPulse
                 readonly property bool pointsRight: modelData.side === "right"
-                readonly property color pipColor: root.bronze
+                readonly property color pipColor: root.ochre
 
                 onPipColorChanged: requestPaint()
 
@@ -576,7 +574,7 @@ Item {
                 anchors.fill: parent
                 anchors.margins: 1
                 color: root.targetInReach ? border.color : "transparent"
-                border.color: root.lockedOn ? root.bronzeBright : root.bone
+                border.color: root.lockedOn ? root.ochre : root.lime
                 border.width: root.lockedOn ? 2 : 1
                 antialiasing: true
             }
@@ -593,7 +591,7 @@ Item {
             Rectangle {
                 anchors.fill: parent
                 color: "transparent"
-                border.color: root.bronzeBright
+                border.color: root.ochre
                 antialiasing: true
             }
         }
@@ -646,7 +644,7 @@ Item {
                 };
             return null;
         }
-        readonly property color toneColor: said.danger ? root.ember : root.bronzeBright
+        readonly property color toneColor: said.danger ? root.ember : root.ochre
 
         Word {
             id: calloutLabel
@@ -731,7 +729,7 @@ Item {
         width: Math.min(root.width - root.scaled(48), root.scaled(1180))
         height: Math.max(root.scaled(360), Math.min(freeBottom - freeTop, root.scaled(760)))
         x: (root.width - width) / 2
-        y: Math.max(0, Math.min(root.height - height, freeTop + (freeBottom - freeTop - height) / 2))
+        y: Math.max(0, Math.min(root.height, freeBottom) - height)
         z: 50
         onEquipRequested: function (key) {
             if (root.commander !== null && root.commander.equip_item)
@@ -760,7 +758,6 @@ Item {
 
         hud: root
         suppressed: root.equipmentOpen || comboIndicator.visible
-        tierColor: equipmentBag.tier_color(nearby.tier)
 
         // Low on the screen, above the vitals band: in third person the
         // weapon itself lies just below the crosshair, and this must not hide it.
@@ -857,6 +854,8 @@ Item {
         id: hudBand
         objectName: "rpgHudBand"
 
+        // His stones stand in front of the wall his weapons hang on.
+        z: 51
         host: root
         anchors.left: parent.left
         anchors.right: parent.right
@@ -957,7 +956,7 @@ Item {
             return dodgeTrail.play();
         const hurt = outcome !== 1;
         const weight = hurt ? Math.min(1, 0.35 + Number(status_value("blow_severity", 0)) * 8) : 0.4;
-        damageVignette.flash(true, Number(status_value("blow_screen_bearing", 0)), hurt ? ember : bronze, weight * 0.85);
+        damageVignette.flash(true, Number(status_value("blow_screen_bearing", 0)), hurt ? ember : ochre, weight * 0.85);
         if (outcome === 4)
             guardBreakShock.play();
     }

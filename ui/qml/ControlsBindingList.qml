@@ -154,6 +154,7 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: conflictBanner.implicitHeight + Theme.spacingMedium * 2
             visible: root.pending_action !== ""
+            ruled: true
             edge: Design.Theme.warning
             edgeWidth: Design.Metrics.borderFocus
 

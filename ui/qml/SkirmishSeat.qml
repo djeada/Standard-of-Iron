@@ -129,7 +129,6 @@ Rectangle {
                 Layout.minimumWidth: root.narrow ? 48 : 64
                 caption: qsTranslate("MapSelect", "Colour")
                 value: root.model.colorName || qsTranslate("MapSelect", "Colour")
-                value_color: root.model.colorHex || Design.Theme.ink
                 outline: root.model.colorHex || Design.Theme.line
                 interactive: true
                 tooltip_text: qsTranslate("MapSelect", "Player colour — click to change")
@@ -224,7 +223,7 @@ Rectangle {
 
     Behavior on opacity  {
         NumberAnimation {
-            duration: Theme.animFast
+            duration: Design.Motion.fast
         }
     }
 }

@@ -37,7 +37,7 @@ TestCase {
         verify(readout !== null);
         verify(readout.visible);
         tryVerify(function () {
-                readout.color = readout.color === Theme.textPrimary ? Theme.textSecondary : Theme.textPrimary;
+                readout.color = readout.color === Theme.ink ? Theme.inkMuted : Theme.ink;
                 return parseInt(readout.text) > 0;
             }, 5000, "the counter stays at '" + readout.text + "'");
     }

@@ -237,7 +237,7 @@ FocusScope {
     Rectangle {
         anchors.fill: parent
         color: Design.Theme.night
-        opacity: 0.94
+        opacity: 0.45
 
         MouseArea {
             anchors.fill: parent
@@ -252,12 +252,22 @@ FocusScope {
 
         objectName: "battleReportSheet"
 
-        readonly property real chromeHeight: footerRule.height + reportFooter.height + Design.Metrics.space16 * 2 + Design.Metrics.space12 * 2
+        readonly property real chromeHeight: footerRule.height + reportFooter.height + Design.Metrics.space16 * 2 + contentPadding * 2
+
+        plated: false
+        contentPadding: Design.Metrics.space24
 
         anchors.centerIn: parent
         width: root.sheetWidth
         height: Math.max(0, Math.min(root.height - Design.Metrics.space24 * 2, sheetColumn.implicitHeight + sheet.chromeHeight))
         accessibleName: root.headline
+
+        Design.IronWall {
+            x: -sheet.contentPadding
+            y: -sheet.contentPadding
+            width: sheet.width
+            height: root.height - sheet.y
+        }
 
         Flickable {
             id: sheetFlick
@@ -412,10 +422,7 @@ FocusScope {
 
                                 width: tileRow.tileWidth
                                 height: tileColumn.implicitHeight + Design.Metrics.space16
-                                radius: Design.Metrics.radiusSmall
-                                color: Design.Theme.wash
-                                border.width: Design.Metrics.borderThin
-                                border.color: Design.Theme.lineFaint
+                                color: "transparent"
                                 Accessible.role: Accessible.StaticText
                                 Accessible.name: tile.modelData.label + " " + root.figure(root.localArmy, tile.modelData.key)
 
@@ -461,7 +468,7 @@ FocusScope {
                                     Rectangle {
                                         width: parent.width
                                         height: Design.Metrics.space4
-                                        color: Design.Theme.night
+                                        color: Design.Theme.wash
                                         visible: root.armies.length > 1
 
                                         Rectangle {
@@ -567,7 +574,6 @@ FocusScope {
 
                             width: sheetColumn.width
                             height: rowBody.implicitHeight + Design.Metrics.space16
-                            radius: Design.Metrics.radiusSmall
                             color: armyRow.modelData.isLocal ? Design.Theme.wash : "transparent"
                             border.width: armyRow.modelData.isLocal ? Design.Metrics.borderThin : 0
                             border.color: Design.Theme.line

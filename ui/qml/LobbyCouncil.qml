@@ -80,8 +80,9 @@ GridLayout {
 
                     Layout.fillWidth: true
                     implicitHeight: Design.Metrics.controlHeight
-                    edge: is_copied ? Design.Theme.success : "transparent"
-                    edgeWidth: Design.Metrics.borderFocus
+                    ruled: true
+                    edge: is_copied ? Design.Theme.success : Design.Theme.line
+                    edgeWidth: is_copied ? Design.Metrics.borderFocus : Design.Metrics.borderThin
 
                     RowLayout {
                         anchors.fill: parent
