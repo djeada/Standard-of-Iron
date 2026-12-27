@@ -986,8 +986,9 @@ add_library(
     render_bridge/picking_service.cpp
     render_bridge/game_state_serializer.cpp
     render_bridge/minimap/minimap_generator.cpp
-    render_bridge/minimap/minimap_water_layer.cpp
-    render_bridge/minimap/minimap_decor.cpp
+    render_bridge/minimap/minimap_land.cpp
+    render_bridge/minimap/minimap_marks.cpp
+    render_bridge/minimap/minimap_raster.cpp
     render_bridge/minimap/map_preview_generator.cpp
     render_bridge/minimap/minimap_fog_compositor.cpp
     render_bridge/minimap/unit_layer.cpp

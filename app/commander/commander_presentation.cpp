@@ -54,16 +54,17 @@ auto read_engagement(const Engine::Core::Entity& commander) -> EngagementFraming
   return framing;
 }
 
-auto is_aiming_bow(const Engine::Core::Entity& commander) -> bool {
+void read_bow_stance(const Engine::Core::Entity& commander,
+                     CommanderCameraInputs& inputs) {
   auto const* aim_state =
       commander.get_component<Engine::Core::RpgCommanderAimComponent>();
   auto const* bow_action =
       commander.get_component<Engine::Core::RpgCommanderActionComponent>();
-  bool const bow_stance =
+  inputs.bow_ready =
       aim_state != nullptr && aim_state->stance == Engine::Core::FpvWeaponStance::Bow;
-  return aim_state != nullptr &&
-         (aim_state->is_drawing() ||
-          (bow_stance && bow_action != nullptr && bow_action->action_running));
+  inputs.aiming_bow =
+      inputs.bow_ready && (aim_state->is_drawing() ||
+                           (bow_action != nullptr && bow_action->action_running));
 }
 
 auto crowd_density(Engine::Core::World& world,
@@ -218,7 +219,7 @@ void complete_camera_inputs(Engine::Core::World& world,
   if (auto const* body = commander.get_component<Engine::Core::TransformComponent>()) {
     inputs.commander_scale = std::max(0.05F, body->scale.y);
   }
-  inputs.aiming_bow = is_aiming_bow(commander);
+  read_bow_stance(commander, inputs);
   if (auto const* data = commander.get_component<Engine::Core::CommanderComponent>()) {
     inputs.airborne = data->jump_active;
     inputs.close_camera_mode = data->close_camera_mode;

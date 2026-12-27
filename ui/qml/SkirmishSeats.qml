@@ -31,18 +31,31 @@ Item {
 
             Label {
                 text: root.economy_only ? qsTranslate("MapSelect", "Settlement") : qsTranslate("MapSelect", "Order of Battle")
-                color: Design.Theme.textPrimary
+                color: Design.Theme.ink
                 font.pixelSize: Design.Typography.subheading
                 font.bold: true
                 font.family: Design.Typography.displayFamily
             }
 
             Label {
-                text: root.economy_only ? economy_check.description : root.roster.bases.map_bases.length > 1 ? qsTranslate("MapSelect", "Click any chip to change it • pick a base on the map for the highlighted seat") : qsTranslate("MapSelect", "Click any chip to change it")
-                color: Design.Theme.textSecondary
+                id: hint
+
+                readonly property string both_ways: qsTranslate("MapSelect", "Click any chip to change it • pick a base on the map for the highlighted seat")
+
+                TextMetrics {
+                    id: both_ways_metrics
+
+                    font: hint.font
+                    text: hint.both_ways
+                }
+
+                text: root.economy_only ? economy_check.description : root.roster.bases.map_bases.length > 1 && both_ways_metrics.advanceWidth < width * 1.8 ? both_ways : qsTranslate("MapSelect", "Click any chip to change it")
+                color: Design.Theme.inkMuted
                 font.pixelSize: Design.Typography.caption
                 font.italic: true
                 Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                maximumLineCount: 2
                 elide: Text.ElideRight
             }
 
@@ -115,33 +128,32 @@ Item {
                 anchors.margins: Theme.spacingMedium
                 spacing: Theme.spacingTiny
 
-                RowLayout {
+                // A plain row: a layout keeps the width a name had while it was hidden.
+                Row {
                     Layout.fillWidth: true
                     spacing: Theme.spacingSmall
 
                     Label {
+                        id: commander_name
+
                         text: Design.Icons.commander + " " + Rules.field(root.roster.human_seat, "commanderName")
-                        color: Design.Theme.focus
+                        color: Design.Theme.ink
                         font.pixelSize: Design.Typography.body
                         font.bold: true
                         font.family: Design.Typography.displayFamily
                     }
 
                     Design.IronBadge {
+                        anchors.baseline: commander_name.baseline
                         text: Rules.field(root.roster.human_seat, "nationName")
-                        tone: Design.Theme.textSecondary
-                        visible: Rules.field(root.roster.human_seat, "nationName") !== ""
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
+                        tone: Design.Theme.inkMuted
                     }
                 }
 
                 Label {
                     text: Rules.field(root.roster.human_seat, "commanderRole")
                     visible: Rules.field(root.roster.human_seat, "commanderRole") !== ""
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     font.pixelSize: Design.Typography.caption
                     font.italic: true
                     wrapMode: Text.WordWrap
@@ -151,7 +163,7 @@ Item {
                 Label {
                     text: Rules.field(root.roster.human_seat, "commanderBonus")
                     visible: Rules.field(root.roster.human_seat, "commanderBonus") !== ""
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     font.pixelSize: Design.Typography.caption
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
@@ -160,7 +172,7 @@ Item {
                 Label {
                     text: Rules.field(root.roster.human_seat, "commanderAura") !== "" ? Design.Icons.aura + " " + Rules.field(root.roster.human_seat, "commanderAura") : ""
                     visible: Rules.field(root.roster.human_seat, "commanderAura") !== ""
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     font.pixelSize: Design.Typography.caption
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true
@@ -169,7 +181,7 @@ Item {
                 Label {
                     text: Rules.field(root.roster.human_seat, "commanderRally") !== "" ? Design.Icons.rally + " " + Rules.field(root.roster.human_seat, "commanderRally") : ""
                     visible: Rules.field(root.roster.human_seat, "commanderRally") !== ""
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     font.pixelSize: Design.Typography.caption
                     wrapMode: Text.WordWrap
                     Layout.fillWidth: true

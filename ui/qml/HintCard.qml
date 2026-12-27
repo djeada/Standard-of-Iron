@@ -12,7 +12,7 @@ Design.IronPanel {
     property string iconText: ""
     property string closeTooltip: qsTr("Hide this")
     property string hoverTooltip: ""
-    property color accent: Design.Theme.accent
+    property color accent: Design.Theme.rubric
     property bool gate: true
     property bool allowSuppress: true
 
@@ -34,7 +34,6 @@ Design.IronPanel {
     }
 
     visible: armed && gate
-    raised: true
     still: true
     accessibleName: title
     implicitHeight: layout.implicitHeight + Design.Metrics.space12 * 2
@@ -69,7 +68,7 @@ Design.IronPanel {
 
             Text {
                 Layout.fillWidth: true
-                color: Design.Theme.textPrimary
+                color: Design.Theme.ink
                 elide: Text.ElideRight
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.label
@@ -78,6 +77,7 @@ Design.IronPanel {
             }
 
             Design.IronIconButton {
+
                 uiSound: "back"
                 iconText: Design.Icons.close
                 tooltip: hintCard.closeTooltip
@@ -95,7 +95,7 @@ Design.IronPanel {
         Text {
             Layout.fillWidth: true
             visible: hintCard.allowSuppress
-            color: neverAgainArea.containsMouse ? Design.Theme.textPrimary : Design.Theme.textDisabled
+            color: neverAgainArea.containsMouse ? Design.Theme.ink : Design.Theme.inkMuted
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
             font.underline: neverAgainArea.containsMouse

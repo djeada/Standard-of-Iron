@@ -1,5 +1,7 @@
 #include "environment_lighting.glsl"
+#include "fire_surface.glsl"
 #include "noise.glsl"
+#include "surface_detail.glsl"
 
 // The surfaces of everything the sculptor makes: marble and old masonry, gilding,
 // roof tiles, timber, and what grows on them. The materials are numbered as in
@@ -19,6 +21,7 @@ const float k_carved_ashlar = 11.0;
 const float k_carved_bark = 12.0;
 const float k_carved_heartwood = 13.0;
 const float k_carved_cast = 14.0;
+const float k_carved_soul_flame = 15.0;
 
 struct CarvedSpot {
   vec3 at;     // where it is in the model
@@ -32,7 +35,39 @@ struct CarvedSpot {
   float shelter; // how much of the sky it sees
   float detail;  // fades the finest grain out before it can shimmer
   float age;     // 0 where somebody still sweeps, 1 for a ruin
+  float grain;   // of the stuff itself, multiplies its colour
 };
+
+// The painted surface of a material. Courses and joints are drawn further below, since
+// they belong to the wall and not to the stone.
+SoiSurface carved_texture(SoiPlace at, SoiPlace modelled, vec3 normal, float material) {
+#if SOI_SURFACE_DETAIL
+  int kind = int(material + 0.5);
+  if (kind == int(k_carved_timber) || kind == int(k_carved_heartwood)) {
+    return soi_clothe_surface(at, modelled, normal, k_surface_timber, 0.42, 2.0);
+  }
+  if (kind == int(k_carved_bark)) {
+    return soi_clothe_surface(at, modelled, normal, k_surface_bark, 0.40, 1.3);
+  }
+  if (kind == int(k_carved_earth)) {
+    return soi_clothe_surface(at, modelled, normal, k_surface_earth, 0.60, 1.2);
+  }
+  if (kind == int(k_carved_leaf)) {
+    return soi_clothe_surface(at, modelled, normal, k_surface_leaves, 0.35, 1.2);
+  }
+  if (kind == int(k_carved_clay)) {
+    return soi_clothe_surface(at, modelled, normal, k_surface_clay, 0.40, 1.6);
+  }
+  if (kind == int(k_carved_bronze) || kind == int(k_carved_iron) ||
+      kind == int(k_carved_cast)) {
+    return soi_clothe_surface(at, modelled, normal, k_surface_bronze, 0.35, 0.8);
+  }
+  if (kind != int(k_carved_flame) && kind != int(k_carved_soul_flame)) {
+    return soi_clothe_surface(at, modelled, normal, k_surface_plaster, 0.55, 2.2);
+  }
+#endif
+  return soi_plain_surface(normal);
+}
 
 CarvedSpot carved_spot(vec3 at,
                        vec3 world,
@@ -43,22 +78,29 @@ CarvedSpot carved_spot(vec3 at,
                        vec2 quarry_offset,
                        float age) {
   // Fine grain would shimmer on something far away.
-  float footprint = max(length(dFdx(at)), length(dFdy(at)));
+  SoiPlace modelled = soi_place(at);
+  float footprint = max(length(modelled.dx), length(modelled.dy));
+  SoiSurface surface = carved_texture(soi_place(world), modelled, normal, material);
   return CarvedSpot(at,
                     at + vec3(quarry_offset.x, 0.0, quarry_offset.y),
                     world,
-                    normal,
+                    surface.normal,
                     tint,
                     material,
                     1.0 - smoothstep(0.16, 0.66, openness),
                     smoothstep(0.79, 0.95, openness),
                     smoothstep(0.0, 0.80, openness),
                     1.0 - smoothstep(0.004, 0.020, footprint),
-                    age);
+                    age,
+                    surface.tone * soi_surface_cavity(surface, 0.40));
 }
 
 bool carved_is(CarvedSpot spot, float material) {
   return abs(spot.material - material) < 0.5;
+}
+
+bool carved_burns(CarvedSpot spot) {
+  return carved_is(spot, k_carved_flame) || carved_is(spot, k_carved_soul_flame);
 }
 
 // Noise on the surface of the block, whichever way that surface looks.
@@ -348,10 +390,13 @@ vec3 carved_surface_albedo(CarvedSpot spot) {
 vec3 carved_flame(CarvedSpot spot, float facing) {
   float awake = environment_darkness_amount();
   float breath = 0.86 + 0.14 * sin(environment_cloud_time() * 5.3 + spot.quarry.x);
-  vec3 ember = vec3(1.00, 0.30, 0.05);
-  vec3 flame = mix(vec3(1.00, 0.52, 0.13), vec3(1.00, 0.84, 0.46), facing);
-  return mix(ember, flame, spot.shelter * spot.shelter) *
-         smoothstep(0.03, 0.30, awake) * breath * 1.7;
+  float clock = environment_cloud_time() * 2.1 + spot.quarry.x * 3.0;
+  float licks =
+      soi_fbm_23e5ab(vec2(spot.quarry.x * 21.0, spot.quarry.y * 17.0 - clock));
+  float heat = mix(0.42, 0.50 + 0.36 * facing, spot.shelter * spot.shelter);
+  float soul = carved_is(spot, k_carved_soul_flame) ? 1.0 : 0.0;
+  return fire_ramp(heat + 0.26 * (licks - 0.5), soul) * smoothstep(0.03, 0.30, awake) *
+         breath;
 }
 
 // The light of the open sky. Marble in the shade stays stone-coloured; the full tint
@@ -383,6 +428,7 @@ vec3 carved_metal(CarvedSpot spot, vec3 key, vec3 V, vec3 H, out vec3 albedo) {
         (1.0 - 0.60 * spot.worn);
   }
   albedo = mix(albedo, albedo * vec3(0.34, 0.30, 0.27), spot.crevice * 0.80);
+  albedo *= spot.grain;
   albedo = mix(albedo,
                iron ? vec3(0.235, 0.130, 0.070) : vec3(0.245, 0.330, 0.245),
                patina * (iron ? 0.80 : 0.62));
@@ -410,7 +456,7 @@ vec3 carved_light(CarvedSpot spot, vec3 key, vec3 L, vec3 V, out vec3 albedo) {
       carved_is(spot, k_carved_cast)) {
     return carved_metal(spot, key, V, H, albedo);
   }
-  albedo = carved_surface_albedo(spot);
+  albedo = carved_surface_albedo(spot) * spot.grain;
   vec3 sky = environment_sky_color();
   vec3 sun = environment_primary_color() * environment_primary_intensity();
   vec3 ambient = carved_ambient(N);

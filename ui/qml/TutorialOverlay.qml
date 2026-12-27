@@ -85,7 +85,6 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         visible: root.collapsed
-        raised: true
         implicitHeight: collapsedRow.implicitHeight + Design.Metrics.space12 * 2
 
         RowLayout {
@@ -96,7 +95,7 @@ Item {
 
             Text {
                 text: Design.Icons.objective
-                color: Design.Theme.accent
+                color: Design.Theme.rubric
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.body
             }
@@ -104,13 +103,14 @@ Item {
             Text {
                 Layout.fillWidth: true
                 text: root.tutorial ? qsTr("Tutorial %1/%2: %3").arg(root.tutorial.step_index + 1).arg(root.tutorial.step_count).arg(root.tutorial.title) : ""
-                color: Design.Theme.textPrimary
+                color: Design.Theme.ink
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.label
                 elide: Text.ElideRight
             }
 
             Design.IronButton {
+
                 text: qsTr("Show")
                 tone: "primary"
                 implicitWidth: Math.max(72, contentItem.implicitWidth + Design.Metrics.space16)
@@ -127,9 +127,7 @@ Item {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         visible: !root.collapsed
-        raised: true
         contentPadding: root.compactHeight ? Design.Metrics.space12 : Design.Metrics.space16
-        markColor: root.tutorial && root.tutorial.step_complete ? Design.Theme.success : "transparent"
         implicitHeight: column.implicitHeight + (root.compactHeight ? Design.Metrics.space4 : Design.Metrics.space8) + actions.implicitHeight + card.contentPadding * 2
         accessibleName: qsTr("Tutorial step")
 
@@ -163,7 +161,7 @@ Item {
 
                     Text {
                         text: Design.Icons.objective
-                        color: Design.Theme.accent
+                        color: Design.Theme.rubric
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.body
                     }
@@ -171,13 +169,14 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         text: root.tutorial ? qsTr("Step %1 of %2").arg(root.tutorial.step_index + 1).arg(root.tutorial.step_count) : ""
-                        color: Design.Theme.textSecondary
+                        color: Design.Theme.inkMuted
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.label
                         elide: Text.ElideRight
                     }
 
                     Design.IronIconButton {
+
                         iconText: "?"
                         tooltip: qsTr("Open the help screen")
                         implicitHeight: Design.Metrics.toolControlHeight
@@ -185,6 +184,7 @@ Item {
                     }
 
                     Design.IronIconButton {
+
                         iconText: Design.Icons.disclosureOpen
                         tooltip: qsTr("Hide the tutorial card (it can be shown again)")
                         implicitHeight: Design.Metrics.toolControlHeight
@@ -193,15 +193,16 @@ Item {
                 }
 
                 Design.IronProgressBar {
+
                     Layout.fillWidth: true
                     value: root.tutorial ? (root.tutorial.step_index + (root.tutorial.step_complete ? 1 : 0)) / Math.max(1, root.tutorial.step_count) : 0
-                    fillColor: Design.Theme.accent
+                    fillColor: Design.Theme.rubric
                 }
 
                 Text {
                     Layout.fillWidth: true
                     text: root.tutorial ? root.tutorial.title : ""
-                    color: Design.Theme.textPrimary
+                    color: Design.Theme.ink
                     font.family: Design.Typography.displayFamily
                     font.pixelSize: root.compactHeight ? Design.Typography.subheading : Design.Typography.heading
                     font.weight: Design.Typography.bold
@@ -211,13 +212,14 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     text: root.tutorial ? root.tutorial.body : ""
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.ink
                     font.family: Design.Typography.family
                     font.pixelSize: root.compactHeight ? Design.Typography.label : Design.Typography.body
                     wrapMode: Text.WordWrap
                 }
 
                 Design.IronObjectiveRow {
+
                     Layout.fillWidth: true
                     objectiveText: root.tutorial ? root.tutorial.objective : ""
                     objectiveState: root.tutorial ? root.tutorial.objective_state : "active"
@@ -225,24 +227,21 @@ Item {
                     progress: root.tutorial ? root.tutorial.progress : -1
                 }
 
-                Design.IronPlate {
+                Item {
                     Layout.fillWidth: true
                     visible: root.tutorial && root.tutorial.hint !== "" && !root.tutorial.step_complete
-                    implicitHeight: hintRow.implicitHeight + Design.Metrics.space8 * 2
-                    recessed: true
-                    chamfer: Design.Metrics.chamferSmall
+                    implicitHeight: hintRow.implicitHeight + Design.Metrics.space8
 
                     RowLayout {
                         id: hintRow
 
                         anchors.fill: parent
-                        anchors.margins: Design.Metrics.space8
                         spacing: Design.Metrics.space8
 
                         Text {
                             Layout.alignment: Qt.AlignTop
                             text: Design.Icons.warning
-                            color: Design.Theme.warning
+                            color: Design.Theme.rubric
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.body
                         }
@@ -250,7 +249,7 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             text: root.tutorial ? root.tutorial.hint : ""
-                            color: Design.Theme.textPrimary
+                            color: Design.Theme.ink
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.label
                             wrapMode: Text.WordWrap
@@ -262,7 +261,7 @@ Item {
                     Layout.fillWidth: true
                     visible: root.tutorial && root.tutorial.step_complete
                     text: root.tutorial && root.tutorial.completion_note ? root.tutorial.completion_note : root.tutorial && root.tutorial.step_index + 1 >= root.tutorial.step_count ? qsTr("Well done - the tutorial is complete.") : qsTr("Well done. The next step follows in a moment, or press Continue.")
-                    color: Design.Theme.success
+                    color: Design.Theme.ink
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.label
                     font.weight: Design.Typography.medium
@@ -282,6 +281,7 @@ Item {
             spacing: Design.Metrics.space8
 
             Design.IronButton {
+
                 text: root.game_is_paused ? qsTr("Resume") : qsTr("Pause")
                 tone: root.game_is_paused ? "primary" : "secondary"
                 visible: !root.confirming_end
@@ -290,6 +290,7 @@ Item {
             }
 
             Design.IronButton {
+
                 objectName: "tutorialShowMeButton"
                 text: qsTr("Show me")
                 tone: "secondary"
@@ -300,6 +301,7 @@ Item {
             }
 
             Design.IronButton {
+
                 text: qsTr("Replay step")
                 visible: !root.confirming_end
                 implicitWidth: Math.max(88, contentItem.implicitWidth + Design.Metrics.space16)
@@ -328,6 +330,7 @@ Item {
             }
 
             Design.IronButton {
+
                 text: qsTr("Keep tutorial")
                 tone: "secondary"
                 visible: root.confirming_end
@@ -336,6 +339,7 @@ Item {
             }
 
             Design.IronButton {
+
                 objectName: "tutorialEndButton"
                 text: root.confirming_end ? qsTr("Confirm end") : qsTr("End tutorial")
                 tone: "destructive"

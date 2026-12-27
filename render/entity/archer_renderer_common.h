@@ -19,6 +19,9 @@
 
 namespace Render::GL {
 
+[[nodiscard]] auto
+archer_base_archetype(std::string_view name) -> Render::Creature::ArchetypeId;
+
 struct ArcherStyleConfig {
   std::optional<QVector3D> cloth_color;
   std::optional<QVector3D> skin_color;

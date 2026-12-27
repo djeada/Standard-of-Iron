@@ -66,7 +66,7 @@ RpgPassing {
         case "jump":
             return [jump];
         case "basics":
-            return [[hud.key_for("commander.primary_action"), hud.bowStance ? qsTranslate("RpgFpvOverlay", "Draw, release to shoot") : qsTranslate("RpgFpvOverlay", "Strike")], [hud.key_for("commander.secondary_action"), qsTranslate("RpgFpvOverlay", "Guard")], jump, [hud.key_for("commander.dodge"), qsTranslate("RpgFpvOverlay", "Dodge")], [hud.key_for("commander.sprint"), qsTranslate("RpgFpvOverlay", "Sprint")], [hud.key_for("global.toggle_control_mode"), qsTranslate("RpgFpvOverlay", "Army view")]];
+            return [[hud.key_for("commander.primary_action"), hud.bowStance ? qsTranslate("RpgFpvOverlay", "Draw, release to shoot") : qsTranslate("RpgFpvOverlay", "Strike")], [hud.key_for("commander.secondary_action"), hud.bowStance ? qsTranslate("RpgFpvOverlay", "Cancel draw") : qsTranslate("RpgFpvOverlay", "Guard")], jump, [hud.key_for("commander.dodge"), qsTranslate("RpgFpvOverlay", "Dodge")], [hud.key_for("commander.sprint"), qsTranslate("RpgFpvOverlay", "Sprint")], [hud.key_for("global.toggle_control_mode"), qsTranslate("RpgFpvOverlay", "Army view")]];
         default:
             return [];
         }
@@ -80,11 +80,6 @@ RpgPassing {
     Timer {
         id: firstRide
         interval: 6000
-    }
-
-    RpgSlip {
-        edgeSize: hud.scaled(2)
-        fillOpacity: 0.82
     }
 
     Flow {
@@ -107,7 +102,7 @@ RpgPassing {
                 width: Math.min(implicitWidth, controlsFlow.width)
                 key: modelData[0]
                 action: modelData[1]
-                color: hud.shade(hud.bone, 0.9)
+                lime: true
                 columnSpacing: hud.scaled(5)
                 keySize: hud.fontSize(Design.Typography.caption)
                 actionSize: hud.fontSize(Design.Typography.caption)

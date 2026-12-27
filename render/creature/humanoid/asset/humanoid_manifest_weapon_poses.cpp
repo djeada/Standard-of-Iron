@@ -497,15 +497,11 @@ void apply_bow_pose(Render::GL::HumanoidPoseController& ctrl,
                     bool power,
                     float phase,
                     Render::GL::HumanoidPose& pose) {
-  float const tension = power ? 1.8F : 1.0F;
   float const brace = smooth01(phase / 0.26F) - smooth01((phase - 0.72F) / 0.28F);
-  float const recoil =
-      smooth01((phase - 0.50F) / 0.09F) - smooth01((phase - 0.59F) / 0.36F);
-  pose.foot_l +=
-      QVector3D(-0.045F * brace, 0.20F * brace * (1.0F - brace), 0.11F * brace);
-  ctrl.crouch(tension * (0.045F * brace - 0.020F * recoil));
-  ctrl.tilt_torso(tension * (0.045F * brace - 0.13F * recoil),
-                  -0.12F * tension * brace);
+  // Step with the bow shoulder. Keep the head still through the release.
+  pose.foot_r +=
+      QVector3D(0.035F * brace, 0.12F * brace * (1.0F - brace), 0.145F * brace);
+  ctrl.crouch((power ? 0.038F : 0.022F) * brace);
   ctrl.aim_bow(phase);
 }
 

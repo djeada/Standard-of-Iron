@@ -9,6 +9,7 @@
 #include <memory>
 #include <unordered_map>
 #include <utility>
+#include <vector>
 
 #include "render/gl/shader.h"
 #include "utils/resource_utils.h"
@@ -36,6 +37,19 @@ public:
     Shader* raw = sh.get();
     m_named.emplace(name, std::move(sh));
     return raw;
+  }
+
+  // Its programs that nothing was drawn with yet.
+  [[nodiscard]] auto cold() const -> std::vector<Shader*> {
+    std::vector<Shader*> programs;
+    for (const auto* const group : {&m_named, &m_by_path}) {
+      for (const auto& [name, shader] : *group) {
+        if (shader->is_cold()) {
+          programs.push_back(shader.get());
+        }
+      }
+    }
+    return programs;
   }
 
   auto get(const QString& name) const -> Shader* {

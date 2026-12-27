@@ -6,7 +6,7 @@ ColumnLayout {
     id: root
 
     property string heading: ""
-    property color heading_color: Design.Theme.accent
+    property color heading_color: Design.Theme.rubric
     property string marker: Design.Icons.objective
     property var lines: []
 
@@ -44,7 +44,7 @@ ColumnLayout {
                 Layout.fillWidth: true
                 text: modelData
                 textFormat: Text.PlainText
-                color: Design.Theme.textPrimary
+                color: Design.Theme.ink
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.body
                 wrapMode: Text.WordWrap

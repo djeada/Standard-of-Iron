@@ -1,8 +1,6 @@
 #include <QCoreApplication>
 #include <QDebug>
-#include <QDir>
 #include <QEventLoop>
-#include <QFileInfo>
 #include <QTimer>
 
 #include <memory>
@@ -48,21 +46,6 @@
 #include "game/systems/victory_service.h"
 #include "render/ground/terrain_scatter_manager.h"
 #include "render/scene/scene_renderer.h"
-#include "utils/resource_utils.h"
-
-namespace {
-
-auto portable_replay_reference(const QString& path) -> QString {
-  const QDir assets(
-      Utils::Resources::resolve_resource_path(QStringLiteral(":/assets")));
-  const QString relative = assets.relativeFilePath(QFileInfo(path).absoluteFilePath());
-  if (!QDir::isAbsolutePath(relative) && !relative.startsWith(QStringLiteral("../"))) {
-    return QStringLiteral(":/assets/") + relative;
-  }
-  return path;
-}
-
-} // namespace
 
 void GameEngine::launch_match(const App::Core::MatchLaunch& launch) {
   if (renderer_has_failed()) {
@@ -84,10 +67,9 @@ void GameEngine::launch_match(const App::Core::MatchLaunch& launch) {
     set_game_speed(App::Core::GameSpeed::k_default);
   }
   m_replay->note_launch({.kind = launch.kind,
-                         .reference = launch.kind == QLatin1String("campaign-mission")
-                                          ? launch.reference
-                                          : portable_replay_reference(launch.reference),
+                         .reference = launch.reference,
                          .player_configs = launch.player_configs,
+                         .starting_gold = launch.starting_gold,
                          .difficulty = launch.difficulty,
                          .record_match = launch.record_replay,
                          .record_view = launch.record_replay_view});
@@ -99,8 +81,6 @@ auto GameEngine::can_load_world() const -> bool {
 }
 
 void GameEngine::start_skirmish_internal(const App::Core::MatchLaunch& launch) {
-  const auto& map_path = launch.map_path;
-  const auto& player_configs = launch.player_configs;
   auto world_freeze = std::make_shared<WorldFreeze>(*this);
   if (!world_freeze->acquired()) {
     set_error(world_freeze_refused_message());
@@ -111,13 +91,13 @@ void GameEngine::start_skirmish_internal(const App::Core::MatchLaunch& launch) {
   reset_preload_interaction_state();
   reset_mission_runtime_state();
 
-  m_level.map_path = map_path;
-  m_level.map_name = map_path;
+  m_level.map_path = launch.map_path;
+  m_level.map_name = launch.map_path;
 
   if (launch.kind == QLatin1String("skirmish")) {
     m_session->set_match_mode(Game::Session::skirmish_mode(launch.economy_only));
     if (m_campaign_manager) {
-      m_campaign_manager->set_skirmish_context(map_path);
+      m_campaign_manager->set_skirmish_context(launch.map_path);
     }
   } else {
     m_session->set_match_mode(Game::Session::MatchMode::Mission);
@@ -134,13 +114,13 @@ void GameEngine::start_skirmish_internal(const App::Core::MatchLaunch& launch) {
     return;
   }
 
-  const quint64 load = begin_match_loading(map_path);
-  QTimer::singleShot(50, this, [this, map_path, player_configs, load, world_freeze]() {
+  const quint64 load = begin_match_loading(launch.map_path);
+  QTimer::singleShot(50, this, [this, launch, load, world_freeze]() {
     if (load != m_loading_overlay.current_load()) {
       return;
     }
     preload_mission_audio();
-    complete_match_load(map_path, player_configs);
+    complete_match_load(launch);
   });
 }
 
@@ -218,8 +198,7 @@ void GameEngine::fail_loading(const QString& error) {
   emit is_loading_changed();
 }
 
-void GameEngine::complete_match_load(const QString& map_path,
-                                     const QVariantList& player_configs) {
+void GameEngine::complete_match_load(const App::Core::MatchLaunch& launch) {
   if (renderer_has_failed()) {
     if (m_loading_overlay.active()) {
       end_match_after_failed_load();
@@ -239,7 +218,7 @@ void GameEngine::complete_match_load(const QString& map_path,
     m_hover_tracker->update_hover(-1, -1, *m_world, *m_client.active_camera, 0, 0);
   }
 
-  const auto load_effects = load_match_world(map_path, player_configs);
+  const auto load_effects = load_match_world(launch);
 
   if (load_effects.updated_player_id != m_selected_player_id) {
     m_selected_player_id = load_effects.updated_player_id;
@@ -259,8 +238,7 @@ void GameEngine::complete_match_load(const QString& map_path,
   m_client.local_owner_id = load_effects.updated_player_id;
   m_audio->coordinator().configure_audio_manifest_mappings(m_client.local_owner_id);
 
-  configure_loaded_match(
-      map_path, player_configs, load_effects.resolved_player_configs);
+  configure_loaded_match(launch, load_effects.resolved_player_configs);
   if (!seek_loaded_replay()) {
     end_match_after_failed_load();
     set_error(
@@ -272,8 +250,7 @@ void GameEngine::complete_match_load(const QString& map_path,
   }
 }
 
-auto GameEngine::load_match_world(const QString& map_path,
-                                  const QVariantList& player_configs)
+auto GameEngine::load_match_world(const App::Core::MatchLaunch& launch)
     -> App::Core::PerformSkirmishLoadEffects {
   const auto rules = m_session->rules();
   const auto* replay_header = m_replay->pending_header();
@@ -286,8 +263,8 @@ auto GameEngine::load_match_world(const QString& map_path,
       {*m_world,
        m_level,
        m_entity_cache,
-       map_path,
-       player_configs,
+       launch.map_path,
+       launch.player_configs,
        selected_player_id,
        scene_context(),
        rules.is_skirmish(),
@@ -298,12 +275,12 @@ auto GameEngine::load_match_world(const QString& map_path,
        }});
 }
 
-void GameEngine::configure_loaded_match(const QString& map_path,
-                                        const QVariantList& player_configs,
+void GameEngine::configure_loaded_match(const App::Core::MatchLaunch& launch,
                                         const QVariantList& resolved_player_configs) {
   m_mission->runtime.set_difficulty(App::Mission::MissionRuntime::resolve_difficulty(
       m_campaign_manager.get(),
-      resolved_player_configs.isEmpty() ? player_configs : resolved_player_configs));
+      resolved_player_configs.isEmpty() ? launch.player_configs
+                                        : resolved_player_configs));
   const auto& difficulty = m_mission->runtime.difficulty();
   // Every player of a shared match must scale the forces and the stock from the
   // same seat, which is the host's.
@@ -315,13 +292,13 @@ void GameEngine::configure_loaded_match(const QString& map_path,
   {
     const Engine::Core::ScopedStartupPhase phase("audio.mission_ambience");
     m_audio->coordinator().apply_mission_ambience(
-        m_mission->current_definition(), map_path, m_client.local_owner_id);
+        m_mission->current_definition(), launch.map_path, m_client.local_owner_id);
   }
 
   {
     const Engine::Core::ScopedStartupPhase phase("mission.commander_setup");
     m_mission->runtime.apply_skirmish_commander_setup(m_mission->binding(),
-                                                      player_configs);
+                                                      launch.player_configs);
   }
   {
     const Engine::Core::ScopedStartupPhase phase("mission.setup");
@@ -332,12 +309,10 @@ void GameEngine::configure_loaded_match(const QString& map_path,
     const auto* header = m_replay->pending_header();
     m_mission->equip_commander(m_save_load_service, header ? &header->launch : nullptr);
   }
-  std::optional<int> replay_starting_gold;
-  if (shared != nullptr) {
-    replay_starting_gold = shared->lobby.starting_gold;
-  } else if (const auto* header = m_replay->pending_header();
-             header != nullptr && header->launch.contains("starting_gold")) {
-    replay_starting_gold = header->launch.value("starting_gold").toInt(-1);
+  int starting_gold = launch.starting_gold;
+  if (const auto* header = m_replay->pending_header();
+      header != nullptr && header->launch.contains("starting_gold")) {
+    starting_gold = header->launch.value("starting_gold").toInt(-1);
   }
   App::Core::SkirmishRuntimeCoordinator::initialize_player_resources(
       {*m_session,
@@ -345,7 +320,7 @@ void GameEngine::configure_loaded_match(const QString& map_path,
        anchor_owner,
        m_mission->authored_definition(),
        &difficulty,
-       replay_starting_gold});
+       starting_gold});
   m_mission->configure_victory();
 
   m_mission->runtime.publish_stages(m_mission->binding());

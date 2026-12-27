@@ -106,7 +106,6 @@ Item {
 
         width: Math.min(parent.width * 0.72, Design.Metrics.space24 * 54)
         height: Math.min(parent.height * 0.86, Design.Metrics.space24 * 36, content_column.implicitHeight + Design.Metrics.space24 * 2)
-        anchors.centerIn: parent
         accessibleName: qsTr("Load game")
 
         ColumnLayout {
@@ -127,9 +126,10 @@ Item {
                 }
             }
 
-            Design.IronPlate {
+            Design.IronWell {
                 Layout.fillWidth: true
                 visible: !root.storage_ready || (root.saves && root.saves.recovered_database_path !== "")
+                ruled: true
                 edge: Design.Theme.danger
                 edgeWidth: Design.Metrics.borderFocus
                 implicitHeight: storage_notice.implicitHeight + Theme.spacingMedium * 2
@@ -142,7 +142,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.margins: Theme.spacingMedium
                     text: !root.storage_ready ? qsTr("Saves are unavailable: %1").arg(root.saves ? root.saves.storage_error : "") : qsTr("The save database could not be read and a new one was started. Your previous file was kept at %1.").arg(root.saves ? root.saves.recovered_database_path : "")
-                    color: Design.Theme.textPrimary
+                    color: Design.Theme.ink
                     font.pixelSize: Design.Typography.body
                     wrapMode: Text.WordWrap
                 }
@@ -291,7 +291,7 @@ Item {
 
                 Label {
                     text: root.status_message
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     font.pixelSize: Design.Typography.body
                     Layout.fillWidth: true
                     elide: Label.ElideMiddle
@@ -356,7 +356,7 @@ Item {
 
                 Label {
                     text: qsTr("Save files found in the exports folder:")
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     font.pixelSize: Design.Typography.body
                     Layout.fillWidth: true
                     wrapMode: Text.WordWrap
@@ -390,7 +390,7 @@ Item {
 
                         Label {
                             text: model.name
-                            color: Design.Theme.textPrimary
+                            color: Design.Theme.ink
                             font.pixelSize: Design.Typography.body
                             Layout.fillWidth: true
                             elide: Label.ElideMiddle
@@ -411,7 +411,7 @@ Item {
 
                 Label {
                     text: qsTr("No importable save files were found.")
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     font.pixelSize: Design.Typography.body
                     visible: importModel.count === 0
                     Layout.fillWidth: true

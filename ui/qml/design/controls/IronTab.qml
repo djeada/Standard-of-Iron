@@ -15,7 +15,7 @@ TabButton {
 
     contentItem: Text {
         text: tab.text
-        color: tab.checked ? Design.Theme.accent : tab.hovered ? Design.Theme.textPrimary : Design.Theme.textSecondary
+        color: tab.checked ? Design.Theme.rubric : tab.hovered ? Design.Theme.ink : Design.Theme.inkMuted
         font.family: Design.Typography.family
         font.pixelSize: tab.fontSize
         font.weight: tab.checked ? Design.Typography.medium : Design.Typography.regular

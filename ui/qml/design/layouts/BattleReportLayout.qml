@@ -49,7 +49,7 @@ FocusScope {
 
     readonly property real sheetWidth: Math.max(0, Math.min(root.width - Design.Metrics.space24 * 2, Design.Metrics.space24 * 44))
     readonly property bool compact: root.sheetWidth < Design.Metrics.space24 * 31
-    readonly property real figureCellWidth: Math.round(Design.Metrics.space24 * 3.2)
+    readonly property real figureCellWidth: Math.round(Design.Metrics.space24 * 3.5)
     readonly property real scoreCellWidth: Math.round(Design.Metrics.space24 * 4.4)
 
     readonly property var visibleColumns: {
@@ -171,7 +171,7 @@ FocusScope {
             return army.accent;
         if (army && army.factionId)
             return Design.FactionTheme.accentFor(army.factionId);
-        return Design.Theme.borderSubtle;
+        return Design.Theme.lineFaint;
     }
 
     function class_label(key) {
@@ -236,8 +236,8 @@ FocusScope {
 
     Rectangle {
         anchors.fill: parent
-        color: Design.Theme.backgroundDeep
-        opacity: 0.94
+        color: Design.Theme.night
+        opacity: 0.45
 
         MouseArea {
             anchors.fill: parent
@@ -247,19 +247,16 @@ FocusScope {
         }
     }
 
-    Design.IronPanel {
+    Design.IronScreenFrame {
         id: sheet
 
         objectName: "battleReportSheet"
 
-        readonly property real chromeHeight: footerRule.height + reportFooter.height + Design.Metrics.space16 * 2 + Design.Metrics.space12 * 2
+        readonly property real chromeHeight: footerRule.height + reportFooter.height + Design.Metrics.space16 * 2 + framePadding * 2
 
-        anchors.centerIn: parent
+        framePadding: Design.Metrics.space24
         width: root.sheetWidth
         height: Math.max(0, Math.min(root.height - Design.Metrics.space24 * 2, sheetColumn.implicitHeight + sheet.chromeHeight))
-        raised: true
-        border.color: root.tone
-        border.width: Design.Metrics.borderFocus
         accessibleName: root.headline
 
         Flickable {
@@ -345,7 +342,7 @@ FocusScope {
                             width: parent.width
                             visible: root.subtitle !== ""
                             text: root.subtitle
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.body
                             wrapMode: Text.WordWrap
@@ -357,7 +354,7 @@ FocusScope {
                             width: parent.width
                             visible: root.missionName !== ""
                             text: root.missionName
-                            color: Design.Theme.textDisabled
+                            color: Design.Theme.inkFaint
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             elide: Text.ElideRight
@@ -370,7 +367,7 @@ FocusScope {
                         anchors.right: parent.right
                         anchors.top: headlineColumn.top
                         visible: root.durationText !== ""
-                        tone: Design.Theme.textSecondary
+                        tone: Design.Theme.inkMuted
                         text: root.durationText
                     }
                 }
@@ -386,7 +383,7 @@ FocusScope {
 
                     Text {
                         text: qsTr("YOUR COMMAND")
-                        color: Design.Theme.textSecondary
+                        color: Design.Theme.inkMuted
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         font.weight: Design.Typography.bold
@@ -415,10 +412,7 @@ FocusScope {
 
                                 width: tileRow.tileWidth
                                 height: tileColumn.implicitHeight + Design.Metrics.space16
-                                radius: Design.Metrics.radiusSmall
-                                color: Design.Theme.panelIron
-                                border.width: Design.Metrics.borderThin
-                                border.color: Design.Theme.borderSubtle
+                                color: "transparent"
                                 Accessible.role: Accessible.StaticText
                                 Accessible.name: tile.modelData.label + " " + root.figure(root.localArmy, tile.modelData.key)
 
@@ -439,7 +433,7 @@ FocusScope {
                                         Text {
                                             anchors.verticalCenter: parent.verticalCenter
                                             text: tile.modelData.glyph
-                                            color: Design.Theme.accent
+                                            color: Design.Theme.rubric
                                             font.family: Design.Typography.family
                                             font.pixelSize: Design.Typography.subheading
                                         }
@@ -448,7 +442,7 @@ FocusScope {
                                             anchors.verticalCenter: parent.verticalCenter
                                             width: parent.width - parent.spacing - Design.Typography.subheading
                                             text: root.figure(root.localArmy, tile.modelData.key)
-                                            color: Design.Theme.textPrimary
+                                            color: Design.Theme.ink
 
                                             font.family: Design.Typography.titleFamily
                                             font.pixelSize: Design.Typography.heading
@@ -464,21 +458,21 @@ FocusScope {
                                     Rectangle {
                                         width: parent.width
                                         height: Design.Metrics.space4
-                                        color: Design.Theme.backgroundDeep
+                                        color: Design.Theme.wash
                                         visible: root.armies.length > 1
 
                                         Rectangle {
                                             width: parent.width * root.share(tile.value, tile.best)
                                             height: parent.height
                                             radius: parent.radius
-                                            color: tile.modelData.grim ? Design.Theme.danger : Design.Theme.accent
+                                            color: tile.modelData.grim ? Design.Theme.danger : Design.Theme.rubric
                                         }
                                     }
 
                                     Text {
                                         width: parent.width
                                         text: tile.modelData.label
-                                        color: Design.Theme.textSecondary
+                                        color: Design.Theme.inkMuted
                                         font.family: Design.Typography.family
                                         font.pixelSize: Design.Typography.caption
                                         elide: Text.ElideRight
@@ -496,7 +490,7 @@ FocusScope {
 
                     Text {
                         text: qsTr("ARMIES OF THE FIELD")
-                        color: Design.Theme.textSecondary
+                        color: Design.Theme.inkMuted
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         font.weight: Design.Typography.bold
@@ -519,20 +513,25 @@ FocusScope {
                                 delegate: Text {
                                     required property var modelData
 
+                                    anchors.bottom: parent.bottom
                                     width: root.figureCellWidth
+                                    leftPadding: Design.Metrics.space8
                                     text: modelData.label
-                                    color: Design.Theme.textDisabled
+                                    color: Design.Theme.inkFaint
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.caption
                                     horizontalAlignment: Text.AlignRight
+                                    wrapMode: Text.WordWrap
+                                    maximumLineCount: 3
                                     elide: Text.ElideRight
                                 }
                             }
 
                             Text {
+                                anchors.bottom: parent.bottom
                                 width: root.scoreCellWidth
                                 text: qsTr("Score")
-                                color: Design.Theme.accent
+                                color: Design.Theme.rubric
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.caption
                                 font.weight: Design.Typography.bold
@@ -546,9 +545,9 @@ FocusScope {
                             anchors.leftMargin: Design.Metrics.space4 + Design.Metrics.space12
                             anchors.right: headerRow.left
                             anchors.rightMargin: Design.Metrics.space12
-                            anchors.verticalCenter: headerRow.verticalCenter
+                            anchors.bottom: headerRow.bottom
                             text: qsTr("Army")
-                            color: Design.Theme.textDisabled
+                            color: Design.Theme.inkFaint
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             elide: Text.ElideRight
@@ -570,10 +569,9 @@ FocusScope {
 
                             width: sheetColumn.width
                             height: rowBody.implicitHeight + Design.Metrics.space16
-                            radius: Design.Metrics.radiusSmall
-                            color: armyRow.modelData.isLocal ? Design.Theme.backgroundRaised : "transparent"
+                            color: armyRow.modelData.isLocal ? Design.Theme.wash : "transparent"
                             border.width: armyRow.modelData.isLocal ? Design.Metrics.borderThin : 0
-                            border.color: Design.Theme.borderStrong
+                            border.color: Design.Theme.line
                             Accessible.role: Accessible.StaticText
                             Accessible.name: armyRow.modelData.name + " " + root.verdict(armyRow.modelData)
                             Accessible.description: root.spoken_figures(armyRow.modelData)
@@ -607,7 +605,7 @@ FocusScope {
                                 anchors.bottom: parent.bottom
                                 height: Design.Metrics.borderThin
                                 visible: armyRow.index < root.armies.length - 1
-                                color: Design.Theme.borderSubtle
+                                color: Design.Theme.lineFaint
                                 opacity: 0.35
                             }
 
@@ -652,7 +650,7 @@ FocusScope {
                                             anchors.verticalCenter: parent.verticalCenter
                                             width: Math.min(implicitWidth, parent.width - (youBadge.visible ? youBadge.width + parent.spacing : 0))
                                             text: armyRow.modelData.name
-                                            color: Design.Theme.textPrimary
+                                            color: Design.Theme.ink
                                             font.family: Design.Typography.displayFamily
                                             font.pixelSize: Design.Typography.subheading
                                             font.weight: Design.Typography.bold
@@ -686,7 +684,7 @@ FocusScope {
                                             width: Math.min(implicitWidth, parent.width / 2)
                                             visible: text !== ""
                                             text: armyRow.modelData.factionName ? armyRow.modelData.factionName : ""
-                                            color: Design.Theme.textDisabled
+                                            color: Design.Theme.inkFaint
                                             font.family: Design.Typography.family
                                             font.pixelSize: Design.Typography.caption
                                             elide: Text.ElideRight
@@ -710,7 +708,7 @@ FocusScope {
                                             objectName: "battleReportFigure"
                                             width: root.figureCellWidth
                                             text: root.figure(armyRow.modelData, modelData.key)
-                                            color: Design.Theme.textPrimary
+                                            color: Design.Theme.ink
                                             font.family: Design.Typography.family
                                             font.pixelSize: Design.Typography.label
                                             font.weight: Design.Typography.medium
@@ -725,7 +723,7 @@ FocusScope {
                                         objectName: "battleReportScore"
                                         width: root.scoreCellWidth
                                         text: root.figure(armyRow.modelData, "score")
-                                        color: Design.Theme.accent
+                                        color: Design.Theme.rubric
                                         font.family: Design.Typography.titleFamily
                                         font.pixelSize: Design.Typography.subheading
                                         font.weight: Design.Typography.bold
@@ -746,7 +744,7 @@ FocusScope {
                         width: parent.width
                         visible: root.wildLosses > 0
                         text: qsTr("%1 fell to wild beasts and the restless dead, and are credited to no army.").arg(Design.Numerals.grouped(root.wildLosses))
-                        color: Design.Theme.textDisabled
+                        color: Design.Theme.inkFaint
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         wrapMode: Text.WordWrap
@@ -761,7 +759,7 @@ FocusScope {
 
                     Text {
                         text: qsTr("COURSE OF THE BATTLE")
-                        color: Design.Theme.textSecondary
+                        color: Design.Theme.inkMuted
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         font.weight: Design.Typography.bold
@@ -793,7 +791,7 @@ FocusScope {
 
                     Text {
                         text: qsTr("YOUR MOST EFFECTIVE ARMS")
-                        color: Design.Theme.textSecondary
+                        color: Design.Theme.inkMuted
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         font.weight: Design.Typography.bold
@@ -818,7 +816,7 @@ FocusScope {
                                 width: Design.A11y.scaled(110)
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: (killRow.index === 0 ? Design.Icons.objective + " " : "") + killRow.modelData.label
-                                color: killRow.index === 0 ? Design.Theme.accent : Design.Theme.textPrimary
+                                color: killRow.index === 0 ? Design.Theme.rubric : Design.Theme.ink
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.label
                                 font.weight: killRow.index === 0 ? Design.Typography.bold : Design.Typography.regular
@@ -842,7 +840,7 @@ FocusScope {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: Design.A11y.scaled(190)
                                 text: root.efficiency_text(killRow.modelData)
-                                color: Design.Theme.textSecondary
+                                color: Design.Theme.inkMuted
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.label
                                 horizontalAlignment: Text.AlignRight
@@ -860,7 +858,7 @@ FocusScope {
 
                     Text {
                         text: qsTr("YOUR LOSSES BY ARM")
-                        color: Design.Theme.textSecondary
+                        color: Design.Theme.inkMuted
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         font.weight: Design.Typography.bold
@@ -884,7 +882,7 @@ FocusScope {
                                 width: Design.A11y.scaled(110)
                                 anchors.verticalCenter: parent.verticalCenter
                                 text: classRow.modelData.label
-                                color: Design.Theme.textPrimary
+                                color: Design.Theme.ink
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.label
                                 elide: Text.ElideRight
@@ -907,7 +905,7 @@ FocusScope {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: root.figureCellWidth
                                 text: Design.Numerals.grouped(classRow.modelData.men)
-                                color: Design.Theme.textSecondary
+                                color: Design.Theme.inkMuted
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.label
                                 horizontalAlignment: Text.AlignRight
@@ -923,10 +921,8 @@ FocusScope {
                     height: commanderColumn.implicitHeight + Design.Metrics.space12 * 2
                     color: "transparent"
 
-                    Design.IronPlate {
+                    Design.IronWell {
                         anchors.fill: parent
-                        fill: Design.Theme.panelLeather
-                        chamfer: Design.Metrics.chamferSmall
                     }
 
                     Column {
@@ -940,7 +936,7 @@ FocusScope {
 
                         Text {
                             text: qsTr("YOUR COMMANDER, IN PERSON")
-                            color: Design.Theme.accent
+                            color: Design.Theme.rubric
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             font.weight: Design.Typography.bold
@@ -950,7 +946,7 @@ FocusScope {
                             objectName: "battleReportCommanderFigures"
                             width: parent.width
                             text: root.commander_summary(root.localArmy)
-                            color: Design.Theme.textPrimary
+                            color: Design.Theme.ink
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.label
                             wrapMode: Text.WordWrap
@@ -984,7 +980,7 @@ FocusScope {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: !root.compact
                 text: qsTr("Esc closes the report")
-                color: Design.Theme.textDisabled
+                color: Design.Theme.inkFaint
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.caption
                 elide: Text.ElideRight

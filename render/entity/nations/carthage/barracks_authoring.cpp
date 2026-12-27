@@ -1,29 +1,24 @@
 #include "render/entity/nations/carthage/barracks_authoring.h"
 
-#include <QMatrix4x4>
+#include <QVector2D>
 #include <QVector3D>
 
 #include <algorithm>
 #include <array>
-#include <cmath>
+#include <span>
 
-#include "game/core/component.h"
-#include "game/visuals/team_colors.h"
+#include "game/visuals/town_layout.h"
+#include "render/entity/armoury.h"
 #include "render/entity/basin.h"
-#include "render/entity/building_archetype_desc.h"
-#include "render/entity/building_archetype_library.h"
 #include "render/entity/building_battlements.h"
 #include "render/entity/building_decay.h"
 #include "render/entity/building_ornaments.h"
-#include "render/entity/building_state.h"
-#include "render/entity/garrison_facade.h"
-#include "render/entity/market_goods.h"
+#include "render/entity/building_outlines.h"
+#include "render/entity/lot_parts.h"
+#include "render/entity/market_lot.h"
 #include "render/entity/nation_motifs.h"
-#include "render/entity/nations/carthage/building_palette.h"
 #include "render/entity/pottery.h"
-#include "render/frame/render_archetype.h"
-#include "render/geom/primitives.h"
-#include "render/math/math_utils.h"
+#include "render/entity/town_dress.h"
 
 namespace Render::GL::Carthage {
 
@@ -31,723 +26,551 @@ using namespace barracks_detail;
 
 namespace {
 
-constexpr std::uint8_t k_team_slot = 0;
+// The drawn masses are the ones the commander collides with.
+namespace Fort = Game::Visuals::Town::PunicBarracksLot;
 
-constexpr auto k_mask_intact = k_building_state_mask_intact;
-constexpr auto k_mask_normal = BuildingStateMask::Normal;
-
-constexpr float k_pi = 3.14159265F;
-const QVector3D k_tyrian_cloth =
-    (BuildingPalette::k_indigo + BuildingPalette::k_oxblood) * 0.30F;
-
-namespace Lot = Game::Visuals::Town::PunicBarracksLot;
-
-constexpr float k_keep_hx = Lot::k_keep_half_x;
-constexpr float k_keep_z0 = Lot::k_keep_rear;
-constexpr float k_keep_z1 = Lot::k_keep_front;
-constexpr float k_keep_plinth_top = 0.62F;
-constexpr float k_keep_ashlar_top = 1.45F;
-
-constexpr float k_tower_r = 0.34F;
-constexpr float k_tower_top = 2.30F;
-
-constexpr float k_donjon_hx = Lot::k_donjon_half_x;
-constexpr float k_donjon_z0 = Lot::k_donjon_rear;
-constexpr float k_donjon_z1 = Lot::k_donjon_front;
-constexpr float k_donjon_top = Lot::k_donjon_top;
-
-constexpr float k_gate_hx = Lot::k_gate_half_x;
-constexpr float k_gate_z0 = k_keep_z1;
-constexpr float k_gate_z1 = Lot::k_gate_front;
-constexpr float k_lintel_top = 1.42F;
-constexpr float k_gate_top = Lot::k_gate_top;
-
-struct Heights {
-  float keep;
-  float tower;
-  float donjon;
-  float gate;
-  bool destroyed;
-  bool damaged;
-};
-
-auto heights_for(BuildingState state) -> Heights {
-  switch (state) {
-  case BuildingState::Damaged:
-    return {1.74F, 1.96F, 2.46F, 2.00F, false, true};
-  case BuildingState::Destroyed:
-    return {0.72F, 0.88F, 0.0F, 0.92F, true, false};
-  case BuildingState::Normal:
-  default:
-    return {k_keep_top, k_tower_top, k_donjon_top, k_gate_top, false, false};
-  }
-}
-
-inline auto mid(float a, float b) -> float {
-  return (a + b) * 0.5F;
-}
-inline auto half(float a, float b) -> float {
-  return (b - a) * 0.5F;
-}
-
-void add_platform(BuildingArchetypeDesc& desc, const CarthagePalette& c) {
-  desc.add_box(
-      QVector3D(0.0F, 0.05F, 0.0F), QVector3D(1.92F, 0.05F, 1.62F), c.stone_dark);
-  desc.add_box(
-      QVector3D(0.0F, 0.12F, 0.0F), QVector3D(1.84F, 0.04F, 1.54F), c.sandstone_dark);
-  desc.add_box(
-      QVector3D(0.0F, 0.18F, 0.0F), QVector3D(1.78F, 0.04F, 1.48F), c.sandstone);
-
-  desc.add_box(
-      QVector3D(0.0F, 0.056F, 1.68F), QVector3D(0.86F, 0.04F, 0.20F), c.stone_dark);
-  desc.add_box(QVector3D(0.0F, 0.13F, 1.52F),
-               QVector3D(0.72F, 0.04F, 0.16F),
-               c.sandstone_dark,
-               k_mask_intact);
-
-  desc.add_box(QVector3D(0.0F, 0.20F, 1.38F),
-               QVector3D(0.60F, 0.04F, 0.12F),
-               c.sandstone,
-               k_mask_intact);
-
-  desc.add_box(QVector3D(0.0F, k_platform_top + 0.004F, 1.10F),
-               QVector3D(1.46F, 0.004F, 0.40F),
-               c.sandstone_dark,
-               k_mask_intact);
-}
-
+constexpr float k_ground = Fort::k_platform_top;
+// Its walls lean in over a foot of sandstone, like those of the watchtowers.
+constexpr float k_foot_top = 0.92F;
+constexpr float k_lean = 0.075F;
+constexpr float k_crown = 0.13F;
+constexpr float k_flare = 0.06F;
+constexpr float k_band = 0.065F;
 constexpr float k_merlon_half = 0.105F;
 constexpr float k_merlon_depth = 0.05F;
-constexpr float k_merlon_height = 0.24F;
-constexpr float k_cornice = 0.15F;
-constexpr float k_flare = 0.06F;
+constexpr float k_merlon_height = 0.23F;
 
-// One rounded merlon, the same on every roof line of the fort.
-void add_merlon(BuildingArchetypeDesc& desc,
-                const CarthagePalette& c,
-                const QVector3D& foot,
-                bool along_z,
-                BuildingStateMask states) {
-  Battlement::add_merlon(desc,
-                         Battlement::Crenel::Rounded,
-                         foot,
-                         along_z ? QVector3D(k_merlon_depth, 0.0F, k_merlon_half)
-                                 : QVector3D(k_merlon_half, 0.0F, k_merlon_depth),
-                         k_merlon_height,
-                         {c.sandstone_light, c.sandstone_light},
-                         states,
-                         along_z);
-}
+constexpr float k_keep_z = (Fort::k_keep_rear + Fort::k_keep_front) * 0.5F;
+constexpr float k_keep_half_z = (Fort::k_keep_front - Fort::k_keep_rear) * 0.5F;
+constexpr float k_donjon_z = (Fort::k_donjon_rear + Fort::k_donjon_front) * 0.5F;
+constexpr float k_donjon_half_z = (Fort::k_donjon_front - Fort::k_donjon_rear) * 0.5F;
 
-// A gorge cornice whose fillet tops out at `top`, and the pale roof inside it.
-void add_roof_line(BuildingArchetypeDesc& desc,
-                   const CarthagePalette& c,
-                   float cx,
-                   float cz,
-                   float hx,
-                   float hz,
-                   float top) {
-  Battlement::add_cavetto_cornice(desc,
-                                  QVector3D(cx, top - k_cornice, cz),
-                                  hx,
-                                  hz,
-                                  k_cornice,
-                                  k_flare,
-                                  c.plaster,
-                                  c.sandstone_light,
-                                  k_mask_intact);
-  desc.add_box(QVector3D(cx, top + 0.008F, cz),
-               QVector3D(hx - 0.04F, 0.008F, hz - 0.04F),
-               c.plaster_shade,
-               k_mask_intact);
-}
+constexpr float k_tower_half = 0.35F;
+constexpr float k_tower_top = 2.36F;
+// Where a tower has broken off.
+constexpr float k_tower_broken = 1.52F;
 
-auto slit(const CarthagePalette& c) -> Garrison::Window {
-  return {.03F, .15F, c.shadow, c.sandstone_dark, c.sandstone_light};
-}
+constexpr float k_gate_wall = 0.13F;
+constexpr std::array k_gate_way{Outline::Opening{-0.27F, 0.27F, 1.34F}};
+constexpr std::array k_roof_door{
+    Outline::Opening{-0.12F, 0.12F, Fort::k_keep_top + 0.47F}};
 
-void add_keep(BuildingArchetypeDesc& desc, const CarthagePalette& c, const Heights& h) {
-  BuildingPartMaterial const masonry(desc, k_building_material_stone);
-  const float cz = mid(k_keep_z0, k_keep_z1);
-  const float hz = half(k_keep_z0, k_keep_z1);
+constexpr float k_flight_half = 0.60F;
 
-  desc.add_box(QVector3D(0.0F, mid(k_platform_top, 0.42F), cz),
-               QVector3D(k_keep_hx + 0.11F, half(k_platform_top, 0.42F), hz + 0.11F),
-               c.stone_dark);
-  desc.add_box(
-      QVector3D(0.0F, mid(0.42F, k_keep_plinth_top), cz),
-      QVector3D(k_keep_hx + 0.055F, half(0.42F, k_keep_plinth_top), hz + 0.055F),
-      c.sandstone_dark);
+constexpr QVector3D k_clay{0.66F, 0.38F, 0.25F};
+constexpr QVector3D k_clay_dark{0.44F, 0.23F, 0.16F};
 
-  const float ashlar_top = std::min(h.keep, k_keep_ashlar_top);
-  desc.add_box(QVector3D(0.0F, mid(k_keep_plinth_top, ashlar_top), cz),
-               QVector3D(k_keep_hx, half(k_keep_plinth_top, ashlar_top), hz),
-               c.sandstone);
-  if (h.destroyed) {
-    for (const float px : {-1.00F, -0.40F, 0.40F, 1.00F}) {
-      desc.add_box(QVector3D(px, mid(k_keep_plinth_top, h.keep + 0.10F), k_keep_z1),
-                   QVector3D(0.06F, half(k_keep_plinth_top, h.keep + 0.10F), 0.03F),
-                   c.wood_dark,
-                   BuildingStateMask::Destroyed);
+// One square block of the fort.
+struct Block {
+  float x{0.0F};
+  float z{0.0F};
+  float half_x{1.0F};
+  float half_z{1.0F};
+};
+
+class FortBuilder {
+public:
+  FortBuilder(BuildingArchetypeDesc& desc, BuildingState state)
+      : m_parts(desc)
+      , m_desc(desc)
+      , m_dress(Dress::carthage_style())
+      , m_state(state) {}
+
+  void build() {
+    add_platform();
+    if (m_state == BuildingState::Destroyed) {
+      add_ruins();
+    } else {
+      add_keep();
+      add_towers();
+      add_donjon();
+      add_gatehouse();
+      add_roof_life();
     }
-    return;
+    Basin::add_trough(
+        m_desc, {-1.58F, k_ground, 1.16F}, {0.13F, 0.10F, 0.28F}, m_dress.stone);
+    add_ruin_dressing(m_desc,
+                      RuinDressing{.extent = QVector3D(1.46F, 0.0F, 1.28F),
+                                   .stone = m_dress.stone,
+                                   .stone_dark = m_dress.socle,
+                                   .timber = m_dress.timber_dark * 0.6F,
+                                   .ground_y = k_ground,
+                                   .scale = 1.25F,
+                                   .seed = 487});
   }
 
-  desc.add_box(
-      QVector3D(0.0F, mid(k_keep_ashlar_top, h.keep), cz),
-      QVector3D(k_keep_hx - 0.01F, half(k_keep_ashlar_top, h.keep), hz - 0.01F),
-      c.plaster,
-      k_mask_intact);
-  desc.add_box(QVector3D(0.0F, k_keep_ashlar_top + 0.05F, cz),
-               QVector3D(k_keep_hx + 0.008F, 0.022F, hz + 0.008F),
-               BuildingPalette::k_teal,
-               k_mask_intact);
-  desc.add_box(QVector3D(0.0F, k_keep_ashlar_top + 0.012F, cz),
-               QVector3D(k_keep_hx + 0.02F, 0.012F, hz + 0.02F),
-               c.sandstone_dark,
-               k_mask_intact);
-  add_roof_line(desc, c, 0.0F, cz, k_keep_hx, hz, h.keep + 0.02F);
+private:
+  [[nodiscard]] auto intact() const -> bool { return m_state == BuildingState::Normal; }
 
-  for (const float px : {-1.00F, -0.40F, 0.40F, 1.00F}) {
+  void add_platform() {
+    BuildingPartLabel const label(m_desc, "platform");
+    constexpr float k_step = 0.10F;
+    constexpr float k_front = 1.60F;
+    constexpr float k_rear = -1.62F;
+    {
+      BuildingPartMaterial const stone(m_desc, k_building_material_stone);
+      m_parts.box(-1.90F, 1.90F, 0.0F, k_step, k_rear, k_front, m_dress.stone_shade);
+      m_parts.box(-1.83F,
+                  1.83F,
+                  k_step,
+                  k_ground - 0.012F,
+                  k_rear + 0.07F,
+                  k_front - 0.07F,
+                  m_dress.stone);
+    }
+    Dress::add_paving(m_desc,
+                      m_dress,
+                      {.x0 = -1.82F,
+                       .x1 = 1.82F,
+                       .z0 = Fort::k_keep_front - 0.04F,
+                       .z1 = k_front - 0.08F,
+                       .foot = k_ground - 0.02F,
+                       .top = k_ground,
+                       .across = 10,
+                       .deep = 3,
+                       .seed = 13});
+    BuildingPartMaterial const stone(m_desc, k_building_material_stone);
+    for (int i = 0; i < 2; ++i) {
+      const auto down = static_cast<float>(i);
+      m_parts.box(-k_flight_half,
+                  k_flight_half,
+                  0.0F,
+                  k_ground - (k_ground / 3.0F * (down + 1.0F)),
+                  k_front - 0.08F,
+                  k_front + 0.09F + (0.12F * down),
+                  m_dress.trim);
+    }
+    // The fires of the city burn on both sides of the way up.
     for (const float side : {-1.0F, 1.0F}) {
-      const float z = side > 0.0F ? k_keep_z1 : k_keep_z0;
-      desc.add_box(
-          QVector3D(px, mid(k_keep_plinth_top, h.keep - 0.13F), z + side * 0.025F),
-          QVector3D(0.06F, half(k_keep_plinth_top, h.keep - 0.13F), 0.025F),
-          c.sandstone,
-          k_mask_intact);
+      constexpr float k_half = 0.11F;
+      constexpr float k_top = 0.56F;
+      const float crown = m_state == BuildingState::Destroyed ? 0.0F : 0.09F;
+      const QVector3D foot(side * (k_flight_half + k_half + 0.02F), 0.0F, 1.74F);
+      Dress::add_pillar(m_desc,
+                        m_dress,
+                        {.foot = foot,
+                         .half = k_half,
+                         .top = crown > 0.0F ? k_top : k_top * 0.7F,
+                         .socle = 0.10F,
+                         .crown = crown,
+                         .flare = 0.042F});
+      if (crown > 0.0F) {
+        Motif::add_fire_bowl(m_desc,
+                             foot + QVector3D(0.0F, k_top + crown, 0.0F),
+                             m_dress.punic(),
+                             1.15F);
+      }
     }
   }
-  for (const float pz : {-0.95F, -0.42F, 0.10F}) {
+
+  // Sandstone below, limewash above it, one leaning wall. Returns nothing above `top`.
+  void add_walls(const Block& block, float foot, float top) {
+    const auto middle = [&](float y) {
+      return QVector3D(block.x, y, block.z);
+    };
+    const float dado = std::min(top, k_foot_top);
+    if (foot < dado) {
+      BuildingPartMaterial const stone(m_desc, k_building_material_stone);
+      const float half_x = block.half_x + k_lean;
+      const float half_z = block.half_z + k_lean;
+      m_desc.add_tapered_box(middle((foot + dado) * 0.5F),
+                             {half_x, (dado - foot) * 0.5F, half_z},
+                             BuildingTaper{.top_x = (block.half_x + 0.012F) / half_x,
+                                           .top_z = (block.half_z + 0.012F) / half_z},
+                             m_dress.stone);
+      constexpr float k_socle = 0.10F;
+      m_desc.add_box(middle(foot + (k_socle * 0.5F)),
+                     {half_x + 0.018F, k_socle * 0.5F, half_z + 0.018F},
+                     m_dress.socle);
+    }
+    const float from = std::max(foot, dado);
+    if (from < top) {
+      BuildingPartMaterial const plaster(m_desc, k_building_material_limewash);
+      m_desc.add_palette_box(middle((from + top) * 0.5F),
+                             {block.half_x, (top - from) * 0.5F, block.half_z},
+                             k_lot_wall_slot);
+    }
+  }
+
+  // The painted band and the flaring crown under a flat roof whose floor lies at
+  // `deck`.
+  void add_roof_line(const Block& block, float deck) {
+    const float foot = deck - k_crown;
+    {
+      BuildingPartMaterial const paint(m_desc, k_building_material_limewash);
+      m_desc.add_palette_box(
+          {block.x, foot - (k_band * 0.5F), block.z},
+          {block.half_x + 0.010F, k_band * 0.5F, block.half_z + 0.010F},
+          k_lot_accent_slot);
+      m_desc.add_palette_box({block.x, deck, block.z},
+                             {block.half_x - 0.03F, 0.007F, block.half_z - 0.03F},
+                             k_lot_wall_slot);
+    }
+    BuildingPartMaterial const stone(m_desc, k_building_material_stone);
+    Dress::add_crown(m_desc,
+                     m_dress.head,
+                     {.foot = {block.x, foot, block.z},
+                      .half_x = block.half_x,
+                      .half_z = block.half_z,
+                      .height = k_crown,
+                      .flare = k_flare},
+                     m_dress.trim);
+  }
+
+  void add_merlon(const QVector3D& foot, bool along_z) {
+    BuildingPartMaterial const stone(m_desc, k_building_material_stone);
+    Battlement::add_merlon(m_desc,
+                           Battlement::Crenel::Rounded,
+                           foot,
+                           along_z ? QVector3D(k_merlon_depth, 0.0F, k_merlon_half)
+                                   : QVector3D(k_merlon_half, 0.0F, k_merlon_depth),
+                           k_merlon_height,
+                           {m_dress.trim, m_dress.trim},
+                           BuildingStateMask::All,
+                           along_z);
+  }
+
+  // Rounded merlons all round a roof, evenly spaced from corner to corner.
+  void
+  add_battlements(const Block& block, float deck, int per_x, int per_z, int fallen) {
+    const float edge_x = block.half_x + k_flare - k_merlon_depth;
+    const float edge_z = block.half_z + k_flare - k_merlon_depth;
+    const float reach_x = block.half_x + k_flare - k_merlon_half;
+    const float reach_z = block.half_z + k_flare - k_merlon_half;
+    int index = 0;
+    const auto stands = [&] {
+      return index++ % 5 >= fallen;
+    };
     for (const float side : {-1.0F, 1.0F}) {
-      desc.add_box(QVector3D(side * (k_keep_hx + 0.025F),
-                             mid(k_keep_plinth_top, h.keep - 0.13F),
-                             pz),
-                   QVector3D(0.025F, half(k_keep_plinth_top, h.keep - 0.13F), 0.06F),
-                   c.sandstone,
-                   k_mask_intact);
-    }
-  }
-  for (const float course_y : {0.90F, 1.18F}) {
-    desc.add_box(QVector3D(0.0F, course_y, cz),
-                 QVector3D(k_keep_hx + 0.008F, 0.006F, hz + 0.008F),
-                 c.sandstone_dark * 0.92F,
-                 k_mask_normal);
-  }
-
-  const auto opening = slit(c);
-  opening.add(desc, {0, 1.20F, k_keep_z0}, BuildingFacadePlane::XY, -1.F);
-  for (float side : {-1.F, 1.F}) {
-    const float z = side < 0.F ? k_keep_z0 : k_keep_z1;
-    for (float x : {-.70F, .70F}) {
-      opening.add(desc, {x, 1.20F, z}, BuildingFacadePlane::XY, side);
-    }
-    for (float sz : {-.70F, -.16F}) {
-      opening.add(desc, {side * k_keep_hx, 1.20F, sz}, BuildingFacadePlane::ZY, side);
+      for (int i = 0; i < per_x; ++i) {
+        const float t =
+            (static_cast<float>(i) / static_cast<float>(per_x - 1) * 2.0F) - 1.0F;
+        if (stands()) {
+          add_merlon({block.x + (t * reach_x), deck, block.z + (side * edge_z)}, false);
+        }
+      }
+      for (int i = 1; i + 1 < per_z; ++i) {
+        const float t =
+            (static_cast<float>(i) / static_cast<float>(per_z - 1) * 2.0F) - 1.0F;
+        if (stands()) {
+          add_merlon({block.x + (side * edge_x), deck, block.z + (t * reach_z)}, true);
+        }
+      }
     }
   }
 
-  // Towers hold the corners and the gatehouse the middle of the front, so
-  // the curtain between them carries only a few merlons.
-  const float merlon_foot = h.keep + 0.02F;
-  const float edge = k_flare - k_merlon_depth;
-  for (const float mx : {-0.76F, 0.76F}) {
-    add_merlon(desc, c, {mx, merlon_foot, k_keep_z1 + edge}, false, k_mask_intact);
-    add_merlon(desc,
-               c,
-               {mx, merlon_foot, k_keep_z0 - edge},
-               false,
-               mx < 0.0F ? k_mask_normal : k_mask_intact);
+  void add_light(float at, float sill, float half, float face, float out, int axis) {
+    Dress::add_window(m_desc,
+                      m_dress,
+                      {.at = at,
+                       .half = half,
+                       .sill = sill,
+                       .top = sill + 0.32F,
+                       .face = face,
+                       .out = out,
+                       .axis = axis,
+                       .frame = 0.032F,
+                       .proud = 0.022F});
   }
-  int seed = 11;
-  for (const float mz : {-0.86F, -0.42F, 0.02F}) {
+
+  void add_keep() {
+    BuildingPartLabel const label(m_desc, "keep");
+    const Block keep{0.0F, k_keep_z, Fort::k_keep_half_x, k_keep_half_z};
+    add_walls(keep, k_ground, Fort::k_keep_top - 0.02F);
+    add_roof_line(keep, Fort::k_keep_top);
     for (const float side : {-1.0F, 1.0F}) {
-      add_merlon(desc,
-                 c,
-                 {side * (k_keep_hx + edge), merlon_foot, mz},
-                 true,
-                 (seed++ % 3 == 0) ? k_mask_normal : k_mask_intact);
+      add_light(side * 0.76F, 1.20F, 0.055F, Fort::k_keep_front, 1.0F, 2);
+      add_light(side * 0.52F, 1.20F, 0.055F, Fort::k_keep_rear, -1.0F, 2);
+      const float face = side * Fort::k_keep_half_x;
+      for (const float z : {-0.74F, -0.10F}) {
+        add_light(z, 1.20F, 0.055F, face, side, 0);
+      }
+      Armoury::add_banner(m_desc,
+                          m_dress,
+                          {.at = k_keep_z,
+                           .half = 0.13F,
+                           .top = 1.68F,
+                           .length = 0.84F,
+                           .face = face,
+                           .out = side,
+                           .axis = 0});
+      // Between the corner towers, and on the front beside the gatehouse.
+      const float edge = Fort::k_keep_half_x + k_flare - k_merlon_depth;
+      for (const float z : {-0.84F, -0.42F, 0.0F}) {
+        if (intact() || side < 0.0F) {
+          add_merlon({side * edge, Fort::k_keep_top, z}, true);
+        }
+      }
+      add_merlon({side * 0.77F,
+                  Fort::k_keep_top,
+                  Fort::k_keep_front + k_flare - k_merlon_depth},
+                 false);
+      if (intact() || side < 0.0F) {
+        add_merlon({side * 0.52F,
+                    Fort::k_keep_top,
+                    Fort::k_keep_rear - k_flare + k_merlon_depth},
+                   false);
+      }
     }
   }
-}
 
-void add_towers(BuildingArchetypeDesc& desc,
-                const CarthagePalette& c,
-                const Heights& h) {
-  const std::array<QVector3D, 4> corners{QVector3D(-k_keep_hx, 0.0F, k_keep_z0),
-                                         QVector3D(k_keep_hx, 0.0F, k_keep_z0),
-                                         QVector3D(-k_keep_hx, 0.0F, k_keep_z1),
-                                         QVector3D(k_keep_hx, 0.0F, k_keep_z1)};
-  int seed = 31;
-  for (const QVector3D& corner : corners) {
-    const float x = corner.x();
-    const float z = corner.z();
-    const bool front = z > 0.0F;
-    const float top = h.tower + (front ? 0.0F : 0.06F);
-
-    const float base_half = k_tower_r + 0.10F;
-    const float lower_half = k_tower_r + 0.04F;
-    const float upper_half = k_tower_r;
-    const float lower_top = std::min(k_keep_ashlar_top, top);
-    desc.add_box(
-        QVector3D(x, mid(k_platform_top, k_keep_plinth_top), z),
-        QVector3D(base_half, half(k_platform_top, k_keep_plinth_top), base_half),
-        c.stone_dark);
-    desc.add_box(QVector3D(x, mid(k_keep_plinth_top, lower_top), z),
-                 QVector3D(lower_half, half(k_keep_plinth_top, lower_top), lower_half),
-                 c.sandstone);
-    if (top > lower_top) {
-      desc.add_box(QVector3D(x, mid(lower_top, top), z),
-                   QVector3D(upper_half, half(lower_top, top), upper_half),
-                   c.plaster);
-    }
-    if (h.destroyed) {
-      const float stub = 0.11F + (front ? 0.07F : 0.0F);
-      desc.add_rotated_box(QVector3D(x, top + stub, z),
-                           QVector3D(upper_half - 0.12F, stub, upper_half - 0.10F),
-                           QVector3D(0.0F, 14.0F, 0.0F),
-                           c.sandstone_dark,
-                           BuildingStateMask::Destroyed);
-      ++seed;
-      continue;
-    }
-
-    desc.add_box(QVector3D(x, k_keep_ashlar_top + 0.05F, z),
-                 QVector3D(lower_half + 0.008F, 0.05F, lower_half + 0.008F),
-                 BuildingPalette::k_teal,
-                 k_mask_intact);
-    const float crown = top + 0.05F;
-    add_roof_line(desc, c, x, z, upper_half, upper_half, crown);
-    Battlement::add_parapet(
-        desc,
-        Battlement::Crenel::Rounded,
-        Battlement::Parapet{
-            .center = QVector3D(x, crown, z),
-            .half_x = upper_half + k_flare,
-            .half_z = upper_half + k_flare,
-            .wall_thickness = k_merlon_depth,
-            .breast_height = 0.05F,
-            .merlon_height = k_merlon_height,
-            .corner_half = k_merlon_half,
-            .per_x = 0,
-            .per_z = 0,
-            .colors = {c.sandstone_light, c.sandstone_light},
-            .states = k_mask_intact,
-            .fallen = h.damaged ? (1U << (static_cast<unsigned>(seed) % 4U)) : 0U});
-
-    const float slit_x = x + (x > 0.0F ? 1.0F : -1.0F) * (lower_half + 0.004F);
-    desc.add_box(QVector3D(slit_x, 1.20F, z),
-                 QVector3D(0.02F, 0.15F, 0.03F),
-                 c.shadow,
-                 k_mask_intact);
-    const float slit_z = z + (front ? 1.0F : -1.0F) * (lower_half + 0.004F);
-    desc.add_box(QVector3D(x, 1.20F, slit_z),
-                 QVector3D(0.03F, 0.15F, 0.02F),
-                 c.shadow,
-                 k_mask_intact);
-
-    seed += 9;
-  }
-}
-
-void add_donjon(BuildingArchetypeDesc& desc,
-                const CarthagePalette& c,
-                const Heights& h) {
-  if (h.destroyed) {
-    return;
-  }
-  const float cz = mid(k_donjon_z0, k_donjon_z1);
-  const float hz = half(k_donjon_z0, k_donjon_z1);
-  const float base_y = h.keep - 0.02F;
-  const float top = h.donjon;
-  const float band_y = base_y + (top - base_y) * 0.55F;
-
-  desc.add_box(QVector3D(0.0F, mid(base_y, band_y), cz),
-               QVector3D(k_donjon_hx, half(base_y, band_y), hz),
-               c.sandstone,
-               k_mask_intact);
-  desc.add_box(QVector3D(0.0F, mid(band_y, top), cz),
-               QVector3D(k_donjon_hx - 0.01F, half(band_y, top), hz - 0.01F),
-               c.plaster,
-               k_mask_intact);
-  desc.add_box(QVector3D(0.0F, band_y + 0.03F, cz),
-               QVector3D(k_donjon_hx + 0.012F, 0.025F, hz + 0.012F),
-               BuildingPalette::k_teal,
-               k_mask_intact);
-  add_roof_line(desc, c, 0.0F, cz, k_donjon_hx, hz, top);
-  Battlement::add_parapet(
-      desc,
-      Battlement::Crenel::Rounded,
-      Battlement::Parapet{.center = QVector3D(0.0F, top, cz),
-                          .half_x = k_donjon_hx + k_flare,
-                          .half_z = hz + k_flare,
-                          .wall_thickness = k_merlon_depth,
-                          .breast_height = 0.05F,
-                          .merlon_height = k_merlon_height,
-                          .merlon_half_length = k_merlon_half,
-                          .corner_half = k_merlon_half,
-                          .per_x = 1,
-                          .per_z = 1,
-                          .colors = {c.sandstone_light, c.sandstone_light},
-                          .states = k_mask_intact,
-                          .fallen = h.damaged ? 0b0010'0100'0010U : 0U});
-
-  const auto opening = slit(c);
-  const float y = mid(base_y, band_y);
-  for (float side : {-1.F, 1.F}) {
-    opening.add(desc, {side * .28F, y, k_donjon_z1}, BuildingFacadePlane::XY, 1.F);
-    opening.add(desc, {side * k_donjon_hx, y, cz}, BuildingFacadePlane::ZY, side);
-  }
-  add_punic_tanit_relief(
-      desc,
-      QVector3D(0.0F, mid(base_y, top) - 0.02F, k_donjon_z1 + 0.012F),
-      BuildingFacadePlane::XY,
-      0.34F,
-      c.bronze,
-      c.brick_dark,
-      k_mask_intact);
-}
-
-void add_gatehouse(BuildingArchetypeDesc& desc,
-                   const CarthagePalette& c,
-                   const Heights& h) {
-  const float cz = mid(k_gate_z0, k_gate_z1);
-  const float hz = half(k_gate_z0, k_gate_z1);
-  const float pier_top = h.destroyed ? h.gate : h.gate - 0.02F;
-
-  for (const float side : {-1.0F, 1.0F}) {
-    const float px = side * mid(0.30F, k_gate_hx);
-    desc.add_box(QVector3D(px, mid(k_platform_top, pier_top), cz),
-                 QVector3D(half(0.30F, k_gate_hx), half(k_platform_top, pier_top), hz),
-                 c.sandstone);
-    desc.add_box(QVector3D(px, mid(k_platform_top, 0.50F), cz),
-                 QVector3D(half(0.30F, k_gate_hx) + 0.03F,
-                           half(k_platform_top, 0.50F),
-                           hz + 0.03F),
-                 c.stone_dark);
-    desc.add_box(QVector3D(side * (k_gate_hx - 0.05F),
-                           mid(k_platform_top, pier_top - 0.05F),
-                           k_gate_z1 + 0.02F),
-                 QVector3D(0.05F, half(k_platform_top, pier_top - 0.05F), 0.025F),
-                 c.sandstone_dark);
-  }
-
-  if (h.destroyed) {
-    return;
-  }
-
-  // Recess the doors beneath a continuous lintel carried by the two piers.
-  Garrison::add_door(desc,
-                     {0, k_platform_top, 1.00F},
-                     .30F,
-                     k_lintel_top - k_platform_top - .09F,
-                     c.sandstone_dark,
-                     c.wood,
-                     c.bronze);
-  desc.add_box({0, mid(k_lintel_top, h.gate), cz},
-               {k_gate_hx - .02F, half(k_lintel_top, h.gate), hz - .02F},
-               c.sandstone,
-               k_mask_intact);
-  desc.add_box({0, k_lintel_top - .045F, cz},
-               {.425F, .045F, hz + .018F},
-               c.stone_dark,
-               k_mask_intact);
-
-  add_roof_line(desc, c, 0.0F, cz, k_gate_hx, hz, h.gate);
-  desc.add_box(QVector3D(0.0F, k_keep_ashlar_top + 0.05F, cz),
-               QVector3D(k_gate_hx + 0.012F, 0.03F, hz + 0.012F),
-               BuildingPalette::k_teal,
-               k_mask_intact);
-
-  add_punic_tanit_relief(desc,
-                         QVector3D(0.0F, h.gate - 0.36F, k_gate_z1 + 0.012F),
-                         BuildingFacadePlane::XY,
-                         0.30F,
-                         c.bronze,
-                         c.brick_dark,
-                         k_mask_intact);
-
-  for (const float mx : {-1.0F, 0.0F, 1.0F}) {
-    add_merlon(desc,
-               c,
-               {mx * (k_gate_hx + k_flare - k_merlon_half),
-                h.gate,
-                k_gate_z1 + k_flare - k_merlon_depth},
-               false,
-               (mx == 0.0F) ? k_mask_normal : k_mask_intact);
-  }
-
-  const float awn_top_y = k_lintel_top - 0.02F;
-  const float awn_top_z = k_gate_z1 + 0.01F;
-  const float awn_low_y = 1.26F;
-  const float awn_low_z = 1.50F;
-  const float run = awn_low_z - awn_top_z;
-  const float drop = awn_top_y - awn_low_y;
-  const float tilt_deg = std::atan2(drop, run) * 180.0F / k_pi;
-  const float len = std::sqrt(run * run + drop * drop);
-  desc.add_rotated_box(
-      QVector3D(0.0F, mid(awn_top_y, awn_low_y), mid(awn_top_z, awn_low_z)),
-      QVector3D(0.52F, 0.012F, len * 0.5F),
-      QVector3D(tilt_deg, 0.0F, 0.0F),
-      k_tyrian_cloth,
-      k_mask_normal);
-  for (const float stripe_x : {-0.36F, 0.0F, 0.36F}) {
-    desc.add_rotated_box(QVector3D(stripe_x,
-                                   mid(awn_top_y, awn_low_y) + 0.012F,
-                                   mid(awn_top_z, awn_low_z)),
-                         QVector3D(0.05F, 0.006F, len * 0.5F - 0.01F),
-                         QVector3D(tilt_deg, 0.0F, 0.0F),
-                         c.saffron,
-                         k_mask_normal);
-  }
-  desc.add_palette_box(QVector3D(0.0F, awn_low_y - 0.06F, awn_low_z),
-                       QVector3D(0.52F, 0.06F, 0.008F),
-                       k_team_slot,
-                       k_mask_normal);
-  desc.add_box(QVector3D(0.0F, awn_low_y - 0.125F, awn_low_z),
-               QVector3D(0.52F, 0.012F, 0.010F),
-               c.bronze,
-               k_mask_normal);
-  for (const float px : {-0.50F, 0.50F}) {
-    desc.add_cylinder(QVector3D(px, k_platform_top, awn_low_z - 0.02F),
-                      QVector3D(px, awn_low_y + 0.02F, awn_low_z - 0.02F),
-                      0.022F,
-                      c.bronze,
-                      k_mask_normal);
-    desc.add_box(QVector3D(px, k_platform_top + 0.03F, awn_low_z - 0.02F),
-                 QVector3D(0.06F, 0.03F, 0.06F),
-                 c.stone_dark,
-                 k_mask_normal);
-  }
-}
-
-void add_drill_yard(BuildingArchetypeDesc& desc,
-                    const CarthagePalette& c,
-                    const Heights& h) {
-  const float rack_x = -0.95F;
-  const float rack_z = 1.12F;
-  for (const float dx : {-0.30F, 0.30F}) {
-    desc.add_box(QVector3D(rack_x + dx, mid(k_platform_top, 1.06F), rack_z),
-                 QVector3D(0.03F, half(k_platform_top, 1.06F), 0.03F),
-                 c.wood_dark,
-                 k_mask_intact);
-  }
-
-  desc.add_box(QVector3D(rack_x, 1.08F, rack_z),
-               QVector3D(0.34F, 0.02F, 0.03F),
-               c.wood_dark,
-               k_mask_intact);
-  desc.add_box(QVector3D(rack_x, k_platform_top + 0.06F, rack_z + 0.10F),
-               QVector3D(0.34F, 0.02F, 0.08F),
-               c.wood_dark,
-               k_mask_intact);
-  for (const float dx : {-0.24F, -0.14F, -0.04F, 0.06F, 0.16F, 0.26F}) {
-    desc.add_cylinder(QVector3D(rack_x + dx, k_platform_top, rack_z + 0.18F),
-                      QVector3D(rack_x + dx, k_platform_top + 1.75F, rack_z - 0.04F),
-                      0.012F,
-                      c.wood,
-                      k_mask_normal);
-    desc.add_cone(QVector3D(rack_x + dx, k_platform_top + 1.75F, rack_z - 0.04F),
-                  QVector3D(rack_x + dx, k_platform_top + 1.98F, rack_z - 0.07F),
-                  0.022F,
-                  c.bronze,
-                  k_mask_normal);
-  }
-
-  const float lean = 16.0F * k_pi / 180.0F;
-  int i = 0;
-  for (const float sx : {0.72F, 0.98F, 1.24F}) {
-    const float r = 0.17F;
-    const float cy = k_platform_top + r * std::cos(lean) + 0.005F;
-    const float cz = 1.02F + static_cast<float>(i) * 0.02F;
-    const QVector3D axis(0.0F, std::sin(lean), std::cos(lean));
-    const QVector3D center(sx, cy, cz);
-    desc.add_cylinder(
-        center - axis * 0.018F, center + axis * 0.018F, r, c.wood_dark, k_mask_normal);
-    desc.add_palette_cylinder(center + axis * 0.018F,
-                              center + axis * 0.030F,
-                              r - 0.012F,
-                              k_team_slot,
-                              k_mask_normal);
-    desc.add_cylinder(center + axis * 0.030F,
-                      center + axis * 0.040F,
-                      r * 0.55F,
-                      c.bronze,
-                      k_mask_normal);
-    desc.add_cylinder(center + axis * 0.040F,
-                      center + axis * 0.058F,
-                      r * 0.16F,
-                      c.bronze,
-                      k_mask_normal);
-    ++i;
-  }
-
-  const float post_x = 0.62F;
-  const float post_z = 1.40F;
-  desc.add_cylinder(
-      QVector3D(post_x, k_platform_top, post_z),
-      QVector3D(post_x, k_platform_top + (h.destroyed ? 0.50F : 1.42F), post_z),
-      0.05F,
-      c.wood);
-  desc.add_box(QVector3D(post_x, k_platform_top + 0.03F, post_z),
-               QVector3D(0.12F, 0.03F, 0.12F),
-               c.stone_dark);
-  desc.add_box(QVector3D(post_x + 0.16F, k_platform_top + 1.36F, post_z),
-               QVector3D(0.18F, 0.02F, 0.02F),
-               c.wood_dark,
-               k_mask_intact);
-  desc.add_cylinder(QVector3D(post_x + 0.30F, k_platform_top + 1.36F, post_z),
-                    QVector3D(post_x + 0.30F, k_platform_top + 1.08F, post_z),
-                    0.008F,
-                    c.sack * 0.7F,
-                    k_mask_normal);
-  // The rope ties into the gathered neck of a stuffed practice bag.
-  add_market_sack(desc,
-                  {post_x + .30F, k_platform_top + .70F, post_z},
-                  .11F,
-                  .415F,
-                  MarketGoodsPalette{.burlap = c.sack, .rope = c.wood_dark},
-                  {},
-                  false,
-                  k_mask_normal);
-  Basin::add_trough(desc,
-                    {-1.50F, k_platform_top, 1.10F},
-                    {.11F, .11F, .26F},
-                    c.stone_dark,
-                    {.28F, .40F, .46F});
-}
-
-void add_roof_canopy(BuildingArchetypeDesc& desc,
-                     const CarthagePalette& c,
-                     const Heights& h) {
-  if (h.destroyed || h.damaged) {
-    return;
-  }
-  const float deck_y = h.keep + 0.03F;
-  const float cx = 0.78F;
-  const float cz = 0.06F;
-  const float hx = 0.30F;
-  const float hz = 0.36F;
-  const float post_top = deck_y + 0.46F;
-  for (const float sx : {-hx, hx}) {
-    for (const float sz : {-hz, hz}) {
-      desc.add_cylinder(QVector3D(cx + sx, deck_y, cz + sz),
-                        QVector3D(cx + sx, post_top, cz + sz),
-                        0.018F,
-                        c.wood,
-                        k_mask_normal);
+  void add_towers() {
+    BuildingPartLabel const label(m_desc, "corner_towers");
+    for (const float x : {-1.0F, 1.0F}) {
+      for (const float z : {-1.0F, 1.0F}) {
+        const Block tower{x * Fort::k_keep_half_x,
+                          z > 0.0F ? Fort::k_keep_front : Fort::k_keep_rear,
+                          k_tower_half,
+                          k_tower_half};
+        const bool whole = intact() || x < 0.0F;
+        const float top =
+            whole ? k_tower_top : k_tower_broken - (z > 0.0F ? 0.0F : 0.22F);
+        add_walls(tower, k_ground, whole ? top - 0.02F : top);
+        if (!whole) {
+          add_broken_top(tower, top, static_cast<int>(z) + 7);
+          continue;
+        }
+        add_light(tower.x, 1.34F, 0.034F, tower.z + (z * k_tower_half), z, 2);
+        add_light(tower.z, 1.34F, 0.034F, tower.x + (x * k_tower_half), x, 0);
+        add_roof_line(tower, top);
+        add_battlements(tower, top, 3, 3, 0);
+        if (z > 0.0F) {
+          // Watch fires on the two towers that flank the gate.
+          Motif::add_punic_incense_stand(m_desc, {tower.x, top, tower.z}, 1.25F);
+        }
+      }
     }
   }
-  desc.add_box(QVector3D(cx, post_top + 0.01F, cz),
-               QVector3D(hx + 0.05F, 0.010F, hz + 0.05F),
-               k_tyrian_cloth,
-               k_mask_normal);
-  for (const float sz : {-0.22F, 0.0F, 0.22F}) {
-    desc.add_box(QVector3D(cx, post_top + 0.022F, cz + sz),
-                 QVector3D(hx + 0.04F, 0.004F, 0.05F),
-                 c.saffron,
-                 k_mask_normal);
-  }
-  desc.add_palette_box(QVector3D(cx, post_top - 0.04F, cz + hz + 0.05F),
-                       QVector3D(hx + 0.05F, 0.04F, 0.006F),
-                       k_team_slot,
-                       k_mask_normal);
-  // Water for the watch, out of the sun and clear of the canopy posts.
-  for (float side : {-1.F, 1.F}) {
-    const QVector3D foot(cx + side * .11F, deck_y, cz - .05F);
-    const bool tall = side > 0;
-    add_pottery(desc,
-                tall ? VesselForm::WaterJar : VesselForm::StoreJar,
-                foot,
-                foot + QVector3D(0, tall ? .30F : .21F, 0),
-                tall ? .07F : .102F,
-                BuildingPalette::k_brick,
-                c.brick_dark,
-                k_mask_normal);
-  }
-}
 
-auto build_barracks_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
-  CarthagePalette const c = make_palette(QVector3D(1.0F, 1.0F, 1.0F));
-  BuildingArchetypeDesc desc("carthage_barracks");
-  const Heights h = heights_for(state);
-
-  add_platform(desc, c);
-  add_keep(desc, c, h);
-  add_towers(desc, c, h);
-  add_donjon(desc, c, h);
-  add_gatehouse(desc, c, h);
-  if (state == BuildingState::Normal) {
-    // Watch fires burn on the two towers that flank the gate.
-    const Motif::Setter set(desc, state);
+  // Ragged courses where the upper half of a tower has come down.
+  void add_broken_top(const Block& block, float top, int seed) {
+    BuildingPartMaterial const plaster(m_desc, k_building_material_limewash);
     for (const float side : {-1.0F, 1.0F}) {
-      Motif::add_punic_incense_stand(
-          desc, set.at(side * k_keep_hx, k_keep_z1, h.tower + 0.2F), 1.25F);
+      const float high = 0.12F + (0.22F * decay_hash(seed + (side > 0.0F ? 1 : 0)));
+      const BuildingOutline ragged =
+          Outline::broken_off(Outline::wall(block.x - block.half_x,
+                                            block.x + block.half_x,
+                                            top,
+                                            top + high,
+                                            {},
+                                            m_dress.head),
+                              {.from = block.x - (block.half_x * 0.6F),
+                               .low = top + 0.02F,
+                               .high = top + high,
+                               .seed = seed + 3,
+                               .stone = 0.12F});
+      const float face = block.z + (side * block.half_z);
+      m_desc.add_palette_extrusion(
+          ragged, {2, face - (side * 0.09F), face}, k_lot_wall_slot);
     }
   }
-  add_drill_yard(desc, c, h);
-  add_roof_canopy(desc, c, h);
-  if (state == BuildingState::Normal) {
-    desc.add_box(QVector3D(k_oven_vent.x(), k_keep_top + 0.10F, k_oven_vent.z()),
-                 QVector3D(0.15F, 0.08F, 0.15F),
-                 c.plaster_shade,
-                 BuildingStateMask::Normal);
-    desc.add_cylinder(QVector3D(k_oven_vent.x(), k_keep_top + 0.18F, k_oven_vent.z()),
-                      QVector3D(k_oven_vent.x(), k_keep_top + 0.28F, k_oven_vent.z()),
-                      0.07F,
-                      c.brick_dark,
-                      BuildingStateMask::Normal);
-  }
 
-  if (state == BuildingState::Damaged) {
-    add_rubble_field(desc,
-                     RubbleField{.center = QVector3D(0.0F, k_platform_top, 1.15F),
-                                 .extent = QVector3D(1.1F, 0.0F, 0.28F),
-                                 .stone = c.sandstone_dark,
-                                 .stone_dark = c.stone_dark,
-                                 .chunk_scale = 0.8F,
-                                 .count = 6,
-                                 .seed = 487,
-                                 .states = BuildingStateMask::Damaged});
-  }
-
-  add_ruin_dressing(desc,
-                    RuinDressing{.extent = QVector3D(1.46F, 0.0F, 1.28F),
-                                 .stone = c.sandstone_dark,
-                                 .stone_dark = c.stone_dark,
-                                 .timber = c.wood_dark,
-                                 .ground_y = k_platform_top,
-                                 .scale = 1.25F,
-                                 .seed = 487});
-
-  {
-
-    const Motif::Setter set(desc, state);
+  // The tower of the commander, on the roof of the keep.
+  void add_donjon() {
+    BuildingPartLabel const label(m_desc, "donjon");
+    const float top = intact() ? Fort::k_donjon_top : 2.44F;
+    const Block donjon{0.0F, k_donjon_z, Fort::k_donjon_half_x, k_donjon_half_z};
+    const Dress::Wall front{.x0 = -Fort::k_donjon_half_x,
+                            .x1 = Fort::k_donjon_half_x,
+                            .foot = Fort::k_keep_top,
+                            .top = top - 0.02F,
+                            .face = Fort::k_donjon_front,
+                            .thickness = 0.10F,
+                            .openings = k_roof_door};
+    Dress::add_wall(m_desc, m_dress, front);
+    Dress::add_surrounds(m_desc, m_dress, front, 0.040F);
+    Dress::add_plank_door(m_desc,
+                          k_roof_door[0],
+                          Fort::k_keep_top,
+                          Fort::k_donjon_front - 0.055F,
+                          1.0F,
+                          m_dress.timber,
+                          5);
+    {
+      BuildingPartMaterial const plaster(m_desc, k_building_material_limewash);
+      m_desc.add_palette_box(
+          {0.0F, (Fort::k_keep_top + top) * 0.5F - 0.01F, k_donjon_z - 0.05F},
+          {Fort::k_donjon_half_x,
+           ((top - Fort::k_keep_top) * 0.5F) - 0.01F,
+           k_donjon_half_z - 0.05F},
+          k_lot_wall_slot);
+    }
     for (const float side : {-1.0F, 1.0F}) {
-      Motif::add_punic_incense_stand(desc, set.at(side * 0.45F, 1.74F, 0.4F), 1.05F);
+      add_light(side * 0.36F, 2.16F, 0.050F, Fort::k_donjon_front, 1.0F, 2);
+      add_light(side * 0.24F, 2.16F, 0.050F, Fort::k_donjon_rear, -1.0F, 2);
+      add_light(k_donjon_z, 2.16F, 0.050F, side * Fort::k_donjon_half_x, side, 0);
+    }
+    if (!intact()) {
+      add_broken_top(donjon, top - 0.02F, 29);
+      return;
+    }
+    add_roof_line(donjon, top);
+    add_battlements(donjon, top, 4, 4, 0);
+  }
+
+  void add_gatehouse() {
+    BuildingPartLabel const label(m_desc, "gatehouse");
+    const float top = Fort::k_gate_top;
+    const float z = (Fort::k_keep_front + Fort::k_gate_front) * 0.5F;
+    const Block gate{
+        0.0F, z, Fort::k_gate_half_x, (Fort::k_gate_front - Fort::k_keep_front) * 0.5F};
+    const Dress::Wall front{.x0 = -Fort::k_gate_half_x,
+                            .x1 = Fort::k_gate_half_x,
+                            .foot = k_ground,
+                            .top = top - 0.02F,
+                            .face = Fort::k_gate_front,
+                            .thickness = k_gate_wall,
+                            .openings = k_gate_way};
+    Dress::add_wall(m_desc, m_dress, front);
+    Dress::add_surrounds(m_desc, m_dress, front, 0.055F);
+    Dress::add_socle(m_desc, m_dress, front, 0.17F, 0.022F);
+    for (const float side : {-1.0F, 1.0F}) {
+      Dress::add_end_wall(m_desc,
+                          m_dress,
+                          {.face = side * Fort::k_gate_half_x,
+                           .out = side,
+                           .rear = Fort::k_keep_front - 0.02F,
+                           .front = Fort::k_gate_front - k_gate_wall,
+                           .foot = k_ground,
+                           .socle_top = k_ground + 0.17F,
+                           .top = top - 0.02F,
+                           .thickness = k_gate_wall,
+                           .proud = 0.022F});
+    }
+    // It stands open in the daytime, its leaves folded back against the walls.
+    Dress::add_room(
+        m_desc,
+        {.x0 = -Fort::k_gate_half_x + k_gate_wall,
+         .x1 = Fort::k_gate_half_x - k_gate_wall,
+         .foot = k_ground,
+         .top = 1.50F,
+         .front = Fort::k_gate_front - k_gate_wall,
+         .depth = Fort::k_gate_front - Fort::k_keep_front - k_gate_wall - 0.01F});
+    {
+      BuildingPartMaterial const wood(m_desc, k_building_material_wood);
+      for (const float side : {-1.0F, 1.0F}) {
+        m_parts.box(std::min(side * 0.30F, side * 0.33F),
+                    std::max(side * 0.30F, side * 0.33F),
+                    k_ground + 0.02F,
+                    1.28F,
+                    Fort::k_gate_front - k_gate_wall - 0.27F,
+                    Fort::k_gate_front - k_gate_wall - 0.01F,
+                    m_dress.timber);
+      }
+    }
+    Dress::add_door_head(m_desc,
+                         m_dress,
+                         {.opening = k_gate_way[0],
+                          .face = Fort::k_gate_front,
+                          .width = 0.055F,
+                          .board = 0.075F,
+                          .cornice = 0.060F});
+    add_punic_tanit_relief(m_desc,
+                           {0.0F, 1.795F, Fort::k_gate_front + 0.010F},
+                           BuildingFacadePlane::XY,
+                           0.34F,
+                           BuildingPalette::k_bronze,
+                           BuildingPalette::k_oxblood);
+    for (const float side : {-1.0F, 1.0F}) {
+      Armoury::add_banner(m_desc,
+                          m_dress,
+                          {.at = side * 0.445F,
+                           .half = 0.085F,
+                           .top = 1.88F,
+                           .length = 0.92F,
+                           .face = Fort::k_gate_front});
+    }
+    add_roof_line(gate, top);
+    const float edge = Fort::k_gate_front + k_flare - k_merlon_depth;
+    for (const float x : {-0.535F, -0.178F, 0.178F, 0.535F}) {
+      if (intact() || x < 0.4F) {
+        add_merlon({x, top, edge}, false);
+      }
     }
   }
-  return desc;
-}
+
+  // Shade and water for the watch, and the flue of the cookhouse.
+  void add_roof_life() {
+    if (!intact()) {
+      return;
+    }
+    constexpr float k_deck = Fort::k_keep_top;
+    Dress::add_flue(m_desc,
+                    m_dress,
+                    {.foot = {k_oven_vent.x(), k_deck, k_oven_vent.z()},
+                     .half = 0.085F,
+                     .top = k_oven_vent.y(),
+                     .crown = 0.065F,
+                     .flare = 0.030F});
+    constexpr Game::Visuals::Town::Block k_shade{
+        .x = 0.86F, .z = -0.40F, .half_x = 0.21F, .half_z = 0.34F, .top = 0.34F};
+    Dress::add_roof_shade(m_desc, m_dress, k_shade, k_deck);
+    struct Jar {
+      float z;
+      float height;
+      float radius;
+      VesselForm form;
+    };
+    constexpr std::array k_jars{Jar{-0.54F, 0.30F, 0.075F, VesselForm::WaterJar},
+                                Jar{-0.32F, 0.22F, 0.090F, VesselForm::StoreJar}};
+    for (const Jar& jar : k_jars) {
+      const QVector3D foot(k_shade.x + 0.04F, k_deck, jar.z);
+      add_pottery(m_desc,
+                  jar.form,
+                  foot,
+                  foot + QVector3D(0.0F, jar.height, 0.0F),
+                  jar.radius,
+                  k_clay,
+                  k_clay_dark,
+                  BuildingStateMask::All);
+    }
+  }
+
+  void add_ruins() {
+    BuildingPartLabel const label(m_desc, "walls");
+    Dress::add_ruin(m_desc,
+                    m_dress,
+                    {.x0 = -Fort::k_keep_half_x,
+                     .x1 = Fort::k_keep_half_x,
+                     .rear = Fort::k_keep_rear,
+                     .front = Fort::k_keep_front,
+                     .way_from = -0.34F,
+                     .way_to = 0.34F,
+                     .foot = k_ground,
+                     .low = 0.24F,
+                     .high = 0.66F,
+                     .socle = 0.17F,
+                     .thickness = 0.13F,
+                     .seed = 97});
+    for (const float x : {-1.0F, 1.0F}) {
+      for (const float z : {-1.0F, 1.0F}) {
+        const Block tower{x * Fort::k_keep_half_x,
+                          z > 0.0F ? Fort::k_keep_front : Fort::k_keep_rear,
+                          k_tower_half,
+                          k_tower_half};
+        const int seed = static_cast<int>((x * 3.0F) + z) + 40;
+        add_walls(tower, k_ground, 0.62F + (0.24F * decay_hash(seed)));
+      }
+    }
+  }
+
+  LotParts m_parts;
+  BuildingArchetypeDesc& m_desc;
+  const Dress::Style& m_dress;
+  BuildingState m_state;
+};
 
 } // namespace
 
 auto build_barracks_desc(BuildingState state) -> BuildingArchetypeDesc {
-  return build_barracks_desc_impl(state);
+  BuildingArchetypeDesc desc("carthage_barracks");
+  FortBuilder(desc, state).build();
+  return desc;
 }
 
-auto build_barracks_grounds_desc(BuildingState) -> BuildingArchetypeDesc {
-  CarthagePalette const c = make_palette(QVector3D(1.0F, 1.0F, 1.0F));
+auto build_barracks_grounds_desc(BuildingState state) -> BuildingArchetypeDesc {
   BuildingArchetypeDesc desc("carthage_barracks_grounds");
-  add_barracks_grounds(desc,
-                       k_grounds,
-                       BarracksGroundsStyle{.stone = c.sandstone,
-                                            .stone_dark = c.stone_dark,
-                                            .timber = c.wood,
-                                            .timber_dark = c.wood_dark,
-                                            .roof = c.saffron,
-                                            .roof_dark = c.oxblood,
-                                            .team_cloth = c.indigo});
+  add_barracks_grounds(desc, Dress::carthage_style(), k_grounds, state);
   return desc;
 }
 

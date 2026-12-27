@@ -6,26 +6,16 @@
 
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_state.h"
+#include "render/entity/market_goods.h"
 #include "render/entity/market_lot.h"
+#include "render/entity/town_dress.h"
 
 namespace Render::GL {
 
 struct PorticoLook {
   std::string_view name_prefix;
-
-  bool round_columns{true};
-
-  bool tiled_roof{true};
-  QVector3D stone;
-  QVector3D stone_shade;
-  QVector3D stone_dark;
-  QVector3D marble;
-  QVector3D timber;
-  QVector3D timber_dark;
-  QVector3D tile;
-  QVector3D tile_light;
-  QVector3D tile_dark;
-  QVector3D deck;
+  const Dress::Style& dress;
+  MarketGoodsPalette goods;
 };
 
 [[nodiscard]] auto roman_portico_look() -> const PorticoLook&;

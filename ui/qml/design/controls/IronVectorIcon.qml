@@ -3,9 +3,9 @@ import StandardOfIron.Core 1.0 as Core
 import ".." as Design
 
 Core.IconArtItem {
-    tint: Design.Theme.textPrimary
-    accent: Design.Theme.accent
-    ink: Design.Theme.backgroundDeep
+    tint: Design.Theme.ink
+    accent: Design.Theme.rubric
+    ink: Design.Theme.night
     edge: Design.Theme.parchment
     timber: "#8a5a32"
     quarry: "#8e8b86"

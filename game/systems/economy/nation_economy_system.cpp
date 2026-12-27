@@ -1,6 +1,7 @@
 #include "nation_economy_system.h"
 
 #include <QCoreApplication>
+#include <QJsonArray>
 
 #include <algorithm>
 #include <cmath>
@@ -453,8 +454,9 @@ void NationEconomySystem::track_veterans(Engine::Core::World& world, float secon
       announce(unit.owner_id,
                rank == 1 ? QCoreApplication::translate(
                                "NationEconomy",
-                               "A cohort of hastati has come through two battles. "
+                               "A cohort of hastati has come through %1 battles. "
                                "They fight as principes now.")
+                               .arg(nation->economy.battles_for_first_rank)
                          : QCoreApplication::translate(
                                "NationEconomy",
                                "A cohort of principes has seen enough battles to "
@@ -470,21 +472,17 @@ void NationEconomySystem::update(Engine::Core::World* world, float delta_time) {
   }
   const float before = m_elapsed;
   m_elapsed += delta_time;
-  m_research.update(*world, delta_time, crossed(before, m_elapsed, 1.0F));
+  constexpr float k_slow_tick_seconds = 1.0F;
+  const bool slow_tick = crossed(before, m_elapsed, k_slow_tick_seconds);
+  m_research.update(*world, delta_time, slow_tick);
 
-  m_refund_scan += delta_time;
   constexpr float k_refund_scan_seconds = 0.25F;
-  if (m_refund_scan >= k_refund_scan_seconds) {
-    m_refund_scan = 0.0F;
+  if (crossed(before, m_elapsed, k_refund_scan_seconds)) {
     refund_fallen_squads(*world);
   }
-
-  m_slow_tick += delta_time;
-  constexpr float k_slow_tick_seconds = 1.0F;
-  if (m_slow_tick >= k_slow_tick_seconds) {
-    heal_in_camps(*world, m_slow_tick);
-    track_veterans(*world, m_slow_tick);
-    m_slow_tick = 0.0F;
+  if (slow_tick) {
+    heal_in_camps(*world, k_slow_tick_seconds);
+    track_veterans(*world, k_slow_tick_seconds);
   }
 
   const bool payday = crossed(before, m_elapsed, k_payday_seconds);
@@ -509,13 +507,41 @@ auto NationEconomySystem::serialize_state() const -> QJsonObject {
   if (!projects.isEmpty()) {
     state["research"] = projects;
   }
+  QJsonArray battles;
+  for (const auto& [id, watch] : m_battles) {
+    battles.append(QJsonObject{{"id", QString::number(id)},
+                               {"fighting", watch.fighting},
+                               {"quiet", static_cast<double>(watch.quiet)},
+                               {"health", watch.last_health}});
+  }
+  if (!battles.isEmpty()) {
+    state["battles"] = battles;
+  }
+  QJsonArray refunded;
+  for (const auto id : m_refunded) {
+    refunded.append(QString::number(id));
+  }
+  if (!refunded.isEmpty()) {
+    state["refunded"] = refunded;
+  }
   return state;
 }
 
 void NationEconomySystem::restore_state(const QJsonObject& state) {
   m_elapsed = static_cast<float>(state.value("elapsed").toDouble(0.0));
   m_research.restore(state.value("research").toArray());
+  m_battles.clear();
+  for (const auto entry : state.value("battles").toArray()) {
+    const auto obj = entry.toObject();
+    m_battles[obj.value("id").toString().toULongLong()] =
+        BattleWatch{.fighting = obj.value("fighting").toBool(),
+                    .quiet = static_cast<float>(obj.value("quiet").toDouble()),
+                    .last_health = obj.value("health").toInt()};
+  }
   m_refunded.clear();
+  for (const auto id : state.value("refunded").toArray()) {
+    m_refunded.insert(id.toString().toULongLong());
+  }
 }
 
 } // namespace Game::Systems

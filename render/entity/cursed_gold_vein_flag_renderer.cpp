@@ -45,19 +45,8 @@ void draw_claim_flag(const DrawContext& p,
        .pole_radius = 0.045F,
        .banner_width = 0.9F,
        .banner_height = 0.6F,
-       .pole_color = palette.pit_timber,
-       .beam_color = palette.pit_timber_light,
-       .connector_color = palette.tarnished_gold,
-
-       .ornament_offset = QVector3D(0.25F, 3.15F, 0.03F),
-       .ornament_size = QVector3D(0.35F, 0.03F, 0.015F),
-       .ornament_color = palette.tarnished_gold,
-       .ring_count = 4,
-       .ring_y_start = 0.4F,
-       .ring_spacing = 0.5F,
-       .ring_height = 0.025F,
-       .ring_radius_scale = 2.0F,
-       .ring_color = palette.tarnished_gold},
+       .wood = palette.pit_timber,
+       .metal = palette.tarnished_gold},
       cloth);
 }
 

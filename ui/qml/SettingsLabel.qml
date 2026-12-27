@@ -3,7 +3,7 @@ import QtQuick.Controls 2.15
 import StandardOfIron.Design 1.0 as Design
 
 Label {
-    color: Design.Theme.textPrimary
+    color: Design.Theme.ink
     font.pixelSize: Design.Typography.body
     wrapMode: Text.WordWrap
 }

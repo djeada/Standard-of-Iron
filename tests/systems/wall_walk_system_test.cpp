@@ -66,9 +66,71 @@ TEST_F(WallWalkSystemTest, ACompanyGoesUpTheStairOfItsOwnWall) {
       m_field.place(SpawnType::Swordsman, {.x = 3.0F, .z = 9.0F}, k_owner);
   m_field.send(company, on_the_walk(8.0F));
 
-  EXPECT_TRUE(all_arrive(company, k_up, 60.0F));
+  EXPECT_TRUE(all_arrive(company, k_up, 12.0F));
   EXPECT_NEAR(m_field.at(company).x, 8.0F, 0.6F);
   EXPECT_NEAR(m_field.at(company).z, WW::k_deck_lane, 0.05F);
+}
+
+TEST_F(WallWalkSystemTest, ArchersCentreOnTheStairAndFollowANearbyNewOrder) {
+  m_field.wall_along_x({.x = -10.0F, .z = 0.0F}, 14, k_owner);
+  auto const archers =
+      m_field.place(SpawnType::Archer, {.x = 3.0F, .z = 9.0F}, k_owner);
+  m_field.runs_for(0.5F);
+  // The wall face, the boards behind it and the seam between two
+  // pieces are all places a player can click.
+  m_field.send(archers, {.x = 0.0F, .z = 0.0F});
+  ASSERT_TRUE(all_arrive(archers, k_up, 10.0F));
+  EXPECT_NEAR(m_field.at(archers).x, 0.0F, 0.4F);
+  for (auto const& man : m_field.men(archers)) {
+    EXPECT_NEAR(man.world_z, WW::k_deck_lane, 0.05F);
+    EXPECT_LT(std::abs(man.world_x), 3.4F);
+  }
+  m_field.send(archers, on_the_walk(2.0F));
+  ASSERT_TRUE(all_arrive(archers, k_up, 3.0F));
+  EXPECT_NEAR(m_field.at(archers).x, 2.0F, 0.4F);
+  CommandService::send_company(m_field.world(),
+                               {archers},
+                               QVector3D(3.0F, 0.0F, 0.0F),
+                               Game::Systems::MoveOrderKind::PlayerMove);
+  ASSERT_TRUE(all_arrive(archers, k_up, 3.0F));
+  EXPECT_NEAR(m_field.at(archers).x, 3.0F, 0.4F);
+}
+
+TEST_F(WallWalkSystemTest, AShortWallKeepsTheWholeFileOffTheLanding) {
+  m_field.wall_along_x({.x = 0.0F, .z = 0.0F}, 3, k_owner);
+  auto const archers =
+      m_field.place(SpawnType::Archer, {.x = 1.0F, .z = 9.0F}, k_owner);
+  m_field.runs_for(0.5F);
+  m_field.send(archers, {.x = 1.0F, .z = 0.0F});
+  ASSERT_TRUE(all_arrive(archers, k_up, 10.0F));
+  EXPECT_NEAR(m_field.at(archers).x, 2.0F, 0.4F);
+  for (auto const& man : m_field.men(archers)) {
+    EXPECT_GE(man.world_z, WW::k_deck_inner_edge);
+    EXPECT_LE(man.world_z, WW::k_deck_outer_edge);
+  }
+}
+
+TEST_F(WallWalkSystemTest, AnIsolatedPanelUsesTheAvailableWidthOfTheBoards) {
+  m_field.wall_along_x({.x = 0.0F, .z = 0.0F}, 1, k_owner);
+  auto const company =
+      m_field.place(SpawnType::Archer, {.x = 3.0F, .z = 9.0F}, k_owner);
+  m_field.runs_for(0.5F);
+  m_field.send(company, on_the_walk(0.0F));
+  ASSERT_TRUE(all_arrive(company, k_up, 10.0F));
+  m_field.runs_for(0.5F);
+  auto const soldiers = m_field.men(company);
+  ASSERT_GT(soldiers.size(), 1U);
+  for (auto const& man : soldiers) {
+    EXPECT_LT(std::abs(man.world_x), WW::k_piece_half_length);
+    EXPECT_GE(man.world_z, WW::k_deck_inner_edge);
+    EXPECT_LE(man.world_z, WW::k_deck_outer_edge);
+    for (auto const& other : soldiers) {
+      if (other.slot_index < man.slot_index) {
+        EXPECT_GT(std::hypot(man.world_x - other.world_x, man.world_z - other.world_z),
+                  0.18F);
+      }
+    }
+  }
 }
 
 TEST_F(WallWalkSystemTest, NobodyJumpsOnTheWayUpAndDown) {
@@ -139,9 +201,28 @@ TEST_F(WallWalkSystemTest, OneCompanyAfterTheOtherTakesTheStair) {
       return m_field.all_stand_at(company, k_up);
     });
   };
-  EXPECT_TRUE(m_field.runs_until(100.0F, all_up));
+  EXPECT_TRUE(m_field.runs_until(20.0F, all_up));
   EXPECT_GT(planar_length(m_field.at(companies[0]) - m_field.at(companies[1])), 5.0F)
       << "two companies stand on the same boards";
+}
+
+TEST_F(WallWalkSystemTest, SeparateOrdersReserveTheBoardsBeforeAnyoneReachesTheStair) {
+  m_field.wall_along_x({.x = -10.0F, .z = 0.0F}, 14, k_owner);
+  auto const first = m_field.place(SpawnType::Archer, {.x = 0.0F, .z = 13.0F}, k_owner);
+  auto const second =
+      m_field.place(SpawnType::Archer, {.x = 6.0F, .z = 13.0F}, k_owner);
+  auto const target = QVector3D(0.0F, 0.0F, WW::k_deck_lane);
+  CommandService::send_company(
+      m_field.world(), {first}, target, Game::Systems::MoveOrderKind::PlayerMove);
+  auto const plan = CommandService::plan_ground_move(m_field.world(), {second}, target);
+  ASSERT_EQ(plan.wall_climbing, 1U);
+  ASSERT_EQ(plan.member_slots.size(), 1U);
+  EXPECT_GE(std::abs(plan.member_slots.front().position.x()), 5.9F);
+  // Repeating the first order must leave that company's own post available.
+  auto const repeat =
+      CommandService::plan_ground_move(m_field.world(), {first}, target);
+  ASSERT_EQ(repeat.member_slots.size(), 1U);
+  EXPECT_NEAR(repeat.member_slots.front().position.x(), 0.0F, 0.1F);
 }
 
 TEST_F(WallWalkSystemTest, CalledOffHalfWayUpItsMenComeDownAgain) {

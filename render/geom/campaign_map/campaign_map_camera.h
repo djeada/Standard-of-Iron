@@ -14,6 +14,9 @@ namespace CampaignMapRender {
 
 inline constexpr float k_min_orbit_distance = 0.3F;
 inline constexpr float k_max_orbit_distance = 5.0F;
+// The map square holds 28 degrees of longitude and 17.5 of latitude. At 39 north
+// that is a picture 1.25 times as wide as high.
+inline constexpr float k_map_height = 0.8014F;
 
 inline auto build_mvp_matrix(float width,
                              float height,
@@ -49,6 +52,9 @@ inline auto build_mvp_matrix(float width,
   view.lookAt(eye, center, QVector3D(0.0F, 0.0F, 1.0F));
 
   QMatrix4x4 model;
+  model.translate(0.0F, 0.0F, 0.5F);
+  model.scale(1.0F, 1.0F, k_map_height);
+  model.translate(0.0F, 0.0F, -0.5F);
   return projection * view * model;
 }
 

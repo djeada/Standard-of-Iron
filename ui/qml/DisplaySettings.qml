@@ -171,7 +171,7 @@ ColumnLayout {
 
             Label {
                 text: typeof graphics_settings !== 'undefined' ? graphics_settings.quality_description : ""
-                color: Design.Theme.textSecondary
+                color: Design.Theme.inkMuted
                 font.pixelSize: Design.Typography.body
                 opacity: 0.7
                 wrapMode: Text.WordWrap
@@ -249,7 +249,7 @@ ColumnLayout {
                 Label {
                     Layout.fillWidth: true
                     text: qsTranslate("SettingsPanel", "Custom graphics overrides active")
-                    color: Design.Theme.accent
+                    color: Design.Theme.rubric
                     font.pixelSize: Design.Typography.caption
                 }
 

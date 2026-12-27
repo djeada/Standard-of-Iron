@@ -11,7 +11,7 @@ ApplicationWindow {
     height: 800
     visible: true
     title: qsTr("Standard of Iron — Iron and Ember Gallery")
-    color: Design.Theme.backgroundDeep
+    color: Design.Theme.night
 
     Design.ToolShell {
         anchors.fill: parent
@@ -24,7 +24,7 @@ ApplicationWindow {
 
             Text {
                 text: qsTr("Scale")
-                color: Design.Theme.textSecondary
+                color: Design.Theme.inkMuted
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.caption
             }
@@ -78,7 +78,7 @@ ApplicationWindow {
             anchors.leftMargin: Design.Metrics.space12
             verticalAlignment: Text.AlignVCenter
             text: qsTr("Iron and Ember — every control the product may use")
-            color: Design.Theme.textSecondary
+            color: Design.Theme.inkMuted
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
         }

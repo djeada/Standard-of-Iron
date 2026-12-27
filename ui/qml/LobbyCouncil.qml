@@ -38,7 +38,7 @@ GridLayout {
     rowSpacing: Design.Metrics.space12
 
     // Invite / Connection Card
-    Design.IronPlate {
+    Design.IronWell {
         Layout.fillWidth: true
         Layout.alignment: Qt.AlignTop
         implicitHeight: invite_col.implicitHeight + Design.Metrics.space16 * 2
@@ -54,12 +54,13 @@ GridLayout {
 
                 LobbySectionLabel {
                     Layout.fillWidth: true
+                    wrapMode: Text.WordWrap
                     text: lobby.hosting ? qsTranslate("MultiplayerPanel", "INVITE COMMANDERS") : qsTranslate("MultiplayerPanel", "CONNECTION")
                 }
 
                 Design.IronBadge {
                     text: qsTranslate("MultiplayerPanel", "PORT %1").arg(lobby.info.port || 0)
-                    tone: lobby.hosting ? Design.Theme.accent : Design.Theme.success
+                    tone: lobby.hosting ? Design.Theme.rubric : Design.Theme.success
                 }
             }
 
@@ -80,26 +81,31 @@ GridLayout {
 
                     Layout.fillWidth: true
                     implicitHeight: Design.Metrics.controlHeight
-                    edge: is_copied ? Design.Theme.success : "transparent"
-                    edgeWidth: Design.Metrics.borderFocus
+                    ruled: true
+                    edge: is_copied ? Design.Theme.success : Design.Theme.line
+                    edgeWidth: is_copied ? Design.Metrics.borderFocus : Design.Metrics.borderThin
 
                     RowLayout {
                         anchors.fill: parent
-                        anchors.leftMargin: Design.Metrics.space12
+                        anchors.leftMargin: Design.Metrics.space4
                         anchors.rightMargin: Design.Metrics.space4
-                        spacing: Design.Metrics.space8
+                        spacing: Design.Metrics.space4
 
                         Label {
                             Layout.fillWidth: true
                             text: full_invite
-                            color: Design.Theme.textPrimary
+                            color: Design.Theme.ink
                             font.family: "monospace"
                             font.pixelSize: Design.Typography.caption
+                            fontSizeMode: Text.HorizontalFit
+                            minimumPixelSize: Design.Typography.minimumSize
                             elide: Text.ElideRight
                         }
 
                         Design.IronButton {
-                            implicitWidth: 74
+                            implicitWidth: contentItem.implicitWidth + leftPadding + rightPadding
+                            leftPadding: Design.Metrics.space8
+                            rightPadding: Design.Metrics.space8
                             implicitHeight: Design.Metrics.compactControlHeight + 2
                             text: is_copied ? qsTranslate("MultiplayerPanel", "Copied") : qsTranslate("MultiplayerPanel", "Copy")
                             tone: is_copied ? "primary" : "secondary"
@@ -118,7 +124,7 @@ GridLayout {
         }
     }
 
-    Design.IronPlate {
+    Design.IronWell {
         Layout.fillWidth: true
         Layout.fillHeight: true
 

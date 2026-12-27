@@ -4,6 +4,7 @@
 #include <QPointF>
 #include <QQmlEngine>
 #include <QQuickFramebufferObject>
+#include <QRectF>
 #include <QString>
 #include <QVariantList>
 #include <QVariantMap>
@@ -13,6 +14,7 @@
 #include <vector>
 
 #include "render/geom/campaign_map/campaign_map_camera.h"
+#include "render/geom/campaign_map/campaign_map_film.h"
 #include "render/geom/campaign_map/campaign_map_view_state.h"
 #include "render/geom/campaign_map/campaign_route_path.h"
 
@@ -36,6 +38,10 @@ class CampaignMapView : public QQuickFramebufferObject {
       QVariantList province_labels READ province_labels NOTIFY province_labels_changed)
   Q_PROPERTY(int current_mission READ current_mission WRITE set_current_mission NOTIFY
                  current_mission_changed)
+  Q_PROPERTY(QVariantList quiet_places READ quiet_places WRITE set_quiet_places NOTIFY
+                 quiet_places_changed)
+  Q_PROPERTY(int reached_mission READ reached_mission WRITE set_reached_mission NOTIFY
+                 reached_mission_changed)
   Q_PROPERTY(float terrain_height_scale READ terrain_height_scale WRITE
                  set_terrain_height_scale NOTIFY terrain_height_scale_changed)
   Q_PROPERTY(bool show_province_fills READ show_province_fills WRITE
@@ -58,6 +64,10 @@ public:
   Q_INVOKABLE QVariantList province_labels();
   Q_INVOKABLE void apply_province_state(const QVariantList& states);
   Q_INVOKABLE QPointF hannibal_icon_position();
+  // The battles on Hannibal's road: mission, name, date, uv.
+  Q_INVOKABLE QVariantList march_battles();
+  // Points along the whole road in item coordinates, for names that avoid it.
+  Q_INVOKABLE QVariantList road_on_screen();
 
   [[nodiscard]] auto province_state_version() const -> int {
     return m_province_state_version;
@@ -101,6 +111,13 @@ public:
   [[nodiscard]] auto current_mission() const -> int { return m_current_mission; }
   void set_current_mission(int mission);
 
+  // Rectangles of the item under which the ground is drawn without detail.
+  [[nodiscard]] auto quiet_places() const -> QVariantList { return m_quiet_places; }
+  void set_quiet_places(const QVariantList& places);
+
+  [[nodiscard]] auto reached_mission() const -> int { return m_reached_mission; }
+  void set_reached_mission(int mission);
+
   [[nodiscard]] auto terrain_height_scale() const -> float {
     return m_terrain_height_scale;
   }
@@ -131,6 +148,8 @@ signals:
   void selected_province_id_changed();
   void province_labels_changed();
   void current_mission_changed();
+  void reached_mission_changed();
+  void quiet_places_changed();
   void terrain_height_scale_changed();
   void show_province_fills_changed();
 
@@ -143,6 +162,11 @@ private:
   QString m_hover_province_id;
   QString m_selected_province_id;
   int m_current_mission = 7;
+  int m_reached_mission = 0;
+  QVariantList m_quiet_places;
+  std::vector<QVector2D> m_road;
+  CampaignMapFilm::TerrainHeightField m_heights;
+  bool m_heights_tried = false;
   float m_terrain_height_scale = 0.15F;
   bool m_show_province_fills = true;
 

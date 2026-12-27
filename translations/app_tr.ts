@@ -271,69 +271,6 @@
     </message>
 </context>
 <context>
-    <name>BarracksProductionView</name>
-    <message>
-        <source>Barracks production queue</source>
-        <translation>Kışla eğitim sırası</translation>
-    </message>
-    <message>
-        <source>BARRACKS</source>
-        <translation>KIŞLA</translation>
-    </message>
-    <message>
-        <source>Reserve %1 / %2</source>
-        <translation>Yedek %1 / %2</translation>
-    </message>
-    <message>
-        <source>Recruiting now</source>
-        <translation>Şimdi devşiriliyor</translation>
-    </message>
-    <message>
-        <source>Queued unit %1</source>
-        <translation>Sıradaki birim %1</translation>
-    </message>
-    <message>
-        <source>Set where newly recruited units will gather</source>
-        <translation>Yeni devşirilen birimlerin toplanacağı yeri belirle</translation>
-    </message>
-    <message>
-        <source>Set barracks rally point</source>
-        <translation>Kışla toplanma noktasını belirle</translation>
-    </message>
-    <message>
-        <source>Select a barracks before setting a rally point</source>
-        <translation>Toplanma noktası belirlemeden önce bir kışla seç</translation>
-    </message>
-    <message>
-        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
-        <translation>Yedek tükendi: %1 adam elde, en ucuz asker %2 gerektirir. Bir Evde yetişen siviller daha fazla adam getirir.</translation>
-    </message>
-    <message>
-        <source>Men this barracks still holds. Every recruit spends the men in its squad; civilians raised at a Home deliver more.</source>
-        <translation>Bu kışlanın hâlâ elinde tuttuğu adamlar. Her asker mangasındaki adamları harcar; bir Evde yetişen siviller daha fazlasını getirir.</translation>
-    </message>
-    <message>
-        <source>Free queue slot: up to %1 recruits can wait in line</source>
-        <translation>Boş sıra yeri: en fazla %1 acemi sırada bekleyebilir</translation>
-    </message>
-    <message>
-        <source>Call allies</source>
-        <translation>Müttefikleri çağır</translation>
-    </message>
-    <message>
-        <source>Ask allies to defend this barracks.</source>
-        <translation>Müttefiklerden bu kışlayı savunmalarını iste.</translation>
-    </message>
-    <message>
-        <source>Levy in %1s</source>
-        <translation>Asker toplama %1 sn sonra</translation>
-    </message>
-    <message>
-        <source>%1 · %2% (%3s)</source>
-        <translation>%1 · %2% (%3s)</translation>
-    </message>
-</context>
-<context>
     <name>BattleReportLayout</name>
     <message>
         <source>Return to Menu</source>
@@ -692,16 +629,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Sol tık kamerayı oraya taşır; sağ tık seçimi oraya yollar.</translation>
     </message>
     <message>
-        <source>Top bar button</source>
-        <translation>Üst çubuk düğmesi</translation>
-    </message>
-    <message>
         <source>Follow selection</source>
         <translation>Seçimi izle</translation>
-    </message>
-    <message>
-        <source>Follow button, top bar</source>
-        <translation>İzle düğmesi, üst çubuk</translation>
     </message>
     <message>
         <source>Keeps the camera on whatever you have selected until you switch it off.</source>
@@ -712,12 +641,20 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Kamerayı sıfırla</translation>
     </message>
     <message>
-        <source>%1, or the Reset button in the top bar</source>
-        <translation>%1 ya da üst çubuktaki Sıfırla düğmesi</translation>
-    </message>
-    <message>
         <source>Returns the view to your own camp, framed the way the battle opened.</source>
         <translation>Görüşü, savaşın açıldığı çerçeveyle kendi kampına döndürür.</translation>
+    </message>
+    <message>
+        <source>More, Follow</source>
+        <translation>Daha, İzle</translation>
+    </message>
+    <message>
+        <source>More, then Follow, beneath the minimap</source>
+        <translation>Mini haritanın altında Daha, sonra İzle</translation>
+    </message>
+    <message>
+        <source>%1, or More and then To the camp</source>
+        <translation>%1 ya da Daha, sonra Kampa</translation>
     </message>
 </context>
 <context>
@@ -887,26 +824,85 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
 </context>
 <context>
+    <name>CampaignOrders</name>
+    <message>
+        <source>To win, do all of this</source>
+        <translation>Kazanmak için bunların hepsini yap</translation>
+    </message>
+    <message>
+        <source>To win, do one of these</source>
+        <translation>Kazanmak için bunlardan birini yap</translation>
+    </message>
+    <message>
+        <source>If you can</source>
+        <translation>Yapabilirsen</translation>
+    </message>
+    <message>
+        <source>How it can be lost</source>
+        <translation>Nasıl kaybedilir</translation>
+    </message>
+    <message>
+        <source>Your army</source>
+        <translation>Ordun</translation>
+    </message>
+    <message>
+        <source>In command</source>
+        <translation>Komuta eden</translation>
+    </message>
+    <message>
+        <source>Against you</source>
+        <translation>Karşında</translation>
+    </message>
+    <message>
+        <source>What really happened</source>
+        <translation>Gerçekte ne oldu</translation>
+    </message>
+</context>
+<context>
     <name>CampaignScreen</name>
     <message>
-        <source>Campaign</source>
-        <translation>Sefer</translation>
+        <source>%1, won on %2</source>
+        <translation>%1, %2 zorlukta kazanıldı</translation>
     </message>
     <message>
-        <source>← Back</source>
-        <translation>← Geri</translation>
+        <source>Orders</source>
+        <translation>Emirler</translation>
     </message>
     <message>
-        <source>Campaign Chronicle</source>
-        <translation>Sefer Vakayinamesi</translation>
+        <source>Record</source>
+        <translation>Kaydet</translation>
     </message>
     <message>
-        <source>Progress</source>
-        <translation>İlerleme</translation>
+        <source>Keep this match’s command log on this device.</source>
+        <translation>Bu maçın komut günlüğünü bu cihazda sakla.</translation>
     </message>
     <message>
-        <source>%1 / %2</source>
-        <translation>%1 / %2</translation>
+        <source>Enter</source>
+        <translation>Enter</translation>
+    </message>
+    <message>
+        <source>Fight again</source>
+        <translation>Yeniden savaş</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Başla</translation>
+    </message>
+    <message>
+        <source>Win the battles before this one first.</source>
+        <translation>Önce bundan önceki muharebeleri kazan.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Geri</translation>
+    </message>
+    <message>
+        <source>With camera and selection</source>
+        <translation>Kamera ve seçimle</translation>
+    </message>
+    <message>
+        <source>Save the camera, selections and pointer in a separate file beside the match.</source>
+        <translation>Kamerayı, seçimleri ve imleci maçın yanında ayrı bir dosyaya kaydet.</translation>
     </message>
 </context>
 <context>
@@ -994,10 +990,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
 <context>
     <name>ChatPanel</name>
     <message>
-        <source>Write a message…</source>
-        <translation>Bir mesaj yaz…</translation>
-    </message>
-    <message>
         <source>No messages yet.</source>
         <translation>Henüz mesaj yok.</translation>
     </message>
@@ -1008,6 +1000,10 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Send</source>
         <translation>Gönder</translation>
+    </message>
+    <message>
+        <source>Message…</source>
+        <translation>Mesaj…</translation>
     </message>
 </context>
 <context>
@@ -2793,6 +2789,125 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
 </context>
 <context>
+    <name>CommanderWall</name>
+    <message>
+        <source>Head wounded: his guard recovers slowly</source>
+        <translation>Başından yaralı: savunması yavaş toparlanır</translation>
+    </message>
+    <message>
+        <source>Body wounded: he tires sooner</source>
+        <translation>Gövdesinden yaralı: daha çabuk yorulur</translation>
+    </message>
+    <message>
+        <source>Arm wounded: weaker blows</source>
+        <translation>Kolundan yaralı: darbeleri zayıflar</translation>
+    </message>
+    <message>
+        <source>Leg wounded: slower stride</source>
+        <translation>Bacağından yaralı: adımı yavaşlar</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>+%1 XP</source>
+        <translation>+%1 TP</translation>
+    </message>
+    <message>
+        <source>Level %1</source>
+        <translation>Seviye %1</translation>
+    </message>
+    <message>
+        <source>Guard</source>
+        <translation>Nöbet</translation>
+    </message>
+    <message>
+        <source>Winded</source>
+        <translation>Nefes nefese</translation>
+    </message>
+    <message>
+        <source>Stamina</source>
+        <translation>Dayanıklılık</translation>
+    </message>
+    <message>
+        <source>used up</source>
+        <translation>tükendi</translation>
+    </message>
+    <message>
+        <source>a quarter</source>
+        <translation>çeyrek</translation>
+    </message>
+    <message>
+        <source>half</source>
+        <translation>yarı</translation>
+    </message>
+    <message>
+        <source>three quarters</source>
+        <translation>dörtte üç</translation>
+    </message>
+    <message>
+        <source>full</source>
+        <translation>tam</translation>
+    </message>
+    <message>
+        <source>Elephant</source>
+        <translation>Fil</translation>
+    </message>
+    <message>
+        <source>Horse</source>
+        <translation>At</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%%1</translation>
+    </message>
+    <message>
+        <source>[%1] Skills +%2</source>
+        <translation>[%1] Beceriler +%2</translation>
+    </message>
+    <message>
+        <source>Special</source>
+        <translation>Özel</translation>
+    </message>
+    <message>
+        <source>Rush</source>
+        <translation>Atılış</translation>
+    </message>
+    <message>
+        <source>Wind</source>
+        <translation>Soluk</translation>
+    </message>
+    <message>
+        <source>Rally</source>
+        <translation>Toplan</translation>
+    </message>
+    <message>
+        <source>Aura</source>
+        <translation>Aura</translation>
+    </message>
+    <message>
+        <source>Bash</source>
+        <translation>Kalkanla</translation>
+    </message>
+    <message>
+        <source>%1, for %2 s</source>
+        <translation>%1, %2 sn sürer</translation>
+    </message>
+    <message>
+        <source>%1, in %2 s</source>
+        <translation>%1, %2 sn sonra</translation>
+    </message>
+    <message>
+        <source>Blade</source>
+        <translation>Kılıç</translation>
+    </message>
+    <message>
+        <source>Bow</source>
+        <translation>Yay</translation>
+    </message>
+</context>
+<context>
     <name>Commanders</name>
     <message>
         <source>Quintus Fabius Maximus</source>
@@ -3500,13 +3615,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
 </context>
 <context>
-    <name>CompletedDifficultyChip</name>
-    <message>
-        <source>Cleared on %1</source>
-        <translation>%1 zorluğunda tamamlandı</translation>
-    </message>
-</context>
-<context>
     <name>ComponentGallery</name>
     <message>
         <source>Iron and Ember</source>
@@ -3569,62 +3677,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Seçili</translation>
     </message>
     <message>
-        <source>Orders</source>
-        <translation>Emirler</translation>
-    </message>
-    <message>
-        <source>Attack</source>
-        <translation>Saldır</translation>
-    </message>
-    <message>
-        <source>Guard</source>
-        <translation>Nöbet</translation>
-    </message>
-    <message>
-        <source>Anchor troops to a spot. They step out to meet what comes near, then walk back.</source>
-        <translation>Birlikleri bir noktaya bağlar. Yaklaşanı karşılamak için çıkar, sonra geri dönerler.</translation>
-    </message>
-    <message>
-        <source>Holding a spot</source>
-        <translation>Bir noktayı tutma</translation>
-    </message>
-    <message>
-        <source>Reach</source>
-        <translation>Erim</translation>
-    </message>
-    <message>
-        <source>They fight what comes within 10 m of that spot, and drop a target that leaves it.</source>
-        <translation>O noktanın 10 m yakınına gireni vururlar ve oradan ayrılan hedefi bırakırlar.</translation>
-    </message>
-    <message>
-        <source>Release</source>
-        <translation>Bırakma</translation>
-    </message>
-    <message>
-        <source>Press Guard again, or order a move or attack.</source>
-        <translation>Yeniden Nöbet&apos;e bas ya da hareket veya saldırı emri ver.</translation>
-    </message>
-    <message>
-        <source>Patrol</source>
-        <translation>Devriye</translation>
-    </message>
-    <message>
-        <source>Rally</source>
-        <translation>Toplan</translation>
-    </message>
-    <message>
-        <source>Build</source>
-        <translation>İnşa</translation>
-    </message>
-    <message>
-        <source>Build is only available to builders</source>
-        <translation>İnşa yalnızca inşaatçılarda kullanılabilir</translation>
-    </message>
-    <message>
-        <source>Unit activities</source>
-        <translation>Birim etkinlikleri</translation>
-    </message>
-    <message>
         <source>Faction skins</source>
         <translation>Taraf görünümleri</translation>
     </message>
@@ -3633,28 +3685,12 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Seçim</translation>
     </message>
     <message>
-        <source>Roman Spearmen ×24</source>
-        <translation>Roma Mızrakçıları ×24</translation>
-    </message>
-    <message>
-        <source>Defense formation</source>
-        <translation>Savunma düzeni</translation>
-    </message>
-    <message>
         <source>In the field</source>
         <translation>Sahada</translation>
     </message>
     <message>
         <source>A collapsible block of detail. The unit panel stacks one per topic.</source>
         <translation>Katlanabilir bir ayrıntı bloğu. Birim paneli her konu için bir tane yığar.</translation>
-    </message>
-    <message>
-        <source>Spearmen</source>
-        <translation>Mızrakçılar</translation>
-    </message>
-    <message>
-        <source>Archers</source>
-        <translation>Okçular</translation>
     </message>
     <message>
         <source>Inputs</source>
@@ -4316,10 +4352,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Üç inşaatçı yetiştir, sonra Evler kur. Siviller askere dönüşür. Bu arada bir inşaatçı seç, Topla&apos;ya bas ve bir ağaca, kayaya ya da maden yatağına tıkla.</translation>
     </message>
     <message>
-        <source>Select a barracks and recruit troops. Each one costs reserve and resources, both shown on its card. Shift-click a card to queue five; Ctrl-click to keep recruiting until you click again.</source>
-        <translation>Bir kışla seç ve asker topla. Her biri yedek ve kaynak harcar; ikisi de kartında yazar. Karta Shift ile tıklayınca beşi sıraya girer; Ctrl ile tıklayınca yeniden tıklayana kadar toplamaya devam eder.</translation>
-    </message>
-    <message>
         <source>Mercenary Camp</source>
         <translation>Paralı asker kampı</translation>
     </message>
@@ -4358,6 +4390,10 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Trains healers to tend the wounded and philosophers to research building upgrades.</source>
         <translation>Yaralıları tedavi edecek şifacılar ve bina geliştirmelerini araştıracak filozoflar yetiştirir.</translation>
+    </message>
+    <message>
+        <source>Select a barracks and recruit troops. Each one costs reserve and resources, both written on the slip over him. Shift-click him to queue five; Ctrl-click to keep recruiting until you click again.</source>
+        <translation>Bir kışla seç ve birlik topla. Her biri yedek ve kaynak harcar, ikisi de üstündeki pusulada yazar. Shift-tık beşini sıraya koyar; Ctrl-tık yeniden tıklayana dek toplamayı sürdürür.</translation>
     </message>
 </context>
 <context>
@@ -5637,1303 +5673,191 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>Signal fire</source>
         <translation>İşaret ateşi</translation>
     </message>
+    <message>
+        <source>Minimap</source>
+        <translation>Mini harita</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottom</name>
     <message>
-        <source>%1 m</source>
-        <translation>%1 m</translation>
-    </message>
-    <message>
-        <source>%1s</source>
-        <translation>%1sn</translation>
-    </message>
-    <message>
-        <source>Give it</source>
-        <translation>Nasıl verilir</translation>
-    </message>
-    <message>
-        <source>Press Guard, then click the ground to hold. Right-click cancels.</source>
-        <translation>Nöbet&apos;e bas, sonra tutulacak zemine tıkla. Sağ tık iptal eder.</translation>
-    </message>
-    <message>
-        <source>Reach</source>
-        <translation>Erim</translation>
-    </message>
-    <message>
-        <source>Release</source>
-        <translation>Bırakma</translation>
-    </message>
-    <message>
-        <source>Troops</source>
-        <translation>Birlikler</translation>
-    </message>
-    <message>
-        <source>Any soldier, and the commander.</source>
-        <translation>Her asker ve komutan.</translation>
-    </message>
-    <message>
-        <source>vs Hold</source>
-        <translation>Mevzi ile farkı</translation>
-    </message>
-    <message>
-        <source>Press Hold. There is nothing to click.</source>
-        <translation>Mevzi&apos;ye bas. Tıklanacak bir şey yok.</translation>
-    </message>
-    <message>
-        <source>Stance</source>
-        <translation>Duruş</translation>
-    </message>
-    <message>
-        <source>They kneel, strike whatever reaches them, and never pursue.</source>
-        <translation>Diz çöker, kendilerine ulaşana vurur ve asla takibe geçmezler.</translation>
-    </message>
-    <message>
-        <source>Dug in</source>
-        <translation>Siperde</translation>
-    </message>
-    <message>
-        <source>Archers reach %1% further and spearmen %2%; both hit %3% harder, take %4% more punishment, and braced spears break a charge.</source>
-        <translation>Okçular %%1 daha uzağa erişir, mızrakçılar %%2; ikisi de %%3 daha sert vurur, %%4 daha çok dayanır ve payandalı mızraklar bir hücumu kırar.</translation>
-    </message>
-    <message>
-        <source>Press Hold again, or order a move, attack or Stop. Standing up takes a moment.</source>
-        <translation>Yeniden Mevzi&apos;ye bas ya da hareket, saldırı veya Dur emri ver. Ayağa kalkmak biraz sürer.</translation>
-    </message>
-    <message>
-        <source>Archers and spearmen only.</source>
-        <translation>Yalnızca okçular ve mızrakçılar.</translation>
-    </message>
-    <message>
-        <source>vs Guard</source>
-        <translation>Nöbet ile farkı</translation>
-    </message>
-    <message>
-        <source>Guard would chase; Hold trades that for reach and staying power.</source>
-        <translation>Nöbet takibe geçerdi; Mevzi bunu erim ve dayanıklılıkla takas eder.</translation>
-    </message>
-    <message>
-        <source>Press Patrol, left-click the first waypoint, then left-click the second. Right-click cancels.</source>
-        <translation>Devriye&apos;ye bas, ilk ara noktaya sol tıkla, sonra ikincisine sol tıkla. Sağ tık iptal eder.</translation>
-    </message>
-    <message>
-        <source>Route</source>
-        <translation>Güzergâh</translation>
-    </message>
-    <message>
-        <source>They march between the two points for good, attacking whatever crosses the line.</source>
-        <translation>İki nokta arasında sürekli yürür, hattı geçen her şeye saldırırlar.</translation>
-    </message>
-    <message>
-        <source>Any other order, or Stop, clears the route.</source>
-        <translation>Başka herhangi bir emir ya da Dur güzergâhı siler.</translation>
-    </message>
-    <message>
-        <source>Every soldier and the commander.</source>
-        <translation>Her asker ve komutan.</translation>
-    </message>
-    <message>
-        <source>Effect</source>
-        <translation>Etki</translation>
-    </message>
-    <message>
-        <source>Nearby troops fight with steadier morale and the commander&apos;s own bonus.</source>
-        <translation>Yakındaki birlikler daha sağlam moralle ve komutanın kendi desteğiyle çarpışır.</translation>
-    </message>
-    <message>
-        <source>%1 around the commander, and it moves with him.</source>
-        <translation>Komutanın çevresinde %1 ve onunla birlikte hareket eder.</translation>
-    </message>
-    <message>
-        <source>Lasts</source>
-        <translation>Süre</translation>
-    </message>
-    <message>
-        <source>Recharge</source>
-        <translation>Yenilenme</translation>
-    </message>
-    <message>
-        <source>%1 once it fades. A wounded commander cannot call it.</source>
-        <translation>Sona erdiğinde %1. Yaralı bir komutan bunu çağıramaz.</translation>
-    </message>
-    <message>
-        <source>Your own living troops inside the ring; a glow marks each one.</source>
-        <translation>Halkanın içindeki kendi canlı birliklerin; her birini bir parıltı işaretler.</translation>
-    </message>
-    <message>
-        <source>Wood only</source>
-        <translation>Yalnızca odun</translation>
-    </message>
-    <message>
-        <source>Stone only</source>
-        <translation>Yalnızca taş</translation>
-    </message>
-    <message>
-        <source>Iron only</source>
-        <translation>Yalnızca demir</translation>
-    </message>
-    <message>
-        <source>Food first</source>
-        <translation>Önce yiyecek</translation>
-    </message>
-    <message>
-        <source>Any resource</source>
-        <translation>Her kaynak</translation>
-    </message>
-    <message>
-        <source>Click waypoint 1</source>
-        <translation>1. ara noktaya tıkla</translation>
-    </message>
-    <message>
-        <source>Click waypoint 2</source>
-        <translation>2. ara noktaya tıkla</translation>
-    </message>
-    <message>
-        <source>On patrol</source>
-        <translation>Devriyede</translation>
-    </message>
-    <message>
-        <source>Active %1</source>
-        <translation>Etkin %1</translation>
-    </message>
-    <message>
-        <source>Ready in %1</source>
-        <translation>%1 içinde hazır</translation>
-    </message>
-    <message>
-        <source>Ready</source>
-        <translation>Hazır</translation>
-    </message>
-    <message>
-        <source>Holding a spot</source>
-        <translation>Bir noktayı tutma</translation>
-    </message>
-    <message>
-        <source>Select troops first</source>
-        <translation>Önce birlik seç</translation>
-    </message>
-    <message>
-        <source>No troops selected</source>
-        <translation>Hiç birlik seçilmedi</translation>
-    </message>
-    <message>
-        <source>Orders ready</source>
-        <translation>Emirler hazır</translation>
-    </message>
-    <message>
-        <source>Patrol: click the second waypoint</source>
-        <translation>Devriye: ikinci ara noktaya tıkla</translation>
-    </message>
-    <message>
-        <source>Patrol: click the first waypoint</source>
-        <translation>Devriye: ilk ara noktaya tıkla</translation>
-    </message>
-    <message>
-        <source>Guard: click the spot to hold</source>
-        <translation>Nöbet: tutulacak noktaya tıkla</translation>
-    </message>
-    <message>
-        <source>Guarding a spot</source>
-        <translation>Bir noktayı tutuyor</translation>
-    </message>
-    <message>
-        <source>Attack order</source>
-        <translation>Saldırı emri</translation>
-    </message>
-    <message>
-        <source>Medic order</source>
-        <translation>Şifacı emri</translation>
-    </message>
-    <message>
-        <source>Engineer order</source>
-        <translation>İstihkâm emri</translation>
-    </message>
-    <message>
-        <source>Repair order</source>
-        <translation>Onarım emri</translation>
-    </message>
-    <message>
-        <source>Dismantle order</source>
-        <translation>Sökme emri</translation>
-    </message>
-    <message>
-        <source>Collection order</source>
-        <translation>Toplama emri</translation>
-    </message>
-    <message>
-        <source>Barracks delivery</source>
-        <translation>Kışlaya teslim</translation>
-    </message>
-    <message>
-        <source>Formation order</source>
-        <translation>Düzen emri</translation>
-    </message>
-    <message>
-        <source>Rally order</source>
-        <translation>Toplanma emri</translation>
-    </message>
-    <message>
-        <source>Stop command</source>
-        <translation>Dur komutu</translation>
-    </message>
-    <message>
-        <source>Attack</source>
-        <translation>Saldır</translation>
-    </message>
-    <message>
-        <source>Send the selected troops at one enemy unit or building.</source>
-        <translation>Seçili birlikleri tek bir düşman birimine ya da yapısına sür.</translation>
-    </message>
-    <message>
-        <source>Press Attack, then left-click the target. Right-click cancels. A right-click on an enemy does the same thing.</source>
-        <translation>Saldır&apos;a bas, sonra hedefe sol tıkla. Sağ tık iptal eder. Bir düşmana sağ tıklamak da aynı işi görür.</translation>
-    </message>
-    <message>
-        <source>Scope</source>
-        <translation>Kapsam</translation>
-    </message>
-    <message>
-        <source>They chase the target until it dies or you order otherwise.</source>
-        <translation>Hedef ölene ya da sen başka emir verene kadar peşini bırakmazlar.</translation>
-    </message>
-    <message>
-        <source>Every fighting unit; healers and builders sit it out.</source>
-        <translation>Her çarpışan birim; şifacılar ve inşaatçılar bunun dışında kalır.</translation>
-    </message>
-    <message>
-        <source>Attack is not available for the current selection</source>
-        <translation>Şimdiki seçim için Saldır kullanılamaz</translation>
-    </message>
-    <message>
-        <source>Guard</source>
-        <translation>Nöbet</translation>
-    </message>
-    <message>
-        <source>Guard is not available for the current selection</source>
-        <translation>Şimdiki seçim için Nöbet kullanılamaz</translation>
-    </message>
-    <message>
-        <source>Patrol</source>
-        <translation>Devriye</translation>
-    </message>
-    <message>
-        <source>March a beat between two points and fight whatever crosses it.</source>
-        <translation>İki nokta arasında mekik dokur ve arasından geçen her şeyle çarpışır.</translation>
-    </message>
-    <message>
-        <source>Patrol is not available for the current selection</source>
-        <translation>Şimdiki seçim için Devriye kullanılamaz</translation>
-    </message>
-    <message>
-        <source>Medic</source>
-        <translation>Şifacı</translation>
-    </message>
-    <message>
-        <source>Passive</source>
-        <translation>Edilgen</translation>
-    </message>
-    <message>
-        <source>Healers only. Keep them behind the line and they will work.</source>
-        <translation>Yalnızca şifacılar. Onları hattın gerisinde tut, işlerini görürler.</translation>
-    </message>
-    <message>
-        <source>Healers automatically heal nearby allies. This is passive, not a manual order.</source>
-        <translation>Şifacılar yakındaki müttefikleri kendiliğinden iyileştirir. Bu edilgen bir davranıştır, elle verilen bir emir değil.</translation>
-    </message>
-    <message>
-        <source>Select healer units</source>
-        <translation>Şifacı birimleri seç</translation>
-    </message>
-    <message>
-        <source>Stop</source>
-        <translation>Dur</translation>
-    </message>
-    <message>
-        <source>Drop everything the selected troops are doing and stand still.</source>
-        <translation>Seçili birliklerin yaptığı her şeyi bıraktır ve onları oldukları yerde durdur.</translation>
-    </message>
-    <message>
-        <source>Clears</source>
-        <translation>Temizler</translation>
-    </message>
-    <message>
-        <source>Movement, the current target, Patrol, Hold, formation and gathering orders.</source>
-        <translation>Hareketi, şimdiki hedefi, Devriye&apos;yi, Mevzi&apos;yi, düzeni ve toplama emirlerini.</translation>
-    </message>
-    <message>
-        <source>Keeps</source>
-        <translation>Korur</translation>
-    </message>
-    <message>
-        <source>Guard: press Guard again to release troops from their anchor.</source>
-        <translation>Nöbet: birlikleri bağlı oldukları noktadan çözmek için yeniden Nöbet&apos;e bas.</translation>
-    </message>
-    <message>
-        <source>Hold</source>
-        <translation>Mevzi</translation>
-    </message>
-    <message>
-        <source>Stand fast. Troops dig in where they are, hit harder and further, and never pursue.</source>
-        <translation>Sıkı dur. Birlikler bulundukları yerde siper kazar, daha sert ve daha uzağa vurur, asla takibe geçmezler.</translation>
-    </message>
-    <message>
-        <source>Hold is only available to archers and spearmen</source>
-        <translation>Mevzi yalnızca okçularda ve mızrakçılarda kullanılabilir</translation>
-    </message>
-    <message>
-        <source>Build</source>
-        <translation>İnşa</translation>
-    </message>
-    <message>
-        <source>Open the builder&apos;s structure list and place one.</source>
-        <translation>İnşaatçının yapı listesini aç ve bir tane yerleştir.</translation>
-    </message>
-    <message>
-        <source>Pick a structure, move the outline onto flat clear ground, scroll or press [ and ] to rotate, left-click to confirm. Right-click cancels.</source>
-        <translation>Bir yapı seç, taslağı düz ve boş bir zemine taşı, döndürmek için tekerleği çevir ya da [ ve ] tuşlarına bas, onaylamak için sol tıkla. Sağ tık iptal eder.</translation>
-    </message>
-    <message>
-        <source>Builders only.</source>
-        <translation>Yalnızca inşaatçılar.</translation>
-    </message>
-    <message>
-        <source>Build is only available to builders</source>
-        <translation>İnşa yalnızca inşaatçılarda kullanılabilir</translation>
-    </message>
-    <message>
-        <source>Collect</source>
-        <translation>Topla</translation>
-    </message>
-    <message>
-        <source>Send a builder to fell a tree, break a boulder, work an ore seam, reap a ripe farm or slaughter a sheep.</source>
-        <translation>Bir inşaatçıyı ağaç devirmeye, kaya kırmaya, cevher damarı işlemeye, olgun tarla biçmeye ya da koyun kesmeye yolla.</translation>
-    </message>
-    <message>
-        <source>Press Collect, then left-click the node. Right-click cancels.</source>
-        <translation>Topla&apos;ya bas, sonra kaynağa sol tıkla. Sağ tık iptal eder.</translation>
-    </message>
-    <message>
-        <source>The load only counts once it is dropped at the yard beside a barracks.</source>
-        <translation>Yük ancak kışlanın yanındaki avluya bırakılınca sayılır.</translation>
-    </message>
-    <message>
-        <source>Collect is only available to builders</source>
-        <translation>Topla yalnızca inşaatçılarda kullanılabilir</translation>
-    </message>
-    <message>
-        <source>Auto Gather</source>
-        <translation>Otomatik Topla</translation>
-    </message>
-    <message>
-        <source>Auto</source>
-        <translation>Otomatik</translation>
-    </message>
-    <message>
-        <source>Builders keep finding and working the nearest resource on their own.</source>
-        <translation>İnşaatçılar en yakın kaynağı kendiliğinden bulup işlemeyi sürdürür.</translation>
-    </message>
-    <message>
-        <source>Runs until you stop it; any new order cancels it.</source>
-        <translation>Sen durdurana kadar sürer; her yeni emir iptal eder.</translation>
-    </message>
-    <message>
-        <source>Pick a resource</source>
-        <translation>Bir kaynak seç</translation>
-    </message>
-    <message>
-        <source>Press again to cycle any resource, wood, stone, iron, food, then off.</source>
-        <translation>Her kaynak, odun, taş, demir, yiyecek ve kapalı arasında geçmek için yeniden bas.</translation>
-    </message>
-    <message>
-        <source>Auto Gather is only available to builders</source>
-        <translation>Otomatik Topla yalnızca inşaatçılarda kullanılabilir</translation>
-    </message>
-    <message>
-        <source>Repair</source>
-        <translation>Onar</translation>
-    </message>
-    <message>
-        <source>Send a builder to mend one of your damaged buildings.</source>
-        <translation>Bir inşaatçıyı hasarlı yapılarından birini onarmaya yolla.</translation>
-    </message>
-    <message>
-        <source>Press Repair, then left-click the damaged building. Right-click cancels.</source>
-        <translation>Onar&apos;a bas, sonra hasarlı yapıya sol tıkla. Sağ tık iptal eder.</translation>
-    </message>
-    <message>
-        <source>Repair is only available to builders</source>
-        <translation>Onar yalnızca inşaatçılarda kullanılabilir</translation>
-    </message>
-    <message>
-        <source>Dismantle</source>
-        <translation>Sök</translation>
-    </message>
-    <message>
-        <source>Scrap</source>
-        <translation>Sök</translation>
-    </message>
-    <message>
-        <source>Send builders to take one of your own buildings apart and get part of its cost back.</source>
-        <translation>İnşaatçıları kendi yapılarından birini sökmeye yolla ve bedelinin bir kısmını geri al.</translation>
-    </message>
-    <message>
-        <source>Press Dismantle, then left-click your building. Right-click cancels.</source>
-        <translation>Sök&apos;e bas, sonra yapına sol tıkla. Sağ tık iptal eder.</translation>
-    </message>
-    <message>
-        <source>Pays back</source>
-        <translation>Geri ödemesi</translation>
-    </message>
-    <message>
-        <source>Part of what it cost, once the work finishes. Calling the crew off pays nothing.</source>
-        <translation>İş bittiğinde bedelinin bir kısmı. Ekibi geri çağırmak hiçbir şey ödemez.</translation>
-    </message>
-    <message>
-        <source>Crew</source>
-        <translation>Ekip</translation>
-    </message>
-    <message>
-        <source>Builders only; up to three of them speed it up.</source>
-        <translation>Yalnızca inşaatçılar; en çok üç tanesi işi hızlandırır.</translation>
-    </message>
-    <message>
-        <source>Dismantle is only available to builders</source>
-        <translation>Sök yalnızca inşaatçılarda kullanılabilir</translation>
-    </message>
-    <message>
-        <source>Split</source>
-        <translation>Böl</translation>
-    </message>
-    <message>
-        <source>Break the selected squad into two smaller ones so they can work or fight in two places at once.</source>
-        <translation>Seçili müfrezeyi iki küçük müfrezeye böl, böylece aynı anda iki yerde çalışabilir ya da çarpışabilirler.</translation>
-    </message>
-    <message>
-        <source>Each half</source>
-        <translation>Her yarısı</translation>
-    </message>
-    <message>
-        <source>Carries half the men, half the health and does its work at half the speed.</source>
-        <translation>Adamların yarısını, canın yarısını taşır ve işini yarı hızda görür.</translation>
-    </message>
-    <message>
-        <source>Needs</source>
-        <translation>Gerekenler</translation>
-    </message>
-    <message>
-        <source>A squad of at least four still standing.</source>
-        <translation>Ayakta en az dört kişilik bir müfreze.</translation>
-    </message>
-    <message>
-        <source>This squad is too small to divide</source>
-        <translation>Bu müfreze bölünemeyecek kadar küçük</translation>
-    </message>
-    <message>
-        <source>Join</source>
-        <translation>Birleştir</translation>
-    </message>
-    <message>
-        <source>Result</source>
-        <translation>Sonuç</translation>
-    </message>
-    <message>
-        <source>Deliver</source>
-        <translation>Teslim</translation>
-    </message>
-    <message>
-        <source>Send civilians to a barracks to refill the reserve it recruits from.</source>
-        <translation>Devşirme yaptığı yedeği tazelemek için sivilleri bir kışlaya yolla.</translation>
-    </message>
-    <message>
-        <source>Press Deliver, then left-click a friendly barracks. Right-click cancels.</source>
-        <translation>Teslim&apos;e bas, sonra dost bir kışlaya sol tıkla. Sağ tık iptal eder.</translation>
-    </message>
-    <message>
-        <source>Civilians only; other selected units ignore it.</source>
-        <translation>Yalnızca siviller; seçili diğer birimler bunu yok sayar.</translation>
-    </message>
-    <message>
-        <source>Deliver is only available to civilians</source>
-        <translation>Teslim yalnızca sivillerde kullanılabilir</translation>
-    </message>
-    <message>
-        <source>Rally</source>
-        <translation>Toplan</translation>
-    </message>
-    <message>
-        <source>The commander plants a flag and the army marches to it.</source>
-        <translation>Komutan bir sancak diker ve ordu ona doğru yürür.</translation>
-    </message>
-    <message>
-        <source>Press Rally, then left-click where the flag should stand. He walks there and plants it.</source>
-        <translation>Toplan&apos;a bas, sonra sancağın dikileceği yere sol tıkla. Oraya yürür ve sancağı diker.</translation>
-    </message>
-    <message>
-        <source>Troops near the flag march in; it also steadies wavering men.</source>
-        <translation>Sancağın yakınındaki birlikler ona yürür; ayrıca sendeleyen adamları da toparlar.</translation>
-    </message>
-    <message>
-        <source>Needs your commander selected.</source>
-        <translation>Komutanının seçili olmasını ister.</translation>
-    </message>
-    <message>
-        <source>Select a commander to use rally</source>
-        <translation>Toplanmayı kullanmak için bir komutan seç</translation>
-    </message>
-    <message>
-        <source>Gate</source>
-        <translation>Kapı</translation>
-    </message>
-    <message>
-        <source>Cycle the selected gates: automatic, held open, held shut.</source>
-        <translation>Seçili kapıları sırayla değiştir: otomatik, açık tutulan, kapalı tutulan.</translation>
-    </message>
-    <message>
-        <source>Automatic gates open for your own troops and shut behind them.</source>
-        <translation>Otomatik kapılar kendi birliklerine açılır ve arkalarından kapanır.</translation>
-    </message>
-    <message>
-        <source>Select one of your own gates.</source>
-        <translation>Kendi kapılarından birini seç.</translation>
-    </message>
-    <message>
-        <source>Select one of your gates to control it</source>
-        <translation>Denetlemek için kapılarından birini seç</translation>
-    </message>
-    <message>
-        <source>Aura</source>
-        <translation>Aura</translation>
-    </message>
-    <message>
-        <source>The commander empowers the troops around him for a while, then must recharge.</source>
-        <translation>Komutan bir süre çevresindeki birlikleri güçlendirir, sonra yenilenmesi gerekir.</translation>
-    </message>
-    <message>
-        <source>Select a ready commander to activate the aura</source>
-        <translation>Aurayı etkinleştirmek için hazır bir komutan seç</translation>
-    </message>
-    <message>
         <source>Right-click to cancel</source>
         <translation>İptal için sağ tık</translation>
-    </message>
-    <message>
-        <source>TARGET</source>
-        <translation>HEDEF</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n attacking</source>
-        <translation>
-            <numerusform>%n saldırıyor</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>%1%</source>
-        <translation>%%1</translation>
-    </message>
-    <message>
-        <source>No specialist actions for this selection</source>
-        <translation>Bu seçim için uzmanlık eylemi yok</translation>
-    </message>
-    <message>
-        <source>Select troops to reveal their specialist actions</source>
-        <translation>Uzmanlık eylemlerini görmek için birlik seç</translation>
-    </message>
-    <message>
-        <source>Fold squads of the same kind that have lost men back into full-strength ones.</source>
-        <translation>Adam kaybetmiş aynı türden birlikleri yeniden tam birlikler hâlinde birleştir.</translation>
-    </message>
-    <message>
-        <source>Squads of the same kind standing close together, at least one of them short of men.</source>
-        <translation>Birbirine yakın duran, en az biri adam kaybetmiş aynı türden birlikler.</translation>
-    </message>
-    <message>
-        <source>Their men fill whole squads first and any left over stay together as one smaller squad. No man is lost.</source>
-        <translation>Adamları önce tam birlikleri doldurur, artanlar birlikte daha küçük tek bir birlik olur. Hiç kimse kaybolmaz.</translation>
-    </message>
-    <message>
-        <source>Select squads of the same kind that have lost men</source>
-        <translation>Adam kaybetmiş aynı türden birlikleri seç</translation>
-    </message>
-    <message>
-        <source>Roll Stones</source>
-        <translation>Taş yuvarla</translation>
-    </message>
-    <message>
-        <source>Stones</source>
-        <translation>Taşlar</translation>
-    </message>
-    <message>
-        <source>The men beside the stone cache heave it over the edge. The boulders crash down the slope and crush whatever is climbing it.</source>
-        <translation>Taş yığınının yanındaki adamlar onu kenardan iter. Kayalar yamaçtan aşağı gürleyerek iner ve tırmanan her şeyi ezer.</translation>
-    </message>
-    <message>
-        <source>Stand troops next to stones your side holds at the top of a hill path, then press Roll Stones when the enemy climbs.</source>
-        <translation>Bir tepe yolunun tepesinde tarafının tuttuğu taşların yanına birlik yerleştir, düşman tırmanınca Taş yuvarla&apos;ya bas.</translation>
-    </message>
-    <message>
-        <source>The stones roll down the path below the cache. Each cache can be used once.</source>
-        <translation>Taşlar yığının altındaki yoldan aşağı yuvarlanır. Her yığın yalnızca bir kez kullanılabilir.</translation>
-    </message>
-    <message>
-        <source>The first troops to reach a cache claim it for their side.</source>
-        <translation>Bir yığına ilk ulaşan birlikler onu kendi tarafı için ele geçirir.</translation>
-    </message>
-    <message>
-        <source>Move troops next to stones your side holds</source>
-        <translation>Birlikleri tarafının tuttuğu taşların yanına götür</translation>
-    </message>
-    <message>
-        <source>Cross by Raft</source>
-        <translation>Salla geç</translation>
-    </message>
-    <message>
-        <source>Raft</source>
-        <translation>Sal</translation>
-    </message>
-    <message>
-        <source>The selected troops line up at the river raft and are ferried to the far bank, one unit per trip.</source>
-        <translation>Seçili birlikler nehir salında sıraya girer ve her seferde bir birlik olmak üzere karşı kıyıya taşınır.</translation>
-    </message>
-    <message>
-        <source>Bring troops near either bank of a raft crossing, then press Cross by Raft.</source>
-        <translation>Birlikleri bir sal geçidinin iki kıyısından birine yaklaştır, sonra Salla geç&apos;e bas.</translation>
-    </message>
-    <message>
-        <source>The raft carries one unit at a time and comes back empty for the next in line.</source>
-        <translation>Sal her seferinde bir birlik taşır ve sıradaki için boş olarak geri döner.</translation>
-    </message>
-    <message>
-        <source>Men on the water cannot run or close ranks, so every hit lands harder.</source>
-        <translation>Sudaki adamlar ne koşabilir ne de safları sıklaştırabilir, bu yüzden her darbe daha sert iner.</translation>
-    </message>
-    <message>
-        <source>Move troops next to a river raft</source>
-        <translation>Birlikleri bir nehir salının yanına götür</translation>
-    </message>
-    <message>
-        <source>Wood</source>
-        <translation>Odun</translation>
-    </message>
-    <message>
-        <source>Stone</source>
-        <translation>Taş</translation>
-    </message>
-    <message>
-        <source>Iron</source>
-        <translation>Demir</translation>
-    </message>
-    <message>
-        <source>Food</source>
-        <translation>Yiyecek</translation>
-    </message>
-    <message>
-        <source>Any</source>
-        <translation>Herhangi</translation>
-    </message>
-    <message>
-        <source>Order given: %1</source>
-        <translation>Emir verildi: %1</translation>
-    </message>
-    <message>
-        <source>Refused: %1</source>
-        <translation>Reddedildi: %1</translation>
-    </message>
-    <message>
-        <source>Enemy</source>
-        <translation>Düşman</translation>
-    </message>
-    <message>
-        <source>Yours</source>
-        <translation>Senin</translation>
-    </message>
-    <message>
-        <source>Healers tend nearby allies. Keep them protected from melee.</source>
-        <translation>Şifacılar yakındaki müttefikleri iyileştirir. Onları yakın dövüşten koru.</translation>
-    </message>
-    <message>
-        <source>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</source>
-        <translation>Şifacılar yakındaki diğer müttefikleri otomatik olarak iyileştirir. Bir şifacı başka bir şifacı tarafından iyileştirildiğinde daha az can kazanır.</translation>
     </message>
     <message>
         <source>Sub-group: %1 (Shift+Tab)</source>
         <translation>Alt grup: %1 (Shift+Tab)</translation>
     </message>
     <message>
-        <source>Lead Commander</source>
-        <translation>Komutanı kontrol et</translation>
+        <source>Double-click to look at them. Right-click to read what they are for.</source>
+        <translation>Onlara bakmak için çift tıkla. Ne işe yaradıklarını okumak için sağ tıkla.</translation>
     </message>
     <message>
-        <source>Lead</source>
-        <translation>Yönet</translation>
-    </message>
-    <message>
-        <source>Step into your commander&apos;s boots to fight and lead troops directly from the battlefield.</source>
-        <translation>Komutanının yerine geçip savaş alanında doğrudan savaş ve birlikleri yönet.</translation>
-    </message>
-    <message>
-        <source>Mode</source>
-        <translation>Mod</translation>
-    </message>
-    <message>
-        <source>Switch between the tactical view and fighting as your commander in third person.</source>
-        <translation>Taktik görünüm ile komutanı üçüncü şahıs bakış açısından yönettiğin savaş modu arasında geçiş yap.</translation>
-    </message>
-    <message>
-        <source>Return</source>
-        <translation>Dönüş</translation>
-    </message>
-    <message>
-        <source>Press %1 again at any time to return to the tactical battle view.</source>
-        <translation>Taktik savaş görünümüne dönmek için istediğin an tekrar %1 tuşuna bas.</translation>
-    </message>
-    <message>
-        <source>Select your commander to take direct control</source>
-        <translation>Doğrudan kontrol için komutanını seç</translation>
-    </message>
-    <message>
-        <source>Formation</source>
-        <translation>Düzen</translation>
-    </message>
-    <message>
-        <source>Form</source>
-        <translation>Düzen</translation>
-    </message>
-    <message>
-        <source>Mixed groups</source>
-        <translation>Karma gruplar</translation>
-    </message>
-    <message>
-        <source>Works even when builders or commanders are selected alongside your troops.</source>
-        <translation>Birliklerinle birlikte inşaatçı veya komutan seçili olsa da çalışır.</translation>
-    </message>
-    <message>
-        <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
-        <translation>Bir mevziyi savun. Roma ve Kartaca kılıçlıları kalkanlarını kaldırır. Daha yavaş yürür ve yakın dövüşte daha az hasar verirler.</translation>
-    </message>
-    <message>
-        <source>Most guards pursue enemies within %1 of the post, then return.</source>
-        <translation>Çoğu nöbetçi, mevzinin %1 çevresindeki düşmanları kovalar, ardından mevziye döner.</translation>
-    </message>
-    <message>
-        <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
-        <translation>Nöbet düğmesine yeniden basın veya saldırın. Kalkan düzeni dışındaki birliklere hareket emri vermek de nöbeti sonlandırır.</translation>
-    </message>
-    <message>
-        <source>Hold keeps archers and spearmen in place.</source>
-        <translation>Mevzi emri okçuları ve mızrakçıları yerlerinde tutar.</translation>
-    </message>
-    <message>
-        <source>Roman swordsmen form a Testudo against arrows from all sides. Carthaginian swordsmen form a Shield Wall against frontal attacks. Protection starts when shields lock.</source>
-        <translation>Roma kılıçlıları her yönden gelen oklara karşı Testudo, Kartaca kılıçlıları ise cepheden gelen saldırılara karşı Kalkan Duvarı oluşturur. Koruma, kalkanlar birleşince başlar.</translation>
-    </message>
-    <message>
-        <source>Face one troop or arrange several troops into an army formation. Guard and Hold set their stance separately.</source>
-        <translation>Tek bir birliğe yön ver veya birkaç birliği ordu düzenine sok. Duruşu ayrıca Nöbet ve Mevzi emirleriyle belirle.</translation>
-    </message>
-    <message>
-        <source>Drag a line to set frontage. The arrow shows the front. With one troop, drag toward the direction to face.</source>
-        <translation>Cephe genişliğini belirlemek için sürükleyerek bir hat çiz. Ok, ön tarafı gösterir. Tek bir birlik seçtiysen bakmasını istediğin yöne sürükle.</translation>
-    </message>
-    <message>
-        <source>Select a troop to set its facing or several to form an army</source>
-        <translation>Yön vermek için tek bir birlik, ordu kurmak için birkaç birlik seç</translation>
-    </message>
-    <message>
-        <source>Face troop</source>
-        <translation>Birliğe yön ver</translation>
-    </message>
-    <message>
-        <source>Face</source>
-        <translation>Yön ver</translation>
-    </message>
-</context>
-<context>
-    <name>HUDBottomCommander</name>
-    <message>
-        <source>Commander</source>
-        <translation>Komutan</translation>
-    </message>
-    <message>
-        <source>Commander unavailable</source>
-        <translation>Komutan kullanılamıyor</translation>
-    </message>
-    <message>
-        <source>Choose destination</source>
-        <translation>Varış noktası seç</translation>
-    </message>
-    <message>
-        <source>Planting flag</source>
-        <translation>Sancak dikiliyor</translation>
-    </message>
-    <message>
-        <source>Moving commander</source>
-        <translation>Komutan yolda</translation>
-    </message>
-    <message>
-        <source>Flag active</source>
-        <translation>Sancak dikildi</translation>
-    </message>
-    <message>
-        <source>Ready</source>
-        <translation>Hazır</translation>
-    </message>
-    <message>
-        <source>Left-click where you want the commander to plant the rally flag.</source>
-        <translation>Komutanın toplanma sancağını dikeceği yere sol tıkla.</translation>
-    </message>
-    <message>
-        <source>The commander is planting the flag. Interrupting him cancels the rally.</source>
-        <translation>Komutan sancağı dikiyor. İşi yarıda kalırsa toplanma emri iptal olur.</translation>
-    </message>
-    <message>
-        <source>The commander is on the way to plant the flag.</source>
-        <translation>Komutan sancağı dikmek üzere yola çıktı.</translation>
-    </message>
-    <message>
-        <source>Your troops have orders to move to this flag.</source>
-        <translation>Birliklerin bu sancağa ilerleme emri aldı.</translation>
-    </message>
-    <message>
-        <source>Choose a destination. Your commander will march there, plant the flag and order all troops under your control to gather there.</source>
-        <translation>Bir hedef seç. Komutan oraya yürüyüp sancağı dikecek ve emrindeki tüm birliklere orada toplanmalarını emredecek.</translation>
-    </message>
-    <message>
-        <source>Cancel Flag Placement</source>
-        <translation>Sancak yerleştirmeyi iptal et</translation>
-    </message>
-    <message>
-        <source>Rally in Progress</source>
-        <translation>Birlikler toplanıyor</translation>
-    </message>
-    <message>
-        <source>Move Rally Flag [%1]</source>
-        <translation>Sancağı taşı [%1]</translation>
-    </message>
-    <message>
-        <source>Place Rally Flag [%1]</source>
-        <translation>Sancağı dik [%1]</translation>
-    </message>
-    <message>
-        <source>Vanguard Rush</source>
-        <translation>Öncü Hamlesi</translation>
-    </message>
-    <message>
-        <source>Rush your target to knock them back and leave them briefly vulnerable.</source>
-        <translation>Hedefine atılıp onu geri savur ve kısa süreliğine savunmasız bırak.</translation>
-    </message>
-    <message>
-        <source>Second Wind</source>
-        <translation>İkinci Nefes</translation>
-    </message>
-    <message>
-        <source>Regain your balance and stamina and prepare to block the next blow.</source>
-        <translation>Dengeni ve dayanıklılığını geri kazanıp bir sonraki darbeyi engellemeye hazırlan.</translation>
-    </message>
-    <message>
-        <source>Weapon Special / Shield Bash</source>
-        <translation>Silah tekniği / Kalkan darbesi</translation>
-    </message>
-    <message>
-        <source>Use your weapon technique, or hold guard and bash with your shield to stagger the enemy.</source>
-        <translation>Silah tekniğini kullan ya da savunmayı basılı tutup kalkan darbesiyle düşmanın dengesini boz.</translation>
-    </message>
-    <message>
-        <source>Command Aura</source>
-        <translation>Komuta Aurası</translation>
-    </message>
-    <message>
-        <source>Temporarily empower nearby troops. A glow marks every affected soldier.</source>
-        <translation>Yakındaki birlikleri geçici olarak güçlendirir. Etkilenen her askeri bir parıltı işaretler.</translation>
-    </message>
-    <message>
-        <source>Disconnected</source>
-        <translation>Bağlantı koptu</translation>
-    </message>
-    <message>
-        <source>Guard broken</source>
-        <translation>Siper kırıldı</translation>
-    </message>
-    <message>
-        <source>Counterattack now</source>
-        <translation>Şimdi karşı saldır</translation>
-    </message>
-    <message>
-        <source>Sprinting</source>
-        <translation>Koşuyor</translation>
-    </message>
-    <message>
-        <source>Steady</source>
-        <translation>Sağlam</translation>
-    </message>
-    <message>
-        <source>COMMANDER</source>
-        <translation>KOMUTAN</translation>
-    </message>
-    <message>
-        <source>Frontline command</source>
-        <translation>Cephe komutası</translation>
-    </message>
-    <message>
-        <source>Aura active</source>
-        <translation>Aura etkin</translation>
-    </message>
-    <message>
-        <source>Aura ready</source>
-        <translation>Aura hazır</translation>
-    </message>
-    <message>
-        <source>Aura cooling</source>
-        <translation>Aura yenileniyor</translation>
-    </message>
-    <message>
-        <source>HP %1/%2</source>
-        <translation>CAN %1/%2</translation>
-    </message>
-    <message>
-        <source>STM %1%</source>
-        <translation>DYN %%1</translation>
-    </message>
-    <message>
-        <source>Stable</source>
-        <translation>Dengeli</translation>
-    </message>
-    <message>
-        <source>Posture</source>
-        <translation>Duruş</translation>
-    </message>
-    <message>
-        <source>State: %1</source>
-        <translation>Durum: %1</translation>
-    </message>
-    <message>
-        <source>Perfect guard active</source>
-        <translation>Kusursuz savunma etkin</translation>
-    </message>
-    <message>
-        <source>Finishing blow ready</source>
-        <translation>Bitirici vuruş hazır</translation>
-    </message>
-    <message>
-        <source>Aura %1</source>
-        <translation>Aura %1</translation>
-    </message>
-    <message>
-        <source>empowers nearby troops</source>
-        <translation>yakındaki birlikleri güçlendiriyor</translation>
-    </message>
-    <message>
-        <source>is recovering</source>
-        <translation>yenileniyor</translation>
-    </message>
-    <message>
-        <source>Camera: %1</source>
-        <translation>Kamera: %1</translation>
-    </message>
-    <message>
-        <source>Chase</source>
-        <translation>Takip</translation>
-    </message>
-    <message>
-        <source>ORDERS</source>
-        <translation>EMİRLER</translation>
-    </message>
-    <message>
-        <source>ABILITIES</source>
-        <translation>YETENEKLER</translation>
-    </message>
-    <message>
-        <source>Rally</source>
-        <translation>Toplan</translation>
-    </message>
-    <message>
-        <source>Command Aura Active · %1s</source>
-        <translation>Komuta Aurası Etkin · %1sn</translation>
-    </message>
-    <message>
-        <source>Activate Command Aura [%1]</source>
-        <translation>Komuta aurasını etkinleştir [%1]</translation>
-    </message>
-    <message>
-        <source>Command Aura · %1s cooldown</source>
-        <translation>Komuta Aurası · %1sn bekleme</translation>
-    </message>
-    <message>
-        <source>Temporarily empower nearby troops. Every affected soldier receives a visible glow.</source>
-        <translation>Yakındaki birlikleri geçici olarak güçlendirir. Etkilenen her asker görünür bir parıltı alır.</translation>
-    </message>
-    <message>
-        <source>The aura is not ready yet.</source>
-        <translation>Aura henüz hazır değil.</translation>
-    </message>
-    <message>
-        <source>Combo</source>
-        <translation>Kombo</translation>
-    </message>
-    <message>
-        <source>%1 [%2]</source>
-        <translation>%1 [%2]</translation>
-    </message>
-    <message>
-        <source>COMBAT CONTROLS</source>
-        <translation>ÇARPIŞMA DENETİMLERİ</translation>
-    </message>
-    <message>
-        <source>The commander moves automatically until the flag is planted.</source>
-        <translation>Komutan sancağı dikene kadar otomatik hareket eder.</translation>
-    </message>
-    <message>
-        <source>Combat HUD synced for close-quarters command</source>
-        <translation>Çarpışma arayüzü yakın muharebe komutası için eşitlendi</translation>
-    </message>
-    <message>
-        <source>First-person command engaged</source>
-        <translation>Birinci şahıs komuta etkin</translation>
-    </message>
-    <message>
-        <source>[%1] Strike  [%2] Guard</source>
-        <translation>[%1] Vur  [%2] Siper</translation>
-    </message>
-    <message>
-        <source>[%1] Dodge  [%2] Jump</source>
-        <translation>[%1] Sıyrıl  [%2] Sıçra</translation>
-    </message>
-    <message>
-        <source>[%1] Move  [%2] Sprint</source>
-        <translation>[%1] Hareket  [%2] Koş</translation>
-    </message>
-    <message>
-        <source>[%1] Lock On  [%2] Aura  [%3] Camera</source>
-        <translation>[%1] Kilitlen  [%2] Aura  [%3] Kamera</translation>
-    </message>
-    <message>
-        <source>[%1] Rally Orders  [%2] Tactical View</source>
-        <translation>[%1] Toplanma emirleri  [%2] Taktik görünüm</translation>
-    </message>
-    <message>
-        <source>[%1] Bash  [%2] Rush  [%3] Second Wind</source>
-        <translation>[%1] Vuruş  [%2] Hamle  [%3] İkinci Nefes</translation>
-    </message>
-    <message>
-        <source>[%1] Lock On  [%2] Rush  [%3] Second Wind  [%4] Aura  [%5] Bash</source>
-        <translation>[%1] Kilitlen  [%2] Hamle  [%3] İkinci Nefes  [%4] Aura  [%5] Vuruş</translation>
-    </message>
-    <message>
-        <source>[%1] Place Flag  [%2] Camera  [%3] Tactical View</source>
-        <translation>[%1] Sancak dik  [%2] Kamera  [%3] Taktik görünüm</translation>
-    </message>
-    <message>
-        <source>[%1] Dodge  [%2] Jump  [%3] Ride</source>
-        <translation>[%1] Sıyrıl  [%2] Sıçra  [%3] Bin</translation>
-    </message>
-</context>
-<context>
-    <name>HUDBottomSpectator</name>
-    <message>
-        <source>Armies of the field</source>
-        <translation>Meydandaki ordular</translation>
-    </message>
-    <message>
-        <source>Following: %1</source>
-        <translation>İzlenen: %1</translation>
-    </message>
-    <message>
-        <source>Follow the previous army</source>
-        <translation>Önceki orduyu izle</translation>
-    </message>
-    <message>
-        <source>Follow the next army</source>
-        <translation>Sonraki orduyu izle</translation>
-    </message>
-    <message>
-        <source>Manpower %1/%2</source>
-        <translation>İnsan gücü %1/%2</translation>
-    </message>
-    <message>
-        <source>Holdings %1</source>
-        <translation>Mülkler %1</translation>
-    </message>
-    <message>
-        <source>Trained %1</source>
-        <translation>Eğitilen %1</translation>
-    </message>
-    <message>
-        <source>Kills %1  Losses %2</source>
-        <translation>Öldürülen %1  Kayıplar %2</translation>
-    </message>
-    <message>
-        <source>the whole field</source>
-        <translation>bütün meydan</translation>
-    </message>
-    <message>
-        <source>Kills %1  Losses %2 (%3 wild)</source>
-        <translation>Öldürme %1  Kayıp %2 (%3 vahşiye)</translation>
-    </message>
-</context>
-<context>
-    <name>HUDTop</name>
-    <message>
-        <source>All objectives complete</source>
-        <translation>Bütün hedefler tamamlandı</translation>
-    </message>
-    <message>
-        <source> (%1/%2)</source>
-        <translation> (%1/%2)</translation>
-    </message>
-    <message>
-        <source>Click to look at the objective.</source>
-        <translation>Hedefe bakmak için tıkla.</translation>
-    </message>
-    <message>
-        <source> [You]</source>
-        <translation> [Sen]</translation>
-    </message>
-    <message>
-        <source>Battle speed %1</source>
-        <translation>Savaş hızı %1</translation>
-    </message>
-    <message>
-        <source>Battle speed</source>
-        <translation>Savaş hızı</translation>
-    </message>
-    <message>
-        <source>Follow the selection with the camera</source>
-        <translation>Kamerayla seçimi izle</translation>
-    </message>
-    <message>
-        <source>Return the camera to your camp (%1)</source>
-        <translation>Kamerayı kampına döndür (%1)</translation>
-    </message>
-    <message>
-        <source>Hide the camera controls</source>
-        <translation>Kamera denetimlerini gizle</translation>
-    </message>
-    <message>
-        <source>Show how to move the camera</source>
-        <translation>Kameranın nasıl hareket ettirileceğini göster</translation>
-    </message>
-    <message>
-        <source>Camera controls</source>
-        <translation>Kamera denetimleri</translation>
-    </message>
-    <message>
-        <source>Open the field manual (help)</source>
-        <translation>Sahra kılavuzunu aç (yardım)</translation>
-    </message>
-    <message>
-        <source>SPECTATOR</source>
-        <translation>İZLEYİCİ</translation>
-    </message>
-    <message>
-        <source>Watching a CPU-only match. You cannot issue commands.</source>
-        <translation>Yalnızca bilgisayarların oynadığı bir maçı izliyorsun. Emir veremezsin.</translation>
-    </message>
-    <message>
-        <source>Resource and building guide</source>
-        <translation>Kaynak ve yapı rehberi</translation>
-    </message>
-    <message>
-        <source>Manpower</source>
-        <translation>İnsan gücü</translation>
-    </message>
-    <message>
-        <source>Human players</source>
-        <translation>İnsan oyuncular</translation>
-    </message>
-    <message>
-        <source>AI players</source>
-        <translation>Bilgisayar oyuncuları</translation>
-    </message>
-    <message>
-        <source>Enemies defeated</source>
-        <translation>Yenilen düşmanlar</translation>
-    </message>
-    <message>
-        <source>Minimap</source>
-        <translation>Mini harita</translation>
-    </message>
-    <message>
-        <source>MINIMAP</source>
-        <translation>MİNİ HARİTA</translation>
-    </message>
-    <message>
-        <source>Left click moves the camera, right click orders selected troops.
-Visible: currently scouted, enemies shown.
-Explored: seen before, terrain only.
-Unseen: never scouted.</source>
-        <translation>Sol tık kamerayı taşır, sağ tık seçili birliklere emir verir.
-Görünür: şu anda gözetleniyor, düşmanlar gösterilir.
-Keşfedilmiş: daha önce görüldü, yalnızca arazi.
-Görülmemiş: hiç gözetlenmedi.</translation>
-    </message>
-    <message>
-        <source>Visible</source>
-        <translation>Görünür</translation>
-    </message>
-    <message>
-        <source>Explored</source>
-        <translation>Keşfedilmiş</translation>
-    </message>
-    <message>
-        <source>Unseen</source>
-        <translation>Görülmemiş</translation>
-    </message>
-    <message>
-        <source>Men in the field: %1 of %2.
-Every recruit costs the men in its squad; reserve held at a barracks raises the cap.</source>
-        <translation>Sahadaki adamlar: %1 / %2.
-Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yükseltir.</translation>
-    </message>
-    <message>
-        <source>Hide the objectives list</source>
-        <translation>Hedef listesini gizle</translation>
-    </message>
-    <message>
-        <source>Show every objective and defeat condition</source>
-        <translation>Tüm hedefleri ve yenilgi koşullarını göster</translation>
+        <source>Right-click for every objective and defeat condition</source>
+        <translation>Tüm hedefler ve yenilgi koşulları için sağ tıkla</translation>
     </message>
     <message>
         <source>Objectives</source>
         <translation>Hedefler</translation>
     </message>
     <message>
-        <source>%1%</source>
-        <translation>%%1</translation>
+        <source>Show every objective and defeat condition</source>
+        <translation>Tüm hedefleri ve yenilgi koşullarını göster</translation>
     </message>
     <message>
-        <source>Resume (%1)</source>
-        <translation>Devam et (%1)</translation>
+        <source>Follow</source>
+        <translation>İzle</translation>
     </message>
     <message>
-        <source>Pause (%1)</source>
-        <translation>Duraklat (%1)</translation>
+        <source>Follow the selection with the camera</source>
+        <translation>Kamerayla seçimi izle</translation>
     </message>
     <message>
-        <source>Speed up %1, slow down %2</source>
-        <translation>Hızlandır %1, yavaşlat %2</translation>
+        <source>To the camp</source>
+        <translation>Kampa</translation>
     </message>
     <message>
-        <source>No idle builders</source>
-        <translation>Boşta inşaatçı yok</translation>
+        <source>Return the camera to your camp (%1)</source>
+        <translation>Kamerayı kampına döndür (%1)</translation>
     </message>
     <message>
-        <source>No production buildings available</source>
-        <translation>Üretim binası yok</translation>
+        <source>Camera</source>
+        <translation>Kamera</translation>
     </message>
     <message>
-        <source>Idle builders</source>
-        <translation>Boştaki inşaatçılar</translation>
+        <source>Show how to move the camera</source>
+        <translation>Kameranın nasıl hareket ettirileceğini göster</translation>
+    </message>
+    <message>
+        <source>Goods and houses</source>
+        <translation>Mallar ve evler</translation>
+    </message>
+    <message>
+        <source>Resource and building guide</source>
+        <translation>Kaynak ve yapı rehberi</translation>
+    </message>
+    <message>
+        <source>Field manual</source>
+        <translation>Sahra kılavuzu</translation>
+    </message>
+    <message>
+        <source>Open the field manual (help)</source>
+        <translation>Sahra kılavuzunu aç (yardım)</translation>
+    </message>
+    <message>
+        <source>left</source>
+        <translation>kaldı</translation>
+    </message>
+    <message>
+        <source>Time left: %1</source>
+        <translation>Kalan süre: %1</translation>
+    </message>
+    <message>
+        <source>The next enemy wave. He is painted as it draws near.</source>
+        <translation>Sıradaki düşman dalgası. Dalga yaklaştıkça o da boyanır.</translation>
+    </message>
+    <message>
+        <source>of %1</source>
+        <translation>/ %1</translation>
+    </message>
+    <message>
+        <source>Manpower</source>
+        <translation>İnsan gücü</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>Oyuncular</translation>
+    </message>
+    <message>
+        <source>Enemies defeated</source>
+        <translation>Yenilen düşmanlar</translation>
+    </message>
+    <message>
+        <source>idle</source>
+        <translation>boşta</translation>
     </message>
     <message>
         <source>%1 idle builders. Click to select them; click again to look at them (%2).</source>
         <translation>%1 boşta inşaatçı. Seçmek için tıkla; onlara bakmak için tekrar tıkla (%2).</translation>
     </message>
     <message>
-        <source>Every builder is at work.</source>
-        <translation>Tüm inşaatçılar çalışıyor.</translation>
+        <source>Idle builders</source>
+        <translation>Boştaki inşaatçılar</translation>
     </message>
     <message>
-        <source>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</source>
-        <translation>Sonraki üretim binası (%1). Kamerayı oynatmadan asker topla veya ticaret yap; ona bakmak için tuşla birlikte Shift&apos;e bas.</translation>
+        <source>Choose one</source>
+        <translation>Birini seç</translation>
+    </message>
+    <message>
+        <source>Pick a target</source>
+        <translation>Bir hedef seç</translation>
+    </message>
+    <message>
+        <source>Click to ask your allies to attack it.</source>
+        <translation>Müttefiklerinden buna saldırmalarını istemek için tıkla.</translation>
+    </message>
+    <message>
+        <source>Click to ask your allies to defend it.</source>
+        <translation>Müttefiklerinden bunu savunmalarını istemek için tıkla.</translation>
+    </message>
+    <message>
+        <source>Recruiting on repeat. Ctrl-click to stop.</source>
+        <translation>Tekrarlı toplama. Durdurmak için Ctrl ile tıkla.</translation>
+    </message>
+    <message>
+        <source>%1 more</source>
+        <translation>%1 tane daha</translation>
+    </message>
+    <message>
+        <source>Click for your next production building (%1). Right-click to go there as well.</source>
+        <translation>Tıkla: sıradaki üretim binası (%1). Sağ tıkla: oraya da git.</translation>
+    </message>
+    <message>
+        <source>Right-click to read what they are for.</source>
+        <translation>Ne işe yaradıklarını okumak için sağ tıkla.</translation>
+    </message>
+</context>
+<context>
+    <name>HUDBottomSpectator</name>
+    <message>
+        <source>You are watching</source>
+        <translation>İzliyorsun</translation>
+    </message>
+    <message>
+        <source>This army is beaten.</source>
+        <translation>Bu ordu yenildi.</translation>
+    </message>
+    <message>
+        <source>Click to follow this army.</source>
+        <translation>Bu orduyu izlemek için tıkla.</translation>
+    </message>
+    <message>
+        <source>Men</source>
+        <translation>Adam</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>Barracks</source>
+        <translation>Kışla</translation>
+    </message>
+    <message>
+        <source>Recruited</source>
+        <translation>Toplanan</translation>
+    </message>
+    <message>
+        <source>Enemies killed</source>
+        <translation>Öldürülen düşman</translation>
+    </message>
+    <message>
+        <source>Men lost</source>
+        <translation>Kaybedilen adam</translation>
+    </message>
+    <message>
+        <source>%1, of them %2 to beasts and the dead</source>
+        <translation>%1, bunların %2 kadarı canavarlara ve ölülere</translation>
     </message>
 </context>
 <context>
@@ -7038,10 +5962,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <translation>Üç hammadde</translation>
     </message>
     <message>
-        <source>Wood comes from pine trees, stone from boulders and iron from ore seams. A builder harvests a node with Collect (or Auto Gather), then carries the load to the stone yard beside a friendly barracks. Only when it is dropped there does the counter in the top bar rise. The yard&apos;s piles grow and shrink with your stores.</source>
-        <translation>Odun çam ağaçlarından, taş kayalardan, demir cevher damarlarından gelir. Bir inşaatçı bir kaynağı Topla (ya da Otomatik Topla) ile işler, sonra yükü dost bir kışlanın yanındaki taş avlusuna taşır. Sayaç üst çubukta ancak yük oraya bırakılınca yükselir. Avlunun yığınları depona göre büyür ve küçülür.</translation>
-    </message>
-    <message>
         <source>Food</source>
         <translation>Yiyecek</translation>
     </message>
@@ -7060,10 +5980,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Costs</source>
         <translation>Bedeller</translation>
-    </message>
-    <message>
-        <source>Every card - recruit or building - lists its price. A grey card means something is short; hover it to read what. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 35 wood and 35 stone; soldiers cost wood and iron plus reserve, and civilians cost food.</source>
-        <translation>Her kart - devşirme ya da yapı - fiyatını yazar. Gri bir kart bir şeyin eksik olduğunu gösterir; neyin eksik olduğunu okumak için üzerine gel. Evler 50 odun ve 15 taş, tarla 40 odun ve 10 taş, kışla 100 odun ve 60 taş, savunma kulesi 35 odun ve 35 taş tutar; askerler odun ve demirin yanında yedek, siviller ise yiyecek harcar.</translation>
     </message>
     <message>
         <source>Placing a structure</source>
@@ -7092,10 +6008,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Reserve</source>
         <translation>Yedek</translation>
-    </message>
-    <message>
-        <source>A barracks or temple starts with a reserve and spends it on every recruit; the card shows exactly what each one costs. Homes refill it: each Home raises families over time, a civilian can be recruited there for food and sent to either building with Deliver, and that building&apos;s reserve grows. A squad then stands in the field for what it cost, which is what the top bar counts against the map&apos;s manpower cap.</source>
-        <translation>Bir kışla ya da tapınak bir yedekle başlar ve her devşirmede ondan harcar; kart her birinin tam olarak neye mal olduğunu gösterir. Evler onu tazeler: her Ev zamanla aile yetiştirir, orada yiyecek karşılığı bir sivil devşirilip Teslim ile iki yapıdan birine yollanabilir ve o yapının yedeği büyür. Böylece bir müfreze sahada mal olduğu kadar durur; üst çubuğun haritanın insan gücü sınırına karşı saydığı da budur.</translation>
     </message>
     <message>
         <source>Formations and lines</source>
@@ -7176,10 +6088,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>The Sepulcher</source>
         <translation>Kabir</translation>
-    </message>
-    <message>
-        <source>Each mission states its own victory and defeat conditions in the Objectives screen (Escape, then Objectives). In battle, press O or the objectives button in the top bar to keep the full list open beside the field. In every battle your commander must survive: a nation dies with the man who leads it, and a lone commander is already lost.</source>
-        <translation>Her görev kendi zafer ve yenilgi koşullarını Hedefler ekranında belirtir (Escape, sonra Hedefler). Savaşta tam listeyi sahanın yanında açık tutmak için O tuşuna veya üst çubuktaki hedefler düğmesine bas. Her savaşta komutanın hayatta kalmalı: bir ulus onu yöneten adamla ölür ve yalnız bir komutan zaten kaybedilmiştir.</translation>
     </message>
     <message>
         <source>Undead zones</source>
@@ -7273,6 +6181,22 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <source>Select troops, then choose Formation or press %1 to open the planner. Left-click to deploy or drag with the left button to draw the front line. For one troop, drag in the direction it should face. Right-click or press Esc to cancel. A deployed army keeps its shape when you move it together.</source>
         <translation>Birlikleri seç, ardından Düzen&apos;i seç ya da planlayıcıyı açmak için %1 tuşuna bas. Yerleştirmek için sol tıkla ya da cephe hattını çizmek için sol tuşla sürükle. Tek birlik için bakması gereken yöne sürükle. İptal için sağ tıkla ya da Esc&apos;ye bas. Yerleştirilmiş ordu, birlikte hareket ettirdiğinde biçimini korur.</translation>
     </message>
+    <message>
+        <source>Each mission states its own victory and defeat conditions in the Objectives screen (Escape, then Objectives). In battle, press O to keep the full list open beside the field; the first task is also written under the minimap. In every battle your commander must survive: a nation dies with the man who leads it, and a lone commander is already lost.</source>
+        <translation>Her görev kendi zafer ve yenilgi koşullarını Hedefler ekranında belirtir (Escape, sonra Hedefler). Savaşta tüm listeyi sahanın yanında açık tutmak için O tuşuna bas; ilk iş mini haritanın altında da yazar. Her savaşta komutanın hayatta kalmalı: bir ulus onu yöneten adamla birlikte ölür ve yalnız kalan komutan çoktan kaybetmiştir.</translation>
+    </message>
+    <message>
+        <source>Wood comes from pine trees, stone from boulders and iron from ore seams. A builder harvests a node with Collect (or Auto Gather), then carries the load to the stone yard beside a friendly barracks. Only when it is dropped there does the heap on the wall at the foot of the screen grow. The yard&apos;s piles grow and shrink with your stores.</source>
+        <translation>Odun çam ağaçlarından, taş kayalardan, demir cevher damarlarından gelir. Bir inşaatçı bir kaynağı Topla (ya da Otomatik Topla) ile işler, sonra yükü dost bir kışlanın yanındaki taş avlusuna taşır. Ekranın altındaki duvarda duran yığın ancak yük oraya bırakılınca büyür. Avlunun yığınları depona göre büyür ve küçülür.</translation>
+    </message>
+    <message>
+        <source>Every recruit and every building has its price written under its name. What you cannot have yet stands there in bare white plaster, and what is short is written in red; point at it to read why. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 35 wood and 35 stone; soldiers cost wood and iron plus reserve, and civilians cost food.</source>
+        <translation>Her devşirmenin ve her yapının bedeli adının altında yazar. Henüz alamayacağın şey orada çıplak beyaz sıvayla durur, eksik olan kırmızı yazılır; nedenini okumak için üzerine gel. Ev 50 odun ve 15 taş, çiftlik 40 odun ve 10 taş, kışla 100 odun ve 60 taş, savunma kulesi 35 odun ve 35 taş tutar; askerler odun ve demirin yanında yedek, siviller yiyecek harcar.</translation>
+    </message>
+    <message>
+        <source>A barracks or temple starts with a reserve and spends it on every recruit; the slip over each one tells exactly what he costs. Homes refill it: each Home raises families over time, a civilian can be recruited there for food and sent to either building with Deliver, and that building&apos;s reserve grows. A squad then stands in the field for what it cost, which is what the wall counts against the map&apos;s manpower cap.</source>
+        <translation>Bir kışla ya da tapınak bir yedekle başlar ve onu her devşirmeye harcar; her birinin üstündeki pusula bedelini tam olarak söyler. Evler onu doldurur: her Ev zamanla aileler yetiştirir, orada yiyecek karşılığı bir sivil toplanıp Teslim ile bu iki yapıdan birine gönderilir ve o yapının yedeği büyür. Bir manga sahada bedeli kadar sayılır; duvar da bunu haritanın insan gücü sınırına karşı sayar.</translation>
+    </message>
 </context>
 <context>
     <name>HintCard</name>
@@ -7310,17 +6234,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Unbound</source>
         <translation>Atanmamış</translation>
-    </message>
-</context>
-<context>
-    <name>IronCommandButton</name>
-    <message>
-        <source>%1 of %2</source>
-        <translation>%1 / %2</translation>
-    </message>
-    <message>
-        <source>Pick a target</source>
-        <translation>Bir hedef seç</translation>
     </message>
 </context>
 <context>
@@ -7402,417 +6315,6 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Search</source>
         <translation>Ara</translation>
-    </message>
-</context>
-<context>
-    <name>IronSelectionSummary</name>
-    <message>
-        <source>Selected units</source>
-        <translation>Seçili birimler</translation>
-    </message>
-    <message>
-        <source>%1 / %2</source>
-        <translation>%1 / %2</translation>
-    </message>
-    <message>
-        <source>%1/%2</source>
-        <translation>%1/%2</translation>
-    </message>
-    <message>
-        <source>YOUR BUILDING</source>
-        <translation>YAPIN</translation>
-    </message>
-    <message>
-        <source>YOUR UNIT</source>
-        <translation>BİRİMİN</translation>
-    </message>
-    <message>
-        <source>ENEMY BUILDING</source>
-        <translation>DÜŞMAN YAPISI</translation>
-    </message>
-    <message>
-        <source>ENEMY UNIT</source>
-        <translation>DÜŞMAN BİRİMİ</translation>
-    </message>
-    <message>
-        <source>BUILDING</source>
-        <translation>YAPI</translation>
-    </message>
-    <message>
-        <source>UNIT</source>
-        <translation>BİRİM</translation>
-    </message>
-    <message numerus="yes">
-        <source>Under attack by %n of your units</source>
-        <translation>
-            <numerusform>Senin %n biriminin saldırısı altında</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Not engaged by your army</source>
-        <translation>Ordun buna saldırmıyor</translation>
-    </message>
-    <message numerus="yes">
-        <source>Under attack by %n enemies</source>
-        <translation>
-            <numerusform>%n düşmanın saldırısı altında</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Not under attack</source>
-        <translation>Saldırı altında değil</translation>
-    </message>
-    <message>
-        <source>%1 soldiers ready</source>
-        <translation>%1 asker hazır</translation>
-    </message>
-    <message>
-        <source>Show what this unit is for</source>
-        <translation>Bu birimin ne işe yaradığını göster</translation>
-    </message>
-    <message>
-        <source>Unit details</source>
-        <translation>Birim ayrıntıları</translation>
-    </message>
-    <message>
-        <source>Enemy</source>
-        <translation>Düşman</translation>
-    </message>
-    <message>
-        <source>Yours</source>
-        <translation>Senin</translation>
-    </message>
-    <message>
-        <source>Neutral</source>
-        <translation>Tarafsız</translation>
-    </message>
-    <message>
-        <source>1 unit</source>
-        <translation>1 birim</translation>
-    </message>
-    <message>
-        <source>%1 units</source>
-        <translation>%1 birim</translation>
-    </message>
-    <message>
-        <source>ATK</source>
-        <translation>SLD</translation>
-    </message>
-    <message>
-        <source>RNG</source>
-        <translation>MNZ</translation>
-    </message>
-    <message>
-        <source>SPD</source>
-        <translation>HIZ</translation>
-    </message>
-    <message>
-        <source>HEALTH</source>
-        <translation>CAN</translation>
-    </message>
-    <message>
-        <source>%1 soldiers</source>
-        <translation>%1 asker</translation>
-    </message>
-    <message>
-        <source>Drag a box over your troops, or click a unit</source>
-        <translation>Birliklerinin üzerine bir kutu çiz ya da bir birime tıkla</translation>
-    </message>
-    <message>
-        <source>SOLDIERS</source>
-        <translation>ASKERLER</translation>
-    </message>
-    <message>
-        <source>%1%</source>
-        <translation>%%1</translation>
-    </message>
-    <message>
-        <source>STAMINA</source>
-        <translation>DAYANIKLILIK</translation>
-    </message>
-    <message>
-        <source> soldiers — </source>
-        <translation> asker — </translation>
-    </message>
-    <message>
-        <source> (mixed)</source>
-        <translation> (karma)</translation>
-    </message>
-    <message>
-        <source>%1 wounded</source>
-        <translation>%1 yaralı</translation>
-    </message>
-    <message>
-        <source>ALLIED BUILDING</source>
-        <translation>MÜTTEFİK YAPISI</translation>
-    </message>
-    <message>
-        <source>ALLIED UNIT</source>
-        <translation>MÜTTEFİK BİRİMİ</translation>
-    </message>
-    <message>
-        <source>Ally</source>
-        <translation>Müttefik</translation>
-    </message>
-    <message>
-        <source>Ask allies to attack</source>
-        <translation>Müttefiklerden saldırmasını iste</translation>
-    </message>
-    <message>
-        <source>Ask allies to defend</source>
-        <translation>Müttefiklerden savunmasını iste</translation>
-    </message>
-    <message>
-        <source>Your allied commanders march on this building if they are willing and have men to spare.</source>
-        <translation>Müttefik komutanların istekli olur ve ayıracak adamları varsa bu yapının üzerine yürür.</translation>
-    </message>
-    <message>
-        <source>Your allied commanders send men to hold this building if they are willing and have men to spare.</source>
-        <translation>Müttefik komutanların istekli olur ve ayıracak adamları varsa bu yapıyı tutmak için adam gönderir.</translation>
-    </message>
-    <message>
-        <source>Can be captured: keep your troops beside it, three times its defenders, for %1 s.</source>
-        <translation>Ele geçirilebilir: birliklerini %1 sn boyunca yanında, savunucularının üç katı kadar tut.</translation>
-    </message>
-    <message>
-        <source>Can be captured: keep your troops beside it for %1 s.</source>
-        <translation>Ele geçirilebilir: birliklerini %1 sn boyunca yanında tut.</translation>
-    </message>
-    <message>
-        <source>Hidden in the woods</source>
-        <translation>Ormanda gizli</translation>
-    </message>
-    <message>
-        <source>%1 hidden in the woods</source>
-        <translation>%1 ormanda gizli</translation>
-    </message>
-    <message numerus="yes">
-        <source>Defended by %n soldiers nearby</source>
-        <translation>
-            <numerusform>Yakındaki %n asker tarafından savunuluyor</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>No troops defending it</source>
-        <translation>Onu savunan birlik yok</translation>
-    </message>
-    <message>
-        <source>Front guard: none - open to a frontal charge</source>
-        <translation>Ön koruma: yok - cepheden hücuma açık</translation>
-    </message>
-    <message>
-        <source>Strong: %1</source>
-        <translation>Güçlü: %1</translation>
-    </message>
-    <message>
-        <source>Weak: %1</source>
-        <translation>Zayıf: %1</translation>
-    </message>
-    <message>
-        <source>%1 builders ready</source>
-        <translation>%1 inşaatçı hazır</translation>
-    </message>
-    <message>
-        <source>%1 civilians</source>
-        <translation>%1 sivil</translation>
-    </message>
-    <message>
-        <source>%1 units, %2 types</source>
-        <translation>%1 birlik, %2 tür</translation>
-    </message>
-    <message>
-        <source>Front guard reduces melee by %1% and arrows by %2%</source>
-        <translation>Ön koruma yakın dövüş hasarını %%1, ok hasarını %%2 azaltır</translation>
-    </message>
-    <message>
-        <source>Speed %1%  ·  Melee damage %2%</source>
-        <translation>Hız %%1  ·  Yakın dövüş hasarı %%2</translation>
-    </message>
-    <message>
-        <source>Upgraded · Up to %1 civilians</source>
-        <translation>Geliştirildi · En fazla %1 sivil</translation>
-    </message>
-    <message>
-        <source>Upgraded · +%1% health</source>
-        <translation>Geliştirildi · +%%1 can</translation>
-    </message>
-    <message>
-        <source>Basic</source>
-        <translation>Temel</translation>
-    </message>
-    <message>
-        <source>Basic · Research Housing with a philosopher</source>
-        <translation>Temel · Bir filozofla konut araştırması yap</translation>
-    </message>
-    <message>
-        <source>Basic · Research Masonry with a philosopher</source>
-        <translation>Temel · Bir filozofla taş işçiliğini araştır</translation>
-    </message>
-    <message>
-        <source>%1 philosophers</source>
-        <translation>%1 filozof</translation>
-    </message>
-    <message>
-        <source>Veteran</source>
-        <translation>Kıdemli</translation>
-    </message>
-    <message>
-        <source>BASE ATK</source>
-        <translation>TEMEL SLD</translation>
-    </message>
-    <message>
-        <source>+%1% health · +%2% damage</source>
-        <translation>+%%1 can · +%%2 hasar</translation>
-    </message>
-    <message>
-        <source>%1 / %2 XP</source>
-        <translation>%1 / %2 TP</translation>
-    </message>
-    <message>
-        <source>Veteran bonuses are active.</source>
-        <translation>Kıdem bonusları etkin.</translation>
-    </message>
-    <message>
-        <source>Damage enemy troops to earn XP.
-Veteran bonuses · %1</source>
-        <translation>TP kazanmak için düşman birliklerine hasar ver.
-Kıdem bonusları · %1</translation>
-    </message>
-    <message>
-        <source>%1 · Veteran</source>
-        <translation>%1 · Kıdemli</translation>
-    </message>
-    <message>
-        <source>Veterans %1/%2</source>
-        <translation>Kıdemliler %1/%2</translation>
-    </message>
-    <message>
-        <source>Testudo</source>
-        <translation>Testudo</translation>
-    </message>
-    <message>
-        <source>Shield Wall</source>
-        <translation>Kalkan Duvarı</translation>
-    </message>
-    <message>
-        <source>Wedge</source>
-        <translation>Kama</translation>
-    </message>
-    <message>
-        <source>Loose order</source>
-        <translation>Seyrek düzen</translation>
-    </message>
-    <message>
-        <source>Column</source>
-        <translation>Kol</translation>
-    </message>
-    <message>
-        <source>Arc</source>
-        <translation>Yay</translation>
-    </message>
-    <message>
-        <source>Shell</source>
-        <translation>Kabuk</translation>
-    </message>
-    <message>
-        <source>Circle</source>
-        <translation>Çember</translation>
-    </message>
-    <message>
-        <source>Cluster</source>
-        <translation>Küme</translation>
-    </message>
-    <message>
-        <source>Ranks</source>
-        <translation>Saflar</translation>
-    </message>
-    <message>
-        <source>Mixed</source>
-        <translation>Karma</translation>
-    </message>
-    <message>
-        <source>Guard</source>
-        <translation>Nöbet</translation>
-    </message>
-    <message>
-        <source>Hold</source>
-        <translation>Mevzi</translation>
-    </message>
-    <message>
-        <source>Free</source>
-        <translation>Serbest</translation>
-    </message>
-    <message>
-        <source>Mixed army orders</source>
-        <translation>Farklı ordu emirleri</translation>
-    </message>
-    <message>
-        <source>Army order  %1  ·  %2% cohesion</source>
-        <translation>Ordu emri  %1  ·  Bütünlük %%2</translation>
-    </message>
-    <message>
-        <source>Mixed orders</source>
-        <translation>Farklı emirler</translation>
-    </message>
-    <message>
-        <source>Order  Moving on guard</source>
-        <translation>Emir  Nöbette ilerliyor</translation>
-    </message>
-    <message>
-        <source>Order  %1</source>
-        <translation>Emir  %1</translation>
-    </message>
-    <message>
-        <source>Opening ranks %1%</source>
-        <translation>Saflar açılıyor %%1</translation>
-    </message>
-    <message>
-        <source>Disrupted · Regrouping %1%</source>
-        <translation>Düzen bozuldu · Yeniden toplanıyor %%1</translation>
-    </message>
-    <message>
-        <source>Troops are changing layouts</source>
-        <translation>Birlikler diziliş değiştiriyor</translation>
-    </message>
-    <message>
-        <source>Raising shields %1% · Cover pending</source>
-        <translation>Kalkanlar kalkıyor %%1 · Koruma henüz yok</translation>
-    </message>
-    <message>
-        <source>Forming up %1%</source>
-        <translation>Diziliyor %%1</translation>
-    </message>
-    <message>
-        <source>Narrowing ranks to pass an obstacle</source>
-        <translation>Engeli aşmak için saflar daralıyor</translation>
-    </message>
-    <message>
-        <source>Shields locked · All-round missile cover, slower march and weaker attacks</source>
-        <translation>Kalkanlar birleşti · Her yönden atışlara karşı koruma, daha yavaş yürüyüş ve daha zayıf saldırılar</translation>
-    </message>
-    <message>
-        <source>Shields locked · Strong front, exposed flanks and rear</source>
-        <translation>Kalkanlar birleşti · Cephe güçlü, yanlar ve arka açıkta</translation>
-    </message>
-    <message>
-        <source>Narrow leading point, wider ranks behind</source>
-        <translation>Önde dar bir uç, arkada daha geniş saflar</translation>
-    </message>
-    <message>
-        <source>Wider gaps between soldiers take more ground</source>
-        <translation>Askerler arasındaki geniş boşluklar daha fazla alan gerektirir</translation>
-    </message>
-    <message>
-        <source>Guard forms a Testudo against volleys</source>
-        <translation>Nöbet emriyle yaylım ateşine karşı Testudo oluşur</translation>
-    </message>
-    <message>
-        <source>Guard forms a Shield Wall · Face incoming fire</source>
-        <translation>Nöbet emriyle Kalkan Duvarı oluşur · Ateşin geldiği yöne dön</translation>
-    </message>
-    <message>
-        <source>Layout  %1  ·  Stance  %2</source>
-        <translation>Diziliş  %1  ·  Duruş  %2</translation>
     </message>
 </context>
 <context>
@@ -8913,10 +7415,6 @@ Kıdem bonusları · %1</translation>
         <translation>Savaşa dön</translation>
     </message>
     <message>
-        <source>SECOND PUNIC WAR</source>
-        <translation>İKİNCİ PÖN SAVAŞI</translation>
-    </message>
-    <message>
         <source>Hannibal Barca</source>
         <translation>Hannibal Barka</translation>
     </message>
@@ -8963,10 +7461,6 @@ Kıdem bonusları · %1</translation>
     <message>
         <source>Abandon</source>
         <translation>Bırak</translation>
-    </message>
-    <message>
-        <source>Legions, war elephants, walled towns, and contested supply lines</source>
-        <translation>Lejyonlar, savaş filleri, surlu kentler ve çekişmeli ikmal hatları</translation>
     </message>
     <message>
         <source>March with Hannibal Barca on The Barcid Road</source>
@@ -9074,17 +7568,6 @@ Kıdem bonusları · %1</translation>
     <message>
         <source>South-East</source>
         <translation>Güneydoğu</translation>
-    </message>
-</context>
-<context>
-    <name>MapListPanel</name>
-    <message>
-        <source>Maps</source>
-        <translation>Haritalar</translation>
-    </message>
-    <message>
-        <source>No maps available</source>
-        <translation>Harita yok</translation>
     </message>
 </context>
 <context>
@@ -9428,6 +7911,63 @@ bir harita seç</translation>
     </message>
 </context>
 <context>
+    <name>MapStone</name>
+    <message>
+        <source>Resume</source>
+        <translation>Sürdür</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Duraklat</translation>
+    </message>
+    <message>
+        <source>Resume (%1)</source>
+        <translation>Devam et (%1)</translation>
+    </message>
+    <message>
+        <source>Pause (%1)</source>
+        <translation>Duraklat (%1)</translation>
+    </message>
+    <message>
+        <source>Speed %1</source>
+        <translation>Hız %1</translation>
+    </message>
+    <message>
+        <source>Click for the next speed.</source>
+        <translation>Sonraki hız için tıkla.</translation>
+    </message>
+    <message>
+        <source>Speed up %1, slow down %2</source>
+        <translation>Hızlandır %1, yavaşlat %2</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Geri</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Daha</translation>
+    </message>
+    <message>
+        <source>Objectives, camera, and the field manual</source>
+        <translation>Hedefler, kamera ve saha el kitabı</translation>
+    </message>
+    <message>
+        <source>Minimap</source>
+        <translation>Mini harita</translation>
+    </message>
+    <message>
+        <source>Left click moves the camera, right click orders selected troops.
+Visible: currently scouted, enemies shown.
+Explored: seen before, terrain only.
+Unseen: never scouted.</source>
+        <translation>Sol tık kamerayı taşır, sağ tık seçili birliklere emir verir.
+Görünür: şu anda gözetleniyor, düşmanlar gösterilir.
+Keşfedilmiş: daha önce görüldü, yalnızca arazi.
+Görülmemiş: hiç gözetlenmedi.</translation>
+    </message>
+</context>
+<context>
     <name>MapTransformer</name>
     <message>
         <source>Player %1</source>
@@ -9632,8 +8172,19 @@ bir harita seç</translation>
         <translation>Sohbet</translation>
     </message>
     <message>
-        <source>To all players — Enter sends, Esc closes</source>
-        <translation>Tüm oyunculara — Enter gönderir, Esc kapatır</translation>
+        <source>To all players</source>
+        <translation>Tüm oyunculara</translation>
+    </message>
+    <message>
+        <source>Enter sends, Esc closes</source>
+        <translation>Enter gönderir, Esc kapatır</translation>
+    </message>
+</context>
+<context>
+    <name>MatchClock</name>
+    <message>
+        <source>%1 left</source>
+        <translation>%1 kaldı</translation>
     </message>
 </context>
 <context>
@@ -9674,40 +8225,16 @@ bir harita seç</translation>
 <context>
     <name>MediterraneanMapPanel</name>
     <message>
-        <source>Rhône</source>
-        <translation>Rhône</translation>
-    </message>
-    <message>
         <source>The Alps</source>
         <translation>Alpler</translation>
-    </message>
-    <message>
-        <source>N. Italy</source>
-        <translation>K. İtalya</translation>
-    </message>
-    <message>
-        <source>Trasimene</source>
-        <translation>Trasimeno</translation>
     </message>
     <message>
         <source>Cannae</source>
         <translation>Cannae</translation>
     </message>
     <message>
-        <source>Campania</source>
-        <translation>Campania</translation>
-    </message>
-    <message>
-        <source>S. Italy</source>
-        <translation>G. İtalya</translation>
-    </message>
-    <message>
         <source>Zama</source>
         <translation>Zama</translation>
-    </message>
-    <message>
-        <source>Mission Region</source>
-        <translation>Görev Bölgesi</translation>
     </message>
     <message>
         <source>Rome</source>
@@ -9718,48 +8245,68 @@ bir harita seç</translation>
         <translation>Kartaca</translation>
     </message>
     <message>
-        <source>Neutral</source>
-        <translation>Tarafsız</translation>
+        <source>The Rhône</source>
+        <translation>Rhône</translation>
     </message>
     <message>
-        <source>Loading map…</source>
-        <translation>Harita yükleniyor…</translation>
+        <source>September 218 BC</source>
+        <translation>MÖ 218 Eylül</translation>
     </message>
     <message>
-        <source>Tilt -</source>
-        <translation>Eğim -</translation>
+        <source>October 218 BC</source>
+        <translation>MÖ 218 Ekim</translation>
     </message>
     <message>
-        <source>Tilt +</source>
-        <translation>Eğim +</translation>
+        <source>Ticinus</source>
+        <translation>Ticino</translation>
     </message>
     <message>
-        <source>Reset view</source>
-        <translation>Görüşü sıfırla</translation>
+        <source>November 218 BC</source>
+        <translation>MÖ 218 Kasım</translation>
     </message>
     <message>
-        <source>Control: </source>
-        <translation>Denetim: </translation>
+        <source>Trebia</source>
+        <translation>Trebia</translation>
     </message>
     <message>
-        <source>Legend</source>
-        <translation>Açıklama</translation>
+        <source>December 218 BC</source>
+        <translation>MÖ 218 Aralık</translation>
     </message>
     <message>
-        <source>Arrows pan  ·  Drag to rotate  ·  Scroll or +/- to zoom  ·  Home resets</source>
-        <translation>Oklar kaydırır  ·  Döndürmek için sürükle  ·  Yakınlaştırmak için tekerlek ya da +/-  ·  Home sıfırlar</translation>
+        <source>Lake Trasimene</source>
+        <translation>Trasimeno Gölü</translation>
     </message>
     <message>
-        <source>Map controls</source>
-        <translation>Harita kontrolleri</translation>
+        <source>June 217 BC</source>
+        <translation>MÖ 217 Haziran</translation>
     </message>
     <message>
-        <source>Controls ?</source>
-        <translation>Kontroller ?</translation>
+        <source>August 216 BC</source>
+        <translation>MÖ 216 Ağustos</translation>
     </message>
     <message>
-        <source>Cleared on %1</source>
-        <translation>%1 zorluğunda tamamlandı</translation>
+        <source>Capua</source>
+        <translation>Capua</translation>
+    </message>
+    <message>
+        <source>216 BC</source>
+        <translation>MÖ 216</translation>
+    </message>
+    <message>
+        <source>202 BC</source>
+        <translation>MÖ 202</translation>
+    </message>
+    <message>
+        <source>Nobody&apos;s land</source>
+        <translation>Kimsenin toprağı değil</translation>
+    </message>
+</context>
+<context>
+    <name>MinimapView</name>
+    <message>
+        <source>N</source>
+        <comment>north, one letter on the minimap</comment>
+        <translation>K</translation>
     </message>
 </context>
 <context>
@@ -9810,239 +8357,6 @@ bir harita seç</translation>
     <message>
         <source>Raider camp found! They come for you, not the wagons.</source>
         <translation>Akıncı kampı bulundu! Arabalara değil, sana geliyorlar.</translation>
-    </message>
-</context>
-<context>
-    <name>MissionDeadline</name>
-    <message>
-        <source>FINAL MINUTE</source>
-        <translation>SON DAKİKA</translation>
-    </message>
-    <message>
-        <source>CLOSING WINDOW</source>
-        <translation>PENCERE KAPANIYOR</translation>
-    </message>
-    <message>
-        <source>MISSION CLOCK</source>
-        <translation>GÖREV SAATİ</translation>
-    </message>
-    <message>
-        <source>Time left: %1</source>
-        <translation>Kalan süre: %1</translation>
-    </message>
-    <message>
-        <source>TIME LEFT</source>
-        <translation>KALAN SÜRE</translation>
-    </message>
-</context>
-<context>
-    <name>MissionDetailPanel</name>
-    <message>
-        <source>Suffete Command</source>
-        <translation>Sufet Komutası</translation>
-    </message>
-    <message>
-        <source>Consular Command</source>
-        <translation>Konsül Komutası</translation>
-    </message>
-    <message>
-        <source>Carthaginian High Command</source>
-        <translation>Kartaca Başkomutanlığı</translation>
-    </message>
-    <message>
-        <source>Roman High Command</source>
-        <translation>Roma Başkomutanlığı</translation>
-    </message>
-    <message>
-        <source>its shortcut</source>
-        <translation>kısayolu</translation>
-    </message>
-    <message>
-        <source>Apulian river plain</source>
-        <translation>Apulia nehir ovası</translation>
-    </message>
-    <message>
-        <source>Campanian plain</source>
-        <translation>Campania ovası</translation>
-    </message>
-    <message>
-        <source>Lakeside hill country</source>
-        <translation>Göl kıyısı tepelik arazi</translation>
-    </message>
-    <message>
-        <source>Mountain</source>
-        <translation>Dağ</translation>
-    </message>
-    <message>
-        <source>North African plain</source>
-        <translation>Kuzey Afrika ovası</translation>
-    </message>
-    <message>
-        <source>Po valley river plain</source>
-        <translation>Po vadisi nehir ovası</translation>
-    </message>
-    <message>
-        <source>River valley</source>
-        <translation>Nehir vadisi</translation>
-    </message>
-    <message>
-        <source>Winter river plain</source>
-        <translation>Kış nehir ovası</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>Bilinmiyor</translation>
-    </message>
-    <message>
-        <source>Sealed</source>
-        <translation>Mühürlü</translation>
-    </message>
-    <message>
-        <source>In Progress</source>
-        <translation>Sürüyor</translation>
-    </message>
-    <message>
-        <source>Rewards: Sealed until prior victories</source>
-        <translation>Ödüller: Önceki zaferlere kadar mühürlü</translation>
-    </message>
-    <message>
-        <source>Rewards: Laurels Inscribed • Veteran Honors Claimed</source>
-        <translation>Ödüller: Defne Yazıtı • Kıdemli Onurları Alındı</translation>
-    </message>
-    <message>
-        <source>Rewards: Bronze Standard • Veteran Cohort</source>
-        <translation>Ödüller: Tunç Sancak • Kıdemli Kohort</translation>
-    </message>
-    <message>
-        <source>Dispatch: </source>
-        <translation>Emir: </translation>
-    </message>
-    <message>
-        <source>Campaign Objectives (complete all):</source>
-        <translation>Sefer Hedefleri (hepsini tamamla):</translation>
-    </message>
-    <message>
-        <source>Campaign Objectives (complete any):</source>
-        <translation>Sefer Hedefleri (herhangi birini tamamla):</translation>
-    </message>
-    <message>
-        <source>Campaign Objectives:</source>
-        <translation>Sefer Hedefleri:</translation>
-    </message>
-    <message>
-        <source>Complete mission objective</source>
-        <translation>Görev hedefini tamamla</translation>
-    </message>
-    <message>
-        <source>Optional:</source>
-        <translation>İsteğe bağlı:</translation>
-    </message>
-    <message>
-        <source>Complete optional objective</source>
-        <translation>İsteğe bağlı hedefi tamamla</translation>
-    </message>
-    <message>
-        <source>Failure:</source>
-        <translation>Başarısızlık:</translation>
-    </message>
-    <message>
-        <source>Avoid mission failure</source>
-        <translation>Görev başarısızlığından kaçın</translation>
-    </message>
-    <message>
-        <source>• Complete the mission successfully</source>
-        <translation>• Görevi başarıyla tamamla</translation>
-    </message>
-    <message>
-        <source>Army Composition:</source>
-        <translation>Ordu Bileşimi:</translation>
-    </message>
-    <message>
-        <source>Historical Ledger:</source>
-        <translation>Tarihsel Kayıt:</translation>
-    </message>
-    <message>
-        <source>Casualties Forecast: </source>
-        <translation>Kayıp Öngörüsü: </translation>
-    </message>
-    <message>
-        <source>Tactical Rating: </source>
-        <translation>Taktik Değerlendirme: </translation>
-    </message>
-    <message>
-        <source>Campaign Success: </source>
-        <translation>Sefer Başarısı: </translation>
-    </message>
-    <message>
-        <source>Opposition Command</source>
-        <translation>Karşı Komuta</translation>
-    </message>
-    <message>
-        <source>Field Command Pending</source>
-        <translation>Sahra Komutası Bekleniyor</translation>
-    </message>
-    <message>
-        <source>No named commander assigned to this force.</source>
-        <translation>Bu kuvvete adlandırılmış bir komutan atanmadı.</translation>
-    </message>
-    <message>
-        <source>Orders sealed until prior victories are secured.</source>
-        <translation>Emirler, önceki zaferler güvenceye alınana kadar mühürlü.</translation>
-    </message>
-    <message>
-        <source>Victory recorded. You may replay this engagement at will.</source>
-        <translation>Zafer kaydedildi. Bu çarpışmayı dilediğin zaman yeniden oynayabilirsin.</translation>
-    </message>
-    <message>
-        <source>Orders issued. Deploy when ready.</source>
-        <translation>Emirler verildi. Hazır olduğunda yerleş.</translation>
-    </message>
-    <message>
-        <source>Battle tempo: the speed buttons sit on the top bar beside pause, from %1 up to %2. Press %3 or %4 to change speed without leaving the field.</source>
-        <translation>Savaş temposu: hız düğmeleri üst çubukta duraklatmanın yanında durur, %1&apos;den %2&apos;ye kadar. Meydandan ayrılmadan hızı değiştirmek için %3 ya da %4 tuşuna bas.</translation>
-    </message>
-    <message>
-        <source>Replay Mission</source>
-        <translation>Görevi Yeniden Oyna</translation>
-    </message>
-    <message>
-        <source>Start Mission</source>
-        <translation>Görevi Başlat</translation>
-    </message>
-    <message>
-        <source>Complete previous missions to unlock</source>
-        <translation>Kilidi açmak için önceki görevleri tamamla</translation>
-    </message>
-    <message>
-        <source>Locked</source>
-        <translation>Kilitli</translation>
-    </message>
-    <message>
-        <source>✓ Completed</source>
-        <translation>✓ Tamamlandı</translation>
-    </message>
-    <message>
-        <source>Also in command: %1</source>
-        <translation>Komutada ayrıca: %1</translation>
-    </message>
-</context>
-<context>
-    <name>MissionListItem</name>
-    <message>
-        <source>✓ Archived</source>
-        <translation>✓ Arşivlendi</translation>
-    </message>
-    <message>
-        <source>Sealed</source>
-        <translation>Mühürlü</translation>
-    </message>
-    <message>
-        <source>Open Order</source>
-        <translation>Emri Aç</translation>
-    </message>
-    <message>
-        <source>Challenge:</source>
-        <translation>Zorluk:</translation>
     </message>
 </context>
 <context>
@@ -12937,10 +11251,6 @@ bir harita seç</translation>
         <translation>Savaş alanları yükleniyor…</translation>
     </message>
     <message>
-        <source>HOST</source>
-        <translation>KURUCU</translation>
-    </message>
-    <message>
         <source>BATTLEFIELD</source>
         <translation>SAVAŞ ALANI</translation>
     </message>
@@ -13278,8 +11588,8 @@ bir harita seç</translation>
         <translation>Asker toplama günü: %1 yurttaş silah çağrısına uyuyor.</translation>
     </message>
     <message>
-        <source>A cohort of hastati has come through two battles. They fight as principes now.</source>
-        <translation>Bir hastati kohortu iki savaştan sağ çıktı. Artık principes olarak savaşıyor.</translation>
+        <source>A cohort of hastati has come through %1 battles. They fight as principes now.</source>
+        <translation>Bir hastati kohortu %1 savaştan sağ çıktı. Artık principes olarak savaşıyor.</translation>
     </message>
     <message>
         <source>A cohort of principes has seen enough battles to stand with the veterans.</source>
@@ -13349,6 +11659,1524 @@ bir harita seç</translation>
     <message>
         <source>To Battle</source>
         <translation>Savaşa</translation>
+    </message>
+</context>
+<context>
+    <name>OfferBook</name>
+    <message>
+        <source>Click Map to Set Rally</source>
+        <translation>Toplanmayı Belirlemek İçin Haritaya Tıkla</translation>
+    </message>
+    <message>
+        <source>Set Rally Point</source>
+        <translation>Toplanma Noktasını Belirle</translation>
+    </message>
+    <message>
+        <source>Set where newly recruited units will gather.
+Right-click to cancel.</source>
+        <translation>Yeni devşirilen birimlerin toplanacağı yeri belirle.
+İptal için sağ tıkla.</translation>
+    </message>
+    <message>
+        <source>Call allies</source>
+        <translation>Müttefikleri çağır</translation>
+    </message>
+    <message>
+        <source>Ask allies to defend this barracks.</source>
+        <translation>Müttefiklerden bu kışlayı savunmalarını iste.</translation>
+    </message>
+    <message>
+        <source>%1 · %2s</source>
+        <translation>%1 · %2sn</translation>
+    </message>
+    <message>
+        <source>%1 gold a minute in upkeep</source>
+        <translation>Dakikada %1 altın bakım gideri</translation>
+    </message>
+    <message>
+        <source>%1 → %2 civilians per home</source>
+        <translation>Ev başına %1 → %2 sivil</translation>
+    </message>
+    <message>
+        <source>Other buildings +%1% HP</source>
+        <translation>Diğer binalara +%%1 can</translation>
+    </message>
+    <message>
+        <source>Housing</source>
+        <translation>Konut</translation>
+    </message>
+    <message>
+        <source>Masonry</source>
+        <translation>Taş işçiliği</translation>
+    </message>
+    <message>
+        <source>Upgraded</source>
+        <translation>Geliştirildi</translation>
+    </message>
+    <message>
+        <source>Studying · %1s</source>
+        <translation>Araştırıyor · %1 sn</translation>
+    </message>
+    <message>
+        <source>Resume · %1s</source>
+        <translation>Sürdür · %1 sn</translation>
+    </message>
+    <message>
+        <source>Study · %1s</source>
+        <translation>Araştır · %1 sn</translation>
+    </message>
+    <message>
+        <source>Select another idle philosopher or wait for this study to finish.</source>
+        <translation>Boştaki başka bir filozofu seç veya bu araştırmanın bitmesini bekle.</translation>
+    </message>
+    <message>
+        <source>Upgrade current and future buildings. Alt+%1</source>
+        <translation>Mevcut ve gelecekteki binaları geliştirir. Alt+%1</translation>
+    </message>
+    <message>
+        <source>Recruit %1 · %2s</source>
+        <translation>%1 devşir · %2 sn</translation>
+    </message>
+    <message>
+        <source>reserve</source>
+        <translation>yedek</translation>
+    </message>
+    <message>
+        <source>Researches building upgrades. Hurls thunderbolts when ordered to attack.</source>
+        <translation>Bina geliştirmelerini araştırır. Saldırı emri alınca yıldırım yağdırır.</translation>
+    </message>
+    <message>
+        <source>Healers automatically tend nearby wounded allies.</source>
+        <translation>Şifacılar yakındaki yaralı müttefikleri otomatik olarak iyileştirir.</translation>
+    </message>
+    <message>
+        <source>Philosophers fielded or in training: %1 / %2</source>
+        <translation>Sahadaki veya eğitimdeki filozoflar: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Healers fielded or in training: %1 / %2</source>
+        <translation>Sahadaki veya eğitimdeki şifacılar: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Cancel philosopher</source>
+        <translation>Filozof eğitimini iptal et</translation>
+    </message>
+    <message>
+        <source>Cancel healer</source>
+        <translation>Şifacı eğitimini iptal et</translation>
+    </message>
+    <message>
+        <source>Cancel the latest order for this unit at this temple and stop repeat training. The cost is forfeited.</source>
+        <translation>Bu tapınakta bu birim için verilen son emri iptal eder ve tekrarlanan eğitimi durdurur. Harcanan kaynaklar iade edilmez.</translation>
+    </message>
+    <message>
+        <source>Send civilians</source>
+        <translation>Sivil gönder</translation>
+    </message>
+    <message>
+        <source>by itself</source>
+        <translation>kendiliğinden</translation>
+    </message>
+    <message>
+        <source>on your word</source>
+        <translation>senin sözünle</translation>
+    </message>
+    <message>
+        <source>This home raises its civilians while food allows, and they walk to a barracks with room on their own. Click to recruit and deliver them yourself.</source>
+        <translation>Bu ev yiyecek yettikçe sivillerini yetiştirir ve onlar kendiliğinden yeri olan bir kışlaya yürür. Onları kendin toplayıp teslim etmek için tıkla.</translation>
+    </message>
+    <message>
+        <source>This home waits for you. Recruit civilians here and send them to a barracks with Deliver. Click to let it do both by itself.</source>
+        <translation>Bu ev seni bekler. Sivilleri burada topla ve Teslim ile bir kışlaya gönder. İkisini de kendiliğinden yapması için tıkla.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 raised</source>
+        <translation>%1 / %2 yetişti</translation>
+    </message>
+    <message>
+        <source>Reserve %1 / %2</source>
+        <translation>Yedek %1 / %2</translation>
+    </message>
+    <message>
+        <source>Next levy</source>
+        <translation>Sonraki asker toplama</translation>
+    </message>
+    <message>
+        <source>in %1 s</source>
+        <translation>%1 sn sonra</translation>
+    </message>
+    <message>
+        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
+        <translation>Yedek tükendi: %1 adam elde, en ucuz asker %2 gerektirir. Bir Evde yetişen siviller daha fazla adam getirir.</translation>
+    </message>
+    <message>
+        <source>Harvest</source>
+        <translation>Hasat</translation>
+    </message>
+    <message>
+        <source>%1 food</source>
+        <translation>%1 yiyecek</translation>
+    </message>
+    <message>
+        <source>Harvests so far</source>
+        <translation>Şimdiye dek hasat</translation>
+    </message>
+    <message>
+        <source>Ripe</source>
+        <translation>Olgun</translation>
+    </message>
+    <message>
+        <source>%1% grown</source>
+        <translation>%%1 olgun</translation>
+    </message>
+    <message>
+        <source>A builder is on its way to harvest.</source>
+        <translation>Bir inşaatçı hasat için yolda.</translation>
+    </message>
+    <message>
+        <source>Send a builder with Collect, or leave Auto Gather running.</source>
+        <translation>Topla ile bir inşaatçı yolla ya da Otomatik Topla&apos;yı açık bırak.</translation>
+    </message>
+    <message>
+        <source>Upkeep</source>
+        <translation>Bakım</translation>
+    </message>
+    <message>
+        <source>%1 gold a minute</source>
+        <translation>Dakikada %1 altın</translation>
+    </message>
+    <message>
+        <source>Trade brings</source>
+        <translation>Ticaret getirisi</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>Sırada</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>Elephants %1 / %2</source>
+        <translation>Filler %1 / %2</translation>
+    </message>
+    <message>
+        <source>%1 builders join the crew when construction finishes.</source>
+        <translation>İnşaat tamamlandığında %1 inşaatçı mürettebata katılır.</translation>
+    </message>
+    <message>
+        <source>Buy %1 %2</source>
+        <translation>%1 %2 al</translation>
+    </message>
+    <message>
+        <source>Sell %1 %2</source>
+        <translation>%1 %2 sat</translation>
+    </message>
+    <message>
+        <source>Not enough gold: %1 needed</source>
+        <translation>Yetersiz altın: %1 gerekli</translation>
+    </message>
+    <message>
+        <source>Not enough %1: %2 needed</source>
+        <translation>Yetersiz %1: %2 gerekli</translation>
+    </message>
+    <message>
+        <source>Spend %1 gold for %2 %3</source>
+        <translation>%2 %3 için %1 altın harca</translation>
+    </message>
+    <message>
+        <source>Sell %1 %2 for %3 gold</source>
+        <translation>%1 %2 karşılığında %3 altın al</translation>
+    </message>
+    <message>
+        <source>Allies</source>
+        <translation>Müttefikler</translation>
+    </message>
+    <message>
+        <source>Give goods to an ally, or ask one for them.</source>
+        <translation>Bir müttefike mal ver ya da ondan iste.</translation>
+    </message>
+    <message>
+        <source>Ally</source>
+        <translation>Müttefik</translation>
+    </message>
+    <message>
+        <source>Click for the next ally.</source>
+        <translation>Sonraki müttefik için tıkla.</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Next goods</source>
+        <translation>Sonraki mal</translation>
+    </message>
+    <message>
+        <source>Click for the next kind of goods.</source>
+        <translation>Sonraki mal türü için tıkla.</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Daha</translation>
+    </message>
+    <message>
+        <source>25 to 200</source>
+        <translation>25 ile 200</translation>
+    </message>
+    <message>
+        <source>Click for the next amount.</source>
+        <translation>Sonraki miktar için tıkla.</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Gönder</translation>
+    </message>
+    <message>
+        <source>Give %1 %2 to %3</source>
+        <translation>%3 için %1 %2 ver</translation>
+    </message>
+    <message>
+        <source>Request</source>
+        <translation>İste</translation>
+    </message>
+    <message>
+        <source>Only a commander led by the computer can be asked.</source>
+        <translation>Yalnızca bilgisayarın yönettiği bir komutandan istenebilir.</translation>
+    </message>
+    <message>
+        <source>Ask %1 for %2 %3. A generous commander with plenty to spare says yes; a warlike or poor one keeps it.</source>
+        <translation>%1 komutanından %2 %3 iste. Fazlası olan cömert bir komutan kabul eder; savaşçı ya da yoksul olan vermez.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Geri</translation>
+    </message>
+    <message>
+        <source>Back to the market.</source>
+        <translation>Pazara dön.</translation>
+    </message>
+    <message>
+        <source>Mounted Knight</source>
+        <translation>Atlı Şövalye</translation>
+    </message>
+    <message>
+        <source>Horse Archer</source>
+        <translation>Atlı Okçu</translation>
+    </message>
+    <message>
+        <source>Horse Spearman</source>
+        <translation>Atlı Mızrakçı</translation>
+    </message>
+    <message>
+        <source>War Elephant</source>
+        <translation>Savaş Fili</translation>
+    </message>
+    <message>
+        <source>Healer</source>
+        <translation>Şifacı</translation>
+    </message>
+    <message>
+        <source>Philosopher</source>
+        <translation>Filozof</translation>
+    </message>
+    <message>
+        <source>Food</source>
+        <translation>Yiyecek</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <translation>Odun</translation>
+    </message>
+    <message>
+        <source>Stone</source>
+        <translation>Taş</translation>
+    </message>
+    <message>
+        <source>Iron</source>
+        <translation>Demir</translation>
+    </message>
+    <message>
+        <source>Need %1</source>
+        <translation>%1 gerekiyor</translation>
+    </message>
+    <message>
+        <source>Your marketplace sells iron for gold.</source>
+        <translation>Pazarın altın karşılığında demir satıyor.</translation>
+    </message>
+    <message>
+        <source>Build a marketplace to buy iron with gold.</source>
+        <translation>Altınla demir almak için bir pazar kur.</translation>
+    </message>
+    <message>
+        <source>Recruit %1
+Cost: %2
+Build time: %3s
+Carthage exclusive</source>
+        <translation>%1 devşir
+Bedel: %2
+İnşa süresi: %3sn
+Kartaca&apos;ya özel</translation>
+    </message>
+    <message>
+        <source>Recruit %1
+Cost: %2
+Build time: %3s
+Shift-click queues five, Ctrl-click keeps recruiting</source>
+        <translation>%1 topla
+Maliyet: %2
+Yapım süresi: %3 sn
+Shift ile tıklama beşini sıraya koyar, Ctrl ile tıklama toplamaya devam eder</translation>
+    </message>
+    <message>
+        <source>Cannot recruit</source>
+        <translation>Devşirilemiyor</translation>
+    </message>
+    <message>
+        <source>Healer limit reached (%1 / %2 fielded or in training)</source>
+        <translation>Şifacı sınırına ulaşıldı (%1 / %2 sahada veya eğitimde)</translation>
+    </message>
+    <message>
+        <source>Philosopher limit reached (%1 / %2 fielded or in training)</source>
+        <translation>Filozof sınırına ulaşıldı (%1 / %2 sahada veya eğitimde)</translation>
+    </message>
+    <message>
+        <source>Queue is full (%1/%1)</source>
+        <translation>Sıra dolu (%1/%1)</translation>
+    </message>
+    <message>
+        <source>Not enough reserve</source>
+        <translation>Yeterli yedek yok</translation>
+    </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>Bu kuşatma aracını kullanmak için hayatta olan en az %1 inşaatçı seç.</translation>
+    </message>
+    <message>
+        <source>The builders are busy. Walls can be planned once they finish, or with another builder squad.</source>
+        <translation>İnşaatçılar meşgul. Surlar onlar bitirince ya da başka bir inşaatçı takımıyla planlanabilir.</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>Ev</translation>
+    </message>
+    <message>
+        <source>Residential building
+Adds +50 reserve to the nearest barracks</source>
+        <translation>Konut yapısı
+En yakın kışlaya +50 yedek ekler</translation>
+    </message>
+    <message>
+        <source>Build Home
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Ev İnşa Et
+%1
+Bedel: %2
+İnşa süresi: %3sn</translation>
+    </message>
+    <message>
+        <source>Farm</source>
+        <translation>Tarla</translation>
+    </message>
+    <message>
+        <source>Grows grain in cycles
+Builders reap it for the food that recruits civilians</source>
+        <translation>Dönemler hâlinde tahıl yetiştirir
+İnşaatçılar sivil devşiren yiyecek için onu biçer</translation>
+    </message>
+    <message>
+        <source>Build Farm
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Tarla İnşa Et
+%1
+Bedel: %2
+İnşa süresi: %3sn</translation>
+    </message>
+    <message>
+        <source>Build Barracks
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Kışla inşa et
+%1
+Maliyet: %2
+İnşa süresi: %3 sn</translation>
+    </message>
+    <message>
+        <source>Marketplace</source>
+        <translation>Pazar</translation>
+    </message>
+    <message>
+        <source>Market</source>
+        <translation>Pazar</translation>
+    </message>
+    <message>
+        <source>Trade building
+Buy or sell resources for gold</source>
+        <translation>Ticaret yapısı
+Altın karşılığı kaynak al ya da sat</translation>
+    </message>
+    <message>
+        <source>Build Marketplace
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Pazar İnşa Et
+%1
+Bedel: %2
+İnşa süresi: %3sn</translation>
+    </message>
+    <message>
+        <source>Defense Tower</source>
+        <translation>Savunma Kulesi</translation>
+    </message>
+    <message>
+        <source>Tower</source>
+        <translation>Kule</translation>
+    </message>
+    <message>
+        <source>Stationary defense structure
+Shoots arrows at enemies</source>
+        <translation>Sabit savunma yapısı
+Düşmanlara ok atar</translation>
+    </message>
+    <message>
+        <source>Build Defense Tower
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Savunma Kulesi İnşa Et
+%1
+Bedel: %2
+İnşa süresi: %3sn</translation>
+    </message>
+    <message>
+        <source>Temple</source>
+        <translation>Tapınak</translation>
+    </message>
+    <message>
+        <source>Sanctuary of the nation
+Wide vision and a durable settlement anchor</source>
+        <translation>Ulusun kutsal yeri
+Geniş görüş ve dayanıklı bir yerleşim çapası</translation>
+    </message>
+    <message>
+        <source>Build Temple
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Tapınak İnşa Et
+%1
+Bedel: %2
+İnşa süresi: %3sn</translation>
+    </message>
+    <message>
+        <source>Wall Segment</source>
+        <translation>Sur Parçası</translation>
+    </message>
+    <message>
+        <source>Wall</source>
+        <translation>Sur</translation>
+    </message>
+    <message>
+        <source>Wooden defensive wall
+Blocks enemy movement</source>
+        <translation>Ahşap savunma duvarı
+Düşman hareketini engeller</translation>
+    </message>
+    <message>
+        <source>Build Wall Segment
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Sur Parçası İnşa Et
+%1
+Bedel: %2
+İnşa süresi: %3sn</translation>
+    </message>
+    <message>
+        <source>Wall Gate</source>
+        <translation>Sur Kapısı</translation>
+    </message>
+    <message>
+        <source>Gate</source>
+        <translation>Kapı</translation>
+    </message>
+    <message>
+        <source>Gated opening in a wall
+Opens for your troops and allies</source>
+        <translation>Bir surdaki kapılı açıklık
+Birliklerine ve müttefiklerine açılır</translation>
+    </message>
+    <message>
+        <source>Build Wall Gate
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Sur Kapısı İnşa Et
+%1
+Bedel: %2
+İnşa süresi: %3sn</translation>
+    </message>
+    <message>
+        <source>Ladder</source>
+        <translation>Merdiven</translation>
+    </message>
+    <message>
+        <source>Leans on the town side of your wall
+Another way up onto the wall walk</source>
+        <translation>Surunun şehir tarafına dayanır
+Sur yoluna bir başka çıkış</translation>
+    </message>
+    <message>
+        <source>Build Ladder
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Merdiven İnşa Et
+%1
+Bedel: %2
+İnşa süresi: %3sn</translation>
+    </message>
+    <message>
+        <source>Mercenary Camp</source>
+        <translation>Paralı asker kampı</translation>
+    </message>
+    <message>
+        <source>Mercenaries</source>
+        <translation>Paralı askerler</translation>
+    </message>
+    <message>
+        <source>Hire Gauls, Iberians, Balearic slingers and Numidian horse for gold
+Every band is paid each minute; also takes in gathered goods</source>
+        <translation>Altın karşılığında Galyalı, İberyalı, Balear sapancı ve Numidyalı atlı tut
+Her takım dakikada bir ödenir; toplanan malları da kabul eder</translation>
+    </message>
+    <message>
+        <source>Build Mercenary Camp
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Paralı asker kampı kur
+%1
+Maliyet: %2
+Yapım süresi: %3 sn</translation>
+    </message>
+    <message>
+        <source>Elephant Stables</source>
+        <translation>Fil ahırları</translation>
+    </message>
+    <message>
+        <source>Stables</source>
+        <translation>Ahırlar</translation>
+    </message>
+    <message>
+        <source>The only place war elephants come from
+Each costs gold and food, at most eight alive</source>
+        <translation>Savaş fillerinin geldiği tek yer
+Her biri altın ve yiyeceğe mal olur, en fazla sekiz canlı</translation>
+    </message>
+    <message>
+        <source>Build Elephant Stables
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Fil ahırları kur
+%1
+Maliyet: %2
+Yapım süresi: %3 sn</translation>
+    </message>
+    <message>
+        <source>Fabrica</source>
+        <translation>Fabrica</translation>
+    </message>
+    <message>
+        <source>The legion&apos;s armoury
+Infantry cost a third less iron; triarii need one</source>
+        <translation>Lejyonun cephaneliği
+Piyade üçte bir daha az demire mal olur; triarii için bir tane gerekir</translation>
+    </message>
+    <message>
+        <source>Build Fabrica
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Fabrica kur
+%1
+Maliyet: %2
+Yapım süresi: %3 sn</translation>
+    </message>
+    <message>
+        <source>Castra</source>
+        <translation>Castra</translation>
+    </message>
+    <message>
+        <source>A marching camp
+Takes in gathered goods and heals troops resting inside</source>
+        <translation>Bir yürüyüş kampı
+Toplanan malları kabul eder ve içinde dinlenen birlikleri iyileştirir</translation>
+    </message>
+    <message>
+        <source>Build Castra
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Castra kur
+%1
+Maliyet: %2
+Yapım süresi: %3 sn</translation>
+    </message>
+    <message>
+        <source>Catapult</source>
+        <translation>Mancınık</translation>
+    </message>
+    <message>
+        <source>Long-range siege weapon
+Effective against structures</source>
+        <translation>Uzun menzilli kuşatma silahı
+Yapılara karşı etkili</translation>
+    </message>
+    <message>
+        <source>Build Catapult
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Mancınık İnşa Et
+%1
+Bedel: %2
+İnşa süresi: %3sn</translation>
+    </message>
+    <message>
+        <source>Ballista</source>
+        <translation>Balista</translation>
+    </message>
+    <message>
+        <source>Precision siege weapon
+Effective against units</source>
+        <translation>İsabetli kuşatma silahı
+Birimlere karşı etkili</translation>
+    </message>
+    <message>
+        <source>Build Ballista
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Balista İnşa Et
+%1
+Bedel: %2
+İnşa süresi: %3sn</translation>
+    </message>
+    <message>
+        <source>Battering Ram</source>
+        <translation>Koç Başı</translation>
+    </message>
+    <message>
+        <source>Ram</source>
+        <translation>Koçbaşı</translation>
+    </message>
+    <message>
+        <source>Gate-breaking siege engine
+Immune to most arrows</source>
+        <translation>Kapı kıran kuşatma makinesi
+Okların çoğuna karşı dayanıklı</translation>
+    </message>
+    <message>
+        <source>Build Battering Ram
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Koç Başı İnşa Et
+%1
+Bedel: %2
+İnşa süresi: %3sn</translation>
+    </message>
+    <message>
+        <source>Siege Tower</source>
+        <translation>Kuşatma Kulesi</translation>
+    </message>
+    <message>
+        <source>Docks against an enemy wall
+Infantry beside it climb up and cross</source>
+        <translation>Düşman suruna yanaşır
+Yanındaki piyade tırmanıp geçer</translation>
+    </message>
+    <message>
+        <source>Build Siege Tower
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Kuşatma Kulesi İnşa Et
+%1
+Bedel: %2
+İnşa süresi: %3sn</translation>
+    </message>
+</context>
+<context>
+    <name>OrderBook</name>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 m</translation>
+    </message>
+    <message>
+        <source>%1s</source>
+        <translation>%1sn</translation>
+    </message>
+    <message>
+        <source>Give it</source>
+        <translation>Nasıl verilir</translation>
+    </message>
+    <message>
+        <source>Press Guard, then click the ground to hold. Right-click cancels.</source>
+        <translation>Nöbet&apos;e bas, sonra tutulacak zemine tıkla. Sağ tık iptal eder.</translation>
+    </message>
+    <message>
+        <source>Reach</source>
+        <translation>Erim</translation>
+    </message>
+    <message>
+        <source>Most guards pursue enemies within %1 of the post, then return.</source>
+        <translation>Çoğu nöbetçi, mevzinin %1 çevresindeki düşmanları kovalar, ardından mevziye döner.</translation>
+    </message>
+    <message>
+        <source>Formation</source>
+        <translation>Düzen</translation>
+    </message>
+    <message>
+        <source>Roman swordsmen form a Testudo against arrows from all sides. Carthaginian swordsmen form a Shield Wall against frontal attacks. Protection starts when shields lock.</source>
+        <translation>Roma kılıçlıları her yönden gelen oklara karşı Testudo, Kartaca kılıçlıları ise cepheden gelen saldırılara karşı Kalkan Duvarı oluşturur. Koruma, kalkanlar birleşince başlar.</translation>
+    </message>
+    <message>
+        <source>Release</source>
+        <translation>Bırakma</translation>
+    </message>
+    <message>
+        <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
+        <translation>Nöbet düğmesine yeniden basın veya saldırın. Kalkan düzeni dışındaki birliklere hareket emri vermek de nöbeti sonlandırır.</translation>
+    </message>
+    <message>
+        <source>Troops</source>
+        <translation>Birlikler</translation>
+    </message>
+    <message>
+        <source>Any soldier, and the commander.</source>
+        <translation>Her asker ve komutan.</translation>
+    </message>
+    <message>
+        <source>vs Hold</source>
+        <translation>Mevzi ile farkı</translation>
+    </message>
+    <message>
+        <source>Hold keeps archers and spearmen in place.</source>
+        <translation>Mevzi emri okçuları ve mızrakçıları yerlerinde tutar.</translation>
+    </message>
+    <message>
+        <source>Press Hold. There is nothing to click.</source>
+        <translation>Mevzi&apos;ye bas. Tıklanacak bir şey yok.</translation>
+    </message>
+    <message>
+        <source>Stance</source>
+        <translation>Duruş</translation>
+    </message>
+    <message>
+        <source>They kneel, strike whatever reaches them, and never pursue.</source>
+        <translation>Diz çöker, kendilerine ulaşana vurur ve asla takibe geçmezler.</translation>
+    </message>
+    <message>
+        <source>Dug in</source>
+        <translation>Siperde</translation>
+    </message>
+    <message>
+        <source>Archers reach %1% further and spearmen %2%; both hit %3% harder, take %4% more punishment, and braced spears break a charge.</source>
+        <translation>Okçular %%1 daha uzağa erişir, mızrakçılar %%2; ikisi de %%3 daha sert vurur, %%4 daha çok dayanır ve payandalı mızraklar bir hücumu kırar.</translation>
+    </message>
+    <message>
+        <source>Press Hold again, or order a move, attack or Stop. Standing up takes a moment.</source>
+        <translation>Yeniden Mevzi&apos;ye bas ya da hareket, saldırı veya Dur emri ver. Ayağa kalkmak biraz sürer.</translation>
+    </message>
+    <message>
+        <source>Archers and spearmen only.</source>
+        <translation>Yalnızca okçular ve mızrakçılar.</translation>
+    </message>
+    <message>
+        <source>vs Guard</source>
+        <translation>Nöbet ile farkı</translation>
+    </message>
+    <message>
+        <source>Guard would chase; Hold trades that for reach and staying power.</source>
+        <translation>Nöbet takibe geçerdi; Mevzi bunu erim ve dayanıklılıkla takas eder.</translation>
+    </message>
+    <message>
+        <source>Press Patrol, left-click the first waypoint, then left-click the second. Right-click cancels.</source>
+        <translation>Devriye&apos;ye bas, ilk ara noktaya sol tıkla, sonra ikincisine sol tıkla. Sağ tık iptal eder.</translation>
+    </message>
+    <message>
+        <source>Route</source>
+        <translation>Güzergâh</translation>
+    </message>
+    <message>
+        <source>They march between the two points for good, attacking whatever crosses the line.</source>
+        <translation>İki nokta arasında sürekli yürür, hattı geçen her şeye saldırırlar.</translation>
+    </message>
+    <message>
+        <source>Any other order, or Stop, clears the route.</source>
+        <translation>Başka herhangi bir emir ya da Dur güzergâhı siler.</translation>
+    </message>
+    <message>
+        <source>Every soldier and the commander.</source>
+        <translation>Her asker ve komutan.</translation>
+    </message>
+    <message>
+        <source>Effect</source>
+        <translation>Etki</translation>
+    </message>
+    <message>
+        <source>Nearby troops fight with steadier morale and the commander&apos;s own bonus.</source>
+        <translation>Yakındaki birlikler daha sağlam moralle ve komutanın kendi desteğiyle çarpışır.</translation>
+    </message>
+    <message>
+        <source>%1 around the commander, and it moves with him.</source>
+        <translation>Komutanın çevresinde %1 ve onunla birlikte hareket eder.</translation>
+    </message>
+    <message>
+        <source>Lasts</source>
+        <translation>Süre</translation>
+    </message>
+    <message>
+        <source>Recharge</source>
+        <translation>Yenilenme</translation>
+    </message>
+    <message>
+        <source>%1 once it fades. A wounded commander cannot call it.</source>
+        <translation>Sona erdiğinde %1. Yaralı bir komutan bunu çağıramaz.</translation>
+    </message>
+    <message>
+        <source>Your own living troops inside the ring; a glow marks each one.</source>
+        <translation>Halkanın içindeki kendi canlı birliklerin; her birini bir parıltı işaretler.</translation>
+    </message>
+    <message>
+        <source>Drag to draw the wall, turning to round a corner. Wheel or %1 swaps the corner. Hold Shift to keep drawing.</source>
+        <translation>Suru çizmek için sürükleyin; köşe yapmak için dönün. Tekerlek veya %1 köşeyi değiştirir. Çizmeye devam etmek için Shift tuşunu basılı tutun.</translation>
+    </message>
+    <message>
+        <source>Click a straight wall to insert a gate, or click open ground to build one. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>Kapı eklemek için düz bir duvara, kapı inşa etmek için boş araziye tıkla. Fare tekerleği veya %1 ile döndür. Daha fazla yerleştirmek için Shift tuşunu basılı tut.</translation>
+    </message>
+    <message>
+        <source>Click a completed wall to insert a tower, or click open ground to build one.</source>
+        <translation>Kule eklemek için tamamlanmış bir duvara, kule inşa etmek için boş araziye tıkla.</translation>
+    </message>
+    <message>
+        <source>Click behind your wall to lean a ladder on it. Hold Shift to place more.</source>
+        <translation>Merdiven dayamak için surunuzun arkasına tıklayın. Daha fazla yerleştirmek için Shift tuşunu basılı tutun.</translation>
+    </message>
+    <message>
+        <source>Left-click what the builders should work.</source>
+        <translation>İnşaatçıların çalışacağı şeye sol tıklayın.</translation>
+    </message>
+    <message>
+        <source>Left-click to place. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>Yerleştirmek için sol tıklayın. Tekerlek veya %1 döndürür. Daha fazla yerleştirmek için Shift tuşunu basılı tutun.</translation>
+    </message>
+    <message>
+        <source>Wood only</source>
+        <translation>Yalnızca odun</translation>
+    </message>
+    <message>
+        <source>Stone only</source>
+        <translation>Yalnızca taş</translation>
+    </message>
+    <message>
+        <source>Iron only</source>
+        <translation>Yalnızca demir</translation>
+    </message>
+    <message>
+        <source>Food first</source>
+        <translation>Önce yiyecek</translation>
+    </message>
+    <message>
+        <source>Any resource</source>
+        <translation>Her kaynak</translation>
+    </message>
+    <message>
+        <source>Click waypoint 1</source>
+        <translation>1. ara noktaya tıkla</translation>
+    </message>
+    <message>
+        <source>Click waypoint 2</source>
+        <translation>2. ara noktaya tıkla</translation>
+    </message>
+    <message>
+        <source>On patrol</source>
+        <translation>Devriyede</translation>
+    </message>
+    <message>
+        <source>Active %1</source>
+        <translation>Etkin %1</translation>
+    </message>
+    <message>
+        <source>Ready in %1</source>
+        <translation>%1 içinde hazır</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>Hazır</translation>
+    </message>
+    <message>
+        <source>Holding a spot</source>
+        <translation>Bir noktayı tutma</translation>
+    </message>
+    <message>
+        <source>Select troops first</source>
+        <translation>Önce birlik seç</translation>
+    </message>
+    <message>
+        <source>No troops selected</source>
+        <translation>Hiç birlik seçilmedi</translation>
+    </message>
+    <message>
+        <source>Orders ready</source>
+        <translation>Emirler hazır</translation>
+    </message>
+    <message>
+        <source>Patrol: click the second waypoint</source>
+        <translation>Devriye: ikinci ara noktaya tıkla</translation>
+    </message>
+    <message>
+        <source>Patrol: click the first waypoint</source>
+        <translation>Devriye: ilk ara noktaya tıkla</translation>
+    </message>
+    <message>
+        <source>Guard: click the spot to hold</source>
+        <translation>Nöbet: tutulacak noktaya tıkla</translation>
+    </message>
+    <message>
+        <source>Attack order</source>
+        <translation>Saldırı emri</translation>
+    </message>
+    <message>
+        <source>Medic order</source>
+        <translation>Şifacı emri</translation>
+    </message>
+    <message>
+        <source>Repair order</source>
+        <translation>Onarım emri</translation>
+    </message>
+    <message>
+        <source>Dismantle order</source>
+        <translation>Sökme emri</translation>
+    </message>
+    <message>
+        <source>Collection order</source>
+        <translation>Toplama emri</translation>
+    </message>
+    <message>
+        <source>Barracks delivery</source>
+        <translation>Kışlaya teslim</translation>
+    </message>
+    <message>
+        <source>Formation order</source>
+        <translation>Düzen emri</translation>
+    </message>
+    <message>
+        <source>Rally order</source>
+        <translation>Toplanma emri</translation>
+    </message>
+    <message>
+        <source>Stop command</source>
+        <translation>Dur komutu</translation>
+    </message>
+    <message>
+        <source>Attack</source>
+        <translation>Saldır</translation>
+    </message>
+    <message>
+        <source>Send the selected troops at one enemy unit or building.</source>
+        <translation>Seçili birlikleri tek bir düşman birimine ya da yapısına sür.</translation>
+    </message>
+    <message>
+        <source>Press Attack, then left-click the target. Right-click cancels. A right-click on an enemy does the same thing.</source>
+        <translation>Saldır&apos;a bas, sonra hedefe sol tıkla. Sağ tık iptal eder. Bir düşmana sağ tıklamak da aynı işi görür.</translation>
+    </message>
+    <message>
+        <source>Scope</source>
+        <translation>Kapsam</translation>
+    </message>
+    <message>
+        <source>They chase the target until it dies or you order otherwise.</source>
+        <translation>Hedef ölene ya da sen başka emir verene kadar peşini bırakmazlar.</translation>
+    </message>
+    <message>
+        <source>Every fighting unit; healers and builders sit it out.</source>
+        <translation>Her çarpışan birim; şifacılar ve inşaatçılar bunun dışında kalır.</translation>
+    </message>
+    <message>
+        <source>Attack is not available for the current selection</source>
+        <translation>Şimdiki seçim için Saldır kullanılamaz</translation>
+    </message>
+    <message>
+        <source>Guard</source>
+        <translation>Nöbet</translation>
+    </message>
+    <message>
+        <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
+        <translation>Bir mevziyi savun. Roma ve Kartaca kılıçlıları kalkanlarını kaldırır. Daha yavaş yürür ve yakın dövüşte daha az hasar verirler.</translation>
+    </message>
+    <message>
+        <source>Guard is not available for the current selection</source>
+        <translation>Şimdiki seçim için Nöbet kullanılamaz</translation>
+    </message>
+    <message>
+        <source>Patrol</source>
+        <translation>Devriye</translation>
+    </message>
+    <message>
+        <source>March a beat between two points and fight whatever crosses it.</source>
+        <translation>İki nokta arasında mekik dokur ve arasından geçen her şeyle çarpışır.</translation>
+    </message>
+    <message>
+        <source>Patrol is not available for the current selection</source>
+        <translation>Şimdiki seçim için Devriye kullanılamaz</translation>
+    </message>
+    <message>
+        <source>Medic</source>
+        <translation>Şifacı</translation>
+    </message>
+    <message>
+        <source>Healers tend nearby allies. Keep them protected from melee.</source>
+        <translation>Şifacılar yakındaki müttefikleri iyileştirir. Onları yakın dövüşten koru.</translation>
+    </message>
+    <message>
+        <source>Passive</source>
+        <translation>Edilgen</translation>
+    </message>
+    <message>
+        <source>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</source>
+        <translation>Şifacılar yakındaki diğer müttefikleri otomatik olarak iyileştirir. Bir şifacı başka bir şifacı tarafından iyileştirildiğinde daha az can kazanır.</translation>
+    </message>
+    <message>
+        <source>Healers only. Keep them behind the line and they will work.</source>
+        <translation>Yalnızca şifacılar. Onları hattın gerisinde tut, işlerini görürler.</translation>
+    </message>
+    <message>
+        <source>Healers automatically heal nearby allies. This is passive, not a manual order.</source>
+        <translation>Şifacılar yakındaki müttefikleri kendiliğinden iyileştirir. Bu edilgen bir davranıştır, elle verilen bir emir değil.</translation>
+    </message>
+    <message>
+        <source>Select healer units</source>
+        <translation>Şifacı birimleri seç</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Dur</translation>
+    </message>
+    <message>
+        <source>Drop everything the selected troops are doing and stand still.</source>
+        <translation>Seçili birliklerin yaptığı her şeyi bıraktır ve onları oldukları yerde durdur.</translation>
+    </message>
+    <message>
+        <source>Clears</source>
+        <translation>Temizler</translation>
+    </message>
+    <message>
+        <source>Movement, the current target, Patrol, Hold, formation and gathering orders.</source>
+        <translation>Hareketi, şimdiki hedefi, Devriye&apos;yi, Mevzi&apos;yi, düzeni ve toplama emirlerini.</translation>
+    </message>
+    <message>
+        <source>Keeps</source>
+        <translation>Korur</translation>
+    </message>
+    <message>
+        <source>Guard: press Guard again to release troops from their anchor.</source>
+        <translation>Nöbet: birlikleri bağlı oldukları noktadan çözmek için yeniden Nöbet&apos;e bas.</translation>
+    </message>
+    <message>
+        <source>Hold</source>
+        <translation>Mevzi</translation>
+    </message>
+    <message>
+        <source>Stand fast. Troops dig in where they are, hit harder and further, and never pursue.</source>
+        <translation>Sıkı dur. Birlikler bulundukları yerde siper kazar, daha sert ve daha uzağa vurur, asla takibe geçmezler.</translation>
+    </message>
+    <message>
+        <source>Hold is only available to archers and spearmen</source>
+        <translation>Mevzi yalnızca okçularda ve mızrakçılarda kullanılabilir</translation>
+    </message>
+    <message>
+        <source>Build</source>
+        <translation>İnşa</translation>
+    </message>
+    <message>
+        <source>Open the builder&apos;s structure list and place one.</source>
+        <translation>İnşaatçının yapı listesini aç ve bir tane yerleştir.</translation>
+    </message>
+    <message>
+        <source>Pick a structure, move the outline onto flat clear ground, scroll or press [ and ] to rotate, left-click to confirm. Right-click cancels.</source>
+        <translation>Bir yapı seç, taslağı düz ve boş bir zemine taşı, döndürmek için tekerleği çevir ya da [ ve ] tuşlarına bas, onaylamak için sol tıkla. Sağ tık iptal eder.</translation>
+    </message>
+    <message>
+        <source>Builders only.</source>
+        <translation>Yalnızca inşaatçılar.</translation>
+    </message>
+    <message>
+        <source>Build is only available to builders</source>
+        <translation>İnşa yalnızca inşaatçılarda kullanılabilir</translation>
+    </message>
+    <message>
+        <source>Collect</source>
+        <translation>Topla</translation>
+    </message>
+    <message>
+        <source>Send a builder to fell a tree, break a boulder, work an ore seam, reap a ripe farm or slaughter a sheep.</source>
+        <translation>Bir inşaatçıyı ağaç devirmeye, kaya kırmaya, cevher damarı işlemeye, olgun tarla biçmeye ya da koyun kesmeye yolla.</translation>
+    </message>
+    <message>
+        <source>Press Collect, then left-click the node. Right-click cancels.</source>
+        <translation>Topla&apos;ya bas, sonra kaynağa sol tıkla. Sağ tık iptal eder.</translation>
+    </message>
+    <message>
+        <source>The load only counts once it is dropped at the yard beside a barracks.</source>
+        <translation>Yük ancak kışlanın yanındaki avluya bırakılınca sayılır.</translation>
+    </message>
+    <message>
+        <source>Collect is only available to builders</source>
+        <translation>Topla yalnızca inşaatçılarda kullanılabilir</translation>
+    </message>
+    <message>
+        <source>Auto Gather</source>
+        <translation>Otomatik Topla</translation>
+    </message>
+    <message>
+        <source>Auto</source>
+        <translation>Otomatik</translation>
+    </message>
+    <message>
+        <source>Builders keep finding and working the nearest resource on their own.</source>
+        <translation>İnşaatçılar en yakın kaynağı kendiliğinden bulup işlemeyi sürdürür.</translation>
+    </message>
+    <message>
+        <source>Runs until you stop it; any new order cancels it.</source>
+        <translation>Sen durdurana kadar sürer; her yeni emir iptal eder.</translation>
+    </message>
+    <message>
+        <source>Pick a resource</source>
+        <translation>Bir kaynak seç</translation>
+    </message>
+    <message>
+        <source>Press again to cycle any resource, wood, stone, iron, food, then off.</source>
+        <translation>Her kaynak, odun, taş, demir, yiyecek ve kapalı arasında geçmek için yeniden bas.</translation>
+    </message>
+    <message>
+        <source>Auto Gather is only available to builders</source>
+        <translation>Otomatik Topla yalnızca inşaatçılarda kullanılabilir</translation>
+    </message>
+    <message>
+        <source>Repair</source>
+        <translation>Onar</translation>
+    </message>
+    <message>
+        <source>Send a builder to mend one of your damaged buildings.</source>
+        <translation>Bir inşaatçıyı hasarlı yapılarından birini onarmaya yolla.</translation>
+    </message>
+    <message>
+        <source>Press Repair, then left-click the damaged building. Right-click cancels.</source>
+        <translation>Onar&apos;a bas, sonra hasarlı yapıya sol tıkla. Sağ tık iptal eder.</translation>
+    </message>
+    <message>
+        <source>Repair is only available to builders</source>
+        <translation>Onar yalnızca inşaatçılarda kullanılabilir</translation>
+    </message>
+    <message>
+        <source>Dismantle</source>
+        <translation>Sök</translation>
+    </message>
+    <message>
+        <source>Scrap</source>
+        <translation>Sök</translation>
+    </message>
+    <message>
+        <source>Send builders to take one of your own buildings apart and get part of its cost back.</source>
+        <translation>İnşaatçıları kendi yapılarından birini sökmeye yolla ve bedelinin bir kısmını geri al.</translation>
+    </message>
+    <message>
+        <source>Press Dismantle, then left-click your building. Right-click cancels.</source>
+        <translation>Sök&apos;e bas, sonra yapına sol tıkla. Sağ tık iptal eder.</translation>
+    </message>
+    <message>
+        <source>Pays back</source>
+        <translation>Geri ödemesi</translation>
+    </message>
+    <message>
+        <source>Part of what it cost, once the work finishes. Calling the crew off pays nothing.</source>
+        <translation>İş bittiğinde bedelinin bir kısmı. Ekibi geri çağırmak hiçbir şey ödemez.</translation>
+    </message>
+    <message>
+        <source>Crew</source>
+        <translation>Ekip</translation>
+    </message>
+    <message>
+        <source>Builders only; up to three of them speed it up.</source>
+        <translation>Yalnızca inşaatçılar; en çok üç tanesi işi hızlandırır.</translation>
+    </message>
+    <message>
+        <source>Dismantle is only available to builders</source>
+        <translation>Sök yalnızca inşaatçılarda kullanılabilir</translation>
+    </message>
+    <message>
+        <source>Split</source>
+        <translation>Bölünmüş</translation>
+    </message>
+    <message>
+        <source>Break the selected squad into two smaller ones so they can work or fight in two places at once.</source>
+        <translation>Seçili müfrezeyi iki küçük müfrezeye böl, böylece aynı anda iki yerde çalışabilir ya da çarpışabilirler.</translation>
+    </message>
+    <message>
+        <source>Each half</source>
+        <translation>Her yarısı</translation>
+    </message>
+    <message>
+        <source>Carries half the men, half the health and does its work at half the speed.</source>
+        <translation>Adamların yarısını, canın yarısını taşır ve işini yarı hızda görür.</translation>
+    </message>
+    <message>
+        <source>Needs</source>
+        <translation>Gerekenler</translation>
+    </message>
+    <message>
+        <source>A squad of at least four still standing.</source>
+        <translation>Ayakta en az dört kişilik bir müfreze.</translation>
+    </message>
+    <message>
+        <source>This squad is too small to divide</source>
+        <translation>Bu müfreze bölünemeyecek kadar küçük</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Katıl</translation>
+    </message>
+    <message>
+        <source>Fold squads of the same kind that have lost men back into full-strength ones.</source>
+        <translation>Adam kaybetmiş aynı türden birlikleri yeniden tam birlikler hâlinde birleştir.</translation>
+    </message>
+    <message>
+        <source>Squads of the same kind standing close together, at least one of them short of men.</source>
+        <translation>Birbirine yakın duran, en az biri adam kaybetmiş aynı türden birlikler.</translation>
+    </message>
+    <message>
+        <source>Result</source>
+        <translation>Sonuç</translation>
+    </message>
+    <message>
+        <source>Their men fill whole squads first and any left over stay together as one smaller squad. No man is lost.</source>
+        <translation>Adamları önce tam birlikleri doldurur, artanlar birlikte daha küçük tek bir birlik olur. Hiç kimse kaybolmaz.</translation>
+    </message>
+    <message>
+        <source>Select squads of the same kind that have lost men</source>
+        <translation>Adam kaybetmiş aynı türden birlikleri seç</translation>
+    </message>
+    <message>
+        <source>Deliver</source>
+        <translation>Teslim</translation>
+    </message>
+    <message>
+        <source>Send civilians to a barracks to refill the reserve it recruits from.</source>
+        <translation>Devşirme yaptığı yedeği tazelemek için sivilleri bir kışlaya yolla.</translation>
+    </message>
+    <message>
+        <source>Press Deliver, then left-click a friendly barracks. Right-click cancels.</source>
+        <translation>Teslim&apos;e bas, sonra dost bir kışlaya sol tıkla. Sağ tık iptal eder.</translation>
+    </message>
+    <message>
+        <source>Civilians only; other selected units ignore it.</source>
+        <translation>Yalnızca siviller; seçili diğer birimler bunu yok sayar.</translation>
+    </message>
+    <message>
+        <source>Deliver is only available to civilians</source>
+        <translation>Teslim yalnızca sivillerde kullanılabilir</translation>
+    </message>
+    <message>
+        <source>Rally</source>
+        <translation>Toplan</translation>
+    </message>
+    <message>
+        <source>The commander plants a flag and the army marches to it.</source>
+        <translation>Komutan bir sancak diker ve ordu ona doğru yürür.</translation>
+    </message>
+    <message>
+        <source>Press Rally, then left-click where the flag should stand. He walks there and plants it.</source>
+        <translation>Toplan&apos;a bas, sonra sancağın dikileceği yere sol tıkla. Oraya yürür ve sancağı diker.</translation>
+    </message>
+    <message>
+        <source>Troops near the flag march in; it also steadies wavering men.</source>
+        <translation>Sancağın yakınındaki birlikler ona yürür; ayrıca sendeleyen adamları da toparlar.</translation>
+    </message>
+    <message>
+        <source>Needs your commander selected.</source>
+        <translation>Komutanının seçili olmasını ister.</translation>
+    </message>
+    <message>
+        <source>Select a commander to use rally</source>
+        <translation>Toplanmayı kullanmak için bir komutan seç</translation>
+    </message>
+    <message>
+        <source>Gate</source>
+        <translation>Kapı</translation>
+    </message>
+    <message>
+        <source>Cycle the selected gates: automatic, held open, held shut.</source>
+        <translation>Seçili kapıları sırayla değiştir: otomatik, açık tutulan, kapalı tutulan.</translation>
+    </message>
+    <message>
+        <source>Automatic gates open for your own troops and shut behind them.</source>
+        <translation>Otomatik kapılar kendi birliklerine açılır ve arkalarından kapanır.</translation>
+    </message>
+    <message>
+        <source>Select one of your own gates.</source>
+        <translation>Kendi kapılarından birini seç.</translation>
+    </message>
+    <message>
+        <source>Select one of your gates to control it</source>
+        <translation>Denetlemek için kapılarından birini seç</translation>
+    </message>
+    <message>
+        <source>Roll Stones</source>
+        <translation>Taş yuvarla</translation>
+    </message>
+    <message>
+        <source>Stones</source>
+        <translation>Taşlar</translation>
+    </message>
+    <message>
+        <source>The men beside the stone cache heave it over the edge. The boulders crash down the slope and crush whatever is climbing it.</source>
+        <translation>Taş yığınının yanındaki adamlar onu kenardan iter. Kayalar yamaçtan aşağı gürleyerek iner ve tırmanan her şeyi ezer.</translation>
+    </message>
+    <message>
+        <source>Stand troops next to stones your side holds at the top of a hill path, then press Roll Stones when the enemy climbs.</source>
+        <translation>Bir tepe yolunun tepesinde tarafının tuttuğu taşların yanına birlik yerleştir, düşman tırmanınca Taş yuvarla&apos;ya bas.</translation>
+    </message>
+    <message>
+        <source>The stones roll down the path below the cache. Each cache can be used once.</source>
+        <translation>Taşlar yığının altındaki yoldan aşağı yuvarlanır. Her yığın yalnızca bir kez kullanılabilir.</translation>
+    </message>
+    <message>
+        <source>The first troops to reach a cache claim it for their side.</source>
+        <translation>Bir yığına ilk ulaşan birlikler onu kendi tarafı için ele geçirir.</translation>
+    </message>
+    <message>
+        <source>Move troops next to stones your side holds</source>
+        <translation>Birlikleri tarafının tuttuğu taşların yanına götür</translation>
+    </message>
+    <message>
+        <source>Cross by Raft</source>
+        <translation>Salla geç</translation>
+    </message>
+    <message>
+        <source>Raft</source>
+        <translation>Sal</translation>
+    </message>
+    <message>
+        <source>The selected troops line up at the river raft and are ferried to the far bank, one unit per trip.</source>
+        <translation>Seçili birlikler nehir salında sıraya girer ve her seferde bir birlik olmak üzere karşı kıyıya taşınır.</translation>
+    </message>
+    <message>
+        <source>Bring troops near either bank of a raft crossing, then press Cross by Raft.</source>
+        <translation>Birlikleri bir sal geçidinin iki kıyısından birine yaklaştır, sonra Salla geç&apos;e bas.</translation>
+    </message>
+    <message>
+        <source>The raft carries one unit at a time and comes back empty for the next in line.</source>
+        <translation>Sal her seferinde bir birlik taşır ve sıradaki için boş olarak geri döner.</translation>
+    </message>
+    <message>
+        <source>Men on the water cannot run or close ranks, so every hit lands harder.</source>
+        <translation>Sudaki adamlar ne koşabilir ne de safları sıklaştırabilir, bu yüzden her darbe daha sert iner.</translation>
+    </message>
+    <message>
+        <source>Move troops next to a river raft</source>
+        <translation>Birlikleri bir nehir salının yanına götür</translation>
+    </message>
+    <message>
+        <source>Aura</source>
+        <translation>Aura</translation>
+    </message>
+    <message>
+        <source>The commander empowers the troops around him for a while, then must recharge.</source>
+        <translation>Komutan bir süre çevresindeki birlikleri güçlendirir, sonra yenilenmesi gerekir.</translation>
+    </message>
+    <message>
+        <source>Select a ready commander to activate the aura</source>
+        <translation>Aurayı etkinleştirmek için hazır bir komutan seç</translation>
+    </message>
+    <message>
+        <source>Lead Commander</source>
+        <translation>Komutanı yönet</translation>
+    </message>
+    <message>
+        <source>Lead</source>
+        <translation>Yönet</translation>
+    </message>
+    <message>
+        <source>Step into your commander&apos;s boots to fight and lead troops directly from the battlefield.</source>
+        <translation>Komutanının yerine geçip savaş alanında doğrudan savaş ve birlikleri yönet.</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>Mod</translation>
+    </message>
+    <message>
+        <source>Switch between the tactical view and fighting as your commander in third person.</source>
+        <translation>Taktik görünüm ile komutanı üçüncü şahıs bakış açısından yönettiğin savaş modu arasında geçiş yap.</translation>
+    </message>
+    <message>
+        <source>Return</source>
+        <translation>Dönüş</translation>
+    </message>
+    <message>
+        <source>Press %1 again at any time to return to the tactical battle view.</source>
+        <translation>Taktik savaş görünümüne dönmek için istediğin an tekrar %1 tuşuna bas.</translation>
+    </message>
+    <message>
+        <source>Select your commander to take direct control</source>
+        <translation>Doğrudan kontrol için komutanını seç</translation>
+    </message>
+    <message>
+        <source>Form</source>
+        <translation>Düzen</translation>
+    </message>
+    <message>
+        <source>Face one troop or arrange several troops into an army formation. Guard and Hold set their stance separately.</source>
+        <translation>Tek bir birliğe yön ver veya birkaç birliği ordu düzenine sok. Duruşu ayrıca Nöbet ve Mevzi emirleriyle belirle.</translation>
+    </message>
+    <message>
+        <source>Drag a line to set frontage. The arrow shows the front. With one troop, drag toward the direction to face.</source>
+        <translation>Cephe genişliğini belirlemek için sürükleyerek bir hat çiz. Ok, ön tarafı gösterir. Tek bir birlik seçtiysen bakmasını istediğin yöne sürükle.</translation>
+    </message>
+    <message>
+        <source>Mixed groups</source>
+        <translation>Karma gruplar</translation>
+    </message>
+    <message>
+        <source>Works even when builders or commanders are selected alongside your troops.</source>
+        <translation>Birliklerinle birlikte inşaatçı veya komutan seçili olsa da çalışır.</translation>
+    </message>
+    <message>
+        <source>Select a troop to set its facing or several to form an army</source>
+        <translation>Yön vermek için tek bir birlik, ordu kurmak için birkaç birlik seç</translation>
+    </message>
+    <message>
+        <source>Face troop</source>
+        <translation>Birliğe yön ver</translation>
+    </message>
+    <message>
+        <source>Face</source>
+        <translation>Yön ver</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 / %2</translation>
     </message>
 </context>
 <context>
@@ -13630,706 +13458,10 @@ bir harita seç</translation>
     </message>
 </context>
 <context>
-    <name>PlacementHintBar</name>
-    <message>
-        <source>Drag to draw the wall, turning to round a corner. Wheel or %1 swaps the corner. Hold Shift to keep drawing.</source>
-        <translation>Suru çizmek için sürükleyin; köşe yapmak için dönün. Tekerlek veya %1 köşeyi değiştirir. Çizmeye devam etmek için Shift tuşunu basılı tutun.</translation>
-    </message>
-    <message>
-        <source>Click behind your wall to lean a ladder on it. Hold Shift to place more.</source>
-        <translation>Merdiven dayamak için surunuzun arkasına tıklayın. Daha fazla yerleştirmek için Shift tuşunu basılı tutun.</translation>
-    </message>
-    <message>
-        <source>Left-click what the builders should work.</source>
-        <translation>İnşaatçıların çalışacağı şeye sol tıklayın.</translation>
-    </message>
-    <message>
-        <source>Left-click to place. Wheel or %1 turns it. Hold Shift to place more.</source>
-        <translation>Yerleştirmek için sol tıklayın. Tekerlek veya %1 döndürür. Daha fazla yerleştirmek için Shift tuşunu basılı tutun.</translation>
-    </message>
-    <message>
-        <source>Placement controls</source>
-        <translation>Yerleştirme kontrolleri</translation>
-    </message>
-    <message>
-        <source>%1/%2 walls  •  %3 wood</source>
-        <translation>%1/%2 sur  •  %3 odun</translation>
-    </message>
-    <message>
-        <source>Right-click or Esc cancels. Stop ends work already ordered and refunds it.</source>
-        <translation>Sağ tık veya Esc iptal eder. Dur, verilmiş işleri sonlandırır ve bedelini iade eder.</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>İptal</translation>
-    </message>
-    <message>
-        <source>Click a straight wall to insert a gate, or click open ground to build one. Wheel or %1 turns it. Hold Shift to place more.</source>
-        <translation>Kapı eklemek için düz bir duvara, kapı inşa etmek için boş araziye tıkla. Fare tekerleği veya %1 ile döndür. Daha fazla yerleştirmek için Shift tuşunu basılı tut.</translation>
-    </message>
-    <message>
-        <source>Click a completed wall to insert a tower, or click open ground to build one.</source>
-        <translation>Kule eklemek için tamamlanmış bir duvara, kule inşa etmek için boş araziye tıkla.</translation>
-    </message>
-</context>
-<context>
-    <name>PlayerConfigPanel</name>
-    <message>
-        <source>Select a map</source>
-        <translation>Bir harita seç</translation>
-    </message>
-    <message>
-        <source>Players (%1)</source>
-        <translation>Oyuncular (%1)</translation>
-    </message>
-    <message>
-        <source>Click color/team to cycle</source>
-        <translation>Değiştirmek için renge/takıma tıkla</translation>
-    </message>
-    <message>
-        <source>Select a map to configure players</source>
-        <translation>Oyuncuları ayarlamak için bir harita seç</translation>
-    </message>
-    <message>
-        <source>+ Add CPU</source>
-        <translation>+ CPU Ekle</translation>
-    </message>
-    <message>
-        <source>Add AI player to the game</source>
-        <translation>Oyuna YZ oyuncusu ekle</translation>
-    </message>
-    <message>
-        <source>Every slot on this map is taken</source>
-        <translation>Bu haritadaki her yuva dolu</translation>
-    </message>
-    <message>
-        <source>Max players reached</source>
-        <translation>En çok oyuncu sayısına ulaşıldı</translation>
-    </message>
-    <message>
-        <source>%1 slot available</source>
-        <translation>%1 yuva boş</translation>
-    </message>
-    <message>
-        <source>%1 slots available</source>
-        <translation>%1 yuva boş</translation>
-    </message>
-    <message>
-        <source>(map preview)</source>
-        <translation>(harita önizlemesi)</translation>
-    </message>
-</context>
-<context>
     <name>PlayerDefeatWatcher</name>
     <message>
         <source>Player %1</source>
         <translation>Oyuncu %1</translation>
-    </message>
-</context>
-<context>
-    <name>PlayerListItem</name>
-    <message>
-        <source>Color</source>
-        <translation>Renk</translation>
-    </message>
-    <message>
-        <source>Click to change color</source>
-        <translation>Rengi değiştirmek için tıkla</translation>
-    </message>
-    <message>
-        <source>Click to change team</source>
-        <translation>Takımı değiştirmek için tıkla</translation>
-    </message>
-    <message>
-        <source>Remove player</source>
-        <translation>Oyuncuyu çıkar</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionBarracksQueue</name>
-    <message>
-        <source>QUEUE</source>
-        <translation>SIRA</translation>
-    </message>
-    <message>
-        <source>Barracks reserve: %1 / %2</source>
-        <translation>Kışla yedeği: %1 / %2</translation>
-    </message>
-    <message>
-        <source>%1s</source>
-        <translation>%1sn</translation>
-    </message>
-    <message>
-        <source>Idle</source>
-        <translation>Beklemede</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionBarracksRoster</name>
-    <message>
-        <source>RECRUIT UNITS</source>
-        <translation>BİRİM DEVŞİR</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionBuilderSection</name>
-    <message>
-        <source>Catapult</source>
-        <translation>Mancınık</translation>
-    </message>
-    <message>
-        <source>Long-range siege weapon
-Effective against structures</source>
-        <translation>Uzun menzilli kuşatma silahı
-Yapılara karşı etkili</translation>
-    </message>
-    <message>
-        <source>Ballista</source>
-        <translation>Balista</translation>
-    </message>
-    <message>
-        <source>Precision siege weapon
-Effective against units</source>
-        <translation>İsabetli kuşatma silahı
-Birimlere karşı etkili</translation>
-    </message>
-    <message>
-        <source>Defense Tower</source>
-        <translation>Savunma Kulesi</translation>
-    </message>
-    <message>
-        <source>Stationary defense structure
-Shoots arrows at enemies</source>
-        <translation>Sabit savunma yapısı
-Düşmanlara ok atar</translation>
-    </message>
-    <message>
-        <source>Home</source>
-        <translation>Ev</translation>
-    </message>
-    <message>
-        <source>Residential building
-Adds +50 reserve to the nearest barracks</source>
-        <translation>Konut yapısı
-En yakın kışlaya +50 yedek ekler</translation>
-    </message>
-    <message>
-        <source>Marketplace</source>
-        <translation>Pazar</translation>
-    </message>
-    <message>
-        <source>Trade building
-Buy or sell resources for gold</source>
-        <translation>Ticaret yapısı
-Altın karşılığı kaynak al ya da sat</translation>
-    </message>
-    <message>
-        <source>Wall Segment</source>
-        <translation>Sur Parçası</translation>
-    </message>
-    <message>
-        <source>Wooden defensive wall
-Blocks enemy movement</source>
-        <translation>Ahşap savunma duvarı
-Düşman hareketini engeller</translation>
-    </message>
-    <message>
-        <source>Wall Gate</source>
-        <translation>Sur Kapısı</translation>
-    </message>
-    <message>
-        <source>Gated opening in a wall
-Opens for your troops and allies</source>
-        <translation>Bir surdaki kapılı açıklık
-Birliklerine ve müttefiklerine açılır</translation>
-    </message>
-    <message>
-        <source>Idle</source>
-        <translation>Beklemede</translation>
-    </message>
-    <message>
-        <source>Select a structure to build</source>
-        <translation>İnşa edilecek bir yapı seç</translation>
-    </message>
-    <message>
-        <source>Cut Tree</source>
-        <translation>Ağaç Kes</translation>
-    </message>
-    <message>
-        <source>Collect Stone</source>
-        <translation>Taş Topla</translation>
-    </message>
-    <message>
-        <source>Collect Iron Ore</source>
-        <translation>Demir Cevheri Topla</translation>
-    </message>
-    <message>
-        <source>Harvest Grain</source>
-        <translation>Tahıl Biç</translation>
-    </message>
-    <message>
-        <source>Slaughter Sheep</source>
-        <translation>Koyun Kes</translation>
-    </message>
-    <message>
-        <source>Farm</source>
-        <translation>Tarla</translation>
-    </message>
-    <message>
-        <source>Task: %1</source>
-        <translation>Görev: %1</translation>
-    </message>
-    <message>
-        <source>Building: %1</source>
-        <translation>İnşa: %1</translation>
-    </message>
-    <message>
-        <source>Build Catapult
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Mancınık İnşa Et
-%1
-Bedel: %2
-İnşa süresi: %3sn</translation>
-    </message>
-    <message>
-        <source>Build Ballista
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Balista İnşa Et
-%1
-Bedel: %2
-İnşa süresi: %3sn</translation>
-    </message>
-    <message>
-        <source>Build Defense Tower
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Savunma Kulesi İnşa Et
-%1
-Bedel: %2
-İnşa süresi: %3sn</translation>
-    </message>
-    <message>
-        <source>Build Home
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Ev İnşa Et
-%1
-Bedel: %2
-İnşa süresi: %3sn</translation>
-    </message>
-    <message>
-        <source>Build Farm
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Tarla İnşa Et
-%1
-Bedel: %2
-İnşa süresi: %3sn</translation>
-    </message>
-    <message>
-        <source>Grows grain in cycles
-Builders reap it for the food that recruits civilians</source>
-        <translation>Dönemler hâlinde tahıl yetiştirir
-İnşaatçılar sivil devşiren yiyecek için onu biçer</translation>
-    </message>
-    <message>
-        <source>Build Wall Segment
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Sur Parçası İnşa Et
-%1
-Bedel: %2
-İnşa süresi: %3sn</translation>
-    </message>
-    <message>
-        <source>Build Wall Gate
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Sur Kapısı İnşa Et
-%1
-Bedel: %2
-İnşa süresi: %3sn</translation>
-    </message>
-    <message>
-        <source>Build Marketplace
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Pazar İnşa Et
-%1
-Bedel: %2
-İnşa süresi: %3sn</translation>
-    </message>
-    <message>
-        <source>Temple</source>
-        <translation>Tapınak</translation>
-    </message>
-    <message>
-        <source>Build Temple
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Tapınak İnşa Et
-%1
-Bedel: %2
-İnşa süresi: %3sn</translation>
-    </message>
-    <message>
-        <source>Sanctuary of the nation
-Wide vision and a durable settlement anchor</source>
-        <translation>Ulusun kutsal yeri
-Geniş görüş ve dayanıklı bir yerleşim çapası</translation>
-    </message>
-    <message>
-        <source>Battering Ram</source>
-        <translation>Koç Başı</translation>
-    </message>
-    <message>
-        <source>Gate-breaking siege engine
-Immune to most arrows</source>
-        <translation>Kapı kıran kuşatma makinesi
-Okların çoğuna karşı dayanıklı</translation>
-    </message>
-    <message>
-        <source>Siege Tower</source>
-        <translation>Kuşatma Kulesi</translation>
-    </message>
-    <message>
-        <source>Build Battering Ram
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Koç Başı İnşa Et
-%1
-Bedel: %2
-İnşa süresi: %3sn</translation>
-    </message>
-    <message>
-        <source>Build Siege Tower
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Kuşatma Kulesi İnşa Et
-%1
-Bedel: %2
-İnşa süresi: %3sn</translation>
-    </message>
-    <message>
-        <source>Docks against an enemy wall
-Infantry beside it climb up and cross</source>
-        <translation>Düşman suruna yanaşır
-Yanındaki piyade tırmanıp geçer</translation>
-    </message>
-    <message>
-        <source>Ladder</source>
-        <translation>Merdiven</translation>
-    </message>
-    <message>
-        <source>Leans on the town side of your wall
-Another way up onto the wall walk</source>
-        <translation>Surunun şehir tarafına dayanır
-Sur yoluna bir başka çıkış</translation>
-    </message>
-    <message>
-        <source>Build Ladder
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Merdiven İnşa Et
-%1
-Bedel: %2
-İnşa süresi: %3sn</translation>
-    </message>
-    <message>
-        <source>%1 · %2s</source>
-        <translation>%1 · %2sn</translation>
-    </message>
-    <message>
-        <source>Ram</source>
-        <translation>Koçbaşı</translation>
-    </message>
-    <message>
-        <source>Tower</source>
-        <translation>Kule</translation>
-    </message>
-    <message>
-        <source>Wall</source>
-        <translation>Sur</translation>
-    </message>
-    <message>
-        <source>Gate</source>
-        <translation>Kapı</translation>
-    </message>
-    <message>
-        <source>Market</source>
-        <translation>Pazar</translation>
-    </message>
-    <message>
-        <source>Mercenary Camp</source>
-        <translation>Paralı asker kampı</translation>
-    </message>
-    <message>
-        <source>Mercenaries</source>
-        <translation>Paralı askerler</translation>
-    </message>
-    <message>
-        <source>Hire Gauls, Iberians, Balearic slingers and Numidian horse for gold
-Every band is paid each minute; also takes in gathered goods</source>
-        <translation>Altın karşılığında Galyalı, İberyalı, Balear sapancı ve Numidyalı atlı tut
-Her takım dakikada bir ödenir; toplanan malları da kabul eder</translation>
-    </message>
-    <message>
-        <source>Build Mercenary Camp
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Paralı asker kampı kur
-%1
-Maliyet: %2
-Yapım süresi: %3 sn</translation>
-    </message>
-    <message>
-        <source>Elephant Stables</source>
-        <translation>Fil ahırları</translation>
-    </message>
-    <message>
-        <source>Stables</source>
-        <translation>Ahırlar</translation>
-    </message>
-    <message>
-        <source>The only place war elephants come from
-Each costs gold and food, at most eight alive</source>
-        <translation>Savaş fillerinin geldiği tek yer
-Her biri altın ve yiyeceğe mal olur, en fazla sekiz canlı</translation>
-    </message>
-    <message>
-        <source>Build Elephant Stables
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Fil ahırları kur
-%1
-Maliyet: %2
-Yapım süresi: %3 sn</translation>
-    </message>
-    <message>
-        <source>Fabrica</source>
-        <translation>Fabrica</translation>
-    </message>
-    <message>
-        <source>The legion&apos;s armoury
-Infantry cost a third less iron; triarii need one</source>
-        <translation>Lejyonun cephaneliği
-Piyade üçte bir daha az demire mal olur; triarii için bir tane gerekir</translation>
-    </message>
-    <message>
-        <source>Build Fabrica
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Fabrica kur
-%1
-Maliyet: %2
-Yapım süresi: %3 sn</translation>
-    </message>
-    <message>
-        <source>Castra</source>
-        <translation>Castra</translation>
-    </message>
-    <message>
-        <source>A marching camp
-Takes in gathered goods and heals troops resting inside</source>
-        <translation>Bir yürüyüş kampı
-Toplanan malları kabul eder ve içinde dinlenen birlikleri iyileştirir</translation>
-    </message>
-    <message>
-        <source>Build Castra
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Castra kur
-%1
-Maliyet: %2
-Yapım süresi: %3 sn</translation>
-    </message>
-    <message>
-        <source>Building: %1 (+%2 queued)</source>
-        <translation>İnşa ediliyor: %1 (+%2 sırada)</translation>
-    </message>
-    <message>
-        <source>The builders are busy. A structure you place now joins their queue and is built in order; hold Shift to place several. Walls wait until they finish.</source>
-        <translation>İnşaatçılar meşgul. Şimdi yerleştirdiğin bir yapı onların sırasına girer ve sırayla yapılır; birkaç tane koymak için Shift&apos;i basılı tut. Surlar onlar bitirene kadar bekler.</translation>
-    </message>
-    <message>
-        <source>Build Barracks
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Kışla inşa et
-%1
-Maliyet: %2
-İnşa süresi: %3 sn</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionBuildingHeader</name>
-    <message>
-        <source>%1 / %2 health</source>
-        <translation>Can: %1 / %2</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionConstructionCard</name>
-    <message>
-        <source>reserve</source>
-        <translation>yedek</translation>
-    </message>
-    <message>
-        <source>%1 builders join the crew when construction finishes.</source>
-        <translation>İnşaat tamamlandığında %1 inşaatçı mürettebata katılır.</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionEmptyHint</name>
-    <message>
-        <source>No Barracks</source>
-        <translation>Kışla Yok</translation>
-    </message>
-    <message>
-        <source>Select a barracks to recruit units</source>
-        <translation>Birim devşirmek için bir kışla seç</translation>
-    </message>
-    <message>
-        <source>Barracks</source>
-        <translation>Kışla</translation>
-    </message>
-    <message>
-        <source>Go to Barracks</source>
-        <translation>Kışlaya git</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionFarmSection</name>
-    <message>
-        <source>FARM</source>
-        <translation>TARLA</translation>
-    </message>
-    <message>
-        <source>Grain ripens every %1s and a builder reaps %2 food from it</source>
-        <translation>Tahıl her %1sn&apos;de bir olgunlaşır ve bir inşaatçı ondan %2 yiyecek biçer</translation>
-    </message>
-    <message>
-        <source>Ripe</source>
-        <translation>Olgun</translation>
-    </message>
-    <message>
-        <source>%1% grown · %2s</source>
-        <translation>%%1 büyüdü · %2sn</translation>
-    </message>
-    <message>
-        <source>Select your farm to see its crop.</source>
-        <translation>Ekinini görmek için tarlanı seç.</translation>
-    </message>
-    <message>
-        <source>A builder is on its way to harvest.</source>
-        <translation>Bir inşaatçı hasat için yolda.</translation>
-    </message>
-    <message>
-        <source>Send a builder with Collect, or leave Auto Gather running.</source>
-        <translation>Topla ile bir inşaatçı yolla ya da Otomatik Topla&apos;yı açık bırak.</translation>
-    </message>
-    <message>
-        <source>Harvested %1 times so far.</source>
-        <translation>Şimdiye dek %1 kez hasat edildi.</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionHiringSection</name>
-    <message>
-        <source>Upkeep %1 gold a minute - trade brings %2</source>
-        <translation>Bakım dakikada %1 altın; ticaret %2 getiriyor</translation>
-    </message>
-    <message>
-        <source>Elephants fielded or in training %1 / %2</source>
-        <translation>Sahadaki veya eğitimdeki filler: %1 / %2</translation>
-    </message>
-    <message>
-        <source>%1 / %2 queued</source>
-        <translation>%1 / %2 sırada</translation>
-    </message>
-    <message>
-        <source>%1 · %2s</source>
-        <translation>%1 · %2sn</translation>
-    </message>
-    <message>
-        <source>%1 gold a minute in upkeep</source>
-        <translation>Dakikada %1 altın bakım gideri</translation>
-    </message>
-    <message>
-        <source>No recruits available here</source>
-        <translation>Burada alınabilecek birlik yok</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionHomeSection</name>
-    <message>
-        <source>HOME RECRUITMENT</source>
-        <translation>EVDE DEVŞİRME</translation>
-    </message>
-    <message>
-        <source>Available civilians: %1 / %2</source>
-        <translation>Elverişli siviller: %1 / %2</translation>
-    </message>
-    <message>
-        <source>families</source>
-        <translation>aile</translation>
-    </message>
-    <message>
-        <source>Recruit %1
-Cost: %2
-Build time: %3s
-Civilians walk to a barracks with room and add to its reserve.</source>
-        <translation>%1 topla
-Maliyet: %2
-Yapım süresi: %3 sn
-Siviller yeri olan bir kışlaya yürüyüp yedeğine katılır.</translation>
-    </message>
-    <message>
-        <source>This home has raised all %1 of its civilians</source>
-        <translation>Bu ev %1 sivilinin hepsini yetiştirdi</translation>
-    </message>
-    <message>
-        <source>Raise and send civilians</source>
-        <translation>Sivil yetiştir ve gönder</translation>
-    </message>
-    <message>
-        <source>This home raises its civilians while food allows, and they walk to a barracks with room on their own</source>
-        <translation>Bu ev yiyecek yettikçe sivillerini yetiştirir ve onlar kendiliğinden yeri olan bir kışlaya yürür</translation>
-    </message>
-    <message>
-        <source>On: this home raises its civilians while food allows, and they walk to a barracks with room on their own. Untick to recruit and deliver them yourself.</source>
-        <translation>Açık: bu ev yiyecek yettikçe sivillerini yetiştirir ve onlar kendiliğinden yeri olan bir kışlaya yürür. Onları kendin toplayıp teslim etmek için işareti kaldır.</translation>
-    </message>
-    <message>
-        <source>Off: this home waits for you. Recruit civilians here and send them to a barracks with Deliver.</source>
-        <translation>Kapalı: bu ev seni bekler. Sivilleri burada topla ve Teslim Et ile bir kışlaya gönder.</translation>
-    </message>
-    <message>
-        <source>HOME  ·  UPGRADED</source>
-        <translation>EV  ·  GELİŞTİRİLDİ</translation>
-    </message>
-    <message>
-        <source>Research Housing with a philosopher to raise up to %1 civilians here.</source>
-        <translation>Burada en fazla %1 sivil yetiştirmek için bir filozofla konut araştırması yap.</translation>
     </message>
 </context>
 <context>
@@ -14463,355 +13595,6 @@ Siviller yeri olan bir kışlaya yürüyüp yedeğine katılır.</translation>
         <translation>
             <numerusform>%n duvar değiştir · Maliyet %1 · Geri kazanım %2 · Ödeme %3</numerusform>
         </translation>
-    </message>
-</context>
-<context>
-    <name>ProductionMarketplaceSection</name>
-    <message>
-        <source>%1 %2</source>
-        <translation>%1 %2</translation>
-    </message>
-    <message>
-        <source>MARKETPLACE</source>
-        <translation>PAZAR</translation>
-    </message>
-    <message>
-        <source>Sell %1 %2 for %3 gold</source>
-        <translation>%1 %2 karşılığında %3 altın al</translation>
-    </message>
-    <message>
-        <source>· lots of %1</source>
-        <translation>· %1&apos;lik partiler</translation>
-    </message>
-    <message>
-        <source>Only your own marketplace can trade. Select it to buy or sell.</source>
-        <translation>Yalnızca kendi pazarın ticaret yapabilir. Almak ya da satmak için onu seç.</translation>
-    </message>
-    <message>
-        <source>Buy %1 · %2g</source>
-        <translation>%1 al · %2 a</translation>
-    </message>
-    <message>
-        <source>Sell %1 · +%2g</source>
-        <translation>%1 sat · +%2 a</translation>
-    </message>
-    <message>
-        <source>Spend %1 gold for %2 %3</source>
-        <translation>%2 %3 için %1 altın harca</translation>
-    </message>
-    <message>
-        <source>Not enough gold: %1 needed</source>
-        <translation>Yetersiz altın: %1 gerekli</translation>
-    </message>
-    <message>
-        <source>Not enough %1: %2 needed</source>
-        <translation>Yetersiz %1: %2 gerekli</translation>
-    </message>
-    <message>
-        <source>ALLIES</source>
-        <translation>MÜTTEFİKLER</translation>
-    </message>
-    <message>
-        <source>No allies to trade with in this battle.</source>
-        <translation>Bu savaşta ticaret yapılacak müttefik yok.</translation>
-    </message>
-    <message>
-        <source>Send</source>
-        <translation>Gönder</translation>
-    </message>
-    <message>
-        <source>Give %1 %2 to %3</source>
-        <translation>%3 için %1 %2 ver</translation>
-    </message>
-    <message>
-        <source>Request</source>
-        <translation>İste</translation>
-    </message>
-    <message>
-        <source>Ask %1 for %2 %3. A generous commander with plenty to spare says yes; a warlike or poor one keeps it.</source>
-        <translation>%1 komutanından %2 %3 iste. Fazlası olan cömert bir komutan kabul eder; savaşçı ya da yoksul olan vermez.</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionPanel</name>
-    <message>
-        <source>Mounted Knight</source>
-        <translation>Atlı Şövalye</translation>
-    </message>
-    <message>
-        <source>Horse Archer</source>
-        <translation>Atlı Okçu</translation>
-    </message>
-    <message>
-        <source>Horse Spearman</source>
-        <translation>Atlı Mızrakçı</translation>
-    </message>
-    <message>
-        <source>War Elephant</source>
-        <translation>Savaş Fili</translation>
-    </message>
-    <message>
-        <source>reserve</source>
-        <translation>yedek</translation>
-    </message>
-    <message>
-        <source>Recruit %1
-Cost: %2
-Build time: %3s
-Carthage exclusive</source>
-        <translation>%1 devşir
-Bedel: %2
-İnşa süresi: %3sn
-Kartaca&apos;ya özel</translation>
-    </message>
-    <message>
-        <source>Food</source>
-        <translation>Yiyecek</translation>
-    </message>
-    <message>
-        <source>Wood</source>
-        <translation>Odun</translation>
-    </message>
-    <message>
-        <source>Stone</source>
-        <translation>Taş</translation>
-    </message>
-    <message>
-        <source>Iron</source>
-        <translation>Demir</translation>
-    </message>
-    <message>
-        <source>Need %1</source>
-        <translation>%1 gerekiyor</translation>
-    </message>
-    <message>
-        <source>%1 %2</source>
-        <translation>%1 %2</translation>
-    </message>
-    <message>
-        <source>Cannot recruit</source>
-        <translation>Devşirilemiyor</translation>
-    </message>
-    <message>
-        <source>Not enough reserve</source>
-        <translation>Yeterli yedek yok</translation>
-    </message>
-    <message>
-        <source>Recruit %1
-Cost: %2
-Build time: %3s
-Shift-click queues five, Ctrl-click keeps recruiting</source>
-        <translation>%1 topla
-Maliyet: %2
-Yapım süresi: %3 sn
-Shift ile tıklama beşini sıraya koyar, Ctrl ile tıklama toplamaya devam eder</translation>
-    </message>
-    <message>
-        <source>Your marketplace sells iron for gold.</source>
-        <translation>Pazarın altın karşılığında demir satıyor.</translation>
-    </message>
-    <message>
-        <source>Build a marketplace to buy iron with gold.</source>
-        <translation>Altınla demir almak için bir pazar kur.</translation>
-    </message>
-    <message>
-        <source>Queue is full (%1/%1)</source>
-        <translation>Sıra dolu (%1/%1)</translation>
-    </message>
-    <message>
-        <source>The builders are busy. Walls can be planned once they finish, or with another builder squad.</source>
-        <translation>İnşaatçılar meşgul. Surlar onlar bitirince ya da başka bir inşaatçı takımıyla planlanabilir.</translation>
-    </message>
-    <message>
-        <source>Select at least %1 living builders to crew this siege engine.</source>
-        <translation>Bu kuşatma aracını kullanmak için hayatta olan en az %1 inşaatçı seç.</translation>
-    </message>
-    <message>
-        <source>Healer limit reached (%1 / %2 fielded or in training)</source>
-        <translation>Şifacı sınırına ulaşıldı (%1 / %2 sahada veya eğitimde)</translation>
-    </message>
-    <message>
-        <source>Healer</source>
-        <translation>Şifacı</translation>
-    </message>
-    <message>
-        <source>Philosopher</source>
-        <translation>Filozof</translation>
-    </message>
-    <message>
-        <source>Philosopher limit reached (%1 / %2 fielded or in training)</source>
-        <translation>Filozof sınırına ulaşıldı (%1 / %2 sahada veya eğitimde)</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionRallySection</name>
-    <message>
-        <source>Click Map to Set Rally</source>
-        <translation>Toplanmayı Belirlemek İçin Haritaya Tıkla</translation>
-    </message>
-    <message>
-        <source>Set Rally Point</source>
-        <translation>Toplanma Noktasını Belirle</translation>
-    </message>
-    <message>
-        <source>Set where newly recruited units will gather.
-Right-click to cancel.</source>
-        <translation>Yeni devşirilen birimlerin toplanacağı yeri belirle.
-İptal için sağ tıkla.</translation>
-    </message>
-    <message>
-        <source>Select a barracks or temple before setting a rally point.</source>
-        <translation>Toplanma noktası belirlemeden önce bir kışla ya da tapınak seç.</translation>
-    </message>
-    <message>
-        <source>Right-click to cancel</source>
-        <translation>İptal için sağ tık</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionResearchSection</name>
-    <message>
-        <source>RESEARCH</source>
-        <translation>ARAŞTIRMA</translation>
-    </message>
-    <message>
-        <source>All upgrades complete</source>
-        <translation>Tüm geliştirmeler tamamlandı</translation>
-    </message>
-    <message>
-        <source>Idle · %1</source>
-        <translation>Boşta · %1</translation>
-    </message>
-    <message>
-        <source>Studying</source>
-        <translation>Araştırıyor</translation>
-    </message>
-    <message>
-        <source>Housing</source>
-        <translation>Konut</translation>
-    </message>
-    <message>
-        <source>Masonry</source>
-        <translation>Taş işçiliği</translation>
-    </message>
-    <message>
-        <source>%1 → %2 civilians per home</source>
-        <translation>Ev başına %1 → %2 sivil</translation>
-    </message>
-    <message>
-        <source>Other buildings +%1% HP</source>
-        <translation>Diğer binalara +%%1 can</translation>
-    </message>
-    <message>
-        <source>Resume · %1s</source>
-        <translation>Sürdür · %1 sn</translation>
-    </message>
-    <message>
-        <source>Study · %1s</source>
-        <translation>Araştır · %1 sn</translation>
-    </message>
-    <message>
-        <source>%1 · %2</source>
-        <translation>%1 · %2</translation>
-    </message>
-    <message>
-        <source>Select another idle philosopher or wait for this study to finish.</source>
-        <translation>Boştaki başka bir filozofu seç veya bu araştırmanın bitmesini bekle.</translation>
-    </message>
-    <message>
-        <source>Upgrade current and future buildings. Alt+%1</source>
-        <translation>Mevcut ve gelecekteki binaları geliştirir. Alt+%1</translation>
-    </message>
-    <message>
-        <source>Complete</source>
-        <translation>Tamam</translation>
-    </message>
-    <message>
-        <source>Studying · %1s</source>
-        <translation>Araştırıyor · %1 sn</translation>
-    </message>
-    <message>
-        <source>In progress · %1s</source>
-        <translation>Sürüyor · %1 sn</translation>
-    </message>
-    <message>
-        <source>Upgraded</source>
-        <translation>Geliştirildi</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionTempleSection</name>
-    <message>
-        <source>Temple reserve: %1 / %2</source>
-        <translation>Tapınak yedeği: %1 / %2</translation>
-    </message>
-    <message>
-        <source>Healers fielded or in training: %1 / %2</source>
-        <translation>Sahadaki veya eğitimdeki şifacılar: %1 / %2</translation>
-    </message>
-    <message>
-        <source>Reserve %1 / %2</source>
-        <translation>Yedek %1 / %2</translation>
-    </message>
-    <message>
-        <source>%1 · %2s</source>
-        <translation>%1 · %2 sn</translation>
-    </message>
-    <message>
-        <source>reserve</source>
-        <translation>yedek</translation>
-    </message>
-    <message>
-        <source>Healers automatically tend nearby wounded allies.</source>
-        <translation>Şifacılar yakındaki yaralı müttefikleri otomatik olarak iyileştirir.</translation>
-    </message>
-    <message>
-        <source>Recruit %1 · %2s</source>
-        <translation>%1 devşir · %2 sn</translation>
-    </message>
-    <message>
-        <source>Shift-click to fill available slots. Ctrl-click to repeat.</source>
-        <translation>Boş yerleri doldurmak için Shift ile tıkla. Tekrarlamak için Ctrl ile tıkla.</translation>
-    </message>
-    <message>
-        <source>%1 / %2</source>
-        <translation>%1 / %2</translation>
-    </message>
-    <message>
-        <source>%1 / %2 total</source>
-        <translation>Toplam %1 / %2</translation>
-    </message>
-    <message>
-        <source>Philosophers fielded or in training: %1 / %2</source>
-        <translation>Sahadaki veya eğitimdeki filozoflar: %1 / %2</translation>
-    </message>
-    <message>
-        <source>Cancel philosopher</source>
-        <translation>Filozof eğitimini iptal et</translation>
-    </message>
-    <message>
-        <source>Cancel healer</source>
-        <translation>Şifacı eğitimini iptal et</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>İptal</translation>
-    </message>
-    <message>
-        <source>Cancel the latest order for this unit at this temple and stop repeat training. The cost is forfeited.</source>
-        <translation>Bu tapınakta bu birim için verilen son emri iptal eder ve tekrarlanan eğitimi durdurur. Harcanan kaynaklar iade edilmez.</translation>
-    </message>
-    <message>
-        <source>Deliver civilians to refill the temple reserve.</source>
-        <translation>Tapınağın yedeklerini yenilemek için sivil gönder.</translation>
-    </message>
-    <message>
-        <source>Select a philosopher to start research.</source>
-        <translation>Araştırmaya başlamak için bir filozof seç.</translation>
-    </message>
-    <message>
-        <source>Researches building upgrades. Hurls thunderbolts when ordered to attack.</source>
-        <translation>Bina geliştirmelerini araştırır. Saldırı emri alınca yıldırım yağdırır.</translation>
     </message>
 </context>
 <context>
@@ -14952,10 +13735,6 @@ Right-click to cancel.</source>
         <translation>Savaşı hızlandır</translation>
     </message>
     <message>
-        <source>Steps through the speeds shown on the top bar</source>
-        <translation>Üst çubukta gösterilen hızlar arasında ilerletir</translation>
-    </message>
-    <message>
         <source>Slow down the battle</source>
         <translation>Savaşı yavaşlat</translation>
     </message>
@@ -15042,10 +13821,6 @@ Right-click to cancel.</source>
     <message>
         <source>Reset camera</source>
         <translation>Kamerayı sıfırla</translation>
-    </message>
-    <message>
-        <source>Returns to your own camp at the framing the mission opened with. The top bar has the same button.</source>
-        <translation>Görevin açıldığı çerçeveyle kendi kampına döner. Üst çubukta da aynı düğme var.</translation>
     </message>
     <message>
         <source>Select unit or drag a selection box</source>
@@ -15423,6 +14198,18 @@ Right-click to cancel.</source>
         <source>Horses stand at the stables of a city. An elephant has to be one of your own.</source>
         <translation>Atlar şehirlerin ahırlarında durur. Fil ise kendi fillerinden biri olmalı.</translation>
     </message>
+    <message>
+        <source>Steps through the speeds, from half up to quadruple</source>
+        <translation>Hızları sırayla değiştirir, yarımdan dört katına</translation>
+    </message>
+    <message>
+        <source>Returns to your own camp at the framing the mission opened with.</source>
+        <translation>Görevin açıldığı görünümle kendi kampına döner.</translation>
+    </message>
+    <message>
+        <source>Choose a building first</source>
+        <translation>Önce bir yapı seç</translation>
+    </message>
 </context>
 <context>
     <name>QuestLog</name>
@@ -15489,21 +14276,6 @@ Right-click to cancel.</source>
     <message>
         <source>Next target</source>
         <translation>Sonraki hedef</translation>
-    </message>
-</context>
-<context>
-    <name>RecruitCard</name>
-    <message>
-        <source>Recruit %1</source>
-        <translation>%1 devşir</translation>
-    </message>
-    <message>
-        <source>Show unit details</source>
-        <translation>Birim ayrıntılarını göster</translation>
-    </message>
-    <message>
-        <source>Recruiting on repeat. Ctrl-click to stop.</source>
-        <translation>Tekrarlı toplama. Durdurmak için Ctrl ile tıkla.</translation>
     </message>
 </context>
 <context>
@@ -16042,21 +14814,6 @@ Right-click to cancel.</source>
     </message>
 </context>
 <context>
-    <name>RpgChampionBar</name>
-    <message>
-        <source>SLAIN</source>
-        <translation>ÖLDÜ</translation>
-    </message>
-    <message>
-        <source>GUARD BROKEN</source>
-        <translation>SAVUNMASI KIRILDI</translation>
-    </message>
-    <message>
-        <source>STAGGERED</source>
-        <translation>SENDELEDİ</translation>
-    </message>
-</context>
-<context>
     <name>RpgEquipmentPanel</name>
     <message>
         <source>Already in hand.</source>
@@ -16197,30 +14954,6 @@ Right-click to cancel.</source>
         <translation>SİPER KIRILDI</translation>
     </message>
     <message>
-        <source>HP %1/%2</source>
-        <translation>CAN %1/%2</translation>
-    </message>
-    <message>
-        <source>TARGET</source>
-        <translation>HEDEF</translation>
-    </message>
-    <message>
-        <source>STAGGERED</source>
-        <translation>SERSEMLEDİ</translation>
-    </message>
-    <message>
-        <source>SPECIAL</source>
-        <translation>ÖZEL</translation>
-    </message>
-    <message>
-        <source>RUSH</source>
-        <translation>HAMLE</translation>
-    </message>
-    <message>
-        <source>WIND</source>
-        <translation>NEFES</translation>
-    </message>
-    <message>
         <source>Strike</source>
         <translation>Vuruş</translation>
     </message>
@@ -16235,30 +14968,6 @@ Right-click to cancel.</source>
     <message>
         <source>Army view</source>
         <translation>Ordu görünümü</translation>
-    </message>
-    <message>
-        <source>%1  ·  %2 to swap</source>
-        <translation>%1  ·  değiştirmek için %2</translation>
-    </message>
-    <message>
-        <source>BOW</source>
-        <translation>YAY</translation>
-    </message>
-    <message>
-        <source>BLADE</source>
-        <translation>KILIÇ</translation>
-    </message>
-    <message>
-        <source>AURA</source>
-        <translation>AURA</translation>
-    </message>
-    <message>
-        <source>RALLY</source>
-        <translation>TOPLAN</translation>
-    </message>
-    <message>
-        <source>ON</source>
-        <translation>AÇIK</translation>
     </message>
     <message>
         <source>CAMERA  ·  CLOSE</source>
@@ -16285,20 +14994,24 @@ Right-click to cancel.</source>
         <translation>Ger, atmak için bırak</translation>
     </message>
     <message>
-        <source>Winded</source>
-        <translation>Nefes nefese</translation>
+        <source>Cancel draw</source>
+        <translation>Germeyi iptal et</translation>
     </message>
     <message>
-        <source>Stamina</source>
-        <translation>Dayanıklılık</translation>
+        <source>Release</source>
+        <translation>Bırak</translation>
+    </message>
+    <message>
+        <source>Straining</source>
+        <translation>Yorgunluk</translation>
+    </message>
+    <message>
+        <source>Release to reset</source>
+        <translation>Yeniden germek için bırak</translation>
     </message>
     <message>
         <source>Guard broken</source>
         <translation>Siper kırıldı</translation>
-    </message>
-    <message>
-        <source>Posture</source>
-        <translation>Duruş</translation>
     </message>
     <message>
         <source>Take %1</source>
@@ -16373,36 +15086,12 @@ Right-click to cancel.</source>
         <translation>Koş</translation>
     </message>
     <message>
-        <source>%1 m</source>
-        <translation>%1 m</translation>
-    </message>
-    <message>
-        <source>BASH</source>
-        <translation>İT</translation>
-    </message>
-    <message>
-        <source>Ready</source>
-        <translation>Hazır</translation>
-    </message>
-    <message>
         <source>[%1] Merchant  ·  %2</source>
         <translation>[%1] Tüccar  ·  %2</translation>
     </message>
     <message>
-        <source>Level %1</source>
-        <translation>Seviye %1</translation>
-    </message>
-    <message>
-        <source>[%1] Skills +%2</source>
-        <translation>[%1] Beceriler +%2</translation>
-    </message>
-    <message>
         <source>LEVEL %1  ·  SKILL POINT EARNED</source>
         <translation>SEVİYE %1  ·  BECERİ PUANI KAZANDIN</translation>
-    </message>
-    <message>
-        <source>+%1 XP</source>
-        <translation>+%1 TP</translation>
     </message>
     <message>
         <source>Camp smoke</source>
@@ -16441,16 +15130,27 @@ Right-click to cancel.</source>
         <translation>Mahmuzla</translation>
     </message>
     <message>
-        <source>Elephant</source>
-        <translation>Fil</translation>
-    </message>
-    <message>
-        <source>Horse</source>
-        <translation>At</translation>
-    </message>
-    <message>
         <source>NOTHING TO RIDE IN REACH</source>
         <translation>YAKINDA BİNECEK HAYVAN YOK</translation>
+    </message>
+    <message>
+        <source>Staggered</source>
+        <translation>Sendeledi</translation>
+    </message>
+</context>
+<context>
+    <name>RpgOpponent</name>
+    <message>
+        <source>Guard</source>
+        <translation>Nöbet</translation>
+    </message>
+    <message>
+        <source>Slain</source>
+        <translation>Öldü</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 / %2</translation>
     </message>
 </context>
 <context>
@@ -17607,6 +16307,66 @@ Right-click to cancel.</source>
     </message>
 </context>
 <context>
+    <name>SquadStone</name>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%%1</translation>
+    </message>
+</context>
+<context>
+    <name>StateBook</name>
+    <message>
+        <source>All objectives complete</source>
+        <translation>Bütün hedefler tamamlandı</translation>
+    </message>
+    <message>
+        <source> (%1/%2)</source>
+        <translation> (%1/%2)</translation>
+    </message>
+    <message>
+        <source>Click to look at the objective.</source>
+        <translation>Hedefe bakmak için tıkla.</translation>
+    </message>
+    <message>
+        <source>Broken</source>
+        <translation>Kırıldı</translation>
+    </message>
+    <message>
+        <source>%1 left</source>
+        <translation>%1 kaldı</translation>
+    </message>
+    <message>
+        <source>Incoming</source>
+        <translation>Geliyor</translation>
+    </message>
+    <message>
+        <source>wave %1 of %2</source>
+        <translation>dalga %1 / %2</translation>
+    </message>
+    <message>
+        <source>No idle builders</source>
+        <translation>Boşta inşaatçı yok</translation>
+    </message>
+    <message>
+        <source>No production buildings available</source>
+        <translation>Üretim binası yok</translation>
+    </message>
+    <message>
+        <source>Men in the field: %1 of %2.
+Every recruit costs the men in its squad; reserve held at a barracks raises the cap.</source>
+        <translation>Sahadaki adamlar: %1 / %2.
+Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yükseltir.</translation>
+    </message>
+    <message>
+        <source> [You]</source>
+        <translation> [Sen]</translation>
+    </message>
+</context>
+<context>
     <name>SystemVoice</name>
     <message>
         <source>The order was excellent. It was given to nobody.</source>
@@ -17681,6 +16441,299 @@ Right-click to cancel.</source>
     </message>
 </context>
 <context>
+    <name>TroopReport</name>
+    <message>
+        <source>%1%</source>
+        <translation>%%1</translation>
+    </message>
+    <message>
+        <source>Attack</source>
+        <translation>Saldır</translation>
+    </message>
+    <message>
+        <source>Range</source>
+        <translation>Menzil</translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation>Hız</translation>
+    </message>
+    <message>
+        <source>Strong</source>
+        <translation>Güçlü</translation>
+    </message>
+    <message>
+        <source>Weak</source>
+        <translation>Zayıf</translation>
+    </message>
+    <message>
+        <source>Soldiers</source>
+        <translation>Askerler</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>Units</source>
+        <translation>Birlikler</translation>
+    </message>
+    <message>
+        <source>Health</source>
+        <translation>Can</translation>
+    </message>
+    <message>
+        <source>Stamina</source>
+        <translation>Dayanıklılık</translation>
+    </message>
+    <message>
+        <source>+%1% health · +%2% damage</source>
+        <translation>+%%1 can · +%%2 hasar</translation>
+    </message>
+    <message>
+        <source>Veteran</source>
+        <translation>Kıdemli</translation>
+    </message>
+    <message>
+        <source>Experience</source>
+        <translation>Deneyim</translation>
+    </message>
+    <message>
+        <source>Veterans</source>
+        <translation>Gaziler</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <translation>Gizli</translation>
+    </message>
+    <message>
+        <source>Hidden in the woods</source>
+        <translation>Ormanda gizli</translation>
+    </message>
+    <message>
+        <source>%1 hidden in the woods</source>
+        <translation>%1 ormanda gizli</translation>
+    </message>
+    <message>
+        <source> (mixed)</source>
+        <translation> (karma)</translation>
+    </message>
+    <message>
+        <source>Layout  %1  ·  Stance  %2</source>
+        <translation>Diziliş  %1  ·  Duruş  %2</translation>
+    </message>
+    <message>
+        <source>Enemy</source>
+        <translation>Düşman</translation>
+    </message>
+    <message>
+        <source>Yours</source>
+        <translation>Senin</translation>
+    </message>
+    <message>
+        <source>Ally</source>
+        <translation>Müttefik</translation>
+    </message>
+    <message>
+        <source>Neutral</source>
+        <translation>Tarafsız</translation>
+    </message>
+    <message>
+        <source>Testudo</source>
+        <translation>Testudo</translation>
+    </message>
+    <message>
+        <source>Shield Wall</source>
+        <translation>Kalkan Duvarı</translation>
+    </message>
+    <message>
+        <source>Wedge</source>
+        <translation>Kama</translation>
+    </message>
+    <message>
+        <source>Loose order</source>
+        <translation>Seyrek düzen</translation>
+    </message>
+    <message>
+        <source>Column</source>
+        <translation>Kol</translation>
+    </message>
+    <message>
+        <source>Arc</source>
+        <translation>Yay</translation>
+    </message>
+    <message>
+        <source>Shell</source>
+        <translation>Kabuk</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>Çember</translation>
+    </message>
+    <message>
+        <source>Cluster</source>
+        <translation>Küme</translation>
+    </message>
+    <message>
+        <source>Ranks</source>
+        <translation>Saflar</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <translation>Karma</translation>
+    </message>
+    <message>
+        <source>Guard</source>
+        <translation>Nöbet</translation>
+    </message>
+    <message>
+        <source>Hold</source>
+        <translation>Mevzi</translation>
+    </message>
+    <message>
+        <source>Free</source>
+        <translation>Serbest</translation>
+    </message>
+    <message>
+        <source>Mixed army orders</source>
+        <translation>Farklı ordu emirleri</translation>
+    </message>
+    <message>
+        <source>Army order  %1  ·  %2% cohesion</source>
+        <translation>Ordu emri  %1  ·  Bütünlük %%2</translation>
+    </message>
+    <message>
+        <source>Mixed orders</source>
+        <translation>Farklı emirler</translation>
+    </message>
+    <message>
+        <source>Order  Moving on guard</source>
+        <translation>Emir  Nöbette ilerliyor</translation>
+    </message>
+    <message>
+        <source>Order  %1</source>
+        <translation>Emir  %1</translation>
+    </message>
+    <message>
+        <source>Opening ranks %1%</source>
+        <translation>Saflar açılıyor %%1</translation>
+    </message>
+    <message>
+        <source>Disrupted · Regrouping %1%</source>
+        <translation>Düzen bozuldu · Yeniden toplanıyor %%1</translation>
+    </message>
+    <message>
+        <source>Troops are changing layouts</source>
+        <translation>Birlikler diziliş değiştiriyor</translation>
+    </message>
+    <message>
+        <source>Raising shields %1% · Cover pending</source>
+        <translation>Kalkanlar kalkıyor %%1 · Koruma henüz yok</translation>
+    </message>
+    <message>
+        <source>Forming up %1%</source>
+        <translation>Diziliyor %%1</translation>
+    </message>
+    <message>
+        <source>Narrowing ranks to pass an obstacle</source>
+        <translation>Engeli aşmak için saflar daralıyor</translation>
+    </message>
+    <message>
+        <source>Shields locked · All-round missile cover, slower march and weaker attacks</source>
+        <translation>Kalkanlar birleşti · Her yönden atışlara karşı koruma, daha yavaş yürüyüş ve daha zayıf saldırılar</translation>
+    </message>
+    <message>
+        <source>Shields locked · Strong front, exposed flanks and rear</source>
+        <translation>Kalkanlar birleşti · Cephe güçlü, yanlar ve arka açıkta</translation>
+    </message>
+    <message>
+        <source>Narrow leading point, wider ranks behind</source>
+        <translation>Önde dar bir uç, arkada daha geniş saflar</translation>
+    </message>
+    <message>
+        <source>Wider gaps between soldiers take more ground</source>
+        <translation>Askerler arasındaki geniş boşluklar daha fazla alan gerektirir</translation>
+    </message>
+    <message>
+        <source>Guard forms a Testudo against volleys</source>
+        <translation>Nöbet emriyle yaylım ateşine karşı Testudo oluşur</translation>
+    </message>
+    <message>
+        <source>Guard forms a Shield Wall · Face incoming fire</source>
+        <translation>Nöbet emriyle Kalkan Duvarı oluşur · Ateşin geldiği yöne dön</translation>
+    </message>
+    <message>
+        <source>Upgraded · Up to %1 civilians</source>
+        <translation>Geliştirildi · En fazla %1 sivil</translation>
+    </message>
+    <message>
+        <source>Upgraded · +%1% health</source>
+        <translation>Geliştirildi · +%%1 can</translation>
+    </message>
+    <message>
+        <source>Basic</source>
+        <translation>Temel</translation>
+    </message>
+    <message>
+        <source>Basic · Research Housing with a philosopher</source>
+        <translation>Temel · Bir filozofla konut araştırması yap</translation>
+    </message>
+    <message>
+        <source>Basic · Research Masonry with a philosopher</source>
+        <translation>Temel · Bir filozofla taş işçiliğini araştır</translation>
+    </message>
+    <message numerus="yes">
+        <source>Defended by %n soldiers nearby</source>
+        <translation>
+            <numerusform>Yakındaki %n asker tarafından savunuluyor</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No troops defending it</source>
+        <translation>Onu savunan birlik yok</translation>
+    </message>
+    <message>
+        <source>Front guard: none - open to a frontal charge</source>
+        <translation>Ön koruma: yok - cepheden hücuma açık</translation>
+    </message>
+    <message>
+        <source>Front guard reduces melee by %1% and arrows by %2%</source>
+        <translation>Ön koruma yakın dövüş hasarını %%1, ok hasarını %%2 azaltır</translation>
+    </message>
+    <message>
+        <source>Speed %1%  ·  Melee damage %2%</source>
+        <translation>Hız %%1  ·  Yakın dövüş hasarı %%2</translation>
+    </message>
+    <message>
+        <source>Can be captured: keep your troops beside it, three times its defenders, for %1 s.</source>
+        <translation>Ele geçirilebilir: birliklerini %1 sn boyunca yanında, savunucularının üç katı kadar tut.</translation>
+    </message>
+    <message>
+        <source>Can be captured: keep your troops beside it for %1 s.</source>
+        <translation>Ele geçirilebilir: birliklerini %1 sn boyunca yanında tut.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Under attack by %n of your units</source>
+        <translation>
+            <numerusform>Senin %n biriminin saldırısı altında</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Not engaged by your army</source>
+        <translation>Ordun buna saldırmıyor</translation>
+    </message>
+    <message numerus="yes">
+        <source>Under attack by %n enemies</source>
+        <translation>
+            <numerusform>%n düşmanın saldırısı altında</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Not under attack</source>
+        <translation>Saldırı altında değil</translation>
+    </message>
+</context>
+<context>
     <name>TutorialDirector</name>
     <message>
         <source>stone %1 / %2 · iron %3 / %4</source>
@@ -17711,10 +16764,6 @@ Right-click to cancel.</source>
         <translation>O bir yapı. Bunun yerine kampının yakınında duran askerlerden birine sol tıkla.</translation>
     </message>
     <message>
-        <source>A Home costs %1 wood and %2 stone; you have %3 wood and %4 stone. The Build card stays grey until the yard holds enough - send a builder to collect the difference.</source>
-        <translation>Bir Ev %1 odun ve %2 taş tutar; sende %3 odun ve %4 taş var. Avlu yetecek kadar tutana dek İnşa kartı gri kalır - farkı toplaması için bir inşaatçı yolla.</translation>
-    </message>
-    <message>
         <source>A red outline means the site is blocked: too close to another building, on water or on a slope. Move it onto flat, open ground and left-click to confirm. Right-click cancels.</source>
         <translation>Kırmızı taslak alanın kapalı olduğunu gösterir: başka bir yapıya fazla yakın, suyun üstünde ya da eğimde. Onu düz ve açık zemine taşı ve onaylamak için sol tıkla. Sağ tık iptal eder.</translation>
     </message>
@@ -17727,24 +16776,12 @@ Right-click to cancel.</source>
         <translation>Ev asker değil sivil yetiştirir. Burada bir sivil devşir, dışarı çıkınca onu seç, Teslim&apos;e bas ve yedeğini doldurmak için kışlana tıkla.</translation>
     </message>
     <message>
-        <source>Recruits come from the barracks. Left-click your barracks to open its production panel on the right.</source>
-        <translation>Devşirilenler kışladan gelir. Sağdaki üretim panelini açmak için kışlana sol tıkla.</translation>
-    </message>
-    <message>
         <source>The barracks has only %1 reserve left to draw on. Every recruit costs reserve; when it runs dry, build Homes - each Home raises families, and a civilian recruited there and sent to the barracks with Deliver refills it.</source>
         <translation>Kışlanın çekebileceği yalnızca %1 yedek kaldı. Her devşirme yedek harcar; tükendiğinde Ev inşa et - her Ev aile yetiştirir ve orada devşirilip Teslim ile kışlaya yollanan bir sivil yedeği tazeler.</translation>
     </message>
     <message>
-        <source>A recruit card turns grey when a resource is short: soldiers need wood for shafts and iron for blades. Send a builder to collect more.</source>
-        <translation>Bir kaynak eksildiğinde devşirme kartı grileşir: askerler saplar için odun, ağızlar için demir ister. Daha fazlasını toplaması için bir inşaatçı yolla.</translation>
-    </message>
-    <message>
         <source>The raiders are here. Keep your soldiers together near the barracks: spearmen in front, archers behind, and the commander close so his aura reaches them.</source>
         <translation>Akıncılar burada. Askerlerini kışlanın yakınında bir arada tut: önde mızrakçılar, arkada okçular ve aurası onlara erişsin diye komutan yakında.</translation>
-    </message>
-    <message>
-        <source>The Roman raid is on its way. The wave tracker under the top bar counts it down and the minimap marks where it will enter.</source>
-        <translation>Roma baskını yolda. Üst çubuğun altındaki dalga takipçisi geri sayar ve mini harita nereden gireceğini işaretler.</translation>
     </message>
     <message>
         <source>The Aura command only appears when your commander is selected. He is the standard-bearer with the crown badge, near the barracks.</source>
@@ -17819,60 +16856,12 @@ Right-click to cancel.</source>
         <translation>Roma kampını al</translation>
     </message>
     <message>
-        <source>Everything starts with a selection. Left-click a soldier to select it, or hold the left button and drag a box around several. Selected troops show a ring at their feet, and the panel at the bottom lists who is under your command.</source>
-        <translation>Her şey bir seçimle başlar. Bir askeri seçmek için sol tıkla ya da sol tuşu basılı tutup birkaçının çevresine kutu çiz. Seçili birliklerin ayaklarında bir halka belirir ve alttaki panel emrindeki kişileri sıralar.</translation>
-    </message>
-    <message>
-        <source>With troops selected, right-click on the ground to march there. A marker appears where they are headed and the banner above the command grid confirms the order. A rejected order says why it could not be carried out - read the banner when nothing happens.</source>
-        <translation>Birlikler seçiliyken oraya yürümeleri için zemine sağ tıkla. Gittikleri yerde bir işaret belirir ve komut ızgarasının üstündeki şerit emri onaylar. Geri çevrilen bir emir neden yerine getirilemediğini söyler - hiçbir şey olmadığında şeridi oku.</translation>
-    </message>
-    <message>
-        <source>A Roman scouting party stands just beyond your tents; the minimap marks enemies in red. Right-click an enemy to attack it, or press Attack and click the target. While your troops fight, the target panel above the command grid tracks the enemy&apos;s health.</source>
-        <translation>Çadırlarının hemen ötesinde bir Roma keşif kolu duruyor; mini harita düşmanları kırmızıyla işaretler. Saldırmak için bir düşmana sağ tıkla ya da Saldır&apos;a basıp hedefe tıkla. Birliklerin çarpışırken komut ızgarasının üstündeki hedef paneli düşmanın canını izler.</translation>
-    </message>
-    <message>
-        <source>Wood pays for nearly everything. Select a builder, press Collect and click a tree. The builder fells it, carries the logs to the stone yard beside your barracks, and only when the load is dropped there does the wood counter in the top bar rise. Auto Gather keeps a builder working the nearest nodes on its own.</source>
-        <translation>Neredeyse her şeyin bedelini odun öder. Bir inşaatçı seç, Topla&apos;ya bas ve bir ağaca tıkla. İnşaatçı onu devirir, kütükleri kışlanın yanındaki taş avlusuna taşır ve odun sayacı üst çubukta ancak yük oraya bırakılınca yükselir. Otomatik Topla, bir inşaatçıyı en yakın kaynaklarda kendiliğinden çalıştırır.</translation>
-    </message>
-    <message>
         <source>Boulders yield stone for buildings and towers; ore seams yield iron for blades and armour. Both are hauled to the same barracks yard, which fills up as your stores grow. Gold comes with the camp and from trade at a marketplace. Set one builder on the boulders and another on the ore.</source>
         <translation>Kayalar yapılar ve kuleler için taş verir; cevher damarları kılıçlar ve zırhlar için demir verir. İkisi de aynı kışla avlusuna taşınır ve avlu deposun büyüdükçe dolar. Altın kampla birlikte gelir ve pazardaki ticaretten kazanılır. Bir inşaatçıyı kayalara, bir başkasını cevhere koş.</translation>
     </message>
     <message>
-        <source>Select a builder and press Build to open the structure list. Each card shows its cost in wood, stone and gold; a grey card means you cannot afford it yet. Choose Home, then move the outline: green means the ground is flat and clear, red means it is blocked. Scroll to rotate, left-click to confirm. Homes raise the families your barracks will later recruit from.</source>
-        <translation>Bir inşaatçı seç ve yapı listesini açmak için İnşa&apos;ya bas. Her kart bedelini odun, taş ve altın olarak gösterir; gri bir kart henüz gücünün yetmediği anlamına gelir. Ev&apos;i seç, sonra taslağı gezdir: yeşil zeminin düz ve boş olduğunu, kırmızı ise kapalı olduğunu gösterir. Döndürmek için tekerleği çevir, onaylamak için sol tıkla. Evler, kışlanın sonradan devşireceği aileleri yetiştirir.</translation>
-    </message>
-    <message>
-        <source>Left-click your barracks and pick a soldier from the production panel. Every recruit costs population and resources: the population comes from the barracks&apos; own pool, shown on the card, and refills when civilians from your Homes are delivered to it. The bar in the top panel shows your army against the map&apos;s population cap.</source>
-        <translation>Kışlana sol tıkla ve üretim panelinden bir asker seç. Her devşirme nüfus ve kaynak harcar: nüfus, kartta gösterilen kışlanın kendi havuzundan gelir ve Evlerinden gelen siviller oraya teslim edildikçe tazelenir. Üst paneldeki çubuk, ordunu haritanın nüfus sınırına karşı gösterir.</translation>
-    </message>
-    <message>
-        <source>One soldier is not an army. Keep recruiting until you field eight - mix spearmen to hold a line with archers to punish whatever charges it. If a card turns grey, the tutorial hint tells you what ran short. New recruits gather at the barracks&apos; rally flag; set one from the production panel.</source>
-        <translation>Bir asker ordu değildir. Sekiz kişilik bir kuvvet çıkarana kadar devşirmeyi sürdür - hattı tutacak mızrakçıları, üzerine hücum edeni cezalandıracak okçularla karıştır. Bir kart grileşirse eğitim ipucu neyin eksildiğini söyler. Yeni devşirilenler kışlanın toplanma sancağında toplanır; üretim panelinden bir tane belirle.</translation>
-    </message>
-    <message>
-        <source>A Roman raid is coming. The wave tracker counts it down and the minimap marks its entry point. Form up near your barracks: spearmen in front, archers behind, and the commander close so his aura reaches them. Break the raid to continue.</source>
-        <translation>Bir Roma baskını geliyor. Dalga takipçisi geri sayar ve mini harita giriş noktasını işaretler. Kışlanın yakınında diz: önde mızrakçılar, arkada okçular ve aurası onlara erişsin diye komutan yakında. Sürdürmek için baskını kır.</translation>
-    </message>
-    <message>
         <source>Soldiers can be told how to behave, and the three orders are not the same. Guard: click a spot; they meet anything that comes near it, then walk back to it. Hold: they never take a step, but they reach further, hit harder and brace against a charge - archers and spearmen only. Patrol: click two waypoints and they march the beat between them, fighting whatever crosses it. Hover any of the three to read the full rules, then give one of them to your soldiers.</source>
         <translation>Askerlere nasıl davranacakları söylenebilir ve bu üç emir aynı şey değildir. Nöbet: bir noktaya tıkla; yakınına gelen her şeyi karşılar, sonra oraya geri yürürler. Mevzi: bir adım bile atmazlar, ama daha uzağa erişir, daha sert vurur ve bir hücuma karşı payanda alırlar - yalnızca okçular ve mızrakçılar. Devriye: iki ara noktaya tıkla, aralarında mekik dokur ve hattı geçen her şeyle çarpışırlar. Kuralların tamamını okumak için üçünden birinin üzerine gel, sonra askerlerine birini ver.</translation>
-    </message>
-    <message>
-        <source>Your commander carries the standard. Troops near him fight with higher morale, and while he is selected two commands appear: Aura empowers every soldier in a ring around him for a stretch and then recharges - the button prints the radius, how long it lasts and how long until it returns - and Rally plants a flag that the army marches to. If he dies, your lines break and the mission is lost - keep him behind the spears. Trigger the Aura now.</source>
-        <translation>Sancağı komutanın taşır. Ona yakın birlikler daha yüksek moralle çarpışır ve o seçiliyken iki komut belirir: Aura, çevresindeki halkadaki her askeri bir süre güçlendirir ve sonra yenilenir - düğme yarıçapı, ne kadar sürdüğünü ve dönmesine ne kadar kaldığını yazar - Toplanma ise ordunun yürüdüğü bir sancak diker. Ölürse hatların dağılır ve görev kaybedilir - onu mızrakların gerisinde tut. Şimdi Aurayı tetikle.</translation>
-    </message>
-    <message>
-        <source>Move the view with the arrow keys or WASD, or push the mouse to the screen edge. Scroll to zoom, Q and E rotate, Ctrl with the up and down arrows tilts, and Home returns to your camp. Follow keeps the camera on your selection. Move the camera now.</source>
-        <translation>Görüşü ok tuşları ya da WASD ile hareket ettir veya fareyi ekran kenarına it. Yakınlaştırmak için tekerleği çevir, döndürmek için Q ve E, eğmek için Ctrl ile yukarı ve aşağı oklar ve kampına dönmek için Home. İzle, kamerayı seçiminin üzerinde tutar. Şimdi kamerayı hareket ettir.</translation>
-    </message>
-    <message>
-        <source>The top-left buttons pause the battle and set the speed, from half up to quadruple. Space pauses too, and + and - step through the speeds without reaching for the bar. The active speed stays lit while paused, and you can change it there. Change the speed or pause and resume now.</source>
-        <translation>Sol üstteki düğmeler savaşı duraklatır ve hızı yarımdan dört katına kadar ayarlar. Boşluk da duraklatır ve + ile -, çubuğa uzanmadan hızlar arasında ilerletir. Etkin hız duraklatılmışken de yanık kalır ve oradan değiştirilebilir. Şimdi hızı değiştir ya da duraklatıp sürdür.</translation>
-    </message>
-    <message>
-        <source>The star in the top bar shows your current objective. Press Escape and choose Objectives to read the full briefing: what wins the mission, what loses it, and any optional goals. Open it now, then return to the battle.</source>
-        <translation>Üst çubuktaki yıldız şimdiki hedefini gösterir. Brifingin tamamını okumak için Escape&apos;e bas ve Hedefler&apos;i seç: görevi ne kazandırır, ne kaybettirir ve isteğe bağlı amaçlar nelerdir. Şimdi aç, sonra savaşa dön.</translation>
     </message>
     <message>
         <source>You know everything the field will ask of you. The Roman camp lies across the meadow. Gather your army, keep the commander behind the line, and take the camp: kill the Roman commander and the mission is won.</source>
@@ -17941,6 +16930,70 @@ Right-click to cancel.</source>
     <message>
         <source>Your troops shot the scouts on their own: soldiers fight any enemy that comes within reach, even without an order. Right-click an enemy when you want to choose the target yourself.</source>
         <translation>Birliklerin keşifçileri kendiliğinden vurdu: askerler emir olmasa da menzile giren her düşmanla savaşır. Hedefi kendin seçmek istediğinde bir düşmana sağ tıkla.</translation>
+    </message>
+    <message>
+        <source>A Home costs %1 wood and %2 stone; you have %3 wood and %4 stone. It stays bare plaster on the wall until the yard holds enough - send a builder to collect the difference.</source>
+        <translation>Bir Ev %1 odun ve %2 taş tutar; sende %3 odun ve %4 taş var. Avluda yeterince birikene dek duvarda çıplak sıva olarak kalır - farkı toplaması için bir inşaatçı gönder.</translation>
+    </message>
+    <message>
+        <source>Recruits come from the barracks. Left-click your barracks and its recruits line up on the wall.</source>
+        <translation>Devşirmeler kışladan gelir. Kışlana sol tıkla, devşirmeleri duvarın üstünde dizilir.</translation>
+    </message>
+    <message>
+        <source>A recruit stands in bare plaster when a resource is short: soldiers need wood for shafts and iron for blades. Send a builder to collect more.</source>
+        <translation>Bir kaynak eksikse devşirme çıplak sıvayla durur: askerler saplar için odun, ağızlar için demir ister. Daha fazlasını toplaması için bir inşaatçı gönder.</translation>
+    </message>
+    <message>
+        <source>The Roman raid is on its way. The Roman on the wall counts it down and the minimap marks where it will enter.</source>
+        <translation>Roma baskını yolda. Duvardaki Romalı geri sayar, mini harita nereden gireceğini işaretler.</translation>
+    </message>
+    <message>
+        <source>Everything starts with a selection. Left-click a soldier to select it, or hold the left button and drag a box around several. Selected troops show a ring at their feet, and they stand on the wall at the foot of the screen as little men: an empty ring there is a man who fell.</source>
+        <translation>Her şey bir seçimle başlar. Seçmek için bir askere sol tıkla ya da sol tuşu basılı tutup birkaçının çevresine kutu çiz. Seçili birliklerin ayaklarında bir halka görünür ve ekranın altındaki duvarda küçük adamlar olarak dururlar: oradaki boş halka, düşen bir adamdır.</translation>
+    </message>
+    <message>
+        <source>With troops selected, right-click on the ground to march there. A marker appears where they are headed, and the men set off at once. When an order cannot be carried out, the reason is written in red above the wall - read it when nothing happens.</source>
+        <translation>Birlikler seçiliyken oraya yürümek için zemine sağ tıkla. Gittikleri yerde bir işaret belirir ve adamlar hemen yola çıkar. Bir emir yerine getirilemezse nedeni duvarın üstünde kırmızı yazılır - hiçbir şey olmadığında onu oku.</translation>
+    </message>
+    <message>
+        <source>A Roman scouting party stands just beyond your tents; the minimap marks enemies in red. Right-click an enemy to attack it, or press Attack and click the target. While your troops fight, their enemy stands on the wall as well, with the men he has left.</source>
+        <translation>Bir Roma keşif kolu çadırlarının hemen ötesinde duruyor; mini harita düşmanları kırmızı işaretler. Saldırmak için bir düşmana sağ tıkla ya da Saldır&apos;a basıp hedefe tıkla. Birliklerin çarpışırken düşmanları da kalan adamlarıyla duvarda durur.</translation>
+    </message>
+    <message>
+        <source>Wood pays for nearly everything. Select a builder, press Collect and click a tree. The builder fells it, carries the logs to the stone yard beside your barracks, and only when the load is dropped there does the pile of logs on the wall grow. Auto Gather keeps a builder working the nearest nodes on its own.</source>
+        <translation>Neredeyse her şeyin bedeli odunla ödenir. Bir inşaatçı seç, Topla&apos;ya bas ve bir ağaca tıkla. İnşaatçı onu keser, kütükleri kışlanın yanındaki taş avlusuna taşır ve duvardaki kütük yığını ancak yük oraya bırakılınca büyür. Otomatik Topla, inşaatçının en yakın kaynakları kendi başına işlemesini sağlar.</translation>
+    </message>
+    <message>
+        <source>Select a builder and press Build: the houses it can raise line up on the wall, each with its price below its name. A house in bare white plaster cannot be had yet, and what is short is written in red. Choose Home, then move the outline: green means the ground is flat and clear, red means it is blocked. Scroll to rotate, left-click to confirm. Homes raise the families your barracks will later recruit from.</source>
+        <translation>Bir inşaatçı seç ve İnşa&apos;ya bas: dikebileceği evler, her birinin bedeli adının altında, duvarın üstünde dizilir. Çıplak beyaz sıvadaki bir ev henüz alınamaz ve eksik olan kırmızı yazılır. Ev&apos;i seç, sonra taslağı gezdir: yeşil zeminin düz ve boş olduğunu, kırmızı engelli olduğunu gösterir. Tekerlek döndürür, sol tık onaylar. Evler, kışlanın sonra asker toplayacağı aileleri yetiştirir.</translation>
+    </message>
+    <message>
+        <source>Left-click your barracks and click a soldier on the wall to recruit him. Every recruit costs reserve and resources: the reserve is the barracks&apos; own pool of men, and it refills when civilians from your Homes are delivered to it. The stone with the single soldier counts your men in the field against the most this land can feed.</source>
+        <translation>Kışlana sol tıkla, sonra toplamak için duvardaki bir askere tıkla. Her devşirme yedek ve kaynak harcar: yedek, kışlanın kendi adam havuzudur ve Evlerinden gelen siviller oraya teslim edildikçe dolar. Tek askerin durduğu taş, sahadaki adamlarını bu toprağın besleyebileceği en yüksek sayıya karşı sayar.</translation>
+    </message>
+    <message>
+        <source>One soldier is not an army. Keep recruiting until you field eight - mix spearmen to hold a line with archers to punish whatever charges it. If a recruit turns to bare plaster, point at him to read what ran short. New recruits gather at the barracks&apos; rally flag; the man with the flag beside them sets it.</source>
+        <translation>Bir asker ordu değildir. Sahada sekiz asker olana dek toplamayı sürdür - hattı tutacak mızrakçıları, ona yükleneni cezalandıracak okçularla karıştır. Bir devşirme çıplak sıvaya dönerse neyin bittiğini okumak için üzerine gel. Yeni devşirmeler kışlanın toplanma bayrağında birikir; onu yanlarındaki bayraklı adam yerleştirir.</translation>
+    </message>
+    <message>
+        <source>A Roman raid is coming. A Roman on the wall counts it down and gains his paint as it draws near, and the minimap marks its entry point. Form up near your barracks: spearmen in front, archers behind, and the commander close so his aura reaches them. Break the raid to continue.</source>
+        <translation>Bir Roma baskını geliyor. Duvardaki bir Romalı geri sayar ve baskın yaklaştıkça boyanır; mini harita giriş noktasını işaretler. Kışlanın yakınında diz: önde mızrakçılar, arkada okçular ve aurası onlara erişsin diye komutan yakında. Sürdürmek için baskını kır.</translation>
+    </message>
+    <message>
+        <source>Your commander carries the standard. Troops near him fight with higher morale, and while he is selected two commands appear: Aura empowers every soldier in a ring around him for a stretch and then recharges - point at it to read how far it reaches, how long it lasts and how long until it returns - and Rally plants a flag that the army marches to. If he dies, your lines break and the mission is lost - keep him behind the spears. Trigger the Aura now.</source>
+        <translation>Sancağı komutanın taşır. Ona yakın birlikler daha yüksek moralle çarpışır ve o seçiliyken iki komut belirir: Aura, çevresindeki halkadaki her askeri bir süre güçlendirir ve sonra yenilenir - ne kadar uzağa eriştiğini, ne kadar sürdüğünü ve ne zaman döneceğini okumak için üzerine gel - Toplan ise ordunun yürüdüğü bir sancak diker. Ölürse hatların dağılır ve görev kaybedilir - onu mızrakların gerisinde tut. Şimdi Aurayı tetikle.</translation>
+    </message>
+    <message>
+        <source>Move the view with the arrow keys or WASD, or push the mouse to the screen edge. Scroll to zoom, Q and E rotate, Ctrl with the up and down arrows tilts, and Home returns to your camp. More, then Follow, beneath the minimap keeps the camera on your selection. Move the camera now.</source>
+        <translation>Görünümü ok tuşlarıyla ya da WASD ile kaydır veya fareyi ekran kenarına it. Tekerlek yakınlaştırır, Q ve E döndürür, Ctrl ile yukarı ve aşağı oklar eğer, Home kampına döner. Mini haritanın altında Daha, sonra İzle kamerayı seçiminde tutar. Şimdi kamerayı oynat.</translation>
+    </message>
+    <message>
+        <source>The words beneath the minimap pause the battle and set the speed, from half up to quadruple. Space pauses too, and + and - step through the speeds without reaching for the wall. You can change the speed while the battle is paused. Change the speed or pause and resume now.</source>
+        <translation>Mini haritanın altındaki sözler savaşı duraklatır ve hızı ayarlar, yarımdan dört katına. Boşluk da duraklatır, + ve - duvara uzanmadan hızları değiştirir. Savaş duraklatılmışken de hızı değiştirebilirsin. Şimdi hızı değiştir ya da duraklatıp sürdür.</translation>
+    </message>
+    <message>
+        <source>Your current objective is written beneath the minimap; click it to look at the place. Press Escape and choose Objectives to read the full briefing: what wins the mission, what loses it, and any optional goals. Open it now, then return to the battle.</source>
+        <translation>Şimdiki hedefin mini haritanın altında yazar; yerine bakmak için ona tıkla. Tüm bilgiyi okumak için Escape&apos;e bas ve Hedefler&apos;i seç: görevi ne kazandırır, ne kaybettirir ve hangi isteğe bağlı hedefler var. Şimdi aç, sonra savaşa dön.</translation>
     </message>
 </context>
 <context>
@@ -18921,6 +17974,25 @@ Right-click to cancel.</source>
     </message>
 </context>
 <context>
+    <name>WallStyle</name>
+    <message>
+        <source>broken</source>
+        <translation>kırıldı</translation>
+    </message>
+    <message>
+        <source>almost broken</source>
+        <translation>kırılmak üzere</translation>
+    </message>
+    <message>
+        <source>cracked</source>
+        <translation>çatladı</translation>
+    </message>
+    <message>
+        <source>sound</source>
+        <translation>sağlam</translation>
+    </message>
+</context>
+<context>
     <name>WaveArchetype</name>
     <message>
         <source>Probing column</source>
@@ -18945,33 +18017,6 @@ Right-click to cancel.</source>
     <message>
         <source>Elite guard</source>
         <translation>Seçkin muhafız</translation>
-    </message>
-</context>
-<context>
-    <name>WaveTracker</name>
-    <message>
-        <source>All waves broken</source>
-        <translation>Bütün dalgalar kırıldı</translation>
-    </message>
-    <message>
-        <source>Incoming</source>
-        <translation>Geliyor</translation>
-    </message>
-    <message>
-        <source>Engaged</source>
-        <translation>Çarpışıyor</translation>
-    </message>
-    <message>
-        <source>Next wave</source>
-        <translation>Sonraki dalga</translation>
-    </message>
-    <message>
-        <source>Wave %1 / %2</source>
-        <translation>Dalga %1 / %2</translation>
-    </message>
-    <message>
-        <source>%1 left</source>
-        <translation>%1 kaldı</translation>
     </message>
 </context>
 <context>

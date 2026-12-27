@@ -6,6 +6,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "animation/rig/humanoid_proportions.h"
 #include "render/cache/static_attachment_spec.h"
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
 #include "render/equipment/i_equipment_renderer.h"
@@ -30,8 +31,8 @@ struct BowRenderConfig {
   float bow_x = 0.0F;
 
   float bow_forward_offset = 0.0F;
-  float bow_top_y = 0.0F;
-  float bow_bot_y = 0.0F;
+  float bow_top_y = HumanProportions::SHOULDER_Y + 0.55F;
+  float bow_bot_y = HumanProportions::WAIST_Y - 0.25F;
   float bow_height_scale = 1.0F;
   float bow_curve_factor = 1.0F;
   int material_id = 3;

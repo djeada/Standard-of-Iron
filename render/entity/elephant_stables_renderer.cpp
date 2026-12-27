@@ -27,6 +27,7 @@
 #include "render/entity/civilian_actor.h"
 #include "render/entity/elephant_stables_layout.h"
 #include "render/entity/entity_presentation.h"
+#include "render/entity/town_palette.h"
 #include "render/equipment/material_palette.h"
 #include "render/frame/draw_context.h"
 #include "render/frame/entity_appearance.h"
@@ -274,15 +275,16 @@ void submit_stables_elephants(const DrawContext& ctx,
 
 // Stable hands: a mahout drilling the walked elephant from the middle of the
 // ring, a groom scrubbing the drinking elephant, a porter carrying fodder to it,
-// a driver waiting on the mounting deck and a gate warden.
+// a driver waiting on the mounting steps and a gate warden.
 const std::array<QVector3D, 1> k_mahout_spot{k_walk_centre};
 const std::array<QVector3D, 1> k_groom_spot{QVector3D(4.30F, 0.0F, 1.75F)};
 const std::array<QVector3D, 3> k_porter_route{QVector3D(3.55F, 0.0F, 3.90F),
                                               QVector3D(2.55F, 0.0F, 3.05F),
                                               QVector3D(2.45F, 0.0F, 1.35F)};
-const std::array<QVector3D, 1> k_warden_spot{QVector3D(2.35F, 0.0F, k_front_z + 0.6F)};
+const std::array<QVector3D, 1> k_warden_spot{
+    QVector3D(2.35F, 0.0F, k_yard_front_z + 0.67F)};
 const std::array<QVector3D, 1> k_driver_spot{
-    QVector3D((k_ramp_x0 + k_ramp_x1) * 0.5F + 0.25F, 0.0F, k_ramp_deck_z1 - 0.25F)};
+    QVector3D((k_steps_x0 + k_steps_x1) * 0.5F + 0.25F, 0.0F, k_steps_deck_z1 - 0.25F)};
 
 const std::array<AmbientPerson, 5> k_stable_hands{{
     {.role = AmbientRole::Stand,
@@ -302,18 +304,18 @@ const std::array<AmbientPerson, 5> k_stable_hands{{
 }};
 
 const std::array<WalkSurface, 1> k_surfaces{{
-    {.min_x = k_ramp_x0,
-     .max_x = k_ramp_x1,
-     .min_z = k_ramp_deck_z0,
-     .max_z = k_ramp_deck_z1,
-     .top = k_ramp_deck_top},
+    {.min_x = k_steps_x0,
+     .max_x = k_steps_x1,
+     .min_z = k_steps_deck_z0,
+     .max_z = k_steps_deck_z1,
+     .top = Lot::k_steps.top},
 }};
 
 const std::array<TorchMount, 4> k_torches{{
-    {.at = QVector3D(k_pier_x[0], 2.05F, k_hall_front_z + 0.12F)},
-    {.at = QVector3D(k_pier_x[1], 2.05F, k_hall_front_z + 0.12F)},
-    {.at = QVector3D(k_pier_x[2], 2.05F, k_hall_front_z + 0.12F)},
-    {.at = QVector3D(k_pier_x[3], 2.05F, k_hall_front_z + 0.12F)},
+    {.at = QVector3D(k_pier_x[0], 2.05F, k_hall_front_z + 0.12F), .soul = true},
+    {.at = QVector3D(k_pier_x[1], 2.05F, k_hall_front_z + 0.12F), .soul = true},
+    {.at = QVector3D(k_pier_x[2], 2.05F, k_hall_front_z + 0.12F), .soul = true},
+    {.at = QVector3D(k_pier_x[3], 2.05F, k_hall_front_z + 0.12F), .soul = true},
 }};
 
 void register_stables(EntityRendererRegistry& registry, std::string_view nation_slug) {
@@ -334,8 +336,13 @@ void register_stables(EntityRendererRegistry& registry, std::string_view nation_
           set = &building_archetype_set("carthage_elephant_stables");
         }
         const BuildingState state = presented_building_state(presentation, ctx);
-        const std::array<QVector3D, 1> palette{Render::entity_color(*ctx.entity)};
-        submit_building_instance(out, ctx, set->for_state(state), palette);
+        submit_building_instance(
+            out,
+            ctx,
+            set->for_state(state),
+            carthage_town_palette(Render::entity_color(*ctx.entity),
+                                  static_cast<std::uint32_t>(ctx.entity->get_id()),
+                                  state));
         if (state != BuildingState::Destroyed) {
           submit_building_torches(ctx, out, k_torches);
         }

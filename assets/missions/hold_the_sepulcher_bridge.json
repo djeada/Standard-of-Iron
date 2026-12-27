@@ -44,8 +44,8 @@
         "type": "archer",
         "count": 1,
         "position": {
-          "x": 36.0,
-          "z": 55.0
+          "x": 33.0,
+          "z": 66.0
         },
         "behavior": "hold",
         "facing": 180.0
@@ -54,8 +54,8 @@
         "type": "archer",
         "count": 1,
         "position": {
-          "x": 60.0,
-          "z": 55.0
+          "x": 63.0,
+          "z": 66.0
         },
         "behavior": "hold",
         "facing": 180.0

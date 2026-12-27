@@ -1,7 +1,5 @@
 #pragma once
 
-#include <QPointF>
-
 #include <algorithm>
 #include <cmath>
 #include <utility>
@@ -59,27 +57,6 @@ private:
   float m_sin = compute_default_sin();
   bool m_dirty = false;
 };
-
-inline constexpr int k_keep_polygon_points = 8;
-
-inline void
-keep_polygon(float cx, float cy, float half, QPointF (&out)[k_keep_polygon_points]) {
-  const auto h = static_cast<qreal>(half);
-  const auto x = static_cast<qreal>(cx);
-  const auto y = static_cast<qreal>(cy);
-  const qreal turret_top = y - h;
-  const qreal wall_top = y - h * 0.50;
-  const qreal base = y + h * 0.90;
-
-  out[0] = QPointF(x - h, base);
-  out[1] = QPointF(x - h, turret_top);
-  out[2] = QPointF(x - h * 0.44, turret_top);
-  out[3] = QPointF(x - h * 0.44, wall_top);
-  out[4] = QPointF(x + h * 0.44, wall_top);
-  out[5] = QPointF(x + h * 0.44, turret_top);
-  out[6] = QPointF(x + h, turret_top);
-  out[7] = QPointF(x + h, base);
-}
 
 inline auto
 grid_to_world_coords(float grid_x,

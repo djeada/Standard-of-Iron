@@ -43,7 +43,7 @@ void main() {
                                 k_age);
 
   vec3 color;
-  if (carved_is(spot, k_carved_flame)) {
+  if (carved_burns(spot)) {
     // Not every log has a lodger.
     bool taken = fract(v_quarry_offset.x * 1.7) < 0.40;
     color = carved_flame(spot, max(dot(N, V), 0.0));
@@ -52,7 +52,7 @@ void main() {
     }
   } else {
     vec3 albedo;
-    color = carved_light(spot, soi_key_light(N), L, V, albedo);
+    color = carved_light(spot, soi_key_light(spot.normal), L, V, albedo);
     color = apply_directional_shadow(color, v_world_pos, v_normal);
     color += albedo * mix(0.5, 1.0, spot.shelter) * local_lighting(v_world_pos, N);
     color /= 1.0 + max(color - vec3(0.95), vec3(0.0)) * 0.50;

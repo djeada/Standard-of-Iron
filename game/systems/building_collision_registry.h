@@ -95,7 +95,7 @@ struct BuildingRoof {
   // a parapet does, or lower, as the ledge of a podium does.
   float rim{0.0F};
   float parapet{0.0F};
-  std::array<BuildingRoofCrown, 4> crowns{};
+  std::array<BuildingRoofCrown, 5> crowns{};
   // Walls that stand back from the edge of the lot. Empty when they fill it.
   BuildingPlan walls{};
 
@@ -243,8 +243,7 @@ struct NavigationPassage {
 
 // What was built when it was taken, for whoever works beside the simulation.
 struct BuildingFootprintSnapshot {
-  std::vector<BuildingFootprint> buildings;
-  // Their lots and those of the authored obstacles.
+  // The lots of all buildings and of the authored obstacles.
   BoxField lots;
 
   [[nodiscard]] auto is_point_in_building(float x, float z) const -> bool {
@@ -252,17 +251,6 @@ struct BuildingFootprintSnapshot {
   }
   [[nodiscard]] auto
   is_circle_overlapping_building(float x, float z, float radius) const -> bool;
-
-  // Slide loose props out of the padded lots and the walls of buildings.
-  [[nodiscard]] auto clear_prop(PlanarPoint point, float radius) const -> PlanarPoint {
-    for (const auto& building : buildings) {
-      if (!building.wall_link) {
-        auto const ground = ground_of(building, building.grid_padding);
-        point = point + ground.way_out(point, radius);
-      }
-    }
-    return point;
-  }
 };
 
 class BuildingCollisionRegistry {

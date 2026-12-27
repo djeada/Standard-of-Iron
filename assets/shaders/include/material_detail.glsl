@@ -1,4 +1,6 @@
+#include "cloth_frame.glsl"
 #include "ground_readability.glsl"
+#include "surface_detail.glsl"
 uniform sampler2D u_material_detail;
 uniform bool u_has_material_detail;
 uniform vec3 u_camera_pos;
@@ -10,6 +12,7 @@ const int k_material_wood = 2;
 const int k_material_cloth = 3;
 const int k_material_leather = 4;
 const int k_material_ceramic = 9;
+const int k_material_water = 8;    // drawn by basin_water.glsl
 const int k_material_limewash = 7; // mineral that also wears, see basic_instanced.frag
 
 const float k_detail_cells_coarse = 4.0;
@@ -44,28 +47,6 @@ vec2 soi_surface_lattice(vec3 world_pos, vec3 normal) {
   return world_pos.xy;
 }
 
-vec3 soi_material_normal(vec3 world_pos, vec3 normal, int material_id) {
-  if (!u_has_material_detail ||
-      (material_id != k_material_mineral && material_id != k_material_ceramic)) {
-    return normal;
-  }
-  vec2 uv = soi_surface_lattice(world_pos, normal);
-  float detail = soi_detail_mid(uv * 9.2);
-  float footprint = max(length(dFdx(uv)), length(dFdy(uv)));
-  float relief = (detail - 0.5) * (material_id == k_material_ceramic ? 0.004 : 0.009);
-
-  float visibility = 1.0 - smoothstep(0.035, 0.18, footprint);
-  vec3 dx = dFdx(world_pos);
-  vec3 dy = dFdy(world_pos);
-  vec3 rx = cross(dy, normal);
-  vec3 ry = cross(normal, dx);
-  float determinant = dot(dx, rx);
-  vec3 gradient = (dFdx(relief) * rx + dFdy(relief) * ry) * sign(determinant) /
-                  max(abs(determinant), 1e-8);
-  gradient *= min(1.0, 0.22 / max(length(gradient), 1e-5));
-  return normalize(normal - gradient * visibility);
-}
-
 vec3 soi_mineral_variation(vec3 base_color, vec2 uv, vec3 normal) {
   float broad = soi_detail_coarse(uv * 0.70) - 0.5;
   float mottle = soi_detail_mid(uv * 2.3) - 0.5;
@@ -87,6 +68,14 @@ vec3 soi_mineral_variation(vec3 base_color, vec2 uv, vec3 normal) {
   float dust = upness * smoothstep(0.62, 0.92, soi_detail_coarse(uv * 0.46));
   variation = mix(variation, variation * vec3(1.04, 0.995, 0.90), dust * 0.16);
   return variation;
+}
+
+// Timber out of doors loses its yellow to rain and sun. Paint on it does not.
+vec3 soi_weathered_timber(vec3 base_color) {
+  float bare = smoothstep(0.02, 0.10, base_color.r - base_color.g) *
+               smoothstep(0.03, 0.12, base_color.g - base_color.b);
+  float luma = dot(base_color, vec3(0.2126, 0.7152, 0.0722));
+  return mix(base_color, luma * vec3(1.10, 0.99, 0.84), bare * 0.42);
 }
 
 vec3 soi_wood_variation(
@@ -115,6 +104,65 @@ float soi_wood_hash(float n) {
 
 float soi_line_fade(float width) {
   return 1.0 - smoothstep(0.25, 0.75, width);
+}
+
+// Where a place lies on its own timber: along the grain, then across it.
+vec2 soi_timber_coord(vec2 frame) {
+  float encoded = frame.y - k_grain_frame_offset;
+  float timber = floor(encoded / k_grain_member_stride + 0.5);
+  float across = frame.x;
+  if (frame.x < -0.5) {
+    across = frame.x < -4.5   ? (-5.0 - frame.x) * 0.60
+             : frame.x < -2.5 ? (-3.0 - frame.x) * 0.12
+                              : (-1.0 - frame.x) * 0.75;
+  }
+  return vec2(encoded - timber * k_grain_member_stride,
+              across + soi_wood_hash(timber * 7.13) * 5.0);
+}
+
+// What a building is made of, up close.
+SoiSurface soi_material_surface(SoiPlace at, vec3 normal, int material_id, vec2 frame) {
+#if SOI_SURFACE_DETAIL
+  if (material_id == k_material_limewash) {
+    return soi_lay_surface(at, normal, k_surface_plaster, 2.4, 2.2);
+  }
+  if (material_id == k_material_mineral) {
+    // Walls are laid in courses. What one walks on is worn smooth.
+    bool upright = abs(normal.y) < 0.5;
+    return soi_lay_surface(at,
+                           normal,
+                           upright ? k_surface_ashlar : k_surface_plaster,
+                           upright ? 1.9 : 1.3,
+                           upright ? 1.4 : 1.2);
+  }
+  if (material_id == k_material_ceramic) {
+    return soi_lay_surface(at, normal, k_surface_clay, 0.8, 1.6);
+  }
+  if (material_id == k_material_metal) {
+    return soi_lay_surface(at, normal, k_surface_bronze, 0.55, 0.9);
+  }
+  if (material_id == k_material_leather) {
+    return soi_lay_surface(at, normal, k_surface_leather, 0.55, 1.2);
+  }
+  if (material_id == k_material_wood) {
+    if (!soi_has_grain_frame(frame)) {
+      return soi_lay_surface(at, normal, k_surface_timber, 1.0, 1.6);
+    }
+    const float k_tile = 0.9;
+    vec2 coord = soi_timber_coord(frame) / k_tile;
+    return soi_wrap_surface(
+        at, normal, coord, dFdx(coord), dFdy(coord), k_surface_timber, 1.8);
+  }
+  if (material_id == k_material_cloth) {
+    if (!soi_is_hung_cloth(frame)) {
+      return soi_lay_surface(at, normal, k_surface_wool, 0.42, 1.2);
+    }
+    vec2 coord = frame / 0.42;
+    return soi_wrap_surface(
+        at, normal, coord, dFdx(coord), dFdy(coord), k_surface_wool, 1.4);
+  }
+#endif
+  return soi_plain_surface(normal);
 }
 
 vec3 soi_wood_grain(
@@ -244,6 +292,78 @@ vec3 soi_cloth_variation(
   return base_color * (1.0 + cloth_noise + weave_pattern + sheen);
 }
 
+float soi_cloth_band(float at, float from, float to, float width) {
+  return smoothstep(from - width, from + width, at) *
+         (1.0 - smoothstep(to - width, to + width, at));
+}
+
+// Wool and linen off an upright loom: breadths sewn side by side, a border of narrow
+// bands above the hem, threads of uneven thickness, faded where the sun lies on it,
+// soiled below and mended.
+vec3 soi_woven_cloth(vec3 dye, vec2 frame) {
+  bool dyed = frame.y > 0.5 * (k_cloth_undyed + k_cloth_dyed);
+  float along = frame.y - (dyed ? k_cloth_dyed : k_cloth_undyed);
+  float across = frame.x;
+  float pixel = max(fwidth(across), fwidth(along));
+
+  // Madder, woad and weld are never as bright as paint.
+  float luma = dot(dye, vec3(0.299, 0.587, 0.114));
+  dye = mix(vec3(luma), dye, 0.76) * vec3(0.86, 0.79, 0.70);
+  const vec3 k_wool = vec3(0.57, 0.445, 0.295);
+  vec3 ground = dyed ? dye : k_wool;
+  vec3 border = dyed ? vec3(0.74, 0.62, 0.44) : dye;
+
+  const float k_breadth = 0.42;
+  float breadth = floor(across / k_breadth + 0.5);
+  float tone = soi_wood_hash(breadth * 3.7 + 1.3);
+  ground *= 0.91 + 0.18 * tone;
+
+  float hand = (soi_detail_mid(vec2(across * 1.1, along * 0.6 + tone)) - 0.5) * 0.014;
+  float at = along + hand;
+  float soft = max(pixel * 0.7, 0.0025);
+  float bands = soi_cloth_band(at, 0.040, 0.078, soft);
+  bands = max(bands, soi_cloth_band(at, 0.092, 0.101, soft));
+  bands = max(bands, soi_cloth_band(at, 0.114, 0.123, soft));
+  bands = max(bands, 0.85 * soi_cloth_band(at, 0.330, 0.345, soft));
+  bands = max(bands, 0.85 * soi_cloth_band(at, 0.360, 0.375, soft));
+  vec3 color = mix(ground, border, bands * 0.88);
+
+  // Slubs run along the weft.
+  float near = 1.0 - smoothstep(0.004, 0.030, pixel);
+  float slub = soi_detail_mid(vec2(across * 1.7 + tone, along * 17.0)) - 0.5;
+  color *= 1.0 + slub * 0.30 * near;
+  float weave = sin(across * 520.0) * sin(along * 520.0);
+  color *= 1.0 + weave * 0.07 * (1.0 - smoothstep(0.0010, 0.0035, pixel));
+
+  float broad = soi_detail_coarse(vec2(across, along) * 0.9 + tone * 5.0) - 0.5;
+  color =
+      mix(color, color * vec3(1.20, 1.16, 1.08) + 0.02, smoothstep(-0.12, 0.35, broad));
+  color =
+      mix(color, color * vec3(0.74, 0.70, 0.64), smoothstep(0.05, 0.42, -broad) * 0.7);
+  color *= mix(0.80, 1.0, smoothstep(0.0, 0.10, along + broad * 0.06));
+
+  // A mend here and there, in whatever cloth was at hand.
+  vec2 cell = vec2(across / 0.37 + 0.31, along / 0.33 + 0.17);
+  vec2 id = floor(cell);
+  float mend = soi_wood_hash(id.x * 7.1 + id.y * 13.3 + 2.0);
+  if (mend > 0.84) {
+    vec2 in_cell = abs(fract(cell) - 0.5 + (mend - 0.92) * 1.4);
+    float inside = max(in_cell.x - 0.26, in_cell.y - 0.21);
+    float edge = max(pixel * 2.0, 0.012);
+    float patch_cover = 1.0 - smoothstep(-edge, edge, inside);
+    vec3 other =
+        mend > 0.92 ? color * vec3(0.76, 0.72, 0.68) : color * vec3(1.13, 1.08, 0.98);
+    color = mix(color, other, patch_cover);
+    float stitch = 1.0 - smoothstep(0.0, 0.030, abs(inside + 0.02));
+    color *= 1.0 - 0.34 * stitch * near;
+  }
+
+  // The seam between two breadths.
+  float seam = abs(fract(across / k_breadth) - 0.5) * k_breadth;
+  color *= 1.0 - 0.30 * near * (1.0 - smoothstep(0.003, 0.009 + pixel, seam));
+  return color;
+}
+
 vec3 soi_leather_variation(vec3 base_color, vec2 uv) {
   float leather_noise = soi_detail_fine(uv * 5.5);
   float blotches = soi_detail_coarse(uv * 1.8) * 0.12 - 0.06;
@@ -292,11 +412,18 @@ vec3 soi_material_variation(
   }
   vec3 view_dir = normalize(u_camera_pos - world_pos);
 
+  if (material_id == k_material_wood) {
+    base_color = soi_weathered_timber(base_color);
+  }
+
   // A grain frame identifies a timber member even on dark cedar. Inferring
   // the material from its tint used to drop the grain with distance.
   if (material_id == k_material_wood && soi_has_grain_frame(grain_frame)) {
     return clamp(
         soi_wood_grain(base_color, grain_frame, normal, view_dir, tactical), 0.0, 1.0);
+  }
+  if (material_id == k_material_cloth && soi_is_hung_cloth(grain_frame)) {
+    return clamp(soi_woven_cloth(base_color, grain_frame), 0.0, 1.0);
   }
   vec2 uv = soi_surface_lattice(world_pos, normal) * 4.0;
   vec3 variation = base_color;

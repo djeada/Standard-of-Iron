@@ -10,6 +10,19 @@
 
 namespace Game::Systems::WallWalk {
 
+namespace {
+
+// An isolated wall panel still has boards on both sides of its centre.
+auto end_of_panel(WaySpot middle, float side) -> WaySpot {
+  constexpr float k_edge = k_piece_half_length - 0.14F;
+  auto const look = no_longer_than(middle.look, 1.0F);
+  middle.x += side * k_edge * look.z;
+  middle.z -= side * k_edge * look.x;
+  return middle;
+}
+
+} // namespace
+
 auto WayLayer::lane_spot(Index at) const -> WaySpot {
   auto const& place = m_walks[at];
   auto const lane = place.lane();
@@ -89,9 +102,14 @@ auto WayLayer::onward(Index came_from,
 }
 
 void WayLayer::go_to(Way& way, Index from, Index to) const {
-  float const edge = way.length();
   auto const places = m_walks.way_between(from, to);
   follow(way, places);
+  if (m_men > 1U && m_walks[to].next.empty()) {
+    way.add(end_of_panel(lane_spot(to), 1.0F));
+    return;
+  }
+  // The landing between the last step and the lane must stay clear.
+  float const edge = way.walk().from;
   float const file = File::length_of(m_men);
   float const beyond = std::max(file * 0.5F, file - (way.length() - edge));
   float const end = way.length() + beyond;
@@ -99,7 +117,13 @@ void WayLayer::go_to(Way& way, Index from, Index to) const {
   way.keep(0.0F, end);
 }
 
-auto WayLayer::at(Index place) const -> Way {
+auto WayLayer::at(Index place, std::optional<PlanarPoint> target) const -> Way {
+  if (m_men > 1U && m_walks[place].next.empty()) {
+    Way panel;
+    panel.add(end_of_panel(lane_spot(place), -1.0F));
+    panel.add(end_of_panel(lane_spot(place), 1.0F));
+    return panel;
+  }
   float const file = File::length_of(m_men);
   auto const ahead = onward(place, place, file);
   auto behind = onward(ahead.empty() ? place : ahead.front(), place, file);
@@ -107,8 +131,14 @@ auto WayLayer::at(Index place) const -> Way {
   Way way;
   follow(way, behind);
   go_on_to(way, place);
-  float const middle = way.length();
+  float middle = way.length();
   follow(way, ahead);
+  if (target && file > 0.0F) {
+    // The click can be on the seam between two panels. Centre the
+    // company on that point instead of snapping it a whole metre away.
+    middle =
+        way.nearest({.x = target->x, .y = m_walks[place].deck(), .z = target->z}).along;
+  }
   float const end = std::min(way.length(), std::max(file, middle + (file * 0.5F)));
   way.keep(end - file, end);
   return way;
@@ -122,21 +152,7 @@ auto WayLayer::along(Index from, Index to) const -> Way {
 
 auto WayLayer::up(const WayUp& way_up, Index to) const -> Way {
   Way way(way_up.spots);
-  float const file = File::length_of(m_men);
-  float const for_all = way.length() + file;
   go_to(way, way_up.top, to);
-  if (way.length() >= for_all) {
-    return way;
-  }
-  for (Index const next : m_walks[way_up.top].next) {
-    Way other(way_up.spots);
-    follow(other, {way_up.top, next});
-    follow(other, onward(way_up.top, next, file));
-    if (other.length() >= for_all) {
-      other.keep(0.0F, for_all);
-      return other;
-    }
-  }
   return way;
 }
 

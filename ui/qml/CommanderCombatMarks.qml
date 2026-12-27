@@ -85,8 +85,8 @@ Item {
             y: mark ? mark.top + root.badgeHeight - 2 : 0
             width: Math.hypot(dx, dy)
             height: Math.max(2, root.unit * 3)
-            color: mark && mark.enemy ? Design.Theme.danger : Design.Theme.focus
-            border.color: Design.Theme.backgroundDeep
+            color: mark && mark.enemy ? Design.Theme.limewashBad : Design.Theme.limewash
+            border.color: Design.Theme.limewashEdge
             transformOrigin: Item.Left
             rotation: Math.atan2(dy, dx) * 180 / Math.PI
             antialiasing: true
@@ -99,7 +99,7 @@ Item {
             id: crest
             required property int index
             readonly property var mark: root.placements[index] || null
-            readonly property color ink: mark && mark.enemy ? Design.Theme.danger : Design.Theme.focus
+            readonly property color ink: mark && mark.enemy ? Design.Theme.limewashBad : Design.Theme.limewash
             objectName: "commanderCrest" + index
             visible: mark !== null
             width: root.badgeWidth
@@ -107,16 +107,8 @@ Item {
             x: mark ? mark.left : 0
             y: mark ? mark.top : 0
 
-            Design.IronPlate {
-                anchors.fill: parent
-                chamfer: Design.Metrics.chamferSmall
-            }
-
-            Text {
-                anchors.left: parent.left
-                anchors.leftMargin: root.gap
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: -root.unit * 2
+            Lime {
+                anchors.bottom: life.top
                 text: Design.Icons.commander
                 font.pixelSize: Design.Typography.display(19 * root.viewportScale)
                 color: crest.ink
@@ -124,32 +116,51 @@ Item {
 
             Row {
                 anchors.right: parent.right
-                anchors.rightMargin: root.gap * 1.5
-                anchors.verticalCenter: parent.verticalCenter
-                anchors.verticalCenterOffset: -root.unit * 2
+                anchors.bottom: life.top
+                anchors.bottomMargin: root.gap
                 spacing: root.gap
+                // Only the blows that landed.
                 Repeater {
-                    model: 4
+                    model: crest.mark ? Math.min(4, crest.mark.hits) : 0
                     delegate: Rectangle {
                         required property int index
                         width: Math.round(7 * root.unit)
                         height: width
                         rotation: 45
                         antialiasing: true
-                        color: crest.mark && index < crest.mark.hits ? Design.Theme.parchment : Design.Theme.borderSubtle
-                        border.color: Design.Theme.backgroundDeep
+                        color: Design.Theme.limewash
+                        border.color: Design.Theme.limewashEdge
                     }
                 }
             }
 
+            // His life, as on the wall: ten battlements, of which the lost ones are missing.
             Rectangle {
-                x: root.gap
+                id: life
+
                 anchors.bottom: parent.bottom
-                anchors.bottomMargin: Math.ceil(root.unit * 2)
-                objectName: "commanderCrestHealth" + crest.index
-                width: Math.round((crest.width - 2 * x) * (crest.mark ? Math.max(0, Math.min(1, crest.mark.health)) : 0))
-                height: Math.max(2, Math.round(3 * root.unit))
-                color: crest.ink
+                width: parent.width
+                height: Math.max(5, Math.round(8 * root.unit))
+                color: Qt.alpha(Design.Theme.limewashEdge, 0.55)
+
+                Item {
+                    objectName: "commanderCrestHealth" + crest.index
+                    width: Math.round(parent.width * (crest.mark ? Math.max(0, Math.min(1, crest.mark.health)) : 0))
+                    height: parent.height
+                    clip: true
+
+                    Repeater {
+                        model: 10
+                        delegate: Rectangle {
+                            required property int index
+                            x: Math.round(index * life.width / 10) + 1
+                            y: 1
+                            width: Math.round((index + 1) * life.width / 10) - Math.round(index * life.width / 10) - 1
+                            height: life.height - 2
+                            color: crest.ink
+                        }
+                    }
+                }
             }
         }
     }

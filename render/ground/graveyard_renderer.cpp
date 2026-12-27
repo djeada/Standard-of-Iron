@@ -11,6 +11,7 @@
 #include "map/terrain.h"
 #include "map/terrain_service.h"
 #include "render/frame/decoration_gpu.h"
+#include "render/frame/fire.h"
 #include "render/frame/frame_submitter.h"
 #include "render/geom/props/sculpted_props.h"
 #include "render/ground/scatter/scatter_generators.h"
@@ -19,9 +20,6 @@
 namespace {
 
 using namespace Render::Ground;
-
-const QVector3D k_grave_fire(0.30F, 1.00F, 0.72F);
-const QVector3D k_grave_fire_light(0.34F, 0.92F, 0.70F);
 
 } // namespace
 
@@ -91,11 +89,11 @@ void GraveyardRenderer::submit_soul_light(FrameSubmitter& renderer,
                                         scale * (0.42F + 0.10F * drift),
                                         std::sin(time * 0.33F + phase) * scale * 0.45F);
   const float breath = 0.65F + 0.35F * std::sin(time * 1.9F + phase * 2.0F);
-  renderer.burning_flame(wisp, k_grave_fire, 0.09F, 0.55F * breath, time + phase);
+  renderer.burning_flame(wisp, Fire::k_soul_light, 0.09F, 0.55F * breath, time + phase);
 
   Render::LocalLight light;
   light.position = wisp;
-  light.color = k_grave_fire_light;
+  light.color = Fire::k_soul_light;
   light.radius = 3.6F * scale;
   light.intensity = 0.30F * breath;
   renderer.local_light(light);
@@ -124,11 +122,11 @@ void GraveyardRenderer::submit_bowl_fires(FrameSubmitter& renderer,
     const float flicker = 0.86F + 0.10F * std::sin(time * 7.1F + phase) +
                           0.04F * std::sin(time * 13.3F + phase * 1.7F);
     renderer.burning_flame(
-        bowl, k_grave_fire, 0.14F * scale, 1.10F * flicker, time + phase);
+        bowl, Fire::k_soul_light, 0.14F * scale, 1.10F * flicker, time + phase);
 
     Render::LocalLight light;
     light.position = bowl + QVector3D(0.0F, 0.25F * scale, 0.0F);
-    light.color = k_grave_fire_light;
+    light.color = Fire::k_soul_light;
     light.radius = 2.8F * scale;
     light.intensity = 0.34F * flicker;
     renderer.local_light(light);

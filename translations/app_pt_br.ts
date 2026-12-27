@@ -271,69 +271,6 @@
     </message>
 </context>
 <context>
-    <name>BarracksProductionView</name>
-    <message>
-        <source>Barracks production queue</source>
-        <translation>Fila de recrutamento do quartel</translation>
-    </message>
-    <message>
-        <source>BARRACKS</source>
-        <translation>QUARTEL</translation>
-    </message>
-    <message>
-        <source>Reserve %1 / %2</source>
-        <translation>Reserva %1 / %2</translation>
-    </message>
-    <message>
-        <source>Recruiting now</source>
-        <translation>Recrutando agora</translation>
-    </message>
-    <message>
-        <source>Queued unit %1</source>
-        <translation>Unidade %1 na fila</translation>
-    </message>
-    <message>
-        <source>Set where newly recruited units will gather</source>
-        <translation>Defina onde as unidades recém-recrutadas vão se reunir</translation>
-    </message>
-    <message>
-        <source>Set barracks rally point</source>
-        <translation>Definir ponto de reunião do quartel</translation>
-    </message>
-    <message>
-        <source>Select a barracks before setting a rally point</source>
-        <translation>Selecione um quartel antes de definir um ponto de reunião</translation>
-    </message>
-    <message>
-        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
-        <translation>Reserva esgotada: %1 homens disponíveis, o recruta mais barato precisa de %2. Civis criados numa Casa trazem mais homens.</translation>
-    </message>
-    <message>
-        <source>Men this barracks still holds. Every recruit spends the men in its squad; civilians raised at a Home deliver more.</source>
-        <translation>Homens que este quartel ainda mantém. Cada recruta gasta os homens do seu esquadrão; civis criados numa Casa trazem mais.</translation>
-    </message>
-    <message>
-        <source>Free queue slot: up to %1 recruits can wait in line</source>
-        <translation>Vaga livre na fila: até %1 recrutas podem aguardar</translation>
-    </message>
-    <message>
-        <source>Call allies</source>
-        <translation>Chamar aliados</translation>
-    </message>
-    <message>
-        <source>Ask allies to defend this barracks.</source>
-        <translation>Peça aos aliados que defendam este quartel.</translation>
-    </message>
-    <message>
-        <source>Levy in %1s</source>
-        <translation>Recrutamento em %1 s</translation>
-    </message>
-    <message>
-        <source>%1 · %2% (%3s)</source>
-        <translation>%1 · %2% (%3s)</translation>
-    </message>
-</context>
-<context>
     <name>BattleReportLayout</name>
     <message>
         <source>Return to Menu</source>
@@ -664,16 +601,8 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>O clique esquerdo leva a câmera até lá; o direito envia a seleção.</translation>
     </message>
     <message>
-        <source>Top bar button</source>
-        <translation>Botão da barra superior</translation>
-    </message>
-    <message>
         <source>Follow selection</source>
         <translation>Seguir a seleção</translation>
-    </message>
-    <message>
-        <source>Follow button, top bar</source>
-        <translation>Botão Seguir, barra superior</translation>
     </message>
     <message>
         <source>Keeps the camera on whatever you have selected until you switch it off.</source>
@@ -712,12 +641,20 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Eleva a câmera para uma visão de cima ou a baixa em direção ao horizonte. Segure Shift para inclinar mais.</translation>
     </message>
     <message>
-        <source>%1, or the Reset button in the top bar</source>
-        <translation>%1, ou o botão Redefinir na barra superior</translation>
-    </message>
-    <message>
         <source>Returns the view to your own camp, framed the way the battle opened.</source>
         <translation>Devolve a visão ao seu acampamento, com o enquadramento com que a batalha começou.</translation>
+    </message>
+    <message>
+        <source>More, Follow</source>
+        <translation>Mais, Seguir</translation>
+    </message>
+    <message>
+        <source>More, then Follow, beneath the minimap</source>
+        <translation>Mais e depois Seguir, sob o minimapa</translation>
+    </message>
+    <message>
+        <source>%1, or More and then To the camp</source>
+        <translation>%1, ou Mais e depois Ao acampamento</translation>
     </message>
 </context>
 <context>
@@ -887,26 +824,85 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
 </context>
 <context>
+    <name>CampaignOrders</name>
+    <message>
+        <source>To win, do all of this</source>
+        <translation>Para vencer, faça tudo isto</translation>
+    </message>
+    <message>
+        <source>To win, do one of these</source>
+        <translation>Para vencer, faça uma destas coisas</translation>
+    </message>
+    <message>
+        <source>If you can</source>
+        <translation>Se puder</translation>
+    </message>
+    <message>
+        <source>How it can be lost</source>
+        <translation>Como se pode perder</translation>
+    </message>
+    <message>
+        <source>Your army</source>
+        <translation>Seu exército</translation>
+    </message>
+    <message>
+        <source>In command</source>
+        <translation>No comando</translation>
+    </message>
+    <message>
+        <source>Against you</source>
+        <translation>Contra você</translation>
+    </message>
+    <message>
+        <source>What really happened</source>
+        <translation>O que aconteceu de verdade</translation>
+    </message>
+</context>
+<context>
     <name>CampaignScreen</name>
     <message>
-        <source>Campaign</source>
-        <translation>Campanha</translation>
+        <source>%1, won on %2</source>
+        <translation>%1, vencida no %2</translation>
     </message>
     <message>
-        <source>← Back</source>
-        <translation>← Voltar</translation>
+        <source>Orders</source>
+        <translation>Ordens</translation>
     </message>
     <message>
-        <source>Campaign Chronicle</source>
-        <translation>Crônica da campanha</translation>
+        <source>Record</source>
+        <translation>Gravar</translation>
     </message>
     <message>
-        <source>Progress</source>
-        <translation>Progresso</translation>
+        <source>Keep this match’s command log on this device.</source>
+        <translation>Manter o registro de comandos desta partida neste dispositivo.</translation>
     </message>
     <message>
-        <source>%1 / %2</source>
-        <translation>%1 / %2</translation>
+        <source>Enter</source>
+        <translation>Enter</translation>
+    </message>
+    <message>
+        <source>Fight again</source>
+        <translation>Lutar de novo</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Começar</translation>
+    </message>
+    <message>
+        <source>Win the battles before this one first.</source>
+        <translation>Vença primeiro as batalhas anteriores.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Voltar</translation>
+    </message>
+    <message>
+        <source>With camera and selection</source>
+        <translation>Com câmera e seleção</translation>
+    </message>
+    <message>
+        <source>Save the camera, selections and pointer in a separate file beside the match.</source>
+        <translation>Salvar a câmera, as seleções e o ponteiro em um arquivo separado junto à partida.</translation>
     </message>
 </context>
 <context>
@@ -994,10 +990,6 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
 <context>
     <name>ChatPanel</name>
     <message>
-        <source>Write a message…</source>
-        <translation>Escreva uma mensagem…</translation>
-    </message>
-    <message>
         <source>No messages yet.</source>
         <translation>Ainda não há mensagens.</translation>
     </message>
@@ -1008,6 +1000,10 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     <message>
         <source>Send</source>
         <translation>Enviar</translation>
+    </message>
+    <message>
+        <source>Message…</source>
+        <translation>Mensagem…</translation>
     </message>
 </context>
 <context>
@@ -2793,6 +2789,125 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
 </context>
 <context>
+    <name>CommanderWall</name>
+    <message>
+        <source>Head wounded: his guard recovers slowly</source>
+        <translation>Ferido na cabeça: a guarda dele se recupera devagar</translation>
+    </message>
+    <message>
+        <source>Body wounded: he tires sooner</source>
+        <translation>Ferido no corpo: ele se cansa mais cedo</translation>
+    </message>
+    <message>
+        <source>Arm wounded: weaker blows</source>
+        <translation>Ferido no braço: golpes mais fracos</translation>
+    </message>
+    <message>
+        <source>Leg wounded: slower stride</source>
+        <translation>Ferido na perna: passo mais lento</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
+    </message>
+    <message>
+        <source>+%1 XP</source>
+        <translation>+%1 XP</translation>
+    </message>
+    <message>
+        <source>Level %1</source>
+        <translation>Nível %1</translation>
+    </message>
+    <message>
+        <source>Guard</source>
+        <translation>Guarda</translation>
+    </message>
+    <message>
+        <source>Winded</source>
+        <translation>Sem fôlego</translation>
+    </message>
+    <message>
+        <source>Stamina</source>
+        <translation>Vigor</translation>
+    </message>
+    <message>
+        <source>used up</source>
+        <translation>esgotado</translation>
+    </message>
+    <message>
+        <source>a quarter</source>
+        <translation>um quarto</translation>
+    </message>
+    <message>
+        <source>half</source>
+        <translation>metade</translation>
+    </message>
+    <message>
+        <source>three quarters</source>
+        <translation>três quartos</translation>
+    </message>
+    <message>
+        <source>full</source>
+        <translation>cheio</translation>
+    </message>
+    <message>
+        <source>Elephant</source>
+        <translation>Elefante de guerra</translation>
+    </message>
+    <message>
+        <source>Horse</source>
+        <translation>Cavalo</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
+        <source>[%1] Skills +%2</source>
+        <translation>[%1] Habilidades +%2</translation>
+    </message>
+    <message>
+        <source>Special</source>
+        <translation>Especial</translation>
+    </message>
+    <message>
+        <source>Rush</source>
+        <translation>Investida</translation>
+    </message>
+    <message>
+        <source>Wind</source>
+        <translation>Fôlego</translation>
+    </message>
+    <message>
+        <source>Rally</source>
+        <translation>Reunir</translation>
+    </message>
+    <message>
+        <source>Aura</source>
+        <translation>Aura</translation>
+    </message>
+    <message>
+        <source>Bash</source>
+        <translation>Pancada</translation>
+    </message>
+    <message>
+        <source>%1, for %2 s</source>
+        <translation>%1, por %2 s</translation>
+    </message>
+    <message>
+        <source>%1, in %2 s</source>
+        <translation>%1, em %2 s</translation>
+    </message>
+    <message>
+        <source>Blade</source>
+        <translation>Lâmina</translation>
+    </message>
+    <message>
+        <source>Bow</source>
+        <translation>Arco</translation>
+    </message>
+</context>
+<context>
     <name>Commanders</name>
     <message>
         <source>Quintus Fabius Maximus</source>
@@ -3500,13 +3615,6 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     </message>
 </context>
 <context>
-    <name>CompletedDifficultyChip</name>
-    <message>
-        <source>Cleared on %1</source>
-        <translation>Vencida em %1</translation>
-    </message>
-</context>
-<context>
     <name>ComponentGallery</name>
     <message>
         <source>Iron and Ember</source>
@@ -3557,56 +3665,12 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Selecionado</translation>
     </message>
     <message>
-        <source>Orders</source>
-        <translation>Ordens</translation>
-    </message>
-    <message>
-        <source>Attack</source>
-        <translation>Atacar</translation>
-    </message>
-    <message>
-        <source>Guard</source>
-        <translation>Guarda</translation>
-    </message>
-    <message>
-        <source>Patrol</source>
-        <translation>Patrulha</translation>
-    </message>
-    <message>
-        <source>Rally</source>
-        <translation>Reunir</translation>
-    </message>
-    <message>
-        <source>Build</source>
-        <translation>Construir</translation>
-    </message>
-    <message>
-        <source>Build is only available to builders</source>
-        <translation>Construir só está disponível para construtores</translation>
-    </message>
-    <message>
         <source>Faction skins</source>
         <translation>Aparências de facção</translation>
     </message>
     <message>
         <source>Selection</source>
         <translation>Seleção</translation>
-    </message>
-    <message>
-        <source>Roman Spearmen ×24</source>
-        <translation>Lanceiros romanos ×24</translation>
-    </message>
-    <message>
-        <source>Defense formation</source>
-        <translation>Formação defensiva</translation>
-    </message>
-    <message>
-        <source>Spearmen</source>
-        <translation>Lanceiros</translation>
-    </message>
-    <message>
-        <source>Archers</source>
-        <translation>Arqueiros</translation>
     </message>
     <message>
         <source>Inputs</source>
@@ -3677,40 +3741,12 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Rota de suprimento restaurada</translation>
     </message>
     <message>
-        <source>Unit activities</source>
-        <translation>Atividades das unidades</translation>
-    </message>
-    <message>
         <source>A collapsible block of detail. The unit panel stacks one per topic.</source>
         <translation>Um bloco de detalhe recolhível. O painel de unidade empilha um por tema.</translation>
     </message>
     <message>
         <source>In the field</source>
         <translation>Em campo</translation>
-    </message>
-    <message>
-        <source>Anchor troops to a spot. They step out to meet what comes near, then walk back.</source>
-        <translation>Ancora as tropas em um ponto. Elas saem ao encontro do que se aproxima e depois voltam.</translation>
-    </message>
-    <message>
-        <source>Holding a spot</source>
-        <translation>Mantendo um ponto</translation>
-    </message>
-    <message>
-        <source>Reach</source>
-        <translation>Alcance</translation>
-    </message>
-    <message>
-        <source>They fight what comes within 10 m of that spot, and drop a target that leaves it.</source>
-        <translation>Combatem o que entrar a 10 m desse ponto e largam o alvo que se afasta.</translation>
-    </message>
-    <message>
-        <source>Release</source>
-        <translation>Liberar</translation>
-    </message>
-    <message>
-        <source>Press Guard again, or order a move or attack.</source>
-        <translation>Pressione Guarda novamente, ou ordene mover ou atacar.</translation>
     </message>
     <message>
         <source>Typefaces</source>
@@ -4317,10 +4353,6 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <translation>Treine três construtores e depois construa Casas. Civis viram soldados. Enquanto isso, selecione um construtor, aperte Coletar e clique numa árvore, rocha ou jazida de minério.</translation>
     </message>
     <message>
-        <source>Select a barracks and recruit troops. Each one costs reserve and resources, both shown on its card. Shift-click a card to queue five; Ctrl-click to keep recruiting until you click again.</source>
-        <translation>Selecione um quartel e recrute tropas. Cada uma custa reserva e recursos, ambos mostrados no cartão. Shift-clique num cartão para enfileirar cinco; Ctrl-clique para continuar recrutando até clicar de novo.</translation>
-    </message>
-    <message>
         <source>Mercenary Camp</source>
         <translation>Acampamento mercenário</translation>
     </message>
@@ -4359,6 +4391,10 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
     <message>
         <source>Trains healers to tend the wounded and philosophers to research building upgrades.</source>
         <translation>Forma curandeiros para tratar feridos e filósofos para pesquisar melhorias nas construções.</translation>
+    </message>
+    <message>
+        <source>Select a barracks and recruit troops. Each one costs reserve and resources, both written on the slip over him. Shift-click him to queue five; Ctrl-click to keep recruiting until you click again.</source>
+        <translation>Selecione um quartel e recrute tropas. Cada uma custa reserva e recursos, ambos escritos no bilhete acima dela. Shift-clique enfileira cinco; Ctrl-clique segue recrutando até você clicar de novo.</translation>
     </message>
 </context>
 <context>
@@ -5639,1304 +5675,191 @@ Isto pode ser uma escaramuça, ou os objetivos não foram configurados.</transla
         <source>Signal fire</source>
         <translation>Fogueira de sinalização</translation>
     </message>
+    <message>
+        <source>Minimap</source>
+        <translation>Minimapa</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottom</name>
     <message>
-        <source>Attack</source>
-        <translation>Atacar</translation>
-    </message>
-    <message>
-        <source>Select troops first</source>
-        <translation>Selecione tropas primeiro</translation>
-    </message>
-    <message>
-        <source>Guard</source>
-        <translation>Guarda</translation>
-    </message>
-    <message>
-        <source>Patrol</source>
-        <translation>Patrulha</translation>
-    </message>
-    <message>
-        <source>Stop</source>
-        <translation>Parar</translation>
-    </message>
-    <message>
-        <source>Hold</source>
-        <translation>Manter</translation>
-    </message>
-    <message>
-        <source>No troops selected</source>
-        <translation>Nenhuma tropa selecionada</translation>
-    </message>
-    <message>
-        <source>Orders ready</source>
-        <translation>Ordens prontas</translation>
-    </message>
-    <message>
-        <source>Attack order</source>
-        <translation>Ordem de ataque</translation>
-    </message>
-    <message>
-        <source>Medic order</source>
-        <translation>Ordem de cura</translation>
-    </message>
-    <message>
-        <source>Engineer order</source>
-        <translation>Ordem de engenharia</translation>
-    </message>
-    <message>
-        <source>Collection order</source>
-        <translation>Ordem de coleta</translation>
-    </message>
-    <message>
-        <source>Barracks delivery</source>
-        <translation>Entrega ao quartel</translation>
-    </message>
-    <message>
-        <source>Formation order</source>
-        <translation>Ordem de formação</translation>
-    </message>
-    <message>
-        <source>Rally order</source>
-        <translation>Ordem de reunião</translation>
-    </message>
-    <message>
-        <source>Stop command</source>
-        <translation>Comando de parada</translation>
-    </message>
-    <message>
-        <source>Attack is not available for the current selection</source>
-        <translation>Atacar não está disponível para a seleção atual</translation>
-    </message>
-    <message>
-        <source>Guard is not available for the current selection</source>
-        <translation>Guarda não está disponível para a seleção atual</translation>
-    </message>
-    <message>
-        <source>Patrol is not available for the current selection</source>
-        <translation>Patrulha não está disponível para a seleção atual</translation>
-    </message>
-    <message>
-        <source>Medic</source>
-        <translation>Médico</translation>
-    </message>
-    <message>
-        <source>Healers automatically heal nearby allies. This is passive, not a manual order.</source>
-        <translation>Curandeiros curam aliados próximos automaticamente. Isso é passivo, não uma ordem manual.</translation>
-    </message>
-    <message>
-        <source>Select healer units</source>
-        <translation>Selecione unidades curandeiras</translation>
-    </message>
-    <message>
-        <source>Build</source>
-        <translation>Construir</translation>
-    </message>
-    <message>
-        <source>Build is only available to builders</source>
-        <translation>Construir só está disponível para construtores</translation>
-    </message>
-    <message>
-        <source>Collect</source>
-        <translation>Coletar</translation>
-    </message>
-    <message>
-        <source>Collect is only available to builders</source>
-        <translation>Coletar só está disponível para construtores</translation>
-    </message>
-    <message>
-        <source>Deliver</source>
-        <translation>Entregar</translation>
-    </message>
-    <message>
-        <source>Deliver is only available to civilians</source>
-        <translation>Entregar só está disponível para civis</translation>
-    </message>
-    <message>
-        <source>Rally</source>
-        <translation>Reunir</translation>
-    </message>
-    <message>
-        <source>Select a commander to use rally</source>
-        <translation>Selecione um comandante para usar a reunião</translation>
-    </message>
-    <message>
-        <source>Gate</source>
-        <translation>Portão</translation>
-    </message>
-    <message>
-        <source>Cycle the selected gates: automatic, held open, held shut.</source>
-        <translation>Alterne os portões selecionados: automático, mantido aberto, mantido fechado.</translation>
-    </message>
-    <message>
-        <source>Select one of your gates to control it</source>
-        <translation>Selecione um dos seus portões para controlá-lo</translation>
-    </message>
-    <message>
-        <source>Aura</source>
-        <translation>Aura</translation>
-    </message>
-    <message>
-        <source>Select a ready commander to activate the aura</source>
-        <translation>Selecione um comandante pronto para ativar a aura</translation>
-    </message>
-    <message>
-        <source>Repair order</source>
-        <translation>Ordem de reparo</translation>
-    </message>
-    <message>
-        <source>Auto Gather</source>
-        <translation>Coleta Automática</translation>
-    </message>
-    <message>
-        <source>Auto Gather is only available to builders</source>
-        <translation>Coleta Automática só está disponível para construtores</translation>
-    </message>
-    <message>
-        <source>Repair</source>
-        <translation>Reparar</translation>
-    </message>
-    <message>
-        <source>Repair is only available to builders</source>
-        <translation>Reparar só está disponível para construtores</translation>
-    </message>
-    <message>
-        <source>TARGET</source>
-        <translation>ALVO</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n attacking</source>
-        <translation>
-            <numerusform>%n em ataque</numerusform>
-            <numerusform>%n em ataque</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>%1%</source>
-        <translation>%1%</translation>
-    </message>
-    <message>
-        <source>%1 m</source>
-        <translation>%1 m</translation>
-    </message>
-    <message>
-        <source>%1s</source>
-        <translation>%1s</translation>
-    </message>
-    <message>
-        <source>Give it</source>
-        <translation>Dar</translation>
-    </message>
-    <message>
-        <source>Press Guard, then click the ground to hold. Right-click cancels.</source>
-        <translation>Pressione Guarda e clique no chão a ser mantido. Clique direito cancela.</translation>
-    </message>
-    <message>
-        <source>Reach</source>
-        <translation>Alcance</translation>
-    </message>
-    <message>
-        <source>Release</source>
-        <translation>Liberar</translation>
-    </message>
-    <message>
-        <source>Troops</source>
-        <translation>Tropas</translation>
-    </message>
-    <message>
-        <source>Any soldier, and the commander.</source>
-        <translation>Qualquer soldado, e o comandante.</translation>
-    </message>
-    <message>
-        <source>vs Hold</source>
-        <translation>vs Manter</translation>
-    </message>
-    <message>
-        <source>Press Hold. There is nothing to click.</source>
-        <translation>Pressione Manter. Não há nada para clicar.</translation>
-    </message>
-    <message>
-        <source>Stance</source>
-        <translation>Postura</translation>
-    </message>
-    <message>
-        <source>They kneel, strike whatever reaches them, and never pursue.</source>
-        <translation>Ajoelham-se, golpeiam o que os alcança e nunca perseguem.</translation>
-    </message>
-    <message>
-        <source>Dug in</source>
-        <translation>Entrincheirados</translation>
-    </message>
-    <message>
-        <source>Archers reach %1% further and spearmen %2%; both hit %3% harder, take %4% more punishment, and braced spears break a charge.</source>
-        <translation>Os arqueiros alcançam %1% mais e os lanceiros %2%; ambos batem %3% mais forte, aguentam %4% mais, e lanças firmadas quebram uma carga.</translation>
-    </message>
-    <message>
-        <source>Press Hold again, or order a move, attack or Stop. Standing up takes a moment.</source>
-        <translation>Pressione Manter novamente, ou ordene mover, atacar ou Parar. Levantar leva um instante.</translation>
-    </message>
-    <message>
-        <source>Archers and spearmen only.</source>
-        <translation>Apenas arqueiros e lanceiros.</translation>
-    </message>
-    <message>
-        <source>vs Guard</source>
-        <translation>vs Guarda</translation>
-    </message>
-    <message>
-        <source>Guard would chase; Hold trades that for reach and staying power.</source>
-        <translation>Guarda perseguiria; Manter troca isso por alcance e resistência.</translation>
-    </message>
-    <message>
-        <source>Press Patrol, left-click the first waypoint, then left-click the second. Right-click cancels.</source>
-        <translation>Pressione Patrulha, clique com o botão esquerdo no primeiro ponto de rota e depois no segundo. Clique direito cancela.</translation>
-    </message>
-    <message>
-        <source>Route</source>
-        <translation>Rota</translation>
-    </message>
-    <message>
-        <source>They march between the two points for good, attacking whatever crosses the line.</source>
-        <translation>Marcham entre os dois pontos permanentemente, atacando tudo que cruzar a linha.</translation>
-    </message>
-    <message>
-        <source>Any other order, or Stop, clears the route.</source>
-        <translation>Qualquer outra ordem, ou Parar, limpa a rota.</translation>
-    </message>
-    <message>
-        <source>Every soldier and the commander.</source>
-        <translation>Todos os soldados e o comandante.</translation>
-    </message>
-    <message>
-        <source>Effect</source>
-        <translation>Efeito</translation>
-    </message>
-    <message>
-        <source>Nearby troops fight with steadier morale and the commander&apos;s own bonus.</source>
-        <translation>As tropas próximas combatem com moral mais firme e o bônus próprio do comandante.</translation>
-    </message>
-    <message>
-        <source>%1 around the commander, and it moves with him.</source>
-        <translation>%1 ao redor do comandante, e move-se com ele.</translation>
-    </message>
-    <message>
-        <source>Lasts</source>
-        <translation>Dura</translation>
-    </message>
-    <message>
-        <source>Recharge</source>
-        <translation>Recarga</translation>
-    </message>
-    <message>
-        <source>%1 once it fades. A wounded commander cannot call it.</source>
-        <translation>%1 assim que se desfaz. Um comandante ferido não pode invocá-la.</translation>
-    </message>
-    <message>
-        <source>Your own living troops inside the ring; a glow marks each one.</source>
-        <translation>Suas próprias tropas vivas dentro do círculo; um brilho marca cada uma.</translation>
-    </message>
-    <message>
-        <source>Click waypoint 1</source>
-        <translation>Clique no ponto 1</translation>
-    </message>
-    <message>
-        <source>Click waypoint 2</source>
-        <translation>Clique no ponto 2</translation>
-    </message>
-    <message>
-        <source>On patrol</source>
-        <translation>Em patrulha</translation>
-    </message>
-    <message>
-        <source>Active %1</source>
-        <translation>Ativa %1</translation>
-    </message>
-    <message>
-        <source>Ready in %1</source>
-        <translation>Pronta em %1</translation>
-    </message>
-    <message>
-        <source>Ready</source>
-        <translation>Pronto</translation>
-    </message>
-    <message>
-        <source>Holding a spot</source>
-        <translation>Mantendo um ponto</translation>
-    </message>
-    <message>
-        <source>Patrol: click the second waypoint</source>
-        <translation>Patrulha: clique no segundo ponto</translation>
-    </message>
-    <message>
-        <source>Patrol: click the first waypoint</source>
-        <translation>Patrulha: clique no primeiro ponto</translation>
-    </message>
-    <message>
-        <source>Guard: click the spot to hold</source>
-        <translation>Guarda: clique no ponto a manter</translation>
-    </message>
-    <message>
-        <source>Guarding a spot</source>
-        <translation>Guardando um ponto</translation>
-    </message>
-    <message>
-        <source>Send the selected troops at one enemy unit or building.</source>
-        <translation>Envia as tropas selecionadas contra uma unidade ou construção inimiga.</translation>
-    </message>
-    <message>
-        <source>Press Attack, then left-click the target. Right-click cancels. A right-click on an enemy does the same thing.</source>
-        <translation>Pressione Atacar e clique com o botão esquerdo no alvo. Clique direito cancela. Um clique direito num inimigo faz o mesmo.</translation>
-    </message>
-    <message>
-        <source>Scope</source>
-        <translation>Abrangência</translation>
-    </message>
-    <message>
-        <source>They chase the target until it dies or you order otherwise.</source>
-        <translation>Perseguem o alvo até ele morrer ou você ordenar outra coisa.</translation>
-    </message>
-    <message>
-        <source>Every fighting unit; healers and builders sit it out.</source>
-        <translation>Toda unidade de combate; curandeiros e construtores ficam de fora.</translation>
-    </message>
-    <message>
-        <source>March a beat between two points and fight whatever crosses it.</source>
-        <translation>Percorre um trajeto entre dois pontos e combate tudo que o cruzar.</translation>
-    </message>
-    <message>
-        <source>Passive</source>
-        <translation>Passivo</translation>
-    </message>
-    <message>
-        <source>Healers only. Keep them behind the line and they will work.</source>
-        <translation>Apenas curandeiros. Mantenha-os atrás da linha e eles trabalharão.</translation>
-    </message>
-    <message>
-        <source>Drop everything the selected troops are doing and stand still.</source>
-        <translation>Faz as tropas selecionadas largarem tudo e ficarem paradas.</translation>
-    </message>
-    <message>
-        <source>Clears</source>
-        <translation>Cancela</translation>
-    </message>
-    <message>
-        <source>Movement, the current target, Patrol, Hold, formation and gathering orders.</source>
-        <translation>Movimento, o alvo atual, Patrulha, Manter, formação e ordens de coleta.</translation>
-    </message>
-    <message>
-        <source>Keeps</source>
-        <translation>Mantém</translation>
-    </message>
-    <message>
-        <source>Guard: press Guard again to release troops from their anchor.</source>
-        <translation>Guarda: pressione Guarda novamente para soltar as tropas da âncora.</translation>
-    </message>
-    <message>
-        <source>Stand fast. Troops dig in where they are, hit harder and further, and never pursue.</source>
-        <translation>Resistir. As tropas se entrincheiram onde estão, batem mais forte e longe, e nunca perseguem.</translation>
-    </message>
-    <message>
-        <source>Hold is only available to archers and spearmen</source>
-        <translation>Manter só está disponível para arqueiros e lanceiros</translation>
-    </message>
-    <message>
-        <source>Open the builder&apos;s structure list and place one.</source>
-        <translation>Abre a lista de estruturas do construtor e posiciona uma.</translation>
-    </message>
-    <message>
-        <source>Builders only.</source>
-        <translation>Apenas construtores.</translation>
-    </message>
-    <message>
-        <source>Press Collect, then left-click the node. Right-click cancels.</source>
-        <translation>Pressione Coletar e clique com o botão esquerdo no recurso. Clique direito cancela.</translation>
-    </message>
-    <message>
-        <source>The load only counts once it is dropped at the yard beside a barracks.</source>
-        <translation>A carga só conta depois de descarregada no pátio ao lado de um quartel.</translation>
-    </message>
-    <message>
-        <source>Builders keep finding and working the nearest resource on their own.</source>
-        <translation>Os construtores continuam procurando e explorando sozinhos o recurso mais próximo.</translation>
-    </message>
-    <message>
-        <source>Runs until you stop it; any new order cancels it.</source>
-        <translation>Continua até você parar; qualquer nova ordem o cancela.</translation>
-    </message>
-    <message>
-        <source>Send a builder to mend one of your damaged buildings.</source>
-        <translation>Envia um construtor para reparar uma de suas construções danificadas.</translation>
-    </message>
-    <message>
-        <source>Press Repair, then left-click the damaged building. Right-click cancels.</source>
-        <translation>Pressione Reparar e clique com o botão esquerdo na construção danificada. Clique direito cancela.</translation>
-    </message>
-    <message>
-        <source>Send civilians to a barracks to refill the reserve it recruits from.</source>
-        <translation>Envia civis a um quartel para repor a reserva de onde ele recruta.</translation>
-    </message>
-    <message>
-        <source>Press Deliver, then left-click a friendly barracks. Right-click cancels.</source>
-        <translation>Pressione Entregar e clique com o botão esquerdo num quartel aliado. Clique direito cancela.</translation>
-    </message>
-    <message>
-        <source>Civilians only; other selected units ignore it.</source>
-        <translation>Apenas civis; as outras unidades selecionadas o ignoram.</translation>
-    </message>
-    <message>
-        <source>The commander plants a flag and the army marches to it.</source>
-        <translation>O comandante finca uma bandeira e o exército marcha até ela.</translation>
-    </message>
-    <message>
-        <source>Press Rally, then left-click where the flag should stand. He walks there and plants it.</source>
-        <translation>Pressione Reunir e clique com o botão esquerdo onde a bandeira deve ficar. Ele vai até lá e a finca.</translation>
-    </message>
-    <message>
-        <source>Troops near the flag march in; it also steadies wavering men.</source>
-        <translation>As tropas próximas à bandeira acorrem; ela também firma os homens vacilantes.</translation>
-    </message>
-    <message>
-        <source>Needs your commander selected.</source>
-        <translation>Exige seu comandante selecionado.</translation>
-    </message>
-    <message>
-        <source>Automatic gates open for your own troops and shut behind them.</source>
-        <translation>Os portões automáticos abrem para suas próprias tropas e fecham atrás delas.</translation>
-    </message>
-    <message>
-        <source>Select one of your own gates.</source>
-        <translation>Selecione um de seus próprios portões.</translation>
-    </message>
-    <message>
-        <source>The commander empowers the troops around him for a while, then must recharge.</source>
-        <translation>O comandante fortalece as tropas ao seu redor por um tempo e depois precisa recarregar.</translation>
-    </message>
-    <message>
-        <source>Wood only</source>
-        <translation>Apenas madeira</translation>
-    </message>
-    <message>
-        <source>Stone only</source>
-        <translation>Apenas pedra</translation>
-    </message>
-    <message>
-        <source>Iron only</source>
-        <translation>Apenas ferro</translation>
-    </message>
-    <message>
-        <source>Any resource</source>
-        <translation>Qualquer recurso</translation>
-    </message>
-    <message>
-        <source>Dismantle order</source>
-        <translation>Ordem de desmonte</translation>
-    </message>
-    <message>
-        <source>Auto</source>
-        <translation>Auto</translation>
-    </message>
-    <message>
-        <source>Pick a resource</source>
-        <translation>Escolha um recurso</translation>
-    </message>
-    <message>
-        <source>Dismantle</source>
-        <translation>Desmontar</translation>
-    </message>
-    <message>
-        <source>Scrap</source>
-        <translation>Demolir</translation>
-    </message>
-    <message>
-        <source>Send builders to take one of your own buildings apart and get part of its cost back.</source>
-        <translation>Envia construtores para desmontar um edifício seu e recuperar parte do seu custo.</translation>
-    </message>
-    <message>
-        <source>Press Dismantle, then left-click your building. Right-click cancels.</source>
-        <translation>Pressione Desmontar e clique com o botão esquerdo no seu edifício. O direito cancela.</translation>
-    </message>
-    <message>
-        <source>Pays back</source>
-        <translation>Devolve</translation>
-    </message>
-    <message>
-        <source>Part of what it cost, once the work finishes. Calling the crew off pays nothing.</source>
-        <translation>Parte do que custou, quando o trabalho termina. Chamar a equipe de volta não paga nada.</translation>
-    </message>
-    <message>
-        <source>Crew</source>
-        <translation>Equipe</translation>
-    </message>
-    <message>
-        <source>Builders only; up to three of them speed it up.</source>
-        <translation>Apenas construtores; até três aceleram o trabalho.</translation>
-    </message>
-    <message>
-        <source>Dismantle is only available to builders</source>
-        <translation>Desmontar só está disponível para construtores</translation>
-    </message>
-    <message>
-        <source>Food first</source>
-        <translation>Comida primeiro</translation>
-    </message>
-    <message>
-        <source>Send a builder to fell a tree, break a boulder, work an ore seam, reap a ripe farm or slaughter a sheep.</source>
-        <translation>Envie um construtor para derrubar uma árvore, quebrar uma rocha, trabalhar um veio de minério, ceifar uma fazenda madura ou abater uma ovelha.</translation>
-    </message>
-    <message>
-        <source>Press again to cycle any resource, wood, stone, iron, food, then off.</source>
-        <translation>Pressione de novo para alternar entre qualquer recurso, madeira, pedra, ferro, comida e desligado.</translation>
-    </message>
-    <message>
-        <source>Split</source>
-        <translation>Dividir</translation>
-    </message>
-    <message>
-        <source>Break the selected squad into two smaller ones so they can work or fight in two places at once.</source>
-        <translation>Divide a unidade selecionada em duas menores, para trabalharem ou lutarem em dois lugares ao mesmo tempo.</translation>
-    </message>
-    <message>
-        <source>Each half</source>
-        <translation>Cada metade</translation>
-    </message>
-    <message>
-        <source>Carries half the men, half the health and does its work at half the speed.</source>
-        <translation>Leva metade dos homens, metade da vida e trabalha na metade da velocidade.</translation>
-    </message>
-    <message>
-        <source>Needs</source>
-        <translation>Requer</translation>
-    </message>
-    <message>
-        <source>A squad of at least four still standing.</source>
-        <translation>Uma unidade com pelo menos quatro homens de pé.</translation>
-    </message>
-    <message>
-        <source>This squad is too small to divide</source>
-        <translation>Esta unidade é pequena demais para dividir</translation>
-    </message>
-    <message>
-        <source>Join</source>
-        <translation>Unir</translation>
-    </message>
-    <message>
-        <source>Result</source>
-        <translation>Resultado</translation>
-    </message>
-    <message>
-        <source>Pick a structure, move the outline onto flat clear ground, scroll or press [ and ] to rotate, left-click to confirm. Right-click cancels.</source>
-        <translation>Escolha uma estrutura, mova o contorno para terreno plano e livre, use a rolagem ou pressione [ e ] para girar e confirme com o clique esquerdo. Clique direito cancela.</translation>
-    </message>
-    <message>
         <source>Right-click to cancel</source>
         <translation>Clique com o botão direito para cancelar</translation>
-    </message>
-    <message>
-        <source>No specialist actions for this selection</source>
-        <translation>Não há ações especiais para esta seleção</translation>
-    </message>
-    <message>
-        <source>Select troops to reveal their specialist actions</source>
-        <translation>Selecione tropas para ver suas ações especiais</translation>
-    </message>
-    <message>
-        <source>Fold squads of the same kind that have lost men back into full-strength ones.</source>
-        <translation>Reúna esquadrões do mesmo tipo que perderam homens em esquadrões completos.</translation>
-    </message>
-    <message>
-        <source>Squads of the same kind standing close together, at least one of them short of men.</source>
-        <translation>Esquadrões do mesmo tipo próximos uns dos outros, pelo menos um deles com baixas.</translation>
-    </message>
-    <message>
-        <source>Their men fill whole squads first and any left over stay together as one smaller squad. No man is lost.</source>
-        <translation>Os homens preenchem primeiro esquadrões inteiros e os que sobram formam juntos um esquadrão menor. Nenhum homem é perdido.</translation>
-    </message>
-    <message>
-        <source>Select squads of the same kind that have lost men</source>
-        <translation>Selecione esquadrões do mesmo tipo que perderam homens</translation>
-    </message>
-    <message>
-        <source>Roll Stones</source>
-        <translation>Rolar pedras</translation>
-    </message>
-    <message>
-        <source>Stones</source>
-        <translation>Pedras</translation>
-    </message>
-    <message>
-        <source>The men beside the stone cache heave it over the edge. The boulders crash down the slope and crush whatever is climbing it.</source>
-        <translation>Os homens ao lado do depósito de pedras o empurram pela borda. As rochas despencam encosta abaixo e esmagam quem estiver subindo.</translation>
-    </message>
-    <message>
-        <source>Stand troops next to stones your side holds at the top of a hill path, then press Roll Stones when the enemy climbs.</source>
-        <translation>Posicione tropas ao lado de pedras que seu lado controla no alto de uma trilha de colina e pressione Rolar pedras quando o inimigo subir.</translation>
-    </message>
-    <message>
-        <source>The stones roll down the path below the cache. Each cache can be used once.</source>
-        <translation>As pedras rolam pela trilha abaixo do depósito. Cada depósito só pode ser usado uma vez.</translation>
-    </message>
-    <message>
-        <source>The first troops to reach a cache claim it for their side.</source>
-        <translation>As primeiras tropas a chegar a um depósito o tomam para o seu lado.</translation>
-    </message>
-    <message>
-        <source>Move troops next to stones your side holds</source>
-        <translation>Mova tropas para perto de pedras que seu lado controla</translation>
-    </message>
-    <message>
-        <source>Cross by Raft</source>
-        <translation>Atravessar de jangada</translation>
-    </message>
-    <message>
-        <source>Raft</source>
-        <translation>Jangada</translation>
-    </message>
-    <message>
-        <source>The selected troops line up at the river raft and are ferried to the far bank, one unit per trip.</source>
-        <translation>As tropas selecionadas fazem fila na jangada do rio e são levadas à outra margem, uma unidade por viagem.</translation>
-    </message>
-    <message>
-        <source>Bring troops near either bank of a raft crossing, then press Cross by Raft.</source>
-        <translation>Leve tropas para perto de qualquer margem de uma travessia de jangada e pressione Atravessar de jangada.</translation>
-    </message>
-    <message>
-        <source>The raft carries one unit at a time and comes back empty for the next in line.</source>
-        <translation>A jangada leva uma unidade por vez e volta vazia para a próxima da fila.</translation>
-    </message>
-    <message>
-        <source>Men on the water cannot run or close ranks, so every hit lands harder.</source>
-        <translation>Homens sobre a água não podem correr nem cerrar fileiras, então cada golpe acerta com mais força.</translation>
-    </message>
-    <message>
-        <source>Move troops next to a river raft</source>
-        <translation>Mova tropas para perto de uma jangada do rio</translation>
-    </message>
-    <message>
-        <source>Wood</source>
-        <translation>Madeira</translation>
-    </message>
-    <message>
-        <source>Stone</source>
-        <translation>Pedra</translation>
-    </message>
-    <message>
-        <source>Iron</source>
-        <translation>Ferro</translation>
-    </message>
-    <message>
-        <source>Food</source>
-        <translation>Comida</translation>
-    </message>
-    <message>
-        <source>Any</source>
-        <translation>Qualquer</translation>
-    </message>
-    <message>
-        <source>Order given: %1</source>
-        <translation>Ordem dada: %1</translation>
-    </message>
-    <message>
-        <source>Refused: %1</source>
-        <translation>Recusada: %1</translation>
-    </message>
-    <message>
-        <source>Enemy</source>
-        <translation>Inimigo</translation>
-    </message>
-    <message>
-        <source>Yours</source>
-        <translation>Seu</translation>
-    </message>
-    <message>
-        <source>Healers tend nearby allies. Keep them protected from melee.</source>
-        <translation>Os curandeiros cuidam dos aliados próximos. Proteja-os do combate corpo a corpo.</translation>
-    </message>
-    <message>
-        <source>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</source>
-        <translation>Os curandeiros curam automaticamente outros aliados próximos. Um curandeiro recupera menos vida quando é curado por outro curandeiro.</translation>
     </message>
     <message>
         <source>Sub-group: %1 (Shift+Tab)</source>
         <translation>Subgrupo: %1 (Shift+Tab)</translation>
     </message>
     <message>
-        <source>Lead Commander</source>
-        <translation>Controlar comandante</translation>
+        <source>Double-click to look at them. Right-click to read what they are for.</source>
+        <translation>Clique duplo para vê-los. Clique direito para ler para que servem.</translation>
     </message>
     <message>
-        <source>Lead</source>
-        <translation>Liderar</translation>
-    </message>
-    <message>
-        <source>Step into your commander&apos;s boots to fight and lead troops directly from the battlefield.</source>
-        <translation>Assuma o lugar do seu comandante para lutar e liderar tropas diretamente no campo de batalha.</translation>
-    </message>
-    <message>
-        <source>Mode</source>
-        <translation>Modo</translation>
-    </message>
-    <message>
-        <source>Switch between the tactical view and fighting as your commander in third person.</source>
-        <translation>Alterne entre a visão tática e o combate em terceira pessoa no controle do comandante.</translation>
-    </message>
-    <message>
-        <source>Return</source>
-        <translation>Voltar</translation>
-    </message>
-    <message>
-        <source>Press %1 again at any time to return to the tactical battle view.</source>
-        <translation>Pressione %1 novamente a qualquer momento para voltar à visão tática da batalha.</translation>
-    </message>
-    <message>
-        <source>Select your commander to take direct control</source>
-        <translation>Selecione seu comandante para controlá-lo diretamente</translation>
-    </message>
-    <message>
-        <source>Formation</source>
-        <translation>Formação</translation>
-    </message>
-    <message>
-        <source>Form</source>
-        <translation>Form.</translation>
-    </message>
-    <message>
-        <source>Mixed groups</source>
-        <translation>Grupos mistos</translation>
-    </message>
-    <message>
-        <source>Works even when builders or commanders are selected alongside your troops.</source>
-        <translation>Funciona mesmo com construtores ou comandantes selecionados junto às suas tropas.</translation>
-    </message>
-    <message>
-        <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
-        <translation>Defenda uma posição. Espadachins romanos e cartagineses erguem os escudos. Eles marcham mais devagar e causam menos dano corpo a corpo.</translation>
-    </message>
-    <message>
-        <source>Most guards pursue enemies within %1 of the post, then return.</source>
-        <translation>A maioria dos guardas persegue inimigos em um raio de %1 do posto e depois retorna.</translation>
-    </message>
-    <message>
-        <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
-        <translation>Pressione Guarda novamente ou ataque. Uma ordem de movimento libera as tropas fora de uma formação de escudos.</translation>
-    </message>
-    <message>
-        <source>Hold keeps archers and spearmen in place.</source>
-        <translation>Manter faz os arqueiros e lanceiros permanecerem no lugar.</translation>
-    </message>
-    <message>
-        <source>Roman swordsmen form a Testudo against arrows from all sides. Carthaginian swordsmen form a Shield Wall against frontal attacks. Protection starts when shields lock.</source>
-        <translation>Os espadachins romanos adotam a formação Testudo contra flechas de todas as direções. Os cartagineses formam uma Muralha de Escudos contra ataques frontais. A proteção começa quando os escudos se encaixam.</translation>
-    </message>
-    <message>
-        <source>Face one troop or arrange several troops into an army formation. Guard and Hold set their stance separately.</source>
-        <translation>Oriente uma tropa ou organize várias em uma formação do exército. Use Guarda e Manter para definir a postura separadamente.</translation>
-    </message>
-    <message>
-        <source>Drag a line to set frontage. The arrow shows the front. With one troop, drag toward the direction to face.</source>
-        <translation>Arraste uma linha para definir a largura da frente. A seta indica a frente. Com uma só tropa, arraste na direção desejada.</translation>
-    </message>
-    <message>
-        <source>Select a troop to set its facing or several to form an army</source>
-        <translation>Selecione uma tropa para orientá-la ou várias para formar um exército</translation>
-    </message>
-    <message>
-        <source>Face troop</source>
-        <translation>Orientar tropa</translation>
-    </message>
-    <message>
-        <source>Face</source>
-        <translation>Orientar</translation>
-    </message>
-</context>
-<context>
-    <name>HUDBottomCommander</name>
-    <message>
-        <source>Commander</source>
-        <translation>Comandante</translation>
-    </message>
-    <message>
-        <source>Commander unavailable</source>
-        <translation>Comandante indisponível</translation>
-    </message>
-    <message>
-        <source>Choose destination</source>
-        <translation>Escolha o destino</translation>
-    </message>
-    <message>
-        <source>Planting flag</source>
-        <translation>Fincando o estandarte</translation>
-    </message>
-    <message>
-        <source>Moving commander</source>
-        <translation>Comandante a caminho</translation>
-    </message>
-    <message>
-        <source>Flag active</source>
-        <translation>Estandarte ativo</translation>
-    </message>
-    <message>
-        <source>Ready</source>
-        <translation>Pronto</translation>
-    </message>
-    <message>
-        <source>Left-click where you want the commander to plant the rally flag.</source>
-        <translation>Clique com o botão esquerdo onde o comandante deve fincar o estandarte de reunião.</translation>
-    </message>
-    <message>
-        <source>The commander is planting the flag. Interrupting him cancels the rally.</source>
-        <translation>O comandante está fincando o estandarte. Se for interrompido, a ordem de reunião será cancelada.</translation>
-    </message>
-    <message>
-        <source>The commander is on the way to plant the flag.</source>
-        <translation>O comandante está a caminho para fincar o estandarte.</translation>
-    </message>
-    <message>
-        <source>Your troops have orders to move to this flag.</source>
-        <translation>Suas tropas receberam ordens de ir até este estandarte.</translation>
-    </message>
-    <message>
-        <source>Choose a destination. Your commander will march there, plant the flag and order all troops under your control to gather there.</source>
-        <translation>Escolha um destino. O comandante irá até lá, fincará o estandarte e ordenará que todas as tropas sob seu controle se reúnam no local.</translation>
-    </message>
-    <message>
-        <source>Cancel Flag Placement</source>
-        <translation>Cancelar posicionamento</translation>
-    </message>
-    <message>
-        <source>Rally in Progress</source>
-        <translation>Tropas em reunião</translation>
-    </message>
-    <message>
-        <source>Move Rally Flag [%1]</source>
-        <translation>Mover estandarte [%1]</translation>
-    </message>
-    <message>
-        <source>Place Rally Flag [%1]</source>
-        <translation>Fincar estandarte [%1]</translation>
-    </message>
-    <message>
-        <source>Vanguard Rush</source>
-        <translation>Investida da vanguarda</translation>
-    </message>
-    <message>
-        <source>Rush your target to knock them back and leave them briefly vulnerable.</source>
-        <translation>Avance contra o alvo para empurrá-lo e deixá-lo vulnerável por alguns instantes.</translation>
-    </message>
-    <message>
-        <source>Second Wind</source>
-        <translation>Segundo fôlego</translation>
-    </message>
-    <message>
-        <source>Regain your balance and stamina and prepare to block the next blow.</source>
-        <translation>Recupere o equilíbrio e o vigor e prepare-se para bloquear o próximo golpe.</translation>
-    </message>
-    <message>
-        <source>Command Aura</source>
-        <translation>Aura de comando</translation>
-    </message>
-    <message>
-        <source>Temporarily empower nearby troops. A glow marks every affected soldier.</source>
-        <translation>Fortalece temporariamente as tropas próximas. Um brilho marca cada soldado afetado.</translation>
-    </message>
-    <message>
-        <source>Disconnected</source>
-        <translation>Desconectado</translation>
-    </message>
-    <message>
-        <source>Guard broken</source>
-        <translation>Guarda quebrada</translation>
-    </message>
-    <message>
-        <source>Counterattack now</source>
-        <translation>Contra-ataque agora</translation>
-    </message>
-    <message>
-        <source>Sprinting</source>
-        <translation>Correndo</translation>
-    </message>
-    <message>
-        <source>Steady</source>
-        <translation>Firme</translation>
-    </message>
-    <message>
-        <source>COMMANDER</source>
-        <translation>COMANDANTE</translation>
-    </message>
-    <message>
-        <source>Frontline command</source>
-        <translation>Comando de linha de frente</translation>
-    </message>
-    <message>
-        <source>Aura active</source>
-        <translation>Aura ativa</translation>
-    </message>
-    <message>
-        <source>Aura ready</source>
-        <translation>Aura pronta</translation>
-    </message>
-    <message>
-        <source>Aura cooling</source>
-        <translation>Aura recarregando</translation>
-    </message>
-    <message>
-        <source>HP %1/%2</source>
-        <translation>PV %1/%2</translation>
-    </message>
-    <message>
-        <source>STM %1%</source>
-        <translation>VGR %1%</translation>
-    </message>
-    <message>
-        <source>Stable</source>
-        <translation>Estável</translation>
-    </message>
-    <message>
-        <source>Posture</source>
-        <translation>Postura</translation>
-    </message>
-    <message>
-        <source>Chase</source>
-        <translation>Perseguição</translation>
-    </message>
-    <message>
-        <source>State: %1</source>
-        <translation>Estado: %1</translation>
-    </message>
-    <message>
-        <source>Perfect guard active</source>
-        <translation>Defesa perfeita ativa</translation>
-    </message>
-    <message>
-        <source>Finishing blow ready</source>
-        <translation>Golpe final pronto</translation>
-    </message>
-    <message>
-        <source>Aura %1</source>
-        <translation>Aura %1</translation>
-    </message>
-    <message>
-        <source>empowers nearby troops</source>
-        <translation>fortalece as tropas próximas</translation>
-    </message>
-    <message>
-        <source>is recovering</source>
-        <translation>está se recuperando</translation>
-    </message>
-    <message>
-        <source>Camera: %1</source>
-        <translation>Câmera: %1</translation>
-    </message>
-    <message>
-        <source>ORDERS</source>
-        <translation>ORDENS</translation>
-    </message>
-    <message>
-        <source>ABILITIES</source>
-        <translation>HABILIDADES</translation>
-    </message>
-    <message>
-        <source>Rally</source>
-        <translation>Reunir</translation>
-    </message>
-    <message>
-        <source>Command Aura Active · %1s</source>
-        <translation>Aura de comando ativa · %1s</translation>
-    </message>
-    <message>
-        <source>Activate Command Aura [%1]</source>
-        <translation>Ativar aura de comando [%1]</translation>
-    </message>
-    <message>
-        <source>Command Aura · %1s cooldown</source>
-        <translation>Aura de comando · %1s de recarga</translation>
-    </message>
-    <message>
-        <source>Temporarily empower nearby troops. Every affected soldier receives a visible glow.</source>
-        <translation>Fortalece temporariamente as tropas próximas. Cada soldado afetado recebe um brilho visível.</translation>
-    </message>
-    <message>
-        <source>Combo</source>
-        <translation>Combo</translation>
-    </message>
-    <message>
-        <source>%1 [%2]</source>
-        <translation>%1 [%2]</translation>
-    </message>
-    <message>
-        <source>COMBAT CONTROLS</source>
-        <translation>CONTROLES DE COMBATE</translation>
-    </message>
-    <message>
-        <source>The commander moves automatically until the flag is planted.</source>
-        <translation>O comandante se move automaticamente até fincar o estandarte.</translation>
-    </message>
-    <message>
-        <source>Combat HUD synced for close-quarters command</source>
-        <translation>HUD de combate sincronizado para comando corpo a corpo</translation>
-    </message>
-    <message>
-        <source>First-person command engaged</source>
-        <translation>Comando em primeira pessoa ativado</translation>
-    </message>
-    <message>
-        <source>The aura is not ready yet.</source>
-        <translation>A aura ainda não está pronta.</translation>
-    </message>
-    <message>
-        <source>Weapon Special / Shield Bash</source>
-        <translation>Técnica de arma / Golpe de escudo</translation>
-    </message>
-    <message>
-        <source>Use your weapon technique, or hold guard and bash with your shield to stagger the enemy.</source>
-        <translation>Use a técnica da arma ou mantenha a defesa e golpeie com o escudo para desequilibrar o inimigo.</translation>
-    </message>
-    <message>
-        <source>[%1] Strike  [%2] Guard</source>
-        <translation>[%1] Golpear  [%2] Defender</translation>
-    </message>
-    <message>
-        <source>[%1] Dodge  [%2] Jump</source>
-        <translation>[%1] Esquivar  [%2] Pular</translation>
-    </message>
-    <message>
-        <source>[%1] Move  [%2] Sprint</source>
-        <translation>[%1] Mover  [%2] Correr</translation>
-    </message>
-    <message>
-        <source>[%1] Lock On  [%2] Aura  [%3] Camera</source>
-        <translation>[%1] Travar  [%2] Aura  [%3] Câmera</translation>
-    </message>
-    <message>
-        <source>[%1] Rally Orders  [%2] Tactical View</source>
-        <translation>[%1] Ordens de reunião  [%2] Visão tática</translation>
-    </message>
-    <message>
-        <source>[%1] Bash  [%2] Rush  [%3] Second Wind</source>
-        <translation>[%1] Golpe  [%2] Investida  [%3] Segundo fôlego</translation>
-    </message>
-    <message>
-        <source>[%1] Lock On  [%2] Rush  [%3] Second Wind  [%4] Aura  [%5] Bash</source>
-        <translation>[%1] Travar  [%2] Investida  [%3] Segundo fôlego  [%4] Aura  [%5] Golpe</translation>
-    </message>
-    <message>
-        <source>[%1] Place Flag  [%2] Camera  [%3] Tactical View</source>
-        <translation>[%1] Fincar estandarte  [%2] Câmera  [%3] Visão tática</translation>
-    </message>
-    <message>
-        <source>[%1] Dodge  [%2] Jump  [%3] Ride</source>
-        <translation>[%1] Esquivar  [%2] Pular  [%3] Montar</translation>
-    </message>
-</context>
-<context>
-    <name>HUDBottomSpectator</name>
-    <message>
-        <source>Armies of the field</source>
-        <translation>Exércitos do campo</translation>
-    </message>
-    <message>
-        <source>Following: %1</source>
-        <translation>Seguindo: %1</translation>
-    </message>
-    <message>
-        <source>Follow the previous army</source>
-        <translation>Seguir o exército anterior</translation>
-    </message>
-    <message>
-        <source>Follow the next army</source>
-        <translation>Seguir o próximo exército</translation>
-    </message>
-    <message>
-        <source>Manpower %1/%2</source>
-        <translation>Efetivos %1/%2</translation>
-    </message>
-    <message>
-        <source>Holdings %1</source>
-        <translation>Posses %1</translation>
-    </message>
-    <message>
-        <source>Trained %1</source>
-        <translation>Treinadas %1</translation>
-    </message>
-    <message>
-        <source>Kills %1  Losses %2</source>
-        <translation>Abates %1  Perdas %2</translation>
-    </message>
-    <message>
-        <source>the whole field</source>
-        <translation>todo o campo</translation>
-    </message>
-    <message>
-        <source>Kills %1  Losses %2 (%3 wild)</source>
-        <translation>Abates %1  Perdas %2 (%3 para o selvagem)</translation>
-    </message>
-</context>
-<context>
-    <name>HUDTop</name>
-    <message>
-        <source>MINIMAP</source>
-        <translation>MINIMAPA</translation>
-    </message>
-    <message>
-        <source> [You]</source>
-        <translation> [Você]</translation>
-    </message>
-    <message>
-        <source>Follow the selection with the camera</source>
-        <translation>Seguir a seleção com a câmera</translation>
-    </message>
-    <message>
-        <source>SPECTATOR</source>
-        <translation>ESPECTADOR</translation>
-    </message>
-    <message>
-        <source>Watching a CPU-only match. You cannot issue commands.</source>
-        <translation>Assistindo a uma partida só de CPU. Você não pode dar ordens.</translation>
-    </message>
-    <message>
-        <source>Human players</source>
-        <translation>Jogadores humanos</translation>
-    </message>
-    <message>
-        <source>AI players</source>
-        <translation>Jogadores de IA</translation>
-    </message>
-    <message>
-        <source>Enemies defeated</source>
-        <translation>Inimigos derrotados</translation>
-    </message>
-    <message>
-        <source>Minimap</source>
-        <translation>Minimapa</translation>
-    </message>
-    <message>
-        <source> (%1/%2)</source>
-        <translation> (%1/%2)</translation>
-    </message>
-    <message>
-        <source>Resource and building guide</source>
-        <translation>Guia de recursos e construção</translation>
-    </message>
-    <message>
-        <source>Open the field manual (help)</source>
-        <translation>Abrir o manual de campo (ajuda)</translation>
-    </message>
-    <message>
-        <source>Battle speed %1</source>
-        <translation>Velocidade de batalha %1</translation>
-    </message>
-    <message>
-        <source>Battle speed</source>
-        <translation>Velocidade de batalha</translation>
-    </message>
-    <message>
-        <source>Hide the camera controls</source>
-        <translation>Ocultar os controles de câmera</translation>
-    </message>
-    <message>
-        <source>Show how to move the camera</source>
-        <translation>Mostrar como mover a câmera</translation>
-    </message>
-    <message>
-        <source>Camera controls</source>
-        <translation>Controles de câmera</translation>
-    </message>
-    <message>
-        <source>Visible</source>
-        <translation>Visível</translation>
-    </message>
-    <message>
-        <source>Explored</source>
-        <translation>Explorado</translation>
-    </message>
-    <message>
-        <source>Unseen</source>
-        <translation>Não visto</translation>
-    </message>
-    <message>
-        <source>Left click moves the camera, right click orders selected troops.
-Visible: currently scouted, enemies shown.
-Explored: seen before, terrain only.
-Unseen: never scouted.</source>
-        <translation>Clique esquerdo move a câmera, clique direito comanda as tropas selecionadas.
-Visível: sob observação agora, inimigos aparecem.
-Explorado: visto antes, apenas o terreno.
-Não visto: nunca explorado.</translation>
-    </message>
-    <message>
-        <source>Return the camera to your camp (%1)</source>
-        <translation>Devolver a câmera ao seu acampamento (%1)</translation>
-    </message>
-    <message>
-        <source>All objectives complete</source>
-        <translation>Todos os objetivos concluídos</translation>
-    </message>
-    <message>
-        <source>Click to look at the objective.</source>
-        <translation>Clique para olhar o objetivo.</translation>
-    </message>
-    <message>
-        <source>Manpower</source>
-        <translation>Efetivos</translation>
-    </message>
-    <message>
-        <source>Men in the field: %1 of %2.
-Every recruit costs the men in its squad; reserve held at a barracks raises the cap.</source>
-        <translation>Homens em campo: %1 de %2.
-Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o limite.</translation>
-    </message>
-    <message>
-        <source>Hide the objectives list</source>
-        <translation>Ocultar a lista de objetivos</translation>
-    </message>
-    <message>
-        <source>Show every objective and defeat condition</source>
-        <translation>Mostrar todos os objetivos e condições de derrota</translation>
+        <source>Right-click for every objective and defeat condition</source>
+        <translation>Clique direito para ver todos os objetivos e condições de derrota</translation>
     </message>
     <message>
         <source>Objectives</source>
         <translation>Objetivos</translation>
     </message>
     <message>
-        <source>%1%</source>
-        <translation>%1%</translation>
+        <source>Show every objective and defeat condition</source>
+        <translation>Mostrar todos os objetivos e condições de derrota</translation>
     </message>
     <message>
-        <source>Resume (%1)</source>
-        <translation>Retomar (%1)</translation>
+        <source>Follow</source>
+        <translation>Seguir</translation>
     </message>
     <message>
-        <source>Pause (%1)</source>
-        <translation>Pausar (%1)</translation>
+        <source>Follow the selection with the camera</source>
+        <translation>Seguir a seleção com a câmera</translation>
     </message>
     <message>
-        <source>Speed up %1, slow down %2</source>
-        <translation>Acelerar %1, desacelerar %2</translation>
+        <source>To the camp</source>
+        <translation>Ao acampamento</translation>
     </message>
     <message>
-        <source>No idle builders</source>
-        <translation>Nenhum construtor ocioso</translation>
+        <source>Return the camera to your camp (%1)</source>
+        <translation>Devolver a câmera ao seu acampamento (%1)</translation>
     </message>
     <message>
-        <source>No production buildings available</source>
-        <translation>Nenhum edifício de produção disponível</translation>
+        <source>Camera</source>
+        <translation>Câmera</translation>
     </message>
     <message>
-        <source>Idle builders</source>
-        <translation>Construtores ociosos</translation>
+        <source>Show how to move the camera</source>
+        <translation>Mostrar como mover a câmera</translation>
+    </message>
+    <message>
+        <source>Goods and houses</source>
+        <translation>Bens e casas</translation>
+    </message>
+    <message>
+        <source>Resource and building guide</source>
+        <translation>Guia de recursos e construção</translation>
+    </message>
+    <message>
+        <source>Field manual</source>
+        <translation>Manual de campo</translation>
+    </message>
+    <message>
+        <source>Open the field manual (help)</source>
+        <translation>Abrir o manual de campo (ajuda)</translation>
+    </message>
+    <message>
+        <source>left</source>
+        <translation>restante</translation>
+    </message>
+    <message>
+        <source>Time left: %1</source>
+        <translation>Tempo restante: %1</translation>
+    </message>
+    <message>
+        <source>The next enemy wave. He is painted as it draws near.</source>
+        <translation>A próxima onda inimiga. Ele ganha cor conforme ela se aproxima.</translation>
+    </message>
+    <message>
+        <source>of %1</source>
+        <translation>de %1</translation>
+    </message>
+    <message>
+        <source>Manpower</source>
+        <translation>Efetivos</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>Jogadores</translation>
+    </message>
+    <message>
+        <source>Enemies defeated</source>
+        <translation>Inimigos derrotados</translation>
+    </message>
+    <message>
+        <source>idle</source>
+        <translation>sem tarefa</translation>
     </message>
     <message>
         <source>%1 idle builders. Click to select them; click again to look at them (%2).</source>
         <translation>%1 construtores ociosos. Clique para selecioná-los; clique de novo para olhar para eles (%2).</translation>
     </message>
     <message>
-        <source>Every builder is at work.</source>
-        <translation>Todos os construtores estão trabalhando.</translation>
+        <source>Idle builders</source>
+        <translation>Construtores ociosos</translation>
     </message>
     <message>
-        <source>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</source>
-        <translation>Próximo edifício de produção (%1). Recrute ou negocie sem mover a câmera; segure Shift com a tecla para olhar para ele.</translation>
+        <source>Choose one</source>
+        <translation>Escolha um</translation>
+    </message>
+    <message>
+        <source>Pick a target</source>
+        <translation>Escolha um alvo</translation>
+    </message>
+    <message>
+        <source>Click to ask your allies to attack it.</source>
+        <translation>Clique para pedir aos aliados que ataquem isto.</translation>
+    </message>
+    <message>
+        <source>Click to ask your allies to defend it.</source>
+        <translation>Clique para pedir aos aliados que defendam isto.</translation>
+    </message>
+    <message>
+        <source>Recruiting on repeat. Ctrl-click to stop.</source>
+        <translation>Recrutando em repetição. Ctrl-clique para parar.</translation>
+    </message>
+    <message>
+        <source>%1 more</source>
+        <translation>mais %1</translation>
+    </message>
+    <message>
+        <source>Click for your next production building (%1). Right-click to go there as well.</source>
+        <translation>Clique: próximo edifício de produção (%1). Clique direito: ir também até lá.</translation>
+    </message>
+    <message>
+        <source>Right-click to read what they are for.</source>
+        <translation>Clique direito para ler para que servem.</translation>
+    </message>
+</context>
+<context>
+    <name>HUDBottomSpectator</name>
+    <message>
+        <source>You are watching</source>
+        <translation>Você está assistindo</translation>
+    </message>
+    <message>
+        <source>This army is beaten.</source>
+        <translation>Este exército foi vencido.</translation>
+    </message>
+    <message>
+        <source>Click to follow this army.</source>
+        <translation>Clique para seguir este exército.</translation>
+    </message>
+    <message>
+        <source>Men</source>
+        <translation>Homens</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
+    </message>
+    <message>
+        <source>Barracks</source>
+        <translation>Quartéis</translation>
+    </message>
+    <message>
+        <source>Recruited</source>
+        <translation>Recrutados</translation>
+    </message>
+    <message>
+        <source>Enemies killed</source>
+        <translation>Inimigos mortos</translation>
+    </message>
+    <message>
+        <source>Men lost</source>
+        <translation>Homens perdidos</translation>
+    </message>
+    <message>
+        <source>%1, of them %2 to beasts and the dead</source>
+        <translation>%1, dos quais %2 para feras e mortos</translation>
     </message>
 </context>
 <context>
@@ -7019,10 +5942,6 @@ Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o li
     <message>
         <source>The three materials</source>
         <translation>Os três materiais</translation>
-    </message>
-    <message>
-        <source>Wood comes from pine trees, stone from boulders and iron from ore seams. A builder harvests a node with Collect (or Auto Gather), then carries the load to the stone yard beside a friendly barracks. Only when it is dropped there does the counter in the top bar rise. The yard&apos;s piles grow and shrink with your stores.</source>
-        <translation>A madeira vem dos pinheiros, a pedra das rochas e o ferro dos veios de minério. Um construtor explora um recurso com Coletar (ou Coleta automática) e depois leva a carga ao pátio de pedra ao lado de um quartel aliado. Só quando ela é deixada ali o contador da barra superior sobe. As pilhas do pátio crescem e diminuem com seus estoques.</translation>
     </message>
     <message>
         <source>Gold and trade</source>
@@ -7169,20 +6088,8 @@ Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o li
         <translation>A comida alimenta seu assentamento: cada civil recrutado em uma casa a custa. Uma fazenda cultiva grãos em ciclos; quando o campo fica dourado, um construtor o ceifa com Coletar, leva os grãos para casa e o campo é semeado de novo. Os construtores também podem abater uma ovelha por uma carga menor. A Coleta automática em comida mantém um construtor trabalhando nas fazendas.</translation>
     </message>
     <message>
-        <source>Every card - recruit or building - lists its price. A grey card means something is short; hover it to read what. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 35 wood and 35 stone; soldiers cost wood and iron plus reserve, and civilians cost food.</source>
-        <translation>Cada cartão, recruta ou edifício, mostra seu preço. Um cartão cinza significa que falta algo; passe o cursor para ler o quê. As casas custam 50 de madeira e 15 de pedra, uma fazenda 40 de madeira e 10 de pedra, um quartel 100 de madeira e 60 de pedra, uma torre de defesa 35 de madeira e 35 de pedra; os soldados custam madeira e ferro mais reserva, e os civis custam comida.</translation>
-    </message>
-    <message>
-        <source>A barracks or temple starts with a reserve and spends it on every recruit; the card shows exactly what each one costs. Homes refill it: each Home raises families over time, a civilian can be recruited there for food and sent to either building with Deliver, and that building&apos;s reserve grows. A squad then stands in the field for what it cost, which is what the top bar counts against the map&apos;s manpower cap.</source>
-        <translation>Um quartel ou templo começa com uma reserva e a gasta em cada recruta; o cartão mostra exatamente quanto custa cada um. As casas a reabastecem: cada Casa cria famílias com o tempo, ali um civil pode ser recrutado por comida e enviado a qualquer um dos dois edifícios com Entregar, e a reserva desse edifício cresce. Uma tropa fica em campo pelo que custou, e é isso que a barra superior conta em relação ao limite de efetivos do mapa.</translation>
-    </message>
-    <message>
         <source>The Sepulcher</source>
         <translation>O Sepulcro</translation>
-    </message>
-    <message>
-        <source>Each mission states its own victory and defeat conditions in the Objectives screen (Escape, then Objectives). In battle, press O or the objectives button in the top bar to keep the full list open beside the field. In every battle your commander must survive: a nation dies with the man who leads it, and a lone commander is already lost.</source>
-        <translation>Cada missão indica suas condições de vitória e derrota na tela de Objetivos (Escape e depois Objetivos). Em batalha, pressione O ou o botão de objetivos na barra superior para manter a lista completa aberta ao lado do campo. Em toda batalha seu comandante precisa sobreviver: uma nação morre com o homem que a lidera, e um comandante sozinho já está perdido.</translation>
     </message>
     <message>
         <source>Undead zones</source>
@@ -7276,6 +6183,22 @@ Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o li
         <source>Select troops, then choose Formation or press %1 to open the planner. Left-click to deploy or drag with the left button to draw the front line. For one troop, drag in the direction it should face. Right-click or press Esc to cancel. A deployed army keeps its shape when you move it together.</source>
         <translation>Selecione tropas e escolha Formação, ou pressione %1 para abrir o planejador. Clique com o esquerdo para posicionar, ou arraste com o botão esquerdo para traçar a linha de frente. Com uma única tropa, arraste na direção que ela deve encarar. Clique com o direito ou pressione Esc para cancelar. Um exército posicionado mantém a forma quando você o move junto.</translation>
     </message>
+    <message>
+        <source>Each mission states its own victory and defeat conditions in the Objectives screen (Escape, then Objectives). In battle, press O to keep the full list open beside the field; the first task is also written under the minimap. In every battle your commander must survive: a nation dies with the man who leads it, and a lone commander is already lost.</source>
+        <translation>Cada missão informa suas condições de vitória e derrota na tela Objetivos (Escape e depois Objetivos). Na batalha, pressione O para manter a lista completa aberta ao lado do campo; a primeira tarefa também está escrita sob o minimapa. Em toda batalha seu comandante precisa sobreviver: uma nação morre com o homem que a lidera, e um comandante sozinho já está perdido.</translation>
+    </message>
+    <message>
+        <source>Wood comes from pine trees, stone from boulders and iron from ore seams. A builder harvests a node with Collect (or Auto Gather), then carries the load to the stone yard beside a friendly barracks. Only when it is dropped there does the heap on the wall at the foot of the screen grow. The yard&apos;s piles grow and shrink with your stores.</source>
+        <translation>A madeira vem dos pinheiros, a pedra das rochas e o ferro dos veios de minério. Um construtor explora um recurso com Coletar (ou Coleta Automática) e depois leva a carga ao pátio de pedra ao lado de um quartel aliado. Só quando ela é deixada ali o monte sobre o muro, ao pé da tela, cresce. As pilhas do pátio crescem e diminuem com seus estoques.</translation>
+    </message>
+    <message>
+        <source>Every recruit and every building has its price written under its name. What you cannot have yet stands there in bare white plaster, and what is short is written in red; point at it to read why. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 35 wood and 35 stone; soldiers cost wood and iron plus reserve, and civilians cost food.</source>
+        <translation>Cada recruta e cada edifício traz o preço escrito sob o nome. O que você ainda não pode ter fica ali em gesso branco nu, e o que falta está escrito em vermelho; aponte para ler o motivo. Casas custam 50 de madeira e 15 de pedra, uma fazenda 40 de madeira e 10 de pedra, um quartel 100 de madeira e 60 de pedra, uma torre de defesa 35 de madeira e 35 de pedra; soldados custam madeira e ferro mais reserva, e civis custam comida.</translation>
+    </message>
+    <message>
+        <source>A barracks or temple starts with a reserve and spends it on every recruit; the slip over each one tells exactly what he costs. Homes refill it: each Home raises families over time, a civilian can be recruited there for food and sent to either building with Deliver, and that building&apos;s reserve grows. A squad then stands in the field for what it cost, which is what the wall counts against the map&apos;s manpower cap.</source>
+        <translation>Um quartel ou templo começa com uma reserva e a gasta em cada recruta; o bilhete acima de cada um diz exatamente quanto custa. As casas a repõem: cada casa cria famílias com o tempo, ali se recruta um civil em troca de comida e o envia a um dos dois edifícios com Entregar, e a reserva desse edifício cresce. Um esquadrão vale no campo o que custou, e é isso que o muro conta contra o limite de efetivos do mapa.</translation>
+    </message>
 </context>
 <context>
     <name>HintCard</name>
@@ -7313,17 +6236,6 @@ Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o li
     <message>
         <source>Mouse Forward</source>
         <translation>Mouse avançar</translation>
-    </message>
-</context>
-<context>
-    <name>IronCommandButton</name>
-    <message>
-        <source>%1 of %2</source>
-        <translation>%1 de %2</translation>
-    </message>
-    <message>
-        <source>Pick a target</source>
-        <translation>Escolha um alvo</translation>
     </message>
 </context>
 <context>
@@ -7405,420 +6317,6 @@ Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o li
     <message>
         <source>Search</source>
         <translation>Buscar</translation>
-    </message>
-</context>
-<context>
-    <name>IronSelectionSummary</name>
-    <message>
-        <source>Selected units</source>
-        <translation>Unidades selecionadas</translation>
-    </message>
-    <message>
-        <source>%1 soldiers ready</source>
-        <translation>%1 soldados prontos</translation>
-    </message>
-    <message>
-        <source>1 unit</source>
-        <translation>1 unidade</translation>
-    </message>
-    <message>
-        <source>%1 units</source>
-        <translation>%1 unidades</translation>
-    </message>
-    <message>
-        <source>Drag a box over your troops, or click a unit</source>
-        <translation>Arraste uma caixa sobre suas tropas ou clique em uma unidade</translation>
-    </message>
-    <message>
-        <source>HEALTH</source>
-        <translation>VIDA</translation>
-    </message>
-    <message>
-        <source>%1%</source>
-        <translation>%1%</translation>
-    </message>
-    <message>
-        <source>STAMINA</source>
-        <translation>VIGOR</translation>
-    </message>
-    <message>
-        <source>%1 wounded</source>
-        <translation>%1 ferido(s)</translation>
-    </message>
-    <message>
-        <source> (mixed)</source>
-        <translation> (misto)</translation>
-    </message>
-    <message>
-        <source>YOUR BUILDING</source>
-        <translation>SEU EDIFÍCIO</translation>
-    </message>
-    <message>
-        <source>YOUR UNIT</source>
-        <translation>SUA UNIDADE</translation>
-    </message>
-    <message>
-        <source>ENEMY BUILDING</source>
-        <translation>EDIFÍCIO INIMIGO</translation>
-    </message>
-    <message>
-        <source>ENEMY UNIT</source>
-        <translation>UNIDADE INIMIGA</translation>
-    </message>
-    <message>
-        <source>BUILDING</source>
-        <translation>EDIFÍCIO</translation>
-    </message>
-    <message>
-        <source>UNIT</source>
-        <translation>UNIDADE</translation>
-    </message>
-    <message numerus="yes">
-        <source>Under attack by %n of your units</source>
-        <translation>
-            <numerusform>Sob ataque de %n das suas unidades</numerusform>
-            <numerusform>Sob ataque de %n das suas unidades</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Not engaged by your army</source>
-        <translation>Seu exército não o está atacando</translation>
-    </message>
-    <message numerus="yes">
-        <source>Under attack by %n enemies</source>
-        <translation>
-            <numerusform>Sob ataque de %n inimigo</numerusform>
-            <numerusform>Sob ataque de %n inimigos</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Not under attack</source>
-        <translation>Não está sob ataque</translation>
-    </message>
-    <message>
-        <source>Enemy</source>
-        <translation>Inimigo</translation>
-    </message>
-    <message>
-        <source>Yours</source>
-        <translation>Seu</translation>
-    </message>
-    <message>
-        <source>Neutral</source>
-        <translation>Neutro</translation>
-    </message>
-    <message>
-        <source>%1 / %2</source>
-        <translation>%1 / %2</translation>
-    </message>
-    <message>
-        <source>ATK</source>
-        <translation>ATQ</translation>
-    </message>
-    <message>
-        <source>RNG</source>
-        <translation>ALC</translation>
-    </message>
-    <message>
-        <source>SPD</source>
-        <translation>VEL</translation>
-    </message>
-    <message>
-        <source>Show what this unit is for</source>
-        <translation>Mostrar para que serve esta unidade</translation>
-    </message>
-    <message>
-        <source>Unit details</source>
-        <translation>Detalhes da unidade</translation>
-    </message>
-    <message>
-        <source>%1/%2</source>
-        <translation>%1/%2</translation>
-    </message>
-    <message>
-        <source>%1 soldiers</source>
-        <translation>%1 soldados</translation>
-    </message>
-    <message>
-        <source>SOLDIERS</source>
-        <translation>SOLDADOS</translation>
-    </message>
-    <message>
-        <source> soldiers — </source>
-        <translation> soldados — </translation>
-    </message>
-    <message>
-        <source>ALLIED BUILDING</source>
-        <translation>EDIFÍCIO ALIADO</translation>
-    </message>
-    <message>
-        <source>ALLIED UNIT</source>
-        <translation>UNIDADE ALIADA</translation>
-    </message>
-    <message>
-        <source>Ally</source>
-        <translation>Aliado</translation>
-    </message>
-    <message>
-        <source>Ask allies to attack</source>
-        <translation>Pedir aos aliados que ataquem</translation>
-    </message>
-    <message>
-        <source>Ask allies to defend</source>
-        <translation>Pedir aos aliados que defendam</translation>
-    </message>
-    <message>
-        <source>Your allied commanders march on this building if they are willing and have men to spare.</source>
-        <translation>Seus comandantes aliados marcham até este edifício se estiverem dispostos e tiverem homens de sobra.</translation>
-    </message>
-    <message>
-        <source>Your allied commanders send men to hold this building if they are willing and have men to spare.</source>
-        <translation>Seus comandantes aliados enviam homens para segurar este edifício se estiverem dispostos e tiverem homens de sobra.</translation>
-    </message>
-    <message>
-        <source>Can be captured: keep your troops beside it, three times its defenders, for %1 s.</source>
-        <translation>Pode ser capturado: mantenha suas tropas ao lado, o triplo dos defensores, por %1 s.</translation>
-    </message>
-    <message>
-        <source>Can be captured: keep your troops beside it for %1 s.</source>
-        <translation>Pode ser capturado: mantenha suas tropas ao lado por %1 s.</translation>
-    </message>
-    <message>
-        <source>Hidden in the woods</source>
-        <translation>Escondidos na floresta</translation>
-    </message>
-    <message>
-        <source>%1 hidden in the woods</source>
-        <translation>%1 escondidos na floresta</translation>
-    </message>
-    <message numerus="yes">
-        <source>Defended by %n soldiers nearby</source>
-        <translation>
-            <numerusform>Defendido por %n soldado próximo</numerusform>
-            <numerusform>Defendido por %n soldados próximos</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>No troops defending it</source>
-        <translation>Nenhuma tropa o defende</translation>
-    </message>
-    <message>
-        <source>Front guard: none - open to a frontal charge</source>
-        <translation>Guarda frontal: nenhuma – exposto a uma carga frontal</translation>
-    </message>
-    <message>
-        <source>Strong: %1</source>
-        <translation>Forte: %1</translation>
-    </message>
-    <message>
-        <source>Weak: %1</source>
-        <translation>Fraco: %1</translation>
-    </message>
-    <message>
-        <source>%1 builders ready</source>
-        <translation>%1 construtores prontos</translation>
-    </message>
-    <message>
-        <source>%1 civilians</source>
-        <translation>%1 civis</translation>
-    </message>
-    <message>
-        <source>%1 units, %2 types</source>
-        <translation>%1 unidades, %2 tipos</translation>
-    </message>
-    <message>
-        <source>Front guard reduces melee by %1% and arrows by %2%</source>
-        <translation>A guarda frontal reduz o dano corpo a corpo em %1% e o de flechas em %2%</translation>
-    </message>
-    <message>
-        <source>Speed %1%  ·  Melee damage %2%</source>
-        <translation>Velocidade %1%  ·  Dano corpo a corpo %2%</translation>
-    </message>
-    <message>
-        <source>Upgraded · Up to %1 civilians</source>
-        <translation>Aprimorado · Até %1 civis</translation>
-    </message>
-    <message>
-        <source>Upgraded · +%1% health</source>
-        <translation>Aprimorado · +%1% de vida</translation>
-    </message>
-    <message>
-        <source>Basic</source>
-        <translation>Básico</translation>
-    </message>
-    <message>
-        <source>Basic · Research Housing with a philosopher</source>
-        <translation>Básico · Pesquise Habitação com um filósofo</translation>
-    </message>
-    <message>
-        <source>Basic · Research Masonry with a philosopher</source>
-        <translation>Básico · Pesquise Alvenaria com um filósofo</translation>
-    </message>
-    <message>
-        <source>%1 philosophers</source>
-        <translation>%1 filósofos</translation>
-    </message>
-    <message>
-        <source>Veteran</source>
-        <translation>Veterano</translation>
-    </message>
-    <message>
-        <source>BASE ATK</source>
-        <translation>ATQ BASE</translation>
-    </message>
-    <message>
-        <source>+%1% health · +%2% damage</source>
-        <translation>+%1% de vida · +%2% de dano</translation>
-    </message>
-    <message>
-        <source>%1 / %2 XP</source>
-        <translation>%1 / %2 EXP</translation>
-    </message>
-    <message>
-        <source>Veteran bonuses are active.</source>
-        <translation>Bônus de veterano ativos.</translation>
-    </message>
-    <message>
-        <source>Damage enemy troops to earn XP.
-Veteran bonuses · %1</source>
-        <translation>Cause dano às tropas inimigas para ganhar EXP.
-Bônus de veterano · %1</translation>
-    </message>
-    <message>
-        <source>%1 · Veteran</source>
-        <translation>%1 · Veterano</translation>
-    </message>
-    <message>
-        <source>Veterans %1/%2</source>
-        <translation>Veteranos %1/%2</translation>
-    </message>
-    <message>
-        <source>Testudo</source>
-        <translation>Testudo</translation>
-    </message>
-    <message>
-        <source>Shield Wall</source>
-        <translation>Muralha de Escudos</translation>
-    </message>
-    <message>
-        <source>Wedge</source>
-        <translation>Cunha</translation>
-    </message>
-    <message>
-        <source>Loose order</source>
-        <translation>Ordem aberta</translation>
-    </message>
-    <message>
-        <source>Column</source>
-        <translation>Coluna</translation>
-    </message>
-    <message>
-        <source>Arc</source>
-        <translation>Arco</translation>
-    </message>
-    <message>
-        <source>Shell</source>
-        <translation>Carapaça</translation>
-    </message>
-    <message>
-        <source>Circle</source>
-        <translation>Círculo</translation>
-    </message>
-    <message>
-        <source>Cluster</source>
-        <translation>Agrupamento</translation>
-    </message>
-    <message>
-        <source>Ranks</source>
-        <translation>Fileiras</translation>
-    </message>
-    <message>
-        <source>Mixed</source>
-        <translation>Mista</translation>
-    </message>
-    <message>
-        <source>Guard</source>
-        <translation>Guarda</translation>
-    </message>
-    <message>
-        <source>Hold</source>
-        <translation>Manter</translation>
-    </message>
-    <message>
-        <source>Free</source>
-        <translation>Livre</translation>
-    </message>
-    <message>
-        <source>Mixed army orders</source>
-        <translation>Ordens distintas do exército</translation>
-    </message>
-    <message>
-        <source>Army order  %1  ·  %2% cohesion</source>
-        <translation>Ordem do exército  %1  ·  %2% de coesão</translation>
-    </message>
-    <message>
-        <source>Mixed orders</source>
-        <translation>Ordens distintas</translation>
-    </message>
-    <message>
-        <source>Order  Moving on guard</source>
-        <translation>Ordem  Marchar em guarda</translation>
-    </message>
-    <message>
-        <source>Order  %1</source>
-        <translation>Ordem  %1</translation>
-    </message>
-    <message>
-        <source>Opening ranks %1%</source>
-        <translation>Abrindo fileiras %1%</translation>
-    </message>
-    <message>
-        <source>Disrupted · Regrouping %1%</source>
-        <translation>Desorganizado · Reagrupando %1%</translation>
-    </message>
-    <message>
-        <source>Troops are changing layouts</source>
-        <translation>As tropas estão mudando de disposição</translation>
-    </message>
-    <message>
-        <source>Raising shields %1% · Cover pending</source>
-        <translation>Erguendo escudos %1% · Ainda sem proteção</translation>
-    </message>
-    <message>
-        <source>Forming up %1%</source>
-        <translation>Formando %1%</translation>
-    </message>
-    <message>
-        <source>Narrowing ranks to pass an obstacle</source>
-        <translation>Estreitando as fileiras para passar por um obstáculo</translation>
-    </message>
-    <message>
-        <source>Shields locked · All-round missile cover, slower march and weaker attacks</source>
-        <translation>Escudos unidos · Proteção contra projéteis de todos os lados, marcha lenta e ataques mais fracos</translation>
-    </message>
-    <message>
-        <source>Shields locked · Strong front, exposed flanks and rear</source>
-        <translation>Escudos unidos · Frente forte, flancos e retaguarda expostos</translation>
-    </message>
-    <message>
-        <source>Narrow leading point, wider ranks behind</source>
-        <translation>Ponta estreita, fileiras mais largas atrás</translation>
-    </message>
-    <message>
-        <source>Wider gaps between soldiers take more ground</source>
-        <translation>Mais espaço entre os soldados exige mais terreno</translation>
-    </message>
-    <message>
-        <source>Guard forms a Testudo against volleys</source>
-        <translation>Com Guarda, a formação Testudo protege contra salvas de flechas</translation>
-    </message>
-    <message>
-        <source>Guard forms a Shield Wall · Face incoming fire</source>
-        <translation>Guarda forma uma Muralha de Escudos · Oriente a frente para os disparos</translation>
-    </message>
-    <message>
-        <source>Layout  %1  ·  Stance  %2</source>
-        <translation>Disposição  %1  ·  Postura  %2</translation>
     </message>
 </context>
 <context>
@@ -8863,10 +7361,6 @@ Bônus de veterano · %1</translation>
         <translation>Roma e Cartago à beira do império</translation>
     </message>
     <message>
-        <source>SECOND PUNIC WAR</source>
-        <translation>SEGUNDA GUERRA PÚNICA</translation>
-    </message>
-    <message>
         <source>Enter</source>
         <translation>Enter</translation>
     </message>
@@ -8969,10 +7463,6 @@ Bônus de veterano · %1</translation>
     <message>
         <source>Abandon</source>
         <translation>Abandonar</translation>
-    </message>
-    <message>
-        <source>Legions, war elephants, walled towns, and contested supply lines</source>
-        <translation>Legiões, elefantes de guerra, cidades muradas e linhas de suprimento disputadas</translation>
     </message>
     <message>
         <source>March with Hannibal Barca on The Barcid Road</source>
@@ -9080,17 +7570,6 @@ Bônus de veterano · %1</translation>
     <message>
         <source>South-East</source>
         <translation>Sudeste</translation>
-    </message>
-</context>
-<context>
-    <name>MapListPanel</name>
-    <message>
-        <source>Maps</source>
-        <translation>Mapas</translation>
-    </message>
-    <message>
-        <source>No maps available</source>
-        <translation>Nenhum mapa disponível</translation>
     </message>
 </context>
 <context>
@@ -9434,6 +7913,63 @@ para ver a prévia</translation>
     </message>
 </context>
 <context>
+    <name>MapStone</name>
+    <message>
+        <source>Resume</source>
+        <translation>Continuar</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pausar</translation>
+    </message>
+    <message>
+        <source>Resume (%1)</source>
+        <translation>Retomar (%1)</translation>
+    </message>
+    <message>
+        <source>Pause (%1)</source>
+        <translation>Pausar (%1)</translation>
+    </message>
+    <message>
+        <source>Speed %1</source>
+        <translation>Velocidade %1</translation>
+    </message>
+    <message>
+        <source>Click for the next speed.</source>
+        <translation>Clique para a próxima velocidade.</translation>
+    </message>
+    <message>
+        <source>Speed up %1, slow down %2</source>
+        <translation>Acelerar %1, desacelerar %2</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Voltar</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Mais</translation>
+    </message>
+    <message>
+        <source>Objectives, camera, and the field manual</source>
+        <translation>Objetivos, câmera e o manual de campo</translation>
+    </message>
+    <message>
+        <source>Minimap</source>
+        <translation>Minimapa</translation>
+    </message>
+    <message>
+        <source>Left click moves the camera, right click orders selected troops.
+Visible: currently scouted, enemies shown.
+Explored: seen before, terrain only.
+Unseen: never scouted.</source>
+        <translation>Clique esquerdo move a câmera, clique direito comanda as tropas selecionadas.
+Visível: sob observação agora, inimigos aparecem.
+Explorado: visto antes, apenas o terreno.
+Não visto: nunca explorado.</translation>
+    </message>
+</context>
+<context>
     <name>MapTransformer</name>
     <message>
         <source>Player %1</source>
@@ -9638,8 +8174,19 @@ para ver a prévia</translation>
         <translation>Chat</translation>
     </message>
     <message>
-        <source>To all players — Enter sends, Esc closes</source>
-        <translation>Para todos os jogadores — Enter envia, Esc fecha</translation>
+        <source>To all players</source>
+        <translation>Para todos os jogadores</translation>
+    </message>
+    <message>
+        <source>Enter sends, Esc closes</source>
+        <translation>Enter envia, Esc fecha</translation>
+    </message>
+</context>
+<context>
+    <name>MatchClock</name>
+    <message>
+        <source>%1 left</source>
+        <translation>Restam %1</translation>
     </message>
 </context>
 <context>
@@ -9680,56 +8227,12 @@ para ver a prévia</translation>
 <context>
     <name>MediterraneanMapPanel</name>
     <message>
-        <source>Loading map…</source>
-        <translation>Carregando mapa…</translation>
-    </message>
-    <message>
-        <source>Tilt -</source>
-        <translation>Inclinar -</translation>
-    </message>
-    <message>
-        <source>Tilt +</source>
-        <translation>Inclinar +</translation>
-    </message>
-    <message>
-        <source>Reset view</source>
-        <translation>Redefinir visão</translation>
-    </message>
-    <message>
-        <source>Control: </source>
-        <translation>Controle: </translation>
-    </message>
-    <message>
-        <source>Legend</source>
-        <translation>Legenda</translation>
-    </message>
-    <message>
         <source>Rome</source>
         <translation>Roma</translation>
     </message>
     <message>
         <source>Carthage</source>
         <translation>Cartago</translation>
-    </message>
-    <message>
-        <source>Neutral</source>
-        <translation>Neutro</translation>
-    </message>
-    <message>
-        <source>Mission Region</source>
-        <translation>Região da missão</translation>
-    </message>
-    <message>
-        <source>Rhône</source>
-        <translation>Ródano</translation>
-    </message>
-    <message>
-        <source>N. Italy</source>
-        <translation>Norte da Itália</translation>
-    </message>
-    <message>
-        <source>Trasimene</source>
-        <translation>Trasimeno</translation>
     </message>
     <message>
         <source>Cannae</source>
@@ -9744,28 +8247,68 @@ para ver a prévia</translation>
         <translation>Os Alpes</translation>
     </message>
     <message>
-        <source>Campania</source>
-        <translation>Campânia</translation>
+        <source>The Rhône</source>
+        <translation>O Ródano</translation>
     </message>
     <message>
-        <source>S. Italy</source>
-        <translation>Sul da Itália</translation>
+        <source>September 218 BC</source>
+        <translation>setembro de 218 a.C.</translation>
     </message>
     <message>
-        <source>Arrows pan  ·  Drag to rotate  ·  Scroll or +/- to zoom  ·  Home resets</source>
-        <translation>Setas deslocam  ·  Arraste para girar  ·  Role ou +/− para ampliar  ·  Home redefine</translation>
+        <source>October 218 BC</source>
+        <translation>outubro de 218 a.C.</translation>
     </message>
     <message>
-        <source>Map controls</source>
-        <translation>Controles do mapa</translation>
+        <source>Ticinus</source>
+        <translation>Ticino</translation>
     </message>
     <message>
-        <source>Controls ?</source>
-        <translation>Controles ?</translation>
+        <source>November 218 BC</source>
+        <translation>novembro de 218 a.C.</translation>
     </message>
     <message>
-        <source>Cleared on %1</source>
-        <translation>Vencida em %1</translation>
+        <source>Trebia</source>
+        <translation>Trébia</translation>
+    </message>
+    <message>
+        <source>December 218 BC</source>
+        <translation>dezembro de 218 a.C.</translation>
+    </message>
+    <message>
+        <source>Lake Trasimene</source>
+        <translation>Lago Trasimeno</translation>
+    </message>
+    <message>
+        <source>June 217 BC</source>
+        <translation>junho de 217 a.C.</translation>
+    </message>
+    <message>
+        <source>August 216 BC</source>
+        <translation>agosto de 216 a.C.</translation>
+    </message>
+    <message>
+        <source>Capua</source>
+        <translation>Cápua</translation>
+    </message>
+    <message>
+        <source>216 BC</source>
+        <translation>216 a.C.</translation>
+    </message>
+    <message>
+        <source>202 BC</source>
+        <translation>202 a.C.</translation>
+    </message>
+    <message>
+        <source>Nobody&apos;s land</source>
+        <translation>Terra de ninguém</translation>
+    </message>
+</context>
+<context>
+    <name>MinimapView</name>
+    <message>
+        <source>N</source>
+        <comment>north, one letter on the minimap</comment>
+        <translation>N</translation>
     </message>
 </context>
 <context>
@@ -9816,239 +8359,6 @@ para ver a prévia</translation>
     <message>
         <source>Raider camp found! They come for you, not the wagons.</source>
         <translation>Acampamento inimigo encontrado! Eles vêm atrás de você, não das carroças.</translation>
-    </message>
-</context>
-<context>
-    <name>MissionDeadline</name>
-    <message>
-        <source>FINAL MINUTE</source>
-        <translation>ÚLTIMO MINUTO</translation>
-    </message>
-    <message>
-        <source>CLOSING WINDOW</source>
-        <translation>JANELA SE FECHANDO</translation>
-    </message>
-    <message>
-        <source>MISSION CLOCK</source>
-        <translation>RELÓGIO DA MISSÃO</translation>
-    </message>
-    <message>
-        <source>Time left: %1</source>
-        <translation>Tempo restante: %1</translation>
-    </message>
-    <message>
-        <source>TIME LEFT</source>
-        <translation>TEMPO RESTANTE</translation>
-    </message>
-</context>
-<context>
-    <name>MissionDetailPanel</name>
-    <message>
-        <source>Suffete Command</source>
-        <translation>Comando dos sufetas</translation>
-    </message>
-    <message>
-        <source>Consular Command</source>
-        <translation>Comando consular</translation>
-    </message>
-    <message>
-        <source>Carthaginian High Command</source>
-        <translation>Alto-comando cartaginês</translation>
-    </message>
-    <message>
-        <source>Roman High Command</source>
-        <translation>Alto-comando romano</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>Desconhecido</translation>
-    </message>
-    <message>
-        <source>Sealed</source>
-        <translation>Selada</translation>
-    </message>
-    <message>
-        <source>In Progress</source>
-        <translation>Em andamento</translation>
-    </message>
-    <message>
-        <source>Rewards: Sealed until prior victories</source>
-        <translation>Recompensas: seladas até vitórias anteriores</translation>
-    </message>
-    <message>
-        <source>Rewards: Laurels Inscribed • Veteran Honors Claimed</source>
-        <translation>Recompensas: louros inscritos • honras de veterano recebidas</translation>
-    </message>
-    <message>
-        <source>Rewards: Bronze Standard • Veteran Cohort</source>
-        <translation>Recompensas: estandarte de bronze • coorte veterana</translation>
-    </message>
-    <message>
-        <source>Dispatch: </source>
-        <translation>Despacho: </translation>
-    </message>
-    <message>
-        <source>Campaign Objectives (complete all):</source>
-        <translation>Objetivos da campanha (cumpra todos):</translation>
-    </message>
-    <message>
-        <source>Campaign Objectives (complete any):</source>
-        <translation>Objetivos da campanha (cumpra qualquer um):</translation>
-    </message>
-    <message>
-        <source>Campaign Objectives:</source>
-        <translation>Objetivos da campanha:</translation>
-    </message>
-    <message>
-        <source>Complete mission objective</source>
-        <translation>Cumpra o objetivo da missão</translation>
-    </message>
-    <message>
-        <source>Optional:</source>
-        <translation>Opcional:</translation>
-    </message>
-    <message>
-        <source>Complete optional objective</source>
-        <translation>Cumpra o objetivo opcional</translation>
-    </message>
-    <message>
-        <source>Failure:</source>
-        <translation>Derrota:</translation>
-    </message>
-    <message>
-        <source>Avoid mission failure</source>
-        <translation>Evite o fracasso da missão</translation>
-    </message>
-    <message>
-        <source>• Complete the mission successfully</source>
-        <translation>• Conclua a missão com sucesso</translation>
-    </message>
-    <message>
-        <source>Army Composition:</source>
-        <translation>Composição do exército:</translation>
-    </message>
-    <message>
-        <source>Historical Ledger:</source>
-        <translation>Registro histórico:</translation>
-    </message>
-    <message>
-        <source>Casualties Forecast: </source>
-        <translation>Previsão de baixas: </translation>
-    </message>
-    <message>
-        <source>Tactical Rating: </source>
-        <translation>Classificação tática: </translation>
-    </message>
-    <message>
-        <source>Campaign Success: </source>
-        <translation>Sucesso da campanha: </translation>
-    </message>
-    <message>
-        <source>Opposition Command</source>
-        <translation>Comando adversário</translation>
-    </message>
-    <message>
-        <source>Field Command Pending</source>
-        <translation>Comando de campo pendente</translation>
-    </message>
-    <message>
-        <source>No named commander assigned to this force.</source>
-        <translation>Nenhum comandante nomeado foi designado a esta força.</translation>
-    </message>
-    <message>
-        <source>Orders sealed until prior victories are secured.</source>
-        <translation>Ordens seladas até que as vitórias anteriores sejam garantidas.</translation>
-    </message>
-    <message>
-        <source>Victory recorded. You may replay this engagement at will.</source>
-        <translation>Vitória registrada. Você pode rejogar este confronto quando quiser.</translation>
-    </message>
-    <message>
-        <source>Orders issued. Deploy when ready.</source>
-        <translation>Ordens emitidas. Posicione suas tropas quando estiver pronto.</translation>
-    </message>
-    <message>
-        <source>Replay Mission</source>
-        <translation>Rejogar missão</translation>
-    </message>
-    <message>
-        <source>Start Mission</source>
-        <translation>Iniciar missão</translation>
-    </message>
-    <message>
-        <source>Complete previous missions to unlock</source>
-        <translation>Conclua as missões anteriores para desbloquear</translation>
-    </message>
-    <message>
-        <source>Locked</source>
-        <translation>Bloqueada</translation>
-    </message>
-    <message>
-        <source>✓ Completed</source>
-        <translation>✓ Concluída</translation>
-    </message>
-    <message>
-        <source>Apulian river plain</source>
-        <translation>Planície fluvial da Apúlia</translation>
-    </message>
-    <message>
-        <source>Campanian plain</source>
-        <translation>Planície da Campânia</translation>
-    </message>
-    <message>
-        <source>Lakeside hill country</source>
-        <translation>Colinas à beira do lago</translation>
-    </message>
-    <message>
-        <source>Mountain</source>
-        <translation>Montanha</translation>
-    </message>
-    <message>
-        <source>North African plain</source>
-        <translation>Planície norte-africana</translation>
-    </message>
-    <message>
-        <source>Po valley river plain</source>
-        <translation>Planície fluvial do vale do Pó</translation>
-    </message>
-    <message>
-        <source>River valley</source>
-        <translation>Vale fluvial</translation>
-    </message>
-    <message>
-        <source>Winter river plain</source>
-        <translation>Planície fluvial de inverno</translation>
-    </message>
-    <message>
-        <source>its shortcut</source>
-        <translation>o atalho correspondente</translation>
-    </message>
-    <message>
-        <source>Battle tempo: the speed buttons sit on the top bar beside pause, from %1 up to %2. Press %3 or %4 to change speed without leaving the field.</source>
-        <translation>Ritmo da batalha: os botões de velocidade ficam na barra superior ao lado da pausa, de %1 até %2. Pressione %3 ou %4 para mudar a velocidade sem sair do campo.</translation>
-    </message>
-    <message>
-        <source>Also in command: %1</source>
-        <translation>Também no comando: %1</translation>
-    </message>
-</context>
-<context>
-    <name>MissionListItem</name>
-    <message>
-        <source>✓ Archived</source>
-        <translation>✓ Arquivada</translation>
-    </message>
-    <message>
-        <source>Sealed</source>
-        <translation>Selada</translation>
-    </message>
-    <message>
-        <source>Open Order</source>
-        <translation>Ordem aberta</translation>
-    </message>
-    <message>
-        <source>Challenge:</source>
-        <translation>Desafio:</translation>
     </message>
 </context>
 <context>
@@ -12943,10 +11253,6 @@ para ver a prévia</translation>
         <translation>Carregando campos de batalha…</translation>
     </message>
     <message>
-        <source>HOST</source>
-        <translation>ANFITRIÃO</translation>
-    </message>
-    <message>
         <source>BATTLEFIELD</source>
         <translation>CAMPO DE BATALHA</translation>
     </message>
@@ -13284,8 +11590,8 @@ para ver a prévia</translation>
         <translation>Dia de recrutamento: %1 cidadãos atendem ao chamado às armas.</translation>
     </message>
     <message>
-        <source>A cohort of hastati has come through two battles. They fight as principes now.</source>
-        <translation>Uma coorte de hastati sobreviveu a duas batalhas. Agora luta como principes.</translation>
+        <source>A cohort of hastati has come through %1 battles. They fight as principes now.</source>
+        <translation>Uma coorte de hastati sobreviveu a %1 batalhas. Agora luta como principes.</translation>
     </message>
     <message>
         <source>A cohort of principes has seen enough battles to stand with the veterans.</source>
@@ -13355,6 +11661,1524 @@ para ver a prévia</translation>
     <message>
         <source>To Battle</source>
         <translation>Para a batalha</translation>
+    </message>
+</context>
+<context>
+    <name>OfferBook</name>
+    <message>
+        <source>Click Map to Set Rally</source>
+        <translation>Clique no mapa para definir o ponto de reunião</translation>
+    </message>
+    <message>
+        <source>Set Rally Point</source>
+        <translation>Definir ponto de reunião</translation>
+    </message>
+    <message>
+        <source>Set where newly recruited units will gather.
+Right-click to cancel.</source>
+        <translation>Defina onde as unidades recém-recrutadas vão se reunir.
+Clique com o botão direito para cancelar.</translation>
+    </message>
+    <message>
+        <source>Call allies</source>
+        <translation>Chamar aliados</translation>
+    </message>
+    <message>
+        <source>Ask allies to defend this barracks.</source>
+        <translation>Peça aos aliados que defendam este quartel.</translation>
+    </message>
+    <message>
+        <source>%1 · %2s</source>
+        <translation>%1 · %2s</translation>
+    </message>
+    <message>
+        <source>%1 gold a minute in upkeep</source>
+        <translation>%1 de ouro por minuto de manutenção</translation>
+    </message>
+    <message>
+        <source>%1 → %2 civilians per home</source>
+        <translation>%1 → %2 civis por casa</translation>
+    </message>
+    <message>
+        <source>Other buildings +%1% HP</source>
+        <translation>Demais construções +%1% de vida</translation>
+    </message>
+    <message>
+        <source>Housing</source>
+        <translation>Habitação</translation>
+    </message>
+    <message>
+        <source>Masonry</source>
+        <translation>Alvenaria</translation>
+    </message>
+    <message>
+        <source>Upgraded</source>
+        <translation>Aprimorado</translation>
+    </message>
+    <message>
+        <source>Studying · %1s</source>
+        <translation>Estudando · %1 s</translation>
+    </message>
+    <message>
+        <source>Resume · %1s</source>
+        <translation>Retomar · %1 s</translation>
+    </message>
+    <message>
+        <source>Study · %1s</source>
+        <translation>Estudar · %1 s</translation>
+    </message>
+    <message>
+        <source>Select another idle philosopher or wait for this study to finish.</source>
+        <translation>Selecione outro filósofo livre ou aguarde a conclusão desta pesquisa.</translation>
+    </message>
+    <message>
+        <source>Upgrade current and future buildings. Alt+%1</source>
+        <translation>Melhora as construções atuais e futuras. Alt+%1</translation>
+    </message>
+    <message>
+        <source>Recruit %1 · %2s</source>
+        <translation>Recrutar %1 · %2 s</translation>
+    </message>
+    <message>
+        <source>reserve</source>
+        <translation>reserva</translation>
+    </message>
+    <message>
+        <source>Researches building upgrades. Hurls thunderbolts when ordered to attack.</source>
+        <translation>Pesquisa melhorias para construções. Lança raios quando recebe ordem de ataque.</translation>
+    </message>
+    <message>
+        <source>Healers automatically tend nearby wounded allies.</source>
+        <translation>Os curandeiros tratam automaticamente os aliados feridos por perto.</translation>
+    </message>
+    <message>
+        <source>Philosophers fielded or in training: %1 / %2</source>
+        <translation>Filósofos em campo ou em treinamento: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Healers fielded or in training: %1 / %2</source>
+        <translation>Curandeiros em campo ou em treinamento: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Cancel philosopher</source>
+        <translation>Cancelar filósofo</translation>
+    </message>
+    <message>
+        <source>Cancel healer</source>
+        <translation>Cancelar curandeiro</translation>
+    </message>
+    <message>
+        <source>Cancel the latest order for this unit at this temple and stop repeat training. The cost is forfeited.</source>
+        <translation>Cancele a última ordem para esta unidade neste templo e interrompa a repetição do treinamento. O custo não será devolvido.</translation>
+    </message>
+    <message>
+        <source>Send civilians</source>
+        <translation>Enviar civis</translation>
+    </message>
+    <message>
+        <source>by itself</source>
+        <translation>sozinha</translation>
+    </message>
+    <message>
+        <source>on your word</source>
+        <translation>às suas ordens</translation>
+    </message>
+    <message>
+        <source>This home raises its civilians while food allows, and they walk to a barracks with room on their own. Click to recruit and deliver them yourself.</source>
+        <translation>Esta casa cria seus civis enquanto houver comida, e eles vão sozinhos a um quartel com espaço. Clique para recrutá-los e entregá-los você mesmo.</translation>
+    </message>
+    <message>
+        <source>This home waits for you. Recruit civilians here and send them to a barracks with Deliver. Click to let it do both by itself.</source>
+        <translation>Esta casa espera por você. Recrute civis aqui e mande-os a um quartel com Entregar. Clique para que ela faça as duas coisas sozinha.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 raised</source>
+        <translation>%1 de %2 criados</translation>
+    </message>
+    <message>
+        <source>Reserve %1 / %2</source>
+        <translation>Reserva %1 / %2</translation>
+    </message>
+    <message>
+        <source>Next levy</source>
+        <translation>Próximo recrutamento</translation>
+    </message>
+    <message>
+        <source>in %1 s</source>
+        <translation>em %1 s</translation>
+    </message>
+    <message>
+        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
+        <translation>Reserva esgotada: %1 homens disponíveis, o recruta mais barato precisa de %2. Civis criados numa Casa trazem mais homens.</translation>
+    </message>
+    <message>
+        <source>Harvest</source>
+        <translation>Colheita</translation>
+    </message>
+    <message>
+        <source>%1 food</source>
+        <translation>%1 de comida</translation>
+    </message>
+    <message>
+        <source>Harvests so far</source>
+        <translation>Colheitas até agora</translation>
+    </message>
+    <message>
+        <source>Ripe</source>
+        <translation>Maduro</translation>
+    </message>
+    <message>
+        <source>%1% grown</source>
+        <translation>%1% crescido</translation>
+    </message>
+    <message>
+        <source>A builder is on its way to harvest.</source>
+        <translation>Um construtor está a caminho para colher.</translation>
+    </message>
+    <message>
+        <source>Send a builder with Collect, or leave Auto Gather running.</source>
+        <translation>Envie um construtor com Coletar ou deixe a Coleta automática ativa.</translation>
+    </message>
+    <message>
+        <source>Upkeep</source>
+        <translation>Manutenção</translation>
+    </message>
+    <message>
+        <source>%1 gold a minute</source>
+        <translation>%1 de ouro por minuto</translation>
+    </message>
+    <message>
+        <source>Trade brings</source>
+        <translation>O comércio rende</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>Na fila</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
+    </message>
+    <message>
+        <source>Elephants %1 / %2</source>
+        <translation>Elefantes %1 / %2</translation>
+    </message>
+    <message>
+        <source>%1 builders join the crew when construction finishes.</source>
+        <translation>%1 construtores vão integrar a equipe quando a construção terminar.</translation>
+    </message>
+    <message>
+        <source>Buy %1 %2</source>
+        <translation>Comprar %1 %2</translation>
+    </message>
+    <message>
+        <source>Sell %1 %2</source>
+        <translation>Vender %1 %2</translation>
+    </message>
+    <message>
+        <source>Not enough gold: %1 needed</source>
+        <translation>Ouro insuficiente: %1 necessário</translation>
+    </message>
+    <message>
+        <source>Not enough %1: %2 needed</source>
+        <translation>%1 insuficiente: %2 necessário</translation>
+    </message>
+    <message>
+        <source>Spend %1 gold for %2 %3</source>
+        <translation>Gastar %1 de ouro por %2 de %3</translation>
+    </message>
+    <message>
+        <source>Sell %1 %2 for %3 gold</source>
+        <translation>Vender %1 de %2 por %3 de ouro</translation>
+    </message>
+    <message>
+        <source>Allies</source>
+        <translation>Aliados</translation>
+    </message>
+    <message>
+        <source>Give goods to an ally, or ask one for them.</source>
+        <translation>Dê bens a um aliado ou peça-os a ele.</translation>
+    </message>
+    <message>
+        <source>Ally</source>
+        <translation>Aliado</translation>
+    </message>
+    <message>
+        <source>Click for the next ally.</source>
+        <translation>Clique para o próximo aliado.</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Next goods</source>
+        <translation>Outro bem</translation>
+    </message>
+    <message>
+        <source>Click for the next kind of goods.</source>
+        <translation>Clique para o próximo tipo de bem.</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>Mais</translation>
+    </message>
+    <message>
+        <source>25 to 200</source>
+        <translation>25 a 200</translation>
+    </message>
+    <message>
+        <source>Click for the next amount.</source>
+        <translation>Clique para a próxima quantidade.</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Enviar</translation>
+    </message>
+    <message>
+        <source>Give %1 %2 to %3</source>
+        <translation>Dar %1 de %2 para %3</translation>
+    </message>
+    <message>
+        <source>Request</source>
+        <translation>Pedir</translation>
+    </message>
+    <message>
+        <source>Only a commander led by the computer can be asked.</source>
+        <translation>Só se pode pedir a um comandante controlado pelo computador.</translation>
+    </message>
+    <message>
+        <source>Ask %1 for %2 %3. A generous commander with plenty to spare says yes; a warlike or poor one keeps it.</source>
+        <translation>Pedir a %1 %2 de %3. Um comandante generoso com sobras dirá sim; um belicoso ou pobre ficará com tudo.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Voltar</translation>
+    </message>
+    <message>
+        <source>Back to the market.</source>
+        <translation>Voltar ao mercado.</translation>
+    </message>
+    <message>
+        <source>Mounted Knight</source>
+        <translation>Cavaleiro montado</translation>
+    </message>
+    <message>
+        <source>Horse Archer</source>
+        <translation>Arqueiro montado</translation>
+    </message>
+    <message>
+        <source>Horse Spearman</source>
+        <translation>Lanceiro montado</translation>
+    </message>
+    <message>
+        <source>War Elephant</source>
+        <translation>Elefante de guerra</translation>
+    </message>
+    <message>
+        <source>Healer</source>
+        <translation>Curandeiro</translation>
+    </message>
+    <message>
+        <source>Philosopher</source>
+        <translation>Filósofo</translation>
+    </message>
+    <message>
+        <source>Food</source>
+        <translation>Comida</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <translation>Madeira</translation>
+    </message>
+    <message>
+        <source>Stone</source>
+        <translation>Pedra</translation>
+    </message>
+    <message>
+        <source>Iron</source>
+        <translation>Ferro</translation>
+    </message>
+    <message>
+        <source>Need %1</source>
+        <translation>Precisa de: %1</translation>
+    </message>
+    <message>
+        <source>Your marketplace sells iron for gold.</source>
+        <translation>Seu mercado vende ferro por ouro.</translation>
+    </message>
+    <message>
+        <source>Build a marketplace to buy iron with gold.</source>
+        <translation>Construa um mercado para comprar ferro com ouro.</translation>
+    </message>
+    <message>
+        <source>Recruit %1
+Cost: %2
+Build time: %3s
+Carthage exclusive</source>
+        <translation>Recrutar %1
+Custo: %2
+Tempo de treino: %3s
+Exclusivo de Cartago</translation>
+    </message>
+    <message>
+        <source>Recruit %1
+Cost: %2
+Build time: %3s
+Shift-click queues five, Ctrl-click keeps recruiting</source>
+        <translation>Recrutar %1
+Custo: %2
+Tempo de construção: %3 s
+Shift-clique enfileira cinco, Ctrl-clique continua recrutando</translation>
+    </message>
+    <message>
+        <source>Cannot recruit</source>
+        <translation>Não é possível recrutar</translation>
+    </message>
+    <message>
+        <source>Healer limit reached (%1 / %2 fielded or in training)</source>
+        <translation>Limite de curandeiros atingido (%1 / %2 em campo ou em treinamento)</translation>
+    </message>
+    <message>
+        <source>Philosopher limit reached (%1 / %2 fielded or in training)</source>
+        <translation>Limite de filósofos atingido (%1 / %2 em campo ou em treinamento)</translation>
+    </message>
+    <message>
+        <source>Queue is full (%1/%1)</source>
+        <translation>A fila está cheia (%1/%1)</translation>
+    </message>
+    <message>
+        <source>Not enough reserve</source>
+        <translation>Reserva insuficiente</translation>
+    </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>Selecione pelo menos %1 construtores vivos para operar esta máquina de cerco.</translation>
+    </message>
+    <message>
+        <source>The builders are busy. Walls can be planned once they finish, or with another builder squad.</source>
+        <translation>Os construtores estão ocupados. Muralhas podem ser planejadas quando eles terminarem, ou com outra equipe de construtores.</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>Casa</translation>
+    </message>
+    <message>
+        <source>Residential building
+Adds +50 reserve to the nearest barracks</source>
+        <translation>Edifício residencial
+Adiciona +50 de reserva ao quartel mais próximo</translation>
+    </message>
+    <message>
+        <source>Build Home
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Construir casa
+%1
+Custo: %2
+Tempo de construção: %3s</translation>
+    </message>
+    <message>
+        <source>Farm</source>
+        <translation>Fazenda</translation>
+    </message>
+    <message>
+        <source>Grows grain in cycles
+Builders reap it for the food that recruits civilians</source>
+        <translation>Cultiva grãos em ciclos
+Os construtores os ceifam pela comida que recruta civis</translation>
+    </message>
+    <message>
+        <source>Build Farm
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Construir fazenda
+%1
+Custo: %2
+Tempo de construção: %3 s</translation>
+    </message>
+    <message>
+        <source>Build Barracks
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Construir quartel
+%1
+Custo: %2
+Tempo de construção: %3 s</translation>
+    </message>
+    <message>
+        <source>Marketplace</source>
+        <translation>Mercado</translation>
+    </message>
+    <message>
+        <source>Market</source>
+        <translation>Mercado</translation>
+    </message>
+    <message>
+        <source>Trade building
+Buy or sell resources for gold</source>
+        <translation>Edifício comercial
+Compre ou venda recursos por ouro</translation>
+    </message>
+    <message>
+        <source>Build Marketplace
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Construir mercado
+%1
+Custo: %2
+Tempo de construção: %3s</translation>
+    </message>
+    <message>
+        <source>Defense Tower</source>
+        <translation>Torre de defesa</translation>
+    </message>
+    <message>
+        <source>Tower</source>
+        <translation>Torre</translation>
+    </message>
+    <message>
+        <source>Stationary defense structure
+Shoots arrows at enemies</source>
+        <translation>Estrutura de defesa fixa
+Dispara flechas contra inimigos</translation>
+    </message>
+    <message>
+        <source>Build Defense Tower
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Construir torre de defesa
+%1
+Custo: %2
+Tempo de construção: %3s</translation>
+    </message>
+    <message>
+        <source>Temple</source>
+        <translation>Templo</translation>
+    </message>
+    <message>
+        <source>Sanctuary of the nation
+Wide vision and a durable settlement anchor</source>
+        <translation>Santuário da nação
+Ampla visão e uma âncora duradoura para o assentamento</translation>
+    </message>
+    <message>
+        <source>Build Temple
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Construir Templo
+%1
+Custo: %2
+Tempo de construção: %3s</translation>
+    </message>
+    <message>
+        <source>Wall Segment</source>
+        <translation>Segmento de muro</translation>
+    </message>
+    <message>
+        <source>Wall</source>
+        <translation>Muralha</translation>
+    </message>
+    <message>
+        <source>Wooden defensive wall
+Blocks enemy movement</source>
+        <translation>Muro defensivo de madeira
+Bloqueia o movimento inimigo</translation>
+    </message>
+    <message>
+        <source>Build Wall Segment
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Construir segmento de muro
+%1
+Custo: %2
+Tempo de construção: %3s</translation>
+    </message>
+    <message>
+        <source>Wall Gate</source>
+        <translation>Portão de muro</translation>
+    </message>
+    <message>
+        <source>Gate</source>
+        <translation>Portão</translation>
+    </message>
+    <message>
+        <source>Gated opening in a wall
+Opens for your troops and allies</source>
+        <translation>Abertura com portão em um muro
+Abre-se para suas tropas e aliados</translation>
+    </message>
+    <message>
+        <source>Build Wall Gate
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Construir portão de muro
+%1
+Custo: %2
+Tempo de construção: %3s</translation>
+    </message>
+    <message>
+        <source>Ladder</source>
+        <translation>Escada</translation>
+    </message>
+    <message>
+        <source>Leans on the town side of your wall
+Another way up onto the wall walk</source>
+        <translation>Apoia-se no lado interno da sua muralha
+Outro acesso ao adarve</translation>
+    </message>
+    <message>
+        <source>Build Ladder
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Construir escada
+%1
+Custo: %2
+Tempo de construção: %3s</translation>
+    </message>
+    <message>
+        <source>Mercenary Camp</source>
+        <translation>Acampamento mercenário</translation>
+    </message>
+    <message>
+        <source>Mercenaries</source>
+        <translation>Mercenários</translation>
+    </message>
+    <message>
+        <source>Hire Gauls, Iberians, Balearic slingers and Numidian horse for gold
+Every band is paid each minute; also takes in gathered goods</source>
+        <translation>Contrate gauleses, iberos, fundeiros baleares e cavaleiros númidas por ouro
+Cada bando é pago a cada minuto; também recebe bens coletados</translation>
+    </message>
+    <message>
+        <source>Build Mercenary Camp
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Construir acampamento mercenário
+%1
+Custo: %2
+Tempo de construção: %3 s</translation>
+    </message>
+    <message>
+        <source>Elephant Stables</source>
+        <translation>Estábulos de elefantes</translation>
+    </message>
+    <message>
+        <source>Stables</source>
+        <translation>Estábulos</translation>
+    </message>
+    <message>
+        <source>The only place war elephants come from
+Each costs gold and food, at most eight alive</source>
+        <translation>O único lugar de onde vêm os elefantes de guerra
+Cada um custa ouro e comida, no máximo oito vivos</translation>
+    </message>
+    <message>
+        <source>Build Elephant Stables
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Construir estábulos de elefantes
+%1
+Custo: %2
+Tempo de construção: %3 s</translation>
+    </message>
+    <message>
+        <source>Fabrica</source>
+        <translation>Fabrica</translation>
+    </message>
+    <message>
+        <source>The legion&apos;s armoury
+Infantry cost a third less iron; triarii need one</source>
+        <translation>O arsenal da legião
+A infantaria custa um terço a menos de ferro; os triários precisam de uma</translation>
+    </message>
+    <message>
+        <source>Build Fabrica
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Construir Fabrica
+%1
+Custo: %2
+Tempo de construção: %3 s</translation>
+    </message>
+    <message>
+        <source>Castra</source>
+        <translation>Castra</translation>
+    </message>
+    <message>
+        <source>A marching camp
+Takes in gathered goods and heals troops resting inside</source>
+        <translation>Um acampamento de marcha
+Recebe bens coletados e cura as tropas que descansam dentro</translation>
+    </message>
+    <message>
+        <source>Build Castra
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Construir Castra
+%1
+Custo: %2
+Tempo de construção: %3 s</translation>
+    </message>
+    <message>
+        <source>Catapult</source>
+        <translation>Catapulta</translation>
+    </message>
+    <message>
+        <source>Long-range siege weapon
+Effective against structures</source>
+        <translation>Arma de cerco de longo alcance
+Eficaz contra estruturas</translation>
+    </message>
+    <message>
+        <source>Build Catapult
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Construir catapulta
+%1
+Custo: %2
+Tempo de construção: %3s</translation>
+    </message>
+    <message>
+        <source>Ballista</source>
+        <translation>Balista</translation>
+    </message>
+    <message>
+        <source>Precision siege weapon
+Effective against units</source>
+        <translation>Arma de cerco de precisão
+Eficaz contra unidades</translation>
+    </message>
+    <message>
+        <source>Build Ballista
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Construir balista
+%1
+Custo: %2
+Tempo de construção: %3s</translation>
+    </message>
+    <message>
+        <source>Battering Ram</source>
+        <translation>Aríete</translation>
+    </message>
+    <message>
+        <source>Ram</source>
+        <translation>Aríete</translation>
+    </message>
+    <message>
+        <source>Gate-breaking siege engine
+Immune to most arrows</source>
+        <translation>Máquina de cerco quebra-portões
+Imune à maioria das flechas</translation>
+    </message>
+    <message>
+        <source>Build Battering Ram
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Construir aríete
+%1
+Custo: %2
+Tempo de construção: %3s</translation>
+    </message>
+    <message>
+        <source>Siege Tower</source>
+        <translation>Torre de cerco</translation>
+    </message>
+    <message>
+        <source>Docks against an enemy wall
+Infantry beside it climb up and cross</source>
+        <translation>Encosta numa muralha inimiga
+A infantaria ao lado sobe e atravessa</translation>
+    </message>
+    <message>
+        <source>Build Siege Tower
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Construir torre de cerco
+%1
+Custo: %2
+Tempo de construção: %3s</translation>
+    </message>
+</context>
+<context>
+    <name>OrderBook</name>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 m</translation>
+    </message>
+    <message>
+        <source>%1s</source>
+        <translation>%1s</translation>
+    </message>
+    <message>
+        <source>Give it</source>
+        <translation>Dar</translation>
+    </message>
+    <message>
+        <source>Press Guard, then click the ground to hold. Right-click cancels.</source>
+        <translation>Pressione Guarda e clique no chão a ser mantido. Clique direito cancela.</translation>
+    </message>
+    <message>
+        <source>Reach</source>
+        <translation>Alcance</translation>
+    </message>
+    <message>
+        <source>Most guards pursue enemies within %1 of the post, then return.</source>
+        <translation>A maioria dos guardas persegue inimigos em um raio de %1 do posto e depois retorna.</translation>
+    </message>
+    <message>
+        <source>Formation</source>
+        <translation>Formação</translation>
+    </message>
+    <message>
+        <source>Roman swordsmen form a Testudo against arrows from all sides. Carthaginian swordsmen form a Shield Wall against frontal attacks. Protection starts when shields lock.</source>
+        <translation>Os espadachins romanos adotam a formação Testudo contra flechas de todas as direções. Os cartagineses formam uma Muralha de Escudos contra ataques frontais. A proteção começa quando os escudos se encaixam.</translation>
+    </message>
+    <message>
+        <source>Release</source>
+        <translation>Liberar</translation>
+    </message>
+    <message>
+        <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
+        <translation>Pressione Guarda novamente ou ataque. Uma ordem de movimento libera as tropas fora de uma formação de escudos.</translation>
+    </message>
+    <message>
+        <source>Troops</source>
+        <translation>Tropas</translation>
+    </message>
+    <message>
+        <source>Any soldier, and the commander.</source>
+        <translation>Qualquer soldado, e o comandante.</translation>
+    </message>
+    <message>
+        <source>vs Hold</source>
+        <translation>vs Manter</translation>
+    </message>
+    <message>
+        <source>Hold keeps archers and spearmen in place.</source>
+        <translation>Manter faz os arqueiros e lanceiros permanecerem no lugar.</translation>
+    </message>
+    <message>
+        <source>Press Hold. There is nothing to click.</source>
+        <translation>Pressione Manter. Não há nada para clicar.</translation>
+    </message>
+    <message>
+        <source>Stance</source>
+        <translation>Postura</translation>
+    </message>
+    <message>
+        <source>They kneel, strike whatever reaches them, and never pursue.</source>
+        <translation>Ajoelham-se, golpeiam o que os alcança e nunca perseguem.</translation>
+    </message>
+    <message>
+        <source>Dug in</source>
+        <translation>Entrincheirados</translation>
+    </message>
+    <message>
+        <source>Archers reach %1% further and spearmen %2%; both hit %3% harder, take %4% more punishment, and braced spears break a charge.</source>
+        <translation>Os arqueiros alcançam %1% mais e os lanceiros %2%; ambos batem %3% mais forte, aguentam %4% mais, e lanças firmadas quebram uma carga.</translation>
+    </message>
+    <message>
+        <source>Press Hold again, or order a move, attack or Stop. Standing up takes a moment.</source>
+        <translation>Pressione Manter novamente, ou ordene mover, atacar ou Parar. Levantar leva um instante.</translation>
+    </message>
+    <message>
+        <source>Archers and spearmen only.</source>
+        <translation>Apenas arqueiros e lanceiros.</translation>
+    </message>
+    <message>
+        <source>vs Guard</source>
+        <translation>vs Guarda</translation>
+    </message>
+    <message>
+        <source>Guard would chase; Hold trades that for reach and staying power.</source>
+        <translation>Guarda perseguiria; Manter troca isso por alcance e resistência.</translation>
+    </message>
+    <message>
+        <source>Press Patrol, left-click the first waypoint, then left-click the second. Right-click cancels.</source>
+        <translation>Pressione Patrulha, clique com o botão esquerdo no primeiro ponto de rota e depois no segundo. Clique direito cancela.</translation>
+    </message>
+    <message>
+        <source>Route</source>
+        <translation>Rota</translation>
+    </message>
+    <message>
+        <source>They march between the two points for good, attacking whatever crosses the line.</source>
+        <translation>Marcham entre os dois pontos permanentemente, atacando tudo que cruzar a linha.</translation>
+    </message>
+    <message>
+        <source>Any other order, or Stop, clears the route.</source>
+        <translation>Qualquer outra ordem, ou Parar, limpa a rota.</translation>
+    </message>
+    <message>
+        <source>Every soldier and the commander.</source>
+        <translation>Todos os soldados e o comandante.</translation>
+    </message>
+    <message>
+        <source>Effect</source>
+        <translation>Efeito</translation>
+    </message>
+    <message>
+        <source>Nearby troops fight with steadier morale and the commander&apos;s own bonus.</source>
+        <translation>As tropas próximas combatem com moral mais firme e o bônus próprio do comandante.</translation>
+    </message>
+    <message>
+        <source>%1 around the commander, and it moves with him.</source>
+        <translation>%1 ao redor do comandante, e move-se com ele.</translation>
+    </message>
+    <message>
+        <source>Lasts</source>
+        <translation>Dura</translation>
+    </message>
+    <message>
+        <source>Recharge</source>
+        <translation>Recarga</translation>
+    </message>
+    <message>
+        <source>%1 once it fades. A wounded commander cannot call it.</source>
+        <translation>%1 assim que se desfaz. Um comandante ferido não pode invocá-la.</translation>
+    </message>
+    <message>
+        <source>Your own living troops inside the ring; a glow marks each one.</source>
+        <translation>Suas próprias tropas vivas dentro do círculo; um brilho marca cada uma.</translation>
+    </message>
+    <message>
+        <source>Drag to draw the wall, turning to round a corner. Wheel or %1 swaps the corner. Hold Shift to keep drawing.</source>
+        <translation>Arraste para traçar a muralha; vire para fazer um canto. A roda ou %1 troca o canto. Segure Shift para continuar traçando.</translation>
+    </message>
+    <message>
+        <source>Click a straight wall to insert a gate, or click open ground to build one. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>Clique em uma muralha reta para inserir um portão ou em terreno livre para construir um. Use a roda do mouse ou %1 para girá-lo. Segure Shift para posicionar mais.</translation>
+    </message>
+    <message>
+        <source>Click a completed wall to insert a tower, or click open ground to build one.</source>
+        <translation>Clique em uma muralha concluída para inserir uma torre ou em terreno livre para construir uma.</translation>
+    </message>
+    <message>
+        <source>Click behind your wall to lean a ladder on it. Hold Shift to place more.</source>
+        <translation>Clique atrás da sua muralha para encostar uma escada nela. Segure Shift para colocar mais.</translation>
+    </message>
+    <message>
+        <source>Left-click what the builders should work.</source>
+        <translation>Clique com o botão esquerdo no que os construtores devem trabalhar.</translation>
+    </message>
+    <message>
+        <source>Left-click to place. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>Clique esquerdo para posicionar. A roda ou %1 gira. Segure Shift para colocar mais.</translation>
+    </message>
+    <message>
+        <source>Wood only</source>
+        <translation>Apenas madeira</translation>
+    </message>
+    <message>
+        <source>Stone only</source>
+        <translation>Apenas pedra</translation>
+    </message>
+    <message>
+        <source>Iron only</source>
+        <translation>Apenas ferro</translation>
+    </message>
+    <message>
+        <source>Food first</source>
+        <translation>Comida primeiro</translation>
+    </message>
+    <message>
+        <source>Any resource</source>
+        <translation>Qualquer recurso</translation>
+    </message>
+    <message>
+        <source>Click waypoint 1</source>
+        <translation>Clique no ponto 1</translation>
+    </message>
+    <message>
+        <source>Click waypoint 2</source>
+        <translation>Clique no ponto 2</translation>
+    </message>
+    <message>
+        <source>On patrol</source>
+        <translation>Em patrulha</translation>
+    </message>
+    <message>
+        <source>Active %1</source>
+        <translation>Ativa %1</translation>
+    </message>
+    <message>
+        <source>Ready in %1</source>
+        <translation>Pronta em %1</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>Pronto</translation>
+    </message>
+    <message>
+        <source>Holding a spot</source>
+        <translation>Mantendo um ponto</translation>
+    </message>
+    <message>
+        <source>Select troops first</source>
+        <translation>Selecione tropas primeiro</translation>
+    </message>
+    <message>
+        <source>No troops selected</source>
+        <translation>Nenhuma tropa selecionada</translation>
+    </message>
+    <message>
+        <source>Orders ready</source>
+        <translation>Ordens prontas</translation>
+    </message>
+    <message>
+        <source>Patrol: click the second waypoint</source>
+        <translation>Patrulha: clique no segundo ponto</translation>
+    </message>
+    <message>
+        <source>Patrol: click the first waypoint</source>
+        <translation>Patrulha: clique no primeiro ponto</translation>
+    </message>
+    <message>
+        <source>Guard: click the spot to hold</source>
+        <translation>Guarda: clique no ponto a manter</translation>
+    </message>
+    <message>
+        <source>Attack order</source>
+        <translation>Ordem de ataque</translation>
+    </message>
+    <message>
+        <source>Medic order</source>
+        <translation>Ordem de cura</translation>
+    </message>
+    <message>
+        <source>Repair order</source>
+        <translation>Ordem de reparo</translation>
+    </message>
+    <message>
+        <source>Dismantle order</source>
+        <translation>Ordem de desmonte</translation>
+    </message>
+    <message>
+        <source>Collection order</source>
+        <translation>Ordem de coleta</translation>
+    </message>
+    <message>
+        <source>Barracks delivery</source>
+        <translation>Entrega ao quartel</translation>
+    </message>
+    <message>
+        <source>Formation order</source>
+        <translation>Ordem de formação</translation>
+    </message>
+    <message>
+        <source>Rally order</source>
+        <translation>Ordem de reunião</translation>
+    </message>
+    <message>
+        <source>Stop command</source>
+        <translation>Comando de parada</translation>
+    </message>
+    <message>
+        <source>Attack</source>
+        <translation>Atacar</translation>
+    </message>
+    <message>
+        <source>Send the selected troops at one enemy unit or building.</source>
+        <translation>Envia as tropas selecionadas contra uma unidade ou construção inimiga.</translation>
+    </message>
+    <message>
+        <source>Press Attack, then left-click the target. Right-click cancels. A right-click on an enemy does the same thing.</source>
+        <translation>Pressione Atacar e clique com o botão esquerdo no alvo. Clique direito cancela. Um clique direito num inimigo faz o mesmo.</translation>
+    </message>
+    <message>
+        <source>Scope</source>
+        <translation>Abrangência</translation>
+    </message>
+    <message>
+        <source>They chase the target until it dies or you order otherwise.</source>
+        <translation>Perseguem o alvo até ele morrer ou você ordenar outra coisa.</translation>
+    </message>
+    <message>
+        <source>Every fighting unit; healers and builders sit it out.</source>
+        <translation>Toda unidade de combate; curandeiros e construtores ficam de fora.</translation>
+    </message>
+    <message>
+        <source>Attack is not available for the current selection</source>
+        <translation>Atacar não está disponível para a seleção atual</translation>
+    </message>
+    <message>
+        <source>Guard</source>
+        <translation>Guarda</translation>
+    </message>
+    <message>
+        <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
+        <translation>Defenda uma posição. Espadachins romanos e cartagineses erguem os escudos. Eles marcham mais devagar e causam menos dano corpo a corpo.</translation>
+    </message>
+    <message>
+        <source>Guard is not available for the current selection</source>
+        <translation>Guarda não está disponível para a seleção atual</translation>
+    </message>
+    <message>
+        <source>Patrol</source>
+        <translation>Patrulha</translation>
+    </message>
+    <message>
+        <source>March a beat between two points and fight whatever crosses it.</source>
+        <translation>Percorre um trajeto entre dois pontos e combate tudo que o cruzar.</translation>
+    </message>
+    <message>
+        <source>Patrol is not available for the current selection</source>
+        <translation>Patrulha não está disponível para a seleção atual</translation>
+    </message>
+    <message>
+        <source>Medic</source>
+        <translation>Médico</translation>
+    </message>
+    <message>
+        <source>Healers tend nearby allies. Keep them protected from melee.</source>
+        <translation>Os curandeiros cuidam dos aliados próximos. Proteja-os do combate corpo a corpo.</translation>
+    </message>
+    <message>
+        <source>Passive</source>
+        <translation>Passivo</translation>
+    </message>
+    <message>
+        <source>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</source>
+        <translation>Os curandeiros curam automaticamente outros aliados próximos. Um curandeiro recupera menos vida quando é curado por outro curandeiro.</translation>
+    </message>
+    <message>
+        <source>Healers only. Keep them behind the line and they will work.</source>
+        <translation>Apenas curandeiros. Mantenha-os atrás da linha e eles trabalharão.</translation>
+    </message>
+    <message>
+        <source>Healers automatically heal nearby allies. This is passive, not a manual order.</source>
+        <translation>Curandeiros curam aliados próximos automaticamente. Isso é passivo, não uma ordem manual.</translation>
+    </message>
+    <message>
+        <source>Select healer units</source>
+        <translation>Selecione unidades curandeiras</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Parar</translation>
+    </message>
+    <message>
+        <source>Drop everything the selected troops are doing and stand still.</source>
+        <translation>Faz as tropas selecionadas largarem tudo e ficarem paradas.</translation>
+    </message>
+    <message>
+        <source>Clears</source>
+        <translation>Cancela</translation>
+    </message>
+    <message>
+        <source>Movement, the current target, Patrol, Hold, formation and gathering orders.</source>
+        <translation>Movimento, o alvo atual, Patrulha, Manter, formação e ordens de coleta.</translation>
+    </message>
+    <message>
+        <source>Keeps</source>
+        <translation>Mantém</translation>
+    </message>
+    <message>
+        <source>Guard: press Guard again to release troops from their anchor.</source>
+        <translation>Guarda: pressione Guarda novamente para soltar as tropas da âncora.</translation>
+    </message>
+    <message>
+        <source>Hold</source>
+        <translation>Manter</translation>
+    </message>
+    <message>
+        <source>Stand fast. Troops dig in where they are, hit harder and further, and never pursue.</source>
+        <translation>Resistir. As tropas se entrincheiram onde estão, batem mais forte e longe, e nunca perseguem.</translation>
+    </message>
+    <message>
+        <source>Hold is only available to archers and spearmen</source>
+        <translation>Manter só está disponível para arqueiros e lanceiros</translation>
+    </message>
+    <message>
+        <source>Build</source>
+        <translation>Construir</translation>
+    </message>
+    <message>
+        <source>Open the builder&apos;s structure list and place one.</source>
+        <translation>Abre a lista de estruturas do construtor e posiciona uma.</translation>
+    </message>
+    <message>
+        <source>Pick a structure, move the outline onto flat clear ground, scroll or press [ and ] to rotate, left-click to confirm. Right-click cancels.</source>
+        <translation>Escolha uma estrutura, mova o contorno para terreno plano e livre, use a rolagem ou pressione [ e ] para girar e confirme com o clique esquerdo. Clique direito cancela.</translation>
+    </message>
+    <message>
+        <source>Builders only.</source>
+        <translation>Apenas construtores.</translation>
+    </message>
+    <message>
+        <source>Build is only available to builders</source>
+        <translation>Construir só está disponível para construtores</translation>
+    </message>
+    <message>
+        <source>Collect</source>
+        <translation>Coletar</translation>
+    </message>
+    <message>
+        <source>Send a builder to fell a tree, break a boulder, work an ore seam, reap a ripe farm or slaughter a sheep.</source>
+        <translation>Envie um construtor para derrubar uma árvore, quebrar uma rocha, trabalhar um veio de minério, ceifar uma fazenda madura ou abater uma ovelha.</translation>
+    </message>
+    <message>
+        <source>Press Collect, then left-click the node. Right-click cancels.</source>
+        <translation>Pressione Coletar e clique com o botão esquerdo no recurso. Clique direito cancela.</translation>
+    </message>
+    <message>
+        <source>The load only counts once it is dropped at the yard beside a barracks.</source>
+        <translation>A carga só conta depois de descarregada no pátio ao lado de um quartel.</translation>
+    </message>
+    <message>
+        <source>Collect is only available to builders</source>
+        <translation>Coletar só está disponível para construtores</translation>
+    </message>
+    <message>
+        <source>Auto Gather</source>
+        <translation>Coleta Automática</translation>
+    </message>
+    <message>
+        <source>Auto</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <source>Builders keep finding and working the nearest resource on their own.</source>
+        <translation>Os construtores continuam procurando e explorando sozinhos o recurso mais próximo.</translation>
+    </message>
+    <message>
+        <source>Runs until you stop it; any new order cancels it.</source>
+        <translation>Continua até você parar; qualquer nova ordem o cancela.</translation>
+    </message>
+    <message>
+        <source>Pick a resource</source>
+        <translation>Escolha um recurso</translation>
+    </message>
+    <message>
+        <source>Press again to cycle any resource, wood, stone, iron, food, then off.</source>
+        <translation>Pressione de novo para alternar entre qualquer recurso, madeira, pedra, ferro, comida e desligado.</translation>
+    </message>
+    <message>
+        <source>Auto Gather is only available to builders</source>
+        <translation>Coleta Automática só está disponível para construtores</translation>
+    </message>
+    <message>
+        <source>Repair</source>
+        <translation>Reparar</translation>
+    </message>
+    <message>
+        <source>Send a builder to mend one of your damaged buildings.</source>
+        <translation>Envia um construtor para reparar uma de suas construções danificadas.</translation>
+    </message>
+    <message>
+        <source>Press Repair, then left-click the damaged building. Right-click cancels.</source>
+        <translation>Pressione Reparar e clique com o botão esquerdo na construção danificada. Clique direito cancela.</translation>
+    </message>
+    <message>
+        <source>Repair is only available to builders</source>
+        <translation>Reparar só está disponível para construtores</translation>
+    </message>
+    <message>
+        <source>Dismantle</source>
+        <translation>Desmontar</translation>
+    </message>
+    <message>
+        <source>Scrap</source>
+        <translation>Demolir</translation>
+    </message>
+    <message>
+        <source>Send builders to take one of your own buildings apart and get part of its cost back.</source>
+        <translation>Envia construtores para desmontar um edifício seu e recuperar parte do seu custo.</translation>
+    </message>
+    <message>
+        <source>Press Dismantle, then left-click your building. Right-click cancels.</source>
+        <translation>Pressione Desmontar e clique com o botão esquerdo no seu edifício. O direito cancela.</translation>
+    </message>
+    <message>
+        <source>Pays back</source>
+        <translation>Devolve</translation>
+    </message>
+    <message>
+        <source>Part of what it cost, once the work finishes. Calling the crew off pays nothing.</source>
+        <translation>Parte do que custou, quando o trabalho termina. Chamar a equipe de volta não paga nada.</translation>
+    </message>
+    <message>
+        <source>Crew</source>
+        <translation>Equipe</translation>
+    </message>
+    <message>
+        <source>Builders only; up to three of them speed it up.</source>
+        <translation>Apenas construtores; até três aceleram o trabalho.</translation>
+    </message>
+    <message>
+        <source>Dismantle is only available to builders</source>
+        <translation>Desmontar só está disponível para construtores</translation>
+    </message>
+    <message>
+        <source>Split</source>
+        <translation>Dividida</translation>
+    </message>
+    <message>
+        <source>Break the selected squad into two smaller ones so they can work or fight in two places at once.</source>
+        <translation>Divide a unidade selecionada em duas menores, para trabalharem ou lutarem em dois lugares ao mesmo tempo.</translation>
+    </message>
+    <message>
+        <source>Each half</source>
+        <translation>Cada metade</translation>
+    </message>
+    <message>
+        <source>Carries half the men, half the health and does its work at half the speed.</source>
+        <translation>Leva metade dos homens, metade da vida e trabalha na metade da velocidade.</translation>
+    </message>
+    <message>
+        <source>Needs</source>
+        <translation>Requer</translation>
+    </message>
+    <message>
+        <source>A squad of at least four still standing.</source>
+        <translation>Uma unidade com pelo menos quatro homens de pé.</translation>
+    </message>
+    <message>
+        <source>This squad is too small to divide</source>
+        <translation>Esta unidade é pequena demais para dividir</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Juntar-se</translation>
+    </message>
+    <message>
+        <source>Fold squads of the same kind that have lost men back into full-strength ones.</source>
+        <translation>Reúna esquadrões do mesmo tipo que perderam homens em esquadrões completos.</translation>
+    </message>
+    <message>
+        <source>Squads of the same kind standing close together, at least one of them short of men.</source>
+        <translation>Esquadrões do mesmo tipo próximos uns dos outros, pelo menos um deles com baixas.</translation>
+    </message>
+    <message>
+        <source>Result</source>
+        <translation>Resultado</translation>
+    </message>
+    <message>
+        <source>Their men fill whole squads first and any left over stay together as one smaller squad. No man is lost.</source>
+        <translation>Os homens preenchem primeiro esquadrões inteiros e os que sobram formam juntos um esquadrão menor. Nenhum homem é perdido.</translation>
+    </message>
+    <message>
+        <source>Select squads of the same kind that have lost men</source>
+        <translation>Selecione esquadrões do mesmo tipo que perderam homens</translation>
+    </message>
+    <message>
+        <source>Deliver</source>
+        <translation>Entregar</translation>
+    </message>
+    <message>
+        <source>Send civilians to a barracks to refill the reserve it recruits from.</source>
+        <translation>Envia civis a um quartel para repor a reserva de onde ele recruta.</translation>
+    </message>
+    <message>
+        <source>Press Deliver, then left-click a friendly barracks. Right-click cancels.</source>
+        <translation>Pressione Entregar e clique com o botão esquerdo num quartel aliado. Clique direito cancela.</translation>
+    </message>
+    <message>
+        <source>Civilians only; other selected units ignore it.</source>
+        <translation>Apenas civis; as outras unidades selecionadas o ignoram.</translation>
+    </message>
+    <message>
+        <source>Deliver is only available to civilians</source>
+        <translation>Entregar só está disponível para civis</translation>
+    </message>
+    <message>
+        <source>Rally</source>
+        <translation>Reunir</translation>
+    </message>
+    <message>
+        <source>The commander plants a flag and the army marches to it.</source>
+        <translation>O comandante finca uma bandeira e o exército marcha até ela.</translation>
+    </message>
+    <message>
+        <source>Press Rally, then left-click where the flag should stand. He walks there and plants it.</source>
+        <translation>Pressione Reunir e clique com o botão esquerdo onde a bandeira deve ficar. Ele vai até lá e a finca.</translation>
+    </message>
+    <message>
+        <source>Troops near the flag march in; it also steadies wavering men.</source>
+        <translation>As tropas próximas à bandeira acorrem; ela também firma os homens vacilantes.</translation>
+    </message>
+    <message>
+        <source>Needs your commander selected.</source>
+        <translation>Exige seu comandante selecionado.</translation>
+    </message>
+    <message>
+        <source>Select a commander to use rally</source>
+        <translation>Selecione um comandante para usar a reunião</translation>
+    </message>
+    <message>
+        <source>Gate</source>
+        <translation>Portão</translation>
+    </message>
+    <message>
+        <source>Cycle the selected gates: automatic, held open, held shut.</source>
+        <translation>Alterne os portões selecionados: automático, mantido aberto, mantido fechado.</translation>
+    </message>
+    <message>
+        <source>Automatic gates open for your own troops and shut behind them.</source>
+        <translation>Os portões automáticos abrem para suas próprias tropas e fecham atrás delas.</translation>
+    </message>
+    <message>
+        <source>Select one of your own gates.</source>
+        <translation>Selecione um de seus próprios portões.</translation>
+    </message>
+    <message>
+        <source>Select one of your gates to control it</source>
+        <translation>Selecione um dos seus portões para controlá-lo</translation>
+    </message>
+    <message>
+        <source>Roll Stones</source>
+        <translation>Rolar pedras</translation>
+    </message>
+    <message>
+        <source>Stones</source>
+        <translation>Pedras</translation>
+    </message>
+    <message>
+        <source>The men beside the stone cache heave it over the edge. The boulders crash down the slope and crush whatever is climbing it.</source>
+        <translation>Os homens ao lado do depósito de pedras o empurram pela borda. As rochas despencam encosta abaixo e esmagam quem estiver subindo.</translation>
+    </message>
+    <message>
+        <source>Stand troops next to stones your side holds at the top of a hill path, then press Roll Stones when the enemy climbs.</source>
+        <translation>Posicione tropas ao lado de pedras que seu lado controla no alto de uma trilha de colina e pressione Rolar pedras quando o inimigo subir.</translation>
+    </message>
+    <message>
+        <source>The stones roll down the path below the cache. Each cache can be used once.</source>
+        <translation>As pedras rolam pela trilha abaixo do depósito. Cada depósito só pode ser usado uma vez.</translation>
+    </message>
+    <message>
+        <source>The first troops to reach a cache claim it for their side.</source>
+        <translation>As primeiras tropas a chegar a um depósito o tomam para o seu lado.</translation>
+    </message>
+    <message>
+        <source>Move troops next to stones your side holds</source>
+        <translation>Mova tropas para perto de pedras que seu lado controla</translation>
+    </message>
+    <message>
+        <source>Cross by Raft</source>
+        <translation>Atravessar de jangada</translation>
+    </message>
+    <message>
+        <source>Raft</source>
+        <translation>Jangada</translation>
+    </message>
+    <message>
+        <source>The selected troops line up at the river raft and are ferried to the far bank, one unit per trip.</source>
+        <translation>As tropas selecionadas fazem fila na jangada do rio e são levadas à outra margem, uma unidade por viagem.</translation>
+    </message>
+    <message>
+        <source>Bring troops near either bank of a raft crossing, then press Cross by Raft.</source>
+        <translation>Leve tropas para perto de qualquer margem de uma travessia de jangada e pressione Atravessar de jangada.</translation>
+    </message>
+    <message>
+        <source>The raft carries one unit at a time and comes back empty for the next in line.</source>
+        <translation>A jangada leva uma unidade por vez e volta vazia para a próxima da fila.</translation>
+    </message>
+    <message>
+        <source>Men on the water cannot run or close ranks, so every hit lands harder.</source>
+        <translation>Homens sobre a água não podem correr nem cerrar fileiras, então cada golpe acerta com mais força.</translation>
+    </message>
+    <message>
+        <source>Move troops next to a river raft</source>
+        <translation>Mova tropas para perto de uma jangada do rio</translation>
+    </message>
+    <message>
+        <source>Aura</source>
+        <translation>Aura</translation>
+    </message>
+    <message>
+        <source>The commander empowers the troops around him for a while, then must recharge.</source>
+        <translation>O comandante fortalece as tropas ao seu redor por um tempo e depois precisa recarregar.</translation>
+    </message>
+    <message>
+        <source>Select a ready commander to activate the aura</source>
+        <translation>Selecione um comandante pronto para ativar a aura</translation>
+    </message>
+    <message>
+        <source>Lead Commander</source>
+        <translation>Liderar comandante</translation>
+    </message>
+    <message>
+        <source>Lead</source>
+        <translation>Liderar</translation>
+    </message>
+    <message>
+        <source>Step into your commander&apos;s boots to fight and lead troops directly from the battlefield.</source>
+        <translation>Assuma o lugar do seu comandante para lutar e liderar tropas diretamente no campo de batalha.</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>Modo</translation>
+    </message>
+    <message>
+        <source>Switch between the tactical view and fighting as your commander in third person.</source>
+        <translation>Alterne entre a visão tática e o combate em terceira pessoa no controle do comandante.</translation>
+    </message>
+    <message>
+        <source>Return</source>
+        <translation>Voltar</translation>
+    </message>
+    <message>
+        <source>Press %1 again at any time to return to the tactical battle view.</source>
+        <translation>Pressione %1 novamente a qualquer momento para voltar à visão tática da batalha.</translation>
+    </message>
+    <message>
+        <source>Select your commander to take direct control</source>
+        <translation>Selecione seu comandante para controlá-lo diretamente</translation>
+    </message>
+    <message>
+        <source>Form</source>
+        <translation>Form.</translation>
+    </message>
+    <message>
+        <source>Face one troop or arrange several troops into an army formation. Guard and Hold set their stance separately.</source>
+        <translation>Oriente uma tropa ou organize várias em uma formação do exército. Use Guarda e Manter para definir a postura separadamente.</translation>
+    </message>
+    <message>
+        <source>Drag a line to set frontage. The arrow shows the front. With one troop, drag toward the direction to face.</source>
+        <translation>Arraste uma linha para definir a largura da frente. A seta indica a frente. Com uma só tropa, arraste na direção desejada.</translation>
+    </message>
+    <message>
+        <source>Mixed groups</source>
+        <translation>Grupos mistos</translation>
+    </message>
+    <message>
+        <source>Works even when builders or commanders are selected alongside your troops.</source>
+        <translation>Funciona mesmo com construtores ou comandantes selecionados junto às suas tropas.</translation>
+    </message>
+    <message>
+        <source>Select a troop to set its facing or several to form an army</source>
+        <translation>Selecione uma tropa para orientá-la ou várias para formar um exército</translation>
+    </message>
+    <message>
+        <source>Face troop</source>
+        <translation>Orientar tropa</translation>
+    </message>
+    <message>
+        <source>Face</source>
+        <translation>Orientar</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
     </message>
 </context>
 <context>
@@ -13636,706 +13460,10 @@ para ver a prévia</translation>
     </message>
 </context>
 <context>
-    <name>PlacementHintBar</name>
-    <message>
-        <source>Drag to draw the wall, turning to round a corner. Wheel or %1 swaps the corner. Hold Shift to keep drawing.</source>
-        <translation>Arraste para traçar a muralha; vire para fazer um canto. A roda ou %1 troca o canto. Segure Shift para continuar traçando.</translation>
-    </message>
-    <message>
-        <source>Click behind your wall to lean a ladder on it. Hold Shift to place more.</source>
-        <translation>Clique atrás da sua muralha para encostar uma escada nela. Segure Shift para colocar mais.</translation>
-    </message>
-    <message>
-        <source>Left-click what the builders should work.</source>
-        <translation>Clique com o botão esquerdo no que os construtores devem trabalhar.</translation>
-    </message>
-    <message>
-        <source>Left-click to place. Wheel or %1 turns it. Hold Shift to place more.</source>
-        <translation>Clique esquerdo para posicionar. A roda ou %1 gira. Segure Shift para colocar mais.</translation>
-    </message>
-    <message>
-        <source>Placement controls</source>
-        <translation>Controles de posicionamento</translation>
-    </message>
-    <message>
-        <source>%1/%2 walls  •  %3 wood</source>
-        <translation>%1/%2 muralhas  •  %3 madeira</translation>
-    </message>
-    <message>
-        <source>Right-click or Esc cancels. Stop ends work already ordered and refunds it.</source>
-        <translation>Clique direito ou Esc cancela. Parar encerra obras já ordenadas e devolve o custo.</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
-    </message>
-    <message>
-        <source>Click a straight wall to insert a gate, or click open ground to build one. Wheel or %1 turns it. Hold Shift to place more.</source>
-        <translation>Clique em uma muralha reta para inserir um portão ou em terreno livre para construir um. Use a roda do mouse ou %1 para girá-lo. Segure Shift para posicionar mais.</translation>
-    </message>
-    <message>
-        <source>Click a completed wall to insert a tower, or click open ground to build one.</source>
-        <translation>Clique em uma muralha concluída para inserir uma torre ou em terreno livre para construir uma.</translation>
-    </message>
-</context>
-<context>
-    <name>PlayerConfigPanel</name>
-    <message>
-        <source>Select a map</source>
-        <translation>Selecione um mapa</translation>
-    </message>
-    <message>
-        <source>Players (%1)</source>
-        <translation>Jogadores (%1)</translation>
-    </message>
-    <message>
-        <source>Click color/team to cycle</source>
-        <translation>Clique na cor/equipe para alternar</translation>
-    </message>
-    <message>
-        <source>Select a map to configure players</source>
-        <translation>Selecione um mapa para configurar os jogadores</translation>
-    </message>
-    <message>
-        <source>+ Add CPU</source>
-        <translation>+ Adicionar CPU</translation>
-    </message>
-    <message>
-        <source>Add AI player to the game</source>
-        <translation>Adicionar jogador de IA ao jogo</translation>
-    </message>
-    <message>
-        <source>Max players reached</source>
-        <translation>Número máximo de jogadores atingido</translation>
-    </message>
-    <message>
-        <source>%1 slot available</source>
-        <translation>%1 vaga disponível</translation>
-    </message>
-    <message>
-        <source>%1 slots available</source>
-        <translation>%1 vagas disponíveis</translation>
-    </message>
-    <message>
-        <source>(map preview)</source>
-        <translation>(prévia do mapa)</translation>
-    </message>
-    <message>
-        <source>Every slot on this map is taken</source>
-        <translation>Todas as posições deste mapa estão ocupadas</translation>
-    </message>
-</context>
-<context>
     <name>PlayerDefeatWatcher</name>
     <message>
         <source>Player %1</source>
         <translation>Jogador %1</translation>
-    </message>
-</context>
-<context>
-    <name>PlayerListItem</name>
-    <message>
-        <source>Color</source>
-        <translation>Cor</translation>
-    </message>
-    <message>
-        <source>Click to change color</source>
-        <translation>Clique para alterar a cor</translation>
-    </message>
-    <message>
-        <source>Click to change team</source>
-        <translation>Clique para alterar a equipe</translation>
-    </message>
-    <message>
-        <source>Remove player</source>
-        <translation>Remover jogador</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionBarracksQueue</name>
-    <message>
-        <source>%1s</source>
-        <translation>%1s</translation>
-    </message>
-    <message>
-        <source>Idle</source>
-        <translation>Ocioso</translation>
-    </message>
-    <message>
-        <source>Barracks reserve: %1 / %2</source>
-        <translation>Reserva do quartel: %1 / %2</translation>
-    </message>
-    <message>
-        <source>QUEUE</source>
-        <translation>FILA</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionBarracksRoster</name>
-    <message>
-        <source>RECRUIT UNITS</source>
-        <translation>RECRUTAR UNIDADES</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionBuilderSection</name>
-    <message>
-        <source>Catapult</source>
-        <translation>Catapulta</translation>
-    </message>
-    <message>
-        <source>Long-range siege weapon
-Effective against structures</source>
-        <translation>Arma de cerco de longo alcance
-Eficaz contra estruturas</translation>
-    </message>
-    <message>
-        <source>Ballista</source>
-        <translation>Balista</translation>
-    </message>
-    <message>
-        <source>Precision siege weapon
-Effective against units</source>
-        <translation>Arma de cerco de precisão
-Eficaz contra unidades</translation>
-    </message>
-    <message>
-        <source>Defense Tower</source>
-        <translation>Torre de defesa</translation>
-    </message>
-    <message>
-        <source>Stationary defense structure
-Shoots arrows at enemies</source>
-        <translation>Estrutura de defesa fixa
-Dispara flechas contra inimigos</translation>
-    </message>
-    <message>
-        <source>Home</source>
-        <translation>Casa</translation>
-    </message>
-    <message>
-        <source>Residential building
-Adds +50 reserve to the nearest barracks</source>
-        <translation>Edifício residencial
-Adiciona +50 de reserva ao quartel mais próximo</translation>
-    </message>
-    <message>
-        <source>Marketplace</source>
-        <translation>Mercado</translation>
-    </message>
-    <message>
-        <source>Trade building
-Buy or sell resources for gold</source>
-        <translation>Edifício comercial
-Compre ou venda recursos por ouro</translation>
-    </message>
-    <message>
-        <source>Wall Segment</source>
-        <translation>Segmento de muro</translation>
-    </message>
-    <message>
-        <source>Wooden defensive wall
-Blocks enemy movement</source>
-        <translation>Muro defensivo de madeira
-Bloqueia o movimento inimigo</translation>
-    </message>
-    <message>
-        <source>Wall Gate</source>
-        <translation>Portão de muro</translation>
-    </message>
-    <message>
-        <source>Gated opening in a wall
-Opens for your troops and allies</source>
-        <translation>Abertura com portão em um muro
-Abre-se para suas tropas e aliados</translation>
-    </message>
-    <message>
-        <source>Idle</source>
-        <translation>Ocioso</translation>
-    </message>
-    <message>
-        <source>Select a structure to build</source>
-        <translation>Selecione uma estrutura para construir</translation>
-    </message>
-    <message>
-        <source>Cut Tree</source>
-        <translation>Cortar árvore</translation>
-    </message>
-    <message>
-        <source>Collect Stone</source>
-        <translation>Coletar pedra</translation>
-    </message>
-    <message>
-        <source>Collect Iron Ore</source>
-        <translation>Coletar minério de ferro</translation>
-    </message>
-    <message>
-        <source>Task: %1</source>
-        <translation>Tarefa: %1</translation>
-    </message>
-    <message>
-        <source>Building: %1</source>
-        <translation>Construindo: %1</translation>
-    </message>
-    <message>
-        <source>Build Catapult
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Construir catapulta
-%1
-Custo: %2
-Tempo de construção: %3s</translation>
-    </message>
-    <message>
-        <source>Build Ballista
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Construir balista
-%1
-Custo: %2
-Tempo de construção: %3s</translation>
-    </message>
-    <message>
-        <source>Build Defense Tower
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Construir torre de defesa
-%1
-Custo: %2
-Tempo de construção: %3s</translation>
-    </message>
-    <message>
-        <source>Build Home
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Construir casa
-%1
-Custo: %2
-Tempo de construção: %3s</translation>
-    </message>
-    <message>
-        <source>Build Wall Segment
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Construir segmento de muro
-%1
-Custo: %2
-Tempo de construção: %3s</translation>
-    </message>
-    <message>
-        <source>Build Wall Gate
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Construir portão de muro
-%1
-Custo: %2
-Tempo de construção: %3s</translation>
-    </message>
-    <message>
-        <source>Build Marketplace
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Construir mercado
-%1
-Custo: %2
-Tempo de construção: %3s</translation>
-    </message>
-    <message>
-        <source>Temple</source>
-        <translation>Templo</translation>
-    </message>
-    <message>
-        <source>Build Temple
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Construir Templo
-%1
-Custo: %2
-Tempo de construção: %3s</translation>
-    </message>
-    <message>
-        <source>Sanctuary of the nation
-Wide vision and a durable settlement anchor</source>
-        <translation>Santuário da nação
-Ampla visão e uma âncora duradoura para o assentamento</translation>
-    </message>
-    <message>
-        <source>Harvest Grain</source>
-        <translation>Colher grãos</translation>
-    </message>
-    <message>
-        <source>Slaughter Sheep</source>
-        <translation>Abater ovelha</translation>
-    </message>
-    <message>
-        <source>Farm</source>
-        <translation>Fazenda</translation>
-    </message>
-    <message>
-        <source>Build Farm
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Construir fazenda
-%1
-Custo: %2
-Tempo de construção: %3 s</translation>
-    </message>
-    <message>
-        <source>Grows grain in cycles
-Builders reap it for the food that recruits civilians</source>
-        <translation>Cultiva grãos em ciclos
-Os construtores os ceifam pela comida que recruta civis</translation>
-    </message>
-    <message>
-        <source>Battering Ram</source>
-        <translation>Aríete</translation>
-    </message>
-    <message>
-        <source>Gate-breaking siege engine
-Immune to most arrows</source>
-        <translation>Máquina de cerco quebra-portões
-Imune à maioria das flechas</translation>
-    </message>
-    <message>
-        <source>Siege Tower</source>
-        <translation>Torre de cerco</translation>
-    </message>
-    <message>
-        <source>Build Battering Ram
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Construir aríete
-%1
-Custo: %2
-Tempo de construção: %3s</translation>
-    </message>
-    <message>
-        <source>Build Siege Tower
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Construir torre de cerco
-%1
-Custo: %2
-Tempo de construção: %3s</translation>
-    </message>
-    <message>
-        <source>Docks against an enemy wall
-Infantry beside it climb up and cross</source>
-        <translation>Encosta numa muralha inimiga
-A infantaria ao lado sobe e atravessa</translation>
-    </message>
-    <message>
-        <source>Ladder</source>
-        <translation>Escada</translation>
-    </message>
-    <message>
-        <source>Leans on the town side of your wall
-Another way up onto the wall walk</source>
-        <translation>Apoia-se no lado interno da sua muralha
-Outro acesso ao adarve</translation>
-    </message>
-    <message>
-        <source>Build Ladder
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Construir escada
-%1
-Custo: %2
-Tempo de construção: %3s</translation>
-    </message>
-    <message>
-        <source>%1 · %2s</source>
-        <translation>%1 · %2s</translation>
-    </message>
-    <message>
-        <source>Ram</source>
-        <translation>Aríete</translation>
-    </message>
-    <message>
-        <source>Tower</source>
-        <translation>Torre</translation>
-    </message>
-    <message>
-        <source>Wall</source>
-        <translation>Muro</translation>
-    </message>
-    <message>
-        <source>Gate</source>
-        <translation>Portão</translation>
-    </message>
-    <message>
-        <source>Market</source>
-        <translation>Mercado</translation>
-    </message>
-    <message>
-        <source>Mercenary Camp</source>
-        <translation>Acampamento mercenário</translation>
-    </message>
-    <message>
-        <source>Mercenaries</source>
-        <translation>Mercenários</translation>
-    </message>
-    <message>
-        <source>Hire Gauls, Iberians, Balearic slingers and Numidian horse for gold
-Every band is paid each minute; also takes in gathered goods</source>
-        <translation>Contrate gauleses, iberos, fundeiros baleares e cavaleiros númidas por ouro
-Cada bando é pago a cada minuto; também recebe bens coletados</translation>
-    </message>
-    <message>
-        <source>Build Mercenary Camp
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Construir acampamento mercenário
-%1
-Custo: %2
-Tempo de construção: %3 s</translation>
-    </message>
-    <message>
-        <source>Elephant Stables</source>
-        <translation>Estábulos de elefantes</translation>
-    </message>
-    <message>
-        <source>Stables</source>
-        <translation>Estábulos</translation>
-    </message>
-    <message>
-        <source>The only place war elephants come from
-Each costs gold and food, at most eight alive</source>
-        <translation>O único lugar de onde vêm os elefantes de guerra
-Cada um custa ouro e comida, no máximo oito vivos</translation>
-    </message>
-    <message>
-        <source>Build Elephant Stables
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Construir estábulos de elefantes
-%1
-Custo: %2
-Tempo de construção: %3 s</translation>
-    </message>
-    <message>
-        <source>Fabrica</source>
-        <translation>Fabrica</translation>
-    </message>
-    <message>
-        <source>The legion&apos;s armoury
-Infantry cost a third less iron; triarii need one</source>
-        <translation>O arsenal da legião
-A infantaria custa um terço a menos de ferro; os triários precisam de uma</translation>
-    </message>
-    <message>
-        <source>Build Fabrica
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Construir Fabrica
-%1
-Custo: %2
-Tempo de construção: %3 s</translation>
-    </message>
-    <message>
-        <source>Castra</source>
-        <translation>Castra</translation>
-    </message>
-    <message>
-        <source>A marching camp
-Takes in gathered goods and heals troops resting inside</source>
-        <translation>Um acampamento de marcha
-Recebe bens coletados e cura as tropas que descansam dentro</translation>
-    </message>
-    <message>
-        <source>Build Castra
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Construir Castra
-%1
-Custo: %2
-Tempo de construção: %3 s</translation>
-    </message>
-    <message>
-        <source>Building: %1 (+%2 queued)</source>
-        <translation>Construindo: %1 (+%2 na fila)</translation>
-    </message>
-    <message>
-        <source>The builders are busy. A structure you place now joins their queue and is built in order; hold Shift to place several. Walls wait until they finish.</source>
-        <translation>Os construtores estão ocupados. Uma estrutura posicionada agora entra na fila deles e é construída em ordem; segure Shift para posicionar várias. Muralhas esperam até eles terminarem.</translation>
-    </message>
-    <message>
-        <source>Build Barracks
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Construir quartel
-%1
-Custo: %2
-Tempo de construção: %3 s</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionBuildingHeader</name>
-    <message>
-        <source>%1 / %2 health</source>
-        <translation>%1 / %2 de vida</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionConstructionCard</name>
-    <message>
-        <source>reserve</source>
-        <translation>reserva</translation>
-    </message>
-    <message>
-        <source>%1 builders join the crew when construction finishes.</source>
-        <translation>%1 construtores vão integrar a equipe quando a construção terminar.</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionEmptyHint</name>
-    <message>
-        <source>No Barracks</source>
-        <translation>Sem quartel</translation>
-    </message>
-    <message>
-        <source>Select a barracks to recruit units</source>
-        <translation>Selecione um quartel para recrutar unidades</translation>
-    </message>
-    <message>
-        <source>Barracks</source>
-        <translation>Quartéis</translation>
-    </message>
-    <message>
-        <source>Go to Barracks</source>
-        <translation>Ir aos quartéis</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionFarmSection</name>
-    <message>
-        <source>FARM</source>
-        <translation>FAZENDA</translation>
-    </message>
-    <message>
-        <source>Grain ripens every %1s and a builder reaps %2 food from it</source>
-        <translation>Os grãos amadurecem a cada %1 s e um construtor colhe %2 de comida</translation>
-    </message>
-    <message>
-        <source>Ripe</source>
-        <translation>Maduro</translation>
-    </message>
-    <message>
-        <source>%1% grown · %2s</source>
-        <translation>%1 % crescido · %2 s</translation>
-    </message>
-    <message>
-        <source>Select your farm to see its crop.</source>
-        <translation>Selecione sua fazenda para ver a plantação.</translation>
-    </message>
-    <message>
-        <source>A builder is on its way to harvest.</source>
-        <translation>Um construtor está a caminho para colher.</translation>
-    </message>
-    <message>
-        <source>Send a builder with Collect, or leave Auto Gather running.</source>
-        <translation>Envie um construtor com Coletar ou deixe a Coleta automática ativa.</translation>
-    </message>
-    <message>
-        <source>Harvested %1 times so far.</source>
-        <translation>Colhida %1 vezes até agora.</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionHiringSection</name>
-    <message>
-        <source>Upkeep %1 gold a minute - trade brings %2</source>
-        <translation>Manutenção %1 de ouro por minuto; o comércio traz %2</translation>
-    </message>
-    <message>
-        <source>Elephants fielded or in training %1 / %2</source>
-        <translation>Elefantes em campo ou em treinamento: %1 / %2</translation>
-    </message>
-    <message>
-        <source>%1 / %2 queued</source>
-        <translation>%1 / %2 na fila</translation>
-    </message>
-    <message>
-        <source>%1 · %2s</source>
-        <translation>%1 · %2s</translation>
-    </message>
-    <message>
-        <source>%1 gold a minute in upkeep</source>
-        <translation>%1 de ouro por minuto de manutenção</translation>
-    </message>
-    <message>
-        <source>No recruits available here</source>
-        <translation>Nenhuma unidade disponível para recrutamento aqui</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionHomeSection</name>
-    <message>
-        <source>HOME RECRUITMENT</source>
-        <translation>RECRUTAMENTO NA CASA</translation>
-    </message>
-    <message>
-        <source>Available civilians: %1 / %2</source>
-        <translation>Civis disponíveis: %1 / %2</translation>
-    </message>
-    <message>
-        <source>families</source>
-        <translation>famílias</translation>
-    </message>
-    <message>
-        <source>Recruit %1
-Cost: %2
-Build time: %3s
-Civilians walk to a barracks with room and add to its reserve.</source>
-        <translation>Recrutar %1
-Custo: %2
-Tempo de construção: %3 s
-Civis vão a um quartel com espaço e somam à sua reserva.</translation>
-    </message>
-    <message>
-        <source>This home has raised all %1 of its civilians</source>
-        <translation>Esta casa já criou todos os seus %1 civis</translation>
-    </message>
-    <message>
-        <source>Raise and send civilians</source>
-        <translation>Criar e enviar civis</translation>
-    </message>
-    <message>
-        <source>This home raises its civilians while food allows, and they walk to a barracks with room on their own</source>
-        <translation>Esta casa cria seus civis enquanto houver comida, e eles vão sozinhos a um quartel com espaço</translation>
-    </message>
-    <message>
-        <source>On: this home raises its civilians while food allows, and they walk to a barracks with room on their own. Untick to recruit and deliver them yourself.</source>
-        <translation>Ligado: esta casa cria seus civis enquanto houver comida, e eles vão sozinhos a um quartel com espaço. Desmarque para recrutá-los e entregá-los você mesmo.</translation>
-    </message>
-    <message>
-        <source>Off: this home waits for you. Recruit civilians here and send them to a barracks with Deliver.</source>
-        <translation>Desligado: esta casa espera por você. Recrute civis aqui e mande-os a um quartel com Entregar.</translation>
-    </message>
-    <message>
-        <source>HOME  ·  UPGRADED</source>
-        <translation>CASA  ·  APRIMORADA</translation>
-    </message>
-    <message>
-        <source>Research Housing with a philosopher to raise up to %1 civilians here.</source>
-        <translation>Pesquise Habitação com um filósofo para criar até %1 civis aqui.</translation>
     </message>
 </context>
 <context>
@@ -14470,355 +13598,6 @@ Civis vão a um quartel com espaço e somam à sua reserva.</translation>
             <numerusform>Substituir %n muralha · Custo %1 · Recupera %2 · Paga %3</numerusform>
             <numerusform>Substituir %n muralhas · Custo %1 · Recupera %2 · Paga %3</numerusform>
         </translation>
-    </message>
-</context>
-<context>
-    <name>ProductionMarketplaceSection</name>
-    <message>
-        <source>%1 %2</source>
-        <translation>%1 %2</translation>
-    </message>
-    <message>
-        <source>MARKETPLACE</source>
-        <translation>MERCADO</translation>
-    </message>
-    <message>
-        <source>Sell %1 %2 for %3 gold</source>
-        <translation>Vender %1 de %2 por %3 de ouro</translation>
-    </message>
-    <message>
-        <source>· lots of %1</source>
-        <translation>· lotes de %1</translation>
-    </message>
-    <message>
-        <source>Only your own marketplace can trade. Select it to buy or sell.</source>
-        <translation>Só o seu próprio mercado pode negociar. Selecione-o para comprar ou vender.</translation>
-    </message>
-    <message>
-        <source>Buy %1 · %2g</source>
-        <translation>Comprar %1 · %2 o</translation>
-    </message>
-    <message>
-        <source>Sell %1 · +%2g</source>
-        <translation>Vender %1 · +%2 o</translation>
-    </message>
-    <message>
-        <source>Spend %1 gold for %2 %3</source>
-        <translation>Gastar %1 de ouro por %2 de %3</translation>
-    </message>
-    <message>
-        <source>Not enough gold: %1 needed</source>
-        <translation>Ouro insuficiente: %1 necessário</translation>
-    </message>
-    <message>
-        <source>Not enough %1: %2 needed</source>
-        <translation>%1 insuficiente: %2 necessário</translation>
-    </message>
-    <message>
-        <source>ALLIES</source>
-        <translation>ALIADOS</translation>
-    </message>
-    <message>
-        <source>No allies to trade with in this battle.</source>
-        <translation>Não há aliados para negociar nesta batalha.</translation>
-    </message>
-    <message>
-        <source>Send</source>
-        <translation>Enviar</translation>
-    </message>
-    <message>
-        <source>Give %1 %2 to %3</source>
-        <translation>Dar %1 de %2 para %3</translation>
-    </message>
-    <message>
-        <source>Request</source>
-        <translation>Pedir</translation>
-    </message>
-    <message>
-        <source>Ask %1 for %2 %3. A generous commander with plenty to spare says yes; a warlike or poor one keeps it.</source>
-        <translation>Pedir a %1 %2 de %3. Um comandante generoso com sobras dirá sim; um belicoso ou pobre ficará com tudo.</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionPanel</name>
-    <message>
-        <source>Cannot recruit</source>
-        <translation>Não é possível recrutar</translation>
-    </message>
-    <message>
-        <source>Wood</source>
-        <translation>Madeira</translation>
-    </message>
-    <message>
-        <source>Stone</source>
-        <translation>Pedra</translation>
-    </message>
-    <message>
-        <source>Iron</source>
-        <translation>Ferro</translation>
-    </message>
-    <message>
-        <source>%1 %2</source>
-        <translation>%1 %2</translation>
-    </message>
-    <message>
-        <source>Not enough reserve</source>
-        <translation>Reserva insuficiente</translation>
-    </message>
-    <message>
-        <source>reserve</source>
-        <translation>reserva</translation>
-    </message>
-    <message>
-        <source>Recruit %1
-Cost: %2
-Build time: %3s
-Carthage exclusive</source>
-        <translation>Recrutar %1
-Custo: %2
-Tempo de treino: %3s
-Exclusivo de Cartago</translation>
-    </message>
-    <message>
-        <source>Mounted Knight</source>
-        <translation>Cavaleiro montado</translation>
-    </message>
-    <message>
-        <source>Horse Archer</source>
-        <translation>Arqueiro montado</translation>
-    </message>
-    <message>
-        <source>Horse Spearman</source>
-        <translation>Lanceiro montado</translation>
-    </message>
-    <message>
-        <source>War Elephant</source>
-        <translation>Elefante de guerra</translation>
-    </message>
-    <message>
-        <source>Food</source>
-        <translation>Comida</translation>
-    </message>
-    <message>
-        <source>Need %1</source>
-        <translation>Precisa de: %1</translation>
-    </message>
-    <message>
-        <source>Recruit %1
-Cost: %2
-Build time: %3s
-Shift-click queues five, Ctrl-click keeps recruiting</source>
-        <translation>Recrutar %1
-Custo: %2
-Tempo de construção: %3 s
-Shift-clique enfileira cinco, Ctrl-clique continua recrutando</translation>
-    </message>
-    <message>
-        <source>Your marketplace sells iron for gold.</source>
-        <translation>Seu mercado vende ferro por ouro.</translation>
-    </message>
-    <message>
-        <source>Build a marketplace to buy iron with gold.</source>
-        <translation>Construa um mercado para comprar ferro com ouro.</translation>
-    </message>
-    <message>
-        <source>Queue is full (%1/%1)</source>
-        <translation>A fila está cheia (%1/%1)</translation>
-    </message>
-    <message>
-        <source>The builders are busy. Walls can be planned once they finish, or with another builder squad.</source>
-        <translation>Os construtores estão ocupados. Muralhas podem ser planejadas quando eles terminarem, ou com outra equipe de construtores.</translation>
-    </message>
-    <message>
-        <source>Select at least %1 living builders to crew this siege engine.</source>
-        <translation>Selecione pelo menos %1 construtores vivos para operar esta máquina de cerco.</translation>
-    </message>
-    <message>
-        <source>Healer limit reached (%1 / %2 fielded or in training)</source>
-        <translation>Limite de curandeiros atingido (%1 / %2 em campo ou em treinamento)</translation>
-    </message>
-    <message>
-        <source>Healer</source>
-        <translation>Curandeiro</translation>
-    </message>
-    <message>
-        <source>Philosopher</source>
-        <translation>Filósofo</translation>
-    </message>
-    <message>
-        <source>Philosopher limit reached (%1 / %2 fielded or in training)</source>
-        <translation>Limite de filósofos atingido (%1 / %2 em campo ou em treinamento)</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionRallySection</name>
-    <message>
-        <source>Set where newly recruited units will gather.
-Right-click to cancel.</source>
-        <translation>Defina onde as unidades recém-recrutadas vão se reunir.
-Clique com o botão direito para cancelar.</translation>
-    </message>
-    <message>
-        <source>Right-click to cancel</source>
-        <translation>Clique com o botão direito para cancelar</translation>
-    </message>
-    <message>
-        <source>Click Map to Set Rally</source>
-        <translation>Clique no mapa para definir o ponto de reunião</translation>
-    </message>
-    <message>
-        <source>Set Rally Point</source>
-        <translation>Definir ponto de reunião</translation>
-    </message>
-    <message>
-        <source>Select a barracks or temple before setting a rally point.</source>
-        <translation>Selecione um quartel ou templo antes de definir um ponto de reunião.</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionResearchSection</name>
-    <message>
-        <source>RESEARCH</source>
-        <translation>PESQUISA</translation>
-    </message>
-    <message>
-        <source>All upgrades complete</source>
-        <translation>Todas as melhorias concluídas</translation>
-    </message>
-    <message>
-        <source>Idle · %1</source>
-        <translation>Ociosos · %1</translation>
-    </message>
-    <message>
-        <source>Studying</source>
-        <translation>Estudando</translation>
-    </message>
-    <message>
-        <source>Housing</source>
-        <translation>Habitação</translation>
-    </message>
-    <message>
-        <source>Masonry</source>
-        <translation>Alvenaria</translation>
-    </message>
-    <message>
-        <source>%1 → %2 civilians per home</source>
-        <translation>%1 → %2 civis por casa</translation>
-    </message>
-    <message>
-        <source>Other buildings +%1% HP</source>
-        <translation>Demais construções +%1% de vida</translation>
-    </message>
-    <message>
-        <source>Resume · %1s</source>
-        <translation>Retomar · %1 s</translation>
-    </message>
-    <message>
-        <source>Study · %1s</source>
-        <translation>Estudar · %1 s</translation>
-    </message>
-    <message>
-        <source>%1 · %2</source>
-        <translation>%1 · %2</translation>
-    </message>
-    <message>
-        <source>Select another idle philosopher or wait for this study to finish.</source>
-        <translation>Selecione outro filósofo livre ou aguarde a conclusão desta pesquisa.</translation>
-    </message>
-    <message>
-        <source>Upgrade current and future buildings. Alt+%1</source>
-        <translation>Melhora as construções atuais e futuras. Alt+%1</translation>
-    </message>
-    <message>
-        <source>Complete</source>
-        <translation>Concluído</translation>
-    </message>
-    <message>
-        <source>Studying · %1s</source>
-        <translation>Estudando · %1 s</translation>
-    </message>
-    <message>
-        <source>In progress · %1s</source>
-        <translation>Em curso · %1 s</translation>
-    </message>
-    <message>
-        <source>Upgraded</source>
-        <translation>Aprimorado</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionTempleSection</name>
-    <message>
-        <source>Temple reserve: %1 / %2</source>
-        <translation>Reserva do templo: %1 / %2</translation>
-    </message>
-    <message>
-        <source>Healers fielded or in training: %1 / %2</source>
-        <translation>Curandeiros em campo ou em treinamento: %1 / %2</translation>
-    </message>
-    <message>
-        <source>Reserve %1 / %2</source>
-        <translation>Reserva %1 / %2</translation>
-    </message>
-    <message>
-        <source>%1 · %2s</source>
-        <translation>%1 · %2 s</translation>
-    </message>
-    <message>
-        <source>reserve</source>
-        <translation>reserva</translation>
-    </message>
-    <message>
-        <source>Healers automatically tend nearby wounded allies.</source>
-        <translation>Os curandeiros tratam automaticamente os aliados feridos por perto.</translation>
-    </message>
-    <message>
-        <source>Recruit %1 · %2s</source>
-        <translation>Recrutar %1 · %2 s</translation>
-    </message>
-    <message>
-        <source>Shift-click to fill available slots. Ctrl-click to repeat.</source>
-        <translation>Shift+clique para preencher as vagas. Ctrl+clique para repetir.</translation>
-    </message>
-    <message>
-        <source>%1 / %2</source>
-        <translation>%1 / %2</translation>
-    </message>
-    <message>
-        <source>%1 / %2 total</source>
-        <translation>%1 / %2 no total</translation>
-    </message>
-    <message>
-        <source>Philosophers fielded or in training: %1 / %2</source>
-        <translation>Filósofos em campo ou em treinamento: %1 / %2</translation>
-    </message>
-    <message>
-        <source>Cancel philosopher</source>
-        <translation>Cancelar filósofo</translation>
-    </message>
-    <message>
-        <source>Cancel healer</source>
-        <translation>Cancelar curandeiro</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Cancelar</translation>
-    </message>
-    <message>
-        <source>Cancel the latest order for this unit at this temple and stop repeat training. The cost is forfeited.</source>
-        <translation>Cancele a última ordem para esta unidade neste templo e interrompa a repetição do treinamento. O custo não será devolvido.</translation>
-    </message>
-    <message>
-        <source>Deliver civilians to refill the temple reserve.</source>
-        <translation>Envie civis para repor a reserva do templo.</translation>
-    </message>
-    <message>
-        <source>Select a philosopher to start research.</source>
-        <translation>Selecione um filósofo para iniciar a pesquisa.</translation>
-    </message>
-    <message>
-        <source>Researches building upgrades. Hurls thunderbolts when ordered to attack.</source>
-        <translation>Pesquisa melhorias para construções. Lança raios quando recebe ordem de ataque.</translation>
     </message>
 </context>
 <context>
@@ -15095,10 +13874,6 @@ Clique com o botão direito para cancelar.</translation>
         <translation>Acelerar a batalha</translation>
     </message>
     <message>
-        <source>Steps through the speeds shown on the top bar</source>
-        <translation>Percorre as velocidades mostradas na barra superior</translation>
-    </message>
-    <message>
         <source>Slow down the battle</source>
         <translation>Desacelerar a batalha</translation>
     </message>
@@ -15161,10 +13936,6 @@ Clique com o botão direito para cancelar.</translation>
     <message>
         <source>Reset camera</source>
         <translation>Redefinir a câmera</translation>
-    </message>
-    <message>
-        <source>Returns to your own camp at the framing the mission opened with. The top bar has the same button.</source>
-        <translation>Volta ao seu acampamento com o enquadramento com que a missão começou. A barra superior tem o mesmo botão.</translation>
     </message>
     <message>
         <source>Takes priority over anything else on its key while a rally can be placed</source>
@@ -15430,6 +14201,18 @@ Clique com o botão direito para cancelar.</translation>
         <source>Horses stand at the stables of a city. An elephant has to be one of your own.</source>
         <translation>Há cavalos nos estábulos das cidades. O elefante precisa ser um dos seus.</translation>
     </message>
+    <message>
+        <source>Steps through the speeds, from half up to quadruple</source>
+        <translation>Percorre as velocidades, da metade ao quádruplo</translation>
+    </message>
+    <message>
+        <source>Returns to your own camp at the framing the mission opened with.</source>
+        <translation>Volta ao seu acampamento no enquadramento inicial da missão.</translation>
+    </message>
+    <message>
+        <source>Choose a building first</source>
+        <translation>Escolha primeiro um edifício</translation>
+    </message>
 </context>
 <context>
     <name>QuestLog</name>
@@ -15496,21 +14279,6 @@ Clique com o botão direito para cancelar.</translation>
     <message>
         <source>Next target</source>
         <translation>Próximo alvo</translation>
-    </message>
-</context>
-<context>
-    <name>RecruitCard</name>
-    <message>
-        <source>Recruit %1</source>
-        <translation>Recrutar %1</translation>
-    </message>
-    <message>
-        <source>Show unit details</source>
-        <translation>Mostrar detalhes da unidade</translation>
-    </message>
-    <message>
-        <source>Recruiting on repeat. Ctrl-click to stop.</source>
-        <translation>Recrutando em repetição. Ctrl-clique para parar.</translation>
     </message>
 </context>
 <context>
@@ -16049,21 +14817,6 @@ Clique com o botão direito para cancelar.</translation>
     </message>
 </context>
 <context>
-    <name>RpgChampionBar</name>
-    <message>
-        <source>SLAIN</source>
-        <translation>MORTO</translation>
-    </message>
-    <message>
-        <source>GUARD BROKEN</source>
-        <translation>GUARDA QUEBRADA</translation>
-    </message>
-    <message>
-        <source>STAGGERED</source>
-        <translation>ATORDOADO</translation>
-    </message>
-</context>
-<context>
     <name>RpgEquipmentPanel</name>
     <message>
         <source>Already in hand.</source>
@@ -16204,30 +14957,6 @@ Clique com o botão direito para cancelar.</translation>
         <translation>GUARDA QUEBRADA</translation>
     </message>
     <message>
-        <source>HP %1/%2</source>
-        <translation>PV %1/%2</translation>
-    </message>
-    <message>
-        <source>TARGET</source>
-        <translation>ALVO</translation>
-    </message>
-    <message>
-        <source>STAGGERED</source>
-        <translation>CAMBALEANTE</translation>
-    </message>
-    <message>
-        <source>RUSH</source>
-        <translation>INVESTIDA</translation>
-    </message>
-    <message>
-        <source>WIND</source>
-        <translation>FÔLEGO</translation>
-    </message>
-    <message>
-        <source>SPECIAL</source>
-        <translation>ESPECIAL</translation>
-    </message>
-    <message>
         <source>Strike</source>
         <translation>Golpe</translation>
     </message>
@@ -16242,30 +14971,6 @@ Clique com o botão direito para cancelar.</translation>
     <message>
         <source>Army view</source>
         <translation>Visão do exército</translation>
-    </message>
-    <message>
-        <source>%1  ·  %2 to swap</source>
-        <translation>%1  ·  %2 para trocar</translation>
-    </message>
-    <message>
-        <source>BOW</source>
-        <translation>ARCO</translation>
-    </message>
-    <message>
-        <source>BLADE</source>
-        <translation>LÂMINA</translation>
-    </message>
-    <message>
-        <source>AURA</source>
-        <translation>AURA</translation>
-    </message>
-    <message>
-        <source>RALLY</source>
-        <translation>REUNIR</translation>
-    </message>
-    <message>
-        <source>ON</source>
-        <translation>ATIVO</translation>
     </message>
     <message>
         <source>CAMERA  ·  CLOSE</source>
@@ -16292,20 +14997,24 @@ Clique com o botão direito para cancelar.</translation>
         <translation>Puxe e solte para atirar</translation>
     </message>
     <message>
-        <source>Winded</source>
-        <translation>Sem fôlego</translation>
+        <source>Cancel draw</source>
+        <translation>Cancelar disparo</translation>
     </message>
     <message>
-        <source>Stamina</source>
-        <translation>Vigor</translation>
+        <source>Release</source>
+        <translation>Solte</translation>
+    </message>
+    <message>
+        <source>Straining</source>
+        <translation>Fadiga</translation>
+    </message>
+    <message>
+        <source>Release to reset</source>
+        <translation>Solte para tentar de novo</translation>
     </message>
     <message>
         <source>Guard broken</source>
         <translation>Guarda quebrada</translation>
-    </message>
-    <message>
-        <source>Posture</source>
-        <translation>Postura</translation>
     </message>
     <message>
         <source>Take %1</source>
@@ -16380,36 +15089,12 @@ Clique com o botão direito para cancelar.</translation>
         <translation>Correr</translation>
     </message>
     <message>
-        <source>%1 m</source>
-        <translation>%1 m</translation>
-    </message>
-    <message>
-        <source>BASH</source>
-        <translation>GOLPE</translation>
-    </message>
-    <message>
-        <source>Ready</source>
-        <translation>Pronto</translation>
-    </message>
-    <message>
         <source>[%1] Merchant  ·  %2</source>
         <translation>[%1] Mercador  ·  %2</translation>
     </message>
     <message>
-        <source>Level %1</source>
-        <translation>Nível %1</translation>
-    </message>
-    <message>
-        <source>[%1] Skills +%2</source>
-        <translation>[%1] Habilidades +%2</translation>
-    </message>
-    <message>
         <source>LEVEL %1  ·  SKILL POINT EARNED</source>
         <translation>NÍVEL %1  ·  VOCÊ GANHOU UM PONTO DE HABILIDADE</translation>
-    </message>
-    <message>
-        <source>+%1 XP</source>
-        <translation>+%1 XP</translation>
     </message>
     <message>
         <source>Camp smoke</source>
@@ -16448,16 +15133,27 @@ Clique com o botão direito para cancelar.</translation>
         <translation>Esporear</translation>
     </message>
     <message>
-        <source>Elephant</source>
-        <translation>Elefante</translation>
-    </message>
-    <message>
-        <source>Horse</source>
-        <translation>Cavalo</translation>
-    </message>
-    <message>
         <source>NOTHING TO RIDE IN REACH</source>
         <translation>NENHUMA MONTARIA AO ALCANCE</translation>
+    </message>
+    <message>
+        <source>Staggered</source>
+        <translation>Cambaleante</translation>
+    </message>
+</context>
+<context>
+    <name>RpgOpponent</name>
+    <message>
+        <source>Guard</source>
+        <translation>Guarda</translation>
+    </message>
+    <message>
+        <source>Slain</source>
+        <translation>Morto</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
     </message>
 </context>
 <context>
@@ -17615,6 +16311,66 @@ Clique com o botão direito para cancelar.</translation>
     </message>
 </context>
 <context>
+    <name>SquadStone</name>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+</context>
+<context>
+    <name>StateBook</name>
+    <message>
+        <source>All objectives complete</source>
+        <translation>Todos os objetivos concluídos</translation>
+    </message>
+    <message>
+        <source> (%1/%2)</source>
+        <translation> (%1/%2)</translation>
+    </message>
+    <message>
+        <source>Click to look at the objective.</source>
+        <translation>Clique para olhar o objetivo.</translation>
+    </message>
+    <message>
+        <source>Broken</source>
+        <translation>Quebrada</translation>
+    </message>
+    <message>
+        <source>%1 left</source>
+        <translation>Restam %1</translation>
+    </message>
+    <message>
+        <source>Incoming</source>
+        <translation>Chegando</translation>
+    </message>
+    <message>
+        <source>wave %1 of %2</source>
+        <translation>onda %1 de %2</translation>
+    </message>
+    <message>
+        <source>No idle builders</source>
+        <translation>Nenhum construtor ocioso</translation>
+    </message>
+    <message>
+        <source>No production buildings available</source>
+        <translation>Nenhum edifício de produção disponível</translation>
+    </message>
+    <message>
+        <source>Men in the field: %1 of %2.
+Every recruit costs the men in its squad; reserve held at a barracks raises the cap.</source>
+        <translation>Homens em campo: %1 de %2.
+Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o limite.</translation>
+    </message>
+    <message>
+        <source> [You]</source>
+        <translation> [Você]</translation>
+    </message>
+</context>
+<context>
     <name>SystemVoice</name>
     <message>
         <source>The order was excellent. It was given to nobody.</source>
@@ -17689,6 +16445,302 @@ Clique com o botão direito para cancelar.</translation>
     </message>
 </context>
 <context>
+    <name>TroopReport</name>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
+        <source>Attack</source>
+        <translation>Atacar</translation>
+    </message>
+    <message>
+        <source>Range</source>
+        <translation>Alcance</translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation>Velocidade</translation>
+    </message>
+    <message>
+        <source>Strong</source>
+        <translation>Forte</translation>
+    </message>
+    <message>
+        <source>Weak</source>
+        <translation>Fraco</translation>
+    </message>
+    <message>
+        <source>Soldiers</source>
+        <translation>Soldados</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 de %2</translation>
+    </message>
+    <message>
+        <source>Units</source>
+        <translation>Unidades</translation>
+    </message>
+    <message>
+        <source>Health</source>
+        <translation>Vida</translation>
+    </message>
+    <message>
+        <source>Stamina</source>
+        <translation>Vigor</translation>
+    </message>
+    <message>
+        <source>+%1% health · +%2% damage</source>
+        <translation>+%1% de vida · +%2% de dano</translation>
+    </message>
+    <message>
+        <source>Veteran</source>
+        <translation>Veterano</translation>
+    </message>
+    <message>
+        <source>Experience</source>
+        <translation>Experiência</translation>
+    </message>
+    <message>
+        <source>Veterans</source>
+        <translation>Veteranos</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <translation>Ocultos</translation>
+    </message>
+    <message>
+        <source>Hidden in the woods</source>
+        <translation>Escondidos na floresta</translation>
+    </message>
+    <message>
+        <source>%1 hidden in the woods</source>
+        <translation>%1 escondidos na floresta</translation>
+    </message>
+    <message>
+        <source> (mixed)</source>
+        <translation> (misto)</translation>
+    </message>
+    <message>
+        <source>Layout  %1  ·  Stance  %2</source>
+        <translation>Disposição  %1  ·  Postura  %2</translation>
+    </message>
+    <message>
+        <source>Enemy</source>
+        <translation>Inimigo</translation>
+    </message>
+    <message>
+        <source>Yours</source>
+        <translation>Seu</translation>
+    </message>
+    <message>
+        <source>Ally</source>
+        <translation>Aliado</translation>
+    </message>
+    <message>
+        <source>Neutral</source>
+        <translation>Neutro</translation>
+    </message>
+    <message>
+        <source>Testudo</source>
+        <translation>Testudo</translation>
+    </message>
+    <message>
+        <source>Shield Wall</source>
+        <translation>Muralha de Escudos</translation>
+    </message>
+    <message>
+        <source>Wedge</source>
+        <translation>Cunha</translation>
+    </message>
+    <message>
+        <source>Loose order</source>
+        <translation>Ordem aberta</translation>
+    </message>
+    <message>
+        <source>Column</source>
+        <translation>Coluna</translation>
+    </message>
+    <message>
+        <source>Arc</source>
+        <translation>Arco</translation>
+    </message>
+    <message>
+        <source>Shell</source>
+        <translation>Carapaça</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>Círculo</translation>
+    </message>
+    <message>
+        <source>Cluster</source>
+        <translation>Agrupamento</translation>
+    </message>
+    <message>
+        <source>Ranks</source>
+        <translation>Fileiras</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <translation>Mista</translation>
+    </message>
+    <message>
+        <source>Guard</source>
+        <translation>Guarda</translation>
+    </message>
+    <message>
+        <source>Hold</source>
+        <translation>Manter</translation>
+    </message>
+    <message>
+        <source>Free</source>
+        <translation>Livre</translation>
+    </message>
+    <message>
+        <source>Mixed army orders</source>
+        <translation>Ordens distintas do exército</translation>
+    </message>
+    <message>
+        <source>Army order  %1  ·  %2% cohesion</source>
+        <translation>Ordem do exército  %1  ·  %2% de coesão</translation>
+    </message>
+    <message>
+        <source>Mixed orders</source>
+        <translation>Ordens distintas</translation>
+    </message>
+    <message>
+        <source>Order  Moving on guard</source>
+        <translation>Ordem  Marchar em guarda</translation>
+    </message>
+    <message>
+        <source>Order  %1</source>
+        <translation>Ordem  %1</translation>
+    </message>
+    <message>
+        <source>Opening ranks %1%</source>
+        <translation>Abrindo fileiras %1%</translation>
+    </message>
+    <message>
+        <source>Disrupted · Regrouping %1%</source>
+        <translation>Desorganizado · Reagrupando %1%</translation>
+    </message>
+    <message>
+        <source>Troops are changing layouts</source>
+        <translation>As tropas estão mudando de disposição</translation>
+    </message>
+    <message>
+        <source>Raising shields %1% · Cover pending</source>
+        <translation>Erguendo escudos %1% · Ainda sem proteção</translation>
+    </message>
+    <message>
+        <source>Forming up %1%</source>
+        <translation>Formando %1%</translation>
+    </message>
+    <message>
+        <source>Narrowing ranks to pass an obstacle</source>
+        <translation>Estreitando as fileiras para passar por um obstáculo</translation>
+    </message>
+    <message>
+        <source>Shields locked · All-round missile cover, slower march and weaker attacks</source>
+        <translation>Escudos unidos · Proteção contra projéteis de todos os lados, marcha lenta e ataques mais fracos</translation>
+    </message>
+    <message>
+        <source>Shields locked · Strong front, exposed flanks and rear</source>
+        <translation>Escudos unidos · Frente forte, flancos e retaguarda expostos</translation>
+    </message>
+    <message>
+        <source>Narrow leading point, wider ranks behind</source>
+        <translation>Ponta estreita, fileiras mais largas atrás</translation>
+    </message>
+    <message>
+        <source>Wider gaps between soldiers take more ground</source>
+        <translation>Mais espaço entre os soldados exige mais terreno</translation>
+    </message>
+    <message>
+        <source>Guard forms a Testudo against volleys</source>
+        <translation>Com Guarda, a formação Testudo protege contra salvas de flechas</translation>
+    </message>
+    <message>
+        <source>Guard forms a Shield Wall · Face incoming fire</source>
+        <translation>Guarda forma uma Muralha de Escudos · Oriente a frente para os disparos</translation>
+    </message>
+    <message>
+        <source>Upgraded · Up to %1 civilians</source>
+        <translation>Aprimorado · Até %1 civis</translation>
+    </message>
+    <message>
+        <source>Upgraded · +%1% health</source>
+        <translation>Aprimorado · +%1% de vida</translation>
+    </message>
+    <message>
+        <source>Basic</source>
+        <translation>Básico</translation>
+    </message>
+    <message>
+        <source>Basic · Research Housing with a philosopher</source>
+        <translation>Básico · Pesquise Habitação com um filósofo</translation>
+    </message>
+    <message>
+        <source>Basic · Research Masonry with a philosopher</source>
+        <translation>Básico · Pesquise Alvenaria com um filósofo</translation>
+    </message>
+    <message numerus="yes">
+        <source>Defended by %n soldiers nearby</source>
+        <translation>
+            <numerusform>Defendido por %n soldado próximo</numerusform>
+            <numerusform>Defendido por %n soldados próximos</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No troops defending it</source>
+        <translation>Nenhuma tropa o defende</translation>
+    </message>
+    <message>
+        <source>Front guard: none - open to a frontal charge</source>
+        <translation>Guarda frontal: nenhuma – exposto a uma carga frontal</translation>
+    </message>
+    <message>
+        <source>Front guard reduces melee by %1% and arrows by %2%</source>
+        <translation>A guarda frontal reduz o dano corpo a corpo em %1% e o de flechas em %2%</translation>
+    </message>
+    <message>
+        <source>Speed %1%  ·  Melee damage %2%</source>
+        <translation>Velocidade %1%  ·  Dano corpo a corpo %2%</translation>
+    </message>
+    <message>
+        <source>Can be captured: keep your troops beside it, three times its defenders, for %1 s.</source>
+        <translation>Pode ser capturado: mantenha suas tropas ao lado, o triplo dos defensores, por %1 s.</translation>
+    </message>
+    <message>
+        <source>Can be captured: keep your troops beside it for %1 s.</source>
+        <translation>Pode ser capturado: mantenha suas tropas ao lado por %1 s.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Under attack by %n of your units</source>
+        <translation>
+            <numerusform>Sob ataque de %n das suas unidades</numerusform>
+            <numerusform>Sob ataque de %n das suas unidades</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Not engaged by your army</source>
+        <translation>Seu exército não o está atacando</translation>
+    </message>
+    <message numerus="yes">
+        <source>Under attack by %n enemies</source>
+        <translation>
+            <numerusform>Sob ataque de %n inimigo</numerusform>
+            <numerusform>Sob ataque de %n inimigos</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Not under attack</source>
+        <translation>Não está sob ataque</translation>
+    </message>
+</context>
+<context>
     <name>TutorialDirector</name>
     <message>
         <source>stone %1 / %2 · iron %3 / %4</source>
@@ -17719,10 +16771,6 @@ Clique com o botão direito para cancelar.</translation>
         <translation>Isso é um edifício. Em vez disso, clique com o botão esquerdo em um dos soldados perto do seu acampamento.</translation>
     </message>
     <message>
-        <source>A Home costs %1 wood and %2 stone; you have %3 wood and %4 stone. The Build card stays grey until the yard holds enough - send a builder to collect the difference.</source>
-        <translation>Uma casa custa %1 de madeira e %2 de pedra; você tem %3 de madeira e %4 de pedra. O cartão de construção fica cinza até o pátio ter o suficiente: mande um construtor coletar a diferença.</translation>
-    </message>
-    <message>
         <source>A red outline means the site is blocked: too close to another building, on water or on a slope. Move it onto flat, open ground and left-click to confirm. Right-click cancels.</source>
         <translation>Um contorno vermelho significa que o local está bloqueado: perto demais de outro edifício, sobre água ou em uma encosta. Mova-o para terreno plano e livre e confirme com o botão esquerdo. O botão direito cancela.</translation>
     </message>
@@ -17735,24 +16783,12 @@ Clique com o botão direito para cancelar.</translation>
         <translation>Uma Casa cria civis, não soldados. Recrute um civil aqui, selecione-o quando ele sair, pressione Entregar e clique no seu quartel para reabastecer a reserva.</translation>
     </message>
     <message>
-        <source>Recruits come from the barracks. Left-click your barracks to open its production panel on the right.</source>
-        <translation>Os recrutas saem do quartel. Clique com o botão esquerdo no seu quartel para abrir o painel de produção à direita.</translation>
-    </message>
-    <message>
         <source>The barracks has only %1 reserve left to draw on. Every recruit costs reserve; when it runs dry, build Homes - each Home raises families, and a civilian recruited there and sent to the barracks with Deliver refills it.</source>
         <translation>O quartel só tem %1 de reserva restante. Cada recruta custa reserva; quando ela acaba, construa casas: cada casa cria famílias, e um civil recrutado ali e enviado ao quartel com Entregar a repõe.</translation>
     </message>
     <message>
-        <source>A recruit card turns grey when a resource is short: soldiers need wood for shafts and iron for blades. Send a builder to collect more.</source>
-        <translation>Um cartão de recruta fica cinza quando falta um recurso: soldados precisam de madeira para as hastes e ferro para as lâminas. Mande um construtor coletar mais.</translation>
-    </message>
-    <message>
         <source>The raiders are here. Keep your soldiers together near the barracks: spearmen in front, archers behind, and the commander close so his aura reaches them.</source>
         <translation>Os saqueadores chegaram. Mantenha seus soldados juntos perto do quartel: lanceiros na frente, arqueiros atrás e o comandante perto para que a aura dele os alcance.</translation>
-    </message>
-    <message>
-        <source>The Roman raid is on its way. The wave tracker under the top bar counts it down and the minimap marks where it will enter.</source>
-        <translation>O ataque romano está a caminho. O contador de ondas sob a barra superior faz a contagem regressiva e o minimapa marca por onde ele entrará.</translation>
     </message>
     <message>
         <source>The Aura command only appears when your commander is selected. He is the standard-bearer with the crown badge, near the barracks.</source>
@@ -17827,52 +16863,8 @@ Clique com o botão direito para cancelar.</translation>
         <translation>Tome o acampamento romano</translation>
     </message>
     <message>
-        <source>Everything starts with a selection. Left-click a soldier to select it, or hold the left button and drag a box around several. Selected troops show a ring at their feet, and the panel at the bottom lists who is under your command.</source>
-        <translation>Tudo começa com uma seleção. Clique com o botão esquerdo em um soldado para selecioná-lo, ou segure o botão esquerdo e arraste uma caixa em volta de vários. Tropas selecionadas mostram um anel aos pés, e o painel inferior lista quem está sob seu comando.</translation>
-    </message>
-    <message>
-        <source>With troops selected, right-click on the ground to march there. A marker appears where they are headed and the banner above the command grid confirms the order. A rejected order says why it could not be carried out - read the banner when nothing happens.</source>
-        <translation>Com tropas selecionadas, clique com o botão direito no chão para marchar até lá. Um marcador aparece no destino e a faixa acima da grade de comandos confirma a ordem. Uma ordem recusada diz por que não pôde ser cumprida: leia a faixa quando nada acontecer.</translation>
-    </message>
-    <message>
-        <source>A Roman scouting party stands just beyond your tents; the minimap marks enemies in red. Right-click an enemy to attack it, or press Attack and click the target. While your troops fight, the target panel above the command grid tracks the enemy&apos;s health.</source>
-        <translation>Um grupo de batedores romanos está logo além das suas tendas; o minimapa marca inimigos em vermelho. Clique com o botão direito em um inimigo para atacá-lo, ou pressione Atacar e clique no alvo. Enquanto suas tropas lutam, o painel de alvo acima da grade de comandos acompanha a saúde do inimigo.</translation>
-    </message>
-    <message>
-        <source>Wood pays for nearly everything. Select a builder, press Collect and click a tree. The builder fells it, carries the logs to the stone yard beside your barracks, and only when the load is dropped there does the wood counter in the top bar rise. Auto Gather keeps a builder working the nearest nodes on its own.</source>
-        <translation>A madeira paga quase tudo. Selecione um construtor, pressione Coletar e clique em uma árvore. O construtor a derruba, leva as toras ao pátio de pedra ao lado do seu quartel, e só quando a carga é deixada ali o contador de madeira na barra superior sobe. Coleta automática mantém um construtor trabalhando sozinho nos recursos mais próximos.</translation>
-    </message>
-    <message>
         <source>Boulders yield stone for buildings and towers; ore seams yield iron for blades and armour. Both are hauled to the same barracks yard, which fills up as your stores grow. Gold comes with the camp and from trade at a marketplace. Set one builder on the boulders and another on the ore.</source>
         <translation>Rochas dão pedra para edifícios e torres; veios de minério dão ferro para lâminas e armaduras. Ambos são levados ao mesmo pátio do quartel, que se enche conforme seus estoques crescem. O ouro vem com o acampamento e do comércio em um mercado. Coloque um construtor nas rochas e outro no minério.</translation>
-    </message>
-    <message>
-        <source>Select a builder and press Build to open the structure list. Each card shows its cost in wood, stone and gold; a grey card means you cannot afford it yet. Choose Home, then move the outline: green means the ground is flat and clear, red means it is blocked. Scroll to rotate, left-click to confirm. Homes raise the families your barracks will later recruit from.</source>
-        <translation>Selecione um construtor e pressione Construir para abrir a lista de estruturas. Cada cartão mostra o custo em madeira, pedra e ouro; um cartão cinza significa que você ainda não pode pagá-lo. Escolha Casa e mova o contorno: verde significa terreno plano e livre, vermelho significa bloqueado. Role para girar, botão esquerdo para confirmar. As casas criam as famílias das quais seu quartel recrutará depois.</translation>
-    </message>
-    <message>
-        <source>Left-click your barracks and pick a soldier from the production panel. Every recruit costs population and resources: the population comes from the barracks&apos; own pool, shown on the card, and refills when civilians from your Homes are delivered to it. The bar in the top panel shows your army against the map&apos;s population cap.</source>
-        <translation>Clique com o botão esquerdo no seu quartel e escolha um soldado no painel de produção. Cada recruta custa população e recursos: a população vem da reserva própria do quartel, mostrada no cartão, e se repõe quando civis das suas casas são entregues a ele. A barra no painel superior mostra seu exército contra o limite de população do mapa.</translation>
-    </message>
-    <message>
-        <source>One soldier is not an army. Keep recruiting until you field eight - mix spearmen to hold a line with archers to punish whatever charges it. If a card turns grey, the tutorial hint tells you what ran short. New recruits gather at the barracks&apos; rally flag; set one from the production panel.</source>
-        <translation>Um soldado não é um exército. Continue recrutando até ter oito em campo: misture lanceiros para segurar a linha com arqueiros para punir o que avançar contra ela. Se um cartão ficar cinza, a dica do tutorial diz o que faltou. Os novos recrutas se reúnem na bandeira de reunião do quartel; defina uma no painel de produção.</translation>
-    </message>
-    <message>
-        <source>A Roman raid is coming. The wave tracker counts it down and the minimap marks its entry point. Form up near your barracks: spearmen in front, archers behind, and the commander close so his aura reaches them. Break the raid to continue.</source>
-        <translation>Um ataque romano se aproxima. O contador de ondas faz a contagem regressiva e o minimapa marca o ponto de entrada. Entre em formação perto do seu quartel: lanceiros na frente, arqueiros atrás e o comandante perto para que a aura dele os alcance. Repila o ataque para continuar.</translation>
-    </message>
-    <message>
-        <source>Move the view with the arrow keys or WASD, or push the mouse to the screen edge. Scroll to zoom, Q and E rotate, Ctrl with the up and down arrows tilts, and Home returns to your camp. Follow keeps the camera on your selection. Move the camera now.</source>
-        <translation>Mova a visão com as setas ou WASD, ou leve o mouse até a borda da tela. Role para aproximar, Q e E giram, Ctrl com as setas para cima e para baixo inclina, e Home volta ao seu acampamento. Seguir mantém a câmera na sua seleção. Mova a câmera agora.</translation>
-    </message>
-    <message>
-        <source>The top-left buttons pause the battle and set the speed, from half up to quadruple. Space pauses too, and + and - step through the speeds without reaching for the bar. The active speed stays lit while paused, and you can change it there. Change the speed or pause and resume now.</source>
-        <translation>Os botões no canto superior esquerdo pausam a batalha e definem a velocidade, de metade até o quádruplo. A barra de espaço também pausa, e + e - percorrem as velocidades sem recorrer à barra. A velocidade ativa continua destacada durante a pausa e pode ser alterada ali. Mude a velocidade ou pause e retome agora.</translation>
-    </message>
-    <message>
-        <source>The star in the top bar shows your current objective. Press Escape and choose Objectives to read the full briefing: what wins the mission, what loses it, and any optional goals. Open it now, then return to the battle.</source>
-        <translation>A estrela na barra superior mostra seu objetivo atual. Pressione Escape e escolha Objetivos para ler o briefing completo: o que vence a missão, o que a perde e as metas opcionais. Abra-o agora e depois volte à batalha.</translation>
     </message>
     <message>
         <source>You know everything the field will ask of you. The Roman camp lies across the meadow. Gather your army, keep the commander behind the line, and take the camp: kill the Roman commander and the mission is won.</source>
@@ -17943,12 +16935,72 @@ Clique com o botão direito para cancelar.</translation>
         <translation>Aos soldados pode-se dizer como se comportar, e as três ordens não são iguais. Guarda: clique num ponto; eles enfrentam o que se aproximar dele e depois voltam. Manter: não dão um passo, mas alcançam mais longe, batem mais forte e firmam-se contra uma carga — apenas arqueiros e lanceiros. Patrulha: marque dois pontos de rota e eles percorrem o trajeto entre eles, combatendo o que o cruzar. Passe o cursor sobre qualquer uma das três para ler as regras completas e depois dê uma delas aos seus soldados.</translation>
     </message>
     <message>
-        <source>Your commander carries the standard. Troops near him fight with higher morale, and while he is selected two commands appear: Aura empowers every soldier in a ring around him for a stretch and then recharges - the button prints the radius, how long it lasts and how long until it returns - and Rally plants a flag that the army marches to. If he dies, your lines break and the mission is lost - keep him behind the spears. Trigger the Aura now.</source>
-        <translation>Seu comandante carrega o estandarte. As tropas próximas combatem com mais moral e, enquanto ele está selecionado, aparecem duas ordens: Aura fortalece cada soldado num círculo ao seu redor por um tempo e depois recarrega — o botão exibe o raio, quanto dura e quanto falta para voltar — e Reunir finca uma bandeira até a qual o exército marcha. Se ele morrer, suas linhas quebram e a missão é perdida — mantenha-o atrás das lanças. Acione a Aura agora.</translation>
-    </message>
-    <message>
         <source>Your troops shot the scouts on their own: soldiers fight any enemy that comes within reach, even without an order. Right-click an enemy when you want to choose the target yourself.</source>
         <translation>Suas tropas atiraram nos batedores por conta própria: soldados lutam contra qualquer inimigo ao alcance, mesmo sem ordem. Clique com o botão direito em um inimigo quando quiser escolher o alvo você mesmo.</translation>
+    </message>
+    <message>
+        <source>A Home costs %1 wood and %2 stone; you have %3 wood and %4 stone. It stays bare plaster on the wall until the yard holds enough - send a builder to collect the difference.</source>
+        <translation>Uma Casa custa %1 de madeira e %2 de pedra; você tem %3 de madeira e %4 de pedra. Ela fica em gesso nu sobre o muro até o pátio ter o bastante: envie um construtor para coletar o que falta.</translation>
+    </message>
+    <message>
+        <source>Recruits come from the barracks. Left-click your barracks and its recruits line up on the wall.</source>
+        <translation>Os recrutas vêm do quartel. Clique com o botão esquerdo no seu quartel e os recrutas se alinham sobre o muro.</translation>
+    </message>
+    <message>
+        <source>A recruit stands in bare plaster when a resource is short: soldiers need wood for shafts and iron for blades. Send a builder to collect more.</source>
+        <translation>Um recruta fica em gesso nu quando falta um recurso: soldados precisam de madeira para as hastes e ferro para as lâminas. Envie um construtor para coletar mais.</translation>
+    </message>
+    <message>
+        <source>The Roman raid is on its way. The Roman on the wall counts it down and the minimap marks where it will enter.</source>
+        <translation>O ataque romano está a caminho. O romano sobre o muro faz a contagem regressiva e o minimapa marca por onde ele entrará.</translation>
+    </message>
+    <message>
+        <source>Everything starts with a selection. Left-click a soldier to select it, or hold the left button and drag a box around several. Selected troops show a ring at their feet, and they stand on the wall at the foot of the screen as little men: an empty ring there is a man who fell.</source>
+        <translation>Tudo começa com uma seleção. Clique com o botão esquerdo num soldado, ou segure-o e arraste uma caixa em volta de vários. As tropas selecionadas mostram um anel aos pés e ficam como homenzinhos sobre o muro ao pé da tela: um anel vazio ali é um homem que caiu.</translation>
+    </message>
+    <message>
+        <source>With troops selected, right-click on the ground to march there. A marker appears where they are headed, and the men set off at once. When an order cannot be carried out, the reason is written in red above the wall - read it when nothing happens.</source>
+        <translation>Com tropas selecionadas, clique com o botão direito no chão para marchar até lá. Uma marca aparece no destino e os homens partem na hora. Quando uma ordem não pode ser cumprida, o motivo é escrito em vermelho acima do muro: leia-o quando nada acontecer.</translation>
+    </message>
+    <message>
+        <source>A Roman scouting party stands just beyond your tents; the minimap marks enemies in red. Right-click an enemy to attack it, or press Attack and click the target. While your troops fight, their enemy stands on the wall as well, with the men he has left.</source>
+        <translation>Um grupo de batedores romanos está logo além das suas tendas; o minimapa marca os inimigos em vermelho. Clique com o botão direito num inimigo para atacá-lo, ou pressione Atacar e clique no alvo. Enquanto suas tropas lutam, o inimigo delas também fica sobre o muro, com os homens que lhe restam.</translation>
+    </message>
+    <message>
+        <source>Wood pays for nearly everything. Select a builder, press Collect and click a tree. The builder fells it, carries the logs to the stone yard beside your barracks, and only when the load is dropped there does the pile of logs on the wall grow. Auto Gather keeps a builder working the nearest nodes on its own.</source>
+        <translation>A madeira paga quase tudo. Selecione um construtor, pressione Coletar e clique numa árvore. O construtor a derruba, leva as toras ao pátio de pedra ao lado do quartel e, só quando a carga é deixada ali, a pilha de toras sobre o muro cresce. Coleta Automática mantém o construtor trabalhando sozinho nos recursos mais próximos.</translation>
+    </message>
+    <message>
+        <source>Select a builder and press Build: the houses it can raise line up on the wall, each with its price below its name. A house in bare white plaster cannot be had yet, and what is short is written in red. Choose Home, then move the outline: green means the ground is flat and clear, red means it is blocked. Scroll to rotate, left-click to confirm. Homes raise the families your barracks will later recruit from.</source>
+        <translation>Selecione um construtor e pressione Construir: as casas que ele pode erguer se alinham sobre o muro, cada uma com o preço sob o nome. Uma casa em gesso branco nu ainda não está ao seu alcance, e o que falta está escrito em vermelho. Escolha Casa e mova o contorno: verde significa que o chão é plano e livre, vermelho que está bloqueado. A roda gira, o clique esquerdo confirma. As casas criam as famílias de onde seu quartel recrutará depois.</translation>
+    </message>
+    <message>
+        <source>Left-click your barracks and click a soldier on the wall to recruit him. Every recruit costs reserve and resources: the reserve is the barracks&apos; own pool of men, and it refills when civilians from your Homes are delivered to it. The stone with the single soldier counts your men in the field against the most this land can feed.</source>
+        <translation>Clique com o botão esquerdo no seu quartel e depois num soldado sobre o muro para recrutá-lo. Cada recruta custa reserva e recursos: a reserva são os homens do próprio quartel, e ela se repõe quando civis das suas casas são entregues a ele. A pedra com o soldado sozinho conta seus homens no campo contra o máximo que esta terra pode alimentar.</translation>
+    </message>
+    <message>
+        <source>One soldier is not an army. Keep recruiting until you field eight - mix spearmen to hold a line with archers to punish whatever charges it. If a recruit turns to bare plaster, point at him to read what ran short. New recruits gather at the barracks&apos; rally flag; the man with the flag beside them sets it.</source>
+        <translation>Um soldado não é um exército. Continue recrutando até ter oito em campo: misture lanceiros para segurar a linha com arqueiros para castigar quem investir contra ela. Se um recruta virar gesso nu, aponte para ele para ler o que faltou. Os novos recrutas se reúnem na bandeira do quartel; o homem com a bandeira ao lado deles a posiciona.</translation>
+    </message>
+    <message>
+        <source>A Roman raid is coming. A Roman on the wall counts it down and gains his paint as it draws near, and the minimap marks its entry point. Form up near your barracks: spearmen in front, archers behind, and the commander close so his aura reaches them. Break the raid to continue.</source>
+        <translation>Um ataque romano se aproxima. Um romano sobre o muro faz a contagem regressiva e ganha cor conforme ele chega, e o minimapa marca o ponto de entrada. Entre em formação perto do seu quartel: lanceiros na frente, arqueiros atrás e o comandante perto para que a aura dele os alcance. Repila o ataque para continuar.</translation>
+    </message>
+    <message>
+        <source>Your commander carries the standard. Troops near him fight with higher morale, and while he is selected two commands appear: Aura empowers every soldier in a ring around him for a stretch and then recharges - point at it to read how far it reaches, how long it lasts and how long until it returns - and Rally plants a flag that the army marches to. If he dies, your lines break and the mission is lost - keep him behind the spears. Trigger the Aura now.</source>
+        <translation>Seu comandante carrega o estandarte. As tropas próximas combatem com mais moral e, enquanto ele está selecionado, aparecem duas ordens: Aura fortalece cada soldado num círculo ao seu redor por um tempo e depois recarrega — aponte para ela para ler até onde alcança, quanto dura e quanto falta para voltar — e Reunir finca uma bandeira até a qual o exército marcha. Se ele morrer, suas linhas quebram e a missão é perdida — mantenha-o atrás das lanças. Ative a Aura agora.</translation>
+    </message>
+    <message>
+        <source>Move the view with the arrow keys or WASD, or push the mouse to the screen edge. Scroll to zoom, Q and E rotate, Ctrl with the up and down arrows tilts, and Home returns to your camp. More, then Follow, beneath the minimap keeps the camera on your selection. Move the camera now.</source>
+        <translation>Mova a visão com as setas ou WASD, ou leve o mouse à borda da tela. A roda aproxima, Q e E giram, Ctrl com as setas para cima e para baixo inclina, e Home volta ao seu acampamento. Mais e depois Seguir, sob o minimapa, mantém a câmera na sua seleção. Mova a câmera agora.</translation>
+    </message>
+    <message>
+        <source>The words beneath the minimap pause the battle and set the speed, from half up to quadruple. Space pauses too, and + and - step through the speeds without reaching for the wall. You can change the speed while the battle is paused. Change the speed or pause and resume now.</source>
+        <translation>As palavras sob o minimapa pausam a batalha e definem a velocidade, da metade ao quádruplo. Espaço também pausa, e + e - percorrem as velocidades sem ir ao muro. Você pode mudar a velocidade com a batalha pausada. Mude a velocidade, ou pause e retome agora.</translation>
+    </message>
+    <message>
+        <source>Your current objective is written beneath the minimap; click it to look at the place. Press Escape and choose Objectives to read the full briefing: what wins the mission, what loses it, and any optional goals. Open it now, then return to the battle.</source>
+        <translation>Seu objetivo atual está escrito sob o minimapa; clique nele para ver o lugar. Pressione Escape e escolha Objetivos para ler as instruções completas: o que vence a missão, o que a perde e quais objetivos opcionais existem. Abra agora e depois volte à batalha.</translation>
     </message>
 </context>
 <context>
@@ -18930,6 +17982,25 @@ Clique com o botão direito para cancelar.</translation>
     </message>
 </context>
 <context>
+    <name>WallStyle</name>
+    <message>
+        <source>broken</source>
+        <translation>quebrada</translation>
+    </message>
+    <message>
+        <source>almost broken</source>
+        <translation>quase quebrada</translation>
+    </message>
+    <message>
+        <source>cracked</source>
+        <translation>rachada</translation>
+    </message>
+    <message>
+        <source>sound</source>
+        <translation>firme</translation>
+    </message>
+</context>
+<context>
     <name>WaveArchetype</name>
     <message>
         <source>Probing column</source>
@@ -18954,33 +18025,6 @@ Clique com o botão direito para cancelar.</translation>
     <message>
         <source>Elite guard</source>
         <translation>Guarda de elite</translation>
-    </message>
-</context>
-<context>
-    <name>WaveTracker</name>
-    <message>
-        <source>All waves broken</source>
-        <translation>Todas as ondas destroçadas</translation>
-    </message>
-    <message>
-        <source>Incoming</source>
-        <translation>Chegando</translation>
-    </message>
-    <message>
-        <source>Engaged</source>
-        <translation>Em combate</translation>
-    </message>
-    <message>
-        <source>Next wave</source>
-        <translation>Próxima onda</translation>
-    </message>
-    <message>
-        <source>Wave %1 / %2</source>
-        <translation>Onda %1 / %2</translation>
-    </message>
-    <message>
-        <source>%1 left</source>
-        <translation>Restam %1</translation>
     </message>
 </context>
 <context>

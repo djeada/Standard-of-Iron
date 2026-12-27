@@ -1,277 +1,162 @@
 import QtQuick 2.15
-import QtQuick.Controls 2.15
-import QtQuick.Layouts 1.15
+import QtQuick.Window 2.15
 import StandardOfIron 1.0
 import StandardOfIron.Design 1.0 as Design
 
+// The wall of somebody who watches others fight: the map, then every army on a stone of
+// its own nation. The camera follows the one you click.
 Item {
-    id: spectatorRoot
+    id: wall
 
+    required property StateBook facts
+    property bool game_is_paused: false
+    property real current_speed: 1
+    property bool speed_locked: false
     property int selection_tick: 0
-    property int refresh_tick: 0
     property var engine: (typeof game !== 'undefined') ? game : null
 
     signal follow_requested(int owner_id)
+    signal pause_toggled
+    signal speed_changed(real speed)
 
-    function game_ready() {
-        return spectatorRoot.engine !== null && spectatorRoot.engine !== undefined;
+    readonly property real natural_unit: WallStyle.unit_for(Window.height > 0 ? Window.height : 1080)
+    readonly property int most_men: board.length > 4 ? 6 : board.length > 2 ? 12 : 24
+    // What the wall would measure at its natural size, the broken stones at its ends included.
+    readonly property real length: {
+        let total = WallStyle.map_side + 12 + 90;
+        for (const army of wall.board)
+            total += Math.max(WallStyle.length_of(army.name) + 24, 210);
+        return total;
     }
+    readonly property real unit: natural_unit * Math.max(0.6, Math.min(1, wall.width / (wall.length * natural_unit)))
 
-    function followed_owner_id() {
-        if (!spectatorRoot.game_ready())
-            return -1;
-        return spectatorRoot.engine.selected_player_id > 0 ? spectatorRoot.engine.selected_player_id : -1;
-    }
+    readonly property real standing_height: Math.round((WallStyle.stone_height + WallStyle.rise) * unit)
+    readonly property rect map_zone: Qt.rect(map_stone.map_zone.x, row.y + map_stone.map_zone.y, map_stone.map_zone.width, map_stone.map_zone.height)
+    readonly property bool map_drag_active: map_stone.map_drag_active
+
+    readonly property int followed: engine && engine.selected_player_id > 0 ? engine.selected_player_id : -1
+    property var board: []
 
     function contenders() {
-        if (!spectatorRoot.game_ready())
+        if (!wall.engine)
             return [];
-        var owners = spectatorRoot.engine.owner_info;
-        var out = [];
-        for (var i = 0; i < owners.length; ++i) {
-            var owner = owners[i];
-            if (owner.type !== "Player" && owner.type !== "AI")
-                continue;
-            if (owner.is_contender === false)
-                continue;
-            var stats = spectatorRoot.engine.get_player_stats(owner.id);
-            var state = owner.state !== undefined ? owner.state : {};
-            out.push({
+        return wall.engine.owner_info.filter(owner => (owner.type === "Player" || owner.type === "AI") && owner.is_contender !== false).map(owner => {
+                const stats = wall.engine.get_player_stats(owner.id);
+                const state = owner.state || {};
+                return {
                     "ownerId": owner.id,
                     "name": owner.name,
                     "accent": owner.color,
                     "teamId": owner.team_id,
-                    "factionId": owner.nation ? owner.nation : "",
-                    "factionName": owner.nation ? Design.FactionTheme.nameFor(owner.nation) : "",
-                    "manpower": state.manpower !== undefined ? state.manpower : 0,
-                    "manpowerCap": state.manpower_cap !== undefined ? state.manpower_cap : 0,
+                    "nation": owner.nation || "",
+                    "manpower": state.manpower || 0,
+                    "manpowerCap": state.manpower_cap || 0,
                     "kills": stats.enemiesKilled,
                     "losses": stats.losses,
-                    "lossesToWild": stats.lossesToWild !== undefined ? stats.lossesToWild : 0,
+                    "lossesToWild": stats.lossesToWild || 0,
                     "trained": stats.troopsRecruited,
                     "holdings": stats.barracksOwned
-                });
-        }
-        out.sort(function (a, b) {
-                if (a.teamId !== b.teamId)
-                    return a.teamId - b.teamId;
-                return a.ownerId - b.ownerId;
-            });
-        return out;
+                };
+            }).sort((a, b) => a.teamId - b.teamId || a.ownerId - b.ownerId);
     }
-
-    property var board: []
 
     function refresh() {
-        spectatorRoot.board = spectatorRoot.contenders();
+        wall.board = wall.contenders();
     }
 
-    function follow_next(step) {
-        var armies = spectatorRoot.board;
-        if (armies.length === 0)
-            return;
-        var current = spectatorRoot.followed_owner_id();
-        var index = 0;
-        for (var i = 0; i < armies.length; ++i) {
-            if (armies[i].ownerId === current) {
-                index = i;
-                break;
-            }
-        }
-        var next = armies[(index + step + armies.length) % armies.length];
-        spectatorRoot.follow_requested(next.ownerId);
+    function blocks_pointer(px, py) {
+        return px < row.width && py >= row.y;
     }
 
-    onSelection_tickChanged: spectatorRoot.refresh()
-    onRefresh_tickChanged: spectatorRoot.refresh()
-    Component.onCompleted: spectatorRoot.refresh()
+    onEngineChanged: refresh()
+    onSelection_tickChanged: refresh()
+    Component.onCompleted: refresh()
 
     Timer {
         interval: 500
         repeat: true
-        running: spectatorRoot.visible
-        onTriggered: spectatorRoot.refresh()
+        running: wall.visible
+        onTriggered: wall.refresh()
     }
 
-    Design.IronPanel {
-        anchors.fill: parent
-        anchors.margins: Design.Metrics.space8
+    TroopReport {
+        id: report
+    }
 
-        ColumnLayout {
-            anchors.fill: parent
-            anchors.margins: Design.Metrics.space12
-            spacing: Design.Metrics.space8
+    Row {
+        id: row
 
-            RowLayout {
-                Layout.fillWidth: true
-                spacing: Design.Metrics.space12
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        height: Math.round(WallStyle.stone_height * wall.unit)
 
-                Text {
-                    objectName: "spectatorBoardTitle"
-                    text: qsTr("Armies of the field")
-                    color: Design.Theme.textPrimary
-                    font.family: Design.Typography.displayFamily
-                    font.pixelSize: Design.Typography.subheading
-                }
+        MapStone {
+            id: map_stone
 
-                Item {
-                    Layout.fillWidth: true
-                }
-
-                Text {
-                    objectName: "spectatorFollowLabel"
-                    text: qsTr("Following: %1").arg(spectatorRoot.followed_name())
-                    color: Design.Theme.textSecondary
-                    font.pixelSize: Design.Typography.body
-                }
-
-                Design.IronButton {
-                    objectName: "spectatorFollowPrev"
-                    text: "\u25c0"
-                    accessibleName: qsTr("Follow the previous army")
-                    onClicked: spectatorRoot.follow_next(-1)
-                }
-
-                Design.IronButton {
-                    objectName: "spectatorFollowNext"
-                    text: "\u25b6"
-                    accessibleName: qsTr("Follow the next army")
-                    onClicked: spectatorRoot.follow_next(1)
-                }
+            objectName: "mapStone"
+            unit: wall.unit
+            nation: wall.board.length > 0 ? wall.board[0].nation : ""
+            facts: wall.facts
+            game_is_paused: wall.game_is_paused
+            current_speed: wall.current_speed
+            speed_locked: wall.speed_locked
+            words: qsTr("You are watching")
+            live: false
+            onPause_toggled: wall.pause_toggled()
+            onSpeed_changed: function (speed) {
+                wall.speed_changed(speed);
             }
+        }
 
-            GridView {
-                id: board_view
+        Repeater {
+            // By number: the stones stay while the figures on them change.
+            model: wall.board.length
 
-                readonly property int columns: spectatorRoot.board.length > 2 ? 2 : 1
-                readonly property bool compact: board_view.columns > 1
-                readonly property real name_min_width: Design.A11y.scaled(board_view.compact ? 130 : 150)
+            delegate: SquadStone {
+                id: army_stone
 
-                readonly property real row_reserved: Design.Metrics.space8 + Design.A11y.scaled(board_view.compact ? 120 + 100 + 150 : 130 + 120 + 100 + 110 + 150) + (board_view.compact ? 5 : 7) * (board_view.compact ? Design.Metrics.space8 : Design.Metrics.space12) + Design.Metrics.space8 * 2 + Design.Metrics.space4
+                required property int index
+                readonly property var army: wall.board[index] || ({})
+                readonly property bool beaten: army.manpower === 0 && army.holdings === 0
 
-                readonly property real widest_name: name_probe.implicitWidth
-                readonly property real name_width: Math.max(board_view.name_min_width, Math.min(board_view.widest_name + Design.Metrics.space4, board_view.cellWidth - board_view.row_reserved))
+                objectName: "armyStone_" + index
+                unit: wall.unit
+                nation: army.nation || ""
+                pattern: index + 1
+                least_width: Math.max(210, least_width_of(most_men))
+                most_men: wall.most_men
+                chosen: army.ownerId === wall.followed
+                possible: !beaten
+                group: ({
+                        "typeKey": "swordsman",
+                        "name": army.name,
+                        "nation": army.nation,
+                        "soldiers": army.manpower,
+                        "maxSoldiers": army.manpowerCap
+                    })
+                about: beaten ? qsTr("This army is beaten.") : qsTr("Click to follow this army.")
+                tooltip.summary: army.nation ? Design.FactionTheme.nameFor(army.nation) : ""
+                tooltip.details: tooltip.visible ? [report.fact(qsTr("Men"), qsTr("%1 of %2").arg(army.manpower).arg(army.manpowerCap)), report.fact(qsTr("Barracks"), army.holdings), report.fact(qsTr("Recruited"), army.trained), report.fact(qsTr("Enemies killed"), army.kills), report.fact(qsTr("Men lost"), army.lossesToWild > 0 ? qsTr("%1, of them %2 to beasts and the dead").arg(army.losses).arg(army.lossesToWild) : army.losses)] : []
+                tooltip.status: about
+                onTaken: wall.follow_requested(army.ownerId)
 
-                Text {
-                    id: name_probe
-
-                    visible: false
-                    text: spectatorRoot.board.map(function (army) {
-                            return army.name;
-                        }).join("\n")
-                    font.pixelSize: Design.Typography.body
-                }
-
-                objectName: "spectatorBoard"
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                clip: true
-                cellWidth: Math.floor(board_view.width / board_view.columns)
-                cellHeight: Design.A11y.scaled(34) + Design.Metrics.space4
-                model: spectatorRoot.board
-                boundsBehavior: Flickable.StopAtBounds
-
-                ScrollBar.vertical: Design.IronScrollBar {
-                    objectName: "spectatorBoardScrollBar"
-                }
-
-                delegate: Item {
-                    objectName: "spectatorArmyRow"
-
-                    property var army: modelData
-                    readonly property bool followed: army.ownerId === spectatorRoot.followed_owner_id()
-
-                    width: board_view.cellWidth - (board_view.compact ? Design.Metrics.space4 : 0)
-                    opacity: army.manpower === 0 && army.holdings === 0 ? 0.45 : 1
-                    height: Design.A11y.scaled(34)
-
-                    Design.IronRowFace {
-                        anchors.fill: parent
-                        visible: followed || row_mouse.containsMouse
-                        selected: followed
-                        hovered: row_mouse.containsMouse
-                    }
-
-                    MouseArea {
-                        id: row_mouse
-
-                        anchors.fill: parent
-                        hoverEnabled: true
-                        onClicked: spectatorRoot.follow_requested(army.ownerId)
-                    }
-
-                    RowLayout {
-                        anchors.fill: parent
-                        anchors.leftMargin: Design.Metrics.space8
-                        anchors.rightMargin: Design.Metrics.space8
-                        spacing: board_view.compact ? Design.Metrics.space8 : Design.Metrics.space12
-
-                        Rectangle {
-                            Layout.preferredWidth: Design.Metrics.space8
-                            Layout.preferredHeight: parent.height - Design.Metrics.space8
-                            color: army.accent
-                        }
-
-                        Text {
-                            objectName: "spectatorArmyName"
-                            Layout.preferredWidth: board_view.name_width
-                            text: army.name
-                            elide: Text.ElideRight
-                            color: Design.Theme.textPrimary
-                            font.pixelSize: Design.Typography.body
-                        }
-
-                        Text {
-                            Layout.preferredWidth: Design.A11y.scaled(130)
-                            visible: !board_view.compact
-                            text: army.factionName
-                            elide: Text.ElideRight
-                            color: Design.Theme.textDisabled
-                            font.pixelSize: Design.Typography.caption
-                        }
-
-                        Text {
-                            objectName: "spectatorArmyManpower"
-                            Layout.preferredWidth: Design.A11y.scaled(120)
-                            text: qsTr("Manpower %1/%2").arg(army.manpower).arg(army.manpowerCap)
-                            color: Design.Theme.textSecondary
-                            font.pixelSize: Design.Typography.caption
-                        }
-
-                        Text {
-                            Layout.preferredWidth: Design.A11y.scaled(100)
-                            text: qsTr("Holdings %1").arg(army.holdings)
-                            color: Design.Theme.textSecondary
-                            font.pixelSize: Design.Typography.caption
-                        }
-
-                        Text {
-                            Layout.preferredWidth: Design.A11y.scaled(110)
-                            visible: !board_view.compact
-                            text: qsTr("Trained %1").arg(army.trained)
-                            color: Design.Theme.textSecondary
-                            font.pixelSize: Design.Typography.caption
-                        }
-
-                        Text {
-                            Layout.fillWidth: true
-                            text: army.lossesToWild > 0 ? qsTr("Kills %1  Losses %2 (%3 wild)").arg(army.kills).arg(army.losses).arg(army.lossesToWild) : qsTr("Kills %1  Losses %2").arg(army.kills).arg(army.losses)
-                            elide: Text.ElideRight
-                            color: Design.Theme.textSecondary
-                            font.pixelSize: Design.Typography.caption
-                        }
-                    }
+                // The colour by which the army is known in the field and on the map.
+                Rectangle {
+                    parent: army_stone
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    y: Math.round((WallStyle.stone_height - 7) * wall.unit)
+                    width: parent.width - 20 * wall.unit
+                    height: Math.max(3, Math.round(5 * wall.unit))
+                    color: army_stone.army.accent || "transparent"
                 }
             }
         }
     }
 
-    function followed_name() {
-        var current = spectatorRoot.followed_owner_id();
-        for (var i = 0; i < spectatorRoot.board.length; ++i) {
-            if (spectatorRoot.board[i].ownerId === current)
-                return spectatorRoot.board[i].name;
-        }
-        return qsTr("the whole field");
+    WallEnd {
+        anchors.bottom: parent.bottom
+        anchors.left: row.right
+        unit: wall.unit
+        nation: wall.board.length > 0 ? wall.board[wall.board.length - 1].nation : ""
     }
 }

@@ -271,69 +271,6 @@
     </message>
 </context>
 <context>
-    <name>BarracksProductionView</name>
-    <message>
-        <source>Barracks production queue</source>
-        <translation>Barracks production queue</translation>
-    </message>
-    <message>
-        <source>BARRACKS</source>
-        <translation>BARRACKS</translation>
-    </message>
-    <message>
-        <source>Reserve %1 / %2</source>
-        <translation>Reserve %1 / %2</translation>
-    </message>
-    <message>
-        <source>Recruiting now</source>
-        <translation>Recruiting now</translation>
-    </message>
-    <message>
-        <source>Queued unit %1</source>
-        <translation>Queued unit %1</translation>
-    </message>
-    <message>
-        <source>Set where newly recruited units will gather</source>
-        <translation>Set where newly recruited units will gather</translation>
-    </message>
-    <message>
-        <source>Set barracks rally point</source>
-        <translation>Set barracks rally point</translation>
-    </message>
-    <message>
-        <source>Select a barracks before setting a rally point</source>
-        <translation>Select a barracks before setting a rally point</translation>
-    </message>
-    <message>
-        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
-        <translation>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</translation>
-    </message>
-    <message>
-        <source>Men this barracks still holds. Every recruit spends the men in its squad; civilians raised at a Home deliver more.</source>
-        <translation>Men this barracks still holds. Every recruit spends the men in its squad; civilians raised at a Home deliver more.</translation>
-    </message>
-    <message>
-        <source>Free queue slot: up to %1 recruits can wait in line</source>
-        <translation>Free queue slot: up to %1 recruits can wait in line</translation>
-    </message>
-    <message>
-        <source>Call allies</source>
-        <translation>Call allies</translation>
-    </message>
-    <message>
-        <source>Ask allies to defend this barracks.</source>
-        <translation>Ask allies to defend this barracks.</translation>
-    </message>
-    <message>
-        <source>Levy in %1s</source>
-        <translation>Levy in %1s</translation>
-    </message>
-    <message>
-        <source>%1 · %2% (%3s)</source>
-        <translation>%1 · %2% (%3s)</translation>
-    </message>
-</context>
-<context>
     <name>BattleReportLayout</name>
     <message>
         <source>Return to Menu</source>
@@ -664,16 +601,8 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Left-click jumps the camera there; right-click sends the selection there.</translation>
     </message>
     <message>
-        <source>Top bar button</source>
-        <translation>Top bar button</translation>
-    </message>
-    <message>
         <source>Follow selection</source>
         <translation>Follow selection</translation>
-    </message>
-    <message>
-        <source>Follow button, top bar</source>
-        <translation>Follow button, top bar</translation>
     </message>
     <message>
         <source>Keeps the camera on whatever you have selected until you switch it off.</source>
@@ -712,12 +641,20 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Raises the camera towards an overhead view or lowers it towards the horizon. Hold Shift to tilt further.</translation>
     </message>
     <message>
-        <source>%1, or the Reset button in the top bar</source>
-        <translation>%1, or the Reset button in the top bar</translation>
-    </message>
-    <message>
         <source>Returns the view to your own camp, framed the way the battle opened.</source>
         <translation>Returns the view to your own camp, framed the way the battle opened.</translation>
+    </message>
+    <message>
+        <source>More, Follow</source>
+        <translation>More, Follow</translation>
+    </message>
+    <message>
+        <source>More, then Follow, beneath the minimap</source>
+        <translation>More, then Follow, beneath the minimap</translation>
+    </message>
+    <message>
+        <source>%1, or More and then To the camp</source>
+        <translation>%1, or More and then To the camp</translation>
     </message>
 </context>
 <context>
@@ -887,26 +824,85 @@ This may be a skirmish, or objectives have not been configured.</translation>
     </message>
 </context>
 <context>
+    <name>CampaignOrders</name>
+    <message>
+        <source>To win, do all of this</source>
+        <translation>To win, do all of this</translation>
+    </message>
+    <message>
+        <source>To win, do one of these</source>
+        <translation>To win, do one of these</translation>
+    </message>
+    <message>
+        <source>If you can</source>
+        <translation>If you can</translation>
+    </message>
+    <message>
+        <source>How it can be lost</source>
+        <translation>How it can be lost</translation>
+    </message>
+    <message>
+        <source>Your army</source>
+        <translation>Your army</translation>
+    </message>
+    <message>
+        <source>In command</source>
+        <translation>In command</translation>
+    </message>
+    <message>
+        <source>Against you</source>
+        <translation>Against you</translation>
+    </message>
+    <message>
+        <source>What really happened</source>
+        <translation>What really happened</translation>
+    </message>
+</context>
+<context>
     <name>CampaignScreen</name>
     <message>
-        <source>Campaign</source>
-        <translation>Campaign</translation>
+        <source>%1, won on %2</source>
+        <translation>%1, won on %2</translation>
     </message>
     <message>
-        <source>← Back</source>
-        <translation>← Back</translation>
+        <source>Orders</source>
+        <translation>Orders</translation>
     </message>
     <message>
-        <source>Campaign Chronicle</source>
-        <translation>Campaign Chronicle</translation>
+        <source>Record</source>
+        <translation>Record</translation>
     </message>
     <message>
-        <source>Progress</source>
-        <translation>Progress</translation>
+        <source>Keep this match’s command log on this device.</source>
+        <translation>Keep this match’s command log on this device.</translation>
     </message>
     <message>
-        <source>%1 / %2</source>
-        <translation>%1 / %2</translation>
+        <source>Enter</source>
+        <translation>Enter</translation>
+    </message>
+    <message>
+        <source>Fight again</source>
+        <translation>Fight again</translation>
+    </message>
+    <message>
+        <source>Start</source>
+        <translation>Start</translation>
+    </message>
+    <message>
+        <source>Win the battles before this one first.</source>
+        <translation>Win the battles before this one first.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Back</translation>
+    </message>
+    <message>
+        <source>With camera and selection</source>
+        <translation>With camera and selection</translation>
+    </message>
+    <message>
+        <source>Save the camera, selections and pointer in a separate file beside the match.</source>
+        <translation>Save the camera, selections and pointer in a separate file beside the match.</translation>
     </message>
 </context>
 <context>
@@ -994,10 +990,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
 <context>
     <name>ChatPanel</name>
     <message>
-        <source>Write a message…</source>
-        <translation>Write a message…</translation>
-    </message>
-    <message>
         <source>No messages yet.</source>
         <translation>No messages yet.</translation>
     </message>
@@ -1008,6 +1000,10 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>Send</source>
         <translation>Send</translation>
+    </message>
+    <message>
+        <source>Message…</source>
+        <translation>Message…</translation>
     </message>
 </context>
 <context>
@@ -2793,6 +2789,125 @@ This may be a skirmish, or objectives have not been configured.</translation>
     </message>
 </context>
 <context>
+    <name>CommanderWall</name>
+    <message>
+        <source>Head wounded: his guard recovers slowly</source>
+        <translation>Head wounded: his guard recovers slowly</translation>
+    </message>
+    <message>
+        <source>Body wounded: he tires sooner</source>
+        <translation>Body wounded: he tires sooner</translation>
+    </message>
+    <message>
+        <source>Arm wounded: weaker blows</source>
+        <translation>Arm wounded: weaker blows</translation>
+    </message>
+    <message>
+        <source>Leg wounded: slower stride</source>
+        <translation>Leg wounded: slower stride</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 of %2</translation>
+    </message>
+    <message>
+        <source>+%1 XP</source>
+        <translation>+%1 XP</translation>
+    </message>
+    <message>
+        <source>Level %1</source>
+        <translation>Level %1</translation>
+    </message>
+    <message>
+        <source>Guard</source>
+        <translation>Guard</translation>
+    </message>
+    <message>
+        <source>Winded</source>
+        <translation>Winded</translation>
+    </message>
+    <message>
+        <source>Stamina</source>
+        <translation>Stamina</translation>
+    </message>
+    <message>
+        <source>used up</source>
+        <translation>used up</translation>
+    </message>
+    <message>
+        <source>a quarter</source>
+        <translation>a quarter</translation>
+    </message>
+    <message>
+        <source>half</source>
+        <translation>half</translation>
+    </message>
+    <message>
+        <source>three quarters</source>
+        <translation>three quarters</translation>
+    </message>
+    <message>
+        <source>full</source>
+        <translation>full</translation>
+    </message>
+    <message>
+        <source>Elephant</source>
+        <translation>Elephant</translation>
+    </message>
+    <message>
+        <source>Horse</source>
+        <translation>Horse</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
+        <source>[%1] Skills +%2</source>
+        <translation>[%1] Skills +%2</translation>
+    </message>
+    <message>
+        <source>Special</source>
+        <translation>Special</translation>
+    </message>
+    <message>
+        <source>Rush</source>
+        <translation>Rush</translation>
+    </message>
+    <message>
+        <source>Wind</source>
+        <translation>Wind</translation>
+    </message>
+    <message>
+        <source>Rally</source>
+        <translation>Rally</translation>
+    </message>
+    <message>
+        <source>Aura</source>
+        <translation>Aura</translation>
+    </message>
+    <message>
+        <source>Bash</source>
+        <translation>Bash</translation>
+    </message>
+    <message>
+        <source>%1, for %2 s</source>
+        <translation>%1, for %2 s</translation>
+    </message>
+    <message>
+        <source>%1, in %2 s</source>
+        <translation>%1, in %2 s</translation>
+    </message>
+    <message>
+        <source>Blade</source>
+        <translation>Blade</translation>
+    </message>
+    <message>
+        <source>Bow</source>
+        <translation>Bow</translation>
+    </message>
+</context>
+<context>
     <name>Commanders</name>
     <message>
         <source>Quintus Fabius Maximus</source>
@@ -3500,13 +3615,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
     </message>
 </context>
 <context>
-    <name>CompletedDifficultyChip</name>
-    <message>
-        <source>Cleared on %1</source>
-        <translation>Cleared on %1</translation>
-    </message>
-</context>
-<context>
     <name>ComponentGallery</name>
     <message>
         <source>Iron and Ember</source>
@@ -3557,56 +3665,12 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Selected</translation>
     </message>
     <message>
-        <source>Orders</source>
-        <translation>Orders</translation>
-    </message>
-    <message>
-        <source>Attack</source>
-        <translation>Attack</translation>
-    </message>
-    <message>
-        <source>Guard</source>
-        <translation>Guard</translation>
-    </message>
-    <message>
-        <source>Patrol</source>
-        <translation>Patrol</translation>
-    </message>
-    <message>
-        <source>Rally</source>
-        <translation>Rally</translation>
-    </message>
-    <message>
-        <source>Build</source>
-        <translation>Build</translation>
-    </message>
-    <message>
-        <source>Build is only available to builders</source>
-        <translation>Build is only available to builders</translation>
-    </message>
-    <message>
         <source>Faction skins</source>
         <translation>Faction skins</translation>
     </message>
     <message>
         <source>Selection</source>
         <translation>Selection</translation>
-    </message>
-    <message>
-        <source>Roman Spearmen ×24</source>
-        <translation>Roman Spearmen ×24</translation>
-    </message>
-    <message>
-        <source>Defense formation</source>
-        <translation>Defense formation</translation>
-    </message>
-    <message>
-        <source>Spearmen</source>
-        <translation>Spearmen</translation>
-    </message>
-    <message>
-        <source>Archers</source>
-        <translation>Archers</translation>
     </message>
     <message>
         <source>Inputs</source>
@@ -3677,40 +3741,12 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Supply route restored</translation>
     </message>
     <message>
-        <source>Unit activities</source>
-        <translation>Unit activities</translation>
-    </message>
-    <message>
         <source>A collapsible block of detail. The unit panel stacks one per topic.</source>
         <translation>A collapsible block of detail. The unit panel stacks one per topic.</translation>
     </message>
     <message>
         <source>In the field</source>
         <translation>In the field</translation>
-    </message>
-    <message>
-        <source>Anchor troops to a spot. They step out to meet what comes near, then walk back.</source>
-        <translation>Anchor troops to a spot. They step out to meet what comes near, then walk back.</translation>
-    </message>
-    <message>
-        <source>Holding a spot</source>
-        <translation>Holding a spot</translation>
-    </message>
-    <message>
-        <source>Reach</source>
-        <translation>Reach</translation>
-    </message>
-    <message>
-        <source>They fight what comes within 10 m of that spot, and drop a target that leaves it.</source>
-        <translation>They fight what comes within 10 m of that spot, and drop a target that leaves it.</translation>
-    </message>
-    <message>
-        <source>Release</source>
-        <translation>Release</translation>
-    </message>
-    <message>
-        <source>Press Guard again, or order a move or attack.</source>
-        <translation>Press Guard again, or order a move or attack.</translation>
     </message>
     <message>
         <source>Typefaces</source>
@@ -4317,10 +4353,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Train three builders, then build Homes. Civilians become soldiers. Meanwhile select a builder, press Collect and click a tree, boulder or ore deposit.</translation>
     </message>
     <message>
-        <source>Select a barracks and recruit troops. Each one costs reserve and resources, both shown on its card. Shift-click a card to queue five; Ctrl-click to keep recruiting until you click again.</source>
-        <translation>Select a barracks and recruit troops. Each one costs reserve and resources, both shown on its card. Shift-click a card to queue five; Ctrl-click to keep recruiting until you click again.</translation>
-    </message>
-    <message>
         <source>Mercenary Camp</source>
         <translation>Mercenary Camp</translation>
     </message>
@@ -4359,6 +4391,10 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>Trains healers to tend the wounded and philosophers to research building upgrades.</source>
         <translation>Trains healers to tend the wounded and philosophers to research building upgrades.</translation>
+    </message>
+    <message>
+        <source>Select a barracks and recruit troops. Each one costs reserve and resources, both written on the slip over him. Shift-click him to queue five; Ctrl-click to keep recruiting until you click again.</source>
+        <translation>Select a barracks and recruit troops. Each one costs reserve and resources, both written on the slip over him. Shift-click him to queue five; Ctrl-click to keep recruiting until you click again.</translation>
     </message>
 </context>
 <context>
@@ -5639,1304 +5675,191 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source>Signal fire</source>
         <translation>Signal fire</translation>
     </message>
+    <message>
+        <source>Minimap</source>
+        <translation>Minimap</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottom</name>
     <message>
-        <source>Attack</source>
-        <translation>Attack</translation>
-    </message>
-    <message>
-        <source>Select troops first</source>
-        <translation>Select troops first</translation>
-    </message>
-    <message>
-        <source>Guard</source>
-        <translation>Guard</translation>
-    </message>
-    <message>
-        <source>Patrol</source>
-        <translation>Patrol</translation>
-    </message>
-    <message>
-        <source>Stop</source>
-        <translation>Stop</translation>
-    </message>
-    <message>
-        <source>Hold</source>
-        <translation>Hold</translation>
-    </message>
-    <message>
-        <source>No troops selected</source>
-        <translation>No troops selected</translation>
-    </message>
-    <message>
-        <source>Orders ready</source>
-        <translation>Orders ready</translation>
-    </message>
-    <message>
-        <source>Attack order</source>
-        <translation>Attack order</translation>
-    </message>
-    <message>
-        <source>Medic order</source>
-        <translation>Medic order</translation>
-    </message>
-    <message>
-        <source>Engineer order</source>
-        <translation>Engineer order</translation>
-    </message>
-    <message>
-        <source>Collection order</source>
-        <translation>Collection order</translation>
-    </message>
-    <message>
-        <source>Barracks delivery</source>
-        <translation>Barracks delivery</translation>
-    </message>
-    <message>
-        <source>Formation order</source>
-        <translation>Formation order</translation>
-    </message>
-    <message>
-        <source>Rally order</source>
-        <translation>Rally order</translation>
-    </message>
-    <message>
-        <source>Stop command</source>
-        <translation>Stop command</translation>
-    </message>
-    <message>
-        <source>Attack is not available for the current selection</source>
-        <translation>Attack is not available for the current selection</translation>
-    </message>
-    <message>
-        <source>Guard is not available for the current selection</source>
-        <translation>Guard is not available for the current selection</translation>
-    </message>
-    <message>
-        <source>Patrol is not available for the current selection</source>
-        <translation>Patrol is not available for the current selection</translation>
-    </message>
-    <message>
-        <source>Medic</source>
-        <translation>Medic</translation>
-    </message>
-    <message>
-        <source>Healers automatically heal nearby allies. This is passive, not a manual order.</source>
-        <translation>Healers automatically heal nearby allies. This is passive, not a manual order.</translation>
-    </message>
-    <message>
-        <source>Select healer units</source>
-        <translation>Select healer units</translation>
-    </message>
-    <message>
-        <source>Build</source>
-        <translation>Build</translation>
-    </message>
-    <message>
-        <source>Build is only available to builders</source>
-        <translation>Build is only available to builders</translation>
-    </message>
-    <message>
-        <source>Collect</source>
-        <translation>Collect</translation>
-    </message>
-    <message>
-        <source>Collect is only available to builders</source>
-        <translation>Collect is only available to builders</translation>
-    </message>
-    <message>
-        <source>Deliver</source>
-        <translation>Deliver</translation>
-    </message>
-    <message>
-        <source>Deliver is only available to civilians</source>
-        <translation>Deliver is only available to civilians</translation>
-    </message>
-    <message>
-        <source>Rally</source>
-        <translation>Rally</translation>
-    </message>
-    <message>
-        <source>Select a commander to use rally</source>
-        <translation>Select a commander to use rally</translation>
-    </message>
-    <message>
-        <source>Gate</source>
-        <translation>Gate</translation>
-    </message>
-    <message>
-        <source>Cycle the selected gates: automatic, held open, held shut.</source>
-        <translation>Cycle the selected gates: automatic, held open, held shut.</translation>
-    </message>
-    <message>
-        <source>Select one of your gates to control it</source>
-        <translation>Select one of your gates to control it</translation>
-    </message>
-    <message>
-        <source>Aura</source>
-        <translation>Aura</translation>
-    </message>
-    <message>
-        <source>Select a ready commander to activate the aura</source>
-        <translation>Select a ready commander to activate the aura</translation>
-    </message>
-    <message>
-        <source>Repair order</source>
-        <translation>Repair order</translation>
-    </message>
-    <message>
-        <source>Auto Gather</source>
-        <translation>Auto Gather</translation>
-    </message>
-    <message>
-        <source>Auto Gather is only available to builders</source>
-        <translation>Auto Gather is only available to builders</translation>
-    </message>
-    <message>
-        <source>Repair</source>
-        <translation>Repair</translation>
-    </message>
-    <message>
-        <source>Repair is only available to builders</source>
-        <translation>Repair is only available to builders</translation>
-    </message>
-    <message>
-        <source>TARGET</source>
-        <translation>TARGET</translation>
-    </message>
-    <message numerus="yes">
-        <source>%n attacking</source>
-        <translation>
-            <numerusform>One attacking</numerusform>
-            <numerusform>%n attacking</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>%1%</source>
-        <translation>%1%</translation>
-    </message>
-    <message>
-        <source>%1 m</source>
-        <translation>%1 m</translation>
-    </message>
-    <message>
-        <source>%1s</source>
-        <translation>%1s</translation>
-    </message>
-    <message>
-        <source>Give it</source>
-        <translation>Give it</translation>
-    </message>
-    <message>
-        <source>Press Guard, then click the ground to hold. Right-click cancels.</source>
-        <translation>Press Guard, then click the ground to hold. Right-click cancels.</translation>
-    </message>
-    <message>
-        <source>Reach</source>
-        <translation>Reach</translation>
-    </message>
-    <message>
-        <source>Release</source>
-        <translation>Release</translation>
-    </message>
-    <message>
-        <source>Troops</source>
-        <translation>Troops</translation>
-    </message>
-    <message>
-        <source>Any soldier, and the commander.</source>
-        <translation>Any soldier, and the commander.</translation>
-    </message>
-    <message>
-        <source>vs Hold</source>
-        <translation>vs Hold</translation>
-    </message>
-    <message>
-        <source>Press Hold. There is nothing to click.</source>
-        <translation>Press Hold. There is nothing to click.</translation>
-    </message>
-    <message>
-        <source>Stance</source>
-        <translation>Stance</translation>
-    </message>
-    <message>
-        <source>They kneel, strike whatever reaches them, and never pursue.</source>
-        <translation>They kneel, strike whatever reaches them, and never pursue.</translation>
-    </message>
-    <message>
-        <source>Dug in</source>
-        <translation>Dug in</translation>
-    </message>
-    <message>
-        <source>Archers reach %1% further and spearmen %2%; both hit %3% harder, take %4% more punishment, and braced spears break a charge.</source>
-        <translation>Archers reach %1% further and spearmen %2%; both hit %3% harder, take %4% more punishment, and braced spears break a charge.</translation>
-    </message>
-    <message>
-        <source>Press Hold again, or order a move, attack or Stop. Standing up takes a moment.</source>
-        <translation>Press Hold again, or order a move, attack or Stop. Standing up takes a moment.</translation>
-    </message>
-    <message>
-        <source>Archers and spearmen only.</source>
-        <translation>Archers and spearmen only.</translation>
-    </message>
-    <message>
-        <source>vs Guard</source>
-        <translation>vs Guard</translation>
-    </message>
-    <message>
-        <source>Guard would chase; Hold trades that for reach and staying power.</source>
-        <translation>Guard would chase; Hold trades that for reach and staying power.</translation>
-    </message>
-    <message>
-        <source>Press Patrol, left-click the first waypoint, then left-click the second. Right-click cancels.</source>
-        <translation>Press Patrol, left-click the first waypoint, then left-click the second. Right-click cancels.</translation>
-    </message>
-    <message>
-        <source>Route</source>
-        <translation>Route</translation>
-    </message>
-    <message>
-        <source>They march between the two points for good, attacking whatever crosses the line.</source>
-        <translation>They march between the two points for good, attacking whatever crosses the line.</translation>
-    </message>
-    <message>
-        <source>Any other order, or Stop, clears the route.</source>
-        <translation>Any other order, or Stop, clears the route.</translation>
-    </message>
-    <message>
-        <source>Every soldier and the commander.</source>
-        <translation>Every soldier and the commander.</translation>
-    </message>
-    <message>
-        <source>Effect</source>
-        <translation>Effect</translation>
-    </message>
-    <message>
-        <source>Nearby troops fight with steadier morale and the commander&apos;s own bonus.</source>
-        <translation>Nearby troops fight with steadier morale and the commander&apos;s own bonus.</translation>
-    </message>
-    <message>
-        <source>%1 around the commander, and it moves with him.</source>
-        <translation>%1 around the commander, and it moves with him.</translation>
-    </message>
-    <message>
-        <source>Lasts</source>
-        <translation>Lasts</translation>
-    </message>
-    <message>
-        <source>Recharge</source>
-        <translation>Recharge</translation>
-    </message>
-    <message>
-        <source>%1 once it fades. A wounded commander cannot call it.</source>
-        <translation>%1 once it fades. A wounded commander cannot call it.</translation>
-    </message>
-    <message>
-        <source>Your own living troops inside the ring; a glow marks each one.</source>
-        <translation>Your own living troops inside the ring; a glow marks each one.</translation>
-    </message>
-    <message>
-        <source>Click waypoint 1</source>
-        <translation>Click waypoint 1</translation>
-    </message>
-    <message>
-        <source>Click waypoint 2</source>
-        <translation>Click waypoint 2</translation>
-    </message>
-    <message>
-        <source>On patrol</source>
-        <translation>On patrol</translation>
-    </message>
-    <message>
-        <source>Active %1</source>
-        <translation>Active %1</translation>
-    </message>
-    <message>
-        <source>Ready in %1</source>
-        <translation>Ready in %1</translation>
-    </message>
-    <message>
-        <source>Ready</source>
-        <translation>Ready</translation>
-    </message>
-    <message>
-        <source>Holding a spot</source>
-        <translation>Holding a spot</translation>
-    </message>
-    <message>
-        <source>Patrol: click the second waypoint</source>
-        <translation>Patrol: click the second waypoint</translation>
-    </message>
-    <message>
-        <source>Patrol: click the first waypoint</source>
-        <translation>Patrol: click the first waypoint</translation>
-    </message>
-    <message>
-        <source>Guard: click the spot to hold</source>
-        <translation>Guard: click the spot to hold</translation>
-    </message>
-    <message>
-        <source>Guarding a spot</source>
-        <translation>Guarding a spot</translation>
-    </message>
-    <message>
-        <source>Send the selected troops at one enemy unit or building.</source>
-        <translation>Send the selected troops at one enemy unit or building.</translation>
-    </message>
-    <message>
-        <source>Press Attack, then left-click the target. Right-click cancels. A right-click on an enemy does the same thing.</source>
-        <translation>Press Attack, then left-click the target. Right-click cancels. A right-click on an enemy does the same thing.</translation>
-    </message>
-    <message>
-        <source>Scope</source>
-        <translation>Scope</translation>
-    </message>
-    <message>
-        <source>They chase the target until it dies or you order otherwise.</source>
-        <translation>They chase the target until it dies or you order otherwise.</translation>
-    </message>
-    <message>
-        <source>Every fighting unit; healers and builders sit it out.</source>
-        <translation>Every fighting unit; healers and builders sit it out.</translation>
-    </message>
-    <message>
-        <source>March a beat between two points and fight whatever crosses it.</source>
-        <translation>March a beat between two points and fight whatever crosses it.</translation>
-    </message>
-    <message>
-        <source>Passive</source>
-        <translation>Passive</translation>
-    </message>
-    <message>
-        <source>Healers only. Keep them behind the line and they will work.</source>
-        <translation>Healers only. Keep them behind the line and they will work.</translation>
-    </message>
-    <message>
-        <source>Drop everything the selected troops are doing and stand still.</source>
-        <translation>Drop everything the selected troops are doing and stand still.</translation>
-    </message>
-    <message>
-        <source>Clears</source>
-        <translation>Clears</translation>
-    </message>
-    <message>
-        <source>Movement, the current target, Patrol, Hold, formation and gathering orders.</source>
-        <translation>Movement, the current target, Patrol, Hold, formation and gathering orders.</translation>
-    </message>
-    <message>
-        <source>Keeps</source>
-        <translation>Keeps</translation>
-    </message>
-    <message>
-        <source>Guard: press Guard again to release troops from their anchor.</source>
-        <translation>Guard: press Guard again to release troops from their anchor.</translation>
-    </message>
-    <message>
-        <source>Stand fast. Troops dig in where they are, hit harder and further, and never pursue.</source>
-        <translation>Stand fast. Troops dig in where they are, hit harder and further, and never pursue.</translation>
-    </message>
-    <message>
-        <source>Hold is only available to archers and spearmen</source>
-        <translation>Hold is only available to archers and spearmen</translation>
-    </message>
-    <message>
-        <source>Open the builder&apos;s structure list and place one.</source>
-        <translation>Open the builder&apos;s structure list and place one.</translation>
-    </message>
-    <message>
-        <source>Builders only.</source>
-        <translation>Builders only.</translation>
-    </message>
-    <message>
-        <source>Press Collect, then left-click the node. Right-click cancels.</source>
-        <translation>Press Collect, then left-click the node. Right-click cancels.</translation>
-    </message>
-    <message>
-        <source>The load only counts once it is dropped at the yard beside a barracks.</source>
-        <translation>The load only counts once it is dropped at the yard beside a barracks.</translation>
-    </message>
-    <message>
-        <source>Builders keep finding and working the nearest resource on their own.</source>
-        <translation>Builders keep finding and working the nearest resource on their own.</translation>
-    </message>
-    <message>
-        <source>Runs until you stop it; any new order cancels it.</source>
-        <translation>Runs until you stop it; any new order cancels it.</translation>
-    </message>
-    <message>
-        <source>Send a builder to mend one of your damaged buildings.</source>
-        <translation>Send a builder to mend one of your damaged buildings.</translation>
-    </message>
-    <message>
-        <source>Press Repair, then left-click the damaged building. Right-click cancels.</source>
-        <translation>Press Repair, then left-click the damaged building. Right-click cancels.</translation>
-    </message>
-    <message>
-        <source>Send civilians to a barracks to refill the reserve it recruits from.</source>
-        <translation>Send civilians to a barracks to refill the reserve it recruits from.</translation>
-    </message>
-    <message>
-        <source>Press Deliver, then left-click a friendly barracks. Right-click cancels.</source>
-        <translation>Press Deliver, then left-click a friendly barracks. Right-click cancels.</translation>
-    </message>
-    <message>
-        <source>Civilians only; other selected units ignore it.</source>
-        <translation>Civilians only; other selected units ignore it.</translation>
-    </message>
-    <message>
-        <source>The commander plants a flag and the army marches to it.</source>
-        <translation>The commander plants a flag and the army marches to it.</translation>
-    </message>
-    <message>
-        <source>Press Rally, then left-click where the flag should stand. He walks there and plants it.</source>
-        <translation>Press Rally, then left-click where the flag should stand. He walks there and plants it.</translation>
-    </message>
-    <message>
-        <source>Troops near the flag march in; it also steadies wavering men.</source>
-        <translation>Troops near the flag march in; it also steadies wavering men.</translation>
-    </message>
-    <message>
-        <source>Needs your commander selected.</source>
-        <translation>Needs your commander selected.</translation>
-    </message>
-    <message>
-        <source>Automatic gates open for your own troops and shut behind them.</source>
-        <translation>Automatic gates open for your own troops and shut behind them.</translation>
-    </message>
-    <message>
-        <source>Select one of your own gates.</source>
-        <translation>Select one of your own gates.</translation>
-    </message>
-    <message>
-        <source>The commander empowers the troops around him for a while, then must recharge.</source>
-        <translation>The commander empowers the troops around him for a while, then must recharge.</translation>
-    </message>
-    <message>
-        <source>Wood only</source>
-        <translation>Wood only</translation>
-    </message>
-    <message>
-        <source>Stone only</source>
-        <translation>Stone only</translation>
-    </message>
-    <message>
-        <source>Iron only</source>
-        <translation>Iron only</translation>
-    </message>
-    <message>
-        <source>Any resource</source>
-        <translation>Any resource</translation>
-    </message>
-    <message>
-        <source>Dismantle order</source>
-        <translation>Dismantle order</translation>
-    </message>
-    <message>
-        <source>Auto</source>
-        <translation>Auto</translation>
-    </message>
-    <message>
-        <source>Pick a resource</source>
-        <translation>Pick a resource</translation>
-    </message>
-    <message>
-        <source>Dismantle</source>
-        <translation>Dismantle</translation>
-    </message>
-    <message>
-        <source>Scrap</source>
-        <translation>Scrap</translation>
-    </message>
-    <message>
-        <source>Send builders to take one of your own buildings apart and get part of its cost back.</source>
-        <translation>Send builders to take one of your own buildings apart and get part of its cost back.</translation>
-    </message>
-    <message>
-        <source>Press Dismantle, then left-click your building. Right-click cancels.</source>
-        <translation>Press Dismantle, then left-click your building. Right-click cancels.</translation>
-    </message>
-    <message>
-        <source>Pays back</source>
-        <translation>Pays back</translation>
-    </message>
-    <message>
-        <source>Part of what it cost, once the work finishes. Calling the crew off pays nothing.</source>
-        <translation>Part of what it cost, once the work finishes. Calling the crew off pays nothing.</translation>
-    </message>
-    <message>
-        <source>Crew</source>
-        <translation>Crew</translation>
-    </message>
-    <message>
-        <source>Builders only; up to three of them speed it up.</source>
-        <translation>Builders only; up to three of them speed it up.</translation>
-    </message>
-    <message>
-        <source>Dismantle is only available to builders</source>
-        <translation>Dismantle is only available to builders</translation>
-    </message>
-    <message>
-        <source>Food first</source>
-        <translation>Food first</translation>
-    </message>
-    <message>
-        <source>Send a builder to fell a tree, break a boulder, work an ore seam, reap a ripe farm or slaughter a sheep.</source>
-        <translation>Send a builder to fell a tree, break a boulder, work an ore seam, reap a ripe farm or slaughter a sheep.</translation>
-    </message>
-    <message>
-        <source>Press again to cycle any resource, wood, stone, iron, food, then off.</source>
-        <translation>Press again to cycle any resource, wood, stone, iron, food, then off.</translation>
-    </message>
-    <message>
-        <source>Split</source>
-        <translation>Split</translation>
-    </message>
-    <message>
-        <source>Break the selected squad into two smaller ones so they can work or fight in two places at once.</source>
-        <translation>Break the selected squad into two smaller ones so they can work or fight in two places at once.</translation>
-    </message>
-    <message>
-        <source>Each half</source>
-        <translation>Each half</translation>
-    </message>
-    <message>
-        <source>Carries half the men, half the health and does its work at half the speed.</source>
-        <translation>Carries half the men, half the health and does its work at half the speed.</translation>
-    </message>
-    <message>
-        <source>Needs</source>
-        <translation>Needs</translation>
-    </message>
-    <message>
-        <source>A squad of at least four still standing.</source>
-        <translation>A squad of at least four still standing.</translation>
-    </message>
-    <message>
-        <source>This squad is too small to divide</source>
-        <translation>This squad is too small to divide</translation>
-    </message>
-    <message>
-        <source>Join</source>
-        <translation>Join</translation>
-    </message>
-    <message>
-        <source>Result</source>
-        <translation>Result</translation>
-    </message>
-    <message>
-        <source>Pick a structure, move the outline onto flat clear ground, scroll or press [ and ] to rotate, left-click to confirm. Right-click cancels.</source>
-        <translation>Pick a structure, move the outline onto flat clear ground, scroll or press [ and ] to rotate, left-click to confirm. Right-click cancels.</translation>
-    </message>
-    <message>
         <source>Right-click to cancel</source>
         <translation>Right-click to cancel</translation>
-    </message>
-    <message>
-        <source>No specialist actions for this selection</source>
-        <translation>No specialist actions for this selection</translation>
-    </message>
-    <message>
-        <source>Select troops to reveal their specialist actions</source>
-        <translation>Select troops to reveal their specialist actions</translation>
-    </message>
-    <message>
-        <source>Fold squads of the same kind that have lost men back into full-strength ones.</source>
-        <translation>Fold squads of the same kind that have lost men back into full-strength ones.</translation>
-    </message>
-    <message>
-        <source>Squads of the same kind standing close together, at least one of them short of men.</source>
-        <translation>Squads of the same kind standing close together, at least one of them short of men.</translation>
-    </message>
-    <message>
-        <source>Their men fill whole squads first and any left over stay together as one smaller squad. No man is lost.</source>
-        <translation>Their men fill whole squads first and any left over stay together as one smaller squad. No man is lost.</translation>
-    </message>
-    <message>
-        <source>Select squads of the same kind that have lost men</source>
-        <translation>Select squads of the same kind that have lost men</translation>
-    </message>
-    <message>
-        <source>Roll Stones</source>
-        <translation>Roll Stones</translation>
-    </message>
-    <message>
-        <source>Stones</source>
-        <translation>Stones</translation>
-    </message>
-    <message>
-        <source>The men beside the stone cache heave it over the edge. The boulders crash down the slope and crush whatever is climbing it.</source>
-        <translation>The men beside the stone cache heave it over the edge. The boulders crash down the slope and crush whatever is climbing it.</translation>
-    </message>
-    <message>
-        <source>Stand troops next to stones your side holds at the top of a hill path, then press Roll Stones when the enemy climbs.</source>
-        <translation>Stand troops next to stones your side holds at the top of a hill path, then press Roll Stones when the enemy climbs.</translation>
-    </message>
-    <message>
-        <source>The stones roll down the path below the cache. Each cache can be used once.</source>
-        <translation>The stones roll down the path below the cache. Each cache can be used once.</translation>
-    </message>
-    <message>
-        <source>The first troops to reach a cache claim it for their side.</source>
-        <translation>The first troops to reach a cache claim it for their side.</translation>
-    </message>
-    <message>
-        <source>Move troops next to stones your side holds</source>
-        <translation>Move troops next to stones your side holds</translation>
-    </message>
-    <message>
-        <source>Cross by Raft</source>
-        <translation>Cross by Raft</translation>
-    </message>
-    <message>
-        <source>Raft</source>
-        <translation>Raft</translation>
-    </message>
-    <message>
-        <source>The selected troops line up at the river raft and are ferried to the far bank, one unit per trip.</source>
-        <translation>The selected troops line up at the river raft and are ferried to the far bank, one unit per trip.</translation>
-    </message>
-    <message>
-        <source>Bring troops near either bank of a raft crossing, then press Cross by Raft.</source>
-        <translation>Bring troops near either bank of a raft crossing, then press Cross by Raft.</translation>
-    </message>
-    <message>
-        <source>The raft carries one unit at a time and comes back empty for the next in line.</source>
-        <translation>The raft carries one unit at a time and comes back empty for the next in line.</translation>
-    </message>
-    <message>
-        <source>Men on the water cannot run or close ranks, so every hit lands harder.</source>
-        <translation>Men on the water cannot run or close ranks, so every hit lands harder.</translation>
-    </message>
-    <message>
-        <source>Move troops next to a river raft</source>
-        <translation>Move troops next to a river raft</translation>
-    </message>
-    <message>
-        <source>Wood</source>
-        <translation>Wood</translation>
-    </message>
-    <message>
-        <source>Stone</source>
-        <translation>Stone</translation>
-    </message>
-    <message>
-        <source>Iron</source>
-        <translation>Iron</translation>
-    </message>
-    <message>
-        <source>Food</source>
-        <translation>Food</translation>
-    </message>
-    <message>
-        <source>Any</source>
-        <translation>Any</translation>
-    </message>
-    <message>
-        <source>Order given: %1</source>
-        <translation>Order given: %1</translation>
-    </message>
-    <message>
-        <source>Refused: %1</source>
-        <translation>Refused: %1</translation>
-    </message>
-    <message>
-        <source>Enemy</source>
-        <translation>Enemy</translation>
-    </message>
-    <message>
-        <source>Yours</source>
-        <translation>Yours</translation>
-    </message>
-    <message>
-        <source>Healers tend nearby allies. Keep them protected from melee.</source>
-        <translation>Healers tend nearby allies. Keep them protected from melee.</translation>
-    </message>
-    <message>
-        <source>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</source>
-        <translation>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</translation>
     </message>
     <message>
         <source>Sub-group: %1 (Shift+Tab)</source>
         <translation>Sub-group: %1 (Shift+Tab)</translation>
     </message>
     <message>
-        <source>Lead Commander</source>
-        <translation>Lead Commander</translation>
+        <source>Double-click to look at them. Right-click to read what they are for.</source>
+        <translation>Double-click to look at them. Right-click to read what they are for.</translation>
     </message>
     <message>
-        <source>Lead</source>
-        <translation>Lead</translation>
-    </message>
-    <message>
-        <source>Step into your commander&apos;s boots to fight and lead troops directly from the battlefield.</source>
-        <translation>Step into your commander&apos;s boots to fight and lead troops directly from the battlefield.</translation>
-    </message>
-    <message>
-        <source>Mode</source>
-        <translation>Mode</translation>
-    </message>
-    <message>
-        <source>Switch between the tactical view and fighting as your commander in third person.</source>
-        <translation>Switch between the tactical view and fighting as your commander in third person.</translation>
-    </message>
-    <message>
-        <source>Return</source>
-        <translation>Return</translation>
-    </message>
-    <message>
-        <source>Press %1 again at any time to return to the tactical battle view.</source>
-        <translation>Press %1 again at any time to return to the tactical battle view.</translation>
-    </message>
-    <message>
-        <source>Select your commander to take direct control</source>
-        <translation>Select your commander to take direct control</translation>
-    </message>
-    <message>
-        <source>Formation</source>
-        <translation>Formation</translation>
-    </message>
-    <message>
-        <source>Form</source>
-        <translation>Form</translation>
-    </message>
-    <message>
-        <source>Mixed groups</source>
-        <translation>Mixed groups</translation>
-    </message>
-    <message>
-        <source>Works even when builders or commanders are selected alongside your troops.</source>
-        <translation>Works even when builders or commanders are selected alongside your troops.</translation>
-    </message>
-    <message>
-        <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
-        <translation>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</translation>
-    </message>
-    <message>
-        <source>Most guards pursue enemies within %1 of the post, then return.</source>
-        <translation>Most guards pursue enemies within %1 of the post, then return.</translation>
-    </message>
-    <message>
-        <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
-        <translation>Press Guard again or attack. A move releases troops outside shield formations.</translation>
-    </message>
-    <message>
-        <source>Hold keeps archers and spearmen in place.</source>
-        <translation>Hold keeps archers and spearmen in place.</translation>
-    </message>
-    <message>
-        <source>Roman swordsmen form a Testudo against arrows from all sides. Carthaginian swordsmen form a Shield Wall against frontal attacks. Protection starts when shields lock.</source>
-        <translation>Roman swordsmen form a Testudo against arrows from all sides. Carthaginian swordsmen form a Shield Wall against frontal attacks. Protection starts when shields lock.</translation>
-    </message>
-    <message>
-        <source>Face one troop or arrange several troops into an army formation. Guard and Hold set their stance separately.</source>
-        <translation>Face one troop or arrange several troops into an army formation. Guard and Hold set their stance separately.</translation>
-    </message>
-    <message>
-        <source>Drag a line to set frontage. The arrow shows the front. With one troop, drag toward the direction to face.</source>
-        <translation>Drag a line to set frontage. The arrow shows the front. With one troop, drag toward the direction to face.</translation>
-    </message>
-    <message>
-        <source>Select a troop to set its facing or several to form an army</source>
-        <translation>Select a troop to set its facing or several to form an army</translation>
-    </message>
-    <message>
-        <source>Face troop</source>
-        <translation>Face troop</translation>
-    </message>
-    <message>
-        <source>Face</source>
-        <translation>Face</translation>
-    </message>
-</context>
-<context>
-    <name>HUDBottomCommander</name>
-    <message>
-        <source>Commander</source>
-        <translation>Commander</translation>
-    </message>
-    <message>
-        <source>Commander unavailable</source>
-        <translation>Commander unavailable</translation>
-    </message>
-    <message>
-        <source>Choose destination</source>
-        <translation>Choose destination</translation>
-    </message>
-    <message>
-        <source>Planting flag</source>
-        <translation>Planting flag</translation>
-    </message>
-    <message>
-        <source>Moving commander</source>
-        <translation>Moving commander</translation>
-    </message>
-    <message>
-        <source>Flag active</source>
-        <translation>Flag active</translation>
-    </message>
-    <message>
-        <source>Ready</source>
-        <translation>Ready</translation>
-    </message>
-    <message>
-        <source>Left-click where you want the commander to plant the rally flag.</source>
-        <translation>Left-click where you want the commander to plant the rally flag.</translation>
-    </message>
-    <message>
-        <source>The commander is planting the flag. Interrupting him cancels the rally.</source>
-        <translation>The commander is planting the flag. Interrupting him cancels the rally.</translation>
-    </message>
-    <message>
-        <source>The commander is on the way to plant the flag.</source>
-        <translation>The commander is on the way to plant the flag.</translation>
-    </message>
-    <message>
-        <source>Your troops have orders to move to this flag.</source>
-        <translation>Your troops have orders to move to this flag.</translation>
-    </message>
-    <message>
-        <source>Choose a destination. Your commander will march there, plant the flag and order all troops under your control to gather there.</source>
-        <translation>Choose a destination. Your commander will march there, plant the flag and order all troops under your control to gather there.</translation>
-    </message>
-    <message>
-        <source>Cancel Flag Placement</source>
-        <translation>Cancel Flag Placement</translation>
-    </message>
-    <message>
-        <source>Rally in Progress</source>
-        <translation>Rally in Progress</translation>
-    </message>
-    <message>
-        <source>Move Rally Flag [%1]</source>
-        <translation>Move Rally Flag [%1]</translation>
-    </message>
-    <message>
-        <source>Place Rally Flag [%1]</source>
-        <translation>Place Rally Flag [%1]</translation>
-    </message>
-    <message>
-        <source>Vanguard Rush</source>
-        <translation>Vanguard Rush</translation>
-    </message>
-    <message>
-        <source>Rush your target to knock them back and leave them briefly vulnerable.</source>
-        <translation>Rush your target to knock them back and leave them briefly vulnerable.</translation>
-    </message>
-    <message>
-        <source>Second Wind</source>
-        <translation>Second Wind</translation>
-    </message>
-    <message>
-        <source>Regain your balance and stamina and prepare to block the next blow.</source>
-        <translation>Regain your balance and stamina and prepare to block the next blow.</translation>
-    </message>
-    <message>
-        <source>Command Aura</source>
-        <translation>Command Aura</translation>
-    </message>
-    <message>
-        <source>Temporarily empower nearby troops. A glow marks every affected soldier.</source>
-        <translation>Temporarily empower nearby troops. A glow marks every affected soldier.</translation>
-    </message>
-    <message>
-        <source>Disconnected</source>
-        <translation>Disconnected</translation>
-    </message>
-    <message>
-        <source>Guard broken</source>
-        <translation>Guard broken</translation>
-    </message>
-    <message>
-        <source>Counterattack now</source>
-        <translation>Counterattack now</translation>
-    </message>
-    <message>
-        <source>Sprinting</source>
-        <translation>Sprinting</translation>
-    </message>
-    <message>
-        <source>Steady</source>
-        <translation>Steady</translation>
-    </message>
-    <message>
-        <source>COMMANDER</source>
-        <translation>COMMANDER</translation>
-    </message>
-    <message>
-        <source>Frontline command</source>
-        <translation>Frontline command</translation>
-    </message>
-    <message>
-        <source>Aura active</source>
-        <translation>Aura active</translation>
-    </message>
-    <message>
-        <source>Aura ready</source>
-        <translation>Aura ready</translation>
-    </message>
-    <message>
-        <source>Aura cooling</source>
-        <translation>Aura cooling</translation>
-    </message>
-    <message>
-        <source>HP %1/%2</source>
-        <translation>HP %1/%2</translation>
-    </message>
-    <message>
-        <source>STM %1%</source>
-        <translation>STM %1%</translation>
-    </message>
-    <message>
-        <source>Stable</source>
-        <translation>Stable</translation>
-    </message>
-    <message>
-        <source>Posture</source>
-        <translation>Posture</translation>
-    </message>
-    <message>
-        <source>Chase</source>
-        <translation>Chase</translation>
-    </message>
-    <message>
-        <source>State: %1</source>
-        <translation>State: %1</translation>
-    </message>
-    <message>
-        <source>Perfect guard active</source>
-        <translation>Perfect guard active</translation>
-    </message>
-    <message>
-        <source>Finishing blow ready</source>
-        <translation>Finishing blow ready</translation>
-    </message>
-    <message>
-        <source>Aura %1</source>
-        <translation>Aura %1</translation>
-    </message>
-    <message>
-        <source>empowers nearby troops</source>
-        <translation>empowers nearby troops</translation>
-    </message>
-    <message>
-        <source>is recovering</source>
-        <translation>is recovering</translation>
-    </message>
-    <message>
-        <source>Camera: %1</source>
-        <translation>Camera: %1</translation>
-    </message>
-    <message>
-        <source>ORDERS</source>
-        <translation>ORDERS</translation>
-    </message>
-    <message>
-        <source>ABILITIES</source>
-        <translation>ABILITIES</translation>
-    </message>
-    <message>
-        <source>Rally</source>
-        <translation>Rally</translation>
-    </message>
-    <message>
-        <source>Command Aura Active · %1s</source>
-        <translation>Command Aura Active · %1s</translation>
-    </message>
-    <message>
-        <source>Activate Command Aura [%1]</source>
-        <translation>Activate Command Aura [%1]</translation>
-    </message>
-    <message>
-        <source>Command Aura · %1s cooldown</source>
-        <translation>Command Aura · %1s cooldown</translation>
-    </message>
-    <message>
-        <source>Temporarily empower nearby troops. Every affected soldier receives a visible glow.</source>
-        <translation>Temporarily empower nearby troops. Every affected soldier receives a visible glow.</translation>
-    </message>
-    <message>
-        <source>Combo</source>
-        <translation>Combo</translation>
-    </message>
-    <message>
-        <source>%1 [%2]</source>
-        <translation>%1 [%2]</translation>
-    </message>
-    <message>
-        <source>COMBAT CONTROLS</source>
-        <translation>COMBAT CONTROLS</translation>
-    </message>
-    <message>
-        <source>The commander moves automatically until the flag is planted.</source>
-        <translation>The commander moves automatically until the flag is planted.</translation>
-    </message>
-    <message>
-        <source>Combat HUD synced for close-quarters command</source>
-        <translation>Combat HUD synced for close-quarters command</translation>
-    </message>
-    <message>
-        <source>First-person command engaged</source>
-        <translation>First-person command engaged</translation>
-    </message>
-    <message>
-        <source>The aura is not ready yet.</source>
-        <translation>The aura is not ready yet.</translation>
-    </message>
-    <message>
-        <source>Weapon Special / Shield Bash</source>
-        <translation>Weapon Special / Shield Bash</translation>
-    </message>
-    <message>
-        <source>Use your weapon technique, or hold guard and bash with your shield to stagger the enemy.</source>
-        <translation>Use your weapon technique, or hold guard and bash with your shield to stagger the enemy.</translation>
-    </message>
-    <message>
-        <source>[%1] Strike  [%2] Guard</source>
-        <translation>[%1] Strike  [%2] Guard</translation>
-    </message>
-    <message>
-        <source>[%1] Dodge  [%2] Jump</source>
-        <translation>[%1] Dodge  [%2] Jump</translation>
-    </message>
-    <message>
-        <source>[%1] Move  [%2] Sprint</source>
-        <translation>[%1] Move  [%2] Sprint</translation>
-    </message>
-    <message>
-        <source>[%1] Lock On  [%2] Aura  [%3] Camera</source>
-        <translation>[%1] Lock On  [%2] Aura  [%3] Camera</translation>
-    </message>
-    <message>
-        <source>[%1] Rally Orders  [%2] Tactical View</source>
-        <translation>[%1] Rally Orders  [%2] Tactical View</translation>
-    </message>
-    <message>
-        <source>[%1] Bash  [%2] Rush  [%3] Second Wind</source>
-        <translation>[%1] Bash  [%2] Rush  [%3] Second Wind</translation>
-    </message>
-    <message>
-        <source>[%1] Lock On  [%2] Rush  [%3] Second Wind  [%4] Aura  [%5] Bash</source>
-        <translation>[%1] Lock On  [%2] Rush  [%3] Second Wind  [%4] Aura  [%5] Bash</translation>
-    </message>
-    <message>
-        <source>[%1] Place Flag  [%2] Camera  [%3] Tactical View</source>
-        <translation>[%1] Place Flag  [%2] Camera  [%3] Tactical View</translation>
-    </message>
-    <message>
-        <source>[%1] Dodge  [%2] Jump  [%3] Ride</source>
-        <translation>[%1] Dodge  [%2] Jump  [%3] Ride</translation>
-    </message>
-</context>
-<context>
-    <name>HUDBottomSpectator</name>
-    <message>
-        <source>Armies of the field</source>
-        <translation>Armies of the field</translation>
-    </message>
-    <message>
-        <source>Following: %1</source>
-        <translation>Following: %1</translation>
-    </message>
-    <message>
-        <source>Follow the previous army</source>
-        <translation>Follow the previous army</translation>
-    </message>
-    <message>
-        <source>Follow the next army</source>
-        <translation>Follow the next army</translation>
-    </message>
-    <message>
-        <source>Manpower %1/%2</source>
-        <translation>Manpower %1/%2</translation>
-    </message>
-    <message>
-        <source>Holdings %1</source>
-        <translation>Holdings %1</translation>
-    </message>
-    <message>
-        <source>Trained %1</source>
-        <translation>Trained %1</translation>
-    </message>
-    <message>
-        <source>Kills %1  Losses %2</source>
-        <translation>Kills %1  Losses %2</translation>
-    </message>
-    <message>
-        <source>the whole field</source>
-        <translation>the whole field</translation>
-    </message>
-    <message>
-        <source>Kills %1  Losses %2 (%3 wild)</source>
-        <translation>Kills %1  Losses %2 (%3 wild)</translation>
-    </message>
-</context>
-<context>
-    <name>HUDTop</name>
-    <message>
-        <source>MINIMAP</source>
-        <translation>MINIMAP</translation>
-    </message>
-    <message>
-        <source> [You]</source>
-        <translation> [You]</translation>
-    </message>
-    <message>
-        <source>Follow the selection with the camera</source>
-        <translation>Follow the selection with the camera</translation>
-    </message>
-    <message>
-        <source>SPECTATOR</source>
-        <translation>SPECTATOR</translation>
-    </message>
-    <message>
-        <source>Watching a CPU-only match. You cannot issue commands.</source>
-        <translation>Watching a CPU-only match. You cannot issue commands.</translation>
-    </message>
-    <message>
-        <source>Human players</source>
-        <translation>Human players</translation>
-    </message>
-    <message>
-        <source>AI players</source>
-        <translation>AI players</translation>
-    </message>
-    <message>
-        <source>Enemies defeated</source>
-        <translation>Enemies defeated</translation>
-    </message>
-    <message>
-        <source>Minimap</source>
-        <translation>Minimap</translation>
-    </message>
-    <message>
-        <source> (%1/%2)</source>
-        <translation> (%1/%2)</translation>
-    </message>
-    <message>
-        <source>Resource and building guide</source>
-        <translation>Resource and building guide</translation>
-    </message>
-    <message>
-        <source>Open the field manual (help)</source>
-        <translation>Open the field manual (help)</translation>
-    </message>
-    <message>
-        <source>Battle speed %1</source>
-        <translation>Battle speed %1</translation>
-    </message>
-    <message>
-        <source>Battle speed</source>
-        <translation>Battle speed</translation>
-    </message>
-    <message>
-        <source>Hide the camera controls</source>
-        <translation>Hide the camera controls</translation>
-    </message>
-    <message>
-        <source>Show how to move the camera</source>
-        <translation>Show how to move the camera</translation>
-    </message>
-    <message>
-        <source>Camera controls</source>
-        <translation>Camera controls</translation>
-    </message>
-    <message>
-        <source>Visible</source>
-        <translation>Visible</translation>
-    </message>
-    <message>
-        <source>Explored</source>
-        <translation>Explored</translation>
-    </message>
-    <message>
-        <source>Unseen</source>
-        <translation>Unseen</translation>
-    </message>
-    <message>
-        <source>Left click moves the camera, right click orders selected troops.
-Visible: currently scouted, enemies shown.
-Explored: seen before, terrain only.
-Unseen: never scouted.</source>
-        <translation>Left click moves the camera, right click orders selected troops.
-Visible: currently scouted, enemies shown.
-Explored: seen before, terrain only.
-Unseen: never scouted.</translation>
-    </message>
-    <message>
-        <source>Return the camera to your camp (%1)</source>
-        <translation>Return the camera to your camp (%1)</translation>
-    </message>
-    <message>
-        <source>All objectives complete</source>
-        <translation>All objectives complete</translation>
-    </message>
-    <message>
-        <source>Click to look at the objective.</source>
-        <translation>Click to look at the objective.</translation>
-    </message>
-    <message>
-        <source>Manpower</source>
-        <translation>Manpower</translation>
-    </message>
-    <message>
-        <source>Men in the field: %1 of %2.
-Every recruit costs the men in its squad; reserve held at a barracks raises the cap.</source>
-        <translation>Men in the field: %1 of %2.
-Every recruit costs the men in its squad; reserve held at a barracks raises the cap.</translation>
-    </message>
-    <message>
-        <source>Hide the objectives list</source>
-        <translation>Hide the objectives list</translation>
-    </message>
-    <message>
-        <source>Show every objective and defeat condition</source>
-        <translation>Show every objective and defeat condition</translation>
+        <source>Right-click for every objective and defeat condition</source>
+        <translation>Right-click for every objective and defeat condition</translation>
     </message>
     <message>
         <source>Objectives</source>
         <translation>Objectives</translation>
     </message>
     <message>
-        <source>%1%</source>
-        <translation>%1%</translation>
+        <source>Show every objective and defeat condition</source>
+        <translation>Show every objective and defeat condition</translation>
     </message>
     <message>
-        <source>Resume (%1)</source>
-        <translation>Resume (%1)</translation>
+        <source>Follow</source>
+        <translation>Follow</translation>
     </message>
     <message>
-        <source>Pause (%1)</source>
-        <translation>Pause (%1)</translation>
+        <source>Follow the selection with the camera</source>
+        <translation>Follow the selection with the camera</translation>
     </message>
     <message>
-        <source>Speed up %1, slow down %2</source>
-        <translation>Speed up %1, slow down %2</translation>
+        <source>To the camp</source>
+        <translation>To the camp</translation>
     </message>
     <message>
-        <source>No idle builders</source>
-        <translation>No idle builders</translation>
+        <source>Return the camera to your camp (%1)</source>
+        <translation>Return the camera to your camp (%1)</translation>
     </message>
     <message>
-        <source>No production buildings available</source>
-        <translation>No production buildings available</translation>
+        <source>Camera</source>
+        <translation>Camera</translation>
     </message>
     <message>
-        <source>Idle builders</source>
-        <translation>Idle builders</translation>
+        <source>Show how to move the camera</source>
+        <translation>Show how to move the camera</translation>
+    </message>
+    <message>
+        <source>Goods and houses</source>
+        <translation>Goods and houses</translation>
+    </message>
+    <message>
+        <source>Resource and building guide</source>
+        <translation>Resource and building guide</translation>
+    </message>
+    <message>
+        <source>Field manual</source>
+        <translation>Field manual</translation>
+    </message>
+    <message>
+        <source>Open the field manual (help)</source>
+        <translation>Open the field manual (help)</translation>
+    </message>
+    <message>
+        <source>left</source>
+        <translation>left</translation>
+    </message>
+    <message>
+        <source>Time left: %1</source>
+        <translation>Time left: %1</translation>
+    </message>
+    <message>
+        <source>The next enemy wave. He is painted as it draws near.</source>
+        <translation>The next enemy wave. He is painted as it draws near.</translation>
+    </message>
+    <message>
+        <source>of %1</source>
+        <translation>of %1</translation>
+    </message>
+    <message>
+        <source>Manpower</source>
+        <translation>Manpower</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>Players</translation>
+    </message>
+    <message>
+        <source>Enemies defeated</source>
+        <translation>Enemies defeated</translation>
+    </message>
+    <message>
+        <source>idle</source>
+        <translation>idle</translation>
     </message>
     <message>
         <source>%1 idle builders. Click to select them; click again to look at them (%2).</source>
         <translation>%1 idle builders. Click to select them; click again to look at them (%2).</translation>
     </message>
     <message>
-        <source>Every builder is at work.</source>
-        <translation>Every builder is at work.</translation>
+        <source>Idle builders</source>
+        <translation>Idle builders</translation>
     </message>
     <message>
-        <source>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</source>
-        <translation>Next production building (%1). Queue troops or trade without moving the camera; hold Shift with the key to look at it.</translation>
+        <source>Choose one</source>
+        <translation>Choose one</translation>
+    </message>
+    <message>
+        <source>Pick a target</source>
+        <translation>Pick a target</translation>
+    </message>
+    <message>
+        <source>Click to ask your allies to attack it.</source>
+        <translation>Click to ask your allies to attack it.</translation>
+    </message>
+    <message>
+        <source>Click to ask your allies to defend it.</source>
+        <translation>Click to ask your allies to defend it.</translation>
+    </message>
+    <message>
+        <source>Recruiting on repeat. Ctrl-click to stop.</source>
+        <translation>Recruiting on repeat. Ctrl-click to stop.</translation>
+    </message>
+    <message>
+        <source>%1 more</source>
+        <translation>%1 more</translation>
+    </message>
+    <message>
+        <source>Click for your next production building (%1). Right-click to go there as well.</source>
+        <translation>Click for your next production building (%1). Right-click to go there as well.</translation>
+    </message>
+    <message>
+        <source>Right-click to read what they are for.</source>
+        <translation>Right-click to read what they are for.</translation>
+    </message>
+</context>
+<context>
+    <name>HUDBottomSpectator</name>
+    <message>
+        <source>You are watching</source>
+        <translation>You are watching</translation>
+    </message>
+    <message>
+        <source>This army is beaten.</source>
+        <translation>This army is beaten.</translation>
+    </message>
+    <message>
+        <source>Click to follow this army.</source>
+        <translation>Click to follow this army.</translation>
+    </message>
+    <message>
+        <source>Men</source>
+        <translation>Men</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 of %2</translation>
+    </message>
+    <message>
+        <source>Barracks</source>
+        <translation>Barracks</translation>
+    </message>
+    <message>
+        <source>Recruited</source>
+        <translation>Recruited</translation>
+    </message>
+    <message>
+        <source>Enemies killed</source>
+        <translation>Enemies killed</translation>
+    </message>
+    <message>
+        <source>Men lost</source>
+        <translation>Men lost</translation>
+    </message>
+    <message>
+        <source>%1, of them %2 to beasts and the dead</source>
+        <translation>%1, of them %2 to beasts and the dead</translation>
     </message>
 </context>
 <context>
@@ -7019,10 +5942,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>The three materials</source>
         <translation>The three materials</translation>
-    </message>
-    <message>
-        <source>Wood comes from pine trees, stone from boulders and iron from ore seams. A builder harvests a node with Collect (or Auto Gather), then carries the load to the stone yard beside a friendly barracks. Only when it is dropped there does the counter in the top bar rise. The yard&apos;s piles grow and shrink with your stores.</source>
-        <translation>Wood comes from pine trees, stone from boulders and iron from ore seams. A builder harvests a node with Collect (or Auto Gather), then carries the load to the stone yard beside a friendly barracks. Only when it is dropped there does the counter in the top bar rise. The yard&apos;s piles grow and shrink with your stores.</translation>
     </message>
     <message>
         <source>Gold and trade</source>
@@ -7169,20 +6088,8 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Food feeds your settlement: every civilian recruited at a Home costs it. A Farm grows grain in cycles; when the field turns gold a builder reaps it with Collect and hauls the grain home, and the field is sown again. Builders can also slaughter a sheep for a smaller haul. Auto Gather set to food keeps a builder working the farms.</translation>
     </message>
     <message>
-        <source>Every card - recruit or building - lists its price. A grey card means something is short; hover it to read what. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 35 wood and 35 stone; soldiers cost wood and iron plus reserve, and civilians cost food.</source>
-        <translation>Every card - recruit or building - lists its price. A grey card means something is short; hover it to read what. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 35 wood and 35 stone; soldiers cost wood and iron plus reserve, and civilians cost food.</translation>
-    </message>
-    <message>
-        <source>A barracks or temple starts with a reserve and spends it on every recruit; the card shows exactly what each one costs. Homes refill it: each Home raises families over time, a civilian can be recruited there for food and sent to either building with Deliver, and that building&apos;s reserve grows. A squad then stands in the field for what it cost, which is what the top bar counts against the map&apos;s manpower cap.</source>
-        <translation>A barracks or temple starts with a reserve and spends it on every recruit; the card shows exactly what each one costs. Homes refill it: each Home raises families over time, a civilian can be recruited there for food and sent to either building with Deliver, and that building&apos;s reserve grows. A squad then stands in the field for what it cost, which is what the top bar counts against the map&apos;s manpower cap.</translation>
-    </message>
-    <message>
         <source>The Sepulcher</source>
         <translation>The Sepulcher</translation>
-    </message>
-    <message>
-        <source>Each mission states its own victory and defeat conditions in the Objectives screen (Escape, then Objectives). In battle, press O or the objectives button in the top bar to keep the full list open beside the field. In every battle your commander must survive: a nation dies with the man who leads it, and a lone commander is already lost.</source>
-        <translation>Each mission states its own victory and defeat conditions in the Objectives screen (Escape, then Objectives). In battle, press O or the objectives button in the top bar to keep the full list open beside the field. In every battle your commander must survive: a nation dies with the man who leads it, and a lone commander is already lost.</translation>
     </message>
     <message>
         <source>Undead zones</source>
@@ -7276,6 +6183,22 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <source>Select troops, then choose Formation or press %1 to open the planner. Left-click to deploy or drag with the left button to draw the front line. For one troop, drag in the direction it should face. Right-click or press Esc to cancel. A deployed army keeps its shape when you move it together.</source>
         <translation>Select troops, then choose Formation or press %1 to open the planner. Left-click to deploy or drag with the left button to draw the front line. For one troop, drag in the direction it should face. Right-click or press Esc to cancel. A deployed army keeps its shape when you move it together.</translation>
     </message>
+    <message>
+        <source>Each mission states its own victory and defeat conditions in the Objectives screen (Escape, then Objectives). In battle, press O to keep the full list open beside the field; the first task is also written under the minimap. In every battle your commander must survive: a nation dies with the man who leads it, and a lone commander is already lost.</source>
+        <translation>Each mission states its own victory and defeat conditions in the Objectives screen (Escape, then Objectives). In battle, press O to keep the full list open beside the field; the first task is also written under the minimap. In every battle your commander must survive: a nation dies with the man who leads it, and a lone commander is already lost.</translation>
+    </message>
+    <message>
+        <source>Wood comes from pine trees, stone from boulders and iron from ore seams. A builder harvests a node with Collect (or Auto Gather), then carries the load to the stone yard beside a friendly barracks. Only when it is dropped there does the heap on the wall at the foot of the screen grow. The yard&apos;s piles grow and shrink with your stores.</source>
+        <translation>Wood comes from pine trees, stone from boulders and iron from ore seams. A builder harvests a node with Collect (or Auto Gather), then carries the load to the stone yard beside a friendly barracks. Only when it is dropped there does the heap on the wall at the foot of the screen grow. The yard&apos;s piles grow and shrink with your stores.</translation>
+    </message>
+    <message>
+        <source>Every recruit and every building has its price written under its name. What you cannot have yet stands there in bare white plaster, and what is short is written in red; point at it to read why. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 35 wood and 35 stone; soldiers cost wood and iron plus reserve, and civilians cost food.</source>
+        <translation>Every recruit and every building has its price written under its name. What you cannot have yet stands there in bare white plaster, and what is short is written in red; point at it to read why. Homes cost 50 wood and 15 stone, a farm 40 wood and 10 stone, a barracks 100 wood and 60 stone, a defence tower 35 wood and 35 stone; soldiers cost wood and iron plus reserve, and civilians cost food.</translation>
+    </message>
+    <message>
+        <source>A barracks or temple starts with a reserve and spends it on every recruit; the slip over each one tells exactly what he costs. Homes refill it: each Home raises families over time, a civilian can be recruited there for food and sent to either building with Deliver, and that building&apos;s reserve grows. A squad then stands in the field for what it cost, which is what the wall counts against the map&apos;s manpower cap.</source>
+        <translation>A barracks or temple starts with a reserve and spends it on every recruit; the slip over each one tells exactly what he costs. Homes refill it: each Home raises families over time, a civilian can be recruited there for food and sent to either building with Deliver, and that building&apos;s reserve grows. A squad then stands in the field for what it cost, which is what the wall counts against the map&apos;s manpower cap.</translation>
+    </message>
 </context>
 <context>
     <name>HintCard</name>
@@ -7313,17 +6236,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Mouse Forward</source>
         <translation>Mouse Forward</translation>
-    </message>
-</context>
-<context>
-    <name>IronCommandButton</name>
-    <message>
-        <source>%1 of %2</source>
-        <translation>%1 of %2</translation>
-    </message>
-    <message>
-        <source>Pick a target</source>
-        <translation>Pick a target</translation>
     </message>
 </context>
 <context>
@@ -7405,420 +6317,6 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Search</source>
         <translation>Search</translation>
-    </message>
-</context>
-<context>
-    <name>IronSelectionSummary</name>
-    <message>
-        <source>Selected units</source>
-        <translation>Selected units</translation>
-    </message>
-    <message>
-        <source>%1 soldiers ready</source>
-        <translation>%1 soldiers ready</translation>
-    </message>
-    <message>
-        <source>1 unit</source>
-        <translation>1 unit</translation>
-    </message>
-    <message>
-        <source>%1 units</source>
-        <translation>%1 units</translation>
-    </message>
-    <message>
-        <source>Drag a box over your troops, or click a unit</source>
-        <translation>Drag a box over your troops, or click a unit</translation>
-    </message>
-    <message>
-        <source>HEALTH</source>
-        <translation>HEALTH</translation>
-    </message>
-    <message>
-        <source>%1%</source>
-        <translation>%1%</translation>
-    </message>
-    <message>
-        <source>STAMINA</source>
-        <translation>STAMINA</translation>
-    </message>
-    <message>
-        <source>%1 wounded</source>
-        <translation>%1 wounded</translation>
-    </message>
-    <message>
-        <source> (mixed)</source>
-        <translation> (mixed)</translation>
-    </message>
-    <message>
-        <source>YOUR BUILDING</source>
-        <translation>YOUR BUILDING</translation>
-    </message>
-    <message>
-        <source>YOUR UNIT</source>
-        <translation>YOUR UNIT</translation>
-    </message>
-    <message>
-        <source>ENEMY BUILDING</source>
-        <translation>ENEMY BUILDING</translation>
-    </message>
-    <message>
-        <source>ENEMY UNIT</source>
-        <translation>ENEMY UNIT</translation>
-    </message>
-    <message>
-        <source>BUILDING</source>
-        <translation>BUILDING</translation>
-    </message>
-    <message>
-        <source>UNIT</source>
-        <translation>UNIT</translation>
-    </message>
-    <message numerus="yes">
-        <source>Under attack by %n of your units</source>
-        <translation>
-            <numerusform>Under attack by one of your units</numerusform>
-            <numerusform>Under attack by %n of your units</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Not engaged by your army</source>
-        <translation>Not engaged by your army</translation>
-    </message>
-    <message numerus="yes">
-        <source>Under attack by %n enemies</source>
-        <translation>
-            <numerusform>Under attack by %n enemy</numerusform>
-            <numerusform>Under attack by %n enemies</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>Not under attack</source>
-        <translation>Not under attack</translation>
-    </message>
-    <message>
-        <source>Enemy</source>
-        <translation>Enemy</translation>
-    </message>
-    <message>
-        <source>Yours</source>
-        <translation>Yours</translation>
-    </message>
-    <message>
-        <source>Neutral</source>
-        <translation>Neutral</translation>
-    </message>
-    <message>
-        <source>%1 / %2</source>
-        <translation>%1 / %2</translation>
-    </message>
-    <message>
-        <source>ATK</source>
-        <translation>ATK</translation>
-    </message>
-    <message>
-        <source>RNG</source>
-        <translation>RNG</translation>
-    </message>
-    <message>
-        <source>SPD</source>
-        <translation>SPD</translation>
-    </message>
-    <message>
-        <source>Show what this unit is for</source>
-        <translation>Show what this unit is for</translation>
-    </message>
-    <message>
-        <source>Unit details</source>
-        <translation>Unit details</translation>
-    </message>
-    <message>
-        <source>%1/%2</source>
-        <translation>%1/%2</translation>
-    </message>
-    <message>
-        <source>%1 soldiers</source>
-        <translation>%1 soldiers</translation>
-    </message>
-    <message>
-        <source>SOLDIERS</source>
-        <translation>SOLDIERS</translation>
-    </message>
-    <message>
-        <source> soldiers — </source>
-        <translation> soldiers — </translation>
-    </message>
-    <message>
-        <source>ALLIED BUILDING</source>
-        <translation>ALLIED BUILDING</translation>
-    </message>
-    <message>
-        <source>ALLIED UNIT</source>
-        <translation>ALLIED UNIT</translation>
-    </message>
-    <message>
-        <source>Ally</source>
-        <translation>Ally</translation>
-    </message>
-    <message>
-        <source>Ask allies to attack</source>
-        <translation>Ask allies to attack</translation>
-    </message>
-    <message>
-        <source>Ask allies to defend</source>
-        <translation>Ask allies to defend</translation>
-    </message>
-    <message>
-        <source>Your allied commanders march on this building if they are willing and have men to spare.</source>
-        <translation>Your allied commanders march on this building if they are willing and have men to spare.</translation>
-    </message>
-    <message>
-        <source>Your allied commanders send men to hold this building if they are willing and have men to spare.</source>
-        <translation>Your allied commanders send men to hold this building if they are willing and have men to spare.</translation>
-    </message>
-    <message>
-        <source>Can be captured: keep your troops beside it, three times its defenders, for %1 s.</source>
-        <translation>Can be captured: keep your troops beside it, three times its defenders, for %1 s.</translation>
-    </message>
-    <message>
-        <source>Can be captured: keep your troops beside it for %1 s.</source>
-        <translation>Can be captured: keep your troops beside it for %1 s.</translation>
-    </message>
-    <message>
-        <source>Hidden in the woods</source>
-        <translation>Hidden in the woods</translation>
-    </message>
-    <message>
-        <source>%1 hidden in the woods</source>
-        <translation>%1 hidden in the woods</translation>
-    </message>
-    <message numerus="yes">
-        <source>Defended by %n soldiers nearby</source>
-        <translation>
-            <numerusform>Defended by %n soldier nearby</numerusform>
-            <numerusform>Defended by %n soldiers nearby</numerusform>
-        </translation>
-    </message>
-    <message>
-        <source>No troops defending it</source>
-        <translation>No troops defending it</translation>
-    </message>
-    <message>
-        <source>Front guard: none - open to a frontal charge</source>
-        <translation>Front guard: none - open to a frontal charge</translation>
-    </message>
-    <message>
-        <source>Strong: %1</source>
-        <translation>Strong: %1</translation>
-    </message>
-    <message>
-        <source>Weak: %1</source>
-        <translation>Weak: %1</translation>
-    </message>
-    <message>
-        <source>%1 builders ready</source>
-        <translation>%1 builders ready</translation>
-    </message>
-    <message>
-        <source>%1 civilians</source>
-        <translation>%1 civilians</translation>
-    </message>
-    <message>
-        <source>%1 units, %2 types</source>
-        <translation>%1 units, %2 types</translation>
-    </message>
-    <message>
-        <source>Front guard reduces melee by %1% and arrows by %2%</source>
-        <translation>Front guard reduces melee by %1% and arrows by %2%</translation>
-    </message>
-    <message>
-        <source>Speed %1%  ·  Melee damage %2%</source>
-        <translation>Speed %1%  ·  Melee damage %2%</translation>
-    </message>
-    <message>
-        <source>Upgraded · Up to %1 civilians</source>
-        <translation>Upgraded · Up to %1 civilians</translation>
-    </message>
-    <message>
-        <source>Upgraded · +%1% health</source>
-        <translation>Upgraded · +%1% health</translation>
-    </message>
-    <message>
-        <source>Basic</source>
-        <translation>Basic</translation>
-    </message>
-    <message>
-        <source>Basic · Research Housing with a philosopher</source>
-        <translation>Basic · Research Housing with a philosopher</translation>
-    </message>
-    <message>
-        <source>Basic · Research Masonry with a philosopher</source>
-        <translation>Basic · Research Masonry with a philosopher</translation>
-    </message>
-    <message>
-        <source>%1 philosophers</source>
-        <translation>%1 philosophers</translation>
-    </message>
-    <message>
-        <source>Veteran</source>
-        <translation>Veteran</translation>
-    </message>
-    <message>
-        <source>BASE ATK</source>
-        <translation>BASE ATK</translation>
-    </message>
-    <message>
-        <source>+%1% health · +%2% damage</source>
-        <translation>+%1% health · +%2% damage</translation>
-    </message>
-    <message>
-        <source>%1 / %2 XP</source>
-        <translation>%1 / %2 XP</translation>
-    </message>
-    <message>
-        <source>Veteran bonuses are active.</source>
-        <translation>Veteran bonuses are active.</translation>
-    </message>
-    <message>
-        <source>Damage enemy troops to earn XP.
-Veteran bonuses · %1</source>
-        <translation>Damage enemy troops to earn XP.
-Veteran bonuses · %1</translation>
-    </message>
-    <message>
-        <source>%1 · Veteran</source>
-        <translation>%1 · Veteran</translation>
-    </message>
-    <message>
-        <source>Veterans %1/%2</source>
-        <translation>Veterans %1/%2</translation>
-    </message>
-    <message>
-        <source>Testudo</source>
-        <translation>Testudo</translation>
-    </message>
-    <message>
-        <source>Shield Wall</source>
-        <translation>Shield Wall</translation>
-    </message>
-    <message>
-        <source>Wedge</source>
-        <translation>Wedge</translation>
-    </message>
-    <message>
-        <source>Loose order</source>
-        <translation>Loose order</translation>
-    </message>
-    <message>
-        <source>Column</source>
-        <translation>Column</translation>
-    </message>
-    <message>
-        <source>Arc</source>
-        <translation>Arc</translation>
-    </message>
-    <message>
-        <source>Shell</source>
-        <translation>Shell</translation>
-    </message>
-    <message>
-        <source>Circle</source>
-        <translation>Circle</translation>
-    </message>
-    <message>
-        <source>Cluster</source>
-        <translation>Cluster</translation>
-    </message>
-    <message>
-        <source>Ranks</source>
-        <translation>Ranks</translation>
-    </message>
-    <message>
-        <source>Mixed</source>
-        <translation>Mixed</translation>
-    </message>
-    <message>
-        <source>Guard</source>
-        <translation>Guard</translation>
-    </message>
-    <message>
-        <source>Hold</source>
-        <translation>Hold</translation>
-    </message>
-    <message>
-        <source>Free</source>
-        <translation>Free</translation>
-    </message>
-    <message>
-        <source>Mixed army orders</source>
-        <translation>Mixed army orders</translation>
-    </message>
-    <message>
-        <source>Army order  %1  ·  %2% cohesion</source>
-        <translation>Army order  %1  ·  %2% cohesion</translation>
-    </message>
-    <message>
-        <source>Mixed orders</source>
-        <translation>Mixed orders</translation>
-    </message>
-    <message>
-        <source>Order  Moving on guard</source>
-        <translation>Order  Moving on guard</translation>
-    </message>
-    <message>
-        <source>Order  %1</source>
-        <translation>Order  %1</translation>
-    </message>
-    <message>
-        <source>Opening ranks %1%</source>
-        <translation>Opening ranks %1%</translation>
-    </message>
-    <message>
-        <source>Disrupted · Regrouping %1%</source>
-        <translation>Disrupted · Regrouping %1%</translation>
-    </message>
-    <message>
-        <source>Troops are changing layouts</source>
-        <translation>Troops are changing layouts</translation>
-    </message>
-    <message>
-        <source>Raising shields %1% · Cover pending</source>
-        <translation>Raising shields %1% · Cover pending</translation>
-    </message>
-    <message>
-        <source>Forming up %1%</source>
-        <translation>Forming up %1%</translation>
-    </message>
-    <message>
-        <source>Narrowing ranks to pass an obstacle</source>
-        <translation>Narrowing ranks to pass an obstacle</translation>
-    </message>
-    <message>
-        <source>Shields locked · All-round missile cover, slower march and weaker attacks</source>
-        <translation>Shields locked · All-round missile cover, slower march and weaker attacks</translation>
-    </message>
-    <message>
-        <source>Shields locked · Strong front, exposed flanks and rear</source>
-        <translation>Shields locked · Strong front, exposed flanks and rear</translation>
-    </message>
-    <message>
-        <source>Narrow leading point, wider ranks behind</source>
-        <translation>Narrow leading point, wider ranks behind</translation>
-    </message>
-    <message>
-        <source>Wider gaps between soldiers take more ground</source>
-        <translation>Wider gaps between soldiers take more ground</translation>
-    </message>
-    <message>
-        <source>Guard forms a Testudo against volleys</source>
-        <translation>Guard forms a Testudo against volleys</translation>
-    </message>
-    <message>
-        <source>Guard forms a Shield Wall · Face incoming fire</source>
-        <translation>Guard forms a Shield Wall · Face incoming fire</translation>
-    </message>
-    <message>
-        <source>Layout  %1  ·  Stance  %2</source>
-        <translation>Layout  %1  ·  Stance  %2</translation>
     </message>
 </context>
 <context>
@@ -8863,10 +7361,6 @@ Veteran bonuses · %1</translation>
         <translation>Rome and Carthage at the edge of empire</translation>
     </message>
     <message>
-        <source>SECOND PUNIC WAR</source>
-        <translation>SECOND PUNIC WAR</translation>
-    </message>
-    <message>
         <source>Enter</source>
         <translation>Enter</translation>
     </message>
@@ -8969,10 +7463,6 @@ Veteran bonuses · %1</translation>
     <message>
         <source>Abandon</source>
         <translation>Abandon</translation>
-    </message>
-    <message>
-        <source>Legions, war elephants, walled towns, and contested supply lines</source>
-        <translation>Legions, war elephants, walled towns, and contested supply lines</translation>
     </message>
     <message>
         <source>March with Hannibal Barca on The Barcid Road</source>
@@ -9080,17 +7570,6 @@ Veteran bonuses · %1</translation>
     <message>
         <source>South-East</source>
         <translation>South-East</translation>
-    </message>
-</context>
-<context>
-    <name>MapListPanel</name>
-    <message>
-        <source>Maps</source>
-        <translation>Maps</translation>
-    </message>
-    <message>
-        <source>No maps available</source>
-        <translation>No maps available</translation>
     </message>
 </context>
 <context>
@@ -9434,6 +7913,63 @@ to see preview</translation>
     </message>
 </context>
 <context>
+    <name>MapStone</name>
+    <message>
+        <source>Resume</source>
+        <translation>Resume</translation>
+    </message>
+    <message>
+        <source>Pause</source>
+        <translation>Pause</translation>
+    </message>
+    <message>
+        <source>Resume (%1)</source>
+        <translation>Resume (%1)</translation>
+    </message>
+    <message>
+        <source>Pause (%1)</source>
+        <translation>Pause (%1)</translation>
+    </message>
+    <message>
+        <source>Speed %1</source>
+        <translation>Speed %1</translation>
+    </message>
+    <message>
+        <source>Click for the next speed.</source>
+        <translation>Click for the next speed.</translation>
+    </message>
+    <message>
+        <source>Speed up %1, slow down %2</source>
+        <translation>Speed up %1, slow down %2</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Back</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>More</translation>
+    </message>
+    <message>
+        <source>Objectives, camera, and the field manual</source>
+        <translation>Objectives, camera, and the field manual</translation>
+    </message>
+    <message>
+        <source>Minimap</source>
+        <translation>Minimap</translation>
+    </message>
+    <message>
+        <source>Left click moves the camera, right click orders selected troops.
+Visible: currently scouted, enemies shown.
+Explored: seen before, terrain only.
+Unseen: never scouted.</source>
+        <translation>Left click moves the camera, right click orders selected troops.
+Visible: currently scouted, enemies shown.
+Explored: seen before, terrain only.
+Unseen: never scouted.</translation>
+    </message>
+</context>
+<context>
     <name>MapTransformer</name>
     <message>
         <source>Player %1</source>
@@ -9638,8 +8174,19 @@ to see preview</translation>
         <translation>Chat</translation>
     </message>
     <message>
-        <source>To all players — Enter sends, Esc closes</source>
-        <translation>To all players — Enter sends, Esc closes</translation>
+        <source>To all players</source>
+        <translation>To all players</translation>
+    </message>
+    <message>
+        <source>Enter sends, Esc closes</source>
+        <translation>Enter sends, Esc closes</translation>
+    </message>
+</context>
+<context>
+    <name>MatchClock</name>
+    <message>
+        <source>%1 left</source>
+        <translation>%1 left</translation>
     </message>
 </context>
 <context>
@@ -9680,56 +8227,12 @@ to see preview</translation>
 <context>
     <name>MediterraneanMapPanel</name>
     <message>
-        <source>Loading map…</source>
-        <translation>Loading map…</translation>
-    </message>
-    <message>
-        <source>Tilt -</source>
-        <translation>Tilt -</translation>
-    </message>
-    <message>
-        <source>Tilt +</source>
-        <translation>Tilt +</translation>
-    </message>
-    <message>
-        <source>Reset view</source>
-        <translation>Reset view</translation>
-    </message>
-    <message>
-        <source>Control: </source>
-        <translation>Control: </translation>
-    </message>
-    <message>
-        <source>Legend</source>
-        <translation>Legend</translation>
-    </message>
-    <message>
         <source>Rome</source>
         <translation>Rome</translation>
     </message>
     <message>
         <source>Carthage</source>
         <translation>Carthage</translation>
-    </message>
-    <message>
-        <source>Neutral</source>
-        <translation>Neutral</translation>
-    </message>
-    <message>
-        <source>Mission Region</source>
-        <translation>Mission Region</translation>
-    </message>
-    <message>
-        <source>Rhône</source>
-        <translation>Rhône</translation>
-    </message>
-    <message>
-        <source>N. Italy</source>
-        <translation>N. Italy</translation>
-    </message>
-    <message>
-        <source>Trasimene</source>
-        <translation>Trasimene</translation>
     </message>
     <message>
         <source>Cannae</source>
@@ -9744,28 +8247,68 @@ to see preview</translation>
         <translation>The Alps</translation>
     </message>
     <message>
-        <source>Campania</source>
-        <translation>Campania</translation>
+        <source>The Rhône</source>
+        <translation>The Rhône</translation>
     </message>
     <message>
-        <source>S. Italy</source>
-        <translation>S. Italy</translation>
+        <source>September 218 BC</source>
+        <translation>September 218 BC</translation>
     </message>
     <message>
-        <source>Arrows pan  ·  Drag to rotate  ·  Scroll or +/- to zoom  ·  Home resets</source>
-        <translation>Arrows pan  ·  Drag to rotate  ·  Scroll or +/- to zoom  ·  Home resets</translation>
+        <source>October 218 BC</source>
+        <translation>October 218 BC</translation>
     </message>
     <message>
-        <source>Map controls</source>
-        <translation>Map controls</translation>
+        <source>Ticinus</source>
+        <translation>Ticinus</translation>
     </message>
     <message>
-        <source>Controls ?</source>
-        <translation>Controls ?</translation>
+        <source>November 218 BC</source>
+        <translation>November 218 BC</translation>
     </message>
     <message>
-        <source>Cleared on %1</source>
-        <translation>Cleared on %1</translation>
+        <source>Trebia</source>
+        <translation>Trebia</translation>
+    </message>
+    <message>
+        <source>December 218 BC</source>
+        <translation>December 218 BC</translation>
+    </message>
+    <message>
+        <source>Lake Trasimene</source>
+        <translation>Lake Trasimene</translation>
+    </message>
+    <message>
+        <source>June 217 BC</source>
+        <translation>June 217 BC</translation>
+    </message>
+    <message>
+        <source>August 216 BC</source>
+        <translation>August 216 BC</translation>
+    </message>
+    <message>
+        <source>Capua</source>
+        <translation>Capua</translation>
+    </message>
+    <message>
+        <source>216 BC</source>
+        <translation>216 BC</translation>
+    </message>
+    <message>
+        <source>202 BC</source>
+        <translation>202 BC</translation>
+    </message>
+    <message>
+        <source>Nobody&apos;s land</source>
+        <translation>Nobody&apos;s land</translation>
+    </message>
+</context>
+<context>
+    <name>MinimapView</name>
+    <message>
+        <source>N</source>
+        <comment>north, one letter on the minimap</comment>
+        <translation>N</translation>
     </message>
 </context>
 <context>
@@ -9816,239 +8359,6 @@ to see preview</translation>
     <message>
         <source>Raider camp found! They come for you, not the wagons.</source>
         <translation>Raider camp found! They come for you, not the wagons.</translation>
-    </message>
-</context>
-<context>
-    <name>MissionDeadline</name>
-    <message>
-        <source>FINAL MINUTE</source>
-        <translation>FINAL MINUTE</translation>
-    </message>
-    <message>
-        <source>CLOSING WINDOW</source>
-        <translation>CLOSING WINDOW</translation>
-    </message>
-    <message>
-        <source>MISSION CLOCK</source>
-        <translation>MISSION CLOCK</translation>
-    </message>
-    <message>
-        <source>Time left: %1</source>
-        <translation>Time left: %1</translation>
-    </message>
-    <message>
-        <source>TIME LEFT</source>
-        <translation>TIME LEFT</translation>
-    </message>
-</context>
-<context>
-    <name>MissionDetailPanel</name>
-    <message>
-        <source>Suffete Command</source>
-        <translation>Suffete Command</translation>
-    </message>
-    <message>
-        <source>Consular Command</source>
-        <translation>Consular Command</translation>
-    </message>
-    <message>
-        <source>Carthaginian High Command</source>
-        <translation>Carthaginian High Command</translation>
-    </message>
-    <message>
-        <source>Roman High Command</source>
-        <translation>Roman High Command</translation>
-    </message>
-    <message>
-        <source>Unknown</source>
-        <translation>Unknown</translation>
-    </message>
-    <message>
-        <source>Sealed</source>
-        <translation>Sealed</translation>
-    </message>
-    <message>
-        <source>In Progress</source>
-        <translation>In Progress</translation>
-    </message>
-    <message>
-        <source>Rewards: Sealed until prior victories</source>
-        <translation>Rewards: Sealed until prior victories</translation>
-    </message>
-    <message>
-        <source>Rewards: Laurels Inscribed • Veteran Honors Claimed</source>
-        <translation>Rewards: Laurels Inscribed • Veteran Honors Claimed</translation>
-    </message>
-    <message>
-        <source>Rewards: Bronze Standard • Veteran Cohort</source>
-        <translation>Rewards: Bronze Standard • Veteran Cohort</translation>
-    </message>
-    <message>
-        <source>Dispatch: </source>
-        <translation>Dispatch: </translation>
-    </message>
-    <message>
-        <source>Campaign Objectives (complete all):</source>
-        <translation>Campaign Objectives (complete all):</translation>
-    </message>
-    <message>
-        <source>Campaign Objectives (complete any):</source>
-        <translation>Campaign Objectives (complete any):</translation>
-    </message>
-    <message>
-        <source>Campaign Objectives:</source>
-        <translation>Campaign Objectives:</translation>
-    </message>
-    <message>
-        <source>Complete mission objective</source>
-        <translation>Complete mission objective</translation>
-    </message>
-    <message>
-        <source>Optional:</source>
-        <translation>Optional:</translation>
-    </message>
-    <message>
-        <source>Complete optional objective</source>
-        <translation>Complete optional objective</translation>
-    </message>
-    <message>
-        <source>Failure:</source>
-        <translation>Failure:</translation>
-    </message>
-    <message>
-        <source>Avoid mission failure</source>
-        <translation>Avoid mission failure</translation>
-    </message>
-    <message>
-        <source>• Complete the mission successfully</source>
-        <translation>• Complete the mission successfully</translation>
-    </message>
-    <message>
-        <source>Army Composition:</source>
-        <translation>Army Composition:</translation>
-    </message>
-    <message>
-        <source>Historical Ledger:</source>
-        <translation>Historical Ledger:</translation>
-    </message>
-    <message>
-        <source>Casualties Forecast: </source>
-        <translation>Casualties Forecast: </translation>
-    </message>
-    <message>
-        <source>Tactical Rating: </source>
-        <translation>Tactical Rating: </translation>
-    </message>
-    <message>
-        <source>Campaign Success: </source>
-        <translation>Campaign Success: </translation>
-    </message>
-    <message>
-        <source>Opposition Command</source>
-        <translation>Opposition Command</translation>
-    </message>
-    <message>
-        <source>Field Command Pending</source>
-        <translation>Field Command Pending</translation>
-    </message>
-    <message>
-        <source>No named commander assigned to this force.</source>
-        <translation>No named commander assigned to this force.</translation>
-    </message>
-    <message>
-        <source>Orders sealed until prior victories are secured.</source>
-        <translation>Orders sealed until prior victories are secured.</translation>
-    </message>
-    <message>
-        <source>Victory recorded. You may replay this engagement at will.</source>
-        <translation>Victory recorded. You may replay this engagement at will.</translation>
-    </message>
-    <message>
-        <source>Orders issued. Deploy when ready.</source>
-        <translation>Orders issued. Deploy when ready.</translation>
-    </message>
-    <message>
-        <source>Replay Mission</source>
-        <translation>Replay Mission</translation>
-    </message>
-    <message>
-        <source>Start Mission</source>
-        <translation>Start Mission</translation>
-    </message>
-    <message>
-        <source>Complete previous missions to unlock</source>
-        <translation>Complete previous missions to unlock</translation>
-    </message>
-    <message>
-        <source>Locked</source>
-        <translation>Locked</translation>
-    </message>
-    <message>
-        <source>✓ Completed</source>
-        <translation>✓ Completed</translation>
-    </message>
-    <message>
-        <source>Apulian river plain</source>
-        <translation>Apulian river plain</translation>
-    </message>
-    <message>
-        <source>Campanian plain</source>
-        <translation>Campanian plain</translation>
-    </message>
-    <message>
-        <source>Lakeside hill country</source>
-        <translation>Lakeside hill country</translation>
-    </message>
-    <message>
-        <source>Mountain</source>
-        <translation>Mountain</translation>
-    </message>
-    <message>
-        <source>North African plain</source>
-        <translation>North African plain</translation>
-    </message>
-    <message>
-        <source>Po valley river plain</source>
-        <translation>Po valley river plain</translation>
-    </message>
-    <message>
-        <source>River valley</source>
-        <translation>River valley</translation>
-    </message>
-    <message>
-        <source>Winter river plain</source>
-        <translation>Winter river plain</translation>
-    </message>
-    <message>
-        <source>its shortcut</source>
-        <translation>its shortcut</translation>
-    </message>
-    <message>
-        <source>Battle tempo: the speed buttons sit on the top bar beside pause, from %1 up to %2. Press %3 or %4 to change speed without leaving the field.</source>
-        <translation>Battle tempo: the speed buttons sit on the top bar beside pause, from %1 up to %2. Press %3 or %4 to change speed without leaving the field.</translation>
-    </message>
-    <message>
-        <source>Also in command: %1</source>
-        <translation>Also in command: %1</translation>
-    </message>
-</context>
-<context>
-    <name>MissionListItem</name>
-    <message>
-        <source>✓ Archived</source>
-        <translation>✓ Archived</translation>
-    </message>
-    <message>
-        <source>Sealed</source>
-        <translation>Sealed</translation>
-    </message>
-    <message>
-        <source>Open Order</source>
-        <translation>Open Order</translation>
-    </message>
-    <message>
-        <source>Challenge:</source>
-        <translation>Challenge:</translation>
     </message>
 </context>
 <context>
@@ -12943,10 +11253,6 @@ to see preview</translation>
         <translation>Loading battlefields…</translation>
     </message>
     <message>
-        <source>HOST</source>
-        <translation>HOST</translation>
-    </message>
-    <message>
         <source>BATTLEFIELD</source>
         <translation>BATTLEFIELD</translation>
     </message>
@@ -13284,8 +11590,8 @@ to see preview</translation>
         <translation>Levy day: %1 citizens answer the call to arms.</translation>
     </message>
     <message>
-        <source>A cohort of hastati has come through two battles. They fight as principes now.</source>
-        <translation>A cohort of hastati has come through two battles. They fight as principes now.</translation>
+        <source>A cohort of hastati has come through %1 battles. They fight as principes now.</source>
+        <translation>A cohort of hastati has come through %1 battles. They fight as principes now.</translation>
     </message>
     <message>
         <source>A cohort of principes has seen enough battles to stand with the veterans.</source>
@@ -13355,6 +11661,1524 @@ to see preview</translation>
     <message>
         <source>To Battle</source>
         <translation>To Battle</translation>
+    </message>
+</context>
+<context>
+    <name>OfferBook</name>
+    <message>
+        <source>Click Map to Set Rally</source>
+        <translation>Click Map to Set Rally</translation>
+    </message>
+    <message>
+        <source>Set Rally Point</source>
+        <translation>Set Rally Point</translation>
+    </message>
+    <message>
+        <source>Set where newly recruited units will gather.
+Right-click to cancel.</source>
+        <translation>Set where newly recruited units will gather.
+Right-click to cancel.</translation>
+    </message>
+    <message>
+        <source>Call allies</source>
+        <translation>Call allies</translation>
+    </message>
+    <message>
+        <source>Ask allies to defend this barracks.</source>
+        <translation>Ask allies to defend this barracks.</translation>
+    </message>
+    <message>
+        <source>%1 · %2s</source>
+        <translation>%1 · %2s</translation>
+    </message>
+    <message>
+        <source>%1 gold a minute in upkeep</source>
+        <translation>%1 gold a minute in upkeep</translation>
+    </message>
+    <message>
+        <source>%1 → %2 civilians per home</source>
+        <translation>%1 → %2 civilians per home</translation>
+    </message>
+    <message>
+        <source>Other buildings +%1% HP</source>
+        <translation>Other buildings +%1% HP</translation>
+    </message>
+    <message>
+        <source>Housing</source>
+        <translation>Housing</translation>
+    </message>
+    <message>
+        <source>Masonry</source>
+        <translation>Masonry</translation>
+    </message>
+    <message>
+        <source>Upgraded</source>
+        <translation>Upgraded</translation>
+    </message>
+    <message>
+        <source>Studying · %1s</source>
+        <translation>Studying · %1s</translation>
+    </message>
+    <message>
+        <source>Resume · %1s</source>
+        <translation>Resume · %1s</translation>
+    </message>
+    <message>
+        <source>Study · %1s</source>
+        <translation>Study · %1s</translation>
+    </message>
+    <message>
+        <source>Select another idle philosopher or wait for this study to finish.</source>
+        <translation>Select another idle philosopher or wait for this study to finish.</translation>
+    </message>
+    <message>
+        <source>Upgrade current and future buildings. Alt+%1</source>
+        <translation>Upgrade current and future buildings. Alt+%1</translation>
+    </message>
+    <message>
+        <source>Recruit %1 · %2s</source>
+        <translation>Recruit %1 · %2s</translation>
+    </message>
+    <message>
+        <source>reserve</source>
+        <translation>reserve</translation>
+    </message>
+    <message>
+        <source>Researches building upgrades. Hurls thunderbolts when ordered to attack.</source>
+        <translation>Researches building upgrades. Hurls thunderbolts when ordered to attack.</translation>
+    </message>
+    <message>
+        <source>Healers automatically tend nearby wounded allies.</source>
+        <translation>Healers automatically tend nearby wounded allies.</translation>
+    </message>
+    <message>
+        <source>Philosophers fielded or in training: %1 / %2</source>
+        <translation>Philosophers fielded or in training: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Healers fielded or in training: %1 / %2</source>
+        <translation>Healers fielded or in training: %1 / %2</translation>
+    </message>
+    <message>
+        <source>Cancel philosopher</source>
+        <translation>Cancel philosopher</translation>
+    </message>
+    <message>
+        <source>Cancel healer</source>
+        <translation>Cancel healer</translation>
+    </message>
+    <message>
+        <source>Cancel the latest order for this unit at this temple and stop repeat training. The cost is forfeited.</source>
+        <translation>Cancel the latest order for this unit at this temple and stop repeat training. The cost is forfeited.</translation>
+    </message>
+    <message>
+        <source>Send civilians</source>
+        <translation>Send civilians</translation>
+    </message>
+    <message>
+        <source>by itself</source>
+        <translation>by itself</translation>
+    </message>
+    <message>
+        <source>on your word</source>
+        <translation>on your word</translation>
+    </message>
+    <message>
+        <source>This home raises its civilians while food allows, and they walk to a barracks with room on their own. Click to recruit and deliver them yourself.</source>
+        <translation>This home raises its civilians while food allows, and they walk to a barracks with room on their own. Click to recruit and deliver them yourself.</translation>
+    </message>
+    <message>
+        <source>This home waits for you. Recruit civilians here and send them to a barracks with Deliver. Click to let it do both by itself.</source>
+        <translation>This home waits for you. Recruit civilians here and send them to a barracks with Deliver. Click to let it do both by itself.</translation>
+    </message>
+    <message>
+        <source>%1 of %2 raised</source>
+        <translation>%1 of %2 raised</translation>
+    </message>
+    <message>
+        <source>Reserve %1 / %2</source>
+        <translation>Reserve %1 / %2</translation>
+    </message>
+    <message>
+        <source>Next levy</source>
+        <translation>Next levy</translation>
+    </message>
+    <message>
+        <source>in %1 s</source>
+        <translation>in %1 s</translation>
+    </message>
+    <message>
+        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
+        <translation>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</translation>
+    </message>
+    <message>
+        <source>Harvest</source>
+        <translation>Harvest</translation>
+    </message>
+    <message>
+        <source>%1 food</source>
+        <translation>%1 food</translation>
+    </message>
+    <message>
+        <source>Harvests so far</source>
+        <translation>Harvests so far</translation>
+    </message>
+    <message>
+        <source>Ripe</source>
+        <translation>Ripe</translation>
+    </message>
+    <message>
+        <source>%1% grown</source>
+        <translation>%1% grown</translation>
+    </message>
+    <message>
+        <source>A builder is on its way to harvest.</source>
+        <translation>A builder is on its way to harvest.</translation>
+    </message>
+    <message>
+        <source>Send a builder with Collect, or leave Auto Gather running.</source>
+        <translation>Send a builder with Collect, or leave Auto Gather running.</translation>
+    </message>
+    <message>
+        <source>Upkeep</source>
+        <translation>Upkeep</translation>
+    </message>
+    <message>
+        <source>%1 gold a minute</source>
+        <translation>%1 gold a minute</translation>
+    </message>
+    <message>
+        <source>Trade brings</source>
+        <translation>Trade brings</translation>
+    </message>
+    <message>
+        <source>Queued</source>
+        <translation>Queued</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 of %2</translation>
+    </message>
+    <message>
+        <source>Elephants %1 / %2</source>
+        <translation>Elephants %1 / %2</translation>
+    </message>
+    <message>
+        <source>%1 builders join the crew when construction finishes.</source>
+        <translation>%1 builders join the crew when construction finishes.</translation>
+    </message>
+    <message>
+        <source>Buy %1 %2</source>
+        <translation>Buy %1 %2</translation>
+    </message>
+    <message>
+        <source>Sell %1 %2</source>
+        <translation>Sell %1 %2</translation>
+    </message>
+    <message>
+        <source>Not enough gold: %1 needed</source>
+        <translation>Not enough gold: %1 needed</translation>
+    </message>
+    <message>
+        <source>Not enough %1: %2 needed</source>
+        <translation>Not enough %1: %2 needed</translation>
+    </message>
+    <message>
+        <source>Spend %1 gold for %2 %3</source>
+        <translation>Spend %1 gold for %2 %3</translation>
+    </message>
+    <message>
+        <source>Sell %1 %2 for %3 gold</source>
+        <translation>Sell %1 %2 for %3 gold</translation>
+    </message>
+    <message>
+        <source>Allies</source>
+        <translation>Allies</translation>
+    </message>
+    <message>
+        <source>Give goods to an ally, or ask one for them.</source>
+        <translation>Give goods to an ally, or ask one for them.</translation>
+    </message>
+    <message>
+        <source>Ally</source>
+        <translation>Ally</translation>
+    </message>
+    <message>
+        <source>Click for the next ally.</source>
+        <translation>Click for the next ally.</translation>
+    </message>
+    <message>
+        <source>%1 %2</source>
+        <translation>%1 %2</translation>
+    </message>
+    <message>
+        <source>Next goods</source>
+        <translation>Next goods</translation>
+    </message>
+    <message>
+        <source>Click for the next kind of goods.</source>
+        <translation>Click for the next kind of goods.</translation>
+    </message>
+    <message>
+        <source>More</source>
+        <translation>More</translation>
+    </message>
+    <message>
+        <source>25 to 200</source>
+        <translation>25 to 200</translation>
+    </message>
+    <message>
+        <source>Click for the next amount.</source>
+        <translation>Click for the next amount.</translation>
+    </message>
+    <message>
+        <source>Send</source>
+        <translation>Send</translation>
+    </message>
+    <message>
+        <source>Give %1 %2 to %3</source>
+        <translation>Give %1 %2 to %3</translation>
+    </message>
+    <message>
+        <source>Request</source>
+        <translation>Request</translation>
+    </message>
+    <message>
+        <source>Only a commander led by the computer can be asked.</source>
+        <translation>Only a commander led by the computer can be asked.</translation>
+    </message>
+    <message>
+        <source>Ask %1 for %2 %3. A generous commander with plenty to spare says yes; a warlike or poor one keeps it.</source>
+        <translation>Ask %1 for %2 %3. A generous commander with plenty to spare says yes; a warlike or poor one keeps it.</translation>
+    </message>
+    <message>
+        <source>Back</source>
+        <translation>Back</translation>
+    </message>
+    <message>
+        <source>Back to the market.</source>
+        <translation>Back to the market.</translation>
+    </message>
+    <message>
+        <source>Mounted Knight</source>
+        <translation>Mounted Knight</translation>
+    </message>
+    <message>
+        <source>Horse Archer</source>
+        <translation>Horse Archer</translation>
+    </message>
+    <message>
+        <source>Horse Spearman</source>
+        <translation>Horse Spearman</translation>
+    </message>
+    <message>
+        <source>War Elephant</source>
+        <translation>War Elephant</translation>
+    </message>
+    <message>
+        <source>Healer</source>
+        <translation>Healer</translation>
+    </message>
+    <message>
+        <source>Philosopher</source>
+        <translation>Philosopher</translation>
+    </message>
+    <message>
+        <source>Food</source>
+        <translation>Food</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <translation>Wood</translation>
+    </message>
+    <message>
+        <source>Stone</source>
+        <translation>Stone</translation>
+    </message>
+    <message>
+        <source>Iron</source>
+        <translation>Iron</translation>
+    </message>
+    <message>
+        <source>Need %1</source>
+        <translation>Need %1</translation>
+    </message>
+    <message>
+        <source>Your marketplace sells iron for gold.</source>
+        <translation>Your marketplace sells iron for gold.</translation>
+    </message>
+    <message>
+        <source>Build a marketplace to buy iron with gold.</source>
+        <translation>Build a marketplace to buy iron with gold.</translation>
+    </message>
+    <message>
+        <source>Recruit %1
+Cost: %2
+Build time: %3s
+Carthage exclusive</source>
+        <translation>Recruit %1
+Cost: %2
+Build time: %3s
+Carthage exclusive</translation>
+    </message>
+    <message>
+        <source>Recruit %1
+Cost: %2
+Build time: %3s
+Shift-click queues five, Ctrl-click keeps recruiting</source>
+        <translation>Recruit %1
+Cost: %2
+Build time: %3s
+Shift-click queues five, Ctrl-click keeps recruiting</translation>
+    </message>
+    <message>
+        <source>Cannot recruit</source>
+        <translation>Cannot recruit</translation>
+    </message>
+    <message>
+        <source>Healer limit reached (%1 / %2 fielded or in training)</source>
+        <translation>Healer limit reached (%1 / %2 fielded or in training)</translation>
+    </message>
+    <message>
+        <source>Philosopher limit reached (%1 / %2 fielded or in training)</source>
+        <translation>Philosopher limit reached (%1 / %2 fielded or in training)</translation>
+    </message>
+    <message>
+        <source>Queue is full (%1/%1)</source>
+        <translation>Queue is full (%1/%1)</translation>
+    </message>
+    <message>
+        <source>Not enough reserve</source>
+        <translation>Not enough reserve</translation>
+    </message>
+    <message>
+        <source>Select at least %1 living builders to crew this siege engine.</source>
+        <translation>Select at least %1 living builders to crew this siege engine.</translation>
+    </message>
+    <message>
+        <source>The builders are busy. Walls can be planned once they finish, or with another builder squad.</source>
+        <translation>The builders are busy. Walls can be planned once they finish, or with another builder squad.</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>Home</translation>
+    </message>
+    <message>
+        <source>Residential building
+Adds +50 reserve to the nearest barracks</source>
+        <translation>Residential building
+Adds +50 reserve to the nearest barracks</translation>
+    </message>
+    <message>
+        <source>Build Home
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Home
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+    <message>
+        <source>Farm</source>
+        <translation>Farm</translation>
+    </message>
+    <message>
+        <source>Grows grain in cycles
+Builders reap it for the food that recruits civilians</source>
+        <translation>Grows grain in cycles
+Builders reap it for the food that recruits civilians</translation>
+    </message>
+    <message>
+        <source>Build Farm
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Farm
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+    <message>
+        <source>Build Barracks
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Barracks
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+    <message>
+        <source>Marketplace</source>
+        <translation>Marketplace</translation>
+    </message>
+    <message>
+        <source>Market</source>
+        <translation>Market</translation>
+    </message>
+    <message>
+        <source>Trade building
+Buy or sell resources for gold</source>
+        <translation>Trade building
+Buy or sell resources for gold</translation>
+    </message>
+    <message>
+        <source>Build Marketplace
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Marketplace
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+    <message>
+        <source>Defense Tower</source>
+        <translation>Defense Tower</translation>
+    </message>
+    <message>
+        <source>Tower</source>
+        <translation>Tower</translation>
+    </message>
+    <message>
+        <source>Stationary defense structure
+Shoots arrows at enemies</source>
+        <translation>Stationary defense structure
+Shoots arrows at enemies</translation>
+    </message>
+    <message>
+        <source>Build Defense Tower
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Defense Tower
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+    <message>
+        <source>Temple</source>
+        <translation>Temple</translation>
+    </message>
+    <message>
+        <source>Sanctuary of the nation
+Wide vision and a durable settlement anchor</source>
+        <translation>Sanctuary of the nation
+Wide vision and a durable settlement anchor</translation>
+    </message>
+    <message>
+        <source>Build Temple
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Temple
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+    <message>
+        <source>Wall Segment</source>
+        <translation>Wall Segment</translation>
+    </message>
+    <message>
+        <source>Wall</source>
+        <translation>Wall</translation>
+    </message>
+    <message>
+        <source>Wooden defensive wall
+Blocks enemy movement</source>
+        <translation>Wooden defensive wall
+Blocks enemy movement</translation>
+    </message>
+    <message>
+        <source>Build Wall Segment
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Wall Segment
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+    <message>
+        <source>Wall Gate</source>
+        <translation>Wall Gate</translation>
+    </message>
+    <message>
+        <source>Gate</source>
+        <translation>Gate</translation>
+    </message>
+    <message>
+        <source>Gated opening in a wall
+Opens for your troops and allies</source>
+        <translation>Gated opening in a wall
+Opens for your troops and allies</translation>
+    </message>
+    <message>
+        <source>Build Wall Gate
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Wall Gate
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+    <message>
+        <source>Ladder</source>
+        <translation>Ladder</translation>
+    </message>
+    <message>
+        <source>Leans on the town side of your wall
+Another way up onto the wall walk</source>
+        <translation>Leans on the town side of your wall
+Another way up onto the wall walk</translation>
+    </message>
+    <message>
+        <source>Build Ladder
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Ladder
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+    <message>
+        <source>Mercenary Camp</source>
+        <translation>Mercenary Camp</translation>
+    </message>
+    <message>
+        <source>Mercenaries</source>
+        <translation>Mercenaries</translation>
+    </message>
+    <message>
+        <source>Hire Gauls, Iberians, Balearic slingers and Numidian horse for gold
+Every band is paid each minute; also takes in gathered goods</source>
+        <translation>Hire Gauls, Iberians, Balearic slingers and Numidian horse for gold
+Every band is paid each minute; also takes in gathered goods</translation>
+    </message>
+    <message>
+        <source>Build Mercenary Camp
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Mercenary Camp
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+    <message>
+        <source>Elephant Stables</source>
+        <translation>Elephant Stables</translation>
+    </message>
+    <message>
+        <source>Stables</source>
+        <translation>Stables</translation>
+    </message>
+    <message>
+        <source>The only place war elephants come from
+Each costs gold and food, at most eight alive</source>
+        <translation>The only place war elephants come from
+Each costs gold and food, at most eight alive</translation>
+    </message>
+    <message>
+        <source>Build Elephant Stables
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Elephant Stables
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+    <message>
+        <source>Fabrica</source>
+        <translation>Fabrica</translation>
+    </message>
+    <message>
+        <source>The legion&apos;s armoury
+Infantry cost a third less iron; triarii need one</source>
+        <translation>The legion&apos;s armoury
+Infantry cost a third less iron; triarii need one</translation>
+    </message>
+    <message>
+        <source>Build Fabrica
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Fabrica
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+    <message>
+        <source>Castra</source>
+        <translation>Castra</translation>
+    </message>
+    <message>
+        <source>A marching camp
+Takes in gathered goods and heals troops resting inside</source>
+        <translation>A marching camp
+Takes in gathered goods and heals troops resting inside</translation>
+    </message>
+    <message>
+        <source>Build Castra
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Castra
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+    <message>
+        <source>Catapult</source>
+        <translation>Catapult</translation>
+    </message>
+    <message>
+        <source>Long-range siege weapon
+Effective against structures</source>
+        <translation>Long-range siege weapon
+Effective against structures</translation>
+    </message>
+    <message>
+        <source>Build Catapult
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Catapult
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+    <message>
+        <source>Ballista</source>
+        <translation>Ballista</translation>
+    </message>
+    <message>
+        <source>Precision siege weapon
+Effective against units</source>
+        <translation>Precision siege weapon
+Effective against units</translation>
+    </message>
+    <message>
+        <source>Build Ballista
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Ballista
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+    <message>
+        <source>Battering Ram</source>
+        <translation>Battering Ram</translation>
+    </message>
+    <message>
+        <source>Ram</source>
+        <translation>Ram</translation>
+    </message>
+    <message>
+        <source>Gate-breaking siege engine
+Immune to most arrows</source>
+        <translation>Gate-breaking siege engine
+Immune to most arrows</translation>
+    </message>
+    <message>
+        <source>Build Battering Ram
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Battering Ram
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+    <message>
+        <source>Siege Tower</source>
+        <translation>Siege Tower</translation>
+    </message>
+    <message>
+        <source>Docks against an enemy wall
+Infantry beside it climb up and cross</source>
+        <translation>Docks against an enemy wall
+Infantry beside it climb up and cross</translation>
+    </message>
+    <message>
+        <source>Build Siege Tower
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Siege Tower
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+</context>
+<context>
+    <name>OrderBook</name>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 m</translation>
+    </message>
+    <message>
+        <source>%1s</source>
+        <translation>%1s</translation>
+    </message>
+    <message>
+        <source>Give it</source>
+        <translation>Give it</translation>
+    </message>
+    <message>
+        <source>Press Guard, then click the ground to hold. Right-click cancels.</source>
+        <translation>Press Guard, then click the ground to hold. Right-click cancels.</translation>
+    </message>
+    <message>
+        <source>Reach</source>
+        <translation>Reach</translation>
+    </message>
+    <message>
+        <source>Most guards pursue enemies within %1 of the post, then return.</source>
+        <translation>Most guards pursue enemies within %1 of the post, then return.</translation>
+    </message>
+    <message>
+        <source>Formation</source>
+        <translation>Formation</translation>
+    </message>
+    <message>
+        <source>Roman swordsmen form a Testudo against arrows from all sides. Carthaginian swordsmen form a Shield Wall against frontal attacks. Protection starts when shields lock.</source>
+        <translation>Roman swordsmen form a Testudo against arrows from all sides. Carthaginian swordsmen form a Shield Wall against frontal attacks. Protection starts when shields lock.</translation>
+    </message>
+    <message>
+        <source>Release</source>
+        <translation>Release</translation>
+    </message>
+    <message>
+        <source>Press Guard again or attack. A move releases troops outside shield formations.</source>
+        <translation>Press Guard again or attack. A move releases troops outside shield formations.</translation>
+    </message>
+    <message>
+        <source>Troops</source>
+        <translation>Troops</translation>
+    </message>
+    <message>
+        <source>Any soldier, and the commander.</source>
+        <translation>Any soldier, and the commander.</translation>
+    </message>
+    <message>
+        <source>vs Hold</source>
+        <translation>vs Hold</translation>
+    </message>
+    <message>
+        <source>Hold keeps archers and spearmen in place.</source>
+        <translation>Hold keeps archers and spearmen in place.</translation>
+    </message>
+    <message>
+        <source>Press Hold. There is nothing to click.</source>
+        <translation>Press Hold. There is nothing to click.</translation>
+    </message>
+    <message>
+        <source>Stance</source>
+        <translation>Stance</translation>
+    </message>
+    <message>
+        <source>They kneel, strike whatever reaches them, and never pursue.</source>
+        <translation>They kneel, strike whatever reaches them, and never pursue.</translation>
+    </message>
+    <message>
+        <source>Dug in</source>
+        <translation>Dug in</translation>
+    </message>
+    <message>
+        <source>Archers reach %1% further and spearmen %2%; both hit %3% harder, take %4% more punishment, and braced spears break a charge.</source>
+        <translation>Archers reach %1% further and spearmen %2%; both hit %3% harder, take %4% more punishment, and braced spears break a charge.</translation>
+    </message>
+    <message>
+        <source>Press Hold again, or order a move, attack or Stop. Standing up takes a moment.</source>
+        <translation>Press Hold again, or order a move, attack or Stop. Standing up takes a moment.</translation>
+    </message>
+    <message>
+        <source>Archers and spearmen only.</source>
+        <translation>Archers and spearmen only.</translation>
+    </message>
+    <message>
+        <source>vs Guard</source>
+        <translation>vs Guard</translation>
+    </message>
+    <message>
+        <source>Guard would chase; Hold trades that for reach and staying power.</source>
+        <translation>Guard would chase; Hold trades that for reach and staying power.</translation>
+    </message>
+    <message>
+        <source>Press Patrol, left-click the first waypoint, then left-click the second. Right-click cancels.</source>
+        <translation>Press Patrol, left-click the first waypoint, then left-click the second. Right-click cancels.</translation>
+    </message>
+    <message>
+        <source>Route</source>
+        <translation>Route</translation>
+    </message>
+    <message>
+        <source>They march between the two points for good, attacking whatever crosses the line.</source>
+        <translation>They march between the two points for good, attacking whatever crosses the line.</translation>
+    </message>
+    <message>
+        <source>Any other order, or Stop, clears the route.</source>
+        <translation>Any other order, or Stop, clears the route.</translation>
+    </message>
+    <message>
+        <source>Every soldier and the commander.</source>
+        <translation>Every soldier and the commander.</translation>
+    </message>
+    <message>
+        <source>Effect</source>
+        <translation>Effect</translation>
+    </message>
+    <message>
+        <source>Nearby troops fight with steadier morale and the commander&apos;s own bonus.</source>
+        <translation>Nearby troops fight with steadier morale and the commander&apos;s own bonus.</translation>
+    </message>
+    <message>
+        <source>%1 around the commander, and it moves with him.</source>
+        <translation>%1 around the commander, and it moves with him.</translation>
+    </message>
+    <message>
+        <source>Lasts</source>
+        <translation>Lasts</translation>
+    </message>
+    <message>
+        <source>Recharge</source>
+        <translation>Recharge</translation>
+    </message>
+    <message>
+        <source>%1 once it fades. A wounded commander cannot call it.</source>
+        <translation>%1 once it fades. A wounded commander cannot call it.</translation>
+    </message>
+    <message>
+        <source>Your own living troops inside the ring; a glow marks each one.</source>
+        <translation>Your own living troops inside the ring; a glow marks each one.</translation>
+    </message>
+    <message>
+        <source>Drag to draw the wall, turning to round a corner. Wheel or %1 swaps the corner. Hold Shift to keep drawing.</source>
+        <translation>Drag to draw the wall, turning to round a corner. Wheel or %1 swaps the corner. Hold Shift to keep drawing.</translation>
+    </message>
+    <message>
+        <source>Click a straight wall to insert a gate, or click open ground to build one. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>Click a straight wall to insert a gate, or click open ground to build one. Wheel or %1 turns it. Hold Shift to place more.</translation>
+    </message>
+    <message>
+        <source>Click a completed wall to insert a tower, or click open ground to build one.</source>
+        <translation>Click a completed wall to insert a tower, or click open ground to build one.</translation>
+    </message>
+    <message>
+        <source>Click behind your wall to lean a ladder on it. Hold Shift to place more.</source>
+        <translation>Click behind your wall to lean a ladder on it. Hold Shift to place more.</translation>
+    </message>
+    <message>
+        <source>Left-click what the builders should work.</source>
+        <translation>Left-click what the builders should work.</translation>
+    </message>
+    <message>
+        <source>Left-click to place. Wheel or %1 turns it. Hold Shift to place more.</source>
+        <translation>Left-click to place. Wheel or %1 turns it. Hold Shift to place more.</translation>
+    </message>
+    <message>
+        <source>Wood only</source>
+        <translation>Wood only</translation>
+    </message>
+    <message>
+        <source>Stone only</source>
+        <translation>Stone only</translation>
+    </message>
+    <message>
+        <source>Iron only</source>
+        <translation>Iron only</translation>
+    </message>
+    <message>
+        <source>Food first</source>
+        <translation>Food first</translation>
+    </message>
+    <message>
+        <source>Any resource</source>
+        <translation>Any resource</translation>
+    </message>
+    <message>
+        <source>Click waypoint 1</source>
+        <translation>Click waypoint 1</translation>
+    </message>
+    <message>
+        <source>Click waypoint 2</source>
+        <translation>Click waypoint 2</translation>
+    </message>
+    <message>
+        <source>On patrol</source>
+        <translation>On patrol</translation>
+    </message>
+    <message>
+        <source>Active %1</source>
+        <translation>Active %1</translation>
+    </message>
+    <message>
+        <source>Ready in %1</source>
+        <translation>Ready in %1</translation>
+    </message>
+    <message>
+        <source>Ready</source>
+        <translation>Ready</translation>
+    </message>
+    <message>
+        <source>Holding a spot</source>
+        <translation>Holding a spot</translation>
+    </message>
+    <message>
+        <source>Select troops first</source>
+        <translation>Select troops first</translation>
+    </message>
+    <message>
+        <source>No troops selected</source>
+        <translation>No troops selected</translation>
+    </message>
+    <message>
+        <source>Orders ready</source>
+        <translation>Orders ready</translation>
+    </message>
+    <message>
+        <source>Patrol: click the second waypoint</source>
+        <translation>Patrol: click the second waypoint</translation>
+    </message>
+    <message>
+        <source>Patrol: click the first waypoint</source>
+        <translation>Patrol: click the first waypoint</translation>
+    </message>
+    <message>
+        <source>Guard: click the spot to hold</source>
+        <translation>Guard: click the spot to hold</translation>
+    </message>
+    <message>
+        <source>Attack order</source>
+        <translation>Attack order</translation>
+    </message>
+    <message>
+        <source>Medic order</source>
+        <translation>Medic order</translation>
+    </message>
+    <message>
+        <source>Repair order</source>
+        <translation>Repair order</translation>
+    </message>
+    <message>
+        <source>Dismantle order</source>
+        <translation>Dismantle order</translation>
+    </message>
+    <message>
+        <source>Collection order</source>
+        <translation>Collection order</translation>
+    </message>
+    <message>
+        <source>Barracks delivery</source>
+        <translation>Barracks delivery</translation>
+    </message>
+    <message>
+        <source>Formation order</source>
+        <translation>Formation order</translation>
+    </message>
+    <message>
+        <source>Rally order</source>
+        <translation>Rally order</translation>
+    </message>
+    <message>
+        <source>Stop command</source>
+        <translation>Stop command</translation>
+    </message>
+    <message>
+        <source>Attack</source>
+        <translation>Attack</translation>
+    </message>
+    <message>
+        <source>Send the selected troops at one enemy unit or building.</source>
+        <translation>Send the selected troops at one enemy unit or building.</translation>
+    </message>
+    <message>
+        <source>Press Attack, then left-click the target. Right-click cancels. A right-click on an enemy does the same thing.</source>
+        <translation>Press Attack, then left-click the target. Right-click cancels. A right-click on an enemy does the same thing.</translation>
+    </message>
+    <message>
+        <source>Scope</source>
+        <translation>Scope</translation>
+    </message>
+    <message>
+        <source>They chase the target until it dies or you order otherwise.</source>
+        <translation>They chase the target until it dies or you order otherwise.</translation>
+    </message>
+    <message>
+        <source>Every fighting unit; healers and builders sit it out.</source>
+        <translation>Every fighting unit; healers and builders sit it out.</translation>
+    </message>
+    <message>
+        <source>Attack is not available for the current selection</source>
+        <translation>Attack is not available for the current selection</translation>
+    </message>
+    <message>
+        <source>Guard</source>
+        <translation>Guard</translation>
+    </message>
+    <message>
+        <source>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</source>
+        <translation>Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage.</translation>
+    </message>
+    <message>
+        <source>Guard is not available for the current selection</source>
+        <translation>Guard is not available for the current selection</translation>
+    </message>
+    <message>
+        <source>Patrol</source>
+        <translation>Patrol</translation>
+    </message>
+    <message>
+        <source>March a beat between two points and fight whatever crosses it.</source>
+        <translation>March a beat between two points and fight whatever crosses it.</translation>
+    </message>
+    <message>
+        <source>Patrol is not available for the current selection</source>
+        <translation>Patrol is not available for the current selection</translation>
+    </message>
+    <message>
+        <source>Medic</source>
+        <translation>Medic</translation>
+    </message>
+    <message>
+        <source>Healers tend nearby allies. Keep them protected from melee.</source>
+        <translation>Healers tend nearby allies. Keep them protected from melee.</translation>
+    </message>
+    <message>
+        <source>Passive</source>
+        <translation>Passive</translation>
+    </message>
+    <message>
+        <source>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</source>
+        <translation>Healers automatically mend other nearby allies. Healing received by another healer is reduced.</translation>
+    </message>
+    <message>
+        <source>Healers only. Keep them behind the line and they will work.</source>
+        <translation>Healers only. Keep them behind the line and they will work.</translation>
+    </message>
+    <message>
+        <source>Healers automatically heal nearby allies. This is passive, not a manual order.</source>
+        <translation>Healers automatically heal nearby allies. This is passive, not a manual order.</translation>
+    </message>
+    <message>
+        <source>Select healer units</source>
+        <translation>Select healer units</translation>
+    </message>
+    <message>
+        <source>Stop</source>
+        <translation>Stop</translation>
+    </message>
+    <message>
+        <source>Drop everything the selected troops are doing and stand still.</source>
+        <translation>Drop everything the selected troops are doing and stand still.</translation>
+    </message>
+    <message>
+        <source>Clears</source>
+        <translation>Clears</translation>
+    </message>
+    <message>
+        <source>Movement, the current target, Patrol, Hold, formation and gathering orders.</source>
+        <translation>Movement, the current target, Patrol, Hold, formation and gathering orders.</translation>
+    </message>
+    <message>
+        <source>Keeps</source>
+        <translation>Keeps</translation>
+    </message>
+    <message>
+        <source>Guard: press Guard again to release troops from their anchor.</source>
+        <translation>Guard: press Guard again to release troops from their anchor.</translation>
+    </message>
+    <message>
+        <source>Hold</source>
+        <translation>Hold</translation>
+    </message>
+    <message>
+        <source>Stand fast. Troops dig in where they are, hit harder and further, and never pursue.</source>
+        <translation>Stand fast. Troops dig in where they are, hit harder and further, and never pursue.</translation>
+    </message>
+    <message>
+        <source>Hold is only available to archers and spearmen</source>
+        <translation>Hold is only available to archers and spearmen</translation>
+    </message>
+    <message>
+        <source>Build</source>
+        <translation>Build</translation>
+    </message>
+    <message>
+        <source>Open the builder&apos;s structure list and place one.</source>
+        <translation>Open the builder&apos;s structure list and place one.</translation>
+    </message>
+    <message>
+        <source>Pick a structure, move the outline onto flat clear ground, scroll or press [ and ] to rotate, left-click to confirm. Right-click cancels.</source>
+        <translation>Pick a structure, move the outline onto flat clear ground, scroll or press [ and ] to rotate, left-click to confirm. Right-click cancels.</translation>
+    </message>
+    <message>
+        <source>Builders only.</source>
+        <translation>Builders only.</translation>
+    </message>
+    <message>
+        <source>Build is only available to builders</source>
+        <translation>Build is only available to builders</translation>
+    </message>
+    <message>
+        <source>Collect</source>
+        <translation>Collect</translation>
+    </message>
+    <message>
+        <source>Send a builder to fell a tree, break a boulder, work an ore seam, reap a ripe farm or slaughter a sheep.</source>
+        <translation>Send a builder to fell a tree, break a boulder, work an ore seam, reap a ripe farm or slaughter a sheep.</translation>
+    </message>
+    <message>
+        <source>Press Collect, then left-click the node. Right-click cancels.</source>
+        <translation>Press Collect, then left-click the node. Right-click cancels.</translation>
+    </message>
+    <message>
+        <source>The load only counts once it is dropped at the yard beside a barracks.</source>
+        <translation>The load only counts once it is dropped at the yard beside a barracks.</translation>
+    </message>
+    <message>
+        <source>Collect is only available to builders</source>
+        <translation>Collect is only available to builders</translation>
+    </message>
+    <message>
+        <source>Auto Gather</source>
+        <translation>Auto Gather</translation>
+    </message>
+    <message>
+        <source>Auto</source>
+        <translation>Auto</translation>
+    </message>
+    <message>
+        <source>Builders keep finding and working the nearest resource on their own.</source>
+        <translation>Builders keep finding and working the nearest resource on their own.</translation>
+    </message>
+    <message>
+        <source>Runs until you stop it; any new order cancels it.</source>
+        <translation>Runs until you stop it; any new order cancels it.</translation>
+    </message>
+    <message>
+        <source>Pick a resource</source>
+        <translation>Pick a resource</translation>
+    </message>
+    <message>
+        <source>Press again to cycle any resource, wood, stone, iron, food, then off.</source>
+        <translation>Press again to cycle any resource, wood, stone, iron, food, then off.</translation>
+    </message>
+    <message>
+        <source>Auto Gather is only available to builders</source>
+        <translation>Auto Gather is only available to builders</translation>
+    </message>
+    <message>
+        <source>Repair</source>
+        <translation>Repair</translation>
+    </message>
+    <message>
+        <source>Send a builder to mend one of your damaged buildings.</source>
+        <translation>Send a builder to mend one of your damaged buildings.</translation>
+    </message>
+    <message>
+        <source>Press Repair, then left-click the damaged building. Right-click cancels.</source>
+        <translation>Press Repair, then left-click the damaged building. Right-click cancels.</translation>
+    </message>
+    <message>
+        <source>Repair is only available to builders</source>
+        <translation>Repair is only available to builders</translation>
+    </message>
+    <message>
+        <source>Dismantle</source>
+        <translation>Dismantle</translation>
+    </message>
+    <message>
+        <source>Scrap</source>
+        <translation>Scrap</translation>
+    </message>
+    <message>
+        <source>Send builders to take one of your own buildings apart and get part of its cost back.</source>
+        <translation>Send builders to take one of your own buildings apart and get part of its cost back.</translation>
+    </message>
+    <message>
+        <source>Press Dismantle, then left-click your building. Right-click cancels.</source>
+        <translation>Press Dismantle, then left-click your building. Right-click cancels.</translation>
+    </message>
+    <message>
+        <source>Pays back</source>
+        <translation>Pays back</translation>
+    </message>
+    <message>
+        <source>Part of what it cost, once the work finishes. Calling the crew off pays nothing.</source>
+        <translation>Part of what it cost, once the work finishes. Calling the crew off pays nothing.</translation>
+    </message>
+    <message>
+        <source>Crew</source>
+        <translation>Crew</translation>
+    </message>
+    <message>
+        <source>Builders only; up to three of them speed it up.</source>
+        <translation>Builders only; up to three of them speed it up.</translation>
+    </message>
+    <message>
+        <source>Dismantle is only available to builders</source>
+        <translation>Dismantle is only available to builders</translation>
+    </message>
+    <message>
+        <source>Split</source>
+        <translation>Split</translation>
+    </message>
+    <message>
+        <source>Break the selected squad into two smaller ones so they can work or fight in two places at once.</source>
+        <translation>Break the selected squad into two smaller ones so they can work or fight in two places at once.</translation>
+    </message>
+    <message>
+        <source>Each half</source>
+        <translation>Each half</translation>
+    </message>
+    <message>
+        <source>Carries half the men, half the health and does its work at half the speed.</source>
+        <translation>Carries half the men, half the health and does its work at half the speed.</translation>
+    </message>
+    <message>
+        <source>Needs</source>
+        <translation>Needs</translation>
+    </message>
+    <message>
+        <source>A squad of at least four still standing.</source>
+        <translation>A squad of at least four still standing.</translation>
+    </message>
+    <message>
+        <source>This squad is too small to divide</source>
+        <translation>This squad is too small to divide</translation>
+    </message>
+    <message>
+        <source>Join</source>
+        <translation>Join</translation>
+    </message>
+    <message>
+        <source>Fold squads of the same kind that have lost men back into full-strength ones.</source>
+        <translation>Fold squads of the same kind that have lost men back into full-strength ones.</translation>
+    </message>
+    <message>
+        <source>Squads of the same kind standing close together, at least one of them short of men.</source>
+        <translation>Squads of the same kind standing close together, at least one of them short of men.</translation>
+    </message>
+    <message>
+        <source>Result</source>
+        <translation>Result</translation>
+    </message>
+    <message>
+        <source>Their men fill whole squads first and any left over stay together as one smaller squad. No man is lost.</source>
+        <translation>Their men fill whole squads first and any left over stay together as one smaller squad. No man is lost.</translation>
+    </message>
+    <message>
+        <source>Select squads of the same kind that have lost men</source>
+        <translation>Select squads of the same kind that have lost men</translation>
+    </message>
+    <message>
+        <source>Deliver</source>
+        <translation>Deliver</translation>
+    </message>
+    <message>
+        <source>Send civilians to a barracks to refill the reserve it recruits from.</source>
+        <translation>Send civilians to a barracks to refill the reserve it recruits from.</translation>
+    </message>
+    <message>
+        <source>Press Deliver, then left-click a friendly barracks. Right-click cancels.</source>
+        <translation>Press Deliver, then left-click a friendly barracks. Right-click cancels.</translation>
+    </message>
+    <message>
+        <source>Civilians only; other selected units ignore it.</source>
+        <translation>Civilians only; other selected units ignore it.</translation>
+    </message>
+    <message>
+        <source>Deliver is only available to civilians</source>
+        <translation>Deliver is only available to civilians</translation>
+    </message>
+    <message>
+        <source>Rally</source>
+        <translation>Rally</translation>
+    </message>
+    <message>
+        <source>The commander plants a flag and the army marches to it.</source>
+        <translation>The commander plants a flag and the army marches to it.</translation>
+    </message>
+    <message>
+        <source>Press Rally, then left-click where the flag should stand. He walks there and plants it.</source>
+        <translation>Press Rally, then left-click where the flag should stand. He walks there and plants it.</translation>
+    </message>
+    <message>
+        <source>Troops near the flag march in; it also steadies wavering men.</source>
+        <translation>Troops near the flag march in; it also steadies wavering men.</translation>
+    </message>
+    <message>
+        <source>Needs your commander selected.</source>
+        <translation>Needs your commander selected.</translation>
+    </message>
+    <message>
+        <source>Select a commander to use rally</source>
+        <translation>Select a commander to use rally</translation>
+    </message>
+    <message>
+        <source>Gate</source>
+        <translation>Gate</translation>
+    </message>
+    <message>
+        <source>Cycle the selected gates: automatic, held open, held shut.</source>
+        <translation>Cycle the selected gates: automatic, held open, held shut.</translation>
+    </message>
+    <message>
+        <source>Automatic gates open for your own troops and shut behind them.</source>
+        <translation>Automatic gates open for your own troops and shut behind them.</translation>
+    </message>
+    <message>
+        <source>Select one of your own gates.</source>
+        <translation>Select one of your own gates.</translation>
+    </message>
+    <message>
+        <source>Select one of your gates to control it</source>
+        <translation>Select one of your gates to control it</translation>
+    </message>
+    <message>
+        <source>Roll Stones</source>
+        <translation>Roll Stones</translation>
+    </message>
+    <message>
+        <source>Stones</source>
+        <translation>Stones</translation>
+    </message>
+    <message>
+        <source>The men beside the stone cache heave it over the edge. The boulders crash down the slope and crush whatever is climbing it.</source>
+        <translation>The men beside the stone cache heave it over the edge. The boulders crash down the slope and crush whatever is climbing it.</translation>
+    </message>
+    <message>
+        <source>Stand troops next to stones your side holds at the top of a hill path, then press Roll Stones when the enemy climbs.</source>
+        <translation>Stand troops next to stones your side holds at the top of a hill path, then press Roll Stones when the enemy climbs.</translation>
+    </message>
+    <message>
+        <source>The stones roll down the path below the cache. Each cache can be used once.</source>
+        <translation>The stones roll down the path below the cache. Each cache can be used once.</translation>
+    </message>
+    <message>
+        <source>The first troops to reach a cache claim it for their side.</source>
+        <translation>The first troops to reach a cache claim it for their side.</translation>
+    </message>
+    <message>
+        <source>Move troops next to stones your side holds</source>
+        <translation>Move troops next to stones your side holds</translation>
+    </message>
+    <message>
+        <source>Cross by Raft</source>
+        <translation>Cross by Raft</translation>
+    </message>
+    <message>
+        <source>Raft</source>
+        <translation>Raft</translation>
+    </message>
+    <message>
+        <source>The selected troops line up at the river raft and are ferried to the far bank, one unit per trip.</source>
+        <translation>The selected troops line up at the river raft and are ferried to the far bank, one unit per trip.</translation>
+    </message>
+    <message>
+        <source>Bring troops near either bank of a raft crossing, then press Cross by Raft.</source>
+        <translation>Bring troops near either bank of a raft crossing, then press Cross by Raft.</translation>
+    </message>
+    <message>
+        <source>The raft carries one unit at a time and comes back empty for the next in line.</source>
+        <translation>The raft carries one unit at a time and comes back empty for the next in line.</translation>
+    </message>
+    <message>
+        <source>Men on the water cannot run or close ranks, so every hit lands harder.</source>
+        <translation>Men on the water cannot run or close ranks, so every hit lands harder.</translation>
+    </message>
+    <message>
+        <source>Move troops next to a river raft</source>
+        <translation>Move troops next to a river raft</translation>
+    </message>
+    <message>
+        <source>Aura</source>
+        <translation>Aura</translation>
+    </message>
+    <message>
+        <source>The commander empowers the troops around him for a while, then must recharge.</source>
+        <translation>The commander empowers the troops around him for a while, then must recharge.</translation>
+    </message>
+    <message>
+        <source>Select a ready commander to activate the aura</source>
+        <translation>Select a ready commander to activate the aura</translation>
+    </message>
+    <message>
+        <source>Lead Commander</source>
+        <translation>Lead Commander</translation>
+    </message>
+    <message>
+        <source>Lead</source>
+        <translation>Lead</translation>
+    </message>
+    <message>
+        <source>Step into your commander&apos;s boots to fight and lead troops directly from the battlefield.</source>
+        <translation>Step into your commander&apos;s boots to fight and lead troops directly from the battlefield.</translation>
+    </message>
+    <message>
+        <source>Mode</source>
+        <translation>Mode</translation>
+    </message>
+    <message>
+        <source>Switch between the tactical view and fighting as your commander in third person.</source>
+        <translation>Switch between the tactical view and fighting as your commander in third person.</translation>
+    </message>
+    <message>
+        <source>Return</source>
+        <translation>Return</translation>
+    </message>
+    <message>
+        <source>Press %1 again at any time to return to the tactical battle view.</source>
+        <translation>Press %1 again at any time to return to the tactical battle view.</translation>
+    </message>
+    <message>
+        <source>Select your commander to take direct control</source>
+        <translation>Select your commander to take direct control</translation>
+    </message>
+    <message>
+        <source>Form</source>
+        <translation>Form</translation>
+    </message>
+    <message>
+        <source>Face one troop or arrange several troops into an army formation. Guard and Hold set their stance separately.</source>
+        <translation>Face one troop or arrange several troops into an army formation. Guard and Hold set their stance separately.</translation>
+    </message>
+    <message>
+        <source>Drag a line to set frontage. The arrow shows the front. With one troop, drag toward the direction to face.</source>
+        <translation>Drag a line to set frontage. The arrow shows the front. With one troop, drag toward the direction to face.</translation>
+    </message>
+    <message>
+        <source>Mixed groups</source>
+        <translation>Mixed groups</translation>
+    </message>
+    <message>
+        <source>Works even when builders or commanders are selected alongside your troops.</source>
+        <translation>Works even when builders or commanders are selected alongside your troops.</translation>
+    </message>
+    <message>
+        <source>Select a troop to set its facing or several to form an army</source>
+        <translation>Select a troop to set its facing or several to form an army</translation>
+    </message>
+    <message>
+        <source>Face troop</source>
+        <translation>Face troop</translation>
+    </message>
+    <message>
+        <source>Face</source>
+        <translation>Face</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 of %2</translation>
     </message>
 </context>
 <context>
@@ -13636,706 +13460,10 @@ to see preview</translation>
     </message>
 </context>
 <context>
-    <name>PlacementHintBar</name>
-    <message>
-        <source>Drag to draw the wall, turning to round a corner. Wheel or %1 swaps the corner. Hold Shift to keep drawing.</source>
-        <translation>Drag to draw the wall, turning to round a corner. Wheel or %1 swaps the corner. Hold Shift to keep drawing.</translation>
-    </message>
-    <message>
-        <source>Click behind your wall to lean a ladder on it. Hold Shift to place more.</source>
-        <translation>Click behind your wall to lean a ladder on it. Hold Shift to place more.</translation>
-    </message>
-    <message>
-        <source>Left-click what the builders should work.</source>
-        <translation>Left-click what the builders should work.</translation>
-    </message>
-    <message>
-        <source>Left-click to place. Wheel or %1 turns it. Hold Shift to place more.</source>
-        <translation>Left-click to place. Wheel or %1 turns it. Hold Shift to place more.</translation>
-    </message>
-    <message>
-        <source>Placement controls</source>
-        <translation>Placement controls</translation>
-    </message>
-    <message>
-        <source>%1/%2 walls  •  %3 wood</source>
-        <translation>%1/%2 walls  •  %3 wood</translation>
-    </message>
-    <message>
-        <source>Right-click or Esc cancels. Stop ends work already ordered and refunds it.</source>
-        <translation>Right-click or Esc cancels. Stop ends work already ordered and refunds it.</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Cancel</translation>
-    </message>
-    <message>
-        <source>Click a straight wall to insert a gate, or click open ground to build one. Wheel or %1 turns it. Hold Shift to place more.</source>
-        <translation>Click a straight wall to insert a gate, or click open ground to build one. Wheel or %1 turns it. Hold Shift to place more.</translation>
-    </message>
-    <message>
-        <source>Click a completed wall to insert a tower, or click open ground to build one.</source>
-        <translation>Click a completed wall to insert a tower, or click open ground to build one.</translation>
-    </message>
-</context>
-<context>
-    <name>PlayerConfigPanel</name>
-    <message>
-        <source>Select a map</source>
-        <translation>Select a map</translation>
-    </message>
-    <message>
-        <source>Players (%1)</source>
-        <translation>Players (%1)</translation>
-    </message>
-    <message>
-        <source>Click color/team to cycle</source>
-        <translation>Click color/team to cycle</translation>
-    </message>
-    <message>
-        <source>Select a map to configure players</source>
-        <translation>Select a map to configure players</translation>
-    </message>
-    <message>
-        <source>+ Add CPU</source>
-        <translation>+ Add CPU</translation>
-    </message>
-    <message>
-        <source>Add AI player to the game</source>
-        <translation>Add AI player to the game</translation>
-    </message>
-    <message>
-        <source>Max players reached</source>
-        <translation>Max players reached</translation>
-    </message>
-    <message>
-        <source>%1 slot available</source>
-        <translation>%1 slot available</translation>
-    </message>
-    <message>
-        <source>%1 slots available</source>
-        <translation>%1 slots available</translation>
-    </message>
-    <message>
-        <source>(map preview)</source>
-        <translation>(map preview)</translation>
-    </message>
-    <message>
-        <source>Every slot on this map is taken</source>
-        <translation>Every slot on this map is taken</translation>
-    </message>
-</context>
-<context>
     <name>PlayerDefeatWatcher</name>
     <message>
         <source>Player %1</source>
         <translation>Player %1</translation>
-    </message>
-</context>
-<context>
-    <name>PlayerListItem</name>
-    <message>
-        <source>Color</source>
-        <translation>Color</translation>
-    </message>
-    <message>
-        <source>Click to change color</source>
-        <translation>Click to change color</translation>
-    </message>
-    <message>
-        <source>Click to change team</source>
-        <translation>Click to change team</translation>
-    </message>
-    <message>
-        <source>Remove player</source>
-        <translation>Remove player</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionBarracksQueue</name>
-    <message>
-        <source>%1s</source>
-        <translation>%1s</translation>
-    </message>
-    <message>
-        <source>Idle</source>
-        <translation>Idle</translation>
-    </message>
-    <message>
-        <source>Barracks reserve: %1 / %2</source>
-        <translation>Barracks reserve: %1 / %2</translation>
-    </message>
-    <message>
-        <source>QUEUE</source>
-        <translation>QUEUE</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionBarracksRoster</name>
-    <message>
-        <source>RECRUIT UNITS</source>
-        <translation>RECRUIT UNITS</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionBuilderSection</name>
-    <message>
-        <source>Catapult</source>
-        <translation>Catapult</translation>
-    </message>
-    <message>
-        <source>Long-range siege weapon
-Effective against structures</source>
-        <translation>Long-range siege weapon
-Effective against structures</translation>
-    </message>
-    <message>
-        <source>Ballista</source>
-        <translation>Ballista</translation>
-    </message>
-    <message>
-        <source>Precision siege weapon
-Effective against units</source>
-        <translation>Precision siege weapon
-Effective against units</translation>
-    </message>
-    <message>
-        <source>Defense Tower</source>
-        <translation>Defense Tower</translation>
-    </message>
-    <message>
-        <source>Stationary defense structure
-Shoots arrows at enemies</source>
-        <translation>Stationary defense structure
-Shoots arrows at enemies</translation>
-    </message>
-    <message>
-        <source>Home</source>
-        <translation>Home</translation>
-    </message>
-    <message>
-        <source>Residential building
-Adds +50 reserve to the nearest barracks</source>
-        <translation>Residential building
-Adds +50 reserve to the nearest barracks</translation>
-    </message>
-    <message>
-        <source>Marketplace</source>
-        <translation>Marketplace</translation>
-    </message>
-    <message>
-        <source>Trade building
-Buy or sell resources for gold</source>
-        <translation>Trade building
-Buy or sell resources for gold</translation>
-    </message>
-    <message>
-        <source>Wall Segment</source>
-        <translation>Wall Segment</translation>
-    </message>
-    <message>
-        <source>Wooden defensive wall
-Blocks enemy movement</source>
-        <translation>Wooden defensive wall
-Blocks enemy movement</translation>
-    </message>
-    <message>
-        <source>Wall Gate</source>
-        <translation>Wall Gate</translation>
-    </message>
-    <message>
-        <source>Gated opening in a wall
-Opens for your troops and allies</source>
-        <translation>Gated opening in a wall
-Opens for your troops and allies</translation>
-    </message>
-    <message>
-        <source>Idle</source>
-        <translation>Idle</translation>
-    </message>
-    <message>
-        <source>Select a structure to build</source>
-        <translation>Select a structure to build</translation>
-    </message>
-    <message>
-        <source>Cut Tree</source>
-        <translation>Cut Tree</translation>
-    </message>
-    <message>
-        <source>Collect Stone</source>
-        <translation>Collect Stone</translation>
-    </message>
-    <message>
-        <source>Collect Iron Ore</source>
-        <translation>Collect Iron Ore</translation>
-    </message>
-    <message>
-        <source>Task: %1</source>
-        <translation>Task: %1</translation>
-    </message>
-    <message>
-        <source>Building: %1</source>
-        <translation>Building: %1</translation>
-    </message>
-    <message>
-        <source>Build Catapult
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Build Catapult
-%1
-Cost: %2
-Build time: %3s</translation>
-    </message>
-    <message>
-        <source>Build Ballista
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Build Ballista
-%1
-Cost: %2
-Build time: %3s</translation>
-    </message>
-    <message>
-        <source>Build Defense Tower
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Build Defense Tower
-%1
-Cost: %2
-Build time: %3s</translation>
-    </message>
-    <message>
-        <source>Build Home
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Build Home
-%1
-Cost: %2
-Build time: %3s</translation>
-    </message>
-    <message>
-        <source>Build Wall Segment
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Build Wall Segment
-%1
-Cost: %2
-Build time: %3s</translation>
-    </message>
-    <message>
-        <source>Build Wall Gate
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Build Wall Gate
-%1
-Cost: %2
-Build time: %3s</translation>
-    </message>
-    <message>
-        <source>Build Marketplace
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Build Marketplace
-%1
-Cost: %2
-Build time: %3s</translation>
-    </message>
-    <message>
-        <source>Temple</source>
-        <translation>Temple</translation>
-    </message>
-    <message>
-        <source>Build Temple
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Build Temple
-%1
-Cost: %2
-Build time: %3s</translation>
-    </message>
-    <message>
-        <source>Sanctuary of the nation
-Wide vision and a durable settlement anchor</source>
-        <translation>Sanctuary of the nation
-Wide vision and a durable settlement anchor</translation>
-    </message>
-    <message>
-        <source>Harvest Grain</source>
-        <translation>Harvest Grain</translation>
-    </message>
-    <message>
-        <source>Slaughter Sheep</source>
-        <translation>Slaughter Sheep</translation>
-    </message>
-    <message>
-        <source>Farm</source>
-        <translation>Farm</translation>
-    </message>
-    <message>
-        <source>Build Farm
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Build Farm
-%1
-Cost: %2
-Build time: %3s</translation>
-    </message>
-    <message>
-        <source>Grows grain in cycles
-Builders reap it for the food that recruits civilians</source>
-        <translation>Grows grain in cycles
-Builders reap it for the food that recruits civilians</translation>
-    </message>
-    <message>
-        <source>Battering Ram</source>
-        <translation>Battering Ram</translation>
-    </message>
-    <message>
-        <source>Gate-breaking siege engine
-Immune to most arrows</source>
-        <translation>Gate-breaking siege engine
-Immune to most arrows</translation>
-    </message>
-    <message>
-        <source>Siege Tower</source>
-        <translation>Siege Tower</translation>
-    </message>
-    <message>
-        <source>Build Battering Ram
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Build Battering Ram
-%1
-Cost: %2
-Build time: %3s</translation>
-    </message>
-    <message>
-        <source>Build Siege Tower
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Build Siege Tower
-%1
-Cost: %2
-Build time: %3s</translation>
-    </message>
-    <message>
-        <source>Docks against an enemy wall
-Infantry beside it climb up and cross</source>
-        <translation>Docks against an enemy wall
-Infantry beside it climb up and cross</translation>
-    </message>
-    <message>
-        <source>Ladder</source>
-        <translation>Ladder</translation>
-    </message>
-    <message>
-        <source>Leans on the town side of your wall
-Another way up onto the wall walk</source>
-        <translation>Leans on the town side of your wall
-Another way up onto the wall walk</translation>
-    </message>
-    <message>
-        <source>Build Ladder
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Build Ladder
-%1
-Cost: %2
-Build time: %3s</translation>
-    </message>
-    <message>
-        <source>%1 · %2s</source>
-        <translation>%1 · %2s</translation>
-    </message>
-    <message>
-        <source>Ram</source>
-        <translation>Ram</translation>
-    </message>
-    <message>
-        <source>Tower</source>
-        <translation>Tower</translation>
-    </message>
-    <message>
-        <source>Wall</source>
-        <translation>Wall</translation>
-    </message>
-    <message>
-        <source>Gate</source>
-        <translation>Gate</translation>
-    </message>
-    <message>
-        <source>Market</source>
-        <translation>Market</translation>
-    </message>
-    <message>
-        <source>Mercenary Camp</source>
-        <translation>Mercenary Camp</translation>
-    </message>
-    <message>
-        <source>Mercenaries</source>
-        <translation>Mercenaries</translation>
-    </message>
-    <message>
-        <source>Hire Gauls, Iberians, Balearic slingers and Numidian horse for gold
-Every band is paid each minute; also takes in gathered goods</source>
-        <translation>Hire Gauls, Iberians, Balearic slingers and Numidian horse for gold
-Every band is paid each minute; also takes in gathered goods</translation>
-    </message>
-    <message>
-        <source>Build Mercenary Camp
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Build Mercenary Camp
-%1
-Cost: %2
-Build time: %3s</translation>
-    </message>
-    <message>
-        <source>Elephant Stables</source>
-        <translation>Elephant Stables</translation>
-    </message>
-    <message>
-        <source>Stables</source>
-        <translation>Stables</translation>
-    </message>
-    <message>
-        <source>The only place war elephants come from
-Each costs gold and food, at most eight alive</source>
-        <translation>The only place war elephants come from
-Each costs gold and food, at most eight alive</translation>
-    </message>
-    <message>
-        <source>Build Elephant Stables
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Build Elephant Stables
-%1
-Cost: %2
-Build time: %3s</translation>
-    </message>
-    <message>
-        <source>Fabrica</source>
-        <translation>Fabrica</translation>
-    </message>
-    <message>
-        <source>The legion&apos;s armoury
-Infantry cost a third less iron; triarii need one</source>
-        <translation>The legion&apos;s armoury
-Infantry cost a third less iron; triarii need one</translation>
-    </message>
-    <message>
-        <source>Build Fabrica
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Build Fabrica
-%1
-Cost: %2
-Build time: %3s</translation>
-    </message>
-    <message>
-        <source>Castra</source>
-        <translation>Castra</translation>
-    </message>
-    <message>
-        <source>A marching camp
-Takes in gathered goods and heals troops resting inside</source>
-        <translation>A marching camp
-Takes in gathered goods and heals troops resting inside</translation>
-    </message>
-    <message>
-        <source>Build Castra
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Build Castra
-%1
-Cost: %2
-Build time: %3s</translation>
-    </message>
-    <message>
-        <source>Building: %1 (+%2 queued)</source>
-        <translation>Building: %1 (+%2 queued)</translation>
-    </message>
-    <message>
-        <source>The builders are busy. A structure you place now joins their queue and is built in order; hold Shift to place several. Walls wait until they finish.</source>
-        <translation>The builders are busy. A structure you place now joins their queue and is built in order; hold Shift to place several. Walls wait until they finish.</translation>
-    </message>
-    <message>
-        <source>Build Barracks
-%1
-Cost: %2
-Build time: %3s</source>
-        <translation>Build Barracks
-%1
-Cost: %2
-Build time: %3s</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionBuildingHeader</name>
-    <message>
-        <source>%1 / %2 health</source>
-        <translation>%1 / %2 health</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionConstructionCard</name>
-    <message>
-        <source>reserve</source>
-        <translation>reserve</translation>
-    </message>
-    <message>
-        <source>%1 builders join the crew when construction finishes.</source>
-        <translation>%1 builders join the crew when construction finishes.</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionEmptyHint</name>
-    <message>
-        <source>No Barracks</source>
-        <translation>No Barracks</translation>
-    </message>
-    <message>
-        <source>Select a barracks to recruit units</source>
-        <translation>Select a barracks to recruit units</translation>
-    </message>
-    <message>
-        <source>Barracks</source>
-        <translation>Barracks</translation>
-    </message>
-    <message>
-        <source>Go to Barracks</source>
-        <translation>Go to Barracks</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionFarmSection</name>
-    <message>
-        <source>FARM</source>
-        <translation>FARM</translation>
-    </message>
-    <message>
-        <source>Grain ripens every %1s and a builder reaps %2 food from it</source>
-        <translation>Grain ripens every %1s and a builder reaps %2 food from it</translation>
-    </message>
-    <message>
-        <source>Ripe</source>
-        <translation>Ripe</translation>
-    </message>
-    <message>
-        <source>%1% grown · %2s</source>
-        <translation>%1% grown · %2s</translation>
-    </message>
-    <message>
-        <source>Select your farm to see its crop.</source>
-        <translation>Select your farm to see its crop.</translation>
-    </message>
-    <message>
-        <source>A builder is on its way to harvest.</source>
-        <translation>A builder is on its way to harvest.</translation>
-    </message>
-    <message>
-        <source>Send a builder with Collect, or leave Auto Gather running.</source>
-        <translation>Send a builder with Collect, or leave Auto Gather running.</translation>
-    </message>
-    <message>
-        <source>Harvested %1 times so far.</source>
-        <translation>Harvested %1 times so far.</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionHiringSection</name>
-    <message>
-        <source>Upkeep %1 gold a minute - trade brings %2</source>
-        <translation>Upkeep %1 gold a minute - trade brings %2</translation>
-    </message>
-    <message>
-        <source>Elephants fielded or in training %1 / %2</source>
-        <translation>Elephants fielded or in training %1 / %2</translation>
-    </message>
-    <message>
-        <source>%1 / %2 queued</source>
-        <translation>%1 / %2 queued</translation>
-    </message>
-    <message>
-        <source>%1 · %2s</source>
-        <translation>%1 · %2s</translation>
-    </message>
-    <message>
-        <source>%1 gold a minute in upkeep</source>
-        <translation>%1 gold a minute in upkeep</translation>
-    </message>
-    <message>
-        <source>No recruits available here</source>
-        <translation>No recruits available here</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionHomeSection</name>
-    <message>
-        <source>HOME RECRUITMENT</source>
-        <translation>HOME RECRUITMENT</translation>
-    </message>
-    <message>
-        <source>Available civilians: %1 / %2</source>
-        <translation>Available civilians: %1 / %2</translation>
-    </message>
-    <message>
-        <source>families</source>
-        <translation>families</translation>
-    </message>
-    <message>
-        <source>Recruit %1
-Cost: %2
-Build time: %3s
-Civilians walk to a barracks with room and add to its reserve.</source>
-        <translation>Recruit %1
-Cost: %2
-Build time: %3s
-Civilians walk to a barracks with room and add to its reserve.</translation>
-    </message>
-    <message>
-        <source>This home has raised all %1 of its civilians</source>
-        <translation>This home has raised all %1 of its civilians</translation>
-    </message>
-    <message>
-        <source>Raise and send civilians</source>
-        <translation>Raise and send civilians</translation>
-    </message>
-    <message>
-        <source>This home raises its civilians while food allows, and they walk to a barracks with room on their own</source>
-        <translation>This home raises its civilians while food allows, and they walk to a barracks with room on their own</translation>
-    </message>
-    <message>
-        <source>On: this home raises its civilians while food allows, and they walk to a barracks with room on their own. Untick to recruit and deliver them yourself.</source>
-        <translation>On: this home raises its civilians while food allows, and they walk to a barracks with room on their own. Untick to recruit and deliver them yourself.</translation>
-    </message>
-    <message>
-        <source>Off: this home waits for you. Recruit civilians here and send them to a barracks with Deliver.</source>
-        <translation>Off: this home waits for you. Recruit civilians here and send them to a barracks with Deliver.</translation>
-    </message>
-    <message>
-        <source>HOME  ·  UPGRADED</source>
-        <translation>HOME  ·  UPGRADED</translation>
-    </message>
-    <message>
-        <source>Research Housing with a philosopher to raise up to %1 civilians here.</source>
-        <translation>Research Housing with a philosopher to raise up to %1 civilians here.</translation>
     </message>
 </context>
 <context>
@@ -14470,355 +13598,6 @@ Civilians walk to a barracks with room and add to its reserve.</translation>
             <numerusform>Replace %n wall · Cost %1 · Recover %2 · Pay %3</numerusform>
             <numerusform>Replace %n walls · Cost %1 · Recover %2 · Pay %3</numerusform>
         </translation>
-    </message>
-</context>
-<context>
-    <name>ProductionMarketplaceSection</name>
-    <message>
-        <source>%1 %2</source>
-        <translation>%1 %2</translation>
-    </message>
-    <message>
-        <source>MARKETPLACE</source>
-        <translation>MARKETPLACE</translation>
-    </message>
-    <message>
-        <source>Sell %1 %2 for %3 gold</source>
-        <translation>Sell %1 %2 for %3 gold</translation>
-    </message>
-    <message>
-        <source>· lots of %1</source>
-        <translation>· lots of %1</translation>
-    </message>
-    <message>
-        <source>Only your own marketplace can trade. Select it to buy or sell.</source>
-        <translation>Only your own marketplace can trade. Select it to buy or sell.</translation>
-    </message>
-    <message>
-        <source>Buy %1 · %2g</source>
-        <translation>Buy %1 · %2g</translation>
-    </message>
-    <message>
-        <source>Sell %1 · +%2g</source>
-        <translation>Sell %1 · +%2g</translation>
-    </message>
-    <message>
-        <source>Spend %1 gold for %2 %3</source>
-        <translation>Spend %1 gold for %2 %3</translation>
-    </message>
-    <message>
-        <source>Not enough gold: %1 needed</source>
-        <translation>Not enough gold: %1 needed</translation>
-    </message>
-    <message>
-        <source>Not enough %1: %2 needed</source>
-        <translation>Not enough %1: %2 needed</translation>
-    </message>
-    <message>
-        <source>ALLIES</source>
-        <translation>ALLIES</translation>
-    </message>
-    <message>
-        <source>No allies to trade with in this battle.</source>
-        <translation>No allies to trade with in this battle.</translation>
-    </message>
-    <message>
-        <source>Send</source>
-        <translation>Send</translation>
-    </message>
-    <message>
-        <source>Give %1 %2 to %3</source>
-        <translation>Give %1 %2 to %3</translation>
-    </message>
-    <message>
-        <source>Request</source>
-        <translation>Request</translation>
-    </message>
-    <message>
-        <source>Ask %1 for %2 %3. A generous commander with plenty to spare says yes; a warlike or poor one keeps it.</source>
-        <translation>Ask %1 for %2 %3. A generous commander with plenty to spare says yes; a warlike or poor one keeps it.</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionPanel</name>
-    <message>
-        <source>Cannot recruit</source>
-        <translation>Cannot recruit</translation>
-    </message>
-    <message>
-        <source>Wood</source>
-        <translation>Wood</translation>
-    </message>
-    <message>
-        <source>Stone</source>
-        <translation>Stone</translation>
-    </message>
-    <message>
-        <source>Iron</source>
-        <translation>Iron</translation>
-    </message>
-    <message>
-        <source>%1 %2</source>
-        <translation>%1 %2</translation>
-    </message>
-    <message>
-        <source>Not enough reserve</source>
-        <translation>Not enough reserve</translation>
-    </message>
-    <message>
-        <source>reserve</source>
-        <translation>reserve</translation>
-    </message>
-    <message>
-        <source>Recruit %1
-Cost: %2
-Build time: %3s
-Carthage exclusive</source>
-        <translation>Recruit %1
-Cost: %2
-Build time: %3s
-Carthage exclusive</translation>
-    </message>
-    <message>
-        <source>Mounted Knight</source>
-        <translation>Mounted Knight</translation>
-    </message>
-    <message>
-        <source>Horse Archer</source>
-        <translation>Horse Archer</translation>
-    </message>
-    <message>
-        <source>Horse Spearman</source>
-        <translation>Horse Spearman</translation>
-    </message>
-    <message>
-        <source>War Elephant</source>
-        <translation>War Elephant</translation>
-    </message>
-    <message>
-        <source>Food</source>
-        <translation>Food</translation>
-    </message>
-    <message>
-        <source>Need %1</source>
-        <translation>Need %1</translation>
-    </message>
-    <message>
-        <source>Recruit %1
-Cost: %2
-Build time: %3s
-Shift-click queues five, Ctrl-click keeps recruiting</source>
-        <translation>Recruit %1
-Cost: %2
-Build time: %3s
-Shift-click queues five, Ctrl-click keeps recruiting</translation>
-    </message>
-    <message>
-        <source>Your marketplace sells iron for gold.</source>
-        <translation>Your marketplace sells iron for gold.</translation>
-    </message>
-    <message>
-        <source>Build a marketplace to buy iron with gold.</source>
-        <translation>Build a marketplace to buy iron with gold.</translation>
-    </message>
-    <message>
-        <source>Queue is full (%1/%1)</source>
-        <translation>Queue is full (%1/%1)</translation>
-    </message>
-    <message>
-        <source>The builders are busy. Walls can be planned once they finish, or with another builder squad.</source>
-        <translation>The builders are busy. Walls can be planned once they finish, or with another builder squad.</translation>
-    </message>
-    <message>
-        <source>Select at least %1 living builders to crew this siege engine.</source>
-        <translation>Select at least %1 living builders to crew this siege engine.</translation>
-    </message>
-    <message>
-        <source>Healer limit reached (%1 / %2 fielded or in training)</source>
-        <translation>Healer limit reached (%1 / %2 fielded or in training)</translation>
-    </message>
-    <message>
-        <source>Healer</source>
-        <translation>Healer</translation>
-    </message>
-    <message>
-        <source>Philosopher</source>
-        <translation>Philosopher</translation>
-    </message>
-    <message>
-        <source>Philosopher limit reached (%1 / %2 fielded or in training)</source>
-        <translation>Philosopher limit reached (%1 / %2 fielded or in training)</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionRallySection</name>
-    <message>
-        <source>Set where newly recruited units will gather.
-Right-click to cancel.</source>
-        <translation>Set where newly recruited units will gather.
-Right-click to cancel.</translation>
-    </message>
-    <message>
-        <source>Right-click to cancel</source>
-        <translation>Right-click to cancel</translation>
-    </message>
-    <message>
-        <source>Click Map to Set Rally</source>
-        <translation>Click Map to Set Rally</translation>
-    </message>
-    <message>
-        <source>Set Rally Point</source>
-        <translation>Set Rally Point</translation>
-    </message>
-    <message>
-        <source>Select a barracks or temple before setting a rally point.</source>
-        <translation>Select a barracks or temple before setting a rally point.</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionResearchSection</name>
-    <message>
-        <source>RESEARCH</source>
-        <translation>RESEARCH</translation>
-    </message>
-    <message>
-        <source>All upgrades complete</source>
-        <translation>All upgrades complete</translation>
-    </message>
-    <message>
-        <source>Idle · %1</source>
-        <translation>Idle · %1</translation>
-    </message>
-    <message>
-        <source>Studying</source>
-        <translation>Studying</translation>
-    </message>
-    <message>
-        <source>Housing</source>
-        <translation>Housing</translation>
-    </message>
-    <message>
-        <source>Masonry</source>
-        <translation>Masonry</translation>
-    </message>
-    <message>
-        <source>%1 → %2 civilians per home</source>
-        <translation>%1 → %2 civilians per home</translation>
-    </message>
-    <message>
-        <source>Other buildings +%1% HP</source>
-        <translation>Other buildings +%1% HP</translation>
-    </message>
-    <message>
-        <source>Resume · %1s</source>
-        <translation>Resume · %1s</translation>
-    </message>
-    <message>
-        <source>Study · %1s</source>
-        <translation>Study · %1s</translation>
-    </message>
-    <message>
-        <source>%1 · %2</source>
-        <translation>%1 · %2</translation>
-    </message>
-    <message>
-        <source>Select another idle philosopher or wait for this study to finish.</source>
-        <translation>Select another idle philosopher or wait for this study to finish.</translation>
-    </message>
-    <message>
-        <source>Upgrade current and future buildings. Alt+%1</source>
-        <translation>Upgrade current and future buildings. Alt+%1</translation>
-    </message>
-    <message>
-        <source>Complete</source>
-        <translation>Complete</translation>
-    </message>
-    <message>
-        <source>Studying · %1s</source>
-        <translation>Studying · %1s</translation>
-    </message>
-    <message>
-        <source>In progress · %1s</source>
-        <translation>In progress · %1s</translation>
-    </message>
-    <message>
-        <source>Upgraded</source>
-        <translation>Upgraded</translation>
-    </message>
-</context>
-<context>
-    <name>ProductionTempleSection</name>
-    <message>
-        <source>Temple reserve: %1 / %2</source>
-        <translation>Temple reserve: %1 / %2</translation>
-    </message>
-    <message>
-        <source>Healers fielded or in training: %1 / %2</source>
-        <translation>Healers fielded or in training: %1 / %2</translation>
-    </message>
-    <message>
-        <source>Reserve %1 / %2</source>
-        <translation>Reserve %1 / %2</translation>
-    </message>
-    <message>
-        <source>%1 · %2s</source>
-        <translation>%1 · %2s</translation>
-    </message>
-    <message>
-        <source>reserve</source>
-        <translation>reserve</translation>
-    </message>
-    <message>
-        <source>Healers automatically tend nearby wounded allies.</source>
-        <translation>Healers automatically tend nearby wounded allies.</translation>
-    </message>
-    <message>
-        <source>Recruit %1 · %2s</source>
-        <translation>Recruit %1 · %2s</translation>
-    </message>
-    <message>
-        <source>Shift-click to fill available slots. Ctrl-click to repeat.</source>
-        <translation>Shift-click to fill available slots. Ctrl-click to repeat.</translation>
-    </message>
-    <message>
-        <source>%1 / %2</source>
-        <translation>%1 / %2</translation>
-    </message>
-    <message>
-        <source>%1 / %2 total</source>
-        <translation>%1 / %2 total</translation>
-    </message>
-    <message>
-        <source>Philosophers fielded or in training: %1 / %2</source>
-        <translation>Philosophers fielded or in training: %1 / %2</translation>
-    </message>
-    <message>
-        <source>Cancel philosopher</source>
-        <translation>Cancel philosopher</translation>
-    </message>
-    <message>
-        <source>Cancel healer</source>
-        <translation>Cancel healer</translation>
-    </message>
-    <message>
-        <source>Cancel</source>
-        <translation>Cancel</translation>
-    </message>
-    <message>
-        <source>Cancel the latest order for this unit at this temple and stop repeat training. The cost is forfeited.</source>
-        <translation>Cancel the latest order for this unit at this temple and stop repeat training. The cost is forfeited.</translation>
-    </message>
-    <message>
-        <source>Deliver civilians to refill the temple reserve.</source>
-        <translation>Deliver civilians to refill the temple reserve.</translation>
-    </message>
-    <message>
-        <source>Select a philosopher to start research.</source>
-        <translation>Select a philosopher to start research.</translation>
-    </message>
-    <message>
-        <source>Researches building upgrades. Hurls thunderbolts when ordered to attack.</source>
-        <translation>Researches building upgrades. Hurls thunderbolts when ordered to attack.</translation>
     </message>
 </context>
 <context>
@@ -15095,10 +13874,6 @@ Right-click to cancel.</translation>
         <translation>Speed up the battle</translation>
     </message>
     <message>
-        <source>Steps through the speeds shown on the top bar</source>
-        <translation>Steps through the speeds shown on the top bar</translation>
-    </message>
-    <message>
         <source>Slow down the battle</source>
         <translation>Slow down the battle</translation>
     </message>
@@ -15161,10 +13936,6 @@ Right-click to cancel.</translation>
     <message>
         <source>Reset camera</source>
         <translation>Reset camera</translation>
-    </message>
-    <message>
-        <source>Returns to your own camp at the framing the mission opened with. The top bar has the same button.</source>
-        <translation>Returns to your own camp at the framing the mission opened with. The top bar has the same button.</translation>
     </message>
     <message>
         <source>Takes priority over anything else on its key while a rally can be placed</source>
@@ -15430,6 +14201,18 @@ Right-click to cancel.</translation>
         <source>Horses stand at the stables of a city. An elephant has to be one of your own.</source>
         <translation>Horses stand at the stables of a city. An elephant has to be one of your own.</translation>
     </message>
+    <message>
+        <source>Steps through the speeds, from half up to quadruple</source>
+        <translation>Steps through the speeds, from half up to quadruple</translation>
+    </message>
+    <message>
+        <source>Returns to your own camp at the framing the mission opened with.</source>
+        <translation>Returns to your own camp at the framing the mission opened with.</translation>
+    </message>
+    <message>
+        <source>Choose a building first</source>
+        <translation>Choose a building first</translation>
+    </message>
 </context>
 <context>
     <name>QuestLog</name>
@@ -15496,21 +14279,6 @@ Right-click to cancel.</translation>
     <message>
         <source>Next target</source>
         <translation>Next target</translation>
-    </message>
-</context>
-<context>
-    <name>RecruitCard</name>
-    <message>
-        <source>Recruit %1</source>
-        <translation>Recruit %1</translation>
-    </message>
-    <message>
-        <source>Show unit details</source>
-        <translation>Show unit details</translation>
-    </message>
-    <message>
-        <source>Recruiting on repeat. Ctrl-click to stop.</source>
-        <translation>Recruiting on repeat. Ctrl-click to stop.</translation>
     </message>
 </context>
 <context>
@@ -16049,21 +14817,6 @@ Right-click to cancel.</translation>
     </message>
 </context>
 <context>
-    <name>RpgChampionBar</name>
-    <message>
-        <source>SLAIN</source>
-        <translation>SLAIN</translation>
-    </message>
-    <message>
-        <source>GUARD BROKEN</source>
-        <translation>GUARD BROKEN</translation>
-    </message>
-    <message>
-        <source>STAGGERED</source>
-        <translation>STAGGERED</translation>
-    </message>
-</context>
-<context>
     <name>RpgEquipmentPanel</name>
     <message>
         <source>Already in hand.</source>
@@ -16204,30 +14957,6 @@ Right-click to cancel.</translation>
         <translation>GUARD BROKEN</translation>
     </message>
     <message>
-        <source>HP %1/%2</source>
-        <translation>HP %1/%2</translation>
-    </message>
-    <message>
-        <source>TARGET</source>
-        <translation>TARGET</translation>
-    </message>
-    <message>
-        <source>STAGGERED</source>
-        <translation>STAGGERED</translation>
-    </message>
-    <message>
-        <source>RUSH</source>
-        <translation>RUSH</translation>
-    </message>
-    <message>
-        <source>WIND</source>
-        <translation>WIND</translation>
-    </message>
-    <message>
-        <source>SPECIAL</source>
-        <translation>SPECIAL</translation>
-    </message>
-    <message>
         <source>Strike</source>
         <translation>Strike</translation>
     </message>
@@ -16242,30 +14971,6 @@ Right-click to cancel.</translation>
     <message>
         <source>Army view</source>
         <translation>Army view</translation>
-    </message>
-    <message>
-        <source>%1  ·  %2 to swap</source>
-        <translation>%1  ·  %2 to swap</translation>
-    </message>
-    <message>
-        <source>BOW</source>
-        <translation>BOW</translation>
-    </message>
-    <message>
-        <source>BLADE</source>
-        <translation>BLADE</translation>
-    </message>
-    <message>
-        <source>AURA</source>
-        <translation>AURA</translation>
-    </message>
-    <message>
-        <source>RALLY</source>
-        <translation>RALLY</translation>
-    </message>
-    <message>
-        <source>ON</source>
-        <translation>ON</translation>
     </message>
     <message>
         <source>CAMERA  ·  CLOSE</source>
@@ -16292,20 +14997,24 @@ Right-click to cancel.</translation>
         <translation>Draw, release to shoot</translation>
     </message>
     <message>
-        <source>Winded</source>
-        <translation>Winded</translation>
+        <source>Cancel draw</source>
+        <translation>Cancel draw</translation>
     </message>
     <message>
-        <source>Stamina</source>
-        <translation>Stamina</translation>
+        <source>Release</source>
+        <translation>Release</translation>
+    </message>
+    <message>
+        <source>Straining</source>
+        <translation>Straining</translation>
+    </message>
+    <message>
+        <source>Release to reset</source>
+        <translation>Release to reset</translation>
     </message>
     <message>
         <source>Guard broken</source>
         <translation>Guard broken</translation>
-    </message>
-    <message>
-        <source>Posture</source>
-        <translation>Posture</translation>
     </message>
     <message>
         <source>Take %1</source>
@@ -16380,36 +15089,12 @@ Right-click to cancel.</translation>
         <translation>Sprint</translation>
     </message>
     <message>
-        <source>%1 m</source>
-        <translation>%1 m</translation>
-    </message>
-    <message>
-        <source>BASH</source>
-        <translation>BASH</translation>
-    </message>
-    <message>
-        <source>Ready</source>
-        <translation>Ready</translation>
-    </message>
-    <message>
         <source>[%1] Merchant  ·  %2</source>
         <translation>[%1] Merchant  ·  %2</translation>
     </message>
     <message>
-        <source>Level %1</source>
-        <translation>Level %1</translation>
-    </message>
-    <message>
-        <source>[%1] Skills +%2</source>
-        <translation>[%1] Skills +%2</translation>
-    </message>
-    <message>
         <source>LEVEL %1  ·  SKILL POINT EARNED</source>
         <translation>LEVEL %1  ·  SKILL POINT EARNED</translation>
-    </message>
-    <message>
-        <source>+%1 XP</source>
-        <translation>+%1 XP</translation>
     </message>
     <message>
         <source>Camp smoke</source>
@@ -16448,16 +15133,27 @@ Right-click to cancel.</translation>
         <translation>Spur</translation>
     </message>
     <message>
-        <source>Elephant</source>
-        <translation>Elephant</translation>
-    </message>
-    <message>
-        <source>Horse</source>
-        <translation>Horse</translation>
-    </message>
-    <message>
         <source>NOTHING TO RIDE IN REACH</source>
         <translation>NOTHING TO RIDE IN REACH</translation>
+    </message>
+    <message>
+        <source>Staggered</source>
+        <translation>Staggered</translation>
+    </message>
+</context>
+<context>
+    <name>RpgOpponent</name>
+    <message>
+        <source>Guard</source>
+        <translation>Guard</translation>
+    </message>
+    <message>
+        <source>Slain</source>
+        <translation>Slain</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 of %2</translation>
     </message>
 </context>
 <context>
@@ -17615,6 +16311,66 @@ Right-click to cancel.</translation>
     </message>
 </context>
 <context>
+    <name>SquadStone</name>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 of %2</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+</context>
+<context>
+    <name>StateBook</name>
+    <message>
+        <source>All objectives complete</source>
+        <translation>All objectives complete</translation>
+    </message>
+    <message>
+        <source> (%1/%2)</source>
+        <translation> (%1/%2)</translation>
+    </message>
+    <message>
+        <source>Click to look at the objective.</source>
+        <translation>Click to look at the objective.</translation>
+    </message>
+    <message>
+        <source>Broken</source>
+        <translation>Broken</translation>
+    </message>
+    <message>
+        <source>%1 left</source>
+        <translation>%1 left</translation>
+    </message>
+    <message>
+        <source>Incoming</source>
+        <translation>Incoming</translation>
+    </message>
+    <message>
+        <source>wave %1 of %2</source>
+        <translation>wave %1 of %2</translation>
+    </message>
+    <message>
+        <source>No idle builders</source>
+        <translation>No idle builders</translation>
+    </message>
+    <message>
+        <source>No production buildings available</source>
+        <translation>No production buildings available</translation>
+    </message>
+    <message>
+        <source>Men in the field: %1 of %2.
+Every recruit costs the men in its squad; reserve held at a barracks raises the cap.</source>
+        <translation>Men in the field: %1 of %2.
+Every recruit costs the men in its squad; reserve held at a barracks raises the cap.</translation>
+    </message>
+    <message>
+        <source> [You]</source>
+        <translation> [You]</translation>
+    </message>
+</context>
+<context>
     <name>SystemVoice</name>
     <message>
         <source>The order was excellent. It was given to nobody.</source>
@@ -17689,6 +16445,302 @@ Right-click to cancel.</translation>
     </message>
 </context>
 <context>
+    <name>TroopReport</name>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
+    <message>
+        <source>Attack</source>
+        <translation>Attack</translation>
+    </message>
+    <message>
+        <source>Range</source>
+        <translation>Range</translation>
+    </message>
+    <message>
+        <source>Speed</source>
+        <translation>Speed</translation>
+    </message>
+    <message>
+        <source>Strong</source>
+        <translation>Strong</translation>
+    </message>
+    <message>
+        <source>Weak</source>
+        <translation>Weak</translation>
+    </message>
+    <message>
+        <source>Soldiers</source>
+        <translation>Soldiers</translation>
+    </message>
+    <message>
+        <source>%1 of %2</source>
+        <translation>%1 of %2</translation>
+    </message>
+    <message>
+        <source>Units</source>
+        <translation>Units</translation>
+    </message>
+    <message>
+        <source>Health</source>
+        <translation>Health</translation>
+    </message>
+    <message>
+        <source>Stamina</source>
+        <translation>Stamina</translation>
+    </message>
+    <message>
+        <source>+%1% health · +%2% damage</source>
+        <translation>+%1% health · +%2% damage</translation>
+    </message>
+    <message>
+        <source>Veteran</source>
+        <translation>Veteran</translation>
+    </message>
+    <message>
+        <source>Experience</source>
+        <translation>Experience</translation>
+    </message>
+    <message>
+        <source>Veterans</source>
+        <translation>Veterans</translation>
+    </message>
+    <message>
+        <source>Hidden</source>
+        <translation>Hidden</translation>
+    </message>
+    <message>
+        <source>Hidden in the woods</source>
+        <translation>Hidden in the woods</translation>
+    </message>
+    <message>
+        <source>%1 hidden in the woods</source>
+        <translation>%1 hidden in the woods</translation>
+    </message>
+    <message>
+        <source> (mixed)</source>
+        <translation> (mixed)</translation>
+    </message>
+    <message>
+        <source>Layout  %1  ·  Stance  %2</source>
+        <translation>Layout  %1  ·  Stance  %2</translation>
+    </message>
+    <message>
+        <source>Enemy</source>
+        <translation>Enemy</translation>
+    </message>
+    <message>
+        <source>Yours</source>
+        <translation>Yours</translation>
+    </message>
+    <message>
+        <source>Ally</source>
+        <translation>Ally</translation>
+    </message>
+    <message>
+        <source>Neutral</source>
+        <translation>Neutral</translation>
+    </message>
+    <message>
+        <source>Testudo</source>
+        <translation>Testudo</translation>
+    </message>
+    <message>
+        <source>Shield Wall</source>
+        <translation>Shield Wall</translation>
+    </message>
+    <message>
+        <source>Wedge</source>
+        <translation>Wedge</translation>
+    </message>
+    <message>
+        <source>Loose order</source>
+        <translation>Loose order</translation>
+    </message>
+    <message>
+        <source>Column</source>
+        <translation>Column</translation>
+    </message>
+    <message>
+        <source>Arc</source>
+        <translation>Arc</translation>
+    </message>
+    <message>
+        <source>Shell</source>
+        <translation>Shell</translation>
+    </message>
+    <message>
+        <source>Circle</source>
+        <translation>Circle</translation>
+    </message>
+    <message>
+        <source>Cluster</source>
+        <translation>Cluster</translation>
+    </message>
+    <message>
+        <source>Ranks</source>
+        <translation>Ranks</translation>
+    </message>
+    <message>
+        <source>Mixed</source>
+        <translation>Mixed</translation>
+    </message>
+    <message>
+        <source>Guard</source>
+        <translation>Guard</translation>
+    </message>
+    <message>
+        <source>Hold</source>
+        <translation>Hold</translation>
+    </message>
+    <message>
+        <source>Free</source>
+        <translation>Free</translation>
+    </message>
+    <message>
+        <source>Mixed army orders</source>
+        <translation>Mixed army orders</translation>
+    </message>
+    <message>
+        <source>Army order  %1  ·  %2% cohesion</source>
+        <translation>Army order  %1  ·  %2% cohesion</translation>
+    </message>
+    <message>
+        <source>Mixed orders</source>
+        <translation>Mixed orders</translation>
+    </message>
+    <message>
+        <source>Order  Moving on guard</source>
+        <translation>Order  Moving on guard</translation>
+    </message>
+    <message>
+        <source>Order  %1</source>
+        <translation>Order  %1</translation>
+    </message>
+    <message>
+        <source>Opening ranks %1%</source>
+        <translation>Opening ranks %1%</translation>
+    </message>
+    <message>
+        <source>Disrupted · Regrouping %1%</source>
+        <translation>Disrupted · Regrouping %1%</translation>
+    </message>
+    <message>
+        <source>Troops are changing layouts</source>
+        <translation>Troops are changing layouts</translation>
+    </message>
+    <message>
+        <source>Raising shields %1% · Cover pending</source>
+        <translation>Raising shields %1% · Cover pending</translation>
+    </message>
+    <message>
+        <source>Forming up %1%</source>
+        <translation>Forming up %1%</translation>
+    </message>
+    <message>
+        <source>Narrowing ranks to pass an obstacle</source>
+        <translation>Narrowing ranks to pass an obstacle</translation>
+    </message>
+    <message>
+        <source>Shields locked · All-round missile cover, slower march and weaker attacks</source>
+        <translation>Shields locked · All-round missile cover, slower march and weaker attacks</translation>
+    </message>
+    <message>
+        <source>Shields locked · Strong front, exposed flanks and rear</source>
+        <translation>Shields locked · Strong front, exposed flanks and rear</translation>
+    </message>
+    <message>
+        <source>Narrow leading point, wider ranks behind</source>
+        <translation>Narrow leading point, wider ranks behind</translation>
+    </message>
+    <message>
+        <source>Wider gaps between soldiers take more ground</source>
+        <translation>Wider gaps between soldiers take more ground</translation>
+    </message>
+    <message>
+        <source>Guard forms a Testudo against volleys</source>
+        <translation>Guard forms a Testudo against volleys</translation>
+    </message>
+    <message>
+        <source>Guard forms a Shield Wall · Face incoming fire</source>
+        <translation>Guard forms a Shield Wall · Face incoming fire</translation>
+    </message>
+    <message>
+        <source>Upgraded · Up to %1 civilians</source>
+        <translation>Upgraded · Up to %1 civilians</translation>
+    </message>
+    <message>
+        <source>Upgraded · +%1% health</source>
+        <translation>Upgraded · +%1% health</translation>
+    </message>
+    <message>
+        <source>Basic</source>
+        <translation>Basic</translation>
+    </message>
+    <message>
+        <source>Basic · Research Housing with a philosopher</source>
+        <translation>Basic · Research Housing with a philosopher</translation>
+    </message>
+    <message>
+        <source>Basic · Research Masonry with a philosopher</source>
+        <translation>Basic · Research Masonry with a philosopher</translation>
+    </message>
+    <message numerus="yes">
+        <source>Defended by %n soldiers nearby</source>
+        <translation>
+            <numerusform>Defended by %n soldier nearby</numerusform>
+            <numerusform>Defended by %n soldiers nearby</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>No troops defending it</source>
+        <translation>No troops defending it</translation>
+    </message>
+    <message>
+        <source>Front guard: none - open to a frontal charge</source>
+        <translation>Front guard: none - open to a frontal charge</translation>
+    </message>
+    <message>
+        <source>Front guard reduces melee by %1% and arrows by %2%</source>
+        <translation>Front guard reduces melee by %1% and arrows by %2%</translation>
+    </message>
+    <message>
+        <source>Speed %1%  ·  Melee damage %2%</source>
+        <translation>Speed %1%  ·  Melee damage %2%</translation>
+    </message>
+    <message>
+        <source>Can be captured: keep your troops beside it, three times its defenders, for %1 s.</source>
+        <translation>Can be captured: keep your troops beside it, three times its defenders, for %1 s.</translation>
+    </message>
+    <message>
+        <source>Can be captured: keep your troops beside it for %1 s.</source>
+        <translation>Can be captured: keep your troops beside it for %1 s.</translation>
+    </message>
+    <message numerus="yes">
+        <source>Under attack by %n of your units</source>
+        <translation>
+            <numerusform>Under attack by one of your units</numerusform>
+            <numerusform>Under attack by %n of your units</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Not engaged by your army</source>
+        <translation>Not engaged by your army</translation>
+    </message>
+    <message numerus="yes">
+        <source>Under attack by %n enemies</source>
+        <translation>
+            <numerusform>Under attack by %n enemy</numerusform>
+            <numerusform>Under attack by %n enemies</numerusform>
+        </translation>
+    </message>
+    <message>
+        <source>Not under attack</source>
+        <translation>Not under attack</translation>
+    </message>
+</context>
+<context>
     <name>TutorialDirector</name>
     <message>
         <source>stone %1 / %2 · iron %3 / %4</source>
@@ -17719,10 +16771,6 @@ Right-click to cancel.</translation>
         <translation>That is a building. Left-click one of the soldiers standing near your camp instead.</translation>
     </message>
     <message>
-        <source>A Home costs %1 wood and %2 stone; you have %3 wood and %4 stone. The Build card stays grey until the yard holds enough - send a builder to collect the difference.</source>
-        <translation>A Home costs %1 wood and %2 stone; you have %3 wood and %4 stone. The Build card stays grey until the yard holds enough - send a builder to collect the difference.</translation>
-    </message>
-    <message>
         <source>A red outline means the site is blocked: too close to another building, on water or on a slope. Move it onto flat, open ground and left-click to confirm. Right-click cancels.</source>
         <translation>A red outline means the site is blocked: too close to another building, on water or on a slope. Move it onto flat, open ground and left-click to confirm. Right-click cancels.</translation>
     </message>
@@ -17735,24 +16783,12 @@ Right-click to cancel.</translation>
         <translation>A Home raises civilians, not soldiers. Recruit a civilian here, select it when it steps out, press Deliver and click your barracks to refill its reserve.</translation>
     </message>
     <message>
-        <source>Recruits come from the barracks. Left-click your barracks to open its production panel on the right.</source>
-        <translation>Recruits come from the barracks. Left-click your barracks to open its production panel on the right.</translation>
-    </message>
-    <message>
         <source>The barracks has only %1 reserve left to draw on. Every recruit costs reserve; when it runs dry, build Homes - each Home raises families, and a civilian recruited there and sent to the barracks with Deliver refills it.</source>
         <translation>The barracks has only %1 reserve left to draw on. Every recruit costs reserve; when it runs dry, build Homes - each Home raises families, and a civilian recruited there and sent to the barracks with Deliver refills it.</translation>
     </message>
     <message>
-        <source>A recruit card turns grey when a resource is short: soldiers need wood for shafts and iron for blades. Send a builder to collect more.</source>
-        <translation>A recruit card turns grey when a resource is short: soldiers need wood for shafts and iron for blades. Send a builder to collect more.</translation>
-    </message>
-    <message>
         <source>The raiders are here. Keep your soldiers together near the barracks: spearmen in front, archers behind, and the commander close so his aura reaches them.</source>
         <translation>The raiders are here. Keep your soldiers together near the barracks: spearmen in front, archers behind, and the commander close so his aura reaches them.</translation>
-    </message>
-    <message>
-        <source>The Roman raid is on its way. The wave tracker under the top bar counts it down and the minimap marks where it will enter.</source>
-        <translation>The Roman raid is on its way. The wave tracker under the top bar counts it down and the minimap marks where it will enter.</translation>
     </message>
     <message>
         <source>The Aura command only appears when your commander is selected. He is the standard-bearer with the crown badge, near the barracks.</source>
@@ -17827,52 +16863,8 @@ Right-click to cancel.</translation>
         <translation>Take the Roman camp</translation>
     </message>
     <message>
-        <source>Everything starts with a selection. Left-click a soldier to select it, or hold the left button and drag a box around several. Selected troops show a ring at their feet, and the panel at the bottom lists who is under your command.</source>
-        <translation>Everything starts with a selection. Left-click a soldier to select it, or hold the left button and drag a box around several. Selected troops show a ring at their feet, and the panel at the bottom lists who is under your command.</translation>
-    </message>
-    <message>
-        <source>With troops selected, right-click on the ground to march there. A marker appears where they are headed and the banner above the command grid confirms the order. A rejected order says why it could not be carried out - read the banner when nothing happens.</source>
-        <translation>With troops selected, right-click on the ground to march there. A marker appears where they are headed and the banner above the command grid confirms the order. A rejected order says why it could not be carried out - read the banner when nothing happens.</translation>
-    </message>
-    <message>
-        <source>A Roman scouting party stands just beyond your tents; the minimap marks enemies in red. Right-click an enemy to attack it, or press Attack and click the target. While your troops fight, the target panel above the command grid tracks the enemy&apos;s health.</source>
-        <translation>A Roman scouting party stands just beyond your tents; the minimap marks enemies in red. Right-click an enemy to attack it, or press Attack and click the target. While your troops fight, the target panel above the command grid tracks the enemy&apos;s health.</translation>
-    </message>
-    <message>
-        <source>Wood pays for nearly everything. Select a builder, press Collect and click a tree. The builder fells it, carries the logs to the stone yard beside your barracks, and only when the load is dropped there does the wood counter in the top bar rise. Auto Gather keeps a builder working the nearest nodes on its own.</source>
-        <translation>Wood pays for nearly everything. Select a builder, press Collect and click a tree. The builder fells it, carries the logs to the stone yard beside your barracks, and only when the load is dropped there does the wood counter in the top bar rise. Auto Gather keeps a builder working the nearest nodes on its own.</translation>
-    </message>
-    <message>
         <source>Boulders yield stone for buildings and towers; ore seams yield iron for blades and armour. Both are hauled to the same barracks yard, which fills up as your stores grow. Gold comes with the camp and from trade at a marketplace. Set one builder on the boulders and another on the ore.</source>
         <translation>Boulders yield stone for buildings and towers; ore seams yield iron for blades and armour. Both are hauled to the same barracks yard, which fills up as your stores grow. Gold comes with the camp and from trade at a marketplace. Set one builder on the boulders and another on the ore.</translation>
-    </message>
-    <message>
-        <source>Select a builder and press Build to open the structure list. Each card shows its cost in wood, stone and gold; a grey card means you cannot afford it yet. Choose Home, then move the outline: green means the ground is flat and clear, red means it is blocked. Scroll to rotate, left-click to confirm. Homes raise the families your barracks will later recruit from.</source>
-        <translation>Select a builder and press Build to open the structure list. Each card shows its cost in wood, stone and gold; a grey card means you cannot afford it yet. Choose Home, then move the outline: green means the ground is flat and clear, red means it is blocked. Scroll to rotate, left-click to confirm. Homes raise the families your barracks will later recruit from.</translation>
-    </message>
-    <message>
-        <source>Left-click your barracks and pick a soldier from the production panel. Every recruit costs population and resources: the population comes from the barracks&apos; own pool, shown on the card, and refills when civilians from your Homes are delivered to it. The bar in the top panel shows your army against the map&apos;s population cap.</source>
-        <translation>Left-click your barracks and pick a soldier from the production panel. Every recruit costs population and resources: the population comes from the barracks&apos; own pool, shown on the card, and refills when civilians from your Homes are delivered to it. The bar in the top panel shows your army against the map&apos;s population cap.</translation>
-    </message>
-    <message>
-        <source>One soldier is not an army. Keep recruiting until you field eight - mix spearmen to hold a line with archers to punish whatever charges it. If a card turns grey, the tutorial hint tells you what ran short. New recruits gather at the barracks&apos; rally flag; set one from the production panel.</source>
-        <translation>One soldier is not an army. Keep recruiting until you field eight - mix spearmen to hold a line with archers to punish whatever charges it. If a card turns grey, the tutorial hint tells you what ran short. New recruits gather at the barracks&apos; rally flag; set one from the production panel.</translation>
-    </message>
-    <message>
-        <source>A Roman raid is coming. The wave tracker counts it down and the minimap marks its entry point. Form up near your barracks: spearmen in front, archers behind, and the commander close so his aura reaches them. Break the raid to continue.</source>
-        <translation>A Roman raid is coming. The wave tracker counts it down and the minimap marks its entry point. Form up near your barracks: spearmen in front, archers behind, and the commander close so his aura reaches them. Break the raid to continue.</translation>
-    </message>
-    <message>
-        <source>Move the view with the arrow keys or WASD, or push the mouse to the screen edge. Scroll to zoom, Q and E rotate, Ctrl with the up and down arrows tilts, and Home returns to your camp. Follow keeps the camera on your selection. Move the camera now.</source>
-        <translation>Move the view with the arrow keys or WASD, or push the mouse to the screen edge. Scroll to zoom, Q and E rotate, Ctrl with the up and down arrows tilts, and Home returns to your camp. Follow keeps the camera on your selection. Move the camera now.</translation>
-    </message>
-    <message>
-        <source>The top-left buttons pause the battle and set the speed, from half up to quadruple. Space pauses too, and + and - step through the speeds without reaching for the bar. The active speed stays lit while paused, and you can change it there. Change the speed or pause and resume now.</source>
-        <translation>The top-left buttons pause the battle and set the speed, from half up to quadruple. Space pauses too, and + and - step through the speeds without reaching for the bar. The active speed stays lit while paused, and you can change it there. Change the speed or pause and resume now.</translation>
-    </message>
-    <message>
-        <source>The star in the top bar shows your current objective. Press Escape and choose Objectives to read the full briefing: what wins the mission, what loses it, and any optional goals. Open it now, then return to the battle.</source>
-        <translation>The star in the top bar shows your current objective. Press Escape and choose Objectives to read the full briefing: what wins the mission, what loses it, and any optional goals. Open it now, then return to the battle.</translation>
     </message>
     <message>
         <source>You know everything the field will ask of you. The Roman camp lies across the meadow. Gather your army, keep the commander behind the line, and take the camp: kill the Roman commander and the mission is won.</source>
@@ -17943,12 +16935,72 @@ Right-click to cancel.</translation>
         <translation>Soldiers can be told how to behave, and the three orders are not the same. Guard: click a spot; they meet anything that comes near it, then walk back to it. Hold: they never take a step, but they reach further, hit harder and brace against a charge - archers and spearmen only. Patrol: click two waypoints and they march the beat between them, fighting whatever crosses it. Hover any of the three to read the full rules, then give one of them to your soldiers.</translation>
     </message>
     <message>
-        <source>Your commander carries the standard. Troops near him fight with higher morale, and while he is selected two commands appear: Aura empowers every soldier in a ring around him for a stretch and then recharges - the button prints the radius, how long it lasts and how long until it returns - and Rally plants a flag that the army marches to. If he dies, your lines break and the mission is lost - keep him behind the spears. Trigger the Aura now.</source>
-        <translation>Your commander carries the standard. Troops near him fight with higher morale, and while he is selected two commands appear: Aura empowers every soldier in a ring around him for a stretch and then recharges - the button prints the radius, how long it lasts and how long until it returns - and Rally plants a flag that the army marches to. If he dies, your lines break and the mission is lost - keep him behind the spears. Trigger the Aura now.</translation>
-    </message>
-    <message>
         <source>Your troops shot the scouts on their own: soldiers fight any enemy that comes within reach, even without an order. Right-click an enemy when you want to choose the target yourself.</source>
         <translation>Your troops shot the scouts on their own: soldiers fight any enemy that comes within reach, even without an order. Right-click an enemy when you want to choose the target yourself.</translation>
+    </message>
+    <message>
+        <source>A Home costs %1 wood and %2 stone; you have %3 wood and %4 stone. It stays bare plaster on the wall until the yard holds enough - send a builder to collect the difference.</source>
+        <translation>A Home costs %1 wood and %2 stone; you have %3 wood and %4 stone. It stays bare plaster on the wall until the yard holds enough - send a builder to collect the difference.</translation>
+    </message>
+    <message>
+        <source>Recruits come from the barracks. Left-click your barracks and its recruits line up on the wall.</source>
+        <translation>Recruits come from the barracks. Left-click your barracks and its recruits line up on the wall.</translation>
+    </message>
+    <message>
+        <source>A recruit stands in bare plaster when a resource is short: soldiers need wood for shafts and iron for blades. Send a builder to collect more.</source>
+        <translation>A recruit stands in bare plaster when a resource is short: soldiers need wood for shafts and iron for blades. Send a builder to collect more.</translation>
+    </message>
+    <message>
+        <source>The Roman raid is on its way. The Roman on the wall counts it down and the minimap marks where it will enter.</source>
+        <translation>The Roman raid is on its way. The Roman on the wall counts it down and the minimap marks where it will enter.</translation>
+    </message>
+    <message>
+        <source>Everything starts with a selection. Left-click a soldier to select it, or hold the left button and drag a box around several. Selected troops show a ring at their feet, and they stand on the wall at the foot of the screen as little men: an empty ring there is a man who fell.</source>
+        <translation>Everything starts with a selection. Left-click a soldier to select it, or hold the left button and drag a box around several. Selected troops show a ring at their feet, and they stand on the wall at the foot of the screen as little men: an empty ring there is a man who fell.</translation>
+    </message>
+    <message>
+        <source>With troops selected, right-click on the ground to march there. A marker appears where they are headed, and the men set off at once. When an order cannot be carried out, the reason is written in red above the wall - read it when nothing happens.</source>
+        <translation>With troops selected, right-click on the ground to march there. A marker appears where they are headed, and the men set off at once. When an order cannot be carried out, the reason is written in red above the wall - read it when nothing happens.</translation>
+    </message>
+    <message>
+        <source>A Roman scouting party stands just beyond your tents; the minimap marks enemies in red. Right-click an enemy to attack it, or press Attack and click the target. While your troops fight, their enemy stands on the wall as well, with the men he has left.</source>
+        <translation>A Roman scouting party stands just beyond your tents; the minimap marks enemies in red. Right-click an enemy to attack it, or press Attack and click the target. While your troops fight, their enemy stands on the wall as well, with the men he has left.</translation>
+    </message>
+    <message>
+        <source>Wood pays for nearly everything. Select a builder, press Collect and click a tree. The builder fells it, carries the logs to the stone yard beside your barracks, and only when the load is dropped there does the pile of logs on the wall grow. Auto Gather keeps a builder working the nearest nodes on its own.</source>
+        <translation>Wood pays for nearly everything. Select a builder, press Collect and click a tree. The builder fells it, carries the logs to the stone yard beside your barracks, and only when the load is dropped there does the pile of logs on the wall grow. Auto Gather keeps a builder working the nearest nodes on its own.</translation>
+    </message>
+    <message>
+        <source>Select a builder and press Build: the houses it can raise line up on the wall, each with its price below its name. A house in bare white plaster cannot be had yet, and what is short is written in red. Choose Home, then move the outline: green means the ground is flat and clear, red means it is blocked. Scroll to rotate, left-click to confirm. Homes raise the families your barracks will later recruit from.</source>
+        <translation>Select a builder and press Build: the houses it can raise line up on the wall, each with its price below its name. A house in bare white plaster cannot be had yet, and what is short is written in red. Choose Home, then move the outline: green means the ground is flat and clear, red means it is blocked. Scroll to rotate, left-click to confirm. Homes raise the families your barracks will later recruit from.</translation>
+    </message>
+    <message>
+        <source>Left-click your barracks and click a soldier on the wall to recruit him. Every recruit costs reserve and resources: the reserve is the barracks&apos; own pool of men, and it refills when civilians from your Homes are delivered to it. The stone with the single soldier counts your men in the field against the most this land can feed.</source>
+        <translation>Left-click your barracks and click a soldier on the wall to recruit him. Every recruit costs reserve and resources: the reserve is the barracks&apos; own pool of men, and it refills when civilians from your Homes are delivered to it. The stone with the single soldier counts your men in the field against the most this land can feed.</translation>
+    </message>
+    <message>
+        <source>One soldier is not an army. Keep recruiting until you field eight - mix spearmen to hold a line with archers to punish whatever charges it. If a recruit turns to bare plaster, point at him to read what ran short. New recruits gather at the barracks&apos; rally flag; the man with the flag beside them sets it.</source>
+        <translation>One soldier is not an army. Keep recruiting until you field eight - mix spearmen to hold a line with archers to punish whatever charges it. If a recruit turns to bare plaster, point at him to read what ran short. New recruits gather at the barracks&apos; rally flag; the man with the flag beside them sets it.</translation>
+    </message>
+    <message>
+        <source>A Roman raid is coming. A Roman on the wall counts it down and gains his paint as it draws near, and the minimap marks its entry point. Form up near your barracks: spearmen in front, archers behind, and the commander close so his aura reaches them. Break the raid to continue.</source>
+        <translation>A Roman raid is coming. A Roman on the wall counts it down and gains his paint as it draws near, and the minimap marks its entry point. Form up near your barracks: spearmen in front, archers behind, and the commander close so his aura reaches them. Break the raid to continue.</translation>
+    </message>
+    <message>
+        <source>Your commander carries the standard. Troops near him fight with higher morale, and while he is selected two commands appear: Aura empowers every soldier in a ring around him for a stretch and then recharges - point at it to read how far it reaches, how long it lasts and how long until it returns - and Rally plants a flag that the army marches to. If he dies, your lines break and the mission is lost - keep him behind the spears. Trigger the Aura now.</source>
+        <translation>Your commander carries the standard. Troops near him fight with higher morale, and while he is selected two commands appear: Aura empowers every soldier in a ring around him for a stretch and then recharges - point at it to read how far it reaches, how long it lasts and how long until it returns - and Rally plants a flag that the army marches to. If he dies, your lines break and the mission is lost - keep him behind the spears. Trigger the Aura now.</translation>
+    </message>
+    <message>
+        <source>Move the view with the arrow keys or WASD, or push the mouse to the screen edge. Scroll to zoom, Q and E rotate, Ctrl with the up and down arrows tilts, and Home returns to your camp. More, then Follow, beneath the minimap keeps the camera on your selection. Move the camera now.</source>
+        <translation>Move the view with the arrow keys or WASD, or push the mouse to the screen edge. Scroll to zoom, Q and E rotate, Ctrl with the up and down arrows tilts, and Home returns to your camp. More, then Follow, beneath the minimap keeps the camera on your selection. Move the camera now.</translation>
+    </message>
+    <message>
+        <source>The words beneath the minimap pause the battle and set the speed, from half up to quadruple. Space pauses too, and + and - step through the speeds without reaching for the wall. You can change the speed while the battle is paused. Change the speed or pause and resume now.</source>
+        <translation>The words beneath the minimap pause the battle and set the speed, from half up to quadruple. Space pauses too, and + and - step through the speeds without reaching for the wall. You can change the speed while the battle is paused. Change the speed or pause and resume now.</translation>
+    </message>
+    <message>
+        <source>Your current objective is written beneath the minimap; click it to look at the place. Press Escape and choose Objectives to read the full briefing: what wins the mission, what loses it, and any optional goals. Open it now, then return to the battle.</source>
+        <translation>Your current objective is written beneath the minimap; click it to look at the place. Press Escape and choose Objectives to read the full briefing: what wins the mission, what loses it, and any optional goals. Open it now, then return to the battle.</translation>
     </message>
 </context>
 <context>
@@ -18930,6 +17982,25 @@ Right-click to cancel.</translation>
     </message>
 </context>
 <context>
+    <name>WallStyle</name>
+    <message>
+        <source>broken</source>
+        <translation>broken</translation>
+    </message>
+    <message>
+        <source>almost broken</source>
+        <translation>almost broken</translation>
+    </message>
+    <message>
+        <source>cracked</source>
+        <translation>cracked</translation>
+    </message>
+    <message>
+        <source>sound</source>
+        <translation>sound</translation>
+    </message>
+</context>
+<context>
     <name>WaveArchetype</name>
     <message>
         <source>Probing column</source>
@@ -18954,33 +18025,6 @@ Right-click to cancel.</translation>
     <message>
         <source>Elite guard</source>
         <translation>Elite guard</translation>
-    </message>
-</context>
-<context>
-    <name>WaveTracker</name>
-    <message>
-        <source>All waves broken</source>
-        <translation>All waves broken</translation>
-    </message>
-    <message>
-        <source>Incoming</source>
-        <translation>Incoming</translation>
-    </message>
-    <message>
-        <source>Engaged</source>
-        <translation>Engaged</translation>
-    </message>
-    <message>
-        <source>Next wave</source>
-        <translation>Next wave</translation>
-    </message>
-    <message>
-        <source>Wave %1 / %2</source>
-        <translation>Wave %1 / %2</translation>
-    </message>
-    <message>
-        <source>%1 left</source>
-        <translation>%1 left</translation>
     </message>
 </context>
 <context>

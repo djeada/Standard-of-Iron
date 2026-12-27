@@ -1,15 +1,15 @@
 #include "render/entity/market_goods.h"
 
-#include <QMatrix4x4>
-
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <numbers>
 #include <vector>
 
-#include "render/entity/civilian_actor.h"
+#include "render/entity/building_outlines.h"
 #include "render/entity/pottery.h"
 #include "render/entity/turned_profile.h"
 #include "render/geom/primitives.h"
@@ -21,61 +21,11 @@ namespace {
 
 constexpr float k_tau = 2.0F * std::numbers::pi_v<float>;
 
-auto unit_hash(std::uint32_t value) -> float {
-  return static_cast<float>(ambient_hash(value)) * (1.0F / 4294967296.0F);
-}
-
 const QVector3D k_up{0.0F, 1.0F, 0.0F};
 
 auto intact_goods() -> BuildingStateMask {
   return BuildingStateMask::Normal;
 }
-
-} // namespace
-
-void add_market_paving(BuildingArchetypeDesc& desc, const MarketPaving& paving) {
-  BuildingPartMaterial stone(desc, k_building_material_stone);
-  const float span_x = paving.max_x - paving.min_x;
-  const float span_z = paving.max_z - paving.min_z;
-  if (span_x <= 0.0F || span_z <= 0.0F || paving.cell <= 0.0F) {
-    return;
-  }
-  const int cols = std::max(1, static_cast<int>(std::lround(span_x / paving.cell)));
-  const int rows = std::max(1, static_cast<int>(std::lround(span_z / paving.cell)));
-  const float col_width = span_x / static_cast<float>(cols);
-  const float row_depth = span_z / static_cast<float>(rows);
-  const auto seed = static_cast<std::uint32_t>(paving.seed);
-
-  for (int r = 0; r < rows; ++r) {
-    const float z0 = paving.min_z + row_depth * static_cast<float>(r);
-    const float offset = (r % 2 == 0) ? 0.0F : col_width * 0.5F;
-    for (int k = -1; k < cols; ++k) {
-      float x0 = paving.min_x + offset + col_width * static_cast<float>(k);
-      float x1 = x0 + col_width;
-      x0 = std::max(x0, paving.min_x);
-      x1 = std::min(x1, paving.max_x);
-      if (x1 - x0 < paving.gap * 4.0F) {
-        continue;
-      }
-      const std::uint32_t h =
-          ambient_hash(seed * 7919U + static_cast<std::uint32_t>(r) * 131U +
-                       static_cast<std::uint32_t>(k + 1) * 17U);
-      const float rise_t = unit_hash(h);
-      const float tint = unit_hash(h ^ 0x9E3779B9U);
-      const float rise = paving.min_rise + (paving.max_rise - paving.min_rise) * rise_t;
-      const QVector3D tone = paving.tones[h % 3U] * (0.94F + 0.10F * tint);
-      desc.add_box(QVector3D((x0 + x1) * 0.5F,
-                             paving.base_y + rise * 0.5F,
-                             z0 + row_depth * 0.5F),
-                   QVector3D((x1 - x0) * 0.5F - paving.gap * 0.5F,
-                             rise * 0.5F,
-                             row_depth * 0.5F - paving.gap * 0.5F),
-                   tone);
-    }
-  }
-}
-
-namespace {
 
 // Keep the small wares cheap even when repeated across an entire stall. Only
 // the dimensions and colours vary per instance, never the source geometry.
@@ -153,19 +103,6 @@ auto grain_mesh() -> Mesh* {
   constexpr std::array<ProfileRing, 4> rings{
       {{0.F, 1.F}, {.38F, .83F}, {.87F, .38F}, {1.F, .14F}}};
   static auto* mesh = goods_mesh(geometry_key("market/grain"), rings, 10);
-  return mesh;
-}
-
-auto pan_mesh() -> Mesh* {
-  constexpr std::array<ProfileRing, 8> rings{{{0.F, .34F},
-                                              {.21F, .62F},
-                                              {.68F, .89F},
-                                              {.89F, 1.F},
-                                              {1.F, .99F},
-                                              {1.F, .90F},
-                                              {.36F, .55F},
-                                              {.14F, .30F}}};
-  static auto* mesh = goods_mesh(geometry_key("market/scale/pan"), rings, 12);
   return mesh;
 }
 
@@ -283,6 +220,26 @@ void add_market_sack(BuildingArchetypeDesc& desc,
   desc.add_cylinder(at(0.88F), at(0.94F), radius * 0.35F, palette.rope * 0.78F, mask);
 }
 
+void add_stock_sack(BuildingArchetypeDesc& desc,
+                    const QVector3D& base,
+                    float radius,
+                    float height,
+                    std::uint8_t cloth_slot,
+                    std::uint8_t rope_slot) {
+  BuildingPartMaterial const cloth(desc, k_building_material_cloth);
+  const auto at = [&](float t) {
+    return base + k_up * (height * t);
+  };
+  desc.add_palette_axial_mesh(tied_sack_mesh, base, at(0.92F), radius, cloth_slot);
+  desc.add_palette_axial_mesh(binding_mesh,
+                              at(0.90F),
+                              at(1.09F) +
+                                  QVector3D(radius * 0.16F, 0.F, radius * 0.08F),
+                              radius * 0.34F,
+                              cloth_slot);
+  desc.add_palette_cylinder(at(0.88F), at(0.94F), radius * 0.35F, rope_slot);
+}
+
 void add_market_crate(BuildingArchetypeDesc& desc,
                       const QVector3D& center,
                       const QVector3D& half,
@@ -330,158 +287,59 @@ void add_market_crate(BuildingArchetypeDesc& desc,
   }
 }
 
-void add_market_scale(BuildingArchetypeDesc& desc,
-                      const QVector3D& base,
-                      const MarketGoodsPalette& palette) {
-  BuildingPartMaterial metal(desc, k_building_material_metal);
-  const BuildingStateMask mask = intact_goods();
-  desc.add_cylinder(base, base + k_up * 0.012F, 0.034F, palette.metal * 0.78F, mask);
-  desc.add_cylinder(base, base + k_up * 0.232F, 0.0075F, palette.metal, mask);
-  desc.add_cone(
-      base + k_up * 0.230F, base + k_up * 0.256F, 0.012F, palette.metal, mask);
-  const QVector3D end_a = base + QVector3D(0.0F, 0.222F, -0.118F);
-  const QVector3D end_b = base + QVector3D(0.0F, 0.206F, 0.118F);
-  desc.add_cylinder(end_a, end_b, 0.0048F, palette.metal * 1.08F, mask);
-  for (const QVector3D& end : {end_a, end_b}) {
-    // Suspend each dished pan at three points on the rolled rim.
-    const QVector3D bottom = end - k_up * 0.115F;
-    desc.add_axial_mesh(
-        pan_mesh, bottom, bottom + k_up * 0.016F, 0.044F, palette.metal, mask);
-    for (int i = 0; i < 3; ++i) {
-      const float a = static_cast<float>(i) * (k_tau / 3.0F);
-      const QVector3D rim(std::cos(a) * 0.041F, 0.015F, std::sin(a) * 0.041F);
-      desc.add_cylinder(end, bottom + rim, 0.0018F, palette.metal * 0.7F, mask);
+void add_shop_wares(BuildingArchetypeDesc& desc,
+                    const QVector3D& spot,
+                    const MarketGoodsPalette& palette,
+                    int trade) {
+  constexpr QVector3D k_grain{0.86F, 0.72F, 0.40F};
+  constexpr QVector3D k_spice{0.80F, 0.38F, 0.10F};
+  constexpr QVector3D k_olive{0.36F, 0.42F, 0.16F};
+  const auto at = [&](float x, float z) {
+    return spot + QVector3D(x, 0.0F, z);
+  };
+  switch (((trade % 3) + 3) % 3) {
+  case 0:
+    for (const float x : {-0.15F, 0.0F, 0.15F}) {
+      add_market_amphora(desc,
+                         at(x, std::abs(x) * 0.5F),
+                         palette.clay,
+                         palette.clay_dark,
+                         x == 0.0F ? 1.42F : 1.22F,
+                         true);
     }
-  }
-  // A small bronze weight accounts for the tilt of the beam.
-  const QVector3D weight = end_b - k_up * 0.113F;
-  desc.add_cylinder(
-      weight, weight + k_up * 0.014F, 0.012F, palette.metal * 0.65F, mask);
-  desc.add_cylinder(
-      weight + k_up * 0.013F, weight + k_up * 0.021F, 0.005F, palette.metal, mask);
-}
-
-void add_market_stall(BuildingArchetypeDesc& desc,
-                      const MarketStall& s,
-                      const MarketGoodsPalette& palette) {
-  const float g = s.ground_y;
-  const float top = s.counter_top;
-  const float zb = s.cz + s.side * 0.22F;
-  const float zf = s.cz - s.side * 0.22F;
-  const float front = s.cz - s.side * 0.14F;
-  const BuildingStateMask counter_mask =
-      BuildingStateMask::Normal | BuildingStateMask::Damaged;
-
-  BuildingPartMaterial wood(desc, k_building_material_wood);
-  desc.add_box(QVector3D(s.cx, top - 0.012F, s.cz),
-               QVector3D(0.27F, 0.012F, 0.14F),
-               s.board,
-               counter_mask);
-  desc.add_box(QVector3D(s.cx, top - 0.005F, front - s.side * 0.004F),
-               QVector3D(0.275F, 0.009F, 0.006F),
-               palette.timber_dark,
-               counter_mask);
-  desc.add_box(QVector3D(s.cx, top - 0.10F, front + s.side * 0.004F),
-               QVector3D(0.255F, 0.07F, 0.006F),
-               s.apron,
-               counter_mask);
-  {
-    BuildingPartMaterial paint(desc, k_building_material_cloth);
-    for (float const px : {-0.125F, 0.125F}) {
-      desc.add_box(QVector3D(s.cx + px, top - 0.10F, front - s.side * 0.004F),
-                   QVector3D(0.105F, 0.052F, 0.002F),
-                   s.apron_panel,
-                   BuildingStateMask::Normal);
+    break;
+  case 1:
+    add_market_sack(desc, at(-0.13F, 0.05F), 0.088F, 0.20F, palette, k_grain, true);
+    add_market_sack(desc, at(0.09F, 0.06F), 0.080F, 0.17F, palette, k_spice, true);
+    add_market_sack(desc, at(0.0F, -0.11F), 0.092F, 0.27F, palette, k_olive, false);
+    break;
+  default: {
+    // Rolls of cloth, piled on a low bench.
+    {
+      BuildingPartMaterial const wood(desc, k_building_material_wood);
+      desc.add_box(at(0.0F, 0.0F) + (k_up * 0.075F),
+                   {0.215F, 0.075F, 0.12F},
+                   palette.timber,
+                   intact_goods());
     }
-  }
-  desc.add_box(QVector3D(s.cx, g + 0.100F, s.cz + s.side * 0.02F),
-               QVector3D(0.20F, 0.007F, 0.085F),
-               palette.timber,
-               counter_mask);
-
-  for (float const lx : {-0.22F, 0.22F}) {
-    desc.add_cylinder(QVector3D(s.cx + lx, g, s.cz - 0.10F),
-                      QVector3D(s.cx + lx, top - 0.024F, s.cz + 0.10F),
-                      0.012F,
-                      palette.timber_dark,
-                      k_building_state_mask_intact);
-    desc.add_cylinder(QVector3D(s.cx + lx, g, s.cz + 0.10F),
-                      QVector3D(s.cx + lx, top - 0.024F, s.cz - 0.10F),
-                      0.012F,
-                      palette.timber_dark,
-                      k_building_state_mask_intact);
-  }
-  desc.add_cylinder(QVector3D(s.cx - 0.23F, g + 0.090F, s.cz),
-                    QVector3D(s.cx + 0.23F, g + 0.090F, s.cz),
-                    0.010F,
-                    palette.timber_dark,
-                    k_building_state_mask_intact);
-
-  for (float const lx : {-0.26F, 0.26F}) {
-    desc.add_cylinder(QVector3D(s.cx + lx, g, zb),
-                      QVector3D(s.cx + lx, s.back_post_top, zb),
-                      0.017F,
-                      palette.timber_dark,
-                      k_building_state_mask_intact);
-    desc.add_cylinder(QVector3D(s.cx + lx, g, zf),
-                      QVector3D(s.cx + lx, s.front_post_top, zf),
-                      0.016F,
-                      palette.timber_dark,
-                      k_building_state_mask_intact);
-    desc.add_cylinder(QVector3D(s.cx + lx, g, zb),
-                      QVector3D(s.cx + lx, g + 0.020F, zb),
-                      0.028F,
-                      palette.clay_dark,
-                      BuildingStateMask::All);
-    desc.add_cylinder(QVector3D(s.cx + lx, g, zf),
-                      QVector3D(s.cx + lx, g + 0.020F, zf),
-                      0.027F,
-                      palette.clay_dark,
-                      BuildingStateMask::All);
-    desc.add_cylinder(QVector3D(s.cx + lx, s.back_post_top - 0.020F, zb),
-                      QVector3D(s.cx + lx, s.front_post_top - 0.020F, zf),
-                      0.010F,
-                      palette.timber,
-                      k_building_state_mask_intact);
-    desc.add_cylinder(QVector3D(s.cx + lx, s.back_post_top - 0.15F, zb),
-                      QVector3D(s.cx + lx * 0.60F, s.back_post_top - 0.012F, zb),
-                      0.0075F,
-                      palette.timber_dark,
-                      k_building_state_mask_intact);
-    desc.add_cylinder(QVector3D(s.cx + lx, s.front_post_top - 0.13F, zf),
-                      QVector3D(s.cx + lx * 0.60F, s.front_post_top - 0.012F, zf),
-                      0.0075F,
-                      palette.timber_dark,
-                      k_building_state_mask_intact);
-  }
-  desc.add_cylinder(QVector3D(s.cx - 0.29F, s.back_post_top - 0.012F, zb),
-                    QVector3D(s.cx + 0.29F, s.back_post_top - 0.012F, zb),
-                    0.013F,
-                    palette.timber,
-                    k_building_state_mask_intact);
-  desc.add_cylinder(QVector3D(s.cx - 0.29F, s.front_post_top - 0.012F, zf),
-                    QVector3D(s.cx + 0.29F, s.front_post_top - 0.012F, zf),
-                    0.013F,
-                    palette.timber,
-                    k_building_state_mask_intact);
-  {
     BuildingPartMaterial const cloth(desc, k_building_material_cloth);
-    // Hang the valance from the front cord, clear of the counter.
-    for (int panel = -2; panel <= 2; ++panel) {
-      const float drop = panel % 2 == 0 ? 0.066F : 0.050F;
-      desc.add_box(QVector3D(s.cx + static_cast<float>(panel) * 0.096F,
-                             s.front_post_top - 0.024F - drop * 0.5F,
-                             zf),
-                   QVector3D(0.047F, drop * 0.5F, 0.003F),
-                   panel % 2 == 0 ? s.apron : s.apron_panel,
-                   BuildingStateMask::Normal);
-    }
+    constexpr float k_roll = 0.052F;
+    const auto roll = [&](float x, float y, const QVector3D& color) {
+      desc.add_extrusion(
+          Outline::arc(
+              {spot.x() + x, spot.y() + 0.15F + y}, {k_roll, k_roll}, 0, 342, 19),
+          {2, spot.z() - 0.14F, spot.z() + 0.15F},
+          color,
+          intact_goods());
+    };
+    roll(-0.108F, k_roll, {0.52F, 0.10F, 0.20F});
+    roll(0.0F, k_roll, {0.86F, 0.80F, 0.66F});
+    roll(0.108F, k_roll, {0.10F, 0.36F, 0.38F});
+    roll(-0.054F, k_roll * 2.73F, {0.80F, 0.56F, 0.16F});
+    roll(0.054F, k_roll * 2.73F, {0.30F, 0.14F, 0.34F});
+    break;
   }
-  desc.add_cylinder(QVector3D(s.cx - 0.24F, s.front_post_top - 0.024F, zf),
-                    QVector3D(s.cx + 0.24F, s.front_post_top - 0.024F, zf),
-                    0.0035F,
-                    palette.rope,
-                    k_building_state_mask_intact);
+  }
 }
 
 } // namespace Render::GL

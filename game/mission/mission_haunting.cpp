@@ -37,7 +37,7 @@ constexpr std::size_t k_most_remembered = 12;
 // One body to a spot: a squad cut down together is one name, not twenty.
 constexpr float k_grave_spacing = 5.0F;
 constexpr float k_caller_stature = 1.35F;
-const QVector3D k_grave_fire(0.45F, 0.95F, 0.80F);
+const QVector3D k_grave_fire(0.26F, 0.58F, 1.00F);
 
 auto text(const QString& authored) -> QString {
   return Game::Util::tr_asset(Game::Util::k_missions_context, authored);

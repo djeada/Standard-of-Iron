@@ -1,9 +1,7 @@
 #include <QOpenGLFunctions_3_3_Core>
 
-#include <algorithm>
 #include <cstdint>
 #include <gtest/gtest.h>
-#include <ranges>
 
 #include "render/gl/draw_tally.h"
 #include "render/gl/gl_handle.h"
@@ -51,10 +49,6 @@ protected:
     return asset_counters().total(AssetCounter::ColdDraw);
   }
 
-  [[nodiscard]] auto is_cold() -> bool {
-    return std::ranges::count(Shader::never_drawn(), &shader) != 0;
-  }
-
   TestGl::OffscreenGl context;
   QOpenGLFunctions_3_3_Core driver;
   Render::GL::VertexArrayHandle vao;
@@ -94,12 +88,12 @@ TEST_F(ColdDrawTest, TheFirstBlendedDrawCountsForItself) {
 
 // The loading screen asks for these last, so that no program can be forgotten.
 TEST_F(ColdDrawTest, AProgramIsKnownToBeColdUntilSomethingIsDrawnWithIt) {
-  EXPECT_TRUE(is_cold());
+  EXPECT_TRUE(shader.is_cold());
   shader.use();
-  EXPECT_TRUE(is_cold()) << "using it alone finishes nothing";
+  EXPECT_TRUE(shader.is_cold()) << "using it alone finishes nothing";
   draw();
-  EXPECT_FALSE(is_cold());
+  EXPECT_FALSE(shader.is_cold());
 
   ASSERT_TRUE(shader.reload());
-  EXPECT_TRUE(is_cold()) << "a program that was compiled anew starts over";
+  EXPECT_TRUE(shader.is_cold()) << "a program that was compiled anew starts over";
 }

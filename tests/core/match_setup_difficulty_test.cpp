@@ -7,6 +7,7 @@
 #include <gtest/gtest.h>
 #include <memory>
 #include <mutex>
+#include <optional>
 
 #include "app/core/client_context.h"
 #include "app/viewmodels/match_setup_view_model.h"
@@ -133,6 +134,61 @@ TEST_F(MatchSetupDifficultyTest, FightingTheSameBattleAgainKeepsItsPreset) {
   ASSERT_TRUE(m_setup->restart_current_match());
   EXPECT_EQ(m_campaign.current_mission_context().difficulty, QStringLiteral("easy"))
       << "a replay reruns the battle that was fought, not the one now selected";
+  EXPECT_EQ(m_setup->preferred_difficulty(), QStringLiteral("very_hard"))
+      << "fighting it again is no new choice of difficulty";
+}
+
+TEST_F(MatchSetupDifficultyTest, ALoadedBattleIsTheOneThatIsFoughtAgain) {
+  App::Core::MatchLaunch last;
+  int availability_changes = 0;
+  QObject::connect(m_setup.get(),
+                   &App::ViewModels::MatchSetupViewModel::launch_requested,
+                   m_setup.get(),
+                   [&last](const App::Core::MatchLaunch& launch) { last = launch; });
+  QObject::connect(m_setup.get(),
+                   &App::ViewModels::MatchSetupViewModel::can_restart_changed,
+                   m_setup.get(),
+                   [&availability_changes]() { ++availability_changes; });
+
+  m_setup->start_skirmish("forest.json");
+  EXPECT_EQ(availability_changes, 1);
+  const QVariantList seats{QVariantMap{{"player_id", 2}, {"isHuman", true}}};
+  m_setup->set_current_launch(
+      App::Core::MatchLaunch{.kind = QStringLiteral("skirmish"),
+                             .reference = QStringLiteral("mountain.json"),
+                             .map_path = QStringLiteral("mountain.json"),
+                             .player_configs = seats,
+                             .starting_gold = 2000});
+  ASSERT_TRUE(m_setup->restart_current_match());
+  EXPECT_EQ(last.map_path, QStringLiteral("mountain.json"))
+      << "the battle before the loaded one was started";
+  EXPECT_EQ(last.player_configs, seats);
+  EXPECT_EQ(last.starting_gold, 2000);
+  EXPECT_EQ(availability_changes, 1);
+
+  m_setup->set_current_launch(std::nullopt);
+  EXPECT_FALSE(m_setup->can_restart());
+  EXPECT_FALSE(m_setup->restart_current_match());
+  EXPECT_EQ(availability_changes, 2);
+}
+
+TEST_F(MatchSetupDifficultyTest, ASkirmishNamesItsMapWhereverTheGameIsInstalled) {
+  App::Core::MatchLaunch last;
+  QObject::connect(m_setup.get(),
+                   &App::ViewModels::MatchSetupViewModel::launch_requested,
+                   m_setup.get(),
+                   [&last](const App::Core::MatchLaunch& launch) { last = launch; });
+  const QString shipped = QStringLiteral(":/assets/maps/map_rivers.json");
+  const QString installed = Utils::Resources::resolve_resource_path(shipped);
+  ASSERT_NE(installed, shipped);
+  m_setup->start_skirmish(installed);
+  EXPECT_EQ(last.map_path, shipped)
+      << "a save of this battle breaks when the game's folder moves";
+  EXPECT_EQ(last.reference, shipped);
+
+  const QString own_map = m_settings_dir.filePath(QStringLiteral("own.json"));
+  m_setup->start_skirmish(own_map);
+  EXPECT_EQ(last.map_path, own_map);
 }
 
 TEST_F(MatchSetupDifficultyTest, RestartKeepsTheSettlementButDoesNotRecordAgain) {

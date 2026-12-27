@@ -7,6 +7,8 @@
 
 #include "game/core/component_gameplay.h"
 #include "game/visuals/team_colors.h"
+#include "render/entity/building_archetype_desc.h"
+#include "render/entity/standard_pole.h"
 #include "render/equipment/renderer_constants.h"
 #include "render/frame/banner_shader_scope.h"
 #include "render/frame/draw_context.h"
@@ -89,13 +91,10 @@ inline void draw_banner_with_tassels(const DrawContext& p,
                                      const QVector3D& banner_center,
                                      float half_width,
                                      float half_height,
-                                     float depth,
                                      const QVector3D& banner_color,
                                      const QVector3D& trim_color,
                                      const ClothBannerResources* cloth = nullptr,
                                      int material_id = 0) {
-  (void)depth;
-
   QMatrix4x4 banner_transform;
   banner_transform.translate(banner_center);
 
@@ -127,29 +126,18 @@ struct CaptureColors {
   float lowering_offset;
 };
 
+// A standard on its pole: the cloth hangs from a crossbar under a leaf-shaped head.
 struct HangingBannerStyle {
   QVector3D pole_base;
   float pole_height{3.0F};
   float pole_radius{0.045F};
   float banner_width{0.9F};
   float banner_height{0.6F};
-  float beam_inset{0.02F};
-  float banner_depth{0.02F};
   float banner_z_offset{0.02F};
-  float connector_drop_ratio{0.35F};
+  // How much of its pole it sinks down while another hand takes the place.
   float capture_lowering_ratio{0.85F};
-  QVector3D pole_color;
-  QVector3D beam_color;
-  QVector3D connector_color;
-  QVector3D ornament_offset;
-  QVector3D ornament_size;
-  QVector3D ornament_color;
-  int ring_count{0};
-  float ring_y_start{0.4F};
-  float ring_spacing{0.5F};
-  float ring_height{0.025F};
-  float ring_radius_scale{2.0F};
-  QVector3D ring_color;
+  QVector3D wood;
+  QVector3D metal;
 };
 
 inline CaptureColors get_capture_colors(const DrawContext& p,
@@ -190,88 +178,47 @@ inline void draw_hanging_banner(const DrawContext& p,
                                 const QVector3D& base_team_trim,
                                 const HangingBannerStyle& style,
                                 const ClothBannerResources* cloth = nullptr) {
-  QVector3D const pole_top(style.pole_base.x(),
-                           style.pole_base.y() + style.pole_height,
-                           style.pole_base.z());
-  out.mesh(get_unit_cylinder(),
-           p.model * Render::Geom::cylinder_between(
-                         style.pole_base, pole_top, style.pole_radius),
-           style.pole_color,
-           white,
-           1.0F);
+  const auto turned =
+      [&](Mesh* mesh, const QVector3D& from, const QVector3D& to, float radius) {
+        const bool metal = mesh == standard_head();
+        out.mesh(mesh,
+                 p.model * Render::Geom::cylinder_between(from, to, radius),
+                 metal ? style.metal : style.wood,
+                 white,
+                 1.0F,
+                 metal ? k_building_material_metal : k_building_material_wood);
+      };
+  const QVector3D top = style.pole_base + QVector3D(0.0F, style.pole_height, 0.0F);
+  turned(standard_pole(), style.pole_base, top, style.pole_radius);
+  turned(standard_head(),
+         top - QVector3D(0.0F, style.pole_radius, 0.0F),
+         top + QVector3D(0.0F, style.pole_radius * 7.0F, 0.0F),
+         style.pole_radius * 1.7F);
 
   auto capture_colors =
       get_capture_colors(p,
                          base_team_color,
                          base_team_trim,
                          style.pole_height * style.capture_lowering_ratio);
-
-  float const beam_length = style.banner_width + style.pole_radius * 0.55F;
-  float const beam_y = style.pole_base.y() + style.pole_height -
-                       style.banner_height * 0.2F - capture_colors.lowering_offset;
-  float const banner_y = style.pole_base.y() + style.pole_height -
-                         style.banner_height / 2.0F - capture_colors.lowering_offset;
-
-  QVector3D const beam_start(
-      style.pole_base.x() + style.beam_inset, beam_y, style.pole_base.z());
-  QVector3D const beam_end(style.pole_base.x() + beam_length + style.beam_inset,
-                           beam_y,
-                           style.pole_base.z());
-  out.mesh(get_unit_cylinder(),
-           p.model * Render::Geom::cylinder_between(
-                         beam_start, beam_end, style.pole_radius * 0.35F),
-           style.beam_color,
-           white,
-           1.0F);
-
-  QVector3D const connector_end(beam_end.x(),
-                                beam_end.y() -
-                                    style.banner_height * style.connector_drop_ratio,
-                                beam_end.z());
-  out.mesh(get_unit_cylinder(),
-           p.model * Render::Geom::cylinder_between(
-                         beam_end, connector_end, style.pole_radius * 0.18F),
-           style.connector_color,
-           white,
-           1.0F);
-
-  QVector3D const banner_center(style.pole_base.x() + style.beam_inset +
-                                    style.banner_width * 0.5F,
-                                banner_y,
-                                style.pole_base.z() + style.banner_z_offset);
-  draw_banner_with_tassels(p,
-                           out,
-                           unit,
-                           white,
-                           banner_center,
-                           style.banner_width * 0.5F,
-                           style.banner_height * 0.5F,
-                           style.banner_depth,
-                           capture_colors.team_color,
-                           capture_colors.team_trim_color,
-                           cloth);
-
-  QMatrix4x4 ornament_transform = p.model;
-  ornament_transform.translate(style.pole_base + style.ornament_offset);
-  ornament_transform.scale(style.ornament_size);
-  out.mesh(unit, ornament_transform, style.ornament_color, white, 1.0F);
-
-  for (int i = 0; i < style.ring_count; ++i) {
-    float const ring_y =
-        style.ring_y_start + static_cast<float>(i) * style.ring_spacing;
-    QVector3D const ring_end(style.pole_base.x(),
-                             style.pole_base.y() + ring_y + style.ring_height,
-                             style.pole_base.z());
-    QVector3D const ring_base(
-        style.pole_base.x(), style.pole_base.y() + ring_y, style.pole_base.z());
-    out.mesh(get_unit_cylinder(),
-             p.model *
-                 Render::Geom::cylinder_between(
-                     ring_base, ring_end, style.pole_radius * style.ring_radius_scale),
-             style.ring_color,
-             white,
-             1.0F);
-  }
+  // The bar crosses the pole, and the cloth hangs down from it.
+  const float half_width = style.banner_width * 0.5F;
+  const QVector3D bar =
+      top + QVector3D(0.0F,
+                      -(style.pole_radius * 2.0F) - capture_colors.lowering_offset,
+                      style.pole_radius * 1.2F);
+  const QVector3D reach(half_width * 1.12F, 0.0F, 0.0F);
+  turned(standard_crossbar(), bar - reach, bar + reach, style.pole_radius * 0.95F);
+  draw_banner_with_tassels(
+      p,
+      out,
+      unit,
+      white,
+      bar + QVector3D(0.0F, -style.banner_height * 0.5F, style.banner_z_offset),
+      half_width,
+      style.banner_height * 0.5F,
+      capture_colors.team_color,
+      capture_colors.team_trim_color,
+      cloth);
 }
 
 } // namespace BarracksFlagRenderer

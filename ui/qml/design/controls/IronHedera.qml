@@ -7,7 +7,7 @@ import ".." as Design
 Canvas {
     id: root
 
-    property color color: Design.Theme.accent
+    property color color: Design.Theme.rubric
     property bool lit: true
 
     implicitWidth: Design.A11y.scaled(16)
@@ -44,15 +44,8 @@ Canvas {
         ctx.bezierCurveTo(0.12 * w, 0.60 * h, 0.12 * w, 0.98 * h, 0.34 * w, 0.98 * h);
         ctx.bezierCurveTo(0.58 * w, 0.98 * h, 0.74 * w, 0.64 * h, tip[0], tip[1]);
         ctx.closePath();
-        var g = ctx.createLinearGradient(0, 0, 0, h);
-        g.addColorStop(0, Qt.lighter(root.color, root.lit ? 1.3 : 1.0));
-        g.addColorStop(0.55, root.color);
-        g.addColorStop(1, Qt.darker(root.color, 1.5));
-        ctx.fillStyle = g;
+        ctx.fillStyle = root.color;
         ctx.fill();
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = Qt.rgba(0, 0, 0, 0.6);
-        ctx.stroke();
         ctx.beginPath();
         ctx.moveTo(notch[0] + 1, notch[1]);
         ctx.lineTo(tip[0] - 2, tip[1]);

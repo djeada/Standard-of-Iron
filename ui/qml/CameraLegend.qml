@@ -32,7 +32,7 @@ HintCard {
             Text {
                 Layout.fillWidth: true
                 text: modelData.name
-                color: Design.Theme.textPrimary
+                color: Design.Theme.ink
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.label
                 elide: Text.ElideRight
@@ -40,7 +40,7 @@ HintCard {
 
             Text {
                 text: modelData.state.length > 0 ? modelData.compact + " · " + modelData.state : modelData.compact
-                color: Design.Theme.textSecondary
+                color: Design.Theme.inkMuted
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.label
                 horizontalAlignment: Text.AlignRight

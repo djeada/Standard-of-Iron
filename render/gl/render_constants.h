@@ -34,6 +34,7 @@ inline constexpr int material_detail = 15;
 inline constexpr int character_wear_volume = 16;
 inline constexpr int terrain_cover = 17;
 inline constexpr int terrain_corruption = 18;
+inline constexpr int surface_textures = 19;
 } // namespace Render::GL::TextureUnit
 
 namespace Render::GL::BufferCapacity {

@@ -20,12 +20,6 @@ ToolTip {
         wrapMode: Text.WordWrap
         width: control.availableWidth
     }
-    background: Item {
-        Design.IronShadow {
-        }
-
-        Design.IronParchment {
-            anchors.fill: parent
-        }
+    background: Design.IronSlip {
     }
 }

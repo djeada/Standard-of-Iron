@@ -50,12 +50,12 @@ auto make_catalog() -> QVector<InputBindings::ActionSpec> {
       system,
       "+",
       QObject::tr("Speed up the battle"),
-      QObject::tr("Steps through the speeds shown on the top bar"));
+      QObject::tr("Steps through the speeds, from half up to quadruple"));
   add(QStringLiteral("rts.speed_down"),
       system,
       "-",
       QObject::tr("Slow down the battle"),
-      QObject::tr("Steps through the speeds shown on the top bar"));
+      QObject::tr("Steps through the speeds, from half up to quadruple"));
 
   const QString camera = QObject::tr("Camera");
   add(QStringLiteral("rts.camera_pan_up"),
@@ -122,7 +122,7 @@ auto make_catalog() -> QVector<InputBindings::ActionSpec> {
       "Home",
       QObject::tr("Reset camera"),
       QObject::tr("Returns to your own camp at the framing the mission opened "
-                  "with. The top bar has the same button."));
+                  "with."));
 
   const QString selection = QObject::tr("Selection");
   add(QStringLiteral("rts.select"),

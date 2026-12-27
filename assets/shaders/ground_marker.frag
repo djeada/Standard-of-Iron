@@ -39,6 +39,7 @@ float dash_gate(float angle, float dash_count, float duty, float feather) {
 const int k_adjusted = 2;
 const int k_blocked = 3;
 const int k_facing = 4;
+const int k_refused_plot = 6;
 
 float segment_distance(vec2 p, vec2 a, vec2 b) {
   vec2 ab = b - a;
@@ -53,6 +54,32 @@ vec4 ink(float d, float strength, float wash, float pixel) {
   float alpha = max(wash, mix(edge * 0.68, 1.0, line) * strength);
   vec3 color = mix(vec3(0.065, 0.07, 0.085), v_color, max(line, 1.0 - edge));
   return vec4(color, alpha * v_alpha);
+}
+
+// Lime trickles out of a sack: the line swells and thins a little on its way.
+float trickle(float along) {
+  return 0.55 * sin(along * 3.1) + 0.30 * sin(along * 7.7 + 1.3) +
+         0.15 * sin(along * 17.0 + 4.1);
+}
+
+vec4 plot_mark(bool refused) {
+  vec2 p = v_shape_coord;
+  float pixel = clamp(max(length(dFdx(p)), length(dFdy(p))), 0.008, 0.15);
+  vec2 side = abs(p) - v_half_size;
+  float along = side.x > side.y ? p.y : p.x + 11.0;
+  float width = max(0.075, pixel * 1.25) * (1.0 + 0.16 * trickle(along));
+  float d = abs(max(side.x, side.y)) - width;
+  if (refused) {
+    // Every stroke starts at a corner, so that the corners stay readable.
+    float half_side = side.x > side.y ? v_half_size.y : v_half_size.x;
+    float from_corner = half_side - abs(side.x > side.y ? p.y : p.x);
+    float strokes = max(1.0, floor(half_side / 0.9 + 0.5));
+    float step_length = half_side / (strokes - 0.5);
+    float inside =
+        abs(mod(from_corner + step_length * 0.5, step_length) - step_length * 0.5);
+    d = max(d, inside - step_length * 0.29);
+  }
+  return ink(d, 1.0, 0.0, pixel);
 }
 
 vec4 formation_mark(int kind) {
@@ -99,7 +126,9 @@ vec4 formation_mark(int kind) {
 
 void main() {
   if (v_pattern < 0.0) {
-    frag_color = formation_mark(int(-v_pattern + 0.5));
+    int kind = int(-v_pattern + 0.5);
+    frag_color =
+        kind > k_facing ? plot_mark(kind == k_refused_plot) : formation_mark(kind);
     return;
   }
 

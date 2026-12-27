@@ -434,7 +434,8 @@ TEST(StatelessWeaponRenderers, BowArrowUsesArchetypePath) {
   renderer.render(ctx, frames, palette, anim, via_render);
 
   EXPECT_TRUE(via_submit.meshes.empty());
-  EXPECT_EQ(via_submit.archetypes.size(), 6U);
+  // The head, shaft and fletching travel as one nocked arrow.
+  EXPECT_EQ(via_submit.archetypes.size(), 4U);
   EXPECT_EQ(draw_count_of(via_submit), 6);
   EXPECT_EQ(hash_batch(via_submit), hash_batch(via_render));
 }
@@ -444,7 +445,7 @@ TEST(StatelessWeaponRenderers, BowAttackStringUsesArchetypePath) {
   auto anim = make_anim();
   anim.inputs.is_attacking = true;
   anim.inputs.is_melee = false;
-  anim.inputs.time = Render::GL::ARCHER_ATTACK_CYCLE_TIME * 0.25F;
+  anim.attack_phase = 0.25F;
   const auto palette = make_palette();
   const auto ctx = make_ctx();
 
@@ -461,9 +462,34 @@ TEST(StatelessWeaponRenderers, BowAttackStringUsesArchetypePath) {
   renderer.render(ctx, frames, palette, anim, via_render);
 
   EXPECT_TRUE(via_submit.meshes.empty());
-  EXPECT_EQ(via_submit.archetypes.size(), 4U);
-  EXPECT_EQ(draw_count_of(via_submit), 4);
+  EXPECT_EQ(via_submit.archetypes.size(), 3U);
+  EXPECT_EQ(draw_count_of(via_submit), 3);
   EXPECT_EQ(hash_batch(via_submit), hash_batch(via_render));
+}
+
+TEST(StatelessWeaponRenderers, BowReleasesWithThePoseEvenWhenTheClockIsPaused) {
+  auto anim = make_anim();
+  anim.inputs.is_attacking = true;
+  anim.inputs.has_authored_action_phase = true;
+  BowRenderConfig config;
+  config.bow_top_y = 1.8F;
+  config.bow_bot_y = 0.5F;
+  auto draw = [&](float phase) {
+    anim.inputs.authored_action_phase = phase;
+    EquipmentBatch batch;
+    BowRenderer::submit(config, make_ctx(), make_frames(), make_palette(), anim, batch);
+    return batch;
+  };
+  auto const full = draw(0.50F);
+  ASSERT_EQ(full.archetypes.size(), 4U);
+  auto const nock = full.archetypes[2].world.column(3).toVector3D();
+  auto const grip = full.archetypes[0].world.column(3).toVector3D();
+  EXPECT_NEAR(grip.z() - nock.z(), 0.65F, 0.001F);
+  EXPECT_NEAR(nock.y() - grip.y(), 0.068F, 0.001F);
+  auto const released = draw(0.51F);
+  ASSERT_EQ(released.archetypes.size(), 3U);
+  EXPECT_GT(released.archetypes[2].world.column(3).z(), nock.z() + 0.35F);
+  EXPECT_EQ(draw(0.99F).archetypes.size(), 3U);
 }
 
 TEST(StatelessWeaponRenderers, BowHoldTiltsUpperLimbForward) {

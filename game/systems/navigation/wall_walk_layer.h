@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <optional>
 #include <vector>
 
 #include "core/wall_walk_way.h"
@@ -21,11 +22,12 @@ public:
       , m_men(men) {}
 
   // Drawn up about a place.
-  [[nodiscard]] auto at(Index place) const -> Way;
+  [[nodiscard]] auto at(Index place,
+                        std::optional<PlanarPoint> target = std::nullopt) const -> Way;
   // From one place on a walk to another.
   [[nodiscard]] auto along(Index from, Index to) const -> Way;
-  // Up from the ground and on to a place. Where the walk ends there before all of them
-  // are on it, first to the other side of the stair, if that has room for them.
+  // Up from the ground towards the requested post. Once all are on the
+  // boards the file can spread to both sides of the stair.
   [[nodiscard]] auto up(const WayUp& way_up, Index to) const -> Way;
   // From a place on the walk down to the ground.
   [[nodiscard]] auto down(Index from, const WayUp& way_up) const -> Way;

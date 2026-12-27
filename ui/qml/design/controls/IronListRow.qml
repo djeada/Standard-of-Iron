@@ -35,7 +35,7 @@ ItemDelegate {
 
     contentItem: Text {
         text: control.text
-        color: control.interactive ? Design.Theme.textPrimary : Design.Theme.textDisabled
+        color: control.interactive ? Design.Theme.ink : Design.Theme.inkFaint
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.label
         verticalAlignment: Text.AlignVCenter

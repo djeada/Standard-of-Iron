@@ -62,16 +62,16 @@ inline auto make_palette(const QVector3D& team) -> CarthagePalette {
   return p;
 }
 
-constexpr float k_platform_top = Game::Visuals::Town::PunicBarracksLot::k_platform_top;
+inline constexpr float k_platform_top =
+    Game::Visuals::Town::PunicBarracksLot::k_platform_top;
 
-constexpr float k_keep_top = Game::Visuals::Town::PunicBarracksLot::k_keep_top;
+inline constexpr QVector3D k_oven_vent{
+    0.82F, Game::Visuals::Town::PunicBarracksLot::k_keep_top + 0.34F, -1.02F};
 
-const QVector3D k_oven_vent{0.82F, k_keep_top + 0.30F, -1.02F};
-
-const BarracksGrounds k_grounds{.parade_centre = QVector3D(-2.92F, 0.0F, 0.10F),
-                                .parade_half_x = 0.92F,
-                                .parade_half_z = 1.30F,
-                                .smithy_centre = QVector3D(0.0F, 0.0F, -2.20F)};
+inline constexpr BarracksGrounds k_grounds{.parade_centre = {-2.92F, 0.0F, 0.10F},
+                                           .parade_half_x = 0.92F,
+                                           .parade_half_z = 1.30F,
+                                           .smithy_centre = {0.0F, 0.0F, -2.20F}};
 
 } // namespace barracks_detail
 

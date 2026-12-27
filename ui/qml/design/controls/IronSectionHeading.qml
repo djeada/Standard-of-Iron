@@ -23,7 +23,7 @@ ColumnLayout {
             objectName: "sectionHeadingText"
             Layout.fillWidth: root.note.length === 0
             text: root.text
-            color: Design.Theme.textPrimary
+            color: Design.Theme.ink
             font.family: Design.Typography.displayFamily
             font.pixelSize: Design.Typography.subheading
             font.weight: Design.Typography.bold
@@ -37,7 +37,7 @@ ColumnLayout {
             Layout.alignment: Qt.AlignBaseline
             visible: root.note.length > 0
             text: root.note
-            color: Design.Theme.textSecondary
+            color: Design.Theme.inkMuted
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
             elide: Text.ElideRight

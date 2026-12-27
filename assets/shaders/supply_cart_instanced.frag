@@ -5,6 +5,7 @@
 #include "lens_line.glsl"
 #include "local_lighting.glsl"
 #include "noise.glsl"
+#include "surface_detail.glsl"
 #include "visibility_mask.glsl"
 
 in vec3 v_world_pos;
@@ -103,6 +104,20 @@ void main() {
   vec3 canvas = mix(vec3(0.39, 0.32, 0.20), vec3(0.66, 0.57, 0.39), cloth_stain);
   canvas *= 1.0 + weave * weave_detail * 0.08;
 
+#if SOI_SURFACE_DETAIL
+  bool woven = canvas_mask > 0.5;
+  bool potted = amphora_mask > 0.5;
+  SoiSurface surface = soi_clothe_surface(
+      soi_place(v_world_pos),
+      soi_place(v_local_pos),
+      N,
+      woven ? k_surface_wool : (potted ? k_surface_clay : k_surface_timber),
+      woven ? 0.22 : 0.50,
+      1.5);
+#else
+  SoiSurface surface = soi_plain_surface(N);
+#endif
+
   vec3 albedo = wood;
   albedo = mix(albedo, wheel_wood, wheel_mask);
   albedo = mix(albedo, iron, max(tyre_mask, hub_mask));
@@ -114,7 +129,9 @@ void main() {
   float mud = mud_height * smoothstep(0.34, 0.78, mud_noise);
   albedo = mix(albedo, vec3(0.24, 0.17, 0.105), mud * 0.58);
 
-  float ndotl = max(dot(N, L), 0.0);
+  albedo *= surface.tone * soi_surface_cavity(surface, 0.40);
+  N = surface.normal;
+
   float hemi = clamp(N.y * 0.5 + 0.5, 0.0, 1.0);
   vec3 sky = environment_sky_color();
   vec3 sun = environment_primary_color() * environment_primary_intensity();

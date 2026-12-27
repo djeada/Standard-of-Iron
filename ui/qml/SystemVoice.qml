@@ -67,36 +67,12 @@ Item {
         systemVoice.lastFailureCount = 0;
     }
 
-    function announce_busy(message) {
-        if (!message || message.length === 0)
-            return;
-        Design.UiSound.warning();
-        Design.Notifications.urgent(message, {
-                "channel": "refusal-unit_busy",
-                "icon": Design.Icons.warning
-            });
-    }
-
-    function announce_recruit_refusal(message, failure) {
-        if (!message || message.length === 0 || systemVoice.matchOver)
-            return;
-        Design.Notifications.urgent(message, {
-                "channel": "refusal-recruit",
-                "icon": failure === "manpower_cap" ? Design.Icons.population : Design.Icons.warning
-            });
-    }
-
     Connections {
         function onOrder_feedback(kind, accepted, message, failure) {
-            if (accepted) {
+            if (accepted)
                 systemVoice.forget();
-            } else if (kind === "recruit") {
-                systemVoice.announce_recruit_refusal(message, failure);
-            } else if (failure === "unit_busy") {
-                systemVoice.announce_busy(message);
-            } else {
+            else
                 systemVoice.note_refusal(failure);
-            }
         }
 
         target: systemVoice.engine

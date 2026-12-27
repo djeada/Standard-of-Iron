@@ -1,4 +1,5 @@
 #version 330 core
+#include "basin_water.glsl"
 #include "directional_shadows.glsl"
 #include "environment_lighting.glsl"
 #include "frame_data.glsl"
@@ -64,17 +65,28 @@ void main() {
 
   vec3 normal = normalize(v_normal);
   int soi_material = u_material_id % 10;
+  int painted_material = soi_material;
   if (soi_material == k_material_limewash) {
     soi_material = k_material_mineral;
   }
   int soi_damage_tier = u_material_id / 10;
+  if (soi_material == k_material_water) {
+    vec3 view_dir = normalize(u_camera_pos - v_world_pos);
+    color = basin_water(v_world_pos, normal, view_dir, v_tex_coord, color).rgb;
+    frag_color = vec4(color, soi_resolve_ghost_alpha(u_alpha));
+    return;
+  }
 #if SOI_QUALITY_TIER == SOI_TIER_LOW
   color = soi_apply_damage_soot(color, v_world_pos, soi_damage_tier);
   color *= soi_surface_lighting(normal) + local_lighting(v_world_pos, normal);
 #else
   vec3 surface_normal = normal;
-  normal = soi_material_normal(v_world_pos, normal, soi_material);
-  color = soi_material_variation(color, v_world_pos, normal, soi_material, vec2(0.0));
+  SoiSurface surface = soi_material_surface(
+      soi_place(v_world_pos), surface_normal, painted_material, vec2(0.0));
+  normal = surface.normal;
+  color = soi_material_variation(
+      color, v_world_pos, surface_normal, soi_material, vec2(0.0));
+  color *= surface.tone * soi_surface_cavity(surface, 0.45);
   color = soi_apply_damage_soot(color, v_world_pos, soi_damage_tier);
 
   float avg_color = (color.r + color.g + color.b) / 3.0;

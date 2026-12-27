@@ -468,12 +468,10 @@ private:
   [[nodiscard]] auto can_load_world() const -> bool;
   [[nodiscard]] auto begin_match_loading(const QString& map_path) -> quint64;
   void preload_mission_audio();
-  void complete_match_load(const QString& map_path, const QVariantList& player_configs);
-  [[nodiscard]] auto load_match_world(const QString& map_path,
-                                      const QVariantList& player_configs)
+  void complete_match_load(const App::Core::MatchLaunch& launch);
+  [[nodiscard]] auto load_match_world(const App::Core::MatchLaunch& launch)
       -> App::Core::PerformSkirmishLoadEffects;
-  void configure_loaded_match(const QString& map_path,
-                              const QVariantList& player_configs,
+  void configure_loaded_match(const App::Core::MatchLaunch& launch,
                               const QVariantList& resolved_player_configs);
   void finalize_match_load();
   void apply_mission_starting_control();
@@ -500,8 +498,7 @@ private:
                                   Game::Systems::RuntimeSnapshot& runtime_snapshot)
       -> App::Core::LoadFromSlotContext;
   void begin_load_transition();
-  void finish_successful_load(const QString& slot_name,
-                              const App::Core::LoadFromSlotEffects& effects);
+  void finish_successful_load(const App::Core::LoadFromSlotEffects& effects);
   void restore_environment_after_load();
   void release_loading_overlay_after_load();
   void end_match_after_failed_load();

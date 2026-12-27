@@ -59,7 +59,7 @@ for shader_file in $SHADER_FILES; do
         # Check if it matches the expected shader pattern
         if [[ "$uniform" != "$shader_expected" ]]; then
           echo -e "  ${YELLOW}WARNING${NC}: Uniform '$uniform' might not match expected pattern '$shader_expected'"
-          ((WARNINGS++))
+          WARNINGS=$((WARNINGS + 1))
         fi
 
         # Now check if backend.cpp is using the correct name
@@ -71,16 +71,16 @@ for shader_file in $SHADER_FILES; do
             # Check for common wrong patterns
             if [[ "$shader_expected" == "u_viewProj" ]] && grep -q "uniformHandle(\"u_view_proj\")" "$PROJECT_ROOT/render/gl/backend.cpp"; then
               echo -e "  ${RED}ERROR${NC}: backend.cpp uses 'u_view_proj' but shader has 'u_viewProj'"
-              ((ERRORS++))
+              ERRORS=$((ERRORS + 1))
             elif [[ "$shader_expected" == "u_lightDir" ]] && grep -q "uniformHandle(\"u_light_dir\")" "$PROJECT_ROOT/render/gl/backend.cpp"; then
               echo -e "  ${RED}ERROR${NC}: backend.cpp uses 'u_light_dir' but shader has 'u_lightDir'"
-              ((ERRORS++))
+              ERRORS=$((ERRORS + 1))
             elif [[ "$shader_expected" == "u_tileSize" ]] && grep -q "uniformHandle(\"u_tile_size\")" "$PROJECT_ROOT/render/gl/backend.cpp"; then
               echo -e "  ${RED}ERROR${NC}: backend.cpp uses 'u_tile_size' but shader has 'u_tileSize'"
-              ((ERRORS++))
+              ERRORS=$((ERRORS + 1))
             elif [[ "$shader_expected" == "u_cameraRight" ]] && grep -q "uniformHandle(\"u_camera_right\")" "$PROJECT_ROOT/render/gl/backend.cpp"; then
               echo -e "  ${RED}ERROR${NC}: backend.cpp uses 'u_camera_right' but shader has 'u_cameraRight'"
-              ((ERRORS++))
+              ERRORS=$((ERRORS + 1))
             fi
           fi
         fi

@@ -74,8 +74,6 @@ HintCard {
 
     implicitWidth: content_width + Design.Metrics.space12 * 2
 
-    markColor: phase_tone
-
     Component.onCompleted: refresh()
 
     onAny_selectedChanged: refresh()
@@ -111,7 +109,7 @@ HintCard {
 
         Text {
             Layout.fillWidth: true
-            color: Design.Theme.textSecondary
+            color: Design.Theme.inkMuted
             elide: Text.ElideRight
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: Math.round(Design.Typography.caption * 0.8)
@@ -141,7 +139,7 @@ HintCard {
         spacing: Design.Metrics.space8
 
         Text {
-            color: Design.Theme.textSecondary
+            color: Design.Theme.inkMuted
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
             text: qsTr("Cohesion %1%").arg(Math.round(statusBadge.cohesion * 100))
@@ -149,7 +147,7 @@ HintCard {
 
         Text {
             Layout.fillWidth: true
-            color: Design.Theme.textSecondary
+            color: Design.Theme.inkMuted
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
             horizontalAlignment: Text.AlignRight

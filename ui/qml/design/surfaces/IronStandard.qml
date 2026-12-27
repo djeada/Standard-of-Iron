@@ -6,8 +6,8 @@ import ".." as Design
 Canvas {
     id: root
 
-    property color cloth: Design.Theme.orderFill
-    property color device: Design.Theme.textPrimary
+    property color cloth: Design.Theme.pigment
+    property color device: Design.Theme.limewash
 
     implicitHeight: Design.A11y.scaled(64)
     implicitWidth: Math.round(height * 0.8)

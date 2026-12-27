@@ -17,13 +17,6 @@ using Render::GL::BuildingState;
 using Render::GL::BuildingStateMask;
 namespace Motif = Render::GL::Motif;
 
-auto count_named(const BuildingArchetypeDesc& desc, std::string_view name) -> int {
-  return static_cast<int>(
-      std::count_if(desc.parts().begin(), desc.parts().end(), [&](const auto& part) {
-        return part.name == name;
-      }));
-}
-
 } // namespace
 
 TEST(NationMotifSurface, FindsTheTopOfWhateverStandsUnderAPoint) {
@@ -65,7 +58,7 @@ TEST(NationMotifSurface, FindsTheTopOfWhateverStandsUnderAPoint) {
 TEST(NationMotifs, EveryNationKeepsItsOwnFireAtItsOwnBuildings) {
   struct Expectation {
     const char* name;
-    bool ghost;
+    bool soul;
   };
   for (const Expectation& building : {Expectation{"roman_home", false},
                                       Expectation{"roman_barracks", false},
@@ -86,19 +79,11 @@ TEST(NationMotifs, EveryNationKeepsItsOwnFireAtItsOwnBuildings) {
       }
       found = true;
       const BuildingArchetypeDesc desc = entry.build(BuildingState::Normal);
-      const int orange = count_named(desc, Motif::k_fire_label);
-      const int ghost = count_named(desc, Motif::k_ghost_fire_label);
-      EXPECT_GT(building.ghost ? ghost : orange, 0)
+      EXPECT_FALSE(desc.fires().empty())
           << building.name << " has lost its nation's fire";
-      EXPECT_EQ(building.ghost ? orange : ghost, 0)
-          << building.name << " burns the other nation's fire";
-
-      const BuildingArchetypeDesc ruin = entry.build(BuildingState::Destroyed);
-      for (const auto& part : ruin.parts()) {
-        if (part.name.starts_with(Motif::k_fire_label)) {
-          EXPECT_EQ(part.states & BuildingStateMask::Destroyed, BuildingStateMask::None)
-              << building.name;
-        }
+      for (const auto& fire : desc.fires()) {
+        EXPECT_EQ(fire.soul, building.soul)
+            << building.name << " burns the other nation's fire";
       }
     }
     EXPECT_TRUE(found) << building.name << " is not in the bake catalog";
@@ -109,16 +94,15 @@ TEST(NationMotifs, AFireIsAsBigAsItsBowl) {
   BuildingArchetypeDesc desc("fires");
   Motif::add_roman_tripod_fire(desc, QVector3D(0.0F, 0.0F, 0.0F), 2.0F);
   Motif::add_punic_incense_stand(desc, QVector3D(1.0F, 0.0F, 0.0F), 0.5F);
-  int fires = 0;
-  for (const auto& part : desc.parts()) {
-    if (part.name == Motif::k_fire_label) {
-      ++fires;
-      EXPECT_FLOAT_EQ(part.radius / Motif::k_fire_radius, 2.0F);
-      EXPECT_GT(part.point_a.y(), 0.5F) << "the flame starts at the rim of the bowl";
-    } else if (part.name == Motif::k_ghost_fire_label) {
-      ++fires;
-      EXPECT_FLOAT_EQ(part.radius / Motif::k_fire_radius, 0.5F);
-    }
-  }
-  EXPECT_EQ(fires, 2);
+  ASSERT_EQ(desc.fires().size(), 2U);
+  const auto& tripod = desc.fires()[0];
+  const auto& stand = desc.fires()[1];
+  EXPECT_FALSE(tripod.soul);
+  EXPECT_TRUE(stand.soul);
+  EXPECT_GT(tripod.at.y(), 0.5F) << "the flame starts at the rim of the bowl";
+  EXPECT_GT(tripod.radius, 3.0F * stand.radius);
+
+  desc.scale_uniformly(2.0F);
+  desc.turn_to_minus_x();
+  EXPECT_NEAR(desc.fires()[1].at.z(), 2.0F, 1.0e-4F) << "a fire goes with its stand";
 }

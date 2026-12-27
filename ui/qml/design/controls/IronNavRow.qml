@@ -69,7 +69,7 @@ AbstractButton {
                 objectName: "navRowLabel"
                 Layout.fillWidth: true
                 text: control.text
-                color: control.selected ? Design.Theme.accent : control.hovered ? Design.Theme.textPrimary : Design.Theme.textSecondary
+                color: control.selected ? Design.Theme.rubric : control.hovered ? Design.Theme.ink : Design.Theme.inkMuted
                 font.family: Design.Typography.displayFamily
                 font.pixelSize: Design.Typography.body
                 font.weight: Design.Typography.bold
@@ -80,7 +80,7 @@ AbstractButton {
                 Layout.fillWidth: true
                 visible: control.caption.length > 0
                 text: control.caption
-                color: Design.Theme.textSecondary
+                color: Design.Theme.inkMuted
                 opacity: control.selected ? 1 : 0.8
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.caption

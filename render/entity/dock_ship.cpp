@@ -62,9 +62,9 @@ void Vessel::fit_merchantman() {
   }
   brailed_sail(mast_x, mast_top - 0.34F, 1.05F, 6);
   standing_rigging(
-      head, mast_x, m_look.horse_prow ? Bend{0.13F, 0.30F} : Bend{0.08F, 0.28F});
+      head, mast_x, m_look.dress.punic() ? Bend{0.13F, 0.30F} : Bend{0.08F, 0.28F});
   pennant(QVector3D(mast_x, mast_top, m_zc));
-  if (m_look.tiled_roof) {
+  if (!m_look.dress.punic()) {
     artemon();
   }
 }
@@ -76,7 +76,7 @@ void Vessel::deckhouse() {
   const float x1 = stern + 1.02F;
   const float floor = deck_under(x1) - 0.02F;
   const float eaves = deck_under(x0) + 0.25F;
-  m_parts.box(x0, x1, floor, eaves, m_zc - 0.21F, m_zc + 0.21F, m_look.timber);
+  m_parts.box(x0, x1, floor, eaves, m_zc - 0.21F, m_zc + 0.21F, m_look.dress.timber);
   m_parts.box(x1,
               x1 + 0.006F,
               floor + 0.03F,
@@ -84,20 +84,20 @@ void Vessel::deckhouse() {
               m_zc - 0.065F,
               m_zc + 0.065F,
               k_void);
-  if (m_look.tiled_roof) {
+  if (!m_look.dress.punic()) {
     m_parts.box(x0 + 0.01F,
                 x1 - 0.01F,
                 eaves,
                 eaves + 0.055F,
                 m_zc - 0.10F,
                 m_zc + 0.10F,
-                m_look.timber);
+                m_look.dress.timber);
     for (const float side : {-1.0F, 1.0F}) {
       m_desc.add_rotated_box(
           QVector3D((x0 + x1) * 0.5F, eaves + 0.048F, m_zc + (side * 0.125F)),
           QVector3D(((x1 - x0) * 0.5F) + 0.04F, 0.012F, 0.145F),
           QVector3D(side * 22.0F, 0.0F, 0.0F),
-          m_look.timber_dark);
+          m_look.dress.timber_dark);
     }
     return;
   }
@@ -107,23 +107,26 @@ void Vessel::deckhouse() {
               eaves + 0.025F,
               m_zc - 0.24F,
               m_zc + 0.24F,
-              m_look.timber_dark);
+              m_look.dress.timber_dark);
   for (const float side : {-1.0F, 1.0F}) {
     m_parts.post(x1 + 0.34F,
                  m_zc + (side * 0.20F),
                  deck_under(x1 + 0.34F),
                  eaves + 0.01F,
                  0.012F,
-                 m_look.timber_light);
+                 m_look.dress.timber_light);
   }
-  m_parts.slot(x1 + 0.03F,
-               x1 + 0.38F,
-               eaves + 0.004F,
-               eaves + 0.018F,
-               m_zc - 0.23F,
-               m_zc + 0.23F,
-               k_lot_cloth_slot,
-               k_building_material_cloth);
+  m_desc.add_palette_cloth({.back_from = {x1 + 0.02F, eaves + 0.030F, m_zc + 0.22F},
+                            .back_to = {x1 + 0.02F, eaves + 0.030F, m_zc - 0.22F},
+                            .front_from = {x1 + 0.35F, eaves + 0.012F, m_zc + 0.21F},
+                            .front_to = {x1 + 0.35F, eaves + 0.012F, m_zc - 0.21F},
+                            .sag = 0.035F,
+                            .droop = 0.030F,
+                            .fall = 0.045F,
+                            .ripple = 0.006F,
+                            .folds = 3,
+                            .seed = 73},
+                           k_lot_cloth_slot);
 }
 
 void Vessel::hold_and_cargo(float mast_x) {
@@ -146,7 +149,7 @@ void Vessel::hold_and_cargo(float mast_x) {
                   hold_y + 0.035F,
                   m_zc + (side * 0.235F) - 0.015F,
                   m_zc + (side * 0.235F) + 0.015F,
-                  m_look.timber_light);
+                  m_look.dress.timber_light);
     }
     for (const float x : {hold_x0, hold_x1}) {
       m_parts.box(x - 0.015F,
@@ -155,7 +158,7 @@ void Vessel::hold_and_cargo(float mast_x) {
                   hold_y + 0.036F,
                   m_zc - 0.25F,
                   m_zc + 0.25F,
-                  m_look.timber_light);
+                  m_look.dress.timber_light);
     }
     const float mid = (hold_x0 + hold_x1) * 0.5F;
     m_desc.add_rotated_box(QVector3D(mid, lining(mid) - 0.006F, m_zc),
@@ -170,7 +173,7 @@ void Vessel::hold_and_cargo(float mast_x) {
                   lining(x) + 0.083F,
                   m_zc - 0.22F,
                   m_zc + 0.22F,
-                  m_look.timber);
+                  m_look.dress.timber);
     }
     for (const float along : {-0.62F, -0.40F}) {
       const float x = mast_x + along;
@@ -182,7 +185,7 @@ void Vessel::hold_and_cargo(float mast_x) {
           base + 0.15F,
           m_zc - 0.19F + (along * 0.1F),
           m_zc - 0.02F + (along * 0.1F),
-          weathered(m_look.timber_light, static_cast<int>(along * 50.0F), 0.10F));
+          weathered(m_look.dress.timber_light, static_cast<int>(along * 50.0F), 0.10F));
     }
   }
   BuildingPartLabel const cargo(m_desc, "cargo");
@@ -190,7 +193,7 @@ void Vessel::hold_and_cargo(float mast_x) {
     const int row = jar / 4;
     const float x = hold_x0 + (static_cast<float>(jar % 4) + 0.5F) * 0.155F;
     add_dock_amphora(m_desc,
-                     weathered(m_look.clay, jar + 60, 0.10F),
+                     weathered(m_look.goods.clay, jar + 60, 0.10F),
                      x,
                      m_zc - 0.09F + (0.18F * static_cast<float>(row)),
                      lining(x),
@@ -221,12 +224,12 @@ void Vessel::artemon() {
   const float bow = x_at(1.0F);
   const QVector3D heel(bow - 0.50F, deck_under(bow - 0.50F), m_zc);
   const QVector3D peak(bow + 0.20F, rail(1.0F) + 0.66F, m_zc);
-  m_parts.cylinder(heel, peak, 0.022F, m_look.timber);
+  m_parts.cylinder(heel, peak, 0.022F, m_look.dress.timber);
   const QVector3D cross = heel + ((peak - heel) * 0.84F);
   m_parts.cylinder(cross - QVector3D(0.0F, 0.0F, 0.27F),
                    cross + QVector3D(0.0F, 0.0F, 0.27F),
                    0.014F,
-                   m_look.timber_light);
+                   m_look.dress.timber_light);
   BuildingPartMaterial const cloth(m_desc, k_building_material_cloth);
   m_parts.cylinder(cross + QVector3D(-0.012F, -0.034F, -0.23F),
                    cross + QVector3D(-0.012F, -0.034F, 0.23F),
@@ -246,15 +249,8 @@ void Vessel::fit_galley() {
   ram();
   rowing_deck();
   shield_rows();
-  {
-    BuildingPartMaterial const cloth(m_desc, k_building_material_cloth);
-    const float tent_y = deck(-0.76F);
-    m_desc.add_palette_cylinder(QVector3D(stern + 0.40F, tent_y, m_zc),
-                                QVector3D(stern + 0.80F, tent_y, m_zc),
-                                0.125F,
-                                k_lot_cloth_slot);
-  }
-  if (m_look.tiled_roof) {
+  helmsman_tent(stern + 0.38F, stern + 0.82F);
+  if (!m_look.dress.punic()) {
     boarding_bridge();
   }
   const QVector3D head = mast_and_yard(mast_x, mast_top, 0.82F);
@@ -264,8 +260,41 @@ void Vessel::fit_galley() {
   }
   furled_sail(mast_x, mast_top - 0.34F, 0.82F);
   standing_rigging(
-      head, mast_x, m_look.horse_prow ? Bend{0.13F, 0.30F} : Bend{0.08F, 0.28F});
+      head, mast_x, m_look.dress.punic() ? Bend{0.13F, 0.30F} : Bend{0.08F, 0.28F});
   pennant(QVector3D(mast_x, mast_top, m_zc));
+}
+
+// A cloth over a ridge pole keeps the sun off the man at the oars.
+void Vessel::helmsman_tent(float x0, float x1) {
+  const float foot = deck(-0.76F) + 0.030F;
+  const float ridge = foot + 0.150F;
+  {
+    BuildingPartMaterial const timber(m_desc, k_building_material_wood);
+    for (const float x : {x0 + 0.02F, x1 - 0.02F}) {
+      m_parts.post(x, m_zc, foot - 0.08F, ridge, 0.010F, m_look.dress.timber_dark);
+    }
+    m_parts.cylinder(QVector3D(x0 - 0.03F, ridge - 0.008F, m_zc),
+                     QVector3D(x1 + 0.03F, ridge - 0.008F, m_zc),
+                     0.009F,
+                     m_look.dress.timber_dark);
+  }
+  for (const float side : {-1.0F, 1.0F}) {
+    const float from = side > 0.0F ? x0 : x1;
+    const float to = side > 0.0F ? x1 : x0;
+    m_desc.add_palette_cloth({.back_from = {from, ridge, m_zc},
+                              .back_to = {to, ridge, m_zc},
+                              .front_from = {from, foot, m_zc + (side * 0.15F)},
+                              .front_to = {to, foot, m_zc + (side * 0.15F)},
+                              .sag = 0.018F,
+                              .droop = 0.012F,
+                              .fall = 0.020F,
+                              .ripple = 0.006F,
+                              .folds = 4,
+                              .ties = 3,
+                              .seed = side > 0.0F ? 74 : 75,
+                              .dyed = true},
+                             k_lot_cloth_slot);
+  }
 }
 
 void Vessel::ram() {
@@ -295,7 +324,7 @@ void Vessel::rowing_deck() {
                 rail_mid + 0.012F,
                 z - 0.022F,
                 z + 0.022F,
-                m_look.timber);
+                m_look.dress.timber);
   }
   constexpr int k_oars = 13;
   const float pitch = (row1 - row0 - 0.12F) / static_cast<float>(k_oars - 1);
@@ -309,26 +338,28 @@ void Vessel::rowing_deck() {
                 floor + 0.030F,
                 m_zc - reach,
                 m_zc + reach,
-                weathered(m_look.timber, index + 7, 0.08F));
+                weathered(m_look.dress.timber, index + 7, 0.08F));
     m_parts.box(x - (pitch * 0.5F) - 0.004F,
                 x + (pitch * 0.5F) + 0.004F,
                 floor + 0.004F,
                 floor + 0.044F,
                 m_zc - 0.075F,
                 m_zc + 0.075F,
-                m_look.timber_light);
+                m_look.dress.timber_light);
     const QVector3D thole(x, rail_mid - 0.065F, m_zc + beam_mid + 0.03F);
     const QVector3D blade(x - 0.17F, rail_mid + 0.15F, m_zc + beam_mid + 0.74F);
-    m_parts.cylinder(thole, blade, 0.010F, m_look.timber_light);
-    m_parts.cylinder(
-        thole + ((blade - thole) * 0.78F), blade, 0.021F, m_look.timber_light * 1.08F);
+    m_parts.cylinder(thole, blade, 0.010F, m_look.dress.timber_light);
+    m_parts.cylinder(thole + ((blade - thole) * 0.78F),
+                     blade,
+                     0.021F,
+                     m_look.dress.timber_light * 1.08F);
   }
   for (int spare = 0; spare < 3; ++spare) {
     const float z = m_zc - 0.14F - (0.030F * static_cast<float>(spare));
     m_parts.cylinder(QVector3D(x_at(-0.40F), deck(0.0F) + 0.045F, z),
                      QVector3D(x_at(0.28F), deck(0.0F) + 0.045F, z),
                      0.011F,
-                     m_look.timber_light);
+                     m_look.dress.timber_light);
   }
 }
 
@@ -363,7 +394,7 @@ void Vessel::boarding_bridge() {
   constexpr float k_raise_deg = 62.0F;
   const float pole_x = x_at(1.0F) - 0.66F;
   const float foot = deck_under(pole_x);
-  m_parts.post(pole_x, m_zc, foot, foot + 0.86F, 0.028F, m_look.timber);
+  m_parts.post(pole_x, m_zc, foot, foot + 0.86F, 0.028F, m_look.dress.timber);
   const QVector3D hinge(pole_x + 0.05F, foot + 0.12F, m_zc);
   const QVector3D reach(
       std::cos(k_raise_deg / k_deg), std::sin(k_raise_deg / k_deg), 0.0F);
@@ -371,13 +402,13 @@ void Vessel::boarding_bridge() {
   m_desc.add_rotated_box(hinge + (reach * 0.42F),
                          QVector3D(0.42F, 0.012F, 0.080F),
                          QVector3D(0.0F, 0.0F, k_raise_deg),
-                         m_look.timber_light);
+                         m_look.dress.timber_light);
   for (const float side : {-1.0F, 1.0F}) {
     m_desc.add_rotated_box(hinge + (reach * 0.42F) +
                                QVector3D(-0.02F, 0.012F, side * 0.078F),
                            QVector3D(0.40F, 0.028F, 0.008F),
                            QVector3D(0.0F, 0.0F, k_raise_deg),
-                           m_look.timber);
+                           m_look.dress.timber);
   }
   rope(QVector3D(pole_x, foot + 0.84F, m_zc), far);
   BuildingPartMaterial const metal(m_desc, k_building_material_metal);
@@ -409,7 +440,7 @@ void Vessel::fit_boat() {
                   floor + 0.052F,
                   m_zc - reach,
                   m_zc + reach,
-                  m_look.timber_light);
+                  m_look.dress.timber_light);
     }
     for (const float side : {-1.0F, 1.0F}) {
       // Two loose sweeps stowed across the thwarts, blades toward the bow.
@@ -418,14 +449,14 @@ void Vessel::fit_boat() {
       m_parts.cylinder(QVector3D(cx - 0.46F, y, z),
                        QVector3D(cx + 0.29F, y, z),
                        0.010F,
-                       m_look.timber_light);
+                       m_look.dress.timber_light);
       m_parts.box(cx + 0.26F,
                   cx + 0.49F,
                   y - 0.007F,
                   y + 0.007F,
                   z - 0.032F,
                   z + 0.032F,
-                  m_look.timber_light);
+                  m_look.dress.timber_light);
       for (const float along : {-0.30F, 0.12F}) {
         const float t = t_at(cx + along);
         m_parts.post(cx + along,
@@ -433,7 +464,7 @@ void Vessel::fit_boat() {
                      rail(t) + 0.01F,
                      rail(t) + 0.083F,
                      0.011F,
-                     m_look.timber_dark);
+                     m_look.dress.timber_dark);
       }
     }
     m_parts.post(cx + 0.36F,
@@ -441,17 +472,7 @@ void Vessel::fit_boat() {
                  floor,
                  floor + 0.075F,
                  0.065F,
-                 weathered(m_look.timber_light, 13, 0.08F));
-  }
-  if (intact()) {
-    m_parts.slot(cx - 0.22F,
-                 cx + 0.06F,
-                 floor,
-                 floor + 0.034F,
-                 m_zc - 0.14F,
-                 m_zc + 0.14F,
-                 k_lot_cloth_slot,
-                 k_building_material_cloth);
+                 weathered(m_look.dress.timber_light, 13, 0.08F));
   }
   rope(on_rail(-0.8F, -1.0F, 0.01F) + QVector3D(0.0F, 0.02F, 0.0F),
        QVector3D(x_at(-0.8F) + 0.10F, k_quay + 0.08F, MarketLot::k_half + 0.045F),

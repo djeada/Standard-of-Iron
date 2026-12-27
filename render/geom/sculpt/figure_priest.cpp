@@ -119,7 +119,10 @@ auto priest_figure() -> Figure {
   auto const him = std::make_shared<const Priest>();
   Figure figure;
   figure.size = 1.10F;
-  figure.plinth = {.half_x = 0.315F, .half_z = 0.315F, .shaft = 0.300F};
+  figure.plinth = {.half_x = 0.315F,
+                   .half_z = 0.315F,
+                   .shaft = 0.300F,
+                   .lamps = Material::SoulFlame};
   figure.add([him](const QVector3D& p) { return him->robe(p); },
              {-0.24F, 0.03F, -0.40F},
              {0.32F, 1.62F, 0.42F},

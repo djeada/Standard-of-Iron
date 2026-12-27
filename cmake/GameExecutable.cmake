@@ -31,6 +31,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
         ui/qml/StyleGuide.qml
         ui/qml/EconomyGuide.qml
         ui/qml/CameraGuide.qml
+        ui/qml/WallStyle.qml
         PROPERTIES QT_QML_SINGLETON_TYPE TRUE
     )
 
@@ -80,26 +81,24 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/DifficultyCatalog.qml
             ui/qml/ScenarioChallenge.qml
             ui/qml/DifficultySelector.qml
-            ui/qml/DifficultyBadge.qml
-            ui/qml/CompletedDifficultyChip.qml
             ui/qml/DifficultyStars.qml
             ui/qml/SkirmishChip.qml
-            ui/qml/MapListPanel.qml
             ui/qml/MapThumbnails.qml
-            ui/qml/PlayerListItem.qml
-            ui/qml/PlayerConfigPanel.qml
             ui/qml/MissionsScreen.qml
             ui/qml/MissionOrderList.qml
+            ui/qml/BrushLine.qml
+            ui/qml/BrushWord.qml
+            ui/qml/CampaignOrders.qml
             ui/qml/CampaignScreen.qml
-            ui/qml/MissionListItem.qml
-            ui/qml/MissionDetailPanel.qml
             ui/qml/MediterraneanMapPanel.qml
             ui/qml/StyleGuide.qml
             ui/qml/StyledButton.qml
             ui/qml/StyledComboBox.qml
             ui/qml/HUD.qml
-            ui/qml/HUDTop.qml
+            ui/qml/MapStone.qml
+            ui/qml/MinimapView.qml
             ui/qml/MinimapOverlay.qml
+            ui/qml/MinimapMark.qml
             ui/qml/SystemVoice.qml
             ui/qml/CameraGuide.qml
             ui/qml/CameraLegend.qml
@@ -107,21 +106,29 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/AllyAppealPanel.qml
             ui/qml/EconomyCoach.qml
             ui/qml/EconomyHelpPanel.qml
-            ui/qml/WaveTracker.qml
             ui/qml/ConvoyTracker.qml
             ui/qml/ErrandTracker.qml
-            ui/qml/MissionDeadline.qml
+            ui/qml/MatchClock.qml
+            ui/qml/Lime.qml
             ui/qml/QuestLog.qml
             ui/qml/MissionWaymark.qml
             ui/qml/HUDBottom.qml
-            ui/qml/HudConsolePlate.qml
-            ui/qml/HUDBottomCommander.qml
+            ui/qml/StateBook.qml
+            ui/qml/OrderBook.qml
+            ui/qml/OfferBook.qml
+            ui/qml/TroopReport.qml
+            ui/qml/WallStyle.qml
+            ui/qml/Miniature.qml
+            ui/qml/Battlements.qml
+            ui/qml/BreakingShield.qml
+            ui/qml/CommanderWall.qml
+            ui/qml/RpgOpponent.qml
+            ui/qml/WallEnd.qml
+            ui/qml/WallStone.qml
+            ui/qml/SquadStone.qml
             ui/qml/HUDBottomSpectator.qml
             ui/qml/UnitInspectPanel.qml
-            ui/qml/BarracksProductionView.qml
-            ui/qml/RecruitCard.qml
             ui/qml/RpgBearingStrip.qml
-            ui/qml/RpgChampionBar.qml
             ui/qml/RpgFinaleOverlay.qml
             ui/qml/RpgFpvOverlay.qml
             ui/qml/RpgBowDrawRing.qml
@@ -132,16 +139,10 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/RpgEquipmentDetails.qml
             ui/qml/RpgEquipmentHands.qml
             ui/qml/RpgEquipmentPack.qml
-            ui/qml/RpgMagicGlow.qml
             ui/qml/RpgOfferCard.qml
             ui/qml/RpgPassing.qml
-            ui/qml/RpgPlate.qml
-            ui/qml/RpgSlip.qml
             ui/qml/RpgTakePrompt.qml
-            ui/qml/RpgTargetPlate.qml
-            ui/qml/RpgVitals.qml
             ui/qml/RpgWeaponSlot.qml
-            ui/qml/RpgMeter.qml
             ui/qml/RpgEquipmentPanel.qml
             ui/qml/RpgSkillsAndMarket.qml
             ui/qml/WeaponIcon.qml
@@ -155,21 +156,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/FormationStatusBadge.qml
             ui/qml/ControlGroupStrip.qml
             ui/qml/HintCard.qml
-            ui/qml/PlacementHintBar.qml
-            ui/qml/ProductionPanel.qml
-            ui/qml/ProductionBarracksQueue.qml
-            ui/qml/ProductionBarracksRoster.qml
-            ui/qml/ProductionHomeSection.qml
-            ui/qml/ProductionRallySection.qml
-            ui/qml/ProductionBuilderSection.qml
-            ui/qml/ProductionConstructionCard.qml
-            ui/qml/ProductionMarketplaceSection.qml
-            ui/qml/ProductionTempleSection.qml
-            ui/qml/ProductionResearchSection.qml
-            ui/qml/ProductionHiringSection.qml
-            ui/qml/ProductionBuildingHeader.qml
-            ui/qml/ProductionFarmSection.qml
-            ui/qml/ProductionEmptyHint.qml
+            ui/qml/SiteNote.qml
             ui/qml/SaveGamePanel.qml
             ui/qml/LoadGamePanel.qml
             ui/qml/SaveSlotRow.qml
@@ -202,6 +189,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/BootScreen.qml
         RESOURCES
             ui/qml/ui_audio.js
+            ui/qml/map_names.js
             ui/qml/settings_values.js
             ui/qml/skirmish_rules.js
             ui/qml/mod_labels.js

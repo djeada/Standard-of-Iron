@@ -59,8 +59,10 @@ public:
   // draw and named in the log.
   static void note_draw(bool blended);
 
-  // Those of the current context that nothing was drawn with yet.
-  [[nodiscard]] static auto never_drawn() -> std::vector<Shader*>;
+  // Nothing was drawn with it yet.
+  [[nodiscard]] auto is_cold() const -> bool {
+    return m_drawn == 0U && static_cast<bool>(m_program);
+  }
 
   void set_debug_name(QString name) { m_debug_name = std::move(name); }
   [[nodiscard]] auto debug_name() const -> const QString& { return m_debug_name; }

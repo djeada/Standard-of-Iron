@@ -41,6 +41,7 @@
 #include "render/gl/resources.h"
 #include "render/gl/shader.h"
 #include "render/gl/shader_cache.h"
+#include "render/gl/surface_textures.h"
 #include "scene/camera.h"
 #include "scene/environment_lighting.h"
 
@@ -382,6 +383,7 @@ private:
   std::array<float, 4> m_clear_color{0.055F, 0.065F, 0.05F, 1.0F};
   RenderContext m_context;
   FrameStream m_frame_stream;
+  SurfaceTextures m_surface_textures;
   FramesInFlight m_frames_in_flight;
 
   DrawResources m_draw_resources;

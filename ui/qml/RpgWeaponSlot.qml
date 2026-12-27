@@ -1,40 +1,42 @@
 import QtQuick 2.15
 import StandardOfIron.Design 1.0 as Design
 
-// A slot for a weapon: the picked one is pressed in on leather, the rest are
-// sockets, and the grade is a band of colour along the foot.
+// A place on the wall for a weapon: a nail while it is empty, and under the weapon that
+// hangs there a line in the colour of its grade.
 Item {
     required property var scaled
     property bool filled: false
     property bool selected: false
     property bool hovered: false
     property color grade: "transparent"
+    // Where the weapon hangs, across the place.
+    property real nail: width / 2
 
     anchors.fill: parent
 
-    Design.IronWell {
-        anchors.fill: parent
+    Rectangle {
         visible: !parent.filled
-        fillOpacity: 0.6
-        chamfer: scaled(5)
+        x: parent.nail - width / 2
+        anchors.verticalCenter: parent.verticalCenter
+        width: scaled(7)
+        height: width
+        radius: width / 2
+        color: Design.Theme.inkFaint
+        opacity: 0.7
     }
 
     Design.IronRowFace {
         anchors.fill: parent
-        visible: parent.filled
         selected: parent.selected
-        hovered: parent.hovered
+        hovered: parent.hovered && parent.filled
     }
 
     Rectangle {
         visible: parent.filled
-        anchors.left: parent.left
-        anchors.right: parent.right
+        anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.leftMargin: scaled(6)
-        anchors.rightMargin: scaled(6)
-        anchors.bottomMargin: 2
-        height: scaled(parent.selected ? 4 : 3)
+        width: parent.width * 0.5
+        height: scaled(2)
         color: parent.grade
     }
 }

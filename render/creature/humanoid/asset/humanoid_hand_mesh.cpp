@@ -84,6 +84,39 @@ public:
     return std::make_unique<GL::Mesh>(m_vertices, m_indices);
   }
 
+  // The drawing hand points down the forearm (+Z). Mirror this shape for
+  // the left wrist, with one finger above the nock and two below. The hook
+  // bears against the string 44 mm inwards and 60 mm in front of the wrist.
+  auto string_hand() -> std::unique_ptr<GL::Mesh> {
+    sweep<8, 5>({{{{0, 0, -20}, 26, 22},
+                  {{0, 0, 2}, 30, 21},
+                  {{-4, -2, 24}, 38, 19},
+                  {{-9, -5, 43}, 39, 18},
+                  {{-13, -7, 54}, 32, 13}}},
+                {0, 1, 0});
+    constexpr std::array<float, 4> centres{17, -10, -29, -45};
+    constexpr std::array<float, 4> radii{10, 10, 9, 7};
+    for (unsigned int i = 0; i < centres.size(); ++i) {
+      float const y = centres[i];
+      float const r = radii[i];
+      float const reach = i == 3 ? 0.72F : 1.0F;
+      sweep<6, 6>({{{{-8, y, 35}, r, r * 1.35F},
+                    {{-13, y, 57 * reach}, r, r * 1.24F},
+                    {{-25, y, 70 * reach}, r, r * 1.08F},
+                    {{-42, y, 72 * reach}, r, r},
+                    {{-54, y, 64 * reach}, r * 0.92F, r * 0.95F},
+                    {{-56, y + 1, 51 * reach}, r * 0.65F, r * 0.70F}}},
+                  {0, 1, 0});
+    }
+    sweep<7, 5>({{{{-8, 8, 5}, 18, 16},
+                  {{-21, 21, 14}, 16, 15},
+                  {{-32, 29, 26}, 13, 14},
+                  {{-35, 32, 42}, 11, 12},
+                  {{-32, 31, 54}, 8, 9}}},
+                {0, 1, 0});
+    return std::make_unique<GL::Mesh>(m_vertices, m_indices);
+  }
+
   auto skeletal_grip() -> std::unique_ptr<GL::Mesh> {
     constexpr float palm = 0.62F;
     sweep<9>({{{{0.06F, -0.75F, -0.22F}, 0.42F, 0.46F * palm},
@@ -349,6 +382,8 @@ auto hand_pose_for_loadout(const Creature::CreatureSpec& spec,
   // The rear hand carries the spear. The lead hand also braces its shaft.
   if (pose.right == Grip::Spear && pose.left == Grip::None) {
     pose.left = Grip::Upright;
+  } else if (pose.right == Grip::Bow && pose.left == Grip::None) {
+    pose.left = Grip::Bow;
   }
   return pose;
 }
@@ -399,6 +434,7 @@ void apply_hand_pose(Creature::BakedRiggedMeshCpu& body,
   }
   body.indices.resize(count);
 
+  static const auto string_hand = HandBuilder(true, false).string_hand();
   static const std::array hands{HandBuilder(false, false).relaxed(),
                                 HandBuilder(true, false).relaxed()};
   for (auto const& part : parts) {
@@ -416,6 +452,11 @@ void apply_hand_pose(Creature::BakedRiggedMeshCpu& body,
       auto const shaft = GL::resolve_spear_direction(GL::AnimationInputs{});
       frame.rotate(
           QQuaternion::rotationTo({0, 1, 0}, frame.inverted().mapVector(shaft)));
+    } else if (grip == Grip::Bow) {
+      if (!left) {
+        // Seat the grip in the thumb web along the extended bow arm.
+        frame.rotate(-23.0F, 0, 1, 0);
+      }
     } else if (grip == Grip::Crossbar) {
       frame.rotate(left ? 90.0F : -90.0F, 0, 0, 1);
     } else {
@@ -425,7 +466,9 @@ void apply_hand_pose(Creature::BakedRiggedMeshCpu& body,
       frame.rotate(left ? 112.0F : -112.0F, 0, 1, 0);
     }
     float const scale = part.params.half_extents.x();
-    auto const& mesh = grip == Grip::None ? *hands[left ? 1 : 0] : *part.custom_mesh;
+    auto const& mesh = grip == Grip::None          ? *hands[left ? 1 : 0]
+                       : left && grip == Grip::Bow ? *string_hand
+                                                   : *part.custom_mesh;
     auto const first = static_cast<std::uint32_t>(body.vertices.size());
     for (auto const& v : mesh.get_vertices()) {
       auto const p =

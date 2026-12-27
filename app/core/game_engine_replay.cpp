@@ -15,7 +15,6 @@
 #include "app/viewmodels/commander_view_model.h"
 #include "app/viewmodels/match_setup_view_model.h"
 #include "game/core/world.h"
-#include "game/game_config.h"
 #include "game/map/mission_definition.h"
 #include "game/save/replay_checkpoint.h"
 #include "game/session/session_context.h"
@@ -133,8 +132,7 @@ auto GameEngine::start_replay_at(const QString& path,
            },
        .mission_file =
            [setup](const QString& reference, const QString& difficulty) {
-             setup->start_mission_file(
-                 Utils::Resources::resolve_resource_path(reference), difficulty, false);
+             setup->start_mission_file(reference, difficulty, false);
            },
        .skirmish =
            [this, setup](const QString& reference,
@@ -186,7 +184,6 @@ void GameEngine::arm_match_recording() {
   const auto* mission = m_mission->authored_definition();
   const auto* nation =
       m_session->nations().get_nation_for_player(m_client.local_owner_id);
-  const auto& config = Game::GameConfig::instance();
   auto* loot = m_world->get_system<Game::Systems::CommanderLootSystem>();
   const QJsonObject metadata{
       {"armoury",
@@ -199,8 +196,6 @@ void GameEngine::arm_match_recording() {
       {"title", mission != nullptr ? mission->title : m_level.map_name},
       {"faction",
        nation != nullptr ? QString::fromStdString(nation->display_name) : QString{}},
-      {"starting_gold",
-       config.has_chosen_starting_gold() ? config.get_starting_gold() : -1},
       {"local_owner_id", m_client.local_owner_id}};
   const auto error = m_replay->arm_for_started_match(
       m_session.get(),

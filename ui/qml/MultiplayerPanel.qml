@@ -56,7 +56,6 @@ FocusScope {
     Design.IronScreenFrame {
         id: frame
 
-        anchors.centerIn: parent
         width: Math.min(parent.width - root.frame_margin * 2, Design.A11y.scaled(1240))
         height: Math.min(parent.height - root.frame_margin * 2, Design.A11y.scaled(860))
         framePadding: root.shallow ? Design.Metrics.space16 : Design.Metrics.space24
@@ -93,7 +92,7 @@ FocusScope {
 
                         Label {
                             text: qsTr("COMMANDER")
-                            color: Design.Theme.textDisabled
+                            color: Design.Theme.inkFaint
                             font.pixelSize: Design.Typography.scaled(10)
                             font.bold: true
                             font.letterSpacing: 1.2
@@ -101,7 +100,7 @@ FocusScope {
 
                         Label {
                             text: lobby_model.local_seat ? (lobby_model.local_seat.name || "") : ""
-                            color: Design.Theme.textPrimary
+                            color: Design.Theme.ink
                             font.family: Design.Typography.displayFamily
                             font.pixelSize: Design.Typography.label
                             font.bold: true
@@ -119,10 +118,11 @@ FocusScope {
             }
 
             // ── ERROR ALERT BANNER ─────────────────────────────────────
-            Design.IronPlate {
+            Design.IronWell {
                 Layout.fillWidth: true
                 visible: (lobby_model.info.error || "").length > 0
                 implicitHeight: error_row.implicitHeight + Design.Metrics.space12 * 2
+                ruled: true
                 edge: Design.Theme.danger
                 edgeWidth: Design.Metrics.borderFocus
 
@@ -144,7 +144,7 @@ FocusScope {
                         Layout.fillWidth: true
                         text: lobby_model.info.error || ""
                         textFormat: Text.PlainText
-                        color: Design.Theme.textPrimary
+                        color: Design.Theme.ink
                         font.pixelSize: Design.Typography.label
                         wrapMode: Text.WordWrap
                     }
@@ -169,7 +169,7 @@ FocusScope {
                 Layout.fillHeight: true
                 visible: root.phase === "connecting" || root.phase === "starting"
 
-                Design.IronPlate {
+                Design.IronWell {
                     anchors.centerIn: parent
                     width: Math.min(parent.width, Design.A11y.scaled(480))
                     height: status_card_col.implicitHeight + Design.Metrics.space32 * 2
@@ -183,7 +183,7 @@ FocusScope {
                         Label {
                             Layout.alignment: Qt.AlignHCenter
                             text: root.phase === "connecting" ? "◈" : "⚔"
-                            color: Design.Theme.accent
+                            color: Design.Theme.rubric
                             font.pixelSize: Design.Typography.glyph
 
                             SequentialAnimation on opacity  {
@@ -277,7 +277,7 @@ FocusScope {
                 Layout.fillWidth: true
                 visible: actions.visible
                 height: 1
-                color: Design.Theme.borderSubtle
+                color: Design.Theme.lineFaint
                 opacity: 0.85
             }
 

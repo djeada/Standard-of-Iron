@@ -87,7 +87,6 @@ Column {
 
             objectName: "allyAppealCard"
             width: root.width
-            raised: true
             still: true
             accessibleName: card.text
             implicitHeight: cardLayout.implicitHeight + Design.Metrics.space12 * 2
@@ -123,7 +122,7 @@ Column {
                             return qsTr("%1 calls for help").arg(card.name);
                         return qsTr("%1 calls you to arms").arg(card.name);
                     }
-                    color: Design.Theme.accent
+                    color: Design.Theme.rubric
                     elide: Text.ElideRight
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.label
@@ -133,13 +132,14 @@ Column {
                 Text {
                     Layout.fillWidth: true
                     text: card.text
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     wrapMode: Text.WordWrap
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.caption
                 }
 
                 Design.IronProgressBar {
+
                     Layout.fillWidth: true
                     value: card.seconds > 0 ? card.remaining / card.seconds : 0
                 }
@@ -149,6 +149,7 @@ Column {
                     spacing: Design.Metrics.space8
 
                     Design.IronButton {
+
                         objectName: "allyAppealAccept"
                         text: card.acceptLabel
                         tone: "primary"
@@ -156,6 +157,7 @@ Column {
                     }
 
                     Design.IronButton {
+
                         objectName: "allyAppealDecline"
                         text: card.declineLabel
                         onClicked: root.answer(card.appealId, false)
@@ -166,6 +168,7 @@ Column {
                     }
 
                     Design.IronButton {
+
                         objectName: "allyAppealShow"
                         visible: card.kind === "defend" || card.kind === "attack"
                         text: qsTr("Show")

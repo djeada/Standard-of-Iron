@@ -13,7 +13,7 @@ Item {
     Text {
         id: packTitle
         text: qsTranslate("RpgEquipmentPanel", "PACK")
-        color: bagPanel.alpha(bagPanel.bone, 0.7)
+        color: Design.Theme.rubric
         font.family: Design.Typography.family
         font.pixelSize: bagPanel.fs(Design.Typography.label)
         font.weight: Design.Typography.bold
@@ -45,7 +45,7 @@ Item {
                 id: card
                 objectName: item !== null ? "rpgEquipmentCard_" + index : "rpgEquipmentEmpty_" + index
                 readonly property bool selected: parent.item !== null && parent.item.key === bagPanel.selectedKey
-                readonly property color tierColor: parent.item !== null ? bagPanel.tier_color(parent.item.tier) : bagPanel.alpha(bagPanel.bone, 0.2)
+                readonly property color tierColor: parent.item !== null ? bagPanel.tier_color(parent.item.tier) : Design.Theme.inkFaint
 
                 anchors.fill: parent
                 anchors.margins: bagPanel.s(4)
@@ -56,13 +56,6 @@ Item {
                     selected: card.selected
                     hovered: cardArea.containsMouse
                     grade: card.tierColor
-                }
-
-                RpgMagicGlow {
-                    panel: bagPanel
-                    anchors.centerIn: cardIcon
-                    width: cardIcon.width * 0.78
-                    magic: card.parent.item !== null ? String(card.parent.item.magic_color) : ""
                 }
 
                 WeaponIcon {
@@ -87,7 +80,7 @@ Item {
                     maximumLineCount: 2
                     elide: Text.ElideRight
                     text: card.parent.item !== null ? card.parent.item.name : ""
-                    color: bagPanel.bone
+                    color: Design.Theme.ink
                     font.family: Design.Typography.family
                     font.pixelSize: bagPanel.fs(Design.Typography.eyebrow)
                     font.weight: Design.Typography.bold
@@ -101,7 +94,7 @@ Item {
                     anchors.right: parent.right
                     anchors.margins: bagPanel.s(6)
                     text: qsTranslate("RpgEquipmentPanel", "NEW")
-                    tone: bagPanel.bronzeBright
+                    tone: Design.Theme.rubric
                     pixelSize: Math.max(Design.Typography.minimumSize, bagPanel.fs(Design.Typography.eyebrow) - 1)
                 }
 
@@ -116,7 +109,7 @@ Item {
                     rotation: 45
                     color: visible ? Qt.color(card.parent.item.magic_color) : "transparent"
                     border.width: 1
-                    border.color: bagPanel.plate
+                    border.color: Design.Theme.ink
                 }
 
                 MouseArea {
@@ -150,16 +143,10 @@ Item {
                     width: bagPanel.s(22)
                     height: bagPanel.s(22)
 
-                    Design.IronPlate {
-                        anchors.fill: parent
-                        fill: cardDropArea.containsMouse ? Qt.darker(Design.Theme.danger, 1.8) : Qt.lighter(Design.Theme.panelIron, 1.16)
-                        chamfer: bagPanel.s(3)
-                    }
-
                     Text {
                         anchors.centerIn: parent
                         text: "✕"
-                        color: bagPanel.bone
+                        color: cardDropArea.containsMouse ? Design.Theme.rubric : Design.Theme.inkMuted
                         font.pixelSize: bagPanel.fs(Design.Typography.caption)
                         font.weight: Design.Typography.bold
                     }
@@ -186,15 +173,8 @@ Item {
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
         text: qsTranslate("RpgEquipmentPanel", "The pack is empty. Fallen commanders leave their weapons where they fall, and broken shrines give up what they guarded.")
-        color: bagPanel.alpha(bagPanel.bone, 0.75)
+        color: Design.Theme.inkMuted
         font.family: Design.Typography.family
         font.pixelSize: bagPanel.fs(Design.Typography.body)
-
-        Design.IronPlate {
-            z: -1
-            anchors.fill: parent
-            anchors.margins: -bagPanel.s(14)
-            chamfer: bagPanel.s(6)
-        }
     }
 }

@@ -90,6 +90,8 @@ struct MatchLaunch {
   QString map_path;
   QVariantList player_configs;
   bool economy_only = false;
+  // The gold a skirmish was set up with. Below zero the map's own stock counts.
+  int starting_gold = -1;
 
   QString difficulty;
   bool record_replay = false;

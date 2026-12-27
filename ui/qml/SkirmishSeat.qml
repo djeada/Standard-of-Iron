@@ -65,7 +65,7 @@ Rectangle {
             Layout.preferredWidth: Design.Metrics.space4
             visible: !root.narrow
             Layout.preferredHeight: root.height - Theme.spacingMedium
-            color: root.model.colorHex || Design.Theme.textDisabled
+            color: root.model.colorHex || Design.Theme.inkFaint
         }
 
         Label {
@@ -86,7 +86,7 @@ Rectangle {
 
             Label {
                 text: root.model.playerName || ""
-                color: root.model.isHuman ? Design.Theme.focus : Design.Theme.textPrimary
+                color: root.model.isHuman ? Design.Theme.focus : Design.Theme.ink
                 font.pixelSize: Design.Typography.body
                 font.bold: true
                 elide: Text.ElideRight
@@ -94,8 +94,13 @@ Rectangle {
             }
 
             Label {
-                text: root.model.isHuman ? qsTranslate("MapSelect", "Slot %1 • click to move seat").arg(Design.Numerals.roman(root.model.player_id)) : qsTranslate("MapSelect", "Slot %1 • AI").arg(Design.Numerals.roman(root.model.player_id))
-                color: Design.Theme.textSecondary
+                id: slot_words
+
+                readonly property string said: root.model.isHuman ? qsTranslate("MapSelect", "Slot %1 • click to move seat").arg(Design.Numerals.roman(root.model.player_id)) : qsTranslate("MapSelect", "Slot %1 • AI").arg(Design.Numerals.roman(root.model.player_id))
+
+                // Where two lines are not enough, the tooltip says the rest.
+                text: slot_metrics.advanceWidth < width * 1.8 ? said : said.split(" • ")[0]
+                color: Design.Theme.inkMuted
                 font.pixelSize: Design.Typography.caption
                 fontSizeMode: Text.HorizontalFit
                 minimumPixelSize: Design.Typography.minimumSize
@@ -104,7 +109,20 @@ Rectangle {
                 elide: Text.ElideRight
                 Layout.fillWidth: true
 
+                TextMetrics {
+                    id: slot_metrics
+
+                    text: slot_words.said
+                    font: slot_words.font
+                }
+
+                ToolTip.visible: slot_mouse.containsMouse && slot_words.text !== slot_words.said
+                ToolTip.text: slot_words.said
+                ToolTip.delay: Design.Metrics.tooltipDelay
+
                 MouseArea {
+                    id: slot_mouse
+
                     anchors.fill: parent
                     enabled: (root.model.isHuman === true) && root.roster.map_slots.length > 1
                     hoverEnabled: enabled
@@ -129,8 +147,7 @@ Rectangle {
                 Layout.minimumWidth: root.narrow ? 48 : 64
                 caption: qsTranslate("MapSelect", "Colour")
                 value: root.model.colorName || qsTranslate("MapSelect", "Colour")
-                value_color: root.model.colorHex || Design.Theme.textPrimary
-                outline: root.model.colorHex || Design.Theme.borderStrong
+                outline: root.model.colorHex || Design.Theme.line
                 interactive: true
                 tooltip_text: qsTranslate("MapSelect", "Player colour — click to change")
                 onActivated: root.roster.cycle_player_color(index)
@@ -142,8 +159,8 @@ Rectangle {
                 Layout.minimumWidth: root.narrow ? 48 : 72
                 caption: qsTranslate("MapSelect", "Base")
                 value: root.model.baseName || qsTranslate("MapSelect", "None")
-                value_color: root.model.baseName ? Design.Theme.textPrimary : Design.Theme.danger
-                outline: root.focused ? Design.Theme.focus : Design.Theme.borderStrong
+                value_color: root.model.baseName ? Design.Theme.ink : Design.Theme.danger
+                outline: root.focused ? Design.Theme.focus : Design.Theme.line
                 interactive: root.roster.bases.map_bases.length > 1
                 visible: root.roster.bases.map_bases.length > 0
                 tooltip_text: qsTranslate("MapSelect", "Starting base — click for the next free one, or pick it on the map")
@@ -224,7 +241,7 @@ Rectangle {
 
     Behavior on opacity  {
         NumberAnimation {
-            duration: Theme.animFast
+            duration: Design.Motion.fast
         }
     }
 }

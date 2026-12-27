@@ -10,7 +10,6 @@ namespace Animation {
 enum class HumanoidHeldPoseKind : std::uint8_t {
   SpearIdle,
   SpearBrace,
-  BowReady,
   BowRest,
   BowCarry,
   SwordShieldCarry,
@@ -30,7 +29,7 @@ inline constexpr float k_resource_carry_load_y_from_shoulder = -0.245F;
 inline constexpr float k_resource_carry_load_z = 0.40F;
 
 struct HumanoidHeldPoseInputs {
-  HumanoidHeldPoseKind kind{HumanoidHeldPoseKind::BowReady};
+  HumanoidHeldPoseKind kind{HumanoidHeldPoseKind::BowRest};
   float shoulder_y{0.0F};
   bool moving{false};
   bool running{false};

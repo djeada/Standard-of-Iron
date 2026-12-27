@@ -51,7 +51,6 @@ FocusScope {
     }
 
     Design.IronScreenFrame {
-        anchors.centerIn: parent
         width: Math.min(parent.width - Design.Metrics.space24 * 2, Design.A11y.scaled(1120))
         height: Math.min(parent.height - Design.Metrics.space24 * 2, Design.A11y.scaled(820))
         accessibleName: qsTr("Replays")
@@ -117,7 +116,7 @@ FocusScope {
                                     Layout.fillWidth: true
                                     text: entry.modelData.title
                                     textFormat: Text.PlainText
-                                    color: Design.Theme.textPrimary
+                                    color: Design.Theme.ink
                                     font.family: Design.Typography.displayFamily
                                     font.pixelSize: Design.Typography.subheading
                                     font.bold: true
@@ -126,7 +125,7 @@ FocusScope {
 
                                 Label {
                                     text: Qt.formatDateTime(entry.modelData.date, Qt.locale(), Locale.ShortFormat)
-                                    color: Design.Theme.textSecondary
+                                    color: Design.Theme.inkMuted
                                 }
                             }
 
@@ -134,7 +133,7 @@ FocusScope {
                                 Layout.fillWidth: true
                                 text: [entry.modelData.faction, entry.modelData.ticks > 0 ? qsTr("%1 · %2 ticks").arg(root.duration(entry.modelData.seconds)).arg(entry.modelData.ticks) : "", entry.modelData.has_view ? qsTr("Camera track") : ""].filter(Boolean).join("  ·  ")
                                 textFormat: Text.PlainText
-                                color: Design.Theme.textSecondary
+                                color: Design.Theme.inkMuted
                                 visible: text.length > 0
                                 wrapMode: Text.Wrap
                             }
@@ -143,7 +142,7 @@ FocusScope {
                                 Layout.fillWidth: true
                                 text: [entry.modelData.game_version ? qsTr("Game %1").arg(entry.modelData.game_version) : "", entry.modelData.format ? qsTr("Format %1").arg(entry.modelData.format) : "", entry.modelData.build ? qsTr("Build %1").arg(entry.modelData.build) : ""].filter(Boolean).join("  ·  ")
                                 textFormat: Text.PlainText
-                                color: Design.Theme.textSecondary
+                                color: Design.Theme.inkMuted
                                 visible: text.length > 0
                                 wrapMode: Text.Wrap
                             }
@@ -152,7 +151,7 @@ FocusScope {
                                 Layout.fillWidth: true
                                 text: entry.modelData.error || (entry.modelData.recovered ? qsTr("Recovered through the last complete tick") : qsTr("Compatible"))
                                 textFormat: Text.PlainText
-                                color: entry.modelData.error ? Design.Theme.warning : Design.Theme.textSecondary
+                                color: entry.modelData.error ? Design.Theme.warning : Design.Theme.inkMuted
                                 wrapMode: Text.WordWrap
                             }
                         }
@@ -172,14 +171,14 @@ FocusScope {
                 Layout.fillWidth: true
                 visible: root.status.length > 0
                 text: root.status
-                color: root.failed ? Design.Theme.warning : Design.Theme.textPrimary
+                color: root.failed ? Design.Theme.warning : Design.Theme.ink
                 wrapMode: Text.WordWrap
             }
 
             Rectangle {
                 Layout.fillWidth: true
                 height: 1
-                color: Design.Theme.borderSubtle
+                color: Design.Theme.lineFaint
                 opacity: 0.85
             }
 

@@ -306,6 +306,18 @@ auto shader_tier_defines(Render::ShaderTier tier) -> QString {
   return QStringLiteral("#define SOI_QUALITY_TIER %1\n").arg(static_cast<int>(tier));
 }
 
+// On Low the shaders leave the surfaces plain.
+auto surface_texture_size(Render::ShaderTier tier) -> int {
+  switch (tier) {
+  case Render::ShaderTier::Low:
+    return 0;
+  case Render::ShaderTier::Medium:
+    return 512;
+  default:
+    return 1024;
+  }
+}
+
 } // namespace
 
 void Backend::sync_graphics_profile() {
@@ -330,6 +342,9 @@ void Backend::apply_graphics_profile(const Render::GraphicsSettings::Snapshot& s
   m_shadow_settings = profile.directional_shadows;
   m_detail_error_px = profile.detail_error_px;
   Shader::set_global_defines(shader_tier_defines(m_shader_tier));
+  if (tier_changed) {
+    m_surface_textures.bake(surface_texture_size(m_shader_tier));
+  }
   if (tier_changed && !initial) {
     const std::size_t reloaded = Shader::reload_all();
     qInfo() << "Backend: shader tier" << static_cast<int>(m_shader_tier) << "-"
@@ -433,6 +448,7 @@ void Backend::begin_frame() {
   glUseProgram(0);
   glActiveTexture(GL_TEXTURE0);
 
+  m_surface_textures.bind();
   m_frame_stream.begin_frame();
   if (m_mesh_instancing_pipeline) {
     m_mesh_instancing_pipeline->begin_frame();
@@ -500,8 +516,7 @@ void Backend::upload_frame_uniform_buffers(const QMatrix4x4& view_proj,
       if (effect == nullptr) {
         continue;
       }
-      if (effect->kind != EffectBatchCmd::Kind::BuildingFlame &&
-          effect->kind != EffectBatchCmd::Kind::BurningFlame &&
+      if (effect->kind != EffectBatchCmd::Kind::BurningFlame &&
           effect->kind != EffectBatchCmd::Kind::Fireball) {
         continue;
       }

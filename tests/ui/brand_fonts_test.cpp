@@ -7,10 +7,12 @@
 #include <QFontDatabase>
 #include <QFontInfo>
 #include <QFontMetrics>
+#include <QGlyphRun>
 #include <QRawFont>
 #include <QRegularExpression>
 #include <QString>
 #include <QStringList>
+#include <QTextLayout>
 
 #include <algorithm>
 #include <gtest/gtest.h>
@@ -66,6 +68,23 @@ auto missing_from(const QString& family, const QString& sample) -> QString {
     }
   }
   return missing;
+}
+
+TEST(BrandFontsTest, ArabicIsWrittenWithAFaceOfOurs) {
+  const QString arabic = QStringLiteral("Noto Naskh Arabic");
+  ASSERT_TRUE(Ui::BrandFonts::register_bundled().contains(arabic));
+  for (const auto* family : {"Alegreya Sans", "Alegreya", "Standard Iron Display"}) {
+    QTextLayout line(QStringLiteral("سيراكوزا"), QFont(QString::fromLatin1(family)));
+    line.beginLayout();
+    line.createLine();
+    line.endLayout();
+    const auto runs = line.glyphRuns();
+    ASSERT_FALSE(runs.isEmpty());
+    for (const auto& run : runs) {
+      EXPECT_EQ(run.rawFont().familyName(), arabic)
+          << family << " leaves its Arabic to whatever the machine has";
+    }
+  }
 }
 
 TEST(BrandFontsTest, TheBundledSerifCoversWhatTheDisplayFaceCannot) {

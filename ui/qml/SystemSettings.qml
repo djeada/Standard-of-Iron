@@ -60,7 +60,7 @@ ColumnLayout {
 
             Label {
                 text: qsTranslate("SettingsPanel", "Language changes apply immediately")
-                color: Design.Theme.textSecondary
+                color: Design.Theme.inkMuted
                 font.pixelSize: Design.Typography.body
                 opacity: 0.7
                 Layout.columnSpan: 2
@@ -119,7 +119,7 @@ ColumnLayout {
 
             Label {
                 text: qsTranslate("SettingsPanel", "Older autosaves beyond this count are deleted automatically.")
-                color: Design.Theme.textSecondary
+                color: Design.Theme.inkMuted
                 font.pixelSize: Design.Typography.body
                 opacity: 0.7
                 wrapMode: Text.WordWrap

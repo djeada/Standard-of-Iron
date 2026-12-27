@@ -430,6 +430,8 @@ void CommanderSystem::update(Engine::Core::World* world, float delta_time) {
           commander->aura_ability_cooldown_remaining <= 0.0F) {
         commander->aura_ability_active = true;
         commander->aura_ability_remaining = commander->aura_ability_duration;
+        Engine::Core::EventManager::instance().publish(
+            Engine::Core::ContextActionsChangedEvent{});
       }
     }
 

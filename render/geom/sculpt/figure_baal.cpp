@@ -292,7 +292,10 @@ auto baal_figure() -> Figure {
   auto const him = std::make_shared<const Baal>();
   Figure figure;
   figure.size = 1.10F;
-  figure.plinth = {.half_x = 0.360F, .half_z = 0.345F, .shaft = 0.120F};
+  figure.plinth = {.half_x = 0.360F,
+                   .half_z = 0.345F,
+                   .shaft = 0.120F,
+                   .lamps = Material::SoulFlame};
   figure.add([him](const QVector3D& p) { return him->robe(p); },
              {-0.28F, 0.04F, -0.40F},
              {0.40F, 1.34F, 0.40F},

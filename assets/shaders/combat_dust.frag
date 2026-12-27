@@ -1,4 +1,5 @@
 #version 330 core
+#include "fire_surface.glsl"
 #include "noise.glsl"
 
 in vec3 v_world_pos;
@@ -34,26 +35,12 @@ float soi_fireball_turbulence(vec3 p) {
   return value;
 }
 
-vec3 soi_fire_ramp(float temperature) {
-  float t = clamp(temperature, 0.0, 1.0);
-  vec3 soot = vec3(0.045, 0.030, 0.026);
-  vec3 ember = vec3(0.62, 0.075, 0.012);
-  vec3 orange = vec3(1.45, 0.42, 0.045);
-  vec3 amber = vec3(2.30, 1.15, 0.18);
-  vec3 white_hot = vec3(3.10, 2.45, 1.65);
-
-  vec3 color = mix(soot, ember, smoothstep(0.02, 0.28, t));
-  color = mix(color, orange, smoothstep(0.24, 0.56, t));
-  color = mix(color, amber, smoothstep(0.54, 0.80, t));
-  color = mix(color, white_hot, smoothstep(0.80, 1.0, t));
-  return color;
-}
-
 void main() {
   vec3 effect_center = v_center_radius.xyz;
   float effect_radius = v_center_radius.w;
   vec3 dust_color = v_color_time.xyz;
   float effect_time = v_color_time.w;
+  float soul = fire_soul(dust_color);
 
   float noise1 = fract(sin(dot(v_texcoord * 10.0, vec2(12.9898, 78.233))) * 43758.5453);
   float noise2 =
@@ -93,26 +80,12 @@ void main() {
     frag_color = vec4(color, clamp(dust_alpha, 0.0, 0.52));
   } else if (u_effect_type == 1) {
     float seed = v_smoke_data.y;
-    float across = v_texcoord.x * 2.0 - 1.0;
-    float up = clamp(v_texcoord.y, 0.0, 1.0);
-    float clock = effect_time * 1.35 + seed * 23.0;
-
-    // Broad licks carry the tongue sideways, small ones tear its edge.
-    float licks = soi_fbm_23e5ab(vec2(across * 1.1 + seed * 17.0, up * 1.8 - clock));
-    float tears =
-        soi_fbm_23e5ab(vec2(across * 3.0 - seed * 9.0, up * 3.6 - clock * 1.9));
-    float bent = across + ((licks - 0.5) * 1.05 + (tears - 0.5) * 0.40) * up;
-    float girth = 0.70 * pow(max(1.0 - up, 0.0), 0.72) * smoothstep(-0.05, 0.20, up);
-    float depth = 1.0 - abs(bent) / max(girth, 0.02);
-    depth += (tears - 0.5) * (0.35 + 1.25 * up) - 0.10 * up;
-
-    float shape = smoothstep(0.02, 0.24, depth) * smoothstep(0.0, 0.07, up) *
-                  (1.0 - smoothstep(0.84, 1.0, up)) *
-                  (1.0 - smoothstep(0.86, 1.0, abs(across)));
-    float heat =
-        clamp(0.40 + 0.62 * depth - 0.34 * up + 0.16 * (licks - 0.5), 0.26, 0.92);
-    color = soi_fire_ramp(heat);
-    frag_color = vec4(color, clamp(shape * v_alpha * mix(0.92, 0.70, up), 0.0, 1.0));
+    vec4 tongue = fire_tongue(v_texcoord.x * 2.0 - 1.0,
+                              clamp(v_texcoord.y, 0.0, 1.0),
+                              effect_time * 1.35 + seed * 23.0,
+                              seed,
+                              soul);
+    frag_color = vec4(tongue.rgb, clamp(tongue.a * v_alpha, 0.0, 1.0));
   } else if (u_effect_type == 4) {
     float flame_height = clamp(v_texcoord.y, 0.0, 1.0);
     float axis_radius = length(v_local_pos.xz);
@@ -128,28 +101,22 @@ void main() {
     float soot_noise = soi_fbm_23e5ab(
         vec2(v_texcoord.x * 11.0 - effect_time * 0.25, flame_height * 13.0 + 6.0));
 
-    vec3 white_hot = vec3(2.05, 1.62, 0.92);
-    vec3 hot_core = vec3(1.78, 0.74, 0.11);
-
-    vec3 orange_body = vec3(1.18, 0.38, 0.05);
-    vec3 ember_red = vec3(0.62, 0.09, 0.02);
-    vec3 smoke_tip = vec3(0.10, 0.085, 0.075);
-
     float heat = pow(max(0.0, 1.0 - flame_height), 1.7);
     float core_mask = inv_smoothstep(0.12, 0.82, axis_radius);
-    color = mix(orange_body, ember_red, smoothstep(0.38, 1.0, flame_height));
-    color = mix(color, hot_core, heat * (0.55 + 0.25 * body_noise));
-    color = mix(
-        color, white_hot, core_mask * pow(max(0.0, 1.0 - flame_height), 2.6) * 0.45);
+    float temperature = mix(0.50, 0.29, smoothstep(0.38, 1.0, flame_height));
+    temperature = mix(temperature, 0.67, heat * (0.55 + 0.25 * body_noise));
+    temperature = mix(
+        temperature, 0.88, core_mask * pow(max(0.0, 1.0 - flame_height), 2.6) * 0.45);
+    color = fire_ramp(temperature, soul);
 
     color = mix(color,
-                smoke_tip,
+                fire_ramp(0.05, soul) + 0.05,
                 smoothstep(0.76, 1.0, flame_height) * (0.10 + 0.34 * soot_noise));
 
     float ember_band = smoothstep(0.05, 0.24, flame_height) *
                        (1.0 - smoothstep(0.22, 0.65, flame_height));
     float ember_sparks = pow(max(ember_noise - 0.73, 0.0) * 4.2, 2.8) * ember_band;
-    color += vec3(2.0, 1.1, 0.28) * ember_sparks;
+    color += fire_ramp(0.76, soul) * ember_sparks;
     color *= (0.82 + 0.22 * body_noise + 0.14 * curl_noise) * v_intensity *
              ((0.96 + 0.06 * radius_factor));
 
@@ -258,13 +225,14 @@ void main() {
         soi_fireball_turbulence(shell_dir * 1.9 * detail_scale +
                                 vec3(-effect_time * 0.3, effect_time * 0.2, 4.0));
 
-    float caller_heat = dot(dust_color, vec3(0.30, 0.55, 0.15)) + 0.35 * dust_color.b;
+    vec3 fed = fire_kind(dust_color, soul);
+    float caller_heat = dot(fed, vec3(0.30, 0.55, 0.15)) + 0.35 * fed.b;
     float feed = 1.0 - smoothstep(-0.75, 0.55, shell_dir.y);
     float temperature = clamp(core * (0.52 + 0.48 * body) + 0.24 * detail - 0.16 +
                                   (caller_heat - 0.52) * 0.58 + 0.14 * feed,
                               0.0,
                               1.0);
-    color = soi_fire_ramp(temperature);
+    color = fire_ramp(temperature, soul);
 
     color *= mix(1.0, 0.74 + 0.48 * detail, smoothstep(0.32, 0.88, temperature));
 
@@ -276,10 +244,10 @@ void main() {
     color = mix(color, vec3(0.045, 0.035, 0.032), soot_mask * 0.92);
 
     float sparks = pow(max(detail - 0.68, 0.0) * 3.4, 2.4);
-    color += vec3(2.9, 1.35, 0.34) * sparks * (0.30 + 0.70 * core);
+    color += fire_ramp(0.84, soul) * sparks * (0.30 + 0.70 * core);
 
-    color *= mix(
-        vec3(1.0), clamp(dust_color * 1.5 + vec3(0.30, 0.24, 0.18), 0.45, 1.55), 0.32);
+    vec3 tint = clamp(fed * 1.5 + vec3(0.30, 0.24, 0.18), 0.45, 1.55);
+    color *= mix(vec3(1.0), fire_kind(tint, soul), 0.32);
     color *= v_intensity * (0.94 + 0.06 * sin(effect_time * 17.0 + body * 6.0));
 
     float thickness = pow(facing, 1.9);

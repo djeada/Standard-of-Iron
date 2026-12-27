@@ -44,7 +44,7 @@ Item {
             return String(army.accent);
         if (army && army.factionId)
             return String(Design.FactionTheme.accentFor(army.factionId));
-        return String(Design.Theme.textSecondary);
+        return String(Design.Theme.inkMuted);
     }
 
     function point_at(seconds, value) {
@@ -73,7 +73,7 @@ Item {
         onPaint: {
             var ctx = getContext("2d");
             ctx.reset();
-            ctx.strokeStyle = String(Design.Theme.borderSubtle);
+            ctx.strokeStyle = String(Design.Theme.lineFaint);
             ctx.lineWidth = 1;
             for (var g = 0; g <= 4; ++g) {
                 var gy = Math.round(root.plotBottom * g / 4) + 0.5;
@@ -117,7 +117,7 @@ Item {
         anchors.top: parent.top
         visible: root.charted
         text: Design.Numerals.grouped(Math.round(root.peak))
-        color: Design.Theme.textDisabled
+        color: Design.Theme.inkFaint
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.caption
     }
@@ -127,7 +127,7 @@ Item {
         anchors.bottom: endLabel.top
         visible: root.charted
         text: "0"
-        color: Design.Theme.textDisabled
+        color: Design.Theme.inkFaint
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.caption
     }
@@ -139,7 +139,7 @@ Item {
         anchors.bottom: parent.bottom
         visible: root.charted
         text: Design.Numerals.span(root.lastSeconds)
-        color: Design.Theme.textDisabled
+        color: Design.Theme.inkFaint
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.caption
     }
@@ -150,7 +150,7 @@ Item {
         width: parent.width
         visible: !root.charted
         text: root.emptyText
-        color: Design.Theme.textDisabled
+        color: Design.Theme.inkFaint
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.caption
         horizontalAlignment: Text.AlignHCenter

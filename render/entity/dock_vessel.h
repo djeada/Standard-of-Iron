@@ -139,13 +139,17 @@ private:
              float proud,
              const Paint& paint);
   void hull();
+  void cut(const BuildingOutline& outline,
+           float half_width,
+           const Paint& paint,
+           float z = 0.0F);
   void timber_curve(float fore,
                     std::initializer_list<Bend> bends,
                     float half_thick,
                     float half_width,
                     const QVector3D& colour);
-  void fan(const QVector3D& root, std::initializer_list<float> angles_deg);
-  void volute(const QVector3D& at, float radius);
+  void plumes(const QVector3D& root);
+  void volute(const QVector3D& tip);
   void goose_head(const QVector3D& neck);
   void horse_head(const QVector3D& neck);
   void stem_and_stern(bool galley);
@@ -164,6 +168,7 @@ private:
   void artemon();
 
   void fit_galley();
+  void helmsman_tent(float x0, float x1);
   void ram();
   void rowing_deck();
   void shield_rows();

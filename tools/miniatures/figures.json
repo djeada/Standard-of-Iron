@@ -1,0 +1,1091 @@
+{
+  "figures": [
+    {
+      "name": "orders/attack",
+      "cast": [
+        {
+          "unit": "swordsman",
+          "pose": "cut",
+          "moment": 0.5,
+          "turn": 40,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "orders/guard",
+      "cast": [
+        {
+          "unit": "swordsman",
+          "pose": "guard",
+          "moment": 0,
+          "turn": 10,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "orders/patrol",
+      "cast": [
+        {
+          "unit": "spearman",
+          "pose": "walk",
+          "moment": 0,
+          "turn": -62,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "orders/hold",
+      "cast": [
+        {
+          "unit": "spearman",
+          "pose": "kneel",
+          "moment": 0,
+          "turn": 28,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "orders/stop",
+      "cast": [
+        {
+          "unit": "swordsman",
+          "pose": "gesture_salute",
+          "moment": 0.5,
+          "turn": 8,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "orders/call",
+      "cast": [
+        {
+          "unit": "swordsman",
+          "pose": "gesture_open",
+          "moment": 0.5,
+          "turn": 30,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "orders/formation",
+      "cast": [
+        {
+          "unit": "swordsman",
+          "pose": "shell",
+          "moment": 0,
+          "turn": 0,
+          "at": [-0.5, -0.45]
+        },
+        {
+          "unit": "swordsman",
+          "pose": "shell",
+          "moment": 0,
+          "turn": 0,
+          "at": [0, -0.45]
+        },
+        {
+          "unit": "swordsman",
+          "pose": "shell",
+          "moment": 0,
+          "turn": 0,
+          "at": [0.5, -0.45]
+        },
+        {
+          "unit": "swordsman",
+          "pose": "shell",
+          "moment": 0,
+          "turn": 0,
+          "at": [-0.5, 0.05]
+        },
+        {
+          "unit": "swordsman",
+          "pose": "shell",
+          "moment": 0,
+          "turn": 0,
+          "at": [0, 0.05]
+        },
+        {
+          "unit": "swordsman",
+          "pose": "shell",
+          "moment": 0,
+          "turn": 0,
+          "at": [0.5, 0.05]
+        }
+      ],
+      "scale": 0.62
+    },
+    {
+      "name": "orders/lead_commander",
+      "cast": [
+        {
+          "unit": "roman_veteran_consul",
+          "pose": "stand",
+          "moment": 0,
+          "turn": 14,
+          "at": [0, 0]
+        }
+      ],
+      "only": "rome"
+    },
+    {
+      "name": "orders/rally",
+      "cast": [
+        {
+          "unit": "roman_veteran_consul",
+          "pose": "plant_flag",
+          "moment": 0.6,
+          "turn": 20,
+          "at": [0, 0]
+        }
+      ],
+      "only": "rome"
+    },
+    {
+      "name": "orders/aura",
+      "cast": [
+        {
+          "unit": "roman_veteran_consul",
+          "pose": "gesture_open",
+          "moment": 0.5,
+          "turn": 4,
+          "at": [0, 0]
+        }
+      ],
+      "only": "rome"
+    },
+    {
+      "name": "orders/lead_commander",
+      "cast": [
+        {
+          "unit": "carthage_sword_commander",
+          "pose": "stand",
+          "moment": 0,
+          "turn": 14,
+          "at": [0, 0]
+        }
+      ],
+      "only": "carthage"
+    },
+    {
+      "name": "orders/rally",
+      "cast": [
+        {
+          "unit": "carthage_sword_commander",
+          "pose": "plant_flag",
+          "moment": 0.6,
+          "turn": 20,
+          "at": [0, 0]
+        }
+      ],
+      "only": "carthage"
+    },
+    {
+      "name": "orders/aura",
+      "cast": [
+        {
+          "unit": "carthage_sword_commander",
+          "pose": "gesture_open",
+          "moment": 0.5,
+          "turn": 4,
+          "at": [0, 0]
+        }
+      ],
+      "only": "carthage"
+    },
+    {
+      "name": "orders/heal",
+      "cast": [
+        {
+          "unit": "healer",
+          "pose": "heal",
+          "moment": 0.5,
+          "turn": 20,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "orders/divide",
+      "cast": [
+        {
+          "unit": "swordsman",
+          "pose": "walk",
+          "moment": 0,
+          "turn": -70,
+          "at": [-0.62, 0]
+        },
+        {
+          "unit": "swordsman",
+          "pose": "walk",
+          "moment": 0,
+          "turn": 70,
+          "at": [0.62, 0]
+        }
+      ],
+      "scale": 0.7
+    },
+    {
+      "name": "orders/join",
+      "cast": [
+        {
+          "unit": "swordsman",
+          "pose": "walk",
+          "moment": 0,
+          "turn": 70,
+          "at": [-0.62, 0]
+        },
+        {
+          "unit": "swordsman",
+          "pose": "walk",
+          "moment": 0,
+          "turn": -70,
+          "at": [0.62, 0]
+        }
+      ],
+      "scale": 0.7
+    },
+    {
+      "name": "orders/roll_stones",
+      "cast": [
+        {
+          "unit": "swordsman",
+          "pose": "push",
+          "moment": 0.4,
+          "turn": 62,
+          "at": [-0.35, 0]
+        }
+      ],
+      "beside": "boulder"
+    },
+    {
+      "name": "orders/cross_raft",
+      "cast": [
+        {
+          "unit": "swordsman",
+          "pose": "stand",
+          "moment": 0,
+          "turn": 24,
+          "at": [0, 0]
+        }
+      ],
+      "beside": "raft",
+      "scale": 0.8
+    },
+    {
+      "name": "orders/gate",
+      "cast": [
+        {
+          "unit": "wall_gate",
+          "pose": "stand",
+          "moment": 0.0,
+          "turn": -24,
+          "at": [0, 0]
+        }
+      ],
+      "wide": 190,
+      "tall": 200
+    },
+    {
+      "name": "orders/build",
+      "cast": [
+        {
+          "unit": "builder",
+          "pose": "quarry",
+          "moment": 0.1,
+          "turn": 40,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "orders/collect",
+      "cast": [
+        {
+          "unit": "builder",
+          "pose": "walk",
+          "moment": 0,
+          "turn": -20,
+          "at": [0, 0],
+          "carries": "wood"
+        }
+      ]
+    },
+    {
+      "name": "orders/auto_gather",
+      "cast": [
+        {
+          "unit": "builder",
+          "pose": "chop",
+          "moment": 0.1,
+          "turn": 40,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "orders/repair",
+      "cast": [
+        {
+          "unit": "builder",
+          "pose": "build",
+          "moment": 0.1,
+          "turn": 40,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "orders/dismantle",
+      "cast": [
+        {
+          "unit": "builder",
+          "pose": "chop",
+          "moment": 0.3,
+          "turn": 40,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "orders/down_tools",
+      "cast": [
+        {
+          "unit": "builder",
+          "pose": "gesture_salute",
+          "moment": 0.5,
+          "turn": 8,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "orders/deliver",
+      "cast": [
+        {
+          "unit": "civilian",
+          "pose": "walk",
+          "moment": 0,
+          "turn": -40,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "notices/idle_builder",
+      "cast": [
+        {
+          "unit": "builder",
+          "pose": "rest_sit_knees",
+          "moment": 0.5,
+          "turn": 26,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "notices/struck",
+      "cast": [
+        {
+          "unit": "swordsman",
+          "pose": "guard",
+          "moment": 0,
+          "turn": -24,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "troops/archer",
+      "cast": [
+        {
+          "unit": "archer",
+          "pose": "stand",
+          "moment": 0,
+          "turn": 14,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "troops/swordsman",
+      "cast": [
+        {
+          "unit": "swordsman",
+          "pose": "stand",
+          "moment": 0,
+          "turn": 14,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "troops/spearman",
+      "cast": [
+        {
+          "unit": "spearman",
+          "pose": "stand",
+          "moment": 0,
+          "turn": 14,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "troops/healer",
+      "cast": [
+        {
+          "unit": "healer",
+          "pose": "stand",
+          "moment": 0,
+          "turn": 14,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "troops/philosopher",
+      "cast": [
+        {
+          "unit": "philosopher",
+          "pose": "stand",
+          "moment": 0,
+          "turn": 14,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "troops/civilian",
+      "cast": [
+        {
+          "unit": "civilian",
+          "pose": "stand",
+          "moment": 0,
+          "turn": 14,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "troops/builder",
+      "cast": [
+        {
+          "unit": "builder",
+          "pose": "stand",
+          "moment": 0,
+          "turn": 14,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "troops/velites",
+      "cast": [
+        {
+          "unit": "velites",
+          "pose": "stand",
+          "moment": 0,
+          "turn": 14,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "troops/slinger",
+      "cast": [
+        {
+          "unit": "slinger",
+          "pose": "stand",
+          "moment": 0,
+          "turn": 14,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
+      "name": "troops/horse_swordsman",
+      "cast": [
+        {
+          "unit": "horse_swordsman",
+          "pose": "stand",
+          "moment": 0,
+          "turn": 38,
+          "at": [0, 0]
+        }
+      ],
+      "scale": 0.72
+    },
+    {
+      "name": "troops/horse_archer",
+      "cast": [
+        {
+          "unit": "horse_archer",
+          "pose": "stand",
+          "moment": 0,
+          "turn": 38,
+          "at": [0, 0]
+        }
+      ],
+      "scale": 0.72
+    },
+    {
+      "name": "troops/horse_spearman",
+      "cast": [
+        {
+          "unit": "horse_spearman",
+          "pose": "stand",
+          "moment": 0,
+          "turn": 38,
+          "at": [0, 0]
+        }
+      ],
+      "scale": 0.72
+    },
+    {
+      "name": "troops/elephant",
+      "cast": [
+        {
+          "unit": "elephant",
+          "pose": "stand",
+          "moment": 0,
+          "turn": 34,
+          "at": [0, 0]
+        }
+      ],
+      "only": "carthage",
+      "wide": 300,
+      "tall": 330
+    },
+    {
+      "name": "troops/catapult",
+      "cast": [
+        {
+          "unit": "catapult",
+          "pose": "stand",
+          "moment": 0,
+          "turn": -34,
+          "at": [0, 0]
+        }
+      ],
+      "wide": 260,
+      "tall": 280
+    },
+    {
+      "name": "troops/ballista",
+      "cast": [
+        {
+          "unit": "ballista",
+          "pose": "stand",
+          "moment": 0,
+          "turn": -34,
+          "at": [0, 0]
+        }
+      ],
+      "wide": 260,
+      "tall": 280
+    },
+    {
+      "name": "troops/ram",
+      "cast": [
+        {
+          "unit": "ram",
+          "pose": "stand",
+          "moment": 0,
+          "turn": -34,
+          "at": [0, 0]
+        }
+      ],
+      "wide": 260,
+      "tall": 280
+    },
+    {
+      "name": "troops/siege_tower",
+      "cast": [
+        {
+          "unit": "siege_tower",
+          "pose": "stand",
+          "moment": 0,
+          "turn": -34,
+          "at": [0, 0]
+        }
+      ],
+      "wide": 260,
+      "tall": 280
+    },
+    {
+      "name": "commanders/roman_legion_organizer",
+      "cast": [
+        {
+          "unit": "roman_legion_organizer",
+          "pose": "gesture_point",
+          "moment": 0.5,
+          "turn": -14,
+          "at": [0, 0]
+        }
+      ],
+      "only": "rome"
+    },
+    {
+      "name": "commanders/roman_veteran_consul",
+      "cast": [
+        {
+          "unit": "roman_veteran_consul",
+          "pose": "gesture_point",
+          "moment": 0.5,
+          "turn": -14,
+          "at": [0, 0]
+        }
+      ],
+      "only": "rome"
+    },
+    {
+      "name": "commanders/roman_field_commander",
+      "cast": [
+        {
+          "unit": "roman_field_commander",
+          "pose": "gesture_point",
+          "moment": 0.5,
+          "turn": -14,
+          "at": [0, 0]
+        }
+      ],
+      "only": "rome"
+    },
+    {
+      "name": "commanders/carthage_spear_commander",
+      "cast": [
+        {
+          "unit": "carthage_spear_commander",
+          "pose": "gesture_point",
+          "moment": 0.5,
+          "turn": -14,
+          "at": [0, 0]
+        }
+      ],
+      "only": "carthage"
+    },
+    {
+      "name": "commanders/carthage_bow_commander",
+      "cast": [
+        {
+          "unit": "carthage_bow_commander",
+          "pose": "gesture_point",
+          "moment": 0.5,
+          "turn": -14,
+          "at": [0, 0]
+        }
+      ],
+      "only": "carthage"
+    },
+    {
+      "name": "commanders/carthage_sword_commander",
+      "cast": [
+        {
+          "unit": "carthage_sword_commander",
+          "pose": "gesture_point",
+          "moment": 0.5,
+          "turn": -14,
+          "at": [0, 0]
+        }
+      ],
+      "only": "carthage"
+    },
+    {
+      "name": "buildings/home",
+      "cast": [
+        {
+          "unit": "home",
+          "pose": "stand",
+          "moment": 0.0,
+          "turn": -36,
+          "at": [0, 0]
+        }
+      ],
+      "wide": 300,
+      "tall": 300
+    },
+    {
+      "name": "buildings/barracks",
+      "cast": [
+        {
+          "unit": "barracks",
+          "pose": "stand",
+          "moment": 0.0,
+          "turn": -36,
+          "at": [0, 0]
+        }
+      ],
+      "wide": 300,
+      "tall": 300
+    },
+    {
+      "name": "buildings/farm",
+      "cast": [
+        {
+          "unit": "farm",
+          "pose": "stand",
+          "moment": 0.0,
+          "turn": -36,
+          "at": [0, 0]
+        }
+      ],
+      "wide": 300,
+      "tall": 300
+    },
+    {
+      "name": "buildings/marketplace",
+      "cast": [
+        {
+          "unit": "marketplace",
+          "pose": "stand",
+          "moment": 0.0,
+          "turn": -36,
+          "at": [0, 0]
+        }
+      ],
+      "wide": 300,
+      "tall": 300
+    },
+    {
+      "name": "buildings/temple",
+      "cast": [
+        {
+          "unit": "temple",
+          "pose": "stand",
+          "moment": 0.0,
+          "turn": -36,
+          "at": [0, 0]
+        }
+      ],
+      "wide": 300,
+      "tall": 300
+    },
+    {
+      "name": "buildings/defense_tower",
+      "cast": [
+        {
+          "unit": "defense_tower",
+          "pose": "stand",
+          "moment": 0.0,
+          "turn": -36,
+          "at": [0, 0]
+        }
+      ],
+      "wide": 300,
+      "tall": 300
+    },
+    {
+      "name": "buildings/wall_segment",
+      "cast": [
+        {
+          "unit": "wall_segment",
+          "pose": "stand",
+          "moment": 0.0,
+          "turn": -36,
+          "at": [0, 0]
+        }
+      ],
+      "wide": 300,
+      "tall": 300
+    },
+    {
+      "name": "buildings/wall_gate",
+      "cast": [
+        {
+          "unit": "wall_gate",
+          "pose": "stand",
+          "moment": 0.0,
+          "turn": -36,
+          "at": [0, 0]
+        }
+      ],
+      "wide": 300,
+      "tall": 300
+    },
+    {
+      "name": "buildings/wall_ladder",
+      "cast": [
+        {
+          "unit": "wall_ladder",
+          "pose": "stand",
+          "moment": 0.0,
+          "turn": -36,
+          "at": [0, 0]
+        }
+      ],
+      "wide": 300,
+      "tall": 300
+    },
+    {
+      "name": "buildings/castra",
+      "cast": [
+        {
+          "unit": "castra",
+          "pose": "stand",
+          "moment": 0.0,
+          "turn": -36,
+          "at": [0, 0]
+        }
+      ],
+      "only": "rome",
+      "wide": 300,
+      "tall": 300
+    },
+    {
+      "name": "buildings/fabrica",
+      "cast": [
+        {
+          "unit": "fabrica",
+          "pose": "stand",
+          "moment": 0.0,
+          "turn": -36,
+          "at": [0, 0]
+        }
+      ],
+      "only": "rome",
+      "wide": 300,
+      "tall": 300
+    },
+    {
+      "name": "buildings/mercenary_camp",
+      "cast": [
+        {
+          "unit": "mercenary_camp",
+          "pose": "stand",
+          "moment": 0.0,
+          "turn": -36,
+          "at": [0, 0]
+        }
+      ],
+      "only": "carthage",
+      "wide": 300,
+      "tall": 300
+    },
+    {
+      "name": "buildings/elephant_stables",
+      "cast": [
+        {
+          "unit": "elephant_stables",
+          "pose": "stand",
+          "moment": 0.0,
+          "turn": -36,
+          "at": [0, 0]
+        }
+      ],
+      "only": "carthage",
+      "wide": 300,
+      "tall": 300
+    },
+    {
+      "name": "skills/special",
+      "cast": [
+        {
+          "unit": "roman_veteran_consul",
+          "pose": "finish",
+          "moment": 0.45,
+          "turn": 34,
+          "at": [0, 0]
+        }
+      ],
+      "only": "rome"
+    },
+    {
+      "name": "skills/bash",
+      "cast": [
+        {
+          "unit": "roman_veteran_consul",
+          "pose": "guard",
+          "moment": 0,
+          "turn": 40,
+          "at": [0, 0]
+        }
+      ],
+      "only": "rome"
+    },
+    {
+      "name": "skills/rush",
+      "cast": [
+        {
+          "unit": "roman_veteran_consul",
+          "pose": "rush",
+          "moment": 0.35,
+          "turn": 58,
+          "at": [0, 0]
+        }
+      ],
+      "only": "rome"
+    },
+    {
+      "name": "skills/wind",
+      "cast": [
+        {
+          "unit": "roman_veteran_consul",
+          "pose": "rest_kneel",
+          "moment": 0.5,
+          "turn": 20,
+          "at": [0, 0]
+        }
+      ],
+      "only": "rome"
+    },
+    {
+      "name": "skills/bow",
+      "cast": [
+        {
+          "unit": "roman_field_commander",
+          "pose": "shoot",
+          "moment": 0.45,
+          "turn": 52,
+          "at": [0, 0]
+        }
+      ],
+      "only": "rome"
+    },
+    {
+      "name": "skills/blade",
+      "cast": [
+        {
+          "unit": "roman_veteran_consul",
+          "pose": "slash",
+          "moment": 0.4,
+          "turn": 30,
+          "at": [0, 0]
+        }
+      ],
+      "only": "rome"
+    },
+    {
+      "name": "skills/special",
+      "cast": [
+        {
+          "unit": "carthage_sword_commander",
+          "pose": "finish",
+          "moment": 0.45,
+          "turn": 34,
+          "at": [0, 0]
+        }
+      ],
+      "only": "carthage"
+    },
+    {
+      "name": "skills/bash",
+      "cast": [
+        {
+          "unit": "carthage_sword_commander",
+          "pose": "guard",
+          "moment": 0,
+          "turn": 40,
+          "at": [0, 0]
+        }
+      ],
+      "only": "carthage"
+    },
+    {
+      "name": "skills/rush",
+      "cast": [
+        {
+          "unit": "carthage_sword_commander",
+          "pose": "rush",
+          "moment": 0.35,
+          "turn": 58,
+          "at": [0, 0]
+        }
+      ],
+      "only": "carthage"
+    },
+    {
+      "name": "skills/wind",
+      "cast": [
+        {
+          "unit": "carthage_sword_commander",
+          "pose": "rest_kneel",
+          "moment": 0.5,
+          "turn": 20,
+          "at": [0, 0]
+        }
+      ],
+      "only": "carthage"
+    },
+    {
+      "name": "skills/bow",
+      "cast": [
+        {
+          "unit": "carthage_bow_commander",
+          "pose": "shoot",
+          "moment": 0.45,
+          "turn": 52,
+          "at": [0, 0]
+        }
+      ],
+      "only": "carthage"
+    },
+    {
+      "name": "skills/blade",
+      "cast": [
+        {
+          "unit": "carthage_sword_commander",
+          "pose": "slash",
+          "moment": 0.4,
+          "turn": 30,
+          "at": [0, 0]
+        }
+      ],
+      "only": "carthage"
+    },
+    { "name": "gear/shield_0", "prop": "shield", "always_painted": true },
+    {
+      "name": "gear/shield_1",
+      "prop": "shield",
+      "broken": 1,
+      "always_painted": true
+    },
+    {
+      "name": "gear/shield_2",
+      "prop": "shield",
+      "broken": 2,
+      "always_painted": true
+    },
+    {
+      "name": "gear/shield_3",
+      "prop": "shield",
+      "broken": 3,
+      "always_painted": true
+    },
+    {
+      "name": "gear/shield_4",
+      "prop": "shield",
+      "broken": 4,
+      "always_painted": true
+    },
+    { "name": "gear/jug", "prop": "jug" },
+    { "name": "gear/jug_empty", "prop": "jug_empty", "always_painted": true },
+    { "name": "goods/gold", "goods": "gold", "scale": 0.86 },
+    { "name": "goods/food", "goods": "food", "scale": 0.86 },
+    { "name": "goods/wood", "goods": "wood", "scale": 0.86 },
+    { "name": "goods/stone", "goods": "stone", "scale": 0.86 },
+    { "name": "goods/iron", "goods": "iron", "scale": 0.86 },
+    { "name": "costs/gold", "goods": "gold", "pieces": 4, "scale": 1.4 },
+    { "name": "costs/food", "goods": "food", "pieces": 1, "scale": 1.4 },
+    { "name": "costs/wood", "goods": "wood", "pieces": 3, "scale": 1.4 },
+    { "name": "costs/stone", "goods": "stone", "pieces": 1, "scale": 1.4 },
+    { "name": "costs/iron", "goods": "iron", "pieces": 2, "scale": 1.4 },
+    {
+      "name": "costs/reserve",
+      "cast": [
+        {
+          "unit": "civilian",
+          "pose": "stand",
+          "moment": 0,
+          "turn": 20,
+          "at": [0, 0]
+        }
+      ]
+    }
+  ]
+}

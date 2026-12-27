@@ -12,6 +12,8 @@ GridLayout {
     property string action: ""
     property bool stacked: false
     property alias color: caption.color
+    // Written over the open field.
+    property bool lime: false
     // The HUD sizes its own lettering; a strip on a screen takes the defaults.
     property int keySize: Design.Typography.eyebrow
     property int actionSize: Design.Typography.caption
@@ -23,6 +25,7 @@ GridLayout {
     Design.IronHotkeyLabel {
         Layout.alignment: Qt.AlignHCenter | Qt.AlignVCenter
         text: root.key
+        lime: root.lime
         pixelSize: root.keySize
     }
 
@@ -34,8 +37,11 @@ GridLayout {
         horizontalAlignment: root.stacked ? Text.AlignHCenter : Text.AlignLeft
         elide: Text.ElideRight
         text: root.action
-        color: Design.Theme.textSecondary
+        color: root.lime ? Design.Theme.limewash : Design.Theme.inkMuted
         font.family: Design.Typography.family
         font.pixelSize: root.actionSize
+        font.bold: root.lime
+        style: root.lime ? Text.Outline : Text.Normal
+        styleColor: Design.Theme.limewashEdge
     }
 }

@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <map>
 #include <optional>
+#include <utility>
 
 #include "app/core/client_context.h"
 #include "app/core/user_settings.h"
@@ -378,15 +379,19 @@ auto MatchSetupViewModel::active_difficulty() const -> QString {
 void MatchSetupViewModel::start_skirmish(const QString& map_path,
                                          const QVariantList& player_configs,
                                          const QVariantMap& options) {
+  const QString battlefield = Utils::Resources::portable_resource_path(map_path);
+  const auto& config = Game::GameConfig::instance();
   const App::Core::MatchLaunch launch{
       .kind = QStringLiteral("skirmish"),
-      .reference = map_path,
-      .map_path = map_path,
+      .reference = battlefield,
+      .map_path = battlefield,
       .player_configs = player_configs,
       .economy_only = options.value("economy_only").toBool(),
+      .starting_gold =
+          config.has_chosen_starting_gold() ? config.get_starting_gold() : -1,
       .record_replay = options.value("record_replay").toBool(),
       .record_replay_view = options.value("record_view").toBool()};
-  remember_launch(launch);
+  set_current_launch(launch);
   emit launch_requested(launch);
 }
 
@@ -573,21 +578,25 @@ void MatchSetupViewModel::start_mission_file(const QString& file_path,
       difficulty.isEmpty() ? preferred_difficulty() : normalize_difficulty(difficulty);
   int selected_player_id = m_context.local_owner_id;
   QString error;
-  if (!campaign->start_mission_file(file_path, selected_player_id, &error, chosen)) {
+  if (!campaign->start_mission_file(Utils::Resources::resolve_resource_path(file_path),
+                                    selected_player_id,
+                                    &error,
+                                    chosen)) {
     emit failed(tr("Failed to load mission preview: %1").arg(error));
     return;
   }
   if (remember_preference) {
     set_preferred_difficulty(chosen);
   }
-  launch_current_mission(
-      QStringLiteral("mission-file"), file_path, record_replay, record_view);
+  launch_current_mission(QStringLiteral("mission-file"),
+                         Utils::Resources::portable_resource_path(file_path),
+                         record_replay,
+                         record_view);
 }
 
 void MatchSetupViewModel::start_tutorial() {
 
-  start_mission_file(Utils::Resources::resolve_resource_path(
-                         QStringLiteral(":/assets/missions/tutorial.json")),
+  start_mission_file(QStringLiteral(":/assets/missions/tutorial.json"),
                      Game::Mission::default_difficulty_id(),
                      false);
 }
@@ -605,34 +614,42 @@ void MatchSetupViewModel::launch_current_mission(const QString& kind,
                                       .difficulty = active_difficulty(),
                                       .record_replay = record_replay,
                                       .record_replay_view = record_view};
-  remember_launch(launch);
+  set_current_launch(launch);
   emit launch_requested(launch);
   emit current_mission_changed();
 }
 
-void MatchSetupViewModel::remember_launch(const App::Core::MatchLaunch& launch) {
-  const bool could_restart = m_last_launch.has_value();
-  m_last_launch = launch;
-  // Recording is opt-in for each run, including a restart.
-  m_last_launch->record_replay = false;
-  m_last_launch->record_replay_view = false;
-  if (!could_restart) {
+void MatchSetupViewModel::set_current_launch(
+    std::optional<App::Core::MatchLaunch> launch) {
+  const bool could_restart = can_restart();
+  {
+    // A save reads the launch while it holds the frame.
+    const auto frame_lock = m_host.lock_frame();
+    m_current_launch = std::move(launch);
+    if (m_current_launch.has_value()) {
+      // Recording is opt-in for each run, including a restart.
+      m_current_launch->record_replay = false;
+      m_current_launch->record_replay_view = false;
+    }
+  }
+  if (can_restart() != could_restart) {
     emit can_restart_changed();
   }
 }
 
 auto MatchSetupViewModel::restart_current_match() -> bool {
-  if (!m_last_launch.has_value()) {
+  if (!m_current_launch.has_value()) {
     emit failed(tr("There is no battle to fight again"));
     return false;
   }
-  const auto launch = *m_last_launch;
+  const auto launch = *m_current_launch;
+  // The battle keeps its difficulty. That is no new choice for the next one.
   if (launch.kind == QStringLiteral("skirmish")) {
     emit launch_requested(launch);
   } else if (launch.kind == QStringLiteral("campaign-mission")) {
-    start_campaign_mission(launch.reference, launch.difficulty);
+    start_campaign_mission(launch.reference, launch.difficulty, false);
   } else {
-    start_mission_file(launch.reference, launch.difficulty);
+    start_mission_file(launch.reference, launch.difficulty, false);
   }
   return true;
 }

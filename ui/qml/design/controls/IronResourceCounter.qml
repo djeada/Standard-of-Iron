@@ -27,7 +27,7 @@ Row {
     readonly property string effectiveTooltip: root.tooltipText !== "" ? root.tooltipText : (root.label !== "" ? root.label + ": " + root.displayText : "")
 
     readonly property string displayText: amountText !== "" ? amountText : amount.toString()
-    readonly property color valueColor: root.status === "default" ? Design.Theme.accent : Design.Theme.statusColor(root.status)
+    readonly property color valueColor: root.status === "default" ? Design.Theme.rubric : Design.Theme.statusColor(root.status)
 
     spacing: Design.Metrics.space4
 
@@ -62,7 +62,7 @@ Row {
         width: Design.Metrics.iconMedium
         horizontalAlignment: Text.AlignHCenter
         text: root.iconText !== "" ? root.iconText : Design.Icons.objective
-        color: Design.Theme.accent
+        color: Design.Theme.rubric
         font.family: Design.Typography.family
         font.pixelSize: Design.Metrics.iconMedium
     }

@@ -5,6 +5,7 @@
 #include "lens_line.glsl"
 #include "local_lighting.glsl"
 #include "noise.glsl"
+#include "surface_detail.glsl"
 #include "visibility_mask.glsl"
 
 in vec3 v_normal;
@@ -42,6 +43,18 @@ void main() {
   if (!gl_FrontFacing) {
     geometric_normal = -geometric_normal;
   }
+#if SOI_SURFACE_DETAIL
+  SoiSurface trunk = soi_clothe_surface(soi_place(v_world_pos),
+                                        soi_place(v_local_pos),
+                                        geometric_normal,
+                                        k_surface_bark,
+                                        0.30,
+                                        1.0);
+  trunk = soi_blend_surface(trunk, soi_plain_surface(geometric_normal), frond);
+  geometric_normal = trunk.normal;
+#else
+  SoiSurface trunk = soi_plain_surface(geometric_normal);
+#endif
   vec3 l = environment_primary_direction();
   vec3 view_dir = normalize(u_camera_pos - v_world_pos);
 
@@ -103,7 +116,7 @@ void main() {
   vec3 fibre_color = mix(straw_dark * 1.2, straw_light, straw_grain * 0.7);
   vec3 woody = mix(bark_color, fibre_color, fibre);
   vec3 frond_color = mix(dead_color, leaf_color, live * (1.0 - v_corruption));
-  vec3 base_color = mix(woody, frond_color, frond);
+  vec3 base_color = mix(woody, frond_color, frond) * trunk.tone;
   if (v_corruption > 0.02) {
     base_color = mix(base_color,
                      vec3(0.20, 0.18, 0.17),

@@ -412,6 +412,39 @@ TEST(ShaderSource, EveryWorldLightingVariantUsesSharedEnvironmentBlock) {
   }
 }
 
+TEST(ShaderSource, RiversAndBasinsAreTheSameWater) {
+  const auto shaders = find_repo_root() / "assets" / "shaders";
+  const auto surface = read_text(shaders / "include" / "water_surface.glsl");
+  EXPECT_NE(surface.find("vec3 water_surface_color("), std::string::npos);
+  EXPECT_NE(surface.find("void water_waves("), std::string::npos);
+  for (const auto& path :
+       {shaders / "river.frag", shaders / "include" / "basin_water.glsl"}) {
+    const auto source = read_text(path);
+    EXPECT_NE(source.find("#include \"water_surface.glsl\""), std::string::npos)
+        << path;
+    EXPECT_NE(source.find("water_surface_color("), std::string::npos) << path;
+    EXPECT_NE(source.find("water_waves("), std::string::npos) << path;
+  }
+  for (const auto* name : {"basic.frag", "basic_instanced.frag"}) {
+    const auto source = read_text(shaders / name);
+    EXPECT_NE(source.find("== k_material_water"), std::string::npos) << name;
+    EXPECT_NE(source.find("basin_water("), std::string::npos) << name;
+  }
+}
+
+TEST(ShaderSource, EveryFireIsTheSameFire) {
+  const auto shaders = find_repo_root() / "assets" / "shaders";
+  const auto surface = read_text(shaders / "include" / "fire_surface.glsl");
+  EXPECT_NE(surface.find("float fire_soul(vec3 color)"), std::string::npos)
+      << "an effect tells soul fire from common fire by its color";
+  for (const auto* name : {"combat_dust.frag", "firecamp.frag"}) {
+    const auto source = read_text(shaders / name);
+    EXPECT_NE(source.find("#include \"fire_surface.glsl\""), std::string::npos) << name;
+    EXPECT_NE(source.find("fire_tongue("), std::string::npos) << name;
+    EXPECT_NE(source.find("fire_ramp("), std::string::npos) << name;
+  }
+}
+
 TEST(ShaderSource, WorldShadersLeaveGradingToThePostProcessPass) {
   const auto root = find_repo_root();
   const std::vector<std::string> shaders{

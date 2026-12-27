@@ -12,10 +12,6 @@ TestCase {
     height: 200
     visible: true
 
-    function makeIcon(props) {
-        return iconComponent.createObject(testCase, props || {});
-    }
-
     function test_every_activity_names_itself_and_has_art() {
         var ids = ActivityIcons.ids();
         verify(ids.length >= 16, "the activity registry looks truncated");
@@ -65,41 +61,6 @@ TestCase {
         verify(ActivityIcons.summary("chop_wood", "interrupted") !== ActivityIcons.label("chop_wood"));
     }
 
-    function test_a_marker_reads_out_its_work_state_and_headcount() {
-        var icon = makeIcon({
-                "activity": "mine_iron",
-                "state_id": "unavailable",
-                "count": 5
-            });
-        verify(icon.Accessible.name.indexOf(ActivityIcons.label("mine_iron")) >= 0);
-        verify(icon.Accessible.description.indexOf("5") >= 0, "headcount is not announced");
-        verify(icon.tooltipText.length > 0);
-        icon.destroy();
-    }
-
-    function test_states_are_told_apart_by_more_than_colour() {
-        var active = makeIcon({
-                "activity": "repair",
-                "state_id": "active"
-            });
-        var queued = makeIcon({
-                "activity": "repair",
-                "state_id": "queued"
-            });
-        var stalled = makeIcon({
-                "activity": "repair",
-                "state_id": "unavailable"
-            });
-        verify(!active.stateMeta.decorated, "an active order should not carry a warning mark");
-        verify(queued.stateMeta.decorated);
-        verify(stalled.stateMeta.decorated);
-        verify(active.stateTone.toString() !== stalled.stateTone.toString());
-        verify(queued.stateTone.toString() !== stalled.stateTone.toString());
-        active.destroy();
-        queued.destroy();
-        stalled.destroy();
-    }
-
     function test_the_vector_icon_reports_when_it_has_nothing_to_draw() {
         var known = vectorComponent.createObject(testCase, {
                 "iconId": "repair"
@@ -115,34 +76,10 @@ TestCase {
         unknown.destroy();
     }
 
-    function test_command_buttons_prefer_the_vector_drawing() {
-        var button = commandComponent.createObject(testCase, {
-                "actionId": "repair",
-                "label": "Repair"
-            });
-        compare(button.vectorIcon, "repair");
-        verify(Core.IconArt.has(button.vectorIcon));
-        button.destroy();
-    }
-
-    Component {
-        id: iconComponent
-
-        IronActivityIcon {
-        }
-    }
-
     Component {
         id: vectorComponent
 
         IronVectorIcon {
-        }
-    }
-
-    Component {
-        id: commandComponent
-
-        IronCommandButton {
         }
     }
 }

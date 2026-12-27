@@ -81,9 +81,6 @@ void InputCommandHandler::reset_order_modes() {
   if (m_cursor_manager != nullptr) {
     m_cursor_manager->set_mode(CursorMode::Normal);
   }
-  if (m_command_controller != nullptr) {
-    m_command_controller->clear_patrol_first_waypoint();
-  }
 }
 
 auto InputCommandHandler::cursor_cancels_order_mode() const -> bool {

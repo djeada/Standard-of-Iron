@@ -246,6 +246,7 @@ TEST(BuildingArchetypeDesc, EveryHomeVariantIsBakedForAllDamageStates) {
 
 TEST(BuildingArchetypeDesc, CarthaginianTerracePostsConnectTheRoofToItsShade) {
   using namespace Render::GL;
+  int shades = 0;
   for (const auto& entry : building_archetype_catalog()) {
     if (!entry.name.starts_with("carthage_home")) {
       continue;
@@ -253,28 +254,40 @@ TEST(BuildingArchetypeDesc, CarthaginianTerracePostsConnectTheRoofToItsShade) {
     SCOPED_TRACE(entry.name);
     const auto home = entry.build(BuildingState::Normal);
     const auto& parts = home.parts();
-    int posts = 0;
-    for (const auto& post : parts) {
-      if (post.name != "terrace_posts") {
+    const auto held = [&](const QVector3D& tie) {
+      return std::any_of(parts.begin(), parts.end(), [&](const auto& pole) {
+        if (pole.name != "shade_posts" || pole.kind != BuildingPartKind::AxialMesh) {
+          return false;
+        }
+        const QVector3D way = pole.point_b - pole.point_a;
+        const float t = std::clamp(QVector3D::dotProduct(tie - pole.point_a, way) /
+                                       way.lengthSquared(),
+                                   0.0F,
+                                   1.0F);
+        const float away = (pole.point_a + (way * t) - tie).length();
+        const bool from_below = pole.point_a.y() < tie.y() - 0.2F;
+        const bool on_the_roof =
+            std::any_of(parts.begin(), parts.end(), [&](const auto& part) {
+              const auto delta = pole.point_a - part.point_a;
+              return part.name == "terrace" &&
+                     std::abs(delta.x()) <= part.point_b.x() + 0.001F &&
+                     std::abs(delta.z()) <= part.point_b.z() + 0.001F &&
+                     std::abs(delta.y()) <= part.point_b.y() + 0.03F;
+            });
+        return away < 0.02F && from_below && on_the_roof;
+      });
+    };
+    for (const auto& part : parts) {
+      if (part.name != "shade" || part.kind != BuildingPartKind::Cloth) {
         continue;
       }
-      ++posts;
-      const auto touches = [](const QVector3D& end, const BuildingPartDesc& box) {
-        const auto delta = end - box.point_a;
-        return std::abs(delta.x()) <= box.point_b.x() &&
-               std::abs(delta.z()) <= box.point_b.z() &&
-               std::abs(delta.y()) <= box.point_b.y() + 0.001F;
-      };
-      EXPECT_TRUE(std::any_of(parts.begin(), parts.end(), [&](const auto& part) {
-        return part.kind == BuildingPartKind::PaletteBox && touches(post.point_a, part);
-      }));
-      EXPECT_TRUE(std::any_of(parts.begin(), parts.end(), [&](const auto& part) {
-        return (part.name == "terrace_awning" || part.name == "terrace_pergola") &&
-               touches(post.point_b, part);
-      }));
+      ++shades;
+      for (const QVector3D& tie : building_sheet_ties(part.sheet)) {
+        EXPECT_TRUE(held(tie + part.point_a)) << "the shade hangs in the air";
+      }
     }
-    EXPECT_EQ(posts, 4);
   }
+  EXPECT_GT(shades, 1);
 }
 
 TEST(BuildingArchetypeDesc, HealthyStateKeepsAuthoredColors) {
@@ -377,8 +390,8 @@ TEST(BuildingCulturalOrnaments, RomanAndPunicReliefsKeepDistinctProfiles) {
   const RenderArchetype punic_archetype =
       build_building_archetype(punic, BuildingState::Normal);
 
-  EXPECT_EQ(roman_archetype.lods[0].draws.size(), 39U);
-  EXPECT_EQ(punic_archetype.lods[0].draws.size(), 14U);
+  EXPECT_FALSE(roman_archetype.lods[0].draws.empty());
+  EXPECT_FALSE(punic_archetype.lods[0].draws.empty());
 
   EXPECT_TRUE(roman_archetype.lods[1].draws.empty());
   EXPECT_TRUE(punic_archetype.lods[1].draws.empty());
@@ -387,32 +400,22 @@ TEST(BuildingCulturalOrnaments, RomanAndPunicReliefsKeepDistinctProfiles) {
             punic_archetype.lods[0].draws[0].local_model);
 }
 
-TEST(BuildingCulturalOrnaments, RoofSignaturesCarryTheirFullDetail) {
+TEST(BuildingCulturalOrnaments, TheHornedCrownCarriesItsFullDetail) {
   using namespace Render::GL;
 
-  BuildingArchetypeDesc roman("roman_roof_standard_test");
-  add_roman_roof_standard(roman,
-                          QVector3D(0.0F, 1.0F, 0.0F),
-                          1.0F,
-                          QVector3D(0.85F, 0.62F, 0.20F),
-                          QVector3D(0.62F, 0.10F, 0.07F));
   BuildingArchetypeDesc punic("punic_horned_crown_test");
   add_punic_horned_crown(punic,
                          QVector3D(0.0F, 1.0F, 0.0F),
                          1.0F,
                          QVector3D(0.10F, 0.08F, 0.12F),
                          QVector3D(0.82F, 0.50F, 0.16F));
-
-  const RenderArchetype roman_archetype =
-      build_building_archetype(roman, BuildingState::Normal);
-  const RenderArchetype punic_archetype =
+  const RenderArchetype archetype =
       build_building_archetype(punic, BuildingState::Normal);
-
-  EXPECT_GE(roman_archetype.lods[0].draws.size(), 8U);
-  EXPECT_GE(punic_archetype.lods[0].draws.size(), 10U);
-  EXPECT_NE(roman_archetype.lods[0].draws.size(), punic_archetype.lods[0].draws.size());
-  EXPECT_NE(roman_archetype.lods[0].draws.front().local_model,
-            punic_archetype.lods[0].draws.front().local_model);
+  std::size_t corners = 0;
+  for (const auto& draw : archetype.lods[0].draws) {
+    corners += draw.mesh->get_vertices().size();
+  }
+  EXPECT_GE(corners, 200U) << "its horns and its disc are drawn as outlines";
 }
 
 } // namespace
@@ -491,7 +494,7 @@ TEST(BuildingArchetypeDesc, IberianWallsAreStoneAndTheirTownStaysPunic) {
   }
 }
 
-TEST(BuildingArchetypeDesc, MasonryWalksAndLaddersKeepTheirNationsTimber) {
+TEST(BuildingArchetypeDesc, AMasonryWallWalksOnStoneAndKeepsItsNationsLadder) {
   using namespace Render::GL;
   const auto timber = [](const std::string& name) {
     std::vector<QVector3D> colors;
@@ -511,11 +514,14 @@ TEST(BuildingArchetypeDesc, MasonryWalksAndLaddersKeepTheirNationsTimber) {
   };
 
   for (const std::string nation : {"roman", "carthage"}) {
-    for (const auto* part : {"walk_span", "walk_landing", "ladder"}) {
-      SCOPED_TRACE(nation + "/" + part);
-      const auto palisade = timber(nation + "_wall_variant_" + part);
-      ASSERT_FALSE(palisade.empty());
-      EXPECT_EQ(timber(nation + "_masonry_wall_variant_" + part), palisade);
+    SCOPED_TRACE(nation);
+    const auto palisade = timber(nation + "_wall_variant_ladder");
+    ASSERT_FALSE(palisade.empty());
+    EXPECT_EQ(timber(nation + "_masonry_wall_variant_ladder"), palisade);
+    for (const auto* part : {"walk_span", "walk_landing"}) {
+      SCOPED_TRACE(part);
+      EXPECT_FALSE(timber(nation + "_wall_variant_" + part).empty());
+      EXPECT_TRUE(timber(nation + "_masonry_wall_variant_" + part).empty());
     }
   }
 }

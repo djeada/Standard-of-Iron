@@ -1,6 +1,7 @@
 #include "character_shading.glsl"
 #include "directional_shadows.glsl"
 #include "noise.glsl"
+#include "surface_detail.glsl"
 
 #if SOI_SURFACE_DETAIL
 // Unit-width intervals authored in render/geom/equipment_uv.h.
@@ -46,6 +47,50 @@ vec3 honed_edge(vec3 base, vec2 uv) {
 float grain_visibility(vec2 texel, vec2 frequency) {
   vec2 step_size = texel * frequency;
   return 1.0 - smoothstep(0.24, 0.50, max(step_size.x, step_size.y));
+}
+#endif
+
+#if SOI_SURFACE_DETAIL
+// The stuff a figure wears or is covered with. Skin, hair, eyes and painted boards are
+// drawn elsewhere and stay as they are.
+SoiSurface soi_character_surface(SoiPlace at,
+                                 SoiPlace modelled,
+                                 vec3 normal,
+                                 vec3 base,
+                                 int material,
+                                 int role,
+                                 float u,
+                                 bool polished) {
+#if SOI_CHARACTER_WANTS(SOI_CHARACTER_HUMANOID)
+  if (material == 0) {
+    if (role == k_humanoid_role_cloth || role == k_humanoid_role_cloth_dark) {
+      return soi_clothe_surface(at, modelled, normal, k_surface_wool, 0.46, 1.3);
+    }
+    if (role == k_humanoid_role_leather || role == k_humanoid_role_leather_dark) {
+      return soi_clothe_surface(at, modelled, normal, k_surface_leather, 0.40, 1.2);
+    }
+    bool metal = polished || role == k_humanoid_role_metal ||
+                 (role > k_humanoid_last_body_role && !on_panel(u, k_shield_face_u) &&
+                  humanoid_equipment_metal_weight(base) > 0.5);
+    if (metal && !on_panel(u, k_blade_u)) {
+      return soi_clothe_surface(at, modelled, normal, k_surface_bronze, 0.42, 0.9);
+    }
+    if (on_panel(u, k_shield_back_u)) {
+      return soi_clothe_surface(at, modelled, normal, k_surface_timber, 0.60, 1.4);
+    }
+    return soi_plain_surface(normal);
+  }
+#endif
+  bool coat = (material == k_wildlife_material && role <= 5) ||
+              (material == 6 && role <= 6 && role != 4);
+  if (coat) {
+    return soi_clothe_surface(at, modelled, normal, k_surface_hide, 0.55, 0.7);
+  }
+  if (material == k_elephant_material && !polished && role != k_elephant_role_eye &&
+      role != k_elephant_role_tusk) {
+    return soi_clothe_surface(at, modelled, normal, k_surface_leather, 1.30, 1.6);
+  }
+  return soi_plain_surface(normal);
 }
 #endif
 
@@ -131,7 +176,7 @@ vec3 polished_plate(vec3 color,
   // Polished plate shows the scene around it, tinted by the metal: earth
   // below, a bright band of sky on the horizon, deeper sky overhead.
   vec3 reflected = reflect(-view_dir, normal);
-  vec3 tint = mix(base, sqrt(max(base, vec3(0.0))), 0.42);
+  vec3 tint = metal_reflectance(base);
   float fresnel = 0.62 + 0.38 * edge * edge;
   vec3 mirrored = polished_scene(reflected, sky, key) * fresnel;
   float sun = max(dot(reflected, light), 0.0);

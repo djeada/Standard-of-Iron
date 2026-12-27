@@ -11,9 +11,9 @@ Rectangle {
     property string value: ""
     property string emblem_source: ""
     property string vector_icon: ""
-    property color vector_accent: Design.Theme.accent
-    property color value_color: Design.Theme.textPrimary
-    property color outline: Design.Theme.borderStrong
+    property color vector_accent: Design.Theme.rubric
+    property color value_color: Design.Theme.ink
+    property color outline: Design.Theme.line
     property bool interactive: false
     property bool dimmed: false
     property string tooltip_text: ""
@@ -21,6 +21,8 @@ Rectangle {
     readonly property bool engaged: chip_mouse.containsMouse && interactive
     readonly property bool roomy: chip.width >= Design.Metrics.space24 * 5
     readonly property bool value_fits: value_metrics.advanceWidth <= text_area.width
+    // A value of several words that is too long takes the line of the caption as well.
+    readonly property bool takes_both_lines: value_metrics.advanceWidth * Design.Typography.minimumSize / Design.Typography.caption > text_area.width * 0.96 && /[\s-]/.test(chip.value)
 
     signal activated
 
@@ -29,21 +31,18 @@ Rectangle {
     color: "transparent"
     opacity: dimmed ? 0.45 : 1
 
-    // A chip you can change is an iron key; a fact about the map is lettered
-    // straight onto the board. Either one carries an edge only when the edge
-    // means something: a seat's colour, a problem, the seat in focus.
-    readonly property bool marked: !Qt.colorEqual(chip.outline, Design.Theme.borderStrong)
+    // What can be changed stands on a line; a fact about the map is only written. The line
+    // is drawn thicker where its colour means something: the seat's own, a problem, the
+    // seat in focus.
+    readonly property bool marked: !Qt.colorEqual(chip.outline, Design.Theme.line)
 
-    Design.IronPlate {
+    Design.IronWell {
         anchors.fill: parent
         visible: chip.interactive || chip.marked
-        fill: chip.engaged ? Qt.lighter(Design.Theme.panelIron, 1.35) : Qt.lighter(Design.Theme.panelIron, 1.12)
-        fillOpacity: chip.interactive ? 1 : 0
-        bevel: chip.interactive ? 1 : 0
-        outlined: chip.interactive
-        chamfer: Design.Metrics.chamferSmall
-        edge: chip.marked ? chip.outline : "transparent"
-        edgeWidth: chip.marked ? Design.Metrics.borderFocus : 0
+        ruled: true
+        color: chip.engaged ? Design.Theme.wash : "transparent"
+        edge: chip.outline
+        edgeWidth: chip.marked ? Design.Metrics.space4 : Design.Metrics.borderThin
     }
     ToolTip.visible: chip_mouse.containsMouse && tooltip_text !== ""
     ToolTip.text: chip.value_fits ? tooltip_text : chip.value + "\n" + tooltip_text
@@ -105,8 +104,8 @@ Rectangle {
             Text {
                 width: parent.width
                 text: chip.caption
-                visible: chip.caption !== ""
-                color: Design.Theme.textSecondary
+                visible: chip.caption !== "" && !chip.takes_both_lines
+                color: Design.Theme.inkMuted
                 font.pixelSize: Design.Typography.caption
                 fontSizeMode: Text.HorizontalFit
                 minimumPixelSize: Design.Typography.minimumSize
@@ -121,10 +120,10 @@ Rectangle {
                 font.pixelSize: Design.Typography.caption
                 font.bold: true
                 horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.NoWrap
+                wrapMode: chip.takes_both_lines ? Text.WordWrap : Text.NoWrap
                 fontSizeMode: Text.HorizontalFit
                 minimumPixelSize: Design.Typography.minimumSize
-                maximumLineCount: 1
+                maximumLineCount: chip.takes_both_lines ? 2 : 1
                 elide: Text.ElideRight
             }
         }

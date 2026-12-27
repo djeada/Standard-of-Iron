@@ -18,7 +18,7 @@ BiomeGrassPalette biome_grass_palette(int ground_type) {
   if (ground_type == k_forest_mud)
     return BiomeGrassPalette(vec3(0.74, 0.96, 1.16), vec3(0.98, 0.92, 0.82));
   if (ground_type == k_grass_dry)
-    return BiomeGrassPalette(vec3(1.02, 1.02, 0.84), vec3(1.22, 1.035, 0.64));
+    return BiomeGrassPalette(vec3(0.98, 1.02, 0.86), vec3(1.10, 1.00, 0.75));
   if (ground_type == k_soil_rocky)
     return BiomeGrassPalette(vec3(0.93, 1.005, 1.065), vec3(1.14, 0.995, 0.82));
   if (ground_type == k_alpine_mix)

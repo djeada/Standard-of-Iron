@@ -18,6 +18,7 @@ struct ChampionFoe {
   Engine::Core::EntityID id{0};
   QString name;
   QString epithet;
+  QString nation;
   int health{0};
   int max_health{0};
   // How much of his balance is left before he staggers. Negative without one.

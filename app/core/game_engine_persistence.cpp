@@ -19,8 +19,8 @@
 #include "app/session/replay_coordinator.h"
 #include "app/viewmodels/camera_view_model.h"
 #include "app/viewmodels/commander_view_model.h"
+#include "app/viewmodels/match_setup_view_model.h"
 #include "app/viewmodels/minimap_view_model.h"
-#include "app/viewmodels/save_slots_view_model.h"
 #include "app/world/battle_stats.h"
 #include "game/audio/audio_cues.h"
 #include "game/mission/campaign_manager.h"
@@ -59,6 +59,7 @@ auto GameEngine::capture_save_to_slot(const QString& slot_name,
        .title = slot_name,
        .map_name = m_level.map_name,
        .mission_context = std::move(mission_context),
+       .launch = m_match_setup_view_model->current_launch(),
        .difficulty = &m_mission->runtime.difficulty(),
        .mission_title = mission_title,
        .kind = kind,
@@ -129,7 +130,7 @@ void GameEngine::load_game_from_slot(const QString& slot_name) {
     }
     return;
   }
-  finish_successful_load(slot_name, effects);
+  finish_successful_load(effects);
 }
 
 void GameEngine::begin_load_transition() {
@@ -144,17 +145,17 @@ void GameEngine::begin_load_transition() {
   emit is_loading_changed();
 }
 
-void GameEngine::finish_successful_load(const QString& slot_name,
-                                        const App::Core::LoadFromSlotEffects& effects) {
+void GameEngine::finish_successful_load(const App::Core::LoadFromSlotEffects& effects) {
   m_replay->reset_match();
   emit replay_changed();
+  m_match_setup_view_model->set_current_launch(effects.launch);
   m_mission->runtime.set_difficulty(effects.match_difficulty);
   if (m_world != nullptr) {
     (void)Game::Mission::apply_undead_wave_difficulty(*m_world,
                                                       m_mission->runtime.difficulty());
   }
   if (!effects.warning.isEmpty()) {
-    emit m_save_slots_view_model->save_completed(slot_name, false, effects.warning);
+    set_error(effects.warning);
   }
   restore_environment_after_load();
   m_commander_view_model->restore_view_state(effects.commander_view_state);

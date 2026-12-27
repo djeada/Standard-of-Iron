@@ -126,9 +126,9 @@ QtObject {
             "muted": false
         }, {
             "key": "follow",
-            "compact": qsTr("Top bar button"),
+            "compact": qsTr("More, Follow"),
             "name": qsTr("Follow selection"),
-            "control": qsTr("Follow button, top bar"),
+            "control": qsTr("More, then Follow, beneath the minimap"),
             "detail": qsTr("Keeps the camera on whatever you have selected until you switch it off."),
             "state": "",
             "muted": false
@@ -136,7 +136,7 @@ QtObject {
             "key": "reset",
             "compact": root.reset_key(),
             "name": qsTr("Reset camera"),
-            "control": qsTr("%1, or the Reset button in the top bar").arg(root.reset_key()),
+            "control": qsTr("%1, or More and then To the camp").arg(root.reset_key()),
             "detail": qsTr("Returns the view to your own camp, framed the way the battle opened."),
             "state": "",
             "muted": false

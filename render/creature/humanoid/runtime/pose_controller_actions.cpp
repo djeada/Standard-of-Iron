@@ -5,23 +5,17 @@ namespace Render::GL {
 using namespace pose_controller_detail;
 
 void HumanoidPoseController::aim_bow(float draw_phase) {
-  using HP = HumanProportions;
-
   auto const sample = Animation::resolve_humanoid_bow_draw_pose({
       .draw_phase = draw_phase,
       .jitter_seed = m_anim_ctx.jitter_seed,
-      .shoulder_y = 0.5F * (m_pose.shoulder_l.y() + m_pose.shoulder_r.y()),
   });
-  apply_bow_draw_body_deltas(m_pose, sample);
-  place_hand_at(Side::Right, to_qvec(sample.right_hand));
-  place_hand_at(Side::Left, to_qvec(sample.left_hand));
-  m_pose.elbow_l = Render::Humanoid::PosePrimitives::solve_arm_ik(
-      m_pose.shoulder_l,
-      m_pose.hand_l,
-      {.upper_arm_len = HP::UPPER_ARM_LEN,
-       .fore_arm_len = HP::FORE_ARM_LEN,
-       .bend_preference = to_qvec(sample.string_elbow_pole)});
-  aim_held_weapon(m_pose, QVector3D(0.0F, 1.0F, 0.0F), k_baked_bow_axis);
+  apply_bow_draw_pose(m_pose, sample);
+  // Only a standing archer can move his weight through the hips. The
+  // saddle or grounded knee already fixes the pelvis in the other poses.
+  if (!m_anim_ctx.inputs.is_in_hold_mode) {
+    m_pose.pelvis_pos.setZ(m_pose.pelvis_pos.z() + sample.pelvis_z_delta);
+    apply_hip_yaw_twist(m_pose, sample.shoulder_turn * 0.25F);
+  }
 }
 
 void HumanoidPoseController::bow_melee_strike(float attack_phase,
@@ -293,16 +287,38 @@ void HumanoidPoseController::brace_spear_for_hold() {
 }
 
 void HumanoidPoseController::hold_bow_ready() {
-  using HP = HumanProportions;
-
-  auto const sample = Animation::resolve_humanoid_held_pose({
-      .kind = Animation::HumanoidHeldPoseKind::BowReady,
-      .shoulder_y = HP::SHOULDER_Y,
-      .sample_time = m_anim_ctx.inputs.time,
-  });
-  apply_held_pose_sample(*this, m_pose, sample);
-  aim_held_weapon(m_pose, QVector3D(0.0F, 0.90F, 0.44F), k_baked_bow_axis);
+  float const breath =
+      std::sin(m_anim_ctx.inputs.time * (2.0F * std::numbers::pi_v<float>) / 1.8F);
+  apply_bow_draw_pose(m_pose,
+                      Animation::resolve_humanoid_bow_draw_pose(
+                          {.draw_phase = 0.0F, .shoulder_y = 0.006F * breath}));
 }
+
+namespace {
+
+void apply_bow_carry(HumanoidPose& pose,
+                     const Animation::HumanoidHeldPoseSample& sample) {
+  namespace Ik = Render::Humanoid::PosePrimitives;
+  using HP = HumanProportions;
+  apply_held_pose_body_deltas(pose, sample);
+  pose.hand_r = Ik::clamp_to_reach(
+      pose.shoulder_r, to_qvec(sample.right_hand), Ik::humanoid_arm_reach_limit());
+  pose.hand_l = Ik::clamp_to_reach(
+      pose.shoulder_l, to_qvec(sample.left_hand), Ik::humanoid_arm_reach_limit());
+  pose.elbow_r =
+      Ik::solve_arm_ik(pose.shoulder_r,
+                       pose.hand_r,
+                       {HP::UPPER_ARM_LEN, HP::FORE_ARM_LEN, {0.28F, -0.32F, -1.0F}});
+  pose.elbow_l =
+      Ik::solve_arm_ik(pose.shoulder_l,
+                       pose.hand_l,
+                       {HP::UPPER_ARM_LEN, HP::FORE_ARM_LEN, {-0.33F, -0.30F, -1.0F}});
+  auto const forearm = (pose.hand_l - pose.elbow_l).normalized();
+  pose.grip_axis_l = QVector3D::crossProduct(forearm, {1, 0, 0}).normalized();
+  pose.shield_right_l = QVector3D::crossProduct(pose.grip_axis_l, forearm);
+}
+
+} // namespace
 
 void HumanoidPoseController::rest_bow_idle(float cycle_phase) {
   using HP = HumanProportions;
@@ -312,9 +328,9 @@ void HumanoidPoseController::rest_bow_idle(float cycle_phase) {
       .shoulder_y = HP::SHOULDER_Y,
       .cycle_phase = cycle_phase,
   });
-  apply_held_pose_sample(*this, m_pose, sample);
+  apply_bow_carry(m_pose, sample);
   aim_held_weapon(
-      m_pose, QVector3D(-0.26F, 0.84F, 0.47F).normalized(), k_baked_bow_axis);
+      m_pose, QVector3D(-0.15F, 0.89F, 0.43F).normalized(), k_baked_bow_axis);
 }
 
 void HumanoidPoseController::carry_bow() {
@@ -331,9 +347,9 @@ void HumanoidPoseController::carry_bow() {
       .sample_time = m_anim_ctx.inputs.time,
       .cycle_phase = m_anim_ctx.gait.cycle_phase,
   });
-  apply_held_pose_sample(*this, m_pose, sample);
-  QVector3D const bow_dir = running ? QVector3D(-0.48F, 0.68F, 0.55F).normalized()
-                                    : QVector3D(-0.40F, 0.77F, 0.50F).normalized();
+  apply_bow_carry(m_pose, sample);
+  QVector3D const bow_dir = running ? QVector3D(-0.22F, 0.73F, 0.65F).normalized()
+                                    : QVector3D(-0.18F, 0.83F, 0.53F).normalized();
   aim_held_weapon(m_pose, bow_dir, k_baked_bow_axis);
 }
 

@@ -28,7 +28,7 @@ ScrollView {
 
                 Text {
                     text: qsTr("Iron and Ember")
-                    color: Design.Theme.textPrimary
+                    color: Design.Theme.ink
                     font.family: Design.Typography.displayFamily
                     font.pixelSize: Design.Typography.title
                     font.weight: Design.Typography.bold
@@ -36,7 +36,7 @@ ScrollView {
 
                 Text {
                     text: qsTr("Scale %1×  ·  %2  ·  colour vision: %3").arg(Design.A11y.uiScale.toFixed(2)).arg(Design.A11y.reducedMotion ? qsTr("reduced motion") : qsTr("full motion")).arg(Design.A11y.colorVisionMode)
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.caption
                 }
@@ -69,7 +69,7 @@ ScrollView {
 
                         Text {
                             text: qsTr("Typefaces")
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             font.weight: Design.Typography.bold
@@ -78,7 +78,7 @@ ScrollView {
                         Text {
                             width: parent.width
                             text: "STANDARD OF IRON  240 VS 900"
-                            color: Design.Theme.textPrimary
+                            color: Design.Theme.ink
                             font.family: Design.Typography.titleFamily
                             font.capitalization: Font.AllUppercase
                             font.pixelSize: Design.Typography.heading
@@ -92,7 +92,7 @@ ScrollView {
                         Text {
                             width: parent.width
                             text: Design.Typography.titleFamily
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                         }
@@ -100,7 +100,7 @@ ScrollView {
                         Text {
                             width: parent.width
                             text: qsTr("Display: the quick brown fox")
-                            color: Design.Theme.textPrimary
+                            color: Design.Theme.ink
                             font.family: Design.Typography.displayFamily
                             font.pixelSize: Design.Typography.bodyLarge
                             elide: Text.ElideRight
@@ -109,7 +109,7 @@ ScrollView {
                         Text {
                             width: parent.width
                             text: qsTr("Body: the quick brown fox jumps over the lazy dog")
-                            color: Design.Theme.textPrimary
+                            color: Design.Theme.ink
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.body
                             elide: Text.ElideRight
@@ -130,7 +130,7 @@ ScrollView {
 
                         Text {
                             text: qsTr("Buttons")
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             font.weight: Design.Typography.bold
@@ -179,114 +179,6 @@ ScrollView {
                 Design.IronPanel {
                     Layout.fillWidth: true
                     Layout.preferredHeight: implicitHeight
-                    implicitHeight: orders.implicitHeight + Design.Metrics.space24
-
-                    Column {
-                        id: orders
-
-                        width: parent.width
-                        spacing: Design.Metrics.space8
-
-                        Text {
-                            text: qsTr("Orders")
-                            color: Design.Theme.textSecondary
-                            font.family: Design.Typography.family
-                            font.pixelSize: Design.Typography.caption
-                            font.weight: Design.Typography.bold
-                        }
-
-                        Flow {
-                            width: parent.width
-                            spacing: Design.Metrics.space4
-
-                            Design.IronCommandButton {
-                                actionId: "attack"
-                                label: qsTr("Attack")
-                                hotkey: "A"
-                            }
-                            Design.IronCommandButton {
-                                actionId: "guard"
-                                label: qsTr("Guard")
-                                hotkey: "G"
-                                active: true
-                                hint: qsTr("Anchor troops to a spot. They step out to meet what comes near, then walk back.")
-                                statusText: qsTr("Holding a spot")
-                                details: [{
-                                        "term": qsTr("Reach"),
-                                        "text": qsTr("They fight what comes within 10 m of that spot, and drop a target that leaves it.")
-                                    }, {
-                                        "term": qsTr("Release"),
-                                        "text": qsTr("Press Guard again, or order a move or attack.")
-                                    }]
-                            }
-                            Design.IronCommandButton {
-                                actionId: "patrol"
-                                label: qsTr("Patrol")
-                                hotkey: "P"
-                                eligibleCount: 8
-                                activeCount: 3
-                            }
-                            Design.IronCommandButton {
-                                actionId: "rally"
-                                label: qsTr("Rally")
-                                hotkey: "R"
-                                placing: true
-                            }
-                            Design.IronCommandButton {
-                                actionId: "build"
-                                label: qsTr("Build")
-                                enabled: false
-                                disabledReason: qsTr("Build is only available to builders")
-                            }
-                        }
-
-                        Text {
-                            text: qsTr("Unit activities")
-                            color: Design.Theme.textSecondary
-                            font.family: Design.Typography.family
-                            font.pixelSize: Design.Typography.caption
-                            font.weight: Design.Typography.bold
-                        }
-
-                        Flow {
-                            width: parent.width
-                            spacing: Design.Metrics.space8
-
-                            Repeater {
-                                model: Design.ActivityIcons.ids()
-
-                                delegate: Design.IronActivityIcon {
-                                    required property string modelData
-
-                                    activity: modelData
-                                    showLabel: true
-                                }
-                            }
-                        }
-
-                        Flow {
-                            width: parent.width
-                            spacing: Design.Metrics.space8
-
-                            Repeater {
-                                model: Design.ActivityIcons.stateIds()
-
-                                delegate: Design.IronActivityIcon {
-                                    required property string modelData
-
-                                    activity: "mine_iron"
-                                    state_id: modelData
-                                    count: 4
-                                    showLabel: true
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Design.IronPanel {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: implicitHeight
                     implicitHeight: factions.implicitHeight + Design.Metrics.space24
 
                     Column {
@@ -297,7 +189,7 @@ ScrollView {
 
                         Text {
                             text: qsTr("Faction skins")
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             font.weight: Design.Typography.bold
@@ -334,7 +226,7 @@ ScrollView {
 
                                     Text {
                                         text: Design.FactionTheme.describe(factionRow.modelData).motto
-                                        color: Design.Theme.textSecondary
+                                        color: Design.Theme.inkMuted
                                         font.family: Design.Typography.family
                                         font.pixelSize: Design.Typography.caption
                                     }
@@ -357,17 +249,10 @@ ScrollView {
 
                         Text {
                             text: qsTr("Selection")
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             font.weight: Design.Typography.bold
-                        }
-
-                        Design.IronUnitCard {
-                            width: parent.width
-                            unitName: qsTr("Roman Spearmen ×24")
-                            subtitle: qsTr("Defense formation")
-                            health: 0.78
                         }
 
                         Design.IronInspectorSection {
@@ -377,37 +262,11 @@ ScrollView {
                             Text {
                                 width: parent.width
                                 text: qsTr("A collapsible block of detail. The unit panel stacks one per topic.")
-                                color: Design.Theme.textSecondary
+                                color: Design.Theme.inkMuted
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.label
                                 wrapMode: Text.WordWrap
                             }
-                        }
-
-                        Design.IronSelectionSummary {
-                            width: parent.width
-                            unitCount: 64
-                            groups: [{
-                                    "typeKey": "spearman",
-                                    "name": qsTr("Spearmen"),
-                                    "nation": "roman_republic",
-                                    "count": 40,
-                                    "woundedCount": 7,
-                                    "soldiers": 592,
-                                    "maxSoldiers": 720,
-                                    "health": 0.82,
-                                    "stamina": 0.65
-                                }, {
-                                    "typeKey": "archer",
-                                    "name": qsTr("Archers"),
-                                    "nation": "roman_republic",
-                                    "count": 24,
-                                    "woundedCount": 0,
-                                    "soldiers": 360,
-                                    "maxSoldiers": 360,
-                                    "health": 1,
-                                    "stamina": 0.9
-                                }]
                         }
                     }
                 }
@@ -432,7 +291,7 @@ ScrollView {
 
                         Text {
                             text: qsTr("Inputs")
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             font.weight: Design.Typography.bold
@@ -479,7 +338,7 @@ ScrollView {
 
                         Text {
                             text: qsTr("Objectives")
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             font.weight: Design.Typography.bold
@@ -521,7 +380,7 @@ ScrollView {
 
                         Text {
                             text: qsTr("Notification priorities")
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             font.weight: Design.Typography.bold

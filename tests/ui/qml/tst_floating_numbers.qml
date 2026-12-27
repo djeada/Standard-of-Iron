@@ -251,9 +251,7 @@ TestCase {
         tryVerify(function () {
                 return numbers.activeTicks === 1;
             }, 3000, "the blow has no number");
-        var plate = findChild(numbers, "floatingNumberPlate");
-        verify(plate !== null);
-        verify(!plate.visible, "a badge hangs over the man he just struck");
+        compare(findChild(numbers, "floatingNumberPlate"), null, "a badge hangs over the man he just struck");
     }
 
     function test_a_loss_near_the_top_bar_stays_below_it() {

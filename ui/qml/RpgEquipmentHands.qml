@@ -12,7 +12,7 @@ Column {
     Text {
         id: handsTitle
         text: qsTranslate("RpgEquipmentPanel", "IN HAND")
-        color: bagPanel.alpha(bagPanel.bone, 0.7)
+        color: Design.Theme.rubric
         font.family: Design.Typography.family
         font.pixelSize: bagPanel.fs(Design.Typography.label)
         font.weight: Design.Typography.bold
@@ -26,7 +26,7 @@ Column {
             objectName: "rpgEquipmentHand_" + modelData.slot
             readonly property var item: modelData.filled ? modelData.item : null
             readonly property bool selected: item !== null && item.key === bagPanel.selectedKey
-            readonly property color tierColor: item !== null ? bagPanel.tier_color(item.tier) : bagPanel.alpha(bagPanel.bone, 0.3)
+            readonly property color tierColor: item !== null ? bagPanel.tier_color(item.tier) : Design.Theme.inkFaint
 
             width: handsColumn.width
             height: handsColumn.slotHeight
@@ -37,13 +37,7 @@ Column {
                 selected: handCard.selected
                 hovered: handArea.containsMouse
                 grade: handCard.tierColor
-            }
-
-            RpgMagicGlow {
-                panel: bagPanel
-                anchors.centerIn: handIcon
-                width: handIcon.width * 0.8
-                magic: handCard.item !== null ? String(handCard.item.magic_color) : ""
+                nail: handIcon.x + handIcon.width / 2
             }
 
             WeaponIcon {
@@ -71,7 +65,7 @@ Column {
                     width: parent.width
                     elide: Text.ElideRight
                     text: String(modelData.slot_label)
-                    color: bagPanel.alpha(bagPanel.bone, 0.55)
+                    color: Design.Theme.inkMuted
                     font.family: Design.Typography.family
                     font.pixelSize: bagPanel.fs(Design.Typography.eyebrow)
                 }
@@ -79,7 +73,7 @@ Column {
                 Text {
                     width: parent.width
                     text: handCard.item !== null ? handCard.item.name : (modelData.usable ? qsTranslate("RpgEquipmentPanel", "Empty") : qsTranslate("RpgEquipmentPanel", "Not carried"))
-                    color: handCard.item !== null ? bagPanel.bone : bagPanel.alpha(bagPanel.bone, 0.45)
+                    color: handCard.item !== null ? Design.Theme.ink : Design.Theme.inkFaint
                     wrapMode: Text.WordWrap
                     maximumLineCount: handsColumn.slotHeight < bagPanel.s(120) ? 2 : 3
                     elide: Text.ElideRight
@@ -104,7 +98,7 @@ Column {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     text: qsTranslate("RpgEquipmentPanel", "This commander fights without a bow.")
-                    color: bagPanel.alpha(bagPanel.bone, 0.45)
+                    color: Design.Theme.inkFaint
                     font.family: Design.Typography.family
                     font.pixelSize: bagPanel.fs(Design.Typography.caption)
                 }
@@ -126,7 +120,7 @@ Column {
         visible: handsTitle.height + 2 * handsColumn.slotHeight + 3 * handsColumn.spacing + implicitHeight <= handsColumn.available
         wrapMode: Text.WordWrap
         text: qsTranslate("RpgEquipmentPanel", "A commander always holds a weapon: taking one from the pack puts the one in hand in its place.")
-        color: bagPanel.alpha(bagPanel.bone, 0.45)
+        color: Design.Theme.inkFaint
         font.family: Design.Typography.family
         font.pixelSize: bagPanel.fs(Design.Typography.caption)
     }

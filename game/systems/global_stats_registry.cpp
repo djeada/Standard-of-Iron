@@ -251,7 +251,6 @@ auto GlobalStatsRegistry::get_stats(int owner_id) -> PlayerStats* {
 
 void GlobalStatsRegistry::mark_game_start(int owner_id) {
   auto& stats = m_player_stats[owner_id];
-  stats.game_start_sim_sec = Game::Session::ambient_services().clock->now_seconds();
   stats.game_ended = false;
   stats.play_time_sec = 0.0F;
 }
@@ -259,11 +258,10 @@ void GlobalStatsRegistry::mark_game_start(int owner_id) {
 void GlobalStatsRegistry::mark_game_end(int owner_id) {
   auto it = m_player_stats.find(owner_id);
   if (it != m_player_stats.end() && !it->second.game_ended) {
-    it->second.game_end_sim_sec =
-        Game::Session::ambient_services().clock->now_seconds();
     it->second.game_ended = true;
+    // A match starts at zero on this clock, and a save brings the clock back.
     it->second.play_time_sec =
-        static_cast<float>(it->second.game_end_sim_sec - it->second.game_start_sim_sec);
+        static_cast<float>(Game::Session::ambient_services().clock->now_seconds());
   }
 }
 
@@ -382,7 +380,6 @@ void GlobalStatsRegistry::rebuild_from_world(Engine::Core::World& world) {
   std::unordered_map<int, PlayerStats> kept;
   for (auto& [owner_id, stats] : m_player_stats) {
     PlayerStats counters;
-    counters.game_start_sim_sec = stats.game_start_sim_sec;
     counters.troops_recruited = stats.troops_recruited;
     counters.enemies_killed = stats.enemies_killed;
     counters.losses = stats.losses;

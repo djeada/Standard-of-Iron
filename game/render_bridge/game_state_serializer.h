@@ -14,8 +14,8 @@ namespace Engine::Core {
 class World;
 } // namespace Engine::Core
 
-namespace Game::Map {
-class VisibilityService;
+namespace Game::Session {
+class SessionContext;
 }
 
 namespace Render::GL {
@@ -47,7 +47,8 @@ public:
   static void restore_player_nations_from_metadata(NationRegistry& nations,
                                                    const QJsonObject& metadata);
 
-  static void restore_visibility_from_metadata(Game::Map::VisibilityService& visibility,
+  static void restore_visibility_from_metadata(Game::Session::SessionContext& session,
+                                               int local_owner_id,
                                                const QJsonObject& metadata);
 };
 

@@ -90,7 +90,7 @@ ScrollView {
                     spacing: 2
                     Label {
                         text: qsTranslate("MultiplayerPanel", "Your Commander Name")
-                        color: Design.Theme.textPrimary
+                        color: Design.Theme.ink
                         font.family: Design.Typography.displayFamily
                         font.pixelSize: Design.Typography.bodyLarge
                         font.bold: true
@@ -160,6 +160,7 @@ ScrollView {
                     Design.IronWell {
                         Layout.fillWidth: true
                         Layout.preferredHeight: Design.A11y.scaled(idle_scroll.shallow ? 116 : 148)
+                        color: Design.Theme.wash
                         clip: true
 
                         Image {
@@ -172,53 +173,12 @@ ScrollView {
                             visible: status === Image.Ready
                         }
 
-                        Rectangle {
-                            anchors.fill: parent
-                            gradient: Gradient {
-                                GradientStop {
-                                    position: 0.0
-                                    color: "#10000000"
-                                }
-                                GradientStop {
-                                    position: 0.65
-                                    color: "#35000000"
-                                }
-                                GradientStop {
-                                    position: 1.0
-                                    color: "#D90D0A08"
-                                }
-                            }
-                        }
-
                         Label {
                             anchors.centerIn: parent
                             visible: !host_map_preview.visible
                             text: idle_scroll.maps.length > 0 ? qsTranslate("MultiplayerPanel", "Preparing battlefield map…") : qsTranslate("MultiplayerPanel", "Loading battlefields…")
-                            color: Design.Theme.textDisabled
+                            color: Design.Theme.inkFaint
                             font.pixelSize: Design.Typography.caption
-                        }
-
-                        RowLayout {
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.bottom: parent.bottom
-                            anchors.margins: Design.Metrics.space12
-                            visible: idle_scroll.selected_host_map !== null
-
-                            Label {
-                                Layout.fillWidth: true
-                                text: idle_scroll.selected_host_map ? idle_scroll.selected_host_map.name : ""
-                                color: Design.Theme.textPrimary
-                                font.family: Design.Typography.displayFamily
-                                font.pixelSize: Design.Typography.body
-                                font.bold: true
-                                elide: Text.ElideRight
-                            }
-
-                            Design.IronBadge {
-                                text: qsTranslate("MultiplayerPanel", "HOST")
-                                tone: Design.Theme.accent
-                            }
                         }
                     }
 

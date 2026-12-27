@@ -91,12 +91,14 @@ Item {
         width: parent.width
         spacing: Design.Metrics.space8
 
-        Rectangle {
+        // What the others said comes as a slip, like every message in a battle.
+        Design.IronPanel {
             objectName: "matchChatRecent"
             Layout.fillWidth: true
             visible: !root.open && root.shown_lines.length > 0
             implicitHeight: recent_column.implicitHeight + Design.Metrics.space8 * 2
-            color: Qt.rgba(Design.Theme.backgroundDeep.r, Design.Theme.backgroundDeep.g, Design.Theme.backgroundDeep.b, root.fresh ? 0.88 : 0.62)
+            contentPadding: 0
+            opacity: root.fresh ? 1 : 0.75
 
             ColumnLayout {
                 id: recent_column
@@ -139,8 +141,6 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: Design.A11y.scaled(240)
             visible: root.open
-            raised: true
-            translucent: true
             contentPadding: 0
 
             // Keeps clicks and the wheel off the battlefield underneath.
@@ -158,7 +158,8 @@ Item {
                 anchors.fill: parent
                 anchors.margins: Design.Metrics.space12
                 session: root.session
-                placeholder: qsTr("To all players — Enter sends, Esc closes")
+                placeholder: qsTr("To all players")
+                send_hint: qsTr("Enter sends, Esc closes")
                 onSent: root.close_chat()
                 onDismissed: root.close_chat()
                 // A click on the battlefield takes the keyboard back.

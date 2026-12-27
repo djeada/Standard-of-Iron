@@ -8,24 +8,27 @@ Item {
 
     property alias text: label.text
     property alias pixelSize: label.font.pixelSize
+    // On parchment the key is drawn in ink, over the open field in limewash.
+    property bool lime: false
+
     implicitWidth: Math.max(label.implicitWidth + Design.Metrics.space8, label.implicitHeight + Design.Metrics.space2)
     implicitHeight: label.implicitHeight + Design.Metrics.space2
 
-    Design.IronPlate {
+    Rectangle {
         anchors.fill: parent
-        fill: Qt.darker(Design.Theme.panelIron, 1.45)
-        recessed: true
-        outlined: false
-        grain: 0
-        chamfer: 2
+        color: "transparent"
+        border.color: root.lime ? Design.Theme.limewash : Design.Theme.inkMuted
+        border.width: root.lime ? 2 : 1
     }
 
     Text {
         id: label
         anchors.centerIn: parent
-        color: root.enabled ? Design.Theme.accent : Design.Theme.textDisabled
+        color: root.lime ? Design.Theme.limewash : Design.Theme.ink
         font.family: Design.Typography.family
         font.weight: Design.Typography.bold
         font.pixelSize: Design.Typography.eyebrow
+        style: root.lime ? Text.Outline : Text.Normal
+        styleColor: Design.Theme.limewashEdge
     }
 }

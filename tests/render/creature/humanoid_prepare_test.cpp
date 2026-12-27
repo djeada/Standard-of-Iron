@@ -1224,6 +1224,73 @@ TEST(HumanoidPrepare, BuiltInArchersIdleWithTheBowAtRest) {
   }
 }
 
+TEST(HumanoidPrepare, CommanderBowRecoveryStartsAtTheReleasedDrawLength) {
+  namespace Actions = Game::Systems::CombatActions;
+  using namespace Engine::Core;
+  StandaloneEntity scratch(42);
+  auto& archer = scratch.entity();
+  archer.add_component<UnitComponent>()->spawn_type =
+      Game::Units::SpawnType::RomanFieldCommander;
+  archer.add_component<CommanderComponent>()->fpv_controlled = true;
+  auto* aim = archer.add_component<RpgCommanderAimComponent>();
+  auto* action = archer.add_component<RpgCommanderActionComponent>();
+  constexpr auto id = Actions::CombatActionId::RpgBowShot;
+  auto const* definition = Actions::find_combat_action_definition(id);
+  ASSERT_NE(definition, nullptr);
+  float const release = Actions::action_event_normalized_time(
+      *definition, Actions::CombatActionEventType::ProjectileRelease, 0.0F);
+  ASSERT_GT(release, 0.0F);
+  action->combat_action_id = static_cast<std::uint8_t>(id);
+  action->action_running = true;
+  action->normalized_action_time = release + 0.01F;
+
+  Render::GL::DrawContext ctx{};
+  ctx.world_view = Render::WorldView::of(Game::Session::SessionContext::active());
+  ctx.entity = &archer;
+  // A tired full draw and a partial draw can have the same power.
+  aim->shot_power = RpgCommanderAimComponent::k_exhausted_shot_power;
+  auto const recovery = [&](float draw) {
+    aim->draw_progress = draw;
+    auto const sample = Render::GL::sample_anim_state(ctx);
+    EXPECT_TRUE(sample.has_authored_action_phase);
+    EXPECT_FLOAT_EQ(Animation::bow_nock_depth(sample.authored_action_phase), 0.0F);
+    return sample.authored_action_phase;
+  };
+  EXPECT_GT(recovery(0.0F), 0.85F);
+  EXPECT_NEAR(recovery(0.50F), 0.75F, 0.02F);
+  EXPECT_NEAR(recovery(1.0F), Animation::k_bow_anchor_phase, 0.02F);
+  action->normalized_action_time = 1.0F;
+  EXPECT_FLOAT_EQ(recovery(0.35F), 1.0F);
+}
+
+TEST(HumanoidPrepare, CommanderKeepsTheNextArrowNockedWhileStandingAndStepping) {
+  using namespace Render::Creature;
+  using Pipeline::resolve_humanoid_animation_selection;
+  Pipeline::UnitVisualSpec spec{};
+  spec.kind = Pipeline::CreatureKind::Humanoid;
+  spec.archetype_id = find_archetype_id("troops/roman/archer");
+  ASSERT_NE(spec.archetype_id, k_invalid_archetype);
+  Render::GL::HumanoidAnimationContext anim{};
+  anim.inputs.simulation_owns_root_motion = true;
+  auto const ready = resolve_humanoid_animation_selection(spec, anim, 1U);
+  EXPECT_EQ(ready.state, AnimationStateId::Idle);
+  EXPECT_EQ(ready.clip_id, Animation::k_humanoid_attack_bow_clip);
+  EXPECT_FLOAT_EQ(ready.phase, 0.0F);
+
+  anim.inputs.time = 3.2F;
+  anim.inputs.movement_state = MovementAnimationState::Walk;
+  anim.gait.locomotion_presence = 1.0F;
+  anim.gait.cycle_phase = 0.37F;
+  auto const stepping = resolve_humanoid_animation_selection(spec, anim, 1U);
+  EXPECT_EQ(stepping.clip_id, ready.clip_id);
+  EXPECT_FLOAT_EQ(stepping.phase, 0.0F);
+  EXPECT_EQ(stepping.upper_body_overlay.mode, PlaybackLayerMode::LegsOverlay);
+  EXPECT_FLOAT_EQ(stepping.upper_body_overlay.phase, anim.gait.cycle_phase);
+  anim.inputs.weapons_slung = true;
+  EXPECT_NE(resolve_humanoid_animation_selection(spec, anim, 1U).clip_id,
+            ready.clip_id);
+}
+
 TEST(HumanoidPrepare,
      MotionSnapshotDrivenInfantryMovementChangesVisibleLowerBodyPoseOverTime) {
   EXPECT_TRUE(moving_palette_changes_over_time("troops/roman/swordsman",
@@ -2854,35 +2921,35 @@ TEST(WeaponPoseContinuity, BowsReleaseBackwardsBeforeReturningToNock) {
         return std::array{s.right_hand.x,
                           s.right_hand.y,
                           s.right_hand.z,
-                          s.left_hand.x,
-                          s.left_hand.y,
-                          s.left_hand.z,
+                          s.string_fingers.x,
+                          s.string_fingers.y,
+                          s.string_fingers.z,
                           s.shoulder_l_y_delta,
                           s.shoulder_r_y_delta,
                           s.pelvis_z_delta,
                           s.head_z_delta};
       },
-      {0.20F, 0.50F, 0.58F});
+      {0.19F, 0.35F, 0.50F, 0.58F, 0.72F, 0.88F});
   expect_pose_channel_continuity(
       [](float phase) {
         auto const s = Animation::resolve_mounted_bow_draw_pose({.draw_phase = phase});
-        return std::array{s.right_hand.forward,
-                          s.right_hand.right,
-                          s.right_hand.up,
-                          s.left_hand.forward,
-                          s.left_hand.right,
-                          s.left_hand.up,
-                          s.right_hand_world_y_offset};
+        return std::array{s.right_hand.z,
+                          s.right_hand.x,
+                          s.right_hand.y,
+                          s.string_fingers.z,
+                          s.string_fingers.x,
+                          s.string_fingers.y,
+                          s.shoulder_turn};
       },
-      {0.30F, 0.65F, 0.72F});
+      {0.19F, 0.35F, 0.50F, 0.58F, 0.72F, 0.88F});
   auto const draw = Animation::resolve_humanoid_bow_draw_pose({.draw_phase = 0.50F});
   auto const release = Animation::resolve_humanoid_bow_draw_pose({.draw_phase = 0.58F});
-  EXPECT_LT(release.left_hand.z, draw.left_hand.z);
+  EXPECT_LT(release.string_fingers.z, draw.string_fingers.z);
   auto const mounted_draw =
-      Animation::resolve_mounted_bow_draw_pose({.draw_phase = 0.65F});
+      Animation::resolve_mounted_bow_draw_pose({.draw_phase = 0.50F});
   auto const mounted_release =
-      Animation::resolve_mounted_bow_draw_pose({.draw_phase = 0.72F});
-  EXPECT_LT(mounted_release.right_hand.forward, mounted_draw.right_hand.forward);
+      Animation::resolve_mounted_bow_draw_pose({.draw_phase = 0.58F});
+  EXPECT_LT(mounted_release.string_fingers.z, mounted_draw.string_fingers.z);
 }
 
 TEST(AnimationCoreAttackPoseManifest, CombatSwordVariantOwnsReachAndBodyDrive) {
@@ -3324,13 +3391,14 @@ TEST(AnimationCoreAttackPoseManifest, HumanoidBowDrawStartsAtAimPose) {
       .shoulder_y = 1.20F,
   });
 
-  EXPECT_FLOAT_EQ(sample.left_hand.x, 0.03F);
-  EXPECT_FLOAT_EQ(sample.left_hand.y, 1.18F);
-  EXPECT_FLOAT_EQ(sample.left_hand.z, 0.40F);
-  EXPECT_FLOAT_EQ(sample.right_hand.x, 0.10F);
-  EXPECT_FLOAT_EQ(sample.right_hand.y, 1.16F);
-  EXPECT_FLOAT_EQ(sample.right_hand.z, 0.50F);
-  EXPECT_FLOAT_EQ(sample.shoulder_r_z_delta, 0.10F);
+  EXPECT_GT(sample.bow_up.z, 0.24F);
+  EXPECT_GT(sample.bow_up.y, 0.92F);
+  EXPECT_LT(sample.right_hand.y, sample.string_fingers.y);
+  EXPECT_LT(sample.string_fingers.y, 1.20F);
+  EXPECT_GT(sample.right_hand.z, 0.55F);
+  EXPECT_GT(sample.string_fingers.z, 0.25F);
+  EXPECT_GT(sample.shoulder_turn, 0.2F);
+  EXPECT_FLOAT_EQ(Animation::bow_nock_depth(0.0F), Animation::k_bow_ready_depth);
   EXPECT_FLOAT_EQ(sample.pelvis_z_delta, 0.0F);
   EXPECT_LT(sample.string_elbow_pole.y, 0.0F);
 }
@@ -3342,12 +3410,13 @@ TEST(AnimationCoreAttackPoseManifest, HumanoidBowDrawBuildsTension) {
       .shoulder_y = 1.20F,
   });
 
-  EXPECT_GT(sample.left_hand.z, 0.05F);
-  EXPECT_LT(sample.left_hand.z, 0.44F);
-  EXPECT_GT(sample.left_hand.y, 1.30F);
+  EXPECT_GT(sample.string_fingers.z, 0.05F);
+  EXPECT_LT(sample.string_fingers.z, 0.44F);
+  EXPECT_GT(sample.string_fingers.y, 1.30F);
   EXPECT_GT(sample.right_hand.z, 0.60F);
   EXPECT_LT(sample.shoulder_r_y_delta, 0.0F);
-  EXPECT_GT(sample.shoulder_r_z_delta, 0.10F);
+  EXPECT_GT(sample.shoulder_turn, 0.40F);
+  EXPECT_GT(Animation::bow_nock_depth(0.35F), 0.45F);
   EXPECT_GT(sample.neck_z_delta, 0.0F);
   EXPECT_LT(sample.pelvis_z_delta, 0.0F);
 }
@@ -3367,14 +3436,14 @@ TEST(AnimationCoreAttackPoseManifest, HumanoidBowDrawAnchorsTheStringHandAtTheFa
     float const dz = a.z - b.z;
     return std::sqrt((dx * dx) + (dy * dy) + (dz * dz));
   };
-  EXPECT_GT(travel(nocked.left_hand, full.left_hand), 0.35F);
-  EXPECT_LT(full.left_hand.z, 0.10F);
-  EXPECT_GT(full.left_hand.y, k_shoulder_y + 0.10F);
-  EXPECT_LT(full.left_hand.x, 0.0F);
+  EXPECT_GT(travel(nocked.string_fingers, full.string_fingers), 0.35F);
+  EXPECT_LT(full.string_fingers.z, 0.10F);
+  EXPECT_GT(full.string_fingers.y, k_shoulder_y + 0.10F);
+  EXPECT_LT(full.string_fingers.x, 0.0F);
   EXPECT_GT(full.right_hand.y, nocked.right_hand.y + 0.10F);
-  EXPECT_GT(full.string_elbow_pole.y, 0.0F);
+  EXPECT_LT(full.string_elbow_pole.y, 0.0F);
   EXPECT_LT(full.string_elbow_pole.z, 0.0F);
-  EXPECT_LT(loosed.left_hand.z, full.left_hand.z - 0.10F);
+  EXPECT_LT(loosed.string_fingers.z, full.string_fingers.z - 0.10F);
 }
 
 TEST(AnimationCoreAttackPoseManifest, ArcherMeleeVariantsAreDistinctBowStrikes) {
@@ -3420,13 +3489,15 @@ TEST(AnimationCoreAttackPoseManifest, HumanoidBowDrawRecoversToAimPose) {
       .shoulder_y = 1.20F,
   });
 
-  EXPECT_FLOAT_EQ(sample.left_hand.x, 0.03F);
-  EXPECT_FLOAT_EQ(sample.left_hand.y, 1.18F);
-  EXPECT_FLOAT_EQ(sample.left_hand.z, 0.40F);
-  EXPECT_FLOAT_EQ(sample.right_hand.x, 0.10F);
-  EXPECT_FLOAT_EQ(sample.right_hand.y, 1.16F);
-  EXPECT_FLOAT_EQ(sample.right_hand.z, 0.50F);
-  EXPECT_FLOAT_EQ(sample.shoulder_r_z_delta, 0.10F);
+  auto const ready = Animation::resolve_humanoid_bow_draw_pose({.shoulder_y = 1.20F});
+  EXPECT_FLOAT_EQ(sample.string_fingers.x, ready.string_fingers.x);
+  EXPECT_FLOAT_EQ(sample.string_fingers.y, ready.string_fingers.y);
+  EXPECT_FLOAT_EQ(sample.string_fingers.z, ready.string_fingers.z);
+  EXPECT_FLOAT_EQ(sample.right_hand.x, ready.right_hand.x);
+  EXPECT_FLOAT_EQ(sample.right_hand.y, ready.right_hand.y);
+  EXPECT_FLOAT_EQ(sample.right_hand.z, ready.right_hand.z);
+  EXPECT_FLOAT_EQ(sample.shoulder_turn, ready.shoulder_turn);
+  EXPECT_FLOAT_EQ(Animation::bow_nock_depth(1.0F), 0.0F);
   EXPECT_NEAR(sample.head_z_delta, 0.0F, 0.0001F);
 }
 
@@ -3536,9 +3607,9 @@ TEST(AnimationCoreHoldPoseManifest, SpearBraceOwnsBodyReadinessDeltas) {
   EXPECT_FLOAT_EQ(sample.head_y_delta, -0.01F);
 }
 
-TEST(AnimationCoreHoldPoseManifest, BowReadyAndSwordShieldCarryExposeStableTargets) {
+TEST(AnimationCoreHoldPoseManifest, BowRestAndSwordShieldCarryExposeStableTargets) {
   auto const bow = Animation::resolve_humanoid_held_pose({
-      .kind = Animation::HumanoidHeldPoseKind::BowReady,
+      .kind = Animation::HumanoidHeldPoseKind::BowRest,
       .shoulder_y = 1.20F,
   });
   auto const shield_moving = Animation::resolve_humanoid_held_pose({
@@ -3554,10 +3625,10 @@ TEST(AnimationCoreHoldPoseManifest, BowReadyAndSwordShieldCarryExposeStableTarge
   });
 
   EXPECT_FALSE(bow.spear_grip.active());
-  EXPECT_FLOAT_EQ(bow.right_hand.z, 0.62F);
-  EXPECT_FLOAT_EQ(bow.left_hand.y, 1.17F);
-  EXPECT_FLOAT_EQ(bow.shoulder_r_z_delta, 0.11F);
-  EXPECT_FLOAT_EQ(bow.head_y_delta, -0.01F);
+  EXPECT_GT(bow.right_hand.x, 0.30F);
+  EXPECT_GT(bow.right_hand.z, 0.20F);
+  EXPECT_LT(bow.right_hand.y, 0.90F);
+  EXPECT_LT(bow.left_hand.y, bow.right_hand.y);
   EXPECT_GT(bow.right_hand.x, bow.left_hand.x);
   EXPECT_LT(bow.right_hand.y, 1.20F);
   EXPECT_LT(bow.left_hand.y, 1.20F);
@@ -4329,17 +4400,16 @@ TEST(AnimationCoreAttackPoseManifest, MountedBowDrawOwnsDrawHandCurve) {
       .draw_phase = 1.0F,
   });
 
-  EXPECT_FLOAT_EQ(prepare.left_hand.forward, 0.38F);
-  EXPECT_NEAR(prepare.right_hand.forward, 0.19F, 0.0001F);
-  EXPECT_NEAR(prepare.right_hand.right, 0.09F, 0.0001F);
-  EXPECT_NEAR(prepare.right_hand.up, 0.43F, 0.0001F);
-  EXPECT_NEAR(prepare.right_hand_world_y_offset, -0.0075F, 0.0001F);
-  EXPECT_FLOAT_EQ(hold.right_hand.forward, 0.04F);
-  EXPECT_FLOAT_EQ(hold.right_hand.right, 0.16F);
-  EXPECT_FLOAT_EQ(hold.right_hand.up, 0.46F);
-  EXPECT_FLOAT_EQ(recover.right_hand.forward, 0.34F);
-  EXPECT_NEAR(recover.right_hand_world_y_offset, -0.015F, 0.0001F);
-  EXPECT_STREQ(recover.debug_label, "bow_draw");
+  auto const ready = Animation::resolve_mounted_bow_draw_pose({0.0F});
+  EXPECT_LT(hold.bow_up.x, -0.4F);
+  EXPECT_GT(hold.bow_up.y, 0.8F);
+  EXPECT_GT(hold.right_hand.z, 0.60F);
+  EXPECT_LT(hold.string_fingers.z, 0.05F);
+  EXPECT_LT(hold.string_fingers.x, 0.0F);
+  EXPECT_GT(prepare.string_fingers.z, hold.string_fingers.z + 0.30F);
+  EXPECT_FLOAT_EQ(recover.string_fingers.z, ready.string_fingers.z);
+  EXPECT_FLOAT_EQ(recover.right_hand.y, ready.right_hand.y);
+  EXPECT_FLOAT_EQ(recover.shoulder_turn, ready.shoulder_turn);
 }
 
 TEST(AnimationCoreAttackPoseManifest, MountedWeaponCurvesStayContinuousAndSeated) {
@@ -4351,6 +4421,9 @@ TEST(AnimationCoreAttackPoseManifest, MountedWeaponCurvesStayContinuousAndSeated
     return std::sqrt(forward * forward + right * right + up * up);
   };
 
+  auto hand_distance = [](Animation::PoseVec3 a, Animation::PoseVec3 b) {
+    return std::hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  };
   auto previous_sword = Animation::resolve_mounted_sword_strike_pose({0.0F});
   auto previous_spear = Animation::resolve_mounted_spear_thrust_pose({0.0F});
   auto previous_bow = Animation::resolve_mounted_bow_draw_pose({0.0F});
@@ -4364,13 +4437,14 @@ TEST(AnimationCoreAttackPoseManifest, MountedWeaponCurvesStayContinuousAndSeated
         << "sword phase=" << phase;
     EXPECT_LT(distance(previous_spear.right_hand, spear.right_hand), 0.08F)
         << "spear phase=" << phase;
-    EXPECT_LT(distance(previous_bow.right_hand, bow.right_hand), 0.08F)
+    EXPECT_LT(hand_distance(previous_bow.string_fingers, bow.string_fingers), 0.055F)
+        << "string phase=" << phase;
+    EXPECT_LT(hand_distance(previous_bow.right_hand, bow.right_hand), 0.035F)
         << "bow phase=" << phase;
     EXPECT_GT(sword.right_hand.up, 0.05F) << "sword phase=" << phase;
     EXPECT_LT(spear.right_hand.forward, 0.80F) << "spear phase=" << phase;
-    EXPECT_GT(bow.left_hand.up, 0.35F) << "bow phase=" << phase;
-    EXPECT_GT(bow.right_hand.up + bow.right_hand_world_y_offset, 0.35F)
-        << "bow phase=" << phase;
+    EXPECT_GT(bow.string_fingers.y, -0.15F) << "bow phase=" << phase;
+    EXPECT_GT(bow.right_hand.y, -0.15F) << "bow phase=" << phase;
 
     previous_sword = sword;
     previous_spear = spear;
@@ -13368,10 +13442,15 @@ auto sword_bearer_clip_frames()
   auto const& recipe =
       Render::Humanoid::humanoid_bake_recipe(Render::Humanoid::BakeProfile::SwordReady);
   auto const never_played_with_a_shield = [](std::string_view clip) {
+    // The string hand cannot carry a shield during bow locomotion.
+    if (clip.ends_with("_bow")) {
+      return true;
+    }
     for (std::string_view const prefix : {"attack_spear",
                                           "rpg_spear",
                                           "hold_spear",
                                           "attack_bow",
+                                          "rpg_bow",
                                           "hold_bow",
                                           "idle_bow",
                                           "riding_bow",

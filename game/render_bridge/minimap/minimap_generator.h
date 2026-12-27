@@ -1,15 +1,16 @@
 #pragma once
 
 #include <QImage>
+#include <QSize>
 
 #include <cstdint>
-#include <memory>
-#include <utility>
 
 #include "../../map/map_definition.h"
 #include "minimap_projection.h"
 
-class QPainter;
+namespace Game::Map {
+class TerrainHeightMap;
+}
 
 namespace Game::Map::Minimap {
 
@@ -24,6 +25,8 @@ public:
     float pixels_per_tile = 2.0F;
     int max_image_dimension = 512;
     StructureBake structure_bake = StructureBake::All;
+    // How much finer than the result the picture is painted before it is reduced.
+    int supersampling = 2;
 
     Config() = default;
   };
@@ -31,42 +34,20 @@ public:
   MinimapGenerator();
   explicit MinimapGenerator(const Config& config);
 
-  [[nodiscard]] auto generate(const MapDefinition& map_def) -> QImage;
+  // `ground` is the land of the running match. Without it the land is worked out
+  // from the definition, which is slower.
+  [[nodiscard]] auto generate(const MapDefinition& map_def,
+                              const TerrainHeightMap* ground = nullptr) -> QImage;
 
 private:
   Config m_config;
 
-  [[nodiscard]] auto pixels_per_tile_for(const GridDefinition& grid) const -> float;
+  // The longer side of the turned map gets what the longer side of the grid would.
+  [[nodiscard]] auto image_size_for(const GridDefinition& grid) const -> QSize;
 
-  void render_roads(QImage& image,
-                    const MapDefinition& map_def,
-                    const MinimapProjection& projection);
-  void render_bridges(QImage& image,
-                      const MapDefinition& map_def,
-                      const MinimapProjection& projection);
-  void render_fords(QImage& image,
-                    const MapDefinition& map_def,
-                    const MinimapProjection& projection);
-  void render_undead_zones(QImage& image,
-                           const MapDefinition& map_def,
-                           const MinimapProjection& projection);
-  void render_world_props(QImage& image,
-                          const MapDefinition& map_def,
-                          const MinimapProjection& projection);
-  void render_structures(QImage& image,
-                         const MapDefinition& map_def,
-                         const MinimapProjection& projection);
-
-  static void draw_road_segment(
-      QPainter& painter, float x1, float y1, float x2, float y2, float width);
-  static void draw_fortress_icon(QPainter& painter,
-                                 float cx,
-                                 float cy,
-                                 float size,
-                                 const QColor& fill,
-                                 const QColor& border);
-
-  [[nodiscard]] static auto terrain_feature_color(TerrainType type) -> QColor;
+  void draw_structures(QImage& image,
+                       const MapDefinition& map_def,
+                       const MinimapProjection& projection) const;
 };
 
 } // namespace Game::Map::Minimap

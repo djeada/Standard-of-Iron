@@ -178,6 +178,18 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
   graph_output.trunk_give_degrees = trunk_give;
   graph_output.trunk_turn_degrees =
       soldier_render_anim.astride ? s.seat->turn_degrees : 0.0F;
+  // Aim the whole upper body about the hips. Rotating either arm on its
+  // own would pull the hand off the string or break the cheek anchor.
+  auto const& selection = *graph_output.humanoid_selection;
+  if (Animation::is_humanoid_bow_shot_clip(
+          selection.clip_id.value_or(Animation::k_unmapped_clip))) {
+    float const lift = std::clamp(
+        std::min(selection.phase, 1.0F - selection.phase) / 0.30F, 0.0F, 1.0F);
+    // bend_trunk distributes 70% to the spine and chest, then the rest
+    // to the neck and head. The shoulders should take the full aim angle.
+    graph_output.trunk_give_degrees[1] -=
+        anim_ctx.inputs.bow_pitch_degrees * lift * lift * (3.0F - 2.0F * lift) / 0.70F;
+  }
   advance_soldier_full_body(sc, persistent, graph_output);
   apply_soldier_transition_link(sc, persistent, graph_output, anim_ctx);
   advance_soldier_overlay(sc, persistent, dodging, anim_ctx, graph_output);

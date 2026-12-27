@@ -190,6 +190,11 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
     for (float x : {-0.47F, 0.47F}) {
       Motif::add_roman_tripod_fire(desc, set.at(x, 1.04F, 0.8F), 0.94F);
     }
+    if (!damaged) {
+      for (float corner : {-0.60F, 0.60F}) {
+        Motif::add_roman_tripod_fire(desc, {corner, deck_top, corner}, 0.94F);
+      }
+    }
   }
   return desc;
 }

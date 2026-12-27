@@ -5,9 +5,9 @@ import ".." as Design
 ProgressBar {
     id: control
 
-    property color fillColor: Design.Theme.accent
+    property color fillColor: Design.Theme.rubric
 
-    // What the bar is counting, lettered over the metal when the bar is tall enough to carry it.
+    // What the bar is counting, lettered over it when it is tall enough.
     property string label: ""
 
     property real animatedPosition: control.visualPosition
@@ -21,12 +21,8 @@ ProgressBar {
         }
     }
 
-    // A channel cut into the plate, filled like poured metal.
-    background: Design.IronPlate {
-        fill: Design.Theme.backgroundDeep
-        recessed: true
-        grain: 0
-        chamfer: 0
+    background: Rectangle {
+        color: Design.Theme.washLit
     }
 
     contentItem: Item {
@@ -35,29 +31,19 @@ ProgressBar {
             height: parent.height
             visible: width > 0
 
-            gradient: Gradient {
-                GradientStop {
-                    position: 0
-                    color: Design.Theme.sheenTop(control.fillColor)
-                }
-
-                GradientStop {
-                    position: 1
-                    color: Design.Theme.sheenBottom(control.fillColor)
-                }
-            }
+            color: control.fillColor
         }
 
         Text {
             anchors.centerIn: parent
             visible: control.label.length > 0
             text: control.label
-            color: Design.Theme.textPrimary
+            color: Design.Theme.limewash
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
             font.weight: Design.Typography.bold
             style: Text.Outline
-            styleColor: Design.Theme.backgroundDeep
+            styleColor: Design.Theme.limewashEdge
         }
     }
 }

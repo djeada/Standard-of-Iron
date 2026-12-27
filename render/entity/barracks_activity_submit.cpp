@@ -11,15 +11,16 @@
 #include "game/core/component.h"
 #include "render/entity/ambient_visibility.h"
 #include "render/entity/building_archetype_desc.h"
+#include "render/entity/building_extrusion.h"
 #include "render/entity/building_render_common.h"
 #include "render/entity/building_state.h"
 #include "render/entity/civilian_actor.h"
 #include "render/entity/home_activity.h"
 #include "render/entity/registry.h"
+#include "render/frame/fire.h"
 #include "render/frame/local_lighting.h"
 #include "render/frame/submitter.h"
 #include "render/geom/primitives.h"
-#include "render/geom/transforms.h"
 
 namespace Render::GL {
 
@@ -37,14 +38,23 @@ constexpr int k_recruits = k_rows * k_columns;
 constexpr float k_row_spacing = 0.62F;
 constexpr float k_column_spacing = 0.66F;
 constexpr int k_clumsy_recruit = 3;
-constexpr float k_parade_floor = 0.077F;
+namespace Smithy = BarracksSmithy;
 
-const QVector3D k_forge_offset{-0.34F, 0.0F, 0.02F};
-const QVector3D k_anvil_offset{0.16F, 0.0F, -0.10F};
-const QVector3D k_smith_offset{0.16F, 0.0F, -0.50F};
-const QVector3D k_barrel_offset{0.52F, 0.0F, 0.12F};
-constexpr float k_forge_top = 0.36F;
-constexpr float k_anvil_top = 0.37F;
+// A leather bag between two boards, drawn out to the nozzle that points at the fire.
+auto bellows() -> Mesh* {
+  static const BuildingOutline k_plan{{-1.0F, -0.55F},
+                                      {-0.60F, -1.0F},
+                                      {0.0F, -0.92F},
+                                      {0.52F, -0.34F},
+                                      {1.0F, -0.16F},
+                                      {1.0F, 0.16F},
+                                      {0.52F, 0.34F},
+                                      {0.0F, 0.92F},
+                                      {-0.60F, 1.0F},
+                                      {-1.0F, 0.55F}};
+  static auto* mesh = building_extrusion_mesh(k_plan, 1, {0.19F, 0.07F, 0.12F}, 0.0F);
+  return mesh;
+}
 
 auto roll(std::uint32_t seed, std::uint32_t salt) -> float {
   return static_cast<float>(ambient_hash(seed ^ (salt * 0x9e3779b9U)) & 0xffffU) /
@@ -195,38 +205,27 @@ void draw_forge_fire(const DrawContext& ctx,
                      const BarracksGrounds& grounds,
                      float heat,
                      float strike_phase) {
-  Mesh* const cone = get_unit_cone();
   Mesh* const cube = get_unit_cube();
   const float time = ctx.animation_time;
   const QVector3D hearth =
-      grounds.smithy_centre + k_forge_offset + QVector3D(0.0F, k_forge_top, 0.0F);
-  for (int tongue = 0; tongue < 4; ++tongue) {
-    const float offset = static_cast<float>(tongue) * 1.7F;
-    const float flick =
-        0.80F + 0.14F * std::sin(time * (6.1F + static_cast<float>(tongue)) + offset) +
-        0.06F * std::sin(time * 12.3F + offset * 1.9F);
-    const QVector3D base =
-        hearth + QVector3D(std::cos(offset) * 0.06F, 0.0F, std::sin(offset) * 0.05F);
-    const QVector3D tip = base + QVector3D(std::sin(time * 2.7F + offset) * 0.03F,
-                                           (0.22F + 0.20F * heat) * flick,
-                                           0.0F);
-    out.mesh(cone,
-             ctx.model * Render::Geom::cone_from_to(base, tip, 0.075F),
-             (tongue % 2) == 0 ? QVector3D(1.0F, 0.80F, 0.30F)
-                               : QVector3D(0.98F, 0.45F, 0.10F),
-             nullptr,
-             1.0F);
-  }
+      grounds.smithy_centre + Smithy::k_forge + QVector3D(0.0F, Smithy::k_hearth, 0.0F);
+  out.building_flame(
+      ctx.model.map(hearth),
+      Fire::k_light,
+      ctx.model.mapVector(QVector3D(0.0F, 0.13F + (0.07F * heat), 0.0F)).length(),
+      1.0F,
+      time);
 
   const float pump = 0.5F + 0.5F * std::sin(time * (2.2F + 2.0F * heat));
-  QMatrix4x4 bellows;
-  bellows.translate(grounds.smithy_centre + k_forge_offset +
-                    QVector3D(-0.02F, 0.20F + 0.035F * pump, 0.30F));
-  bellows.scale(0.085F, 0.035F + 0.035F * pump, 0.13F);
-  out.mesh(cube, ctx.model * bellows, QVector3D(0.36F, 0.24F, 0.16F), nullptr, 1.0F);
+  const float half_height = 0.045F + (0.045F * pump);
+  QMatrix4x4 bag;
+  bag.translate(grounds.smithy_centre + Smithy::k_bellows +
+                QVector3D(0.0F, half_height, 0.0F));
+  bag.scale(0.19F, half_height, 0.12F);
+  out.mesh(bellows(), ctx.model * bag, QVector3D(0.36F, 0.24F, 0.16F), nullptr, 1.0F);
 
-  const QVector3D anvil =
-      grounds.smithy_centre + k_anvil_offset + QVector3D(0.0F, k_anvil_top, 0.0F);
+  const QVector3D anvil = grounds.smithy_centre + Smithy::k_anvil +
+                          QVector3D(0.0F, Smithy::k_anvil_face, 0.0F);
   const float glow = 0.70F + 0.30F * std::sin(time * 1.3F);
   QMatrix4x4 bar;
   bar.translate(anvil + QVector3D(0.0F, 0.012F, 0.0F));
@@ -261,13 +260,14 @@ void draw_forge_fire(const DrawContext& ctx,
 
   Render::LocalLight light;
   light.position = ctx.model.map(hearth + QVector3D(0.0F, 0.25F, 0.0F));
-  light.color = QVector3D(1.0F, 0.56F, 0.24F);
+  light.color = Fire::k_light;
   light.radius = 5.5F + 1.5F * heat;
   light.intensity = (0.55F + 0.55F * heat) * (0.92F + 0.05F * std::sin(time * 7.1F) +
                                               0.03F * std::sin(time * 13.0F));
   out.local_light(light);
 
-  out.hearth_smoke(ctx.model.map(hearth + QVector3D(0.0F, 0.72F, 0.0F)),
+  out.hearth_smoke(ctx.model.map(grounds.smithy_centre + Smithy::k_forge +
+                                 QVector3D(0.0F, Smithy::k_flue_top + 0.10F, 0.0F)),
                    QVector3D(0.34F, 0.33F, 0.33F),
                    0.80F + 0.35F * heat,
                    0.70F + 0.30F * heat,
@@ -276,7 +276,7 @@ void draw_forge_fire(const DrawContext& ctx,
   const float quench = fract(time / 17.0F);
   if (quench > 0.82F) {
     const float burst = std::sin((quench - 0.82F) / 0.18F * k_pi);
-    out.hearth_smoke(ctx.model.map(grounds.smithy_centre + k_barrel_offset +
+    out.hearth_smoke(ctx.model.map(grounds.smithy_centre + Smithy::k_tub +
                                    QVector3D(0.0F, 0.34F, 0.0F)),
                      QVector3D(0.92F, 0.93F, 0.95F),
                      0.55F,
@@ -442,8 +442,8 @@ void submit_barracks_activity(const DrawContext& ctx,
   if (crew.valid()) {
     begin_civilian_actors();
     const std::uint32_t seed = ambient_hash(owner * 3266489917U + 9U);
-    const QVector3D smith_local = grounds.smithy_centre + k_smith_offset;
-    const QVector3D anvil_local = grounds.smithy_centre + k_anvil_offset;
+    const QVector3D smith_local = grounds.smithy_centre + Smithy::k_smith;
+    const QVector3D anvil_local = grounds.smithy_centre + Smithy::k_anvil;
     const QVector3D world = ctx.model.map(smith_local);
     Stance stance;
     stance.clip = Animation::k_humanoid_construct_hammer_clip;

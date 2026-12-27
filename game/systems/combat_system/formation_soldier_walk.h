@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
+#include <optional>
 #include <vector>
 
 #include "../../core/component.h"
@@ -52,6 +53,8 @@ struct SlotWalk {
   bool position_is_authored{false};
   bool walking_to_work_posts{false};
   bool worker{false};
+  // The head of the company may already be on the walk above him.
+  std::optional<PlanarPoint> stair_foot;
   Pathfinding::Passability passability{Pathfinding::Passability::Light};
   HillFooting footing;
   float delta_time{0.0F};

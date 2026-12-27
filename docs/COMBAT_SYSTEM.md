@@ -81,6 +81,12 @@ Two blocks of infantry can fight as soon as their fronts meet. In melee,
 a wall or closed gate can still separate them. Ranged weapons have an outer
 reach and may also have a minimum range. A volley can cross a wall.
 
+To post archers on a friendly wall, select the company and right-click the
+stretch you want it to defend. The company finds a stair or ladder and
+lines up around the spot you chose. You can give another company its order
+while the first is still approaching. Each reserves space on the boards.
+If the walk is full, the extra companies wait below.
+
 Suppose you order swordsmen and archers to attack a unit inside a fort.
 [`apply_attack()`](../game/command/command_unit_orders.cpp) splits the
 selection by access. The archers keep the original target. For each melee
@@ -131,12 +137,12 @@ actually loses to an unblocked hit. A 40-damage strike on an enemy with
 healers and philosophers give none. Commanders have their own
 [progression](#merchants-and-training).
 
-At [500 XP](../game/core/component_core.h) the squad becomes a veteran.
+At [5,000 XP](../game/core/component_core.h) the squad becomes a veteran.
 Maximum health rises by 15% and regular attacks deal 10% more damage.
 Current health scales proportionally, so a half-wounded squad stays half
 wounded. Splitting a squad preserves rank and experience in both halves.
-Roman swordsmen can also earn the first rank by surviving two battles and
-the second by surviving four. The first rank applies once whichever way
+Roman swordsmen can also earn the first rank by surviving 20 battles and
+the second by surviving 40. The first rank applies once whichever way
 they earn it.
 
 Look for a gold double chevron at promotion, then red crests on Roman
@@ -279,6 +285,17 @@ weapons, rolling, a hard interruption or giving back control ends the chain.
 AI commanders can use the same chains. Watch the trails grow stronger
 as hits accumulate. Bow commanders take longer draws against stationary
 targets, shoot quickly at moving targets and retreat when pressed.
+
+### Shooting a bow
+
+Hold the primary attack button to draw. The ring around the reticle fills
+as the bow comes up. Release to shoot immediately. A quick shot trades
+power and accuracy for speed. For a steady shot, wait for the release
+prompt. Press guard before releasing to cancel the draw.
+
+You have two seconds at full draw before fatigue starts to widen your
+aim. The ring then counts down to six seconds, when the commander lowers
+the bow. Let go and press again to draw a fresh arrow.
 
 ### Where a blow lands
 

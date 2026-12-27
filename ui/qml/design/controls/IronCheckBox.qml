@@ -40,16 +40,13 @@ CheckBox {
         onPressed: Design.UiSound.warning()
     }
 
-    indicator: Design.IronPlate {
+    indicator: Design.IronWell {
         x: control.mirrored ? control.width - width - control.rightPadding : control.leftPadding
         y: (control.height - height) / 2
         implicitWidth: Design.Metrics.iconSmall
         implicitHeight: Design.Metrics.iconSmall
-        recessed: true
-        grain: 0
-        chamfer: 2
-        fill: control.hovered && control.interactive ? Design.Theme.panelLeather : Design.Theme.backgroundDeep
-        edge: control.showFocusRing ? Design.Theme.focus : Design.Theme.textDisabled
+        color: control.hovered && control.interactive ? Design.Theme.wash : "transparent"
+        edge: control.showFocusRing ? Design.Theme.focus : Design.Theme.inkFaint
         edgeWidth: control.showFocusRing ? Design.Metrics.borderFocus : Design.Metrics.borderThin
 
         Text {
@@ -57,7 +54,7 @@ CheckBox {
             opacity: control.checked ? 1 : 0
             scale: control.checked ? 1 : 0.4
             text: "✓"
-            color: control.interactive ? Design.Theme.accent : Design.Theme.textDisabled
+            color: control.interactive ? Design.Theme.rubric : Design.Theme.inkFaint
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
             font.weight: Design.Typography.bold
@@ -82,7 +79,7 @@ CheckBox {
         rightPadding: control.indicator && control.mirrored ? control.indicator.width + control.spacing : 0
         horizontalAlignment: control.mirrored ? Text.AlignRight : Text.AlignLeft
         text: control.text
-        color: control.interactive ? Design.Theme.textPrimary : Design.Theme.textDisabled
+        color: control.interactive ? Design.Theme.ink : Design.Theme.inkFaint
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.label
         verticalAlignment: Text.AlignVCenter

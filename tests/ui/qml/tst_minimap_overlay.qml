@@ -46,7 +46,7 @@ TestCase {
             }];
         compare(find_all(overlay, "allyCallMarker").length, 2, "one pin per live call");
         var pin = find_all(overlay, "allyCallMarker").filter(function (p) {
-                return p.attack;
+                return p.pin.kind === "attack";
             })[0];
         compare(pin.x, overlay.mapX(0.25));
         compare(pin.y, overlay.mapY(0.75));

@@ -96,17 +96,8 @@ TestCase {
                 "tag": "IronHotkeyLabel",
                 "qml": "IronHotkeyLabel { text: \"Q\" }"
             }, {
-                "tag": "IronUnitCard",
-                "qml": "IronUnitCard { unitName: \"Spearmen\" }"
-            }, {
-                "tag": "IronCommandButton",
-                "qml": "IronCommandButton {}"
-            }, {
                 "tag": "IronVectorIcon",
                 "qml": "IronVectorIcon { iconId: \"repair\" }"
-            }, {
-                "tag": "IronActivityIcon",
-                "qml": "IronActivityIcon { activity: \"chop_wood\" }"
             }, {
                 "tag": "IronOutcomeOverlay",
                 "qml": "IronOutcomeOverlay {}"
@@ -122,9 +113,6 @@ TestCase {
             }, {
                 "tag": "IronCheckBox",
                 "qml": "IronCheckBox { text: \"Reduced motion\" }"
-            }, {
-                "tag": "IronSelectionSummary",
-                "qml": "IronSelectionSummary {}"
             }, {
                 "tag": "IronSpotlight",
                 "qml": "IronSpotlight {}"
@@ -258,10 +246,25 @@ TestCase {
         header.destroy();
     }
 
-    function test_a_picked_row_is_leather_not_red() {
+    function test_a_question_dims_what_is_behind_it_without_hiding_it() {
+        var host = Qt.createQmlObject('import QtQuick 2.15; import QtQuick.Controls 2.15; import StandardOfIron.Design 1.0 as Design; Item { width: 640; height: 480; property alias dialog: question; readonly property Item above: Overlay.overlay; Design.IronDialog { id: question } }', testCase, "dialogHost");
+        verify(host !== null);
+        host.dialog.open();
+        tryCompare(host.dialog, "opened", true);
+        var shades = Array.from(host.above.children).filter(function (item) {
+                return item.color !== undefined;
+            });
+        compare(shades.length, 1, "an open question lays one shade over the screen");
+        var cover = shades[0].color.a * shades[0].opacity;
+        verify(cover > 0.4 && cover < 0.8, "the shade covers " + cover + " of the battle behind the question");
+        host.dialog.close();
+        host.destroy();
+    }
+
+    function test_a_picked_row_differs_from_the_rest_and_from_an_order() {
         verify(!Qt.colorEqual(Theme.rowColor(true, false), Theme.rowColor(false, false)), "a picked row looks like the rest");
         verify(!Qt.colorEqual(Theme.rowColor(false, true), Theme.rowColor(false, false)), "hovering a row shows nothing");
-        verify(!Qt.colorEqual(Theme.rowColor(true, false), Theme.selection), "selection borrowed the colour of the order to march");
+        verify(!Qt.colorEqual(Theme.rowColor(true, false), Theme.pigment), "selection borrowed the colour of the order to march");
     }
 
     function test_a_panel_can_pass_wheel_input_without_passing_clicks() {

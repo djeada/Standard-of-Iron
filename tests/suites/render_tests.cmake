@@ -45,6 +45,7 @@ add_executable(
     render/building_archetype_desc_test.cpp
     render/building_battlements_test.cpp
     render/building_blocks_test.cpp
+    render/building_extrusion_test.cpp
     render/farm_activity_test.cpp
     render/farm_field_test.cpp
     render/snowy_biome_dressing_test.cpp

@@ -1,5 +1,7 @@
 #include "render/entity/building_archetype_desc.h"
 
+#include <QtMath>
+
 #include <algorithm>
 #include <cmath>
 #include <initializer_list>
@@ -9,6 +11,7 @@
 
 #include "render/entity/building_blocks.h"
 #include "render/entity/building_decay.h"
+#include "render/entity/building_extrusion.h"
 #include "render/frame/material_classification.h"
 #include "render/geom/primitives.h"
 #include "render/geom/shared_geometry_cache.h"
@@ -139,6 +142,14 @@ auto building_material(const BuildingPartDesc& part) -> int {
              : k_building_material_stone;
 }
 
+constexpr float k_worn_edge = 0.012F;
+
+auto is_masonry(int material) -> bool {
+  return material == k_building_material_stone ||
+         material == k_building_material_limewash ||
+         material == k_building_material_ceramic;
+}
+
 auto turned_box_model(const BuildingPartDesc& part) -> QMatrix4x4 {
   QMatrix4x4 model;
   model.translate(part.point_a);
@@ -168,7 +179,8 @@ auto block_of(const BuildingPartDesc& part) -> BuildingBlock {
 void add_part_to_builder(RenderArchetypeBuilder& builder,
                          const BuildingPartDesc& part,
                          const QVector3D& color,
-                         Mesh* box) {
+                         Mesh* box,
+                         bool distant) {
   const auto mesh = [&](Mesh* geometry, const QMatrix4x4& model) {
     if (part.palette_slot == k_render_archetype_fixed_color_slot) {
       builder.add_mesh(geometry,
@@ -199,6 +211,23 @@ void add_part_to_builder(RenderArchetypeBuilder& builder,
     break;
   case BuildingPartKind::TaperedBox:
     mesh(tapered_box_mesh(part.taper), turned_box_model(part));
+    break;
+  case BuildingPartKind::Extrusion:
+    mesh(building_extrusion_mesh(part.outline,
+                                 part.axis,
+                                 part.point_b,
+                                 is_masonry(part.material_id) ? k_worn_edge : 0.0F,
+                                 part.mitre),
+         turned_box_model(part));
+    break;
+  case BuildingPartKind::Cloth: {
+    QMatrix4x4 model;
+    model.translate(part.point_a);
+    mesh(building_sheet_mesh(part.sheet, {}, distant), model);
+    break;
+  }
+  case BuildingPartKind::Water:
+    mesh(part.mesh_source(), box_local_model(part.point_a, part.point_b));
     break;
   case BuildingPartKind::AxialMesh:
     mesh(part.mesh_source(),
@@ -235,6 +264,10 @@ void add_part_to_builder(RenderArchetypeBuilder& builder,
                                  part.material);
     break;
   }
+}
+
+auto edges_of(BuildingSheet& sheet) -> std::array<QVector3D*, 4> {
+  return {&sheet.back_from, &sheet.back_to, &sheet.front_from, &sheet.front_to};
 }
 
 struct StandingPart {
@@ -417,6 +450,35 @@ void BuildingArchetypeDesc::add_axial_mesh(BuildingMeshSource& source,
   m_parts.push_back(std::move(part));
 }
 
+void BuildingArchetypeDesc::add_water(BuildingMeshSource& source,
+                                      const QVector3D& middle,
+                                      float half_x,
+                                      float half_z,
+                                      const QVector3D& floor,
+                                      BuildingStateMask states,
+                                      std::source_location origin) {
+  auto part = make_part(
+      BuildingPartKind::Water, middle, {half_x, 0.001F, half_z}, states, origin);
+  part.mesh_source = &source;
+  part.material_id = k_building_material_water;
+  part.color = floor;
+  m_parts.push_back(std::move(part));
+}
+
+void BuildingArchetypeDesc::add_palette_axial_mesh(BuildingMeshSource& source,
+                                                   const QVector3D& start,
+                                                   const QVector3D& end,
+                                                   float radius,
+                                                   std::uint8_t palette_slot,
+                                                   BuildingStateMask states,
+                                                   std::source_location origin) {
+  auto part = make_part(BuildingPartKind::AxialMesh, start, end, states, origin);
+  part.mesh_source = &source;
+  part.palette_slot = palette_slot;
+  part.radius = radius;
+  m_parts.push_back(std::move(part));
+}
+
 void BuildingArchetypeDesc::add_palette_cylinder(const QVector3D& start,
                                                  const QVector3D& end,
                                                  float radius,
@@ -429,14 +491,171 @@ void BuildingArchetypeDesc::add_palette_cylinder(const QVector3D& start,
   m_parts.push_back(std::move(part));
 }
 
+auto BuildingArchetypeDesc::make_extrusion(const BuildingOutline& outline,
+                                           const ExtrusionRun& run,
+                                           BuildingStateMask states,
+                                           std::source_location origin) const
+    -> BuildingPartDesc {
+  QVector2D low = outline.front();
+  QVector2D high = low;
+  for (const QVector2D& point : outline) {
+    low = {std::min(low.x(), point.x()), std::min(low.y(), point.y())};
+    high = {std::max(high.x(), point.x()), std::max(high.y(), point.y())};
+  }
+  const QVector2D middle = (low + high) * 0.5F;
+  const QVector2D half = (high - low) * 0.5F;
+  const ExtrusionAxes axes = extrusion_axes(run.axis);
+  QVector3D center;
+  QVector3D reach;
+  center[axes.across] = middle.x();
+  center[axes.up] = middle.y();
+  center[axes.along] = (run.from + run.to) * 0.5F;
+  reach[axes.across] = half.x();
+  reach[axes.up] = half.y();
+  reach[axes.along] = std::abs(run.to - run.from) * 0.5F;
+  auto part = make_part(BuildingPartKind::Extrusion, center, reach, states, origin);
+  part.axis = run.axis;
+  part.mitre = run.mitre;
+  part.outline.reserve(outline.size());
+  for (const QVector2D& point : outline) {
+    part.outline.push_back((point - middle) / half);
+  }
+  return part;
+}
+
+void BuildingArchetypeDesc::add_extrusion(const BuildingOutline& outline,
+                                          const ExtrusionRun& run,
+                                          const QVector3D& color,
+                                          BuildingStateMask states,
+                                          std::source_location origin) {
+  auto part = make_extrusion(outline, run, states, origin);
+  part.color = color;
+  m_parts.push_back(std::move(part));
+}
+
+void BuildingArchetypeDesc::add_palette_extrusion(const BuildingOutline& outline,
+                                                  const ExtrusionRun& run,
+                                                  std::uint8_t palette_slot,
+                                                  BuildingStateMask states,
+                                                  std::source_location origin) {
+  auto part = make_extrusion(outline, run, states, origin);
+  part.palette_slot = palette_slot;
+  m_parts.push_back(std::move(part));
+}
+
+auto BuildingArchetypeDesc::make_cloth(const BuildingSheet& sheet,
+                                       BuildingStateMask states,
+                                       std::source_location origin) const
+    -> BuildingPartDesc {
+  const auto [middle, half] = building_sheet_bounds(sheet);
+  auto part = make_part(BuildingPartKind::Cloth, middle, half, states, origin);
+  part.material_id = k_building_material_cloth;
+  part.sheet = sheet;
+  for (QVector3D* edge : edges_of(part.sheet)) {
+    *edge -= middle;
+  }
+  return part;
+}
+
+void BuildingArchetypeDesc::add_cloth(const BuildingSheet& sheet,
+                                      const QVector3D& dye,
+                                      BuildingStateMask states,
+                                      std::source_location origin) {
+  auto part = make_cloth(sheet, states, origin);
+  part.color = dye;
+  m_parts.push_back(std::move(part));
+}
+
+void BuildingArchetypeDesc::add_palette_cloth(const BuildingSheet& sheet,
+                                              std::uint8_t palette_slot,
+                                              BuildingStateMask states,
+                                              std::source_location origin) {
+  auto part = make_cloth(sheet, states, origin);
+  part.palette_slot = palette_slot;
+  m_parts.push_back(std::move(part));
+}
+
 void BuildingArchetypeDesc::scale_uniformly(float factor) {
   for (auto& part : m_parts) {
+    for (QVector3D* edge : edges_of(part.sheet)) {
+      *edge *= factor;
+    }
+    for (float* length :
+         {&part.sheet.sag, &part.sheet.droop, &part.sheet.fall, &part.sheet.ripple}) {
+      *length *= factor;
+    }
     part.point_a *= factor;
     part.point_b *= factor;
     part.radius *= factor;
   }
+  for (auto& fire : m_fires) {
+    fire.at *= factor;
+    fire.radius *= factor;
+  }
   for (auto& piece : m_continuations) {
     piece.at *= factor;
+  }
+}
+
+namespace {
+
+// The angles of a part that leaned by `euler_deg` before all was turned to -x. Turned
+// with it, its own x axis ends up along z and its z axis along -x.
+auto turned_lean(const QVector3D& euler_deg) -> QVector3D {
+  QMatrix4x4 lean;
+  lean.rotate(-90.0F, 0.0F, 1.0F, 0.0F);
+  lean.rotate(euler_deg.z(), 0.0F, 0.0F, 1.0F);
+  lean.rotate(euler_deg.y(), 0.0F, 1.0F, 0.0F);
+  lean.rotate(euler_deg.x(), 1.0F, 0.0F, 0.0F);
+  lean.rotate(90.0F, 0.0F, 1.0F, 0.0F);
+  return {qRadiansToDegrees(std::atan2(lean(2, 1), lean(2, 2))),
+          qRadiansToDegrees(std::asin(std::clamp(-lean(2, 0), -1.0F, 1.0F))),
+          qRadiansToDegrees(std::atan2(lean(1, 0), lean(0, 0)))};
+}
+
+} // namespace
+
+void BuildingArchetypeDesc::turn_to_minus_x() {
+  const auto turned = [](const QVector3D& at) {
+    return QVector3D(-at.z(), at.y(), at.x());
+  };
+  for (auto& fire : m_fires) {
+    fire.at = turned(fire.at);
+  }
+  for (auto& part : m_parts) {
+    part.point_a = turned(part.point_a);
+    switch (part.kind) {
+    case BuildingPartKind::Cylinder:
+    case BuildingPartKind::PaletteCylinder:
+    case BuildingPartKind::Cone:
+    case BuildingPartKind::AxialMesh:
+      part.point_b = turned(part.point_b);
+      continue;
+    case BuildingPartKind::Cloth:
+      for (QVector3D* edge : edges_of(part.sheet)) {
+        *edge = turned(*edge);
+      }
+      break;
+    case BuildingPartKind::Extrusion:
+      if (part.axis == 0) {
+        part.mitre = -part.mitre;
+        for (QVector2D& point : part.outline) {
+          point.setX(-point.x());
+        }
+      } else if (part.axis == 1) {
+        for (QVector2D& point : part.outline) {
+          point = {-point.y(), point.x()};
+        }
+      }
+      part.axis = part.axis == 1 ? 1 : 2 - part.axis;
+      break;
+    default:
+      break;
+    }
+    part.point_b = {part.point_b.z(), part.point_b.y(), part.point_b.x()};
+    std::swap(part.taper.bottom_x, part.taper.bottom_z);
+    std::swap(part.taper.top_x, part.taper.top_z);
+    part.euler_deg = turned_lean(part.euler_deg);
   }
 }
 
@@ -450,7 +669,10 @@ auto keep_distant_building_part(const BuildingPartDesc& part) -> bool {
   switch (part.kind) {
   case BuildingPartKind::Box:
   case BuildingPartKind::RotatedBox:
-  case BuildingPartKind::TaperedBox: {
+  case BuildingPartKind::TaperedBox:
+  case BuildingPartKind::Cloth:
+  case BuildingPartKind::Water:
+  case BuildingPartKind::Extrusion: {
     const auto& d = part.point_b;
     const auto face = 4.0F * std::max({d.x() * d.y(), d.y() * d.z(), d.z() * d.x()});
     const int wide_axes = static_cast<int>(d.x() >= 0.055F) +
@@ -482,7 +704,8 @@ auto build_building_archetype(const BuildingArchetypeDesc& desc,
   for (const auto& [part, seed, joints] : standing_parts(desc, state, distant)) {
     BuildingPartDesc surfaced = *part;
     surfaced.material_id = building_material(*part);
-    if (is_block(*part) || part->kind == BuildingPartKind::TaperedBox) {
+    if (is_block(*part) || part->kind == BuildingPartKind::TaperedBox ||
+        part->kind == BuildingPartKind::Extrusion) {
       BuildingBlock block = block_of(*part);
       reach_into_neighbours(block, joints.sides);
       run_on(block, desc.continuations());
@@ -490,13 +713,14 @@ auto build_building_archetype(const BuildingArchetypeDesc& desc,
       surfaced.point_b = block.half;
     }
     builder.set_timber(part->material_id % 10 == k_building_material_wood);
-    add_part_to_builder(builder,
-                        surfaced,
-                        decayed_color(part->color, state, seed),
-                        distant ? get_unit_cube()
-                                : building_block_mesh(surfaced.point_b,
-                                                      surfaced.material_id,
-                                                      joints.edges));
+    add_part_to_builder(
+        builder,
+        surfaced,
+        decayed_color(part->color, state, seed),
+        distant
+            ? get_unit_cube()
+            : building_block_mesh(surfaced.point_b, surfaced.material_id, joints.edges),
+        distant);
   }
 
   return std::move(builder).build();

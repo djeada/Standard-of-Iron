@@ -49,10 +49,10 @@ private:
     float const y = p.y();
     auto const v = m_project(x, y);
     constexpr float step = 0.001F;
-    auto const n =
-        QVector3D::crossProduct(m_project(x + step, y) - m_project(x - step, y),
-                                m_project(x, y + step) - m_project(x, y - step))
-            .normalized();
+    auto const n = QVector3D::crossProduct(
+                       (m_project(x + step, y) - m_project(x - step, y)) / step,
+                       (m_project(x, y + step) - m_project(x, y - step)) / step)
+                       .normalized();
     m_vertices.push_back({{v.x(), v.y(), v.z()}, {n.x(), n.y(), n.z()}, {x, y}});
   }
 

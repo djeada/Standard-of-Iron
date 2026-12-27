@@ -121,12 +121,6 @@ Item {
         return ev.incoming ? "#e5322d" : "#f07f13";
     }
 
-    function plate_for(accent, loud) {
-        if (loud)
-            return Qt.rgba(0.10 + accent.r * 0.46, 0.04 + accent.g * 0.30, 0.04 + accent.b * 0.30, 0.94);
-        return Qt.rgba(0.085 + accent.r * 0.10, 0.065 + accent.g * 0.08, 0.05 + accent.b * 0.08, 0.90);
-    }
-
     function bare_ink_for(ev) {
         if (ev.kind === "heal")
             return "#9fe3b4";
@@ -224,8 +218,7 @@ Item {
             readonly property color accent: root.accent_for(tick.event)
             readonly property real fontSize: Design.Typography.display((focused ? 21 : 18) + (killingBlow ? 4 : 0) + weight * 4)
             readonly property bool loud: tick.incoming && tick.kind === "damage"
-            readonly property color plate: root.plate_for(tick.accent, tick.loud)
-            readonly property color ink: tick.struck ? root.bare_ink_for(tick.event) : (tick.loud ? "#fff4ec" : root.ink_for(tick.accent))
+            readonly property color ink: tick.struck || tick.loud ? root.bare_ink_for(tick.event) : root.ink_for(tick.accent)
             property real stackOffset: 0
             readonly property real pop: root.reducedMotion ? 1.0 : (progress < 0.08 ? 0.55 + progress * 8.0 : (progress < 0.2 ? 1.18 - (progress - 0.08) * 1.5 : 1.0))
 
@@ -257,22 +250,6 @@ Item {
                         tick.destroy();
                     }
                 }
-            }
-
-            // A dark slip with its shadow, lettered in the tone of what it counts.
-            Rectangle {
-                visible: !tick.struck
-                anchors.fill: parent
-                anchors.topMargin: 2
-                anchors.bottomMargin: -2
-                color: "#66000000"
-            }
-
-            Rectangle {
-                objectName: "floatingNumberPlate"
-                visible: !tick.struck
-                anchors.fill: parent
-                color: tick.plate
             }
 
             Row {

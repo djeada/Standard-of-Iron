@@ -6,6 +6,8 @@
 #include <cstdint>
 
 #include "render/entity/building_archetype_desc.h"
+#include "render/entity/building_outlines.h"
+#include "render/entity/town_dress.h"
 
 // The shapes that crown a fortification. Rome squares its merlons off under a
 // capstone; Carthage rounds them like its stelae, as Phoenician walls did.
@@ -56,16 +58,18 @@ inline void add_merlon(BuildingArchetypeDesc& desc,
     break;
   }
   case Crenel::Rounded: {
-    const float radius = std::min(along_z ? half_z : half_x, height * 0.8F);
-    const float shoulder = height - radius;
-    desc.add_box(foot + QVector3D(0.0F, shoulder * 0.5F, 0.0F),
-                 QVector3D(half_x, shoulder * 0.5F, half_z),
-                 colors.body,
-                 states);
-    const QVector3D through =
-        along_z ? QVector3D(half_x, 0.0F, 0.0F) : QVector3D(0.0F, 0.0F, half_z);
-    const QVector3D crown = foot + QVector3D(0.0F, shoulder, 0.0F);
-    desc.add_cylinder(crown - through, crown + through, radius, colors.cap, states);
+    // One stone, straight below and round above, like a stele.
+    const float half = along_z ? half_z : half_x;
+    const float across = along_z ? foot.z() : foot.x();
+    const float radius = std::min(half, height * 0.8F);
+    BuildingOutline stele{{across - half, foot.y()}, {across + half, foot.y()}};
+    const BuildingOutline head = Outline::arc(
+        {across, foot.y() + height - radius}, {half, radius}, 0.0F, 180.0F, 12);
+    stele.insert(stele.end(), head.begin(), head.end());
+    const float through = along_z ? foot.x() : foot.z();
+    const float thick = along_z ? half_x : half_z;
+    desc.add_extrusion(
+        stele, {along_z ? 0 : 2, through - thick, through + thick}, colors.cap, states);
     break;
   }
   }
@@ -161,36 +165,24 @@ add_parapet(BuildingArchetypeDesc& desc, Crenel crenel, const Parapet& parapet) 
   }
 }
 
-// The Egyptian gorge that Punic builders set under every roof line: a roll
-// moulding, a flaring throat and a flat fillet on top.
+// The Egyptian gorge that Punic builders set under every roof line, closed on top.
 inline void add_cavetto_cornice(BuildingArchetypeDesc& desc,
                                 const QVector3D& foot,
                                 float half_x,
                                 float half_z,
                                 float height,
                                 float flare,
-                                const QVector3D& throat,
-                                const QVector3D& fillet,
+                                const QVector3D& color,
                                 BuildingStateMask states = BuildingStateMask::All) {
-  const float roll = height * 0.16F;
-  const float gorge = height * 0.58F;
-  const float cap = height - roll - gorge;
-  desc.add_box(foot + QVector3D(0.0F, roll * 0.5F, 0.0F),
-               QVector3D(half_x + flare * 0.22F, roll * 0.5F, half_z + flare * 0.22F),
-               fillet,
-               states);
-  const float wide_x = half_x + flare;
-  const float wide_z = half_z + flare;
-  desc.add_tapered_box(foot + QVector3D(0.0F, roll + gorge * 0.5F, 0.0F),
-                       QVector3D(wide_x, gorge * 0.5F, wide_z),
-                       BuildingTaper{.bottom_x = (half_x + flare * 0.05F) / wide_x,
-                                     .bottom_z = (half_z + flare * 0.05F) / wide_z},
-                       throat,
-                       states);
-  desc.add_box(foot + QVector3D(0.0F, roll + gorge + cap * 0.5F, 0.0F),
-               QVector3D(wide_x + flare * 0.06F, cap * 0.5F, wide_z + flare * 0.06F),
-               fillet,
-               states);
+  Dress::add_crown(desc,
+                   Outline::Head::Battered,
+                   {.foot = foot,
+                    .half_x = half_x,
+                    .half_z = half_z,
+                    .height = height,
+                    .flare = flare},
+                   color,
+                   states);
 }
 
 // A wall that leans in as it rises, standing on `foot`.

@@ -72,17 +72,19 @@ auto catalog_desc(const std::string& name,
   return found != catalog.end() ? found->build(state) : BuildingArchetypeDesc(name);
 }
 
-// A rounded merlon is the only masonry cylinder a wall lays on its side. Wall
-// masonry carries no material tag of its own; gatehouse masonry is tagged stone.
+// A merlon with a round head has a straight foot and an arc above it. No moulding and
+// no opening has the same number of corners.
 auto rounded_crowns(const BuildingArchetypeDesc& desc,
                     BuildingStateMask state) -> std::size_t {
   return static_cast<std::size_t>(
       std::count_if(desc.parts().begin(), desc.parts().end(), [&](const auto& part) {
-        const bool masonry =
-            part.material_id == 0 || part.material_id == k_building_material_stone;
-        return part.kind == BuildingPartKind::Cylinder && masonry &&
-               (part.states & state) != BuildingStateMask::None &&
-               std::abs(part.point_a.y() - part.point_b.y()) < k_tolerance;
+        if (part.kind != BuildingPartKind::Extrusion ||
+            (part.states & state) == BuildingStateMask::None) {
+          return false;
+        }
+        const auto& outline = part.outline;
+        // Two square corners below and an arc above.
+        return outline.size() == 15U && outline[0].y() == outline[1].y();
       }));
 }
 
@@ -173,15 +175,14 @@ TEST(Battlements, EveryCrenelStyleRisesToTheSameHeight) {
   BuildingArchetypeDesc rounded("rounded");
   Battlement::add_merlon(
       rounded, Battlement::Crenel::Rounded, foot, half, k_height, k_merlon);
-  ASSERT_EQ(rounded.parts().size(), 2U);
-  const auto& crown = rounded.parts()[1];
-  ASSERT_EQ(crown.kind, BuildingPartKind::Cylinder);
-  EXPECT_NEAR(crown.point_a.y() + crown.radius, foot.y() + k_height, k_tolerance);
-  EXPECT_NEAR(crown.radius, half.x(), k_tolerance);
-  // The roll lies through the wall, so the merlon shows a round head from outside.
-  EXPECT_NEAR(
-      std::abs(crown.point_b.z() - crown.point_a.z()), 2.0F * half.z(), k_tolerance);
-  EXPECT_NEAR(crown.point_a.x(), crown.point_b.x(), k_tolerance);
+  ASSERT_EQ(rounded.parts().size(), 1U);
+  const auto& stele = rounded.parts()[0];
+  ASSERT_EQ(stele.kind, BuildingPartKind::Extrusion);
+  EXPECT_NEAR(top_of(rounded), foot.y() + k_height, k_tolerance);
+  // It goes through the wall, so that it shows its round head from outside.
+  EXPECT_EQ(stele.axis, 2);
+  EXPECT_NEAR(stele.point_b.x(), half.x(), k_tolerance);
+  EXPECT_NEAR(stele.point_b.z(), half.z(), k_tolerance);
 }
 
 TEST(Battlements, ARoundedMerlonTurnsWithItsWall) {
@@ -194,11 +195,11 @@ TEST(Battlements, ARoundedMerlonTurnsWithItsWall) {
                          k_merlon,
                          BuildingStateMask::All,
                          true);
-  ASSERT_EQ(desc.parts().size(), 2U);
-  const auto& crown = desc.parts()[1];
-  EXPECT_NEAR(crown.radius, 0.16F, k_tolerance);
-  EXPECT_NEAR(std::abs(crown.point_b.x() - crown.point_a.x()), 0.16F, k_tolerance);
-  EXPECT_NEAR(crown.point_a.z(), crown.point_b.z(), k_tolerance);
+  ASSERT_EQ(desc.parts().size(), 1U);
+  const auto& stele = desc.parts()[0];
+  EXPECT_EQ(stele.axis, 0);
+  EXPECT_NEAR(stele.point_b.z(), 0.16F, k_tolerance);
+  EXPECT_NEAR(stele.point_b.x(), 0.08F, k_tolerance);
 }
 
 TEST(Battlements, AParapetRingsItsRoofAndStaysOnIt) {
@@ -247,13 +248,7 @@ TEST(Battlements, AGorgeCorniceFlaresOutAsItRises) {
   constexpr float k_flare = 0.16F;
   BuildingArchetypeDesc desc("gorge");
   Battlement::add_cavetto_cornice(
-      desc, foot, k_half_x, k_half_z, k_height, k_flare, k_stone, k_stone * 1.05F);
-
-  ASSERT_EQ(desc.parts().size(), 3U);
-  const auto& throat = desc.parts()[1];
-  ASSERT_EQ(throat.kind, BuildingPartKind::TaperedBox);
-  EXPECT_LT(throat.taper.bottom_x, throat.taper.top_x);
-  EXPECT_LT(throat.taper.bottom_z, throat.taper.top_z);
+      desc, foot, k_half_x, k_half_z, k_height, k_flare, k_stone);
 
   const auto points =
       world_points(build_building_archetype(desc, BuildingState::Normal));

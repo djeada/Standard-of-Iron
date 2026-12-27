@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 
 #include "core/component_economy.h"
+#include "core/death_sequence.h"
 #include "core/entity.h"
 #include "core/world.h"
 #include "map/terrain_service.h"
@@ -2324,6 +2325,21 @@ TEST_F(SerializationTest, SerializeWorldSkipsConstructionPreviewEntities) {
   const auto entities = doc.object()["entities"].toArray();
 
   EXPECT_EQ(entities.size(), 1);
+}
+
+TEST_F(SerializationTest, ASaveLeavesTheFallenOut) {
+  const auto standing = world->create_entity()->get_id();
+  world->emplace<UnitComponent>(standing);
+  auto* fallen = world->create_entity();
+  fallen->add_component<UnitComponent>();
+  begin_death_sequence(*fallen, 0U);
+
+  World loaded;
+  Serialization::deserialize_world(&loaded,
+                                   Serialization::serialize_world(world.get()));
+  EXPECT_NE(loaded.get_entity(standing), nullptr);
+  EXPECT_EQ(loaded.get_entity(fallen->get_id()), nullptr)
+      << "without its death nothing would ever clear it away";
 }
 
 TEST_F(SerializationTest, WildlifeComponentRoundTrip) {

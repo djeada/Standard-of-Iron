@@ -573,6 +573,24 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
   HumanoidAnimationSelection selection = build_selection_for_pose(
       spec, anim, Render::Creature::resolve_pose(anim.inputs), seed, variant);
 
+  // With the bow selected the commander keeps the next arrow nocked.
+  // This is the first and last frame of the draw, so neither a quick
+  // release nor a walking start has to blend up from the hip.
+  auto const& in = anim.inputs;
+  if (in.simulation_owns_root_motion && body_is_free(in) && !in.weapons_slung &&
+      !in.is_attacking && !in.is_guarding && !in.is_exiting_guard &&
+      !in.is_hit_reacting && !in.is_mounted && !in.astride && !in.off_his_feet &&
+      ArchetypeRegistry::instance().resolve_bpat_clip(selection.resolved_archetype,
+                                                      AnimationStateId::Idle) ==
+          Animation::k_humanoid_idle_bow_rest_clip) {
+    selection.state = AnimationStateId::Idle;
+    selection.clip_id = Animation::k_humanoid_attack_bow_clip;
+    selection.clip_variant = 0U;
+    selection.phase = 0.0F;
+    selection.upper_body_overlay = combat_stride(selection, anim);
+    return selection;
+  }
+
   // A man takes his place in the shell by degrees: the amount is how far he has
   // raised his shield, so the shell goes up and comes down rank by rank instead
   // of appearing in one frame.
@@ -699,6 +717,15 @@ auto resolve_action_layers(const UnitVisualSpec& spec,
       anim.inputs.combat_visual.authoritative ? &anim.inputs.combat_visual : nullptr;
   if (combat == nullptr || anim.inputs.is_hit_reacting || anim.inputs.is_dying ||
       anim.inputs.is_dead || anim.inputs.is_constructing || anim.inputs.is_healing) {
+    return selection;
+  }
+
+  // Blending idle arms into a draw pulls the fingers off the string.
+  // Crossfade into the shot once and let the stride drive just the legs.
+  if (anim.inputs.is_attacking &&
+      Animation::is_humanoid_bow_shot_clip(
+          selection.clip_id.value_or(Animation::k_unmapped_clip))) {
+    selection.upper_body_overlay = combat_stride(selection, anim);
     return selection;
   }
 

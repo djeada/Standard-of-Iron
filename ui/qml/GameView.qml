@@ -14,6 +14,8 @@ Item {
     property real game_speed: 1
     property real saved_rts_speed: 0
     property string cursor_mode: "normal"
+    // Whether a point belongs to the interface over the field rather than to the field.
+    property var under_interface: (x, y) => false
     property bool is_placing_formation: false
     property bool is_placing_construction: false
     property bool construction_preview_active: typeof game !== 'undefined' && game.placement.construction_preview_active
@@ -262,6 +264,10 @@ Item {
                 return false;
             if (!event.isAutoRepeat)
                 mainWindow.game_paused = !mainWindow.game_paused;
+            return true;
+        case "rts.speed_up":
+        case "rts.speed_down":
+            game.set_game_speed(GameSpeeds.stepped(game.time_scale, actionId === "rts.speed_up" ? 1 : -1));
             return true;
         case "rts.order_stop":
             if (!game.has_units_selected)
@@ -810,7 +816,7 @@ Item {
         id: selectionBox
 
         visible: false
-        readonly property color stroke: Design.Theme.highContrast ? Design.Theme.focus : Design.Theme.accent
+        readonly property color stroke: Design.Theme.ochre
         border.color: stroke
         border.width: 2
         color: Qt.alpha(stroke, 0.09)
@@ -819,7 +825,7 @@ Item {
             anchors.fill: parent
             anchors.margins: -1
             color: "transparent"
-            border.color: Design.Theme.backgroundDeep
+            border.color: Design.Theme.night
         }
     }
 
@@ -889,7 +895,8 @@ Item {
 
     Connections {
         function onOrder_feedback(kind, accepted, message, failure) {
-            cursorLayer.report_order_feedback(kind, accepted, message);
+            if (accepted || !game_view.under_interface(game.global_cursor_x, game.global_cursor_y))
+                cursorLayer.report_order_feedback(kind, accepted, message);
         }
 
         target: typeof game !== 'undefined' ? game : null

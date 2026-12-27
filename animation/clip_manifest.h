@@ -343,6 +343,14 @@ static_assert(k_humanoid_clip_count - k_humanoid_traversal_first_clip ==
               static_cast<std::uint16_t>(TraversalMove::Count) - 1U);
 
 [[nodiscard]] constexpr auto
+is_humanoid_bow_shot_clip(std::uint16_t clip) noexcept -> bool {
+  return clip == k_humanoid_attack_bow_clip ||
+         clip == k_humanoid_hold_bow_attack_clip ||
+         clip == k_humanoid_riding_bow_shot_clip ||
+         clip == k_humanoid_rpg_bow_power_clip;
+}
+
+[[nodiscard]] constexpr auto
 humanoid_traversal_clip(TraversalMove move) noexcept -> std::uint16_t {
   return move == TraversalMove::None
              ? k_unmapped_clip

@@ -39,6 +39,7 @@ auto describe(const Engine::Core::World& world,
   ChampionFoe foe;
   foe.id = id;
   foe.name = unit.name;
+  foe.nation = unit.nation;
   foe.health = std::max(unit.health, 0);
   foe.max_health = unit.max_health;
   foe.distance = distance;

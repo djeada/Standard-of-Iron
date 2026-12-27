@@ -1,604 +1,454 @@
 import QtQuick 2.15
-import QtQuick.Controls 2.15
-import QtQuick.Layouts 1.15
 import StandardOfIron 1.0
 import StandardOfIron.Design 1.0 as Design
 import StandardOfIron.Core 1.0
 import StandardOfIron.Views 1.0
+import "map_names.js" as MapNames
 
-Rectangle {
+// The campaign map: Hannibal's road over a painted Mediterranean. Land he has
+// not reached is bare plaster, and every battle he has fought is painted on it,
+// as Gracchus had his Sardinian battles painted on the map he hung in Rome.
+Item {
     id: root
 
     property var selected_mission: null
-    property string active_region_id: selected_mission && selected_mission.world_region_id ? selected_mission.world_region_id : ""
-    property real map_orbit_yaw: 180
-    property real map_orbit_pitch: 90
-    property real map_orbit_distance: 1.2
+    property var missions: []
+    property int reached_mission: 0
+    property var campaign_state: null
 
-    property bool camera_settled: false
-    property real map_pan_u: 0
-    property real map_pan_v: 0
+    readonly property int selected_order: selected_mission && selected_mission.order_index !== undefined ? selected_mission.order_index : -1
+    // Room at the foot of the map that something else stands in front of.
+    property real foot: 0
+    property real name_size: Design.Typography.label
+    property real title_size: unit_px < 800 ? Design.Typography.bodyLarge : Design.Typography.heading
 
-    property real terrain_height_scale: 0.085
-    property bool show_province_fills: true
-    property string hover_province_name: ""
-    property string hover_province_owner: ""
+    readonly property color plaster: "#cebea2"
+    readonly property color ink: "#2e1c1b"
+    readonly property color sketch: "#7d2c1e"
+    readonly property color road: "#641b52"
+
+    // At rest the map frames the war: Spain to Apulia, the Alps to Zama. It never
+    // shows less land than the panel holds, so no bare wall appears around it.
+    readonly property real least_px: Math.max(viewport.width, viewport.height / 0.8014)
+    readonly property real war_px: Math.max(least_px, Math.min(viewport.width / 0.70, viewport.height / 0.561))
+    readonly property real fit_distance: viewport.height / Math.max(1, war_px * 0.8284)
+    readonly property real furthest_zoom: war_px / Math.max(1, least_px)
+    property real zoom: 1
+    property real pan_u: 0
+    property real pan_v: 0
+    readonly property real distance: fit_distance * zoom
+    readonly property real half_width: 0.4142 * distance * viewport.width / Math.max(1, viewport.height)
+    readonly property real half_height: 0.4142 * distance
+    readonly property real unit_px: viewport.height / (2 * half_height)
+    readonly property real mark_scale: Math.max(0.62, Math.min(2.4, unit_px / 1100))
+    // Close to the ground the wall painting becomes a landscape.
+    readonly property real pitch: 90 - 34 * Math.max(0, Math.min(1, (0.85 - zoom) / 0.5))
 
     property string hover_province_id: ""
-    property real hover_mouse_x: 0
-    property real hover_mouse_y: 0
-    property var province_labels: []
-    property int label_refresh: 0
+    property string hover_province_name: ""
+    property string hover_province_owner: ""
+    property point hover_point: Qt.point(0, 0)
+    property int hover_battle: -1
 
-    readonly property string map_label_family: Design.Typography.displayFamily
-    readonly property int capital_font_px: Design.Typography.body
-    readonly property int town_font_px: Design.Typography.caption
-    readonly property int capital_plate_pad_x: 5
-    readonly property int town_plate_pad_x: 4
-    readonly property int plate_pad_y: 2
+    property var battles: []
+    property var towns: []
+    property int refresh: 0
 
     property alias key_handler: map_keys
-    property bool pan_fast: false
     property var held_keys: ({})
-    property real last_pan_tick: 0
 
-    readonly property var city_rank: ({
+    // A battle's picture stands on its place like a man on the ground: its foot at
+    // the dot, leaning left (-1) or right (1) and raised by a share of its height. Its name
+    // is set down by map_names.js, on the side named here before any other; "ahead"
+    // is that side while the battle is still to come.
+    readonly property var picture_places: ({
+            "crossing_the_rhone": {
+                "past": [-0.7, 0],
+                "large": [-0.8, 0, "above"]
+            },
+            "crossing_the_alps": {
+                "past": [-0.5, 0.05],
+                "large": [-0.8, 0]
+            },
+            "battle_of_ticino": {
+                "past": [-0.35, 0.35],
+                "large": [0.8, 0.12],
+                "ahead": "above right"
+            },
+            "battle_of_trebia": {
+                "past": [0.8, 0, "right"],
+                "large": [0.8, 0]
+            },
+            "battle_of_trasimene": {
+                "past": [-0.2, 0],
+                "large": [-0.6, 0, "corner"]
+            },
+            "battle_of_cannae": {
+                "past": [0.2, 0],
+                "large": [-0.2, 0.1]
+            },
+            "campania_campaign": {
+                "past": [0.2, -0.05],
+                "large": [0.6, 0]
+            },
+            "battle_of_zama": {
+                "past": [-0.8, 0],
+                "large": [-0.8, 0],
+                "ahead": "left"
+            }
+        })
+    readonly property var battle_words: ({
+            "crossing_the_rhone": [qsTr("The Rhône"), qsTr("September 218 BC")],
+            "crossing_the_alps": [qsTr("The Alps"), qsTr("October 218 BC")],
+            "battle_of_ticino": [qsTr("Ticinus"), qsTr("November 218 BC")],
+            "battle_of_trebia": [qsTr("Trebia"), qsTr("December 218 BC")],
+            "battle_of_trasimene": [qsTr("Lake Trasimene"), qsTr("June 217 BC")],
+            "battle_of_cannae": [qsTr("Cannae"), qsTr("August 216 BC")],
+            "campania_campaign": [qsTr("Capua"), qsTr("216 BC")],
+            "battle_of_zama": [qsTr("Zama"), qsTr("202 BC")]
+        })
+    // How large the map must be, in pixels per map width, before a town is shown.
+    readonly property var town_scale: ({
             "Rome": 0,
             "Carthage": 0,
             "New Carthage": 0,
-            "Massalia": 1,
-            "Placentia": 1,
-            "Saguntum": 1,
-            "Capua": 2,
-            "Syracuse": 2,
-            "Cirta": 2,
-            "Tarentum": 3,
-            "Mediolanum": 3,
-            "Ariminum": 3
+            "Saguntum": 0,
+            "Massalia": 850,
+            "Syracuse": 1600,
+            "Tarentum": 1800,
+            "Cirta": 1600,
+            "Ariminum": 2000,
+            "Placentia": 2600,
+            "Mediolanum": 2600
         })
-    readonly property int city_rank_default: 5
-
-    readonly property var mission_regions: ({
-            "transalpine_gaul": {
-                "uv": [0.52, 0.755],
-                "name": qsTr("Rhône")
-            },
-            "alps": {
-                "uv": [0.63, 0.815],
-                "name": qsTr("The Alps")
-            },
-            "cisalpine_gaul": {
-                "uv": [0.7, 0.845],
-                "name": qsTr("N. Italy")
-            },
-            "etruria": {
-                "uv": [0.79, 0.762],
-                "name": qsTr("Trasimene")
-            },
-            "apulia": {
-                "uv": [0.925, 0.618],
-                "name": qsTr("Cannae")
-            },
-            "campania": {
-                "uv": [0.862, 0.64],
-                "name": qsTr("Campania")
-            },
-            "southern_italy": {
-                "uv": [0.868, 0.634],
-                "name": qsTr("S. Italy")
-            },
-            "carthage_core": {
-                "uv": [0.715, 0.345],
-                "name": qsTr("Zama")
-            }
+    readonly property var owner_colors: ({
+            "rome": [0.71, 0.32, 0.235, 0.62],
+            "carthage": [0.48, 0.165, 0.415, 0.50],
+            "neutral": [0.937, 0.89, 0.796, 0.0]
         })
 
-    readonly property string active_region_name: {
-        var region = root.mission_regions[root.active_region_id];
-        return region && region.name ? region.name : qsTr("Mission Region");
+    component MapName: Text {
+        color: root.ink
+        font.family: Design.Typography.family
+        font.bold: true
+        font.pixelSize: root.name_size
     }
 
-    property var world_mission_uv: ({})
-    property var world_sources: ["assets/world/second_punic_war.json", "qrc:/assets/world/second_punic_war.json", "qrc:/StandardOfIron/assets/world/second_punic_war.json", "qrc:/qt/qml/StandardOfIron/assets/world/second_punic_war.json"]
+    signal mission_chosen(int order)
 
-    property var city_markers: []
-    property var campaign_state: null
-    property var campaign_state_sources: ["assets/campaign_map/campaign_state.json", "qrc:/assets/campaign_map/campaign_state.json", "qrc:/StandardOfIron/assets/campaign_map/campaign_state.json", "qrc:/qt/qml/StandardOfIron/assets/campaign_map/campaign_state.json"]
-
-    property var owner_color_map: ({
-            "rome": [0.72, 0.19, 0.16, 0.44],
-            "carthage": [0.41, 0.16, 0.36, 0.44],
-            "neutral": [0.44, 0.42, 0.38, 0.16]
-        })
-
-    property var region_camera_positions: ({
-            "transalpine_gaul": {
-                "yaw": 196,
-                "pitch": 79,
-                "distance": 1.12
-            },
-            "alps": {
-                "yaw": 190,
-                "pitch": 79,
-                "distance": 1.1
-            },
-            "cisalpine_gaul": {
-                "yaw": 184,
-                "pitch": 79,
-                "distance": 1.1
-            },
-            "etruria": {
-                "yaw": 180,
-                "pitch": 79,
-                "distance": 1.1
-            },
-            "apulia": {
-                "yaw": 174,
-                "pitch": 79,
-                "distance": 1.12
-            },
-            "campania": {
-                "yaw": 177,
-                "pitch": 79,
-                "distance": 1.1
-            },
-            "southern_italy": {
-                "yaw": 175,
-                "pitch": 79,
-                "distance": 1.12
-            },
-            "carthage_core": {
-                "yaw": 170,
-                "pitch": 80,
-                "distance": 1.15
-            }
-        })
-
-    signal region_selected(string region_id)
-
-    function focus_on_region(region_id) {
-        if (!region_id || region_id === "")
-            return;
-        var camera_pos = region_camera_positions[region_id];
-        if (camera_pos) {
-            map_orbit_yaw = camera_pos.yaw;
-            map_orbit_pitch = camera_pos.pitch;
-            map_orbit_distance = camera_pos.distance;
-            map_pan_u = 0;
-            map_pan_v = 0;
-        }
-    }
-
-    function load_provinces() {
-        if (campaign_map_loader.item) {
-            var labels = campaign_map_loader.item.province_labels;
-            if (labels && labels.length > 0) {
-                province_labels = labels;
-                label_refresh += 1;
-                apply_campaign_state();
-            }
-        }
-    }
-
-    function load_world_sites_from(index) {
-        if (index >= world_sources.length)
-            return;
-        var xhr = new XMLHttpRequest();
-        xhr.open("GET", world_sources[index]);
-        xhr.onreadystatechange = function () {
-            if (xhr.readyState !== XMLHttpRequest.DONE)
-                return;
-            if (xhr.status !== 200 && xhr.status !== 0) {
-                load_world_sites_from(index + 1);
-                return;
-            }
-            try {
-                var world = JSON.parse(xhr.responseText);
-                var p = world.projection;
-                var uv = {};
-                for (var i = 0; i < world.sites.length; i++) {
-                    var site = world.sites[i];
-                    if (site.battlefield && site.battlefield.mission)
-                        uv[site.battlefield.mission] = [(site.lonlat[0] - p.lon_min) / (p.lon_max - p.lon_min), (site.lonlat[1] - p.lat_min) / (p.lat_max - p.lat_min)];
-                }
-                world_mission_uv = uv;
-                label_refresh += 1;
-            } catch (e) {
-                load_world_sites_from(index + 1);
-            }
-        };
-        xhr.send();
-    }
-
-    function marker_uv_for_selected() {
-        if (selected_mission && selected_mission.mission_id && world_mission_uv[selected_mission.mission_id])
-            return world_mission_uv[selected_mission.mission_id];
-        var region = mission_regions[active_region_id];
-        return region && region.uv ? region.uv : null;
-    }
-
-    function load_campaign_state() {
-        if (campaign_state)
-            return;
-        load_campaign_state_from(0);
-    }
-
-    function load_campaign_state_from(index) {
-        if (index >= campaign_state_sources.length)
-            return;
-        var xhr = new XMLHttpRequest();
-        xhr.open("GET", campaign_state_sources[index]);
-        xhr.onreadystatechange = function () {
-            if (xhr.readyState !== XMLHttpRequest.DONE)
-                return;
-            if (xhr.status !== 200 && xhr.status !== 0) {
-                load_campaign_state_from(index + 1);
-                return;
-            }
-            try {
-                var data = JSON.parse(xhr.responseText);
-                if (data && data.provinces && data.provinces.length > 0) {
-                    if (!campaign_state) {
-                        campaign_state = data;
-                        apply_campaign_state();
-                    }
-                }
-            } catch (e) {
-                load_campaign_state_from(index + 1);
-            }
-        };
-        xhr.send();
-    }
-
-    function owner_color_for(owner) {
-        var key = owner ? owner.toLowerCase() : "neutral";
-        if (owner_color_map[key])
-            return owner_color_map[key];
-        return owner_color_map.neutral;
-    }
-
-    function province_difficulty(province_id) {
-        if (!campaign_state || !campaign_state.provinces || !province_id)
-            return "";
-        for (var i = 0; i < campaign_state.provinces.length; i++) {
-            var entry = campaign_state.provinces[i];
-            if (entry.id === province_id)
-                return entry.difficulty || "";
-        }
-        return "";
-    }
-
-    function owner_display_name(owner) {
-        var key = owner ? owner.toLowerCase() : "neutral";
-        if (key === "rome")
+    function owner_name(owner) {
+        if (owner === "rome")
             return qsTr("Rome");
-        if (key === "carthage")
+        if (owner === "carthage")
             return qsTr("Carthage");
-        if (key === "neutral" || key === "")
-            return qsTr("Neutral");
-        return owner;
+        return qsTr("Nobody's land");
     }
 
-    function apply_campaign_state() {
-        if (!campaign_map_loader.item)
+    function load_map() {
+        var view = map_loader.item;
+        if (!view)
             return;
-        if (!campaign_state || !campaign_state.provinces)
-            return;
-        var owner_by_id = {};
-        for (var i = 0; i < campaign_state.provinces.length; i++) {
-            var entry = campaign_state.provinces[i];
-            if (entry && entry.id)
-                owner_by_id[entry.id] = entry.owner || "neutral";
+        battles = view.march_battles();
+        var found = [];
+        var provinces = view.province_labels;
+        for (var i = 0; i < provinces.length; ++i)
+            for (var j = 0; j < provinces[i].cities.length; ++j)
+                if (town_scale[provinces[i].cities[j].name] !== undefined)
+                    found.push(provinces[i].cities[j]);
+        towns = found;
+        apply_owners();
+        refresh += 1;
+    }
+
+    // The view moves in several steps at once; the marks follow after the last.
+    function moved() {
+        refresh += 1;
+        forget_pointer();
+    }
+
+    function forget_pointer() {
+        hover_province_id = "";
+        hover_battle = -1;
+    }
+
+    // The battle whose picture, standard or dot is under a point of the map.
+    function battle_at(x, y) {
+        var found = -1;
+        var least = 1e9;
+        for (var i = 0; i < layout.battles.length; ++i) {
+            var mark = layout.battles[i];
+            var room = 14 * Math.max(1, mark_scale);
+            var on_dot = Math.hypot(x - mark.spot.x, y - mark.spot.y);
+            var on_picture = mark.picture !== null && x > mark.picture.x && x < mark.picture.x + mark.picture.width * 0.85 && y > mark.picture.y + mark.picture.height * 0.2 && y < mark.picture.y + mark.picture.height;
+            var on_standard = mark.next && x > mark.spot.x - 6 && x < mark.spot.x + mark.tall * 0.7 && y > mark.spot.y - mark.tall && y < mark.spot.y;
+            var on_name = mark.label.shown && x > mark.label.x - 4 && x < mark.label.x + mark.label.width + 4 && y > mark.label.y && y < mark.label.y + mark.label.height;
+            var far = on_dot < room ? on_dot : on_picture || on_standard || on_name ? room + on_dot : 1e9;
+            if (far < least) {
+                least = far;
+                found = i;
+            }
         }
+        return found;
+    }
+
+    function apply_owners() {
+        var view = map_loader.item;
+        if (!view)
+            return;
+        var won = {};
+        var states = campaign_state && campaign_state.provinces ? campaign_state.provinces : [];
+        for (var i = 0; i < states.length; ++i)
+            won[states[i].id] = states[i].owner === "carthage";
         var entries = [];
-        if (province_labels && province_labels.length > 0) {
-            for (var j = 0; j < province_labels.length; j++) {
-                var prov = province_labels[j];
-                if (!prov || !prov.id)
-                    continue;
-                var owner = owner_by_id[prov.id] || prov.owner || "neutral";
-                var color = owner_color_for(owner);
-                entries.push({
-                        "id": prov.id,
-                        "owner": owner,
-                        "color": color
-                    });
-            }
-        } else {
-            for (var k = 0; k < campaign_state.provinces.length; k++) {
-                var state_prov = campaign_state.provinces[k];
-                if (!state_prov || !state_prov.id)
-                    continue;
-                var fallback_owner = state_prov.owner || "neutral";
-                var fallback_color = owner_color_for(fallback_owner);
-                entries.push({
-                        "id": state_prov.id,
-                        "owner": fallback_owner,
-                        "color": fallback_color
-                    });
-            }
+        var provinces = view.province_labels;
+        for (var j = 0; j < provinces.length; ++j) {
+            var held = provinces[j].owner === "rome" && won[provinces[j].id] ? "carthage" : provinces[j].owner;
+            entries.push({
+                    "id": provinces[j].id,
+                    "owner": held,
+                    "color": owner_colors[held] || owner_colors.neutral
+                });
         }
-        if (entries.length > 0)
-            campaign_map_loader.item.apply_province_state(entries);
+        view.apply_province_state(entries);
     }
 
-    function update_hover(x, y) {
-        if (!campaign_map_loader.item) {
-            root.clear_hover();
-            return;
+    // Everything drawn over the ground, worked out together so that nothing meets:
+    // pictures and the standard first, then the names around them.
+    readonly property var layout: arrange(refresh, battles, towns, selected_order, reached_mission, viewport.width, viewport.height, mark_scale)
+
+    function arrange() {
+        var view = map_loader.item;
+        if (!view || battles.length === 0)
+            return {
+                "battles": [],
+                "towns": []
+            };
+        var edge = 6;
+        var room = Qt.rect(edge, edge, viewport.width - 2 * edge, viewport.height - foot - 2 * edge);
+        var dot = 5 * Math.max(1, mark_scale);
+        var marks = [];
+        var names = [];
+        var laid_battles = [];
+        var laid_towns = [];
+        var road = view.road_on_screen();
+        for (var i = 0; i < battles.length; ++i) {
+            var battle = battles[i];
+            var spot = view.screen_pos_for_uv(battle.uv[0], battle.uv[1]);
+            var words = battle_words[battle.mission] || [battle.name, battle.date];
+            var fought = battle.order < reached_mission;
+            var next = battle.order === reached_mission;
+            var selected = battle.order === selected_order;
+            // A battle that has not been reached yet stands there in bare plaster.
+            var painted = fought || (selected && next);
+            var stands_there = fought || selected;
+            var where = picture_places[battle.mission][selected ? "large" : "past"];
+            var width = Math.round((selected ? 196 : 92) * mark_scale);
+            var height = Math.round(width * 229 / 392);
+            var picture = stands_there ? Qt.rect(Math.round(spot.x - width * (0.4225 - where[0] * 0.375)), Math.round(spot.y - height * (0.82 + where[1])), width, height) : null;
+            var tall = Math.round(66 * mark_scale);
+            var reach = {
+                "left": dot + 4,
+                "right": dot + 4,
+                "up": dot + 2,
+                "down": dot,
+                "middle": 0
+            };
+            if (picture) {
+                var body = Qt.rect(picture.x + width * 0.06, picture.y + height * 0.24, width * 0.74, height * 0.60);
+                marks.push(body);
+                reach.left = Math.max(reach.left, spot.x - body.x + 4);
+                reach.right = Math.max(reach.right, body.x + body.width - spot.x + 4);
+                // Towers and spears stand out above the crowd.
+                reach.up = spot.y - body.y + 2 + (selected ? height * 0.12 : 0);
+                reach.down = Math.max(reach.down, body.y + body.height - spot.y);
+                reach.middle = body.x + body.width / 2 - spot.x;
+            }
+            if (next) {
+                marks.push(Qt.rect(spot.x - 3, spot.y - tall * 0.8, tall * 0.68, tall * 0.8));
+                reach.up = Math.max(reach.up, tall * 0.8);
+                reach.right = Math.max(reach.right, picture ? 0 : tall * 0.68 + 4);
+            }
+            marks.push(Qt.rect(spot.x - dot, spot.y - dot, 2 * dot, 2 * dot));
+            var big = selected;
+            var ahead = fought || next || selected ? undefined : picture_places[battle.mission].ahead;
+            var metrics = big ? title_metrics : name_metrics;
+            var line_width = metrics.advanceWidth(words[0]);
+            names.push({
+                    "rank": selected ? 0 : next ? 1 : fought ? 3 + (reached_mission - battle.order) * 0.1 : ahead ? 1.5 : 4 + battle.order * 0.1,
+                    "battle": i,
+                    "x": spot.x,
+                    "y": spot.y,
+                    "width": Math.ceil(big ? Math.max(line_width, name_metrics.advanceWidth(words[1])) : line_width) + 2,
+                    "height": Math.ceil(metrics.height + (big ? name_metrics.height * 0.9 : 0)),
+                    "line": name_metrics.height,
+                    "reach": reach,
+                    "sides": picture ? (where[2] ? [where[2]] : []).concat(selected ? ["below", "below left", "below right", "above", "right", "left"] : ["below", "above", "right", "left", "above right", "above left"]) : next ? ["below", "left", "right", "above"] : (ahead ? [ahead] : []).concat("right", "below", "left", "above"),
+                    "must": selected || next
+                });
+            laid_battles.push({
+                    "spot": spot,
+                    "picture": picture,
+                    "painted": painted,
+                    "tall": tall,
+                    "fought": fought,
+                    "next": next,
+                    "selected": selected,
+                    "words": words
+                });
         }
-        var info = campaign_map_loader.item.province_info_at_screen(x, y);
-        root.hover_province_id = info && info.id ? info.id : "";
-        root.hover_province_name = info && info.name ? info.name : "";
-        root.hover_province_owner = info && info.owner ? info.owner : "";
+        for (var j = 0; j < towns.length; ++j) {
+            var town = towns[j];
+            var at = view.screen_pos_for_uv(town.uv[0], town.uv[1]);
+            var capital = town.name === "Rome" || town.name === "Carthage";
+            var letters = capital ? capital_metrics : name_metrics;
+            var clear = dot + (capital ? 5 : 3);
+            var visible = unit_px >= town_scale[town.name];
+            laid_towns.push({
+                    "spot": at,
+                    "visible": visible,
+                    "capital": capital
+                });
+            if (!visible)
+                continue;
+            // The road's own towns stay; the others give way to any battle.
+            var stands = Qt.rect(at.x - clear, at.y - clear, 2 * clear, 2 * clear);
+            var minor = town_scale[town.name] > 0;
+            if (!minor)
+                marks.push(stands);
+            names.push({
+                    "rank": capital ? 2 : 6,
+                    "town": j,
+                    "x": at.x,
+                    "y": at.y,
+                    "width": Math.ceil(letters.advanceWidth(town.display_name || town.name)) + 2,
+                    "height": Math.ceil(letters.height),
+                    "line": letters.height,
+                    "reach": {
+                        "left": clear,
+                        "right": clear,
+                        "up": clear - 2,
+                        "down": clear - 4,
+                        "middle": 0
+                    },
+                    "sides": ["right", "left", "below", "above", "above right", "above left"],
+                    "must": false,
+                    "dot": minor ? stands : null
+                });
+        }
+        names.sort(function (a, b) {
+                return a.rank - b.rank;
+            });
+        var placed = MapNames.set_down(names, marks, road, room);
+        var quiet = [];
+        for (var n = 0; n < names.length; ++n) {
+            var owner = names[n].battle !== undefined ? laid_battles[names[n].battle] : laid_towns[names[n].town];
+            owner.label = placed[n];
+            if (placed[n].shown) {
+                var pad_x = 14 + placed[n].height * 0.3;
+                var pad_y = 5 + placed[n].height * 0.12;
+                quiet.push(Qt.rect(placed[n].x - pad_x, placed[n].y - pad_y, placed[n].width + 2 * pad_x, placed[n].height + 2 * pad_y));
+            }
+        }
+        return {
+            "battles": laid_battles,
+            "towns": laid_towns,
+            "quiet": quiet
+        };
     }
 
-    function clear_hover() {
-        root.hover_province_id = "";
-        root.hover_province_name = "";
-        root.hover_province_owner = "";
+    function move_to(u, v) {
+        // A tilted view reaches further north than south, and is wider there. A
+        // pixel is kept clear of the map's own edge.
+        var tilt = pitch * Math.PI / 180;
+        var slant = Math.sin(tilt) / Math.sin(tilt - Math.PI / 8);
+        var north = distance * (slant * Math.cos(tilt - Math.PI / 8) - Math.cos(tilt));
+        var room_u = Math.max(0, 0.5 - half_width * slant * Math.cos(Math.PI / 8) - 1 / unit_px);
+        pan_u = Math.max(-room_u, Math.min(room_u, u));
+        pan_v = Math.max(Math.min(0, half_height - 0.4007) - foot / unit_px, Math.min(Math.max(0, 0.4007 - north - 1 / unit_px), v));
+    }
+
+    function stay_inside() {
+        move_to(pan_u, pan_v);
     }
 
     function reset_view() {
-        if (selected_mission && selected_mission.world_region_id) {
-            focus_on_region(selected_mission.world_region_id);
-            return;
-        }
-        map_orbit_yaw = 180;
-        map_orbit_pitch = 90;
-        map_orbit_distance = 1.2;
-        map_pan_u = 0;
-        map_pan_v = 0;
+        // From the north edge down, but never so high that Zama slips out below.
+        var shown = 2 * half_height - foot / unit_px;
+        zoom = 1;
+        move_to(-0.5, 0.4007 - half_height - Math.max(0, 0.555 - shown));
     }
 
-    function collect_city_markers() {
-        var markers = [];
-        if (!root.province_labels)
-            return markers;
-        for (var p = 0; p < root.province_labels.length; ++p) {
-            var cities = root.province_labels[p] ? root.province_labels[p].cities : null;
-            if (!cities)
-                continue;
-            for (var c = 0; c < cities.length; ++c) {
-                var city = cities[c];
-                if (!city || !city.name || !city.uv || city.uv.length !== 2)
-                    continue;
-                var rank = root.city_rank[city.name];
-                markers.push({
-                        "name": city.name,
-                        "display_name": city.display_name || city.name,
-                        "uv": city.uv,
-                        "rank": rank === undefined ? root.city_rank_default : rank,
-                        "labelled": false,
-                        "side": 1
-                    });
-            }
-        }
-        markers.sort(function (a, b) {
-                if (a.rank !== b.rank)
-                    return a.rank - b.rank;
-                return a.name < b.name ? -1 : (a.name > b.name ? 1 : 0);
-            });
-        return markers;
-    }
-
-    function rank_limit_for_distance(distance) {
-        if (distance <= 1.45)
-            return root.city_rank_default;
-        if (distance <= 2.2)
-            return 3;
-        if (distance <= 3.2)
-            return 1;
-        return 0;
-    }
-
-    function label_plate_size(marker) {
-        var capital = marker.rank === 0;
-        var metrics = capital ? capital_metrics : town_metrics;
-        metrics.text = marker.display_name || marker.name;
-        var pad_x = capital ? root.capital_plate_pad_x : root.town_plate_pad_x;
-        return {
-            "width": metrics.advanceWidth + pad_x * 2,
-            "height": metrics.height + root.plate_pad_y * 2,
-            "gap": capital ? 11 : 9
-        };
-    }
-
-    function label_box_for(pos, plate, side) {
-        var left = side > 0 ? pos.x + plate.gap : pos.x - plate.gap - plate.width;
-        return {
-            "left": left - 2,
-            "right": left + plate.width + 2,
-            "top": pos.y - plate.height * 0.5 - 2,
-            "bottom": pos.y + plate.height * 0.5 + 2
-        };
-    }
-
-    function boxes_overlap(a, b) {
-        return !(a.right < b.left || a.left > b.right || a.bottom < b.top || a.top > b.bottom);
-    }
-
-    function rebuild_city_markers() {
-        var markers = root.collect_city_markers();
-        var view = campaign_map_loader.item;
-        if (!view) {
-            root.city_markers = markers;
-            return;
-        }
-        var kept = [];
-        var portrait = view.hannibal_icon_position();
-        if (portrait && portrait.x > 0 && portrait.y > 0 && root.selected_mission) {
-            kept.push({
-                    "left": portrait.x - 30,
-                    "right": portrait.x + 30,
-                    "top": portrait.y - 30,
-                    "bottom": portrait.y + 30
-                });
-        }
-        kept.push({
-                "left": 0,
-                "right": map_viewport.width,
-                "top": map_viewport.height - 40,
-                "bottom": map_viewport.height
-            });
-        kept.push({
-                "left": 0,
-                "right": legend_plate.width + Theme.spacingMedium * 2,
-                "top": map_viewport.height - legend_plate.height - Theme.spacingMedium * 2,
-                "bottom": map_viewport.height
-            });
-        kept.push({
-                "left": map_viewport.width - map_control_row.width - Theme.spacingMedium * 2,
-                "right": map_viewport.width,
-                "top": 0,
-                "bottom": map_control_row.height + Theme.spacingMedium * 2
-            });
-        if (root.active_region_id !== "") {
-            kept.push({
-                    "left": 0,
-                    "right": region_badge.width + Theme.spacingMedium * 2,
-                    "top": 0,
-                    "bottom": region_badge.height + Theme.spacingMedium * 2
-                });
-        }
-        var region_uv = root.marker_uv_for_selected();
-        if (region_uv) {
-            var region_pos = view.screen_pos_for_uv(region_uv[0], region_uv[1]);
-            kept.push({
-                    "left": region_pos.x - 40,
-                    "right": region_pos.x - 4,
-                    "top": region_pos.y + 4,
-                    "bottom": region_pos.y + 40
-                });
-        }
-        var rank_limit = root.rank_limit_for_distance(view.orbit_distance);
-        for (var i = 0; i < markers.length; ++i) {
-            var marker = markers[i];
-            marker.labelled = false;
-            marker.side = 1;
-            markers[i] = marker;
-            if (marker.rank > rank_limit)
-                continue;
-            var pos = view.screen_pos_for_uv(marker.uv[0], marker.uv[1]);
-            var dot_radius = marker.rank === 0 ? 7 : 5;
-            if (pos.x < dot_radius || pos.x > map_viewport.width - dot_radius || pos.y < dot_radius || pos.y > map_viewport.height - dot_radius)
-                continue;
-            var plate = root.label_plate_size(marker);
-            var sides = [1, -1];
-            for (var s = 0; s < sides.length && !marker.labelled; ++s) {
-                var box = root.label_box_for(pos, plate, sides[s]);
-                if (box.left < 2 || box.right > map_viewport.width - 2)
-                    continue;
-                var clear = true;
-                for (var k = 0; clear && k < kept.length; ++k)
-                    clear = !root.boxes_overlap(box, kept[k]);
-                if (!clear)
-                    continue;
-                marker.labelled = true;
-                marker.side = sides[s];
-                kept.push(box);
-                kept.push({
-                        "left": pos.x - dot_radius,
-                        "right": pos.x + dot_radius,
-                        "top": pos.y - dot_radius,
-                        "bottom": pos.y + dot_radius
-                    });
-            }
-            markers[i] = marker;
-        }
-        root.city_markers = markers;
-    }
-
-    function key_held(key) {
-        return root.held_keys[key] === true;
-    }
-
-    function set_key_held(key, pressed) {
-        var keys = root.held_keys;
-        if (pressed)
-            keys[key] = true;
-        else
-            delete keys[key];
-        root.held_keys = keys;
-        var panning = root.key_held(Qt.Key_Left) || root.key_held(Qt.Key_Right) || root.key_held(Qt.Key_Up) || root.key_held(Qt.Key_Down);
-        if (panning && !pan_timer.running)
-            root.last_pan_tick = Date.now() - 100;
-        pan_timer.running = panning;
-    }
-
-    function clear_held_keys() {
-        root.held_keys = ({});
-        pan_timer.running = false;
-    }
-
-    function step_keyboard_pan() {
-        var dx = (root.key_held(Qt.Key_Left) ? 1 : 0) - (root.key_held(Qt.Key_Right) ? 1 : 0);
-        var dy = (root.key_held(Qt.Key_Up) ? 1 : 0) - (root.key_held(Qt.Key_Down) ? 1 : 0);
-        if (dx === 0 && dy === 0) {
-            pan_timer.running = false;
-            return;
-        }
-        var now = Date.now();
-        var elapsed = Math.min(0.1, Math.max(0.001, (now - root.last_pan_tick) / 1000));
-        root.last_pan_tick = now;
-        var speed = 0.34 * Math.max(0.4, root.map_orbit_distance) * (root.pan_fast ? 2.4 : 1) * elapsed;
-        root.map_pan_u = Math.max(-0.5, Math.min(0.5, root.map_pan_u + dx * speed));
-        root.map_pan_v = Math.max(-0.5, Math.min(0.5, root.map_pan_v + dy * speed));
-    }
-
-    function zoom_by(step) {
-        if (!campaign_map_loader.item)
-            return;
-        var next_distance = root.map_orbit_distance * step;
-        root.map_orbit_distance = Math.min(campaign_map_loader.item.max_orbit_distance, Math.max(campaign_map_loader.item.min_orbit_distance, next_distance));
+    function zoom_at(step, x, y) {
+        var before = zoom;
+        var next = Math.max(0.3, Math.min(furthest_zoom, zoom * step));
+        var grow = (before - next) * fit_distance * 0.8284 / viewport.height;
+        zoom = next;
+        move_to(pan_u - (x - viewport.width / 2) * grow, pan_v - (y - viewport.height / 2) * grow);
     }
 
     function handle_map_key(event, pressed) {
-        root.pan_fast = (event.modifiers & Qt.ShiftModifier) !== 0;
         switch (event.key) {
         case Qt.Key_Left:
         case Qt.Key_Right:
         case Qt.Key_Up:
         case Qt.Key_Down:
-            if (!event.isAutoRepeat)
-                root.set_key_held(event.key, pressed);
-            if (pressed)
-                root.step_keyboard_pan();
+            if (!event.isAutoRepeat) {
+                held_keys[event.key] = pressed;
+                pan_timer.running = held_keys[Qt.Key_Left] || held_keys[Qt.Key_Right] || held_keys[Qt.Key_Up] || held_keys[Qt.Key_Down] || false;
+            }
             return true;
         case Qt.Key_Plus:
         case Qt.Key_Equal:
             if (pressed)
-                root.zoom_by(0.9);
+                zoom_at(0.9, viewport.width / 2, viewport.height / 2);
             return true;
         case Qt.Key_Minus:
             if (pressed)
-                root.zoom_by(1.1);
+                zoom_at(1.1, viewport.width / 2, viewport.height / 2);
+            return true;
+        case Qt.Key_PageUp:
+        case Qt.Key_PageDown:
+            if (pressed && selected_order >= 0)
+                mission_chosen(Math.max(0, Math.min(battles.length - 1, selected_order + (event.key === Qt.Key_PageUp ? -1 : 1))));
             return true;
         case Qt.Key_Home:
-            if (pressed) {
-                root.clear_held_keys();
-                root.reset_view();
-            }
+            if (pressed)
+                reset_view();
             return true;
         }
         return false;
     }
 
-    TextMetrics {
-        id: capital_metrics
-
-        font.bold: true
-        font.family: root.map_label_family
-        font.pixelSize: root.capital_font_px
-        font.letterSpacing: 0.8
+    onCampaign_stateChanged: apply_owners()
+    // Both halves of the view follow the panel's size, so wait until they agree.
+    onFit_distanceChanged: Qt.callLater(reset_view)
+    onHalf_widthChanged: Qt.callLater(stay_inside)
+    onHalf_heightChanged: Qt.callLater(stay_inside)
+    Component.onCompleted: Qt.callLater(reset_view)
+    onVisibleChanged: {
+        held_keys = ({});
+        pan_timer.running = false;
+        if (visible)
+            map_keys.forceActiveFocus();
     }
 
-    TextMetrics {
-        id: town_metrics
-
-        font.family: root.map_label_family
-        font.pixelSize: root.town_font_px
-        font.letterSpacing: 0.2
+    FontMetrics {
+        id: name_metrics
+        font.family: Design.Typography.family
+        font.bold: true
+        font.pixelSize: root.name_size
+    }
+    FontMetrics {
+        id: capital_metrics
+        font.family: Design.Typography.family
+        font.bold: true
+        font.pixelSize: Math.round(root.name_size * 1.25)
+    }
+    FontMetrics {
+        id: title_metrics
+        font.family: Design.Typography.family
+        font.bold: true
+        font.pixelSize: root.title_size
     }
 
     Timer {
@@ -606,747 +456,239 @@ Rectangle {
 
         interval: 16
         repeat: true
-        running: false
-        onTriggered: root.step_keyboard_pan()
-    }
-
-    Timer {
-        id: camera_settle_timer
-
-        interval: 350
-        running: true
-        onTriggered: root.camera_settled = true
-    }
-
-    onLabel_refreshChanged: root.rebuild_city_markers()
-    onProvince_labelsChanged: root.rebuild_city_markers()
-
-    function label_uv_for(prov) {
-        if (prov && prov.label_uv && prov.label_uv.length === 2)
-            return prov.label_uv;
-        if (!prov || !prov.triangles || prov.triangles.length === 0)
-            return null;
-        var sum_u = 0;
-        var sum_v = 0;
-        var count = 0;
-        var step = Math.max(1, Math.floor(prov.triangles.length / 200));
-        for (var i = 0; i < prov.triangles.length; i += step) {
-            var pt = prov.triangles[i];
-            if (!pt || pt.length < 2)
-                continue;
-            sum_u += pt[0];
-            sum_v += pt[1];
-            count += 1;
-        }
-        if (count === 0)
-            return null;
-        return [sum_u / count, sum_v / count];
-    }
-
-    color: "#20170f"
-    radius: Design.Metrics.radiusMedium
-    Component.onCompleted: {
-        load_provinces();
-        load_campaign_state();
-        load_world_sites_from(0);
-    }
-    onSelected_missionChanged: {
-        if (selected_mission && selected_mission.world_region_id) {
-            focus_on_region(selected_mission.world_region_id);
-        } else {
-            map_orbit_yaw = 180;
-            map_orbit_pitch = 90;
-            map_orbit_distance = 1.2;
-            map_pan_u = 0;
-            map_pan_v = 0;
-        }
-    }
-    onCampaign_stateChanged: {
-        apply_campaign_state();
-    }
-    onVisibleChanged: {
-        if (visible) {
-            load_campaign_state();
-            map_keys.forceActiveFocus();
-        } else {
-            root.clear_held_keys();
+        onTriggered: {
+            var step = 0.006 * root.distance;
+            var dx = (root.held_keys[Qt.Key_Left] ? 1 : 0) - (root.held_keys[Qt.Key_Right] ? 1 : 0);
+            var dy = (root.held_keys[Qt.Key_Up] ? 1 : 0) - (root.held_keys[Qt.Key_Down] ? 1 : 0);
+            root.move_to(root.pan_u + dx * step, root.pan_v + dy * step);
         }
     }
 
     Item {
-        id: map_viewport
+        id: viewport
 
         anchors.fill: parent
-        anchors.margins: Theme.spacingSmall
         clip: true
-        onWidthChanged: root.label_refresh += 1
-        onHeightChanged: root.label_refresh += 1
+
+        Rectangle {
+            anchors.fill: parent
+            color: root.plaster
+        }
 
         Item {
             id: map_keys
 
             anchors.fill: parent
-            activeFocusOnTab: false
-            onActiveFocusChanged: {
-                if (!activeFocus)
-                    root.clear_held_keys();
-            }
             Keys.onPressed: function (event) {
-                if (root.handle_map_key(event, true))
-                    event.accepted = true;
+                event.accepted = root.handle_map_key(event, true);
             }
             Keys.onReleased: function (event) {
-                if (event.isAutoRepeat) {
-                    event.accepted = true;
-                    return;
-                }
-                if (root.handle_map_key(event, false))
-                    event.accepted = true;
+                event.accepted = root.handle_map_key(event, false);
             }
         }
 
         Loader {
-            id: campaign_map_loader
+            id: map_loader
 
             anchors.fill: parent
             active: root.visible
-            onStatusChanged: {
-                if (status === Loader.Ready) {
-                    root.load_provinces();
-                    root.apply_campaign_state();
-                    map_keys.forceActiveFocus();
-                }
-            }
+            onLoaded: root.load_map()
 
             sourceComponent: Component {
                 CampaignMapView {
-                    id: campaign_map
-
-                    anchors.fill: parent
-                    orbit_yaw: root.map_orbit_yaw
-                    orbit_pitch: root.map_orbit_pitch
-                    orbit_distance: root.map_orbit_distance
-                    pan_u: root.map_pan_u
-                    pan_v: root.map_pan_v
-                    terrain_height_scale: root.terrain_height_scale
-                    show_province_fills: root.show_province_fills
-                    current_mission: root.selected_mission && root.selected_mission.order_index !== undefined ? root.selected_mission.order_index : 7
+                    orbit_yaw: 180
+                    orbit_pitch: root.pitch
+                    orbit_distance: root.distance
+                    pan_u: root.pan_u
+                    pan_v: root.pan_v
+                    terrain_height_scale: 0.085 * Math.max(0.25, 1.35 - root.zoom)
+                    reached_mission: root.reached_mission
                     hover_province_id: root.hover_province_id
-                    selected_province_id: root.active_region_id
-                    onOrbit_yaw_changed: root.label_refresh += 1
-                    onOrbit_pitch_changed: root.label_refresh += 1
-                    onOrbit_distance_changed: root.label_refresh += 1
-                    onPan_u_changed: root.label_refresh += 1
-                    onPan_v_changed: root.label_refresh += 1
-                    onCurrent_mission_changed: root.label_refresh += 1
-                    onWidthChanged: root.label_refresh += 1
-                    onHeightChanged: root.label_refresh += 1
-
-                    Behavior on orbit_yaw  {
-                        enabled: root.camera_settled
-
-                        NumberAnimation {
-                            duration: 600
-                            easing.type: Easing.InOutQuad
-                        }
-                    }
-
-                    Behavior on orbit_pitch  {
-                        enabled: root.camera_settled
-
-                        NumberAnimation {
-                            duration: 600
-                            easing.type: Easing.InOutQuad
-                        }
-                    }
-
-                    Behavior on orbit_distance  {
-                        enabled: root.camera_settled
-
-                        NumberAnimation {
-                            duration: 600
-                            easing.type: Easing.InOutQuad
-                        }
-                    }
-                }
-            }
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            color: "#2a2118"
-            visible: campaign_map_loader.active && campaign_map_loader.status !== Loader.Ready
-            z: 1
-
-            Text {
-                anchors.centerIn: parent
-                text: qsTr("Loading map…")
-                color: "#c8b89a"
-                font.pixelSize: Design.Typography.bodyLarge
-            }
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            z: 2
-            color: "transparent"
-            border.color: Qt.rgba(0, 0, 0, 0.7)
-            border.width: 1
-        }
-
-        Rectangle {
-            anchors.fill: parent
-            z: 2
-            gradient: Gradient {
-                GradientStop {
-                    position: 0
-                    color: "#4d100b06"
-                }
-
-                GradientStop {
-                    position: 0.14
-                    color: "transparent"
-                }
-
-                GradientStop {
-                    position: 0.86
-                    color: "transparent"
-                }
-
-                GradientStop {
-                    position: 1
-                    color: "#5c1a1008"
-                }
-            }
-        }
-
-        Flow {
-            id: map_control_row
-
-            readonly property bool stack_below_badge: region_badge.visible && (parent.width - region_badge.width - Theme.spacingMedium * 3) < (pitch_down_button.width + pitch_up_button.width + reset_view_button.width + Theme.spacingSmall * 2)
-
-            anchors.top: parent.top
-            anchors.right: parent.right
-            anchors.topMargin: stack_below_badge ? (region_badge.y + region_badge.height + Theme.spacingTiny) : Theme.spacingMedium
-            anchors.rightMargin: Theme.spacingMedium
-            width: Math.min(implicitWidth, Math.max(120, parent.width - Theme.spacingMedium * 2))
-            layoutDirection: Qt.RightToLeft
-            spacing: Theme.spacingSmall
-            z: 12
-            visible: campaign_map_loader.item
-
-            Design.IronButton {
-                id: pitch_down_button
-
-                compact: true
-                text: qsTr("Tilt -")
-                onClicked: {
-                    root.map_orbit_pitch = Math.max(5, root.map_orbit_pitch - 5);
-                }
-            }
-
-            Design.IronButton {
-                id: pitch_up_button
-
-                compact: true
-                text: qsTr("Tilt +")
-                onClicked: {
-                    root.map_orbit_pitch = Math.min(90, root.map_orbit_pitch + 5);
-                }
-            }
-
-            Design.IronButton {
-                id: reset_view_button
-
-                compact: true
-                text: qsTr("Reset view")
-                onClicked: {
-                    root.reset_view();
+                    quiet_places: root.layout.quiet || []
+                    onOrbit_pitch_changed: Qt.callLater(root.moved)
+                    onOrbit_distance_changed: Qt.callLater(root.moved)
+                    onPan_u_changed: Qt.callLater(root.moved)
+                    onPan_v_changed: Qt.callLater(root.moved)
+                    onTerrain_height_scale_changed: Qt.callLater(root.moved)
+                    onWidthChanged: Qt.callLater(root.moved)
+                    onHeightChanged: Qt.callLater(root.moved)
                 }
             }
         }
 
         MouseArea {
-            property real last_x: 0
-            property real last_y: 0
-            property real drag_distance: 0
+            objectName: "campaignMapPointer"
+
+            property point last: Qt.point(0, 0)
+            property real dragged: 0
 
             anchors.fill: parent
             hoverEnabled: true
             acceptedButtons: Qt.LeftButton | Qt.RightButton
+            cursorShape: pressed && dragged > 6 ? Qt.ClosedHandCursor : root.hover_battle >= 0 ? Qt.PointingHandCursor : Qt.ArrowCursor
             onEntered: map_keys.forceActiveFocus()
             onPressed: function (mouse) {
-                map_keys.forceActiveFocus();
-                last_x = mouse.x;
-                last_y = mouse.y;
-                drag_distance = 0;
+                last = Qt.point(mouse.x, mouse.y);
+                dragged = 0;
             }
             onPositionChanged: function (mouse) {
-                var dx = mouse.x - last_x;
-                var dy = mouse.y - last_y;
-                if ((mouse.buttons & Qt.RightButton) || (mouse.buttons & Qt.LeftButton && (mouse.modifiers & Qt.ShiftModifier))) {
-                    var pan_scale = 0.0015 * root.map_orbit_distance;
-                    root.map_pan_u -= dx * pan_scale;
-                    root.map_pan_v += dy * pan_scale;
-                } else if (mouse.buttons & Qt.LeftButton) {
-                    root.map_orbit_yaw += dx * 0.4;
-                    root.map_orbit_pitch = Math.max(5, Math.min(90, root.map_orbit_pitch + dy * 0.4));
+                if (pressed) {
+                    root.move_to(root.pan_u + (mouse.x - last.x) / root.unit_px, root.pan_v + (mouse.y - last.y) / root.unit_px);
+                    dragged += Math.abs(mouse.x - last.x) + Math.abs(mouse.y - last.y);
+                    last = Qt.point(mouse.x, mouse.y);
                 }
-                drag_distance += Math.abs(dx) + Math.abs(dy);
-                last_x = mouse.x;
-                last_y = mouse.y;
-                root.hover_mouse_x = mouse.x;
-                root.hover_mouse_y = mouse.y;
-                root.update_hover(mouse.x, mouse.y);
+                root.hover_battle = root.battle_at(mouse.x, mouse.y);
+                var info = root.hover_battle < 0 && map_loader.item ? map_loader.item.province_info_at_screen(mouse.x, mouse.y) : null;
+                root.hover_province_id = info && info.id ? info.id : "";
+                root.hover_province_name = info && info.name ? info.name : "";
+                root.hover_province_owner = info && info.owner ? info.owner : "";
+                root.hover_point = Qt.point(mouse.x, mouse.y);
             }
-            onExited: root.clear_hover()
-            onReleased: function (mouse) {
-                if (mouse.button !== Qt.LeftButton)
+            onExited: root.forget_pointer()
+            onClicked: function (mouse) {
+                if (dragged > 6)
                     return;
-                if (drag_distance > 6)
-                    return;
-                if (!campaign_map_loader.item)
-                    return;
-                var info = campaign_map_loader.item.province_info_at_screen(mouse.x, mouse.y);
-                var id = info && info.id ? info.id : "";
-                if (id !== "")
-                    root.region_selected(id);
+                var battle = root.battle_at(mouse.x, mouse.y);
+                if (battle >= 0)
+                    root.mission_chosen(root.battles[battle].order);
             }
             onWheel: function (wheel) {
-                var step = wheel.angleDelta.y > 0 ? 0.9 : 1.1;
-                var next_distance = root.map_orbit_distance * step;
-                if (campaign_map_loader.item)
-                    root.map_orbit_distance = Math.min(campaign_map_loader.item.max_orbit_distance, Math.max(campaign_map_loader.item.min_orbit_distance, next_distance));
-                wheel.accepted = true;
+                root.zoom_at(wheel.angleDelta.y > 0 ? 0.9 : 1.1, wheel.x, wheel.y);
             }
         }
 
         Repeater {
-            model: root.city_markers
+            model: root.towns
 
             delegate: Item {
-                id: city_marker
+                id: town
 
                 required property var modelData
-                readonly property int rank: modelData.rank === undefined ? root.city_rank_default : modelData.rank
-                readonly property bool is_capital: rank === 0
-                readonly property int side: modelData.side === undefined ? 1 : modelData.side
+                required property int index
+                readonly property var mark: root.layout.towns[index]
+                readonly property bool shown: !!mark && mark.visible
 
-                readonly property int _refresh: root.label_refresh
-                readonly property point _pos: (_refresh >= 0 && campaign_map_loader.item) ? campaign_map_loader.item.screen_pos_for_uv(modelData.uv[0], modelData.uv[1]) : Qt.point(0, 0)
-
-                z: is_capital ? 5 : 4
-                x: Math.round(_pos.x)
-                y: Math.round(_pos.y)
-                opacity: modelData.labelled ? 1 : 0
-                visible: opacity > 0.01
-
-                Behavior on opacity  {
-                    NumberAnimation {
-                        duration: 160
-                        easing.type: Easing.OutQuad
-                    }
-                }
+                anchors.fill: parent
+                visible: shown && (mark.label.shown || mark.capital)
 
                 Rectangle {
-                    width: city_marker.is_capital ? 11 : 7
+                    x: Math.round((town.shown ? town.mark.spot.x : 0) - width / 2)
+                    y: Math.round((town.shown ? town.mark.spot.y : 0) - height / 2)
+                    width: Math.round((town.shown && town.mark.capital ? 10 : 6) * Math.max(1, root.mark_scale))
                     height: width
-                    radius: width / 2
-                    color: Design.Theme.ink
-                    x: -width / 2
-                    y: -height / 2
-
-                    Rectangle {
-                        anchors.centerIn: parent
-                        width: parent.width - (city_marker.is_capital ? 4 : 2)
-                        height: width
-                        radius: width / 2
-                        color: "#f7ecd4"
-                    }
+                    color: !town.shown || !town.mark.capital ? root.ink : (town.modelData.name === "Rome" ? "#a93a2b" : root.road)
+                    border.color: root.plaster
+                    border.width: town.shown && town.mark.capital ? 2 : 1
                 }
 
-                Rectangle {
-                    id: label_plate
-
-                    readonly property int gap: city_marker.is_capital ? 11 : 9
-
-                    x: city_marker.side > 0 ? gap : -gap - width
-                    y: Math.round(-height / 2)
-                    width: Math.round(label_text.implicitWidth) + (city_marker.is_capital ? root.capital_plate_pad_x : root.town_plate_pad_x) * 2
-                    height: Math.round(label_text.implicitHeight) + root.plate_pad_y * 2
-                    color: city_marker.is_capital ? "#eef6ecd6" : "#e6f1e6cd"
-                    border.color: city_marker.is_capital ? "#b08a5c2b" : "#909a7b53"
-                    border.width: 1
-
-                    Text {
-                        id: label_text
-
-                        anchors.centerIn: parent
-                        text: city_marker.modelData.display_name || city_marker.modelData.name
-                        color: "#241a10"
-                        font.family: root.map_label_family
-                        font.pixelSize: city_marker.is_capital ? root.capital_font_px : root.town_font_px
-                        font.bold: city_marker.is_capital
-                        font.letterSpacing: city_marker.is_capital ? 0.8 : 0.2
-                        renderType: Text.NativeRendering
-                    }
+                MapName {
+                    x: town.shown ? town.mark.label.x : 0
+                    y: town.shown ? town.mark.label.y : 0
+                    visible: town.shown && town.mark.label.shown
+                    text: town.modelData.display_name || town.modelData.name
+                    font.pixelSize: town.shown && town.mark.capital ? capital_metrics.font.pixelSize : root.name_size
                 }
             }
         }
 
         Repeater {
-            id: mission_marker_repeater
-
-            model: root.selected_mission ? 1 : 0
+            model: root.battles
 
             delegate: Item {
-                property var region_info: root.mission_regions[root.active_region_id] || null
-                property var marker_uv: root.world_mission_uv && root.selected_mission ? root.marker_uv_for_selected() : null
-                property int _refresh: root.label_refresh
-                property var _pos: (marker_uv !== null && _refresh >= 0 && campaign_map_loader.item) ? campaign_map_loader.item.screen_pos_for_uv(marker_uv[0], marker_uv[1]) : Qt.point(0, 0)
+                id: battle
 
-                visible: marker_uv !== null && root.active_region_id !== ""
-                z: 6
+                required property var modelData
+                required property int index
+                readonly property var mark: root.layout.battles[index]
+                readonly property bool ready: !!mark
+                readonly property bool selected: ready && mark.selected
+                readonly property bool fought: ready && mark.fought
+                readonly property bool next: ready && mark.next
+                readonly property var picture: ready ? mark.picture : null
+                readonly property point spot: ready ? mark.spot : Qt.point(-999, -999)
 
-                x: _pos.x - 22
-                y: _pos.y + 22
+                anchors.fill: parent
+                z: selected ? 2 : 1
+
+                Image {
+                    visible: battle.picture !== null
+                    source: "qrc:/assets/campaign_map/battles/" + battle.modelData.mission + (battle.ready && !battle.mark.painted ? "_bare.png" : ".png")
+                    x: battle.picture ? battle.picture.x : 0
+                    y: battle.picture ? battle.picture.y : 0
+                    width: battle.picture ? battle.picture.width : 0
+                    height: battle.picture ? battle.picture.height : 0
+                    mipmap: true
+                    smooth: true
+                }
 
                 Rectangle {
-                    width: 24
-                    height: 24
-                    radius: 12
-                    color: "#cc8f47"
-                    border.color: "#ffffff"
-                    border.width: 2
-                    x: -width / 2
-                    y: -height / 2
-                    opacity: 0.9
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: "⚔"
-                        color: "#ffffff"
-                        font.pixelSize: Design.Typography.body
-                        font.bold: true
-                    }
-
-                    SequentialAnimation on scale  {
-                        loops: Animation.Infinite
-                        running: visible && Design.Motion.allowAmbientLoops
-
-                        NumberAnimation {
-                            from: 1
-                            to: 1.15
-                            duration: 800
-                            easing.type: Easing.InOutQuad
-                        }
-
-                        NumberAnimation {
-                            from: 1.15
-                            to: 1
-                            duration: 800
-                            easing.type: Easing.InOutQuad
-                        }
-                    }
+                    x: Math.round(battle.spot.x - width / 2)
+                    y: Math.round(battle.spot.y - height / 2)
+                    visible: !battle.next
+                    width: Math.round((battle.fought ? 7 : 9) * Math.max(1, root.mark_scale))
+                    height: width
+                    radius: width / 2
+                    color: battle.fought ? root.road : root.plaster
+                    border.color: battle.fought ? root.plaster : root.sketch
+                    border.width: battle.fought ? 1 : 2
                 }
 
-                CompletedDifficultyChip {
-                    objectName: "campaignMapMarkerDifficulty"
-                    x: -width / 2
-                    y: 16
-                    difficulty_id: root.selected_mission && root.selected_mission.completed && root.selected_mission.completed_difficulty ? root.selected_mission.completed_difficulty : ""
-                }
-            }
-        }
-
-        Item {
-            id: hannibal_icon
-
-            property int _refresh: root.label_refresh
-            property var _pos: (_refresh >= 0 && campaign_map_loader.item) ? campaign_map_loader.item.hannibal_icon_position() : Qt.point(0, 0)
-            property var icon_sources: ["qrc:/StandardOfIron/assets/visuals/hannibal.png", "qrc:/assets/visuals/hannibal.png", "assets/visuals/hannibal.png", "qrc:/qt/qml/StandardOfIron/assets/visuals/hannibal.png"]
-            property int icon_index: 0
-
-            visible: campaign_map_loader.item && _pos.x > 0 && _pos.y > 0 && root.selected_mission
-            z: 10
-            x: _pos.x
-            y: _pos.y
-
-            Rectangle {
-                width: 44
-                height: 44
-                x: -width / 2
-                y: -height / 2
-                color: Design.Theme.backgroundDeep
-                border.color: Design.Theme.orderFill
-                border.width: Design.Metrics.borderFocus
-            }
-
-            Image {
-                source: hannibal_icon.icon_sources[hannibal_icon.icon_index]
-                width: 36
-                height: 36
-                x: -width / 2
-                y: -height / 2
-                smooth: true
-                mipmap: false
-                fillMode: Image.PreserveAspectFit
-                cache: true
-                asynchronous: false
-                onStatusChanged: {
-                    if (status === Image.Error && hannibal_icon.icon_index + 1 < hannibal_icon.icon_sources.length) {
-                        hannibal_icon.icon_index += 1;
-                        source = hannibal_icon.icon_sources[hannibal_icon.icon_index];
-                    }
-                }
-            }
-
-            Rectangle {
-                width: 50
-                height: 50
-                x: -width / 2
-                y: -height / 2
-                radius: width / 2
-                color: "transparent"
-                border.color: "#d4a857"
-                border.width: 2
-                opacity: 0.4
-
-                SequentialAnimation on opacity  {
-                    loops: Animation.Infinite
-                    running: hannibal_icon.visible && Design.Motion.allowAmbientLoops
-
-                    NumberAnimation {
-                        from: 0.4
-                        to: 0
-                        duration: 1500
-                        easing.type: Easing.OutCubic
-                    }
-
-                    PauseAnimation {
-                        duration: 500
-                    }
+                Image {
+                    visible: battle.next
+                    source: "qrc:/assets/campaign_map/battles/standard.png"
+                    height: battle.ready ? battle.mark.tall : 0
+                    width: Math.round(height * implicitWidth / Math.max(1, implicitHeight))
+                    x: Math.round(battle.spot.x - height * 0.2)
+                    y: Math.round(battle.spot.y - height * 0.94)
+                    mipmap: true
+                    smooth: true
                 }
 
-                SequentialAnimation on scale  {
-                    loops: Animation.Infinite
-                    running: hannibal_icon.visible && Design.Motion.allowAmbientLoops
+                Column {
+                    x: battle.ready ? battle.mark.label.x : 0
+                    y: battle.ready ? battle.mark.label.y : 0
+                    width: battle.ready ? battle.mark.label.width : 0
+                    visible: battle.ready && battle.mark.label.shown
 
-                    NumberAnimation {
-                        from: 1
-                        to: 1.3
-                        duration: 1500
-                        easing.type: Easing.OutCubic
+                    MapName {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: battle.ready ? battle.mark.words[0] : ""
+                        color: battle.fought || battle.next || battle.selected ? root.ink : root.sketch
+                        font.pixelSize: battle.selected ? root.title_size : root.name_size
                     }
 
-                    NumberAnimation {
-                        from: 1.3
-                        to: 1
-                        duration: 0
-                    }
-
-                    PauseAnimation {
-                        duration: 500
+                    MapName {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        visible: battle.selected
+                        text: battle.ready ? battle.mark.words[1] : ""
                     }
                 }
             }
         }
 
         Rectangle {
-            id: hover_tooltip
+            readonly property var hovered: root.hover_battle >= 0 ? root.layout.battles[root.hover_battle] : null
+            readonly property real from_x: hovered ? hovered.spot.x : root.hover_point.x
+            readonly property real from_y: hovered ? hovered.spot.y : root.hover_point.y
 
-            visible: root.hover_province_id !== "" && root.hover_province_name !== ""
-            x: Math.min(parent.width - width - Theme.spacingSmall, Math.max(Theme.spacingSmall, root.hover_mouse_x + 12))
-            y: Math.min(parent.height - height - Theme.spacingSmall, Math.max(Theme.spacingSmall, root.hover_mouse_y + 12))
-            width: tooltip_layout.implicitWidth + 24
-            height: tooltip_layout.implicitHeight + 20
-            color: "transparent"
-            z: 10
+            objectName: "campaignMapTip"
+            visible: (hovered !== null && !hovered.selected) || root.hover_province_id !== ""
+            x: Math.min(parent.width - width - 8, from_x + 18)
+            y: Math.min(parent.height - root.foot - height - 8, from_y + 14)
+            width: tip.implicitWidth + 20
+            height: tip.implicitHeight + 10
+            color: root.plaster
+            z: 3
 
-            Design.IronParchment {
-                anchors.fill: parent
-            }
-
-            ColumnLayout {
-                id: tooltip_layout
+            Text {
+                id: tip
 
                 anchors.centerIn: parent
-                spacing: 2
-
-                Label {
-                    text: root.hover_province_name
-                    color: Design.Theme.ink
-                    font.bold: true
-                    font.pixelSize: Design.Typography.body
-                }
-
-                Label {
-                    text: qsTr("Control: ") + root.owner_display_name(root.hover_province_owner)
-                    color: Design.Theme.inkMuted
-                    font.pixelSize: Design.Typography.label
-                }
-
-                Label {
-                    readonly property string won_on: root.province_difficulty(root.hover_province_id)
-
-                    objectName: "campaignMapTooltipDifficulty"
-                    visible: won_on !== ""
-                    text: qsTr("Cleared on %1").arg(DifficultyCatalog.name_for(won_on))
-                    color: Design.Theme.inkMuted
-                    font.pixelSize: Design.Typography.label
-                }
-            }
-        }
-
-        Rectangle {
-            id: legend_plate
-
-            readonly property int availableWidth: Math.max(0, map_viewport.width - map_hint_button.width - Theme.spacingSmall * 3)
-            readonly property int sidePadding: Design.Metrics.space12
-
-            objectName: "campaignMapLegend"
-            anchors.left: parent.left
-            anchors.bottom: parent.bottom
-            anchors.margins: Theme.spacingSmall
-            width: Math.min(legend_layout.implicitWidth + 2 * sidePadding, availableWidth)
-            height: legend_layout.implicitHeight + 14
-            color: "transparent"
-            z: 9
-
-            Design.IronParchment {
-                anchors.fill: parent
-            }
-
-            GridLayout {
-                id: legend_layout
-
-                anchors.centerIn: parent
-                width: Math.max(0, legend_plate.width - 2 * legend_plate.sidePadding)
-                columns: legend_title.implicitWidth + columnSpacing + legend_keys.implicitWidth <= legend_plate.availableWidth - 2 * legend_plate.sidePadding ? 2 : 1
-                columnSpacing: Theme.spacingSmall
-                rowSpacing: Theme.spacingTiny
-
-                Label {
-                    id: legend_title
-
-                    objectName: "campaignMapLegendTitle"
-                    Layout.alignment: Qt.AlignHCenter
-                    text: qsTr("Legend")
-                    color: Design.Theme.ink
-                    font.pixelSize: Design.Typography.label
-                    font.bold: true
-                }
-
-                RowLayout {
-                    id: legend_keys
-
-                    Layout.fillWidth: true
-                    spacing: Theme.spacingSmall
-
-                    Repeater {
-                        model: [{
-                                "name": qsTr("Rome"),
-                                "color": "#b4302a"
-                            }, {
-                                "name": qsTr("Carthage"),
-                                "color": "#6b2a5e"
-                            }, {
-                                "name": qsTr("Neutral"),
-                                "color": "#8c8478"
-                            }]
-
-                        delegate: RowLayout {
-                            spacing: Theme.spacingTiny
-
-                            Rectangle {
-                                Layout.preferredWidth: 12
-                                Layout.preferredHeight: 12
-                                color: modelData.color
-                                border.color: "#5a4a3a"
-                                border.width: 1
-                            }
-
-                            Label {
-                                Layout.minimumWidth: 0
-                                elide: Text.ElideRight
-                                text: modelData.name
-                                color: Design.Theme.inkMuted
-                                font.pixelSize: Design.Typography.label
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        Design.IronButton {
-            id: map_hint_button
-
-            property bool expanded: false
-
-            objectName: "campaignMapControlsButton"
-            anchors.right: parent.right
-            anchors.bottom: parent.bottom
-            anchors.margins: Theme.spacingSmall
-            z: 9
-            compact: true
-            text: qsTr("Controls ?")
-            accessibleName: qsTr("Map controls")
-            lit: expanded
-            onClicked: expanded = !expanded
-        }
-
-        Rectangle {
-            objectName: "campaignMapControlsHint"
-            visible: map_hint_button.expanded || map_hint_button.hovered
-            anchors.right: parent.right
-            anchors.bottom: map_hint_button.top
-            anchors.margins: Theme.spacingSmall
-            width: Math.min(map_hint_label.implicitWidth + 16, parent.width - Theme.spacingSmall * 2)
-            height: map_hint_label.implicitHeight + 16
-            color: "transparent"
-            z: 11
-
-            Design.IronParchment {
-                anchors.fill: parent
-            }
-
-            Label {
-                id: map_hint_label
-
-                anchors.fill: parent
-                anchors.margins: 8
-                text: qsTr("Arrows pan  ·  Drag to rotate  ·  Scroll or +/- to zoom  ·  Home resets")
-                color: Design.Theme.inkMuted
-                font.pixelSize: Design.Typography.label
-                wrapMode: Text.WordWrap
-            }
-        }
-
-        Rectangle {
-            id: region_badge
-
-            visible: root.active_region_id !== ""
-            anchors.left: parent.left
-            anchors.top: parent.top
-            anchors.margins: Theme.spacingMedium
-            width: active_region_label.implicitWidth + 24
-            height: active_region_label.implicitHeight + 14
-            color: "transparent"
-            z: 10
-
-            Design.IronParchment {
-                anchors.fill: parent
-            }
-
-            Label {
-                id: active_region_label
-
-                anchors.centerIn: parent
-                text: Design.Icons.capture + " " + root.active_region_name
-                color: Design.Theme.rubric
-                font.pixelSize: Design.Typography.body
+                text: parent.hovered ? parent.hovered.words.join(", ") : [root.hover_province_name, root.owner_name(root.hover_province_owner)].join(", ")
+                color: root.ink
+                font.family: Design.Typography.family
                 font.bold: true
+                font.pixelSize: root.name_size
             }
         }
     }

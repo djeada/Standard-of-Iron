@@ -1,1256 +1,931 @@
 import QtQuick 2.15
-import QtQuick.Controls 2.15
-import QtQuick.Layouts 1.15
+import QtQuick.Window 2.15
 import StandardOfIron 1.0
-import StandardOfIron.Design 1.0 as Design
 import StandardOfIron.Core 1.0
+import StandardOfIron.Design 1.0 as Design
 
+// The low wall at the foot of the screen. From left to right it carries the map with the
+// task, the stores, the men, the builders without work, then what is selected, the orders
+// it can be given and what it can make. It is only as long as what it carries.
 Item {
-    id: bottomRoot
+    id: wall
 
     property string current_command_mode: "normal"
     property int selection_tick
     property bool has_movable_units
-    property var action_states: ({})
-    property var selection_groups: []
-    property string recent_order_text: ""
-    property bool recent_order_accepted: true
-    property int selection_count: 0
+    property bool game_is_paused: false
+    property real current_speed: 1
+    property bool speed_locked: false
+    property bool objectives_visible: false
+    property bool camera_legend_visible: false
+    property string watch_target: ""
+    // What there is to tell of the match as a whole.
+    required property StateBook facts
 
-    readonly property int zoneMinimumWidth: Design.A11y.scaled(170)
-    readonly property int zoneWidth: Math.max(bottomRoot.zoneMinimumWidth, Math.floor((bottomRoot.width - bottomRoot.spacing * 2) / 3))
+    signal command_mode_changed(string mode)
+    signal recruit_unit(string unit_type)
+    signal unit_profile_requested(string unit_type, string nation, bool from_selection)
+    signal pause_toggled
+    signal speed_changed(real speed)
+    signal help_requested
+    signal objectives_toggled
+    signal camera_legend_toggled
+    signal economy_help_requested
 
-    readonly property bool production_open: productionZone.has_content
-    readonly property bool production_shown: productionZone.visible
+    readonly property bool ready: typeof game !== 'undefined' && game !== null
+    readonly property string nation: ready && game.local_player_nation ? game.local_player_nation : ""
+    readonly property real natural_unit: WallStyle.unit_for(Window.height > 0 ? Window.height : 1080)
+    // A crowded wall is built of smaller stones in the end.
+    property real shrink: 1
+    readonly property real unit: natural_unit * shrink
 
-    // Keep targeting, inspection and teaching prompts open even if the
-    // selected group disappears in the middle of an order.
-    readonly property bool idle: selection_count === 0 && !has_movable_units && !selectionZone.inspecting && !production_open && !contextualCommands.length && !(tutorial && tutorial.active) && current_command_mode === "normal" && recent_order_text.length === 0
-    readonly property int idle_height: idle ? Math.ceil(selectionZone.implicitHeight) + anchors.topMargin + anchors.bottomMargin : 0
+    readonly property var placement: ready && game.placement ? game.placement : null
 
-    readonly property int extra_height: Math.max(bottomRoot.production_open ? Design.Metrics.rtsBottomBarProductionExtra : 0, commandDeck.contextualRows > 1 ? Design.Metrics.commandButtonSize + Design.Metrics.space4 : 0)
+    // Zero while everything fits; with every step something is drawn closer together: the
+    // men, then squads of one kind and the stores, then the words, then the stores of a crew,
+    // and at last the names go and only the figures and their keys are left.
+    // What a step does is asked of the step and never of the wall as it stands, or the wall
+    // would swing between two lengths.
+    property int fold: 0
+    readonly property var men_at: [30, 15, 15, 15, 6, 4]
+    readonly property bool few_squads: book.selection_count > 1 && book.selection_count <= 6
+
+    function by_unit_at(level) {
+        return wall.few_squads && level < 2;
+    }
+
+    function short_words_at(level) {
+        return level >= 3;
+    }
+
+    function nameless_at(level) {
+        return level >= 5;
+    }
+
+    // The wall turns its page: the words of the game itself in place of the match.
+    property bool more_open: false
+
+    // While men are selected, whom they fight; else the one thing that was clicked.
+    readonly property var inspected: !ready || !game.activity ? null : book.selection_count > 0 ? game.activity.selection_target : game.activity.inspect_target
+    readonly property bool inspecting: !!inspected && inspected.valid === true
+    // What the building being placed costs, for the note beside its site.
+    readonly property var site_costs: {
+        const placed = wall.placement ? wall.placement.pending_builder_construction_type || wall.placement.pending_building_type || "" : "";
+        const offer = placed ? offer_book.offers.find(offer => offer.site === true && offer.key === placed) : null;
+        return offer ? offer.costs : [];
+    }
+    readonly property bool crew_selected: (selection_tick, offer_book.has_selected_type("builder"))
+    readonly property bool choosing_site: crew_selected && (current_command_mode === "build" || (placement !== null && placement.is_placing_construction === true) || book.tutorialFocusRegion === "production")
+    readonly property bool offers_open: !more_open && offer_keys.length > 0 && (!crew_selected || choosing_site)
+    // The stores matter to whoever builds, recruits or trades; soldiers can do without.
+    readonly property bool stores_needed: !has_movable_units || crew_selected
+
+    readonly property real standing_height: Math.round((WallStyle.stone_height + WallStyle.rise) * unit)
+    readonly property rect map_zone: Qt.rect(map_stone.map_zone.x, row.y + map_stone.map_zone.y, map_stone.map_zone.width, map_stone.map_zone.height)
+    readonly property bool map_drag_active: map_stone.map_drag_active
+
+    property int focused_group: -1
+
+    function cycle_subgroup(reverse) {
+        const count = book.selection_groups.length;
+        if (count < 2) {
+            wall.focused_group = -1;
+            return false;
+        }
+        wall.focused_group = wall.focused_group < 0 ? 0 : (wall.focused_group + (reverse ? -1 : 1) + count) % count;
+        book.say(qsTr("Sub-group: %1 (Shift+Tab)").arg(book.selection_groups[wall.focused_group].name));
+        return true;
+    }
+
+    function invoke_command_by_id(command_id) {
+        return book.invoke_command_by_id(command_id);
+    }
+
+    function trigger_production_slot(slot_index, bare_digit) {
+        return offer_book.trigger_hotkey_slot(slot_index, bare_digit === true);
+    }
+
+    function refuse(reason) {
+        book.refuse(reason);
+    }
 
     function blocks_pointer(px, py) {
-        var zones = [selectionZone, commandDeck, productionZone];
-        for (var i = 0; i < zones.length; ++i) {
-            var zone = zones[i];
-            if (!zone.visible || zone.width <= 0 || zone.height <= 0)
+        for (let i = 0; i < row.children.length; ++i) {
+            const stone = row.children[i];
+            // Among the stones are the repeaters that lay them.
+            if (stone.rise === undefined || !stone.visible)
                 continue;
-            var local = zone.mapFromItem(bottomRoot, px, py);
-            if (local.x >= 0 && local.y >= 0 && local.x < zone.width && local.y < zone.height)
+            const at = stone.mapFromItem(wall, px, py);
+            if (at.x >= 0 && at.x < stone.width && at.y >= -stone.rise * wall.unit)
                 return true;
         }
         return false;
     }
 
-    signal command_mode_changed(string mode)
-    signal recruit_unit(string unit_type)
-    signal unit_profile_requested(string unit_type, string nation, bool from_selection)
-
-    function game_ready() {
-        return typeof game !== 'undefined' && game !== null;
+    // --- How the stones are laid -------------------------------------------------------
+    function measure(level) {
+        let total = 0;
+        for (let i = 0; i < row.children.length; ++i) {
+            if (row.children[i].width_at)
+                total += row.children[i].width_at(level);
+        }
+        return total;
     }
 
-    function update_action_states() {
-        action_states = (game_ready() && game.orders.action_states) ? game.orders.action_states() : ({});
-    }
-
-    function refresh_selection() {
-        var model = game_ready() ? game.selected_units_model : null;
-        if (!model) {
-            selection_groups = [];
-            selection_count = 0;
+    function lay_stones() {
+        const room = wall.width / wall.natural_unit - 90;
+        if (room <= 0)
             return;
-        }
-        selection_groups = model.grouped_by_type ? model.grouped_by_type() : [];
-        selection_count = model.rowCount();
+        let offered = 0;
+        for (let i = 0; i < offer_stones.count; ++i)
+            offered += wall.offers_open && offer_stones.itemAt(i) ? offer_stones.itemAt(i).implicitWidth / wall.unit : 0;
+        // Everything that is offered is to be seen at once. Only where the letters could no
+        // longer be read is it parted into pages.
+        const last = wall.men_at.length - (wall.offers_open ? 2 : 1);
+        let level = 0;
+        while (level < last && wall.measure(level) + offered > room)
+            level += 1;
+        const fixed = wall.measure(level);
+        const shrink = Math.max(wall.offers_open ? 0.84 : 0.6, Math.min(1, room / (fixed + offered)));
+        wall.fold = level;
+        if (Math.abs(shrink - wall.shrink) > 0.02 || shrink === 1)
+            wall.shrink = shrink;
+        wall.lay_pages(room / wall.shrink - fixed, offered);
     }
 
-    function action_state(actionId) {
-        var state = action_states ? action_states[actionId] : null;
-        return state || {
-            "enabled": false,
-            "active": false,
-            "mixed": false,
-            "placing": false,
-            "passive": false,
-            "eligibleCount": 0,
-            "activeCount": 0,
-            "readyCount": 0,
-            "detail": ({})
-        };
-    }
-
-    function detail_of(state) {
-        return state && state.detail ? state.detail : ({});
-    }
-
-    function measure(value) {
-        return qsTr("%1 m").arg(Math.round(value));
-    }
-
-    function seconds(value) {
-        return qsTr("%1s").arg(Math.max(0, Math.ceil(value)));
-    }
-
-    function fact(term, text) {
-        return {
-            "term": term,
-            "text": text
-        };
-    }
-
-    function command_details(entry, state) {
-        var d = bottomRoot.detail_of(state);
-        switch (entry.id) {
-        case "guard":
-            return [bottomRoot.fact(qsTr("Give it"), qsTr("Press Guard, then click the ground to hold. Right-click cancels.")), bottomRoot.fact(qsTr("Reach"), qsTr("Most guards pursue enemies within %1 of the post, then return.").arg(bottomRoot.measure(d.radius !== undefined ? d.radius : 10))), bottomRoot.fact(qsTr("Formation"), qsTr("Roman swordsmen form a Testudo against arrows from all sides. Carthaginian swordsmen form a Shield Wall against frontal attacks. Protection starts when shields lock.")), bottomRoot.fact(qsTr("Release"), qsTr("Press Guard again or attack. A move releases troops outside shield formations.")), bottomRoot.fact(qsTr("Troops"), qsTr("Any soldier, and the commander.")), bottomRoot.fact(qsTr("vs Hold"), qsTr("Hold keeps archers and spearmen in place."))];
-        case "hold":
-            return [bottomRoot.fact(qsTr("Give it"), qsTr("Press Hold. There is nothing to click.")), bottomRoot.fact(qsTr("Stance"), qsTr("They kneel, strike whatever reaches them, and never pursue.")), bottomRoot.fact(qsTr("Dug in"), qsTr("Archers reach %1% further and spearmen %2%; both hit %3% harder, take %4% more punishment, and braced spears break a charge.").arg(d.archerRangeBonusPercent !== undefined ? d.archerRangeBonusPercent : 50).arg(d.spearmanRangeBonusPercent !== undefined ? d.spearmanRangeBonusPercent : 100).arg(d.damageBonusPercent !== undefined ? d.damageBonusPercent : 50).arg(d.healthBonusPercent !== undefined ? d.healthBonusPercent : 20)), bottomRoot.fact(qsTr("Release"), qsTr("Press Hold again, or order a move, attack or Stop. Standing up takes a moment.")), bottomRoot.fact(qsTr("Troops"), qsTr("Archers and spearmen only.")), bottomRoot.fact(qsTr("vs Guard"), qsTr("Guard would chase; Hold trades that for reach and staying power."))];
-        case "patrol":
-            return [bottomRoot.fact(qsTr("Give it"), qsTr("Press Patrol, left-click the first waypoint, then left-click the second. Right-click cancels.")), bottomRoot.fact(qsTr("Route"), qsTr("They march between the two points for good, attacking whatever crosses the line.")), bottomRoot.fact(qsTr("Release"), qsTr("Any other order, or Stop, clears the route.")), bottomRoot.fact(qsTr("Troops"), qsTr("Every soldier and the commander."))];
-        case "aura":
-            return [bottomRoot.fact(qsTr("Effect"), d.summary !== undefined && d.summary !== "" ? d.summary : qsTr("Nearby troops fight with steadier morale and the commander's own bonus.")), bottomRoot.fact(qsTr("Reach"), qsTr("%1 around the commander, and it moves with him.").arg(bottomRoot.measure(d.radius !== undefined ? d.radius : 12))), bottomRoot.fact(qsTr("Lasts"), bottomRoot.seconds(d.duration !== undefined ? d.duration : 15)), bottomRoot.fact(qsTr("Recharge"), qsTr("%1 once it fades. A wounded commander cannot call it.").arg(bottomRoot.seconds(d.cooldown !== undefined ? d.cooldown : 60))), bottomRoot.fact(qsTr("Troops"), qsTr("Your own living troops inside the ring; a glow marks each one."))];
-        }
-        return entry.details || [];
-    }
-
-    readonly property var gatherPriorities: ["", "cut_tree", "collect_stone", "collect_iron_ore", "harvest_grain"]
-    readonly property var tutorial: (typeof game !== 'undefined' && game && game.tutorial) ? game.tutorial : null
-    readonly property var tutorialFocusActions: (bottomRoot.tutorial && bottomRoot.tutorial.active) ? bottomRoot.tutorial.focus_actions : []
-    readonly property string tutorialFocusRegion: (bottomRoot.tutorial && bottomRoot.tutorial.active) ? bottomRoot.tutorial.focus_region : ""
-
-    function tutorial_spotlights(actionId) {
-        return bottomRoot.tutorialFocusActions.indexOf(actionId) >= 0;
-    }
-
-    function gather_priority_short(priority) {
-        if (priority === "cut_tree")
-            return qsTr("Wood");
-        if (priority === "collect_stone")
-            return qsTr("Stone");
-        if (priority === "collect_iron_ore")
-            return qsTr("Iron");
-        if (priority === "harvest_grain")
-            return qsTr("Food");
-        return qsTr("Any");
-    }
-
-    function gather_priority_label(priority) {
-        if (priority === "cut_tree")
-            return qsTr("Wood only");
-        if (priority === "collect_stone")
-            return qsTr("Stone only");
-        if (priority === "collect_iron_ore")
-            return qsTr("Iron only");
-        if (priority === "harvest_grain")
-            return qsTr("Food first");
-        return qsTr("Any resource");
-    }
-
-    function advance_auto_gather(state) {
-        if (!bottomRoot.game_ready() || !game.activity)
-            return;
-        var current = bottomRoot.detail_of(state).priority || "";
-        if (!state.active) {
-            game.activity.set_auto_gather(true, bottomRoot.gatherPriorities[0]);
-            return;
-        }
-        var next = bottomRoot.gatherPriorities.indexOf(current) + 1;
-        if (next >= bottomRoot.gatherPriorities.length) {
-            game.activity.set_auto_gather(false);
-            return;
-        }
-        game.activity.set_auto_gather(true, bottomRoot.gatherPriorities[next]);
-    }
-
-    function command_status(entry, state) {
-        var d = bottomRoot.detail_of(state);
-        if (entry.id === "patrol") {
-            if (d.waypointStage === 1)
-                return qsTr("Click waypoint 1");
-            if (d.waypointStage === 2)
-                return qsTr("Click waypoint 2");
-            if (state.active)
-                return qsTr("On patrol");
-            return "";
-        }
-        if (entry.id === "aura") {
-            if (state.active)
-                return qsTr("Active %1").arg(bottomRoot.seconds(d.remaining !== undefined ? d.remaining : 0));
-            if (d.cooldownRemaining !== undefined && d.cooldownRemaining > 0)
-                return qsTr("Ready in %1").arg(bottomRoot.seconds(d.cooldownRemaining));
-            if (state.enabled)
-                return qsTr("Ready");
-            return "";
-        }
-        if (entry.id === "auto_gather" && state.active)
-            return bottomRoot.gather_priority_label(d.priority || "");
-        if (entry.id === "guard" && state.active)
-            return qsTr("Holding a spot");
-        if (entry.id === "hold" && state.active)
-            return qsTr("Dug in");
-        return "";
-    }
-
-    function command_cooldown(entry, state) {
-        if (entry.id !== "aura")
-            return 0;
-        var d = bottomRoot.detail_of(state);
-        if (!d.cooldown || d.cooldown <= 0 || !d.cooldownRemaining)
-            return 0;
-        return Math.max(0, Math.min(1, d.cooldownRemaining / d.cooldown));
-    }
-
-    function aura_is_ticking() {
-        var d = bottomRoot.detail_of(bottomRoot.action_state("aura"));
-        return (d.remaining !== undefined && d.remaining > 0) || (d.cooldownRemaining !== undefined && d.cooldownRemaining > 0);
-    }
-
-    function unavailable_reason(entry, state) {
-        if (state.passive && entry.passiveReason)
-            return entry.passiveReason;
-        if (entry.needsTroops && !has_movable_units)
-            return qsTr("Select troops first");
-        return entry.unavailable;
-    }
-
-    function note_order_feedback(kind, accepted, message) {
-        if (!message || message.length === 0)
-            return;
-        bottomRoot.recent_order_accepted = accepted;
-        bottomRoot.recent_order_text = accepted ? qsTr("Order given: %1").arg(message) : qsTr("Refused: %1").arg(message);
-        recentOrderClear.interval = accepted ? 2800 : 4200;
-        recentOrderClear.restart();
-        if (!accepted && current_command_mode !== "normal")
-            Design.Notifications.urgent(message);
-    }
-
-    function cycle_subgroup(reverse) {
-        var name = selectionZone.cycleSubgroup(reverse);
-        if (name && name.length > 0) {
-            bottomRoot.recent_order_accepted = true;
-            bottomRoot.recent_order_text = qsTr("Sub-group: %1 (Shift+Tab)").arg(name);
-            recentOrderClear.interval = 2200;
-            recentOrderClear.restart();
-            return true;
-        }
-        return false;
-    }
-
-    function command_banner_text() {
-        if (!bottomRoot.recent_order_accepted && bottomRoot.recent_order_text !== "")
-            return bottomRoot.recent_order_text;
-        if (!has_movable_units)
-            return qsTr("No troops selected");
-        if (current_command_mode === "normal")
-            return bottomRoot.recent_order_text !== "" ? bottomRoot.recent_order_text : qsTr("Orders ready");
-        if (current_command_mode === "patrol") {
-            var stage = bottomRoot.detail_of(bottomRoot.action_state("patrol")).waypointStage;
-            if (stage === 2)
-                return qsTr("Patrol: click the second waypoint");
-            if (stage === 1)
-                return qsTr("Patrol: click the first waypoint");
-            return qsTr("On patrol");
-        }
-        if (current_command_mode === "guard") {
-            if (bottomRoot.action_state("guard").placing)
-                return qsTr("Guard: click the spot to hold");
-            return qsTr("Guarding a spot");
-        }
-        var labels = ({
-                "attack": qsTr("Attack order"),
-                "heal": qsTr("Medic order"),
-                "build": qsTr("Engineer order"),
-                "repair": qsTr("Repair order"),
-                "dismantle": qsTr("Dismantle order"),
-                "collect": qsTr("Collection order"),
-                "deliver": qsTr("Barracks delivery"),
-                "formation": qsTr("Formation order"),
-                "rally": qsTr("Rally order")
-            });
-        return labels[current_command_mode] || qsTr("Stop command");
-    }
-
-    function banner_tone() {
-        if (!bottomRoot.recent_order_accepted && bottomRoot.recent_order_text !== "")
-            return Design.Theme.danger;
-        if (!has_movable_units)
-            return Design.Theme.textDisabled;
-        if (current_command_mode === "normal" && bottomRoot.recent_order_text !== "")
-            return bottomRoot.recent_order_accepted ? Design.Theme.success : Design.Theme.danger;
-        if (current_command_mode === "normal")
-            return Design.Theme.borderSubtle;
-        if (current_command_mode === "attack")
-            return Design.Theme.danger;
-        return Design.Theme.accent;
-    }
-
-    readonly property var commands: [{
-            "id": "attack",
-            "label": qsTr("Attack"),
-            "binding": "rts.order_attack",
-            "needsTroops": true,
-            "mode": "attack",
-            "hint": qsTr("Send the selected troops at one enemy unit or building."),
-            "details": [{
-                    "term": qsTr("Give it"),
-                    "text": qsTr("Press Attack, then left-click the target. Right-click cancels. A right-click on an enemy does the same thing.")
-                }, {
-                    "term": qsTr("Scope"),
-                    "text": qsTr("They chase the target until it dies or you order otherwise.")
-                }, {
-                    "term": qsTr("Troops"),
-                    "text": qsTr("Every fighting unit; healers and builders sit it out.")
-                }],
-            "unavailable": qsTr("Attack is not available for the current selection")
-        }, {
-            "id": "guard",
-            "label": qsTr("Guard"),
-            "binding": "rts.order_guard",
-            "needsTroops": true,
-            "mode": "guard",
-            "hint": qsTr("Hold a spot. Roman and Carthaginian swordsmen raise shields. They can still march, but move slower and deal less melee damage."),
-            "unavailable": qsTr("Guard is not available for the current selection"),
-            "invoke": function () {
-                var state = bottomRoot.action_state("guard");
-                if (state.active && !state.placing && bottomRoot.game_ready())
-                    game.orders.guard();
-                bottomRoot.command_mode_changed(state.active || state.placing ? "normal" : "guard");
-            }
-        }, {
-            "id": "patrol",
-            "label": qsTr("Patrol"),
-            "binding": "rts.order_patrol",
-            "needsTroops": true,
-            "mode": "patrol",
-            "hint": qsTr("March a beat between two points and fight whatever crosses it."),
-            "unavailable": qsTr("Patrol is not available for the current selection")
-        }, {
-            "id": "heal",
-            "label": qsTr("Medic"),
-            "needsTroops": true,
-            "hint": qsTr("Healers tend nearby allies. Keep them protected from melee."),
-            "details": [{
-                    "term": qsTr("Passive"),
-                    "text": qsTr("Healers automatically mend other nearby allies. Healing received by another healer is reduced.")
-                }, {
-                    "term": qsTr("Troops"),
-                    "text": qsTr("Healers only. Keep them behind the line and they will work.")
-                }],
-            "passiveReason": qsTr("Healers automatically heal nearby allies. This is passive, not a manual order."),
-            "unavailable": qsTr("Select healer units")
-        }, {
-            "id": "stop",
-            "label": qsTr("Stop"),
-            "binding": "rts.order_stop",
-            "needsTroops": true,
-            "ignoreActionState": true,
-            "hint": qsTr("Drop everything the selected troops are doing and stand still."),
-            "details": [{
-                    "term": qsTr("Clears"),
-                    "text": qsTr("Movement, the current target, Patrol, Hold, formation and gathering orders.")
-                }, {
-                    "term": qsTr("Keeps"),
-                    "text": qsTr("Guard: press Guard again to release troops from their anchor.")
-                }],
-            "unavailable": qsTr("Select troops first"),
-            "invoke": function () {
-                if (bottomRoot.game_ready() && game.orders.stop)
-                    game.orders.stop();
-            }
-        }, {
-            "id": "hold",
-            "label": qsTr("Hold"),
-            "binding": "rts.order_hold",
-            "needsTroops": true,
-            "hint": qsTr("Stand fast. Troops dig in where they are, hit harder and further, and never pursue."),
-            "unavailable": qsTr("Hold is only available to archers and spearmen"),
-            "invoke": function () {
-                if (bottomRoot.game_ready() && game.orders.hold)
-                    game.orders.hold();
-            }
-        }, {
-            "id": "build",
-            "label": qsTr("Build"),
-            "binding": "rts.order_build",
-            "needsTroops": true,
-            "mode": "build",
-            "hint": qsTr("Open the builder's structure list and place one."),
-            "details": [{
-                    "term": qsTr("Give it"),
-                    "text": qsTr("Pick a structure, move the outline onto flat clear ground, scroll or press [ and ] to rotate, left-click to confirm. Right-click cancels.")
-                }, {
-                    "term": qsTr("Troops"),
-                    "text": qsTr("Builders only.")
-                }],
-            "unavailable": qsTr("Build is only available to builders"),
-            "invoke": function () {
-                if (!bottomRoot.game_ready())
-                    return;
-                if (game.placement.is_placing_construction && game.placement.on_construction_cancel) {
-                    game.placement.on_construction_cancel();
-                    return;
+    function lay_pages(room, offered) {
+        const starts = [0];
+        if (wall.offers_open && offered > room) {
+            let used = 0;
+            for (let i = 0; i < offer_stones.count; ++i) {
+                const width = offer_stones.itemAt(i) ? offer_stones.itemAt(i).implicitWidth / wall.unit : 0;
+                if (used > 0 && used + width > room - more_stone.implicitWidth / wall.unit) {
+                    starts.push(i);
+                    used = 0;
                 }
-                if (bottomRoot.current_command_mode === "build") {
-                    bottomRoot.command_mode_changed("normal");
-                    return;
-                }
-                if (game.orders.build)
-                    game.orders.build();
+                used += width;
             }
-        }, {
-            "id": "collect",
-            "label": qsTr("Collect"),
-            "binding": "rts.order_collect",
-            "needsTroops": true,
-            "activeFromPlacing": true,
-            "hint": qsTr("Send a builder to fell a tree, break a boulder, work an ore seam, reap a ripe farm or slaughter a sheep."),
-            "details": [{
-                    "term": qsTr("Give it"),
-                    "text": qsTr("Press Collect, then left-click the node. Right-click cancels.")
-                }, {
-                    "term": qsTr("Scope"),
-                    "text": qsTr("The load only counts once it is dropped at the yard beside a barracks.")
-                }, {
-                    "term": qsTr("Troops"),
-                    "text": qsTr("Builders only.")
-                }],
-            "unavailable": qsTr("Collect is only available to builders"),
-            "invoke": function () {
-                if (!bottomRoot.game_ready())
-                    return;
-                if (bottomRoot.action_state("collect").placing) {
-                    if (game.placement.on_construction_cancel)
-                        game.placement.on_construction_cancel();
-                    bottomRoot.command_mode_changed("normal");
-                    return;
-                }
-                if (game.placement.start_builder_construction)
-                    game.placement.start_builder_construction("collect");
-            }
-        }, {
-            "id": "auto_gather",
-            "label": qsTr("Auto Gather"),
-            "shortLabel": qsTr("Auto"),
-            "binding": "rts.order_auto_gather",
-            "needsTroops": true,
-            "hint": qsTr("Builders keep finding and working the nearest resource on their own."),
-            "details": [{
-                    "term": qsTr("Scope"),
-                    "text": qsTr("Runs until you stop it; any new order cancels it.")
-                }, {
-                    "term": qsTr("Pick a resource"),
-                    "text": qsTr("Press again to cycle any resource, wood, stone, iron, food, then off.")
-                }, {
-                    "term": qsTr("Troops"),
-                    "text": qsTr("Builders only.")
-                }],
-            "unavailable": qsTr("Auto Gather is only available to builders"),
-            "invoke": function () {
-                bottomRoot.advance_auto_gather(bottomRoot.action_state("auto_gather"));
-                bottomRoot.update_action_states();
-            }
-        }, {
-            "id": "repair",
-            "label": qsTr("Repair"),
-            "binding": "rts.order_repair",
-            "needsTroops": true,
-            "activeFromPlacing": true,
-            "hint": qsTr("Send a builder to mend one of your damaged buildings."),
-            "details": [{
-                    "term": qsTr("Give it"),
-                    "text": qsTr("Press Repair, then left-click the damaged building. Right-click cancels.")
-                }, {
-                    "term": qsTr("Troops"),
-                    "text": qsTr("Builders only.")
-                }],
-            "unavailable": qsTr("Repair is only available to builders"),
-            "invoke": function () {
-                if (bottomRoot.game_ready() && game.activity)
-                    game.activity.begin_repair_order();
-            }
-        }, {
-            "id": "dismantle",
-            "label": qsTr("Dismantle"),
-            "shortLabel": qsTr("Scrap"),
-            "binding": "rts.order_dismantle",
-            "needsTroops": true,
-            "activeFromPlacing": true,
-            "hint": qsTr("Send builders to take one of your own buildings apart and get part of its cost back."),
-            "details": [{
-                    "term": qsTr("Give it"),
-                    "text": qsTr("Press Dismantle, then left-click your building. Right-click cancels.")
-                }, {
-                    "term": qsTr("Pays back"),
-                    "text": qsTr("Part of what it cost, once the work finishes. Calling the crew off pays nothing.")
-                }, {
-                    "term": qsTr("Crew"),
-                    "text": qsTr("Builders only; up to three of them speed it up.")
-                }],
-            "unavailable": qsTr("Dismantle is only available to builders"),
-            "invoke": function () {
-                if (bottomRoot.game_ready() && game.activity)
-                    game.activity.begin_dismantle_order();
-            }
-        }, {
-            "id": "divide",
-            "label": qsTr("Split"),
-            "binding": "rts.order_divide",
-            "needsTroops": true,
-            "hint": qsTr("Break the selected squad into two smaller ones so they can work or fight in two places at once."),
-            "details": [{
-                    "term": qsTr("Each half"),
-                    "text": qsTr("Carries half the men, half the health and does its work at half the speed.")
-                }, {
-                    "term": qsTr("Needs"),
-                    "text": qsTr("A squad of at least four still standing.")
-                }],
-            "unavailable": qsTr("This squad is too small to divide"),
-            "invoke": function () {
-                if (bottomRoot.game_ready() && game.activity)
-                    game.activity.divide_selected_squads();
-            }
-        }, {
-            "id": "join",
-            "label": qsTr("Join"),
-            "binding": "rts.order_join",
-            "needsTroops": true,
-            "hint": qsTr("Fold squads of the same kind that have lost men back into full-strength ones."),
-            "details": [{
-                    "term": qsTr("Needs"),
-                    "text": qsTr("Squads of the same kind standing close together, at least one of them short of men.")
-                }, {
-                    "term": qsTr("Result"),
-                    "text": qsTr("Their men fill whole squads first and any left over stay together as one smaller squad. No man is lost.")
-                }],
-            "unavailable": qsTr("Select squads of the same kind that have lost men"),
-            "invoke": function () {
-                if (bottomRoot.game_ready() && game.activity)
-                    game.activity.merge_selected_squads();
-            }
-        }, {
-            "id": "deliver",
-            "label": qsTr("Deliver"),
-            "needsTroops": true,
-            "mode": "deliver",
-            "hint": qsTr("Send civilians to a barracks to refill the reserve it recruits from."),
-            "details": [{
-                    "term": qsTr("Give it"),
-                    "text": qsTr("Press Deliver, then left-click a friendly barracks. Right-click cancels.")
-                }, {
-                    "term": qsTr("Troops"),
-                    "text": qsTr("Civilians only; other selected units ignore it.")
-                }],
-            "unavailable": qsTr("Deliver is only available to civilians")
-        }, {
-            "id": "rally",
-            "label": qsTr("Rally"),
-            "binding": "rts.commander_rally",
-            "hint": qsTr("The commander plants a flag and the army marches to it."),
-            "details": [{
-                    "term": qsTr("Give it"),
-                    "text": qsTr("Press Rally, then left-click where the flag should stand. He walks there and plants it.")
-                }, {
-                    "term": qsTr("Scope"),
-                    "text": qsTr("Troops near the flag march in; it also steadies wavering men.")
-                }, {
-                    "term": qsTr("Troops"),
-                    "text": qsTr("Needs your commander selected.")
-                }],
-            "unavailable": qsTr("Select a commander to use rally"),
-            "invoke": function () {
-                if (bottomRoot.game_ready() && game.commander.start_flag_rally)
-                    game.commander.start_flag_rally();
-            }
-        }, {
-            "id": "gate",
-            "label": qsTr("Gate"),
-            "hint": qsTr("Cycle the selected gates: automatic, held open, held shut."),
-            "details": [{
-                    "term": qsTr("Scope"),
-                    "text": qsTr("Automatic gates open for your own troops and shut behind them.")
-                }, {
-                    "term": qsTr("Troops"),
-                    "text": qsTr("Select one of your own gates.")
-                }],
-            "unavailable": qsTr("Select one of your gates to control it"),
-            "invoke": function () {
-                if (bottomRoot.game_ready() && game.orders.gate) {
-                    game.orders.gate();
-                    bottomRoot.update_action_states();
-                }
-            }
-        }, {
-            "id": "roll_stones",
-            "label": qsTr("Roll Stones"),
-            "shortLabel": qsTr("Stones"),
-            "hint": qsTr("The men beside the stone cache heave it over the edge. The boulders crash down the slope and crush whatever is climbing it."),
-            "details": [{
-                    "term": qsTr("Give it"),
-                    "text": qsTr("Stand troops next to stones your side holds at the top of a hill path, then press Roll Stones when the enemy climbs.")
-                }, {
-                    "term": qsTr("Scope"),
-                    "text": qsTr("The stones roll down the path below the cache. Each cache can be used once.")
-                }, {
-                    "term": qsTr("Troops"),
-                    "text": qsTr("The first troops to reach a cache claim it for their side.")
-                }],
-            "unavailable": qsTr("Move troops next to stones your side holds"),
-            "invoke": function () {
-                if (bottomRoot.game_ready() && game.orders.roll_stones) {
-                    game.orders.roll_stones();
-                    bottomRoot.update_action_states();
-                }
-            }
-        }, {
-            "id": "cross_raft",
-            "label": qsTr("Cross by Raft"),
-            "shortLabel": qsTr("Raft"),
-            "hint": qsTr("The selected troops line up at the river raft and are ferried to the far bank, one unit per trip."),
-            "details": [{
-                    "term": qsTr("Give it"),
-                    "text": qsTr("Bring troops near either bank of a raft crossing, then press Cross by Raft.")
-                }, {
-                    "term": qsTr("Scope"),
-                    "text": qsTr("The raft carries one unit at a time and comes back empty for the next in line.")
-                }, {
-                    "term": qsTr("Troops"),
-                    "text": qsTr("Men on the water cannot run or close ranks, so every hit lands harder.")
-                }],
-            "unavailable": qsTr("Move troops next to a river raft"),
-            "invoke": function () {
-                if (bottomRoot.game_ready() && game.orders.cross_raft) {
-                    game.orders.cross_raft();
-                    bottomRoot.update_action_states();
-                }
-            }
-        }, {
-            "id": "aura",
-            "label": qsTr("Aura"),
-            "hint": qsTr("The commander empowers the troops around him for a while, then must recharge."),
-            "unavailable": qsTr("Select a ready commander to activate the aura"),
-            "invoke": function () {
-                if (bottomRoot.game_ready() && game.commander.trigger_aura) {
-                    game.commander.trigger_aura();
-                    bottomRoot.update_action_states();
-                }
-            }
-        }, {
-            "id": "lead_commander",
-            "label": qsTr("Lead Commander"),
-            "shortLabel": qsTr("Lead"),
-            "binding": "global.toggle_control_mode",
-            "hint": qsTr("Step into your commander's boots to fight and lead troops directly from the battlefield."),
-            "details": [{
-                    "term": qsTr("Mode"),
-                    "text": qsTr("Switch between the tactical view and fighting as your commander in third person.")
-                }, {
-                    "term": qsTr("Return"),
-                    "text": qsTr("Press %1 again at any time to return to the tactical battle view.").arg(InputBindings.display_shortcut_for("global.toggle_control_mode"))
-                }],
-            "unavailable": qsTr("Select your commander to take direct control"),
-            "invoke": function () {
-                if (bottomRoot.game_ready() && game.commander.toggle_mode)
-                    game.commander.toggle_mode();
-            }
-        }, {
-            "id": "formation",
-            "label": qsTr("Formation"),
-            "shortLabel": qsTr("Form"),
-            "binding": "rts.order_formation",
-            "needsTroops": true,
-            "activeFromPlacing": true,
-            "hint": qsTr("Face one troop or arrange several troops into an army formation. Guard and Hold set their stance separately."),
-            "details": [{
-                    "term": qsTr("Give it"),
-                    "text": qsTr("Drag a line to set frontage. The arrow shows the front. With one troop, drag toward the direction to face.")
-                }, {
-                    "term": qsTr("Mixed groups"),
-                    "text": qsTr("Works even when builders or commanders are selected alongside your troops.")
-                }],
-            "unavailable": qsTr("Select a troop to set its facing or several to form an army"),
-            "invoke": function () {
-                if (bottomRoot.game_ready() && game.placement.on_formation_command)
-                    game.placement.on_formation_command();
-            }
-        }]
-
-    readonly property var primaryCommandIds: ["attack", "guard", "patrol", "hold", "stop"]
-    readonly property var contextualCommandIds: ["lead_commander", "formation", "build", "collect", "auto_gather", "repair", "dismantle", "divide", "join", "deliver", "rally", "aura", "gate", "roll_stones", "cross_raft", "heal"]
-    property var primaryCommands: []
-    property var contextualCommands: []
-
-    function command_by_id(actionId) {
-        for (var i = 0; i < bottomRoot.commands.length; ++i) {
-            if (bottomRoot.commands[i].id === actionId)
-                return bottomRoot.commands[i];
         }
-        return null;
+        if (starts.join() !== wall.page_starts.join())
+            wall.page_starts = starts;
+        if (wall.page >= starts.length)
+            wall.page = 0;
     }
 
-    function commands_for_ids(ids) {
-        var out = [];
-        for (var i = 0; i < ids.length; ++i) {
-            var entry = bottomRoot.command_by_id(ids[i]);
-            if (entry)
-                out.push(entry);
-        }
-        return out;
+    function relay() {
+        Qt.callLater(wall.lay_stones);
     }
 
-    // A held click must survive a poll when the same commands are still offered.
-    function same_commands(current, ids) {
-        return current.length === ids.length && current.every((entry, i) => entry.id === ids[i]);
-    }
+    property var page_starts: [0]
+    property int page: 0
+    readonly property int page_from: page_starts[Math.min(page, page_starts.length - 1)] || 0
+    readonly property int page_to: page + 1 < page_starts.length ? page_starts[page + 1] : offer_keys.length
 
-    function refresh_commands(force) {
-        var primary = bottomRoot.primaryCommandIds.filter(id => !bottomRoot.action_states[id]?.hidden);
-        if (force || !same_commands(bottomRoot.primaryCommands, primary))
-            bottomRoot.primaryCommands = bottomRoot.commands_for_ids(primary);
-        var contextual = bottomRoot.contextual_command_ids();
-        if (force || !same_commands(bottomRoot.contextualCommands, contextual))
-            bottomRoot.contextualCommands = bottomRoot.commands_for_ids(contextual);
-    }
+    // A stone stays the same item for as long as the same thing is offered on it, so a
+    // held click survives the polls that bring its numbers up to date.
+    property var offer_keys: []
+    property var order_ids: []
 
-    function contextual_command_ids() {
-        var out = [];
-        for (var i = 0; i < bottomRoot.contextualCommandIds.length; ++i) {
-            var entry = bottomRoot.command_by_id(bottomRoot.contextualCommandIds[i]);
-            if (!entry)
-                continue;
-            var state = bottomRoot.action_state(entry.id);
-            if (entry.id === "formation") {
-                if (state.eligibleCount > 0 || state.active || state.placing)
-                    out.push(entry.id);
-                continue;
-            }
-            var isCurrentMode = entry.mode && bottomRoot.current_command_mode === entry.mode;
-            if (state.eligibleCount > 0 || state.active || state.mixed || state.placing || state.passive || isCurrentMode)
-                out.push(entry.id);
-        }
-        return out;
-    }
-
-    function hotkey_for(entry) {
-        if (!entry.binding)
-            return "";
-        var rev = InputBindings.revision;
-        void rev;
-        return InputBindings.display_shortcut_for(entry.binding);
-    }
-
-    function invoke_command_by_id(commandId) {
-        var entry = bottomRoot.command_by_id(commandId);
-        if (!entry)
-            return false;
-        var state = bottomRoot.action_state(commandId);
-        var isCurrentMode = entry.mode && bottomRoot.current_command_mode === entry.mode;
-        if (state.passive || (entry.needsTroops && !bottomRoot.has_movable_units) || (!entry.ignoreActionState && !state.enabled && !isCurrentMode && !state.placing))
-            return false;
-        bottomRoot.invoke_command(entry);
-        return true;
-    }
-
-    function trigger_production_slot(slotIndex, bareDigit) {
-        return productionZone.visible && productionZone.trigger_hotkey_slot ? productionZone.trigger_hotkey_slot(slotIndex, bareDigit) : false;
-    }
-
-    function invoke_command(entry) {
-        if (entry.invoke) {
-            entry.invoke();
-            return;
-        }
-        if (entry.mode) {
-            var wasActive = bottomRoot.current_command_mode === entry.mode;
-            bottomRoot.command_mode_changed(wasActive ? "normal" : entry.mode);
+    function follow_offers() {
+        const keys = offer_book.offers.map(offer => offer.key);
+        if (keys.join() !== wall.offer_keys.join()) {
+            wall.page = 0;
+            wall.offer_keys = keys;
         }
     }
 
+    function follow_orders() {
+        const own = wall.has_movable_units ? book.primaryCommands : [];
+        const ids = own.concat(book.contextualCommands).map(entry => entry.id).filter(id => !wall.choosing_site || id === "build");
+        if (ids.join() !== wall.order_ids.join())
+            wall.order_ids = ids;
+    }
+
+    onWidthChanged: relay()
+    onNatural_unitChanged: relay()
+    onChoosing_siteChanged: follow_orders()
+    onHas_movable_unitsChanged: follow_orders()
+    onOffers_openChanged: relay()
+    onOffer_keysChanged: relay()
+    onOrder_idsChanged: relay()
+    onMore_openChanged: relay()
+    onFew_squadsChanged: relay()
     Component.onCompleted: {
-        update_action_states();
-        refresh_selection();
-        refresh_commands(true);
-    }
-    onSelection_tickChanged: {
-        update_action_states();
-        refresh_selection();
-        refresh_commands(false);
-    }
-    onAction_statesChanged: refresh_commands(false)
-    onCurrent_command_modeChanged: refresh_commands(false)
-    onTutorialFocusActionsChanged: refresh_commands(false)
-    onCommandsChanged: refresh_commands(true)
-
-    anchors.fill: parent
-    anchors.leftMargin: Design.Metrics.hudZoneMargin
-    anchors.rightMargin: Design.Metrics.hudZoneMargin
-    anchors.topMargin: Design.Metrics.space12
-    anchors.bottomMargin: Design.Metrics.space8
-    readonly property int spacing: Design.Metrics.space16
-    readonly property real consoleRight: productionZone.visible ? zones.width : idle ? selectionZone.x + selectionZone.width : commandDeck.x + commandDeck.width
-
-    HudConsolePlate {
-        id: consolePlate
-
-        objectName: "hudConsolePlate"
-        x: -Design.Metrics.hudZoneMargin
-        y: -Design.Metrics.space12
-        width: bottomRoot.consoleRight + Design.Metrics.hudZoneMargin + (productionZone.visible ? Design.Metrics.hudZoneMargin : Design.Metrics.space16)
-        height: bottomRoot.height + Design.Metrics.space12 + Design.Metrics.space8
-        reachesRightEdge: productionZone.visible
-        dividers: bottomRoot.idle ? [] : productionZone.visible ? [selectionZone.x + selectionZone.width + bottomRoot.spacing / 2 + Design.Metrics.hudZoneMargin, commandDeck.x + commandDeck.width + bottomRoot.spacing / 2 + Design.Metrics.hudZoneMargin] : [selectionZone.x + selectionZone.width + bottomRoot.spacing / 2 + Design.Metrics.hudZoneMargin]
+        follow_offers();
+        follow_orders();
+        relay();
     }
 
-    RowLayout {
-        id: zones
+    OrderBook {
+        id: book
 
-        anchors.fill: parent
-        spacing: bottomRoot.spacing
+        objectName: "orderBook"
 
-        Timer {
-            id: recentOrderClear
+        current_command_mode: wall.current_command_mode
+        selection_tick: wall.selection_tick
+        has_movable_units: wall.has_movable_units
+        onCommand_mode_changed: function (mode) {
+            wall.command_mode_changed(mode);
+        }
+        onPrimaryCommandsChanged: wall.follow_orders()
+        onContextualCommandsChanged: wall.follow_orders()
+        onSelection_countChanged: {
+            wall.focused_group = -1;
+            if (selection_count > 0)
+                wall.more_open = false;
+            wall.relay();
+        }
+    }
 
-            repeat: false
-            onTriggered: bottomRoot.recent_order_text = ""
+    OfferBook {
+        id: offer_book
+
+        objectName: "offerBook"
+
+        selection_tick: wall.selection_tick
+        build_mode_active: wall.current_command_mode === "build"
+        placing_rally: wall.ready && game.cursor_mode === "place_barracks_rally"
+        production: wall.ready ? game.production : null
+        placement: wall.ready ? game.placement : null
+        player_state: wall.ready ? game.selected_player_state : null
+        onOffersChanged: wall.follow_offers()
+        onRecruit_unit: function (unit_type) {
+            wall.recruit_unit(unit_type);
+        }
+        onRally_mode_toggled: {
+            if (placing_rally)
+                game.commander.cancel_barracks_rally();
+            else
+                game.commander.begin_barracks_rally();
+        }
+        onBuilder_construction: function (item_type) {
+            game.placement.start_builder_construction(item_type);
+        }
+    }
+
+    TroopReport {
+        id: report
+
+        groups: book.selection_groups
+        unit_count: book.selection_count
+        formation: wall.ready && game.placement && game.placement.selected_formation_status ? game.placement.selected_formation_status : ({})
+        profile_lookup: wall.ready && game.activity && game.activity.unit_profile ? game.activity.unit_profile : null
+        researching: {
+            const study = offer_book.research;
+            return !!((study.housing && study.housing.selected) || (study.masonry && study.masonry.selected));
+        }
+    }
+
+    // --- The stones --------------------------------------------------------------------
+    component Stone: WallStone {
+        property bool shown: true
+        // The step of folding at which it goes.
+        property int goes_at: 9
+
+        function width_at(level) {
+            return shown_at(level) ? implicitWidth / unit : 0;
         }
 
-        Connections {
-            function onOrder_feedback(kind, accepted, message, failure) {
-                bottomRoot.note_order_feedback(kind, accepted, message);
-            }
-
-            function onCursor_mode_changed() {
-                bottomRoot.update_action_states();
-            }
-
-            function onSelected_units_changed() {
-                bottomRoot.refresh_selection();
-            }
-
-            target: bottomRoot.game_ready() ? game : null
+        function shown_at(level) {
+            return shown && level < goes_at;
         }
 
-        Connections {
-            function onModelReset() {
-                bottomRoot.refresh_selection();
-            }
+        unit: wall.unit
+        nation: wall.nation
+        visible: shown_at(wall.fold)
+        onImplicitWidthChanged: wall.relay()
+        onShownChanged: wall.relay()
+    }
 
-            function onDataChanged() {
-                bottomRoot.refresh_selection();
-            }
+    component Squad: SquadStone {
+        id: squad
 
-            ignoreUnknownSignals: true
-            target: bottomRoot.game_ready() ? game.selected_units_model : null
+        property bool shown: true
+        // A squad for itself, as long as there is room for each; else its kind.
+        property bool single: false
+
+        function shown_at(level) {
+            return shown && single === wall.by_unit_at(level);
         }
 
-        Timer {
-            interval: 500
-            repeat: true
-            running: bottomRoot.aura_is_ticking()
-            onTriggered: bottomRoot.update_action_states()
+        readonly property bool nameless: wall.nameless_at(wall.fold)
+
+        function width_at(level) {
+            const men = least_width_of(wall.men_at[level]);
+            if (!shown_at(level))
+                return 0;
+            return wall.nameless_at(level) ? men : Math.max(nameless ? length_with(called) : words_width / unit + 24, men);
         }
 
-        Connections {
-            target: (typeof game !== "undefined" && game) ? game.orders : null
-            ignoreUnknownSignals: true
+        called: group.name || ""
+        words: nameless ? "" : called
+        small_words: nameless ? String(group.soldiers || group.count || "") : tally
+        tooltip.title: nameless ? called : ""
 
-            function onContext_actions_changed() {
-                if (bottomRoot.selection_count > 0 && bottomRoot.game_ready())
-                    bottomRoot.update_action_states();
-            }
-        }
+        unit: wall.unit
+        nation: wall.nation
+        most_width: 170
+        most_men: wall.men_at[wall.fold]
+        visible: shown_at(wall.fold)
+        onWords_widthChanged: wall.relay()
+        onShownChanged: wall.relay()
+        tooltip.summary: tooltip.visible ? report.group_summary(group) : ""
+        tooltip.details: tooltip.visible ? report.group_facts(group) : []
+        tooltip.status: qsTr("Double-click to look at them. Right-click to read what they are for.")
+    }
 
-        Connections {
-            function onPlacing_construction_changed() {
-                bottomRoot.update_action_states();
-            }
+    Row {
+        id: row
 
-            function onPlacing_formation_changed() {
-                bottomRoot.update_action_states();
-            }
+        anchors.left: parent.left
+        anchors.bottom: parent.bottom
+        height: Math.round(WallStyle.stone_height * wall.unit)
 
-            target: bottomRoot.game_ready() ? game.placement : null
-        }
+        MapStone {
+            id: map_stone
 
-        Design.IronSelectionSummary {
-            id: selectionZone
+            readonly property bool has_target: wall.facts.missionStaged && game.mission.active_has_target
 
-            objectName: "selectionZone"
-            plated: false
-            castsShadow: false
-            contentPadding: 0
-
-            Layout.fillWidth: false
-            Layout.fillHeight: true
-            Layout.preferredWidth: bottomRoot.idle ? Math.min(bottomRoot.width, Math.max(bottomRoot.zoneWidth, Design.A11y.scaled(360))) : bottomRoot.zoneWidth
-            Layout.minimumWidth: bottomRoot.zoneMinimumWidth
-
-            model: bottomRoot.game_ready() ? game.selected_units_model : null
-            formation: bottomRoot.game_ready() && game.placement && game.placement.selected_formation_status ? game.placement.selected_formation_status : ({})
-            groups: bottomRoot.selection_groups
-            unitCount: bottomRoot.selection_count
-            researching: {
-                var study = productionZone.research_state;
-                return !!((study.housing && study.housing.selected) || (study.masonry && study.masonry.selected));
-            }
-            inspected: bottomRoot.game_ready() && game.activity ? game.activity.inspect_target : null
-            profileLookup: bottomRoot.game_ready() && game.activity && game.activity.unit_profile ? game.activity.unit_profile : null
-            onProfileRequested: function (unitType, nation) {
-                bottomRoot.unit_profile_requested(unitType, nation, true);
-            }
-            onAllyCallRequested: function (entityId) {
-                if (bottomRoot.game_ready() && game.production && game.production.call_allies)
-                    game.production.call_allies(entityId);
-            }
-            onUnitActivated: function (unitId) {
-                if (bottomRoot.game_ready() && game.orders.select_unit_by_id)
-                    game.orders.select_unit_by_id(unitId);
-            }
-            onGroupActivated: function (unitType) {
-                if (bottomRoot.game_ready() && game.orders.select_by_type)
-                    game.orders.select_by_type(unitType);
-            }
-            onFocusRequested: function (unitId) {
-                if (!bottomRoot.game_ready() || !game.camera)
-                    return;
-                if (unitId !== null && unitId !== undefined && game.camera.center_on_unit)
-                    game.camera.center_on_unit(unitId);
-                else if (game.camera.center_on_selection)
-                    game.camera.center_on_selection();
-            }
-        }
-
-        ColumnLayout {
-            id: commandDeck
-
-            visible: !bottomRoot.idle
-
-            readonly property int commandColumns: Math.max(1, bottomRoot.primaryCommands.length)
-            readonly property int commandCardWidth: Math.max(Design.A11y.scaled(24), Math.floor((bottomRoot.zoneWidth - Design.Metrics.space4 * (commandDeck.commandColumns - 1)) / commandDeck.commandColumns))
-            readonly property int contextualRows: Math.max(1, Math.ceil(bottomRoot.contextualCommands.length / commandDeck.commandColumns))
-            readonly property int contextualCardHeight: Math.max(Design.A11y.scaled(24), Math.min(Design.Metrics.commandButtonSize, Math.floor((contextualCommandArea.height - Design.Metrics.space4 * (commandDeck.contextualRows - 1)) / commandDeck.contextualRows)))
-
-            objectName: "commandDeck"
-
-            Layout.fillWidth: false
-            Layout.fillHeight: true
-            Layout.preferredWidth: bottomRoot.zoneWidth
-            Layout.minimumWidth: bottomRoot.zoneMinimumWidth
-            spacing: Design.Metrics.space8
-
-            Design.IronPanel {
-                id: commandBanner
-
-                readonly property var target: bottomRoot.game_ready() && game.activity ? game.activity.selection_target : null
-                readonly property bool showTarget: bottomRoot.recent_order_text === "" && bottomRoot.selection_count > 0 && bottomRoot.current_command_mode === "normal" && !!target && target.valid === true
-
-                Layout.fillWidth: true
-                objectName: "commandModeBanner"
-
-                Layout.preferredHeight: Design.Metrics.controlHeight
-                contentPadding: 0
-                raised: bottomRoot.current_command_mode !== "normal"
-                castsShadow: false
-                plated: commandBanner.raised || commandBanner.showTarget
-                plateColor: Design.Theme.panelLeather
-                markColor: commandBanner.raised ? bottomRoot.banner_tone() : "transparent"
-                opacity: bottomRoot.has_movable_units || commandBanner.showTarget ? 1 : 0.85
-
-                RowLayout {
-                    anchors.fill: parent
-                    anchors.leftMargin: Design.Metrics.space12
-                    anchors.rightMargin: Design.Metrics.space12
-                    visible: !commandBanner.showTarget
-                    spacing: Design.Metrics.space8
-
-                    Item {
-                        Layout.preferredWidth: Design.Metrics.iconMedium
-                        Layout.preferredHeight: Design.Metrics.iconMedium
-                        visible: bottomRoot.current_command_mode !== "normal"
-
-                        Design.IronHudIcon {
-                            id: commandModeArt
-
-                            objectName: "commandModeIcon"
-                            anchors.fill: parent
-                            iconId: bottomRoot.current_command_mode
-                        }
-
-                        Text {
-                            anchors.centerIn: parent
-                            visible: !commandModeArt.available
-                            text: Design.Icons.commandGlyph(bottomRoot.current_command_mode)
-                            color: bottomRoot.banner_tone()
-                            font.family: Design.Typography.family
-                            font.pixelSize: Design.Typography.subheading
-                        }
-                    }
-
-                    Text {
-                        objectName: "commandBannerText"
-                        Layout.fillWidth: true
-                        text: bottomRoot.command_banner_text()
-                        color: bottomRoot.has_movable_units ? Design.Theme.textPrimary : Design.Theme.textDisabled
-                        font.family: Design.Typography.family
-                        font.pixelSize: Design.Typography.label
-                        font.weight: bottomRoot.current_command_mode === "normal" ? Design.Typography.medium : Design.Typography.bold
-                        elide: Text.ElideRight
-                    }
-
-                    Text {
-                        visible: bottomRoot.current_command_mode !== "normal"
-                        text: qsTr("Right-click to cancel")
-                        color: Design.Theme.textSecondary
-                        font.family: Design.Typography.family
-                        font.pixelSize: Design.Typography.caption
-                    }
-                }
-
-                RowLayout {
-                    objectName: "commandBannerTarget"
-                    anchors.fill: parent
-                    anchors.leftMargin: Design.Metrics.space8
-                    anchors.rightMargin: Design.Metrics.space8
-                    visible: commandBanner.showTarget
-                    spacing: Design.Metrics.space4
-
-                    Text {
-                        text: qsTr("TARGET")
-                        color: Design.Theme.danger
-                        font.family: Design.Typography.family
-                        font.pixelSize: Design.Typography.caption
-                        font.weight: Design.Typography.bold
-                    }
-
-                    Text {
-                        objectName: "commandBannerTargetName"
-                        Layout.fillWidth: true
-                        text: !commandBanner.showTarget ? "" : commandBanner.target.name
-                        color: !commandBanner.showTarget ? Design.Theme.textPrimary : commandBanner.target.isEnemy === true ? Design.Theme.danger : commandBanner.target.isOwn === true ? Design.Theme.success : Design.Theme.textPrimary
-                        font.family: Design.Typography.family
-                        font.pixelSize: Design.Typography.caption
-                        font.weight: Design.Typography.bold
-                        elide: Text.ElideRight
-                    }
-
-                    Text {
-                        objectName: "commandBannerTargetSide"
-                        visible: commandBanner.showTarget && (commandBanner.target.isEnemy === true || commandBanner.target.isOwn === true)
-                        text: !commandBanner.showTarget ? "" : commandBanner.target.isEnemy === true ? qsTr("Enemy") : qsTr("Yours")
-                        color: !commandBanner.showTarget ? Design.Theme.textPrimary : commandBanner.target.isEnemy === true ? Design.Theme.danger : Design.Theme.success
-                        font.family: Design.Typography.family
-                        font.pixelSize: Design.Typography.caption
-                        font.weight: Design.Typography.bold
-                    }
-
-                    Text {
-                        visible: commandBanner.showTarget && commandBanner.target.attackedBySelection > 0
-                        text: commandBanner.showTarget ? qsTr("%n attacking", "", commandBanner.target.attackedBySelection) : ""
-                        color: Design.Theme.textSecondary
-                        font.family: Design.Typography.family
-                        font.pixelSize: Design.Typography.caption
-                    }
-
-                    Design.IronProgressBar {
-                        Layout.preferredWidth: Math.max(Design.A11y.scaled(44), commandBanner.width * 0.14)
-                        Layout.preferredHeight: Design.Metrics.space4
-                        value: commandBanner.showTarget ? commandBanner.target.healthRatio : 0
-                        fillColor: Design.Theme.danger
-                    }
-
-                    Text {
-                        text: commandBanner.showTarget ? qsTr("%1%").arg(Math.round(commandBanner.target.healthRatio * 100)) : ""
-                        color: Design.Theme.danger
-                        font.family: Design.Typography.family
-                        font.pixelSize: Design.Typography.caption
-                        font.weight: Design.Typography.bold
-                    }
-                }
+            function width_at(level) {
+                return implicitWidth / unit;
             }
 
-            Row {
-                id: primaryCommandRow
-
-                objectName: "primaryCommandRow"
-                Layout.fillWidth: true
-                Layout.preferredHeight: Design.Metrics.commandButtonSize
-                spacing: Design.Metrics.space4
-
-                Repeater {
-                    model: bottomRoot.primaryCommands
-
-                    delegate: Design.IronCommandButton {
-                        id: primaryCommandButton
-
-                        required property var modelData
-                        readonly property var state: bottomRoot.action_state(primaryCommandButton.modelData.id)
-
-                        objectName: "primaryCommand_" + primaryCommandButton.modelData.id
-                        width: commandDeck.commandCardWidth
-                        height: Design.Metrics.commandButtonSize
-                        iconOnly: false
-
-                        actionId: primaryCommandButton.modelData.id
-                        label: primaryCommandButton.modelData.label
-                        shortLabel: primaryCommandButton.modelData.shortLabel || ""
-                        hotkey: bottomRoot.hotkey_for(primaryCommandButton.modelData)
-                        hint: primaryCommandButton.modelData.hint || ""
-                        details: bottomRoot.command_details(primaryCommandButton.modelData, primaryCommandButton.state)
-                        statusText: bottomRoot.command_status(primaryCommandButton.modelData, primaryCommandButton.state)
-                        cooldown: bottomRoot.command_cooldown(primaryCommandButton.modelData, primaryCommandButton.state)
-                        disabledReason: bottomRoot.unavailable_reason(primaryCommandButton.modelData, primaryCommandButton.state)
-
-                        blocked: (primaryCommandButton.modelData.needsTroops && !bottomRoot.has_movable_units) || (!primaryCommandButton.modelData.ignoreActionState && !primaryCommandButton.state.enabled)
-                        active: primaryCommandButton.modelData.activeFromPlacing ? primaryCommandButton.state.placing : (primaryCommandButton.modelData.mode ? (bottomRoot.current_command_mode === primaryCommandButton.modelData.mode && bottomRoot.has_movable_units) : primaryCommandButton.state.active)
-                        mixed: primaryCommandButton.state.mixed
-                        placing: primaryCommandButton.state.placing
-                        eligibleCount: primaryCommandButton.state.eligibleCount
-                        activeCount: primaryCommandButton.state.activeCount
-                        spotlit: bottomRoot.tutorial_spotlights(primaryCommandButton.modelData.id)
-
-                        onClicked: bottomRoot.invoke_command(primaryCommandButton.modelData)
-                    }
-                }
+            objectName: "mapStone"
+            unit: wall.unit
+            nation: wall.nation
+            facts: wall.facts
+            game_is_paused: wall.game_is_paused
+            current_speed: wall.current_speed
+            speed_locked: wall.speed_locked
+            has_more: true
+            more_open: wall.more_open
+            watch_target: wall.watch_target
+            tutorial_pins: book.tutorial && book.tutorial.active ? book.tutorial.focus_points : []
+            map_pointed_out: book.tutorialFocusRegion === "minimap"
+            words: [wall.facts.primaryObjectiveText, wall.facts.objectiveCompactText].filter(part => part !== "").join("  ")
+            live: wall.facts.objectivesAvailable
+            about: wall.facts.objective_tooltip(has_target)
+            tooltip.summary: about
+            tooltip.status: qsTr("Right-click for every objective and defeat condition") + " (O)"
+            onImplicitWidthChanged: wall.relay()
+            onPause_toggled: wall.pause_toggled()
+            onSpeed_changed: function (speed) {
+                wall.speed_changed(speed);
             }
-
-            Item {
-                id: contextualCommandArea
-
-                objectName: "contextualCommandArea"
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.minimumHeight: Design.Metrics.commandButtonSize
-
-                Grid {
-                    id: contextualCommandRow
-
-                    objectName: "contextualCommandRow"
-                    anchors.left: parent.left
-                    anchors.top: parent.top
-                    columns: commandDeck.commandColumns
-                    spacing: Design.Metrics.space4
-                    visible: bottomRoot.contextualCommands.length > 0
-
-                    Repeater {
-                        model: bottomRoot.contextualCommands
-
-                        delegate: Design.IronCommandButton {
-                            id: contextualCommandButton
-
-                            required property var modelData
-                            readonly property var state: bottomRoot.action_state(contextualCommandButton.modelData.id)
-
-                            objectName: "contextCommand_" + contextualCommandButton.modelData.id
-                            width: commandDeck.commandCardWidth
-                            height: commandDeck.contextualCardHeight
-                            iconOnly: false
-
-                            actionId: contextualCommandButton.modelData.id
-                            readonly property bool faceOne: contextualCommandButton.modelData.id === "formation" && contextualCommandButton.state.eligibleCount === 1
-                            label: faceOne ? qsTr("Face troop") : contextualCommandButton.modelData.id === "auto_gather" && contextualCommandButton.state.active ? (contextualCommandButton.modelData.label + " · " + bottomRoot.gather_priority_short(bottomRoot.detail_of(contextualCommandButton.state).priority || "")) : contextualCommandButton.modelData.label
-                            shortLabel: faceOne ? qsTr("Face") : contextualCommandButton.modelData.shortLabel || ""
-                            hotkey: bottomRoot.hotkey_for(contextualCommandButton.modelData)
-                            hint: contextualCommandButton.modelData.hint || ""
-                            details: bottomRoot.command_details(contextualCommandButton.modelData, contextualCommandButton.state)
-                            statusText: contextualCommandButton.state.passive ? qsTr("Auto") : bottomRoot.command_status(contextualCommandButton.modelData, contextualCommandButton.state)
-                            cooldown: bottomRoot.command_cooldown(contextualCommandButton.modelData, contextualCommandButton.state)
-                            disabledReason: bottomRoot.unavailable_reason(contextualCommandButton.modelData, contextualCommandButton.state)
-
-                            blocked: contextualCommandButton.state.passive || (contextualCommandButton.modelData.needsTroops && !bottomRoot.has_movable_units) || (!contextualCommandButton.modelData.ignoreActionState && !contextualCommandButton.state.enabled)
-                            active: contextualCommandButton.modelData.activeFromPlacing ? contextualCommandButton.state.placing : (contextualCommandButton.modelData.mode ? (bottomRoot.current_command_mode === contextualCommandButton.modelData.mode && bottomRoot.has_movable_units) : contextualCommandButton.state.active)
-                            mixed: contextualCommandButton.state.mixed
-                            placing: contextualCommandButton.state.placing
-                            eligibleCount: contextualCommandButton.state.eligibleCount
-                            activeCount: contextualCommandButton.state.activeCount
-                            spotlit: bottomRoot.tutorial_spotlights(contextualCommandButton.modelData.id)
-
-                            onClicked: bottomRoot.invoke_command(contextualCommandButton.modelData)
-                        }
-                    }
-                }
-
-                Rectangle {
-                    objectName: "contextualEmptyHint"
-                    anchors.centerIn: parent
-                    visible: bottomRoot.contextualCommands.length === 0
-                    width: Math.min(parent.width, emptyHintText.implicitWidth + Design.Metrics.space16 * 2)
-                    height: emptyHintText.implicitHeight + Design.Metrics.space8
-                    color: Qt.alpha(Design.Theme.backgroundDeep, 0.88)
-
-                    Text {
-                        id: emptyHintText
-
-                        anchors.fill: parent
-                        anchors.leftMargin: Design.Metrics.space16
-                        anchors.rightMargin: Design.Metrics.space16
-                        horizontalAlignment: Text.AlignHCenter
-                        verticalAlignment: Text.AlignVCenter
-                        text: bottomRoot.selection_count > 0 ? qsTr("No specialist actions for this selection") : qsTr("Select troops to reveal their specialist actions")
-                        color: Design.Theme.textSecondary
-                        font.family: Design.Typography.family
-                        font.pixelSize: Design.Typography.caption
-                        elide: Text.ElideRight
-                    }
-                }
+            onMore_toggled: wall.more_open = !wall.more_open
+            onTaken: function (button) {
+                if (has_target && button === Qt.LeftButton)
+                    game.mission.focus_active_stage();
+                else
+                    wall.objectives_toggled();
             }
-        }
-
-        ProductionPanel {
-            id: productionZone
-
-            objectName: "productionZone"
-            color: "transparent"
-            border.width: 0
-
-            visible: productionZone.has_content || bottomRoot.tutorialFocusRegion === "production"
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.preferredWidth: bottomRoot.zoneWidth
-            Layout.minimumWidth: bottomRoot.zoneMinimumWidth
 
             Design.IronSpotlight {
-                active: bottomRoot.tutorialFocusRegion === "production"
-                inset: -Design.Metrics.space4
+                parent: map_stone
+                active: ["speed", "camera", "objective"].includes(book.tutorialFocusRegion)
             }
-            selection_tick: bottomRoot.selection_tick
-            build_mode_active: bottomRoot.current_command_mode === "build"
-            production: bottomRoot.game_ready() ? game.production : null
-            placement: bottomRoot.game_ready() ? game.placement : null
-            player_state: bottomRoot.game_ready() ? game.selected_player_state : null
-            onRecruit_unit: function (unit_type) {
-                bottomRoot.recruit_unit(unit_type);
-            }
-            onUnit_details_requested: function (unit_type, nation) {
-                bottomRoot.unit_profile_requested(unit_type, nation, false);
-            }
-            onRally_mode_toggled: {
-                if (!bottomRoot.game_ready() || typeof gameView === 'undefined')
-                    return;
-                if (gameView.cursor_mode === "place_barracks_rally") {
-                    if (game.commander.cancel_barracks_rally)
-                        game.commander.cancel_barracks_rally();
-                } else if (game.commander.begin_barracks_rally) {
-                    game.commander.begin_barracks_rally();
+        }
+
+        // --- The words of the game itself
+        Repeater {
+            model: wall.more_open ? [{
+                    "key": "objectives",
+                    "words": qsTr("Objectives"),
+                    "hotkey": "O",
+                    "about": qsTr("Show every objective and defeat condition"),
+                    "needs_task": true
+                }, {
+                    "key": "follow",
+                    "words": qsTr("Follow"),
+                    "hotkey": "",
+                    "about": qsTr("Follow the selection with the camera")
+                }, {
+                    "key": "camp",
+                    "words": qsTr("To the camp"),
+                    "hotkey": InputBindings.display_shortcut_for("rts.camera_reset"),
+                    "about": qsTr("Return the camera to your camp (%1)").arg(InputBindings.display_shortcut_for("rts.camera_reset"))
+                }, {
+                    "key": "camera",
+                    "words": qsTr("Camera"),
+                    "hotkey": "",
+                    "about": qsTr("Show how to move the camera")
+                }, {
+                    "key": "economy",
+                    "words": qsTr("Goods and houses"),
+                    "hotkey": "",
+                    "about": qsTr("Resource and building guide")
+                }, {
+                    "key": "manual",
+                    "words": qsTr("Field manual"),
+                    "hotkey": "F1",
+                    "about": qsTr("Open the field manual (help)")
+                }] : []
+
+            delegate: Stone {
+                required property var modelData
+                required property int index
+
+                objectName: "moreStone_" + modelData.key
+                pattern: index + 1
+                rise: 0
+                shown: !modelData.needs_task || wall.facts.objectivesAvailable
+                words: modelData.words
+                small_words: modelData.hotkey
+                about: modelData.about
+                tooltip.summary: about
+                chosen: modelData.key === "follow" && !!game.camera && game.camera.following_selection === true
+                onTaken: {
+                    Design.UiSound.activate();
+                    switch (modelData.key) {
+                    case "objectives":
+                        wall.objectives_toggled();
+                        break;
+                    case "follow":
+                        game.camera.follow_selection(!game.camera.following_selection);
+                        break;
+                    case "camp":
+                        game.camera.reset();
+                        break;
+                    case "camera":
+                        wall.camera_legend_toggled();
+                        break;
+                    case "economy":
+                        wall.economy_help_requested();
+                        break;
+                    case "manual":
+                        wall.help_requested();
+                        break;
+                    }
+                    wall.more_open = false;
                 }
             }
-            onBuild_tower: {
-                if (bottomRoot.game_ready() && game.placement.start_building_placement)
-                    game.placement.start_building_placement("defense_tower");
-            }
-            onBuilder_construction: function (item_type) {
-                if (bottomRoot.game_ready() && game.placement.start_builder_construction)
-                    game.placement.start_builder_construction(item_type);
-            }
         }
-        Item {
-            id: productionSpacer
 
-            objectName: "productionSpacer"
-            visible: !productionZone.visible
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            Layout.preferredWidth: 0
+        // --- The time that is left, and who comes next
+        Stone {
+            objectName: "clockStone"
+            pattern: 1
+            least_width: 86
+            rise: 0
+            live: false
+            shown: wall.facts.timed && !wall.more_open
+            words: wall.facts.countdown(wall.facts.seconds_left)
+            small_words: qsTr("left")
+            pressing: wall.facts.seconds_left <= 60
+            about: qsTr("Time left: %1").arg(words)
+            tooltip.summary: about
         }
+
+        Stone {
+            id: wave_stone
+
+            objectName: "waveStone"
+            pattern: 2
+            least_width: 110
+            live: false
+            shown: wall.facts.waves !== null && !wall.more_open
+            words: wall.facts.wave_words
+            small_words: wall.facts.wave_number
+            pressing: wall.facts.wave_near
+            chosen: wall.facts.wave_near
+            about: qsTr("The next enemy wave. He is painted as it draws near.")
+            tooltip.summary: about
+
+            Miniature {
+                x: -width / 2
+                y: below_feet - height
+                unit: wall.unit
+                picture: "troops/swordsman"
+                nation: WallStyle.builders_of(wall.nation) === "carthage" ? "roman_republic" : "carthage"
+                painted: !wall.facts.waves || wall.facts.waves.state === "complete" ? 0 : wall.facts.wave_near ? 1 : 1 - Math.min(1, wall.facts.waves.seconds_until_next / 90)
+            }
+        }
+
+        // --- The stores: a log is a hundred wood
+        Repeater {
+            model: EconomyGuide.resourceOrder
+
+            delegate: Stone {
+                id: store
+
+                required property string modelData
+                required property int index
+                readonly property var entry: wall.facts.resource_entry(modelData)
+                readonly property int held: entry ? entry.amount || 0 : 0
+                readonly property int short_of: entry && entry.shortfall > 0 ? entry.shortfall : 0
+
+                objectName: "store_" + modelData
+                pattern: index + 1
+                least_width: Math.max(86, small_length(small_words))
+                goes_at: wall.stores_needed ? 4 : 2
+                shown: entry !== null && !wall.facts.convoyEscort && !wall.more_open
+                words: String(held)
+                small_words: EconomyGuide.resource_label(modelData)
+                pressing: short_of > 0
+                about: EconomyGuide.resource_tooltip(entry)
+                tooltip.title: EconomyGuide.resource_label(modelData)
+                tooltip.summary: about
+                onTaken: wall.economy_help_requested()
+
+                Miniature {
+                    x: -width / 2
+                    y: below_feet - height
+                    unit: wall.unit
+                    picture: "goods/" + store.modelData + "_" + Math.max(1, Math.min(9, Math.ceil(store.held / 100)))
+                    painted: store.held > 0 ? 1 : 0
+                    otherwise: Design.Icons.resource(store.modelData)
+                }
+            }
+        }
+
+        Stone {
+            objectName: "menStone"
+            pattern: 2
+            least_width: Math.max(94, small_length(small_words))
+            goes_at: wall.stores_needed ? 4 : 2
+            shown: !wall.facts.convoyEscort && !wall.more_open
+            words: String(wall.facts.manpower())
+            small_words: qsTr("of %1").arg(wall.facts.manpower_cap())
+            about: wall.facts.manpower_tooltip()
+            tooltip.title: qsTr("Manpower")
+            tooltip.summary: about
+            tooltip.details: tooltip.visible && wall.ready ? [report.fact(qsTr("Players"), wall.facts.owners_tooltip()), report.fact(qsTr("Enemies defeated"), game.enemy_troops_defeated)] : []
+            tooltip.status: qsTr("Click for your next production building (%1). Right-click to go there as well.").arg(InputBindings.display_shortcut_for("rts.cycle_production_building"))
+            onTaken: function (button) {
+                wall.facts.cycle_production_building(button === Qt.RightButton);
+            }
+
+            Miniature {
+                x: -width / 2
+                y: below_feet - height
+                unit: wall.unit * 0.86
+                picture: "troops/swordsman"
+                nation: wall.nation
+            }
+        }
+
+        Stone {
+            objectName: "idleStone"
+            pattern: 3
+            least_width: Math.max(94, small_length(small_words))
+            goes_at: 2
+            shown: wall.facts.idle_builders > 0 && !wall.facts.convoyEscort && !wall.more_open && !wall.crew_selected
+            words: String(wall.facts.idle_builders)
+            small_words: qsTr("idle")
+            about: qsTr("%1 idle builders. Click to select them; click again to look at them (%2).").arg(wall.facts.idle_builders).arg(InputBindings.display_shortcut_for("rts.select_idle_builders"))
+            tooltip.title: qsTr("Idle builders")
+            tooltip.summary: about
+            onTaken: wall.facts.select_idle_builders()
+
+            Miniature {
+                x: -width / 2
+                y: below_feet - height
+                unit: wall.unit
+                picture: "notices/idle_builder"
+                nation: wall.nation
+                otherwise: Design.Icons.unit("builder", wall.nation)
+            }
+        }
+
+        // --- What is selected: each troop for itself while they are few, else each kind
+        Repeater {
+            model: wall.few_squads && wall.ready ? game.selected_units_model : 0
+
+            delegate: Squad {
+                required property var model
+                required property int index
+
+                objectName: "unitStone_" + index
+                single: true
+                pattern: index
+                shown: !wall.more_open
+                group: ({
+                        "typeKey": model.unit_type,
+                        "name": model.name,
+                        "nation": model.nation,
+                        "count": 1,
+                        "soldiers": model.soldiers,
+                        "maxSoldiers": model.max_soldiers,
+                        "health": model.health_ratio,
+                        "stamina": model.stamina_ratio,
+                        "canRun": model.can_run,
+                        "activity": model.activity,
+                        "activityState": model.activity_state,
+                        "veteranCount": model.veteran ? 1 : 0
+                    })
+                onTaken: function (button) {
+                    if (button === Qt.RightButton)
+                        wall.unit_profile_requested(group.typeKey, group.nation, true);
+                    else
+                        game.orders.select_unit_by_id(model.unit_id);
+                }
+                onDouble_taken: game.camera.center_on_unit(model.unit_id)
+            }
+        }
+
+        Repeater {
+            model: book.selection_groups.length
+
+            delegate: Squad {
+                required property int index
+
+                objectName: "groupStone_" + index
+                pattern: index
+                shown: !wall.more_open
+                group: book.selection_groups[index] || ({})
+                chosen: wall.focused_group === index
+                onTaken: function (button) {
+                    if (button === Qt.RightButton)
+                        wall.unit_profile_requested(group.typeKey, group.nation, true);
+                    else if (book.selection_groups.length > 1)
+                        game.orders.select_by_type(group.typeKey);
+                }
+                onDouble_taken: game.camera.center_on_selection()
+            }
+        }
+
+        // --- The orders: each is a man who does it
+        Repeater {
+            model: wall.order_ids
+
+            delegate: Stone {
+                id: order
+
+                required property string modelData
+                required property int index
+                readonly property var entry: book.command_by_id(modelData)
+
+                function width_at(level) {
+                    if (!shown_at(level))
+                        return 0;
+                    return wall.nameless_at(level) ? bare_width : Math.max(100, length_with(wall.short_words_at(level) ? face.short_label : face.label));
+                }
+
+                readonly property real bare_width: 62
+                readonly property bool nameless: wall.nameless_at(wall.fold)
+
+                implicitWidth: Math.round((nameless ? bare_width : length_with(words)) * unit)
+
+                readonly property var face: (book.action_states, book.current_command_mode, book.face_of(entry))
+
+                objectName: "order_" + modelData
+                most_width: 150
+                pattern: index + 2
+                least_width: nameless ? bare_width : 100
+                shown: !wall.more_open
+                called: face.label
+                words: nameless ? "" : wall.short_words_at(wall.fold) ? face.short_label : face.label
+                small_words: nameless ? face.hotkey : face.placing ? (modelData === "build" ? qsTr("Choose one") : qsTr("Pick a target")) : face.status !== "" ? face.status : face.coverage !== "" ? face.coverage : face.hotkey
+                possible: !face.blocked
+                chosen: face.active || face.placing
+                pointed_out: book.tutorial_spotlights(modelData)
+                about: possible ? entry.hint || "" : face.reason
+                tooltip.title: face.label
+                tooltip.hotkey: face.hotkey
+                tooltip.summary: entry.hint || ""
+                tooltip.details: tooltip.visible ? face.details : []
+                tooltip.warning: possible ? "" : face.reason
+                onTaken: {
+                    Design.UiSound.activate();
+                    book.invoke_command(entry);
+                }
+                onRefused: {
+                    Design.UiSound.warning();
+                    book.refuse(face.reason);
+                }
+
+                Miniature {
+                    x: -width / 2
+                    y: below_feet - height
+                    unit: wall.unit
+                    picture: "orders/" + order.modelData
+                    nation: wall.nation
+                    painted: order.face.cooldown > 0 ? 1 - order.face.cooldown : order.possible || order.face.passive ? 1 : 0
+                    otherwise: Design.Icons.command(order.modelData)
+                }
+            }
+        }
+
+        // --- The one thing that is looked at, or whom the selected men fight
+        Stone {
+            id: looked_at
+
+            readonly property var info: wall.inspecting && wall.inspected.isBuilding === true ? wall.inspected : ({})
+            readonly property string kind: info.typeKey || ""
+            readonly property var house: info.isOwn === true ? offer_book.house : ({})
+
+            objectName: "inspectedStone"
+            pattern: 1
+            least_width: 150
+            shown: info.isBuilding === true && !wall.more_open
+            words: info.name || ""
+            small_words: house.line || (info.isOwn ? "" : report.side_of(info) + " · ") + report.percent(info.healthRatio)
+            pressing: house.short === true
+            about: wall.inspecting ? report.inspected_summary(info) : ""
+            tooltip.summary: about
+            tooltip.details: tooltip.visible ? report.inspected_facts(info).concat(house.facts || []) : []
+            tooltip.warning: house.advice || ""
+            tooltip.status: info.allyCall === "attack" ? qsTr("Click to ask your allies to attack it.") : info.allyCall === "defend" && kind !== "barracks" ? qsTr("Click to ask your allies to defend it.") : ""
+            onTaken: {
+                if (info.allyCall)
+                    game.production.call_allies(info.id);
+            }
+
+            Miniature {
+                x: -width / 2
+                y: below_feet - height
+                unit: wall.unit
+                picture: looked_at.kind !== "" ? "buildings/" + looked_at.kind : ""
+                nation: looked_at.info.nation || wall.nation
+                painted: looked_at.info.healthRatio === undefined ? 1 : looked_at.info.healthRatio
+                otherwise: Design.Icons.unit(looked_at.kind, looked_at.info.nation || "")
+            }
+        }
+
+        Squad {
+            objectName: "inspectedTroops"
+            pattern: 1
+            shown: wall.inspecting && wall.inspected.isBuilding !== true && !wall.more_open
+            group: shown ? wall.troop_record(wall.inspected) : ({})
+            tooltip.summary: tooltip.visible && wall.inspecting ? report.inspected_summary(wall.inspected) : ""
+            tooltip.details: tooltip.visible && wall.inspecting ? report.inspected_facts(wall.inspected) : []
+            onTaken: wall.unit_profile_requested(group.typeKey, group.nation, false)
+        }
+
+        // --- What the selected house or crew can make
+        Repeater {
+            id: offer_stones
+
+            model: wall.offer_keys
+
+            delegate: Stone {
+                id: offer_stone
+
+                required property string modelData
+                required property int index
+                readonly property var offer: offer_book.offers[index] || ({})
+                readonly property bool making: offer.making >= 0
+
+                function width_at(level) {
+                    return 0;
+                }
+
+                objectName: "offer_" + modelData
+                pattern: index
+                least_width: offer.group === "buildings" ? 128 : 100
+                most_width: 150
+                shown: wall.offers_open && index >= wall.page_from && index < wall.page_to
+                words: offer.label || ""
+                small_words: offer.note || offer.hotkey || ""
+                costs: offer.note ? [] : offer.costs || []
+                possible: offer.enabled === true || offer.repeating === true
+                chosen: offer.chosen === true || offer.repeating === true || (offer.site === true && wall.placement !== null && wall.placement.is_placing_construction === true && wall.placement.pending_builder_construction_type === offer.key)
+                pointed_out: book.tutorialFocusRegion === "production" && !!offer.slot && possible
+                about: possible ? offer.tooltip || "" : offer.reason || ""
+                tooltip.hotkey: offer.hotkey || ""
+                tooltip.summary: (offer.repeating ? qsTr("Recruiting on repeat. Ctrl-click to stop.") + "\n" : "") + (offer.tooltip || "")
+                tooltip.warning: possible ? "" : offer.reason || ""
+                tooltip.status: offer.unit_type ? qsTr("Right-click to read what they are for.") : ""
+                onTaken: function (button) {
+                    if (button === Qt.RightButton && offer.unit_type)
+                        wall.unit_profile_requested(offer.unit_type, offer.nation || "", false);
+                    else
+                        offer_book.take(offer);
+                }
+                onRefused: {
+                    Design.UiSound.warning();
+                    book.refuse(offer.reason);
+                }
+
+                Miniature {
+                    x: -width / 2
+                    y: below_feet - height
+                    unit: wall.unit
+                    picture: offer_stone.offer.picture ? offer_stone.offer.group + "/" + offer_stone.offer.picture + (offer_stone.offer.pieces ? "_" + offer_stone.offer.pieces : "") : ""
+                    nation: offer_stone.offer.nation || wall.nation
+                    painted: offer_stone.making ? offer_stone.offer.making : offer_stone.possible || offer_stone.offer.done ? 1 : 0
+                    otherwise: Design.Icons.unit(offer_stone.offer.picture || "", offer_stone.offer.nation || "")
+                }
+
+                // How many more of them wait their turn.
+                Text {
+                    x: 26 * wall.unit
+                    y: -78 * wall.unit
+                    visible: (offer_stone.offer.waiting || 0) > 0
+                    text: "+" + offer_stone.offer.waiting
+                    color: Design.Theme.limewash
+                    style: Text.Outline
+                    styleColor: WallStyle.ink(wall.nation)
+                    font.family: Design.Typography.family
+                    font.pixelSize: Design.Typography.painted(25, wall.unit)
+                    font.bold: true
+                }
+            }
+        }
+
+        Stone {
+            id: more_stone
+
+            readonly property int hidden_offers: wall.offer_keys.length - (wall.page_to - wall.page_from)
+
+            function width_at(level) {
+                return 0;
+            }
+
+            objectName: "moreOffers"
+            pattern: 3
+            least_width: 110
+            rise: 0
+            shown: wall.offers_open && wall.page_starts.length > 1
+            words: qsTr("%1 more").arg(hidden_offers)
+            small_words: ""
+            onTaken: {
+                Design.UiSound.activate();
+                wall.page = (wall.page + 1) % wall.page_starts.length;
+            }
+        }
+    }
+
+    function troop_record(info) {
+        return {
+            "typeKey": info.typeKey,
+            "name": info.name,
+            "nation": info.nation,
+            "count": 1,
+            "soldiers": info.soldiers,
+            "maxSoldiers": info.maxSoldiers !== undefined ? info.maxSoldiers : info.max_soldiers,
+            "health": info.healthRatio
+        };
+    }
+
+    WallEnd {
+        anchors.bottom: parent.bottom
+        anchors.left: row.right
+        unit: wall.unit
+        nation: wall.nation
+    }
+
+    // Where the stores had to make room, what is left in them is written over the map.
+    Row {
+        id: stores_line
+
+        objectName: "storesLine"
+        x: map_stone.map_zone.x
+        y: wall.map_zone.y - height - 6 * wall.unit
+        spacing: 16 * wall.unit
+        visible: wall.stores_needed && wall.fold >= 4 && !wall.more_open && !wall.facts.convoyEscort
+
+        Repeater {
+            model: stores_line.visible ? EconomyGuide.resourceOrder.concat("reserve") : []
+
+            delegate: Row {
+                id: left_of
+
+                required property string modelData
+                readonly property var entry: modelData === "reserve" ? ({
+                        "amount": wall.facts.manpower(),
+                        "shortfall": 0
+                    }) : wall.facts.resource_entry(modelData)
+
+                visible: entry !== null
+                spacing: 4 * wall.unit
+
+                Image {
+                    anchors.verticalCenter: parent.verticalCenter
+                    width: Math.round(28 * wall.unit)
+                    height: width
+                    source: "qrc:/assets/visuals/miniatures/costs/" + left_of.modelData + ".png"
+                    fillMode: Image.PreserveAspectFit
+                    mipmap: true
+                }
+
+                Lime {
+                    text: left_of.entry ? String(left_of.entry.amount || 0) : ""
+                    refused: !!left_of.entry && left_of.entry.shortfall > 0
+                    font.pixelSize: Design.Typography.painted(25, wall.unit)
+                }
+            }
+        }
+    }
+
+    // What an order still needs, or why it was refused: one line over the wall.
+    Lime {
+        id: word_line
+
+        objectName: "wallLine"
+        // An open "Build" asks on its own stone.
+        readonly property bool wants_target: wall.current_command_mode !== "normal" && wall.current_command_mode !== "build"
+        readonly property bool wants_site: wall.placement !== null && wall.placement.is_placing_construction === true
+        readonly property string asks: wants_site ? book.placing_text(wall.placement.pending_builder_construction_type || wall.placement.pending_building_type || "") : wants_target ? book.command_banner_text() : ""
+
+        x: Math.max(map_stone.map_right + 24 * wall.unit, Math.min(row.width - width, wall.width - width - 24 * wall.unit))
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Math.round((WallStyle.stone_height + (wall.offers_open && wall.crew_selected ? WallStyle.building_rise : WallStyle.rise - 14)) * wall.unit)
+        visible: text !== ""
+        text: book.recent_order_text !== "" ? book.recent_order_text : asks !== "" ? asks.replace(/\.$/, "") + "  ·  " + qsTr("Right-click to cancel") : ""
+        refused: book.recent_order_text !== "" && !book.recent_order_accepted
+        font.pixelSize: Design.Typography.painted(25, wall.unit)
+        Accessible.role: Accessible.StaticText
+        Accessible.name: text
     }
 }

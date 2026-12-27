@@ -95,6 +95,8 @@ struct AnimationInputs {
   float authored_action_phase{0.0F};
   bool has_authored_action_phase{false};
   bool simulation_owns_root_motion{false};
+  // How far up a commander aims his bow. His whole upper body leans with it.
+  float bow_pitch_degrees{0.0F};
 
   [[nodiscard]] auto has_body_clip() const noexcept -> bool {
     return body_clip != Animation::k_unmapped_clip;

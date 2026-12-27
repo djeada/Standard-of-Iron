@@ -10,25 +10,27 @@ Iron game screens and tools.
   timing. `Motion.reducedMotion` collapses nonessential transitions.
 - `controls/`, `surfaces/`, `overlays/`, and `layouts/` contain reusable
   components. New screens should compose these components instead of declaring
-  literal colors, radii, margins, or transition durations.
-- Use `IronScreenBackdrop` for a panorama or a shaded view of the live field.
-  `IronScreenFrame` sets the gutters. `IronScreenHeader` reserves room for
+  literal colors, margins, or transition durations.
+- Use `IronScreenBackdrop` for a painting or a shaded view of the live field, and
+  `IronScreenFrame` for the limewashed wall a page is written on. `IronScreenHeader` reserves room for
   actions beside the title. `IronHeading` draws the same winged standard
   (`IronStandard`) and fitted capitals on launch, menu and outcome screens.
 - Place related content in open columns with shared baselines. Use
-  `IronSectionHeading` and `IronRule` to separate groups. Keep the skyline
-  clear and important text on the dark portion of the background.
+  `IronSectionHeading` and `IronRule` to separate groups.
 - A primary `IronButton` uses a solid `IronStroke`. The same stroke fades
   across a selected `IronRowFace`. The palette adapts to accessibility
   preferences. Focus, completion and danger also have distinct markers.
-- Use `IronPlate` for floating panels, `IronWell` for insets, and
-  `IronParchment` with `Theme.ink` for historical notes and tooltips.
-  Keep controls square and reserve outlines for meaningful states.
+- Use `IronPanel` or `IronSlip` for whatever is told on parchment, and `IronWell` for a
+  place to write in or to pick from: a line, not a box. Everything on them is written in
+  `Theme.ink`. Only words over the open field are `Theme.limewash`.
+  Keep controls square and reserve outlines for the keyboard focus.
 - `IronHotkeyLabel` displays a key. `IronKeyHint` pairs it with an action.
   `IronTextField`, `IronSearchField`, `IronTabBar`, `IronProgressBar` and
   `IronScrollBar` supply the common input and feedback controls.
 - `ComponentGallery.qml` displays representative normal, focused, destructive,
   disabled, progress, objective, resource, and notification states.
+- The battle screen has its own parts: stones and miniatures, described in
+  `docs/UI_DESIGN_SYSTEM.md` under "The low wall".
 
 The game shell is atmospheric and spacious. The tool shell and generated
 QWidget stylesheet use the same language at a denser, utilitarian scale.

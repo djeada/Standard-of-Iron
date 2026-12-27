@@ -1,7 +1,8 @@
 import QtQuick 2.15
 import ".." as Design
 
-// The list is a single surface. Paint only the row under consideration.
+// What lies under a row of a list: nothing, a wash of ink under the pointer, a stroke of
+// red on the one that is picked. The words on it stay as they are written.
 Item {
     id: root
 
@@ -10,17 +11,11 @@ Item {
     property bool pressed: false
     property bool focusRing: false
 
-    Rectangle {
-        anchors.fill: parent
-        visible: !root.selected && !root.hovered && !root.pressed
-        color: Design.Theme.rowFill
-    }
-
     Design.IronStroke {
         anchors.fill: parent
         visible: root.selected || root.hovered || root.pressed
         taper: true
-        color: root.pressed ? Qt.darker(Design.Theme.rowSelectedFill, 1.25) : Design.Theme.rowColor(root.selected, root.hovered)
+        color: root.pressed && !root.selected ? Qt.alpha(Design.Theme.ink, 0.26) : Design.Theme.rowColor(root.selected, root.hovered)
     }
 
     Rectangle {

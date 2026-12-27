@@ -82,6 +82,27 @@ auto MinimapViewModel::image() const -> QImage {
   return {};
 }
 
+auto MinimapViewModel::north_mark() const -> QPointF {
+  constexpr float k_beyond_the_edge = 0.06F;
+  const auto* minimap = m_context.minimap;
+  if (minimap == nullptr || !minimap->has_minimap()) {
+    return {};
+  }
+  const auto [width, height] = Game::Map::Minimap::rotated_world_bounds(
+      minimap->get_world_width(), minimap->get_world_height());
+  const float edge = -0.5F * minimap->get_world_height();
+  const auto [x, y] = Game::Map::Minimap::world_to_pixel(
+      0.0F, edge - k_beyond_the_edge * height, width, height, 1.0F, 1.0F);
+  return {x, y};
+}
+
+void MinimapViewModel::set_display_size(int pixels) {
+  if (auto* minimap = m_context.minimap) {
+    minimap->set_display_size(pixels);
+    emit image_changed();
+  }
+}
+
 auto MinimapViewModel::world_at(qreal mx,
                                 qreal my,
                                 qreal minimap_width,
@@ -115,7 +136,19 @@ auto MinimapViewModel::world_at(qreal mx,
                                          image_width,
                                          image_height,
                                          minimap->get_tile_size());
+  const float half_tile = minimap->get_tile_size() * 0.5F;
+  if (std::abs(world_x) > minimap->get_world_width() * half_tile ||
+      std::abs(world_z) > minimap->get_world_height() * half_tile) {
+    return std::nullopt;
+  }
   return QVector3D(world_x, 0.0F, world_z);
+}
+
+bool MinimapViewModel::is_on_map(qreal mx,
+                                 qreal my,
+                                 qreal minimap_width,
+                                 qreal minimap_height) const {
+  return world_at(mx, my, minimap_width, minimap_height).has_value();
 }
 
 void MinimapViewModel::on_left_click(qreal mx,

@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "game/visuals/town_layout.h"
+#include "render/entity/armoury.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/building_battlements.h"
@@ -17,6 +18,7 @@
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/carthage/building_palette.h"
 #include "render/entity/temple_parts.h"
+#include "render/entity/town_dress.h"
 #include "render/frame/render_archetype.h"
 
 namespace Render::GL::Carthage {
@@ -36,12 +38,8 @@ struct CarthageTemplePalette {
   QVector3D cedar_light = BuildingPalette::k_wood_light;
   QVector3D bronze = BuildingPalette::k_bronze;
   QVector3D gold = BuildingPalette::k_saffron;
-  QVector3D indigo = BuildingPalette::k_indigo;
-  QVector3D saffron = BuildingPalette::k_saffron;
   QVector3D soot{0.15F, 0.13F, 0.12F};
 };
-
-constexpr std::uint8_t k_temple_team_slot = 0;
 
 constexpr float k_shrine_x = 0.47F;
 constexpr float k_shrine_half_x = 0.77F;
@@ -381,7 +379,6 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                                   k_gorge,
                                   0.16F,
                                   c.sandstone_light,
-                                  c.sandstone_light,
                                   k_building_state_mask_intact);
   const float roof_y = cornice_y + k_gorge;
   desc.add_box(QVector3D(k_shrine_x, roof_y + 0.006F, 0.0F),
@@ -409,7 +406,6 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                                   0.13F,
                                   0.08F,
                                   c.sandstone_light,
-                                  c.sandstone_light,
                                   k_building_state_mask_intact);
   const float crown_y = roof_y + k_cella_rise + 0.13F;
 
@@ -421,15 +417,6 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                QVector3D(0.30F, 0.024F, 0.56F),
                c.sandstone_light,
                k_building_state_mask_intact);
-  desc.add_box(QVector3D(-1.02F, podium_y + 0.044F, 0.0F),
-               QVector3D(0.19F, 0.010F, 0.32F),
-               c.indigo,
-               k_building_state_mask_intact);
-  desc.add_box(QVector3D(-1.02F, podium_y + 0.050F, 0.0F),
-               QVector3D(0.09F, 0.010F, 0.15F),
-               c.saffron,
-               BuildingStateMask::Normal);
-
   // Set the sign over the outer lintel, clear of the door leaves.
   const float lintel = podium_y + wall_h * .845F;
   add_punic_tanit_relief(desc,
@@ -440,48 +427,26 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                          c.basalt,
                          k_building_state_mask_intact,
                          -1.F);
-  for (float side : {-1.F, 1.F}) {
-    BuildingPartMaterial const metal(desc, k_building_material_metal);
-    for (float z : {.25F, .42F, .59F}) {
-      desc.add_rotated_box({-.916F, lintel, side * z},
-                           {.010F, .032F, .032F},
-                           {45, 0, 0},
-                           c.gold,
-                           k_building_state_mask_intact);
-    }
-  }
-
-  desc.add_box(QVector3D(k_shrine_x + wall_half_x_at(0.735F) + 0.028F,
-                         podium_y + (wall_h * 0.735F),
-                         0.0F),
-               QVector3D(0.016F, 0.020F, 0.30F),
-               c.bronze,
-               k_building_state_mask_intact);
-  desc.add_palette_box(QVector3D(k_shrine_x + wall_half_x_at(0.575F) + 0.030F,
-                                 podium_y + (wall_h * 0.575F),
-                                 0.0F),
-                       QVector3D(0.012F, wall_h * 0.145F, 0.255F),
-                       k_temple_team_slot,
-                       BuildingStateMask::Normal | BuildingStateMask::Damaged);
-  desc.add_box(QVector3D(k_shrine_x + wall_half_x_at(0.428F) + 0.032F,
-                         podium_y + (wall_h * 0.428F),
-                         0.0F),
-               QVector3D(0.012F, 0.014F, 0.255F),
-               c.gold,
-               BuildingStateMask::Normal);
+  // The owner's cloths hang from bars on its three blind sides.
+  const BuildingStateMask hung = k_building_state_mask_intact;
+  Armoury::add_banner(desc,
+                      Dress::carthage_style(),
+                      {.half = 0.17F,
+                       .top = podium_y + (wall_h * 0.725F),
+                       .length = wall_h * 0.40F,
+                       .face = k_shrine_x + wall_half_x_at(0.40F),
+                       .axis = 0},
+                      hung);
   for (float const side : {-1.0F, 1.0F}) {
-    desc.add_box(QVector3D(-0.58F, podium_y + (wall_h * 0.62F), side * 0.930F),
-                 QVector3D(0.16F, 0.020F, 0.010F),
-                 c.bronze,
-                 k_building_state_mask_intact);
-    desc.add_palette_box(QVector3D(-0.58F, podium_y + (wall_h * 0.44F), side * 0.936F),
-                         QVector3D(0.13F, 0.17F, 0.010F),
-                         k_temple_team_slot,
-                         BuildingStateMask::Normal | BuildingStateMask::Damaged);
-    desc.add_box(QVector3D(-0.58F, podium_y + (wall_h * 0.26F), side * 0.938F),
-                 QVector3D(0.13F, 0.014F, 0.010F),
-                 c.gold,
-                 BuildingStateMask::Normal);
+    Armoury::add_banner(desc,
+                        Dress::carthage_style(),
+                        {.at = -0.58F,
+                         .half = 0.12F,
+                         .top = podium_y + (wall_h * 0.62F),
+                         .length = wall_h * 0.34F,
+                         .face = side * 0.928F,
+                         .out = side},
+                        hung);
   }
 
   add_punic_horned_crown(
@@ -515,6 +480,7 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
             desc,
             set.at(-1.16F * k_temple_mesh_scale, side * 0.62F * k_temple_mesh_scale),
             1.5F);
+        Motif::add_punic_incense_stand(desc, set.at(-1.5F, side * 1.04F, 1.2F), 1.2F);
       }
     }
   }

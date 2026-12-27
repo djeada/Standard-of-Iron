@@ -66,43 +66,32 @@ Item {
 
     MouseArea {
         anchors.fill: parent
+        hoverEnabled: true
         onClicked: root.close_requested()
     }
 
     Rectangle {
         anchors.fill: parent
-        color: Design.Theme.scrim
+        color: Design.Theme.night
+        opacity: 0.45
     }
 
-    Design.IronPanel {
+    Design.IronScreenFrame {
         id: container
 
         width: Math.min(parent.width * 0.72, Design.Metrics.space24 * 36)
         height: Math.min(parent.height * 0.82, Design.Metrics.space24 * 28)
-        anchors.centerIn: parent
-        raised: true
         accessibleName: qsTr("Economy guide")
-
-        MouseArea {
-            anchors.fill: parent
-        }
 
         ColumnLayout {
             anchors.fill: parent
             spacing: Design.Metrics.space8
 
-            RowLayout {
+            Design.IronScreenHeader {
                 Layout.fillWidth: true
-                spacing: Design.Metrics.space12
-
-                Text {
-                    Layout.fillWidth: true
-                    text: qsTr("Resources and Building")
-                    color: Design.Theme.textPrimary
-                    font.family: Design.Typography.displayFamily
-                    font.pixelSize: Design.Typography.title
-                    font.weight: Design.Typography.bold
-                }
+                title: qsTr("Resources and Building")
+                subtitle: qsTr("Gather with builders, recruit troops at a barracks and train healers and philosophers at a temple.")
+                showSubtitle: true
 
                 Design.IronIconButton {
                     uiSound: "none"
@@ -112,33 +101,22 @@ Item {
                 }
             }
 
-            Text {
-                Layout.fillWidth: true
-                text: qsTr("Gather with builders, recruit troops at a barracks and train healers and philosophers at a temple.")
-                color: Design.Theme.textSecondary
-                font.family: Design.Typography.family
-                font.pixelSize: Design.Typography.label
-                wrapMode: Text.WordWrap
-            }
-
-            Design.IronDivider {
-                Layout.fillWidth: true
-            }
-
             ScrollView {
+                id: guide_scroll
+
                 Layout.fillWidth: true
                 Layout.fillHeight: true
                 clip: true
                 ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
                 ColumnLayout {
-                    width: container.width - Design.Metrics.space24 * 2
+                    width: guide_scroll.availableWidth - Design.Metrics.scrollBarThickness
                     spacing: Design.Metrics.space12
 
                     Text {
                         Layout.fillWidth: true
                         text: qsTr("WHAT EACH RESOURCE IS FOR")
-                        color: Design.Theme.accent
+                        color: Design.Theme.rubric
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         font.weight: Design.Typography.bold
@@ -167,7 +145,7 @@ Item {
 
                                 Text {
                                     text: EconomyGuide.resource_label(modelData.key)
-                                    color: Design.Theme.textSecondary
+                                    color: Design.Theme.inkMuted
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.caption
                                     font.weight: Design.Typography.medium
@@ -181,7 +159,7 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     text: EconomyGuide.resource_source(modelData.key)
-                                    color: Design.Theme.textSecondary
+                                    color: Design.Theme.inkMuted
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.caption
                                     wrapMode: Text.WordWrap
@@ -191,7 +169,7 @@ Item {
                                     Layout.fillWidth: true
                                     visible: modelData.used_by && modelData.used_by.length > 0
                                     text: qsTr("Spent on: %1").arg(EconomyGuide.item_labels(modelData.used_by, 6))
-                                    color: Design.Theme.textPrimary
+                                    color: Design.Theme.ink
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.caption
                                     wrapMode: Text.WordWrap
@@ -201,7 +179,7 @@ Item {
                                     Layout.fillWidth: true
                                     visible: EconomyGuide.gather_state_line(modelData) !== ""
                                     text: EconomyGuide.gather_state_line(modelData)
-                                    color: Design.Theme.textSecondary
+                                    color: Design.Theme.inkMuted
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.caption
                                 }
@@ -216,7 +194,7 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         text: qsTr("WHAT A BUILDER CAN RAISE")
-                        color: Design.Theme.accent
+                        color: Design.Theme.rubric
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         font.weight: Design.Typography.bold
@@ -225,7 +203,7 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         text: root.builder_line()
-                        color: Design.Theme.textSecondary
+                        color: Design.Theme.inkMuted
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         wrapMode: Text.WordWrap
@@ -260,7 +238,7 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     text: qsTr("%1 — %2 · %3s").arg(EconomyGuide.item_label(buildingEntry.modelData.item_type)).arg(EconomyGuide.cost_summary(buildingEntry.modelData.resource_costs)).arg(Math.round(buildingEntry.modelData.build_time || 0))
-                                    color: buildingEntry.modelData.affordable ? Design.Theme.textPrimary : Design.Theme.textDisabled
+                                    color: buildingEntry.modelData.affordable ? Design.Theme.ink : Qt.alpha(Design.Theme.inkMuted, 0.6)
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.label
                                     font.weight: Design.Typography.medium
@@ -270,7 +248,7 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     text: EconomyGuide.item_purpose(buildingEntry.modelData.item_type)
-                                    color: Design.Theme.textSecondary
+                                    color: Design.Theme.inkMuted
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.caption
                                     wrapMode: Text.WordWrap
@@ -280,7 +258,7 @@ Item {
                                     Layout.fillWidth: true
                                     visible: text !== ""
                                     text: buildingEntry.reason
-                                    color: Design.Theme.warning
+                                    color: Design.Theme.rubric
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.caption
                                     wrapMode: Text.WordWrap
@@ -296,7 +274,7 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         text: qsTr("RECRUITMENT")
-                        color: Design.Theme.accent
+                        color: Design.Theme.rubric
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         font.weight: Design.Typography.bold
@@ -305,7 +283,7 @@ Item {
                     Text {
                         Layout.fillWidth: true
                         text: root.manpower_line()
-                        color: Design.Theme.textSecondary
+                        color: Design.Theme.inkMuted
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         wrapMode: Text.WordWrap
@@ -325,7 +303,7 @@ Item {
                             Text {
                                 Layout.fillWidth: true
                                 text: qsTr("%1 · %2 — %3 reserve, %4 · %5s").arg(modelData.display_name || EconomyGuide.item_label(modelData.unit_type)).arg(EconomyGuide.item_label(modelData.prerequisite)).arg(modelData.cost || 0).arg(EconomyGuide.cost_summary(modelData.resource_costs)).arg(Math.round(modelData.build_time || 0))
-                                color: modelData.affordable ? Design.Theme.textPrimary : Design.Theme.textDisabled
+                                color: modelData.affordable ? Design.Theme.ink : Qt.alpha(Design.Theme.inkMuted, 0.6)
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.label
                                 font.weight: Design.Typography.medium
@@ -336,7 +314,7 @@ Item {
                                 Layout.fillWidth: true
                                 visible: parent.reason !== ""
                                 text: parent.reason
-                                color: Design.Theme.warning
+                                color: Design.Theme.rubric
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.caption
                                 wrapMode: Text.WordWrap

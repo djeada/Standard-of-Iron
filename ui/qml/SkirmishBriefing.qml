@@ -54,7 +54,7 @@ Item {
             Label {
                 text: Rules.field(root.roster.selected_map_data, "name")
                 textFormat: Text.PlainText
-                color: Design.Theme.textPrimary
+                color: Design.Theme.ink
                 font.pixelSize: Design.Typography.heading
                 font.bold: true
                 font.family: Design.Typography.displayFamily
@@ -65,7 +65,7 @@ Item {
             Label {
                 text: Rules.field(root.roster.selected_map_data, "description")
                 textFormat: Text.PlainText
-                color: Design.Theme.textSecondary
+                color: Design.Theme.inkMuted
                 font.pixelSize: Design.Typography.label
                 wrapMode: Text.WordWrap
                 maximumLineCount: root.height < Design.A11y.scaled(212) ? 2 : 4
@@ -92,7 +92,7 @@ Item {
                     Layout.fillWidth: true
                     caption: qsTranslate("MapSelect", "In play")
                     value: Design.Numerals.grouped(root.roster.player_configs.length)
-                    outline: root.roster.validation_error === "" ? Design.Theme.borderStrong : Design.Theme.danger
+                    outline: root.roster.validation_error === "" ? Design.Theme.line : Design.Theme.danger
                     tooltip_text: qsTranslate("MapSelect", "Players that will take the field")
                 }
 
@@ -104,7 +104,7 @@ Item {
                     Layout.fillWidth: true
                     caption: qsTranslate("MapSelect", "Sides")
                     value: Design.Numerals.grouped(sides)
-                    outline: (sides >= 2 || root.roster.solo_playable) ? Design.Theme.borderStrong : Design.Theme.danger
+                    outline: (sides >= 2 || root.roster.solo_playable) ? Design.Theme.line : Design.Theme.danger
                     tooltip_text: qsTranslate("MapSelect", "Distinct teams among the players in play")
                 }
 
@@ -139,13 +139,13 @@ Item {
             Layout.alignment: Qt.AlignHCenter
             text: Design.Icons.map
             font.pixelSize: Design.Typography.glyph
-            color: Design.Theme.textDisabled
+            color: Design.Theme.inkFaint
         }
 
         Text {
             Layout.alignment: Qt.AlignHCenter
             text: maps_loading ? qsTranslate("MapSelect", "Loading maps...") : qsTranslate("MapSelect", "Select a battlefield to continue")
-            color: Design.Theme.textDisabled
+            color: Design.Theme.inkFaint
             font.pixelSize: Design.Typography.label
             font.italic: true
         }

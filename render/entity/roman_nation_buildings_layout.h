@@ -45,12 +45,20 @@ static_assert(Lot::k_half == k_half &&
 
 namespace Render::GL::RomanFabrica {
 
-inline constexpr float k_half_x = 3.4F;
-inline constexpr float k_back_z = -2.9F;
-inline constexpr float k_front_z = 2.9F;
-inline constexpr float k_hall_front_z = -0.55F;
-inline constexpr float k_hall_eave = 2.05F;
-inline constexpr float k_hall_ridge = 2.95F;
+// What the commander walks round is what stands here.
+namespace Lot = Game::Visuals::Town::FabricaLot;
+
+inline constexpr float k_half_x = Lot::k_hall.half_x;
+inline constexpr float k_rear_z = Lot::k_hall.z - Lot::k_hall.half_z;
+inline constexpr float k_hall_front_z = Lot::k_hall.z + Lot::k_hall.half_z;
+inline constexpr float k_eave = Lot::k_hall.top;
+inline constexpr float k_ridge = k_eave + Lot::k_hall.rise;
+// The mouths of the two flues.
+inline constexpr float k_flue_top = 4.0F;
+// The middle line of the yard's wall, and the pillars of its gate.
+inline constexpr float k_yard_half_x = 3.31F;
+inline constexpr float k_yard_front_z = 2.81F;
+inline constexpr float k_gate_pillar_x = 1.24F;
 
 inline constexpr std::array<QVector3D, 2> k_forges{{
     {-1.55F, 0.0F, -1.35F},
@@ -65,14 +73,5 @@ inline constexpr QVector3D k_charcoal{2.65F, 0.0F, 2.05F};
 inline constexpr QVector3D k_quench{0.0F, 0.0F, 0.55F};
 
 inline constexpr QVector3D k_selection_scale{3.9F, 0.0F, 3.4F};
-
-namespace Lot = Game::Visuals::Town::FabricaLot;
-static_assert(Lot::k_hall.half_x == k_half_x && Lot::k_hall.top == k_hall_eave &&
-              Game::Visuals::Town::same_measure(Lot::k_hall.top + Lot::k_hall.rise,
-                                                k_hall_ridge) &&
-              Game::Visuals::Town::same_measure(Lot::k_hall.z - Lot::k_hall.half_z,
-                                                k_back_z) &&
-              Game::Visuals::Town::same_measure(Lot::k_hall.z + Lot::k_hall.half_z,
-                                                k_hall_front_z));
 
 } // namespace Render::GL::RomanFabrica

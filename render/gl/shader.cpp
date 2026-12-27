@@ -224,19 +224,6 @@ auto Shader::reload_all() -> std::size_t {
   return reloaded;
 }
 
-auto Shader::never_drawn() -> std::vector<Shader*> {
-  const GlShareGroup current = current_gl_share_group();
-  std::vector<Shader*> cold;
-  std::lock_guard const lock(shader_registry_mutex());
-  for (Shader* const shader : live_shaders()) {
-    if (shader->m_drawn == 0U && shader->m_program &&
-        shader->m_program.share_group() == current) {
-      cold.push_back(shader);
-    }
-  }
-  return cold;
-}
-
 auto Shader::reload() -> bool {
   switch (m_source_kind) {
   case SourceKind::Files: {
@@ -415,6 +402,7 @@ void Shader::replay_uniform_state() {
   pin_sampler("u_directional_shadow_depth",
               static_cast<int>(TextureUnit::directional_shadow_depth));
   pin_sampler("u_wear_volume", TextureUnit::character_wear_volume);
+  pin_sampler("u_surface_textures", TextureUnit::surface_textures);
 
   for (std::size_t slot = 0; slot < m_uniform_values.size(); ++slot) {
     const GLint location = location_for(static_cast<UniformHandle>(slot));

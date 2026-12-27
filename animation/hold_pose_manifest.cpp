@@ -51,32 +51,19 @@ auto resolve_humanoid_held_pose(const HumanoidHeldPoseInputs& inputs) noexcept
     sample.head_z_delta = 0.06F;
     sample.head_y_delta = -0.01F;
     break;
-  case HumanoidHeldPoseKind::BowReady:
-    sample.right_hand = {
-        0.19F, shoulder_y - 0.07F + 0.008F * hold_cycle, 0.62F - 0.008F * hold_cycle};
-    sample.left_hand = {
-        -0.07F, shoulder_y - 0.03F + 0.006F * hold_cycle, 0.24F + 0.005F * hold_cycle};
-    sample.shoulder_r_z_delta = 0.11F;
-    sample.shoulder_l_y_delta = 0.01F;
-    sample.shoulder_r_y_delta = -0.05F;
-    sample.shoulder_l_z_delta = -0.01F;
-    sample.neck_z_delta = 0.03F;
-    sample.head_z_delta = 0.02F;
-    sample.head_y_delta = -0.01F + 0.004F * hold_cycle;
-    break;
   case HumanoidHeldPoseKind::BowRest: {
     float const phase_rad = inputs.cycle_phase * (2.0F * std::numbers::pi_v<float>);
     float const breath = std::sin(phase_rad);
     float const sway = std::cos(phase_rad);
     sample.right_hand = {
-        0.23F + 0.005F * sway,
-        shoulder_y - 0.31F + 0.008F * breath,
-        0.29F + 0.006F * breath,
+        0.315F + 0.005F * sway,
+        shoulder_y - 0.39F + 0.008F * breath,
+        0.255F + 0.006F * breath,
     };
     sample.left_hand = {
-        -0.20F - 0.004F * sway,
-        shoulder_y - 0.41F + 0.005F * breath,
-        0.16F - 0.005F * sway,
+        -0.265F - 0.004F * sway,
+        shoulder_y - 0.525F + 0.005F * breath,
+        0.100F - 0.005F * sway,
     };
     sample.shoulder_r_x_delta = 0.018F;
     sample.shoulder_r_z_delta = 0.042F;
@@ -90,13 +77,13 @@ auto resolve_humanoid_held_pose(const HumanoidHeldPoseInputs& inputs) noexcept
   }
   case HumanoidHeldPoseKind::BowCarry: {
     sample.right_hand = {
-        0.22F - 0.025F * run_mix,
-        shoulder_y - 0.27F - 0.035F * run_mix,
-        0.20F + 0.09F * run_mix,
+        0.32F - 0.015F * run_mix,
+        shoulder_y - 0.36F + 0.060F * run_mix,
+        0.265F + 0.065F * run_mix,
     };
     sample.left_hand = {
-        -0.21F + 0.020F * run_mix,
-        shoulder_y - 0.34F + 0.055F * run_mix,
+        -0.26F + 0.020F * run_mix,
+        shoulder_y - 0.465F + 0.12F * run_mix,
         0.13F + 0.08F * run_mix,
     };
     sample.shoulder_r_x_delta = 0.015F;

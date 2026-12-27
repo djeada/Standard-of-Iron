@@ -15,7 +15,11 @@ builder_is_idle(const Engine::Core::BuilderProductionComponent* builder) -> bool
   if (busy && !builder->product_type.empty()) {
     return false;
   }
-  return !builder->has_gather_order && !builder->auto_gather;
+  if (builder->has_gather_order) {
+    return false;
+  }
+  // A crew that gathers by itself and finds nothing stands about like any other.
+  return !builder->auto_gather || builder->has_active_fault();
 }
 
 } // namespace Game::Systems

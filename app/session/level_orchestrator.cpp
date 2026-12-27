@@ -255,7 +255,10 @@ auto LevelOrchestrator::load_skirmish(const QString& map_path,
     level.starting_resources = map_def.starting_resources;
     Game::Session::configure_map_systems(world, map_def, victory_service);
     if (minimap_manager != nullptr) {
-      minimap_manager->generate_for_map(map_def);
+      minimap_manager->generate_for_map(map_def,
+                                        scene.session != nullptr
+                                            ? scene.session->terrain().get_height_map()
+                                            : nullptr);
       if (visibility_coordinator != nullptr) {
         visibility_coordinator->publish_current_frame(true);
       }

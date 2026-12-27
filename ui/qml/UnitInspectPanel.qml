@@ -106,28 +106,24 @@ Item {
 
     MouseArea {
         anchors.fill: parent
+        hoverEnabled: true
         onClicked: root.close_requested()
     }
 
     Rectangle {
         anchors.fill: parent
-        color: Design.Theme.scrim
+        color: Design.Theme.night
+        opacity: 0.45
     }
 
-    Design.IronPanel {
+    Design.IronScreenFrame {
         id: container
 
         objectName: "unitInspectCard"
 
         width: Math.min(parent.width * 0.68, Design.Metrics.space24 * 30)
         height: Math.min(parent.height * 0.84, Design.Metrics.space24 * 28)
-        anchors.centerIn: parent
-        raised: true
         accessibleName: qsTr("Unit details")
-
-        MouseArea {
-            anchors.fill: parent
-        }
 
         ColumnLayout {
             anchors.fill: parent
@@ -137,22 +133,14 @@ Item {
                 Layout.fillWidth: true
                 spacing: Design.Metrics.space12
 
-                Design.IronPlate {
-                    Layout.preferredWidth: Design.Metrics.space24 * 3
+                // The men themselves, as they stand on the wall.
+                Image {
+                    Layout.preferredWidth: Design.Metrics.space24 * 5
                     Layout.preferredHeight: Design.Metrics.space24 * 3
-                    fill: Design.Theme.backgroundDeep
-                    recessed: true
-                    grain: 0
-                    chamfer: 0
-
-                    Image {
-                        anchors.fill: parent
-                        anchors.margins: Design.Metrics.space4
-                        fillMode: Image.PreserveAspectFit
-                        source: Design.Icons.unit(root.unit_type, root.nation)
-                        smooth: true
-                        mipmap: false
-                    }
+                    fillMode: Image.PreserveAspectFit
+                    source: root.unit_type === "" ? "" : WallStyle.picture(WallStyle.figure(root.unit_type), root.nation, false)
+                    smooth: true
+                    mipmap: true
                 }
 
                 ColumnLayout {
@@ -163,7 +151,7 @@ Item {
                         objectName: "unitInspectName"
                         Layout.fillWidth: true
                         text: root.stat("display_name", root.unit_type)
-                        color: Design.Theme.textPrimary
+                        color: Design.Theme.ink
                         font.family: Design.Typography.displayFamily
                         font.pixelSize: Design.Typography.heading
                         font.weight: Design.Typography.bold
@@ -175,26 +163,21 @@ Item {
                         Layout.fillWidth: true
                         visible: text !== ""
                         text: root.stat("role", "")
-                        color: Design.Theme.accent
+                        color: Design.Theme.rubric
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.label
                         wrapMode: Text.WordWrap
                     }
 
-                    Flow {
+                    Text {
+                        objectName: "unitInspectKinds"
                         Layout.fillWidth: true
-                        spacing: Design.Metrics.space4
-
-                        Repeater {
-                            model: root.role_tags
-
-                            delegate: Design.IronBadge {
-                                required property var modelData
-
-                                tone: Design.Theme.borderStrong
-                                text: modelData
-                            }
-                        }
+                        visible: text !== ""
+                        text: root.role_tags.join(" · ")
+                        color: Design.Theme.inkMuted
+                        font.family: Design.Typography.family
+                        font.pixelSize: Design.Typography.caption
+                        wrapMode: Text.WordWrap
                     }
                 }
 
@@ -212,6 +195,8 @@ Item {
             }
 
             ScrollView {
+                id: facts_scroll
+
                 objectName: "unitInspectScroll"
                 Layout.fillWidth: true
                 Layout.fillHeight: true
@@ -219,14 +204,14 @@ Item {
                 ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
                 ColumnLayout {
-                    width: container.width - Design.Metrics.space24 * 2
+                    width: facts_scroll.availableWidth - Design.Metrics.scrollBarThickness
                     spacing: Design.Metrics.space12
 
                     Text {
                         Layout.fillWidth: true
                         visible: !root.has_profile
                         text: qsTr("No details are available for this unit.")
-                        color: Design.Theme.textDisabled
+                        color: Qt.alpha(Design.Theme.inkMuted, 0.6)
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.label
                         wrapMode: Text.WordWrap
@@ -275,7 +260,7 @@ Item {
                                     Text {
                                         width: parent.width
                                         text: parent.modelData.label
-                                        color: Design.Theme.textSecondary
+                                        color: Design.Theme.inkMuted
                                         font.family: Design.Typography.family
                                         font.pixelSize: Design.Typography.caption
                                         elide: Text.ElideRight
@@ -284,7 +269,7 @@ Item {
                                     Text {
                                         width: parent.width
                                         text: parent.modelData.value
-                                        color: Design.Theme.textPrimary
+                                        color: Design.Theme.ink
                                         font.family: Design.Typography.family
                                         font.pixelSize: Design.Typography.bodyLarge
                                         font.weight: Design.Typography.bold
@@ -313,7 +298,7 @@ Item {
                                 Text {
                                     width: parent.width
                                     text: parent.modelData.name
-                                    color: Design.Theme.accent
+                                    color: Design.Theme.rubric
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.label
                                     font.weight: Design.Typography.bold
@@ -324,7 +309,7 @@ Item {
                                     width: parent.width
                                     visible: text !== ""
                                     text: parent.modelData.effect
-                                    color: Design.Theme.textSecondary
+                                    color: Design.Theme.inkMuted
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.caption
                                     wrapMode: Text.WordWrap
@@ -334,7 +319,7 @@ Item {
 
                         Flow {
                             width: parent.width
-                            spacing: Design.Metrics.space4
+                            spacing: Design.Metrics.space12
                             visible: root.available_orders.length > 0
 
                             Repeater {
@@ -343,7 +328,7 @@ Item {
                                 delegate: Design.IronBadge {
                                     required property var modelData
 
-                                    tone: root.order_available(modelData.id) ? Design.Theme.success : Design.Theme.textDisabled
+                                    tone: root.order_available(modelData.id) ? Design.Theme.success : Design.Theme.inkFaint
                                     text: modelData.label
                                 }
                             }
@@ -353,7 +338,7 @@ Item {
                             width: parent.width
                             visible: root.available_orders.length > 0
                             text: qsTr("Highlighted orders are the ones this selection can carry out right now.")
-                            color: Design.Theme.textDisabled
+                            color: Qt.alpha(Design.Theme.inkMuted, 0.6)
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             wrapMode: Text.WordWrap
@@ -369,7 +354,7 @@ Item {
                         Text {
                             width: parent.width
                             text: qsTr("Reserve %1  ·  Build time %2s").arg(root.stat("cost", 0)).arg(root.number("build_time", 0))
-                            color: Design.Theme.textPrimary
+                            color: Design.Theme.ink
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.label
                             wrapMode: Text.WordWrap
@@ -378,7 +363,7 @@ Item {
                         Text {
                             width: parent.width
                             text: EconomyGuide.cost_summary(root.stat("resource_costs", ({})))
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.label
                             wrapMode: Text.WordWrap
@@ -388,7 +373,7 @@ Item {
                             width: parent.width
                             visible: root.stat("individuals_per_unit", 1) > 1
                             text: qsTr("Fields %n soldier(s) in one squad.", "", root.stat("individuals_per_unit", 1))
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             wrapMode: Text.WordWrap
@@ -429,7 +414,7 @@ Item {
                                 Text {
                                     width: parent.width - Design.Metrics.space24
                                     text: parent.modelData.body
-                                    color: Design.Theme.textSecondary
+                                    color: Design.Theme.inkMuted
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.label
                                     wrapMode: Text.WordWrap
@@ -447,7 +432,7 @@ Item {
                         Text {
                             width: parent.width
                             text: root.stat("history", "")
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.label
                             wrapMode: Text.WordWrap

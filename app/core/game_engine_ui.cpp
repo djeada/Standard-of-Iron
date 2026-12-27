@@ -206,9 +206,6 @@ void GameEngine::sync_selection_flags() {
     m_commander_view_model->cancel_flag_rally();
     break;
   case App::Core::FrameUiCoordinator::CursorResolution::ResetToNormal:
-    if (prune_effects.clear_patrol_first_waypoint && m_command_controller) {
-      m_command_controller->clear_patrol_first_waypoint();
-    }
     set_cursor_mode(CursorMode::Normal);
     break;
   case App::Core::FrameUiCoordinator::CursorResolution::None:

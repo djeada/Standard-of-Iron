@@ -273,7 +273,7 @@ Item {
         durationText: summaryOverlay.durationText
         armies: summaryOverlay.armies
         wildLosses: summaryOverlay.wildLosses
-        retryAvailable: !summaryOverlay.is_spectator
+        retryAvailable: !summaryOverlay.is_spectator && !!summaryOverlay.engine && !!summaryOverlay.engine.setup && summaryOverlay.engine.setup.can_restart === true
         retryAction: summaryOverlay.is_mission ? qsTr("Retry mission") : qsTr("Fight it again")
         onDismissed: summaryOverlay.hide()
         onMenuRequested: summaryOverlay.return_to_main_menu()
@@ -284,7 +284,7 @@ Item {
         }
     }
 
-    Design.IronPlate {
+    Design.IronSlip {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
         anchors.bottomMargin: Design.Metrics.space24
@@ -298,7 +298,7 @@ Item {
 
             anchors.centerIn: parent
             text: "…"
-            color: Design.Theme.textSecondary
+            color: Design.Theme.inkMuted
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.label
         }
@@ -308,31 +308,24 @@ Item {
         anchors.fill: parent
         visible: summaryOverlay.visible && summaryOverlay.returning_to_menu
         z: 103
-        color: Qt.rgba(Design.Theme.backgroundDeep.r, Design.Theme.backgroundDeep.g, Design.Theme.backgroundDeep.b, 0.72)
+        color: Qt.rgba(Design.Theme.night.r, Design.Theme.night.g, Design.Theme.night.b, 0.72)
 
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.AllButtons
         }
 
-        Rectangle {
+        Design.IronSlip {
             anchors.centerIn: parent
             width: returningLabel.implicitWidth + Design.Metrics.space24 * 2
             height: Design.Metrics.controlHeight
-            color: "transparent"
-
-            Design.IronPlate {
-                anchors.fill: parent
-                fill: Qt.lighter(Design.Theme.panelIron, 1.1)
-                chamfer: Design.Metrics.chamferSmall
-            }
 
             Text {
                 id: returningLabel
 
                 anchors.centerIn: parent
                 text: report.primaryAction + "…"
-                color: Design.Theme.textPrimary
+                color: Design.Theme.ink
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.label
                 font.weight: Design.Typography.medium

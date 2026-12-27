@@ -15,6 +15,7 @@ Item {
     signal selected
     signal ordered
 
+    readonly property bool picked: GridView.isCurrentItem
     readonly property bool complete: entry.learned === true || entry.owned === true
     objectName: "rpgChoice_" + index
 
@@ -24,18 +25,16 @@ Item {
         y: -height / 2
         width: Math.max(2, card.scaled(3))
         height: 2 * card.scaled(12)
-        color: card.parentSkill && card.parentSkill.learned ? Design.Theme.focus : Design.Theme.borderStrong
+        color: card.parentSkill && card.parentSkill.learned ? Design.Theme.pigment : Design.Theme.line
     }
 
-    Design.IronPlate {
+    Design.IronRowFace {
         id: face
+
         anchors.fill: parent
         anchors.margins: card.scaled(10)
-        fill: card.complete ? Qt.tint(Design.Theme.panelIron, Qt.rgba(Design.Theme.success.r, Design.Theme.success.g, Design.Theme.success.b, 0.1)) : selectArea.containsMouse ? Qt.lighter(Design.Theme.panelIron, 1.18) : Design.Theme.backgroundRaised
-        edge: Design.Theme.accent
-        edgeWidth: card.GridView.isCurrentItem ? Math.max(2, card.scaled(2)) : 0
-        chamfer: card.scaled(8)
-        recessed: card.complete
+        selected: card.picked
+        hovered: selectArea.containsMouse
     }
 
     MouseArea {
@@ -70,7 +69,7 @@ Item {
                 "shield": Design.Icons.defense,
                 "cloak": Design.Icons.autoGather
             })[card.entry.ware] || ""
-        color: card.complete ? Design.Theme.success : Design.Theme.focus
+        color: card.complete ? Design.Theme.success : Design.Theme.rubric
         font.family: Design.Typography.family
         font.pixelSize: Math.round(weapon.height * 0.7)
     }
@@ -85,7 +84,7 @@ Item {
         anchors.topMargin: weapon.width ? card.scaled(8) : 0
         text: card.entry.name || ""
         horizontalAlignment: Text.AlignHCenter
-        color: card.complete ? Design.Theme.success : Design.Theme.focus
+        color: card.complete ? Design.Theme.success : Design.Theme.ink
         font.family: Design.Typography.displayFamily
         font.pixelSize: card.fontSize(Design.Typography.subheading)
         font.weight: Design.Typography.bold
@@ -107,7 +106,7 @@ Item {
         verticalAlignment: Text.AlignVCenter
         wrapMode: Text.WordWrap
         elide: Text.ElideRight
-        color: Design.Theme.parchment
+        color: Design.Theme.ink
         font.family: Design.Typography.family
         font.pixelSize: card.fontSize(Design.Typography.body)
         // Rather a size smaller than a sentence cut short.
@@ -139,7 +138,7 @@ Item {
                     anchors.right: value.left
                     anchors.rightMargin: card.scaled(4)
                     text: stat.dataRow.label || ""
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     elide: Text.ElideRight
                     font.family: Design.Typography.family
                     font.pixelSize: card.fontSize(Design.Typography.caption)
@@ -150,7 +149,7 @@ Item {
                     anchors.right: delta.left
                     anchors.rightMargin: delta.width > 0 ? card.scaled(8) : 0
                     text: stat.dataRow.value || ""
-                    color: Design.Theme.parchment
+                    color: Design.Theme.ink
                     font.family: Design.Typography.family
                     font.pixelSize: card.fontSize(Design.Typography.caption)
                     font.weight: Design.Typography.bold
@@ -182,7 +181,7 @@ Item {
         uiSound: "none"
         text: card.action.label
         blocked: !card.action.allowed
-        tone: blocked ? "secondary" : "primary"
+        tone: blocked || !card.picked ? "secondary" : "primary"
         onPressed: pressedId = card.entry.id
         onClicked: {
             if (pressedId !== card.entry.id)

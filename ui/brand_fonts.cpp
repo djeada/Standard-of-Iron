@@ -2,9 +2,12 @@
 #include "ui/brand_fonts.h"
 
 #include <QDir>
+#include <QFont>
 #include <QFontDatabase>
 #include <QGuiApplication>
 #include <QStringList>
+
+#include <utility>
 
 #include "utils/resource_utils.h"
 
@@ -58,6 +61,17 @@ auto register_bundled() -> QStringList {
     for (const QString& family : QFontDatabase::applicationFontFamilies(id)) {
       if (!state.families.contains(family)) {
         state.families.append(family);
+      }
+    }
+  }
+
+  // None of the faces has Arabic letters. Without a substitute of ours Qt would take
+  // whatever the machine has, or draw boxes.
+  const QString arabic = QStringLiteral("Noto Naskh Arabic");
+  if (state.families.contains(arabic)) {
+    for (const QString& family : std::as_const(state.families)) {
+      if (family != arabic) {
+        QFont::insertSubstitution(family, arabic);
       }
     }
   }

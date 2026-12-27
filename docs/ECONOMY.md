@@ -129,7 +129,7 @@ construction catalogue, troop profiles, yields and current world state.
 [EconomyViewModel](../app/viewmodels/economy_view_model.cpp) exposes
 resources, help and coaching to QML and signals changes to each separately.
 
-- [HUDTop.qml](../ui/qml/HUDTop.qml) reads `game.economy.resources`. A zero
+- [StateBook.qml](../ui/qml/StateBook.qml) reads `game.economy.resources`. A zero
   balance can still be relevant when a resource can be gathered, spent or
   required by a mission.
 - [EconomyHelpPanel.qml](../ui/qml/EconomyHelpPanel.qml) lists sources,

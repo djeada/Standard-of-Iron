@@ -420,16 +420,10 @@ TEST(CommanderControlRegressionTest, BarracksRallyPlacementUsesDedicatedCursorMo
   const auto cursor_mode_header = app_source(root, "cursor_mode.h");
   const auto game_view_source = read_text(root / "ui" / "qml" / "GameView.qml");
   const auto hud_source = read_text(root / "ui" / "qml" / "HUDBottom.qml");
-  const auto production_panel_source =
-      read_text(root / "ui" / "qml" / "ProductionPanel.qml");
-  const auto rally_section_source =
-      read_text(root / "ui" / "qml" / "ProductionRallySection.qml");
   ASSERT_FALSE(view_model_header.empty());
   ASSERT_FALSE(cursor_mode_header.empty());
   ASSERT_FALSE(game_view_source.empty());
   ASSERT_FALSE(hud_source.empty());
-  ASSERT_FALSE(production_panel_source.empty());
-  ASSERT_FALSE(rally_section_source.empty());
 
   EXPECT_TRUE(contains(view_model_header, "Q_INVOKABLE void begin_barracks_rally();"));
   EXPECT_TRUE(contains(view_model_header,
@@ -441,8 +435,7 @@ TEST(CommanderControlRegressionTest, BarracksRallyPlacementUsesDedicatedCursorMo
   EXPECT_TRUE(contains(game_view_source,
                        "game.commander.confirm_barracks_rally(mouse.x, mouse.y);"));
   EXPECT_TRUE(contains(game_view_source, "game.commander.cancel_barracks_rally();"));
-  EXPECT_TRUE(contains(rally_section_source,
-                       "gameView.cursor_mode === \"place_barracks_rally\""));
+  EXPECT_TRUE(contains(hud_source, "game.cursor_mode === \"place_barracks_rally\""));
   EXPECT_TRUE(contains(hud_source, "game.commander.begin_barracks_rally();"));
 }
 
@@ -470,13 +463,13 @@ TEST(CommanderControlRegressionTest,
      HUDUsesSeparateBottomPanelsForRtsAndCommanderModes) {
   const auto root = find_repo_root();
   const auto hud_source = read_text(root / "ui" / "qml" / "HUD.qml");
-  const auto commander_hud_source =
-      read_text(root / "ui" / "qml" / "HUDBottomCommander.qml");
+  const auto commander_wall_source =
+      read_text(root / "ui" / "qml" / "CommanderWall.qml");
 
   const auto cmake_source = root_build_definitions(root);
   const auto view_model_header = app_source(root, "commander_view_model.h");
   ASSERT_FALSE(hud_source.empty());
-  ASSERT_FALSE(commander_hud_source.empty());
+  ASSERT_FALSE(commander_wall_source.empty());
   ASSERT_FALSE(cmake_source.empty());
   ASSERT_FALSE(view_model_header.empty());
 
@@ -485,15 +478,12 @@ TEST(CommanderControlRegressionTest,
   EXPECT_TRUE(contains(hud_source, "if (game.is_spectator_mode)"));
   EXPECT_TRUE(contains(hud_source, "return spectatorBottomHudComponent;"));
   EXPECT_TRUE(contains(
-      hud_source,
-      "return game.commander.mode_state === \"active\" ? commanderBottomHudComponent "
-      ": rtsBottomHudComponent;"));
-  EXPECT_TRUE(contains(hud_source, "HUDBottomCommander {"));
+      hud_source, "return hud.commander_rpg_mode ? null : rtsBottomHudComponent;"));
   EXPECT_TRUE(contains(hud_source, "HUDBottomSpectator {"));
-  EXPECT_TRUE(contains(cmake_source, "ui/qml/HUDBottomCommander.qml"));
+  EXPECT_TRUE(contains(cmake_source, "ui/qml/CommanderWall.qml"));
   EXPECT_TRUE(contains(cmake_source, "ui/qml/HUDBottomSpectator.qml"));
-  EXPECT_TRUE(contains(commander_hud_source, "game.commander.status"));
-  EXPECT_TRUE(contains(commander_hud_source, "game.commander.trigger_rally"));
+  EXPECT_TRUE(contains(hud_source, "game.commander.status"));
+  EXPECT_TRUE(contains(commander_wall_source, "\"commander.rally\""));
   EXPECT_TRUE(contains(view_model_header,
                        "Q_INVOKABLE [[nodiscard]] QVariantMap status() const;"));
 }
@@ -534,12 +524,9 @@ TEST(CommanderControlRegressionTest, FpvCommanderHitOverlayUsesRichDamageBurstDa
 TEST(CommanderControlRegressionTest, CommanderRpgHudUsesSingleOverlayPresentation) {
   const auto root = find_repo_root();
   const auto hud_source = read_text(root / "ui" / "qml" / "HUD.qml");
-  const auto commander_hud_source =
-      read_text(root / "ui" / "qml" / "HUDBottomCommander.qml");
   const auto fpv_overlay_source = read_text(root / "ui" / "qml" / "RpgFpvOverlay.qml");
   const auto game_view_source = read_text(root / "ui" / "qml" / "GameView.qml");
   ASSERT_FALSE(hud_source.empty());
-  ASSERT_FALSE(commander_hud_source.empty());
   ASSERT_FALSE(fpv_overlay_source.empty());
   ASSERT_FALSE(game_view_source.empty());
 
@@ -553,9 +540,10 @@ TEST(CommanderControlRegressionTest, CommanderRpgHudUsesSingleOverlayPresentatio
                "\"place_commander_rally\" || game.cursor_mode === "
                "\"place_barracks_rally\")"));
   EXPECT_TRUE(contains(hud_source, "bottomInset: bottomPanel.height"));
-  EXPECT_TRUE(contains(hud_source,
-                       "visible: hud.commander_rpg_mode && "
-                       "!hud.commander_rally_overlay_blocked"));
+  EXPECT_TRUE(
+      contains(hud_source, "plantingFlag: hud.commander_rally_overlay_blocked"));
+  EXPECT_TRUE(
+      contains(hud_source, "visible: hud.commander_rpg_mode && !hud.commander_finale"));
 
   EXPECT_TRUE(contains(game_view_source,
                        "visible: game_view.is_commander_mode() && "
@@ -566,40 +554,25 @@ TEST(CommanderControlRegressionTest, CommanderRpgHudUsesSingleOverlayPresentatio
                        "return !replay_active && typeof game !== 'undefined' && "
                        "game.commander.mode_state === \"active\";"));
 
-  EXPECT_TRUE(contains(commander_hud_source,
-                       "readonly property bool fpv_mode: typeof game !== "
-                       "'undefined' && game.commander.mode_state === \"active\""));
-  EXPECT_TRUE(contains(commander_hud_source,
-                       "text: bottomRoot.fpv_mode ? qsTr(\"ORDERS\") : "
-                       "qsTr(\"ABILITIES\")"));
-
-  EXPECT_TRUE(contains(commander_hud_source,
-                       "qsTr(\"[%1] Dodge  [%2] Jump\")"
-                       ".arg(bottomRoot.key_for(\"commander.dodge\"))"
-                       ".arg(bottomRoot.key_for(\"commander.jump\"))"));
-  EXPECT_TRUE(
-      contains(commander_hud_source, "qsTr(\"[%1] Lock On  [%2] Aura  [%3] Camera\")"));
-  EXPECT_FALSE(contains(commander_hud_source, "[Alt]"));
-
   EXPECT_TRUE(contains(fpv_overlay_source, "property real bottomInset: 0"));
 
   EXPECT_TRUE(contains(fpv_overlay_source, "id: hudBand"));
-  EXPECT_TRUE(contains(fpv_overlay_source,
-                       "anchors.bottomMargin: root.bottomInset + root.scaled(20)"));
   EXPECT_EQ(1,
-            occurrences(fpv_overlay_source,
-                        "anchors.bottomMargin: root.bottomInset + root.scaled(20)"))
-      << "the commander HUD is one bottom band; every plate hangs off it so a "
-         "single inset keeps them all clear of the RTS panel";
+            occurrences(fpv_overlay_source, "anchors.bottomMargin: root.bottomInset"))
+      << "everything the commander is told at the foot of the screen hangs off one "
+         "band, so a single inset keeps it clear of the wall";
 }
 
 TEST(CommanderControlRegressionTest,
      CommanderRpgHudUsesLocalizedCombatFeedbackWithoutFullscreenFlashes) {
   const auto root = find_repo_root();
   const auto fpv_overlay_source = read_text(root / "ui" / "qml" / "RpgFpvOverlay.qml");
+  const auto commander_wall_source =
+      read_text(root / "ui" / "qml" / "CommanderWall.qml");
   const auto damage_numbers_source =
       read_text(root / "ui" / "qml" / "FloatingNumbers.qml");
   ASSERT_FALSE(fpv_overlay_source.empty());
+  ASSERT_FALSE(commander_wall_source.empty());
   ASSERT_FALSE(damage_numbers_source.empty());
 
   EXPECT_TRUE(contains(fpv_overlay_source, "id: focusMarker"));
@@ -622,16 +595,16 @@ TEST(CommanderControlRegressionTest,
                         "id: combatEntryFlash\n            anchors.fill: parent"));
   EXPECT_FALSE(contains(fpv_overlay_source,
                         "id: guardBreakShock\n        anchors.fill: parent"));
-  EXPECT_TRUE(contains(fpv_overlay_source, "\"action\": \"commander.special_action\""));
-  EXPECT_TRUE(
-      contains(fpv_overlay_source, "\"action\": \"commander.ability_vanguard_rush\""));
-  EXPECT_TRUE(
-      contains(fpv_overlay_source, "\"action\": \"commander.ability_second_wind\""));
-  EXPECT_TRUE(contains(fpv_overlay_source, "\"action\": \"commander.ability_aura\""));
-  EXPECT_TRUE(contains(fpv_overlay_source, "\"action\": \"commander.rally\""));
-  EXPECT_TRUE(
-      contains(fpv_overlay_source, "text: root.key_for(abilityTile.modelData.action)"))
-      << "ability keycaps follow the player's bindings rather than the defaults";
+  for (const char* action : {"commander.special_action",
+                             "commander.ability_vanguard_rush",
+                             "commander.ability_second_wind",
+                             "commander.ability_aura",
+                             "commander.rally"}) {
+    EXPECT_TRUE(contains(commander_wall_source, std::string("\"") + action + "\""))
+        << action << " has no stone on the commander's wall";
+  }
+  EXPECT_TRUE(contains(commander_wall_source, "key_for("))
+      << "the keys on the stones follow the player's bindings rather than the defaults";
   EXPECT_FALSE(contains(damage_numbers_source, "burst"))
       << "the blow is drawn in the world, not as a flash around its number";
   EXPECT_TRUE(contains(damage_numbers_source, "id: tickLayer"));
@@ -859,14 +832,14 @@ TEST(CommanderControlRegressionTest, CommanderAbilityKitReachesTheController) {
   const auto root = find_repo_root();
   const auto layer_source = read_text(root / "ui" / "qml" / "CommanderInputLayer.qml");
   const auto game_view_source = read_text(root / "ui" / "qml" / "GameView.qml");
-  const auto commander_hud_source =
-      read_text(root / "ui" / "qml" / "HUDBottomCommander.qml");
+  const auto commander_wall_source =
+      read_text(root / "ui" / "qml" / "CommanderWall.qml");
   const auto view_model_header = app_source(root, "commander_view_model.h");
   const auto view_model_source = commander_view_source(root);
   const auto controller_header = app_source(root, "commander_control_controller.h");
   ASSERT_FALSE(layer_source.empty());
   ASSERT_FALSE(game_view_source.empty());
-  ASSERT_FALSE(commander_hud_source.empty());
+  ASSERT_FALSE(commander_wall_source.empty());
   ASSERT_FALSE(view_model_header.empty());
   ASSERT_FALSE(view_model_source.empty());
   ASSERT_FALSE(controller_header.empty());
@@ -877,17 +850,12 @@ TEST(CommanderControlRegressionTest, CommanderAbilityKitReachesTheController) {
   EXPECT_TRUE(contains(layer_source, "root.commander.second_wind()"));
   EXPECT_TRUE(
       contains(game_view_source, "commanderLayer.perform_action(actionId, event)"));
-  EXPECT_TRUE(contains(commander_hud_source,
-                       "\"key\": key_for(\"commander.ability_vanguard_rush\")"));
-  EXPECT_TRUE(contains(commander_hud_source,
-                       "\"key\": key_for(\"commander.ability_second_wind\")"));
-  EXPECT_TRUE(contains(commander_hud_source, "game.commander.status"));
-  EXPECT_TRUE(contains(commander_hud_source, "cooldown_progress"));
-  EXPECT_TRUE(contains(commander_hud_source, "vanguard_rush_cooldown_remaining"));
-  EXPECT_TRUE(contains(commander_hud_source, "second_wind_cooldown_remaining"));
-  EXPECT_TRUE(contains(commander_hud_source, "shield_bash_cooldown_remaining"));
-  EXPECT_TRUE(contains(commander_hud_source, "Vanguard Rush"));
-  EXPECT_TRUE(contains(commander_hud_source, "Second Wind"));
+  EXPECT_TRUE(contains(commander_wall_source, "vanguard_rush"));
+  EXPECT_TRUE(contains(commander_wall_source, "second_wind"));
+  EXPECT_TRUE(contains(commander_wall_source, "shield_bash"));
+  EXPECT_TRUE(contains(commander_wall_source, "\"commander.ability_vanguard_rush\""));
+  EXPECT_TRUE(contains(commander_wall_source, "\"commander.ability_second_wind\""));
+  EXPECT_TRUE(contains(commander_wall_source, "host.key_for(modelData.action)"));
   EXPECT_TRUE(contains(view_model_header, "Q_INVOKABLE void vanguard_rush();"));
   EXPECT_TRUE(contains(view_model_header, "Q_INVOKABLE void second_wind();"));
   EXPECT_TRUE(contains(view_model_source, "void CommanderViewModel::vanguard_rush()"));

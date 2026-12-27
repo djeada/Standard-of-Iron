@@ -66,6 +66,7 @@ void write_champion(QVariantMap& result, const std::optional<ChampionFoe>& foe) 
   result["champion_id"] = static_cast<int>(foe->id);
   result["champion_name"] = foe->name;
   result["champion_epithet"] = foe->epithet;
+  result["champion_nation"] = foe->nation;
   result["champion_hp"] = foe->health;
   result["champion_max_hp"] = foe->max_health;
   result["champion_hp_ratio"] =
@@ -307,6 +308,9 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   result["bow_spread_degrees"] = 0.0;
   result["bow_hold_seconds"] = 0.0;
   result["bow_hold_strained"] = false;
+  result["bow_hold_remaining"] = 1.0;
+  result["bow_relaxed"] = false;
+  result["bow_shot_sequence"] = 0U;
   result["camera_fov_degrees"] = 68.0;
   result["camera_mode"] = QStringLiteral("Chase");
   write_abilities(result, {}, std::nullopt);
@@ -551,15 +555,22 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
     result["weapon_stance"] = bow ? QStringLiteral("bow") : QStringLiteral("melee");
     if (aim != nullptr) {
       result["bow_drawing"] = bow && aim->is_drawing();
-      result["bow_draw_progress"] = static_cast<double>(aim->draw_progress);
+      result["bow_draw_progress"] =
+          bow && aim->is_drawing() ? static_cast<double>(aim->draw_progress) : 0.0;
       result["bow_full_draw"] =
           bow && aim->draw_stage == Engine::Core::BowDrawStage::FullDraw;
       result["bow_spread_degrees"] =
           static_cast<double>(commander->progression.bow_spread(aim->spread_degrees));
       result["bow_hold_seconds"] = static_cast<double>(aim->full_draw_hold);
-      result["bow_hold_strained"] =
-          aim->full_draw_hold >=
-          Engine::Core::RpgCommanderAimComponent::k_steady_hold_seconds;
+      using Aim = Engine::Core::RpgCommanderAimComponent;
+      result["bow_hold_strained"] = aim->full_draw_hold >= Aim::k_steady_hold_seconds;
+      result["bow_hold_remaining"] = static_cast<double>(
+          std::clamp((Aim::k_max_hold_seconds - aim->full_draw_hold) /
+                         (Aim::k_max_hold_seconds - Aim::k_steady_hold_seconds),
+                     0.0F,
+                     1.0F));
+      result["bow_relaxed"] = bow && aim->relaxed_from_overhold;
+      result["bow_shot_sequence"] = aim->shot_sequence;
       result["camera_fov_degrees"] = static_cast<double>(aim->camera_fov_degrees);
     }
   }
@@ -575,6 +586,7 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   result["locked_target_guard_broken"] = false;
 
   result["focus_target_name"] = QString();
+  result["focus_target_nation"] = QString();
   result["focus_target_hp"] = 0;
   result["focus_target_max_hp"] = 0;
   result["focus_target_hp_ratio"] = 0.0;
@@ -662,6 +674,7 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
         }
         result["focus_target_id"] = static_cast<int>(focus_id);
         result["focus_target_name"] = focus_name;
+        result["focus_target_nation"] = focus.nation;
         result["focus_target_hp"] = focus_hp;
         result["focus_target_max_hp"] = focus_max_hp;
         result["focus_target_hp_ratio"] =

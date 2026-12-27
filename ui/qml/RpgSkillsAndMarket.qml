@@ -131,7 +131,7 @@ Item {
         anchors.leftMargin: bagPanel.s(10)
         anchors.rightMargin: bagPanel.s(12)
         text: choices.trading ? choices.market.name || qsTr("Merchant") : choices.progress.next_xp > 0 ? qsTr("Level %1  ·  %2 / %3 XP").arg(choices.progress.level).arg(choices.progress.xp).arg(choices.progress.next_xp) : qsTr("Level %1  ·  Mastery").arg(choices.progress.level || 1)
-        color: bagPanel.bronzeBright
+        color: Design.Theme.rubric
         font.family: Design.Typography.displayFamily
         font.pixelSize: bagPanel.fs(Design.Typography.subheading)
         font.weight: Design.Typography.bold
@@ -160,7 +160,7 @@ Item {
         font.family: choices.trading ? Design.Typography.displayFamily : Design.Typography.family
         font.italic: choices.trading
         font.pixelSize: bagPanel.fs(Design.Typography.body)
-        color: Design.Theme.textSecondary
+        color: Design.Theme.inkMuted
         wrapMode: Text.WordWrap
     }
 
@@ -173,7 +173,7 @@ Item {
         text: choices.market.name ? qsTr("Walk closer to trade  ·  %1 m away").arg(Math.ceil(choices.market.dist)) : qsTr("You need a marketplace on your side to trade.")
         font.family: Design.Typography.displayFamily
         font.pixelSize: bagPanel.fs(Design.Typography.subheading)
-        color: bagPanel.bone
+        color: Design.Theme.ink
         wrapMode: Text.WordWrap
     }
 

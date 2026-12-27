@@ -107,10 +107,52 @@ TestCase {
     }
 
     function test_high_contrast_changes_the_surface_palette() {
-        var base = Theme.backgroundDeep.toString();
+        var base = Theme.parchment.toString();
         Core.UiPreferences.highContrast = true;
         verify(Theme.highContrast, "Theme did not follow the high contrast preference");
-        verify(Theme.backgroundDeep.toString() !== base, "high contrast reused the default background");
+        verify(Theme.parchment.toString() !== base, "high contrast reused the default background");
+    }
+
+    function luminance(c) {
+        return [c.r, c.g, c.b].reduce((sum, v, i) => sum + [0.2126, 0.7152, 0.0722][i] * (v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4)), 0);
+    }
+
+    function contrast(a, b) {
+        var la = luminance(a), lb = luminance(b);
+        return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+    }
+
+    function test_every_ink_is_readable_on_parchment_data() {
+        return [{
+                "tag": "plain"
+            }, {
+                "tag": "high contrast",
+                "highContrast": true
+            }, {
+                "tag": "red and green alike",
+                "vision": "deuteranopia"
+            }, {
+                "tag": "blue and yellow alike",
+                "vision": "tritanopia"
+            }];
+    }
+
+    // A page is a little darker than a slip where a painting of the night shows through it.
+    readonly property color night_page: "#bbab8c"
+
+    function test_every_ink_is_readable_on_parchment(data) {
+        Core.UiPreferences.highContrast = data.highContrast === true;
+        Core.UiPreferences.colorVisionMode = data.vision || "none";
+        ["ink", "inkMuted", "rubric", "success", "danger", "warning"].forEach(name => {
+                verify(contrast(Theme[name], Theme.parchment) >= 4.5, name + " on parchment: " + contrast(Theme[name], Theme.parchment).toFixed(2));
+                verify(contrast(Theme[name], night_page) >= 4.5, name + " on a page by night: " + contrast(Theme[name], night_page).toFixed(2));
+            });
+        verify(contrast(Theme.inkFaint, night_page) >= 3, "what is not to be had can still be read");
+        ["limewash", "ochre"].forEach(name => {
+                verify(contrast(Theme[name], Theme.pigment) >= 4.5, name + " on the red brush: " + contrast(Theme[name], Theme.pigment).toFixed(2));
+            });
+        Core.UiPreferences.highContrast = false;
+        Core.UiPreferences.colorVisionMode = "none";
     }
 
     function test_red_green_modes_repaint_status_colors() {
@@ -128,77 +170,11 @@ TestCase {
         compare(A11y.colorVisionMode, "none");
     }
 
-    function test_the_rts_bottom_bar_grows_with_the_viewport_data() {
-        return [{
-                "tag": "720p",
-                "height": 720,
-                "expected": 196
-            }, {
-                "tag": "1080p",
-                "height": 1080,
-                "expected": 196
-            }, {
-                "tag": "1440p",
-                "height": 1440,
-                "expected": 206
-            }, {
-                "tag": "tiny",
-                "height": 480,
-                "expected": 196
-            }];
-    }
-
-    function test_the_rts_bottom_bar_grows_with_the_viewport(data) {
-        fuzzyCompare(Metrics.bottomBarHeight(data.height, false), data.expected, 0.5, data.tag);
-    }
-
-    function test_the_rts_bottom_bar_leaves_the_battlefield_the_screen_data() {
-        return [{
-                "tag": "720p",
-                "height": 720
-            }, {
-                "tag": "900p",
-                "height": 900
-            }, {
-                "tag": "1080p",
-                "height": 1080
-            }, {
-                "tag": "1440p",
-                "height": 1440
-            }, {
-                "tag": "2160p",
-                "height": 2160
-            }];
-    }
-
-    function test_the_rts_bottom_bar_leaves_the_battlefield_the_screen(data) {
-        var barHeight = Metrics.bottomBarHeight(data.height, false);
-        verify(barHeight <= data.height * 0.28, "the bottom bar ate more than a quarter of the battlefield at " + data.tag + ", it was " + barHeight);
-        verify(barHeight >= Metrics.commandButtonSize * 2 + Metrics.controlHeight, "the bottom bar is too short to seat two labelled command rows and their mode banner at " + data.tag + ", it was " + barHeight);
-    }
-
-    function test_the_rts_bar_borrows_height_for_a_recruit_grid_without_eating_the_screen() {
-        var base = Metrics.bottomBarHeight(1080, false);
-        var grown = Metrics.grownBottomBarHeight(1080, base, Metrics.rtsBottomBarProductionExtra);
-        compare(grown, base + Metrics.rtsBottomBarProductionExtra, "a recruit grid should get its extra rows at 1080p");
-        compare(Metrics.grownBottomBarHeight(1080, base, 0), base, "no extra height was asked for");
-        var small = Metrics.bottomBarHeight(480, false);
-        compare(Metrics.grownBottomBarHeight(480, small, 400), small, "a tiny window must not hand the battlefield to the bar");
-    }
-
-    function test_commander_mode_keeps_a_slim_bar() {
-        var rts = Metrics.bottomBarHeight(1080, false);
-        var commander = Metrics.bottomBarHeight(1080, true);
-        verify(commander < rts, "direct commander control should not carry the RTS panels");
-        verify(commander <= Metrics.commanderBottomBarMaxHeight, "the commander bar overran its ceiling");
-        verify(commander >= Metrics.commanderBottomBarMinHeight, "the commander bar fell under its floor");
-    }
-
     function test_status_color_lookup_covers_the_semantic_names() {
         compare(Theme.statusColor("success").toString(), Theme.success.toString());
         compare(Theme.statusColor("danger").toString(), Theme.danger.toString());
         compare(Theme.statusColor("warning").toString(), Theme.warning.toString());
-        compare(Theme.statusColor("selected").toString(), Theme.selection.toString());
-        compare(Theme.statusColor("something-new").toString(), Theme.accent.toString());
+        compare(Theme.statusColor("selected").toString(), Theme.pigment.toString());
+        compare(Theme.statusColor("something-new").toString(), Theme.rubric.toString());
     }
 }

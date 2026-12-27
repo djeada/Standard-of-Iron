@@ -334,6 +334,11 @@ ApplicationWindow {
         }
         if (mainWindow.overlay_active)
             return false;
+        // An order that still waits for its target is put away before the menu opens.
+        if (typeof game !== 'undefined' && game.cursor_mode !== "normal") {
+            game.cursor_mode = "normal";
+            return true;
+        }
         mainWindow.return_to_main_menu();
         return true;
     }
@@ -384,7 +389,7 @@ ApplicationWindow {
     LayoutMirroring.enabled: Qt.application.layoutDirection === Qt.RightToLeft
     LayoutMirroring.childrenInherit: true
     title: qsTr("Standard of Iron - RTS game")
-    color: Theme.bg
+    color: Design.Theme.night
     Component.onCompleted: {
         mainWindow.theme_shared_tooltip();
         Design.UiSound.audioSystem = (typeof game !== 'undefined') ? game.audio_system : null;
@@ -412,6 +417,8 @@ ApplicationWindow {
 
     GameView {
         id: gameViewItem
+
+        under_interface: (x, y) => hud.blocks_world_pointer(x, y)
 
         anchors.fill: parent
         z: 0
@@ -546,7 +553,7 @@ ApplicationWindow {
         }
     }
 
-    Design.IronPlate {
+    Column {
         id: pause_overlay
 
         objectName: "pauseBanner"
@@ -555,31 +562,16 @@ ApplicationWindow {
         anchors.topMargin: Math.max(hud.center_stack_bottom, hud.top_reserved_height) + Design.Metrics.space8
         z: 10
         visible: mainWindow.game_paused && game_started && mainWindow.network_phase === "idle" && !mainWindow.watching_replay && !mainWindow.overlay_active && !hud.modal_panel_open
-        width: pauseRow.implicitWidth + Design.Metrics.space24 * 2
-        height: pauseRow.implicitHeight + Design.Metrics.space12
-        chamfer: Design.Metrics.chamferMedium
-        fillOpacity: 0.94
 
-        Row {
-            id: pauseRow
+        Lime {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: qsTr("PAUSED")
+            font.pixelSize: Design.Typography.title
+        }
 
-            anchors.centerIn: parent
-            spacing: Design.Metrics.space12
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("PAUSED")
-                color: Theme.textMain
-                font.pixelSize: Design.Typography.label
-                font.bold: true
-            }
-
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                text: qsTr("Press %1 to resume").arg(InputBindings.display_shortcut_for(hud.commander_rpg_mode ? "commander.pause" : "rts.pause"))
-                color: Theme.textSubLite
-                font.pixelSize: Design.Typography.caption
-            }
+        Lime {
+            anchors.horizontalCenter: parent.horizontalCenter
+            text: qsTr("Press %1 to resume").arg(InputBindings.display_shortcut_for(hud.commander_rpg_mode ? "commander.pause" : "rts.pause"))
         }
     }
 
@@ -1074,7 +1066,7 @@ ApplicationWindow {
 
         Rectangle {
             anchors.fill: parent
-            color: Design.Theme.backgroundDeep
+            color: Design.Theme.night
         }
 
         CommanderMessagePanel {
@@ -1312,7 +1304,10 @@ ApplicationWindow {
         onPrimaryActivated: {
             if (renderer_failed)
                 game.exit_game();
-            else if (game)
+        }
+        // However it is closed: the same error must be able to show again.
+        onClosed: {
+            if (!renderer_failed && game)
                 game.clear_error();
         }
     }
@@ -1394,12 +1389,13 @@ ApplicationWindow {
     }
 
     Connections {
+        // Whoever fights as the commander reads his wounds on the wall.
         function onCommander_endangered(text, world_x, world_z) {
-            if (!text || !mainWindow.game_started)
+            if (!text || !mainWindow.game_started || hud.commander_rpg_mode)
                 return;
             Design.Notifications.urgent(text, {
                     "channel": "commander-danger",
-                    "detail": hud.commander_rpg_mode ? "" : qsTr("Click to look"),
+                    "detail": qsTr("Click to look"),
                     "icon": Design.Icons.warning,
                     "activate": function () {
                         if (typeof game !== 'undefined' && game.camera && game.camera.look_at_world && !hud.commander_rpg_mode)

@@ -7,6 +7,7 @@
 #include <cstdint>
 
 #include "game/visuals/town_layout.h"
+#include "render/entity/armoury.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/building_decay.h"
@@ -15,7 +16,9 @@
 #include "render/entity/classical_column.h"
 #include "render/entity/nation_motifs.h"
 #include "render/entity/nations/roman/building_palette.h"
+#include "render/entity/standard_pole.h"
 #include "render/entity/temple_parts.h"
+#include "render/entity/town_dress.h"
 #include "render/frame/render_archetype.h"
 
 namespace Render::GL::Roman {
@@ -43,8 +46,6 @@ struct RomanTemplePalette {
   QVector3D soot{0.16F, 0.14F, 0.12F};
   QVector3D flame{0.88F, 0.47F, 0.12F};
 };
-
-constexpr std::uint8_t k_temple_team_slot = 0;
 
 constexpr float k_shaft_radius = 0.072F;
 
@@ -600,33 +601,50 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
 
   add_roof_field(desc, c, pediment_y);
 
+  // The owner's cloths hang from two poles before the steps and between the pilasters.
   for (float side : {-1.F, 1.F}) {
     constexpr auto intact = k_building_state_mask_intact;
-    const auto at = [&](float h) {
-      return QVector3D(-1.33F, podium_y + h * height_multiplier, side * .60F);
-    };
-    BuildingPartMaterial const metal(desc, k_building_material_metal);
-    desc.add_cylinder(at(0), at(.74F), .024F, c.bronze, intact);
-    desc.add_box(at(.75F), {.032F, .032F, .032F}, c.gold, BuildingStateMask::Normal);
-    // Set the hanging in front of its pole and support it on a crossbar.
-    desc.add_box(
-        at(.69F) + QVector3D(-.026F, 0, 0), {.017F, .016F, .146F}, c.bronze, intact);
-    desc.add_box(
-        at(.35F) + QVector3D(-.036F, 0, 0), {.012F, .011F, .12F}, c.gold, intact);
-    desc.add_rotated_box(at(.52F) + QVector3D(-.052F, 0, 0),
-                         {.008F, .045F, .045F},
-                         {45, 0, 0},
-                         c.gold,
-                         intact);
-    BuildingPartMaterial const textile(desc, k_building_material_cloth);
-    desc.add_palette_box(at(.52F) + QVector3D(-.036F, 0, 0),
-                         {.009F, .17F * height_multiplier, .12F},
-                         k_temple_team_slot,
-                         intact);
-    desc.add_palette_box({.52F, podium_y + cella_h * .74F, side * .615F},
-                         {.36F, .15F, .014F},
-                         k_temple_team_slot,
-                         intact);
+    constexpr float k_pole_x = -1.33F;
+    constexpr float k_pole = 0.024F;
+    const float across = side * .60F;
+    const float head = podium_y + (.76F * height_multiplier);
+    {
+      BuildingPartMaterial const wood(desc, k_building_material_wood);
+      desc.add_axial_mesh(BarracksFlagRenderer::standard_pole,
+                          {k_pole_x, podium_y, across},
+                          {k_pole_x, head, across},
+                          k_pole,
+                          Dress::roman_style().timber,
+                          intact);
+    }
+    {
+      BuildingPartMaterial const metal(desc, k_building_material_metal);
+      desc.add_axial_mesh(BarracksFlagRenderer::standard_head,
+                          {k_pole_x, head - k_pole, across},
+                          {k_pole_x, head + (k_pole * 5.0F), across},
+                          k_pole * 1.6F,
+                          c.gold,
+                          intact);
+    }
+    Armoury::add_banner(desc,
+                        Dress::roman_style(),
+                        {.at = across,
+                         .half = .125F,
+                         .top = head - .05F,
+                         .length = .42F * height_multiplier,
+                         .face = k_pole_x - (k_pole * 0.8F),
+                         .out = -1.F,
+                         .axis = 0},
+                        intact);
+    Armoury::add_banner(desc,
+                        Dress::roman_style(),
+                        {.at = .52F,
+                         .half = .13F,
+                         .top = podium_y + (cella_h * .84F),
+                         .length = cella_h * .42F,
+                         .face = side * .605F,
+                         .out = side},
+                        intact);
   }
 
   // The eagle of Jupiter fills the gable and nothing stands above the roof.
@@ -635,9 +653,8 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
       QVector3D(-1.272F, pediment_y + (k_pediment_rise * 0.30F), 0.0F),
       BuildingFacadePlane::ZY,
       0.56F,
-      0.010F,
+      0.016F,
       c.gold,
-      c.cloth_red * 0.7F,
       k_building_state_mask_intact,
       -1.0F);
 
@@ -660,6 +677,9 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
     const Motif::Setter set(desc, state);
     for (const float side : {-1.0F, 1.0F}) {
       Motif::add_roman_tripod_fire(desc, set.at(-3.0F, side * 1.25F, 1.2F), 1.7F);
+      if (!ruined) {
+        Motif::add_roman_tripod_fire(desc, set.at(-1.66F, side * 1.2F, 1.2F), 1.3F);
+      }
     }
   }
   return desc;

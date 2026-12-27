@@ -20,7 +20,7 @@ Item {
 
         anchors.left: parent.left
         anchors.verticalCenter: parent.verticalCenter
-        color: Design.Theme.textSecondary
+        color: Design.Theme.inkMuted
         elide: Text.ElideRight
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.caption

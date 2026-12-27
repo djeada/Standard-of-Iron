@@ -254,7 +254,11 @@ enum class GroundMarkerShape : std::uint8_t {
   Slot = 1,
   Adjusted = 2,
   Blocked = 3,
-  Facing = 4
+  Facing = 4,
+  // The ground a building will take, poured in lime: a whole line where it may stand, a
+  // broken one where it may not.
+  Plot = 5,
+  RefusedPlot = 6
 };
 
 struct GroundMarkerCmd {

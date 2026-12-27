@@ -14,6 +14,7 @@
 #include "render/entity/building_torches.h"
 #include "render/entity/farm_field.h"
 #include "render/entity/registry.h"
+#include "render/entity/town_palette.h"
 #include "render/frame/render_archetype.h"
 
 namespace Render::GL {
@@ -23,6 +24,7 @@ using FarmArchetypeResolver = const RenderArchetype& (*)(BuildingState, int stag
 struct FarmRendererConfig {
   std::string_view nation_slug;
   FarmArchetypeResolver archetype;
+  TownPaletteResolver palette{nullptr};
   BuildingSelectionStyle selection;
   std::span<const TorchMount> torches{};
 };

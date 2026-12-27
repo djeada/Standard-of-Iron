@@ -17,6 +17,7 @@
 #include "render/entity/building_torches.h"
 #include "render/entity/building_upgrade.h"
 #include "render/frame/draw_resources.h"
+#include "render/frame/terrain_contact.h"
 #include "render/geom/primitives.h"
 #include "render/geom/transforms.h"
 
@@ -215,14 +216,21 @@ void submit_building_cylinder(ISubmitter& out,
 void draw_building_selection_overlay(ISubmitter& out,
                                      const DrawContext& ctx,
                                      const BuildingSelectionStyle& style) {
+  if (!ctx.selected && !ctx.hovered) {
+    return;
+  }
+
+  // It lies on the ground the building stands on, uphill and down.
+  constexpr float k_steepest_ground_degrees = 90.0F;
   QMatrix4x4 model;
-  QVector3D const pos = ctx.model.column(3).toVector3D();
-  model.translate(pos.x(), 0.0F, pos.z());
+  model.translate(ctx.model.column(3).toVector3D());
+  Render::tilt_model_to_ground(
+      model, ctx.world_view.terrain_or_empty(), k_steepest_ground_degrees);
   model.scale(style.scale_x, 1.0F, style.scale_z);
 
   if (ctx.selected) {
     out.selection_smoke(model, QVector3D(0.2F, 0.85F, 0.2F), 0.35F);
-  } else if (ctx.hovered) {
+  } else {
     out.selection_smoke(model, QVector3D(0.95F, 0.92F, 0.25F), 0.22F);
   }
 }

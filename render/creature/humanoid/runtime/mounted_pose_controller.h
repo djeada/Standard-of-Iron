@@ -149,7 +149,7 @@ private:
                               float forward_bias,
                               float up_bias);
   void stabilize_upper_body(const MountedAttachmentFrame& mount,
-                            const HorseDimensions& dims);
+                            const MountedRiderPoseRequest& request);
   void apply_torso_sculpt(const MountedAttachmentFrame& mount,
                           float compression,
                           float twist,

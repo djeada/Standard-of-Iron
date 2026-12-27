@@ -103,6 +103,13 @@ add_library(
     promo_rpg_hud.qrc
     ${CMAKE_SOURCE_DIR}/design_resources.qrc
 )
+qt_add_resources(
+    arena_rpg_hud
+    arena_wall_pictures
+    PREFIX "/"
+    BASE "${CMAKE_SOURCE_DIR}"
+    FILES ${SOI_WALL_PICTURES}
+)
 target_include_directories(arena_rpg_hud PUBLIC "${CMAKE_SOURCE_DIR}" "${CMAKE_CURRENT_SOURCE_DIR}")
 target_link_libraries(
     arena_rpg_hud

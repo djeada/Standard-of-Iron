@@ -4,6 +4,7 @@
 #include <cmath>
 #include <numbers>
 #include <span>
+#include <utility>
 #include <vector>
 
 #include "animation/rig/humanoid_proportions.h"
@@ -157,6 +158,7 @@ CommanderPortraitStage::~CommanderPortraitStage() {
 
 void CommanderPortraitStage::rest() {
   m_speech = {};
+  m_head_found = false;
 }
 
 auto CommanderPortraitStage::ensure_scene(const Frame& frame) -> bool {
@@ -167,8 +169,7 @@ auto CommanderPortraitStage::ensure_scene(const Frame& frame) -> bool {
     m_troop_type = frame.troop_type;
     m_entity = 0;
     m_world = nullptr;
-    m_focus_settled = false;
-    m_focus_locked = false;
+    m_head_found = false;
   }
   if (frame.pose != m_pose) {
     m_pose = frame.pose;
@@ -246,20 +247,9 @@ void CommanderPortraitStage::apply_pose(Engine::Core::ShowcaseRoutineComponent& 
   m_gesturing = talking;
 
   if (first_pose) {
-    m_focus_locked = false;
+    m_head_found = false;
     m_world->update(k_portrait_seed_tick_seconds);
   }
-}
-
-auto CommanderPortraitStage::advance_focus(float delta) -> QVector3D {
-  if (!m_focus_settled) {
-    m_focus = m_focus_target;
-    m_focus_settled = true;
-    return m_focus;
-  }
-  float const alpha = delta > 0.0F ? 1.0F - std::exp(-delta / k_focus_tau) : 0.0F;
-  m_focus += (m_focus_target - m_focus) * alpha;
-  return m_focus;
 }
 
 auto CommanderPortraitStage::render(const Frame& frame) -> bool {
@@ -294,10 +284,12 @@ auto CommanderPortraitStage::render(const Frame& frame) -> bool {
 
   // Draws the frame; true when this draw is the one that found his head.
   auto draw = [&](float step) -> bool {
-    const QVector3D focus = advance_focus(step);
-    m_camera->look_at(focus +
+    // The camera goes with him slowly: a nod is still seen, but a stance that
+    // shifts his weight does not carry his face out of the picture.
+    m_focus += (m_focus_target - m_focus) * (1.0F - std::exp(-step / k_focus_tau));
+    m_camera->look_at(m_focus +
                           (tune.camera_direction.normalized() * tune.camera_distance),
-                      focus,
+                      m_focus,
                       QVector3D(0.0F, 1.0F, 0.0F));
     m_camera->set_perspective(tune.field_of_view, aspect, 0.05F, 40.0F);
 
@@ -323,14 +315,13 @@ auto CommanderPortraitStage::render(const Frame& frame) -> bool {
     }
     m_renderer->end_frame();
 
-    if (m_focus_locked || !head_probe.resolved) {
+    if (!head_probe.resolved) {
       return false;
     }
     QVector3D const head =
         head_probe.world.map(QVector3D(0.0F, k_head_radius * 0.06F, 0.0F));
     m_focus_target = QVector3D(head.x(), head.y() - tune.focus_drop, head.z());
-    m_focus_locked = true;
-    return true;
+    return !std::exchange(m_head_found, true);
   };
 
   // Where his head is is only known once he has been drawn. The frame that

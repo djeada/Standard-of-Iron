@@ -687,7 +687,7 @@ auto road_back(const SlotWalk& walk,
   if (on_the_road && straight_to(goal)) {
     return goal;
   }
-  PlanarPoint const company = company_place(walk);
+  PlanarPoint const company = walk.stair_foot.value_or(company_place(walk));
   auto const end = grid->world_to_grid(company.x, company.z);
   auto const road =
       grid->find_path(grid->world_to_grid(from.x, from.z), end, walk.passability);
@@ -704,17 +704,20 @@ auto road_back(const SlotWalk& walk,
   auto const point = [&](std::size_t index) {
     return on_the_ground(grid->path_waypoint_world_position(road[index]));
   };
+  std::size_t ahead = std::min(road.size() - 1U, k_road_look_ahead_cells);
+  // A step around a tree can put him just off the road. Prefer a clear
+  // point ahead to the nearest cell behind him, or he can circle forever
+  // between the same two cells on the way to a narrow entrance.
+  while (ahead > 0U) {
+    if (straight_to(point(ahead))) {
+      return point(ahead);
+    }
+    --ahead;
+  }
   if (!on_the_road) {
     return onto_the_road(walk, *grid, from).value_or(point(0U));
   }
-  if (road.size() < 2U) {
-    return std::nullopt;
-  }
-  std::size_t ahead = std::min(road.size() - 1U, k_road_look_ahead_cells);
-  while (ahead > 1U && !straight_to(point(ahead))) {
-    --ahead;
-  }
-  return point(ahead);
+  return road.size() > 1U ? std::optional(point(1U)) : std::nullopt;
 }
 
 // The step along the face of what he touched, in whichever sense leads on down the
@@ -811,7 +814,8 @@ auto rejoin_waypoint(const SlotWalk& walk,
     soldier.route_hold = previous.route_hold;
     return std::nullopt;
   }
-  bool const out_of_reach = aim.slot_distance > rejoin_distance(walk) ||
+  bool const out_of_reach = walk.stair_foot ||
+                            aim.slot_distance > rejoin_distance(walk) ||
                             previous.held_seconds >= k_rejoin_held_seconds;
   bool const back = aim.slot_distance <= k_back_in_ranks;
   if (back || !(previous.rejoining || out_of_reach)) {
@@ -820,7 +824,9 @@ auto rejoin_waypoint(const SlotWalk& walk,
   PlanarPoint const from = place_of(soldier);
   PlanarPoint const leg{.x = previous.route_x, .z = previous.route_z};
   float const left = previous.route_hold - timing.dt;
-  bool const walking_a_leg = previous.rejoining && left > 0.0F &&
+  bool const same_route = !walk.stair_foot || (previous.goal_x == aim.goal.x &&
+                                               previous.goal_z == aim.goal.z);
+  bool const walking_a_leg = same_route && previous.rejoining && left > 0.0F &&
                              planar_length(leg - from) > k_road_point_reached;
   auto const waypoint =
       walking_a_leg ? std::optional(leg) : road_back(walk, from, aim.goal, grid);
@@ -866,6 +872,15 @@ auto aim_at_slot(const SlotWalk& walk,
                  const WalkTiming& timing,
                  Pathfinding* pathfinder) -> SlotAim {
   PlanarPoint const from = place_of(soldier);
+  if (walk.stair_foot) {
+    // The stair is a fixed entrance. Moving this goal with the ranks
+    // above can strand the last soldier against the base of the wall.
+    SlotAim aim;
+    aim.goal = aim.destination = *walk.stair_foot;
+    aim.way = aim.goal - from;
+    aim.slot_distance = aim.distance = planar_length(aim.way);
+    return aim;
+  }
   PlanarPoint const place =
       slot + PlanarPoint{.x = soldier.crowd_offset_x, .z = soldier.crowd_offset_z};
   PlanarPoint const beside = beside_obstacles(walk, place, timing.dt);

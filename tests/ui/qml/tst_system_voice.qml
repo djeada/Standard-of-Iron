@@ -40,20 +40,6 @@ TestCase {
         }
     }
 
-    function test_a_refused_recruit_is_explained_at_once() {
-        testCase.reset();
-        var engine = engineComponent.createObject(testCase);
-        voice.engine = engine;
-        engine.order_feedback("recruit", false, "Not enough reserve: 7 / 18 men.", "manpower_cap");
-        compare(testCase.spoken_lines(), 1, "the first refused recruit already deserves an answer");
-        compare(Notifications.current.channel, "refusal-recruit");
-        verify(Notifications.current.message.indexOf("7 / 18") >= 0, "the refusal quotes the reserve");
-        engine.order_feedback("recruit", false, "Not enough reserve: 7 / 18 men.", "manpower_cap");
-        compare(testCase.spoken_lines(), 1, "repeats fold into the same card");
-        voice.engine = null;
-        engine.destroy();
-    }
-
     function test_a_finished_match_is_not_lectured() {
         testCase.reset();
         var engine = engineComponent.createObject(testCase, {
@@ -135,23 +121,6 @@ TestCase {
         for (var j = 0; j < 5; ++j)
             voice.note_refusal("none");
         compare(testCase.spoken_lines(), 0, "a successful order is not a refusal");
-    }
-
-    function test_a_hauling_crew_is_told_at_once_and_loudly() {
-        testCase.reset();
-        voice.announce_busy("Hauling a load - it cannot be interrupted until the load is dropped off.");
-        compare(testCase.spoken_lines(), 1, "a busy crew does not wait for the third refusal");
-        compare(Notifications.current.priority, "urgent", "the refusal outranks the ambient chatter");
-        compare(Notifications.current.channel, "refusal-unit_busy");
-        voice.announce_busy("Hauling a load - it cannot be interrupted until the load is dropped off.");
-        compare(testCase.spoken_lines(), 1, "repeats fold into the same card instead of stacking");
-        compare(Notifications.current.repeats, 2);
-    }
-
-    function test_a_busy_refusal_with_no_words_stays_quiet() {
-        testCase.reset();
-        voice.announce_busy("");
-        compare(testCase.spoken_lines(), 0);
     }
 
     function test_every_line_it_can_say_is_worth_saying() {

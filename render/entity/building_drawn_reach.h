@@ -27,7 +27,7 @@ building_drawn_reach(Game::Units::SpawnType type,
   case SpawnType::WallSegment:
     return 5.9F;
   case SpawnType::ElephantStables:
-    return 8.3F;
+    return 8.5F;
   case SpawnType::Marketplace:
     if (renderer_id.starts_with("troops/roman/marketplace_colosseum")) {
       return 21.0F;

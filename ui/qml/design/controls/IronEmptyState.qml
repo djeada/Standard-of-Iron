@@ -17,9 +17,7 @@ Column {
     Text {
         anchors.horizontalCenter: parent.horizontalCenter
         text: root.glyph
-        color: Design.Theme.textDisabled
-        style: Text.Sunken
-        styleColor: Qt.rgba(0, 0, 0, 0.8)
+        color: Design.Theme.inkFaint
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.glyph
         Accessible.ignored: true
@@ -29,7 +27,7 @@ Column {
         objectName: "emptyStateText"
         width: parent.width
         text: root.text
-        color: Design.Theme.textSecondary
+        color: Design.Theme.inkMuted
         font.family: Design.Typography.displayFamily
         font.italic: true
         font.pixelSize: Design.Typography.body

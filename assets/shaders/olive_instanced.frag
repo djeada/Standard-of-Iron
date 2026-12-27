@@ -5,6 +5,7 @@
 #include "lens_line.glsl"
 #include "local_lighting.glsl"
 #include "noise.glsl"
+#include "surface_detail.glsl"
 #include "visibility_mask.glsl"
 
 in vec3 v_normal;
@@ -81,6 +82,18 @@ void main() {
     leaf_color = vec3(0.32, 0.305, 0.145);
   }
   vec3 n = geometric_normal;
+#if SOI_SURFACE_DETAIL
+  bool leafy = v_foliage_mask > 0.5;
+  SoiSurface surface = soi_clothe_surface(soi_place(v_world_pos),
+                                          soi_place(v_local_pos),
+                                          n,
+                                          leafy ? k_surface_leaves : k_surface_bark,
+                                          leafy ? 0.30 : 0.34,
+                                          leafy ? 0.80 : 1.10);
+  n = surface.normal;
+#else
+  SoiSurface surface = soi_plain_surface(n);
+#endif
   float backlight = max(-dot(n, l), 0.0);
   vec3 shading_normal = normalize(n + vec3(0.0, 0.48 * v_foliage_mask, 0.0));
   vec3 sun = environment_primary_color() * environment_primary_intensity();
@@ -88,7 +101,9 @@ void main() {
   vec3 illumination = environment_ambient_light(shading_normal) +
                       soi_key_light(shading_normal) * mix(0.72, 0.92, v_foliage_mask) +
                       soi_canopy_scatter(shading_normal) * v_foliage_mask * 0.72;
-  float ao = mix(1.0, 0.57 + 0.29 * canopy_height + 0.14 * canopy_edge, v_foliage_mask);
+  float ao =
+      mix(1.0, 0.57 + 0.29 * canopy_height + 0.14 * canopy_edge, v_foliage_mask) *
+      soi_surface_cavity(surface, 0.42);
 
   vec3 bark_color = vec3(0.0);
   if (v_foliage_mask < 0.5) {
@@ -106,7 +121,7 @@ void main() {
         mix(bark_color, vec3(0.285, 0.310, 0.162), smoothstep(0.48, 0.78, knot) * 0.34);
   }
 
-  vec3 base_color = mix(bark_color, leaf_color, v_foliage_mask);
+  vec3 base_color = mix(bark_color, leaf_color, v_foliage_mask) * surface.tone;
   if (v_corruption > 0.02) {
     float luma = dot(base_color, vec3(0.299, 0.587, 0.114));
     vec3 dead_ash_bark = mix(

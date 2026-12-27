@@ -2,6 +2,8 @@
 
 #include <QVector3D>
 
+#include <optional>
+
 #include "app/orders/command_result.h"
 #include "app/orders/order_issuer.h"
 
@@ -28,10 +30,11 @@ public:
 
   auto on_patrol_click(const PointerTarget& target) -> CommandResult;
 
-  [[nodiscard]] auto has_first_waypoint() const -> bool { return m_has_first_waypoint; }
-  [[nodiscard]] auto first_waypoint() const -> QVector3D { return m_first_waypoint; }
-  void clear_first_waypoint() { m_has_first_waypoint = false; }
-  void reset();
+  // The first flag of a route that still waits for its second.
+  [[nodiscard]] auto first_waypoint() const -> const std::optional<QVector3D>& {
+    return m_first_waypoint;
+  }
+  void clear_first_waypoint() { m_first_waypoint.reset(); }
 
 private:
   Engine::Core::World* m_world;
@@ -39,8 +42,7 @@ private:
   Game::Systems::PickingService* m_picking;
   App::Orders::OrderIssuer& m_orders;
 
-  bool m_has_first_waypoint = false;
-  QVector3D m_first_waypoint;
+  std::optional<QVector3D> m_first_waypoint;
 };
 
 } // namespace App::Controllers

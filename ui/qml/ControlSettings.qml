@@ -86,7 +86,7 @@ ColumnLayout {
             Layout.columnSpan: 2
             Layout.fillWidth: true
             text: qsTranslate("SettingsPanel", "Sets both how far in from the edge the band reaches and how fast the camera moves inside it. At this setting the band is %1 px along the sides and %2 px along the top and bottom, measured at your interface scale.").arg(Math.round(EdgeScroll.horizontalZone(edge_scroll_slider.value, UiPreferences.uiScale))).arg(Math.round(EdgeScroll.verticalZone(edge_scroll_slider.value, UiPreferences.uiScale)))
-            color: Design.Theme.textSecondary
+            color: Design.Theme.inkMuted
             font.pixelSize: Design.Typography.label
             wrapMode: Text.WordWrap
             enabled: UiPreferences.edgeScrollEnabled
@@ -98,7 +98,7 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.topMargin: Theme.spacingSmall
             text: qsTranslate("SettingsPanel", "Camera speeds")
-            color: Design.Theme.textPrimary
+            color: Design.Theme.ink
             font.pixelSize: Design.Typography.bodyLarge
             font.bold: true
         }
@@ -106,7 +106,7 @@ ColumnLayout {
         Label {
             objectName: "cameraSpeedGroupDescription"
             text: qsTranslate("SettingsPanel", "The three speeds below scale keyboard panning, zooming and rotation. Mouse drag and minimap movement stay unchanged.")
-            color: Design.Theme.textSecondary
+            color: Design.Theme.inkMuted
             font.pixelSize: Design.Typography.label
             wrapMode: Text.WordWrap
             Layout.columnSpan: 2
@@ -155,14 +155,14 @@ ColumnLayout {
             Layout.fillWidth: true
             Layout.topMargin: Theme.spacingSmall
             text: qsTranslate("SettingsPanel", "Leading the commander")
-            color: Design.Theme.textPrimary
+            color: Design.Theme.ink
             font.pixelSize: Design.Typography.bodyLarge
             font.bold: true
         }
 
         Label {
             text: qsTranslate("SettingsPanel", "Mouse look and camera while you fight as the commander yourself.")
-            color: Design.Theme.textSecondary
+            color: Design.Theme.inkMuted
             font.pixelSize: Design.Typography.label
             wrapMode: Text.WordWrap
             Layout.columnSpan: 2
@@ -234,7 +234,7 @@ ColumnLayout {
 
         Label {
             text: qsTranslate("SettingsPanel", "How far the camera stands behind the commander. The mouse wheel changes it while you play.")
-            color: Design.Theme.textSecondary
+            color: Design.Theme.inkMuted
             font.pixelSize: Design.Typography.label
             wrapMode: Text.WordWrap
             Layout.columnSpan: 2

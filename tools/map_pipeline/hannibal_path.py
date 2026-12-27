@@ -717,6 +717,19 @@ MARCH_STOPS: List[dict] = [
 
 MARCH_KINDS = {"city", "battle", "crossing", "pass", "waypoint"}
 
+# The campaign's missions in order, each at its stop on the march. The campaign
+# map paints the land as far as the last one won.
+MISSION_STOPS = {
+    "rhone": "crossing_the_rhone",
+    "alps": "crossing_the_alps",
+    "ticinus": "battle_of_ticino",
+    "trebia": "battle_of_trebia",
+    "trasimene": "battle_of_trasimene",
+    "cannae": "battle_of_cannae",
+    "capua": "campania_campaign",
+    "zama": "battle_of_zama",
+}
+
 
 def build_march(bounds: dict) -> dict:
     """Build the named historical march as one polyline plus stop indices."""
@@ -735,6 +748,9 @@ def build_march(bounds: dict) -> dict:
                 "index": len(points),
             }
         )
+        if stop["id"] in MISSION_STOPS:
+            stops[-1]["mission"] = MISSION_STOPS[stop["id"]]
+            stops[-1]["order"] = list(MISSION_STOPS).index(stop["id"])
         if i + 1 == len(MARCH_STOPS):
             points.append([float(u), float(v)])
             break

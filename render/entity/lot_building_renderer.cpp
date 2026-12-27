@@ -40,7 +40,7 @@ const std::array<AmbientPerson, 1> k_shopkeeper{
 namespace StableLot = Game::Visuals::Town::StableLot;
 constexpr float k_behind_the_horses = -0.24F;
 const std::array<QVector3D, 4> k_grooms_round{
-    QVector3D(StableLot::k_hay.x + 0.27F, StableLot::k_yard, k_behind_the_horses),
+    QVector3D(StableLot::k_hay.x + 0.12F, StableLot::k_yard, k_behind_the_horses),
     QVector3D(-0.45F, StableLot::k_yard, k_behind_the_horses),
     QVector3D(0.30F, StableLot::k_yard, k_behind_the_horses),
     QVector3D(1.05F, StableLot::k_yard, k_behind_the_horses)};

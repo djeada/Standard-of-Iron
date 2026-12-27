@@ -43,7 +43,7 @@ Item {
                 text: root.show_player_maps ? qsTranslate("MapSelect", "My Maps") : qsTranslate("MapSelect", "Battlefields")
                 Layout.fillWidth: true
                 elide: Text.ElideRight
-                color: Design.Theme.textPrimary
+                color: Design.Theme.ink
                 font.pixelSize: Design.Typography.subheading
                 font.bold: true
                 font.family: Design.Typography.displayFamily
@@ -52,7 +52,7 @@ Item {
             Text {
                 text: qsTranslate("MapSelect", "Loading maps...")
                 visible: !root.narrow && maps_loading && list.count > 0
-                color: Design.Theme.textSecondary
+                color: Design.Theme.inkMuted
                 font.pixelSize: Design.Typography.caption
             }
 
@@ -89,7 +89,7 @@ Item {
             visible: root.editor_error !== ""
             text: root.editor_error
             wrapMode: Text.WordWrap
-            color: Design.Theme.textSecondary
+            color: Design.Theme.inkMuted
             font.pixelSize: Design.Typography.label
         }
 
@@ -143,7 +143,7 @@ Item {
 
                         width: root.narrow ? 64 : 92
                         height: root.narrow ? 48 : 64
-                        color: Design.Theme.backgroundDeep
+                        color: Design.Theme.wash
                         clip: true
 
                         anchors {
@@ -168,7 +168,7 @@ Item {
                             visible: !thumb_image.visible
                             text: Design.Icons.map
                             font.pixelSize: Design.Typography.glyphSmall
-                            color: map_card.current ? Design.Theme.focus : Design.Theme.textDisabled
+                            color: map_card.current ? Design.Theme.ink : Design.Theme.inkFaint
                         }
                     }
 
@@ -189,7 +189,7 @@ Item {
 
                             text: typeof map_card.entry === "string" ? map_card.entry : Rules.field(map_card.entry, "name")
                             textFormat: Text.PlainText
-                            color: Design.Theme.textPrimary
+                            color: Design.Theme.ink
                             font.pixelSize: Design.Typography.body
                             font.bold: true
                             font.family: Design.Typography.displayFamily
@@ -207,7 +207,7 @@ Item {
                             id: slot_badge
 
                             text: Design.Icons.population + " " + Design.Numerals.grouped(map_card.slot_count)
-                            tone: map_card.current ? Design.Theme.focus : Design.Theme.textSecondary
+                            tone: map_card.current ? Design.Theme.focus : Design.Theme.inkMuted
                             visible: map_card.slot_count > 0
 
                             anchors {
@@ -219,7 +219,7 @@ Item {
                         Text {
                             text: Rules.field(map_card.entry, "description")
                             textFormat: Text.PlainText
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.pixelSize: Design.Typography.caption
                             wrapMode: Text.WordWrap
                             maximumLineCount: 2
@@ -264,7 +264,7 @@ Item {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: Design.Icons.autoGather
                     font.pixelSize: Design.Typography.glyph
-                    color: Design.Theme.accent
+                    color: Design.Theme.rubric
 
                     RotationAnimator on rotation  {
                         from: 0
@@ -278,7 +278,7 @@ Item {
                 Text {
                     anchors.horizontalCenter: parent.horizontalCenter
                     text: qsTranslate("MapSelect", "Loading maps...")
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     font.pixelSize: Design.Typography.label
                 }
             }
@@ -290,7 +290,7 @@ Item {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 text: root.show_player_maps ? qsTranslate("MapSelect", "No playable maps yet. In the editor, choose File → Export to My Maps, then refresh.") : qsTranslate("MapSelect", "No maps available")
-                color: Design.Theme.textSecondary
+                color: Design.Theme.inkMuted
                 font.pixelSize: Design.Typography.label
             }
         }

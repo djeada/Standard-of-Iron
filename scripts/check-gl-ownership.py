@@ -76,6 +76,7 @@ CHANGING_BUFFERS = {
     "render/backend/backend.cpp": "uniform blocks of a fixed size, made once",
     "render/backend/campaign_map/campaign_map_draw.cpp": "the map in the menu",
     "render/backend/campaign_map/campaign_map_film_draw.cpp": "the map in the menu",
+    "render/backend/campaign_map/campaign_map_ground.cpp": "the map in the menu",
 }
 
 COMMENT = re.compile(r"//.*$")

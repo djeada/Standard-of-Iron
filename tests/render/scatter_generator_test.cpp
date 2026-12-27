@@ -10,16 +10,20 @@
 #include <filesystem>
 #include <gtest/gtest.h>
 #include <memory>
+#include <ranges>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include "game/map/biome_settings.h"
 #include "game/map/map_definition.h"
 #include "game/map/map_loader.h"
+#include "game/map/scatter/scatter_world.h"
 #include "game/map/terrain.h"
 #include "game/map/terrain_features.h"
 #include "game/map/terrain_service.h"
 #include "game/session/session_context.h"
+#include "game/systems/building_collision_registry.h"
 #include "render/frame/terrain_scene_types.h"
 #include "render/frame/world_view.h"
 #include "render/ground/ground_ecology.h"
@@ -191,6 +195,32 @@ TEST_F(ScatterGeneratorTest, WorldPropLayersPlaceTheirPropsAndNothingElse) {
   EXPECT_TRUE(generate_tents(empty).empty());
   EXPECT_TRUE(generate_statues(empty).empty());
   EXPECT_TRUE(generate_trees(empty, Game::Map::TreeSpecies::Pine, {}).empty());
+}
+
+TEST_F(ScatterGeneratorTest, CampPropsAreDrawnWhereTheyStandWhateverIsBuiltBeside) {
+  using namespace Render::Ground::Scatter;
+  Game::Systems::BuildingCollisionRegistry buildings;
+  const auto stands_at = [](WorldPropType type) {
+    const auto& props = terrain().world_props();
+    const auto prop = std::ranges::find(props, type, &Game::Map::WorldProp::type);
+    return terrain().world_prop_world_position(*prop);
+  };
+
+  Engine::Core::EntityID home = 1;
+  for (const auto& [type, generate] :
+       {std::pair{WorldPropType::Tent, &generate_tents},
+        std::pair{WorldPropType::SupplyCart, &generate_supply_carts},
+        std::pair{WorldPropType::WeaponRack, &generate_weapon_racks}}) {
+    const QVector3D at = stands_at(type);
+    buildings.register_building(home++, "home", at.x(), at.z() + 5.0F, 1);
+    const auto world = Game::Map::ScatterWorld::capture(terrain(), buildings);
+    auto req = request();
+    req.world = world.get();
+    const auto drawn = generate(req);
+    ASSERT_EQ(drawn.size(), 1U);
+    EXPECT_FLOAT_EQ(drawn.front().pos_scale.x(), at.x());
+    EXPECT_FLOAT_EQ(drawn.front().pos_scale.z(), at.z());
+  }
 }
 
 TEST_F(ScatterGeneratorTest, TheBiomeSeedMovesProceduralScatter) {

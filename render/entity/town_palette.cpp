@@ -37,9 +37,9 @@ constexpr std::array<QVector3D, 5> k_roman_cloths{Rome::k_blue_light,
 constexpr std::array<QVector3D, 6> k_punic_washes{Punic::k_plaster,
                                                   Punic::k_sandstone_light,
                                                   QVector3D(0.905F, 0.872F, 0.75F),
-                                                  Punic::k_sandstone,
-                                                  QVector3D(0.97F, 0.847F, 0.662F),
-                                                  QVector3D(0.90F, 0.756F, 0.54F)};
+                                                  QVector3D(0.95F, 0.83F, 0.66F),
+                                                  QVector3D(0.97F, 0.86F, 0.70F),
+                                                  QVector3D(0.92F, 0.81F, 0.64F)};
 // Murex purple as it dries on a wall: deep, not the bright dye of a new cloak.
 constexpr QVector3D k_murex{0.33F, 0.12F, 0.30F};
 constexpr std::array<QVector3D, 5> k_punic_accents{Punic::k_teal,

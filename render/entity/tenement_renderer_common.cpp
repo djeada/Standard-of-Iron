@@ -60,7 +60,7 @@ auto build_kit(const TenementRendererConfig& config)
     kit->torches[index] =
         TorchMount{.at = QVector3D(door + 0.33F, 0.70F, TenementLot::k_front + 0.02F),
                    .outward = QVector3D(0.0F, 0.0F, 1.0F),
-                   .ghost = config.carthage};
+                   .soul = config.carthage};
   }
   return kit;
 }

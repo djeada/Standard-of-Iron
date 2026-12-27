@@ -130,7 +130,6 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                                     half_at(shaft_top),
                                     k_cornice,
                                     k_flare,
-                                    c.stone_light,
                                     c.stone_light);
     constexpr float k_wall = 0.085F;
     desc.add_box(QVector3D(0.0F, deck_top - 0.035F, 0.0F),
@@ -181,6 +180,11 @@ auto build_tower_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
     const Motif::Setter set(desc, state);
     for (float x : {-0.47F, 0.47F}) {
       Motif::add_punic_incense_stand(desc, set.at(x, 1.02F, 0.8F), 0.94F);
+    }
+    if (!damaged) {
+      for (float corner : {-0.58F, 0.58F}) {
+        Motif::add_punic_incense_stand(desc, {corner, deck_top, corner}, 0.94F);
+      }
     }
   }
   return desc;

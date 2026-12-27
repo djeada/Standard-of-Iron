@@ -46,11 +46,6 @@ RpgPassing {
     width: Math.min(hud.width - inset * 2, options.implicitWidth + inset * 2)
     height: Math.max(hud.scaled(36), options.implicitHeight + hud.scaled(10))
 
-    RpgSlip {
-        edgeSize: hud.scaled(2)
-        tone: comboIndicator.said.finisher ? hud.bronzeBright : "transparent"
-    }
-
     Row {
         id: options
         anchors.centerIn: parent
@@ -67,13 +62,12 @@ RpgPassing {
                 delegate: Rectangle {
                     required property int index
                     readonly property bool lit: index < comboIndicator.step
-                    width: hud.scaled(index === 3 ? 10 : 8)
-                    height: width
+                    width: hud.scaled(6)
+                    height: hud.scaled(index === 3 ? 20 : 15)
                     anchors.verticalCenter: parent ? parent.verticalCenter : undefined
-                    rotation: 45
-                    radius: 1
-                    color: lit ? hud.bronzeBright : hud.shade(hud.bone, 0.18)
-                    border.color: lit ? hud.bone : hud.shade(hud.bone, 0.5)
+                    rotation: 12
+                    color: lit ? comboIndicator.said.finisher ? hud.ochre : hud.lime : hud.shade(hud.lime, 0.2)
+                    border.color: hud.shade(hud.iron, 0.55)
                     antialiasing: true
 
                     Behavior on color  {
@@ -107,18 +101,16 @@ RpgPassing {
                 }
 
                 Design.IronHotkeyLabel {
+                    lime: true
                     pixelSize: hud.fontSize(Design.Typography.label)
                     anchors.verticalCenter: parent.verticalCenter
                     text: parent.shortcut
                 }
 
-                Text {
+                Lime {
                     anchors.verticalCenter: parent.verticalCenter
                     text: comboIndicator.combo_move(parent.move)
-                    color: hud.bone
-                    font.family: Design.Typography.family
                     font.pixelSize: hud.fontSize(Design.Typography.label)
-                    font.weight: Design.Typography.bold
                 }
             }
         }
@@ -131,6 +123,6 @@ RpgPassing {
         anchors.horizontalCenter: parent.horizontalCenter
         width: parent.width * comboIndicator.remaining
         height: Math.max(2, hud.scaled(3))
-        color: hud.bronzeBright
+        color: hud.lime
     }
 }

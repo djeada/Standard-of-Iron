@@ -387,6 +387,15 @@ void GameEngine::wire_command_controller() {
 }
 
 void GameEngine::wire_selection_and_cursor() {
+  // The first flag of a patrol lives as long as the patrol order is in hand, however
+  // the player lets go of it. Ahead of the HUD, which asks for the state right away.
+  connect(m_cursor_manager.get(), &CursorManager::mode_changed, this, [this] {
+    if (m_cursor_manager->mode() != CursorMode::Patrol &&
+        m_command_controller->patrol_first_waypoint().has_value()) {
+      const auto frame_lock = lock_frame();
+      m_command_controller->clear_patrol_first_waypoint();
+    }
+  });
   connect(m_cursor_manager.get(),
           &CursorManager::mode_changed,
           this,

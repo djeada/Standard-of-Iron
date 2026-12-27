@@ -26,7 +26,7 @@ Rectangle {
     readonly property bool is_open_human: seat.kind === "human" && !seat.name
     readonly property bool may_edit: !is_closed && (hosting || seat.local === true)
     readonly property var faction_info: Design.FactionTheme.describe(seat.nation || "")
-    readonly property color faction_accent: is_closed ? Design.Theme.borderSubtle : faction_info.accent
+    readonly property color faction_accent: is_closed ? Design.Theme.lineFaint : faction_info.accent
     readonly property var free_colors: {
         var result = [];
         var total = Theme.playerColors.length;
@@ -79,7 +79,6 @@ Rectangle {
     Design.IronRowFace {
         anchors.fill: parent
         selected: seat.local
-        focusRing: focused
     }
 
     MouseArea {
@@ -88,14 +87,13 @@ Rectangle {
         onClicked: root.focus_requested()
     }
 
-    // The colour the side wears on the battlefield.
+    // The colour the side wears on the battlefield, laid on thicker for the one being placed.
     Rectangle {
         anchors.left: parent.left
         anchors.top: parent.top
         anchors.bottom: parent.bottom
-        width: root.seat.local ? 5 : 4
-        radius: 1
-        color: root.is_closed ? Design.Theme.borderSubtle : (root.seat.color_hex || root.faction_accent)
+        width: root.focused ? Design.Metrics.space12 : Design.Metrics.space4
+        color: root.is_closed ? Design.Theme.lineFaint : (root.seat.color_hex || root.faction_accent)
     }
 
     ColumnLayout {
@@ -113,11 +111,9 @@ Rectangle {
             Layout.fillWidth: true
             spacing: Design.Metrics.space8
 
-            Design.IronWell {
+            Item {
                 implicitWidth: 34
                 implicitHeight: 34
-                edge: root.faction_accent
-                edgeWidth: Design.Metrics.borderFocus
                 visible: !root.is_closed
 
                 Image {
@@ -151,7 +147,7 @@ Rectangle {
                     Layout.fillWidth: true
                     text: root.title()
                     textFormat: Text.PlainText
-                    color: root.is_open_human || root.is_closed ? Design.Theme.textSecondary : Design.Theme.textPrimary
+                    color: root.is_open_human || root.is_closed ? Design.Theme.inkMuted : Design.Theme.ink
                     font.family: root.is_open_human || root.is_closed ? Design.Typography.family : Design.Typography.displayFamily
                     font.pixelSize: Design.Typography.body
                     font.bold: !root.is_open_human && !root.is_closed
@@ -164,7 +160,7 @@ Rectangle {
                     visible: !root.is_closed && root.base_name.length > 0
                     text: qsTr("Starts at %1").arg(root.base_name)
                     textFormat: Text.PlainText
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.caption
                     elide: Text.ElideRight
@@ -174,19 +170,19 @@ Rectangle {
             Design.IronBadge {
                 visible: root.seat.local === true
                 text: qsTr("YOU")
-                tone: Design.Theme.accent
+                tone: Design.Theme.rubric
             }
 
             Design.IronBadge {
                 visible: root.seat.host === true
                 text: qsTr("HOST")
-                tone: Design.Theme.accent
+                tone: Design.Theme.rubric
             }
 
             Design.IronBadge {
                 visible: root.is_computer
                 text: qsTr("AI")
-                tone: Design.Theme.borderStrong
+                tone: Design.Theme.line
             }
 
             Design.IronBadge {

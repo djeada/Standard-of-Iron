@@ -18,6 +18,7 @@
 #include "game/session/session_context.h"
 #include "game/session/simulation_clock.h"
 #include "game/systems/building_collision_registry.h"
+#include "game/systems/combat_system/damage_processor.h"
 #include "game/systems/default_content.h"
 #include "game/systems/economy/build_site.h"
 #include "game/systems/economy/construction_cost_catalog.h"
@@ -73,26 +74,32 @@ protected:
     m_session.reset();
   }
 
-  auto spawn_builder(int grid_x, int grid_z, int owner_id = k_player) -> EntityID {
+  auto spawn(Game::Units::SpawnType type,
+             int grid_x,
+             int grid_z,
+             int owner_id = k_player) -> EntityID {
     Game::Units::SpawnParams params;
     params.position = Game::Systems::NavGrid::grid_to_world({grid_x, grid_z});
     params.player_id = owner_id;
-    params.spawn_type = Game::Units::SpawnType::Builder;
+    params.spawn_type = type;
     params.is_initial_spawn = true;
-    auto unit =
-        m_factory->create(Game::Units::SpawnType::Builder, m_session->world(), params);
+    auto unit = m_factory->create(type, m_session->world(), params);
     return unit ? unit->id() : 0;
   }
 
+  auto spawn_builder(int grid_x, int grid_z, int owner_id = k_player) -> EntityID {
+    return spawn(Game::Units::SpawnType::Builder, grid_x, grid_z, owner_id);
+  }
+
   auto spawn_squad(int grid_x, int grid_z, int owner_id = k_player) -> EntityID {
-    Game::Units::SpawnParams params;
-    params.position = Game::Systems::NavGrid::grid_to_world({grid_x, grid_z});
-    params.player_id = owner_id;
-    params.spawn_type = Game::Units::SpawnType::Spearman;
-    params.is_initial_spawn = true;
-    auto unit =
-        m_factory->create(Game::Units::SpawnType::Spearman, m_session->world(), params);
-    return unit ? unit->id() : 0;
+    return spawn(Game::Units::SpawnType::Spearman, grid_x, grid_z, owner_id);
+  }
+
+  void load(EntityID crew, int amount) {
+    m_session->world()
+        .get_entity(crew)
+        ->add_component<Engine::Core::ResourceCarryComponent>()
+        ->amounts.add(Game::Systems::ResourceType::Wood, amount);
   }
 
   auto builder_of(EntityID id) -> Engine::Core::BuilderProductionComponent* {
@@ -130,6 +137,24 @@ protected:
     Game::Map::WorldProp tree;
     tree.type = Game::Map::WorldProp::Type::PineTree;
     return m_session->terrain().add_world_prop_at_world(tree, x, z);
+  }
+
+  void gather(EntityID crew) {
+    ASSERT_TRUE(Game::Command::submit(
+        m_session->world(),
+        Game::Command::Source::LocalPlayer,
+        k_player,
+        Game::Command::SetAutoGather{
+            .units = {crew}, .active = true, .priority_product_type = "cut_tree"}));
+  }
+
+  void fell(EntityID crew) {
+    auto& world = m_session->world();
+    Game::Systems::Combat::deal_damage(&world, world.get_entity(crew), 100000, 0);
+  }
+
+  auto wood() -> int {
+    return m_session->economy().get(k_player, Game::Systems::ResourceType::Wood);
   }
 
   void run(double seconds) {
@@ -756,6 +781,181 @@ TEST_F(BuilderCrewsTest, ASpectatorIsNotToldAboutTheFollowedAiPlayersAbandonedSi
   Game::Systems::ProductionTasks::abandon_paid_site(
       m_session->world(), crew, k_rival, Engine::Core::BuilderTaskFault::Interrupted);
   EXPECT_EQ(notices, 0) << "a spectator following an AI sees no builder notices";
+}
+
+TEST_F(BuilderCrewsTest, GatheringByItselfTakesACrewAsLongAsAnOrder) {
+  const float catalogue = Game::Systems::construction_build_time("cut_tree");
+  const EntityID fresh = spawn_builder(40, 30);
+  const EntityID experienced = spawn_builder(40, 60);
+  builder_of(experienced)->build_time =
+      catalogue * 6.0F; // its last job was a large one
+  for (const int grid_z : {30, 60}) {
+    const QVector3D spot = Game::Systems::NavGrid::grid_to_world({44, grid_z});
+    tree_at(spot.x(), spot.z());
+  }
+  gather(fresh);
+  gather(experienced);
+  run(2.0);
+
+  ASSERT_NE(builder_of(fresh)->task_target_id, 0U);
+  ASSERT_NE(builder_of(experienced)->task_target_id, 0U);
+  EXPECT_FLOAT_EQ(builder_of(fresh)->build_time, catalogue);
+  EXPECT_FLOAT_EQ(builder_of(experienced)->build_time, catalogue)
+      << "a tree took as long as the crew's last building";
+}
+
+TEST_F(BuilderCrewsTest, AFallenCrewLeavesItsTreeToTheOthers) {
+  const EntityID first = spawn_builder(40, 46);
+  const QVector3D spot = Game::Systems::NavGrid::grid_to_world({42, 46});
+  const auto nearest_tree = tree_at(spot.x(), spot.z());
+  gather(first);
+  run(2.0);
+  ASSERT_EQ(builder_of(first)->task_target_id, nearest_tree);
+
+  fell(first);
+  run(1.0);
+  const EntityID second = spawn_builder(40, 46);
+  gather(second);
+  run(2.0);
+  EXPECT_EQ(builder_of(second)->task_target_id, nearest_tree)
+      << "nobody may work the tree of a crew that is dead";
+}
+
+TEST_F(BuilderCrewsTest, AFallenCrewsWallIsFinishedByItsPartnersOrPaidBack) {
+  auto& world = m_session->world();
+  auto& economy = m_session->economy();
+  economy.add(k_player, Game::Systems::ResourceType::Wood, 2000);
+  economy.add(k_player, Game::Systems::ResourceType::Stone, 2000);
+  const auto sites = [&world] {
+    return world.collect_entities_with<Engine::Core::WallConstructionSiteComponent>()
+        .size();
+  };
+  const auto walls = [&world] {
+    return world.collect_entities_with<Engine::Core::WallSegmentComponent>().size();
+  };
+  const auto order_wall = [&](const std::vector<EntityID>& crews, int grid_z) {
+    ASSERT_TRUE(
+        Game::Command::submit(world,
+                              Game::Command::Source::LocalPlayer,
+                              k_player,
+                              Game::Command::PlaceWallPlan{.units = crews,
+                                                           .anchor_x = 46,
+                                                           .anchor_z = grid_z,
+                                                           .target_x = 62,
+                                                           .target_z = grid_z}));
+    run(0.5);
+  };
+
+  const EntityID alone = spawn_builder(40, 60);
+  const int wood_before = wood();
+  order_wall({alone}, 60);
+  const auto ordered = sites();
+  ASSERT_GT(ordered, 1U);
+  const int paid = wood_before - wood();
+  ASSERT_GT(paid, 0);
+  fell(alone);
+  run(1.0);
+  EXPECT_EQ(sites(), 0U) << "building sites were left behind that nobody will finish";
+  EXPECT_EQ(wood(), wood_before) << "the unbuilt wall kept its wood";
+
+  const EntityID first = spawn_builder(40, 30);
+  const EntityID second = spawn_builder(40, 34);
+  order_wall({first, second}, 30);
+  const auto pieces = sites();
+  ASSERT_GT(pieces, 1U);
+  fell(first);
+  for (int i = 0; i < 40 && sites() > 0; ++i) {
+    run(10.0);
+  }
+  EXPECT_EQ(sites(), 0U) << "the wall keeps the gaps of the crew that fell";
+  EXPECT_EQ(walls(), pieces);
+}
+
+TEST_F(BuilderCrewsTest, AFallenCrewsHouseIsPaidBack) {
+  m_session->economy().add(k_player, Game::Systems::ResourceType::Wood, 2000);
+  m_session->economy().add(k_player, Game::Systems::ResourceType::Stone, 2000);
+  const int wood_before = wood();
+  const EntityID crew = spawn_builder(30, 48);
+  ASSERT_TRUE(Game::Command::submit(
+      m_session->world(),
+      Game::Command::Source::LocalPlayer,
+      k_player,
+      Game::Command::StartConstruction{
+          .units = {crew},
+          .construction_type = "home",
+          .site = Game::Systems::NavGrid::grid_to_world({40, 48})}));
+  run(1.0);
+  ASSERT_LT(wood(), wood_before);
+  fell(crew);
+  run(1.0);
+  EXPECT_EQ(wood(), wood_before) << "a house nobody will build kept its wood";
+}
+
+TEST_F(BuilderCrewsTest, ACrewThatJoinsAnotherLeavesItsTreeAndBringsItsLoad) {
+  auto& world = m_session->world();
+  const EntityID kept = spawn_builder(40, 46);
+  const EntityID joining = spawn_builder(42, 46);
+  for (const auto crew : {kept, joining}) {
+    auto* unit = world.try_get<Engine::Core::UnitComponent>(crew);
+    unit->squad_strength = Game::Units::squad_establishment(unit->spawn_type) / 2;
+  }
+  const QVector3D spot = Game::Systems::NavGrid::grid_to_world({50, 46});
+  const auto tree = tree_at(spot.x(), spot.z());
+  gather(joining);
+  run(1.0);
+  ASSERT_EQ(builder_of(joining)->task_target_id, tree);
+  load(joining, 7);
+  const int wood_before = wood();
+
+  ASSERT_TRUE(Game::Command::submit(world,
+                                    Game::Command::Source::LocalPlayer,
+                                    k_player,
+                                    Game::Command::MergeSquads{{kept, joining}}));
+  run(0.1);
+  ASSERT_EQ(world.get_entity(joining), nullptr) << "the two half crews did not join";
+  EXPECT_FALSE(m_session->terrain().is_world_prop_reserved(tree));
+  EXPECT_EQ(wood(), wood_before + 7) << "the load went up in smoke";
+}
+
+TEST_F(BuilderCrewsTest, ALoadWaitsUntilItsCrewHasBuilt) {
+  m_session->economy().add(k_player, Game::Systems::ResourceType::Wood, 2000);
+  m_session->economy().add(k_player, Game::Systems::ResourceType::Stone, 2000);
+  ASSERT_NE(spawn(Game::Units::SpawnType::Barracks, 14, 14), 0U);
+  const EntityID crew = spawn_builder(48, 48);
+  load(crew, 7);
+  run(1.0);
+  ASSERT_TRUE(Game::Command::submit(
+      m_session->world(),
+      Game::Command::Source::LocalPlayer,
+      k_player,
+      Game::Command::StartConstruction{
+          .units = {crew},
+          .construction_type = "home",
+          .site = Game::Systems::NavGrid::grid_to_world({80, 80})}));
+  run(1.0);
+  const int paid_wood = wood();
+  run(120.0);
+  EXPECT_EQ(count_of(Game::Units::SpawnType::Home), 1)
+      << "the crew left its building site to bring home what it carried";
+  EXPECT_EQ(wood(), paid_wood + 7) << "the load never came home";
+}
+
+TEST_F(BuilderCrewsTest, ALoadedCrewGoesWhereItIsSentBeforeItGoesHome) {
+  ASSERT_NE(spawn(Game::Units::SpawnType::Barracks, 14, 14), 0U);
+  const EntityID crew = spawn_builder(24, 24);
+  load(crew, 7);
+  const QVector3D target = Game::Systems::NavGrid::grid_to_world({86, 86});
+  ASSERT_TRUE(
+      Game::Command::submit(m_session->world(),
+                            Game::Command::Source::LocalPlayer,
+                            k_player,
+                            Game::Command::Move{.units = {crew}, .targets = {target}}));
+  float closest = (position_of(crew) - target).length();
+  for (int second = 0; second < 60; ++second) {
+    run(1.0);
+    closest = std::min(closest, (position_of(crew) - target).length());
+  }
+  EXPECT_LT(closest, 3.0F) << "the crew turned back on its way to deliver its load";
 }
 
 } // namespace

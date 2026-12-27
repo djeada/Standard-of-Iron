@@ -5,6 +5,7 @@
 #include "ground_shade.glsl"
 #include "local_lighting.glsl"
 #include "noise.glsl"
+#include "surface_detail.glsl"
 #include "visibility_mask.glsl"
 
 out vec4 frag_color;
@@ -297,6 +298,16 @@ void main() {
   float relief_strength =
       (0.42 * (0.35 + grain) + pebbles * 0.55 + cobble * 0.25) * relief_fade;
   vec3 normal = procedural_detail_normal(base_normal, world_uv * 2.8, relief_strength);
+
+#if SOI_SURFACE_DETAIL
+  SoiPlace place = soi_place(world_pos);
+  SoiSurface gravel = soi_lay_surface(place, normal, k_surface_earth, 3.1, 1.1);
+  SoiSurface turf = soi_lay_surface(place, normal, k_surface_turf, 2.6, 0.55);
+  SoiSurface surface =
+      soi_blend_surface(gravel, turf, saturate(land_merge * grass_cover));
+  normal = surface.normal;
+  earth *= surface.tone;
+#endif
 
   vec3 light_dir = environment_primary_direction();
 

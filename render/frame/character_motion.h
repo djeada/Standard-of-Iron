@@ -30,13 +30,21 @@ public:
                             FacialExpression expression,
                             float intensity,
                             float stride,
-                            float phase) noexcept
+                            float phase,
+                            float bow_depth = 0.0F) noexcept
       : m_bits(static_cast<std::uint32_t>(team) | (quantize(intensity, 63U) << 1U) |
                (static_cast<std::uint32_t>(expression) << 7U) |
-               (quantize(stride, 63U) << 10U) | (quantize(phase, 255U) << 16U)) {}
+               (quantize(stride, 63U) << 10U) | (quantize(phase, 255U) << 16U) |
+               (std::min(quantize(bow_depth, 256U), 255U) << 24U)) {}
 
   [[nodiscard]] constexpr auto packed() const noexcept -> float {
-    return static_cast<float>(m_bits);
+    return static_cast<float>(m_bits & 0x00ffffffU);
+  }
+
+  // The high byte travels separately as the fractional part of the role count.
+  // Besides fitting exactly in a float this leaves the expression bits intact.
+  [[nodiscard]] constexpr auto bow_depth() const noexcept -> float {
+    return static_cast<float>(m_bits >> 24U) / 256.0F;
   }
 
   [[nodiscard]] constexpr auto expression() const noexcept -> FacialExpression {

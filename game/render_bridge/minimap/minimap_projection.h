@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QSize>
+
 #include <utility>
 
 #include "../../map/map_definition.h"
@@ -9,11 +11,11 @@ namespace Game::Map::Minimap {
 
 class MinimapProjection {
 public:
-  MinimapProjection(const GridDefinition& grid, float pixels_per_tile)
+  MinimapProjection(const GridDefinition& grid, const QSize& image_size)
       : m_extent(rotated_world_bounds(grid.width * grid.tile_size,
                                       grid.height * grid.tile_size))
-      , m_image_width(grid.width * pixels_per_tile)
-      , m_image_height(grid.height * pixels_per_tile) {}
+      , m_image_width(static_cast<float>(image_size.width()))
+      , m_image_height(static_cast<float>(image_size.height())) {}
 
   [[nodiscard]] auto to_pixel(float world_x,
                               float world_z) const -> std::pair<float, float> {

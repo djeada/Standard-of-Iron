@@ -23,6 +23,12 @@ Button {
     // A small key set into another surface (a map, a rail): sized to its word.
     property bool compact: false
 
+    // A lit choice stays picked when the pointer leaves the group.
+    property bool lit: false
+    // A choice is a word in ink. The first choice, and one that is in force, stands on a
+    // stroke of the red brush.
+    readonly property bool painted: interactive && primary || lit || checked
+
     implicitHeight: compact ? Math.round(Design.Metrics.controlHeight * 0.78) : Design.Metrics.controlHeight
     implicitWidth: compact ? contentItem.implicitWidth + Design.Metrics.space12 * 2 : Math.max(112, contentItem.implicitWidth + Design.Metrics.space24 * 2)
     hoverEnabled: true
@@ -58,11 +64,9 @@ Button {
 
     contentItem: Text {
         text: control.text
-        color: !control.interactive ? Design.Theme.textDisabled : control.destructive && !Design.Theme.highContrast ? Qt.lighter(Design.Theme.danger, 1.8) : control.primary ? Design.Theme.textPrimary : (control.hovered || control.lit) ? Design.Theme.accent : Design.Theme.textPrimary
+        color: control.painted ? Design.Theme.limewash : !control.interactive ? Design.Theme.inkFaint : control.destructive || control.hovered || control.down ? Design.Theme.rubric : Design.Theme.ink
         font.family: Design.Typography.displayFamily
         font.letterSpacing: Design.Typography.trackingNormal
-        style: control.interactive && !Design.Theme.highContrast ? Text.Sunken : Text.Normal
-        styleColor: Qt.rgba(0, 0, 0, 0.8)
         font.pixelSize: Design.Typography.label
         font.weight: Design.Typography.bold
         horizontalAlignment: Text.AlignHCenter
@@ -70,32 +74,23 @@ Button {
         elide: Text.ElideRight
     }
 
-    // A lit choice stays picked when the pointer leaves the group.
-    property bool lit: false
-
     background: Item {
-        id: face
-
-        readonly property bool chosen: control.lit || control.checked
-        readonly property color restFill: control.primary ? Design.Theme.orderFill : control.destructive ? Qt.darker(Design.Theme.danger, 3.2) : face.chosen ? Design.Theme.rowSelectedFill : Qt.lighter(Design.Theme.panelIron, 1.23)
-        readonly property color fill: !control.interactive ? Design.Theme.surfaceDisabled : control.down ? Qt.darker(face.restFill, 1.27) : control.hovered ? Qt.lighter(face.restFill, 1.18) : face.restFill
-
         implicitHeight: Design.Metrics.controlHeight
-
-        Design.IronPlate {
-            anchors.fill: parent
-            visible: !control.primary && !face.chosen && (!control.flat || control.hovered || control.down)
-            fill: face.fill
-            chamfer: Design.Metrics.chamferSmall
-            recessed: control.down
-            bevel: control.interactive ? 0.56 : 0
-        }
 
         Design.IronStroke {
             anchors.fill: parent
-            visible: control.primary || face.chosen
-            color: face.fill
-            taper: !control.primary
+            visible: control.painted
+            color: control.down ? Qt.darker(Design.Theme.pigment, 1.27) : control.hovered ? Qt.lighter(Design.Theme.pigment, 1.18) : Design.Theme.pigment
+        }
+
+        Rectangle {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Math.round((parent.height + Design.Typography.label) / 2 + Design.Metrics.space2)
+            width: Math.min(parent.width, control.contentItem.contentWidth)
+            height: control.hovered ? 2 : 1
+            visible: !control.painted && control.interactive && (!control.flat || control.hovered)
+            color: control.contentItem.color
+            opacity: control.hovered ? 1 : 0.5
         }
 
         Rectangle {

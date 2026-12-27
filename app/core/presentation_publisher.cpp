@@ -142,8 +142,8 @@ void PresentationPublisher::publish(const ViewModels::CommanderViewModel& comman
   frame->commander_rally_preview_pos = commander.rally_preview_position();
   frame->formation_placement = FrameUiCoordinator::capture_formation_placement(
       m_client.commands, m_client.session, m_client.local_owner_id);
-  if (m_client.commands != nullptr && m_client.commands->has_patrol_first_waypoint()) {
-    frame->patrol_preview_waypoint = m_client.commands->get_patrol_first_waypoint();
+  if (m_client.commands != nullptr) {
+    frame->patrol_preview_waypoint = m_client.commands->patrol_first_waypoint();
   }
   if (hover != nullptr) {
     frame->hovered_entity_id = hover->get_last_hovered_entity();

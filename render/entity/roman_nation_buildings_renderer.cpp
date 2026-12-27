@@ -24,6 +24,7 @@
 #include "render/entity/entity_presentation.h"
 #include "render/entity/home_activity.h"
 #include "render/entity/roman_nation_buildings_layout.h"
+#include "render/entity/town_palette.h"
 #include "render/frame/draw_context.h"
 #include "render/frame/draw_resources.h"
 #include "render/frame/entity_appearance.h"
@@ -151,32 +152,20 @@ void draw_banner(const DrawContext& ctx,
   cloth.banner_shader = ctx.resources->banner_shader();
   const QVector3D gold(0.80F, 0.64F, 0.30F);
   const QVector3D wood(0.27F, 0.21F, 0.16F);
-  BarracksFlagRenderer::draw_hanging_banner(
-      ctx,
-      out,
-      unit,
-      ctx.resources->white(),
-      team,
-      gold,
-      {.pole_base = base,
-       .pole_height = height,
-       .pole_radius = 0.045F,
-       .banner_width = 0.70F,
-       .banner_height = 0.95F,
-       .connector_drop_ratio = 0.5F,
-       .pole_color = wood,
-       .beam_color = wood,
-       .connector_color = gold,
-       .ornament_offset = QVector3D(0.0F, height + 0.12F, 0.0F),
-       .ornament_size = QVector3D(0.06F, 0.14F, 0.06F),
-       .ornament_color = gold,
-       .ring_count = 1,
-       .ring_y_start = height * 0.3F,
-       .ring_spacing = 0.6F,
-       .ring_height = 0.03F,
-       .ring_radius_scale = 1.6F,
-       .ring_color = gold},
-      &cloth);
+  BarracksFlagRenderer::draw_hanging_banner(ctx,
+                                            out,
+                                            unit,
+                                            ctx.resources->white(),
+                                            team,
+                                            gold,
+                                            {.pole_base = base,
+                                             .pole_height = height,
+                                             .pole_radius = 0.045F,
+                                             .banner_width = 0.70F,
+                                             .banner_height = 0.95F,
+                                             .wood = wood,
+                                             .metal = gold},
+                                            &cloth);
 }
 
 // ------------------------------------------------------------------ castra
@@ -320,8 +309,8 @@ void submit_fabrica_people(const DrawContext& ctx, ISubmitter& out) {
        .phase = fract(t / 1.10F + offset + 0.45F)},
       // The bellows boy.
       {.crew = true,
-       .local = Fabrica::k_forges[0] + QVector3D(-0.85F, 0.22F, 0.45F),
-       .look_at = Fabrica::k_forges[0] + QVector3D(-0.85F, 0.22F, -0.5F),
+       .local = Fabrica::k_forges[0] + QVector3D(-0.85F, 0.0F, 0.45F),
+       .look_at = Fabrica::k_forges[0] + QVector3D(-0.85F, 0.0F, -0.5F),
        .clip = Animation::k_humanoid_idle_weave_clip,
        .phase = fract(t / 1.6F)},
       // Sharpening at the grindstone.
@@ -348,8 +337,8 @@ void submit_fabrica_people(const DrawContext& ctx, ISubmitter& out) {
 }
 
 const std::array<QVector3D, 2> k_fabrica_smoke{
-    Fabrica::k_forges[0] + QVector3D(0.0F, Fabrica::k_hall_ridge + 0.95F, -0.17F),
-    Fabrica::k_forges[1] + QVector3D(0.0F, Fabrica::k_hall_ridge + 0.95F, -0.17F)};
+    Fabrica::k_forges[0] + QVector3D(0.0F, Fabrica::k_flue_top, 0.0F),
+    Fabrica::k_forges[1] + QVector3D(0.0F, Fabrica::k_flue_top, 0.0F)};
 
 // ---------------------------------------------------------------- register
 
@@ -381,8 +370,12 @@ void register_one(EntityRendererRegistry& registry,
         }
         const BuildingState state = presented_building_state(presentation, ctx);
         const QVector3D team = Render::entity_color(*ctx.entity);
-        const std::array<QVector3D, 1> palette{team};
-        submit_building_instance(out, ctx, set->for_state(state), palette);
+        submit_building_instance(
+            out,
+            ctx,
+            set->for_state(state),
+            roman_town_palette(
+                team, static_cast<std::uint32_t>(ctx.entity->get_id()), state));
         draw_building_selection_overlay(out, ctx, selection);
         if (state == BuildingState::Destroyed) {
           return;

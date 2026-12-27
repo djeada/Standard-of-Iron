@@ -1,10 +1,12 @@
 #pragma once
 
 #include <QHash>
+#include <QImage>
 #include <QMatrix4x4>
 #include <QOpenGLFunctions_3_3_Core>
 #include <QOpenGLShaderProgram>
 #include <QOpenGLTexture>
+#include <QRectF>
 #include <QSize>
 #include <QString>
 #include <QVector2D>
@@ -12,7 +14,9 @@
 #include <QVector4D>
 #include <QtGlobal>
 
+#include <array>
 #include <cstddef>
+#include <future>
 #include <memory>
 #include <vector>
 
@@ -197,6 +201,7 @@ private:
   static constexpr int k_outline_steps = 12;
 
   auto ensure_initialized() -> bool;
+  void ensure_film_layers();
   auto init_shaders() -> bool;
   auto ensure_pixel_program() -> bool;
   void init_asset_shader(QOpenGLShaderProgram& program, const QString& name);
@@ -227,6 +232,15 @@ private:
   void build_label_geometry(LabelLayer& layer);
   void draw_label_layer(const LabelLayer& layer, const QMatrix4x4& mvp, float z_offset);
   void compute_mvp(QMatrix4x4& out_mvp) const;
+  using GroundPictures = std::array<std::future<QImage>, 4>;
+  auto upload_ground_picture(const QImage& image, bool numbers) -> TextureHandle;
+  static auto read_ground_pictures() -> GroundPictures;
+  void init_ground(GroundPictures pictures);
+  void init_march();
+  void bind_ground_pictures(bool bound);
+  void draw_ground(const QMatrix4x4& mvp);
+  void draw_quiet_places(const QMatrix4x4& mvp);
+  void draw_march(const QMatrix4x4& mvp);
   void draw_textured_layer(QOpenGLTexture* texture,
                            BorrowedGlName vao,
                            int vertex_count,
@@ -297,10 +311,22 @@ private:
 
   QSize m_size;
   bool m_initialized = false;
+  bool m_film_layers_ready = false;
   QOpenGLShaderProgram m_texture_program;
   QOpenGLShaderProgram m_line_program;
   QOpenGLShaderProgram m_terrain_program;
   QOpenGLShaderProgram m_province_program;
+  QOpenGLShaderProgram m_ground_program;
+  QOpenGLShaderProgram m_march_program;
+  std::array<TextureHandle, 4> m_ground_pictures;
+  VertexArrayHandle m_march_vao;
+  BufferHandle m_march_vbo;
+  int m_march_vertices = 0;
+  VertexArrayHandle m_quiet_vao;
+  BufferHandle m_quiet_vbo;
+  std::vector<QRectF> m_quiet_places;
+  int m_march_missions = 0;
+  int m_reached_mission = 0;
   VertexArrayHandle m_quad_vao;
   BufferHandle m_quad_vbo;
   VertexArrayHandle m_ocean_vao;

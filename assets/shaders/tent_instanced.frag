@@ -4,6 +4,7 @@
 #include "frame_data.glsl"
 #include "local_lighting.glsl"
 #include "noise.glsl"
+#include "surface_detail.glsl"
 #include "visibility_mask.glsl"
 
 in vec3 v_world_pos;
@@ -85,6 +86,17 @@ void main() {
   if (cloth > 0.5) {
     N = rotate_to_world(crease_normal(local_n, detail));
   }
+  SoiSurface surface = soi_plain_surface(N);
+#if SOI_SURFACE_DETAIL
+  bool woven = cloth > 0.5;
+  surface = soi_clothe_surface(soi_place(v_world_pos),
+                               soi_place(v_local_pos),
+                               N,
+                               woven ? k_surface_wool : k_surface_timber,
+                               woven ? 0.24 : 0.40,
+                               1.3);
+  N = surface.normal;
+#endif
 
   float end_wall = smoothstep(0.55, 0.85, abs(local_n.z));
   float roof = smoothstep(0.35, 0.60, abs(local_n.y));
@@ -171,6 +183,7 @@ void main() {
 
   vec3 albedo = canvas * is_canvas + lining * is_lining + wood * is_wood +
                 rope * is_rope + matting * is_floor;
+  albedo *= surface.tone;
 
   vec3 sun = environment_primary_color() * environment_primary_intensity();
   vec3 sky = environment_sky_color();

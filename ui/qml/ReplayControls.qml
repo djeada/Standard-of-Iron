@@ -23,7 +23,7 @@ Design.IronPanel {
 
     objectName: "replayControls"
     height: controls.implicitHeight + contentPadding * 2
-    translucent: true
+    // What was recorded is read, like a dispatch.
     accessibleName: qsTr("Replay controls")
     onVisibleChanged: {
         if (visible)
@@ -49,7 +49,7 @@ Design.IronPanel {
 
             Label {
                 text: qsTr("Tick %1 / %2").arg(root.playback.tick || 0).arg(root.playback.last_tick || 0)
-                color: Design.Theme.textPrimary
+                color: Design.Theme.ink
             }
 
             Slider {
@@ -116,7 +116,7 @@ Design.IronPanel {
             visible: text.length > 0
             text: root.playback.error || (root.playback.finished ? (root.playback.recovered ? qsTr("Reached the last complete tick") : qsTr("Playback complete")) : !root.playback.has_view ? qsTr("Free camera · no recorded view") : "")
             wrapMode: Text.WordWrap
-            color: root.playback.error ? Design.Theme.warning : Design.Theme.textSecondary
+            color: root.playback.error ? Design.Theme.rubric : Design.Theme.inkMuted
         }
     }
 }

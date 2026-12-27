@@ -20,7 +20,7 @@ ColumnLayout {
     Label {
         Layout.fillWidth: true
         text: qsTranslate("SettingsPanel", "A support bundle is one zip with this build, the graphics adapter, the saved preferences and the end of the console log. Paths, addresses and anything that looks like a credential are replaced before it is written, and nothing is uploaded: you attach the file to the bug report yourself.")
-        color: Design.Theme.textSecondary
+        color: Design.Theme.inkMuted
         font.pixelSize: Design.Typography.body
         wrapMode: Text.WordWrap
     }
@@ -40,7 +40,7 @@ ColumnLayout {
 
         Label {
             text: qsTranslate("SettingsPanel", "In the bundle")
-            color: Design.Theme.textPrimary
+            color: Design.Theme.ink
             font.pixelSize: Design.Typography.bodyLarge
             font.bold: true
         }
@@ -64,7 +64,7 @@ ColumnLayout {
                     anchors.rightMargin: Design.Metrics.space8
                     anchors.verticalCenter: parent.verticalCenter
                     text: modelData.name
-                    color: Design.Theme.textPrimary
+                    color: Design.Theme.ink
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.body
                     elide: Text.ElideMiddle
@@ -77,7 +77,7 @@ ColumnLayout {
                     anchors.rightMargin: Design.Metrics.space8
                     anchors.verticalCenter: parent.verticalCenter
                     text: Math.max(1, Math.round(modelData.bytes / 1024)) + " KiB"
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.caption
                 }
@@ -93,7 +93,7 @@ ColumnLayout {
         Label {
             Layout.fillWidth: true
             text: qsTranslate("SettingsPanel", "Select a file to see what it will contain.")
-            color: Design.Theme.textSecondary
+            color: Design.Theme.inkMuted
             font.pixelSize: Design.Typography.caption
             visible: support_entries.selected_name.length === 0
         }
@@ -115,7 +115,7 @@ ColumnLayout {
                 readOnly: true
                 selectByMouse: true
                 wrapMode: TextArea.WrapAtWordBoundaryOrAnywhere
-                color: Design.Theme.textSecondary
+                color: Design.Theme.inkMuted
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.caption
                 background: null
@@ -132,7 +132,7 @@ ColumnLayout {
     Label {
         Layout.fillWidth: true
         text: qsTranslate("SettingsPanel", "Save to")
-        color: Design.Theme.textSecondary
+        color: Design.Theme.inkMuted
         font.pixelSize: Design.Typography.body
     }
 

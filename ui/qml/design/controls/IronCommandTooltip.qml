@@ -48,13 +48,7 @@ ToolTip {
 
     // Orders are explained on a parchment slip: the name in red ink, the
     // explanation in black, a refusal in red.
-    background: Item {
-        Design.IronShadow {
-        }
-
-        Design.IronParchment {
-            anchors.fill: parent
-        }
+    background: Design.IronSlip {
     }
 
     contentItem: Column {
@@ -66,6 +60,7 @@ ToolTip {
         Item {
             width: parent.width
             height: Math.max(titleText.implicitHeight, hotkeyChip.height)
+            visible: control.title !== "" || control.hotkey !== ""
 
             Text {
                 id: titleText
@@ -80,7 +75,7 @@ ToolTip {
                 font.family: Design.Typography.displayFamily
                 font.pixelSize: Design.Typography.body
                 font.weight: Design.Typography.bold
-                elide: Text.ElideRight
+                wrapMode: Text.WordWrap
             }
 
             Design.IronHotkeyLabel {

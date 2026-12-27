@@ -5,7 +5,7 @@ float ground_tactical_distance(float view_distance) {
 }
 
 const float k_ground_chroma_knee = 0.53;
-const float k_ground_chroma_ratio = 0.45;
+const float k_ground_chroma_ratio = 0.32;
 
 vec3 ground_vegetation_chroma(vec3 color) {
   float peak = max(max(color.r, color.g), color.b);
@@ -20,5 +20,10 @@ vec3 ground_vegetation_chroma(vec3 color) {
   // Compress only bright greens and hold luminance steady. Mixing toward
   // the peak channel made foliage lighter as the green grew more intense.
   vec3 gray = vec3(dot(color, vec3(0.2126, 0.7152, 0.0722)));
-  return mix(color, mix(gray, color, target / saturation), leafy);
+  // Sun-dried grass is the colour of straw, not of mustard.
+  float straw = smoothstep(0.0, 0.10, color.g - color.b) * (1.0 - leafy);
+  vec3 calmed = mix(gray, color, target / saturation);
+  // Southern pasture leans to olive.
+  calmed *= mix(vec3(1.0), vec3(1.14, 0.97, 0.88), leafy);
+  return mix(color, calmed, max(leafy, straw * 0.62));
 }

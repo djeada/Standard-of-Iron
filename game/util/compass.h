@@ -11,7 +11,7 @@ namespace Game::Util {
 using CompassNames = std::array<const char*, 8>;
 
 // The name of the way that leads so far east and so far south. North is where z grows
-// smaller, as the compass rose of the minimap shows it.
+// smaller; the minimap has an N at that edge.
 [[nodiscard]] inline auto
 compass_name(const CompassNames& names, float east, float south) -> const char* {
   constexpr float k_octant = std::numbers::pi_v<float> / 4.0F;

@@ -47,7 +47,6 @@ Item {
 
     implicitWidth: panel.implicitWidth
     implicitHeight: panel.implicitHeight
-    visible: opacity > 0
     opacity: showing ? 1 : 0
 
     Behavior on opacity  {
@@ -112,9 +111,10 @@ Item {
     Design.IronPanel {
         id: panel
 
-        raised: true
+        // A plate takes every click on it, so a faded one has to go. The rule stands here
+        // because the root's own "visible" belongs to whoever puts him on the screen.
+        visible: messageRoot.opacity > 0
         still: true
-        translucent: true
         implicitWidth: content.implicitWidth + (Design.Metrics.space12 * 2)
         implicitHeight: content.implicitHeight + (Design.Metrics.space12 * 2)
 
@@ -140,14 +140,10 @@ Item {
                 implicitWidth: Design.Metrics.space24 * (messageRoot.compact ? 2.5 : 5.5)
                 implicitHeight: Design.Metrics.space24 * (messageRoot.compact ? 3 : 6.5)
 
-                Design.IronPlate {
+                Design.IronWell {
                     id: portraitFrame
 
                     anchors.fill: parent
-                    fill: Design.Theme.backgroundDeep
-                    recessed: true
-                    grain: 0
-                    chamfer: 0
                     clip: true
 
                     // The commander himself: the unit the game fields for him,
@@ -190,64 +186,10 @@ Item {
                         color: messageRoot.accent
                         font.pixelSize: parent.height * 0.5
                     }
-
-                    // Seats the bust in the frame: the corners fall away into
-                    // the panel instead of ending on a hard rectangle.
-                    Rectangle {
-                        anchors.fill: parent
-                        visible: portrait.live
-
-                        gradient: Gradient {
-                            GradientStop {
-                                position: 0.0
-                                color: Qt.rgba(0.04, 0.03, 0.03, 0.30)
-                            }
-
-                            GradientStop {
-                                position: 0.30
-                                color: "transparent"
-                            }
-
-                            GradientStop {
-                                position: 0.72
-                                color: "transparent"
-                            }
-
-                            GradientStop {
-                                position: 1.0
-                                color: Qt.rgba(0.04, 0.03, 0.03, 0.62)
-                            }
-                        }
-                    }
-
-                    Rectangle {
-                        anchors.fill: parent
-                        color: messageRoot.accent
-                        opacity: 0.0
-                        visible: Design.Motion.allowAmbientLoops
-
-                        SequentialAnimation on opacity  {
-                            running: Design.Motion.allowAmbientLoops && messageRoot.visible
-                            loops: Animation.Infinite
-
-                            NumberAnimation {
-                                to: 0.08
-                                duration: 1700
-                                easing.type: Easing.InOutSine
-                            }
-
-                            NumberAnimation {
-                                to: 0.0
-                                duration: 2300
-                                easing.type: Easing.InOutSine
-                            }
-                        }
-                    }
                 }
             }
 
             ColumnLayout {
-
                 Layout.fillWidth: true
                 Layout.preferredWidth: messageRoot.columnWidth
                 Layout.maximumWidth: messageRoot.columnWidth
@@ -256,7 +198,7 @@ Item {
                 Text {
                     Layout.fillWidth: true
                     text: messageRoot.source ? messageRoot.source.speaker_name : ""
-                    color: Design.Theme.textPrimary
+                    color: Design.Theme.ink
                     elide: Text.ElideRight
                     fontSizeMode: Text.HorizontalFit
                     minimumPixelSize: Design.Typography.caption
@@ -276,7 +218,7 @@ Item {
                         objectName: "commanderAllyTag"
                         visible: messageRoot.allySpeaker
                         text: messageRoot.relationshipTag
-                        color: Design.Theme.success
+                        color: Design.Theme.rubric
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         font.weight: Design.Typography.bold
@@ -286,16 +228,11 @@ Item {
                         Layout.fillWidth: true
                         visible: text.length > 0
                         text: messageRoot.faction.name + "  " + messageRoot.faction.glyph
-                        color: Design.Theme.textSecondary
+                        color: Design.Theme.inkMuted
                         elide: Text.ElideRight
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                     }
-                }
-
-                Design.IronDivider {
-                    Layout.fillWidth: true
-                    Layout.topMargin: Design.Metrics.space4
                 }
 
                 Text {
@@ -305,7 +242,7 @@ Item {
                     Layout.topMargin: Design.Metrics.space4
                     Layout.preferredHeight: Math.min(lineMetrics.contentHeight, messageRoot.lineRoom)
                     text: messageRoot.compact || Design.A11y.reducedMotion ? messageRoot.bodyText : messageRoot.bodyText.substring(0, messageRoot.revealed)
-                    color: Design.Theme.textPrimary
+                    color: Design.Theme.ink
                     wrapMode: Text.WordWrap
                     font.family: Design.Typography.displayFamily
                     font.pixelSize: lineMetrics.fontInfo.pixelSize
@@ -345,8 +282,9 @@ Item {
                     Layout.fillWidth: true
                     Layout.topMargin: Design.Metrics.space4
                     visible: !messageRoot.asking && !messageRoot.compact
+                    opacity: dismissal.containsMouse ? 1 : 0
                     text: qsTr("Click to dismiss")
-                    color: Design.Theme.textDisabled
+                    color: Design.Theme.inkMuted
                     horizontalAlignment: Text.AlignRight
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.caption
@@ -355,7 +293,10 @@ Item {
         }
 
         MouseArea {
+            id: dismissal
+
             z: -1
+            hoverEnabled: true
             anchors.fill: parent
             cursorShape: Qt.PointingHandCursor
             enabled: messageRoot.showing

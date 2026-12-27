@@ -5,10 +5,10 @@
 #include <limits>
 #include <numbers>
 
-#include "construction_cost_catalog.h"
 #include "core/component_core.h"
 #include "core/component_economy.h"
 #include "core/world.h"
+#include "production_system_builder_task.h"
 #include "systems/builder_product_types.h"
 #include "systems/movement/command_service.h"
 #include "systems/navigation/nav_grid.h"
@@ -223,17 +223,8 @@ auto food_work_position(Engine::Core::World& world,
 void assign_food_task(Engine::Core::BuilderProductionComponent& builder,
                       const FoodTarget& target,
                       const QVector3D& work_position) {
-  builder.product_type = std::string(target.product_type);
-  builder.build_time = construction_build_time(target.product_type);
-  builder.time_remaining = builder.build_time;
-  builder.has_construction_site = true;
-  builder.construction_site_x = work_position.x();
-  builder.construction_site_z = work_position.z();
-  builder.construction_site_rotation_y = 0.0F;
-  builder.at_construction_site = false;
-  builder.in_progress = false;
-  builder.construction_complete = false;
-  builder.bypass_movement_active = false;
+  ProductionTasks::begin_job(
+      builder, target.product_type, work_position.x(), work_position.z());
   builder.construction_site_entity_id = 0;
   builder.structure_task_entity_id = target.id;
   builder.has_task_target = false;

@@ -36,13 +36,13 @@ RowLayout {
             color: {
                 if (lobby.hosting)
                     return lobby.can_start ? Design.Theme.success : Design.Theme.warning;
-                return lobby.ready ? Design.Theme.success : Design.Theme.accent;
+                return lobby.ready ? Design.Theme.success : Design.Theme.rubric;
             }
         }
 
         LobbyCaption {
             Layout.fillWidth: true
-            color: (lobby.hosting && lobby.can_start) ? Design.Theme.success : Design.Theme.textSecondary
+            color: (lobby.hosting && lobby.can_start) ? Design.Theme.success : Design.Theme.inkMuted
             text: root.guidance
         }
     }

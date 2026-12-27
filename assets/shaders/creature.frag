@@ -76,6 +76,24 @@ void main() {
 #endif
 
   vec3 surface_normal = normalize(v_normal_ws);
+#if SOI_SURFACE_DETAIL
+  SoiPlace place = soi_place(v_pos_ws);
+  SoiPlace modelled = soi_place(v_pos_local);
+  float near = 1.0 - smoothstep(18.0, 26.0, distance(u_camera_position, v_pos_ws));
+  if (near > 0.0) {
+    SoiSurface surface = soi_character_surface(place,
+                                               modelled,
+                                               surface_normal,
+                                               base,
+                                               v_material_id,
+                                               lighting_role,
+                                               v_tex.x,
+                                               finish == k_role_polished_metal_flag);
+    surface = soi_blend_surface(soi_plain_surface(surface_normal), surface, near);
+    surface_normal = surface.normal;
+    base *= surface.tone * soi_surface_cavity(surface, 0.30);
+  }
+#endif
   vec3 color =
       blade_glow
           ? soi_blade_steel(base, surface_normal, v_pos_ws, u_camera_position, zoom)

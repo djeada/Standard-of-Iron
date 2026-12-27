@@ -15,6 +15,8 @@
 #include "led_ground.h"
 #include "navigation_service.h"
 #include "systems/owner_registry.h"
+#include "wall_walk_file.h"
+#include "wall_walk_layer.h"
 
 namespace Game::Systems::WallWalk {
 
@@ -165,6 +167,17 @@ auto post_at(const WallWalkNetwork& walks, Index place) -> Post {
   return {.place = place, .at = walks[place].lane()};
 }
 
+// At the ends of a short wall two different clicks can lay claim to the
+// same boards. Reserve where the file will actually stand.
+auto occupied_centre(const WallWalkNetwork& walks, const Post& post) -> PlanarPoint {
+  constexpr auto k_file =
+      static_cast<std::size_t>(k_posts_apart / File::k_shoulders) + 1U;
+  auto const line =
+      WayLayer(walks, walks[post.place].owner_id, k_file).at(post.place, post.at);
+  auto const centre = line.at(line.length() * 0.5F).spot;
+  return {.x = centre.x, .z = centre.z};
+}
+
 } // namespace
 
 auto can_climb_walls(Game::Units::SpawnType type) -> bool {
@@ -245,13 +258,22 @@ auto wall_walk_posts(const World& world,
     if (posts.size() >= count) {
       break;
     }
-    auto const post = post_at(walks, place);
+    auto post = post_at(walks, place);
+    auto const inward = walks[place].piece.inward;
+    if (place == middle->place && !inward.corner()) {
+      auto const along = beside({}, inward, 1.0F, 0.0F);
+      float const offset = planar_dot(at - post.at, along);
+      if (std::abs(offset) <= k_piece_half_length) {
+        post.at = post.at + along * offset;
+      }
+    }
+    auto const centre = occupied_centre(walks, post);
     bool const free = std::ranges::none_of(held, [&](PlanarPoint other) {
-      return planar_length(other - post.at) < k_posts_apart * 0.99F;
+      return planar_length(other - centre) < k_posts_apart * 0.99F;
     });
     if (free) {
       posts.push_back(post);
-      held.push_back(post.at);
+      held.push_back(centre);
     }
   }
   auto const inward = walks[middle->place].piece.inward;
@@ -264,15 +286,29 @@ auto wall_walk_posts(const World& world,
 auto companies_on_walls(const World& world,
                         const std::vector<EntityID>& but) -> std::vector<PlanarPoint> {
   std::vector<PlanarPoint> held;
-  for (auto [id, walker, movement, transform] :
-       world.view<const Engine::Core::WallWalkerComponent,
+  auto const& walks = walks_of(world);
+  for (auto [id, unit, movement, transform] :
+       world.view<const Engine::Core::UnitComponent,
                   const Engine::Core::MovementComponent,
                   const Engine::Core::TransformComponent>()) {
-    if (std::ranges::find(but, id) != but.end()) {
+    bool const on_wall = world.has<Engine::Core::WallWalkerComponent>(id);
+    auto const& order = movement.get_sent_to();
+    if ((!order && !on_wall) || unit.health <= 0 ||
+        std::ranges::find(but, id) != but.end()) {
       continue;
     }
-    PlanarPoint const here{.x = transform.position.x, .z = transform.position.z};
-    held.push_back(movement.get_sent_to().value_or(here));
+    if (!order) {
+      held.push_back({.x = transform.position.x, .z = transform.position.z});
+    } else if (can_climb_walls(unit.spawn_type)) {
+      // Include a company still on its way to the stair. A second order
+      // issued now must not send both companies to the same post.
+      auto const at = walks.pointed_at(*order, [&](auto const& place) {
+        return on_wall || place.owner_id == unit.owner_id;
+      });
+      if (at) {
+        held.push_back(occupied_centre(walks, {.place = *at, .at = *order}));
+      }
+    }
   }
   return held;
 }

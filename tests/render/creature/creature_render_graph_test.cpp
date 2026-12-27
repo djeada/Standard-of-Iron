@@ -634,6 +634,10 @@ TEST(CreatureRenderBatch, MotionSurvivesAllTwentyFourBitsOfTheInstanceFloat) {
   EXPECT_FLOAT_EQ(CharacterMotion{}.packed(), 0.0F);
   CharacterMotion const max(true, FacialExpression::Smile, 1.0F, 1.0F, 1.0F);
   EXPECT_FLOAT_EQ(max.packed(), 16777215.0F);
+  EXPECT_FLOAT_EQ(max.bow_depth(), 0.0F);
+  CharacterMotion const drawn(true, FacialExpression::Smile, 1.0F, 1.0F, 1.0F, 0.65F);
+  EXPECT_FLOAT_EQ(drawn.packed(), max.packed());
+  EXPECT_NEAR(drawn.bow_depth(), 0.65F, 0.002F);
   CharacterMotion const walk(false, FacialExpression::Breath, 0.5F, 0.42F, 0.25F);
   auto const bits = static_cast<std::uint32_t>(walk.packed());
   EXPECT_EQ(bits & 1U, 0U);
@@ -641,6 +645,32 @@ TEST(CreatureRenderBatch, MotionSurvivesAllTwentyFourBitsOfTheInstanceFloat) {
   EXPECT_EQ((bits >> 7U) & 7U, 6U);
   EXPECT_EQ((bits >> 10U) & 63U, 26U);
   EXPECT_EQ(bits >> 16U, 64U);
+}
+
+TEST(CreatureRenderBatch, BowDepthFollowsTheShootingPoseInBothPasses) {
+  for (auto const pass : {RenderPassIntent::Main, RenderPassIntent::Shadow}) {
+    CreatureRenderBatch batch;
+    CreatureGraphOutput output;
+    output.culled = false;
+    output.lod = CreatureLOD::Full;
+    output.pass_intent = pass;
+    Render::GL::HumanoidAnimationContext anim{};
+    anim.inputs.is_attacking = true;
+    auto& shot = output.humanoid_selection.emplace();
+    shot.clip_id = Animation::k_humanoid_attack_bow_clip;
+    for (float const phase : {0.0F, 0.25F, 0.50F, 0.51F, 0.99F}) {
+      shot.phase = phase;
+      add_humanoid(batch, output, {}, {}, anim);
+    }
+    auto const rows = batch.requests();
+    ASSERT_EQ(rows.size(), 5U);
+    EXPECT_NEAR(rows[0].character_motion.bow_depth(), 0.20F, 0.002F);
+    EXPECT_GT(rows[1].character_motion.bow_depth(),
+              rows[0].character_motion.bow_depth());
+    EXPECT_NEAR(rows[2].character_motion.bow_depth(), 0.65F, 0.002F);
+    EXPECT_FLOAT_EQ(rows[3].character_motion.bow_depth(), 0.0F);
+    EXPECT_FLOAT_EQ(rows[4].character_motion.bow_depth(), 0.0F);
+  }
 }
 
 TEST(CreatureRenderBatch, ExpressionsFollowCombatAndLastThroughAGesture) {

@@ -141,6 +141,16 @@ TEST_F(MinimapGeneratorTest, LargeCampaignMapsAreCappedToHudUsefulResolution) {
   EXPECT_LE(std::max(result.width(), result.height()), 512);
 }
 
+TEST_F(MinimapGeneratorTest, TheCornersBesideATurnedMapAreClear) {
+  MinimapOrientation::instance().set_yaw_degrees(45.0F);
+  MinimapGenerator generator;
+  const QImage result = generator.generate(test_map);
+
+  EXPECT_EQ(qAlpha(result.pixel(0, 0)), 0);
+  EXPECT_EQ(qAlpha(result.pixel(result.width() - 1, result.height() - 1)), 0);
+  EXPECT_EQ(qAlpha(result.pixel(result.width() / 2, result.height() / 2)), 255);
+}
+
 TEST_F(MinimapGeneratorTest, RendersRivers) {
 
   RiverSegment river;
@@ -380,7 +390,10 @@ TEST_F(MinimapGeneratorTest, RoadIntersectionsDoNotDarkenAgainstSingleSegment) {
   vertical.end = QVector3D(0.0F, 0.0F, 15.0F);
   vertical.width = 4.0F;
 
-  MinimapGenerator generator;
+  // Large enough for a road to cover the pixel that is looked at.
+  MinimapGenerator::Config config;
+  config.pixels_per_tile = 10.0F;
+  MinimapGenerator generator(config);
 
   MapDefinition single_road_map = test_map;
   single_road_map.roads.push_back(horizontal);
@@ -427,18 +440,24 @@ TEST_F(MinimapGeneratorTest, ACityWorthOfRoadsRendersQuickly) {
   EXPECT_LT(clock.elapsed(), 3000);
 }
 
-TEST_F(MinimapGeneratorTest, BarracksAndHomesExtendFartherThanOtherBuildingIcons) {
-  MinimapGenerator generator;
+TEST_F(MinimapGeneratorTest, BarracksExtendFartherThanOtherBuildings) {
+  // A map of common size, as large as the HUD shows it.
+  test_map.grid.width = 200;
+  test_map.grid.height = 200;
+  MinimapGenerator::Config config;
+  config.pixels_per_tile = 1.08F;
+  MinimapGenerator generator(config);
 
   const auto [world_width, world_height] = world_dimensions(test_map.grid);
-  const auto [img_width, img_height] = image_dimensions(test_map.grid, 2.0F);
+  const auto [img_width, img_height] =
+      image_dimensions(test_map.grid, config.pixels_per_tile);
 
   const auto [home_world_x, home_world_z] =
-      grid_to_world_coords(25.0F, 25.0F, test_map);
+      grid_to_world_coords(100.0F, 100.0F, test_map);
   const auto [px, py] = world_to_pixel(
       home_world_x, home_world_z, world_width, world_height, img_width, img_height);
-  const QPoint sample(static_cast<int>(std::lround(px + 7.0F)),
-                      static_cast<int>(std::lround(py - 5.0F)));
+  const QPoint sample(static_cast<int>(std::lround(px + 4.0F)),
+                      static_cast<int>(std::lround(py - 4.0F)));
 
   MapDefinition const empty_map = test_map;
 
@@ -461,8 +480,8 @@ TEST_F(MinimapGeneratorTest, BarracksAndHomesExtendFartherThanOtherBuildingIcons
 
   EXPECT_GT(color_distance(barracks_pixel, empty_pixel),
             color_distance(tower_pixel, empty_pixel) + 20);
-  EXPECT_GT(color_distance(home_pixel, empty_pixel),
-            color_distance(tower_pixel, empty_pixel) + 20);
+  EXPECT_GT(color_distance(barracks_pixel, empty_pixel),
+            color_distance(home_pixel, empty_pixel) + 20);
 }
 
 TEST(MapPreviewGeneratorTest, PlayerBasesLandOnTheCappedPreviewScale) {

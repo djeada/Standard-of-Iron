@@ -66,11 +66,6 @@ public:
                          std::size_t count,
                          const FogMaskResources& mask = {}) = 0;
   virtual void rain_batch(const RainBatchParams& params) = 0;
-  virtual void building_flame(const QVector3D& position,
-                              const QVector3D& color,
-                              float radius,
-                              float intensity,
-                              float time) = 0;
   virtual void burning_flame(const QVector3D& position,
                              const QVector3D& color,
                              float radius,

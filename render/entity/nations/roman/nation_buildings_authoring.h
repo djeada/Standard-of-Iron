@@ -5,15 +5,13 @@
 
 namespace Render::GL::Roman {
 
-// The castra: a marching camp in miniature. Ditch, turf rampart and stake
-// palisade, a timber gate with two towers, leather tents in lines, the
-// praetorium and its standards, a cook fire. World units; see
-// roman_nation_buildings_layout.h.
+// The castra: a legion's camp. A stone-faced rampart under a palisade, a gate between
+// two watchtowers, the headquarters at the end of its street and the men's tents beside
+// it. World units; see roman_nation_buildings_layout.h.
 auto build_castra_desc(BuildingState state) -> BuildingArchetypeDesc;
 
-// The fabrica: the legion's armoury. A tiled workshop hall with two forges and
-// their chimneys, anvils and a quench trough in the open yard, racks of scuta
-// and pila, a grindstone, charcoal and iron bars.
+// The fabrica: the legion's armoury. Behind three arches two forges burn under their
+// flues; the anvils, the quenching trough and the finished shields stand in its yard.
 auto build_fabrica_desc(BuildingState state) -> BuildingArchetypeDesc;
 
 } // namespace Render::GL::Roman

@@ -23,6 +23,7 @@ struct ReplayLaunch {
   QString kind;
   QString reference;
   QVariantList player_configs;
+  int starting_gold = -1;
   QString difficulty;
   bool record_match = false;
   bool record_view = false;

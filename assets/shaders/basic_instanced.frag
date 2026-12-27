@@ -1,4 +1,5 @@
 #version 330 core
+#include "basin_water.glsl"
 #include "directional_shadows.glsl"
 #include "environment_lighting.glsl"
 #include "frame_data.glsl"
@@ -36,22 +37,28 @@ const vec3 k_roof_faded = vec3(1.10, 1.00, 0.88);
 
 #if SOI_QUALITY_TIER > SOI_TIER_LOW
 // Limewash wears at the height people pass and lean: it scuffs grey, and in places
-// a whole flake is gone and the sandy coat under it shows, with a lip at the edge.
-vec3 soi_worn_limewash(vec3 color, vec3 normal, float storey) {
+// the coat has come off and the rubble it was laid on shows, with a lip at the edge.
+vec3 soi_worn_limewash(
+    vec3 color, inout SoiSurface surface, SoiPlace at, vec3 normal, float storey) {
   vec2 face = soi_surface_lattice(v_world_pos, normal);
-  float reach = 1.0 - smoothstep(1.2, 3.4, storey);
+  float reach = 1.0 - smoothstep(0.7, 2.6, storey);
   float flake = soi_detail_coarse(face * 0.85) * 0.52 +
                 soi_detail_mid(face * 3.4) * 0.34 + soi_detail_fine(face * 9.0) * 0.14;
-  float edge = mix(0.82, 0.68, reach);
+  float edge = mix(0.82, 0.66, reach);
   float gone = smoothstep(edge, edge + 0.018, flake);
   float lip = smoothstep(edge - 0.030, edge, flake) * (1.0 - gone);
   float scuff = reach * smoothstep(0.40, 0.75, soi_detail_mid(face * vec2(0.9, 2.2)));
 
-  vec3 undercoat =
-      color * vec3(0.85, 0.75, 0.62) * (0.88 + 0.24 * soi_detail_fine(face * 14.0));
   color *= mix(vec3(1.0), vec3(0.84, 0.81, 0.76), scuff);
   color *= 1.0 + 0.07 * lip;
-  return mix(color, undercoat, gone);
+  if (gone <= 0.0) {
+    return color;
+  }
+  SoiSurface rubble = soi_lay_surface(at, normal, k_surface_rubble, 1.3, 1.1);
+  surface = soi_blend_surface(surface, rubble, gone);
+  float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
+  vec3 stone = mix(color, luma * vec3(1.06, 0.99, 0.87), 0.55) * 0.86;
+  return mix(color, stone, gone);
 }
 #endif
 
@@ -98,9 +105,27 @@ void main() {
     soi_material = k_material_mineral;
   }
   int soi_damage_tier = v_material_id / 10;
-  vec3 surface_normal = normal;
+  if (soi_material == k_material_water) {
+    vec3 view_dir = normalize(u_camera_pos - v_world_pos);
+    vec4 water = basin_water(v_world_pos, normal, view_dir, v_tex_coord, color);
 #if SOI_QUALITY_TIER > SOI_TIER_LOW
-  normal = soi_material_normal(v_world_pos, normal, soi_material);
+    float shade = directional_shadow_amount(v_world_pos, normal);
+    water.rgb = mix(water.rgb, water.rgb * environment_shadow_tint(), shade);
+#endif
+    water.rgb += color * local_lighting(v_world_pos, normal);
+    frag_color = vec4(water.rgb, soi_resolve_ghost_alpha(v_instance_alpha));
+#ifdef SOI_OPAQUE_ONLY
+    // As in river.frag: what is more than opaque mirrors the scene.
+    frag_color.a = 1.0 + water.a;
+#endif
+    return;
+  }
+  vec3 surface_normal = normal;
+  float storey = v_world_pos.y - v_ground_height;
+#if SOI_QUALITY_TIER > SOI_TIER_LOW
+  SoiPlace place = soi_place(v_world_pos);
+  SoiSurface surface = soi_material_surface(
+      place, normal, limewashed ? k_material_limewash : soi_material, v_tex_coord);
 #endif
   float tint_luma = dot(color, vec3(0.299, 0.587, 0.114));
   float tint_chroma =
@@ -133,16 +158,18 @@ void main() {
 #endif
   }
 #if SOI_QUALITY_TIER > SOI_TIER_LOW
-  color = soi_material_variation(color, v_world_pos, normal, soi_material, v_tex_coord);
+  color = soi_material_variation(
+      color, v_world_pos, surface_normal, soi_material, v_tex_coord);
 #endif
   float wall_face = 1.0 - smoothstep(0.55, 0.90, abs(surface_normal.y));
 #if SOI_QUALITY_TIER > SOI_TIER_LOW
   if (limewashed && u_has_material_detail) {
-    color =
-        mix(color,
-            soi_worn_limewash(color, surface_normal, v_world_pos.y - v_ground_height),
-            wall_face);
+    if (wall_face > 0.5) {
+      color = soi_worn_limewash(color, surface, place, surface_normal, storey);
+    }
   }
+  normal = surface.normal;
+  color *= surface.tone * soi_surface_cavity(surface, 0.45);
 #endif
   color = soi_apply_damage_soot(color, v_world_pos, soi_damage_tier);
 
@@ -152,9 +179,7 @@ void main() {
   float damp_line =
       u_has_material_detail ? soi_detail_coarse(v_world_pos.xz * 1.7) * 0.28 : 0.14;
 #endif
-  float plinth =
-      1.0 -
-      smoothstep(0.0, k_plinth_height, v_world_pos.y - v_ground_height - damp_line);
+  float plinth = 1.0 - smoothstep(0.0, k_plinth_height, storey - damp_line);
   if (soi_material == k_material_mineral || soi_material == k_material_wood ||
       soi_material == k_material_ceramic) {
     color = mix(color, color * k_plinth_tint, plinth * wall_face * k_plinth_strength);
@@ -190,20 +215,16 @@ void main() {
 #if SOI_QUALITY_TIER > SOI_TIER_LOW
   float evening = soi_lamp_hour();
   if (evening > 0.0) {
-    float storey = v_world_pos.y - v_ground_height;
     // Street lamps wash the foot of the walls; the light dies under the eaves.
     float reach = 1.0 - smoothstep(1.4, 3.2, storey);
     color += albedo * soi_lamplight(v_world_pos, surface_normal, v_ground_height) *
              (reach * k_lamp_wall_gain);
-    // A dark opening in a wall is a room with a lamp in it, in most houses:
-    // the black behind a window, or a door or shutter of dark timber.
-    float room_void = 1.0 - smoothstep(0.112, 0.132, tint_luma);
-    float dark_timber = (soi_material == k_material_wood && v_instance_tint.a < 1.03)
-                            ? (1.0 - smoothstep(0.24, 0.31, tint_luma)) *
-                                  (1.0 - smoothstep(2.6, 3.4, storey))
-                            : 0.0;
-    float opening =
-        max(room_void, 0.35 * dark_timber) * wall_face * smoothstep(0.35, 0.65, storey);
+    // The black behind a window or an open door is a room with a lamp in it, in most
+    // houses. Wood, however dark, never is: posts and yards would light up as well.
+    float room_void = soi_material == k_material_wood
+                          ? 0.0
+                          : 1.0 - smoothstep(0.112, 0.132, tint_luma);
+    float opening = room_void * wall_face * smoothstep(0.35, 0.65, storey);
     if (opening > 0.0) {
       vec2 room = floor(v_world_pos.xz * 0.34) + floor(v_world_pos.y * 0.72) * 13.0;
       // Neighbouring rooms share an evening activity bias.

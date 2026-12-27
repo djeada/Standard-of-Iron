@@ -1,4 +1,6 @@
+#include <cstddef>
 #include <optional>
+#include <ranges>
 #include <vector>
 
 #include "../commander/commander_handoff.h"
@@ -12,6 +14,8 @@
 #include "../systems/combat_system/combat_utils.h"
 #include "../systems/combat_system/structure_combat.h"
 #include "../systems/combat_system/target_rules.h"
+#include "../systems/economy/production_system_builder.h"
+#include "../systems/economy/resource_delivery_system.h"
 #include "../systems/movement/command_service.h"
 #include "../systems/movement/order_service.h"
 #include "../systems/movement/queued_move_system.h"
@@ -506,8 +510,16 @@ void apply_divide_squads(World& world, int owner_id, const DivideSquads& order) 
   }
 }
 void apply_merge_squads(World& world, int owner_id, const MergeSquads& order) {
-  const auto merges = Game::Systems::SquadService::merge_all(
-      world, owned_subjects(world, owner_id, order.units));
+  const auto units = owned_subjects(world, owner_id, order.units);
+  // A crew that goes up in another hands on its work and what it carries.
+  for (const auto& plan : Game::Systems::SquadService::plan_joins(world, units)) {
+    const auto kept = static_cast<std::ptrdiff_t>(plan.rosters.size());
+    for (const auto id : plan.members | std::views::drop(kept)) {
+      Game::Systems::ProductionTasks::leave_jobs(world, *world.get_entity(id));
+      Game::Systems::ResourceDeliverySystem::bank_load(world, id);
+    }
+  }
+  const auto merges = Game::Systems::SquadService::merge_all(world, units);
   if (!merges.empty()) {
     Game::Session::session_for(world).troop_counts().rebuild_from_world(world);
   }

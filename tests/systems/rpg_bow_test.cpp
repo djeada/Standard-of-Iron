@@ -11,6 +11,7 @@
 #include "systems/combat_actions/combat_action_definition.h"
 #include "systems/combat_actions/combat_action_service.h"
 #include "systems/combat_system/combat_action_processor.h"
+#include "systems/combat_system/combat_state_processor.h"
 #include "systems/owner_registry.h"
 #include "systems/projectile_system.h"
 #include "systems/rpg_combat_system/rpg_bow_aim.h"
@@ -137,6 +138,7 @@ TEST_F(RpgBowTest, RefusedShotDoesNotStartDrawing) {
 }
 
 TEST_F(RpgBowTest, PowerShotDoesNotLeaveAHeldDrawAfterItsAutomaticRelease) {
+  world.add_system(std::make_unique<Game::Systems::ProjectileSystem>());
   auto* commander = make_archer_commander(world, 0.0F, 0.0F);
   auto* aim = Game::Systems::RpgCombat::sync_commander_aim(*commander, {});
 
@@ -146,7 +148,7 @@ TEST_F(RpgBowTest, PowerShotDoesNotLeaveAHeldDrawAfterItsAutomaticRelease) {
        .intent_type = CommanderCombatIntentType::Heavy});
   ASSERT_TRUE(result.accepted);
   ASSERT_FALSE(result.buffered);
-  ASSERT_NE(result.action_id, CombatActionId::RpgBowShot);
+  ASSERT_EQ(result.action_id, CombatActionId::CommanderBowPowerShot);
 
   auto* presentation = commander->get_component<CombatStateComponent>();
   for (int frame = 0; frame < 180; ++frame) {
@@ -154,6 +156,74 @@ TEST_F(RpgBowTest, PowerShotDoesNotLeaveAHeldDrawAfterItsAutomaticRelease) {
         &world, *commander, presentation, 1.0F / 60.0F);
     EXPECT_FALSE(aim->is_drawing());
   }
+  auto const& arrows =
+      world.get_system<Game::Systems::ProjectileSystem>()->projectiles();
+  ASSERT_EQ(arrows.size(), 1U);
+  EXPECT_EQ(arrows.front()->get_damage(), 80);
+  EXPECT_EQ(aim->shot_sequence, 1U);
+}
+
+TEST_F(RpgBowTest, EarlyReleaseFiresOnceOnButtonUpAtPartialPower) {
+  world.add_system(std::make_unique<Game::Systems::ProjectileSystem>());
+  auto* commander = make_archer_commander(world, 0.0F, 0.0F);
+  auto* aim =
+      Game::Systems::RpgCombat::sync_commander_aim(*commander, {.primary_held = true});
+  auto const result = Game::Systems::CombatActions::CombatActionService::request_attack(
+      world, {.attacker_id = commander->get_id()});
+  ASSERT_TRUE(result.accepted);
+  ASSERT_EQ(result.action_id, CombatActionId::RpgBowShot);
+  auto const& arrows =
+      world.get_system<Game::Systems::ProjectileSystem>()->projectiles();
+  auto* presentation = commander->get_component<CombatStateComponent>();
+  ASSERT_NE(presentation, nullptr);
+  auto const* action = commander->get_component<RpgCommanderActionComponent>();
+  ASSERT_NE(action, nullptr);
+  auto advance = [&](float dt) {
+    Game::Systems::Combat::process_combat_state(&world, dt);
+  };
+  advance(release_gate() * 0.35F);
+  ASSERT_TRUE(arrows.empty());
+  EXPECT_EQ(presentation->animation_state, CombatAnimationState::WindUp);
+  aim->draw_held = false;
+  advance(0.0F);
+  EXPECT_TRUE(arrows.empty());
+  advance(1.0F / 120.0F);
+  ASSERT_EQ(arrows.size(), 1U);
+  EXPECT_GT(aim->shot_power, RpgCommanderAimComponent::k_min_shot_power);
+  EXPECT_LT(aim->shot_power, 1.0F);
+  EXPECT_NEAR(action->action_elapsed_time, release_gate() + 1.0F / 120.0F, 1.0e-5F);
+  EXPECT_EQ(presentation->animation_state, CombatAnimationState::Strike);
+  advance(1.0F / 60.0F);
+  EXPECT_FALSE(aim->is_drawing());
+  EXPECT_NEAR(aim->draw_progress, 0.35F, 1.0e-5F);
+  EXPECT_FLOAT_EQ(Game::Systems::RpgCombat::aim_spread_degrees(*aim, 1.0F),
+                  Game::Systems::RpgCombat::aim_spread_degrees({}, 1.0F));
+  for (int i = 0; i < 80; ++i) {
+    advance(1.0F / 60.0F);
+    if (!action->action_running) {
+      EXPECT_EQ(presentation->animation_state, CombatAnimationState::Idle);
+    }
+  }
+  EXPECT_FALSE(action->action_running);
+  EXPECT_FLOAT_EQ(aim->draw_progress, 0.0F);
+  EXPECT_EQ(arrows.size(), 1U);
+  EXPECT_EQ(aim->shot_sequence, 1U);
+}
+
+TEST_F(RpgBowTest, FullDrawBeginsOnTheTickThatReachesTheAnchor) {
+  RpgCommanderAimComponent aim;
+  aim.draw_held = true;
+  RpgCommanderActionComponent action;
+  action.action_duration = bow_definition().duration_seconds;
+  float const dt = release_gate() + 0.025F;
+  auto const frame = Game::Systems::RpgCombat::update_bow_draw(
+      aim, action, bow_definition(), 1.0F, dt);
+  EXPECT_TRUE(frame.reached_full_draw);
+  EXPECT_TRUE(frame.at_full_draw);
+  EXPECT_FALSE(frame.loosed);
+  EXPECT_FLOAT_EQ(aim.draw_progress, 1.0F);
+  EXPECT_NEAR(aim.full_draw_hold, 0.025F, 0.002F);
+  EXPECT_FLOAT_EQ(aim.full_draw_hold + frame.allowed_delta, dt);
 }
 
 TEST_F(RpgBowTest, CancelledDrawCannotRestartOrDrainStaminaWhileTheButtonStaysHeld) {
@@ -283,6 +353,7 @@ TEST_F(RpgBowTest, EachAudibleDrawMomentIsAnnouncedExactlyOnce) {
   RpgCommanderAimComponent aim;
   RpgCommanderActionComponent action;
   aim.draw_held = true;
+  aim.draw_stage = BowDrawStage::Drawing;
   action.action_duration = bow_definition().duration_seconds;
 
   constexpr float k_step = 1.0F / 60.0F;
@@ -501,6 +572,23 @@ TEST_F(RpgBowTest, TheArrowFliesAtWhatTheChaseCameraHasTheCrosshairOn) {
   auto const muzzle = Game::Systems::RpgCombat::bow_muzzle(*commander, *aim);
   EXPECT_LT((shot.start - muzzle).length(), 1.0e-3F);
   EXPECT_LT((shot.end - shot.impact).length(), 1.0e-3F);
+}
+
+TEST_F(RpgBowTest, TheArrowRestTiltsWithTheArcherAndStaysOnTheBowSide) {
+  namespace Bow = Game::Systems::RpgCombat;
+  auto* archer = make_archer_commander(world, 0.0F, 0.0F);
+  auto* aim = Bow::sync_commander_aim(*archer, {});
+  auto const level = Bow::bow_muzzle(*archer, *aim);
+  aim->view_pitch_degrees = 25.0F;
+  auto const high = Bow::bow_muzzle(*archer, *aim);
+  aim->view_pitch_degrees = -25.0F;
+  auto const low = Bow::bow_muzzle(*archer, *aim);
+  EXPECT_GT(high.y(), level.y() + 0.20F);
+  EXPECT_LT(low.y(), level.y() - 0.20F);
+  EXPECT_NEAR(high.x(), level.x(), 0.001F);
+  EXPECT_NEAR(low.x(), level.x(), 0.001F);
+  EXPECT_LT(level.x(), 0.0F);
+  EXPECT_GT(low.z(), high.z());
 }
 
 TEST_F(RpgBowTest, TheAimRayIgnoresBodiesBehindTheCommander) {

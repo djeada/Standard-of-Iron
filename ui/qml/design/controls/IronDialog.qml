@@ -10,7 +10,7 @@ Dialog {
     property string primaryAction: qsTr("OK")
     property string secondaryAction: ""
 
-    readonly property color toneColor: tone === "danger" ? Design.Theme.danger : tone === "warning" ? Design.Theme.warning : Design.Theme.accent
+    readonly property color toneColor: tone === "danger" ? Design.Theme.danger : tone === "warning" ? Design.Theme.warning : Design.Theme.rubric
     readonly property string toneGlyph: tone === "info" ? Design.Icons.objective : Design.Icons.warning
 
     signal primaryActivated
@@ -32,25 +32,16 @@ Dialog {
     }
 
     // The edge is painted only when the answer can cost something.
-    background: Design.IronPlate {
-        fill: Design.Theme.panelIron
-        chamfer: Design.Metrics.chamferLarge
-        edge: root.tone === "info" ? "transparent" : root.toneColor
-        edgeWidth: root.tone === "info" ? 0 : Design.Metrics.borderFocus
+    background: Design.IronSlip {
+        spread: Design.Metrics.space24
         Accessible.role: Accessible.Dialog
         Accessible.name: root.title
         Accessible.description: root.message
-
-        Design.IronShadow {
-            chamfer: Design.Metrics.chamferLarge
-            spread: Design.Metrics.space24
-            lift: Design.Metrics.space8
-        }
     }
 
+    // Qt fades the shade in through its opacity, so the glass is in the colour.
     Overlay.modal: Rectangle {
-        color: Design.Theme.backgroundDeep
-        opacity: 0.6
+        color: Qt.alpha(Design.Theme.night, 0.5)
     }
 
     header: Item {
@@ -75,7 +66,7 @@ Dialog {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.title
-                color: Design.Theme.textPrimary
+                color: Design.Theme.ink
                 font.family: Design.Typography.displayFamily
                 font.pixelSize: Design.Typography.heading
                 font.weight: Design.Typography.bold
@@ -91,7 +82,7 @@ Dialog {
 
     contentItem: Text {
         text: root.message
-        color: Design.Theme.textSecondary
+        color: Design.Theme.inkMuted
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.body
         wrapMode: Text.WordWrap

@@ -61,12 +61,11 @@ public:
 private:
   auto ensure_scene(const Frame& frame) -> bool;
   void apply_pose(Engine::Core::ShowcaseRoutineComponent& routine, bool talking);
-  [[nodiscard]] auto advance_focus(float delta) -> QVector3D;
 
   QVector3D m_focus;
   QVector3D m_focus_target;
-  bool m_focus_settled = false;
-  bool m_focus_locked = false;
+  // Whether his head has been seen since he last came into the picture.
+  bool m_head_found = false;
   QString m_troop_type;
   QString m_pose;
   bool m_pose_dirty = true;

@@ -65,7 +65,7 @@ Item {
                 radius: width / 2
                 color: "transparent"
                 border.width: Design.Metrics.borderFocus
-                border.color: Design.Theme.focus
+                border.color: Design.Theme.ochre
                 opacity: root.pulse * 0.9
             }
 
@@ -76,7 +76,7 @@ Item {
                 radius: width / 2
                 color: "transparent"
                 border.width: Design.Metrics.borderThin
-                border.color: Design.Theme.focus
+                border.color: Design.Theme.ochre
                 opacity: Design.A11y.reducedMotion ? 0.6 : root.pulse * 0.5
             }
         }

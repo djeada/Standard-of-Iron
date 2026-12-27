@@ -1,6 +1,6 @@
 # Iron and Ember
 
-Select a mixed group of troops and hover over an order. The button can tell
+Select a mixed group of troops and hover over an order. Its stone can tell
 you how many units are already carrying it out, why the rest cannot take it
 or what the next click will do. Keyboard focus opens the same explanation.
 
@@ -29,28 +29,36 @@ Use `Typography` for text, `Motion` for transitions, and `Theme` and
 [ui/theme.h](../ui/theme.h), which also supplies the Qt Widgets stylesheet
 for the Arena and the editor.
 
-## The standard and the field
+## The page on the wall
 
-The red military standard and ivory capitals tie the main menu, the march
-into battle and the outcome screen together. `IronScreenBackdrop` places a
-charcoal gradient over the panorama or the live battlefield. Keep the skyline
-clear and put text against the darker foreground. High contrast gives the
-text an opaque background.
+A page of the menus is written on a limewashed wall, as notices were in the towns of
+the time. `IronScreenFrame` stands the wall on the foot of the screen, and
+`IronScreenBackdrop` shows the painting beside and above it, bright and without a veil.
+Over a battle in progress the backdrop is the paused field at dusk instead.
 
-`IronScreenFrame` sets the margins. `IronScreenHeader` reserves space for
-actions so that the title in `IronHeading` fits beside them. Use a single
-`IronStandard` for the screen, then align sections with shared baselines,
-spacing and an occasional `IronRule`.
+There is one ink. Whatever is written on limewash or parchment is written in
+`Theme.ink`, a heading in `Theme.rubric`, and only words over the open field are limewash
+with a dark edge. A test holds every ink to a contrast of 4.5 to 1 in all vision modes.
 
-A primary button uses a solid `IronStroke`. On a selected `IronRowFace`
-the stroke fades in the reading direction. Keep corners square and give
-keyboard focus a distinct outline. Use `IronPlate` for floating controls,
-`IronWell` for insets and `IronParchment` for tooltips or historical notes.
+- **A choice is a word on a thin line.** The first choice of a page is painted over with
+  a solid `IronStroke` of the red brush, and there is only one such stroke at a time.
+- **A picked row is a fading stroke** (`IronRowFace`). The words on it stay in ink.
+- **A place to write or to pick from is a line** (`IronWell` with `ruled: true`), and a
+  warning is a sentence on a red line. Nothing is boxed in. Only a picture that has not
+  arrived yet keeps a faint wash of ink.
+- **A dialog, a menu or a tooltip is a slip of parchment** (`IronSlip`), and so is
+  everything told to the player in battle (`IronPanel`).
+- **The commander's weapons hang on the same wall.** An empty place is a nail, and the
+  colour of the line under a weapon is its grade.
+
+`IronScreenHeader` reserves space for actions so that the title in `IronHeading` fits
+beside them. Use a single `IronStandard` for the screen, then align sections with shared
+baselines, spacing and an occasional `IronRule`. Keep corners square and give keyboard
+focus a distinct outline.
 
 In the mission picker, keep the proportions of the battlefield in
 `MapPreview` and leave orders visible as the briefing scrolls. A warning
 marks a possible loss. A cross marks an objective that has already failed.
-In battle, the bottom tray shrinks to a hint when the selection is empty.
 Use `IronHotkeyLabel` to show a key and `IronKeyHint` to pair it with an action.
 
 For a HUD panel whose contents rarely change, set `IronPanel.still` to
@@ -58,27 +66,71 @@ For a HUD panel whose contents rarely change, set `IronPanel.still` to
 children into a Qt Quick layer that can be reused across frames. A panel
 with a constantly animated child would have to redraw the layer every frame.
 
+## The low wall
+
+In battle there are no panels. A low wall of plastered stones stands at the foot of
+the screen, and little men, houses and goods stand on it: photographs of the game's
+own models. It is only as long as what it has to carry, and the field beside it stays
+open to the eye and to the mouse.
+
+- **One stone carries one thing.** Its name is painted on the face, a short second line
+  gives the key, the number or the price, and the thing itself is what you click. An
+  order is a man doing it. Goods are a heap of what is in store.
+- **The thing is the gauge.** A squad that lost men shows empty rings in its ranks. A
+  figure loses its paint as it is wounded and is painted from the feet up as a skill
+  comes back or a recruit is trained. A shield breaks, jugs of stamina are emptied, and
+  a commander's life is a row of battlements. There are no bars.
+- **Painted means ready, bare plaster means not yet.** A red ring lies round what is
+  chosen. Red letters mean that something runs short.
+- **What you command is on stone, what is told to you is on parchment.** Tooltips, tasks
+  and messages are slips of parchment. A few words over the open field, such as a
+  refused order, are painted in limewash with a dark edge (`Lime`) and have no box.
+- **The wall is built by whoever you lead.** Roman stones are warm with red letters,
+  Carthaginian ones pale with a purple band. The Iron Sepulcher brings gravestones.
+
+`WallStyle` holds the measures, inks and picture paths. `WallStone` is one stone and
+`SquadStone` one with ranks on it. `HUDBottom` lays the stones for the army view,
+`CommanderWall` for the commander's own view and `HUDBottomSpectator` for somebody who
+watches. All three put the map on `MapStone` or, for the commander, in the corner.
+`OrderBook`, `OfferBook`, `StateBook` and `TroopReport` know what can be ordered, what
+can be made, how the match stands and what there is to read about troops. They draw
+nothing, so they are tested without a screen.
+
+A crowded wall folds in steps. First the men stand closer, then squads of one kind share
+a stone, then the stores go, and at last the stones get smaller. What a step saves is
+asked of the step and never of the wall as it stands, or it would swing between two
+lengths. The stones keep their place and width while numbers change, so a click always
+lands on what was aimed at.
+
+The pictures are taken by `tools/miniatures` from `figures.json`, each once painted and
+once as bare plaster. After a change to a model or a pose, take them again:
+
+```sh
+cmake --build build --target miniatures
+build/bin/miniatures --help
+python3 tools/miniatures/paint_stones.py assets/ui/wall
+```
+
 ## Controls explain themselves
 
-[IronCommandButton](../ui/qml/design/controls/IronCommandButton.qml) has
-three useful cases to test when adding an order.
+[OrderBook](../ui/qml/OrderBook.qml) knows every order and
+[OfferBook](../ui/qml/OfferBook.qml) everything that can be made or traded.
+Three cases are useful to test when adding an entry.
 
 - For an available order, supply a label, the current hotkey and a short
-  `hint`. The label remains available in the tooltip when the button shrinks
-  to an icon.
-- For a partial selection, supply `activeCount` and `eligibleCount`. With
-  three of eight eligible units acting, `coverageText` reads “3 of 8”. At
-  zero or eight the count disappears.
-- For a temporarily unavailable order, set `blocked` and bind
-  `disabledReason` to the explanation. Keep the control enabled so it can
-  receive hover and keyboard focus. The reason appears in the tooltip and
-  in `Accessible.description`. Check `interactive` before issuing the order
-  from a click handler, since Enter and Return can emit `clicked()` too.
+  `hint`. The first two are painted on its stone, and the hint opens the
+  tooltip.
+- For a partial selection, supply the units that act and those that could.
+  With three of eight acting, the tooltip reads “3 of 8”. At zero or eight the
+  count disappears.
+- For a temporarily unavailable order, leave the stone in bare plaster and
+  give the reason. It stays enabled so that it can receive hover, and the
+  tooltip says what is missing.
 
 [IronCommandTooltip](../ui/qml/design/controls/IronCommandTooltip.qml)
-shows the summary and rule details, then the current status or warning.
-The [button tests](../tests/ui/qml/tst_command_button.qml) cover all three
-cases, including focus and the icon-only layout.
+shows the summary and rule details, then the current status or warning. The
+[order tests](../tests/ui/qml/tst_order_book.qml) and
+[offer tests](../tests/ui/qml/tst_offer_book.qml) cover these cases.
 
 ### When a request takes time
 
@@ -90,9 +142,9 @@ before reporting success. This matters because the simulation can decline
 the request.
 
 The HUD polls for status every 100 ms. Each poll produces a fresh object,
-even when the inventory hasn't changed. `refresh_models()` compares the
-contents of the hand slots and the pack separately, replacing only the model
-that changed. That keeps the card under the pointer stable while the player
+even when the inventory hasn't changed. The panel therefore compares the hand
+slots and the pack by their contents and replaces only the model that
+changed. That keeps the card under the pointer stable while the player
 compares stats. The same panel reads skill progress and merchant offers from
 `equipment.progress` and `equipment.market`.
 
@@ -132,12 +184,12 @@ The generator in `tools/font/` builds the Roman capitals from wedge serifs,
 covers accented and Cyrillic capitals. Check translated labels in the space
 available, including Arabic layouts where the reading direction reverses.
 
-## HUD icons
+## Small icons
 
 [IronHudIcon](../ui/qml/design/controls/IronHudIcon.qml) draws an accent
-silhouette in a 20-pixel square at the default scale. Keep the button's hit
-area independent of the icon. Use `Design.Metrics.iconCost` for small inline
-costs and let the top bar wrap counters when it runs out of space.
+silhouette in a 20-pixel square at the default scale, on small buttons and
+beside the numbers of a guide. Keep the button's hit area independent of the
+icon. Use `Design.Metrics.iconCost` for small inline costs.
 
 The [icon exporter](../tools/icon_export/main.cpp) combines HUD art from
 `ui/icon_art.cpp` with unit and building silhouettes from
@@ -164,8 +216,8 @@ the defaults for the army view.
 | Rotate           | Q and E, or Alt + middle-drag                    |
 | Tilt             | Ctrl + Up and Ctrl + Down                        |
 | Minimap jump     | Left-click or drag on the minimap                |
-| Follow selection | Follow button in the top bar                     |
-| Reset            | Home or the Reset button                         |
+| Follow selection | More, then Follow, on the wall                   |
+| Reset            | Home, or More, then To the camp                  |
 
 Panning moves the point the camera looks at. Rotation orbits that point and
 tilt raises or lowers the eye. Follow eases the target towards a unit while
@@ -178,9 +230,9 @@ that starts at 26 pixels on each side. Its width scales with both interface
 scale and sensitivity, with a 10-pixel minimum. Speed rises towards the edge.
 At a corner the combined speed is capped to avoid a diagonal boost.
 
-World hover and camera movement need separate hit tests. Over the command
-panel the player can still scroll at the bottom edge without targeting a
-unit behind the panel. Over the minimap, edge scrolling pauses so a click
+World hover and camera movement need separate hit tests. Over the wall the
+player can still scroll at the bottom edge without targeting a unit behind a
+stone. Over the minimap, edge scrolling pauses so a click
 can move the camera or a right-click can send the selection.
 
 ## Accessibility

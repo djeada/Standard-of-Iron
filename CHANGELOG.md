@@ -23,9 +23,65 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ### Changed
 
+- **The world is made of real stuff.** Ground, buildings, trees, soldiers and gear now
+  carry painted surfaces with grain and relief that catch the sun.
+    - Town walls are laid in courses of cut stone, plaster is trowelled and cracks, and
+      where it has flaked off you see the rubble behind it.
+    - Meadows are blades of grass, dry ones are straw, paths are trodden earth with
+      pebbles, cliffs and boulders are weathered rock, and snow lies in wind ripples.
+    - Tree crowns have leaves and trunks have bark. Tunics are woven, helmets and shields
+      are beaten bronze, belts and boots are leather, horses have a coat.
+    - On a clear day the sun is warmer and shadows are deeper. Dry ground is no longer
+      mustard yellow.
+    - Graphics quality Low gets the new light but keeps its plain surfaces.
+
+- **The towns are built anew.** Every building of a nation now has the same walls, socles,
+  doors, roofs and crown mouldings, so a street looks as if the same masons had worked on it.
+    - Stables, marketplaces, market halls, stalls, houses, tenements, docks, farms and
+      barracks have new shapes, and so have the elephant stables, the workshop and the camps.
+    - The stairs on town walls are solid flights with a kerb and a store under them, and
+      the sign of the city stands over its gates on a block of its own.
+    - Awnings, stalls, tents and banners are woven wool that sags between rough poles
+      and stirs in the wind. The striped shades with a cut edge are gone.
+    - Fountains, troughs, wells and house basins hold the same water as the rivers: it
+      moves, mirrors the sky and the walls round it, and runs from its spouts in an arc.
+    - Torches, fire bowls, hearths and forges burn with the same flames as a house on
+      fire. Rome burns orange. The soul fire of Carthage, the graves and the grave priest
+      is blue.
+    - Ships carry a carved horse's or goose's head and a fan of plumes over the stern.
+    - At night only windows and open doors are lit. Dark posts, cranes and oars glowed
+      yellow as well, and pale discs hung before the doors of tenements.
+    - An upgraded house gets a real second storey with a balcony. Towers and walls get
+      buttresses, and two standards in your colours go up before every other building.
+- **A wall of little men instead of the grey bars.** The controls of a battle stand on a
+  low wall at the foot of the screen, and the rest of the picture belongs to the field.
+    - An order is a man doing it, goods are a heap of what you own, and a squad stands
+      there in its ranks. Painted means ready, bare plaster means not yet.
+    - There are no bars to read. Figures lose their paint with their wounds, shields
+      break, jugs of stamina empty, and a commander's life is a row of battlements.
+    - Rome builds the wall of warm stone with red letters, Carthage of pale stone with a
+      purple band.
+    - The commander's own view and the spectator's have the same wall.
+    - Messages, tasks and the formation plan are slips of parchment.
+- **Every page is written on a limewashed wall.** Menus, settings, skirmish setup, the
+  multiplayer lobby, saves, mods, the field manual and the battle report have left their
+  dark iron plates. The plaster lies in evening light and wears away into the painting
+  behind it. The main menu is written in the painting itself.
+- **The commander's weapons hang on the wall** behind his own stones when you open his
+  pack. The skills and the merchant's goods are shown the same way.
+- **A new minimap**, drawn like a small painted map, with a mark for north.
+- **The campaign map fills the screen**, and the mission you choose is written on it as a
+  dispatch.
+- **A building site is outlined in white lime** with its price beside the pointer.
 - **Friendly companies walk through each other.** They no longer stop, queue or push
   one another aside, in the open, in a gate or past a company at rest. The men step
   round each other one by one. Only elephants, siege engines and wagons still keep apart.
+- **The bow of a commander you lead shoots the moment you let go.** A quick shot is weak
+  and strays, a full draw is strong and true, and after two seconds at full draw the arm
+  begins to tire. The ring shows both. Guard takes the arrow off the string at any time.
+  He leans with your aim, and the reticle stays on its point while he draws.
+- **Veterans take longer to make.** A company needs 5,000 experience instead of 500, and
+  hastati rise after 20 and 40 battles instead of two and four.
 - **Walls are half as high again and gates nearly twice as high.** An elephant passes
   under a gate with its flag up. Stairs of stone lead up to the walks, a ladder does it
   where there is none, and a company goes up them one man behind the other. The gates
@@ -62,6 +118,9 @@ may change in any release — see [Save compatibility](#save-compatibility).
   river. They now run from shore to shore, and the roads lead onto them.
 - **A commander sent off a bridge walks round its railing.** His road could lead through
   the end of it, and there he stood.
+- **Archers man the stretch of wall you click.** They spread to both sides of that spot and
+  keep the head of the stair clear. Two companies sent to one wall no longer claim the
+  same boards, and a company that finds no room waits below.
 - Men on a wall stand on the boards. Tall ones used to float above them and short ones
   to sink in, and the rings of selected men lay on the grass below.
 - Roads no longer run through palisades or over cliffs. Camps have a gate wherever
@@ -80,6 +139,46 @@ may change in any release — see [Save compatibility](#save-compatibility).
 - The marker of a place you had to reach goes away once you hold a place further on.
 - Archers told to attack something on a hill no longer pace up and down in front of it.
 - Notices of the battle line up under each other instead of covering one another.
+- **Orders given below the minimap arrive.** A commander's message left an invisible
+  panel behind there, and it swallowed every click on the ground under it.
+- **The battle stays in sight behind a question.** "Leave this battle?" and every other
+  question stood on a black screen.
+- **A patrol asks for its second flag** once the first one stands. A first flag you then
+  gave up for another order is taken away; it used to begin the next patrol.
+- **A loaded battle can be fought again.** After you loaded a save, Restart Battle and
+  "Fight it again" found no battle, or began the one you had fought before it.
+- **Skirmish saves find their battlefield when the game's folder has moved**, as it does
+  each time an AppImage starts. They came back without minimap, ground colours and
+  animals. Saves made before this version stay tied to their old folder.
+- **The aura's button counts down while the aura runs.** It said "Ready" until you
+  selected your troops anew.
+- **The report of a loaded battle tells how long it lasted.** It counted from the moment
+  you loaded it.
+- **Tents, carts and weapon racks stand where you see them.** Some were drawn up to two
+  metres beside the place where they block the way, and one would jump aside when a
+  house went up next to it.
+- **After a load, crews still know the ground you have scouted.** They found no trees
+  there and stood idle.
+- **The work of a lost crew is not lost with it.** A house that nobody is left to build
+  gives back what it cost, and its trees and stones are free for other crews. The same
+  goes for a crew that joins another, which also brings home what it carries.
+- **Auto Gather takes as long as an ordered harvest.** A crew that had built a barracks
+  cut its next trees at the pace of a barracks.
+- **Crews that find nothing to gather count as idle.** The pebble for idle builders and
+  its key passed them by.
+- **A crew with a load builds the house you order.** It could walk off the site after a
+  while to bring its load home, and the site was given up. It also turned back from a
+  long march.
+- **A speaking commander stays in his picture.** When he shifted his weight, half his
+  face slid out of it.
+- **The fallen stay fallen after a load.** A squad that lay dead while you saved stayed
+  in the battle unseen, and Rome was paid for its loss again with every load.
+- **The speed keys work again.** Plus and minus change the speed of a battle; for a
+  week they were offered in the settings and did nothing.
+- **Buildings on hills glow when you select them.** The glow lay at the height of the
+  plain, buried under the hill.
+- **A load remembers which battles your hastati are in.** They were promoted for battles
+  the load had undone, and the battle they were in when you saved did not count.
 - Rafts carry war elephants.
 
 ## [0.4.2] — 2026-12-23

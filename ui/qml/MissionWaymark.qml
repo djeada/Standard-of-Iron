@@ -19,7 +19,7 @@ Item {
         var above = target.post ? 5.2 : (target.signal ? 2.1 : 4.1);
         return projector.project(target.world_x, (target.world_y || 0) + above, target.world_z);
     }
-    readonly property color tint: target && target.progress ? Design.Theme.success : Design.Theme.accent
+    readonly property color tint: target && target.progress ? Design.Theme.limewashGood : Design.Theme.limewash
 
     objectName: "missionWaymark"
     enabled: false
@@ -29,29 +29,14 @@ Item {
     x: point ? Math.round(point.x - width * 0.5) : 0
     y: point ? Math.round(point.y - height) : 0
 
-    Rectangle {
-        anchors.top: parent.top
-        anchors.horizontalCenter: parent.horizontalCenter
-        width: parent.width
-        height: label.height + Design.Metrics.space4
-        radius: Design.Metrics.radiusSmall
-        color: Design.Theme.backgroundDeep
-        opacity: 0.85
-        border.color: root.tint
-        border.width: Design.Metrics.borderThin
-    }
-
-    Text {
+    Lime {
         id: label
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.top
-        anchors.topMargin: Design.Metrics.space2
         text: root.target ? root.target.name : ""
         color: root.tint
-        font.family: Design.Typography.family
         font.pixelSize: Design.Typography.caption
-        font.weight: Design.Typography.bold
     }
 
     Rectangle {
@@ -61,7 +46,7 @@ Item {
         height: width
         rotation: 45
         color: root.tint
-        border.color: Design.Theme.backgroundDeep
+        border.color: Design.Theme.limewashEdge
         border.width: Design.Metrics.borderThin
     }
 }

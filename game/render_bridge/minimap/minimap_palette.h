@@ -2,55 +2,86 @@
 
 #include <QColor>
 
-#include <cstdint>
+#include <algorithm>
 
 namespace Game::Map::Minimap {
 
+struct Pigment {
+  float r = 0.0F;
+  float g = 0.0F;
+  float b = 0.0F;
+
+  constexpr void lay(const Pigment& over, float amount) {
+    r += (over.r - r) * amount;
+    g += (over.g - g) * amount;
+    b += (over.b - b) * amount;
+  }
+
+  [[nodiscard]] constexpr auto under(const Pigment& over,
+                                     float amount) const -> Pigment {
+    Pigment result = *this;
+    result.lay(over, amount);
+    return result;
+  }
+
+  [[nodiscard]] constexpr auto rgb() const -> QRgb {
+    return qRgb(static_cast<int>(r + 0.5F),
+                static_cast<int>(g + 0.5F),
+                static_cast<int>(b + 0.5F));
+  }
+
+  [[nodiscard]] auto ink(int alpha = 255) const -> QColor {
+    QColor color = QColor::fromRgb(rgb());
+    color.setAlpha(alpha);
+    return color;
+  }
+};
+
+// The minimap is a picture painted on bare plaster. Land in sight has its full
+// colour, land that is remembered is a thin wash of it, and what nobody has seen
+// yet is still plaster. The light falls from the upper left.
 namespace Palette {
 
-constexpr QColor PARCHMENT_BASE{214, 196, 161};
-constexpr QColor PARCHMENT_DARK{176, 156, 125};
-constexpr QColor PARCHMENT_STAIN{138, 112, 78, 34};
+constexpr Pigment PLASTER{178, 164, 134};
 
-constexpr QColor INK_DARK{45, 35, 25};
-constexpr QColor INK_MEDIUM{80, 65, 50};
-constexpr QColor INK_LIGHT{120, 100, 80};
+constexpr Pigment GRASS_LUSH{138, 156, 96};
+constexpr Pigment GRASS_DRY{158, 164, 82};
+constexpr Pigment GRASS_FERTILE{142, 160, 91};
+constexpr Pigment GRASS_ALPINE{147, 161, 118};
+constexpr Pigment GROUND_ROCKY{175, 150, 109};
 
-constexpr QColor MOUNTAIN_SHADOW{70, 52, 38};
-constexpr QColor MOUNTAIN_FACE{115, 96, 75};
-constexpr QColor MOUNTAIN_HIGHLIGHT{198, 185, 165};
-constexpr QColor HILL_BASE{130, 112, 85};
+constexpr Pigment FIELD{205, 181, 108};
+constexpr Pigment ROCK{168, 156, 140};
+constexpr Pigment SNOW{222, 225, 222};
+constexpr Pigment WOOD{94, 119, 57};
+constexpr Pigment WOOD_LIT{128, 150, 78};
+constexpr Pigment WATER_DEEP{63, 135, 147};
+constexpr Pigment WATER_SHALLOW{125, 183, 178};
+constexpr Pigment ROAD{216, 202, 166};
+constexpr Pigment CURSED{112, 96, 132};
 
-constexpr QColor WATER_DARK{62, 86, 104};
-constexpr QColor WATER_MAIN{86, 120, 142};
-constexpr QColor WATER_LIGHT{138, 169, 184};
-constexpr QColor WATER_WASH{120, 150, 165, 48};
-constexpr QColor WATER_GLOW{204, 219, 224, 88};
+constexpr Pigment SUNLIGHT{255, 246, 220};
+constexpr Pigment SHADOW{62, 74, 80};
 
-constexpr QColor FOREST_BASE{73, 108, 61};
-constexpr QColor FOREST_DARK{42, 72, 37};
+constexpr Pigment ROOF{216, 161, 124};
+constexpr Pigment STONE{230, 219, 198};
+constexpr Pigment NEUTRAL{207, 197, 178};
 
-constexpr QColor ROAD_MAIN{112, 82, 47};
-constexpr QColor ROAD_SHADOW{69, 49, 27};
-constexpr QColor ROAD_HIGHLIGHT{166, 132, 82};
-
-constexpr QColor STRUCTURE_STONE{110, 95, 75};
-constexpr QColor LANDMARK_FILL{132, 118, 96};
-constexpr QColor UNDEAD_ZONE{92, 62, 112};
-constexpr QColor STRUCTURE_SHADOW{62, 44, 28};
-
-constexpr QColor TEAM_BLUE_DARK{18, 45, 122};
-constexpr QColor TEAM_RED_DARK{130, 16, 12};
+constexpr Pigment RIM_FRIEND{255, 252, 242};
+constexpr Pigment RIM_FOE{31, 26, 28};
+constexpr Pigment RIM_COVER{190, 226, 132};
+constexpr Pigment RIM_SELECTED{255, 221, 92};
+constexpr Pigment CONTESTED{214, 122, 32};
+constexpr Pigment FIRE_EDGE{112, 34, 14};
+constexpr Pigment FIRE{240, 112, 28};
+constexpr Pigment FIRE_HEART{255, 224, 130};
 
 } // namespace Palette
 
-inline auto hash_coords(int x, int y, int seed = 0) -> float {
-  const auto n = static_cast<std::uint32_t>(x) + static_cast<std::uint32_t>(y) * 57U +
-                 static_cast<std::uint32_t>(seed) * 131U;
-  const std::uint32_t shifted = (n << 13U) ^ n;
-  const std::uint32_t mixed =
-      (shifted * (shifted * shifted * 15731U + 789221U) + 1376312589U) & 0x7fffffffU;
-  return 1.0F - static_cast<float>(mixed) / 1073741824.0F;
+// All widths are given in this unit, a 240th of the picture, so that the minimap
+// looks the same on every screen.
+[[nodiscard]] constexpr auto stroke_unit(int image_width) -> float {
+  return std::max(1.0F, static_cast<float>(image_width) / 240.0F);
 }
 
 } // namespace Game::Map::Minimap

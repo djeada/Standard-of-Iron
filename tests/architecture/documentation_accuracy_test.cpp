@@ -109,15 +109,15 @@ TEST(DocumentationAccuracy, ArchitectureDocumentDescribesTheEnforcedBoundaries) 
 
 TEST(DocumentationAccuracy, TheHudReadsTheResourceListFromTheEngine) {
   const auto root = find_repo_root();
-  const auto hud = read_text(root / "ui" / "qml" / "HUDTop.qml");
-  ASSERT_FALSE(hud.empty()) << "ui/qml/HUDTop.qml is missing";
+  const auto hud = read_text(root / "ui" / "qml" / "StateBook.qml");
+  ASSERT_FALSE(hud.empty()) << "ui/qml/StateBook.qml is missing";
 
   EXPECT_FALSE(contains(hud, "[\"gold\", \"wood\", \"stone\", \"iron\"]"))
-      << "HUDTop.qml lists resources literally again; a resource added to "
+      << "StateBook.qml lists resources literally again; a resource added to "
          "k_all_resource_types would silently vanish from the HUD. Drive the row "
          "from game.economy.resources instead -- see docs/ECONOMY.md";
   EXPECT_TRUE(contains(hud, "economy.resources"))
-      << "HUDTop.qml no longer reads the engine's resource list";
+      << "StateBook.qml no longer reads the engine's resource list";
 }
 
 TEST(DocumentationAccuracy, TheEconomyDocumentDescribesItsThreeSurfaces) {

@@ -9,7 +9,6 @@ RpgPassing {
 
     required property var hud
     required property bool suppressed
-    required property color tierColor
 
     // Hold the last weapon through the fade. A change of distance updates
     // the text without invalidating the icon on every poll.
@@ -34,17 +33,13 @@ RpgPassing {
     opacity: present && !suppressed ? (inReach ? 1.0 : 0.78) : 0.0
     goes: Design.Motion.fast
 
-    RpgSlip {
-        edgeSize: hud.scaled(2)
-        tone: takePrompt.inReach ? takePrompt.tierColor : "transparent"
-    }
-
     Row {
         id: takeRow
         anchors.centerIn: parent
         spacing: hud.scaled(10)
 
         Design.IronHotkeyLabel {
+            lime: true
             pixelSize: hud.fontSize(Design.Typography.label)
             visible: takePrompt.inReach
             anchors.verticalCenter: parent.verticalCenter
@@ -61,15 +56,12 @@ RpgPassing {
         Column {
             anchors.verticalCenter: parent.verticalCenter
 
-            Text {
+            Lime {
                 text: takePrompt.inReach ? qsTranslate("RpgFpvOverlay", "Take %1").arg(takePrompt.nearby.name) : String(takePrompt.nearby.name)
-                color: hud.shade(hud.bone, 0.97)
-                font.family: Design.Typography.family
                 font.pixelSize: hud.fontSize(Design.Typography.label)
-                font.weight: Design.Typography.bold
             }
 
-            Text {
+            Lime {
                 text: {
                     var parts = [String(takePrompt.nearby.tier_label), String(takePrompt.nearby.family_label)];
                     if (takePrompt.nearby.magic_label !== undefined && String(takePrompt.nearby.magic_label).length > 0)
@@ -80,10 +72,8 @@ RpgPassing {
                         parts.push(qsTranslate("RpgFpvOverlay", "%1 m away").arg(Number(takePrompt.nearby.distance || 0).toFixed(0)));
                     return parts.join(" \u00b7 ");
                 }
-                color: takePrompt.tierColor
-                font.family: Design.Typography.family
+                color: takePrompt.nearby.tier === "rare" ? Design.Theme.ochre : takePrompt.nearby.tier === "improved" ? "#a9cdf2" : Design.Theme.limewash
                 font.pixelSize: hud.fontSize(Design.Typography.caption)
-                font.weight: Design.Typography.bold
             }
         }
     }

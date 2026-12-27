@@ -301,14 +301,6 @@ TestCase {
                     "selected_index": 0
                 }
             }, {
-                "name": "campaign",
-                "component": campaignComponent,
-                "props": {
-                    "campaigns": [c],
-                    "current_campaign": c,
-                    "selected_mission_index": 0
-                }
-            }, {
                 "name": "help",
                 "component": helpComponent,
                 "props": {}
@@ -340,19 +332,19 @@ TestCase {
         }
     }
 
-    function test_a_picked_mission_wears_brass_even_when_it_is_won() {
+    function test_a_picked_mission_is_marked_the_same_even_when_it_is_won() {
         var host = make(missionsComponent, {
                 "missions": testCase.missions,
                 "selected_index": 0
             });
         var screen = host.children[0];
         verify(testCase.missions[0].completed, "the first sample mission is the completed one");
-        verify(Qt.colorEqual(screen.selected_tone, Design.Theme.accent), "selection takes the colour of the mission's status");
+        verify(Qt.colorEqual(screen.selected_tone, Design.Theme.rubric), "selection takes the colour of the mission's status");
         verify(Qt.colorEqual(screen.status_tone, Design.Theme.success), "a won mission no longer says so");
         screen.selected_index = 1;
         wait(30);
-        verify(Qt.colorEqual(screen.selected_tone, Design.Theme.accent));
-        verify(Qt.colorEqual(screen.status_tone, Design.Theme.accent));
+        verify(Qt.colorEqual(screen.selected_tone, Design.Theme.rubric));
+        verify(Qt.colorEqual(screen.status_tone, Design.Theme.rubric));
         host.destroy();
     }
 
@@ -436,116 +428,31 @@ TestCase {
         host.destroy();
     }
 
-    function test_mission_command_glyphs_follow_both_armies_data() {
-        return [{
-                "tag": "rome",
-                "player": "carthage",
-                "opponent": {
-                    "faction": "roman"
-                },
-                "expected": "roman_republic"
-            }, {
-                "tag": "carthage",
-                "player": "roman_republic",
-                "opponent": {
-                    "faction": "carthaginian"
-                },
-                "expected": "carthage"
-            }, {
-                "tag": "nation",
-                "player": "iron_sepulcher",
-                "opponent": {
-                    "nation": "iberians"
-                },
-                "expected": "iberians"
-            }];
-    }
-
-    function test_mission_command_glyphs_follow_both_armies(data) {
-        var detail = createTemporaryObject(missionDetailComponent, testCase, {
-                "mission_definition": {
-                    "player_setup": {
-                        "nation": data.player
-                    },
-                    "ai_setups": [data.opponent]
-                }
-            });
-        verify(detail !== null);
-        compare(detail.command_glyph, Design.FactionTheme.glyphFor(data.player));
-        var opponent = findChild(detail, "opposingCommandGlyph");
-        verify(opponent !== null);
-        compare(opponent.text, Design.FactionTheme.glyphFor(data.expected));
-    }
-
-    function test_campaign_war_table_fits_720p() {
+    function test_campaign_map_fills_the_window_at_720p() {
         var host = make(campaignComponent, {
                 "campaigns": [testCase.campaign],
                 "current_campaign": testCase.campaign,
                 "selected_mission_index": 2
             });
-        findChild(host, "campaignDifficultySelector").presets = testCase.presets;
-        wait(200);
-        compare(findChild(host, "campaignProgressCount").text, "2 / 8");
-        var description = findChild(host, "campaignDescription");
-        verify(!description.truncated, "the campaign description is cut off");
+        var screen = host.children[0];
         var map = findChild(host, "campaignMapPanel");
-        verify(map.height >= 240, "the war table map is a strip: " + map.height);
-        var selector = findChild(host, "campaignDifficultySelector");
-        verify(selector.mapToItem(host, 0, selector.height).y <= host.height, "the difficulty summary spills below the campaign");
-        for (var preset of selector.entries) {
-            var choice = findChild(selector, "difficultySegment_" + preset.id);
-            verify(choice && choice.visible, preset.id + " is unavailable at 720p");
-            var at = choice.mapToItem(host, 0, 0);
-            verify(at.y >= map.mapToItem(host, 0, map.height).y && at.y + choice.height <= host.height, preset.id + " is outside the space below the map");
+        compare(map.width, host.width);
+        compare(map.height, host.height);
+        compare(map.reached_mission, 2, "the map does not know which battles are won");
+        var names = ["campaignOrdersWord", "recordMatchWord", "campaignStartWord", "campaignBackWord"];
+        for (var preset of testCase.presets)
+            names.push("difficultyWord_" + preset.id);
+        for (var name of names) {
+            var word = findChild(host, name);
+            verify(word && word.visible, name + " is missing at 720p");
+            var at = word.mapToItem(host, 0, 0);
+            verify(at.x >= 0 && at.x + word.width <= host.width && at.y + word.height <= host.height, name + " runs off the screen");
         }
-        var legend = findChild(host, "campaignMapLegend");
-        verify(legend.mapToItem(map, 0, 0).y >= 0, "the legend is clipped at the top of the map");
-        var legendTitle = findChild(legend, "campaignMapLegendTitle");
-        legendTitle.text = "Long translated legend heading";
-        wait(50);
-        var titleLeft = legendTitle.mapToItem(legend, 0, 0).x;
-        verify(titleLeft >= 0 && titleLeft + legendTitle.width <= legend.width, "the translated heading spills off its backing");
-        var hint = findChild(host, "campaignMapControlsHint");
-        verify(!hint.visible, "the controls hint covers the map until asked for");
-        var list = findChild(host, "campaignMissionList");
-        verify(list.height > 300, "the chronicle shows a single mission card: " + list.height);
-        verify(findChild(host, "campaignMissionListScrollBar").visible, "the chronicle scrolls without a scrollbar");
-        var detail = findChild(host, "missionDetailPanel");
-        verify(detail.mapToItem(host, 0, detail.height).y <= host.height, "the mission detail spills off the screen");
-        var texts = visible_texts(host, []);
-        for (var i = 0; i < texts.length; ++i) {
-            if (texts[i].objectName === "difficultyCompactSummary")
-                verify(!texts[i].truncated, "difficulty summary clipped: " + texts[i].text);
-        }
+        findChild(host, "campaignOrdersWord").chosen();
+        verify(findChild(host, "campaignOrders").visible, "the orders do not open");
+        map.mission_chosen(0);
+        compare(screen.selected_mission_index, 0, "a battle picked on the map is not opened");
         host.destroy();
-    }
-
-    function make_mission_row(data) {
-        var row = missionRowComponent.createObject(testCase, {
-                "width": 640,
-                "mission_data": data
-            });
-        verify(row !== null);
-        wait(30);
-        return row;
-    }
-
-    function test_a_won_mission_names_the_difficulty_it_was_won_on() {
-        var ids = ["easy", "normal", "hard", "very_hard"];
-        var names = [DifficultyCatalog.name_for("easy"), DifficultyCatalog.name_for("normal"), DifficultyCatalog.name_for("hard"), DifficultyCatalog.name_for("very_hard")];
-        for (var i = 0; i < ids.length; ++i) {
-            var row = make_mission_row({
-                    "mission_id": "ticinus",
-                    "order_index": 2,
-                    "unlocked": true,
-                    "completed": true,
-                    "completed_difficulty": ids[i]
-                });
-            var chip = findChild(row, "missionCompletedDifficulty");
-            verify(chip !== null && chip.visible, ids[i] + " shows no completion difficulty");
-            compare(chip.Accessible.name, qsTr("Cleared on %1").arg(names[i]), "the cue must be readable without colour");
-            row.destroy();
-        }
     }
 
     function test_each_difficulty_is_marked_with_its_own_icon_not_only_a_colour() {
@@ -556,43 +463,6 @@ TestCase {
             verify(icon !== "", ids[i] + " has no icon");
             verify(!seen[icon], ids[i] + " reuses another difficulty's icon");
             seen[icon] = true;
-        }
-    }
-
-    function test_a_win_with_no_recorded_difficulty_claims_none() {
-        var row = make_mission_row({
-                "mission_id": "ticinus",
-                "order_index": 2,
-                "unlocked": true,
-                "completed": true,
-                "completed_difficulty": ""
-            });
-        verify(!findChild(row, "missionCompletedDifficulty").visible, "an old save must not be awarded a difficulty");
-        row.destroy();
-    }
-
-    function test_only_won_missions_show_a_difficulty() {
-        var cases = [{
-                "unlocked": false,
-                "completed": false
-            }, {
-                "unlocked": true,
-                "completed": false
-            }];
-        for (var i = 0; i < cases.length; ++i) {
-            var row = make_mission_row({
-                    "mission_id": "ticinus",
-                    "order_index": 2,
-                    "unlocked": cases[i].unlocked,
-                    "completed": cases[i].completed,
-                    "completed_difficulty": "hard",
-                    "difficulty_modifier": 1.2
-                });
-            verify(!findChild(row, "missionCompletedDifficulty").visible, "an unwon mission shows a difficulty");
-            var challengeLabel = findChild(row, "missionChallengeLabel");
-            verify(challengeLabel !== null && challengeLabel.visible);
-            compare(challengeLabel.text, qsTr("Challenge:"));
-            row.destroy();
         }
     }
 
@@ -610,11 +480,10 @@ TestCase {
         compare(row.slot_name, "autosave_3", "operations keep the raw slot id");
         compare(row.human_title("quicksave", "quicksave"), qsTr("Quicksave"));
         compare(row.human_title("Before the ford", "Before the ford"), "Before the ford");
-        var card = Theme.cardBase;
         var states = [false, true];
         for (var i = 0; i < states.length; ++i) {
             row.selected = states[i];
-            var background = over(Design.Theme.rowColor(row.selected, false), card);
+            var background = over(Design.Theme.rowColor(row.selected, false), Design.Theme.parchment);
             var saved = findChild(row, "saveSlotSavedAt");
             verify(contrast(saved.color, background) >= 4.5, "the saved-at line is unreadable (selected=" + states[i] + "): " + contrast(saved.color, background).toFixed(2));
         }
@@ -681,18 +550,6 @@ TestCase {
         host.destroy();
     }
 
-    function test_menu_tagline_sits_on_a_scrim() {
-        var host = make(menuComponent, {
-                "game_started": false
-            });
-        var tagline = findChild(host, "mainMenuTagline");
-        var scrim = findChild(host, "mainMenuTaglineScrim");
-        verify(tagline !== null && scrim !== null);
-        verify(scrim.width >= tagline.contentWidth, "the scrim must cover the tagline");
-        verify(contrast(tagline.color, over(scrim.color, Qt.rgba(0.35, 0.3, 0.25, 1))) >= 4.5, "the tagline is unreadable even over bright art");
-        host.destroy();
-    }
-
     Component {
         id: hostComponent
 
@@ -719,22 +576,6 @@ TestCase {
         id: missionsComponent
 
         MissionsScreen {
-        }
-    }
-
-    Component {
-        id: missionDetailComponent
-
-        MissionDetailPanel {
-            width: 420
-            height: 640
-        }
-    }
-
-    Component {
-        id: missionRowComponent
-
-        MissionListItem {
         }
     }
 

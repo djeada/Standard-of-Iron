@@ -7,6 +7,7 @@
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_state.h"
 #include "render/entity/market_goods.h"
+#include "render/entity/town_dress.h"
 
 namespace Render::GL {
 
@@ -15,12 +16,7 @@ namespace Render::GL {
 struct PlazaLook {
   std::string_view stalls_prefix;
   std::string_view fountain_prefix;
-  bool punic{false};
-  QVector3D stone;
-  QVector3D stone_shade;
-  QVector3D stone_dark;
-  QVector3D marble;
-  QVector3D cloth_pale;
+  const Dress::Style& dress;
   MarketGoodsPalette goods;
 };
 

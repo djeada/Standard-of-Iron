@@ -1,10 +1,10 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
-import QtQuick.Layouts 1.15
 import StandardOfIron 1.0
 import StandardOfIron.Design 1.0 as Design
 import StandardOfIron.Core 1.0
 
+// The war painted on a wall, and one painted line at its foot with the orders.
 Item {
     id: root
 
@@ -12,8 +12,6 @@ Item {
     property var campaigns: []
     property int selected_mission_index: -1
     property var campaign_map_state: null
-    readonly property bool short_screen: height < Design.A11y.scaled(820)
-    readonly property int total_count: current_campaign && current_campaign.missions ? current_campaign.missions.length : 0
     readonly property int completed_count: {
         if (!current_campaign || !current_campaign.missions)
             return 0;
@@ -26,11 +24,20 @@ Item {
     }
 
     property string selected_difficulty: (typeof game !== "undefined" && game.setup) ? game.setup.preferred_difficulty : DifficultyCatalog.defaultId
+    property var difficulty_presets: (typeof game !== "undefined" && game.setup) ? game.setup.difficulty_presets : []
+    property bool record_replay: false
+    property bool record_replay_view: false
+    property bool orders_open: false
+
+    readonly property var mission: selected_mission_index >= 0 && current_campaign && current_campaign.missions ? current_campaign.missions[selected_mission_index] : null
+    readonly property var definition: mission && mission.mission_id && typeof game !== "undefined" && game.setup.mission_definition ? game.setup.mission_definition(mission.mission_id) : null
+    readonly property bool unlocked: !!mission && mission.unlocked !== false
+
+    // One unit is a pixel of a 1920 by 1080 screen; writing never shrinks below reading size.
+    readonly property real unit: Math.max(0.76, Math.min(width / 1920, height / 1080)) * Design.A11y.uiScale
 
     signal mission_selected(string campaign_id, string mission_id, string difficulty)
     signal cancelled
-    readonly property alias record_replay: mission_detail_panel.record_replay
-    readonly property alias record_replay_view: mission_detail_panel.record_replay_view
 
     function refresh_campaigns() {
         if (typeof game !== "undefined" && game.setup.campaigns) {
@@ -69,18 +76,6 @@ Item {
         if (selected_mission_index >= 0 && selected_mission_index < current_campaign.missions.length)
             return;
         select_next_unlocked_mission();
-    }
-
-    function select_mission_by_region(region_id) {
-        if (!current_campaign || !current_campaign.missions || !region_id)
-            return;
-        for (var i = 0; i < current_campaign.missions.length; i++) {
-            var mission = current_campaign.missions[i];
-            if (mission.world_region_id === region_id) {
-                selected_mission_index = i;
-                return;
-            }
-        }
     }
 
     function build_campaign_state() {
@@ -149,14 +144,66 @@ Item {
         build_campaign_state();
         ensure_mission_selection();
     }
+    // The dispatch opens with its date, which is written beside the title already.
+    function first_sentence(text) {
+        var plain = String(text || "").replace(/^[^:]{0,40}\d[^:]{0,40}:\s*/, "");
+        var end = plain.search(/[.!?](\s|$)/);
+        plain = end < 0 ? plain : plain.slice(0, end + 1);
+        return plain.charAt(0).toUpperCase() + plain.slice(1);
+    }
+
+    function start() {
+        if (root.unlocked && current_campaign)
+            root.mission_selected(current_campaign.id, mission.mission_id, root.selected_difficulty);
+    }
+
+    function choose_difficulty(place) {
+        if (place >= 0 && place < DifficultyCatalog.entries.length)
+            root.selected_difficulty = DifficultyCatalog.entries[place].id;
+    }
+
+    function leave() {
+        if (root.orders_open)
+            root.orders_open = false;
+        else
+            root.cancelled();
+    }
+
     anchors.fill: parent
     focus: true
     Keys.forwardTo: [campaign_map_panel.key_handler]
     Keys.onPressed: function (event) {
-        if (event.key === Qt.Key_Escape) {
-            root.cancelled();
-            event.accepted = true;
+        event.accepted = true;
+        switch (event.key) {
+        case Qt.Key_Escape:
+            root.leave();
+            break;
+        case Qt.Key_Return:
+        case Qt.Key_Enter:
+            root.start();
+            break;
+        case Qt.Key_O:
+            root.orders_open = !root.orders_open;
+            break;
+        case Qt.Key_R:
+            root.record_replay = !root.record_replay;
+            break;
+        case Qt.Key_V:
+            root.record_replay_view = root.record_replay && !root.record_replay_view;
+            break;
+        case Qt.Key_1:
+        case Qt.Key_2:
+        case Qt.Key_3:
+        case Qt.Key_4:
+            root.choose_difficulty(event.key - Qt.Key_1);
+            break;
+        default:
+            event.accepted = false;
         }
+    }
+    onRecord_replayChanged: {
+        if (!record_replay)
+            record_replay_view = false;
     }
 
     Connections {
@@ -167,202 +214,236 @@ Item {
         target: (typeof game !== "undefined") ? game.setup : null
     }
 
-    Design.IronScreenBackdrop {
-        art: StyleGuide.backdrops[0]
+    component Lettering: Text {
+        color: "#f6ecd6"
+        font.family: Design.Typography.family
+        font.bold: true
+        font.pixelSize: Design.Typography.painted(23, root.unit)
+        y: 22.5 * root.unit - baselineOffset
     }
 
-    Design.IronScreenFrame {
-        id: container
+    // A stretch of the painted line with something written on it.
+    component Stretch: Item {
+        id: stretch
 
-        width: Math.min(parent.width - Design.Metrics.space16 * 2, Design.A11y.scaled(1660))
-        height: Math.min(parent.height - Design.Metrics.space16 * 2, Design.A11y.scaled(1040))
-        anchors.centerIn: parent
-        framePadding: root.short_screen ? Design.Metrics.space16 : Design.Metrics.space24
-        accessibleName: qsTr("Campaign")
+        property real before: 36 * root.unit
+        property real after: 40 * root.unit
+        default property alias words: row.data
+        property alias spacing: row.spacing
+        readonly property alias words_width: row.width
 
-        ColumnLayout {
+        width: row.width + before + after
+        height: 30 * root.unit
+
+        BrushLine {
+            unit: root.unit
+            width: parent.width
+            height: 36 * root.unit
+            anchors.bottom: parent.bottom
+        }
+
+        MouseArea {
             anchors.fill: parent
-            spacing: root.short_screen ? Design.Metrics.space8 : Design.Metrics.space16
+        }
 
-            Design.IronScreenHeader {
-                Layout.fillWidth: true
-                title: current_campaign ? current_campaign.title : qsTr("Campaign")
-                subtitle: current_campaign ? current_campaign.description : ""
-                subtitleObjectName: "campaignDescription"
-                subtitleLines: 3
-                subtitleSize: root.short_screen ? Design.Typography.caption : Design.Typography.label
-                compact: root.short_screen
-                showSubtitle: true
+        Row {
+            id: row
 
-                StyledButton {
-                    button_style: "secondary"
-                    uiSound: "none"
-                    text: qsTr("← Back")
-                    onClicked: root.cancelled()
-                }
+            x: stretch.before
+            spacing: 24 * root.unit
+        }
+    }
+
+    MediterraneanMapPanel {
+        id: campaign_map_panel
+
+        objectName: "campaignMapPanel"
+        anchors.fill: parent
+        foot: 30 * root.unit
+        name_size: Math.round(22 * root.unit)
+        title_size: Math.round(40 * root.unit)
+        selected_mission: root.mission
+        missions: current_campaign ? current_campaign.missions : []
+        reached_mission: root.completed_count
+        campaign_state: root.campaign_map_state
+        onMission_chosen: function (order) {
+            root.selected_mission_index = order;
+        }
+    }
+
+    CampaignOrders {
+        objectName: "campaignOrders"
+        anchors.bottom: title_line.top
+        x: 12 * root.unit
+        visible: root.orders_open && root.mission !== null
+        mission: root.mission
+        definition: root.definition
+        unit: root.unit
+        room: root.height - 110 * root.unit
+    }
+
+    // Which battle, on a short stroke; what the dispatch says of it, on the line.
+    Stretch {
+        id: title_line
+
+        visible: root.mission !== null
+        x: -30 * root.unit
+        before: 56 * root.unit
+        anchors.bottom: dispatch_line.top
+        anchors.bottomMargin: 3 * root.unit
+
+        Lettering {
+            objectName: "campaignMissionTitle"
+            text: root.definition && root.definition.title ? root.definition.title : ""
+            font.pixelSize: Design.Typography.painted(28, root.unit)
+        }
+
+        Lettering {
+            text: {
+                var words = root.mission ? campaign_map_panel.battle_words[root.mission.mission_id] : null;
+                var date = words ? words[1] : "";
+                return root.mission && root.mission.completed && root.mission.completed_difficulty ? qsTr("%1, won on %2").arg(date).arg(DifficultyCatalog.name_for(root.mission.completed_difficulty)) : date;
             }
+        }
+    }
 
-            RowLayout {
-                id: campaign_columns
+    Stretch {
+        id: dispatch_line
 
-                readonly property int column_gap: root.short_screen ? Theme.spacingMedium : Theme.spacingLarge
-                readonly property int chronicle_width: Math.round(Math.max(Design.A11y.scaled(290), Math.min(Design.A11y.scaled(420), width * 0.26)))
-                readonly property int detail_width: Math.round(Math.max(Design.A11y.scaled(330), Math.min(Design.A11y.scaled(520), width * 0.3)))
+        // Too long to stand beside the deeds: a line of its own above them.
+        readonly property bool alone: dispatch.implicitWidth > deeds_line.x - 100 * root.unit
 
-                Layout.fillWidth: true
-                Layout.fillHeight: true
-                Layout.minimumHeight: 0
-                spacing: column_gap
+        objectName: "campaignDispatch"
+        visible: root.mission !== null
+        x: -30 * root.unit
+        before: 56 * root.unit
+        anchors.bottom: !alone ? parent.bottom : difficulty_line.beside ? deeds_line.top : difficulty_line.top
+        anchors.bottomMargin: alone ? 3 * root.unit : 0
 
-                Rectangle {
-                    objectName: "campaignChronicle"
-                    Layout.fillHeight: true
-                    Layout.preferredWidth: campaign_columns.chronicle_width
-                    Layout.maximumWidth: campaign_columns.chronicle_width
-                    color: "transparent"
-                    clip: true
+        Lettering {
+            id: dispatch
 
-                    ColumnLayout {
-                        anchors.fill: parent
-                        spacing: Theme.spacingSmall
+            width: Math.min(implicitWidth, (dispatch_line.alone ? root.width : deeds_line.x) - 100 * root.unit)
+            text: root.mission ? root.first_sentence(root.mission.intro_text) : ""
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 13
+            elide: Text.ElideRight
+        }
+    }
 
-                        Label {
-                            text: qsTr("Campaign Chronicle")
-                            color: Design.Theme.textPrimary
-                            font.pixelSize: Design.Typography.subheading
-                            font.bold: true
-                            font.family: Design.Typography.displayFamily
-                            Layout.fillWidth: true
-                            elide: Text.ElideRight
-                        }
+    Stretch {
+        id: difficulty_line
 
-                        Rectangle {
-                            Layout.fillWidth: true
-                            implicitHeight: progress_layout.implicitHeight + Theme.spacingSmall * 2
-                            Layout.preferredHeight: implicitHeight
-                            color: "transparent"
+        // Beside the deeds when there is room, else on a stroke of its own.
+        readonly property bool first: dispatch_line.alone && beside
+        readonly property real gap_from: dispatch_line.alone ? 0 : dispatch.implicitWidth + 66 * root.unit
+        readonly property bool beside: gap_from + words_width + 96 * root.unit < deeds_line.x
 
-                            RowLayout {
-                                id: progress_layout
+        objectName: "campaignDifficultySelector"
+        visible: root.mission !== null
+        x: first ? -30 * root.unit : beside ? Math.round((gap_from + deeds_line.x - width) / 2) : root.width - width + 30 * root.unit
+        before: (first ? 56 : 40) * root.unit
+        after: beside ? 40 * root.unit : 56 * root.unit
+        anchors.bottom: beside ? parent.bottom : deeds_line.top
+        anchors.bottomMargin: beside ? 0 : 3 * root.unit
 
-                                anchors.fill: parent
-                                anchors.margins: Theme.spacingSmall
-                                spacing: Theme.spacingSmall
+        Repeater {
+            id: difficulty_words
 
-                                Label {
-                                    text: qsTr("Progress")
-                                    color: Design.Theme.textSecondary
-                                    font.pixelSize: Design.Typography.caption
-                                }
+            model: DifficultyCatalog.entries
 
-                                Design.IronProgressBar {
-                                    Layout.fillWidth: true
-                                    from: 0
-                                    to: Math.max(1, root.total_count)
-                                    value: root.completed_count
-                                }
+            delegate: BrushWord {
+                required property var modelData
 
-                                Label {
-                                    objectName: "campaignProgressCount"
-                                    text: qsTr("%1 / %2").arg(root.completed_count).arg(root.total_count)
-                                    color: Design.Theme.focus
-                                    font.pixelSize: Design.Typography.label
-                                    font.bold: true
-                                }
-                            }
-                        }
-
-                        ListView {
-                            id: mission_list_view
-
-                            objectName: "campaignMissionList"
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            Layout.minimumHeight: 0
-                            clip: true
-                            model: current_campaign ? current_campaign.missions : []
-                            spacing: Theme.spacingSmall
-                            currentIndex: selected_mission_index
-                            boundsBehavior: Flickable.StopAtBounds
-                            onCurrentIndexChanged: positionViewAtIndex(currentIndex, ListView.Contain)
-
-                            ScrollBar.vertical: Design.IronScrollBar {
-                                id: mission_list_scroll_bar
-
-                                objectName: "campaignMissionListScrollBar"
-                            }
-
-                            delegate: MissionListItem {
-                                width: mission_list_view.width - (mission_list_scroll_bar.overflowing ? mission_list_scroll_bar.thickness + Theme.spacingTiny : 0)
-                                mission_data: modelData
-                                is_selected: root.selected_mission_index === index
-                                onClicked: {
-                                    selected_mission_index = index;
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Rectangle {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
-                    Layout.minimumWidth: 0
-                    color: "transparent"
-
-                    ColumnLayout {
-                        anchors.fill: parent
-                        spacing: Theme.spacingSmall
-
-                        MediterraneanMapPanel {
-                            id: campaign_map_panel
-
-                            objectName: "campaignMapPanel"
-                            Layout.fillWidth: true
-                            Layout.fillHeight: true
-                            Layout.minimumHeight: Design.A11y.scaled(220)
-                            selected_mission: selected_mission_index >= 0 && current_campaign && current_campaign.missions ? current_campaign.missions[selected_mission_index] : null
-                            campaign_state: root.campaign_map_state
-                            onRegion_selected: function (region_id) {
-                                select_mission_by_region(region_id);
-                            }
-                        }
-
-                        DifficultySelector {
-                            id: campaign_difficulty
-
-                            objectName: "campaignDifficultySelector"
-                            Layout.fillWidth: true
-                            Layout.minimumWidth: 0
-                            compact: true
-                            segmented: root.short_screen || campaign_map_panel.width < preferred_width
-                            visible: selected_mission_index >= 0
-                            selected_id: root.selected_difficulty
-                            onChosen: function (difficulty_id) {
-                                root.selected_difficulty = difficulty_id;
-                            }
-                        }
-                    }
-                }
-
-                MissionDetailPanel {
-                    id: mission_detail_panel
-
-                    objectName: "missionDetailPanel"
-
-                    Layout.fillHeight: true
-                    Layout.preferredWidth: campaign_columns.detail_width
-                    Layout.maximumWidth: campaign_columns.detail_width
-                    visible: selected_mission_index >= 0
-                    mission_data: selected_mission_index >= 0 && current_campaign && current_campaign.missions ? current_campaign.missions[selected_mission_index] : null
-                    campaign_id: current_campaign ? current_campaign.id : ""
-                    difficulty_id: root.selected_difficulty
-                    onStart_mission_clicked: {
-                        if (current_campaign && mission_data && mission_data.mission_id)
-                            root.mission_selected(current_campaign.id, mission_data.mission_id, root.selected_difficulty);
-                    }
-                }
+                objectName: "difficultyWord_" + modelData.id
+                text: modelData.name
+                unit: root.unit
+                in_force: root.selected_difficulty === modelData.id
+                about: DifficultyCatalog.summary_for(root.difficulty_presets, modelData.id)
+                onChosen: root.selected_difficulty = modelData.id
+                onLitChanged: difficulty_said.about = lit ? modelData.id : (difficulty_said.about === modelData.id ? "" : difficulty_said.about)
             }
+        }
+    }
+
+    // What the difficulty under the pointer changes.
+    Stretch {
+        id: difficulty_said
+
+        property string about: ""
+
+        visible: about.length > 0
+        x: Math.round(Math.min(root.width - width, difficulty_line.x + (difficulty_line.width - width) / 2))
+        anchors.bottom: dispatch_line.alone ? title_line.top : difficulty_line.top
+        anchors.bottomMargin: 3 * root.unit
+
+        Lettering {
+            text: DifficultyCatalog.summary_for(root.difficulty_presets, difficulty_said.about).split(" \u00b7 ").join(", ")
+        }
+    }
+
+    Stretch {
+        id: deeds_line
+
+        x: root.width - width + 30 * root.unit
+        after: 56 * root.unit
+        anchors.bottom: parent.bottom
+
+        BrushWord {
+            objectName: "campaignOrdersWord"
+            key: "O"
+            text: qsTr("Orders")
+            unit: root.unit
+            in_force: root.orders_open
+            onChosen: root.orders_open = !root.orders_open
+        }
+
+        BrushWord {
+            objectName: "recordMatchWord"
+            key: "R"
+            text: qsTr("Record")
+            about: qsTr("Keep this match\u2019s command log on this device.")
+            unit: root.unit
+            in_force: root.record_replay
+            onChosen: root.record_replay = !root.record_replay
+        }
+
+        BrushWord {
+            objectName: "campaignStartWord"
+            key: qsTr("Enter")
+            text: root.mission && root.mission.completed ? qsTr("Fight again") : qsTr("Start")
+            unit: root.unit
+            painted: root.unlocked
+            main: true
+            about: root.unlocked ? "" : qsTr("Win the battles before this one first.")
+            onChosen: root.start()
+        }
+
+        BrushWord {
+            objectName: "campaignBackWord"
+            key: "Esc"
+            text: qsTr("Back")
+            unit: root.unit
+            onChosen: root.leave()
+        }
+    }
+
+    Stretch {
+        id: record_line
+
+        visible: root.record_replay
+        x: root.width - width + 30 * root.unit
+        after: 56 * root.unit
+        anchors.bottom: difficulty_line.beside ? deeds_line.top : difficulty_line.top
+        anchors.bottomMargin: 3 * root.unit
+
+        BrushWord {
+            key: "V"
+            text: qsTr("With camera and selection")
+            about: qsTr("Save the camera, selections and pointer in a separate file beside the match.")
+            unit: root.unit
+            in_force: root.record_replay_view
+            onChosen: root.record_replay_view = !root.record_replay_view
         }
     }
 }

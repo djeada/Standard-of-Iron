@@ -10,11 +10,33 @@ RpgPassing {
     width: hud.scaled(44)
     height: width
     anchors.centerIn: parent
-    says: !hud.equipmentOpen && (hud.bowStance || !hud.lockedOn)
+    says: !hud.equipmentOpen && !hud.plantingFlag && (hud.bowStance || !hud.lockedOn)
     goes: Design.Motion.fast
 
     property real strength: hud.guarding ? 0.44 : 0.96
-    readonly property color crossColor: hud.bowStrained ? hud.ember : (hud.bowFullDraw || hud.targetInReach ? hud.bronzeBright : hud.bone)
+    // The dot describes the centre ray, independently of draw strength.
+    readonly property bool onTarget: hud.bowStance ? hud.status_value("aim_candidate_in_range", false) === true : hud.targetInReach
+    readonly property color crossColor: onTarget ? hud.ochre : hud.lime
+    property real kick: 0
+    function loose() {
+        recoil.restart();
+    }
+
+    function clear() {
+        recoil.stop();
+        kick = 0;
+    }
+
+    NumberAnimation {
+        id: recoil
+        target: crosshair
+        property: "kick"
+        from: hud.scaled(8) * Design.A11y.screenEffectIntensity
+        to: 0
+        duration: 155
+        easing.type: Easing.OutQuad
+    }
+
     readonly property real tickGap: Math.max(hud.scaled(6), hud.bowSpreadPixels)
 
     Behavior on strength  {
@@ -25,7 +47,7 @@ RpgPassing {
 
     Rectangle {
         anchors.centerIn: parent
-        width: Math.max(5, hud.scaled(hud.bowStance ? 5 : 7))
+        width: Math.max(5, hud.scaled(hud.bowStance && !crosshair.onTarget ? 5 : 7))
         height: width
         radius: width / 2
         opacity: crosshair.strength
@@ -45,13 +67,13 @@ RpgPassing {
 
             Rectangle {
                 width: Math.max(3, hud.scaled(4))
-                height: hud.scaled(12)
-                color: crosshair.crossColor
+                height: Math.max(6, hud.scaled(10))
+                color: hud.bowStrained ? hud.ember : crosshair.crossColor
                 border.color: hud.iron
                 radius: 1
                 anchors.horizontalCenter: parent.horizontalCenter
                 anchors.bottom: parent.verticalCenter
-                anchors.bottomMargin: crosshair.tickGap
+                anchors.bottomMargin: crosshair.tickGap + crosshair.kick
             }
         }
     }

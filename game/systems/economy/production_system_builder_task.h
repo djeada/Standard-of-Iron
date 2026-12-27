@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <string_view>
 
 #include "core/component_economy.h"
 #include "systems/resource_types.h"
@@ -25,12 +26,13 @@ void load_onto_hauler(
     int amount,
     Engine::Core::CarriedFoodForm food_form = Engine::Core::CarriedFoodForm::Grain);
 
-void begin_structure_site(const Engine::Core::Entity& worker,
-                          Engine::Core::BuilderProductionComponent& builder,
-                          const std::string& construction_type,
-                          float x,
-                          float z,
-                          float rotation_y);
+// Puts a crew on a job: what to make or gather and where, for as long as the catalogue
+// says it takes.
+void begin_job(Engine::Core::BuilderProductionComponent& builder,
+               std::string_view product_type,
+               float x,
+               float z,
+               float rotation_y = 0.0F);
 
 [[nodiscard]] auto
 is_raising_structure(const Engine::Core::BuilderProductionComponent& builder) -> bool;

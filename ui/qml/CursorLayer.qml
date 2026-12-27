@@ -246,7 +246,7 @@ Item {
                 onPaint: {
                     var ctx = getContext("2d");
                     ctx.clearRect(0, 0, width, height);
-                    ctx.strokeStyle = Theme.accentBright;
+                    ctx.strokeStyle = Design.Theme.limewash;
                     ctx.lineWidth = 3;
                     ctx.beginPath();
                     ctx.moveTo(16, 4);
@@ -256,7 +256,7 @@ Item {
                     ctx.moveTo(4, 16);
                     ctx.lineTo(28, 16);
                     ctx.stroke();
-                    ctx.fillStyle = Theme.accentBright;
+                    ctx.fillStyle = Design.Theme.limewash;
                     ctx.beginPath();
                     ctx.arc(16, 16, 4, 0, Math.PI * 2);
                     ctx.fill();
@@ -265,7 +265,7 @@ Item {
                     ctx.beginPath();
                     ctx.arc(16, 16, 7, 0, Math.PI * 2);
                     ctx.stroke();
-                    ctx.strokeStyle = Theme.accentBright;
+                    ctx.strokeStyle = Design.Theme.limewash;
                     ctx.lineWidth = 2;
                     ctx.beginPath();
                     ctx.moveTo(8, 12);
@@ -319,8 +319,8 @@ Item {
             onPaint: {
                 var ctx = getContext("2d");
                 ctx.clearRect(0, 0, width, height);
-                ctx.fillStyle = Theme.thumbBr;
-                ctx.strokeStyle = Theme.panelBr;
+                ctx.fillStyle = Design.Theme.pigment;
+                ctx.strokeStyle = Design.Theme.limewash;
                 ctx.lineWidth = 2;
                 ctx.beginPath();
                 ctx.moveTo(16, 6);
@@ -332,7 +332,7 @@ Item {
                 ctx.closePath();
                 ctx.fill();
                 ctx.stroke();
-                ctx.strokeStyle = Theme.textMain;
+                ctx.strokeStyle = Design.Theme.limewash;
                 ctx.lineWidth = 2;
                 ctx.beginPath();
                 ctx.moveTo(13, 16);
@@ -351,12 +351,12 @@ Item {
             onPaint: {
                 var ctx = getContext("2d");
                 ctx.clearRect(0, 0, width, height);
-                ctx.strokeStyle = Theme.accent;
+                ctx.strokeStyle = Design.Theme.ochre;
                 ctx.lineWidth = 2;
                 ctx.beginPath();
                 ctx.arc(16, 16, 10, 0, Math.PI * 2);
                 ctx.stroke();
-                ctx.fillStyle = Theme.accent;
+                ctx.fillStyle = Design.Theme.ochre;
                 ctx.beginPath();
                 ctx.moveTo(26, 16);
                 ctx.lineTo(22, 13);
@@ -384,8 +384,8 @@ Item {
             onPaint: {
                 var ctx = getContext("2d");
                 ctx.clearRect(0, 0, width, height);
-                ctx.strokeStyle = Theme.accentBright;
-                ctx.fillStyle = Design.Theme.selection;
+                ctx.strokeStyle = Design.Theme.limewash;
+                ctx.fillStyle = Design.Theme.pigment;
                 ctx.lineWidth = 2;
                 ctx.beginPath();
                 ctx.arc(16, 16, 11, 0, Math.PI * 2);
@@ -641,7 +641,7 @@ Item {
         gatherHand.requestPaint();
     }
 
-    Design.IronPlate {
+    Item {
         id: chip
 
         property string orderKind: ""
@@ -786,10 +786,8 @@ Item {
         readonly property string source: {
             if (chip.orderMessage.length > 0)
                 return "order";
-            if (root.placingConstruction && root.constructionPreviewActive && !root.constructionPreviewValid && root.constructionPreviewReason.length > 0)
-                return "placement";
             if (root.gathering)
-                return "gather";
+                return root.constructionPreviewActive && !root.constructionPreviewValid && root.constructionPreviewReason.length > 0 ? "no_way" : "gather";
             if (root.intent === "invalid" && root.intentReason.length > 0)
                 return "refusal";
             if (root.intent === "move" && root.intentReason.length > 0)
@@ -805,7 +803,7 @@ Item {
             switch (chip.source) {
             case "order":
                 return chip.order_glyph();
-            case "placement":
+            case "no_way":
             case "refusal":
                 return "⊘";
             case "hint":
@@ -824,7 +822,7 @@ Item {
             switch (chip.source) {
             case "order":
                 return chip.orderMessage;
-            case "placement":
+            case "no_way":
                 return root.constructionPreviewReason;
             case "refusal":
             case "hint":
@@ -841,17 +839,12 @@ Item {
 
         readonly property string detail: chip.source === "attack" ? chip.attack_range_text() : ""
 
-        readonly property bool negative: chip.source === "placement" || chip.source === "refusal" || (chip.source === "order" && !chip.orderAccepted) || (chip.source === "attack" && chip.attack.state !== "valid")
+        readonly property bool negative: chip.source === "no_way" || chip.source === "refusal" || (chip.source === "order" && !chip.orderAccepted) || (chip.source === "attack" && chip.attack.state !== "valid")
 
         objectName: "cursorChip"
         visible: chip.source !== "" && chip.label.length > 0
         opacity: chip.source === "gather" && !root.gatherReady ? 0.78 : 1
         z: 999998
-        fill: Design.Theme.backgroundRaised
-        fillOpacity: 0.86
-        chamfer: Design.Metrics.chamferSmall
-        edge: Theme.dangerBr
-        edgeWidth: chip.negative ? Design.Metrics.borderThin : 0
         width: chipRow.implicitWidth + 16
         height: chipRow.implicitHeight + 8
         x: root.pointerX + 22 + width > root.width * 0.8 ? Math.max(0, root.pointerX - width - 12) : Math.min(Math.max(0, root.pointerX + 22), root.width - width)
@@ -871,27 +864,21 @@ Item {
             anchors.centerIn: parent
             spacing: 6
 
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
+            Lime {
                 visible: chip.glyph.length > 0
-                color: chip.negative ? Theme.dangerBr : Theme.accent
                 text: chip.glyph
-                font.pixelSize: Design.Typography.label
+                refused: chip.negative
             }
 
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
-                color: chip.negative ? Theme.warningText : Theme.textMain
+            Lime {
                 text: chip.label
-                font.pixelSize: Design.Typography.caption
+                refused: chip.negative
             }
 
-            Text {
-                anchors.verticalCenter: parent.verticalCenter
+            Lime {
                 visible: chip.detail.length > 0
-                color: chip.attack.range === "in_range" ? Theme.successText : Theme.warningText
                 text: chip.attack_range_glyph() + " " + chip.detail
-                font.pixelSize: Design.Typography.caption
+                refused: chip.attack.range !== "in_range"
             }
         }
     }

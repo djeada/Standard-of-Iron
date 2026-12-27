@@ -9,7 +9,7 @@
 
 #include "game/core/wall_walk_geometry.h"
 #include "render/entity/building_decay.h"
-#include "render/entity/fortification_details.h"
+#include "render/entity/building_ornaments.h"
 
 namespace Render::GL {
 
@@ -507,7 +507,7 @@ void add_masonry(BuildingArchetypeDesc& desc,
   const float course_y = WW::k_deck_height + 0.06F;
   const QVector3D band = wall_band_color(palette);
   const Battlement::MerlonColors merlon = wall_merlon_colors(palette);
-  const QVector3D talus = (palette.wood_mid + palette.earth_light) * 0.5F;
+  const QVector3D talus = wall_base_color(palette);
 
   const BuildingPartMaterial stone(desc, k_building_material_stone);
   desc.add_tapered_box(
@@ -515,7 +515,10 @@ void add_masonry(BuildingArchetypeDesc& desc,
       QVector3D(pier + 0.05F, (k_talus + k_footing_depth) * 0.5F, pier + 0.05F),
       BuildingTaper{.top_x = pier / (pier + 0.05F), .top_z = pier / (pier + 0.05F)},
       talus);
-  Fortification::add_stone_shaft(desc, 0, pier, k_talus, top, palette.wood_mid);
+  desc.add_box({0.0F, (k_talus + top) * 0.5F, 0.0F},
+               {pier, (top - k_talus) * 0.5F, pier},
+               palette.wood_mid,
+               k_mask_intact);
   desc.add_box({0, (k_talus + top * k_ruin) * .5F, 0},
                {pier, (top * k_ruin - k_talus) * .5F, pier},
                palette.wood_mid,
@@ -620,136 +623,7 @@ void add_palisade(BuildingArchetypeDesc& desc,
   }
 }
 
-void add_deck_boards(BuildingArchetypeDesc& desc,
-                     const WallPalette& palette,
-                     float x,
-                     float half,
-                     float inner,
-                     float outer,
-                     float top,
-                     int count) {
-  const float pitch = (outer - inner) / static_cast<float>(count);
-  constexpr float k_half = WW::k_deck_thickness * .5F;
-  for (int i = 0; i < count; ++i) {
-    const float z = inner + pitch * (static_cast<float>(i) + .5F);
-    const auto tone = (i % 2 == 0) ? palette.wood_light : palette.wood_mid * 1.08F;
-    desc.add_box(
-        {x, top - k_half, z}, {half, k_half, pitch * .48F}, tone, k_mask_intact);
-  }
-}
-
-void add_fallen_board(BuildingArchetypeDesc& desc, const WallPalette& palette) {
-  desc.add_rotated_box(QVector3D(0.05F, 0.04F, 0.55F),
-                       QVector3D(0.42F, 0.025F, 0.06F),
-                       QVector3D(0.0F, 17.0F, 6.0F),
-                       palette.wood_dark,
-                       BuildingStateMask::Destroyed);
-}
-
 } // namespace
-
-auto build_wall_walk_span_desc(std::string_view name_prefix,
-                               const WallPalette& palette) -> BuildingArchetypeDesc {
-  BuildingArchetypeDesc desc(std::string(name_prefix) + "_walk_span");
-  desc.set_material(k_building_material_wood);
-  desc.goes_on_at(0, 0.5F);
-  desc.goes_on_at(0, -0.5F);
-  const float top = WW::k_deck_height;
-  const float inner = WW::k_deck_inner_edge;
-  const float outer = WW::k_deck_outer_edge;
-  add_deck_boards(desc, palette, 0, .5F, inner, outer, top, 4);
-  desc.add_box(QVector3D(0.0F, top - 0.11F, outer - 0.03F),
-               QVector3D(0.5F, 0.05F, 0.035F),
-               palette.wood_dark,
-               k_mask_intact);
-  desc.add_box(QVector3D(0.0F, top - 0.10F, inner + 0.02F),
-               QVector3D(0.5F, 0.045F, 0.03F),
-               palette.wood_dark,
-               k_mask_intact);
-  desc.add_box(QVector3D(0.0F, top - 0.11F, (inner + outer) * 0.5F),
-               QVector3D(0.04F, 0.045F, (outer - inner) * 0.5F + 0.02F),
-               palette.wood_mid,
-               k_mask_intact);
-  // The walk hangs on struts off the wall, so that the lane beneath it stays free.
-  desc.add_cylinder(QVector3D(0.0F, WW::k_strut_foot, inner),
-                    QVector3D(0.0F, top - 0.12F, outer - 0.08F),
-                    0.065F,
-                    palette.wood_dark,
-                    k_mask_intact);
-  add_fallen_board(desc, palette);
-  return desc;
-}
-
-auto build_wall_walk_landing_desc(std::string_view name_prefix,
-                                  const WallPalette& palette) -> BuildingArchetypeDesc {
-  BuildingArchetypeDesc desc(std::string(name_prefix) + "_walk_landing");
-  desc.set_material(k_building_material_wood);
-  // A hair above the boards it lies on, so that the two never show through each other.
-  constexpr float k_proud = 0.012F;
-  constexpr float k_half = WW::k_corner_plate * 0.5F;
-  constexpr float k_top = WW::k_deck_height + k_proud;
-  add_deck_boards(desc, palette, k_half, k_half, 0, WW::k_corner_plate, k_top, 5);
-  desc.add_cylinder(QVector3D(0.0F, WW::k_strut_foot, 0.0F),
-                    QVector3D(WW::k_corner_plate - 0.10F,
-                              WW::k_deck_height - 0.10F,
-                              WW::k_corner_plate - 0.10F),
-                    0.065F,
-                    palette.wood_dark,
-                    k_mask_intact);
-  add_fallen_board(desc, palette);
-  return desc;
-}
-
-auto build_wall_walk_stair_desc(std::string_view name_prefix,
-                                const WallPalette& palette,
-                                int material,
-                                int hand) -> BuildingArchetypeDesc {
-  BuildingArchetypeDesc desc(wall_stair_name(name_prefix, hand));
-  desc.set_material(material);
-  const auto down = static_cast<float>(hand);
-  constexpr float k_slab = 0.05F;
-  // Set into the ground, so that no gap shows where it falls away.
-  constexpr float k_footing = 0.40F;
-  constexpr float k_nosing = 0.02F;
-  constexpr float k_under_the_boards = WW::k_deck_underside - 0.02F;
-  const auto pier = WW::stair_pier({}, {.x = 0.0F, .z = 1.0F}, hand);
-  // Of timber it shows the boards it is made of, one darker than the next.
-  const int boards = material == k_building_material_wood ? 3 : 1;
-  const float half_board = pier.half_z / static_cast<float>(boards);
-  for (int board = 0; board < boards; ++board) {
-    const float across = static_cast<float>((2 * board) + 1 - boards) * half_board;
-    desc.add_box(
-        QVector3D(pier.center_x,
-                  (k_under_the_boards - k_footing) * 0.5F,
-                  pier.center_z + across),
-        QVector3D(pier.half_x, (k_under_the_boards + k_footing) * 0.5F, half_board),
-        palette.wood_mid * (0.94F - (0.09F * static_cast<float>(board % 2))),
-        k_mask_intact);
-  }
-  for (int step = 0; step < WW::k_stair_blocks; ++step) {
-    const WW::StairBlock block = WW::stair_block(step);
-    const float body_top = block.top - k_slab;
-    const auto tread = weathered(palette.wood_light, step + 7, .07F);
-    desc.add_box(QVector3D(block.middle() * down,
-                           (body_top - k_footing) * 0.5F,
-                           WW::k_stair_lane),
-                 QVector3D(block.half_depth(),
-                           (body_top + k_footing) * 0.5F,
-                           WW::k_stair_half_width - k_nosing),
-                 palette.wood_mid,
-                 k_mask_intact);
-    desc.add_box(QVector3D((block.middle() + k_nosing * 0.5F) * down,
-                           block.top - k_slab * 0.5F,
-                           WW::k_stair_lane),
-                 QVector3D(block.half_depth() + k_nosing * 0.5F,
-                           k_slab * 0.5F,
-                           WW::k_stair_half_width),
-                 tread,
-                 k_mask_intact);
-  }
-  add_fallen_board(desc, palette);
-  return desc;
-}
 
 auto build_wall_ladder_desc(std::string_view name_prefix,
                             const WallPalette& palette) -> BuildingArchetypeDesc {

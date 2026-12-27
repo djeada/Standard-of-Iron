@@ -115,7 +115,16 @@ public:
                                       bool record_view = false);
   void start_tutorial();
 
-  [[nodiscard]] auto can_restart() const -> bool { return m_last_launch.has_value(); }
+  // The launch of the battle being fought, which a restart repeats. A battle shared
+  // with others has none.
+  [[nodiscard]] auto
+  current_launch() const -> const std::optional<App::Core::MatchLaunch>& {
+    return m_current_launch;
+  }
+  void set_current_launch(std::optional<App::Core::MatchLaunch> launch);
+  [[nodiscard]] auto can_restart() const -> bool {
+    return m_current_launch.has_value();
+  }
   Q_INVOKABLE bool restart_current_match();
   Q_INVOKABLE void abandon_current_match() { emit abandon_requested(); }
 
@@ -142,7 +151,6 @@ private:
                               const QString& reference,
                               bool record_replay,
                               bool record_view);
-  void remember_launch(const App::Core::MatchLaunch& launch);
 
   const App::Core::ClientContext& m_context;
   App::Core::ClientHost& m_host;
@@ -151,7 +159,7 @@ private:
   QVariantList m_maps;
   Game::Map::MapCatalog m_player_catalog;
   QVariantList m_missions;
-  std::optional<App::Core::MatchLaunch> m_last_launch;
+  std::optional<App::Core::MatchLaunch> m_current_launch;
 };
 
 } // namespace App::ViewModels

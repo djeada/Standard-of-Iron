@@ -1,8 +1,7 @@
 #version 330 core
 #include "environment_lighting.glsl"
-#include "noise.glsl"
-#include "sky_common.glsl"
 #include "visibility_mask.glsl"
+#include "water_surface.glsl"
 
 out vec4 frag_color;
 in vec2 tex_coord;
@@ -26,7 +25,6 @@ uniform vec4 u_water_neighbor_segment[4];
 uniform float u_water_neighbor_radius[4];
 uniform int u_water_neighbor_count;
 
-const float PI = 3.14159265359;
 const float k_shallow_bed_reach = 0.20;
 const float k_shallow_bed_amount = 0.78;
 const float k_shallow_tint_reach = 0.16;
@@ -42,85 +40,6 @@ float saturate(float value) {
 
 vec3 saturate(vec3 value) {
   return clamp(value, vec3(0.0), vec3(1.0));
-}
-
-mat2 rotate2d(float angle) {
-  float c = cos(angle);
-  float s = sin(angle);
-  return mat2(c, -s, s, c);
-}
-
-#if SOI_QUALITY_TIER >= SOI_TIER_ULTRA
-#define SOI_WATER_OCTAVES 5
-#elif SOI_QUALITY_TIER >= SOI_TIER_HIGH
-#define SOI_WATER_OCTAVES 4
-#elif SOI_QUALITY_TIER >= SOI_TIER_MEDIUM
-#define SOI_WATER_OCTAVES 3
-#else
-#define SOI_WATER_OCTAVES 2
-#endif
-
-float fbm(vec2 point) {
-  float result = 0.0;
-  float amplitude = 0.52;
-  mat2 octave_rotation = mat2(0.80, -0.60, 0.60, 0.80);
-  for (int octave = 0; octave < SOI_WATER_OCTAVES; ++octave) {
-    result += soi_value_noise_e2c097(point) * amplitude;
-    point = octave_rotation * point * 2.03 + vec2(7.1, -3.8);
-    amplitude *= 0.48;
-  }
-  return result;
-}
-
-float water_height(vec2 point, vec2 flow_dir) {
-  float river = float(u_water_surface_kind == 0);
-  float speed = mix(0.055, 0.105, river) * mix(1.0, 0.38, u_water_calm);
-  vec2 flow = flow_dir * time * speed;
-  vec2 counter_flow = vec2(-flow_dir.y, flow_dir.x) * time * speed * 0.62;
-  vec2 warp = vec2(fbm(point * 0.55 - flow), fbm(point * 0.55 + counter_flow));
-  vec2 warped = point + (warp - 0.5) * 0.72;
-  float height = (fbm(warped * 1.35 - flow * 1.4) - 0.5) * 0.58;
-  height += (fbm(rotate2d(1.17) * warped * 2.65 + counter_flow * 1.7) - 0.5) * 0.29;
-  height += (fbm(rotate2d(2.35) * warped * 5.3 - flow * 2.2) - 0.5) * 0.13;
-  return height;
-}
-
-void water_derivatives(
-    vec2 point, vec2 flow_dir, out float height, out vec2 gradient, out float lap) {
-  float step_size = max(0.003, length(fwidth(point)) * 0.42);
-  vec2 dx = vec2(step_size, 0.0);
-  vec2 dz = vec2(0.0, step_size);
-  float center = water_height(point, flow_dir);
-  float left = water_height(point - dx, flow_dir);
-  float right = water_height(point + dx, flow_dir);
-  float down = water_height(point - dz, flow_dir);
-  float up = water_height(point + dz, flow_dir);
-  gradient = vec2(right - left, up - down) / (2.0 * step_size);
-  lap = (left + right + down + up - 4.0 * center) /
-        max(step_size * step_size * 2.0, 1e-5);
-  height = center;
-}
-
-float fresnel_schlick(float cosine, float f0) {
-  return f0 + (1.0 - f0) * pow(1.0 - saturate(cosine), 5.0);
-}
-
-float ggx_specular(
-    vec3 normal, vec3 view_dir, vec3 light_dir, float roughness, float f0) {
-  vec3 half_dir = normalize(view_dir + light_dir);
-  float ndv = max(dot(normal, view_dir), 0.001);
-  float ndl = max(dot(normal, light_dir), 0.001);
-  float ndh = max(dot(normal, half_dir), 0.0);
-  float vdh = max(dot(view_dir, half_dir), 0.0);
-  float alpha = max(roughness * roughness, 0.002);
-  float alpha2 = alpha * alpha;
-  float denominator = ndh * ndh * (alpha2 - 1.0) + 1.0;
-  float distribution = alpha2 / max(PI * denominator * denominator, 0.001);
-  float k = (alpha + 1.0) * (alpha + 1.0) / 8.0;
-  float geometry_v = ndv / (ndv * (1.0 - k) + k);
-  float geometry_l = ndl / (ndl * (1.0 - k) + k);
-  float fresnel = fresnel_schlick(vdh, f0);
-  return distribution * geometry_v * geometry_l * fresnel / max(4.0 * ndv * ndl, 0.001);
 }
 
 vec3 ford_amount(vec2 point) {
@@ -185,24 +104,24 @@ vec2 river_flow_direction() {
 
 void main() {
   float lake = float(u_water_surface_kind == 1);
-  vec2 water_uv = rotate2d(0.31) * world_pos.xz * 0.115;
+  vec2 water_uv = water_turn(0.31) * world_pos.xz * 0.115;
   vec2 ribbon_flow = river_flow_direction();
   vec2 world_flow = u_water_surface_kind == 0 ? ribbon_flow : k_wind_direction;
-  vec2 uv_flow = rotate2d(0.31) * world_flow;
+  vec2 uv_flow = water_turn(0.31) * world_flow;
+  float drift = time * mix(0.105, 0.055, lake) * mix(1.0, 0.38, u_water_calm);
 
   float height;
   float laplacian;
   vec2 gradient;
-  water_derivatives(water_uv, uv_flow, height, gradient, laplacian);
+  water_waves(water_uv, uv_flow, drift, height, gradient, laplacian);
 
   // Fade subpixel normal detail as the projected water footprint grows.
-  float footprint = max(length(dFdx(water_uv)), length(dFdy(water_uv)));
-  float unresolved = smoothstep(0.035, 0.20, footprint);
+  float unresolved = water_unresolved(water_uv);
   float normal_strength =
       mix(0.42, 0.27, lake) * mix(1.0, 0.23, u_water_calm) * mix(1.0, 0.42, unresolved);
   // Sampled slopes live in the water grid. Bring them back to the same
   // world axes as the reflected sky and the channel's flow direction.
-  gradient = rotate2d(-0.31) * gradient;
+  gradient = water_turn(-0.31) * gradient;
   // Small crosswind ripples ride on top of the current. A turn in the
   // weather leaves the long waves and the stream's direction intact.
 #if SOI_QUALITY_TIER >= SOI_TIER_HIGH
@@ -218,8 +137,6 @@ void main() {
 
   vec3 view_dir = normalize(u_camera_pos - world_pos);
   vec3 light_dir = environment_primary_direction();
-  float ndv = max(dot(normal, view_dir), 0.0);
-  float ndl = max(dot(normal, light_dir), 0.0);
 
   float snow = saturate(u_snow_coverage);
   float sediment =
@@ -227,9 +144,9 @@ void main() {
       (1.0 - snow * 0.75);
   vec3 suspended_silt =
       mix(vec3(0.165, 0.250, 0.185), max(u_soil_color, vec3(0.025)) * 0.58, 0.65);
-  vec3 shallow_water = mix(vec3(0.095, 0.255, 0.240), vec3(0.115, 0.285, 0.310), snow);
+  vec3 shallow_water = water_shallow_color(snow);
   shallow_water = mix(shallow_water, suspended_silt, sediment * 0.45);
-  vec3 deep_water = mix(vec3(0.046, 0.158, 0.165), vec3(0.050, 0.160, 0.210), snow);
+  vec3 deep_water = water_deep_color(snow);
 
   float ribbon_shore_distance =
       u_water_surface_kind == 1 ? tex_coord.y : min(tex_coord.x, 1.0 - tex_coord.x);
@@ -237,13 +154,14 @@ void main() {
   float shore_distance =
       mix(ribbon_shore_distance, 0.5, inside_neighbor_water(world_pos.xz));
   float normalized_depth = smoothstep(0.018, 0.38, shore_distance);
-  float depth_variation = (fbm(world_pos.xz * 0.026 + vec2(17.0, -9.0)) - 0.5) * 0.055;
+  float depth_variation =
+      (water_noise(world_pos.xz * 0.026 + vec2(17.0, -9.0)) - 0.5) * 0.055;
   float optical_depth = saturate(normalized_depth * 0.72 + depth_variation + 0.16);
   vec3 body_color = mix(shallow_water, deep_water, optical_depth);
   float silt = (1.0 - normalized_depth) *
-               smoothstep(0.45, 0.78, fbm(world_pos.xz * 0.075 + 31.0));
+               smoothstep(0.45, 0.78, water_noise(world_pos.xz * 0.075 + 31.0));
   body_color = mix(body_color, suspended_silt, silt * 0.28);
-  float shore_noise = fbm(world_pos.xz * 0.21 + vec2(-13.0, 5.0));
+  float shore_noise = water_noise(world_pos.xz * 0.21 + vec2(-13.0, 5.0));
   float shallow_reach = k_shallow_tint_reach * (0.65 + 0.70 * shore_noise);
   float shallow_tint = 1.0 - smoothstep(0.0, shallow_reach, shore_distance);
   body_color = mix(body_color,
@@ -267,8 +185,8 @@ void main() {
   vec2 flow_axis = ford.yz;
   vec2 flow_cross = vec2(-flow_axis.y, flow_axis.x);
   if (ford_mix > 0.0) {
-    float pebbles = fbm(world_pos.xz * 1.9 + vec2(3.1, -7.4));
-    float bars = fbm(world_pos.xz * 0.21 + vec2(-11.0, 4.0));
+    float pebbles = water_noise(world_pos.xz * 1.9 + vec2(3.1, -7.4));
+    float bars = water_noise(world_pos.xz * 0.21 + vec2(-11.0, 4.0));
     vec3 gravel =
         mix(shallow_bed, max(u_soil_color, vec3(0.03)) * vec3(0.92, 0.90, 0.80), 0.35) *
         (0.82 + 0.32 * pebbles);
@@ -276,55 +194,44 @@ void main() {
     body_color = mix(body_color, ford_water, ford_mix * 0.62);
   }
 
-  vec3 sun_light = environment_primary_color() * environment_primary_intensity();
-  vec3 water_lighting =
-      (environment_ambient_light(normal) + sun_light * (ndl * 0.62 + 0.20)) *
-      environment_exposure();
-
-  vec3 reflected_dir = reflect(-view_dir, normal);
-  vec3 reflection = sky_gradient(reflected_dir) * environment_exposure();
-  float fresnel = fresnel_schlick(ndv, 0.020);
-  float reflection_weight = 0.035 + fresnel * mix(0.46, 0.61, u_water_calm);
-  vec3 color = mix(body_color * water_lighting, reflection, reflection_weight);
-
-  float roughness = mix(0.34, 0.46, saturate(length(gradient) * 1.5));
-  roughness = mix(roughness, 0.51, unresolved);
-  float specular = ggx_specular(normal, view_dir, light_dir, roughness, 0.020);
-  color += sun_light * environment_exposure() * min(specular, 0.42) * 0.19;
+  vec3 daylight = water_lighting(normal);
+  vec3 color = water_surface_color(
+      body_color, normal, view_dir, length(gradient), unresolved, u_water_calm);
 
   float river_energy = 1.0 - lake;
   float shore_band = 1.0 - smoothstep(0.006, 0.060, shore_distance);
   float broken_edge = smoothstep(
-      0.40, 0.78, fbm(world_pos.xz * 0.72 + vec2(time * 0.12, -time * 0.08)));
+      0.40, 0.78, water_noise(world_pos.xz * 0.72 + vec2(time * 0.12, -time * 0.08)));
   float shore_foam = shore_band * broken_edge * mix(0.065, 0.11, river_energy);
   float crest = smoothstep(0.64, 1.18, abs(laplacian) * 0.006 + length(gradient));
-  crest *=
-      smoothstep(0.55, 0.86, fbm(world_pos.xz * 1.15 - vec2(time * 0.18, time * 0.08)));
+  crest *= smoothstep(
+      0.55, 0.86, water_noise(world_pos.xz * 1.15 - vec2(time * 0.18, time * 0.08)));
   float riffle = 0.0;
   if (ford_mix > 0.0) {
 
     vec2 flow_uv = vec2(dot(world_pos.xz, flow_axis), dot(world_pos.xz, flow_cross));
-    float bands = fbm(vec2(flow_uv.x * 1.25 - time * 0.85, flow_uv.y * 0.32));
-    float sparkle = fbm(world_pos.xz * 2.4 + vec2(time * 0.35, -time * 0.21));
+    float bands = water_noise(vec2(flow_uv.x * 1.25 - time * 0.85, flow_uv.y * 0.32));
+    float sparkle = water_noise(world_pos.xz * 2.4 + vec2(time * 0.35, -time * 0.21));
     riffle = ford_mix * smoothstep(0.56, 0.84, bands) * (0.55 + 0.45 * sparkle);
   }
   vec2 world_cross = vec2(-world_flow.y, world_flow.x);
   vec2 stream_uv = vec2(dot(world_pos.xz, world_flow), dot(world_pos.xz, world_cross));
   float streak_field =
-      fbm(vec2(stream_uv.x * 0.16 - time * 0.55, stream_uv.y * 1.35)) * 0.65 +
-      fbm(vec2(stream_uv.x * 0.42 - time * 0.95, stream_uv.y * 3.10 + 7.0)) * 0.35;
+      water_noise(vec2(stream_uv.x * 0.16 - time * 0.55, stream_uv.y * 1.35)) * 0.65 +
+      water_noise(vec2(stream_uv.x * 0.42 - time * 0.95, stream_uv.y * 3.10 + 7.0)) *
+          0.35;
   float channel = smoothstep(0.08, 0.30, shore_distance);
   float streak_footprint = length(fwidth(stream_uv)) * 3.1;
   float streak = smoothstep(0.58, 0.80, streak_field) * channel * river_energy *
                  (1.0 - smoothstep(0.35, 0.9, streak_footprint));
   float foam = saturate(shore_foam + crest * mix(0.010, 0.022, river_energy) +
                         riffle * 0.16 + streak * k_flow_streak_gain);
-  color = mix(color, vec3(0.76, 0.86, 0.84) * water_lighting, foam);
+  color = mix(color, k_water_foam * daylight, foam);
   color *=
       1.0 - smoothstep(0.30, 0.55, 1.0 - streak_field) * channel * river_energy * 0.06;
 
-  float edge_field = fbm(world_pos.xz * 0.34 + vec2(41.0, -17.0)) * 0.70 +
-                     fbm(world_pos.xz * 1.45 + vec2(-6.0, 29.0)) * 0.30;
+  float edge_field = water_noise(world_pos.xz * 0.34 + vec2(41.0, -17.0)) * 0.70 +
+                     water_noise(world_pos.xz * 1.45 + vec2(-6.0, 29.0)) * 0.30;
   float exposed_reach =
       k_exposed_edge_base + k_exposed_edge_noise * smoothstep(0.36, 0.80, edge_field);
   exposed_reach *= mix(1.0, 0.50, lake) * (1.0 - ford_mix);
@@ -347,19 +254,19 @@ void main() {
       mix(sediment_soil, vec3(dot(sediment_soil, vec3(0.299, 0.587, 0.114))), 0.35);
   vec3 wet_sediment = sediment_soil * vec3(0.46, 0.47, 0.45);
   wet_sediment = mix(wet_sediment, shallow_bed * 0.55, 0.25);
-  wet_sediment *= 0.88 + 0.24 * fbm(world_pos.xz * 0.90 + vec2(3.0, 11.0));
+  wet_sediment *= 0.88 + 0.24 * water_noise(world_pos.xz * 0.90 + vec2(3.0, 11.0));
   wet_sediment = mix(wet_sediment, vec3(0.42, 0.44, 0.46), snow * 0.6);
   vec3 sediment_lit = wet_sediment * soi_surface_lighting(vec3(0.0, 1.0, 0.0));
   float sediment_gloss =
-      ggx_specular(vec3(0.0, 1.0, 0.0), view_dir, light_dir, 0.30, 0.03);
-  sediment_lit += sun_light * environment_exposure() * min(sediment_gloss, 0.5) * 0.10;
+      water_glint(vec3(0.0, 1.0, 0.0), view_dir, light_dir, 0.30, 0.03);
+  sediment_lit +=
+      water_sunlight() * environment_exposure() * min(sediment_gloss, 0.5) * 0.10;
   float froth = lap_line * (0.025 + broken_edge * (0.27 + 0.41 * surge)) *
                 (1.0 - ford_mix) * (1.0 - 0.6 * u_water_calm);
-  color = mix(color, vec3(0.70, 0.80, 0.78) * water_lighting, froth);
+  color = mix(color, vec3(0.70, 0.80, 0.78) * daylight, froth);
   float tide = (1.0 - smoothstep(0.0, exposed_reach + edge_aa, shore_distance));
   // Grade wet silt into the submerged gravel instead of a solid ribbon.
-  vec3 wet_shingle =
-      mix(shallow_bed * water_lighting, sediment_lit, 0.28 + tide * 0.72);
+  vec3 wet_shingle = mix(shallow_bed * daylight, sediment_lit, 0.28 + tide * 0.72);
   color = mix(color, wet_shingle, exposed);
 
   color = apply_visibility_world_shading(color, world_pos.xz);

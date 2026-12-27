@@ -358,8 +358,9 @@ TEST_F(MountedPoseControllerTest, HoldBowMountedPositionsHandsCorrectly) {
 
   EXPECT_GT(pose.hand_l.z(), mount.seat_position.z());
 
-  float const hand_separation = (pose.hand_r - pose.hand_l).length();
-  EXPECT_LT(hand_separation, 0.25F);
+  EXPECT_GT(pose.hand_r.z(), pose.hand_l.z() + 0.17F);
+  EXPECT_LT((pose.hand_r - pose.hand_l).length(), 0.33F);
+  EXPECT_LT(pose.weapon_grip.up.x(), -0.4F);
 }
 
 TEST_F(MountedPoseControllerTest, KneePositionValidForMountedRiding) {
@@ -414,8 +415,6 @@ TEST_F(MountedPoseControllerTest, ElbowPositionValidForAllActions) {
 }
 
 TEST_F(MountedPoseControllerTest, ComposedWeaponPosesRespectArmLength) {
-  constexpr float k_max_arm_reach =
-      (HumanProportions::UPPER_ARM_LEN + HumanProportions::FORE_ARM_LEN) * 0.75F;
   for (auto const weapon : {MountedPoseController::MountedWeaponPose::SwordStrike,
                             MountedPoseController::MountedWeaponPose::SpearThrust,
                             MountedPoseController::MountedWeaponPose::BowDraw}) {
@@ -427,11 +426,61 @@ TEST_F(MountedPoseControllerTest, ComposedWeaponPosesRespectArmLength) {
       request.action_phase = static_cast<float>(frame) / 100.0F;
       controller.apply_pose(mount, request);
 
-      EXPECT_LE((pose.hand_l - pose.shoulder_l).length(), k_max_arm_reach + 1.0e-5F)
+      bool const bow = weapon == MountedPoseController::MountedWeaponPose::BowDraw;
+      float const reach =
+          (HumanProportions::UPPER_ARM_LEN + HumanProportions::FORE_ARM_LEN) *
+          (bow ? 0.985F : 0.75F);
+      if (bow) {
+        EXPECT_NEAR((pose.elbow_l - pose.shoulder_l).length(),
+                    HumanProportions::UPPER_ARM_LEN,
+                    0.001F);
+        EXPECT_NEAR((pose.hand_l - pose.elbow_l).length(),
+                    HumanProportions::FORE_ARM_LEN,
+                    0.001F);
+        EXPECT_NEAR((pose.elbow_r - pose.shoulder_r).length(),
+                    HumanProportions::UPPER_ARM_LEN,
+                    0.001F);
+        EXPECT_NEAR((pose.hand_r - pose.elbow_r).length(),
+                    HumanProportions::FORE_ARM_LEN,
+                    0.001F);
+        if (frame == 50) {
+          EXPECT_GT(pose.hand_r.z() - pose.hand_l.z(), 0.65F);
+          EXPECT_LT(pose.elbow_l.z(), pose.hand_l.z() - 0.22F);
+        }
+      }
+      EXPECT_LE((pose.hand_l - pose.shoulder_l).length(), reach + 1.0e-5F)
           << "weapon=" << static_cast<int>(weapon) << " frame=" << frame;
-      EXPECT_LE((pose.hand_r - pose.shoulder_r).length(), k_max_arm_reach + 1.0e-5F)
+      EXPECT_LE((pose.hand_r - pose.shoulder_r).length(), reach + 1.0e-5F)
           << "weapon=" << static_cast<int>(weapon) << " frame=" << frame;
     }
+  }
+}
+
+TEST_F(MountedPoseControllerTest, BowDrawKeepsTheSameReachAcrossHorseWidths) {
+  for (int frame = 0; frame <= 50; ++frame) {
+    SCOPED_TRACE(frame);
+    auto draw = [&](float width) {
+      auto rider = pose;
+      MountedPoseController controller(rider, anim_ctx);
+      MountedPoseController::MountedRiderPoseRequest request{};
+      request.weapon_pose = MountedPoseController::MountedWeaponPose::BowDraw;
+      request.action_phase = static_cast<float>(frame) / 50.0F;
+      request.dims.body_width = width;
+      controller.apply_pose(mount, request);
+      return rider;
+    };
+    auto const narrow = draw(0.45F);
+    auto const wide = draw(1.18F);
+    // The saddle clearance can move the whole rider. Compare the joint
+    // positions relative to the shooting shoulder.
+    EXPECT_NEAR((wide.shoulder_r - wide.shoulder_l).length(),
+                HumanProportions::SHOULDER_WIDTH,
+                0.001F);
+    EXPECT_TRUE(approx_equal(
+        narrow.elbow_l - narrow.shoulder_l, wide.elbow_l - wide.shoulder_l, 0.001F));
+    EXPECT_TRUE(approx_equal(
+        narrow.hand_l - narrow.shoulder_l, wide.hand_l - wide.shoulder_l, 0.001F));
+    EXPECT_LT(wide.elbow_l.y(), wide.hand_l.y());
   }
 }
 
