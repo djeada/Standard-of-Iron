@@ -388,6 +388,33 @@ the slow close views to inspect paws and transitions. Keep the recorded clips
 and their manifest together when comparing later changes; periodic batch PNGs
 are sampled on a wall-clock timer and are not exact simulation-frame baselines.
 
+## Idle reviews
+
+```bash
+build/bin/arena_app --batch --scenario 'idle_*_review' \
+  --animation-diagnostics --artifact-dir artifacts/idles
+```
+
+The short reviews start each gesture from a rendered rest pose. Arena chooses
+the gesture and skips the random wait. The normal renderer handles the blend,
+eligibility and interruption. A missing gesture or one that never gives way to
+rest or movement fails the review.
+
+- `idle_infantry_review` cycles through three gestures each for sword, spear and
+  bow. Watch the grips and planted feet between clips.
+- `idle_mounted_review` covers both tricks on all three cavalry loadouts. During a
+  handstand the torso must invert and the rein hand must stay within 40 cm of the
+  rider's original seat.
+- `idle_order_review` orders a march during a squat and a ride during a handstand.
+- `idle_support_review` shows a civilian sneeze, a builder stretch and a healer
+  tapping a foot.
+- `idle_village_review` leaves the simulation in control. Compare the ten
+  doorways, then watch the ten selectable civilians in the closer view. Use High
+  or Ultra graphics for doorstep visitors.
+
+For natural timing, run `infantry_idle_ambient`, `mounted_idle_ambient` and
+`idle_ambient_interrupt` without any scheduled gestures.
+
 ## Transition gauntlets
 
 ```bash
@@ -1119,12 +1146,12 @@ wide, so those towers stood inside the archway. Gates now claim `+- 4 m` of the 
 lattice so segments clear the bigger model, and run towers keep `k_gate_tower_exclusion`
 (12 m) away from every gate.
 
-**A builder only plays the construction animation while something is actually being
-built.** `is_constructing` comes from `BuilderComponent::in_progress` or a labouring
-`SettlementResidentComponent`, nothing else - an `ai_controlled` builder crew standing on
-a plot just mills around. Give each crew a named structure, damage it with `SetHealth`,
-and re-issue `RepairStructure` on a cadence shorter than the repair takes; the capital
-runs seven sites on a 14 s loop for the whole 190 s.
+**Give the crew a job to show a work animation.** Active builder work
+(`BuilderProductionComponent::in_progress`) and rockfall pushing set
+`is_constructing`. A resident lingering at a site plays civilian gestures.
+Give each crew a named structure, damage it with `SetHealth`, and re-issue
+`RepairStructure` before the repair finishes. The capital runs seven sites on a
+14 s loop for the whole 190 s.
 
 **Carriers do get a load, but it is a rigid prop.** `DeliverToStructure` leaves a
 civilian with cargo, so the `capital_carriers_*` groups do render one. Carrying never

@@ -31,6 +31,7 @@
 #include "game/systems/undead_awakening_system.h"
 #include "game/units/spawn_type.h"
 #include "render/creature/combat_animation_diagnostics.h"
+#include "render/creature/humanoid/runtime/instance_state.h"
 #include "tools/arena/arena_scenario.h"
 #include "tools/arena/arena_scenarios.h"
 
@@ -661,6 +662,115 @@ TEST(ArenaScenarioRunnerTest, RenderProbeRejectsAliveSoldierWithFallenSubmittedB
   EXPECT_EQ(runner.report().issues.front().code,
             QStringLiteral("unexpected_fall_pose"));
   diagnostics.set_enabled(false);
+}
+
+TEST(ArenaScenarioRunnerTest, IdleReviewRequiresAnInvertedHandstandSupportedAtTheSeat) {
+  enum class Take {
+    Correct,
+    Upright,
+    Detached,
+    NoReturn
+  };
+  for (auto take : {Take::Correct, Take::Upright, Take::Detached, Take::NoReturn}) {
+    SCOPED_TRACE(static_cast<int>(take));
+    Engine::Core::World world;
+    auto scenario = minimal_definition();
+    scenario.groups.resize(1);
+    auto& rider = scenario.groups.front();
+    rider.count = 1;
+    rider.troop_type = Game::Units::TroopType::HorseArcher;
+    scenario.steps = {
+        {.command = Arena::ScenarioCommandKind::ReviewAmbientIdle,
+         .group = rider.name,
+         .ambient_idle = Animation::HumanoidAmbientIdle::RidingHandstand}};
+    scenario.expectations = {
+        {Arena::ArenaExpectationKind::NoUnexpectedFallPose, rider.name}};
+    Arena::ArenaScenarioRunner runner(world, make_entity_host(world), scenario);
+    ASSERT_TRUE(runner.start());
+    auto const id = runner.group_entities(rider.name).front();
+    world.ensure_render_snapshot();
+    auto snapshot = world.acquire_render_snapshot();
+    ASSERT_NE(snapshot, nullptr);
+    auto* actor =
+        snapshot->emplace<Render::Creature::HumanoidAnimationStateComponent>(id);
+    ASSERT_NE(actor, nullptr);
+    auto& diagnostics = Render::Profiling::CombatAnimationDiagnostics::instance();
+    diagnostics.set_enabled(true);
+    auto draw = [&](int frame, std::uint16_t clip, float up) {
+      diagnostics.begin_frame(frame);
+      Render::Profiling::SoldierAnimationDebugSample sample;
+      sample.animation_clip = clip;
+      sample.joint_sample_valid = true;
+      sample.submitted_body_pose_valid = true;
+      sample.submitted_body_up_y = up;
+      sample.pelvis_world = {2.0F, 1.6F, 3.0F};
+      sample.hand_l_world = {2.0F, 1.6F, take == Take::Detached ? 4.0F : 3.2F};
+      diagnostics.record_soldier_sample(id, sample);
+      runner.observe_rendered_frame(4.0);
+    };
+    draw(1, Animation::k_humanoid_riding_idle_bow_clip, 1.0F);
+    EXPECT_EQ(actor->ambient_idle.stage, Animation::HumanoidAmbientStage::BlendIn);
+    EXPECT_FLOAT_EQ(actor->ambient_idle.blend, 0.0F);
+    EXPECT_FALSE(world.has<Render::Creature::HumanoidAnimationStateComponent>(id));
+    draw(2,
+         Animation::k_humanoid_riding_handstand_bow_clip,
+         take == Take::Upright ? 1.0F : -1.0F);
+    if (take != Take::NoReturn) {
+      draw(3, Animation::k_humanoid_riding_idle_bow_clip, 1.0F);
+    }
+    diagnostics.set_enabled(false);
+    runner.update(1.0F);
+    EXPECT_EQ(runner.report().passed(), take == Take::Correct)
+        << runner.report().summary().toStdString();
+    if (take != Take::Correct) {
+      ASSERT_FALSE(runner.report().issues.empty());
+      EXPECT_EQ(runner.report().issues.front().code,
+                take == Take::Detached ? QStringLiteral("handstand_missed_saddle")
+                                       : QStringLiteral("idle_review_incomplete"));
+    }
+  }
+}
+
+TEST(ArenaScenarioRunnerTest, IdleReviewPrimesOnlyTheFirstSoldierInACompany) {
+  Engine::Core::World world;
+  auto scenario = minimal_definition();
+  scenario.groups.resize(1);
+  auto& group = scenario.groups.front();
+  group.count = 1;
+  group.individuals_per_unit = 3;
+  scenario.steps = {{.command = Arena::ScenarioCommandKind::ReviewAmbientIdle,
+                     .group = group.name,
+                     .ambient_idle = Animation::HumanoidAmbientIdle::SitDown}};
+  scenario.expectations.clear();
+  EXPECT_TRUE(Arena::scenario_needs_animation_diagnostics(scenario));
+  Arena::ArenaScenarioRunner runner(world, make_entity_host(world), scenario);
+  ASSERT_TRUE(runner.start());
+  auto const id = runner.group_entities(group.name).front();
+  world.ensure_render_snapshot();
+  auto snapshot = world.acquire_render_snapshot();
+  ASSERT_NE(snapshot, nullptr);
+  auto* company =
+      snapshot->emplace<Render::Humanoid::HumanoidInstanceStateComponent>(id);
+  ASSERT_NE(company, nullptr);
+  company->animation_states.resize(3);
+  auto& diagnostics = Render::Profiling::CombatAnimationDiagnostics::instance();
+  diagnostics.set_enabled(true);
+  diagnostics.begin_frame(1);
+  for (int i : {1, 0, 2}) {
+    Render::Profiling::SoldierAnimationDebugSample sample;
+    sample.soldier_index = i;
+    sample.animation_clip = Animation::k_humanoid_idle_clip;
+    sample.joint_sample_valid = true;
+    diagnostics.record_soldier_sample(id, sample);
+  }
+  runner.observe_rendered_frame(4.0);
+  diagnostics.set_enabled(false);
+  for (int i : {0, 1, 2}) {
+    auto const& idle = company->animation_states[i].ambient_idle;
+    EXPECT_EQ(idle.type,
+              i == 0 ? Animation::HumanoidAmbientIdle::SitDown
+                     : Animation::HumanoidAmbientIdle::None);
+  }
 }
 
 TEST(ArenaScenarioRunnerTest, RenderProbeAllowsAuthoredEvadeRollToTurnBodyOver) {

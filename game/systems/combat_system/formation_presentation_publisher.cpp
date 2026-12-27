@@ -15,6 +15,7 @@
 #include "../../core/ambient_session.h"
 #include "../../core/component.h"
 #include "../../core/world.h"
+#include "../../formation/army_formation_registry.h"
 #include "../../map/scatter/world_prop_clearance_index.h"
 #include "../../map/terrain_service.h"
 #include "../../units/spawn_type.h"
@@ -81,6 +82,7 @@ auto collect_damage_carriers(Engine::Core::Entity& entity,
 // What every company is published from in the same tick.
 struct Tick {
   LayoutCache& layouts;
+  const Game::Formation::ArmyFormationRegistry* formations;
   const CrowdBoard& crowd;
   const SurroundBoard& surrounds;
   const BoxField& props;
@@ -658,6 +660,15 @@ void publish_entity(Engine::Core::World& world,
   }
 
   auto const id = entity.get_id();
+  // Membership can change even when no soldier has moved. Publish it before
+  // the rest shortcut so the renderer never needs the live formation registry.
+  bool const in_formation =
+      tick.formations != nullptr &&
+      tick.formations->group_of(id) != Game::Formation::k_invalid_group;
+  if (presentation->in_army_formation != in_formation) {
+    presentation->in_army_formation = in_formation;
+    ++presentation->revision;
+  }
   auto const* attack = world.try_get<Engine::Core::AttackComponent>(id);
   auto const* target_ref = world.try_get<Engine::Core::AttackTargetComponent>(id);
   auto const* contact = world.try_get<Engine::Core::FormationContactComponent>(id);
@@ -780,7 +791,10 @@ void publish_formation_presentation(Engine::Core::World& world, float delta_time
   enlist_surrounders(world, layouts, surrounds);
   auto const props = Game::Map::shared_world_prop_clearance_index();
   standing.build(standing_grounds(world), k_standing_cell);
+  auto const* services = Game::Session::services_for_or_null(world);
   Tick const tick{.layouts = layouts,
+                  .formations =
+                      services != nullptr ? services->army_formations : nullptr,
                   .crowd = crowd,
                   .surrounds = surrounds,
                   .props = props->ground(),

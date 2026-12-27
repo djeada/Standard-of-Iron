@@ -374,6 +374,10 @@ TEST_F(HomeActivityTest, SpillIsRareSharesOneSlotAndCancelsCleanly) {
     const float phase = activity.gag(entity->get_id(), time);
     if (phase == 0.0F) {
       EXPECT_GE(time - last_start, 300.0F);
+      EXPECT_FALSE(activity.doorstep_plan(entity->get_id(), time).active());
+      EXPECT_FALSE(
+          activity.doorstep_plan(entity->get_id(), time + Spill::k_sequence_end)
+              .active());
       last_start = time;
       ++starts;
 
@@ -671,6 +675,36 @@ TEST_F(HomeActivityTest, DoorCurtainPartsOnlyAsSomeonePassesThrough) {
   EXPECT_TRUE(found);
 }
 
+TEST_F(HomeActivityTest, TenNeighboursLeaveAtDifferentTimesAndPaces) {
+  std::set<int> speeds;
+  std::set<int> delays;
+  int busiest = 0;
+  for (int tick = 0; tick < 2400; ++tick) {
+    const float time = static_cast<float>(tick) * 0.25F;
+    int departing = 0;
+    for (std::uint32_t i = 0; i < 10U; ++i) {
+      // These are distinct handles even though index XOR generation is
+      // identical. Buildings in reused slots must not share a schedule.
+      const auto id = Engine::Core::Handle::make(32U + i, i);
+      auto const visit = activity.doorstep_plan(id, time);
+      if (!visit.active() || visit.t >= visit.step_seconds()) {
+        continue;
+      }
+      ++departing;
+      speeds.insert(static_cast<int>(visit.walk_speed * 100.0F));
+      if (visit.residents == 2) {
+        delays.insert(static_cast<int>(visit.companion_delay * 10.0F));
+        const float second = time - visit.t + visit.companion_delay + 0.15F;
+        EXPECT_GT(activity.curtain_parting(id, second), 0.9F);
+      }
+    }
+    busiest = std::max(busiest, departing);
+  }
+  EXPECT_GT(speeds.size(), 8U);
+  EXPECT_GT(delays.size(), 1U);
+  EXPECT_LT(busiest, 5);
+}
+
 TEST_F(HomeActivityTest, ShuttersStandAtTheirOwnAnglesAndCloseForTheNight) {
   constexpr int k_houses = 64;
   int closed = 0;
@@ -771,6 +805,29 @@ TEST_F(HomeActivityTest, ResidentsStandOnTheStreetSideAndPairsFaceEachOther) {
   }
   EXPECT_TRUE(saw_pair);
   EXPECT_TRUE(saw_single);
+}
+
+TEST_F(HomeActivityTest, AConversationEndsWithATurnBackToTheDoor) {
+  for (float time = 0.0F; time < 3000.0F; time += 1.0F) {
+    auto const visit = activity.doorstep_plan(entity->get_id(), time);
+    if (!visit.active() || visit.activity != DoorstepActivity::Talk) {
+      continue;
+    }
+    const float leave =
+        time - visit.t + visit.duration - visit.step_seconds() - visit.companion_delay;
+    draw(leave - 0.01F);
+    ASSERT_FALSE(recorder.actors.empty());
+    const auto before = recorder.actors;
+    draw(leave + 0.01F);
+    ASSERT_EQ(recorder.actors.size(), before.size());
+    for (std::size_t n = 0; n < before.size(); ++n) {
+      auto const a = before[n].column(2).toVector3D().normalized();
+      auto const b = recorder.actors[n].column(2).toVector3D().normalized();
+      EXPECT_GT(QVector3D::dotProduct(a, b), 0.99F);
+    }
+    return;
+  }
+  FAIL() << "No pair of residents came out";
 }
 
 TEST_F(HomeActivityTest, DetailPropsSitOnTheHouseAndVaryBetweenHouses) {

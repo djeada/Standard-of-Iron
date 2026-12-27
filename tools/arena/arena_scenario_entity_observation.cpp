@@ -7,6 +7,7 @@
 #include "game/systems/combat_actions/weapon_trace_sampling.h"
 #include "game/systems/movement/command_service.h"
 #include "game/systems/rpg_combat_system/rpg_targeting.h"
+#include "render/creature/humanoid/runtime/instance_state.h"
 
 namespace Arena {
 
@@ -1518,6 +1519,73 @@ void ArenaScenarioRunner::Impl::observe_group_pair_proximity(const TraceFrame& f
   }
 }
 
+void ArenaScenarioRunner::Impl::observe_idle_review(
+    Engine::Core::EntityID entity_id,
+    const Render::Profiling::SoldierAnimationDebugSample& soldier) {
+  auto review = idle_reviews.find(entity_id);
+  if (review == idle_reviews.end() || soldier.soldier_index != 0 ||
+      !soldier.animation_clip || !soldier.joint_sample_valid) {
+    return;
+  }
+  if (review->action_clip == Animation::k_unmapped_clip) {
+    // The renderer carries its state from the last drawn snapshot to the next.
+    // Prime the gesture there, after observing the actor at rest. The next
+    // normal animation tick still checks eligibility and handles interruption.
+    auto snapshot = world.acquire_render_snapshot();
+    if (!snapshot) {
+      return;
+    }
+    auto* actor =
+        snapshot->try_get<Render::Creature::HumanoidAnimationStateComponent>(entity_id);
+    // In a company the first soldier performs while his neighbours remain free.
+    auto* company =
+        snapshot->try_get<Render::Humanoid::HumanoidInstanceStateComponent>(entity_id);
+    if (company != nullptr && company->animation_states.size() > 1) {
+      actor = &company->animation_states.front();
+    }
+    if (actor == nullptr ||
+        actor->ambient_idle.stage != Animation::HumanoidAmbientStage::Dormant ||
+        soldier.visual_state != Render::Profiling::SoldierVisualState::Idle) {
+      return;
+    }
+    auto const clip =
+        Animation::humanoid_ambient_clip(review->action, *soldier.animation_clip);
+    if (clip == *soldier.animation_clip) {
+      return;
+    }
+    review->seat = soldier.pelvis_world;
+    review->rest_clip = *soldier.animation_clip;
+    review->action_clip = clip;
+    auto& idle = actor->ambient_idle;
+    ++idle.play_count;
+    idle.type = review->action;
+    idle.stage = Animation::HumanoidAmbientStage::BlendIn;
+    idle.blend = idle.clip_phase = 0.0F;
+    return;
+  }
+
+  if (*soldier.animation_clip == review->action_clip) {
+    if (review->action == Animation::HumanoidAmbientIdle::RidingHandstand) {
+      if (soldier.submitted_body_up_y > -0.75F) {
+        return;
+      }
+      // The rein hand supports the rider where the pelvis sat before takeoff.
+      if ((soldier.hand_l_world - review->seat).length() > 0.40F) {
+        add_issue(
+            QStringLiteral("handstand_missed_saddle"),
+            QStringLiteral("The supporting hand left the saddle during inversion"),
+            entity_id);
+      }
+    }
+    review->played = true;
+  } else if (review->played && soldier.submitted_body_up_y >= k_default_fall_up_y &&
+             (*soldier.animation_clip == review->rest_clip ||
+              soldier.visual_state == Render::Profiling::SoldierVisualState::Walk ||
+              soldier.visual_state == Render::Profiling::SoldierVisualState::Run)) {
+    idle_reviews.erase(review);
+  }
+}
+
 void ArenaScenarioRunner::Impl::observe_soldiers(Engine::Core::EntityID entity_id,
                                                  const QString& group,
                                                  TraceFrame& frame) {
@@ -1645,6 +1713,9 @@ void ArenaScenarioRunner::Impl::observe_soldiers(Engine::Core::EntityID entity_i
     ++rendered_by_group[group];
     bool const culled =
         soldier.cull_reason != Render::Profiling::SoldierCullReason::None;
+    if (!culled && !idle_reviews.isEmpty()) {
+      observe_idle_review(entity_id, soldier);
+    }
     bool const observed_attack =
         soldier.visual_state == Render::Profiling::SoldierVisualState::Attack &&
         !culled;
@@ -1887,7 +1958,15 @@ void ArenaScenarioRunner::Impl::observe_soldiers(Engine::Core::EntityID entity_i
       if (expectation.kind == ArenaExpectationKind::NoUnexpectedFallPose && !culled) {
         float const minimum_up =
             expectation.threshold > 0.0F ? expectation.threshold : k_default_fall_up_y;
+        // A move order changes the base clip before the outgoing handstand
+        // has completely blended away. The rider must be upright again by
+        // the end of that blend.
+        if (soldier.animation_clip == Animation::k_humanoid_riding_handstand_clip ||
+            soldier.animation_clip == Animation::k_humanoid_riding_handstand_bow_clip) {
+          previous.handstand_until = elapsed + Animation::k_ambient_blend_out_duration;
+        }
         bool const legitimate_fall =
+            elapsed <= previous.handstand_until ||
             soldier.visual_state == Render::Profiling::SoldierVisualState::Dying ||
             soldier.visual_state == Render::Profiling::SoldierVisualState::Dead ||
             (soldier.visual_state ==

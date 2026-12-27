@@ -6,6 +6,7 @@
 #include <gtest/gtest.h>
 #include <limits>
 #include <string>
+#include <vector>
 
 #include "animation/attack_pose_manifest.h"
 #include "animation/bpat/bpat_format.h"
@@ -13,6 +14,7 @@
 #include "animation/clip_manifest.h"
 #include "game/core/component.h"
 #include "render/creature/horse/horse_motion.h"
+#include "render/creature/humanoid/asset/humanoid_manifest.h"
 #include "render/creature/humanoid/runtime/mounted_swordsman_pose.h"
 #include "render/creature/humanoid/schema/skeleton_schema.h"
 #include "render/creature/humanoid_clip_ids.h"
@@ -1058,6 +1060,67 @@ TEST(BpatRegistry, SwordHumanoidAmbientIdleStartsFromShieldReadyIdle) {
   }
 }
 
+TEST(BpatRegistry, FootGesturesReturnToTheSameRestPoseAndGrips) {
+  using Idle = Animation::HumanoidAmbientIdle;
+  using Render::Humanoid::BakeProfile;
+  for (auto profile :
+       {BakeProfile::Default, BakeProfile::SpearReady, BakeProfile::SwordReady}) {
+    auto const& recipe = Render::Humanoid::humanoid_bake_recipe(profile);
+    for (auto rest :
+         {Animation::k_humanoid_idle_clip, Animation::k_humanoid_idle_bow_rest_clip}) {
+      if (rest == Animation::k_humanoid_idle_bow_rest_clip &&
+          profile != BakeProfile::Default) {
+        continue;
+      }
+      std::vector<QMatrix4x4> rest_pose;
+      std::vector<QMatrix4x4> rest_grips;
+      recipe.bake_clip_frame(rest, 0U, rest_pose, &rest_grips);
+      for (auto idle : {Idle::SitDown,
+                        Idle::Jump,
+                        Idle::RaiseWeapon,
+                        Idle::ShiftWeight,
+                        Idle::Stretch,
+                        Idle::TapFoot,
+                        Idle::InspectWeapon,
+                        Idle::Sneeze}) {
+        auto const id = Animation::humanoid_ambient_clip(idle, rest);
+        if (rest == Animation::k_humanoid_idle_bow_rest_clip && idle != Idle::TapFoot &&
+            idle != Idle::Stretch && idle != Idle::InspectWeapon) {
+          EXPECT_EQ(id, rest);
+          continue;
+        }
+        ASSERT_NE(id, rest);
+        ASSERT_LT(id, recipe.clips.size());
+        auto const& clip = recipe.clips[id];
+        SCOPED_TRACE(std::string(clip.name));
+        EXPECT_EQ(Animation::humanoid_traversal_move(id),
+                  Animation::TraversalMove::None);
+        EXPECT_FALSE(clip.loops);
+        EXPECT_EQ(clip.supplies_ground_contact, idle != Idle::Jump);
+        bool changed = false;
+        for (std::uint32_t frame = 0U; frame < clip.frame_count; ++frame) {
+          std::vector<QMatrix4x4> pose;
+          std::vector<QMatrix4x4> grips;
+          recipe.bake_clip_frame(id, frame, pose, &grips);
+          if (frame == 0U || frame + 1U == clip.frame_count) {
+            EXPECT_EQ(pose, rest_pose);
+            EXPECT_EQ(grips, rest_grips);
+          }
+          changed |= pose != rest_pose;
+          ASSERT_EQ(grips.size(), recipe.sockets.size());
+          for (std::size_t i = 0; i < grips.size(); ++i) {
+            auto const& socket = recipe.sockets[i];
+            if (socket.name == "grip_l" || socket.name == "grip_r") {
+              EXPECT_EQ(grips[i].column(3), pose[socket.anchor_bone].column(3));
+            }
+          }
+        }
+        EXPECT_TRUE(changed);
+      }
+    }
+  }
+}
+
 TEST(BpatRegistry, HumanoidIdleClipBreathesAndLoopsSeamlessly) {
   auto const root = TestAssets::find_creature_assets_dir("humanoid.bpat");
   if (root.empty()) {
@@ -1218,6 +1281,8 @@ TEST(BpatRegistry, RidingClipsKeepTheBootsOutsideTheHorseAndBendBothLegs) {
     if (!clip.name.starts_with("riding_")) {
       continue;
     }
+    bool const handstand = i == Animation::k_humanoid_riding_handstand_clip ||
+                           i == Animation::k_humanoid_riding_handstand_bow_clip;
     ++checked;
     for (std::uint32_t frame = 0; frame < clip.frame_count; ++frame) {
       SCOPED_TRACE(::testing::Message() << clip.name << " frame " << frame);
@@ -1236,11 +1301,22 @@ TEST(BpatRegistry, RidingClipsKeepTheBootsOutsideTheHorseAndBendBothLegs) {
         const auto knee = point(left ? HumanoidBone::KneeL : HumanoidBone::KneeR);
         const auto foot = point(left ? HumanoidBone::FootL : HumanoidBone::FootR);
         const float side = left ? -1.0F : 1.0F;
-        EXPECT_GT(side * foot.x(), half_span);
-        EXPECT_GT(side * knee.x(), half_span);
-        EXPECT_GT(knee.z(), foot.z());
-        EXPECT_GT(hip.y() - knee.y(), 0.24F);
-        EXPECT_GT(knee.y() - foot.y(), 0.35F);
+        // A handstand takes the legs over the saddle. The rider must
+        // clear the flanks on both the way up and the way back down.
+        if (!handstand || foot.y() < 0.0F) {
+          EXPECT_GT(side * foot.x(), half_span);
+        }
+        if (!handstand || knee.y() < 0.0F) {
+          EXPECT_GT(side * knee.x(), half_span);
+        }
+        if (!handstand) {
+          EXPECT_GT(knee.z(), foot.z());
+          EXPECT_GT(hip.y() - knee.y(), 0.24F);
+          EXPECT_GT(knee.y() - foot.y(), 0.35F);
+        } else if (frame == clip.frame_count / 2U) {
+          EXPECT_GT(foot.y(), knee.y());
+          EXPECT_GT(knee.y(), hip.y());
+        }
         EXPECT_NEAR((knee - hip).length(), HumanProportions::UPPER_LEG_LEN, 0.001F);
         EXPECT_NEAR((foot - knee).length(), HumanProportions::LOWER_LEG_LEN, 0.001F);
       }

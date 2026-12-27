@@ -32,6 +32,50 @@ auto build_settlement_life_definitions() -> std::vector<ArenaScenarioDefinition>
   std::vector<ArenaScenarioDefinition> result;
 
   {
+    auto s = definition(QString::fromLatin1(k_idle_village_review_id),
+                        QStringLiteral("Ten Homes on One Street"),
+                        QStringLiteral("Compare doorstep visitors across ten homes, "
+                                       "then watch ten nearby townsfolk choose their "
+                                       "own errands and pauses."),
+                        60.0F,
+                        {44.0F, 35.0F, 0.0F});
+    s.camera_focus = QVector3D(0.0F, 0.5F, 0.0F);
+    s.arena_floor_half_extent = 34.0F;
+    s.select_spawned_units = false;
+    s.suppress_spawn_anchor = true;
+    s.suppress_ui_overlays = true;
+    s.suppress_procedural_props = true;
+    s.graphics_quality = Render::GraphicsQuality::Ultra;
+    s.roads = {street({-30.0F, 0.0F, 1.0F}, {30.0F, 0.0F, 1.0F}, 3.0F)};
+    const QString homes = QStringLiteral("homes");
+    const QString people = QStringLiteral("townsfolk");
+    s.groups = {building(homes,
+                         Game::Units::SpawnType::Home,
+                         Nation::RomanRepublic,
+                         1,
+                         10,
+                         {0.0F, 0.0F, -3.5F},
+                         {5.4F, 0.0F, 0.0F}),
+                residents(people,
+                          Nation::RomanRepublic,
+                          1,
+                          10,
+                          {0.0F, 0.0F, 3.0F},
+                          {1.8F, 0.0F, 0.0F},
+                          8.0F)};
+    auto closeup = at(20.0F, Command::SetCamera);
+    closeup.camera_distance = 17.0F;
+    closeup.camera_angle = 24.0F;
+    closeup.camera_yaw = 10.0F;
+    s.steps = {closeup};
+    add_settlement_acceptance(s, {homes, people});
+    s.expectations.push_back(expectation(Expect::GroupIsRendered, people));
+    s.expectations.push_back(expectation(Expect::MovementAnimationObserved, people));
+    s.expectations.push_back(expectation(Expect::NoBodyPoseSnap, people));
+    result.push_back(std::move(s));
+  }
+
+  {
     auto s = definition(QStringLiteral("roman_pasture_gate"),
                         QStringLiteral("Roman Pasture Gate"),
                         QStringLiteral("A patrol comes home through the pasture gate "

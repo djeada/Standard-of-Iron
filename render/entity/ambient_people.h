@@ -18,7 +18,6 @@ class ISubmitter;
 enum class AmbientRole : std::uint8_t {
   Stand,
   Weave,
-  Squat,
   Kneel,
   Haggle,
   Stroll,

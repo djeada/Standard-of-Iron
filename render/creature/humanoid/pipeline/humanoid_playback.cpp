@@ -178,8 +178,12 @@ auto humanoid_bpat_playback_for_anim(Render::Creature::ArchetypeId archetype_id,
 
   if (clip_id != base_clip_id &&
       !blob->clip_is_variant_of(base_clip_id, clip_id, clip_variant)) {
-    clip_variant = 0U;
     clip_id = base_clip_id;
+  } else if (clip_variant == 0U &&
+             anim.ambient_idle_type != Animation::HumanoidAmbientIdle::None &&
+             (state == Animation::StateId::Idle ||
+              state == Animation::StateId::RidingIdle)) {
+    clip_id = Animation::humanoid_ambient_clip(anim.ambient_idle_type, base_clip_id);
   }
   if (clip_id >= blob->clip_count()) {
     return std::nullopt;

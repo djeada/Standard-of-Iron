@@ -4,7 +4,6 @@
 #include <array>
 #include <cmath>
 #include <numbers>
-#include <span>
 
 namespace Animation {
 
@@ -15,15 +14,6 @@ namespace {
   return t * t * (3.0F - 2.0F * t);
 }
 
-[[nodiscard]] auto hash_to_unit(std::uint32_t x) noexcept -> float {
-  x ^= x >> 16U;
-  x *= 0x7feb352dU;
-  x ^= x >> 15U;
-  x *= 0x846ca68bU;
-  x ^= x >> 16U;
-  return static_cast<float>(x & 0x7FFFFFU) / static_cast<float>(0x7FFFFFU);
-}
-
 [[nodiscard]] auto hash_u32(std::uint32_t x) noexcept -> std::uint32_t {
   x ^= x >> 16U;
   x *= 0x7feb352dU;
@@ -31,6 +21,10 @@ namespace {
   x *= 0x846ca68bU;
   x ^= x >> 16U;
   return x;
+}
+
+[[nodiscard]] auto hash_to_unit(std::uint32_t x) noexcept -> float {
+  return static_cast<float>(hash_u32(x) & 0x7FFFFFU) / static_cast<float>(0x7FFFFFU);
 }
 
 [[nodiscard]] auto
@@ -44,54 +38,93 @@ plateau01(float phase, float enter_end, float exit_start) noexcept -> float {
   return smooth01((1.0F - phase) / (1.0F - exit_start));
 }
 
-[[nodiscard]] auto
-ambient_catalog(bool mounted) noexcept -> std::span<const HumanoidAmbientIdle> {
-  static constexpr std::array<HumanoidAmbientIdle, 4> k_infantry{
-      HumanoidAmbientIdle::SitDown,
-      HumanoidAmbientIdle::Jump,
-      HumanoidAmbientIdle::RaiseWeapon,
-      HumanoidAmbientIdle::ShiftWeight};
-  static constexpr std::array<HumanoidAmbientIdle, 2> k_mounted{
-      HumanoidAmbientIdle::RaiseWeapon, HumanoidAmbientIdle::ShiftWeight};
-  return mounted ? std::span<const HumanoidAmbientIdle>{k_mounted}
-                 : std::span<const HumanoidAmbientIdle>{k_infantry};
+using Idle = HumanoidAmbientIdle;
+using Role = HumanoidAmbientRole;
+
+// Each person has a different starting point. Shuffle the remaining gestures
+// each round, keeping the rarest one in a fixed slot so it stays well spaced.
+template <std::size_t N>
+auto next_gesture(std::array<Idle, N> choices,
+                  std::uint32_t seed,
+                  std::uint32_t play_count) noexcept -> Idle {
+  auto const offset = hash_u32(seed ^ 0xB5297A4DU) % N;
+  auto const index = offset + play_count;
+  auto roll = hash_u32(seed ^ (static_cast<std::uint32_t>(index / N) * 0x9E3779B9U));
+  for (std::size_t i = N - 1; i > 1; --i) {
+    std::swap(choices[i], choices[1 + roll % i]);
+    roll = hash_u32(roll);
+  }
+  return choices[index % N];
 }
 
-[[nodiscard]] auto pick_ambient_type(std::uint32_t seed,
-                                     std::uint32_t play_count,
-                                     bool mounted) noexcept -> HumanoidAmbientIdle {
-  auto const catalog = ambient_catalog(mounted);
-  std::uint32_t const first_index = hash_u32(seed ^ 0xB5297A4DU);
-  auto const index =
-      (static_cast<std::size_t>(first_index) + play_count) % catalog.size();
-  return catalog[index];
+auto pick_ambient_type(const HumanoidAmbientTickInputs& inputs,
+                       const HumanoidAmbientRuntimeState& state) noexcept -> Idle {
+  auto const seed = inputs.seed;
+  auto const count = state.play_count;
+  if (inputs.mounted) {
+    // At most one handstand in four performances, even in a long encampment.
+    return (hash_u32(seed) + count) % 4U == 0U ? Idle::RidingHandstand
+                                               : Idle::RidingBalance;
+  }
+  switch (inputs.role) {
+  case Role::Infantry:
+    return next_gesture(std::array{Idle::Jump,
+                                   Idle::SitDown,
+                                   Idle::RaiseWeapon,
+                                   Idle::ShiftWeight,
+                                   Idle::InspectWeapon,
+                                   Idle::Stretch,
+                                   Idle::TapFoot},
+                        seed,
+                        count);
+  case Role::Archer:
+    return next_gesture(
+        std::array{Idle::InspectWeapon, Idle::Stretch, Idle::TapFoot}, seed, count);
+  case Role::Civilian:
+    return next_gesture(
+        std::array{Idle::Sneeze, Idle::ShiftWeight, Idle::TapFoot, Idle::Stretch},
+        seed,
+        count);
+  case Role::Support:
+    return next_gesture(
+        std::array{Idle::Stretch, Idle::ShiftWeight, Idle::TapFoot}, seed, count);
+  }
+  return Idle::None;
 }
 
-[[nodiscard]] auto roll_cooldown(std::uint32_t seed,
-                                 std::uint32_t play_count) noexcept -> float {
-  return k_ambient_cooldown_min +
-         hash_to_unit(seed ^ (play_count * 0x85EBCA6BU) ^ 0x1D3C9F5BU) *
-             k_ambient_cooldown_range;
+auto roll_cooldown(const HumanoidAmbientTickInputs& inputs,
+                   std::uint32_t play_count) noexcept -> float {
+  float const roll =
+      hash_to_unit(inputs.seed ^ (play_count * 0x85EBCA6BU) ^ 0x1D3C9F5BU);
+  if (inputs.mounted) {
+    return play_count == 0U ? 24.0F + roll * 80.0F : 65.0F + roll * 80.0F;
+  }
+  if (inputs.role == Role::Civilian) {
+    return play_count == 0U ? roll * 8.0F : 5.0F + roll * 11.0F;
+  }
+  return play_count == 0U ? roll * k_ambient_initial_spread
+                          : k_ambient_cooldown_min + roll * k_ambient_cooldown_range;
 }
 
 [[nodiscard]] auto advance_ambient_state(
     const HumanoidAmbientTickInputs& inputs) noexcept -> HumanoidAmbientRuntimeState {
   HumanoidAmbientRuntimeState state = inputs.previous;
+  if (inputs.sample_time < state.last_sample_time) {
+    state = {};
+  }
   float const dt = state.initialized
                        ? std::clamp(inputs.sample_time - state.last_sample_time,
                                     0.0F,
                                     k_ambient_max_step)
                        : 0.0F;
   if (!state.initialized) {
-
-    state.cooldown = hash_to_unit(inputs.seed ^ 0x7A3B19C5U) * k_ambient_initial_spread;
+    state.cooldown = roll_cooldown(inputs, 0U);
     state.initialized = true;
   }
   state.last_sample_time = inputs.sample_time;
 
-  if (!inputs.eligible && state.stage != HumanoidAmbientStage::Dormant &&
-      state.stage != HumanoidAmbientStage::BlendOut) {
-    state.stage = HumanoidAmbientStage::BlendOut;
+  if (!inputs.eligible && state.stage != HumanoidAmbientStage::Dormant) {
+    state.stage = HumanoidAmbientStage::Interrupted;
   }
 
   switch (state.stage) {
@@ -99,11 +132,17 @@ ambient_catalog(bool mounted) noexcept -> std::span<const HumanoidAmbientIdle> {
     state.blend = 0.0F;
     state.clip_phase = 0.0F;
     state.type = HumanoidAmbientIdle::None;
+    // A long march must not run down everyone's timer and start a whole
+    // column together five seconds after it stops. Residents make shorter
+    // stops, so give them time to look around even on a short errand.
+    float const settle =
+        inputs.role == Role::Civilian ? 0.9F : k_ambient_min_idle_duration;
+    if (!inputs.eligible || inputs.idle_duration < settle) {
+      break;
+    }
     state.cooldown = std::max(0.0F, state.cooldown - dt);
-    bool const may_start = inputs.eligible && state.cooldown <= 0.0F &&
-                           inputs.idle_duration >= k_ambient_min_idle_duration;
-    if (may_start) {
-      state.type = pick_ambient_type(inputs.seed, state.play_count, inputs.mounted);
+    if (state.cooldown <= 0.0F) {
+      state.type = pick_ambient_type(inputs, state);
       state.stage = HumanoidAmbientStage::BlendIn;
       state.play_count += 1U;
     }
@@ -128,6 +167,13 @@ ambient_catalog(bool mounted) noexcept -> std::span<const HumanoidAmbientIdle> {
     }
     break;
   }
+  case HumanoidAmbientStage::Interrupted:
+    // A one-frame order can finish before the fade. Do not redisplay the
+    // cancelled gesture on re-entering the rest pose.
+    if (inputs.eligible) {
+      state.blend = 0.0F;
+    }
+    [[fallthrough]];
   case HumanoidAmbientStage::BlendOut: {
     state.blend = std::max(0.0F, state.blend - dt / k_ambient_blend_out_duration);
     state.clip_phase = std::min(1.0F, state.clip_phase + dt / k_ambient_clip_duration);
@@ -135,7 +181,7 @@ ambient_catalog(bool mounted) noexcept -> std::span<const HumanoidAmbientIdle> {
       state.stage = HumanoidAmbientStage::Dormant;
       state.type = HumanoidAmbientIdle::None;
       state.clip_phase = 0.0F;
-      state.cooldown = roll_cooldown(inputs.seed, state.play_count);
+      state.cooldown = roll_cooldown(inputs, state.play_count);
     }
     break;
   }
@@ -186,19 +232,18 @@ auto resolve_humanoid_ambient_tick(const HumanoidAmbientTickInputs& inputs) noex
 auto humanoid_ambient_eligible(const HumanoidAmbientSelectionInputs& inputs) noexcept
     -> bool {
 
-  return !inputs.mounted && !inputs.has_locomotion && !inputs.attacking &&
-         !inputs.in_hold_mode && !inputs.guarding && !inputs.exiting_guard &&
-         !inputs.constructing && !inputs.healing && !inputs.hit_reacting &&
-         !inputs.dying && !inputs.dead && !inputs.routing;
+  return !inputs.has_orders && !inputs.in_formation && !inputs.scripted &&
+         !inputs.has_locomotion && !inputs.attacking && !inputs.in_hold_mode &&
+         !inputs.guarding && !inputs.exiting_guard && !inputs.constructing &&
+         !inputs.healing && !inputs.hit_reacting && !inputs.dying && !inputs.dead &&
+         !inputs.routing;
 }
 
 auto resolve_humanoid_ambient_selection(
     const HumanoidAmbientSelectionInputs& inputs) noexcept
     -> HumanoidAmbientTickSample {
-  HumanoidAmbientTickSample scripted{};
-  scripted.state = inputs.ambient_state;
-
   if (inputs.flag_rally_active) {
+    HumanoidAmbientTickSample scripted{};
     scripted.sample = {
         .active = true,
         .type = HumanoidAmbientIdle::PlantFlag,
@@ -213,6 +258,7 @@ auto resolve_humanoid_ambient_selection(
       .sample_time = inputs.sample_time,
       .eligible = humanoid_ambient_eligible(inputs),
       .mounted = inputs.mounted,
+      .role = inputs.role,
       .seed = inputs.seed,
       .idle_duration = inputs.idle_duration,
   });
@@ -221,7 +267,8 @@ auto resolve_humanoid_ambient_selection(
 auto resolve_humanoid_ambient_pose(const HumanoidAmbientPoseInputs& inputs) noexcept
     -> HumanoidAmbientPoseSample {
   float const phase = std::clamp(inputs.phase, 0.0F, 1.0F);
-  if (inputs.type == HumanoidAmbientIdle::None) {
+  if (inputs.type == Idle::None || phase <= 0.0F ||
+      (phase >= 1.0F && inputs.type != Idle::PlantFlag)) {
     return {};
   }
 
@@ -256,14 +303,18 @@ auto resolve_humanoid_ambient_pose(const HumanoidAmbientPoseInputs& inputs) noex
     break;
   }
   case HumanoidAmbientIdle::TapFoot: {
-    constexpr float k_tap_frequency_multiplier = 6.0F;
-    float const tap_phase = std::fmod(phase * k_tap_frequency_multiplier, 1.0F);
-    float const tap_lift = (tap_phase < 0.3F)
-                               ? std::sin(tap_phase / 0.3F * std::numbers::pi_v<float>)
-                               : 0.0F;
-    float const tap_amount = tap_lift * intensity * 0.03F;
-    sample.foot_r_y_delta += tap_amount;
-    sample.knee_r_y_delta += tap_amount * 0.3F;
+    // Two quick taps and one late beat, with his weight on the other leg.
+    auto const tap = [phase](float start) {
+      return plateau01((phase - start) / 0.115F, 0.42F, 0.48F);
+    };
+    float const amount = 0.043F * (tap(0.20F) + tap(0.36F) + tap(0.66F));
+    float const shift = plateau01(phase, 0.20F, 0.78F);
+    sample.pelvis_x_delta = -0.043F * shift;
+    sample.neck_x_delta = -0.02F * shift;
+    sample.head_y_delta = -0.3F * amount;
+    sample.foot_r_y_delta = amount;
+    sample.knee_r_y_delta = amount * 0.6F;
+    sample.knee_r_z_delta = amount * 1.2F;
     break;
   }
   case HumanoidAmbientIdle::ShiftWeight: {
@@ -327,17 +378,67 @@ auto resolve_humanoid_ambient_pose(const HumanoidAmbientPoseInputs& inputs) noex
     sample.head_z_delta -= raise_intensity * 0.035F;
     break;
   }
+  case Idle::Stretch: {
+    // Roll the shoulders back, reaching a little higher on the second side.
+    float const reach = plateau01(phase, 0.34F, 0.68F);
+    float const side = std::sin(phase * 2.0F * std::numbers::pi_v<float>) * reach;
+    sample.shoulder_l_y_delta = 0.042F * reach - 0.025F * side;
+    sample.shoulder_r_y_delta = 0.042F * reach + 0.025F * side;
+    sample.neck_x_delta = 0.045F * side;
+    sample.head_x_delta = 0.065F * side;
+    sample.head_z_delta = -0.055F * reach;
+    sample.elbow_l_x_delta = -0.095F * reach;
+    sample.elbow_r_x_delta = 0.095F * reach;
+    sample.hand_l_y_delta = 0.12F * reach - 0.05F * side;
+    sample.hand_r_y_delta = 0.12F * reach + 0.05F * side;
+    break;
+  }
+  case Idle::InspectWeapon: {
+    float const lift = plateau01(phase, 0.32F, 0.72F);
+    float const glance = plateau01(phase, 0.43F, 0.65F);
+    sample.hand_r_y_delta = 0.17F * lift;
+    sample.hand_r_x_delta = -0.072F * lift;
+    sample.hand_r_z_delta = 0.065F * glance;
+    sample.elbow_r_y_delta = 0.085F * lift;
+    sample.elbow_r_x_delta = 0.045F * lift;
+    sample.head_x_delta = 0.035F * glance;
+    sample.head_z_delta = 0.053F * glance;
+    sample.neck_z_delta = 0.024F * glance;
+    break;
+  }
+  case Idle::Sneeze: {
+    // An intake of breath, a quick double sneeze into the crook of the
+    // elbow, then a slower recovery.
+    float const cover = plateau01(phase, 0.34F, 0.69F);
+    auto const pulse = [phase](float start, float length) {
+      return plateau01((phase - start) / length, 0.35F, 0.39F);
+    };
+    float const sneeze = pulse(0.32F, 0.22F) + 0.6F * pulse(0.56F, 0.20F);
+    float const lean = 0.12F * sneeze - 0.035F * pulse(0.06F, 0.32F);
+    sample.neck_z_delta = lean;
+    sample.head_z_delta = lean + 0.04F * sneeze;
+    sample.head_y_delta = -0.06F * sneeze;
+    sample.shoulder_l_z_delta = lean;
+    sample.shoulder_r_z_delta = lean;
+    sample.hand_r_x_delta = -0.29F * cover;
+    sample.hand_r_y_delta = 0.34F * cover;
+    sample.hand_r_z_delta = 0.08F * cover + lean;
+    sample.elbow_r_y_delta = 0.22F * cover;
+    sample.elbow_r_z_delta = 0.22F * cover + lean;
+    sample.hand_l_x_delta = -0.07F * sneeze;
+    break;
+  }
+  case Idle::RidingBalance:
+  case Idle::RidingHandstand:
+    // These are authored relative to the rider's seat in the riding baker.
+    break;
   case HumanoidAmbientIdle::Jump: {
-    float const prep_crouch =
-        (phase < 0.34F) ? std::sin((phase / 0.34F) * std::numbers::pi_v<float>) : 0.0F;
-    float const landing_crouch =
-        (phase > 0.58F && phase < 0.90F)
-            ? std::sin(((phase - 0.58F) / 0.32F) * std::numbers::pi_v<float>)
-            : 0.0F;
-    float const air =
-        (phase > 0.26F && phase < 0.66F)
-            ? std::sin(((phase - 0.26F) / 0.40F) * std::numbers::pi_v<float>)
-            : 0.0F;
+    // Take off and touch down with straightening legs. The flight lasts
+    // just under half a second on the three-second action clock.
+    float const prep_crouch = plateau01((phase - 0.16F) / 0.22F, 0.60F, 0.68F);
+    float const landing_crouch = plateau01((phase - 0.54F) / 0.25F, 0.25F, 0.32F);
+    float const flight = std::clamp((phase - 0.38F) / 0.16F, 0.0F, 1.0F);
+    float const air = 4.0F * flight * (1.0F - flight);
     float const airborne_scale = inputs.airborne ? 1.0F : 0.45F;
     float const crouch_amount = prep_crouch * 0.75F + landing_crouch;
     float const torso_lift = air * (0.020F + 0.140F * airborne_scale) -

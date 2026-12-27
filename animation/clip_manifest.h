@@ -57,7 +57,12 @@ enum class HumanoidAmbientIdle : std::uint8_t {
   BendKnee,
   RaiseWeapon,
   Jump,
-  PlantFlag
+  PlantFlag,
+  Stretch,
+  InspectWeapon,
+  Sneeze,
+  RidingHandstand,
+  RidingBalance,
 };
 
 enum class HumanoidConstructionRole : std::uint8_t {
@@ -338,9 +343,28 @@ inline constexpr std::uint16_t k_humanoid_astride_idle_bow_clip = 117U;
 inline constexpr std::uint16_t k_humanoid_astride_gallop_bow_clip = 118U;
 
 inline constexpr std::uint16_t k_humanoid_traversal_first_clip = 119U;
-inline constexpr std::uint16_t k_humanoid_clip_count = 130U;
-static_assert(k_humanoid_clip_count - k_humanoid_traversal_first_clip ==
+inline constexpr std::uint16_t k_humanoid_traversal_end_clip = 130U;
+static_assert(k_humanoid_traversal_end_clip - k_humanoid_traversal_first_clip ==
               static_cast<std::uint16_t>(TraversalMove::Count) - 1U);
+
+// These are explicit clips. Keeping them after traversal preserves the existing
+// clip IDs, including the contiguous variants of the original idle.
+inline constexpr std::uint16_t k_humanoid_riding_handstand_clip = 130U;
+inline constexpr std::uint16_t k_humanoid_riding_balance_clip = 131U;
+inline constexpr std::uint16_t k_humanoid_riding_handstand_bow_clip = 132U;
+inline constexpr std::uint16_t k_humanoid_riding_balance_bow_clip = 133U;
+inline constexpr std::uint16_t k_humanoid_idle_stretch_clip = 134U;
+inline constexpr std::uint16_t k_humanoid_idle_tap_clip = 135U;
+inline constexpr std::uint16_t k_humanoid_idle_inspect_clip = 136U;
+inline constexpr std::uint16_t k_humanoid_idle_sneeze_clip = 137U;
+inline constexpr std::uint16_t k_humanoid_idle_stretch_bow_clip = 138U;
+inline constexpr std::uint16_t k_humanoid_idle_tap_bow_clip = 139U;
+inline constexpr std::uint16_t k_humanoid_idle_inspect_bow_clip = 140U;
+inline constexpr std::uint16_t k_humanoid_clip_count = 141U;
+
+[[nodiscard]] auto
+humanoid_ambient_clip(HumanoidAmbientIdle idle,
+                      std::uint16_t rest_clip) noexcept -> std::uint16_t;
 
 [[nodiscard]] constexpr auto
 is_humanoid_bow_shot_clip(std::uint16_t clip) noexcept -> bool {
@@ -360,7 +384,7 @@ humanoid_traversal_clip(TraversalMove move) noexcept -> std::uint16_t {
 
 [[nodiscard]] constexpr auto
 humanoid_traversal_move(std::uint16_t clip) noexcept -> TraversalMove {
-  return clip >= k_humanoid_traversal_first_clip && clip < k_humanoid_clip_count
+  return clip >= k_humanoid_traversal_first_clip && clip < k_humanoid_traversal_end_clip
              ? static_cast<TraversalMove>(clip - k_humanoid_traversal_first_clip + 1U)
              : TraversalMove::None;
 }

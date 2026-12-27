@@ -36,6 +36,11 @@ auto expectation_reads_soldier_samples(ArenaExpectationKind kind) noexcept -> bo
 auto scenario_needs_animation_diagnostics(const ArenaScenarioDefinition& definition)
     -> bool {
   return definition.collect_animation_diagnostics ||
+         std::any_of(definition.steps.begin(),
+                     definition.steps.end(),
+                     [](const ArenaScenarioStep& step) {
+                       return step.command == ScenarioCommandKind::ReviewAmbientIdle;
+                     }) ||
          std::any_of(definition.expectations.begin(),
                      definition.expectations.end(),
                      [](const ArenaExpectation& expectation) {

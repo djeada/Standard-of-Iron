@@ -142,8 +142,6 @@ enum class SettlementErrandRole : std::uint8_t {
   Labour = 1,
 };
 
-inline constexpr float k_settlement_labour_cycles_per_second = 1.15F;
-
 class SettlementResidentComponent {
 public:
   SettlementResidentComponent() = default;

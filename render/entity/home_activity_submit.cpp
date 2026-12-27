@@ -10,6 +10,7 @@
 #include <string>
 
 #include "animation/clip_manifest.h"
+#include "animation/showcase_pose_manifest.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/ownership_constants.h"
 #include "game/core/world.h"
@@ -33,10 +34,6 @@ namespace {
 constexpr auto mix = ambient_hash;
 constexpr float k_pi = 3.14159265F;
 constexpr float k_tau = 6.2831853F;
-
-auto low32(std::uint64_t id) -> std::uint32_t {
-  return static_cast<std::uint32_t>(id) ^ static_cast<std::uint32_t>(id >> 32U);
-}
 
 auto roll(std::uint32_t seed, std::uint32_t salt) -> float {
   return static_cast<float>(mix(seed ^ (salt * 0x9e3779b9U)) & 0xffffU) / 65536.0F;
@@ -130,13 +127,48 @@ void blend_from(ResidentPose& pose, std::uint16_t clip, float phase, float elaps
   pose.blend_weight = 1.0F - resident_smooth(elapsed / k_resident_blend_seconds);
 }
 
+void gesture(ResidentPose& pose, std::uint16_t clip, float elapsed, float duration) {
+  const float edge = std::min(elapsed, duration - elapsed);
+  if (edge > 0.0F) {
+    pose.blend_clip = clip;
+    pose.blend_phase = elapsed / duration;
+    pose.blend_weight = resident_smooth(edge / k_resident_blend_seconds);
+  }
+}
+
+void converse(ResidentPose& pose, const DoorstepVisit& visit, int resident) {
+  using Move = Animation::HumanoidShowcaseMove;
+  // Both residents use the same clock, starting after the second one turns.
+  const float approach =
+      visit.step_seconds() + visit.companion_delay + k_resident_turn_seconds;
+  const float together = visit.t - approach;
+  const float available = visit.duration - 2.0F * approach;
+  if (together <= 0.0F || together >= available) {
+    return;
+  }
+  const float seconds = 4.1F + 1.6F * roll(visit.seed, 11U);
+  const int turn = static_cast<int>(together / seconds);
+  const bool speaks = (turn % 2) == resident;
+  const float choice = roll(visit.seed, 12U + static_cast<std::uint32_t>(turn));
+  const auto move = speaks ? (choice < 0.75F ? Move::GestureTalk : Move::GestureOpen)
+                           : (choice < 0.65F ? Move::GestureNod : Move::GestureShrug);
+  const float start = static_cast<float>(turn) * seconds + (speaks ? 0.0F : 1.5F);
+  const float duration = Animation::humanoid_showcase_move_duration(move);
+  if (start + duration <= available) {
+    gesture(pose,
+            Animation::humanoid_showcase_clip(static_cast<std::uint8_t>(move)),
+            together - start,
+            duration);
+  }
+}
+
 auto resident_pose(const DrawContext& ctx,
                    const DoorFrame& frame,
                    const DoorstepVisit& visit,
                    int r,
                    std::uint32_t seed) -> ResidentPose {
   ResidentPose pose;
-  const float delay = r == 0 ? 0.0F : Doorstep::k_companion_delay;
+  const float delay = r == 0 ? 0.0F : visit.companion_delay;
   const float t = visit.t - delay;
   const float duration = visit.duration - (2.0F * delay);
   if (t < 0.0F || t >= duration) {
@@ -147,9 +179,9 @@ auto resident_pose(const DrawContext& ctx,
   const float lateral =
       visit.residents > 1 ? visit.lateral + (r == 0 ? -0.55F : 0.55F) : visit.lateral;
   const float time = ctx.animation_time;
-  const float idle_rate = 0.24F + (0.10F * roll(seed, 11U));
   const float breath_rate = 1.0F / (7.0F + (2.0F * roll(seed, 15U)));
   const float idle_phase = roll(seed, 12U);
+  const float first_step = roll(seed ^ visit.seed, 18U);
 
   auto along = [&](float out, float across) {
     return frame.doorstep + (frame.outward * out) + (frame.lateral * across);
@@ -170,49 +202,47 @@ auto resident_pose(const DrawContext& ctx,
     pose.yaw = yaw_of(heading);
     pose.clip = Animation::k_humanoid_walk_clip;
 
-    pose.phase = cycles * s;
+    pose.phase = first_step + cycles * s;
     pose.position = ground(ctx, pose.position, visit.out_metres * s);
     return pose;
   }
-  if (t >= duration - step) {
-    const float back = t - (duration - step);
-    const float s = 1.0F - (back / step);
-    pose.position = path(s);
-    const float settled_yaw =
-        yaw_of(frame.outward) + ((roll(seed, 13U) - 0.5F) * 60.0F);
-    pose.yaw =
-        resident_turn(settled_yaw, yaw_of(-heading), back / k_resident_turn_seconds);
-    pose.clip = Animation::k_humanoid_walk_clip;
-    pose.phase = cycles * (1.0F - s);
-    blend_from(pose, Animation::k_humanoid_idle_clip, time * breath_rate, back);
-    pose.position = ground(ctx, pose.position, visit.out_metres * s);
-    return pose;
-  }
-
-  const float busy = t - step;
   const float busy_end = duration - (2.0F * step);
+  const float busy = std::min(t - step, busy_end);
   pose.position = ground(ctx, settle, visit.out_metres);
 
   const float turn = (roll(seed, 13U) - 0.5F) * 60.0F;
   pose.yaw = yaw_of(frame.outward) + turn;
-  pose.phase = (time * idle_rate) + idle_phase;
-  const float arrival_phase = cycles;
+  const float breathing = (time * breath_rate) + idle_phase;
+  pose.phase = breathing;
+  const float arrival_phase = first_step + cycles;
   switch (visit.activity) {
-  case DoorstepActivity::Stand:
-    pose.clip = Animation::k_humanoid_idle_weave_clip;
+  case DoorstepActivity::Stand: {
+    // One fidget in an otherwise quiet pause, with room to finish before leaving.
+    const float seconds = 3.2F;
+    const float start = 0.6F + roll(visit.seed, 15U) * (busy_end - seconds - 1.2F);
+    gesture(pose,
+            roll(visit.seed, 16U) < 0.5F ? Animation::k_humanoid_idle_tap_clip
+                                         : Animation::k_humanoid_idle_weave_clip,
+            busy - start,
+            seconds);
     break;
+  }
   case DoorstepActivity::LookAround: {
     // Turn once, settling back to the departure heading before walking home.
     const float progress = std::clamp(busy / std::max(busy_end, 0.01F), 0.0F, 1.0F);
     const float glance = std::sin(k_pi * progress);
     pose.yaw += (roll(seed, 15U) < 0.5F ? -24.0F : 24.0F) * glance * glance;
-    pose.clip = Animation::k_humanoid_idle_clip;
-    pose.phase = (time * breath_rate) + idle_phase;
+    const auto& mood = ctx.home_activity->mood;
+    if (const auto& general = mood.general()) {
+      pose.yaw = resident_turn(pose.yaw,
+                               yaw_of(*general - pose.position),
+                               mood.notice(pose.position) * glance);
+    }
     break;
   }
   case DoorstepActivity::Rest:
-    pose.clip = Animation::k_humanoid_idle_clip;
-    pose.phase = (time * breath_rate) + idle_phase;
+    gesture(
+        pose, Animation::k_humanoid_idle_stretch_clip, busy - 0.45F * busy_end, 3.0F);
     break;
   case DoorstepActivity::Sit: {
     pose.yaw = yaw_of(frame.outward) + (turn * 0.5F);
@@ -227,15 +257,15 @@ auto resident_pose(const DrawContext& ctx,
       pose.held = true;
     } else {
       pose.clip = Animation::k_humanoid_showcase_rest_sit_clip;
-      pose.phase = time * 0.12F;
+      pose.phase = breathing;
     }
     break;
   }
   case DoorstepActivity::Errand: {
 
-    const float leg = visit.errand_metres / Doorstep::k_walk_speed;
+    const float leg = visit.errand_metres / visit.walk_speed;
     const float pause = std::max(0.0F, busy_end - (2.0F * leg));
-    const float side = roll(seed, 14U) < 0.5F ? -1.0F : 1.0F;
+    const float side = roll(visit.seed, 14U) < 0.5F ? -1.0F : 1.0F;
     const QVector3D far_end = settle + (frame.lateral * (side * visit.errand_metres));
     float walked = 0.0F;
     bool walking = true;
@@ -258,48 +288,52 @@ auto resident_pose(const DrawContext& ctx,
       pose.clip = Animation::k_humanoid_walk_clip;
       const float covered =
           back ? visit.errand_metres + (visit.errand_metres - walked) : walked;
-      pose.phase = (arrival_phase * Spill::k_walk_metres_per_cycle + covered) /
-                   Spill::k_walk_metres_per_cycle;
+      pose.phase = arrival_phase + covered / Spill::k_walk_metres_per_cycle;
       if (back) {
         const float since = busy - leg - pause;
         pose.yaw =
             resident_turn(pause_yaw, out_yaw + 180.0F, since / k_resident_turn_seconds);
-        blend_from(pose, Animation::k_humanoid_idle_weave_clip, pose.phase, since);
+        blend_from(pose, Animation::k_humanoid_idle_clip, breathing, since);
       } else {
-        pose.yaw =
-            resident_turn(yaw_of(heading), out_yaw, busy / k_resident_turn_seconds);
+        pose.yaw = out_yaw;
       }
     } else {
-      pose.clip = Animation::k_humanoid_idle_weave_clip;
       const float since = busy - leg;
       pose.yaw = resident_turn(out_yaw, pause_yaw, since / k_resident_turn_seconds);
-      blend_from(
-          pose,
-          Animation::k_humanoid_walk_clip,
-          (arrival_phase * Spill::k_walk_metres_per_cycle + visit.errand_metres) /
-              Spill::k_walk_metres_per_cycle,
-          since);
+      blend_from(pose,
+                 Animation::k_humanoid_walk_clip,
+                 arrival_phase + visit.errand_metres / Spill::k_walk_metres_per_cycle,
+                 since);
     }
-    return pose;
+    break;
   }
   case DoorstepActivity::Talk: {
 
     const QVector3D other =
         along(visit.out_metres, visit.lateral + (r == 0 ? 0.55F : -0.55F));
     pose.yaw = yaw_of((other - settle).normalized());
-    pose.clip = r == 0 ? Animation::k_humanoid_idle_clip
-                       : Animation::k_humanoid_idle_weave_clip;
-    if (r == 0) {
-      pose.phase = (time * breath_rate) + idle_phase;
-    }
+    converse(pose, visit, r);
     break;
   }
   case DoorstepActivity::Count:
     break;
   }
-  const float heading_yaw = yaw_of(heading);
-  pose.yaw = resident_turn(heading_yaw, pose.yaw, busy / k_resident_turn_seconds);
-  if (!pose.held) {
+  if (t >= duration - step) {
+    // Leave from the actual pose and facing, including a conversation or the
+    // last stride of a longer errand.
+    const float back = t - (duration - step);
+    const float s = 1.0F - (back / step);
+    pose.position = ground(ctx, path(s), visit.out_metres * s);
+    pose.yaw =
+        resident_turn(pose.yaw, yaw_of(-heading), back / k_resident_turn_seconds);
+    const auto previous = pose.clip;
+    const float phase = pose.phase;
+    pose.clip = Animation::k_humanoid_walk_clip;
+    pose.phase = (previous == pose.clip ? phase : first_step) + cycles * (1.0F - s);
+    pose.held = false;
+    blend_from(pose, previous, phase, back);
+  } else {
+    pose.yaw = resident_turn(yaw_of(heading), pose.yaw, busy / k_resident_turn_seconds);
     blend_from(pose, Animation::k_humanoid_walk_clip, arrival_phase, busy);
   }
   return pose;
@@ -340,8 +374,8 @@ void submit_doorstep_residents(const DrawContext& ctx,
   begin_civilian_actors();
   int submitted = 0;
   for (int r = 0; r < visit.residents; ++r) {
-    const auto seed =
-        mix((low32(id) * 2246822519U) + (static_cast<std::uint32_t>(r) * 7919U));
+    const auto seed = mix((household_seed(id) * 2246822519U) +
+                          (static_cast<std::uint32_t>(r) * 7919U));
     auto pose = resident_pose(ctx, frame, visit, r, seed);
     if (!pose.drawn) {
       continue;
@@ -393,7 +427,7 @@ void submit_cloth(const DrawContext& ctx,
                   const HomeSmokeAnchor& anchor,
                   std::uint64_t id,
                   float parting) {
-  const auto seed = mix(low32(id) ^ 0x2545f491U);
+  const auto seed = mix(household_seed(id) ^ 0x2545f491U);
   const float time = ctx.animation_time;
   const float breeze = k_tau * roll(seed, 1U);
   const float strength = 0.6F + (0.7F * roll(seed, 2U));
@@ -475,7 +509,7 @@ void submit_laundry(const DrawContext& ctx,
                     const HomeSmokeAnchor& anchor,
                     std::uint64_t id) {
   auto* activity = ctx.home_activity;
-  const auto seed = mix(low32(id) ^ 0x68e31da4U);
+  const auto seed = mix(household_seed(id) ^ 0x68e31da4U);
   if (roll(seed, 1U) >= (carthage ? 0.48F : 0.36F)) {
     return;
   }
@@ -553,7 +587,7 @@ void submit_hens(const DrawContext& ctx,
                  ISubmitter& out,
                  const HomeSmokeAnchor& anchor,
                  std::uint64_t id) {
-  const auto seed = mix(low32(id) ^ 0x6a09e667U);
+  const auto seed = mix(household_seed(id) ^ 0x6a09e667U);
   if (roll(seed, 1U) < 0.30F) {
     return;
   }

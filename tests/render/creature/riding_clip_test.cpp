@@ -12,6 +12,7 @@
 #include "animation/bpat/bpat_registry.h"
 #include "animation/clip_manifest.h"
 #include "animation/rig/mounted_seat.h"
+#include "render/creature/humanoid/asset/humanoid_manifest.h"
 #include "render/creature/humanoid/schema/blend_profile.h"
 #include "render/creature/humanoid/schema/skeleton_schema.h"
 #include "render/creature/humanoid_clip_ids.h"
@@ -69,6 +70,74 @@ TEST(RidingClip, RidingIdleClipDiffersFromInfantryIdle) {
     }
   }
   EXPECT_TRUE(any_different) << "riding_idle clip must differ from infantry idle clip";
+}
+
+TEST(RidingClip, TricksStartAndEndSeatedAndKeepTheirSupportOnTheHorse) {
+  using Render::Humanoid::BakeProfile;
+  using Bone = Render::Humanoid::HumanoidBone;
+  namespace Seat = Animation::Rig::MountedSeat;
+
+  for (auto profile :
+       {BakeProfile::SwordReady, BakeProfile::SpearReady, BakeProfile::Default}) {
+    auto const& recipe = Render::Humanoid::humanoid_bake_recipe(profile);
+    bool const bow = profile == BakeProfile::Default;
+    auto const rest_clip = bow ? Animation::k_humanoid_riding_idle_bow_clip
+                               : Animation::k_humanoid_riding_idle_clip;
+    std::vector<QMatrix4x4> rest;
+    std::vector<QMatrix4x4> rest_sockets;
+    recipe.bake_clip_frame(rest_clip, 0U, rest, &rest_sockets);
+    auto const origin = [](auto const& palette, Bone bone) {
+      return palette[static_cast<std::size_t>(bone)].column(3).toVector3D();
+    };
+    auto const seat = origin(rest, Bone::Root);
+    for (bool const handstand : {false, true}) {
+      auto const action = handstand ? Animation::HumanoidAmbientIdle::RidingHandstand
+                                    : Animation::HumanoidAmbientIdle::RidingBalance;
+      auto const id = Animation::humanoid_ambient_clip(action, rest_clip);
+      ASSERT_LT(id, recipe.clips.size());
+      auto const& clip = recipe.clips[id];
+      SCOPED_TRACE(std::string(clip.name));
+      EXPECT_FALSE(clip.loops);
+      EXPECT_FALSE(clip.supplies_ground_contact);
+      for (std::uint32_t frame = 0U; frame < clip.frame_count; ++frame) {
+        SCOPED_TRACE(frame);
+        std::vector<QMatrix4x4> bones;
+        std::vector<QMatrix4x4> sockets;
+        recipe.bake_clip_frame(id, frame, bones, &sockets);
+        if (frame == 0U || frame + 1U == clip.frame_count) {
+          EXPECT_EQ(bones, rest);
+          EXPECT_EQ(sockets, rest_sockets);
+        }
+        EXPECT_EQ(origin(bones, Bone::Root), seat);
+        ASSERT_EQ(sockets.size(), recipe.sockets.size());
+        for (std::size_t i = 0; i < sockets.size(); ++i) {
+          auto const& socket = recipe.sockets[i];
+          if (socket.name == "grip_l" || socket.name == "grip_r") {
+            EXPECT_EQ(sockets[i].column(3), bones[socket.anchor_bone].column(3));
+          }
+        }
+        if (frame >= clip.frame_count / 4U && frame <= 3U * clip.frame_count / 4U) {
+          auto const grip = origin(bones, Bone::HandL) - seat;
+          EXPECT_LT((grip - (Seat::rein_grip - Seat::position)).length(), 1.0e-4F);
+        }
+        if (!handstand) {
+          for (auto foot : {Bone::FootL, Bone::FootR}) {
+            EXPECT_EQ(origin(bones, foot), origin(rest, foot));
+          }
+        }
+        if (frame == clip.frame_count / 2U) {
+          auto const hips = origin(bones, Bone::Pelvis);
+          if (handstand) {
+            EXPECT_LT(origin(bones, Bone::Head).y(), hips.y());
+            EXPECT_GT(origin(bones, Bone::FootL).y(), hips.y() + 0.7F);
+            EXPECT_GT(origin(bones, Bone::FootR).y(), hips.y() + 0.7F);
+          } else {
+            EXPECT_GT(hips.y(), seat.y() + 0.05F);
+          }
+        }
+      }
+    }
+  }
 }
 
 TEST(RidingClip, RidingChargeClipIsNonLooping) {

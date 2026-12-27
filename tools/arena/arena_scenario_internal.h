@@ -131,6 +131,7 @@ struct ArenaScenarioRunner::Impl {
     bool joints_valid{false};
     bool dying{false};
     int weapon_hand_astray_frames{0};
+    float handstand_until{-1.0F};
     float attack_pelvis_yaw_min{0.0F};
     float attack_pelvis_yaw_max{0.0F};
     bool attack_yaw_tracked{false};
@@ -357,6 +358,14 @@ struct ArenaScenarioRunner::Impl {
   QHash<std::uint64_t, SoldierState> soldier_states;
   QHash<Engine::Core::EntityID, QSet<int>> sampled_soldiers_by_entity;
   QSet<Engine::Core::EntityID> entities_with_render_samples;
+  struct IdleReview {
+    Animation::HumanoidAmbientIdle action;
+    std::uint16_t rest_clip{Animation::k_unmapped_clip};
+    std::uint16_t action_clip{Animation::k_unmapped_clip};
+    QVector3D seat;
+    bool played{false};
+  };
+  QHash<Engine::Core::EntityID, IdleReview> idle_reviews;
   QHash<Engine::Core::EntityID, float> idle_since;
   QHash<QString, bool> visible_attacks;
   QHash<QString, bool> visible_movement;
@@ -633,6 +642,9 @@ struct ArenaScenarioRunner::Impl {
   void observe_rpg_travel(const TraceFrame& frame);
   void observe_group_pair_proximity(const TraceFrame& frame);
   void observe_motion_quality(Engine::Core::EntityID entity_id, const QString& group);
+  void
+  observe_idle_review(Engine::Core::EntityID entity_id,
+                      const Render::Profiling::SoldierAnimationDebugSample& soldier);
   void observe_soldiers(Engine::Core::EntityID entity_id,
                         const QString& group,
                         TraceFrame& frame);

@@ -322,6 +322,13 @@ auto build_selection_for_pose(const UnitVisualSpec& spec,
 
   apply_named_sword_attack_state(selection, anim);
   update_clip_id(selection);
+  if (anim.ambient_idle_type != Animation::HumanoidAmbientIdle::None &&
+      selection.clip_variant == 0U && selection.clip_id &&
+      (selection.state == Animation::StateId::Idle ||
+       selection.state == Animation::StateId::RidingIdle)) {
+    selection.clip_id =
+        Animation::humanoid_ambient_clip(anim.ambient_idle_type, *selection.clip_id);
+  }
   apply_melee_reaction_clip(selection, anim);
   apply_combat_ready_clip(selection, anim, seed);
   apply_construction_clip(selection, anim);

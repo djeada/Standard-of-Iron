@@ -234,7 +234,7 @@ void submit_camp_people(const DrawContext& ctx,
        .archetype = civilian.idle,
        .local = k_fire + QVector3D(0.30F, 0.0F, 0.95F),
        .look_at = k_fire,
-       .clip = Animation::k_humanoid_idle_squat_clip,
+       .clip = Animation::k_humanoid_showcase_rest_kneel_clip,
        .phase = fract(t / 3.0F)});
 
   // The brawl and the ring of jeering onlookers.

@@ -1,6 +1,115 @@
+#include "animation/rig/mounted_seat.h"
 #include "render/creature/humanoid/asset/humanoid_manifest_internal.h"
 
 namespace Render::Humanoid::humanoid_manifest_detail {
+
+auto apply_riding_trick(BakerAmbientIdleType trick,
+                        float phase,
+                        Render::GL::HumanoidPose& pose) -> float {
+  using HP = Render::GL::HumanProportions;
+  using Side = Render::GL::Side;
+  namespace Seat = Animation::Rig::MountedSeat;
+
+  float const t = std::min(phase, 1.0F - phase);
+  float const plant = smooth01(t / 0.16F);
+  if (plant == 0.0F) {
+    return 0.0F;
+  }
+
+  // Gather the reins before leaving the seat. Both moves reverse the
+  // transfer of weight before releasing the pommel on the way down.
+  auto const rest = pose;
+  auto const seat = rest.pelvis_pos;
+  auto const grip = seat + (Seat::rein_grip - Seat::position);
+  bool const inverted = trick == BakerAmbientIdleType::RidingHandstand;
+  float const lift = smooth01((t - 0.12F) / 0.16F);
+  float const kick = inverted ? smooth01((t - 0.14F) / 0.28F) : 0.0F;
+  float const pitch = 180.0F * kick;
+  float const sway = std::sin(phase * 4.0F * std::numbers::pi_v<float>) * lift;
+  auto const turn =
+      QQuaternion::fromAxisAndAngle(1.0F, 0.0F, 0.0F, inverted ? pitch : 9.0F * lift);
+  auto const shoulders = (rest.shoulder_l + rest.shoulder_r) * 0.5F;
+  auto const target = inverted ? grip + QVector3D(0.10F, 0.53F, 0.0F)
+                               : shoulders + QVector3D(0.05F * sway, 0.075F, 0.12F);
+  auto const pivot = blend_vec(shoulders, target, lift);
+  auto const swing = [&](const QVector3D& joint) {
+    return pivot + turn.rotatedVector(joint - shoulders);
+  };
+  pose.pelvis_pos = swing(seat);
+  pose.shoulder_l = swing(rest.shoulder_l);
+  pose.shoulder_r = swing(rest.shoulder_r);
+  pose.neck_base = swing(rest.neck_base);
+  pose.head_pos = swing(rest.head_pos) + QVector3D(0.028F * sway, 0.0F, 0.0F);
+
+  // The left arm bears the rider. The other reaches out for balance,
+  // keeping the blade, shaft or bow upright and clear of the horse.
+  pose.hand_l = blend_vec(rest.hand_l, grip, plant);
+  pose.hand_r = blend_vec(
+      rest.hand_r, pose.shoulder_r + QVector3D(0.46F, 0.14F * sway, 0.18F), plant);
+  if (!pose.shield_right_l.isNull()) {
+    // Roll the shield flat over the saddle as its handle comes in.
+    pose.grip_axis_l = blend_vec(rest.grip_axis_l, Seat::forward, plant).normalized();
+    pose.shield_right_l =
+        blend_vec(rest.shield_right_l, Seat::right, plant).normalized();
+  }
+  auto const elbow =
+      [&](QVector3D shoulder, QVector3D hand, QVector3D old_bend, QVector3D new_bend) {
+        return PosePrimitives::solve_arm_ik(
+            shoulder,
+            hand,
+            {.upper_arm_len = HP::UPPER_ARM_LEN,
+             .fore_arm_len = HP::FORE_ARM_LEN,
+             .bend_preference = blend_vec(old_bend, new_bend, plant)});
+      };
+  pose.elbow_l = elbow(pose.shoulder_l,
+                       pose.hand_l,
+                       rest.elbow_l - rest.shoulder_l,
+                       {-0.20F, 0.0F, -0.10F});
+  pose.elbow_r = elbow(pose.shoulder_r,
+                       pose.hand_r,
+                       rest.elbow_r - rest.shoulder_r,
+                       {0.10F, -0.20F, -0.10F});
+
+  auto const leg = [&](Side side,
+                       QVector3D& hip_delta,
+                       QVector3D& knee,
+                       QVector3D& foot,
+                       float& foot_pitch) {
+    float const sign = side == Side::Left ? -1.0F : 1.0F;
+    auto const old_hip = PosePrimitives::hip_position(seat, side) + hip_delta;
+    auto const hip = swing(old_hip);
+    hip_delta = hip - PosePrimitives::hip_position(pose.pelvis_pos, side);
+    if (!inverted) {
+      // The boots stay planted. Open the knees a little as the legs
+      // straighten so the trailing knee clears the barrel on either lean.
+      float const outward = std::lerp(0.34F, 0.60F, lift);
+      knee = PosePrimitives::solve_knee_ik(
+          hip,
+          foot,
+          {.upper_leg_len = HP::UPPER_LEG_LEN,
+           .lower_leg_len = HP::LOWER_LEG_LEN,
+           .bend_preference = {sign * outward, 0.24F, 0.95F},
+           .clamp_to_hip_height = true});
+      return;
+    }
+    // Clear the flanks, straighten the legs and scissor them at the top.
+    float const split = smooth01((t - 0.38F) / 0.12F);
+    float const spread = std::lerp(0.51F, 0.06F, smooth01(2.0F * kick - 1.0F));
+    QVector3D const line(sign * spread, -1.0F, sign * 0.54F * split);
+    auto const extend = [&](QVector3D segment, float bend) {
+      auto const straight = line + QVector3D(0.0F, 0.0F, bend);
+      auto const dir = blend_vec(segment.normalized(), straight, lift).normalized();
+      return turn.rotatedVector(dir) * segment.length();
+    };
+    auto const shin = extend(foot - knee, -0.05F);
+    knee = hip + extend(knee - old_hip, 0.05F);
+    foot = knee + shin;
+    foot_pitch -= std::numbers::pi_v<float> * kick;
+  };
+  leg(Side::Left, pose.hip_l_delta, pose.knee_l, pose.foot_l, pose.foot_pitch_l);
+  leg(Side::Right, pose.hip_r_delta, pose.knee_r, pose.foot_r, pose.foot_pitch_r);
+  return pitch;
+}
 
 auto bake_riding_pose(BakeProfile profile,
                       const HumanoidClipSpec& clip,

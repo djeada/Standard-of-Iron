@@ -33,6 +33,7 @@ void reset_humanoid_locomotion_state(
 void reset_humanoid_animation_state(
     Render::Creature::HumanoidAnimationStateComponent& state) {
   state.idle_duration = 0.0F;
+  state.ambient_idle = {};
   state.last_sample_time = 0.0F;
   state.initialized = false;
   state.guard_pose_progress = 0.0F;
@@ -352,11 +353,14 @@ void apply_persistent_stance(
       stance.guard || stance.shell > 0.0F ||
       (humanoid_state != nullptr && (humanoid_state->guard_pose_progress > 1.0e-4F ||
                                      humanoid_state->shell_pose_progress > 1.0e-4F));
-  bool const is_active = Render::Creature::is_moving_animation(anim.movement_state) ||
-                         anim.is_attacking || anim.is_constructing || anim.is_healing ||
-                         anim.is_hit_reacting || anim.is_dying || anim.is_dead ||
-                         anim.is_in_hold_mode || anim.is_exiting_hold ||
-                         anim.in_direct_fight || has_guard_pose;
+  bool const is_active =
+      Render::Creature::is_moving_animation(anim.movement_state) || anim.is_attacking ||
+      anim.is_constructing || anim.is_healing || anim.is_hit_reacting ||
+      anim.is_dying || anim.is_dead || anim.is_in_hold_mode || anim.is_exiting_hold ||
+      anim.keeps_weapon_ready() || has_guard_pose || anim.is_casting ||
+      anim.is_routing || anim.is_carrying_load || anim.has_body_clip() ||
+      presentation.formation_guard_active ||
+      presentation.activity.kind != Game::Systems::ActivityKind::Idle;
 
   if (humanoid_state == nullptr) {
     anim.is_guarding = stance.guard;

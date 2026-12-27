@@ -107,6 +107,14 @@ void ArenaScenarioRunner::Impl::check_end_expectations() {
     return;
   }
   end_expectations_checked = true;
+  for (auto it = idle_reviews.cbegin(); it != idle_reviews.cend(); ++it) {
+    add_issue(QStringLiteral("idle_review_incomplete"),
+              QStringLiteral("%1 did not %2")
+                  .arg(entity_groups.value(it.key()),
+                       it->played ? QStringLiteral("leave the gesture")
+                                  : QStringLiteral("show the requested gesture")),
+              it.key());
+  }
   observe_battle();
   publish_battle_outcome();
   publish_movement_diagnostics();

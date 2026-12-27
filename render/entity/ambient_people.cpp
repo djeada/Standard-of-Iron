@@ -218,8 +218,8 @@ void react(Pose& pose, const StreetMood& mood, bool walking) {
   }
   const float duck = 0.85F * mood.flinch(pose.position);
   if (duck > pose.blend_weight) {
-    pose.blend_clip = Animation::k_humanoid_idle_squat_clip;
-    pose.blend_phase = 0.0F;
+    pose.blend_clip = Animation::k_humanoid_react_flinch_clip;
+    pose.blend_phase = 0.35F;
     pose.blend_weight = duck;
   }
   pose.position += mood.step_aside(pose.position);
@@ -389,10 +389,6 @@ void submit_ambient_people(const DrawContext& ctx,
       case AmbientRole::Weave:
         pose.clip = Animation::k_humanoid_idle_weave_clip;
         pose.phase = fract(stance_time / 2.8F + roll(seed, 1U));
-        break;
-      case AmbientRole::Squat:
-        pose.clip = Animation::k_humanoid_idle_squat_clip;
-        pose.phase = fract(stance_time / 3.0F + roll(seed, 1U));
         break;
       case AmbientRole::Kneel: {
         // Finish turning before lowering, then stand before turning back.

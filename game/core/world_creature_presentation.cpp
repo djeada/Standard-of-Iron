@@ -119,16 +119,6 @@ add_construction_inputs(Animation::HumanoidActionSampleInputs& inputs,
         .cycles_per_second = 1.0F / Animation::k_humanoid_crew_push_cycle_time,
     };
     construction_job = static_cast<std::uint8_t>(Animation::HumanoidWorkJob::Push);
-  } else if (auto const* resident = entity.get_component<SettlementResidentComponent>();
-
-             death == nullptr && resident != nullptr && resident->is_labouring()) {
-
-    inputs.construction = {
-        .active = true,
-        .build_time = resident->work_elapsed,
-        .time_remaining = 0.0F,
-        .cycles_per_second = k_settlement_labour_cycles_per_second,
-    };
   }
   return construction_job;
 }

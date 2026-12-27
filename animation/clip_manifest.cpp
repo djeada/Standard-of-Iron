@@ -236,6 +236,39 @@ auto humanoid_ambient_idle_clip_variant(HumanoidAmbientIdle idle) noexcept
   return 0U;
 }
 
+auto humanoid_ambient_clip(HumanoidAmbientIdle idle,
+                           std::uint16_t rest_clip) noexcept -> std::uint16_t {
+  using Idle = HumanoidAmbientIdle;
+  if (rest_clip == k_humanoid_riding_idle_clip ||
+      rest_clip == k_humanoid_riding_idle_bow_clip) {
+    bool const bow = rest_clip == k_humanoid_riding_idle_bow_clip;
+    if (idle == Idle::RidingHandstand) {
+      return bow ? k_humanoid_riding_handstand_bow_clip
+                 : k_humanoid_riding_handstand_clip;
+    }
+    if (idle == Idle::RidingBalance) {
+      return bow ? k_humanoid_riding_balance_bow_clip : k_humanoid_riding_balance_clip;
+    }
+    return rest_clip;
+  }
+  bool const bow = rest_clip == k_humanoid_idle_bow_rest_clip;
+  if (!bow && rest_clip != k_humanoid_idle_clip) {
+    return rest_clip;
+  }
+  switch (idle) {
+  case Idle::Stretch:
+    return bow ? k_humanoid_idle_stretch_bow_clip : k_humanoid_idle_stretch_clip;
+  case Idle::TapFoot:
+    return bow ? k_humanoid_idle_tap_bow_clip : k_humanoid_idle_tap_clip;
+  case Idle::InspectWeapon:
+    return bow ? k_humanoid_idle_inspect_bow_clip : k_humanoid_idle_inspect_clip;
+  case Idle::Sneeze:
+    return bow ? rest_clip : k_humanoid_idle_sneeze_clip;
+  default:
+    return bow ? rest_clip : humanoid_ambient_idle_clip_variant(idle);
+  }
+}
+
 auto humanoid_idle_variant_clip_name(std::uint8_t clip_variant) noexcept
     -> std::string_view {
   return k_idles[clip_variant < k_idles.size() ? clip_variant : 0U].name;
@@ -435,6 +468,17 @@ auto authored_humanoid_clip_markers(
   case k_humanoid_idle_weapon_clip:
   case k_humanoid_idle_weave_clip:
   case k_humanoid_idle_plant_flag_clip:
+  case k_humanoid_idle_stretch_clip:
+  case k_humanoid_idle_tap_clip:
+  case k_humanoid_idle_inspect_clip:
+  case k_humanoid_idle_sneeze_clip:
+  case k_humanoid_idle_stretch_bow_clip:
+  case k_humanoid_idle_tap_bow_clip:
+  case k_humanoid_idle_inspect_bow_clip:
+  case k_humanoid_riding_handstand_clip:
+  case k_humanoid_riding_balance_clip:
+  case k_humanoid_riding_handstand_bow_clip:
+  case k_humanoid_riding_balance_bow_clip:
   case k_humanoid_walk_clip:
   case k_humanoid_run_clip:
   case k_humanoid_walk_strafe_left_clip:
