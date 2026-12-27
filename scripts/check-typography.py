@@ -48,6 +48,9 @@ def check(path: Path) -> list[str]:
 
     problems: list[str] = []
     for number, line in enumerate(text.splitlines(), start=1):
+        if line.lstrip().startswith("//"):
+            continue
+
         match = DECLARATION.search(line)
         if match is None:
             continue
