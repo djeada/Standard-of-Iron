@@ -521,21 +521,20 @@ TestCase {
             tryCompare(list, "selected_index", 0);
             verify(list.contentHeight > list.height);
             tryVerify(function () {
-                return selected_save_is_visible(list);
-            });
+                    return selected_save_is_visible(list);
+                });
             var start_y = list.contentY;
             var loaded = createTemporaryObject(restartSpy, testCase, {
                     "target": screen,
                     "signalName": "load_requested"
                 });
             verify(loaded.valid);
-
             for (var down = 1; down < entries.length; ++down) {
                 keyClick(Qt.Key_Down);
                 compare(list.selected_index, down);
                 tryVerify(function () {
-                    return selected_save_is_visible(list);
-                });
+                        return selected_save_is_visible(list);
+                    });
             }
             verify(list.contentY > start_y);
             keyClick(Qt.Key_Down);
@@ -543,18 +542,16 @@ TestCase {
             keyClick(Qt.Key_Return);
             compare(loaded.count, 1);
             compare(loaded.signalArguments[0][0], "save_23");
-
             keyClick(Qt.Key_Up);
             compare(list.selected_index, 22);
             keyClick(Qt.Key_Return);
             compare(loaded.count, 1);
-
             for (var up = 21; up >= 0; --up) {
                 keyClick(Qt.Key_Up);
                 compare(list.selected_index, up);
                 tryVerify(function () {
-                    return selected_save_is_visible(list);
-                });
+                        return selected_save_is_visible(list);
+                    });
             }
             keyClick(Qt.Key_Up);
             compare(list.selected_index, 0);
