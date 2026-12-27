@@ -1,6 +1,5 @@
 #include "animation/combat_root_motion_manifest.h"
 #include "animation/rig/mounted_seat.h"
-#include "game/systems/unit_activity.h"
 #include "render/creature/humanoid/runtime/instance_prepare_stages.h"
 
 namespace Render::Humanoid {

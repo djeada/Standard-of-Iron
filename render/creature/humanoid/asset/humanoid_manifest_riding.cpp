@@ -39,7 +39,11 @@ auto apply_riding_trick(BakerAmbientIdleType trick,
   pose.shoulder_l = swing(rest.shoulder_l);
   pose.shoulder_r = swing(rest.shoulder_r);
   pose.neck_base = swing(rest.neck_base);
-  pose.head_pos = swing(rest.head_pos) + QVector3D(0.028F * sway, 0.0F, 0.0F);
+  // Sway about the neck joint in the rider's frame, even when inverted.
+  auto const tilt = QQuaternion::fromAxisAndAngle(Seat::forward, -11.5F * sway);
+  pose.head_pos =
+      pose.neck_base +
+      turn.rotatedVector(tilt.rotatedVector(rest.head_pos - rest.neck_base));
 
   // The left arm bears the rider. The other reaches out for balance,
   // keeping the blade, shaft or bow upright and clear of the horse.
@@ -47,10 +51,10 @@ auto apply_riding_trick(BakerAmbientIdleType trick,
   pose.hand_r = blend_vec(
       rest.hand_r, pose.shoulder_r + QVector3D(0.46F, 0.14F * sway, 0.18F), plant);
   if (!pose.shield_right_l.isNull()) {
-    // Roll the shield flat over the saddle as its handle comes in.
+    // Lower the shield towards the saddle but keep its face out to the left.
+    auto const rim = Seat::right * 0.80F - Seat::up * 0.60F;
     pose.grip_axis_l = blend_vec(rest.grip_axis_l, Seat::forward, plant).normalized();
-    pose.shield_right_l =
-        blend_vec(rest.shield_right_l, Seat::right, plant).normalized();
+    pose.shield_right_l = blend_vec(rest.shield_right_l, rim, plant).normalized();
   }
   auto const elbow =
       [&](QVector3D shoulder, QVector3D hand, QVector3D old_bend, QVector3D new_bend) {
