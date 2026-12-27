@@ -33,11 +33,12 @@ constexpr float k_building_pick_height = 4.5F;
 std::atomic<const Game::Map::TerrainService*> g_bound_terrain{nullptr};
 std::atomic<const Engine::Core::World*> g_bound_world{nullptr};
 
-auto pick_position(const Engine::Core::TransformComponent& transform,
+auto pick_position(const Engine::Core::Entity& entity,
+                   const Engine::Core::TransformComponent& transform,
                    const Engine::Core::UnitComponent& unit) -> QVector3D {
   auto const& p = transform.position;
   const float lift = Game::Units::is_flying(unit.spawn_type)
-                         ? Game::Units::IronDragonGeometry::k_flight_height
+                         ? Game::Units::IronDragonGeometry::flight_height(entity)
                          : 0.0F;
   return {p.x, p.y + lift, p.z};
 }
@@ -413,7 +414,7 @@ auto PickingService::pick_nearest(float sx,
     }
 
     QPointF sp;
-    if (!projector.project(pick_position(*t, *u), sp)) {
+    if (!projector.project(pick_position(*e, *t, *u), sp)) {
       continue;
     }
     auto const dx = float(sx - sp.x());
@@ -620,7 +621,7 @@ auto PickingService::pick_in_rect(float x1,
     }
     auto* t = e->get_component<Engine::Core::TransformComponent>();
     QPointF sp;
-    if (!projector.project(pick_position(*t, *u), sp)) {
+    if (!projector.project(pick_position(*e, *t, *u), sp)) {
       continue;
     }
     if (sp.x() >= min_x && sp.x() <= max_x && sp.y() >= min_y && sp.y() <= max_y) {

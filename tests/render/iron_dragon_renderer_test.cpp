@@ -154,6 +154,36 @@ TEST(IronDragonRendererTest, FingerJointsRemainJoinedThroughBankStrikeAndFall) {
   }
 }
 
+TEST(IronDragonRendererTest, DivesThroughTheFireSocketAndClimbsOutAboveGround) {
+  using namespace IronDragon;
+  namespace Dragon = Game::Units::IronDragonGeometry;
+  for (float aim : {-10.F, 18.F, 54.F}) {
+    float previous = Dragon::k_flight_height;
+    for (int tick = 0; tick <= 100; ++tick) {
+      float const t = tick / 100.F;
+      Flight flight{
+          .time = t * 2.4F, .speed = 4.F, .turn = -1.F, .attack = t, .wounded = true};
+      auto const rig = articulate(sample(flight), 0.F, aim);
+      float const height = rig.body.map(V{}).y();
+      EXPECT_NEAR(height, Dragon::flight_height(t), .5F);
+      EXPECT_NEAR(height, previous, .25F);
+      previous = height;
+      if (tick == 46) {
+        V const mouth{0, Dragon::k_mouth_height, Dragon::k_mouth_forward};
+        EXPECT_LT((rig.head.map(k_throat) - mouth).length(), .002F);
+        EXPECT_LT(height, Dragon::k_flight_height - 2.F);
+      }
+      for (unsigned i = 0; i < k_wings.size(); ++i) {
+        for (unsigned j = 0; j < rig.wings[i].sails.size(); ++j) {
+          auto const tip = rig.wings[i].sails[j].map(k_wings[i].tips[j + 1]);
+          EXPECT_GT(tip.y(), .2F);
+        }
+      }
+    }
+    EXPECT_NEAR(previous, Dragon::k_flight_height, .26F);
+  }
+}
+
 TEST(IronDragonRendererTest, BothWingSkinsSampleTheSameTornMembrane) {
   using namespace IronDragon;
   auto hide = [](const Joint& sail) {

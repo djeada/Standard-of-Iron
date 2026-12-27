@@ -210,7 +210,7 @@ void sound_dragon_inhale(const Engine::Core::World& world, Engine::Core::EntityI
   if (auto const* tr = world.try_get<Engine::Core::TransformComponent>(id)) {
     Engine::Core::AudioCueEvent cue(Game::Audio::Cue::k_combat_dragon_inhale);
     cue.at(tr->position.x,
-           tr->position.y + Game::Units::IronDragonGeometry::k_mouth_height,
+           tr->position.y + Game::Units::IronDragonGeometry::k_flight_height,
            tr->position.z);
     Engine::Core::EventManager::instance().publish(cue);
   }
