@@ -757,6 +757,13 @@ StrataLook rock_strata(vec2 world_coord, float weight, float mountain) {
 }
 
 #if SOI_SURFACE_DETAIL
+// Bend the projections together in world space so the same cracks and drifts
+// do not line up across the map. Include the bend in the mip gradients.
+SoiPlace ground_place(vec3 position) {
+  vec3 bend = sin(position.zxy * 0.39 + position.yzx * 0.23);
+  return soi_place(position + 0.72 * bend);
+}
+
 // A painted surface spread over open country: once at the size of a step, and once
 // larger and turned, so that its repeat does not show from above.
 vec4 painted_ground(SoiPlace at, vec3 axis_u, vec3 axis_v, int layer, float tile) {
@@ -814,14 +821,7 @@ GroundPaint ground_paint(
   paint.lean = vec3(loose.x, 0.0, loose.y);
   paint.tone = loose.z;
   paint.cavity = mix(0.72, 1.06, sunk);
-  if (snow > 0.02) {
-    // What lies on the grass hides it: grains and wind ripples in place of blades.
-    vec4 drift = painted_ground(at, k_x, k_z, k_surface_sand, 3.4);
-    paint.lean = mix(paint.lean, vec3(drift.x, 0.0, drift.y) * 0.45, snow);
-    paint.tone = mix(paint.tone, drift.z * 0.35, snow);
-    paint.cavity = mix(paint.cavity, 1.0, snow);
-  }
-  if (rocky > 0.02) {
+  if (rocky > 0.02 && snow < 1.0) {
     vec4 stone = vec4(0.0);
     vec3 lean = vec3(0.0);
     if (faces.y > 0.0) {
@@ -844,6 +844,13 @@ GroundPaint ground_paint(
     paint.tone = mix(paint.tone, stone.z, bared);
     paint.cavity =
         mix(paint.cavity, mix(0.66, 1.05, smoothstep(0.20, 0.66, stone.w)), bared);
+  }
+  if (snow > 0.02) {
+    // Snow covers the rock faces as well as the meadow beneath it.
+    vec4 drift = painted_ground(at, k_x, k_z, k_surface_sand, 3.4);
+    paint.lean = mix(paint.lean, vec3(drift.x, 0.0, drift.y) * 0.45, snow);
+    paint.tone = mix(paint.tone, drift.z * 0.35, snow);
+    paint.cavity = mix(paint.cavity, 1.0, snow);
   }
   paint.lean *= calm;
   paint.tone *= calm;
@@ -935,6 +942,9 @@ vec3 low_ground() {
 void main() {
 #if SOI_QUALITY_TIER > SOI_TIER_LOW
   vec3 facet_normal = geom_normal();
+#endif
+#if SOI_SURFACE_DETAIL
+  SoiPlace place = ground_place(v_world_pos);
 #endif
   VisibilityMask visibility = visibility_mask_fetch(v_world_pos.xz);
   if (u_horizon_dressing > 0.5) {
@@ -2282,7 +2292,7 @@ void main() {
       max(max(trodden, max(yard_ground, wall_foot)),
           max(smoothstep(0.0, 0.3, town_ground), smoothstep(0.2, 0.7, tilled_ground)));
   float paved_calm = 1.0 - 0.55 * smoothstep(0.40, 0.74, town_ground);
-  paint = ground_paint(soi_place(v_world_pos),
+  paint = ground_paint(place,
                        projection_weights,
                        trodden,
                        rock_mask,
