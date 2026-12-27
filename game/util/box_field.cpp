@@ -156,13 +156,13 @@ void BoxField::build(std::vector<TurnedBox> boxes, float cell_size) {
 
 void BoxField::gather_near(PlanarPoint place,
                            float reach,
-                           std::vector<TurnedBox>& near) const {
+                           std::vector<TurnedBox>& boxes) const {
   thread_local std::vector<std::uint32_t> found;
   found.clear();
   for_each_near(place, reach, [](std::uint32_t index) { found.push_back(index); });
   std::ranges::sort(found);
   for (std::uint32_t const index : found) {
-    near.push_back(m_boxes[index]);
+    boxes.push_back(m_boxes[index]);
   }
 }
 

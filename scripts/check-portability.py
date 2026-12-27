@@ -962,6 +962,13 @@ def check_msvc_names(sources):
         }
         grown = bool(more)
         exposed |= more
+    # A header is also hit when a file that has <windows.h> includes it.
+    waiting = list(exposed)
+    while waiting:
+        for dependency in index.get(waiting.pop(), (set(), []))[1]:
+            if dependency in index and dependency not in exposed:
+                exposed.add(dependency)
+                waiting.append(dependency)
     for rel, text in texts.items():
         if "auto" not in text and rel not in exposed:
             continue
@@ -977,7 +984,7 @@ def check_msvc_names(sources):
                 number = code.count("\n", 0, match.start()) + 1
                 errors.append(
                     f"{rel}:{number}: `{match.group(1)}` is an empty macro in "
-                    "<windows.h>, which this file gets through OpenGL; rename it"
+                    "<windows.h>, which reaches this file; rename it"
                 )
     return errors + check_class_tags(texts)
 

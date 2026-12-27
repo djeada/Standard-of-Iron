@@ -60,6 +60,10 @@ may change in any release — see [Save compatibility](#save-compatibility).
       frozen and poisoned arrows each leave their own trail.
     - Men plant their feet when they strike, throw or take a blow, and find their guard
       again afterwards.
+- **The battle camera turns with the mouse.** Drag with the middle button to turn and tilt
+  the view, and hold Shift as well to slide it. When you stop leading the commander
+  yourself, the view goes back to where they stand. A champion you kill at close range
+  falls in a short, slow close-up.
 - **Veterans and beasts have new gear and new skins.** Veteran elephants wear bronze and
   iron on their tusks and a guard on the brow. Elephants have creased skin, dusty legs and
   curved ivory. The skeletons of the Sepulcher have real skulls, jaws and ribs.

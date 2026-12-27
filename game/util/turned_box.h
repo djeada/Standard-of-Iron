@@ -118,13 +118,14 @@ struct Mass {
 // parts them.
 [[nodiscard]] inline auto overlap(const TurnedBox& one,
                                   const TurnedBox& other) noexcept -> bool {
-  auto const parted_along_sides_of = [](const TurnedBox& box, const TurnedBox& far) {
-    auto const between = box.local({.x = far.center_x, .z = far.center_z});
+  auto const parted_along_sides_of = [](const TurnedBox& box, const TurnedBox& remote) {
+    auto const between = box.local({.x = remote.center_x, .z = remote.center_z});
     // The far box, seen along the sides of this one.
-    TurnedBox const seen{.half_x = far.half_x,
-                         .half_z = far.half_z,
-                         .cosine = (far.cosine * box.cosine) + (far.sine * box.sine),
-                         .sine = (far.sine * box.cosine) - (far.cosine * box.sine)};
+    TurnedBox const seen{
+        .half_x = remote.half_x,
+        .half_z = remote.half_z,
+        .cosine = (remote.cosine * box.cosine) + (remote.sine * box.sine),
+        .sine = (remote.sine * box.cosine) - (remote.cosine * box.sine)};
     return std::abs(between.x) >= box.half_x + seen.bounds_half_x() ||
            std::abs(between.z) >= box.half_z + seen.bounds_half_z();
   };

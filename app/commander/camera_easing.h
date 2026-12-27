@@ -72,17 +72,17 @@ auto foresee(float now, ValueAt&& value_at) -> Foresight {
     float const from = k_stride * static_cast<float>(look - 1);
     float const until = k_stride * static_cast<float>(look);
     float const value = value_at(until);
-    float const near = std::max(0.02F, 0.1F * std::abs(value - before));
-    bool const changed = std::abs(value - before) > near;
+    float const close_enough = std::max(0.02F, 0.1F * std::abs(value - before));
+    bool const changed = std::abs(value - before) > close_enough;
     ahead[static_cast<std::size_t>(look)] = {
         .value = value,
-        .seconds = changed
-                       ? last_that_holds(from,
-                                         until,
-                                         [&](float at) {
-                                           return std::abs(value_at(at) - value) > near;
-                                         })
-                       : until};
+        .seconds = changed ? last_that_holds(from,
+                                             until,
+                                             [&](float at) {
+                                               return std::abs(value_at(at) - value) >
+                                                      close_enough;
+                                             })
+                           : until};
     before = value;
   }
   return ahead;

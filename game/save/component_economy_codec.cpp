@@ -187,7 +187,7 @@ void economy_fields(Archive archive) {
             if (field.reading || count > 0) {
               amounts(Game::Systems::resource_type_key(type), count, 0);
             }
-            if constexpr (decltype(amounts)::reading) {
+            if constexpr (decltype(field)::reading) {
               carry.amounts.set(type, count);
             }
           }

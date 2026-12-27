@@ -32,9 +32,9 @@ public:
                        float reach_x,
                        float reach_z,
                        Visit&& visit) const {
-    Cells const near = cells_about(middle, reach_x, reach_z);
-    for (int row = near.first_row; row <= near.last_row; ++row) {
-      for (int col = near.first_col; col <= near.last_col; ++col) {
+    Cells const cells = cells_about(middle, reach_x, reach_z);
+    for (int row = cells.first_row; row <= cells.last_row; ++row) {
+      for (int col = cells.first_col; col <= cells.last_col; ++col) {
         auto const cell = cell_index(col, row);
         for (std::uint32_t at = m_cell_start[cell]; at < m_cell_start[cell + 1U];
              ++at) {
@@ -42,7 +42,7 @@ public:
           auto const& box = m_boxes[index];
           if (std::abs(box.center_x - middle.x) <= box.bounds_half_x() + reach_x &&
               std::abs(box.center_z - middle.z) <= box.bounds_half_z() + reach_z &&
-              is_first_look_at(box, near, col, row)) {
+              is_first_look_at(box, cells, col, row)) {
             visit(index);
           }
         }
@@ -60,8 +60,8 @@ public:
     });
   }
 
-  // Adds the same boxes to `near`, in the order they were built from.
-  void gather_near(PlanarPoint place, float reach, std::vector<TurnedBox>& near) const;
+  // Adds the same boxes to `boxes`, in the order they were built from.
+  void gather_near(PlanarPoint place, float reach, std::vector<TurnedBox>& boxes) const;
 
 private:
   struct Cells {
