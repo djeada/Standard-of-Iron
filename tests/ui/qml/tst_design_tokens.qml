@@ -137,14 +137,17 @@ TestCase {
             }];
     }
 
-    // The limewashed wall is lighter than parchment, so this is the harder of the two.
+    // A page is a little darker than a slip where a painting of the night shows through it.
+    readonly property color night_page: "#bbab8c"
+
     function test_every_ink_is_readable_on_parchment(data) {
         Core.UiPreferences.highContrast = data.highContrast === true;
         Core.UiPreferences.colorVisionMode = data.vision || "none";
         ["ink", "inkMuted", "rubric", "success", "danger", "warning"].forEach(name => {
                 verify(contrast(Theme[name], Theme.parchment) >= 4.5, name + " on parchment: " + contrast(Theme[name], Theme.parchment).toFixed(2));
+                verify(contrast(Theme[name], night_page) >= 4.5, name + " on a page by night: " + contrast(Theme[name], night_page).toFixed(2));
             });
-        verify(contrast(Theme.inkFaint, Theme.parchment) >= 3, "what is not to be had can still be read");
+        verify(contrast(Theme.inkFaint, night_page) >= 3, "what is not to be had can still be read");
         ["limewash", "ochre"].forEach(name => {
                 verify(contrast(Theme[name], Theme.pigment) >= 4.5, name + " on the red brush: " + contrast(Theme[name], Theme.pigment).toFixed(2));
             });
