@@ -41,6 +41,7 @@ TEST(IronDragonRendererTest, WingsBeatAboveTerrainAndFireFollowsTheRelease) {
   // Sample a full flap. Only the wing tips reach this far out from the spine.
   float low = 100.F;
   float high = -100.F;
+  float extent = 0.F;
   for (int i = 0; i < 12; ++i) {
     ctx.animation_time = i * .1F;
     queue.clear();
@@ -54,6 +55,7 @@ TEST(IronDragonRendererTest, WingsBeatAboveTerrainAndFireFollowsTheRelease) {
         auto const& p = vertex.position;
         auto const world = part->model.map(QVector3D(p[0], p[1], p[2]));
         ASSERT_GT(world.y(), ground);
+        extent = std::max(extent, (world - QVector3D(0, ground, 0)).length());
         if (std::abs(world.x()) > 2.5F) {
           low = std::min(low, world.y());
           high = std::max(high, world.y());
@@ -62,6 +64,7 @@ TEST(IronDragonRendererTest, WingsBeatAboveTerrainAndFireFollowsTheRelease) {
     }
   }
   EXPECT_GT(high - low, 1.5F);
+  EXPECT_LT(extent, Dragon::k_cull_radius);
 
   queue.clear();
   pose->authored_action_running = true;

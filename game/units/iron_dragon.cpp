@@ -12,8 +12,12 @@
 namespace Game::Units {
 
 auto IronDragonGeometry::flight_height(const Engine::Core::Entity& dragon) -> float {
+  auto const* registry = dragon.registry();
+  if (registry == nullptr) {
+    return k_flight_height;
+  }
   auto const* action =
-      dragon.get_component<Engine::Core::RpgCommanderActionComponent>();
+      registry->try_get<Engine::Core::RpgCommanderActionComponent>(dragon.get_id());
   return flight_height(action && action->action_running ? action->normalized_action_time
                                                         : 0.F);
 }

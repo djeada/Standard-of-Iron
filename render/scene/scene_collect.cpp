@@ -32,6 +32,7 @@
 #include "game/systems/nation_registry.h"
 #include "game/units/building_body.h"
 #include "game/units/building_spawn_setup.h"
+#include "game/units/iron_dragon_geometry.h"
 #include "game/units/spawn_type.h"
 #include "game/units/troop_catalog.h"
 #include "game/units/troop_config.h"
@@ -102,8 +103,9 @@ float get_unit_base_cull_radius(Game::Units::SpawnType spawn_type) {
   case Game::Units::SpawnType::Ram:
     return 4.0F;
   case Game::Units::SpawnType::SiegeTower:
-  case Game::Units::SpawnType::IronDragon:
     return 7.0F;
+  case Game::Units::SpawnType::IronDragon:
+    return Game::Units::IronDragonGeometry::k_cull_radius;
   case Game::Units::SpawnType::Elephant:
     return 5.0F;
   case Game::Units::SpawnType::Spearman:

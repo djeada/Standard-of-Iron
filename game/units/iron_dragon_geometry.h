@@ -14,6 +14,9 @@ inline constexpr float k_flight_height = 4.85F;
 inline constexpr float k_mouth_height = 2.45F;
 inline constexpr float k_mouth_forward = 1.8F;
 inline constexpr float k_body_radius = 0.75F;
+// Visibility bounds start at the ground anchor. Include the raised wing
+// and its hooked tip above the cruising body, even during a bank.
+inline constexpr float k_cull_radius = k_flight_height + 5.0F;
 inline constexpr float k_breath_release = .46F;
 
 // Keep the low pass through the release window, then climb into the bank.

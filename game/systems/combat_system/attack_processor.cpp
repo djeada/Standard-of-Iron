@@ -281,7 +281,8 @@ void acquire_nearby_target(const Attacker& attacker,
   if (best == nullptr &&
       attacker.unit->spawn_type == Game::Units::SpawnType::IronDragon) {
     auto const exposed = [&](Engine::Core::Entity* target) {
-      auto const* unit = target->get_component<Engine::Core::UnitComponent>();
+      auto const* unit =
+          ctx.world->try_get<Engine::Core::UnitComponent>(target->get_id());
       return unit != nullptr && !Game::Core::is_neutral_owner(unit->owner_id) &&
              !Game::Units::is_wall_network_spawn(unit->spawn_type) &&
              unit->spawn_type != Game::Units::SpawnType::WallLadder &&
