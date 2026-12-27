@@ -7,6 +7,7 @@
 #include <utility>
 
 #include "animation/ambient_pose_manifest.h"
+#include "animation/attack_pose_manifest.h"
 #include "animation/clip_manifest.h"
 #include "render/creature/humanoid/humanoid_body_state.h"
 #include "render/creature/humanoid/humanoid_types.h"
@@ -60,15 +61,39 @@ auto humanoid_role_color_cache() -> BatchSupport::RoleColorCache& {
   return cache;
 }
 
-} // namespace
-
-namespace {
+// A moving archer may play the shot on a layer above his stride.
+auto bow_depth(const HumanoidAnimationSelection& selection) -> float {
+  auto const shot = [](auto const& layer) {
+    return Animation::is_humanoid_bow_shot_clip(
+        layer.clip_id.value_or(Animation::k_unmapped_clip));
+  };
+  // During the handoff from carry the left hand is still reaching for
+  // the string. Seat the arrow only once both arms belong to the shot.
+  if (selection.transition.upper_body_weight > 0.005F) {
+    return 0.0F;
+  }
+  auto const& upper = selection.upper_body_overlay;
+  auto const& blend = selection.full_body_blend;
+  if (upper.active() && shot(upper)) {
+    return Animation::bow_nock_depth(upper.phase);
+  }
+  if (shot(selection)) {
+    return Animation::bow_nock_depth(selection.phase);
+  }
+  if (blend.active() && shot(blend)) {
+    return Animation::bow_nock_depth(blend.phase);
+  }
+  return selection.clip_id == Animation::k_humanoid_hold_bow_clip
+             ? Animation::k_bow_ready_depth
+             : 0.0F;
+}
 
 // Use the same attack and recoil clocks as the limbs. This is sampled from
 // the published pose, so culling a row or seeking a replay needs no history.
 void apply_character_motion(CreatureRenderRequest& req,
                             const CreatureGraphOutput& output,
-                            const Render::GL::HumanoidAnimationContext& anim) {
+                            const Render::GL::HumanoidAnimationContext& anim,
+                            const HumanoidAnimationSelection& selection) {
   auto const& input = anim.inputs;
   auto const& gait = anim.gait;
   bool const fighting = input.keeps_weapon_ready() || input.is_attacking;
@@ -125,8 +150,12 @@ void apply_character_motion(CreatureRenderRequest& req,
       intensity = input.mouth_open;
     }
   }
-  req.character_motion = CharacterMotion(
-      fighting, expression, intensity, travel, travel > 0.0F ? gait.cycle_phase : 0.0F);
+  req.character_motion = CharacterMotion(fighting,
+                                         expression,
+                                         intensity,
+                                         travel,
+                                         travel > 0.0F ? gait.cycle_phase : 0.0F,
+                                         falling ? 0.0F : bow_depth(selection));
 }
 
 constexpr std::uint32_t k_skin_variant_count = 6U;
@@ -224,7 +253,7 @@ void add_humanoid(CreatureRenderBatch& batch,
                               variant.grime,
                               variant.bloodiness,
                               variant.pattern_seed + soldier_skin_variant(output));
-  apply_character_motion(req, output, anim);
+  apply_character_motion(req, output, anim, selection);
   req.full_body_blend.archetype = selection.full_body_blend.archetype;
   req.full_body_blend.state = selection.full_body_blend.state;
   req.full_body_blend.phase = selection.full_body_blend.phase;

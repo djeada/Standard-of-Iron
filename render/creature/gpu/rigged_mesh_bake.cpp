@@ -610,7 +610,8 @@ void append_static_attachment(const StaticAttachmentSpec& spec,
     auto const base_vertex = static_cast<std::uint32_t>(out.vertices.size());
     auto const bone = static_cast<std::uint8_t>(spec.socket_bone_index & 0xFFU);
     auto const normal_matrix = attach_model.normalMatrix();
-    if (!spec.drape.enabled && !spec.span_end_bone && draw.alpha >= 1.0F) {
+    if (!spec.drape.enabled && !spec.span_end_bone &&
+        spec.bow.part == BowAttachment::Part::None && draw.alpha >= 1.0F) {
       add_enclosing_solid(*src, attach_model, bone, solids);
     }
 
@@ -628,7 +629,20 @@ void append_static_attachment(const StaticAttachmentSpec& spec,
       rv.color_role = role;
       rv.bone_indices = {bone, 0, 0, 0};
       rv.bone_weights = {1.0F, 0.0F, 0.0F, 0.0F};
-      if (spec.drape.enabled) {
+      if (spec.bow.part != BowAttachment::Part::None) {
+        // The skinning shader flexes a bow in the grip's bind frame. Limb
+        // ends and string tips share a weight. Only the middle ring moves
+        // with the arrow (see bow_position in creature_data.glsl).
+        auto const& bow = spec.bow;
+        float const height = draw.local_model.map(local_pos).y();
+        float t = std::clamp(height / std::max(bow.half_height, 0.001F), -1.0F, 1.0F);
+        if (bow.part == BowAttachment::Part::String) {
+          t = std::abs(t) < 0.5F ? 2.0F : std::copysign(1.0F, t);
+        } else if (bow.part == BowAttachment::Part::Arrow) {
+          t = 3.0F;
+        }
+        rv.tex_coord = {-20.0F - bow.brace, t};
+      } else if (spec.drape.enabled) {
         apply_drape_blend(spec.drape, bone, baked_pos, rv);
       } else if (spec.span_end_bone) {
         float const t = std::clamp(v.tex_coord[1], 0.0F, 1.0F);

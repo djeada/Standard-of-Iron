@@ -1,4 +1,5 @@
 #include "render/creature/humanoid/runtime/mounted_pose_controller_internal.h"
+#include "render/creature/humanoid/runtime/pose_controller_internal.h"
 
 namespace Render::GL {
 
@@ -216,41 +217,9 @@ void MountedPoseController::apply_spear_guard(const MountedAttachmentFrame& moun
 void MountedPoseController::apply_bow_draw(const MountedAttachmentFrame& mount,
                                            float draw_phase) {
   auto const sample = Animation::resolve_mounted_bow_draw_pose({draw_phase});
-  QVector3D const hand_l_target = seat_relative(mount, sample.left_hand);
-  QVector3D const hand_r_target =
-      seat_relative(mount, sample.right_hand) +
-      QVector3D(0.0F, sample.right_hand_world_y_offset, 0.0F);
-
-  get_hand(Side::Left) = hand_l_target;
-  get_hand(Side::Right) = hand_r_target;
-
-  const QVector3D left_outward = compute_outward_dir(Side::Left);
-  const QVector3D right_outward = compute_outward_dir(Side::Right);
-  get_elbow(Side::Left) = solve_elbow_ik(Side::Left,
-                                         get_shoulder(Side::Left),
-                                         hand_l_target,
-                                         left_outward,
-                                         0.50F,
-                                         0.08F,
-                                         -0.05F,
-                                         1.0F);
-  get_elbow(Side::Right) = solve_elbow_ik(Side::Right,
-                                          get_shoulder(Side::Right),
-                                          hand_r_target,
-                                          right_outward,
-                                          0.48F,
-                                          0.12F,
-                                          -0.08F,
-                                          1.0F);
-
-  QVector3D const bow_wanted =
-      mount.seat_up * 0.95F + mount.seat_right * 0.18F + mount.seat_forward * 0.22F;
-  if (bow_wanted.lengthSquared() > 1.0e-6F) {
-    m_pose.weapon_grip = Render::Humanoid::grip_for_weapon_direction(
-        bow_wanted.normalized(), QVector3D(0.0F, 1.0F, 0.0F), true);
-  }
-
-  update_head_hierarchy(mount, 0.0F, 0.0F, sample.debug_label);
+  pose_controller_detail::apply_bow_draw_pose(
+      m_pose, sample, mount.seat_right, mount.seat_up, mount.seat_forward);
+  update_head_hierarchy(mount, 0.0F, 0.0F, "bow_draw");
 }
 
 void MountedPoseController::apply_torso_sculpt(const MountedAttachmentFrame& mount,

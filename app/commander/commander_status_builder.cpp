@@ -308,6 +308,9 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   result["bow_spread_degrees"] = 0.0;
   result["bow_hold_seconds"] = 0.0;
   result["bow_hold_strained"] = false;
+  result["bow_hold_remaining"] = 1.0;
+  result["bow_relaxed"] = false;
+  result["bow_shot_sequence"] = 0U;
   result["camera_fov_degrees"] = 68.0;
   result["camera_mode"] = QStringLiteral("Chase");
   write_abilities(result, {}, std::nullopt);
@@ -552,15 +555,22 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
     result["weapon_stance"] = bow ? QStringLiteral("bow") : QStringLiteral("melee");
     if (aim != nullptr) {
       result["bow_drawing"] = bow && aim->is_drawing();
-      result["bow_draw_progress"] = static_cast<double>(aim->draw_progress);
+      result["bow_draw_progress"] =
+          bow && aim->is_drawing() ? static_cast<double>(aim->draw_progress) : 0.0;
       result["bow_full_draw"] =
           bow && aim->draw_stage == Engine::Core::BowDrawStage::FullDraw;
       result["bow_spread_degrees"] =
           static_cast<double>(commander->progression.bow_spread(aim->spread_degrees));
       result["bow_hold_seconds"] = static_cast<double>(aim->full_draw_hold);
-      result["bow_hold_strained"] =
-          aim->full_draw_hold >=
-          Engine::Core::RpgCommanderAimComponent::k_steady_hold_seconds;
+      using Aim = Engine::Core::RpgCommanderAimComponent;
+      result["bow_hold_strained"] = aim->full_draw_hold >= Aim::k_steady_hold_seconds;
+      result["bow_hold_remaining"] = static_cast<double>(
+          std::clamp((Aim::k_max_hold_seconds - aim->full_draw_hold) /
+                         (Aim::k_max_hold_seconds - Aim::k_steady_hold_seconds),
+                     0.0F,
+                     1.0F));
+      result["bow_relaxed"] = bow && aim->relaxed_from_overhold;
+      result["bow_shot_sequence"] = aim->shot_sequence;
       result["camera_fov_degrees"] = static_cast<double>(aim->camera_fov_degrees);
     }
   }

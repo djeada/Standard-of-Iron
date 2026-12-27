@@ -14997,6 +14997,22 @@ Tempo di costruzione: %3 s</translation>
         <translation>Tendi, rilascia per tirare</translation>
     </message>
     <message>
+        <source>Cancel draw</source>
+        <translation>Annulla il tiro</translation>
+    </message>
+    <message>
+        <source>Release</source>
+        <translation>Rilascia</translation>
+    </message>
+    <message>
+        <source>Straining</source>
+        <translation>Affaticamento</translation>
+    </message>
+    <message>
+        <source>Release to reset</source>
+        <translation>Rilascia per riprovare</translation>
+    </message>
+    <message>
         <source>Guard broken</source>
         <translation>Guardia spezzata</translation>
     </message>

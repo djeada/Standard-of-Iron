@@ -5,12 +5,14 @@
 #include <cmath>
 
 #include "animation/action_manifest.h"
+#include "animation/attack_pose_manifest.h"
 #include "animation/pose_curve.h"
 #include "animation/state_manifest.h"
 #include "game/core/component.h"
 #include "game/core/entity.h"
 #include "game/core/world.h"
 #include "game/systems/combat_actions/combat_action_definition.h"
+#include "game/systems/rpg_combat_system/rpg_bow_aim.h"
 #include "render/creature/combat_animation_diagnostics.h"
 #include "render/creature/humanoid/humanoid_animation_state.h"
 #include "render/creature/humanoid/humanoid_constants.h"
@@ -239,7 +241,7 @@ namespace Actions = Game::Systems::CombatActions;
 [[nodiscard]] auto bow_draw_phase(const Actions::CombatActionDefinition& action,
                                   float time) noexcept -> float {
   // The string reaches its anchor halfway through the bow clip.
-  constexpr float k_anchor = 0.5F;
+  constexpr float k_anchor = Animation::k_bow_anchor_phase;
   float const release = Actions::action_event_normalized_time(
       action, Actions::CombatActionEventType::ProjectileRelease, k_anchor);
   if (release <= 0.0F || release >= 1.0F) {
@@ -271,7 +273,8 @@ void apply_traversal(
 
 void apply_authored_action_presentation(
     AnimationInputs& anim,
-    const Engine::Core::CreaturePresentationComponent& presentation) noexcept {
+    const Engine::Core::CreaturePresentationComponent& presentation,
+    const Engine::Core::RpgCommanderAimComponent* aim) noexcept {
   using Id = Actions::CombatActionId;
   auto const id = static_cast<Id>(presentation.authored_action_id);
   if (id == Id::None) {
@@ -317,9 +320,16 @@ void apply_authored_action_presentation(
   anim.has_authored_action_phase =
       traced &&
       (anim.is_attacking || presentation.combat_phase != CombatAnimPhase::Idle);
-  if (presentation.fpv_controlled &&
-      action->weapon_family == Actions::WeaponFamily::Bow) {
+  if (action->weapon_family == Actions::WeaponFamily::Bow && anim.is_attacking) {
+    anim.has_authored_action_phase = true;
     anim.authored_action_phase = bow_draw_phase(*action, time);
+    if (id == Id::RpgBowShot && aim != nullptr && aim->shot_power > 0.0F &&
+        anim.authored_action_phase >= Animation::k_bow_anchor_phase) {
+      // The second half of the clip retraces the draw. Join it at the
+      // same arm extension, leaving a small follow-through even on a tap.
+      float const draw = std::clamp(aim->draw_progress, 0.20F, 1.0F);
+      anim.authored_action_phase = std::lerp(1.0F, anim.authored_action_phase, draw);
+    }
   }
   anim.authored_action_clip =
       traced ? Actions::drawn_clip(*action) : action->authored_clip_id;
@@ -544,9 +554,11 @@ auto sample_anim_state(const DrawContext& ctx) -> AnimationInputs {
     return finalize_sample(anim);
   }
   apply_presentation_sample(anim, *presentation);
+  // An enemy can enter melee range while an arrow is still on the string.
+  // Keep the planted knee until the archer actually changes weapons.
   bool const stands_for_melee =
       fights_standing_in_melee &&
-      (anim.is_in_melee_lock || (anim.is_attacking && anim.is_melee));
+      (anim.is_attacking ? anim.is_melee : anim.is_in_melee_lock);
   if (stands_for_melee) {
     anim.hold_attack_preserves_pose = false;
   }
@@ -571,7 +583,15 @@ auto sample_anim_state(const DrawContext& ctx) -> AnimationInputs {
   }
   anim.mouth_open = presentation->mouth_open;
 
-  apply_authored_action_presentation(anim, *presentation);
+  auto const* registry = ctx.entity->registry();
+  auto const* aim = presentation->fpv_controlled && registry != nullptr
+                        ? registry->try_get<Engine::Core::RpgCommanderAimComponent>(
+                              ctx.entity->get_id())
+                        : nullptr;
+  if (aim != nullptr) {
+    anim.bow_pitch_degrees = Game::Systems::RpgCombat::bow_pitch_degrees(*aim);
+  }
+  apply_authored_action_presentation(anim, *presentation, aim);
   apply_traversal(anim, *presentation);
   if (auto const* seat = Render::Creature::rider_seat_of(ctx.entity);
       seat != nullptr && seat->astride) {

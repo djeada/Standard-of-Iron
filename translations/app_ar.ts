@@ -15009,6 +15009,22 @@ Build time: %3s</source>
         <translation>اسحب ثم أفلت للرمي</translation>
     </message>
     <message>
+        <source>Cancel draw</source>
+        <translation>إلغاء السحب</translation>
+    </message>
+    <message>
+        <source>Release</source>
+        <translation>أفلت</translation>
+    </message>
+    <message>
+        <source>Straining</source>
+        <translation>إجهاد</translation>
+    </message>
+    <message>
+        <source>Release to reset</source>
+        <translation>أفلت للسحب من جديد</translation>
+    </message>
+    <message>
         <source>Guard broken</source>
         <translation>انكسرت الحراسة</translation>
     </message>

@@ -286,6 +286,17 @@ AI commanders can use the same chains. Watch the trails grow stronger
 as hits accumulate. Bow commanders take longer draws against stationary
 targets, shoot quickly at moving targets and retreat when pressed.
 
+### Shooting a bow
+
+Hold the primary attack button to draw. The ring around the reticle fills
+as the bow comes up. Release to shoot immediately. A quick shot trades
+power and accuracy for speed. For a steady shot, wait for the release
+prompt. Press guard before releasing to cancel the draw.
+
+You have two seconds at full draw before fatigue starts to widen your
+aim. The ring then counts down to six seconds, when the commander lowers
+the bow. Let go and press again to draw a fresh arrow.
+
 ### Where a blow lands
 
 A spear point can pass beside a soldier even when the two fighters are

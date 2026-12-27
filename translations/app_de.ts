@@ -14997,6 +14997,22 @@ Bauzeit: %3s</translation>
         <translation>Spannen, zum Schießen loslassen</translation>
     </message>
     <message>
+        <source>Cancel draw</source>
+        <translation>Spannen abbrechen</translation>
+    </message>
+    <message>
+        <source>Release</source>
+        <translation>Loslassen</translation>
+    </message>
+    <message>
+        <source>Straining</source>
+        <translation>Kraft lässt nach</translation>
+    </message>
+    <message>
+        <source>Release to reset</source>
+        <translation>Zum Zurücksetzen loslassen</translation>
+    </message>
+    <message>
         <source>Guard broken</source>
         <translation>Deckung gebrochen</translation>
     </message>

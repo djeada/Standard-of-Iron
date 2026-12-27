@@ -88,7 +88,7 @@ auto update_commander_bow_draw(
       constexpr float k_full_draw_stamina_drain = 6.0F;
       float const drain =
           k_full_draw_stamina_drain * (bow != nullptr ? bow->stamina : 1.0F);
-      stamina->drain(drain * delta_time);
+      stamina->drain(drain * (delta_time - tick.allowed_delta));
     }
   }
   return tick;
@@ -311,7 +311,9 @@ void process_authored_combat_action(
   }
 
   float action_delta = delta_time;
-  if (definition->id == CA::CombatActionId::RpgBowShot) {
+  if (definition->id == CA::CombatActionId::RpgBowShot ||
+      definition->id == CA::CombatActionId::CommanderBowPowerShot ||
+      definition->id == CA::CombatActionId::CommanderBowEvasiveShot) {
     auto const draw =
         update_commander_bow_draw(entity, *action, *definition, delta_time);
     if (draw.relaxed) {

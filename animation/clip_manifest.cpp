@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 
+#include "attack_pose_manifest.h"
 #include "selection_manifest.h"
 
 namespace Animation {
@@ -80,8 +81,8 @@ rpg_spear_markers(std::uint16_t clip_id) noexcept -> ClipMarkers {
 [[nodiscard]] constexpr auto bow_markers() noexcept -> ClipMarkers {
   return {
       .anticipation_start = 0.20F,
-      .weapon_release = 0.54F,
-      .contact = 0.54F,
+      .weapon_release = k_bow_anchor_phase,
+      .contact = k_bow_anchor_phase,
       .recover_unlocked = 0.64F,
       .exit_safe = 0.84F,
   };

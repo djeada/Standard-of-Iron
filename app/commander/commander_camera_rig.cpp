@@ -363,8 +363,9 @@ auto CommanderCameraRig::framing_for(const CommanderCameraInputs& inputs,
       (inputs.airborne && previous == CommanderFramingState::Climb)) {
     return CommanderFramingState::Climb;
   }
-  return select_framing(
-      inputs.aiming_bow, inputs.lock_target_position.has_value(), inputs.fight_context);
+  return select_framing(inputs.bow_ready || inputs.aiming_bow,
+                        inputs.lock_target_position.has_value(),
+                        inputs.fight_context);
 }
 
 auto CommanderCameraRig::choose_framing(const CommanderCameraInputs& inputs)
@@ -373,7 +374,13 @@ auto CommanderCameraRig::choose_framing(const CommanderCameraInputs& inputs)
   m_run_share.pull(running ? 1.0F : 0.0F, k_run_share_omega, inputs.dt);
 
   const auto state = framing_for(inputs, m_trace.framing_state);
-  Style const style = style_of(state);
+  Style style = style_of(state);
+  if (state == CommanderFramingState::BowAim && !inputs.aiming_bow) {
+    // Keep the eye on the same line before, during and after a draw.
+    // Pull straight back along it for a wider view between arrows.
+    style.framing.back = 3.35F;
+    style.framing.fov = 60.0F;
+  }
   float const zoom = Game::Accessibility::CommanderInput::camera_distance_scale() *
                      (inputs.close_camera_mode ? k_close_view : 1.0F);
   if (!m_trace.valid) {
@@ -406,7 +413,7 @@ auto CommanderCameraRig::framing_now(const CommanderCameraInputs& inputs,
                                      const Comfort& comfort) const -> Framing {
   Framing framing = m_framing.value;
   float const zoom = (m_zoom.value - 1.0F) * from_hip();
-  framing.back *= 1.0F + zoom;
+  framing.back *= 1.0F + (m_zoom.value - 1.0F) * (1.0F - m_aim_blend);
   framing.up *= 1.0F + (zoom * k_zoom_rise_share);
   framing.side *= 1.0F + (zoom * k_zoom_side_share);
   framing.look_down += zoom * k_zoom_look_down;
@@ -429,6 +436,14 @@ auto CommanderCameraRig::framing_now(const CommanderCameraInputs& inputs,
   framing.up += k_crowd_lift * crowd;
   framing.side *= 1.0F - (k_crowd_side_tuck * crowd);
   framing.look_down += k_crowd_look_down * crowd;
+
+  // The boom rotates about the resting view while the reticle looks along
+  // the actual pitch. Compensate for that angle as the lens slides in.
+  float const travel =
+      framing.back - style_of(CommanderFramingState::BowAim).framing.back;
+  framing.up -=
+      m_sight_blend * travel *
+      std::tan(Game::Commander::k_commander_rest_view_pitch_degrees * k_deg2rad);
 
   float const lean = std::clamp(inputs.finishing_blow, 0.0F, 1.0F) * comfort.motion;
   framing.back *= std::lerp(1.0F, k_finishing_back_share, lean);
@@ -698,7 +713,7 @@ void CommanderCameraRig::converge_bow(const View& view,
                                       const QVector3D& anchor,
                                       float scale,
                                       Shot& shot) const {
-  float const weight = lock_weight() * m_aim_blend;
+  float const weight = lock_weight() * m_sight_blend;
   if (!m_foe.has_value() || weight <= 0.001F) {
     return;
   }
@@ -748,8 +763,12 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
 
   CommanderCameraTrace frame;
   frame.framing_state = choose_framing(inputs);
-  m_aim_blend += ((inputs.aiming_bow ? 1.0F : 0.0F) - m_aim_blend) *
-                 smooth_alpha(k_aim_blend_rate, dt);
+  float const response = smooth_alpha(k_aim_blend_rate, dt);
+  m_aim_blend += ((inputs.aiming_bow ? 1.0F : 0.0F) - m_aim_blend) * response;
+  // Drawing steadies the controls. Having the bow in hand already puts the
+  // reticle on the aiming line, without applying the draw's sensitivity.
+  bool const on_sight = frame.framing_state == CommanderFramingState::BowAim;
+  m_sight_blend += ((on_sight ? 1.0F : 0.0F) - m_sight_blend) * response;
   bool const foot_landed = advance_stride(inputs);
   m_threat_bias += (inputs.threat_side_bias - m_threat_bias) *
                    smooth_alpha(k_threat_bias_follow, dt);

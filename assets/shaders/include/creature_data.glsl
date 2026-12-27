@@ -7,7 +7,7 @@
 //   3    color and opacity
 //   4    scale of the body, material
 //   5    wear
-//   6    number of role colors, texel of the first in u_poses, motion, eyelids
+//   6    role count + nock depth, texel of the first in u_poses, motion, eyelids
 //   7    its pose, which lies in this buffer:  0, first texel in u_poses, and the
 //                                              largest axis and move in it
 //        or is ready-made:                     1, first bone, first bone of the pose it
@@ -103,6 +103,35 @@ mat3x4 creature_skin(vec4 pose, uvec4 bones, uvec3 pull) {
     shares += weights.w * bone_shares(pose, int(bones.w));
   }
   return matrix_from_shares(shares, pose);
+}
+
+// Bow vertices carry the brace distance in U and signed limb height in V.
+// The fractional role count is the nock depth in metres. The resting string
+// is straight, and the loose arrow disappears into a degenerate triangle.
+vec3 bow_position(vec3 position, vec2 uv, float roles) {
+  if (uv.x > -20.0 || uv.x < -20.25) {
+    return position;
+  }
+  float depth = fract(roles);
+  if (depth == 0.0) {
+    return uv.y > 2.5 ? vec3(0.0) : position;
+  }
+
+  float brace = -uv.x - 20.0;
+  float draw = max(depth - brace, 0.0);
+  if (uv.y > 1.5) {
+    if (uv.y < 2.5) {
+      // The centre ring follows the arrow past the inside of the grip.
+      position.x -= 0.024;
+    }
+    position.z -= draw;
+  } else {
+    // The tips sweep back and in as the string takes up the load.
+    float bend = uv.y * uv.y * draw;
+    position.z -= 0.30 * bend;
+    position.y -= sign(uv.y) * 0.41 * draw * bend;
+  }
+  return position;
 }
 
 #endif

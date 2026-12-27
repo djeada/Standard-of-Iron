@@ -5,6 +5,7 @@
 #include "game/core/entity.h"
 #include "render/creature/humanoid/asset/humanoid_capabilities.h"
 #include "render/creature/runtime_bake_guard.h"
+#include "render/entity/archer_renderer_common.h"
 #include "render/equipment/humanoid_equipment_archetype.h"
 #include "render/equipment/slung_equipment.h"
 
@@ -106,8 +107,15 @@ auto CommanderWeaponSpecs::resolve(
   if (rearmed) {
     std::vector<EquipmentHandle> handles = m_handles;
     handles[m_weapon_slot] = handle;
+    // A swordsman or spearman switching to a bow needs the archer's
+    // carrying and kneeling clips as well as the new equipment.
+    auto const stance =
+        hand == CommanderWeaponHand::Ranged &&
+                m_base_archetype == Render::Creature::ArchetypeRegistry::k_humanoid_base
+            ? archer_base_archetype("commander_bow")
+            : m_base_archetype;
     body = resolve_humanoid_equipment_archetype(
-        entry->debug_name, m_base_archetype, std::span<const EquipmentHandle>(handles));
+        entry->debug_name, stance, std::span<const EquipmentHandle>(handles));
   }
   if (slung) {
     body = sling_hand_equipment(entry->debug_name, body);

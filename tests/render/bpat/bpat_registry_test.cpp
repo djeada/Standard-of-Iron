@@ -7,6 +7,7 @@
 #include <limits>
 #include <string>
 
+#include "animation/attack_pose_manifest.h"
 #include "animation/bpat/bpat_format.h"
 #include "animation/bpat/bpat_registry.h"
 #include "animation/clip_manifest.h"
@@ -355,6 +356,58 @@ TEST(BpatRegistry, AttackSwordClipExistsAndDiffersFromIdle) {
   }
   EXPECT_TRUE(any_different)
       << "attack_sword_a mid-frame palette must differ from idle frame 0";
+}
+
+TEST(BpatRegistry, BowShotsKeepTheStringElbowBelowTheWristThroughRelease) {
+  using Bone = Render::Humanoid::HumanoidBone;
+  auto const root = TestAssets::find_creature_assets_dir("humanoid.bpat");
+  if (root.empty()) {
+    GTEST_SKIP() << "baked humanoid .bpat asset not found in CWD";
+  }
+  auto& reg = BpatRegistry::instance();
+  ASSERT_TRUE(reg.load_species(k_species_humanoid, root + "/humanoid.bpat"));
+  auto const* blob = reg.blob(k_species_humanoid);
+  ASSERT_NE(blob, nullptr);
+
+  for (auto const id : {Animation::k_humanoid_attack_bow_clip,
+                        Animation::k_humanoid_hold_bow_attack_clip,
+                        Animation::k_humanoid_riding_bow_shot_clip,
+                        Animation::k_humanoid_rpg_bow_power_clip}) {
+    auto const clip = blob->clip(id);
+    SCOPED_TRACE(clip.name);
+    ASSERT_GT(clip.frame_count, 1U);
+    for (std::uint32_t frame = 0; frame < clip.frame_count; ++frame) {
+      SCOPED_TRACE(frame);
+      std::array<QMatrix4x4, static_cast<std::size_t>(Bone::Count)> palette{};
+      ASSERT_EQ(reg.sample_palette(k_species_humanoid, id, frame, palette),
+                palette.size());
+      auto const joint = [&](Bone bone) {
+        return palette[static_cast<std::size_t>(bone)].column(3).toVector3D();
+      };
+      auto const shoulder = joint(Bone::UpperArmL);
+      auto const elbow = joint(Bone::ForearmL);
+      auto const wrist = joint(Bone::HandL);
+      // Check the whole arc. The old pose peaked just before the anchor
+      // and lifted again while the hand was leaving the cheek.
+      EXPECT_LT(elbow.y(), wrist.y());
+      EXPECT_LT(elbow.y(), shoulder.y() + 0.10F);
+      float const phase =
+          static_cast<float>(frame) / static_cast<float>(clip.frame_count - 1U);
+      if (phase <= Animation::k_bow_anchor_phase) {
+        auto const& bow = palette[static_cast<std::size_t>(Bone::HandR)];
+        auto const& hand = palette[static_cast<std::size_t>(Bone::HandL)];
+        auto const nock = bow.map(QVector3D(Animation::k_bow_arrow_side,
+                                            Animation::k_bow_arrow_rest,
+                                            -Animation::bow_nock_depth(phase)));
+        constexpr auto hook = Animation::k_string_hook;
+        EXPECT_LT((hand.map(QVector3D(hook.x, hook.y, hook.z)) - nock).length(), 0.01F);
+      }
+      if (std::abs(phase - Animation::k_bow_anchor_phase) < 0.04F) {
+        EXPECT_LT(elbow.x(), shoulder.x() - 0.04F);
+        EXPECT_LT(elbow.z(), wrist.z() - 0.20F);
+      }
+    }
+  }
 }
 
 TEST(BpatRegistry, UnarmedClipsBakeGuardDistinctStrikesAndBalancedRecovery) {

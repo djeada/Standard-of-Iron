@@ -14997,6 +14997,22 @@ Durée&#xa0;: %3&#xa0;s</translation>
         <translation>Bandez l’arc, relâchez pour tirer</translation>
     </message>
     <message>
+        <source>Cancel draw</source>
+        <translation>Annuler le tir</translation>
+    </message>
+    <message>
+        <source>Release</source>
+        <translation>Relâchez</translation>
+    </message>
+    <message>
+        <source>Straining</source>
+        <translation>Fatigue</translation>
+    </message>
+    <message>
+        <source>Release to reset</source>
+        <translation>Relâchez pour réarmer</translation>
+    </message>
+    <message>
         <source>Guard broken</source>
         <translation>Garde brisée</translation>
     </message>

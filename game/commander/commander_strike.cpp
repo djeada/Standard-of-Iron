@@ -160,14 +160,24 @@ auto CommanderStrike::dispatch_pending(
   using Outcome = Engine::Core::CombatIntentOutcome;
   auto* commander =
       controlled_commander(context.world, context.commander_id, context.local_owner_id);
-  auto const* pending = intents.front();
+  auto* pending = intents.front();
   if (commander == nullptr || pending == nullptr) {
     return false;
   }
 
   auto const* aim = commander->get_component<Engine::Core::RpgCommanderAimComponent>();
+  bool const bow = aim != nullptr && aim->stance == Engine::Core::FpvWeaponStance::Bow;
+  bool const draw =
+      bow && pending->type == Engine::Core::CommanderCombatIntentType::Light;
+  // A new press during recovery asks to draw the next arrow. Releasing
+  // before the hands are free withdraws that request. A tap received in
+  // a single input frame still fires immediately when ready.
+  if (draw && !aim->draw_held && pending->pressed_at < intents.clock) {
+    intents.pop_front();
+    return true;
+  }
   Engine::Core::EntityID target_id = 0;
-  if (aim != nullptr && aim->stance == Engine::Core::FpvWeaponStance::Bow) {
+  if (bow) {
     targeting.clear_primary_slot();
   } else {
     target_id = targeting.find_primary_target(context.world,
@@ -187,6 +197,14 @@ auto CommanderStrike::dispatch_pending(
        .intent_type = pending->type,
        .has_swing = pending->has_swing,
        .swing = pending->swing});
+  if (draw && result.buffered) {
+    if (aim->draw_held) {
+      pending->pressed_at = intents.clock;
+    } else {
+      intents.pop_front();
+    }
+    return true;
+  }
   if (result.outcome == Outcome::InsufficientStamina ||
       result.outcome == Outcome::NoFighter) {
     // A denied tap must not fire later just because breath returned.

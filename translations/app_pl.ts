@@ -15000,6 +15000,22 @@ Czas budowy: %3 s</translation>
         <translation>Naciągnij, puść, by strzelić</translation>
     </message>
     <message>
+        <source>Cancel draw</source>
+        <translation>Anuluj naciąg</translation>
+    </message>
+    <message>
+        <source>Release</source>
+        <translation>Puść</translation>
+    </message>
+    <message>
+        <source>Straining</source>
+        <translation>Zmęczenie</translation>
+    </message>
+    <message>
+        <source>Release to reset</source>
+        <translation>Puść, by ponownie naciągnąć</translation>
+    </message>
+    <message>
         <source>Guard broken</source>
         <translation>Garda złamana</translation>
     </message>

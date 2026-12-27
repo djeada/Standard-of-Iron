@@ -66,7 +66,7 @@ RpgPassing {
         case "jump":
             return [jump];
         case "basics":
-            return [[hud.key_for("commander.primary_action"), hud.bowStance ? qsTranslate("RpgFpvOverlay", "Draw, release to shoot") : qsTranslate("RpgFpvOverlay", "Strike")], [hud.key_for("commander.secondary_action"), qsTranslate("RpgFpvOverlay", "Guard")], jump, [hud.key_for("commander.dodge"), qsTranslate("RpgFpvOverlay", "Dodge")], [hud.key_for("commander.sprint"), qsTranslate("RpgFpvOverlay", "Sprint")], [hud.key_for("global.toggle_control_mode"), qsTranslate("RpgFpvOverlay", "Army view")]];
+            return [[hud.key_for("commander.primary_action"), hud.bowStance ? qsTranslate("RpgFpvOverlay", "Draw, release to shoot") : qsTranslate("RpgFpvOverlay", "Strike")], [hud.key_for("commander.secondary_action"), hud.bowStance ? qsTranslate("RpgFpvOverlay", "Cancel draw") : qsTranslate("RpgFpvOverlay", "Guard")], jump, [hud.key_for("commander.dodge"), qsTranslate("RpgFpvOverlay", "Dodge")], [hud.key_for("commander.sprint"), qsTranslate("RpgFpvOverlay", "Sprint")], [hud.key_for("global.toggle_control_mode"), qsTranslate("RpgFpvOverlay", "Army view")]];
         default:
             return [];
         }

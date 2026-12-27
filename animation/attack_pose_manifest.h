@@ -100,22 +100,37 @@ struct HumanoidWeaponAttackPoseSample {
   float foot_pitch_r_delta{0.0F};
 };
 
+// The release marker and the nock in the bow grip's local frame, in metres.
+inline constexpr float k_bow_anchor_phase = 0.50F;
+inline constexpr float k_bow_ready_depth = 0.20F;
+inline constexpr float k_bow_arrow_rest = 0.068F;
+inline constexpr float k_bow_arrow_side = -0.024F;
+inline constexpr PoseVec3 k_string_hook{0.044F, 0.0F, 0.060F};
+
+// How far back the arrow is on this frame. Zero once it has left the string.
+[[nodiscard]] auto bow_nock_depth(float phase) noexcept -> float;
+
 struct HumanoidBowDrawPoseInputs {
   float draw_phase{0.0F};
   float jitter_seed{0.0F};
   float shoulder_y{0.0F};
+  float cant{0.0F};
 };
 
 struct HumanoidBowDrawPoseSample {
   PoseVec3 right_hand{};
-  PoseVec3 left_hand{};
+  PoseVec3 string_fingers{};
+  PoseVec3 bow_up{};
+  PoseVec3 bow_right{};
+  PoseVec3 bow_elbow_pole{};
   PoseVec3 string_elbow_pole{};
+  float shoulder_turn{0.0F};
   float shoulder_l_y_delta{0.0F};
   float shoulder_r_y_delta{0.0F};
   float shoulder_l_z_delta{0.0F};
   float shoulder_r_z_delta{0.0F};
-  float neck_y_delta{0.0F};
   float neck_z_delta{0.0F};
+  float head_x_delta{0.0F};
   float head_z_delta{0.0F};
   float pelvis_z_delta{0.0F};
 };
@@ -205,13 +220,6 @@ struct MountedBowDrawPoseInputs {
   float draw_phase{0.0F};
 };
 
-struct MountedBowDrawPoseSample {
-  MountedSeatOffset left_hand{};
-  MountedSeatOffset right_hand{};
-  float right_hand_world_y_offset{0.0F};
-  const char* debug_label{"bow_draw"};
-};
-
 struct MountedShieldDefensePoseInputs {
   bool raised{false};
 };
@@ -249,7 +257,7 @@ resolve_mounted_sword_strike_pose(const MountedSwordStrikePoseInputs& inputs) no
     const MountedSpearGuardPoseInputs& inputs) noexcept -> MountedSpearGuardPoseSample;
 
 [[nodiscard]] auto resolve_mounted_bow_draw_pose(
-    const MountedBowDrawPoseInputs& inputs) noexcept -> MountedBowDrawPoseSample;
+    const MountedBowDrawPoseInputs& inputs) noexcept -> HumanoidBowDrawPoseSample;
 
 [[nodiscard]] auto resolve_mounted_shield_defense_pose(
     const MountedShieldDefensePoseInputs& inputs) noexcept

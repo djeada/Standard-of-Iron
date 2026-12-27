@@ -44,6 +44,7 @@ struct CommanderCameraInputs {
   bool run_held{false};
   int move_forward_axis{0};
   int move_right_axis{0};
+  bool bow_ready{false};
   bool aiming_bow{false};
   bool close_camera_mode{false};
   bool airborne{false};
@@ -179,7 +180,7 @@ private:
                                float framed_fov) const -> float;
 
   // 1 with his weapon in hand, 0 with the bow up to the eye.
-  [[nodiscard]] auto from_hip() const -> float { return 1.0F - m_aim_blend; }
+  [[nodiscard]] auto from_hip() const -> float { return 1.0F - m_sight_blend; }
   [[nodiscard]] auto lock_weight() const -> float;
 
   Spring<Framing> m_framing{};
@@ -188,6 +189,7 @@ private:
   // 0 at a walk, 1 at a run. Out of breath with the run still held it stays.
   Spring<float> m_run_share{};
   float m_aim_blend{0.0F};
+  float m_sight_blend{0.0F};
 
   // 0 standing, 1 in full stride.
   float m_stride{0.0F};

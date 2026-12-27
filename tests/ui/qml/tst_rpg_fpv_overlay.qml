@@ -498,6 +498,96 @@ TestCase {
         host.destroy();
     }
 
+    function test_bow_draw_power_and_aim_are_independent() {
+        var draw = Object.assign(quietStatus(), {
+                "weapon_stance": "bow",
+                "bow_drawing": true,
+                "bow_draw_progress": 0.45,
+                "bow_spread_degrees": 3.2,
+                "focus_in_reach": true,
+                "aim_candidate_in_range": false
+            });
+        var host = makeOverlay(1280, 720, draw);
+        var overlay = host.overlay;
+        var sight = findChild(overlay, "rpgCrosshair");
+        var gauge = findChild(overlay, "rpgBowDrawRing");
+        var prompt = findChild(overlay, "rpgBowPrompt");
+        verify(gauge.visible);
+        compare(gauge.said.progress, 0.45);
+        compare(sight.tickGap, overlay.bowSpreadPixels);
+        verify(!sight.onTarget, "a locked enemy behind cover cannot light the dot");
+        verify(!prompt.visible);
+        var full = Object.assign({}, draw, {
+                "bow_draw_progress": 1,
+                "bow_full_draw": true,
+                "bow_spread_degrees": 0.28
+            });
+        var wide = sight.tickGap;
+        overlay.status = full;
+        verify(sight.tickGap < wide);
+        verify(!sight.onTarget);
+        verify(prompt.visible);
+        var release = prompt.text;
+        overlay.status = Object.assign({}, full, {
+                "aim_candidate_in_range": true
+            });
+        verify(sight.onTarget);
+        compare(prompt.text, release);
+        overlay.status = Object.assign({}, full, {
+                "bow_hold_strained": true,
+                "bow_hold_remaining": 0.42
+            });
+        compare(gauge.said.progress, 0.42);
+        verify(prompt.text !== release && prompt.visible);
+        overlay.status = {
+            "weapon_stance": "bow",
+            "bow_relaxed": true
+        };
+        verify(gauge.said.relaxed && prompt.visible);
+        overlay.status = {
+            "weapon_stance": "bow"
+        };
+        tryVerify(function () {
+                return !gauge.visible;
+            }, 500);
+        host.destroy();
+    }
+
+    function test_bow_release_only_marks_a_real_shot_and_never_a_hit() {
+        var host = makeOverlay(1280, 720, {
+                "id": 8,
+                "weapon_stance": "bow",
+                "bow_shot_sequence": 1,
+                "bow_drawing": true
+            });
+        var overlay = host.overlay;
+        var sight = findChild(overlay, "rpgCrosshair");
+        var hit = findChild(overlay, "rpgHitMarker");
+        var gauge = findChild(overlay, "rpgBowDrawRing");
+        overlay.status = {
+            "id": 8,
+            "weapon_stance": "bow",
+            "bow_shot_sequence": 1
+        };
+        compare(sight.kick, 0);
+        verify(!gauge.says);
+        overlay.status = {
+            "id": 8,
+            "weapon_stance": "bow",
+            "bow_shot_sequence": 2
+        };
+        verify(sight.kick > 0);
+        verify(!hit.visible);
+        tryCompare(sight, "kick", 0, 500);
+        overlay.status = {
+            "id": 9,
+            "weapon_stance": "bow",
+            "bow_shot_sequence": 4
+        };
+        compare(sight.kick, 0);
+        host.destroy();
+    }
+
     function test_lock_on_clears_the_help_and_preserves_a_bow_sight() {
         var host = makeOverlay(1280, 720, quietStatus());
         var overlay = host.overlay;

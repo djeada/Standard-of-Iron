@@ -40,7 +40,22 @@ enum class AttachmentGrip : std::uint8_t {
   Upright,
   Crossbar,
   Spear,
-  None
+  None,
+  Bow
+};
+
+struct BowAttachment {
+  enum class Part : std::uint8_t {
+    None,
+    Limbs,
+    String,
+    Arrow
+  };
+  Part part{Part::None};
+  float brace{0.0F};
+  float half_height{0.0F};
+
+  auto operator==(const BowAttachment&) const -> bool = default;
 };
 
 struct StaticAttachmentSpec {
@@ -62,6 +77,7 @@ struct StaticAttachmentSpec {
   std::uint32_t material_id{0};
 
   AttachmentDrapeBlend drape{};
+  BowAttachment bow{};
 
   // Optional second socket for a strap. Mesh V runs from the primary
   // socket (0) to this socket (1), including the inside surface and edges.

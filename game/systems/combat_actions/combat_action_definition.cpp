@@ -287,8 +287,13 @@ auto melee_interruption_at(const CombatActionDefinition& definition,
     return {.phase = MeleePhase::Ready};
   }
 
-  if (t < timing.strike) {
-
+  // A held arrow can still be lowered until it actually leaves the string.
+  float const commitment =
+      definition.id == Action::RpgBowShot
+          ? action_event_normalized_time(
+                definition, CombatActionEventType::ProjectileRelease, timing.strike)
+          : timing.strike;
+  if (t < commitment) {
     bool const settling_into_windup = t < timing.windup;
     return {.phase = settling_into_windup ? MeleePhase::Ready : MeleePhase::Windup,
             .accepts_attack = false,

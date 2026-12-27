@@ -76,16 +76,60 @@ void apply_weapon_attack_body_deltas(
   pose.foot_pitch_r += sample.foot_pitch_r_delta;
 }
 
-void apply_bow_draw_body_deltas(HumanoidPose& pose,
-                                const Animation::HumanoidBowDrawPoseSample& sample) {
-  pose.shoulder_l.setY(pose.shoulder_l.y() + sample.shoulder_l_y_delta);
-  pose.shoulder_r.setY(pose.shoulder_r.y() + sample.shoulder_r_y_delta);
-  pose.shoulder_l.setZ(pose.shoulder_l.z() + sample.shoulder_l_z_delta);
-  pose.shoulder_r.setZ(pose.shoulder_r.z() + sample.shoulder_r_z_delta);
-  pose.neck_base.setY(pose.neck_base.y() + sample.neck_y_delta);
-  pose.neck_base.setZ(pose.neck_base.z() + sample.neck_z_delta);
-  pose.head_pos.setZ(pose.head_pos.z() + sample.head_z_delta);
-  pose.pelvis_pos.setZ(pose.pelvis_pos.z() + sample.pelvis_z_delta);
+void apply_bow_draw_pose(HumanoidPose& pose,
+                         const Animation::HumanoidBowDrawPoseSample& sample,
+                         const QVector3D& right,
+                         const QVector3D& up,
+                         const QVector3D& forward) {
+  namespace Ik = Render::Humanoid::PosePrimitives;
+  using HP = HumanProportions;
+  auto offset = [&](const Animation::PoseVec3& p) {
+    return p.x * right + p.y * up + p.z * forward;
+  };
+
+  // Rotate the shoulder line as a unit so the draw doesn't widen the chest.
+  auto const center = 0.5F * (pose.shoulder_l + pose.shoulder_r);
+  auto const span = 0.5F * (pose.shoulder_r - pose.shoulder_l).length() *
+                    (right * std::cos(sample.shoulder_turn) +
+                     forward * std::sin(sample.shoulder_turn));
+  pose.shoulder_l = center - span + up * sample.shoulder_l_y_delta +
+                    forward * sample.shoulder_l_z_delta;
+  pose.shoulder_r = center + span + up * sample.shoulder_r_y_delta +
+                    forward * sample.shoulder_r_z_delta;
+  pose.neck_base += forward * sample.neck_z_delta;
+  pose.head_pos += right * sample.head_x_delta + forward * sample.head_z_delta;
+
+  auto const grip = center + offset(sample.right_hand);
+  pose.hand_r =
+      Ik::clamp_to_reach(pose.shoulder_r, grip, Ik::humanoid_arm_reach_limit());
+  pose.elbow_r = Ik::solve_arm_ik(
+      pose.shoulder_r,
+      pose.hand_r,
+      {HP::UPPER_ARM_LEN, HP::FORE_ARM_LEN, offset(sample.bow_elbow_pole)});
+  pose.weapon_grip = {.up = offset(sample.bow_up), .right = offset(sample.bow_right)};
+
+  // Solve to the fingers rather than guessing where the wrist is. With
+  // a straight wrist the distance from elbow to hook is constant. Shift
+  // the nock with the grip if the bow arm ran out of reach.
+  constexpr float along = HP::FORE_ARM_LEN + Animation::k_string_hook.z;
+  constexpr float side = Animation::k_string_hook.x;
+  float const elbow_to_hook = std::hypot(along, side);
+  auto const hook =
+      pose.hand_r + offset(sample.string_fingers) - offset(sample.right_hand);
+  pose.elbow_l = Ik::solve_arm_ik(
+      pose.shoulder_l,
+      hook,
+      {HP::UPPER_ARM_LEN, elbow_to_hook, offset(sample.string_elbow_pole)});
+  // Recover the wrist frame from the hook's lateral offset. The hand
+  // stays upright as the forearm rises, with no twist through the elbow.
+  auto const to_hook = hook - pose.elbow_l;
+  auto const flat = to_hook - up * QVector3D::dotProduct(up, to_hook);
+  float const run = std::sqrt(std::max(0.0F, flat.lengthSquared() - side * side));
+  pose.shield_right_l =
+      (side * flat + run * QVector3D::crossProduct(up, flat)).normalized();
+  auto const forearm = (to_hook - side * pose.shield_right_l).normalized();
+  pose.grip_axis_l = QVector3D::crossProduct(forearm, pose.shield_right_l);
+  pose.hand_l = pose.elbow_l + HP::FORE_ARM_LEN * forearm;
 }
 
 void apply_construction_body_deltas(

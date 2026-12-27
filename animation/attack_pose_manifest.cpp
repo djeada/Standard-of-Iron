@@ -558,91 +558,106 @@ auto resolve_melee_pose(const HumanoidWeaponAttackPoseInputs& inputs)
   return sample;
 }
 
-struct BowDraw {
-  PoseVec3 right;
-  PoseVec3 left;
-  float side_on{0.0F};
-  float head_recoil{0.0F};
-  float forward_lean{0.0F};
-  float exhale_dip{0.0F};
-  float sway_x{0.0F};
-  float sway_y{0.0F};
-  float tension{0.0F};
-  float elbow_raise{0.0F};
-  float pelvis_setback{0.0F};
+// The right hand carries the bow. Measure the other wrist from the nock
+// until the loose, then let it slide along the jaw before lowering the bow.
+// Grip height is relative to the shoulders, including a kneel or a saddle.
+struct BowKey {
+  float phase;
+  PoseVec3 grip;
+  float tilt;
+  float depth;
+  float turn;
+  float lean;
+  PoseVec3 elbow;
+  PoseVec3 follow{};
 };
 
-auto draw_bow(const HumanoidBowDrawPoseInputs& inputs) -> BowDraw {
-  float const draw_phase = std::clamp(inputs.draw_phase, 0.0F, 1.0F);
-  float const shoulder_y = inputs.shoulder_y;
-
-  PoseVec3 const rest_bow{0.10F, shoulder_y - 0.04F, 0.50F};
-  PoseVec3 const rest_string{0.03F, shoulder_y - 0.02F, 0.40F};
-  PoseVec3 const set_bow{0.12F, shoulder_y + 0.09F, 0.62F};
-  PoseVec3 const set_string{0.06F, shoulder_y + 0.10F, 0.44F};
-  PoseVec3 const full_bow{0.13F, shoulder_y + 0.10F, 0.66F};
-  PoseVec3 const anchor_string{-0.07F, shoulder_y + 0.14F, 0.05F};
-  PoseVec3 const loosed_bow{0.13F, shoulder_y + 0.06F, 0.67F};
-  PoseVec3 const loosed_string{-0.15F, shoulder_y + 0.17F, -0.10F};
-
-  if (draw_phase < 0.20F) {
-    float const t = smoothstep(draw_phase / 0.20F);
-    return {
-        .right = lerp(rest_bow, set_bow, t),
-        .left = lerp(rest_string, set_string, t),
-        .side_on = t * 0.03F,
-        .forward_lean = t * 0.025F,
-        .tension = t * 0.020F,
-        .elbow_raise = t * 0.25F,
-    };
-  }
-  if (draw_phase < 0.50F) {
-    float const t = smoothstep((draw_phase - 0.20F) / 0.30F);
-    float const two_pi = 2.0F * std::numbers::pi_v<float>;
-    float const jitter_phase = inputs.jitter_seed * two_pi;
-    float const sway_envelope = std::sin(t * std::numbers::pi_v<float>);
-    float const sway_amp = (0.004F + t * 0.004F) * sway_envelope * sway_envelope;
-    return {
-        .right = lerp(set_bow, full_bow, t),
-        .left = lerp(set_string, anchor_string, t),
-        .side_on = 0.03F + 0.05F * t,
-        .forward_lean = 0.025F + 0.018F * t,
-        .sway_x = std::sin(draw_phase * 5.0F * two_pi + jitter_phase) * sway_amp,
-        .sway_y = std::cos(draw_phase * 7.3F * two_pi + jitter_phase * 1.7F) *
-                  sway_amp * 0.7F,
-        .tension = 0.020F + 0.060F * t,
-        .elbow_raise = 0.25F + 0.75F * t,
-        .pelvis_setback = -0.016F * t,
-    };
-  }
-  // Hold the anchor through the loose. The string hand moves first and
-  // the head settles back a beat later, well before the bow is lowered.
-  float const head_recoil = 0.022F * (smoothstep((draw_phase - 0.52F) / 0.10F) -
-                                      smoothstep((draw_phase - 0.65F) / 0.29F));
-  if (draw_phase < 0.58F) {
-    float const t = ease_out((draw_phase - 0.50F) / 0.08F);
-    return {
-        .right = lerp(full_bow, loosed_bow, t),
-        .left = lerp(anchor_string, loosed_string, t),
-        .side_on = 0.08F * (1.0F - t * 0.35F),
-        .head_recoil = head_recoil,
-        .forward_lean = 0.043F * (1.0F - t),
-        .exhale_dip = t * 0.014F,
-        .tension = 0.080F * (1.0F - t),
-        .elbow_raise = 1.0F,
-        .pelvis_setback = -0.016F * (1.0F - t),
-    };
-  }
-  float const t = smoothstep((draw_phase - 0.58F) / 0.42F);
-  return {
-      .right = lerp(loosed_bow, rest_bow, t),
-      .left = lerp(loosed_string, rest_string, t),
-      .side_on = 0.052F * (1.0F - t),
-      .head_recoil = head_recoil,
-      .exhale_dip = 0.014F * (1.0F - t),
-      .elbow_raise = 1.0F - t,
-  };
-}
+constexpr BowKey k_nock{0.0F,
+                        {0.09F, -0.145F, 0.565F},
+                        0.32F,
+                        k_bow_ready_depth,
+                        0.26F,
+                        0.0F,
+                        {-0.42F, -0.85F, -0.44F}};
+constexpr BowKey k_anchor{k_bow_anchor_phase,
+                          {-0.137F, 0.083F, 0.65F},
+                          0.0F,
+                          0.65F,
+                          0.37F,
+                          0.132F,
+                          {-0.535F, -0.16F, -1.0F}};
+constexpr std::array k_bow_keys{
+    k_nock,
+    BowKey{0.17F,
+           {-0.05F, 0.014F, 0.598F},
+           0.069F,
+           0.29F,
+           0.315F,
+           0.046F,
+           {-0.9F, -0.6F, -0.2F}},
+    BowKey{0.305F,
+           {-0.217F, 0.071F, 0.582F},
+           0.0F,
+           0.485F,
+           0.399F,
+           0.132F,
+           {-1.0F, -0.38F, -0.16F}},
+    BowKey{0.41F,
+           {-0.172F, 0.081F, 0.648F},
+           0.0F,
+           0.625F,
+           0.405F,
+           0.148F,
+           {-0.66F, -0.28F, -0.79F}},
+    k_anchor,
+    BowKey{0.58F,
+           {-0.133F, 0.08F, 0.644F},
+           0.008F,
+           0.65F,
+           0.55F,
+           0.067F,
+           {-0.54F, -0.208F, -1.0F},
+           {-0.018F, -0.003F, -0.106F}},
+    BowKey{0.66F,
+           {-0.088F, 0.06F, 0.64F},
+           0.04F,
+           0.58F,
+           0.466F,
+           0.058F,
+           {-0.82F, -0.23F, -0.57F},
+           {-0.126F, -0.023F, -0.113F}},
+    BowKey{0.72F,
+           {-0.05F, 0.03F, 0.632F},
+           0.075F,
+           0.535F,
+           0.41F,
+           0.05F,
+           {-1.0F, -0.38F, -0.22F},
+           {-0.18F, -0.051F, -0.047F}},
+    BowKey{0.81F,
+           {-0.03F, 0.006F, 0.617F},
+           0.13F,
+           0.458F,
+           0.367F,
+           0.046F,
+           {-1.0F, -0.58F, -0.14F},
+           {-0.143F, -0.094F, -0.014F}},
+    BowKey{0.92F,
+           {0.068F, -0.11F, 0.58F},
+           0.27F,
+           0.29F,
+           0.3F,
+           0.003F,
+           {-0.58F, -0.75F, -0.4F},
+           {-0.054F, -0.095F, 0.0F}},
+    BowKey{1.0F,
+           k_nock.grip,
+           k_nock.tilt,
+           k_nock.depth,
+           k_nock.turn,
+           k_nock.lean,
+           k_nock.elbow},
+};
 
 } // namespace
 
@@ -688,51 +703,55 @@ auto resolve_humanoid_spear_direction(
                            : spear_direction_for_thrust(inputs.attack_phase);
 }
 
+auto bow_nock_depth(float phase) noexcept -> float {
+  return phase <= k_bow_anchor_phase
+             ? sample_pose_channel(k_bow_keys, phase, &BowKey::depth)
+             : 0.0F;
+}
+
 auto resolve_humanoid_bow_draw_pose(const HumanoidBowDrawPoseInputs& inputs) noexcept
     -> HumanoidBowDrawPoseSample {
-  auto const draw = draw_bow(inputs);
+  float const phase = std::clamp(inputs.draw_phase, 0.0F, 1.0F);
+  PoseCurveSample<BowKey> const at(k_bow_keys, phase);
+  auto vector = [&](PoseVec3 BowKey::*field) -> PoseVec3 {
+    return {at([&](auto const& k) { return (k.*field).x; }),
+            at([&](auto const& k) { return (k.*field).y; }),
+            at([&](auto const& k) { return (k.*field).z; })};
+  };
+  auto const tilt = at(&BowKey::tilt);
+  float const load =
+      smoothstep(phase / 0.33F) * (1.0F - smoothstep((phase - 0.62F) / 0.38F));
+
   HumanoidBowDrawPoseSample sample{};
-  sample.right_hand = draw.right;
-  sample.left_hand = draw.left;
-
-  constexpr PoseVec3 lowered_elbow_pole{-0.60F, -0.70F, -0.20F};
-  constexpr PoseVec3 raised_elbow_pole{-0.60F, 0.30F, -0.75F};
-  sample.left_hand.x += draw.sway_x;
-  sample.left_hand.y += draw.sway_y;
-  sample.right_hand.x += draw.sway_x * 0.3F;
-  sample.right_hand.y += draw.sway_y * 0.3F;
-  // Swing the elbow out as the string hand travels between the chest and
-  // the cheek. The straight interpolation crosses the line of the forearm.
-  auto pole = lerp(lowered_elbow_pole, raised_elbow_pole, draw.elbow_raise);
-  pole.x -= 1.50F * 4.0F * draw.elbow_raise * (1.0F - draw.elbow_raise);
-  sample.string_elbow_pole = normalize(pole);
-
-  sample.shoulder_r_z_delta = 0.10F;
-  sample.shoulder_r_z_delta += draw.side_on * 0.6F;
-  sample.shoulder_l_z_delta -= draw.side_on;
-  sample.shoulder_l_y_delta += draw.side_on * 0.5F;
-
-  if (draw.forward_lean > 0.001F) {
-    sample.shoulder_l_z_delta += draw.forward_lean;
-    sample.shoulder_r_z_delta += draw.forward_lean;
-    sample.neck_z_delta += draw.forward_lean * 0.7F;
-    sample.head_z_delta += draw.forward_lean * 0.5F;
-  }
-
-  sample.shoulder_l_z_delta += draw.tension * 0.25F;
-  sample.shoulder_r_z_delta += draw.tension;
-  sample.shoulder_r_y_delta -= draw.tension * 0.30F;
-  sample.neck_z_delta += draw.tension * 0.55F;
-  sample.head_z_delta += draw.tension * 0.42F;
-
-  sample.pelvis_z_delta += draw.pelvis_setback;
-  sample.shoulder_l_y_delta -= draw.exhale_dip;
-  sample.shoulder_r_y_delta -= draw.exhale_dip;
-  sample.neck_y_delta -= draw.exhale_dip * 0.7F;
-
-  sample.head_z_delta -= draw.head_recoil;
-  sample.neck_z_delta -= draw.head_recoil * 0.45F;
-
+  float const c = std::cos(inputs.cant);
+  float const s = std::sin(inputs.cant);
+  sample.bow_up = {-s, c * std::cos(tilt), c * std::sin(tilt)};
+  sample.bow_right = {c, s * std::cos(tilt), s * std::sin(tilt)};
+  PoseVec3 const forward{0.0F, -std::sin(tilt), std::cos(tilt)};
+  auto& grip = sample.right_hand;
+  grip = vector(&BowKey::grip);
+  float const breath = inputs.jitter_seed * 2.0F * std::numbers::pi_v<float>;
+  grip.y += inputs.shoulder_y + 0.004F * pose_arc(load) * std::sin(breath);
+  // The hook of the fingers sits ahead of the wrist. The arrow rides
+  // just above the knuckles on the inside of the bow.
+  PoseVec3 const rest = add(scaled(sample.bow_up, k_bow_arrow_rest),
+                            scaled(sample.bow_right, k_bow_arrow_side));
+  // Cant the bow around the arrow, keeping the anchor beside the cheek.
+  grip.x += k_bow_arrow_side - rest.x;
+  grip.y += k_bow_arrow_rest * std::cos(tilt) - rest.y;
+  auto const nock = add(add(grip, rest), scaled(forward, -at(&BowKey::depth)));
+  sample.string_fingers = add(nock, vector(&BowKey::follow));
+  sample.bow_elbow_pole = lerp({0.36F, -0.92F, -0.38F}, {0.88F, -0.35F, 0.20F}, load);
+  sample.string_elbow_pole = normalize(vector(&BowKey::elbow));
+  sample.shoulder_turn = at(&BowKey::turn);
+  sample.shoulder_l_y_delta = -0.010F * load;
+  sample.shoulder_r_y_delta = -0.016F * load;
+  sample.shoulder_l_z_delta = at(&BowKey::lean);
+  sample.shoulder_r_z_delta = sample.shoulder_l_z_delta;
+  sample.neck_z_delta = sample.shoulder_l_z_delta + 0.008F * load;
+  sample.head_x_delta = -0.050F * load;
+  sample.head_z_delta = 0.026F * load;
+  sample.pelvis_z_delta = -0.015F * load;
   return sample;
 }
 

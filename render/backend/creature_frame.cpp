@@ -214,7 +214,7 @@ auto CreatureFrame::place_creature(const RiggedCreatureCmd& cmd) -> std::uint32_
             cmd.wear_params.y(),
             cmd.wear_params.z(),
             cmd.wear_params.w()};
-  out[6] = {static_cast<float>(role_count),
+  out[6] = {static_cast<float>(role_count) + cmd.character_motion.bow_depth(),
             static_cast<float>(first_color),
             cmd.character_motion.packed(),
             cmd.eyelid_closure};

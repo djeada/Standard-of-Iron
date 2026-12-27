@@ -46,6 +46,7 @@ void main() {
   vec3 normal = a_normal;
   vec3 position = character_position(
       a_position, a_tex, matrix_origin(world), traits.z, wear.w, normal);
+  position = bow_position(position, a_tex, traits.x);
   mat3x4 skin = creature_skin(pose, a_bones, a_pull_and_role.xyz);
   vec3 body = transform_point(skin, position * build.xyz);
   vec3 place = transform_point(world, body);

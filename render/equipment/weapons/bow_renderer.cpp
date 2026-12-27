@@ -15,6 +15,7 @@
 #include <utility>
 #include <vector>
 
+#include "animation/attack_pose_manifest.h"
 #include "animation/rig/humanoid_proportions.h"
 #include "render/cache/static_attachment_spec.h"
 #include "render/creature/humanoid/asset/bind_skeleton.h"
@@ -27,7 +28,6 @@
 #include "render/equipment/generated_equipment.h"
 #include "render/equipment/oriented_archetype_utils.h"
 #include "render/equipment/primitive_archetype_utils.h"
-#include "render/equipment/renderer_constants.h"
 #include "render/equipment/weapons/arrow_archetype_utils.h"
 #include "render/frame/draw_context.h"
 #include "render/geom/primitives.h"
@@ -36,12 +36,10 @@
 
 namespace Render::GL {
 
-using Render::Geom::clamp_f;
-
 namespace {
 constexpr QVector3D k_dark_bow_color(0.22F, 0.145F, 0.085F);
 constexpr float k_bow_length_scale = 1.05F;
-constexpr float k_bow_thickness_scale = 1.0F;
+constexpr float k_bow_thickness_scale = 0.44F;
 constexpr float k_bow_depth_scale = 1.0F;
 constexpr float k_bow_curve_boost = 1.0F;
 constexpr float k_bow_grip_side_offset = 0.0F;
@@ -49,12 +47,11 @@ constexpr float k_bow_brace_scale = 0.6F;
 constexpr float k_bow_brace_min = 0.10F;
 constexpr float k_bow_brace_max = 0.20F;
 constexpr float k_nocked_arrow_length = 0.78F;
-constexpr float k_nocked_arrow_shaft_radius = 0.011F;
-constexpr float k_nocked_arrow_head_radius = 0.026F;
+constexpr float k_nocked_arrow_shaft_radius = 0.0065F;
+constexpr float k_nocked_arrow_head_radius = 0.018F;
 constexpr float k_nocked_arrow_head_length = 0.090F;
-constexpr float k_nocked_arrow_fletching_radius = 0.026F;
+constexpr float k_nocked_arrow_fletching_radius = 0.019F;
 constexpr float k_nocked_arrow_fletching_length = 0.055F;
-constexpr float k_nocked_arrow_rest_height = 0.03F;
 
 enum BowPaletteSlot : std::uint8_t {
   k_bow_body_slot = 0U,
@@ -71,8 +68,6 @@ struct BowResolvedGeometry {
   float half_height{0.0F};
   float curve_factor{0.0F};
   float string_setback{0.0F};
-  float attack_string_radius{0.0F};
-  float max_draw_depth{0.0F};
 };
 
 struct BowPlane {
@@ -94,8 +89,6 @@ auto resolve_bow_geometry(const BowRenderConfig& config) -> BowResolvedGeometry 
       std::clamp(geometry.depth * geometry.curve_factor * k_bow_brace_scale,
                  k_bow_brace_min,
                  k_bow_brace_max);
-  geometry.attack_string_radius = geometry.string_radius * 0.5625F;
-  geometry.max_draw_depth = std::max(0.35F, geometry.depth * 1.2F);
   return geometry;
 }
 
@@ -189,7 +182,9 @@ auto forged_bow_string(const BowRenderConfig& config) -> const ForgedWeapon& {
     forge.draw_out(k_bow_string_slot,
                    ForgeStock::Round,
                    {{plane.bot_end, r, r},
-                    {plane.string_center, r * 1.5F, r * 1.5F},
+                    {plane.string_center + QVector3D(0, Animation::k_bow_arrow_rest, 0),
+                     r * 1.15F,
+                     r * 1.15F},
                     {plane.top_end, r, r}});
     return std::move(forge).finish("bow_string_" +
                                    std::to_string(geometry.half_height) + "_" +
@@ -209,8 +204,9 @@ auto nocked_arrow_archetype(const BowRenderConfig& config) -> const RenderArchet
     }
   }
 
-  QVector3D const nock = resolve_bow_plane(config, geometry).string_center +
-                         QVector3D(0.0F, k_nocked_arrow_rest_height, 0.0F);
+  QVector3D const nock =
+      resolve_bow_plane(config, geometry).string_center +
+      QVector3D(Animation::k_bow_arrow_side, Animation::k_bow_arrow_rest, 0.0F);
   QVector3D const along(0.0F, 0.0F, 1.0F);
   auto const part = [&](float from, float to, float radius) {
     auto model = oriented_segment_transform(
@@ -243,6 +239,11 @@ auto nocked_arrow_archetype(const BowRenderConfig& config) -> const RenderArchet
       1.0F,
       config.material_id);
   return cache.emplace_back(pattern, std::move(builder).build()).second;
+}
+
+auto resting_axis(QVector3D right) -> QVector3D {
+  right.setY(0.0F);
+  return right.lengthSquared() < 1e-6F ? QVector3D(1, 0, 0) : right.normalized();
 }
 
 auto bow_body_transform(const QMatrix4x4& parent,
@@ -281,163 +282,88 @@ void BowRenderer::submit(const BowRenderConfig& m_config,
                          const HumanoidPalette& palette,
                          const HumanoidAnimationContext& anim,
                          EquipmentBatch& batch) {
-  const QVector3D up(0.0F, 1.0F, 0.0F);
-  const QVector3D forward(0.0F, 0.0F, 1.0F);
-
-  AttachmentFrame const grip_socket = Render::Humanoid::socket_attachment_frame(
+  auto const socket = Render::Humanoid::socket_attachment_frame(
       frames.hand_r, Render::Humanoid::HumanoidSocket::GripR);
-  QVector3D const grip = grip_socket.origin;
-  BowResolvedGeometry const geometry = resolve_bow_geometry(m_config);
-
-  QVector3D outward = grip_socket.right;
-  if (outward.lengthSquared() < 1e-6F) {
-    outward = QVector3D(-1.0F, 0.0F, 0.0F);
+  auto const geometry = resolve_bow_geometry(m_config);
+  auto const plane = resolve_bow_plane(m_config, geometry);
+  bool const shooting = anim.inputs.is_attacking && !anim.inputs.is_melee;
+  float const phase = anim.inputs.has_authored_action_phase
+                          ? anim.inputs.authored_action_phase
+                          : anim.attack_phase;
+  float const hold = hold_transition_amount(anim.inputs);
+  // A held bow starts tipped down, then levels out as it reaches the cheek.
+  auto const outward =
+      shooting ? socket.right.normalized() : resting_axis(socket.right);
+  auto up = shooting ? socket.up.normalized() : QVector3D(0, 1, 0);
+  if (hold > 0.0F && !anim.inputs.is_mounted) {
+    auto const pose = Animation::resolve_humanoid_bow_draw_pose(
+        {.draw_phase = shooting ? phase : 0.0F});
+    auto const& axis = pose.bow_up;
+    up = (up * (1.0F - hold) + QVector3D(axis.x, axis.y, axis.z) * hold).normalized();
   }
-  outward.setY(0.0F);
-  if (outward.lengthSquared() < 1e-6F) {
-    outward = QVector3D(-1.0F, 0.0F, 0.0F);
-  } else {
-    outward.normalize();
-  }
+  auto const forward = QVector3D::crossProduct(outward, up).normalized();
+  auto const bow = bow_body_transform(ctx.model, socket.origin, outward, up, forward);
 
-  bool const is_bow_attacking = anim.inputs.is_attacking && !anim.inputs.is_melee;
-  float const hold_blend = (is_bow_attacking && !anim.inputs.is_in_hold_mode)
-                               ? 0.0F
-                               : hold_transition_amount(anim.inputs);
-  QVector3D bow_up = up;
-  if (hold_blend > 1e-4F) {
-    QVector3D const hold_axis(0.0F, 0.90F, 0.44F);
-    bow_up = up * (1.0F - hold_blend) + hold_axis * hold_blend;
-    bow_up.normalize();
+  // The direct renderer and the skinned mesh use the same release marker.
+  // Never connect a third segment to the wrist during follow-through.
+  float depth = shooting ? Animation::bow_nock_depth(phase) : 0.0F;
+  if (!shooting && hold > 0.0F) {
+    auto const hook = frames.hand_l.origin +
+                      frames.hand_l.right * Animation::k_string_hook.x +
+                      frames.hand_l.forward * Animation::k_string_hook.z;
+    float const reach = QVector3D::dotProduct(socket.origin - hook, forward);
+    depth =
+        std::lerp(geometry.string_setback,
+                  std::clamp(reach,
+                             geometry.string_setback,
+                             Animation::bow_nock_depth(Animation::k_bow_anchor_phase)),
+                  hold);
   }
-
-  QVector3D bow_forward = QVector3D::crossProduct(outward, bow_up);
-  if (bow_forward.lengthSquared() < 1e-6F) {
-    bow_forward = forward;
-  } else {
-    bow_forward.normalize();
-  }
-
-  QVector3D const bow_base = grip +
-                             outward * (m_config.bow_x + k_bow_grip_side_offset) +
-                             bow_forward * m_config.bow_forward_offset;
-  std::array<QVector3D, 1> const body_palette{k_dark_bow_color};
+  bool const nocked = depth > 0.0F;
+  float const draw = std::max(0.0F, depth - geometry.string_setback);
+  float const tip_sweep = 0.30F * draw;
+  float const tip_drop = 0.41F * draw * draw;
+  auto const rest =
+      QVector3D(Animation::k_bow_arrow_side, Animation::k_bow_arrow_rest, 0.0F);
+  auto const nock =
+      plane.string_center + (nocked ? rest : QVector3D{}) - QVector3D(0, 0, draw);
 
   if (m_config.draw_body) {
+    auto limbs = bow;
+    limbs.translate(0.0F, 0.0F, m_config.bow_forward_offset);
+    limbs.scale(1.0F,
+                1.0F - tip_drop / std::max(0.1F, geometry.half_height),
+                1.0F + tip_sweep / geometry.string_setback);
+    limbs.translate(0.0F, 0.0F, -m_config.bow_forward_offset);
+    std::array<QVector3D, 1> const colors{k_dark_bow_color};
     append_equipment_archetype(
-        batch,
-        forged_bow_body(m_config).archetype,
-        bow_body_transform(ctx.model, grip, outward, bow_up, bow_forward),
-        body_palette);
+        batch, forged_bow_body(m_config).archetype, limbs, colors);
   }
-
-  QVector3D const string_plane_center =
-      bow_base - bow_forward * geometry.string_setback;
-  QVector3D const top_end = string_plane_center + bow_up * geometry.half_height;
-  QVector3D const bot_end = string_plane_center - bow_up * geometry.half_height;
-
-  QVector3D nock = string_plane_center;
-  auto const nock_from_string_hand = [&](const QVector3D& string_hand) {
-    float const nock_along =
-        clamp_f(QVector3D::dotProduct(string_hand - string_plane_center, bow_up),
-                -geometry.half_height + 0.05F,
-                geometry.half_height - 0.05F);
-    float const nock_depth =
-        clamp_f(QVector3D::dotProduct(string_hand - string_plane_center, bow_forward),
-                -geometry.max_draw_depth,
-                geometry.max_draw_depth);
-    return string_plane_center + bow_up * nock_along + bow_forward * nock_depth;
-  };
-  if (hold_blend > 1e-4F) {
-    QVector3D const rest_nock = string_plane_center + bow_up * 0.02F;
-    QVector3D const string_hand_nock = nock_from_string_hand(frames.hand_l.origin);
-    nock = rest_nock * (1.0F - hold_blend) + string_hand_nock * hold_blend;
-  } else if (is_bow_attacking) {
-    nock = nock_from_string_hand(frames.hand_l.origin);
-  } else {
-    nock = string_plane_center;
-  }
-  std::array<QVector3D, 1> const string_palette{m_config.string_color};
-
   if (m_config.draw_string) {
+    auto const top = plane.top_end - QVector3D(0, tip_drop, tip_sweep);
+    auto const bottom = plane.bot_end + QVector3D(0, tip_drop, -tip_sweep);
+    auto const& string = single_cylinder_archetype(
+        geometry.string_radius, m_config.material_id, "bow_string");
+    std::array<QVector3D, 1> const colors{m_config.string_color};
     append_equipment_archetype(
         batch,
-        single_cylinder_archetype(
-            geometry.string_radius, m_config.material_id, "bow_string"),
-        oriented_segment_transform(ctx.model, top_end, nock - top_end, outward),
-        string_palette);
+        string,
+        oriented_segment_transform(bow, top, nock - top, {1, 0, 0}),
+        colors);
     append_equipment_archetype(
         batch,
-        single_cylinder_archetype(
-            geometry.string_radius, m_config.material_id, "bow_string"),
-        oriented_segment_transform(ctx.model, nock, bot_end - nock, outward),
-        string_palette);
+        string,
+        oriented_segment_transform(bow, nock, bottom - nock, {1, 0, 0}),
+        colors);
   }
-
-  if (is_bow_attacking) {
-    std::array<QVector3D, 1> const attack_string_palette{m_config.string_color * 0.9F};
-    append_equipment_archetype(
-        batch,
-        single_cylinder_archetype(
-            geometry.attack_string_radius, m_config.material_id, "bow_attack_string"),
-        oriented_segment_transform(
-            ctx.model, frames.hand_l.origin, nock - frames.hand_l.origin, outward),
-        attack_string_palette);
-  }
-
-  float attack_phase = 0.0F;
-  if (is_bow_attacking) {
-    attack_phase = std::fmod(anim.inputs.time * ARCHER_INV_ATTACK_CYCLE_TIME, 1.0F);
-  }
-
-  constexpr float k_attack_arrow_window_end = 0.52F;
-  bool const attack_window_active =
-      is_bow_attacking &&
-      (attack_phase >= 0.0F && attack_phase < k_attack_arrow_window_end);
-
-  auto arrow_visible = [&m_config, is_bow_attacking, attack_window_active]() -> bool {
-    switch (m_config.arrow_visibility) {
-    case ArrowVisibility::Hidden:
-      return false;
-    case ArrowVisibility::AttackCycleOnly:
-      return attack_window_active;
-    case ArrowVisibility::IdleAndAttackCycle:
-      if (!is_bow_attacking) {
-        return true;
-      }
-      return attack_window_active;
-    }
-    return attack_window_active;
-  };
-
-  bool const show_arrow = arrow_visible();
-
-  if (show_arrow) {
-    QVector3D const tail = nock - bow_forward * 0.06F;
-    QVector3D const tip = tail + bow_forward * 0.90F;
-    std::array<QVector3D, 3> const arrow_palette{
+  if (m_config.arrow_visibility != ArrowVisibility::Hidden &&
+      (nocked || (!shooting &&
+                  m_config.arrow_visibility == ArrowVisibility::IdleAndAttackCycle))) {
+    auto arrow = bow;
+    arrow.translate(0.0F, 0.0F, -draw);
+    std::array<QVector3D, 3> const colors{
         palette.wood, m_config.metal_color, m_config.fletching_color};
-    append_equipment_archetype(
-        batch,
-        arrow_shaft_archetype(0.018F, m_config.material_id, "bow_arrow_shaft"),
-        oriented_segment_transform(ctx.model, tail, tip - tail, outward),
-        arrow_palette);
-
-    QVector3D const head_base = tip - bow_forward * 0.10F;
-    append_equipment_archetype(
-        batch,
-        arrow_head_archetype(0.05F, m_config.material_id, "bow_arrow_head"),
-        oriented_segment_transform(ctx.model, head_base, tip - head_base, outward),
-        arrow_palette);
-
-    append_equipment_archetype(
-        batch,
-        arrow_fletching_archetype(k_nocked_arrow_fletching_radius,
-                                  m_config.material_id,
-                                  "bow_arrow_fletching"),
-        oriented_segment_transform(
-            ctx.model, tail, bow_forward * k_nocked_arrow_fletching_length, outward),
-        arrow_palette);
+    append_equipment_archetype(batch, nocked_arrow_archetype(m_config), arrow, colors);
   }
 }
 
@@ -473,13 +399,7 @@ auto bow_make_static_attachments(const BowRenderConfig& config,
   bool bind_socket_invertible = false;
   QMatrix4x4 const bind_socket_inverse = bind_socket.inverted(&bind_socket_invertible);
   QVector3D const grip = bind_socket.column(3).toVector3D();
-  QVector3D outward = bind_socket.column(0).toVector3D();
-  outward.setY(0.0F);
-  if (outward.lengthSquared() < 1e-6F) {
-    outward = QVector3D(-1.0F, 0.0F, 0.0F);
-  } else {
-    outward.normalize();
-  }
+  auto const outward = resting_axis(bind_grip.right);
   QMatrix4x4 const unit_pose = bow_body_transform(QMatrix4x4{},
                                                   grip,
                                                   outward,
@@ -495,6 +415,10 @@ auto bow_make_static_attachments(const BowRenderConfig& config,
       .bind_socket_transform = bind_socket,
       .mesh_from_socket = mesh_from_socket,
   });
+  using Part = Render::Creature::BowAttachment::Part;
+  auto const geometry = resolve_bow_geometry(config);
+  body_spec.grip = Render::Creature::AttachmentGrip::Bow;
+  body_spec.bow = {Part::Limbs, geometry.string_setback, geometry.half_height};
   body_spec.palette_role_remap[k_bow_body_slot] = base_role_byte;
 
   auto string_spec = Render::Equipment::build_socket_static_attachment({
@@ -504,6 +428,8 @@ auto bow_make_static_attachments(const BowRenderConfig& config,
       .bind_socket_transform = bind_socket,
       .mesh_from_socket = mesh_from_socket,
   });
+  string_spec.grip = Render::Creature::AttachmentGrip::Bow;
+  string_spec.bow = {Part::String, geometry.string_setback, geometry.half_height};
   string_spec.palette_role_remap[k_bow_string_slot] =
       static_cast<std::uint8_t>(base_role_byte + 1U);
 
@@ -515,6 +441,7 @@ auto bow_make_static_attachments(const BowRenderConfig& config,
       .mesh_from_socket = mesh_from_socket,
   });
   arrow_spec.grip = Render::Creature::AttachmentGrip::None;
+  arrow_spec.bow = {Part::Arrow, geometry.string_setback, geometry.half_height};
   arrow_spec.palette_role_remap[k_arrow_shaft_slot] =
 
       static_cast<std::uint8_t>(base_role_byte + k_bow_arrow_shaft_role);

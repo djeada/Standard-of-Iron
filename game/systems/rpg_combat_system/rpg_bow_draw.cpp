@@ -11,8 +11,6 @@ namespace {
 
 using Aim = Engine::Core::RpgCommanderAimComponent;
 
-constexpr float k_early_release_rush = 3.5F;
-
 constexpr float k_gate_margin_seconds = 0.001F;
 
 [[nodiscard]] auto release_gate_seconds(
@@ -85,8 +83,13 @@ auto aim_spread_degrees(const Aim& aim, float stamina_ratio) -> float {
   constexpr float k_fatigue_penalty = 3.2F;
   constexpr float k_winded_penalty = 1.2F;
 
+  // After the loose the reticle previews the next arrow. The previous
+  // draw length is still needed for the arm's follow-through.
+  bool const recovering =
+      aim.draw_stage == Engine::Core::BowDrawStage::None && aim.shot_power > 0.0F;
+  float const draw = recovering ? 0.0F : std::clamp(aim.draw_progress, 0.0F, 1.0F);
   float spread = k_planted_spread;
-  spread += (1.0F - std::clamp(aim.draw_progress, 0.0F, 1.0F)) * k_undrawn_penalty;
+  spread += (1.0F - draw) * k_undrawn_penalty;
   spread += std::clamp(aim.move_speed / 3.0F, 0.0F, 1.0F) * k_walk_penalty;
   if (aim.running && aim.move_speed > 0.05F) {
     spread += k_run_penalty;
@@ -109,6 +112,24 @@ auto update_bow_draw(
   float const hold_limit = std::max(0.0F, gate - k_gate_margin_seconds);
   float const elapsed = std::clamp(action.action_elapsed_time, 0.0F, gate);
 
+  using Action = Game::Systems::CombatActions::CombatActionId;
+  if (definition.id == Action::CommanderBowPowerShot ||
+      definition.id == Action::CommanderBowEvasiveShot) {
+    // These shots complete their own draw, even if primary isn't held.
+    // Aim follows that draw without entering the player's hold or fatigue state.
+    tick.allowed_delta = delta_time;
+    tick.started_draw = elapsed == 0.0F && delta_time > 0.0F;
+    tick.loosed = elapsed < gate && elapsed + delta_time >= gate;
+    aim.draw_progress =
+        elapsed < gate ? std::min((elapsed + delta_time) / gate, 1.0F) : 0.0F;
+    aim.spread_degrees = aim_spread_degrees(aim, stamina_ratio);
+    if (tick.loosed) {
+      aim.shot_power = 1.0F;
+      tick.shot_power = aim.shot_power;
+    }
+    return tick;
+  }
+
   if (aim.relaxed_from_overhold && aim.draw_held) {
     aim.draw_stage = Engine::Core::BowDrawStage::None;
     aim.draw_progress = 0.0F;
@@ -117,28 +138,31 @@ auto update_bow_draw(
   }
 
   if (elapsed >= gate) {
+    // Keep the release length until clear_bow_draw ends this action.
+    // Power alone cannot distinguish a short draw from a tired full draw.
     aim.draw_stage = Engine::Core::BowDrawStage::None;
-    aim.draw_progress = 0.0F;
     aim.full_draw_hold = 0.0F;
     aim.spread_degrees = aim_spread_degrees(aim, stamina_ratio);
     tick.allowed_delta = delta_time;
     return tick;
   }
 
-  bool const was_loosing = aim.draw_stage == Engine::Core::BowDrawStage::Loosing;
-  bool const at_gate = elapsed >= hold_limit;
-  bool const was_drawing = aim.draw_stage != Engine::Core::BowDrawStage::None;
+  using Stage = Engine::Core::BowDrawStage;
+  bool const was_loosing = aim.draw_stage == Stage::Loosing;
 
   if (aim.draw_held && !was_loosing) {
-    if (at_gate) {
+    // The intent service enters Drawing before the first simulation tick.
+    // A hit can also rewind the clock to zero, but that's the same arrow.
+    tick.started_draw = elapsed == 0.0F && aim.draw_setbacks == 0 && delta_time > 0.0F;
+    float const remaining = std::max(0.0F, hold_limit - elapsed);
+    tick.allowed_delta = std::min(delta_time, remaining);
+    if (delta_time >= remaining) {
       float const hold_before = aim.full_draw_hold;
-      aim.draw_stage = Engine::Core::BowDrawStage::FullDraw;
+      tick.reached_full_draw = aim.draw_stage != Stage::FullDraw;
+      aim.draw_stage = Stage::FullDraw;
       aim.draw_progress = 1.0F;
-      aim.full_draw_hold += delta_time;
-      tick.allowed_delta = 0.0F;
+      aim.full_draw_hold += delta_time - tick.allowed_delta;
       tick.at_full_draw = true;
-      tick.started_draw = !was_drawing;
-      tick.reached_full_draw = aim.full_draw_hold <= delta_time;
       tick.started_straining = hold_before < Aim::k_steady_hold_seconds &&
                                aim.full_draw_hold >= Aim::k_steady_hold_seconds;
       if (aim.full_draw_hold >= Aim::k_max_hold_seconds) {
@@ -151,22 +175,26 @@ auto update_bow_draw(
         tick.at_full_draw = false;
       }
     } else {
-      aim.draw_stage = Engine::Core::BowDrawStage::Drawing;
-      tick.started_draw = !was_drawing;
-      tick.allowed_delta = std::min(delta_time, hold_limit - elapsed);
+      aim.draw_stage = Stage::Drawing;
       aim.draw_progress = std::clamp((elapsed + tick.allowed_delta) / gate, 0.0F, 1.0F);
     }
     aim.spread_degrees = aim_spread_degrees(aim, stamina_ratio);
     return tick;
   }
 
+  if (delta_time == 0.0F) {
+    return tick;
+  }
   if (!was_loosing) {
-    aim.draw_progress = at_gate ? 1.0F : std::clamp(elapsed / gate, 0.0F, 1.0F);
+    aim.draw_progress = elapsed >= hold_limit ? 1.0F : elapsed / gate;
     aim.shot_power = shot_power_for(aim);
     aim.draw_stage = Engine::Core::BowDrawStage::Loosing;
   }
 
-  tick.allowed_delta = at_gate ? delta_time : delta_time * k_early_release_rush;
+  // Cross ProjectileRelease on the button-up tick. Waiting out even a
+  // shortened windup lets the camera drag a snap shot off its target.
+  // Only the real frame time advances recovery.
+  tick.allowed_delta = (gate - elapsed) + delta_time;
   tick.shot_power = aim.shot_power;
   tick.loosed = elapsed + tick.allowed_delta >= gate;
   aim.spread_degrees = aim_spread_degrees(aim, stamina_ratio);

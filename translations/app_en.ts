@@ -14997,6 +14997,22 @@ Build time: %3s</translation>
         <translation>Draw, release to shoot</translation>
     </message>
     <message>
+        <source>Cancel draw</source>
+        <translation>Cancel draw</translation>
+    </message>
+    <message>
+        <source>Release</source>
+        <translation>Release</translation>
+    </message>
+    <message>
+        <source>Straining</source>
+        <translation>Straining</translation>
+    </message>
+    <message>
+        <source>Release to reset</source>
+        <translation>Release to reset</translation>
+    </message>
+    <message>
         <source>Guard broken</source>
         <translation>Guard broken</translation>
     </message>

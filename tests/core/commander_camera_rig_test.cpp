@@ -87,6 +87,34 @@ TEST(CommanderCameraRig, NoRingMeansExploreFraming) {
             CommanderFramingState::Explore);
 }
 
+TEST(CommanderCameraRig, DrawingAndRecoveringKeepTheBowReticleOnTheSamePoint) {
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = default_inputs();
+  inputs.bow_ready = true;
+  inputs.view_pitch_degrees = -8.0F;
+  inputs.view_yaw_degrees = 43.0F;
+  settle(rig, camera, inputs);
+  auto const ready_fov = rig.fov();
+  auto const aim_point = rig.eye() + rig.forward() * 6.0F;
+  EXPECT_LT(rig.aim_blend(), 0.01F);
+  for (bool const drawing : {true, false}) {
+    inputs.aiming_bow = drawing;
+    for (int i = 0; i < 80; ++i) {
+      rig.update(camera, inputs);
+      auto const to_point = (aim_point - rig.eye()).normalized();
+      EXPECT_GT(QVector3D::dotProduct(to_point, rig.forward()), 0.99999F);
+    }
+    if (drawing) {
+      EXPECT_LT(rig.fov(), ready_fov - 8.0F);
+      EXPECT_GT(rig.aim_blend(), 0.99F);
+    } else {
+      EXPECT_NEAR(rig.fov(), ready_fov, 0.1F);
+      EXPECT_LT(rig.aim_blend(), 0.01F);
+    }
+  }
+}
+
 TEST(CommanderCameraRig, AimingTightensTheFieldOfView) {
   CommanderCameraRig rig;
   Render::GL::Camera camera;

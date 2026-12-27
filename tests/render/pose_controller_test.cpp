@@ -673,6 +673,67 @@ TEST_F(HumanoidPoseControllerTest, HoldBowReadyKeepsHandsInLowerReadyPose) {
   EXPECT_GT((pose.hand_r - pose.hand_l).length(), 0.15F);
 }
 
+TEST_F(HumanoidPoseControllerTest, BowFingersStayOnTheStringAndElbowsTravelSmoothly) {
+  using HP = HumanProportions;
+  auto const standing = pose;
+  for (bool kneeling : {false, true}) {
+    HumanoidPose previous{};
+    for (int i = 0; i <= 100; ++i) {
+      SCOPED_TRACE(::testing::Message() << "frame=" << i << " kneeling=" << kneeling);
+      pose = standing;
+      HumanoidPoseController controller(pose, anim_ctx);
+      if (kneeling) {
+        controller.kneel(1.125F);
+      }
+      float const width = (pose.shoulder_r - pose.shoulder_l).length();
+      float const phase = i / 100.0F;
+      controller.aim_bow(phase);
+      EXPECT_NEAR((pose.shoulder_r - pose.shoulder_l).length(), width, 0.001F);
+      EXPECT_NEAR((pose.elbow_r - pose.shoulder_r).length(), HP::UPPER_ARM_LEN, 0.001F);
+      EXPECT_NEAR((pose.hand_r - pose.elbow_r).length(), HP::FORE_ARM_LEN, 0.001F);
+      EXPECT_NEAR((pose.elbow_l - pose.shoulder_l).length(), HP::UPPER_ARM_LEN, 0.001F);
+      EXPECT_NEAR((pose.hand_l - pose.elbow_l).length(), HP::FORE_ARM_LEN, 0.001F);
+      auto const& bow = pose.weapon_grip;
+      auto const arrow = QVector3D::crossProduct(bow.right, bow.up);
+      auto const forearm = (pose.hand_l - pose.elbow_l).normalized();
+      EXPECT_LT(pose.elbow_l.y(), pose.hand_l.y() - 0.035F);
+      EXPECT_LT(pose.elbow_l.y(), pose.shoulder_l.y() + 0.08F);
+      if (phase <= Animation::k_bow_anchor_phase) {
+        auto const nock = pose.hand_r + bow.right * Animation::k_bow_arrow_side +
+                          bow.up * Animation::k_bow_arrow_rest -
+                          arrow * Animation::bow_nock_depth(phase);
+        auto const fingers = pose.hand_l +
+                             pose.shield_right_l * Animation::k_string_hook.x +
+                             forearm * Animation::k_string_hook.z;
+        EXPECT_LT((nock - fingers).length(), 0.006F);
+      } else {
+        EXPECT_FLOAT_EQ(Animation::bow_nock_depth(phase), 0.0F);
+      }
+      if (phase == Animation::k_bow_anchor_phase) {
+        // The elbow clears the shoulder on the outside and the forearm
+        // runs forward and slightly up to the jaw.
+        EXPECT_LT(pose.elbow_l.x(), pose.shoulder_l.x() - 0.06F);
+        EXPECT_NEAR(pose.elbow_l.y(), pose.shoulder_l.y(), 0.06F);
+        EXPECT_GT(QVector3D::dotProduct(forearm, arrow), 0.80F);
+        EXPECT_LT(pose.hand_l.y() - pose.elbow_l.y(), 0.11F);
+        EXPECT_LT((pose.hand_l - pose.head_pos).length(), 0.22F);
+        auto const bend =
+            QVector3D::dotProduct((pose.elbow_r - pose.shoulder_r).normalized(),
+                                  (pose.hand_r - pose.elbow_r).normalized());
+        EXPECT_GT(bend, 0.88F);
+        EXPECT_LT(bend, 0.995F);
+      }
+      if (i != 0) {
+        EXPECT_LT((pose.elbow_r - previous.elbow_r).length(), 0.045F);
+        EXPECT_LT((pose.elbow_l - previous.elbow_l).length(), 0.048F);
+        EXPECT_GT(QVector3D::dotProduct(pose.shield_right_l, previous.shield_right_l),
+                  0.95F);
+      }
+      previous = pose;
+    }
+  }
+}
+
 TEST_F(HumanoidPoseControllerTest, AimBowFullDrawLoadsShouldersAndPullsBackStringHand) {
   HumanoidPoseController controller(pose, anim_ctx);
 

@@ -15000,6 +15000,22 @@ Build time: %3s</source>
         <translation>Натяните и отпустите для выстрела</translation>
     </message>
     <message>
+        <source>Cancel draw</source>
+        <translation>Отменить натяжение</translation>
+    </message>
+    <message>
+        <source>Release</source>
+        <translation>Отпустите</translation>
+    </message>
+    <message>
+        <source>Straining</source>
+        <translation>Усталость</translation>
+    </message>
+    <message>
+        <source>Release to reset</source>
+        <translation>Отпустите, чтобы начать заново</translation>
+    </message>
+    <message>
         <source>Guard broken</source>
         <translation>Защита сломана</translation>
     </message>

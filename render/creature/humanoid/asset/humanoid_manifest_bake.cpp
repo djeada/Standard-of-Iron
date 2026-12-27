@@ -23,7 +23,9 @@ void bake_hold_pose(BakeProfile profile,
 
   float kneel_depth = 0.875F;
   bool kneels = true;
-  if (is_defensive_shield_hold(hold_type)) {
+  if (hold_type == BakerHoldType::Bow) {
+    kneel_depth = 1.125F;
+  } else if (is_defensive_shield_hold(hold_type)) {
     bool const carthaginian = hold_type == BakerHoldType::CarthageShieldWallFront ||
                               hold_type == BakerHoldType::CarthageShieldWallLeft ||
                               hold_type == BakerHoldType::CarthageShieldWallRight;
@@ -31,8 +33,6 @@ void bake_hold_pose(BakeProfile profile,
     kneel_depth = 0.95F;
   } else if (profile == BakeProfile::SwordReady || profile == BakeProfile::Skeleton) {
     kneel_depth = 0.70F;
-  } else if (hold_type == BakerHoldType::Bow) {
-    kneel_depth = 1.125F;
   }
 
   if (hold_type == BakerHoldType::ResourceCarry) {
@@ -52,7 +52,9 @@ void bake_hold_pose(BakeProfile profile,
   if (kneels) {
     ctrl.kneel(kneel_depth);
   }
-  if (is_defensive_shield_hold(hold_type)) {
+  if (hold_type == BakerHoldType::Bow) {
+    ctrl.hold_bow_ready();
+  } else if (is_defensive_shield_hold(hold_type)) {
     ctrl.guard_sword_and_shield_formation(defensive_shield_pose(hold_type),
                                           1.0F,
                                           standing_shoulder_y - pose.shoulder_l.y());
@@ -60,8 +62,6 @@ void bake_hold_pose(BakeProfile profile,
     ctrl.guard_sword_and_shield_formation(Animation::ShieldFormationPose::GuardDefault,
                                           1.0F,
                                           standing_shoulder_y - pose.shoulder_l.y());
-  } else if (hold_type == BakerHoldType::Bow) {
-    ctrl.hold_bow_ready();
   } else {
     ctrl.brace_spear_for_hold();
   }
@@ -183,7 +183,7 @@ void restore_trunk_lengths(Render::GL::HumanoidPose& pose) {
   pose.head_pos = pose.neck_base + neck;
 }
 
-void restore_upper_body_lengths(Render::GL::HumanoidPose& pose) {
+void restore_upper_body_lengths(Render::GL::HumanoidPose& pose, bool drawing_bow) {
   using HP = Render::GL::HumanProportions;
   auto const old_l = pose.shoulder_l;
   auto const old_r = pose.shoulder_r;
@@ -210,8 +210,14 @@ void restore_upper_body_lengths(Render::GL::HumanoidPose& pose) {
                                           .fore_arm_len = HP::FORE_ARM_LEN,
                                           .bend_preference = pole});
   };
-  restore(old_l, pose.shoulder_l, pose.elbow_l, pose.hand_l);
+  auto const grip = pose.hand_r;
   restore(old_r, pose.shoulder_r, pose.elbow_r, pose.hand_r);
+  // The draw is measured from the grip. If the shoulder constraint moves
+  // the bow, move the string target with it before solving the other arm.
+  if (drawing_bow) {
+    pose.hand_l += pose.hand_r - grip;
+  }
+  restore(old_l, pose.shoulder_l, pose.elbow_l, pose.hand_l);
 }
 
 void restore_leg_lengths(Render::GL::HumanoidPose& pose, bool knees_over_toes) {
@@ -501,6 +507,7 @@ void bake_humanoid_clip_frame(BakeProfile profile,
     anim_ctx.attack_phase = phase;
     anim_ctx.jitter_seed = 0U;
     anim_ctx.inputs.is_attacking = true;
+    anim_ctx.inputs.is_in_hold_mode = clip.attack_type == BakerAttackType::BowFromHold;
     anim_ctx.inputs.is_melee = !is_ranged_attack_type(clip.attack_type);
     anim_ctx.inputs.attack_variant = clip.attack_variant;
 
@@ -750,15 +757,16 @@ void bake_humanoid_clip_frame(BakeProfile profile,
         anim_ctx.inputs.movement_state = Render::Creature::MovementAnimationState::Idle;
       }
       Render::GL::HumanoidPoseController ctrl(pose, anim_ctx);
-      grip_oriented_by_stance = apply_ground_stance_for_profile(
-          ctrl, profile, clip.state != Render::GL::HumanoidMotionState::Idle);
       std::string_view const clip_name{clip.name};
       if (clip_name == "idle_bow_rest") {
         ctrl.rest_bow_idle(phase);
         grip_oriented_by_stance = true;
-      } else if (profile == BakeProfile::Default && clip_name.ends_with("_bow")) {
+      } else if (clip_name.ends_with("_bow")) {
         ctrl.carry_bow();
         grip_oriented_by_stance = true;
+      } else {
+        grip_oriented_by_stance = apply_ground_stance_for_profile(
+            ctrl, profile, clip.state != Render::GL::HumanoidMotionState::Idle);
       }
       if (!skeletal && clip.state == Render::GL::HumanoidMotionState::Idle) {
         ctrl.apply_idle_breath(phase, false);
@@ -778,7 +786,10 @@ void bake_humanoid_clip_frame(BakeProfile profile,
                             clip.combat_pose_type != BakerCombatPoseType::None);
   }
 
-  restore_upper_body_lengths(pose);
+  bool const drawing_bow = clip.attack_type == BakerAttackType::Bow ||
+                           clip.attack_type == BakerAttackType::BowFromHold ||
+                           clip.riding_type == BakerRidingType::BowShot;
+  restore_upper_body_lengths(pose, drawing_bow);
   bool const shield_axis_applied =
       profile == BakeProfile::SwordReady || profile == BakeProfile::Skeleton;
   if (shield_axis_applied) {
@@ -795,14 +806,11 @@ void bake_humanoid_clip_frame(BakeProfile profile,
       clip.attack_type == BakerAttackType::Sword ||
       clip.attack_type == BakerAttackType::BowMelee ||
       clip.attack_type == BakerAttackType::Spear ||
-      clip.attack_type == BakerAttackType::SpearFromHold ||
-      clip.attack_type == BakerAttackType::Bow ||
-      clip.attack_type == BakerAttackType::BowFromHold ||
+      clip.attack_type == BakerAttackType::SpearFromHold || drawing_bow ||
       clip.attack_type == BakerAttackType::Sling ||
       clip.attack_type == BakerAttackType::Javelin ||
       clip.hold_type == BakerHoldType::Spear || clip.hold_type == BakerHoldType::Bow ||
       clip.hold_type == BakerHoldType::Wade ||
-      clip.riding_type == BakerRidingType::BowShot ||
       clip.riding_type == BakerRidingType::IdleBow ||
       clip.riding_type == BakerRidingType::ChargeBow ||
       clip.riding_type == BakerRidingType::ReiningBow ||
@@ -816,9 +824,9 @@ void bake_humanoid_clip_frame(BakeProfile profile,
   Render::Humanoid::BonePalette palette{};
   Render::Humanoid::evaluate_skeleton(pose, QVector3D(1.0F, 0.0F, 0.0F), palette);
   auto& head = palette[static_cast<std::size_t>(HumanoidBone::Head)];
-  if (clip.attack_type == BakerAttackType::Sling ||
+  if (drawing_bow || clip.attack_type == BakerAttackType::Sling ||
       clip.attack_type == BakerAttackType::Javelin) {
-    // Let the shoulders drive through the throw while the eyes stay on target.
+    // Let the shoulders drive the shot while the eyes stay on target.
     // Express world up in the head frame so this only counters the neck tilt.
     QVector3D const up(0.0F, 1.0F, 0.0F);
     auto const level = QQuaternion::rotationTo(up, head.transposed().mapVector(up));

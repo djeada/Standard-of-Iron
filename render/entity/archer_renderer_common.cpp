@@ -2,6 +2,7 @@
 
 #include <array>
 #include <memory>
+#include <mutex>
 #include <string>
 #include <unordered_map>
 
@@ -45,14 +46,17 @@ auto resolve_style(std::string_view style_key) -> const ArcherStyleConfig& {
   return default_style;
 }
 
-auto archer_base_archetype(const ArcherRendererProfile& profile)
-    -> Render::Creature::ArchetypeId {
+} // namespace
+
+auto archer_base_archetype(std::string_view name) -> Render::Creature::ArchetypeId {
   using Render::Creature::AnimationStateId;
   using Render::Creature::ArchetypeDescriptor;
   using Render::Creature::ArchetypeRegistry;
 
+  static std::mutex mutex;
   static std::unordered_map<std::string, Render::Creature::ArchetypeId> cache;
-  const std::string debug_name(profile.base_debug_name);
+  std::lock_guard lock(mutex);
+  const std::string debug_name(name);
   if (auto it = cache.find(debug_name); it != cache.end()) {
     return it->second;
   }
@@ -88,6 +92,8 @@ auto archer_base_archetype(const ArcherRendererProfile& profile)
   return archetype_id;
 }
 
+namespace {
+
 auto loadout_handle_for_slot(const Nation::ResolvedEquipmentLoadout& loadout,
                              ArcherLoadoutSlot slot) -> EquipmentHandle {
   switch (slot) {
@@ -121,7 +127,7 @@ public:
       , m_style_key(style_key)
       , m_creature_asset_id(creature_asset_id)
       , m_pose_policy(pose_policy)
-      , m_base_archetype(archer_base_archetype(profile)) {
+      , m_base_archetype(archer_base_archetype(profile.base_debug_name)) {
     set_visual_spec(build_visual_spec());
     build_melee_visual_spec();
     configure_commander_weapons();

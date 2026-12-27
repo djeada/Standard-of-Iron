@@ -39,11 +39,15 @@ auto to_pose_vec(const QVector3D& value) -> Animation::PoseVec3;
 [[nodiscard]] auto
 is_running_locomotion(const HumanoidAnimationContext& anim_ctx) noexcept -> bool;
 
+void apply_hip_yaw_twist(HumanoidPose& pose, float hip_twist);
 void apply_weapon_attack_body_deltas(
     HumanoidPose& pose, const Animation::HumanoidWeaponAttackPoseSample& sample);
 
-void apply_bow_draw_body_deltas(HumanoidPose& pose,
-                                const Animation::HumanoidBowDrawPoseSample& sample);
+void apply_bow_draw_pose(HumanoidPose& pose,
+                         const Animation::HumanoidBowDrawPoseSample& sample,
+                         const QVector3D& right = {1, 0, 0},
+                         const QVector3D& up = {0, 1, 0},
+                         const QVector3D& forward = {0, 0, 1});
 
 void apply_construction_body_deltas(
     HumanoidPose& pose, const Animation::HumanoidConstructionPoseSample& sample);

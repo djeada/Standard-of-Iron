@@ -2,6 +2,7 @@
 
 #include <QVector3D>
 
+#include <algorithm>
 #include <cstdint>
 #include <optional>
 
@@ -40,9 +41,16 @@ struct BowShot {
 inline constexpr float k_aim_body_height = 1.80F;
 inline constexpr float k_bow_overshoot_range = 12.0F;
 
-inline constexpr float k_bow_hand_height = 1.34F;
-inline constexpr float k_bow_hand_forward = 0.34F;
-inline constexpr float k_bow_hand_lateral = 0.26F;
+// Arrow rest at full draw in the 1.8 m model's frame. Lateral follows +X.
+inline constexpr float k_bow_hand_height = 1.55F;
+inline constexpr float k_bow_hand_forward = 0.68F;
+inline constexpr float k_bow_hand_lateral = -0.16F;
+
+// The torso bends to aim. The sight can still look beyond that range.
+[[nodiscard]] inline auto
+bow_pitch_degrees(const Engine::Core::RpgCommanderAimComponent& aim) noexcept -> float {
+  return std::clamp(aim.view_pitch_degrees, -35.0F, 35.0F);
+}
 
 struct FpvAimInput {
   float view_yaw_degrees{0.0F};

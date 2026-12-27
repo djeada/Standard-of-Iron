@@ -273,12 +273,18 @@ auto bow_muzzle(const Engine::Core::Entity& commander,
   QVector3D const forward(std::sin(yaw), 0.0F, std::cos(yaw));
   QVector3D const right(-forward.z(), 0.0F, forward.x());
 
-  // The bow hand of the figure as it is drawn, not of the 1.8 m one.
+  // Pitch the arrow rest about the same spine/chest pivot as the drawn bow.
+  constexpr float k_pivot_height = 1.16F;
+  constexpr float rise = k_bow_hand_height - k_pivot_height;
+  float const pitch = bow_pitch_degrees(aim) * k_degrees_to_radians;
+  float const height =
+      k_pivot_height + rise * std::cos(pitch) + k_bow_hand_forward * std::sin(pitch);
+  float const reach = k_bow_hand_forward * std::cos(pitch) - rise * std::sin(pitch);
   float const drawn = std::max(0.05F, transform->scale.y);
   return QVector3D(transform->position.x,
-                   bow_feet(commander, *transform) + k_bow_hand_height * drawn,
+                   bow_feet(commander, *transform) + height * drawn,
                    transform->position.z) +
-         ((forward * k_bow_hand_forward) - (right * k_bow_hand_lateral)) * drawn;
+         ((forward * reach) - (right * k_bow_hand_lateral)) * drawn;
 }
 
 auto commander_aim_ray(const Engine::Core::Entity& commander,

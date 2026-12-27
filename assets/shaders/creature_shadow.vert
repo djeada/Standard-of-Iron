@@ -17,10 +17,12 @@ void main() {
   int creature = int(a_creature);
   mat3x4 world = creature_world(creature);
   vec3 build = texelFetch(u_creatures, creature + 4).xyz;
-  float motion = texelFetch(u_creatures, creature + 6).z;
+  vec4 traits = texelFetch(u_creatures, creature + 6);
   vec4 pose = texelFetch(u_creatures, creature + 7);
 
+  float motion = traits.z;
   vec3 position = cloak_position(a_position, a_tex, matrix_origin(world).xz, motion);
+  position = bow_position(position, a_tex, traits.x);
   mat3x4 skin = u_one_bone != 0 ? creature_bone(pose, int(a_bones.x))
                                 : creature_skin(pose, a_bones, a_pull_and_role.xyz);
   vec3 body = transform_point(skin, position * build);

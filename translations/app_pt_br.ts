@@ -14997,6 +14997,22 @@ Tempo de construção: %3s</translation>
         <translation>Puxe e solte para atirar</translation>
     </message>
     <message>
+        <source>Cancel draw</source>
+        <translation>Cancelar disparo</translation>
+    </message>
+    <message>
+        <source>Release</source>
+        <translation>Solte</translation>
+    </message>
+    <message>
+        <source>Straining</source>
+        <translation>Fadiga</translation>
+    </message>
+    <message>
+        <source>Release to reset</source>
+        <translation>Solte para tentar de novo</translation>
+    </message>
+    <message>
         <source>Guard broken</source>
         <translation>Guarda quebrada</translation>
     </message>

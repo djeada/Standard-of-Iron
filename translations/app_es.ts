@@ -14997,6 +14997,22 @@ Tiempo de construcción: %3s</translation>
         <translation>Tensar y soltar para disparar</translation>
     </message>
     <message>
+        <source>Cancel draw</source>
+        <translation>Cancelar el tiro</translation>
+    </message>
+    <message>
+        <source>Release</source>
+        <translation>Suelta</translation>
+    </message>
+    <message>
+        <source>Straining</source>
+        <translation>Cansancio</translation>
+    </message>
+    <message>
+        <source>Release to reset</source>
+        <translation>Suelta para volver a tensar</translation>
+    </message>
+    <message>
         <source>Guard broken</source>
         <translation>Guardia rota</translation>
     </message>

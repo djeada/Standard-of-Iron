@@ -14994,6 +14994,22 @@ Bedel: %2
         <translation>Ger, atmak için bırak</translation>
     </message>
     <message>
+        <source>Cancel draw</source>
+        <translation>Germeyi iptal et</translation>
+    </message>
+    <message>
+        <source>Release</source>
+        <translation>Bırak</translation>
+    </message>
+    <message>
+        <source>Straining</source>
+        <translation>Yorgunluk</translation>
+    </message>
+    <message>
+        <source>Release to reset</source>
+        <translation>Yeniden germek için bırak</translation>
+    </message>
+    <message>
         <source>Guard broken</source>
         <translation>Siper kırıldı</translation>
     </message>

@@ -196,27 +196,11 @@ auto resolve_mounted_spear_guard_pose(
 }
 
 auto resolve_mounted_bow_draw_pose(const MountedBowDrawPoseInputs& inputs) noexcept
-    -> MountedBowDrawPoseSample {
-  float const draw_phase = std::clamp(inputs.draw_phase, 0.0F, 1.0F);
-
-  constexpr MountedSeatOffset bow_hold_pos{0.38F, -0.10F, 0.42F};
-  constexpr MountedSeatOffset draw_start_pos{0.34F, 0.02F, 0.40F};
-  constexpr MountedSeatOffset draw_end_pos{0.04F, 0.16F, 0.46F};
-  constexpr MountedSeatOffset release_pos{-0.01F, 0.18F, 0.48F};
-
-  if (draw_phase < 0.30F) {
-    float const t = smoothstep(draw_phase / 0.30F);
-    return {bow_hold_pos, lerp(draw_start_pos, draw_end_pos, t), -0.015F * (1.0F - t)};
-  }
-  if (draw_phase < 0.65F) {
-    return {bow_hold_pos, draw_end_pos};
-  }
-  if (draw_phase < 0.72F) {
-    float const t = smoothstep((draw_phase - 0.65F) / 0.07F);
-    return {bow_hold_pos, lerp(draw_end_pos, release_pos, t)};
-  }
-  float const t = smoothstep((draw_phase - 0.72F) / 0.28F);
-  return {bow_hold_pos, lerp(release_pos, draw_start_pos, t), -0.015F * t};
+    -> HumanoidBowDrawPoseSample {
+  // The lower limb needs to clear the horse's neck. The hands, elbow
+  // paths and release timing still follow the same shoulder-relative shot.
+  return resolve_humanoid_bow_draw_pose(
+      {.draw_phase = inputs.draw_phase, .shoulder_y = 0.015F, .cant = 0.54F});
 }
 
 auto resolve_mounted_shield_defense_pose(

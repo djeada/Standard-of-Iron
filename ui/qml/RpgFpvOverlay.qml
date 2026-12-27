@@ -598,6 +598,7 @@ Item {
     }
 
     RpgCrosshair {
+        id: crosshair
         hud: root
     }
 
@@ -920,6 +921,7 @@ Item {
             "hp": Number(status_value("health_ratio", 1)),
             "blow": Number(status_value("blow_sequence", 0)),
             "hit": Number(status_value("hit_confirm_sequence", 0)),
+            "shot": Number(status_value("bow_shot_sequence", 0)),
             "locked": status_value("focus_marker_locked", false) === true,
             "cameraMode": String(status_value("camera_mode", "")),
             "stance": String(status_value("weapon_stance", "")),
@@ -933,6 +935,7 @@ Item {
         damageVignette.clear();
         focusMarker.projection = null;
         hitMarker.clear();
+        crosshair.clear();
         dodgeTrail.clear();
         perfectGuardFlash.clear();
         guardBreakShock.clear();
@@ -966,6 +969,8 @@ Item {
             show_blow();
         else if (now.hp < before.hp)
             damageVignette.flash(false, 0, ember, (before.hp - now.hp) * 5);
+        if (now.stance === "bow" && now.shot > before.shot)
+            crosshair.loose();
         if (now.hit !== before.hit) {
             hitMarker.killed = status_value("recent_hit_killed", false) === true;
             hitMarker.blocked = !hitMarker.killed && status_value("recent_hit_blocked", false) === true;

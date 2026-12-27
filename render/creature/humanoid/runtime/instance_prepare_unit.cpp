@@ -47,12 +47,14 @@ auto resolve_casualty_launch(
 auto humanoid_selection_is_steady(
     const Render::GL::HumanoidAnimationContext& anim_ctx) noexcept -> bool {
   auto const& in = anim_ctx.inputs;
-  if (in.astride || in.is_attacking || in.keeps_weapon_ready() || in.is_casting ||
-      in.is_mounted || in.has_body_clip() || in.has_authored_action_clip ||
-      in.is_in_hold_mode || in.is_exiting_hold || in.is_guarding ||
-      in.is_exiting_guard || in.is_hit_reacting || in.is_healing || in.is_routing ||
-      in.is_constructing || in.is_carrying_load || in.is_wading || in.is_dying ||
-      in.is_dead || Render::GL::in_defensive_shell(in) ||
+  // The commander can hold a specific weapon frame between actions. The
+  // steady cache advances an idle clock and would play the draw on a loop.
+  if (in.simulation_owns_root_motion || in.astride || in.is_attacking ||
+      in.keeps_weapon_ready() || in.is_casting || in.is_mounted || in.has_body_clip() ||
+      in.has_authored_action_clip || in.is_in_hold_mode || in.is_exiting_hold ||
+      in.is_guarding || in.is_exiting_guard || in.is_hit_reacting || in.is_healing ||
+      in.is_routing || in.is_constructing || in.is_carrying_load || in.is_wading ||
+      in.is_dying || in.is_dead || Render::GL::in_defensive_shell(in) ||
       in.shield_formation_pose != Render::GL::ShieldFormationPose::None ||
       in.combat_visual.authoritative ||
       anim_ctx.ambient_idle_type != Render::GL::AmbientIdleType::None) {

@@ -94,21 +94,19 @@ auto phase_duration_for_state(const Engine::Core::Entity& unit,
   return base_phase_duration(state) * commander_phase_scale(unit, combat_state, state);
 }
 
-auto bow_draw_is_held(const Engine::Core::Entity& unit) noexcept -> bool {
-  auto const* aim = unit.get_component<Engine::Core::RpgCommanderAimComponent>();
-  auto const* shot = Game::Systems::CombatActions::running_blow(
-      unit.get_component<Engine::Core::RpgCommanderActionComponent>());
-  return aim != nullptr && shot != nullptr &&
-         aim->draw_stage == Engine::Core::BowDrawStage::FullDraw &&
-         shot->id == Game::Systems::CombatActions::CombatActionId::RpgBowShot;
-}
-
 auto apply_action_timeline_phase(
     Engine::Core::CombatStateComponent& combat_state,
     const Engine::Core::RpgCommanderActionComponent& action,
     const Game::Systems::CombatActions::CombatActionDefinition& definition) {
-  auto const timing = Game::Systems::CombatActions::action_timing(definition);
-  if (!timing.has_trace()) {
+  namespace Actions = Game::Systems::CombatActions;
+  auto timing = Actions::action_timing(definition);
+  if (definition.commander_only && definition.requires_projectile_release) {
+    // Holding or releasing early changes the shot clock. A separate phase
+    // timer can outlive it and start another draw during the return to idle.
+    timing.strike = Actions::action_event_normalized_time(
+        definition, Actions::CombatActionEventType::ProjectileRelease, timing.active);
+    timing.strike_end = timing.strike;
+  } else if (!timing.has_trace()) {
     return false;
   }
   float const t = std::clamp(action.normalized_action_time, 0.0F, 1.0F);
@@ -232,11 +230,6 @@ void process_combat_state(Engine::Core::World* world, float delta_time) {
        world->entity_view<Engine::Core::CombatStateComponent>()) {
     if (unit.has_component<Engine::Core::PendingRemovalComponent>() ||
         hit_pause_holds_timeline(unit, combat_state)) {
-      continue;
-    }
-
-    if (bow_draw_is_held(unit)) {
-
       continue;
     }
 

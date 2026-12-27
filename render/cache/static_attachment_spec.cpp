@@ -35,6 +35,11 @@ auto static_attachment_hash(const StaticAttachmentSpec& spec) noexcept
   h = mix_bytes(h, &spec.grip, sizeof(spec.grip));
   h = mix_bytes(h, &spec.uniform_scale, sizeof(spec.uniform_scale));
   h = mix_bytes(h, &spec.material_id, sizeof(spec.material_id));
+  if (spec.bow.part != BowAttachment::Part::None) {
+    h = mix_bytes(h, &spec.bow.part, sizeof(spec.bow.part));
+    h = mix_bytes(h, &spec.bow.brace, sizeof(spec.bow.brace));
+    h = mix_bytes(h, &spec.bow.half_height, sizeof(spec.bow.half_height));
+  }
   if (spec.span_end_bone) {
     h = mix_bytes(h, &*spec.span_end_bone, sizeof(*spec.span_end_bone));
   }
@@ -68,7 +73,8 @@ auto static_attachment_equal(const StaticAttachmentSpec& a,
   if (a.archetype != b.archetype || a.socket_bone_index != b.socket_bone_index ||
       a.override_color_role != b.override_color_role || a.grip != b.grip ||
       a.uniform_scale != b.uniform_scale || a.material_id != b.material_id ||
-      a.drape.enabled != b.drape.enabled || a.span_end_bone != b.span_end_bone) {
+      a.drape.enabled != b.drape.enabled || a.span_end_bone != b.span_end_bone ||
+      a.bow != b.bow) {
     return false;
   }
   if (std::memcmp(a.palette_role_remap.data(),

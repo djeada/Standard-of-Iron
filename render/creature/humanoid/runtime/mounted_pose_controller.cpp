@@ -265,8 +265,6 @@ void MountedPoseController::riding_bow_shot(const MountedAttachmentFrame& mount,
                                             float draw_phase) {
   mount_on_horse(mount);
   apply_bow_draw(mount, draw_phase);
-  enforce_arm_reach(Side::Left);
-  enforce_arm_reach(Side::Right);
 }
 
 void MountedPoseController::riding_shield_defense(const MountedAttachmentFrame& mount,
@@ -318,9 +316,10 @@ void MountedPoseController::apply_saddle_clearance(const MountedAttachmentFrame&
   calculate_riding_knees(mount);
 }
 
-void MountedPoseController::stabilize_upper_body(const MountedAttachmentFrame& mount,
-                                                 const HorseDimensions& dims) {
+void MountedPoseController::stabilize_upper_body(
+    const MountedAttachmentFrame& mount, const MountedRiderPoseRequest& request) {
   using HP = HumanProportions;
+  auto const& dims = request.dims;
   QVector3D const world_up(0.0F, 1.0F, 0.0F);
 
   QVector3D right_flat = mount.seat_right;
@@ -332,16 +331,17 @@ void MountedPoseController::stabilize_upper_body(const MountedAttachmentFrame& m
   }
 
   float const height_scale = m_anim_ctx.variation.height_scale;
-  QVector3D const shoulder_mid = (m_pose.shoulder_l + m_pose.shoulder_r) * 0.5F;
   QVector3D const desired_mid =
       m_pose.pelvis_pos + world_up * ((HP::SHOULDER_Y - HP::WAIST_Y) * height_scale) -
       mount.seat_forward * (dims.body_length * 0.02F);
 
-  QVector3D const mid_offset = desired_mid - shoulder_mid;
-  m_pose.shoulder_l += mid_offset;
-  m_pose.shoulder_r += mid_offset;
-
-  float const desired_half = std::clamp(dims.body_width * 0.52F, 0.14F, 0.36F);
+  float desired_half = std::clamp(dims.body_width * 0.52F, 0.14F, 0.36F);
+  if (request.weapon_pose == MountedWeaponPose::BowDraw) {
+    // Both arms meet the same string. Preserve the rider's shoulder span
+    // so the size of the saddle cannot change the elbow's path.
+    float const span = (m_pose.shoulder_r - m_pose.shoulder_l).length();
+    desired_half = 0.5F * (span > 1.0e-4F ? span : HP::SHOULDER_WIDTH);
+  }
   m_pose.shoulder_l = desired_mid - right_flat * desired_half;
   m_pose.shoulder_r = desired_mid + right_flat * desired_half;
 
@@ -362,7 +362,7 @@ void MountedPoseController::apply_pose(const MountedAttachmentFrame& mount,
   apply_saddle_clearance(
       mount, request.dims, request.clearance_forward, request.clearance_up);
 
-  stabilize_upper_body(mount, request.dims);
+  stabilize_upper_body(mount, request);
 
   auto const plan = Animation::resolve_mounted_rider_pose_plan({
       .seat_pose = to_animation_seat_pose(request.seat_pose),
@@ -422,8 +422,9 @@ void MountedPoseController::apply_pose(const MountedAttachmentFrame& mount,
     apply_spear_thrust(mount, request.action_phase);
     break;
   case MountedWeaponPose::BowDraw:
+    // The bow solves both arms together at shooting reach.
     apply_bow_draw(mount, request.action_phase);
-    break;
+    return;
   case MountedWeaponPose::None:
   default:
     break;

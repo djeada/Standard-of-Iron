@@ -17,11 +17,13 @@
 #include "game/systems/combat_actions/combat_action_definition.h"
 #include "game/systems/combat_actions/combat_action_events.h"
 #include "game/systems/combat_actions/commander_combo.h"
+#include "game/systems/combat_system/combat_action_processor.h"
 #include "game/systems/duel_spacing.h"
 #include "game/systems/movement/movement_pipeline.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
 #include "game/systems/navigation/terrain_alignment_system.h"
+#include "game/systems/projectile_system.h"
 #include "game/systems/rpg_combat_system/rpg_damage_resolver.h"
 #include "game/systems/rpg_combat_system/rpg_targeting.h"
 #include "render/creature/humanoid/animation/animation_inputs.h"
@@ -68,6 +70,35 @@ protected:
     unit->speed = 3.0F;
     unit->spawn_type = Game::Units::SpawnType::Swordsman;
     return entity;
+  }
+
+  static auto
+  create_bow_commander(Engine::Core::World& world) -> Engine::Core::Entity* {
+    auto* commander = create_commander(world, 0.0F, 0.0F);
+    commander->get_component<Engine::Core::UnitComponent>()->spawn_type =
+        Game::Units::SpawnType::RomanFieldCommander;
+    commander->get_component<Engine::Core::CommanderComponent>()->fpv_controlled = true;
+    auto* attack = commander->add_component<Engine::Core::AttackComponent>();
+    attack->can_melee = true;
+    attack->can_ranged = true;
+    attack->damage = 40;
+    attack->melee_damage = 12;
+    return commander;
+  }
+
+  static void advance_bow(CommanderControlController& controller,
+                          Engine::Core::World& world,
+                          Engine::Core::Entity& commander,
+                          int frames) {
+    constexpr float step = 1.0F / 60.0F;
+    for (int i = 0; i < frames; ++i) {
+      ASSERT_TRUE(controller.update_simulation(world, commander.get_id(), 1, step));
+      Game::Systems::Combat::process_authored_combat_action(
+          &world,
+          commander,
+          commander.get_component<Engine::Core::CombatStateComponent>(),
+          step);
+    }
   }
 
   [[nodiscard]] static auto press_primary(CommanderControlController& controller,
@@ -1096,15 +1127,7 @@ TEST_F(CommanderControlControllerTest, BowIndicatorRequiresAClearLineFromTheBowH
 
 TEST_F(CommanderControlControllerTest, GuardCancelsBowDrawBeforeCameraPresentation) {
   Engine::Core::World world;
-  auto* commander = create_commander(world, 0.0F, 0.0F);
-  commander->get_component<Engine::Core::UnitComponent>()->spawn_type =
-      Game::Units::SpawnType::RomanFieldCommander;
-  commander->get_component<Engine::Core::CommanderComponent>()->fpv_controlled = true;
-  auto* attack = commander->add_component<Engine::Core::AttackComponent>();
-  attack->can_melee = true;
-  attack->can_ranged = true;
-  attack->damage = 40;
-  attack->melee_damage = 12;
+  auto* commander = create_bow_commander(world);
 
   CommanderControlController controller;
   controller.primary_action_down();
@@ -1121,6 +1144,56 @@ TEST_F(CommanderControlControllerTest, GuardCancelsBowDrawBeforeCameraPresentati
   EXPECT_FALSE(aim->is_drawing());
   EXPECT_FALSE(commander->get_component<Engine::Core::RpgCommanderActionComponent>()
                    ->action_running);
+}
+
+TEST_F(CommanderControlControllerTest, GuardCancelsEvenAFullyDrawnBowWithoutFiring) {
+  Engine::Core::World world;
+  world.add_system(std::make_unique<Game::Systems::ProjectileSystem>());
+  auto* commander = create_bow_commander(world);
+  CommanderControlController controller;
+  controller.primary_action_down();
+  advance_bow(controller, world, *commander, 40);
+  auto const* aim = commander->get_component<Engine::Core::RpgCommanderAimComponent>();
+  ASSERT_NE(aim, nullptr);
+  ASSERT_EQ(aim->draw_stage, Engine::Core::BowDrawStage::FullDraw);
+  controller.secondary_action_down();
+  advance_bow(controller, world, *commander, 1);
+  EXPECT_FALSE(aim->is_drawing());
+  controller.primary_action_up();
+  advance_bow(controller, world, *commander, 40);
+  EXPECT_EQ(aim->shot_sequence, 0U);
+  EXPECT_TRUE(
+      world.get_system<Game::Systems::ProjectileSystem>()->projectiles().empty());
+}
+
+TEST_F(CommanderControlControllerTest, BowQueuesTheNextDrawOnlyWhileThePressIsHeld) {
+  for (bool const keep_held : {false, true}) {
+    SCOPED_TRACE(keep_held);
+    Engine::Core::World world;
+    world.add_system(std::make_unique<Game::Systems::ProjectileSystem>());
+    auto* commander = create_bow_commander(world);
+    CommanderControlController controller;
+    controller.primary_action_down();
+    controller.primary_action_up();
+    advance_bow(controller, world, *commander, 1);
+    auto const* aim =
+        commander->get_component<Engine::Core::RpgCommanderAimComponent>();
+    ASSERT_NE(aim, nullptr);
+    ASSERT_EQ(aim->shot_sequence, 1U);
+
+    controller.primary_action_down();
+    advance_bow(controller, world, *commander, 2);
+    EXPECT_FALSE(aim->is_drawing());
+    if (!keep_held) {
+      controller.primary_action_up();
+    }
+    advance_bow(controller, world, *commander, 55);
+    EXPECT_EQ(aim->is_drawing(), keep_held);
+    EXPECT_EQ(aim->shot_sequence, 1U);
+    controller.primary_action_up();
+    advance_bow(controller, world, *commander, 1);
+    EXPECT_EQ(aim->shot_sequence, keep_held ? 2U : 1U);
+  }
 }
 
 TEST_F(CommanderControlControllerTest,
