@@ -17,10 +17,9 @@ namespace {
 constexpr float k_on_the_way = 0.30F;
 // One behind the other as they walk, and on the steps and rungs, where a man needs the
 // room his feet take.
-constexpr float k_marching = 0.45F;
-constexpr float k_climbing = 0.75F;
-// In the line of those who go up next, where each has a place of his own.
-constexpr float k_in_line = 0.60F;
+constexpr float k_marching = 0.36F;
+constexpr float k_on_stairs = 0.42F;
+constexpr float k_climbing = 0.70F;
 
 auto stands_on_the_ground(const WaySpot& spot) -> bool {
   constexpr float k_level = 0.05F;
@@ -28,9 +27,9 @@ auto stands_on_the_ground(const WaySpot& spot) -> bool {
 }
 
 auto speed_on(const Way::Leg& leg) -> float {
-  constexpr float k_walks = 2.2F;
-  constexpr float k_on_steps = 1.4F;
-  constexpr float k_on_rungs = 0.75F;
+  constexpr float k_walks = 4.0F;
+  constexpr float k_on_steps = 3.6F;
+  constexpr float k_on_rungs = 2.0F;
   if (leg.is_level()) {
     return k_walks;
   }
@@ -38,7 +37,7 @@ auto speed_on(const Way::Leg& leg) -> float {
 }
 
 auto gap_on(const Way::Leg& leg) -> float {
-  return leg.is_level() ? k_marching : k_climbing;
+  return leg.is_level() ? k_marching : (leg.is_steep() ? k_climbing : k_on_stairs);
 }
 
 auto towards(const WaySpot& from, const WaySpot& to, float reach) -> WaySpot {
@@ -97,14 +96,6 @@ void turn(FileMan& man,
                 : turn_yaw_toward(man.yaw, wanted, k_degrees_per_second * seconds);
 }
 
-// So far before the beginning of the way, in the line of those who go up next.
-auto before_the_way(const Way& way, float metres) -> WaySpot {
-  auto [place, leg] = way.at(0.0F);
-  place.x -= leg.heading.x * metres;
-  place.z -= leg.heading.z * metres;
-  return place;
-}
-
 } // namespace
 
 auto file_man(const Engine::Core::FormationSoldierPresentation& soldier) -> FileMan {
@@ -133,6 +124,11 @@ File::File(const Way& way, const WallWalkNetwork& walks, std::vector<FileMan> me
     , m_leads_up(begins_on_the_ground(way))
     , m_leads_down(ends_on_the_ground(way))
     , m_men(std::move(men)) {
+  if (!m_leads_down && m_men.size() > 1U) {
+    auto const deck = way.walk();
+    m_spacing = std::min(k_shoulders,
+                         (deck.to - deck.from) / static_cast<float>(m_men.size() - 1U));
+  }
   for (auto& man : m_men) {
     take_hold_of(man, walks);
   }
@@ -176,7 +172,11 @@ void File::take_hold_of(FileMan& man, const WallWalkNetwork& walks) const {
   auto const spot = m_way.at(nearest.along).spot;
   man.steps_to = is_up ? over_the_boards(walks, man.feet, spot) : spot;
   man.gets_on = nearest.along;
-  man.along = nearest.along - apart(man.feet, man.steps_to) - apart(man.steps_to, spot);
+  float const distance = apart(man.feet, man.steps_to) + apart(man.steps_to, spot);
+  // When the line shifts back along the wall, men beyond its far end
+  // walk back in from that end, keeping their order on the boards.
+  bool const beyond = is_up && !m_leads_down && nearest.along == m_way.length();
+  man.along = nearest.along + (beyond ? distance : -distance);
 }
 
 auto File::leads_anybody() const -> bool {
@@ -186,15 +186,22 @@ auto File::leads_anybody() const -> bool {
 }
 
 auto File::has_arrived() const -> bool {
-  constexpr float k_nearly = 0.1F;
+  constexpr float k_nearly = 0.025F;
   if (m_leads_down || m_men.empty() || middle().hold != Hold::Led) {
     return false;
   }
-  float const post = m_way.length() - length_of((m_men.size() / 2U) + 1U);
-  return middle().along >= post - k_nearly;
+  float post = m_way.length();
+  for (auto const& man : m_men) {
+    if (man.hold != Hold::Led || std::abs(man.along - post) > k_nearly) {
+      return false;
+    }
+    post -= m_spacing;
+  }
+  return true;
 }
 
-void File::lead(FileMan& man, float post, float room, float seconds) const {
+void File::lead(
+    FileMan& man, std::size_t index, float post, float room, float seconds) const {
   constexpr float k_there = 0.001F;
   // Whoever walks a little beside the way comes nearer to it as he goes.
   constexpr float k_draws_in = 1.5F;
@@ -202,7 +209,7 @@ void File::lead(FileMan& man, float post, float room, float seconds) const {
   float const came = man.along;
   auto const here = m_way.at(std::max(came, man.gets_on));
   float const reach = speed_on(here.leg) * seconds;
-  bool const gets_on = !man.fresh && man.gets_on - came > k_there;
+  bool const gets_on = !man.fresh && std::abs(man.gets_on - came) > k_there;
   float const end = gets_on ? man.gets_on : post;
   if (man.fresh) {
     man.along = post;
@@ -211,9 +218,22 @@ void File::lead(FileMan& man, float post, float room, float seconds) const {
   } else if (!(man.fights && here.leg.is_level())) {
     man.along = std::max(came, std::min({end, room, came + reach}));
   }
-  auto const [spot, leg] = m_way.at(man.along);
+  auto [spot, leg] = m_way.at(man.along);
+  // On very short stretches give alternating men a second or third rank
+  // across the boards. Keep the centre lane clear for walking.
+  if (!m_leads_down && !m_leads_up && m_spacing < 0.20F && man.along >= post) {
+    float const across = m_spacing < 0.12F
+                             ? (static_cast<float>(index % 3U) - 1.0F) * 0.24F
+                             : (index % 2U == 0U ? -0.16F : 0.16F);
+    auto const step = no_longer_than(spot.look, 1.0F) * across;
+    spot.x += step.x;
+    spot.z += step.z;
+  }
   if (gets_on) {
-    man.feet = towards(before, man.steps_to, man.along - came);
+    man.feet = towards(before, man.steps_to, std::abs(man.along - came));
+    if (m_leads_up && man.gets_on == 0.0F) {
+      man.feet.y = LedGround::surface_height(man.feet.x, man.feet.z);
+    }
   } else {
     man.feet = man.fresh ? spot : towards(before, spot, k_draws_in * reach);
   }
@@ -228,26 +248,27 @@ void File::advance(float seconds) {
   constexpr float k_open_ground = 1.4F;
   float post = m_way.length();
   float room = post;
-  float line = 0.0F;
+  std::size_t index = 0;
   for (auto& man : m_men) {
     if (man.hold == Hold::Waiting) {
-      float const place = std::min(0.0F, room) - line;
-      line += k_in_line;
-      if (place == 0.0F && man.along >= -k_open_ground) {
-        man.hold = Hold::Led;
-      } else if (man.along < place) {
-        // Nobody goes back for a place in the line. He stands until it has come to him.
+      // The ground route ends at the stair. A queue projected backwards
+      // from it can send the last ranks into a wall or off a ridge.
+      if (man.along < -k_open_ground) {
         man.hold = Hold::Queueing;
-        man.feet = before_the_way(m_way, -place);
+        man.feet = man.steps_to;
+        continue;
       }
+      // Close the gap as the man ahead moves, even before he clears the
+      // first step. The same spacing rule works on both sides of the foot.
+      man.hold = Hold::Led;
     }
     if (man.hold != Hold::Led) {
       continue;
     }
-    lead(man, post, room, seconds);
+    lead(man, index++, post, room, seconds);
     bool const stands = man.along >= post;
-    room = man.along - (stands ? k_shoulders : gap_on(m_way.at(man.along).leg));
-    post -= m_leads_down ? 0.0F : k_shoulders;
+    room = man.along - (stands ? m_spacing : gap_on(m_way.at(man.along).leg));
+    post -= m_leads_down ? 0.0F : m_spacing;
   }
 }
 

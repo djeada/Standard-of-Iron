@@ -70,7 +70,7 @@ public:
     return m_men[m_men.size() / 2U];
   }
   [[nodiscard]] auto leads_anybody() const -> bool;
-  // The man in the middle stands where he will in the end.
+  // The last ranks have also reached their posts and cleared the landing.
   [[nodiscard]] auto has_arrived() const -> bool;
 
   // Lets everybody go on for so long.
@@ -78,13 +78,15 @@ public:
 
 private:
   void take_hold_of(FileMan& man, const WallWalkNetwork& walks) const;
-  void lead(FileMan& man, float post, float room, float seconds) const;
+  void
+  lead(FileMan& man, std::size_t index, float post, float room, float seconds) const;
 
   const Way& m_way;
   // It leads up from the ground.
   bool m_leads_up{false};
   // It leads down from the wall. All go to its end, and nobody stands on it.
   bool m_leads_down{false};
+  float m_spacing{k_shoulders};
   std::vector<FileMan> m_men;
 };
 

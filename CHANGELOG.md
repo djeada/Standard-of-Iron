@@ -100,6 +100,9 @@ may change in any release — see [Save compatibility](#save-compatibility).
   river. They now run from shore to shore, and the roads lead onto them.
 - **A commander sent off a bridge walks round its railing.** His road could lead through
   the end of it, and there he stood.
+- **Archers man the stretch of wall you click.** They spread to both sides of that spot and
+  keep the head of the stair clear. Two companies sent to one wall no longer claim the
+  same boards, and a company that finds no room waits below.
 - Men on a wall stand on the boards. Tall ones used to float above them and short ones
   to sink in, and the rings of selected men lay on the grass below.
 - Roads no longer run through palisades or over cliffs. Camps have a gate wherever

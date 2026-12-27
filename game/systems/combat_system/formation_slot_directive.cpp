@@ -822,6 +822,11 @@ void walk_slot(const EntityFrame& frame,
       k_engage_close_speed * std::max(0.0F, frame.delta_time) - contact_step;
   walk->position_is_authored = slot.traversal_slot != nullptr && !frame.mounted &&
                                slot.surround == nullptr && slot.on_the_way == nullptr;
+  walk->stair_foot.reset();
+  if (joins_the_line(slot)) {
+    auto const& foot = slot.on_the_way->feet;
+    walk->stair_foot = PlanarPoint{.x = foot.x, .z = foot.z};
+  }
   walk_formation_slot(*walk, previous, directive);
 }
 
@@ -881,16 +886,6 @@ auto is_led(const SlotContext& slot) -> bool {
   return slot.on_the_way != nullptr &&
          (slot.on_the_way->hold == WallWalk::Hold::Led ||
           slot.on_the_way->hold == WallWalk::Hold::Waiting);
-}
-
-void join_the_line(const EntityFrame& frame,
-                   const SlotContext& slot,
-                   Soldier& directive) {
-  if (joins_the_line(slot)) {
-    auto const& there = slot.on_the_way->feet;
-    std::tie(directive.local_x, directive.local_z) =
-        world_to_local(*frame.actor, there.x, there.z);
-  }
 }
 
 void go_as_led(const EntityFrame& frame, const SlotContext& slot, Soldier& directive) {
@@ -1004,7 +999,6 @@ auto build_slot_directive(const EntityFrame& frame,
                           std::vector<Passerby>& others) -> Soldier {
   Soldier directive = seed_directive(frame, slot);
   take_surround_spot(slot, directive);
-  join_the_line(frame, slot, directive);
   slot.anchor_local_x = directive.local_x;
   slot.anchor_local_z = directive.local_z;
   slot.assignment =

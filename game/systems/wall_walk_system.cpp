@@ -324,9 +324,8 @@ struct Station {
   float yaw{0.0F};
 };
 
-// Where a company belongs that goes over a wall: to the foot of its stair as long as
-// anybody of it stands on the ground, and from then on to the man in its middle.
-// Whoever goes alone is that man.
+// Follow the middle of the file up the stair. Keep the entrance as the
+// rally point while the middle rank is still approaching on the ground.
 auto station_of(const Company& company,
                 const Way& way,
                 const WallWalk::File& file) -> Station {
@@ -338,7 +337,7 @@ auto station_of(const Company& company,
   auto const& man = file.middle();
   PlanarPoint const his{.x = man.feet.x, .z = man.feet.z};
   auto const foot = foot_of(way);
-  if (!goes_alone(company) && foot && anybody_is_down(file.men())) {
+  if (!goes_alone(company) && foot && man.elevation <= 0.0F) {
     return {.at = *foot, .yaw = looks_along(company.order().value_or(*foot) - *foot)};
   }
   return {.at = his,
@@ -366,15 +365,19 @@ void go_to(Company& company,
 // Takes away what nobody needs any more: the stair once all of them are up and, without
 // an order, whatever lies further on than it takes for all of them to stand there.
 void shorten(Way& way, const std::vector<FileMan>& file, bool goes_on) {
-  auto const is_up = [&](const FileMan& man) {
-    return man.hold == Hold::Led && stands_on_the_walk(way.at(man.along).spot);
+  // A soldier starts turning to face out halfway across the landing.
+  // His facing alone does not mean he has cleared the stairs.
+  auto const deck = way.walk();
+  auto const is_up = [deck](const FileMan& man) {
+    constexpr float k_step = 0.001F;
+    return man.hold == Hold::Led && man.along >= deck.from - k_step &&
+           man.along <= deck.to + k_step;
   };
   if (!is_up(file.front())) {
     return;
   }
-  float const edge = way.walk().from;
-  float const room_for_all = edge + WallWalk::File::length_of(file.size());
-  way.keep(is_up(file.back()) ? std::min(edge, file.back().along) : 0.0F,
+  float const room_for_all = deck.from + WallWalk::File::length_of(file.size());
+  way.keep(is_up(file.back()) ? deck.from : 0.0F,
            goes_on ? way.length() : std::max(file.front().along, room_for_all));
 }
 
@@ -436,6 +439,17 @@ void tend(Company& company,
   go_to(company, walker, station_of(company, walker.way, file), seconds);
   if (post && leads_there(company, walker.way, post) && file.has_arrived() &&
       !anybody_is_down(file.men())) {
+    // At a stair in the middle of a wall the arriving file has only
+    // walked in one direction. Now it can cover both sides of the post.
+    auto line = layer_for(company).at(post->place, company.order());
+    auto const centre = line.at(line.length() * 0.5F).spot;
+    float const half_file =
+        std::min(line.length(), walker.way.length() - walker.way.walk().from) * 0.5F;
+    auto const here = walker.way.at(walker.way.length() - half_file).spot;
+    if (apart(here, centre) > 0.2F) {
+      walker.way = std::move(line);
+      return;
+    }
     company.movement.stop();
     OrderService::finish_walk(&company.entity);
   }

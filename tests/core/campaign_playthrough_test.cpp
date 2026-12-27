@@ -9,6 +9,7 @@
 #include <set>
 #include <string>
 
+#include "game/core/wall_walk_geometry.h"
 #include "game/map/terrain_service.h"
 #include "game/map/visibility_service.h"
 #include "game/systems/ai_system.h"
@@ -70,6 +71,46 @@ protected:
     EXPECT_TRUE(report.defeat_rule.isEmpty()) << report.defeat_rule.toStdString();
   }
 };
+
+TEST_F(CampaignPlaythroughTest, BothBridgeArcherCompaniesCanManTheWallAtTheOpening) {
+  Mission mission;
+  ASSERT_TRUE(mission.load_file(
+      QStringLiteral("assets/missions/hold_the_sepulcher_bridge.json")))
+      << mission.error().toStdString();
+  auto archers = mission.local_of_type({SpawnType::Archer});
+  ASSERT_EQ(archers.size(), 2U);
+  std::ranges::sort(archers, {}, [&](auto id) { return mission.position(id).x; });
+  // Click halfway along each of the two stretches beside the gate.
+  constexpr G west{39.0F, 62.0F};
+  constexpr G east{57.0F, 62.0F};
+  mission.run({{.label = "man both walls",
+                .act =
+                    [&](Mission& m) {
+                      EXPECT_TRUE(m.move({archers.front()}, west));
+                      EXPECT_TRUE(m.move({archers.back()}, east));
+                    },
+                .next_due = 0.5F}},
+              8.0F);
+  auto& world = mission.world();
+  for (auto id : archers) {
+    auto const post = id == archers.front() ? west : east;
+    auto const* movement = world.try_get<Engine::Core::MovementComponent>(id);
+    auto const* ranks = world.try_get<Engine::Core::FormationPresentationComponent>(id);
+    ASSERT_NE(movement, nullptr);
+    ASSERT_NE(ranks, nullptr);
+    EXPECT_FALSE(movement->get_sent_to());
+    EXPECT_NEAR(mission.position(id).x, post.x, 0.5F);
+    ASSERT_FALSE(ranks->soldiers.empty());
+    for (auto const& man : ranks->soldiers) {
+      ASSERT_TRUE(man.alive);
+      EXPECT_GT(man.elevation, 3.0F) << man.slot_index;
+      EXPECT_NEAR(man.world_z,
+                  mission.to_world(post).z() + Game::Systems::WallWalk::k_deck_lane,
+                  0.1F)
+          << man.slot_index;
+    }
+  }
+}
 
 // The army stays at home until so many waves are broken.
 auto home_until_cleared(int waves) {

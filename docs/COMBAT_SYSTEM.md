@@ -81,6 +81,12 @@ Two blocks of infantry can fight as soon as their fronts meet. In melee,
 a wall or closed gate can still separate them. Ranged weapons have an outer
 reach and may also have a minimum range. A volley can cross a wall.
 
+To post archers on a friendly wall, select the company and right-click the
+stretch you want it to defend. The company finds a stair or ladder and
+lines up around the spot you chose. You can give another company its order
+while the first is still approaching. Each reserves space on the boards.
+If the walk is full, the extra companies wait below.
+
 Suppose you order swordsmen and archers to attack a unit inside a fort.
 [`apply_attack()`](../game/command/command_unit_orders.cpp) splits the
 selection by access. The archers keep the original target. For each melee
