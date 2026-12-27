@@ -2,12 +2,25 @@
 
 #include <memory>
 
+#include "../core/component_combat.h"
 #include "../core/component_gameplay.h"
 #include "../core/event_manager.h"
 #include "../core/world.h"
 #include "../systems/troop_profile_service.h"
+#include "iron_dragon_geometry.h"
 
 namespace Game::Units {
+
+auto IronDragonGeometry::flight_height(const Engine::Core::Entity& dragon) -> float {
+  auto const* registry = dragon.registry();
+  if (registry == nullptr) {
+    return k_flight_height;
+  }
+  auto const* action =
+      registry->try_get<Engine::Core::RpgCommanderActionComponent>(dragon.get_id());
+  return flight_height(action && action->action_running ? action->normalized_action_time
+                                                        : 0.F);
+}
 
 auto IronDragon::Create(Engine::Core::World& world,
                         const SpawnParams& params) -> std::unique_ptr<IronDragon> {
@@ -63,14 +76,14 @@ IronDragon::IronDragon(Engine::Core::World& world, const SpawnParams& params)
     fire->projectile_kind = Game::Systems::ProjectileKind::Fireball;
     fire->use_projectile_system = true;
     fire->friendly_fire = false;
-    fire->splash_radius = 2.8F;
-    fire->splash_damage_multiplier = 0.65F;
+    fire->splash_radius = 3.4F;
+    fire->splash_damage_multiplier = 0.80F;
     fire->bonus_damage_multiplier_vs_fire_vulnerable = 1.7F;
-    fire->fire_patch_duration = 3.5F;
-    fire->fire_patch_radius = 2.1F;
+    fire->fire_patch_duration = 4.0F;
+    fire->fire_patch_radius = 2.5F;
     fire->burn_duration = 1.5F;
     fire->burn_tick_interval = 0.5F;
-    fire->burn_damage_per_tick = 4;
+    fire->burn_damage_per_tick = 6;
   }
 
   Engine::Core::EventManager::instance().publish(Engine::Core::UnitSpawnedEvent(

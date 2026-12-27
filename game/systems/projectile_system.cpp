@@ -306,6 +306,11 @@ void ProjectileSystem::spawn_arrow(const QVector3D& start,
   visual_profile.scale *= 0.74F + (0.26F * power);
   visual_profile.brightness *= 0.80F + (0.20F * power);
   visual_profile.trail_alpha *= 0.56F + (0.44F * power);
+  // Heavy fire (dragon breath) carries its actual blast radius through both
+  // the flight and impact views. Ordinary spells retain their compact scale.
+  if (kind == ProjectileKind::Fireball && power > 1.0F && impact_radius > 0.0F) {
+    visual_profile.scale = impact_radius;
+  }
 
   m_projectiles.push_back(
       std::make_unique<ArrowProjectile>(start,

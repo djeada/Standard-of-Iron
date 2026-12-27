@@ -9,7 +9,8 @@
 namespace Render::GL::IronDragon {
 namespace {
 using namespace Creature::Curve;
-constexpr auto k_release = Game::Units::IronDragonGeometry::k_breath_release;
+namespace Dragon = Game::Units::IronDragonGeometry;
+constexpr auto k_release = Dragon::k_breath_release;
 
 void watch(Posture& p, float t, float attention) {
   // Follow one side of the road, hold the gaze, then check the other bank.
@@ -80,9 +81,13 @@ void strike(Posture& p, float t) {
   p.heat = swell(t, .03F, .335F, .51F, .84F);
   p.flare = swell(t, k_release - .035F, k_release, .54F, .69F);
   p.lock = swell(t, .33F, k_release, .52F, .70F);
-  p.lift += .27F * coil - .155F * lunge + .128F * recover;
+  // Swoop through the mark. Tuck on the descent, then open the wings
+  // for a lifting stroke as the pass turns away from the fire.
+  float const dive = swell(t, .08F, .23F, .30F, k_release);
+  float const climb = swell(t, .52F, .67F, .76F, .96F);
+  p.lift = (1.F - aim) * p.lift + Dragon::flight_height(t) - Dragon::k_flight_height;
   p.advance = -.175F * coil + .12F * lunge - .13F * recover;
-  p.pitch = p.pitch * (1 - aim) - 12.F * coil + 4.F * lunge - 7.F * recover;
+  p.pitch = p.pitch * (1 - aim) + 14.F * dive + 4.F * lunge - 13.F * climb;
   p.roll *= 1 - aim;
   p.neck = p.neck * (1 - aim) - 16.F * coil + 9.F * lunge - 10.F * recover;
   p.swivel *= 1 - aim;
@@ -91,8 +96,8 @@ void strike(Posture& p, float t) {
   p.jaw += 13.F * p.heat + 20.F * swell(t, .3F, .43F, .57F, .73F);
   for (auto& wing : p.wings) {
     wing.stroke =
-        wing.stroke * (1 - .82F * aim) + 54.F * coil - 11.F * lunge + 37.F * recover;
-    wing.fold[0] += 9.F * lunge - 9.F * recover;
+        wing.stroke * (1 - .82F * aim) + 47.F * coil + 3.F * lunge + 33.F * recover;
+    wing.fold[0] += 9.F * lunge - 21.F * dive + 12.F * climb;
   }
   for (unsigned i = 0; i < k_legs.size(); ++i) {
     p.tuck[i] -= (i < 2 ? 31.F : 9.F) * coil;
@@ -127,7 +132,8 @@ void fall(Posture& p, float t) {
   auto blend = [](float& value, float target, float amount) {
     value += (target - value) * amount;
   };
-  blend(p.lift, -2.61F * fall_time * fall_time + .11F * stall + .107F * bounce, still);
+  constexpr float drop = Dragon::k_flight_height - .39F;
+  blend(p.lift, -drop * fall_time * fall_time + .11F * stall + .107F * bounce, still);
   blend(p.roll, 26.F * stall + 6.F * settle, still);
   blend(p.pitch, -14.F * stall + 12.F * blip(t, .445F, .145F), still);
   blend(p.swivel, 34.F * settle, still);

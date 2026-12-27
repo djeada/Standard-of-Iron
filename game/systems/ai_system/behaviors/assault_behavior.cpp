@@ -10,6 +10,7 @@
 #include "../../../core/ownership_constants.h"
 #include "../../../units/spawn_type.h"
 #include "../../../units/troop_type.h"
+#include "../ai_stall_recovery.h"
 #include "../ai_utils.h"
 #include "systems/ai_system/ai_types.h"
 
@@ -33,9 +34,9 @@ constexpr float k_breach_engage_radius = 4.0F;
 
 constexpr std::size_t k_max_assailants_on_a_commander = 3;
 
-constexpr float k_advance_stall_seconds = 8.0F;
-constexpr float k_advance_gain_epsilon = 1.0F;
-constexpr float k_objective_drift = 6.0F;
+auto is_assault_unit(const EntitySnapshot& unit) -> bool {
+  return unit.is_assault && unit.health > 0 && is_combat_role_unit(unit);
+}
 
 auto is_barrier(const ContactSnapshot& contact) -> bool {
   return contact.spawn_type == Game::Units::SpawnType::WallSegment ||
@@ -113,6 +114,24 @@ auto select_breach_target(const AISnapshot& snapshot,
   }
 
   return best;
+}
+
+auto needs_breach(const EntitySnapshot& unit, const ContactSnapshot& barrier) -> bool {
+  if (unit.attack_target_id == barrier.id ||
+      (unit.has_march_target && !unit.march_target_reachable)) {
+    return true;
+  }
+  if (unit.fighting_troops) {
+    return false;
+  }
+  // Following the river to a bridge can increase the distance to the camp.
+  // Leave that route alone unless the mover reports trouble or the column
+  // has stopped at the foot of the wall.
+  return is_going_nowhere(unit) ||
+         (!unit.movement.has_target &&
+          distance_squared(
+              unit.pos_x, 0.0F, unit.pos_z, barrier.pos_x, 0.0F, barrier.pos_z) <=
+              k_breach_engage_radius * k_breach_engage_radius);
 }
 
 auto is_wave_quarry(const ContactSnapshot& contact) -> bool {
@@ -319,39 +338,6 @@ void fly_over_defences(const AISnapshot& snapshot,
 
 } // namespace
 
-auto AssaultBehavior::advance_is_stalled(Engine::Core::EntityID unit_id,
-                                         float objective_x,
-                                         float objective_z,
-                                         float distance_to_objective,
-                                         float game_time) -> bool {
-  auto [entry, inserted] = m_advance_progress.try_emplace(
-      unit_id,
-      AdvanceProgress{
-          distance_to_objective, game_time, game_time, objective_x, objective_z});
-  if (inserted) {
-    return false;
-  }
-
-  auto& progress = entry->second;
-  progress.last_observed_time = game_time;
-  if (distance_squared(objective_x,
-                       0.0F,
-                       objective_z,
-                       progress.objective_x,
-                       0.0F,
-                       progress.objective_z) > k_objective_drift * k_objective_drift) {
-    progress = {distance_to_objective, game_time, game_time, objective_x, objective_z};
-    return false;
-  }
-  if (distance_to_objective < progress.best_distance - k_advance_gain_epsilon) {
-    progress.best_distance = distance_to_objective;
-    progress.last_gain_time = game_time;
-    return false;
-  }
-
-  return (game_time - progress.last_gain_time) >= k_advance_stall_seconds;
-}
-
 void AssaultBehavior::execute(const AISnapshot& snapshot,
                               AIContext& context,
                               float delta_time,
@@ -363,12 +349,12 @@ void AssaultBehavior::execute(const AISnapshot& snapshot,
   m_assault_timer = 0.0F;
 
   std::vector<const EntitySnapshot*> assault_units;
-  assault_units.reserve(context.assault_unit_ids.size());
+  assault_units.reserve(snapshot.friendly_units.size());
   float center_x = 0.0F;
   float center_z = 0.0F;
 
   for (const auto& entity : snapshot.friendly_units) {
-    if (!entity.is_assault || !is_combat_role_unit(entity)) {
+    if (!is_assault_unit(entity)) {
       continue;
     }
     if (Game::Units::is_flying(entity.spawn_type)) {
@@ -418,34 +404,21 @@ void AssaultBehavior::execute(const AISnapshot& snapshot,
   const float advance_goal_z =
       marching != assault_units.end() ? (*marching)->march_target_z : objective_z;
 
-  bool advance_stalled = std::any_of(
-      assault_units.begin(), assault_units.end(), [](const EntitySnapshot* unit) {
-        return unit->has_march_target && !unit->march_target_reachable;
-      });
-  for (const auto* unit : assault_units) {
-    const float distance_to_objective = std::sqrt(distance_squared(
-        unit->pos_x, 0.0F, unit->pos_z, advance_goal_x, 0.0F, advance_goal_z));
-    if (advance_is_stalled(unit->id,
-                           advance_goal_x,
-                           advance_goal_z,
-                           distance_to_objective,
-                           snapshot.game_time)) {
-      advance_stalled = true;
-    }
-  }
-  std::erase_if(m_advance_progress, [&snapshot](const auto& entry) {
-    return snapshot.game_time - entry.second.last_observed_time > 30.0F;
-  });
-
   const ContactSnapshot* target = objective;
   const auto* lane_barrier = select_breach_target(
       snapshot, center_x, center_z, advance_goal_x, advance_goal_z);
   const bool hostile_gate_ahead =
       lane_barrier != nullptr &&
       lane_barrier->spawn_type == Game::Units::SpawnType::WallGate;
-  const auto* breach = hostile_gate_ahead || advance_stalled ? lane_barrier : nullptr;
-  if (breach != nullptr) {
-    target = breach;
+  const bool breaching =
+      hostile_gate_ahead ||
+      (lane_barrier != nullptr &&
+       std::any_of(
+           assault_units.begin(), assault_units.end(), [&](const EntitySnapshot* unit) {
+             return needs_breach(*unit, *lane_barrier);
+           }));
+  if (breaching) {
+    target = lane_barrier;
   }
 
   std::vector<const EntitySnapshot*> engaging;
@@ -454,7 +427,6 @@ void AssaultBehavior::execute(const AISnapshot& snapshot,
   std::vector<float> advance_y;
   std::vector<float> advance_z;
 
-  const bool breaching = breach != nullptr;
   const float attack_point_x = target != nullptr ? target->pos_x : objective_x;
   const float attack_point_z = target != nullptr ? target->pos_z : objective_z;
 
@@ -511,13 +483,15 @@ void AssaultBehavior::execute(const AISnapshot& snapshot,
 
     bool const still_on_authored_march =
         unit->has_march_target && unit->movement.has_target &&
+        !is_going_nowhere(*unit) &&
         distance_squared(unit->pos_x,
                          0.0F,
                          unit->pos_z,
                          unit->march_target_x,
                          0.0F,
                          unit->march_target_z) > march_arrival_sq;
-    if (still_on_authored_march && !breaching) {
+    if (!breaching && (still_on_authored_march ||
+                       is_under_recovery(unit->id, context, snapshot.game_time))) {
       continue;
     }
 
@@ -594,18 +568,14 @@ void AssaultBehavior::execute(const AISnapshot& snapshot,
 }
 
 auto AssaultBehavior::should_execute(const AISnapshot& snapshot,
-                                     const AIContext& context) const -> bool {
-  if (context.assault_unit_count <= 0) {
-    return false;
-  }
-  if (!snapshot.visible_enemies.empty() || !snapshot.strategic_objectives.empty()) {
-    return true;
-  }
-
+                                     const AIContext&) const -> bool {
+  const bool has_enemy =
+      !snapshot.visible_enemies.empty() || !snapshot.strategic_objectives.empty();
   return std::any_of(snapshot.friendly_units.begin(),
                      snapshot.friendly_units.end(),
-                     [](const EntitySnapshot& entity) {
-                       return entity.is_assault && entity.has_march_target;
+                     [has_enemy](const EntitySnapshot& unit) {
+                       return is_assault_unit(unit) &&
+                              (has_enemy || unit.has_march_target);
                      });
 }
 

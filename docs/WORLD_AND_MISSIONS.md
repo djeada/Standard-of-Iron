@@ -329,6 +329,14 @@ Clearing a zone is a strategic choice: a hoard that finances the next push, at
 the price of a fight you did not have to take. Missions can also field the dead
 as an ordinary opponent with waves, as at the Sepulcher Bridge.
 
+On the north bank of the Grey Water, each `mausoleum` with a `radius` greater
+than the default 3 metres marks a patch of permanent blight. The radius is
+measured in world metres and affects only the ground and vegetation. The
+patches overlap up to the water's edge. A `scouted_areas` entry lets the player
+see the graveyard at the bridge from the start. Troops there stay hidden
+until someone has sight of them. Leave `radius` off the tombs around a shrine
+to let its ground heal when the player takes it.
+
 ### Iron Sepulcher Watch
 
 The second standalone mission opens at a lantern-lit camp under

@@ -408,7 +408,7 @@ auto is_airborne(const Engine::Core::Entity* entity) -> bool {
 
 auto missile_target_height(const Engine::Core::Entity* target,
                            float ground_unit_height) -> float {
-  return is_airborne(target) ? Game::Units::IronDragonGeometry::k_flight_height
+  return is_airborne(target) ? Game::Units::IronDragonGeometry::flight_height(*target)
                              : ground_unit_height;
 }
 

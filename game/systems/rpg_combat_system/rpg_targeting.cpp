@@ -53,7 +53,7 @@ auto live_soldier_targets(Engine::Core::Entity& entity) -> std::vector<SoldierTa
         .entity = &entity,
         .entity_id = entity.get_id(),
         .position = {transform->position.x,
-                     transform->position.y + Dragon::k_flight_height -
+                     transform->position.y + Dragon::flight_height(entity) -
                          k_hurt_body_chest_height,
                      transform->position.z},
         .yaw_degrees = transform->rotation.y,

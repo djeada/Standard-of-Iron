@@ -696,8 +696,9 @@ auto humanoid_creature_spec_for_body_variant(std::uint8_t body_variant) noexcept
 }
 
 auto skeleton_humanoid_creature_spec() noexcept -> const Creature::CreatureSpec& {
+  static const auto minimal_parts = make_skeleton_parts(true);
   static const auto full_parts = [] {
-    auto parts = k_skeleton_full_parts;
+    auto parts = make_skeleton_parts(false);
     fit_humanoid_grips(parts, true);
     return parts;
   }();
@@ -706,8 +707,7 @@ auto skeleton_humanoid_creature_spec() noexcept -> const Creature::CreatureSpec&
     s.species_name = "skeleton_humanoid";
     s.topology = humanoid_topology();
     s.lod_minimal = Creature::PartGraph{
-        std::span<const Creature::PrimitiveInstance>(k_skeleton_minimal_parts.data(),
-                                                     k_skeleton_minimal_parts.size()),
+        std::span<const Creature::PrimitiveInstance>(minimal_parts),
     };
     s.lod_full = Creature::PartGraph{
         std::span<const Creature::PrimitiveInstance>(full_parts),

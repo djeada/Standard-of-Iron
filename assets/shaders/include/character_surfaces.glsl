@@ -135,6 +135,18 @@ vec3 shade_skeleton(int role, vec2 uv, vec3 world, vec3 normal, float extinguish
     float grain = (soi_noise2(uv * pores) - 0.50) * grain_visibility(texel, pores);
     float pits = soi_noise2(uv * pits_scale);
     ivory *= 1.0 + 0.18 * grain - 0.135 * detail * smoothstep(0.70, 0.93, pits);
+    // The skull panel runs from the brow to the nape. Let its midline
+    // branch toward each temple, following the grain already on the bone.
+    if (on_panel(uv.x, 40.0)) {
+      float wander = 0.038 * (pits - 0.5) + 0.021 * grain;
+      float across = abs(uv.x - 40.5 + wander);
+      float midline = max(across, abs(uv.y - 0.533) - 0.164);
+      float branches = abs(abs(uv.y - 0.533 + wander) - 0.16 - 0.19 * across);
+      float groove = min(midline, branches);
+      float fade = 1.0 - smoothstep(0.130, 0.249, across);
+      float width = 0.007 + max(texel.x, texel.y);
+      ivory *= 1.0 - 0.40 * fade * detail * (1.0 - smoothstep(0.0, width, groove));
+    }
   }
   light = apply_directional_shadow(light, world, normal);
 #endif

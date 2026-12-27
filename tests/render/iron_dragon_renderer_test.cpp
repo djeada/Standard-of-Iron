@@ -1,6 +1,7 @@
 #include <QVector3D>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <gtest/gtest.h>
 #include <variant>
@@ -13,6 +14,7 @@
 #include "render/entity/iron_dragon_renderer.h"
 #include "render/entity/registry.h"
 #include "render/frame/draw_queue.h"
+#include "render/frame/material_classification.h"
 #include "render/frame/submitter.h"
 #include "render/geom/mesh.h"
 
@@ -39,6 +41,7 @@ TEST(IronDragonRendererTest, WingsBeatAboveTerrainAndFireFollowsTheRelease) {
   // Sample a full flap. Only the wing tips reach this far out from the spine.
   float low = 100.F;
   float high = -100.F;
+  float extent = 0.F;
   for (int i = 0; i < 12; ++i) {
     ctx.animation_time = i * .1F;
     queue.clear();
@@ -52,6 +55,7 @@ TEST(IronDragonRendererTest, WingsBeatAboveTerrainAndFireFollowsTheRelease) {
         auto const& p = vertex.position;
         auto const world = part->model.map(QVector3D(p[0], p[1], p[2]));
         ASSERT_GT(world.y(), ground);
+        extent = std::max(extent, (world - QVector3D(0, ground, 0)).length());
         if (std::abs(world.x()) > 2.5F) {
           low = std::min(low, world.y());
           high = std::max(high, world.y());
@@ -60,6 +64,7 @@ TEST(IronDragonRendererTest, WingsBeatAboveTerrainAndFireFollowsTheRelease) {
     }
   }
   EXPECT_GT(high - low, 1.5F);
+  EXPECT_LT(extent, Dragon::k_cull_radius);
 
   queue.clear();
   pose->authored_action_running = true;
@@ -147,6 +152,67 @@ TEST(IronDragonRendererTest, FingerJointsRemainJoinedThroughBankStrikeAndFall) {
             }
           }
         }
+      }
+    }
+  }
+}
+
+TEST(IronDragonRendererTest, DivesThroughTheFireSocketAndClimbsOutAboveGround) {
+  using namespace IronDragon;
+  namespace Dragon = Game::Units::IronDragonGeometry;
+  for (float aim : {-10.F, 18.F, 54.F}) {
+    float previous = Dragon::k_flight_height;
+    for (int tick = 0; tick <= 100; ++tick) {
+      float const t = tick / 100.F;
+      Flight flight{
+          .time = t * 2.4F, .speed = 4.F, .turn = -1.F, .attack = t, .wounded = true};
+      auto const rig = articulate(sample(flight), 0.F, aim);
+      float const height = rig.body.map(V{}).y();
+      EXPECT_NEAR(height, Dragon::flight_height(t), .5F);
+      EXPECT_NEAR(height, previous, .25F);
+      previous = height;
+      if (tick == 46) {
+        V const mouth{0, Dragon::k_mouth_height, Dragon::k_mouth_forward};
+        EXPECT_LT((rig.head.map(k_throat) - mouth).length(), .002F);
+        EXPECT_LT(height, Dragon::k_flight_height - 2.F);
+      }
+      for (unsigned i = 0; i < k_wings.size(); ++i) {
+        for (unsigned j = 0; j < rig.wings[i].sails.size(); ++j) {
+          auto const tip = rig.wings[i].sails[j].map(k_wings[i].tips[j + 1]);
+          EXPECT_GT(tip.y(), .2F);
+        }
+      }
+    }
+    EXPECT_NEAR(previous, Dragon::k_flight_height, .26F);
+  }
+}
+
+TEST(IronDragonRendererTest, BothWingSkinsSampleTheSameTornMembrane) {
+  using namespace IronDragon;
+  auto hide = [](const Joint& sail) {
+    std::vector<std::array<float, 3>> points;
+    for (const auto& layer : sail) {
+      if (layer.material == Render::k_material_leather) {
+        for (const auto& vertex : layer.mesh->get_vertices()) {
+          points.push_back(vertex.position);
+        }
+      }
+    }
+    return points;
+  };
+
+  // The distant mesh drops interior rows. Every remaining sample, including
+  // the tips of the tears, should stay put when the camera crosses the threshold.
+  for (unsigned i = 0; i < k_wings.size(); ++i) {
+    const auto& close = skin(true).wings[i].sails;
+    const auto& distant = skin(false).wings[i].sails;
+    for (unsigned j = 0; j < close.size(); ++j) {
+      const auto fine = hide(close[j]);
+      const auto coarse = hide(distant[j]);
+      ASSERT_FALSE(coarse.empty());
+      EXPECT_LT(coarse.size(), fine.size());
+      for (const auto& point : coarse) {
+        EXPECT_TRUE(std::find(fine.begin(), fine.end(), point) != fine.end());
       }
     }
   }

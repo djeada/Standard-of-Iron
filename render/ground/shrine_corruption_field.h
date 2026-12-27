@@ -7,10 +7,31 @@
 #include <span>
 #include <vector>
 
+#include "game/map/terrain_service.h"
 #include "game/map/visibility_service.h"
 #include "render/ground/building_ground.h"
 
 namespace Render::Ground {
+
+// A tomb can mark permanently blighted ground without creating a recruiting
+// shrine. Ordinary tombs use the default prop radius and can still be purified.
+[[nodiscard]] inline auto graveyard_blight(const Game::Map::TerrainService& terrain)
+    -> std::vector<ShrineCorruptionCircle> {
+  std::vector<ShrineCorruptionCircle> result;
+  using Game::Map::WorldProp;
+  for (const auto& prop : terrain.authored_world_props()) {
+    if (prop.type != WorldProp::Type::Mausoleum || prop.radius <= WorldProp{}.radius) {
+      continue;
+    }
+    const auto [x, z] = terrain.world_prop_world_xz(prop);
+    result.push_back(
+        {.x = x,
+         .z = z,
+         .radius = prop.radius,
+         .seed = terrain.biome_settings().seed ^ static_cast<std::uint32_t>(prop.id)});
+  }
+  return result;
+}
 
 [[nodiscard]] inline auto
 corruption_smoothstep(float edge0, float edge1, float x) noexcept -> float {
@@ -79,15 +100,16 @@ corruption_border_wobble(float wx, float wz, std::uint32_t seed) noexcept -> flo
   return std::clamp(live_value, 0.0F, 1.0F);
 }
 
-inline auto
-update_perceived_corruption_grid(int width,
-                                 int height,
-                                 float tile_size,
-                                 std::span<const ShrineCorruptionCircle> circles,
-                                 std::span<const ShrinePulseWave> pulses,
-                                 const Game::Map::VisibilityService* visibility,
-                                 bool fog_filter_enabled,
-                                 std::vector<float>& perceived) -> bool {
+inline auto update_perceived_corruption_grid(
+    int width,
+    int height,
+    float tile_size,
+    std::span<const ShrineCorruptionCircle> circles,
+    std::span<const ShrinePulseWave> pulses,
+    const Game::Map::VisibilityService* visibility,
+    bool fog_filter_enabled,
+    std::vector<float>& perceived,
+    std::span<const ShrineCorruptionCircle> graveyards = {}) -> bool {
   if (width <= 0 || height <= 0) {
     return false;
   }
@@ -103,7 +125,7 @@ update_perceived_corruption_grid(int width,
       fog_filter_enabled && visibility != nullptr && visibility->is_initialized();
   const auto snap = use_fog ? visibility->snapshot_ptr() : nullptr;
 
-  if (circles.empty() && pulses.empty()) {
+  if (circles.empty() && pulses.empty() && graveyards.empty()) {
     for (int z = 0; z < height; ++z) {
       const float wz =
           (static_cast<float>(z) - (static_cast<float>(height) * 0.5F - 0.5F)) *
@@ -135,13 +157,21 @@ update_perceived_corruption_grid(int width,
       const float wx =
           (static_cast<float>(x) - (static_cast<float>(width) * 0.5F - 0.5F)) *
           tile_size;
-      if (snap != nullptr && !snap->is_visible_world(wx, wz)) {
+      const bool visible = snap == nullptr || snap->is_visible_world(wx, wz);
+      if (!visible && (graveyards.empty() || !snap->is_explored_world(wx, wz))) {
         continue;
       }
       const std::size_t idx =
           static_cast<std::size_t>(z) * static_cast<std::size_t>(width) +
           static_cast<std::size_t>(x);
-      const float target = evaluate_live_shrine_corruption(wx, wz, circles, pulses);
+      // Scouted terrain shows its permanent blight. Only direct sight can
+      // reveal a new shrine or the cleansing of an old one.
+      float target = visible ? evaluate_live_shrine_corruption(wx, wz, circles, pulses)
+                             : perceived[idx];
+      if (!graveyards.empty()) {
+        target =
+            std::max(target, evaluate_live_shrine_corruption(wx, wz, graveyards, {}));
+      }
       if (std::abs(perceived[idx] - target) > 1e-3F) {
         perceived[idx] = target;
         changed = true;

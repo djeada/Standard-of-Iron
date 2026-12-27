@@ -20,9 +20,6 @@ namespace {
 [[nodiscard]] auto
 resolve_indicator_height(const Render::WorldView& world,
                          const Engine::Core::UnitComponent& unit) -> float {
-  if (unit.spawn_type == Game::Units::SpawnType::IronDragon) {
-    return Game::Units::IronDragonGeometry::k_flight_height + 1.45F;
-  }
   float ring_size = 1.0F;
   float render_scale = 1.0F;
 
@@ -137,7 +134,6 @@ auto UnitRenderCache::get_or_create(const WorldView& world,
         data.renderer_key =
             resolve_unit_renderer_key(world, *data.unit, data.renderable);
       }
-      data.indicator_height = resolve_indicator_height(world, *data.unit);
       data.last_spawn_type = data.unit->spawn_type;
       data.last_nation_id = data.unit->nation_id;
     } else if (data.renderable != nullptr && !data.renderable->renderer_id.empty()) {
@@ -153,6 +149,13 @@ auto UnitRenderCache::get_or_create(const WorldView& world,
     data.last_renderable_renderer_id = current_renderable_renderer_id;
   }
 
+  // Altitude changes during the pass even when the renderer key is cached.
+  if (data.unit && data.unit->spawn_type == Game::Units::SpawnType::IronDragon) {
+    data.indicator_height =
+        Game::Units::IronDragonGeometry::flight_height(*entity) + 1.45F;
+  } else if (renderer_key_changed && data.unit) {
+    data.indicator_height = resolve_indicator_height(world, *data.unit);
+  }
   return data;
 }
 

@@ -98,7 +98,6 @@ void stand_down(Engine::Core::EntityID unit_id,
   context.assigned_units.erase(unit_id);
   drop_from(context.wave.members, unit_id);
   drop_from(context.harass_unit_ids, unit_id);
-  drop_from(context.assault_unit_ids, unit_id);
   drop_from(context.reserve_unit_ids, unit_id);
   drop_from(context.garrison_unit_ids, unit_id);
 }
@@ -155,10 +154,12 @@ void update_stall_recovery(const AISnapshot& snapshot,
     }
 
     auto& record = context.stalled_units[entity.id];
-    if (record.first_seen <= 0.0F) {
-      record.first_seen = snapshot.game_time;
-    }
-    if (snapshot.game_time < record.stood_down_until) {
+    // The mover keeps reporting Abandoned until it starts a fresh order. Once
+    // this stall has triggered a stand-down, let it expire even if the next
+    // snapshot still describes the old order.
+    const bool repeated_abandonment =
+        record.stood_down_until > 0.0F && entity.movement.objective_abandoned;
+    if (snapshot.game_time < record.stood_down_until || repeated_abandonment) {
       continue;
     }
 
@@ -188,7 +189,10 @@ void update_stall_recovery(const AISnapshot& snapshot,
 
     AICommand command;
     command.type = AICommandType::MoveUnits;
-    command.owner = BehaviorPriority::High;
+    // Recovery runs first. A scripted wave's breach or attack must beat a
+    // generic detour in the same round, even when both address the same unit.
+    command.owner =
+        entity.is_assault ? BehaviorPriority::Normal : BehaviorPriority::High;
     command.units = {entity.id};
     command.move_target_x = {detour.x()};
     command.move_target_y = {0.0F};

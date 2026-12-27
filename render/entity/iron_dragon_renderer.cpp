@@ -22,25 +22,46 @@ namespace {
 using namespace IronDragon;
 namespace Dragon = Game::Units::IronDragonGeometry;
 
-auto fire() -> Joint {
-  Joint flare;
+struct Breath {
+  Joint core, tongues, embers;
+};
+
+auto fire() -> Breath {
+  Breath flare;
   Sculpt core, tongue, sparks;
   core.loft({{0, 0, .052F, .056F},
-             {.31F, 0, .116F, .12F},
-             {.55F, .025F, .143F, .137F},
-             {.81F, -.015F, .069F, .07F},
-             {1.08F, .021F, .006F, .01F}});
+             {.23F, 0, .088F, .09F},
+             {.44F, .014F, .135F, .144F},
+             {.64F, -.02F, .111F, .13F},
+             {.83F, .021F, .072F, .066F},
+             {1.09F, .055F, .004F, .008F}});
   for (int i = 0; i < 7; ++i) {
     float const angle = i * .898F;
     V const ray{std::cos(angle), std::sin(angle), 0};
-    V const tip = ray * .16F + V{0, 0, .61F};
-    tongue.taper({0, 0, .19F}, tip, .047F, .066F);
-    tongue.taper(tip, ray * .14F + V{0, .07F, .86F + .29F * (i % 3)}, .069F);
-    sparks.taper(ray * .27F + V{0, 0, .67F}, ray * .30F + V{0, .02F, .81F}, .018F);
+    V const swirl{-ray.y(), ray.x(), 0};
+    float const length = .77F + .13F * ((i * 3) % 5);
+    V const lip = ray * .162F + V{0, 0, .54F};
+    tongue.curve(ray * .044F + V{0, 0, .18F},
+                 lip - .096F * swirl - V{0, 0, .16F},
+                 lip,
+                 .019F,
+                 .061F,
+                 3,
+                 5);
+    tongue.curve(lip,
+                 lip + .175F * swirl + V{0, .04F, .16F},
+                 ray * .108F + V{0, .085F, length},
+                 .061F,
+                 .003F,
+                 4,
+                 5);
+    V const spark = ray * (.22F + .04F * (i % 3)) + V{0, 0, length - .19F};
+    sparks.taper(spark, spark + ray * .043F + V{0, .025F, .10F}, .015F, .002F, 5);
+    sparks.bead(spark + V{0, .063F, .21F}, {.013F, .013F, .025F}, 5, 3);
   }
-  core.attach(flare, {1.F, .87F, .34F});
-  tongue.attach(flare, {1.F, .315F, .024F});
-  sparks.attach(flare, {1.F, .73F, .095F});
+  core.attach(flare.core, {1.F, .95F, .65F});
+  tongue.attach(flare.tongues, k_cinder);
+  sparks.attach(flare.embers, k_ember);
   return flare;
 }
 
@@ -182,17 +203,32 @@ void submit_dragon(const DrawContext& ctx, ISubmitter& out) {
   draw(dragon.mandible, rig.jaw);
 
   if (p.heat > 0) {
-    static const Joint flare = fire();
-    float const flicker = 1.F + .09F * std::sin(f.time * 43.F);
+    static const Breath flare = fire();
+    float const flicker =
+        1.F + .09F * std::sin(f.time * 43.F) + .055F * std::sin(f.time * 71.F);
     V const mouth = ctx.model.map(rig.head.map(k_throat));
-    out.local_light({mouth, k_cinder, 2.4F, p.heat * 2.35F * flicker});
+    out.local_light(
+        {mouth, k_cinder, 2.4F + p.flare, p.heat * (2.35F + p.flare) * flicker});
+
+    // Keep the heat in the mouth during the inhale. At release, the outer
+    // flames stretch past the hot core and the sparks peel off downstream.
     auto flame = rig.head;
-    flame.translate(0, -.055F, .20F);
+    flame.translate(0, -.085F, .28F);
     flame.rotate(7.F * (1.F - p.lock), 1, 0, 0);
-    flame.rotate(f.time * 255.F, 0, 0, 1);
-    float const width = .46F * p.heat + .86F * p.flare;
-    flame.scale(width, width, (.31F + 1.36F * p.flare) * flicker);
-    draw(flare, flame);
+    float const width = .43F * p.heat + .92F * p.flare;
+    float const reach = .26F + 1.53F * p.flare;
+    auto core = flame;
+    core.scale(width, width, reach * flicker);
+    draw(flare.core, core);
+    flame.rotate(19.F * std::sin(f.time * 24.F), 0, 0, 1);
+    auto tongues = flame;
+    tongues.scale(width * flicker, width * flicker, reach * (2.F - flicker));
+    draw(flare.tongues, tongues);
+    if (p.flare > 0.F) {
+      flame.rotate(f.time * 310.F, 0, 0, 1);
+      flame.scale(width, width, reach * 1.17F);
+      draw(flare.embers, flame, p.flare);
+    }
   }
 }
 } // namespace

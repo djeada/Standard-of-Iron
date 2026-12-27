@@ -14,17 +14,20 @@ void pivot(QMatrix4x4& frame, V at, float degrees, V axis) {
 
 void pose_head(Rig& rig, const Posture& p, float aim_down) {
   auto neck = rig.body;
+  // A steep shot needs the muzzle lower than the base of the skull. Raise
+  // the neck to meet it, so locking the jaws barely moves the torso.
+  float const bend = p.neck + p.lock * .50F * (34.F - aim_down);
   for (unsigned i = 0; i < rig.neck.size(); ++i) {
     pivot(neck, k_neck[i], p.swivel * .15F, {0, 1, 0});
-    pivot(neck, k_neck[i], p.neck / 3.F, {1, 0, 0});
+    pivot(neck, k_neck[i], bend / 3.F, {1, 0, 0});
     rig.neck[i] = neck;
   }
   auto& head = rig.head;
   head = neck;
   head.translate(k_neck.back());
   head.rotate(.55F * p.swivel, 0, 1, 0);
-  float const neutral = p.nod - p.neck * .63F;
-  head.rotate(neutral + (aim_down - p.pitch - p.neck - neutral) * p.lock, 1, 0, 0);
+  float const neutral = p.nod - bend * .63F;
+  head.rotate(neutral + (aim_down - p.pitch - bend - neutral) * p.lock, 1, 0, 0);
   head.rotate(p.tilt, 0, 0, 1);
   rig.jaw = head;
   rig.jaw.rotate(p.jaw, 1, 0, 0);

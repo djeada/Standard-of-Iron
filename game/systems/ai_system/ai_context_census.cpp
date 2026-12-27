@@ -178,7 +178,6 @@ void reset_context_counters(const AISnapshot& snapshot, AIContext& ctx) {
   ctx.home_civilians_remaining = 0;
   ctx.effective_reserve_units = 0;
   ctx.effective_harass_units = 0;
-  ctx.assault_unit_count = 0;
   ctx.any_base_under_threat = false;
   ctx.outpost_barracks_count = 0;
   ctx.outpost_home_count = 0;

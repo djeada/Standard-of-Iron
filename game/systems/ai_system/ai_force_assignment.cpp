@@ -223,16 +223,6 @@ void fill_up_to(UnitIds& selected, const UnitRefs& candidates, int wanted) {
 
 } // namespace
 
-void update_assault_unit_ids(const AISnapshot& snapshot, AIContext& ctx) {
-  ctx.assault_unit_ids.clear();
-  for (const auto& entity : snapshot.friendly_units) {
-    if (entity.is_assault && is_combat_role_unit(entity)) {
-      ctx.assault_unit_ids.push_back(entity.id);
-    }
-  }
-  ctx.assault_unit_count = static_cast<int>(ctx.assault_unit_ids.size());
-}
-
 void update_reserve_unit_ids(const AISnapshot& snapshot, AIContext& ctx) {
   ctx.effective_reserve_units = compute_effective_reserve_units(snapshot, ctx);
   if (ctx.effective_reserve_units <= 0) {

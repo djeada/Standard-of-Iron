@@ -36,6 +36,8 @@ void TerrainRenderer::configure(const Game::Map::TerrainHeightMap& height_map,
   m_height_texture_dirty = true;
   m_terrain_fields_dirty = true;
   m_cover_dirty = true;
+  m_perceived_corruption.clear();
+  m_corruption_dirty = true;
   m_ecology.reset();
   ++m_noise_revision;
   m_ground_fog = compute_ground_fog(m_height_data);

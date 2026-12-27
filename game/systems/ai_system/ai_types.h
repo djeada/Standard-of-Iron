@@ -576,8 +576,6 @@ struct AIContext {
   int outpost_home_count = 0;
   std::vector<Engine::Core::EntityID> reserve_unit_ids;
   std::vector<Engine::Core::EntityID> harass_unit_ids;
-  std::vector<Engine::Core::EntityID> assault_unit_ids;
-  int assault_unit_count = 0;
   bool any_base_under_threat = false;
 
   int max_troops_per_player = 500;
@@ -663,7 +661,6 @@ struct AIContext {
   std::unordered_map<Engine::Core::EntityID, float> sepulcher_target_cooldowns;
 
   struct StallRecord {
-    float first_seen = 0.0F;
     float last_nudge = -1000.0F;
     int nudges = 0;
     float stood_down_until = -1000.0F;

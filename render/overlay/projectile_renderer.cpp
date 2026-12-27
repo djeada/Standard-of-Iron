@@ -21,6 +21,7 @@
 #include "render/geom/stone.h"
 #include "render/geom/transforms.h"
 #include "render/overlay/arrow_magic_renderer.h"
+#include "render/overlay/fire_plume.h"
 #include "render/overlay/projectile_renderer_internal.h"
 #include "render/overlay/raft_renderer.h"
 
@@ -354,12 +355,14 @@ void render_projectile_impact(FrameSubmitter* renderer,
     float const growth = 1.0F - std::pow(fade, 2.4F);
     float const flash = std::max(0.0F, 1.0F - progress * 3.2F);
     float const scale = std::max(0.35F, impact.scale);
-    float const radius = (0.22F + 0.82F * growth) * scale;
+    // Keep the central blast compact enough to see the expanding flame front.
+    float const core_scale = std::min(scale, k_plume_scale);
+    float const radius = (0.22F + 0.82F * growth) * core_scale;
     float const time = reduced_effects ? 0.0F : impact.age;
     float const heat = envelope * (reduced_effects ? 0.62F : 1.0F);
 
     // The bright centre stays at the strike while the cooling shell rises.
-    auto const rise = QVector3D(0.0F, growth * scale, 0.0F);
+    auto const rise = QVector3D(0.0F, growth * core_scale, 0.0F);
     renderer->fireball(impact.position + rise * (0.24F + 0.48F * progress),
                        Fire::like(impact.color, {0.34F, 0.085F, 0.02F}),
                        radius * 1.12F,
@@ -377,6 +380,9 @@ void render_projectile_impact(FrameSubmitter* renderer,
                        time * 3.1F + 4.4F);
 
     if (!reduced_effects) {
+      if (scale >= k_plume_scale) {
+        draw_fire_front(*renderer, impact, growth, heat);
+      }
       for (int ember = 0; ember < 9; ++ember) {
         float const age = Spells::ember_age(impact.age, ember);
         if (age < 0.0F || age >= 0.24F) {
@@ -388,7 +394,7 @@ void render_projectile_impact(FrameSubmitter* renderer,
         float const travel = (0.15F + 3.8F * age) * scale;
         renderer->metal_spark(impact.position + spray * travel,
                               Fire::like(impact.color, {1.0F, 0.46F, 0.09F}),
-                              0.12F * scale,
+                              0.12F * core_scale,
                               1.15F * fade,
                               age,
                               spray);
@@ -398,9 +404,10 @@ void render_projectile_impact(FrameSubmitter* renderer,
     float const smoke = std::clamp((progress - 0.12F) * 1.7F, 0.0F, 1.0F);
     if (smoke > 0.0F && !reduced_effects) {
       renderer->combat_dust(
-          impact.position + QVector3D(0.0F, (0.30F + 0.95F * progress) * scale, 0.0F),
+          impact.position +
+              QVector3D(0.0F, (0.30F + 0.95F * progress) * core_scale, 0.0F),
           QVector3D(0.30F, 0.26F, 0.24F),
-          (0.70F + 1.25F * progress) * scale,
+          (0.70F + 1.25F * progress) * core_scale,
           1.25F * smoke * fade,
           impact.age);
     }
@@ -493,6 +500,12 @@ void render_arrow_projectile(FrameSubmitter* renderer,
     return;
   }
 
+  if (projectile.kind == Game::Systems::ProjectileKind::Fireball &&
+      projectile.scale >= k_plume_scale) {
+    draw_fire_plume(*renderer, projectile, pos, reduced_effects);
+    return;
+  }
+
   auto* arrow_shaft_mesh = Geom::Arrow::get_shaft();
   auto* arrow_tip_mesh = Geom::Arrow::get_tip();
   auto* arrow_fletching_mesh = Geom::Arrow::get_fletching();
@@ -571,9 +584,8 @@ void render_arrow_projectile(FrameSubmitter* renderer,
       float const age = static_cast<float>(i) / static_cast<float>(segments + 1);
       float const glow = (1.0F - age) * heat;
       float const appear = std::min(t / step, 1.0F);
-      QVector3D tail = projectile.start + delta * t;
-      float const arc = projectile.arc_height * 4.0F * t * (1.0F - t);
-      tail.setY(tail.y() + arc + 0.19F * age * age);
+      auto tail = flight_position(projectile, t);
+      tail.setY(tail.y() + 0.19F * age * age);
       auto const tint = Fire::like(projectile.color,
                                    QVector3D(0.30F, 0.06F, 0.02F) +
                                        QVector3D(0.68F, 0.30F, 0.05F) * glow);
@@ -648,9 +660,7 @@ void render_arrow_projectile(FrameSubmitter* renderer,
       if (trail_t <= 0.0F) {
         continue;
       }
-      QVector3D trail_pos = projectile.start + delta * trail_t;
-      trail_pos.setY(trail_pos.y() +
-                     projectile.arc_height * 4.0F * trail_t * (1.0F - trail_t));
+      auto const trail_pos = flight_position(projectile, trail_t);
 
       QVector3D tangent = delta;
       tangent.setY(tangent.y() +
@@ -709,9 +719,7 @@ void render_arrow_projectile(FrameSubmitter* renderer,
         if (trail_t <= 0.0F) {
           continue;
         }
-        QVector3D trail_pos = projectile.start + delta * trail_t;
-        trail_pos.setY(trail_pos.y() +
-                       projectile.arc_height * 4.0F * trail_t * (1.0F - trail_t));
+        auto const trail_pos = flight_position(projectile, trail_t);
         QVector3D tangent = delta;
         tangent.setY(tangent.y() +
                      projectile.arc_height * 4.0F * (1.0F - 2.0F * trail_t));
@@ -765,9 +773,7 @@ void render_arrow_projectile(FrameSubmitter* renderer,
           if (ember_t <= 0.0F) {
             continue;
           }
-          QVector3D ember_pos = projectile.start + delta * ember_t;
-          ember_pos.setY(ember_pos.y() +
-                         projectile.arc_height * 4.0F * ember_t * (1.0F - ember_t));
+          auto const ember_pos = flight_position(projectile, ember_t);
           renderer->metal_spark(
               ember_pos,
               QVector3D(1.0F, 0.55F, 0.22F),
@@ -892,11 +898,7 @@ void render_projectiles(FrameSubmitter* renderer,
 
   for (const auto& projectile : effects.projectiles) {
     const QVector3D delta = projectile.end - projectile.start;
-    QVector3D pos = projectile.start + delta * projectile.progress;
-
-    float const h = projectile.arc_height * 4.0F * projectile.progress *
-                    (1.0F - projectile.progress);
-    pos.setY(pos.y() + h);
+    auto const pos = flight_position(projectile, projectile.progress);
 
     QMatrix4x4 model;
     model.translate(pos.x(), pos.y(), pos.z());

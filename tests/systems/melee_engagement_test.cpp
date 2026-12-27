@@ -331,6 +331,10 @@ TEST_F(MeleeEngagementTest, IronDragonReleasesFireFromItsJawsAndBurnsEnemyRanks)
   auto const& shot = projectiles->projectiles().front();
   EXPECT_EQ(shot->get_kind(), ProjectileKind::Fireball);
   EXPECT_EQ(shot->get_target_id(), front->get_id());
+  auto const* breath =
+      world.try_get<Engine::Core::SpecialAttackComponent>(dragon->get_id());
+  ASSERT_NE(breath, nullptr);
+  EXPECT_FLOAT_EQ(shot->get_scale(), breath->splash_radius);
   EXPECT_FLOAT_EQ(shot->get_start().y(), Dragon::k_mouth_height);
   EXPECT_FLOAT_EQ(shot->get_start().z(), Dragon::k_mouth_forward);
   EXPECT_EQ(world.try_get<UnitComponent>(front->get_id())->health, 200);
@@ -482,6 +486,27 @@ TEST(IronDragonPassTest, FirePatchHonoursTheMarkedRadiusAndExcludesFlyers) {
   unit->spawn_type = Game::Units::SpawnType::Archer;
   EXPECT_TRUE(burns());
   EXPECT_TRUE(world.has<BurningStatusComponent>(target->get_id()));
+}
+
+TEST(IronDragonPassTest, MissileAimFollowsTheAttackClockAndReturnsToCruise) {
+  namespace Dragon = Game::Units::IronDragonGeometry;
+  using Game::Systems::Combat::missile_target_height;
+  Engine::Core::StandaloneEntity dragon(1);
+  auto* unit = dragon->add_component<UnitComponent>();
+  unit->spawn_type = Game::Units::SpawnType::IronDragon;
+  auto height = [&] {
+    return missile_target_height(&dragon.entity(), .85F);
+  };
+  EXPECT_FLOAT_EQ(height(), Dragon::k_flight_height);
+  auto* action = dragon->add_component<Engine::Core::RpgCommanderActionComponent>();
+  action->action_running = true;
+  action->normalized_action_time = Dragon::k_breath_release;
+  EXPECT_FLOAT_EQ(height(), Dragon::flight_height(Dragon::k_breath_release));
+  EXPECT_LT(height(), Dragon::k_flight_height - 2.F);
+  action->action_running = false;
+  EXPECT_FLOAT_EQ(height(), Dragon::k_flight_height);
+  unit->spawn_type = Game::Units::SpawnType::Archer;
+  EXPECT_FLOAT_EQ(height(), .85F);
 }
 
 TEST_F(MeleeEngagementTest, IronDragonEscapesMeleeButArchersCanShootItDown) {

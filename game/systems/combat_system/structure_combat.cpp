@@ -218,6 +218,11 @@ auto structure_attack_profile(const Engine::Core::Entity* attacker)
     profile.impact_style = StructureImpactStyle::Elephant;
     break;
   case SpawnType::IronDragon:
+    profile.damage_multiplier = 1.0F;
+    profile.minimum_damage = 1;
+    profile.impact_height = 1.0F;
+    profile.impact_style = StructureImpactStyle::Magic;
+    break;
   case SpawnType::GravePriest:
   case SpawnType::Philosopher:
     profile.damage_multiplier = 0.35F;

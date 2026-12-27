@@ -6,6 +6,7 @@
 
 #include "game/systems/ai_system/ai_stall_recovery.h"
 #include "game/systems/ai_system/ai_types.h"
+#include "game/systems/ai_system/ai_utils.h"
 
 namespace {
 
@@ -160,4 +161,61 @@ TEST(AIStallRecoveryTest, AStandDownExpiresSoTheUnitComesBack) {
 
   EXPECT_FALSE(is_stood_down(k_unit, context, 100.0F + 60.0F))
       << "the stand-down never ended, so the unit was benched for good";
+}
+
+TEST(AIStallRecoveryTest, AnAbandonedOrderCannotStandDownItsReplacement) {
+  auto context = claimed_context();
+  auto unit = wedged_unit();
+  unit.movement.has_target = false;
+  unit.movement.has_objective = false;
+  unit.movement.stalled = false;
+  unit.movement.objective_abandoned = true;
+  unit.movement.abandon_count = 1;
+
+  std::vector<AICommand> commands;
+  constexpr float start = 100.0F;
+  update_stall_recovery(snapshot_with(unit, start), context, commands);
+  ASSERT_TRUE(is_stood_down(k_unit, context, start));
+  ASSERT_TRUE(context.wave.members.empty());
+
+  // The mover reports Abandoned until it actually starts a new order. The
+  // planner assigns the next wave before recovery sees that same snapshot.
+  constexpr float expiry = start + Game::Systems::AI::k_stall_stand_down_seconds;
+  context.wave.members = {k_unit};
+  context.assigned_units[k_unit] = {};
+  for (const float now : {expiry, expiry + 1.0F}) {
+    update_stall_recovery(snapshot_with(unit, now), context, commands);
+    EXPECT_FALSE(is_stood_down(k_unit, context, now));
+    EXPECT_EQ(Game::Systems::AI::soldier_motion(unit, context, now),
+              Game::Systems::AI::SoldierMotion::Standing);
+    EXPECT_TRUE(context.assigned_units.contains(k_unit));
+    EXPECT_EQ(context.wave.members.size(), 1U);
+    EXPECT_TRUE(commands.empty());
+  }
+
+  unit.movement.objective_abandoned = false;
+  unit.movement.has_target = true;
+  update_stall_recovery(snapshot_with(unit, expiry + 2.0F), context, commands);
+  EXPECT_TRUE(context.stalled_units.empty());
+
+  update_stall_recovery(snapshot_with(wedged_unit(), expiry + 3.0F), context, commands);
+  ASSERT_EQ(commands.size(), 1U);
+  EXPECT_EQ(commands.front().type, AICommandType::MoveUnits);
+}
+
+TEST(AIStallRecoveryTest, ALiveOrderCanRetryAfterStandDownWithoutAnIdleSnapshot) {
+  auto context = claimed_context();
+  auto unit = wedged_unit();
+  unit.movement.has_objective = false;
+  std::vector<AICommand> commands;
+  constexpr float start = 100.0F;
+  update_stall_recovery(snapshot_with(unit, start), context, commands);
+  ASSERT_TRUE(is_stood_down(k_unit, context, start));
+
+  constexpr float expiry = start + Game::Systems::AI::k_stall_stand_down_seconds;
+  update_stall_recovery(snapshot_with(wedged_unit(), expiry - 1.0F), context, commands);
+  ASSERT_TRUE(commands.empty());
+  update_stall_recovery(snapshot_with(wedged_unit(), expiry), context, commands);
+  ASSERT_EQ(commands.size(), 1U);
+  EXPECT_EQ(commands.front().type, AICommandType::MoveUnits);
 }
