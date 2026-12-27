@@ -743,6 +743,8 @@ TEST(ArenaScenarioRunnerTest, IdleReviewPrimesOnlyTheFirstSoldierInACompany) {
                      .ambient_idle = Animation::HumanoidAmbientIdle::SitDown}};
   scenario.expectations.clear();
   EXPECT_TRUE(Arena::scenario_needs_animation_diagnostics(scenario));
+  scenario.expectations = {
+      {Arena::ArenaExpectationKind::NoUnexpectedFallPose, group.name}};
   Arena::ArenaScenarioRunner runner(world, make_entity_host(world), scenario);
   ASSERT_TRUE(runner.start());
   auto const id = runner.group_entities(group.name).front();

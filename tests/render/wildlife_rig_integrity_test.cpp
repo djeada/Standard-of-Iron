@@ -7,9 +7,11 @@
 #include <utility>
 #include <vector>
 
+#include "render/creature/wildlife/monkey.h"
 #include "render/creature/wildlife/wildlife_breed.h"
 #include "render/creature/wildlife/wildlife_rig.h"
 #include "render/creature/wildlife/wildlife_stride.h"
+#include "render/entity/wildlife/wildlife_coats.h"
 
 namespace {
 
@@ -78,6 +80,44 @@ auto largest_move(const RigPose& from, const RigPose& to) -> float {
 }
 
 } // namespace
+
+TEST(WildlifeRigIntegrity, MacaqueKeepsItsFaceAndEyePlacementAcrossDetailLevels) {
+  using namespace Render::Wildlife;
+  using Render::Creature::Pipeline::CreatureKind;
+  using Render::Creature::Quadruped::EllipsoidNode;
+  const auto& assets = breed_assets(CreatureKind::Monkey);
+  const auto& rig = *assets.recipe->runtime;
+  const auto coat = Render::GL::Wildlife::wildlife_coat(
+      CreatureKind::Monkey, {0.6F, 0.5F, 0.3F}, 42U);
+  ASSERT_EQ(coat.role_count, assets.breed->role_count);
+  ASSERT_LE(coat.role_count, coat.roles.size());
+  const auto eyes = [&](const auto& lod) {
+    std::vector<QVector3D> centres;
+    bool has_mask = false;
+    for (const auto& part : lod.mesh_nodes) {
+      EXPECT_GE(part.color_role, 1U);
+      EXPECT_LE(part.color_role, coat.role_count);
+      if (part.debug_name == "monkey.mask") {
+        has_mask = true;
+        EXPECT_EQ(part.anchor_bone, bone_index(Bone::Head));
+        EXPECT_EQ(part.color_role, static_cast<std::uint8_t>(MonkeyRole::Face));
+      }
+      if (part.debug_name == "monkey.eye") {
+        EXPECT_EQ(part.anchor_bone, bone_index(Bone::Head));
+        EXPECT_EQ(part.color_role, static_cast<std::uint8_t>(MonkeyRole::Eye));
+        if (const auto* eye = std::get_if<EllipsoidNode>(&part.data)) {
+          centres.push_back(eye->center);
+        }
+      }
+    }
+    EXPECT_TRUE(has_mask);
+    return centres;
+  };
+  const auto full = eyes(rig.lod_full);
+  ASSERT_EQ(full.size(), 2U);
+  EXPECT_EQ(full[0], mirrored(full[1]));
+  EXPECT_EQ(eyes(rig.lod_minimal), full);
+}
 
 TEST(WildlifeRigIntegrity, BonesKeepTheirLengthInEveryClip) {
   constexpr float k_tolerance = 0.02F;

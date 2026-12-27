@@ -14,7 +14,11 @@ enum class MonkeyRole : std::uint8_t {
   Lip,
   Eye,
   Iris,
-  Count = Iris
+  Ruff,
+  Brow,
+  Nose,
+  Glint,
+  Count = Glint
 };
 
 } // namespace Render::Wildlife

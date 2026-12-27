@@ -7262,6 +7262,14 @@
       ]
     },
     "enabled": true,
+    "monkeys": {
+      "enabled": true,
+      "groups": 2,
+      "spawn_areas": [
+        {"radius": 6, "x": -117, "z": -142},
+        {"radius": 6, "x": 99, "z": -149}
+      ]
+    },
     "sheep": {
       "enabled": true,
       "groups": 9,

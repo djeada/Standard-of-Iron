@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <string>
 
 #include "render/creature/pipeline/corpse_sink.h"
@@ -86,12 +87,8 @@ auto action_progress(const DrawState& state, Clip clip) -> float {
   }
 }
 
-auto clip_phase(const DrawState& state, const Render::Wildlife::Clip& clip) -> float {
-  if (clip.gait != nullptr) {
-    return gait_phase(state, Render::Wildlife::gait_advance(*clip.gait));
-  }
-  return clip.desc.loops ? ambient_phase(state, clip.state, clip.seconds())
-                         : std::clamp(action_progress(state, clip.state), 0.0F, 1.0F);
+auto size_scale(const Style& style, const DrawState& state) -> float {
+  return 1.0F + (style.size_spread * (hash_unit_float(state.seed, 5U) - 0.5F));
 }
 
 auto placed(const DrawContext& ctx,
@@ -105,8 +102,7 @@ auto placed(const DrawContext& ctx,
       0.0F);
   animal.model = sink * ctx.model;
   animal.model.rotate(turn_lean(state), 0.0F, 0.0F, 1.0F);
-  animal.model.scale(1.0F +
-                     (style.size_spread * (hash_unit_float(state.seed, 5U) - 0.5F)));
+  animal.model.scale(size_scale(style, state));
   return animal;
 }
 
@@ -124,7 +120,7 @@ auto draw(const DrawContext& ctx,
   inputs.state = resolve_wildlife_clip(style.kind, state, tier);
   if (const auto* clip =
           Render::Wildlife::breed_assets(style.kind).breed->clip(inputs.state)) {
-    inputs.phase = clip_phase(state, *clip);
+    inputs.phase = resolve_wildlife_phase(style.kind, state, *clip);
   }
 
   ClipTransition const transition =
@@ -160,6 +156,35 @@ void draw_animal(const DrawContext& ctx, ISubmitter& out) {
 }
 
 } // namespace
+
+auto resolve_wildlife_phase(CreatureKind kind,
+                            const DrawState& state,
+                            const Render::Wildlife::Clip& clip) -> float {
+  if (clip.gait != nullptr) {
+    // Smaller macaques have shorter strides and take more steps to keep up.
+    float const scale =
+        kind == CreatureKind::Monkey ? size_scale(style_of(kind), state) : 1.0F;
+    return gait_phase(state, Render::Wildlife::gait_advance(*clip.gait) * scale);
+  }
+  if (!clip.desc.loops) {
+    return std::clamp(action_progress(state, clip.state), 0.0F, 1.0F);
+  }
+  if (kind != CreatureKind::Monkey || clip.state == Clip::Dead) {
+    return ambient_phase(state, clip.state, clip.seconds());
+  }
+  // Even a whole troop coming to rest on one tick keeps individual rhythms.
+  // The forage loop has two pickups. Start with either hand, never mid-reach.
+  float const period =
+      clip.seconds() * (0.90F + 0.20F * hash_unit_float(state.seed, 31U));
+  float offset = hash_unit_float(state.seed, 37U);
+  if (clip.state == Clip::Hold) {
+    offset = offset < 0.5F ? 0.0F : 0.5F;
+  } else if (clip.state == Clip::WildlifeCall) {
+    offset = 0.0F;
+  }
+  float const phase = ambient_phase(state, clip.state, period) + offset;
+  return phase - std::floor(phase);
+}
 
 auto resolve_wildlife_clip(CreatureKind kind,
                            const DrawState& state,

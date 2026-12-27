@@ -1146,7 +1146,11 @@
       "groups": 2,
       "group_size_min": 6,
       "group_size_max": 9,
-      "roam_radius": 15
+      "roam_radius": 15,
+      "spawn_areas": [
+        {"x": 185, "z": 176, "radius": 6},
+        {"x": 244, "z": 236, "radius": 6}
+      ]
     },
     "enabled": true,
     "seed": 31877,
