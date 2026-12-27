@@ -78,7 +78,7 @@ Item {
     readonly property real pixelsPerDegree: (width * 0.5 - root.edgeInset) / halfSpanDegrees
     readonly property real edgeInset: Math.round(14 * unit)
     readonly property color plate: Design.Theme.limewashEdge
-    readonly property color bronze: Design.Theme.accent
+    readonly property color bronze: Design.Theme.rubric
     readonly property color bone: Design.Theme.limewash
     readonly property color ember: Design.Theme.danger
 

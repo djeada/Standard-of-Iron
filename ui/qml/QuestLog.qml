@@ -79,7 +79,6 @@ Design.IronPanel {
     accessibleName: qsTr("Night watch")
     implicitWidth: Design.A11y.scaled(274)
     implicitHeight: content.implicitHeight + contentPadding * 2
-    paper: true
     still: true
 
     ColumnLayout {

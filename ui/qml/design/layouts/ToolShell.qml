@@ -10,7 +10,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Design.Theme.backgroundDeep
+        color: Design.Theme.parchment
     }
 
     Rectangle {
@@ -20,7 +20,7 @@ Item {
         anchors.right: parent.right
         anchors.top: parent.top
         height: Math.max(Design.Metrics.controlHeight + Design.Metrics.space12, Design.Metrics.space24 * 2)
-        color: Design.Theme.panelIron
+        color: Design.Theme.parchment
 
         Item {
             id: toolbarHost
@@ -57,7 +57,7 @@ Item {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: Math.max(Design.Metrics.space24, Design.Typography.body + Design.Metrics.space8)
-        color: Design.Theme.panelIron
+        color: Design.Theme.parchment
 
         Design.IronDivider {
             anchors.left: parent.left

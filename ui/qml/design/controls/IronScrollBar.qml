@@ -21,7 +21,7 @@ ScrollBar {
     contentItem: Rectangle {
         implicitWidth: control.thickness
         implicitHeight: control.thickness
-        color: (control.pressed || control.hovered) ? Design.Theme.accent : Qt.lighter(Design.Theme.borderStrong, 1.35)
+        color: control.pressed || control.hovered ? Design.Theme.rubric : Design.Theme.inkMuted
         opacity: control.lit ? 1 : 0.76
 
         Behavior on opacity  {
@@ -38,7 +38,7 @@ ScrollBar {
     }
 
     background: Rectangle {
-        color: Design.Theme.backgroundDeep
+        color: Design.Theme.lineFaint
         opacity: control.lit ? 0.85 : 0.6
     }
 }

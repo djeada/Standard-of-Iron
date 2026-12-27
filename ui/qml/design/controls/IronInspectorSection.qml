@@ -10,7 +10,7 @@ Design.IronPanel {
     default property alias sectionContent: contentColumn.data
 
     // On a sheet of parchment a section is written straight on the sheet.
-    plated: !paper
+    plated: false
     implicitHeight: sectionColumn.implicitHeight + Design.Metrics.space24
     Accessible.name: root.title
 
@@ -33,7 +33,7 @@ Design.IronPanel {
                 anchors.verticalCenter: parent.verticalCenter
                 visible: root.collapsible
                 text: root.expanded ? Design.Icons.disclosureOpen : Design.Icons.disclosureClosed
-                color: Design.Theme.written(root, headingMouse.containsMouse ? Design.Theme.accent : Design.Theme.textSecondary)
+                color: headingMouse.containsMouse ? Design.Theme.rubric : Design.Theme.inkMuted
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.caption
             }
@@ -46,7 +46,7 @@ Design.IronPanel {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 text: root.title
-                color: Design.Theme.written(root, headingMouse.containsMouse ? Design.Theme.textPrimary : Design.Theme.textSecondary)
+                color: headingMouse.containsMouse ? Design.Theme.ink : Design.Theme.inkMuted
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.caption
                 font.weight: Design.Typography.bold

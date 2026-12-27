@@ -20,7 +20,7 @@ QtObject {
             "name": qsTr("Normal"),
             "quip": qsTr("Balanced war chests, full cohorts, and steady reinforcements."),
             "icon": "difficulty_normal",
-            "accent": Design.Theme.accent
+            "accent": Design.Theme.rubric
         }, {
             "id": "hard",
             "name": qsTr("Hard"),

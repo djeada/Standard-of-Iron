@@ -80,8 +80,6 @@ HintCard {
         }
 
         Design.IronButton {
-
-            paper: true
             text: qsTr("How it works")
             onClicked: root.help_requested()
         }

@@ -11,9 +11,9 @@ Rectangle {
     property string value: ""
     property string emblem_source: ""
     property string vector_icon: ""
-    property color vector_accent: Design.Theme.accent
-    property color value_color: Design.Theme.textPrimary
-    property color outline: Design.Theme.borderStrong
+    property color vector_accent: Design.Theme.rubric
+    property color value_color: Design.Theme.ink
+    property color outline: Design.Theme.line
     property bool interactive: false
     property bool dimmed: false
     property string tooltip_text: ""
@@ -32,16 +32,11 @@ Rectangle {
     // A chip you can change is an iron key; a fact about the map is lettered
     // straight onto the board. Either one carries an edge only when the edge
     // means something: a seat's colour, a problem, the seat in focus.
-    readonly property bool marked: !Qt.colorEqual(chip.outline, Design.Theme.borderStrong)
+    readonly property bool marked: !Qt.colorEqual(chip.outline, Design.Theme.line)
 
-    Design.IronPlate {
+    Design.IronWell {
         anchors.fill: parent
         visible: chip.interactive || chip.marked
-        fill: chip.engaged ? Qt.lighter(Design.Theme.panelIron, 1.35) : Qt.lighter(Design.Theme.panelIron, 1.12)
-        fillOpacity: chip.interactive ? 1 : 0
-        bevel: chip.interactive ? 1 : 0
-        outlined: chip.interactive
-        chamfer: Design.Metrics.chamferSmall
         edge: chip.marked ? chip.outline : "transparent"
         edgeWidth: chip.marked ? Design.Metrics.borderFocus : 0
     }
@@ -106,7 +101,7 @@ Rectangle {
                 width: parent.width
                 text: chip.caption
                 visible: chip.caption !== ""
-                color: Design.Theme.textSecondary
+                color: Design.Theme.inkMuted
                 font.pixelSize: Design.Typography.caption
                 fontSizeMode: Text.HorizontalFit
                 minimumPixelSize: Design.Typography.minimumSize

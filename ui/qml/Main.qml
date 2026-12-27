@@ -1066,7 +1066,7 @@ ApplicationWindow {
 
         Rectangle {
             anchors.fill: parent
-            color: Design.Theme.backgroundDeep
+            color: Design.Theme.night
         }
 
         CommanderMessagePanel {

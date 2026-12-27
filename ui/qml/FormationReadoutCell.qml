@@ -30,7 +30,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: caption.bottom
-        color: Design.Theme.written(cell, cell.tone)
+        color: cell.tone
         elide: Text.ElideRight
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.label

@@ -47,7 +47,7 @@ ColumnLayout {
                 Layout.topMargin: Design.Metrics.space8
                 visible: root.subtitle.length > 0 && root.showSubtitle
                 text: root.subtitle
-                color: Design.Theme.textSecondary
+                color: Design.Theme.inkMuted
                 font.family: Design.Typography.family
                 font.pixelSize: root.subtitleSize
                 wrapMode: Text.WordWrap

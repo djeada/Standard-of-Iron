@@ -10,10 +10,9 @@ Item {
 
     property real progress: -1
     property bool inlineOrder: false
-    property bool paper: Design.Theme.on_paper(parent)
 
     readonly property string marker: objectiveState === "complete" ? "✓" : objectiveState === "failed" ? "✕" : objectiveState === "current" ? "▶" : objectiveState === "optional" ? Design.Icons.objective : objectiveState === "risk" ? "!" : "◇"
-    readonly property color tone: paper ? (objectiveState === "complete" ? Design.Theme.ink : Design.Theme.rubric) : objectiveState === "complete" ? Design.Theme.success : objectiveState === "failed" ? Design.Theme.danger : objectiveState === "risk" ? Design.Theme.warning : objectiveState === "current" || objectiveState === "optional" ? Design.Theme.accent : Design.Theme.textSecondary
+    readonly property color tone: objectiveState === "complete" ? Design.Theme.ink : Design.Theme.rubric
 
     implicitHeight: body.implicitHeight + (inlineOrder ? Design.Metrics.space8 : Design.Metrics.space16)
     implicitWidth: Design.Metrics.space24 * 10
@@ -22,16 +21,7 @@ Item {
     Accessible.name: root.objectiveText
     Accessible.description: root.objectiveState
 
-    Design.IronPlate {
-        anchors.fill: parent
-        visible: !root.inlineOrder && !root.paper
-        fill: Design.Theme.panelIron
-        chamfer: Design.Metrics.chamferSmall
-        recessed: root.objectiveState === "complete"
-        edge: root.objectiveState === "current" || root.objectiveState === "failed" ? Qt.alpha(root.tone, 0.6) : "transparent"
-        edgeWidth: root.objectiveState === "current" || root.objectiveState === "failed" ? 1 : 0
-        opacity: root.objectiveState === "complete" ? 0.7 : 1
-    }
+
 
     Row {
         id: body
@@ -60,7 +50,7 @@ Item {
             Text {
                 width: parent.width
                 text: root.objectiveText
-                color: root.paper ? Design.Theme.ink : root.objectiveState === "failed" ? Design.Theme.danger : Design.Theme.textPrimary
+                color: Design.Theme.ink
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.label
                 font.strikeout: root.objectiveState === "complete"
@@ -71,7 +61,7 @@ Item {
                 width: parent.width
                 visible: root.detail !== ""
                 text: root.detail
-                color: root.paper ? Design.Theme.inkMuted : Design.Theme.textSecondary
+                color: Design.Theme.inkMuted
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.caption
                 wrapMode: Text.WordWrap

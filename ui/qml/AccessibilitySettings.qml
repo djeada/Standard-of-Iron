@@ -162,7 +162,7 @@ ColumnLayout {
         Label {
             Layout.columnSpan: 2
             text: qsTranslate("SettingsPanel", "Numbers are a readout, not the feedback. Combat stays readable from motion, sound and hit reactions with them off.")
-            color: Design.Theme.textSecondary
+            color: Design.Theme.inkMuted
             font.pixelSize: Design.Typography.caption
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
@@ -191,7 +191,7 @@ ColumnLayout {
         Label {
             Layout.columnSpan: 2
             text: qsTranslate("SettingsPanel", "How often commanders comment on the fight unprompted. Introductions, replies to you and the outcome are always shown.")
-            color: Design.Theme.textSecondary
+            color: Design.Theme.inkMuted
             font.pixelSize: Design.Typography.caption
             wrapMode: Text.WordWrap
             Layout.fillWidth: true
@@ -208,7 +208,7 @@ ColumnLayout {
         Label {
             Layout.columnSpan: 2
             text: qsTranslate("SettingsPanel", "Prompts and readouts:")
-            color: Design.Theme.textPrimary
+            color: Design.Theme.ink
             font.pixelSize: Design.Typography.bodyLarge
             font.bold: true
         }
@@ -256,7 +256,7 @@ ColumnLayout {
 
         Label {
             text: qsTranslate("SettingsPanel", "Reduces head bob and sway while leading the commander. It never limits camera movement you ask for.")
-            color: Design.Theme.textSecondary
+            color: Design.Theme.inkMuted
             font.pixelSize: Design.Typography.body
             opacity: 0.7
             wrapMode: Text.WordWrap
@@ -266,7 +266,7 @@ ColumnLayout {
 
         Label {
             text: qsTranslate("SettingsPanel", "These settings apply to the campaign, skirmish and editor tools alike.")
-            color: Design.Theme.textSecondary
+            color: Design.Theme.inkMuted
             font.pixelSize: Design.Typography.body
             opacity: 0.7
             wrapMode: Text.WordWrap

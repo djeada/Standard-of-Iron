@@ -138,7 +138,7 @@ Item {
                         objectName: "settingsVersionLabel"
                         Layout.fillWidth: true
                         text: qsTr("Version %1").arg(Qt.application.version)
-                        color: Design.Theme.textDisabled
+                        color: Design.Theme.inkFaint
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.caption
                         elide: Text.ElideRight

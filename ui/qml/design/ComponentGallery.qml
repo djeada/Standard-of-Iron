@@ -28,7 +28,7 @@ ScrollView {
 
                 Text {
                     text: qsTr("Iron and Ember")
-                    color: Design.Theme.textPrimary
+                    color: Design.Theme.ink
                     font.family: Design.Typography.displayFamily
                     font.pixelSize: Design.Typography.title
                     font.weight: Design.Typography.bold
@@ -36,7 +36,7 @@ ScrollView {
 
                 Text {
                     text: qsTr("Scale %1×  ·  %2  ·  colour vision: %3").arg(Design.A11y.uiScale.toFixed(2)).arg(Design.A11y.reducedMotion ? qsTr("reduced motion") : qsTr("full motion")).arg(Design.A11y.colorVisionMode)
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.caption
                 }
@@ -69,7 +69,7 @@ ScrollView {
 
                         Text {
                             text: qsTr("Typefaces")
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             font.weight: Design.Typography.bold
@@ -78,7 +78,7 @@ ScrollView {
                         Text {
                             width: parent.width
                             text: "STANDARD OF IRON  240 VS 900"
-                            color: Design.Theme.textPrimary
+                            color: Design.Theme.ink
                             font.family: Design.Typography.titleFamily
                             font.capitalization: Font.AllUppercase
                             font.pixelSize: Design.Typography.heading
@@ -92,7 +92,7 @@ ScrollView {
                         Text {
                             width: parent.width
                             text: Design.Typography.titleFamily
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                         }
@@ -100,7 +100,7 @@ ScrollView {
                         Text {
                             width: parent.width
                             text: qsTr("Display: the quick brown fox")
-                            color: Design.Theme.textPrimary
+                            color: Design.Theme.ink
                             font.family: Design.Typography.displayFamily
                             font.pixelSize: Design.Typography.bodyLarge
                             elide: Text.ElideRight
@@ -109,7 +109,7 @@ ScrollView {
                         Text {
                             width: parent.width
                             text: qsTr("Body: the quick brown fox jumps over the lazy dog")
-                            color: Design.Theme.textPrimary
+                            color: Design.Theme.ink
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.body
                             elide: Text.ElideRight
@@ -130,7 +130,7 @@ ScrollView {
 
                         Text {
                             text: qsTr("Buttons")
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             font.weight: Design.Typography.bold
@@ -189,7 +189,7 @@ ScrollView {
 
                         Text {
                             text: qsTr("Faction skins")
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             font.weight: Design.Typography.bold
@@ -226,7 +226,7 @@ ScrollView {
 
                                     Text {
                                         text: Design.FactionTheme.describe(factionRow.modelData).motto
-                                        color: Design.Theme.textSecondary
+                                        color: Design.Theme.inkMuted
                                         font.family: Design.Typography.family
                                         font.pixelSize: Design.Typography.caption
                                     }
@@ -249,7 +249,7 @@ ScrollView {
 
                         Text {
                             text: qsTr("Selection")
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             font.weight: Design.Typography.bold
@@ -262,7 +262,7 @@ ScrollView {
                             Text {
                                 width: parent.width
                                 text: qsTr("A collapsible block of detail. The unit panel stacks one per topic.")
-                                color: Design.Theme.textSecondary
+                                color: Design.Theme.inkMuted
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.label
                                 wrapMode: Text.WordWrap
@@ -291,7 +291,7 @@ ScrollView {
 
                         Text {
                             text: qsTr("Inputs")
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             font.weight: Design.Typography.bold
@@ -338,7 +338,7 @@ ScrollView {
 
                         Text {
                             text: qsTr("Objectives")
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             font.weight: Design.Typography.bold
@@ -380,7 +380,7 @@ ScrollView {
 
                         Text {
                             text: qsTr("Notification priorities")
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             font.weight: Design.Typography.bold

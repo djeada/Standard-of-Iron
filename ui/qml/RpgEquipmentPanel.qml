@@ -53,8 +53,8 @@ Item {
     readonly property color ordinaryColor: Qt.rgba(0.86, 0.82, 0.72, 1.0)
     readonly property color improvedColor: Qt.rgba(0.38, 0.66, 1.0, 1.0)
     readonly property color rareColor: Qt.rgba(1.0, 0.74, 0.24, 1.0)
-    readonly property color plate: Design.Theme.backgroundDeep
-    readonly property color bronze: Design.Theme.accent
+    readonly property color plate: Design.Theme.night
+    readonly property color bronze: Design.Theme.rubric
     readonly property color bronzeBright: Design.Theme.focus
     readonly property color bone: Design.Theme.parchment
 
@@ -126,7 +126,7 @@ Item {
         if (!item)
             return;
         if (item.equipped === true) {
-            show_feedback(qsTr("Already in hand."), Design.Theme.textSecondary);
+            show_feedback(qsTr("Already in hand."), Design.Theme.inkMuted);
             return;
         }
         expect(() => {
@@ -306,12 +306,9 @@ Item {
         }
     }
 
-    Design.IronPlate {
+    Design.IronWell {
         id: frame
         anchors.fill: parent
-        fillOpacity: 0.97
-        chamfer: s(14)
-        rivets: true
 
         Design.IronShadow {
             chamfer: s(14)
@@ -381,11 +378,8 @@ Item {
             width: s(30)
             height: s(30)
 
-            Design.IronPlate {
+            Design.IronWell {
                 anchors.fill: parent
-                fill: Qt.lighter(Design.Theme.panelIron, closeArea.containsMouse ? 1.5 : 1.16)
-                recessed: closeArea.pressed
-                chamfer: s(3)
             }
 
             Text {

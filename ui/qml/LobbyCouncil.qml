@@ -38,7 +38,7 @@ GridLayout {
     rowSpacing: Design.Metrics.space12
 
     // Invite / Connection Card
-    Design.IronPlate {
+    Design.IronWell {
         Layout.fillWidth: true
         Layout.alignment: Qt.AlignTop
         implicitHeight: invite_col.implicitHeight + Design.Metrics.space16 * 2
@@ -59,7 +59,7 @@ GridLayout {
 
                 Design.IronBadge {
                     text: qsTranslate("MultiplayerPanel", "PORT %1").arg(lobby.info.port || 0)
-                    tone: lobby.hosting ? Design.Theme.accent : Design.Theme.success
+                    tone: lobby.hosting ? Design.Theme.rubric : Design.Theme.success
                 }
             }
 
@@ -92,7 +92,7 @@ GridLayout {
                         Label {
                             Layout.fillWidth: true
                             text: full_invite
-                            color: Design.Theme.textPrimary
+                            color: Design.Theme.ink
                             font.family: "monospace"
                             font.pixelSize: Design.Typography.caption
                             elide: Text.ElideRight
@@ -118,7 +118,7 @@ GridLayout {
         }
     }
 
-    Design.IronPlate {
+    Design.IronWell {
         Layout.fillWidth: true
         Layout.fillHeight: true
 

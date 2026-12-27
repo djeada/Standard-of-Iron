@@ -101,13 +101,11 @@ Item {
                 }
             }
 
-            Design.IronPlate {
+            Design.IronWell {
                 Layout.fillWidth: true
                 visible: !root.storage_ready
-                fill: Qt.tint(Design.Theme.panelIron, Qt.alpha(Design.Theme.danger, 0.16))
                 edge: Design.Theme.danger
                 edgeWidth: Design.Metrics.borderThin
-                chamfer: Design.Metrics.chamferSmall
                 implicitHeight: storage_warning.implicitHeight + Theme.spacingMedium * 2
 
                 Label {
@@ -118,7 +116,7 @@ Item {
                     anchors.verticalCenter: parent.verticalCenter
                     anchors.margins: Theme.spacingMedium
                     text: qsTr("Saves are unavailable: %1").arg(root.saves ? root.saves.storage_error : "")
-                    color: Design.Theme.textPrimary
+                    color: Design.Theme.ink
                     font.pixelSize: Design.Typography.body
                     wrapMode: Text.WordWrap
                 }
@@ -135,7 +133,7 @@ Item {
 
                     Label {
                         text: qsTr("Save name")
-                        color: Design.Theme.textPrimary
+                        color: Design.Theme.ink
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.body
                     }
@@ -163,7 +161,7 @@ Item {
                 Label {
                     Layout.fillWidth: true
                     text: root.name_problem !== "" ? root.name_problem : root.overwrite_target !== "" ? qsTr("A save called \"%1\" already exists. Saving replaces it.").arg(root.overwrite_target) : qsTr("Press Enter to save.")
-                    color: root.name_problem !== "" ? Design.Theme.danger : root.overwrite_target !== "" ? Design.Theme.warning : Design.Theme.textSecondary
+                    color: root.name_problem !== "" ? Design.Theme.danger : root.overwrite_target !== "" ? Design.Theme.warning : Design.Theme.inkMuted
                     font.pixelSize: Design.Typography.caption
                     wrapMode: Text.WordWrap
                 }
@@ -177,7 +175,7 @@ Item {
 
                 Label {
                     text: qsTr("%n save(s)", "", saveListModel.count)
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.caption
                 }

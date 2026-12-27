@@ -24,7 +24,6 @@ Design.IronPanel {
     objectName: "replayControls"
     height: controls.implicitHeight + contentPadding * 2
     // What was recorded is read, like a dispatch.
-    paper: true
     accessibleName: qsTr("Replay controls")
     onVisibleChanged: {
         if (visible)

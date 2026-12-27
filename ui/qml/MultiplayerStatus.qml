@@ -78,10 +78,7 @@ Item {
 
         width: Design.A11y.scaled(480)
         height: column.implicitHeight + Design.Metrics.space16 * 2
-        raised: true
-        paper: true
         contentPadding: 0
-        markColor: root.ended ? Design.Theme.rubric : root.has_warning ? Design.Theme.rubric : "transparent"
 
         ColumnLayout {
             id: column

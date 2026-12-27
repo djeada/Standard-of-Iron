@@ -94,7 +94,7 @@ FocusScope {
 
                 anchors.verticalCenter: parent.verticalCenter
                 text: DifficultyCatalog.label
-                color: Design.Theme.textPrimary
+                color: Design.Theme.ink
                 font.pixelSize: Design.Typography.body
                 font.bold: true
             }
@@ -102,7 +102,7 @@ FocusScope {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: DifficultyCatalog.scopeNote
-                color: Design.Theme.textSecondary
+                color: Design.Theme.inkMuted
                 font.pixelSize: Design.Typography.caption
                 width: Math.max(0, heading_row.width - difficulty_label.implicitWidth - heading_row.spacing)
                 wrapMode: Text.WordWrap
@@ -145,11 +145,10 @@ FocusScope {
                         Accessible.checked: segment.selected
 
                         // The one block left proud of the slot is the one chosen.
-                        Design.IronPlate {
+                        Design.IronWell {
                             anchors.fill: parent
                             visible: segment.selected || segment_mouse.containsMouse
-                            fill: segment.selected ? Design.Theme.rowSelectedFill : Design.Theme.panelIron
-                            chamfer: Design.Metrics.chamferSmall
+                            color: segment.selected ? Design.Theme.picked : "transparent"
                             edge: segment.selected && root.activeFocus ? Design.Theme.focus : "transparent"
                             edgeWidth: segment.selected && root.activeFocus ? Design.Metrics.borderFocus : 0
                         }
@@ -173,7 +172,7 @@ FocusScope {
                                 anchors.verticalCenter: parent.verticalCenter
                                 width: Math.min(implicitWidth, Math.max(0, segment.width - segment_icon.width - Design.Metrics.space8 * 2))
                                 text: segment.modelData.name
-                                color: segment.selected ? Design.Theme.accent : Design.Theme.textSecondary
+                                color: segment.selected ? Design.Theme.rubric : Design.Theme.inkMuted
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.label
                                 font.weight: segment.selected ? Design.Typography.bold : Design.Typography.medium
@@ -210,7 +209,7 @@ FocusScope {
             width: parent.width
             visible: root.segmented
             text: root.segmented ? root.segment_summary() : ""
-            color: Design.Theme.textSecondary
+            color: Design.Theme.inkMuted
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
             wrapMode: Text.WordWrap
@@ -274,7 +273,7 @@ FocusScope {
                         Text {
                             anchors.horizontalCenter: parent.horizontalCenter
                             text: card.modelData.name
-                            color: card.selected ? card.modelData.accent : Design.Theme.textPrimary
+                            color: card.selected ? card.modelData.accent : Design.Theme.ink
                             font.pixelSize: Design.Typography.label
                             font.bold: true
                         }
@@ -282,7 +281,7 @@ FocusScope {
                         Text {
                             width: parent.width
                             text: card.summary_text
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.pixelSize: Design.Typography.caption
                             horizontalAlignment: Text.AlignHCenter
                             wrapMode: Text.WordWrap
@@ -318,7 +317,7 @@ FocusScope {
 
                             Text {
                                 text: card.modelData.name
-                                color: card.selected ? card.modelData.accent : Design.Theme.textPrimary
+                                color: card.selected ? card.modelData.accent : Design.Theme.ink
                                 font.pixelSize: Design.Typography.caption
                                 font.bold: true
                             }
@@ -327,7 +326,7 @@ FocusScope {
                                 objectName: "difficultyCompactSummary"
                                 width: parent.width
                                 text: card.summary_text
-                                color: Design.Theme.textSecondary
+                                color: Design.Theme.inkMuted
                                 font.pixelSize: Design.Typography.caption
                                 wrapMode: Text.WordWrap
                             }
@@ -341,7 +340,7 @@ FocusScope {
                         width: Design.Metrics.iconSmall
                         height: Math.round(width * 0.74)
                         visible: card.selected
-                        color: Design.Theme.accent
+                        color: Design.Theme.rubric
                     }
 
                     MouseArea {

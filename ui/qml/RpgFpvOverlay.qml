@@ -92,11 +92,11 @@ Item {
     }
 
     readonly property color ember: Design.Theme.danger
-    readonly property color bronze: Design.Theme.accent
+    readonly property color bronze: Design.Theme.rubric
     readonly property color bronzeBright: Design.Theme.focus
-    readonly property color bone: Design.Theme.textPrimary
+    readonly property color bone: Design.Theme.ink
     readonly property color lime: Design.Theme.limewash
-    readonly property color iron: Design.Theme.backgroundDeep
+    readonly property color iron: Design.Theme.night
     readonly property color steel: Qt.rgba(0.63, 0.69, 0.75, 1.0)
 
     property real pulsePhase

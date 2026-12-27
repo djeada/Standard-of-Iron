@@ -122,7 +122,7 @@ FocusScope {
                     selectByMouse: true
                     clip: true
                     padding: 0
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.caption
                     background: null
@@ -138,7 +138,7 @@ FocusScope {
                     objectName: "modsCounts"
                     visible: list.count > 0 || root.active_count > 0 || root.selected_count > 0
                     text: root.labels.counts.arg(root.active_count).arg(root.selected_count)
-                    color: Design.Theme.textPrimary
+                    color: Design.Theme.ink
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.label
                     font.bold: true
@@ -216,7 +216,7 @@ FocusScope {
                                     Layout.fillWidth: true
                                     text: entry.modelData.name || entry.modelData.id || "—"
                                     textFormat: Text.PlainText
-                                    color: Design.Theme.textPrimary
+                                    color: Design.Theme.ink
                                     font.family: Design.Typography.displayFamily
                                     font.pixelSize: Design.Typography.subheading
                                     font.bold: true
@@ -227,7 +227,7 @@ FocusScope {
                                 Text {
                                     Layout.maximumWidth: list.width * (root.narrow ? 0.8 : 0.42)
                                     text: entry.status
-                                    color: entry.blocked ? Design.Theme.warning : entry.pending ? Design.Theme.accent : entry.modelData.active ? Design.Theme.success : Design.Theme.textSecondary
+                                    color: entry.blocked ? Design.Theme.warning : entry.pending ? Design.Theme.rubric : entry.modelData.active ? Design.Theme.success : Design.Theme.inkMuted
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.label
                                     font.bold: true
@@ -251,7 +251,7 @@ FocusScope {
                                 }
                                 visible: text.length > 0
                                 textFormat: Text.PlainText
-                                color: Design.Theme.textSecondary
+                                color: Design.Theme.inkMuted
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.caption
                                 wrapMode: Text.Wrap
@@ -262,7 +262,7 @@ FocusScope {
                                 text: entry.modelData.description
                                 textFormat: Text.PlainText
                                 visible: text.length > 0
-                                color: Design.Theme.textPrimary
+                                color: Design.Theme.ink
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.body
                                 wrapMode: Text.Wrap
@@ -277,7 +277,7 @@ FocusScope {
                                 text: entry.modelData.dependencies ? root.labels.requires + " · " + entry.modelData.dependencies : ""
                                 textFormat: Text.PlainText
                                 visible: text.length > 0
-                                color: Design.Theme.textSecondary
+                                color: Design.Theme.inkMuted
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.label
                                 wrapMode: Text.Wrap
@@ -311,7 +311,7 @@ FocusScope {
                 Layout.fillWidth: true
                 visible: root.selection_valid && root.manager.needs_restart
                 text: root.labels.restart
-                color: Design.Theme.accent
+                color: Design.Theme.rubric
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.label
                 wrapMode: Text.Wrap

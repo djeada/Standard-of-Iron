@@ -8,7 +8,7 @@ Rectangle {
 
     anchors.fill: parent
     clip: true
-    color: Design.Theme.backgroundDeep
+    color: Design.Theme.night
 
     Image {
         anchors.fill: parent
@@ -19,26 +19,20 @@ Rectangle {
         verticalAlignment: Image.AlignVCenter
     }
 
-    Rectangle {
-        anchors.fill: parent
-        color: Qt.alpha(Design.Theme.backgroundDeep, 0.4)
-    }
-
-    Text {
+    Design.IronWall {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: Math.max(40, parent.height * 0.1)
+        width: words.width + 2 * Design.Metrics.space32
+        height: words.height + 2 * Design.Metrics.space24
+    }
+
+    Design.IronHeading {
+        id: words
+
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: Design.Metrics.space24
         text: qsTranslate("LoadScreen", "Loading...")
-        color: Design.Theme.textPrimary
-        font.family: Design.Typography.titleFamily
-        font.capitalization: Font.AllUppercase
-        font.pixelSize: Design.Typography.hero
-        font.weight: Design.Typography.bold
-        font.hintingPreference: Design.Typography.titleHinting
-        font.kerning: true
-        font.letterSpacing: Design.Typography.trackingHero
-        style: Text.Outline
-        styleColor: Design.Theme.backgroundDeep
     }
 
     MouseArea {

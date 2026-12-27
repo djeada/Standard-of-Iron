@@ -37,7 +37,7 @@ ScrollView {
         spacing: Design.Metrics.space12
 
         // Battlefield & Rules Card
-        Design.IronPlate {
+        Design.IronWell {
             Layout.fillWidth: true
             implicitHeight: dossier_col.implicitHeight + Design.Metrics.space16 * 2
 
@@ -87,7 +87,7 @@ ScrollView {
                         visible: !lobby.hosting
                         Layout.fillWidth: true
                         text: lobby.map_name
-                        color: Design.Theme.textPrimary
+                        color: Design.Theme.ink
                         font.family: Design.Typography.displayFamily
                         font.pixelSize: Design.Typography.bodyLarge
                         font.bold: true

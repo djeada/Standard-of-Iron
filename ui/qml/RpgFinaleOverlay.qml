@@ -45,7 +45,7 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Design.Theme.backgroundDeep
+        color: Design.Theme.night
         opacity: 0.22 * root.curtain
     }
 
@@ -119,7 +119,7 @@ Item {
             width: Math.min(implicitWidth, root.width * 0.86)
             horizontalAlignment: Text.AlignHCenter
             text: root.title_text()
-            color: Design.Theme.textPrimary
+            color: Design.Theme.ink
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: Design.Typography.display(22 * root.resolutionScale)
             font.family: Design.Typography.titleFamily

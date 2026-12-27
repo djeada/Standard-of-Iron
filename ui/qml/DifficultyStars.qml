@@ -36,7 +36,7 @@ Row {
             required property int index
 
             readonly property bool lit: star.index < root.earned
-            readonly property color tone: Design.Theme.accent
+            readonly property color tone: Design.Theme.rubric
 
             width: root.star_size
             height: root.star_size

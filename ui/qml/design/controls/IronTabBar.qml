@@ -17,10 +17,12 @@ TabBar {
         target: root
     }
 
-    background: Design.IronPlate {
-        fill: Design.Theme.backgroundRaised
-        recessed: true
-        chamfer: Design.Metrics.chamferSmall
+    background: Item {
+        Design.IronDivider {
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: parent.bottom
+        }
     }
 
     Repeater {

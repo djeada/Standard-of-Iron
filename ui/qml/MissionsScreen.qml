@@ -19,8 +19,8 @@ Item {
     readonly property bool compact: stage.width < Design.A11y.scaled(560)
     readonly property bool shallow: layout.shallow
     // Brass marks what is picked; green is kept for what is already won.
-    readonly property color selected_tone: Design.Theme.accent
-    readonly property color status_tone: (selected && selected.completed) ? Design.Theme.success : Design.Theme.accent
+    readonly property color selected_tone: Design.Theme.rubric
+    readonly property color status_tone: (selected && selected.completed) ? Design.Theme.success : Design.Theme.rubric
     readonly property int completed_count: {
         var count = 0;
         for (var i = 0; i < missions.length; i++) {
@@ -51,8 +51,8 @@ Item {
 
         MapPreview {
             objectName: "missionReconnaissanceMap"
-            color: Design.Theme.backgroundDeep
-            border.color: Design.Theme.borderSubtle
+            color: Design.Theme.night
+            border.color: Design.Theme.lineFaint
             border.width: Design.Metrics.borderThin
             legend_text: ""
             map_path: root.selected && root.selected.map_path ? String(root.selected.map_path) : ""
@@ -242,7 +242,7 @@ Item {
         accessibleName: qsTr("Mission orders")
         listTitle: qsTr("Dispatches")
         listCount: root.missions.length > 0 ? qsTr("%1 / %2").arg(Design.Numerals.grouped(root.completed_count)).arg(Design.Numerals.grouped(root.missions.length)) : ""
-        listCountColor: root.completed_count === root.missions.length ? Design.Theme.success : Design.Theme.accent
+        listCountColor: root.completed_count === root.missions.length ? Design.Theme.success : Design.Theme.rubric
         listCountObjectName: "missionsCompletedCount"
         onBack: root.cancelled()
 
@@ -252,7 +252,7 @@ Item {
                 width: Math.max(0, parent.width - Design.Metrics.space24 * 2)
                 visible: root.missions.length === 0
                 text: qsTr("No missions are installed.")
-                color: Design.Theme.textSecondary
+                color: Design.Theme.inkMuted
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.label
                 horizontalAlignment: Text.AlignHCenter
@@ -313,7 +313,7 @@ Item {
                             Layout.preferredWidth: Design.A11y.scaled(36)
                             Layout.alignment: Qt.AlignVCenter
                             text: Design.Numerals.ordinal(row.index)
-                            color: row.is_selected ? Design.Theme.accent : Design.Theme.textDisabled
+                            color: row.is_selected ? Design.Theme.rubric : Design.Theme.inkFaint
                             font.family: Design.Typography.displayFamily
                             font.pixelSize: Design.Typography.label
                             font.weight: Design.Typography.bold
@@ -329,7 +329,7 @@ Item {
                                 Layout.fillWidth: true
                                 text: row.modelData ? String(row.modelData.title) : ""
                                 textFormat: Text.PlainText
-                                color: row.is_selected ? Design.Theme.accent : Design.Theme.textPrimary
+                                color: row.is_selected ? Design.Theme.rubric : Design.Theme.ink
                                 font.family: Design.Typography.displayFamily
                                 font.pixelSize: Design.Typography.body
                                 font.weight: Design.Typography.bold
@@ -346,7 +346,7 @@ Item {
                                     Layout.fillWidth: true
                                     text: row.modelData && row.modelData.map_name ? String(row.modelData.map_name) : ""
                                     textFormat: Text.PlainText
-                                    color: Design.Theme.textSecondary
+                                    color: Design.Theme.inkMuted
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.caption
                                     elide: Text.ElideRight
@@ -424,7 +424,7 @@ Item {
             width: Math.max(0, parent.width - Design.Metrics.space24 * 2)
             visible: root.selected === null
             text: qsTr("Choose a dispatch to review its field orders.")
-            color: Design.Theme.textSecondary
+            color: Design.Theme.inkMuted
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.label
             horizontalAlignment: Text.AlignHCenter
@@ -455,7 +455,7 @@ Item {
                             Layout.fillWidth: true
                             text: root.selected ? String(root.selected.title) : ""
                             textFormat: Text.PlainText
-                            color: Design.Theme.textPrimary
+                            color: Design.Theme.ink
                             font.family: Design.Typography.displayFamily
                             font.pixelSize: root.shallow ? Design.Typography.heading : Design.Typography.title
                             font.weight: Design.Typography.bold
@@ -472,14 +472,14 @@ Item {
                                 objectName: "missionPlayerFactionBadge"
                                 visible: root.player_faction_label(root.selected).length > 0
                                 text: root.player_faction_label(root.selected)
-                                tone: Design.Theme.accent
+                                tone: Design.Theme.rubric
                             }
 
                             Text {
                                 Layout.fillWidth: true
                                 text: root.mission_meta(root.selected)
                                 textFormat: Text.PlainText
-                                color: Design.Theme.textSecondary
+                                color: Design.Theme.inkMuted
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.label
                                 elide: Text.ElideRight
@@ -602,7 +602,7 @@ Item {
                             visible: text.length > 0
                             text: root.selected && root.selected.summary ? String(root.selected.summary) : ""
                             textFormat: Text.PlainText
-                            color: Design.Theme.textPrimary
+                            color: Design.Theme.ink
                             font.family: Design.Typography.displayFamily
                             font.pixelSize: Design.Typography.body
                             lineHeight: 1.15
@@ -613,7 +613,7 @@ Item {
                             Layout.fillWidth: true
                             visible: root.field_notes.length > 0 && !atlas.showNotes
                             heading: qsTr("Field notes")
-                            heading_color: Design.Theme.accent
+                            heading_color: Design.Theme.rubric
                             marker: Design.Icons.commander
                             lines: [root.field_notes]
                         }
@@ -629,7 +629,7 @@ Item {
                         MissionOrderList {
                             Layout.fillWidth: true
                             heading: qsTr("Starting force")
-                            heading_color: Design.Theme.textSecondary
+                            heading_color: Design.Theme.inkMuted
                             marker: Design.Icons.formation
                             lines: root.starting_force_text(root.selected, false).length > 0 ? [root.starting_force_text(root.selected, false)] : []
                         }
@@ -637,7 +637,7 @@ Item {
                         MissionOrderList {
                             Layout.fillWidth: true
                             heading: qsTr("Friendly buildings")
-                            heading_color: Design.Theme.textSecondary
+                            heading_color: Design.Theme.inkMuted
                             marker: Design.Icons.build
                             lines: root.starting_force_text(root.selected, true).length > 0 ? [root.starting_force_text(root.selected, true)] : []
                         }
@@ -645,7 +645,7 @@ Item {
                         MissionOrderList {
                             Layout.fillWidth: true
                             heading: root.cargo ? qsTr("Cargo") : qsTr("You start with")
-                            heading_color: Design.Theme.textSecondary
+                            heading_color: Design.Theme.inkMuted
                             marker: root.cargo ? Design.Icons.deliver : Design.Icons.collect
                             lines: root.cargo ? [root.cargo] : root.starting_supplies_text(root.selected).length > 0 ? [root.starting_supplies_text(root.selected)] : [qsTr("Nothing in the stores. Everything you spend, you gather first.")]
                         }
@@ -704,7 +704,7 @@ Item {
                     width: parent.width
                     visible: atlas.showNotes
                     heading: qsTr("Field notes")
-                    heading_color: Design.Theme.accent
+                    heading_color: Design.Theme.rubric
                     marker: Design.Icons.commander
                     lines: [root.field_notes]
                 }

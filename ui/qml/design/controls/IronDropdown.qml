@@ -67,7 +67,7 @@ ComboBox {
 
     contentItem: Text {
         text: control.displayText
-        color: Design.Theme.written(control, control.interactive ? Design.Theme.textPrimary : Design.Theme.textDisabled)
+        color: control.interactive ? Design.Theme.ink : Design.Theme.inkFaint
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.label
         verticalAlignment: Text.AlignVCenter
@@ -76,13 +76,9 @@ ComboBox {
         rightPadding: control.indicator.width + Design.Metrics.space8
     }
 
-    background: Design.IronPlate {
-        readonly property bool paper: Design.Theme.on_paper(control.parent)
-
-        fill: paper ? Qt.alpha(Design.Theme.ink, control.hovered || control.popup.visible ? 0.16 : 0.1) : !control.interactive ? Design.Theme.surfaceDisabled : (control.hovered || control.popup.visible) ? Design.Theme.panelLeather : Qt.lighter(Design.Theme.panelIron, 1.16)
-        bevel: control.interactive ? 1 : 0.4
-        chamfer: Design.Metrics.chamferSmall
-        edge: control.showFocusRing && control.interactive ? Design.Theme.focus : "transparent"
+    background: Design.IronWell {
+        color: control.hovered || control.popup.visible ? Design.Theme.washLit : Design.Theme.wash
+        edge: Design.Theme.focus
         edgeWidth: control.showFocusRing && control.interactive ? Design.Metrics.borderFocus : 0
     }
 
@@ -90,7 +86,7 @@ ComboBox {
         x: control.width - width - Design.Metrics.space8
         y: control.topPadding + (control.availableHeight - height) / 2
         text: Design.Icons.disclosureOpen
-        color: Design.Theme.written(control, control.interactive ? Design.Theme.textSecondary : Design.Theme.textDisabled)
+        color: control.interactive ? Design.Theme.inkMuted : Design.Theme.inkFaint
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.body
     }
@@ -107,7 +103,7 @@ ComboBox {
 
         contentItem: Text {
             text: control.resolveLabel(entry.modelData)
-            color: control.currentIndex === entry.index ? Design.Theme.accent : Design.Theme.textPrimary
+            color: control.currentIndex === entry.index ? Design.Theme.rubric : Design.Theme.ink
             font.family: Design.Typography.family
             font.pixelSize: Design.Typography.label
             verticalAlignment: Text.AlignVCenter
@@ -135,12 +131,7 @@ ComboBox {
             }
         }
 
-        background: Design.IronPlate {
-            fill: Design.Theme.backgroundRaised
-            chamfer: 0
-
-            Design.IronShadow {
-            }
+        background: Design.IronSlip {
         }
 
         enter: Transition {

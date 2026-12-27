@@ -16,7 +16,7 @@ ComponentGallery 1.0 ComponentGallery.qml
 GalleryWindow 1.0 GalleryWindow.qml
 
 IronPanel 1.0 surfaces/IronPanel.qml
-IronPlate 1.0 surfaces/IronPlate.qml
+IronSlip 1.0 surfaces/IronSlip.qml
 IronParchment 1.0 surfaces/IronParchment.qml
 IronRowFace 1.0 surfaces/IronRowFace.qml
 IronWell 1.0 surfaces/IronWell.qml
@@ -25,7 +25,7 @@ IronHeading 1.0 surfaces/IronHeading.qml
 IronStroke 1.0 surfaces/IronStroke.qml
 IronShadow 1.0 surfaces/IronShadow.qml
 IronStill 1.0 surfaces/IronStill.qml
-IronInlay 1.0 surfaces/IronInlay.qml
+IronWall 1.0 surfaces/IronWall.qml
 IronScreenBackdrop 1.0 surfaces/IronScreenBackdrop.qml
 IronScreenFrame 1.0 surfaces/IronScreenFrame.qml
 

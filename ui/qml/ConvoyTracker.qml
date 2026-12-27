@@ -44,7 +44,6 @@ Design.IronPanel {
     accessibleName: qsTr("Supply convoy")
     implicitWidth: Design.A11y.scaled(274)
     implicitHeight: content.implicitHeight + contentPadding * 2
-    paper: true
     still: true
     visible: active
 

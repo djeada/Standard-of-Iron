@@ -90,7 +90,7 @@ ScrollView {
                     spacing: 2
                     Label {
                         text: qsTranslate("MultiplayerPanel", "Your Commander Name")
-                        color: Design.Theme.textPrimary
+                        color: Design.Theme.ink
                         font.family: Design.Typography.displayFamily
                         font.pixelSize: Design.Typography.bodyLarge
                         font.bold: true
@@ -194,7 +194,7 @@ ScrollView {
                             anchors.centerIn: parent
                             visible: !host_map_preview.visible
                             text: idle_scroll.maps.length > 0 ? qsTranslate("MultiplayerPanel", "Preparing battlefield map…") : qsTranslate("MultiplayerPanel", "Loading battlefields…")
-                            color: Design.Theme.textDisabled
+                            color: Design.Theme.inkFaint
                             font.pixelSize: Design.Typography.caption
                         }
 
@@ -208,7 +208,7 @@ ScrollView {
                             Label {
                                 Layout.fillWidth: true
                                 text: idle_scroll.selected_host_map ? idle_scroll.selected_host_map.name : ""
-                                color: Design.Theme.textPrimary
+                                color: Design.Theme.ink
                                 font.family: Design.Typography.displayFamily
                                 font.pixelSize: Design.Typography.body
                                 font.bold: true
@@ -217,7 +217,7 @@ ScrollView {
 
                             Design.IronBadge {
                                 text: qsTranslate("MultiplayerPanel", "HOST")
-                                tone: Design.Theme.accent
+                                tone: Design.Theme.rubric
                             }
                         }
                     }

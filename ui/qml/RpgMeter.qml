@@ -10,12 +10,8 @@ Item {
 
     implicitHeight: Math.max(6, Design.Metrics.space8)
 
-    Design.IronPlate {
+    Design.IronWell {
         anchors.fill: parent
-        fill: Design.Theme.backgroundDeep
-        recessed: true
-        grain: 0
-        chamfer: 0
     }
 
     Rectangle {

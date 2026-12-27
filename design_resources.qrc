@@ -21,7 +21,7 @@
         <file alias="ComponentGallery.qml">ui/qml/design/ComponentGallery.qml</file>
         <file alias="GalleryWindow.qml">ui/qml/design/GalleryWindow.qml</file>
         <file alias="surfaces/IronPanel.qml">ui/qml/design/surfaces/IronPanel.qml</file>
-        <file alias="surfaces/IronPlate.qml">ui/qml/design/surfaces/IronPlate.qml</file>
+        <file alias="surfaces/IronSlip.qml">ui/qml/design/surfaces/IronSlip.qml</file>
         <file alias="surfaces/IronParchment.qml">ui/qml/design/surfaces/IronParchment.qml</file>
         <file alias="surfaces/IronRowFace.qml">ui/qml/design/surfaces/IronRowFace.qml</file>
         <file alias="surfaces/IronWell.qml">ui/qml/design/surfaces/IronWell.qml</file>
@@ -30,7 +30,7 @@
         <file alias="surfaces/IronStroke.qml">ui/qml/design/surfaces/IronStroke.qml</file>
         <file alias="surfaces/IronShadow.qml">ui/qml/design/surfaces/IronShadow.qml</file>
         <file alias="surfaces/IronStill.qml">ui/qml/design/surfaces/IronStill.qml</file>
-        <file alias="surfaces/IronInlay.qml">ui/qml/design/surfaces/IronInlay.qml</file>
+        <file alias="surfaces/IronWall.qml">ui/qml/design/surfaces/IronWall.qml</file>
         <file alias="surfaces/IronScreenBackdrop.qml">ui/qml/design/surfaces/IronScreenBackdrop.qml</file>
         <file alias="surfaces/IronScreenFrame.qml">ui/qml/design/surfaces/IronScreenFrame.qml</file>
         <file alias="controls/IronButton.qml">ui/qml/design/controls/IronButton.qml</file>

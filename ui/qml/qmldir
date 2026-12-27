@@ -14,7 +14,6 @@ SaveSlotRow 1.0 SaveSlotRow.qml
 SaveProgressOverlay 1.0 SaveProgressOverlay.qml
 MapPreview 1.0 MapPreview.qml
 DifficultySelector 1.0 DifficultySelector.qml
-DifficultyBadge 1.0 DifficultyBadge.qml
 DifficultyStars 1.0 DifficultyStars.qml
 SkirmishChip 1.0 SkirmishChip.qml
 FormationPanel 1.0 FormationPanel.qml

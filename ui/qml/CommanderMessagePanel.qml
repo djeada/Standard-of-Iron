@@ -114,9 +114,7 @@ Item {
         // A plate takes every click on it, so a faded one has to go. The rule stands here
         // because the root's own "visible" belongs to whoever puts him on the screen.
         visible: messageRoot.opacity > 0
-        raised: true
         still: true
-        paper: true
         implicitWidth: content.implicitWidth + (Design.Metrics.space12 * 2)
         implicitHeight: content.implicitHeight + (Design.Metrics.space12 * 2)
 
@@ -142,14 +140,10 @@ Item {
                 implicitWidth: Design.Metrics.space24 * (messageRoot.compact ? 2.5 : 5.5)
                 implicitHeight: Design.Metrics.space24 * (messageRoot.compact ? 3 : 6.5)
 
-                Design.IronPlate {
+                Design.IronWell {
                     id: portraitFrame
 
                     anchors.fill: parent
-                    fill: Design.Theme.backgroundDeep
-                    recessed: true
-                    grain: 0
-                    chamfer: 0
                     clip: true
 
                     // The commander himself: the unit the game fields for him,

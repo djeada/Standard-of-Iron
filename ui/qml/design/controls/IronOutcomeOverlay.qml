@@ -203,12 +203,9 @@ Item {
         anchors.top: parent.top
         anchors.topMargin: root.stripTopMargin
         visible: root.collapsed && !root.showingSummary
-        raised: true
-        translucent: true
         contentPadding: Design.Metrics.space8
         implicitWidth: Math.min(parent.width - Design.Metrics.space16 * 2, stripRow.implicitWidth + Design.Metrics.space8 * 2)
         implicitHeight: stripRow.implicitHeight + Design.Metrics.space8 * 2
-        border.color: root.outcomeKind === "defeat" ? Design.Theme.danger : Design.Theme.success
         accessibleName: root.headline
 
         clip: true
@@ -274,31 +271,24 @@ Item {
         anchors.fill: parent
         visible: root.reportTransitioning
         z: 1
-        color: Qt.rgba(Design.Theme.backgroundDeep.r, Design.Theme.backgroundDeep.g, Design.Theme.backgroundDeep.b, 0.52)
+        color: Qt.rgba(Design.Theme.night.r, Design.Theme.night.g, Design.Theme.night.b, 0.52)
 
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.AllButtons
         }
 
-        Rectangle {
+        Design.IronSlip {
             anchors.centerIn: parent
             width: transitionLabel.implicitWidth + Design.Metrics.space24 * 2
             height: Design.Metrics.controlHeight
-            color: "transparent"
-
-            Design.IronPlate {
-                anchors.fill: parent
-                fill: Qt.lighter(Design.Theme.panelIron, 1.1)
-                chamfer: Design.Metrics.chamferSmall
-            }
 
             Text {
                 id: transitionLabel
 
                 anchors.centerIn: parent
                 text: root.primaryAction + "…"
-                color: Design.Theme.textPrimary
+                color: Design.Theme.ink
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.label
                 font.weight: Design.Typography.medium

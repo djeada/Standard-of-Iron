@@ -23,7 +23,7 @@ RowLayout {
         implicitHeight: Design.Metrics.space8
         visible: !!root.line.color_hex
         color: root.line.color_hex || "transparent"
-        border.color: Design.Theme.written(root, Design.Theme.textSecondary)
+        border.color: Design.Theme.inkMuted
     }
 
     Label {
@@ -32,7 +32,7 @@ RowLayout {
         text: qsTr("%1:").arg(root.line.name || "")
         textFormat: Text.PlainText
         elide: Text.ElideRight
-        color: Design.Theme.written(root, root.line.local ? Design.Theme.accent : Design.Theme.textSecondary)
+        color: root.line.local ? Design.Theme.rubric : Design.Theme.inkMuted
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.label
         font.bold: true
@@ -45,7 +45,7 @@ RowLayout {
         textFormat: Text.PlainText
         wrapMode: root.single_line ? Text.NoWrap : Text.Wrap
         elide: root.single_line ? Text.ElideRight : Text.ElideNone
-        color: Design.Theme.written(root, Design.Theme.textPrimary)
+        color: Design.Theme.ink
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.label
     }

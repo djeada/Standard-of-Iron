@@ -194,7 +194,6 @@ Item {
         id: card
 
         // The plan of a battle is sketched in ink.
-        readonly property bool paper: true
 
         color: "transparent"
         height: viewport.height + Design.Metrics.space16 * 2
@@ -395,14 +394,14 @@ Item {
                             FormationShape {
                                 id: glyph
 
-                                accentTone: !choice.available ? Qt.alpha(Design.Theme.inkMuted, 0.6) : choice.selected ? Design.Theme.accent : Design.Theme.rubric
+                                accentTone: !choice.available ? Qt.alpha(Design.Theme.inkMuted, 0.6) : choice.selected ? Design.Theme.rubric : Design.Theme.rubric
                                 anchors.horizontalCenter: parent.horizontalCenter
                                 anchors.top: parent.top
                                 anchors.topMargin: Design.Metrics.space8
                                 dotSize: Design.A11y.scaled(5)
                                 gap: Design.A11y.scaled(2)
                                 pattern: formationPanel.intent_shape(modelData)
-                                tone: !choice.available ? Qt.alpha(Design.Theme.inkMuted, 0.6) : choice.selected ? Design.Theme.textPrimary : Design.Theme.ink
+                                tone: !choice.available ? Qt.alpha(Design.Theme.inkMuted, 0.6) : choice.selected ? Design.Theme.ink : Design.Theme.ink
                             }
 
                             Text {
@@ -413,7 +412,7 @@ Item {
                                 anchors.leftMargin: Design.Metrics.space2
                                 anchors.right: parent.right
                                 anchors.rightMargin: Design.Metrics.space2
-                                color: !choice.available ? Qt.alpha(Design.Theme.inkMuted, 0.6) : choice.selected ? Design.Theme.textPrimary : Design.Theme.ink
+                                color: !choice.available ? Qt.alpha(Design.Theme.inkMuted, 0.6) : choice.selected ? Design.Theme.ink : Design.Theme.ink
                                 elide: Text.ElideRight
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.caption

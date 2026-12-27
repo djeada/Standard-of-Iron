@@ -11,7 +11,6 @@ Design.IronWell {
         detailScroll.contentY = 0;
     }
 
-    chamfer: bagPanel.s(8)
 
     Text {
         visible: details.item === null
@@ -184,7 +183,7 @@ Design.IronWell {
                 }
             }
 
-            Design.IronPlate {
+            Design.IronWell {
                 visible: details.item !== null && String(details.item.magic_text).length > 0
                 width: parent.width
                 height: magicText.implicitHeight + bagPanel.s(16)
@@ -246,7 +245,7 @@ Design.IronWell {
         y: detailScroll.y + detailScroll.visibleArea.yPosition * detailScroll.height
         width: bagPanel.s(3)
         height: Math.max(bagPanel.s(18), detailScroll.visibleArea.heightRatio * detailScroll.height)
-        color: Design.Theme.borderStrong
+        color: Design.Theme.line
     }
 
     Row {
@@ -264,7 +263,7 @@ Design.IronWell {
             blocked: details.item === null || details.item.equipped === true
             width: blocked ? actions.width : (actions.width - actions.spacing) * 0.62
             caption: blocked ? qsTranslate("RpgEquipmentPanel", "IN HAND") : qsTranslate("RpgEquipmentPanel", "EQUIP")
-            readonly property color order: Qt.darker(Design.Theme.selection, Design.Theme.highContrast ? 2.4 : 1.25)
+            readonly property color order: Qt.darker(Design.Theme.pigment, Design.Theme.highContrast ? 2.4 : 1.25)
             background: containsMouse && !pressed ? Qt.lighter(order, 1.22) : order
             ink: bagPanel.bronzeBright
             onClicked: bagPanel.try_equip(details.item)
@@ -293,7 +292,7 @@ Design.IronWell {
         hoverEnabled: true
         cursorShape: blocked ? Qt.ForbiddenCursor : Qt.PointingHandCursor
 
-        Design.IronPlate {
+        Design.IronWell {
             anchors.fill: parent
             fill: button.blocked ? Design.Theme.surfaceDisabled : button.background
             bevel: button.blocked ? 0.4 : 1

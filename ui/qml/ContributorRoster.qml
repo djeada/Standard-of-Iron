@@ -15,7 +15,7 @@ ColumnLayout {
     Label {
         Layout.fillWidth: true
         text: qsTr("Thank you to everyone who helped build Standard of Iron.")
-        color: Design.Theme.textSecondary
+        color: Design.Theme.inkMuted
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.body
         wrapMode: Text.WordWrap
@@ -47,7 +47,7 @@ ColumnLayout {
                     Layout.fillWidth: true
                     text: credit.modelData.name
                     textFormat: Text.PlainText
-                    color: Design.Theme.textPrimary
+                    color: Design.Theme.ink
                     font.family: Design.Typography.displayFamily
                     font.pixelSize: Design.Typography.bodyLarge
                     font.weight: Design.Typography.bold
@@ -62,7 +62,7 @@ ColumnLayout {
                     visible: credit.modelData.login !== "" && credit.modelData.login !== credit.modelData.name
                     text: "@" + credit.modelData.login
                     textFormat: Text.PlainText
-                    color: Design.Theme.accent
+                    color: Design.Theme.rubric
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.label
                     wrapMode: Text.Wrap

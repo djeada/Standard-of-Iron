@@ -19,9 +19,6 @@ QtObject {
     readonly property int radiusMedium: Core.Theme.radiusMedium
     readonly property int radiusLarge: Core.Theme.radiusLarge
 
-    readonly property int chamferSmall: 0
-    readonly property int chamferMedium: 0
-    readonly property int chamferLarge: A11y.scaled(2)
 
     readonly property int borderThin: 1
     readonly property int borderFocus: 2

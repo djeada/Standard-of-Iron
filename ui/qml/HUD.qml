@@ -325,7 +325,7 @@ Item {
         anchors.bottomMargin: hud.bottom_panel_height + hud.bottom_left_badge_height + Design.Metrics.space8
         visible: Core.UiPreferences.showFps
         text: ""
-        color: Design.Theme.textSecondary
+        color: Design.Theme.inkMuted
         font.family: "monospace"
         font.pixelSize: Design.Typography.caption
     }
@@ -457,8 +457,6 @@ Item {
             objectName: "activeObjectiveCard"
             width: Math.min(Design.A11y.scaled(320), Math.max(Design.A11y.scaled(200), objectiveCardContent.implicitWidth + Design.Metrics.space24))
             implicitHeight: objectiveCardContent.implicitHeight + Design.Metrics.space16
-            raised: true
-            paper: true
             still: true
 
             visible: hud.commander_rpg_mode && !convoyTracker.active && !questLog.visible && match_facts.primaryObjectiveText !== "" && !hud.commander_finale
@@ -576,7 +574,6 @@ Item {
             id: objectivesCard
 
             still: true
-            paper: true
 
             property var mission_objectives: null
 
@@ -634,7 +631,6 @@ Item {
             width: Math.max(Design.Metrics.space24 * 10, Math.min(Design.A11y.scaled(380), Math.round(hud.width * 0.36)))
             height: Math.min(objectivesCard.max_height, objectivesCard.natural_height)
             visible: hud.objectives_visible && !hud.commander_rpg_mode && !formationPanel.placing && !hud.tutorial_active && !(typeof game !== 'undefined' && game.is_spectator_mode)
-            raised: true
             accessibleName: qsTr("Objectives")
 
             onVisibleChanged: {

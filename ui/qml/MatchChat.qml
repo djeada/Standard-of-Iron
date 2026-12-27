@@ -97,7 +97,6 @@ Item {
             Layout.fillWidth: true
             visible: !root.open && root.shown_lines.length > 0
             implicitHeight: recent_column.implicitHeight + Design.Metrics.space8 * 2
-            paper: true
             contentPadding: 0
             opacity: root.fresh ? 1 : 0.75
 
@@ -142,8 +141,6 @@ Item {
             Layout.fillWidth: true
             Layout.preferredHeight: Design.A11y.scaled(240)
             visible: root.open
-            raised: true
-            paper: true
             contentPadding: 0
 
             // Keeps clicks and the wheel off the battlefield underneath.

@@ -118,14 +118,11 @@ Item {
     Design.IronPanel {
         id: container
 
-        paper: true
-
         objectName: "unitInspectCard"
 
         width: Math.min(parent.width * 0.68, Design.Metrics.space24 * 30)
         height: Math.min(parent.height * 0.84, Design.Metrics.space24 * 28)
         anchors.centerIn: parent
-        raised: true
         accessibleName: qsTr("Unit details")
 
         MouseArea {
@@ -333,7 +330,7 @@ Item {
                                 delegate: Design.IronBadge {
                                     required property var modelData
 
-                                    tone: root.order_available(modelData.id) ? Design.Theme.success : Design.Theme.textDisabled
+                                    tone: root.order_available(modelData.id) ? Design.Theme.success : Design.Theme.inkFaint
                                     text: modelData.label
                                 }
                             }
@@ -411,7 +408,7 @@ Item {
 
                                 Text {
                                     text: parent.modelData.glyph
-                                    color: Design.Theme.written(root, parent.modelData.tone)
+                                    color: parent.modelData.tone
                                     font.family: Design.Typography.family
                                     font.pixelSize: Design.Typography.label
                                 }

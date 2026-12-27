@@ -35,9 +35,7 @@ Item {
         anchors.verticalCenter: parent.verticalCenter
         anchors.verticalCenterOffset: Math.round(root.pixelSize * 0.03)
         text: root.text
-        color: Design.Theme.textPrimary
-        style: Design.Theme.highContrast ? Text.Normal : Text.Raised
-        styleColor: Qt.alpha(Design.Theme.backgroundDeep, 0.9)
+        color: Design.Theme.rubric
         font.family: Design.Typography.titleFamily
         font.pixelSize: root.pixelSize
         font.weight: Design.Typography.bold

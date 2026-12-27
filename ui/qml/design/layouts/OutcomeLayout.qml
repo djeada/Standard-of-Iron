@@ -45,34 +45,11 @@ Item {
     Accessible.name: root.headline
     Accessible.description: root.subtitle
 
-    // Leave the field visible behind the report, with the darkest part
-    // of the veil behind the letters and actions.
+    // The field stays in sight around the slip.
     Rectangle {
         anchors.fill: parent
-        color: Design.Theme.backgroundDeep
-        opacity: Design.Theme.highContrast ? 1 : 0.56
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: Qt.alpha(Design.Theme.backgroundDeep, 0.2)
-            }
-            GradientStop {
-                position: 0.32
-                color: Qt.alpha(Design.Theme.backgroundDeep, 0.93)
-            }
-            GradientStop {
-                position: 0.7
-                color: Qt.alpha(Design.Theme.backgroundDeep, 0.93)
-            }
-            GradientStop {
-                position: 1
-                color: Qt.alpha(Design.Theme.backgroundDeep, 0.24)
-            }
-        }
+        color: Design.Theme.night
+        opacity: Design.Theme.highContrast ? 1 : 0.4
     }
 
     Design.IronPanel {
@@ -81,7 +58,6 @@ Item {
         anchors.centerIn: parent
         width: Math.min(parent.width - Design.Metrics.space24 * 2, Design.Metrics.space24 * 32)
         height: content.implicitHeight + Design.Metrics.space24 * 2
-        plated: false
         contentPadding: 0
 
         Column {
@@ -97,7 +73,7 @@ Item {
             Design.IronStandard {
                 anchors.horizontalCenter: parent.horizontalCenter
                 height: root.height < 600 ? Design.Metrics.space32 : Design.A11y.scaled(76)
-                cloth: root.triumphant ? Design.Theme.orderFill : Design.Theme.borderStrong
+                cloth: root.triumphant ? Design.Theme.pigment : Design.Theme.line
                 visible: root.outcome !== "campaign"
             }
 
@@ -117,7 +93,7 @@ Item {
             Text {
                 width: parent.width
                 text: root.headline
-                color: Design.Theme.textPrimary
+                color: Design.Theme.ink
                 font.family: Design.Typography.titleFamily
                 font.capitalization: Font.AllUppercase
                 font.pixelSize: Design.Typography.title
@@ -135,7 +111,7 @@ Item {
                 width: parent.width
                 visible: root.subtitle !== ""
                 text: root.subtitle
-                color: Design.Theme.textSecondary
+                color: Design.Theme.inkMuted
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.bodyLarge
                 horizontalAlignment: Text.AlignHCenter

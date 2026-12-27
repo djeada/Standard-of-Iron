@@ -317,7 +317,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: 1
-                color: Design.Theme.borderSubtle
+                color: Design.Theme.lineFaint
             }
 
             ReplayRecordingOptions {

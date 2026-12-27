@@ -10,8 +10,8 @@ QtObject {
     readonly property var neutral: ({
             "id": "",
             "name": qsTr("Standard"),
-            "accent": Theme.accent,
-            "accentDeep": Theme.borderStrong,
+            "accent": Theme.rubric,
+            "accentDeep": Theme.line,
             "glyph": "◈",
             "emblem": "",
             "motto": qsTr("Iron and Ember")

@@ -160,7 +160,7 @@ Item {
         font.family: choices.trading ? Design.Typography.displayFamily : Design.Typography.family
         font.italic: choices.trading
         font.pixelSize: bagPanel.fs(Design.Typography.body)
-        color: Design.Theme.textSecondary
+        color: Design.Theme.inkMuted
         wrapMode: Text.WordWrap
     }
 

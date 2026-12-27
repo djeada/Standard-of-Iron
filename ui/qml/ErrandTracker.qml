@@ -17,7 +17,6 @@ Design.IronPanel {
     accessibleName: qsTr("City errand")
     implicitWidth: Design.A11y.scaled(274)
     implicitHeight: content.implicitHeight + contentPadding * 2
-    paper: true
     still: true
     visible: active
 

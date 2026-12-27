@@ -48,13 +48,7 @@ ToolTip {
 
     // Orders are explained on a parchment slip: the name in red ink, the
     // explanation in black, a refusal in red.
-    background: Item {
-        Design.IronShadow {
-        }
-
-        Design.IronParchment {
-            anchors.fill: parent
-        }
+    background: Design.IronSlip {
     }
 
     contentItem: Column {
@@ -90,7 +84,6 @@ ToolTip {
                 anchors.right: parent.right
                 anchors.verticalCenter: parent.verticalCenter
                 visible: control.hotkey !== ""
-                paper: true
                 text: control.hotkey
             }
         }

@@ -64,7 +64,6 @@ Item {
         width: 320
         height: content.implicitHeight + Theme.spacingLarge * 2
         contentPadding: 0
-        markColor: root.notice_is_bad && !root.saving ? Design.Theme.danger : "transparent"
 
         ColumnLayout {
             id: content
@@ -75,7 +74,7 @@ Item {
 
             Label {
                 text: root.saving ? qsTr("Saving \"%1\"").arg(root.saves ? root.display_name(root.saves.save_progress_slot) : "") : root.notice_is_bad ? qsTr("Save failed") : qsTr("Saved")
-                color: Design.Theme.textPrimary
+                color: Design.Theme.ink
                 font.pixelSize: Design.Typography.bodyLarge
                 font.bold: true
                 Layout.fillWidth: true
@@ -84,7 +83,7 @@ Item {
 
             Label {
                 text: root.saving ? (root.saves ? root.saves.save_progress_stage : "") : root.notice_text
-                color: root.notice_is_bad && !root.saving ? Design.Theme.danger : Design.Theme.textSecondary
+                color: root.notice_is_bad && !root.saving ? Design.Theme.danger : Design.Theme.inkMuted
                 font.pixelSize: Design.Typography.body
                 wrapMode: Text.WordWrap
                 Layout.fillWidth: true

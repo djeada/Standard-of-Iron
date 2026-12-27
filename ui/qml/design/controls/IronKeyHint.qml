@@ -37,7 +37,7 @@ GridLayout {
         horizontalAlignment: root.stacked ? Text.AlignHCenter : Text.AlignLeft
         elide: Text.ElideRight
         text: root.action
-        color: root.lime ? Design.Theme.limewash : Design.Theme.written(root, Design.Theme.textSecondary)
+        color: root.lime ? Design.Theme.limewash : Design.Theme.inkMuted
         font.family: Design.Typography.family
         font.pixelSize: root.actionSize
         font.bold: root.lime

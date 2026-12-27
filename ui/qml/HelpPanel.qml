@@ -208,7 +208,7 @@ Item {
                 }
             }
 
-            Design.IronPlate {
+            Design.IronWell {
                 id: tabBar
 
                 readonly property int tab_padding: Design.Metrics.space24
@@ -230,9 +230,6 @@ Item {
                 objectName: "fieldManualTabs"
                 Layout.fillWidth: true
                 implicitHeight: tab_grid.implicitHeight
-                fill: Design.Theme.backgroundRaised
-                recessed: true
-                chamfer: Design.Metrics.chamferSmall
 
                 Grid {
                     id: tab_grid
@@ -305,7 +302,7 @@ Item {
                             Text {
                                 width: parent.width
                                 text: modelData.heading
-                                color: Design.Theme.accent
+                                color: Design.Theme.rubric
                                 font.family: Design.Typography.displayFamily
                                 font.pixelSize: Design.Typography.heading
                                 font.weight: Design.Typography.bold
@@ -315,7 +312,7 @@ Item {
                             Text {
                                 width: parent.width
                                 text: modelData.body
-                                color: Design.Theme.textPrimary
+                                color: Design.Theme.ink
                                 font.family: Design.Typography.family
                                 font.pixelSize: Design.Typography.bodyLarge
                                 lineHeight: 1.15
@@ -338,7 +335,7 @@ Item {
                             Text {
                                 width: parent.width
                                 text: bindingGroup.modelData.heading
-                                color: Design.Theme.accent
+                                color: Design.Theme.rubric
                                 font.family: Design.Typography.displayFamily
                                 font.pixelSize: Design.Typography.heading
                                 font.weight: Design.Typography.bold
@@ -356,7 +353,7 @@ Item {
                                     Text {
                                         Layout.fillWidth: true
                                         text: modelData.name
-                                        color: Design.Theme.textPrimary
+                                        color: Design.Theme.ink
                                         font.family: Design.Typography.family
                                         font.pixelSize: Design.Typography.body
                                         elide: Text.ElideRight
@@ -364,7 +361,7 @@ Item {
 
                                     Design.IronBadge {
                                         text: modelData.unbound ? qsTr("unbound") : modelData.displayShortcut
-                                        tone: modelData.unbound ? Design.Theme.textDisabled : Design.Theme.accent
+                                        tone: modelData.unbound ? Design.Theme.inkFaint : Design.Theme.rubric
                                     }
                                 }
                             }
@@ -379,7 +376,7 @@ Item {
                         Text {
                             width: parent.width
                             text: qsTr("The tutorial is a guided first battle on a small meadow. Each step names one goal, tells you when it is done, and explains why an order is refused. It also points: the button a step is talking about lights up in the command bar, and what you are meant to act on is ringed on the field and pinned on the minimap - press Show me to swing the camera onto it. Steps can be paused, skipped and replayed at any time.")
-                            color: Design.Theme.textPrimary
+                            color: Design.Theme.ink
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.body
                             wrapMode: Text.WordWrap

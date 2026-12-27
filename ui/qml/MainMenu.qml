@@ -21,7 +21,7 @@ Item {
     readonly property bool short_screen: height < 800
     readonly property int side_margin: Math.max(24, Math.min(72, width * 0.058))
     readonly property int top_margin: Math.max(16, Math.min(54, height * (root.short_screen ? 0.034 : 0.054)))
-    readonly property int command_width: root.compact ? width - side_margin * 2 : Math.min(600, Math.max(460, width * 0.40))
+    readonly property int command_width: root.compact ? width - side_margin * 2 : Math.min(560, Math.max(440, width * 0.32))
     readonly property var primary_entries: ["resume", "continue", "skirmish", "campaign", "multiplayer", "missions", "tutorial", "objectives"]
     readonly property int primary_count: {
         var c = 0;
@@ -43,7 +43,6 @@ Item {
     readonly property bool tutorial_pending: !Core.UiPreferences.tutorialCompleted && !root.tutorial_started && !root.game_started
 
     readonly property bool ambient_motion: root.visible && Design.Motion.allowAmbientLoops && Qt.application.state === Qt.ApplicationActive
-    readonly property color ink: Design.Theme.backgroundDeep
 
     property bool has_continue_save: false
     property string continue_label: ""
@@ -382,7 +381,7 @@ Item {
         objectName: "mainMenuBase"
 
         anchors.fill: parent
-        color: root.ink
+        color: Design.Theme.night
         opacity: root.game_started ? 0.42 : 1
     }
 
@@ -454,80 +453,12 @@ Item {
         }
     }
 
-    Rectangle {
-        objectName: "mainMenuScrimHorizontal"
-        anchors.fill: parent
-        transform: Scale {
-            origin.x: root.width / 2
-            xScale: root.LayoutMirroring.enabled ? -1 : 1
-        }
-        gradient: Gradient {
-            orientation: Gradient.Horizontal
-
-            GradientStop {
-                position: 0
-                color: Qt.alpha(root.ink, 0.86)
-            }
-
-            GradientStop {
-                position: root.compact ? 0.75 : 0.29
-                color: Qt.alpha(root.ink, root.game_started || Design.Theme.highContrast ? 0.99 : 0.86)
-            }
-
-            GradientStop {
-                position: root.compact ? 0.92 : 0.60
-                color: Qt.alpha(root.ink, root.compact || root.game_started ? 0.62 : 0.04)
-            }
-
-            GradientStop {
-                position: 1
-                color: Qt.alpha(root.ink, 0.08)
-            }
-        }
-    }
-
-    Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: Qt.alpha(root.ink, 0.17)
-            }
-
-            GradientStop {
-                position: 0.34
-                color: Qt.alpha(root.ink, 0.00)
-            }
-
-            GradientStop {
-                position: 0.62
-                color: Qt.alpha(root.ink, 0.12)
-            }
-
-            GradientStop {
-                position: 1
-                color: Qt.alpha(root.ink, 0.97)
-            }
-        }
-    }
-
-    Canvas {
-        id: vignette
-
-        anchors.fill: parent
-        onPaint: {
-            var ctx = getContext("2d");
-            ctx.clearRect(0, 0, width, height);
-            var grad = ctx.createRadialGradient(width * 0.5, height * 0.48, Math.min(width, height) * 0.24, width * 0.5, height * 0.48, Math.max(width, height) * 0.76);
-            grad.addColorStop(0, "rgba(11,8,6,0)");
-            grad.addColorStop(0.58, "rgba(11,8,6,0.12)");
-            grad.addColorStop(1, "rgba(11,8,6,0.55)");
-            ctx.fillStyle = grad;
-            ctx.fillRect(0, 0, width, height);
-        }
-        Component.onCompleted: requestPaint()
-        onWidthChanged: requestPaint()
-        onHeightChanged: requestPaint()
+    Design.IronWall {
+        objectName: "mainMenuWall"
+        x: root.LayoutMirroring.enabled ? root.width - width + 16 : -16
+        y: -16
+        width: stage.anchors.leftMargin + commandColumn.width + (root.compact ? root.side_margin : 44) + 16
+        height: root.height + 16
     }
 
     RowLayout {
@@ -582,7 +513,7 @@ Item {
                         width: parent.width
                         text: qsTr("Rome and Carthage at the edge of empire")
                         horizontalAlignment: Text.AlignLeft
-                        color: Design.Theme.textSecondary
+                        color: Design.Theme.inkMuted
                         font.family: Design.Typography.family
                         font.italic: true
                         font.pixelSize: root.narrow ? Design.Typography.label : Design.Typography.bodyLarge
@@ -727,12 +658,11 @@ Item {
                             x: 30
                         }
 
-                        Design.IronRowFace {
+                        Design.IronStroke {
                             anchors.fill: parent
                             visible: commandItem.selected || commandItem.hovered
-                            selected: commandItem.selected
-                            hovered: commandItem.hovered
-                            pressed: commandItem.pressed
+                            taper: true
+                            color: !commandItem.selected ? Design.Theme.washLit : commandItem.pressed ? Qt.darker(Design.Theme.pigment, 1.25) : Design.Theme.pigment
                         }
 
                         RowLayout {
@@ -753,7 +683,7 @@ Item {
                                     width: parent.width
                                     height: Math.round(width * 0.74)
                                     visible: commandItem.selected
-                                    color: Design.Theme.accent
+                                    color: Design.Theme.limewash
                                 }
                             }
 
@@ -769,9 +699,7 @@ Item {
                                 Text {
                                     Layout.fillWidth: true
                                     text: commandItem.idStr === "mods" ? root.mod_labels.title : qsTr(commandItem.title)
-                                    color: commandItem.selected ? Design.Theme.focus : (commandItem.is_primary_tier ? Design.Theme.textPrimary : Design.Theme.textSecondary)
-                                    style: commandItem.selected ? Text.Sunken : Text.Normal
-                                    styleColor: Qt.rgba(0, 0, 0, 0.85)
+                                    color: commandItem.selected ? Design.Theme.limewash : commandItem.is_primary_tier ? Design.Theme.ink : Design.Theme.inkMuted
                                     font.family: Design.Typography.displayFamily
                                     font.pixelSize: commandItem.is_primary_tier ? (root.narrow || root.command_row_height < 56 ? Design.Typography.bodyLarge : Design.Typography.subheading) : Design.Typography.body
                                     font.bold: true
@@ -784,7 +712,7 @@ Item {
                                     objectName: "menuCommandDescription"
                                     visible: commandItem.show_description
                                     text: commandItem.blocked_by_mods ? root.mod_labels.blocked : commandItem.idStr === "continue" && root.continue_label !== "" ? root.continue_label : qsTr(commandItem.subtitle)
-                                    color: commandItem.selected ? Design.Theme.textPrimary : Design.Theme.textSecondary
+                                    color: commandItem.selected ? Design.Theme.limewash : Design.Theme.inkMuted
                                     font.family: Design.Typography.family
                                     font.italic: true
                                     font.pixelSize: root.narrow || commandItem.height < 56 ? Design.Typography.caption : Design.Typography.label
@@ -803,7 +731,7 @@ Item {
                                 Layout.alignment: Qt.AlignVCenter
                                 visible: commandItem.recommends_tutorial || commandItem.mods_warning || (commandItem.blocked_by_mods && !commandItem.show_description)
                                 text: commandItem.mods_warning ? Design.Icons.warning : commandItem.blocked_by_mods ? root.mod_labels.title : qsTr("Start here")
-                                color: commandItem.mods_warning ? Design.Theme.warning : Design.Theme.accent
+                                color: commandItem.mods_warning ? Design.Theme.warning : Design.Theme.rubric
                                 font.family: Design.Typography.displayFamily
                                 font.italic: false
                                 font.bold: true
@@ -904,217 +832,73 @@ Item {
         }
 
         Item {
-            id: visualColumn
-
             Layout.fillWidth: true
             Layout.fillHeight: true
-            visible: !root.compact && !root.game_started
+            visible: !root.compact
+        }
+    }
 
-            ColumnLayout {
-                anchors.fill: parent
-                spacing: 0
-                opacity: 0
+    // The two who fight the war, each on a stone of his own people.
+    Row {
+        id: captains
 
-                // Leave the battlefield visible above the two commanders.
-                Item {
-                    Layout.fillWidth: true
-                    Layout.fillHeight: true
+        readonly property real unit: WallStyle.unit_for(root.height)
+
+        anchors.bottom: parent.bottom
+        anchors.right: parent.right
+        anchors.rightMargin: root.side_margin
+        visible: !root.compact && !root.game_started
+
+        WallEnd {
+            anchors.bottom: parent.bottom
+            leftward: true
+            unit: captains.unit
+            nation: "carthage"
+        }
+
+        Repeater {
+            model: ["hannibal", "scipio"]
+
+            delegate: WallStone {
+                id: captain
+
+                required property string modelData
+                required property int index
+                readonly property bool carthaginian: modelData === "hannibal"
+
+                objectName: "mainMenuCaptain_" + modelData
+                unit: captains.unit
+                nation: carthaginian ? "carthage" : "roman_republic"
+                pattern: index
+                least_width: 250
+                words: carthaginian ? qsTr("Hannibal Barca") : qsTr("Scipio Africanus")
+                small_words: carthaginian ? qsTr("March the campaign") : qsTr("Fight a skirmish")
+                about: carthaginian ? qsTr("March with Hannibal Barca on The Barcid Road") : qsTr("Command Scipio's legions in a skirmish")
+                tooltip.summary: about
+                onLitChanged: {
+                    if (lit && typeof game !== "undefined")
+                        UiAudio.play_hover(game.audio_system);
+                }
+                onTaken: {
+                    if (typeof game !== "undefined")
+                        UiAudio.play_click(game.audio_system);
+                    root.open_commander(captain.modelData);
                 }
 
-                Text {
-                    Layout.fillWidth: true
-                    Layout.topMargin: 12
-                    text: qsTr("SECOND PUNIC WAR")
-                    color: Design.Theme.textPrimary
-                    style: Text.Raised
-                    styleColor: root.ink
-                    font.family: Design.Typography.titleFamily
-                    font.capitalization: Font.AllUppercase
-                    font.hintingPreference: Design.Typography.titleHinting
-                    font.kerning: true
-                    font.pixelSize: Design.Typography.heading
-                    font.bold: true
-                    font.letterSpacing: Design.Typography.trackingTitle
-                    fontSizeMode: Text.HorizontalFit
-                    minimumPixelSize: Design.Typography.caption
-                    horizontalAlignment: Text.AlignHCenter
-                    elide: Text.ElideRight
-                    maximumLineCount: 1
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                    Layout.topMargin: 5
-                    implicitHeight: taglineText.implicitHeight + 8
-
-                    Rectangle {
-                        objectName: "mainMenuTaglineScrim"
-                        anchors.centerIn: parent
-                        width: Math.min(parent.width, taglineText.contentWidth + 48)
-                        height: parent.height
-                        color: Qt.alpha(root.ink, 0.74)
-                    }
-
-                    Text {
-                        id: taglineText
-
-                        objectName: "mainMenuTagline"
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.verticalCenter: parent.verticalCenter
-                        anchors.leftMargin: 14
-                        anchors.rightMargin: 14
-                        text: qsTr("Legions, war elephants, walled towns, and contested supply lines")
-                        color: Design.Theme.textPrimary
-                        font.family: Design.Typography.family
-                        font.italic: true
-                        font.pixelSize: Design.Typography.label
-                        horizontalAlignment: Text.AlignHCenter
-                        wrapMode: Text.WordWrap
-                        maximumLineCount: 3
-                        elide: Text.ElideRight
-                    }
-                }
-
-                GridLayout {
-                    Layout.alignment: Qt.AlignHCenter
-                    Layout.fillWidth: true
-                    Layout.maximumWidth: 550
-                    Layout.topMargin: 22
-                    columns: visualColumn.width < 290 ? 1 : 2
-                    columnSpacing: 14
-                    rowSpacing: 8
-
-                    Repeater {
-                        model: ["hannibal", "scipio"]
-
-                        delegate: Rectangle {
-                            id: plaque
-
-                            required property string modelData
-
-                            readonly property bool carthaginian: modelData === "hannibal"
-                            readonly property bool hovered: plaqueMouse.containsMouse
-
-                            objectName: "mainMenuHeroPlaque_" + modelData
-                            Layout.fillWidth: true
-                            Layout.preferredWidth: 268
-                            Layout.preferredHeight: 82
-                            color: "transparent"
-                            Accessible.role: Accessible.Button
-                            Accessible.name: plaque.carthaginian ? qsTr("March with Hannibal Barca on The Barcid Road") : qsTr("Command Scipio's legions in a skirmish")
-
-                            function activate() {
-                                if (typeof game !== "undefined")
-                                    UiAudio.play_click(game.audio_system);
-                                root.open_commander(plaque.modelData);
-                            }
-
-                            MouseArea {
-                                id: plaqueMouse
-
-                                anchors.fill: parent
-                                hoverEnabled: true
-                                cursorShape: Qt.PointingHandCursor
-                                onEntered: {
-                                    if (typeof game !== "undefined")
-                                        UiAudio.play_hover(game.audio_system);
-                                }
-                                onClicked: plaque.activate()
-                            }
-
-                            ToolTip.visible: plaque.hovered
-                            ToolTip.delay: 450
-                            ToolTip.text: plaque.Accessible.name
-
-                            Rectangle {
-                                anchors.fill: parent
-                                color: Qt.alpha(root.ink, 0.73)
-                            }
-
-                            Design.IronRowFace {
-                                anchors.fill: parent
-                                hovered: plaque.hovered
-                                pressed: plaqueMouse.pressed
-                            }
-
-                            RowLayout {
-                                anchors.fill: parent
-                                anchors.margins: 10
-                                spacing: 10
-
-                                Rectangle {
-                                    Layout.preferredWidth: Math.max(40, Math.min(58, plaque.width - 150))
-                                    Layout.preferredHeight: Layout.preferredWidth
-                                    visible: plaque.width >= 190
-                                    color: root.ink
-
-                                    Image {
-                                        id: portrait
-
-                                        anchors.fill: parent
-                                        source: "qrc:/assets/visuals/" + plaque.modelData + ".png"
-                                        fillMode: Image.PreserveAspectCrop
-                                        smooth: true
-                                        mipmap: false
-                                    }
-                                }
-
-                                Column {
-                                    Layout.fillWidth: true
-                                    spacing: 4
-
-                                    Text {
-                                        width: parent.width
-                                        text: plaque.carthaginian ? qsTr("Hannibal Barca") : qsTr("Scipio Africanus")
-                                        color: Design.Theme.textPrimary
-                                        font.family: Design.Typography.displayFamily
-                                        font.pixelSize: Design.Typography.body
-                                        font.bold: true
-                                        elide: Text.ElideRight
-                                        maximumLineCount: 1
-                                    }
-
-                                    Text {
-                                        width: parent.width
-                                        text: plaque.carthaginian ? qsTr("March the campaign") : qsTr("Fight a skirmish")
-                                        color: plaque.hovered ? Design.Theme.accent : Design.Theme.textSecondary
-                                        font.family: Design.Typography.family
-                                        font.italic: true
-                                        font.pixelSize: Design.Typography.label
-                                        elide: Text.ElideRight
-                                        maximumLineCount: 1
-                                    }
-                                }
-
-                                Image {
-                                    Layout.preferredWidth: 24
-                                    Layout.preferredHeight: 24
-                                    visible: plaque.width >= 250
-                                    source: plaque.carthaginian ? "qrc:/assets/visuals/emblems/cartaghe.png" : "qrc:/assets/visuals/emblems/rome.png"
-                                    fillMode: Image.PreserveAspectFit
-                                    smooth: true
-                                    mipmap: false
-                                    opacity: 0.9
-                                }
-                            }
-                        }
-                    }
-                }
-
-                Item {
-                    Layout.fillWidth: true
-                    Layout.preferredHeight: 8
-                }
-
-                NumberAnimation on opacity  {
-                    running: true
-                    from: 0
-                    to: 1
-                    duration: Design.Motion.cinematic
-                    easing.type: Easing.OutCubic
+                Miniature {
+                    x: -width / 2
+                    y: below_feet - height
+                    picture: WallStyle.figure(captain.carthaginian ? "carthage_sword_commander" : "roman_veteran_consul")
+                    nation: captain.nation
+                    unit: captains.unit * 1.25
                 }
             }
+        }
+
+        WallEnd {
+            anchors.bottom: parent.bottom
+            unit: captains.unit
+            nation: "roman_republic"
         }
     }
 
@@ -1126,7 +910,9 @@ Item {
         anchors.rightMargin: root.compact ? root.side_margin : 14
         anchors.bottomMargin: root.compact ? root.top_margin : 8
         text: "v" + Qt.application.version
-        color: Theme.textDim
+        color: Design.Theme.limewash
+        style: Text.Outline
+        styleColor: Design.Theme.limewashEdge
         font.pixelSize: Design.Typography.caption
         font.letterSpacing: 0.8
         opacity: 0.8

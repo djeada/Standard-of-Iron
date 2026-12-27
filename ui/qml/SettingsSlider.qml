@@ -43,7 +43,7 @@ RowLayout {
 
     Label {
         text: root.readout
-        color: Design.Theme.textPrimary
+        color: Design.Theme.ink
         font.family: Design.Typography.family
         font.pixelSize: Design.Typography.body
         horizontalAlignment: Text.AlignRight

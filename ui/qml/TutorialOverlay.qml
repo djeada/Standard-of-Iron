@@ -85,8 +85,6 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         visible: root.collapsed
-        raised: true
-        paper: true
         implicitHeight: collapsedRow.implicitHeight + Design.Metrics.space12 * 2
 
         RowLayout {
@@ -129,8 +127,6 @@ Item {
         anchors.top: parent.top
         anchors.bottom: parent.bottom
         visible: !root.collapsed
-        raised: true
-        paper: true
         contentPadding: root.compactHeight ? Design.Metrics.space12 : Design.Metrics.space16
         implicitHeight: column.implicitHeight + (root.compactHeight ? Design.Metrics.space4 : Design.Metrics.space8) + actions.implicitHeight + card.contentPadding * 2
         accessibleName: qsTr("Tutorial step")

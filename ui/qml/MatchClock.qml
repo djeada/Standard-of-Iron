@@ -12,7 +12,6 @@ Design.IronPanel {
     implicitWidth: lines.implicitWidth + contentPadding * 2
     implicitHeight: lines.implicitHeight + contentPadding * 2
     contentPadding: Design.Metrics.space8
-    paper: true
     still: true
     visible: facts.timed || facts.waves !== null
 

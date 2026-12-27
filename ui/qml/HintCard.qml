@@ -34,8 +34,6 @@ Design.IronPanel {
     }
 
     visible: armed && gate
-    raised: true
-    paper: true
     still: true
     accessibleName: title
     implicitHeight: layout.implicitHeight + Design.Metrics.space12 * 2

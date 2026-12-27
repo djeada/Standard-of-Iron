@@ -6,7 +6,7 @@ import ".." as Design
 Canvas {
     id: root
 
-    property color color: Design.Theme.orderFill
+    property color color: Design.Theme.pigment
     property bool taper: false
 
     Accessible.ignored: true
@@ -33,8 +33,8 @@ Canvas {
         const pigment = c.createLinearGradient(0, 0, w, 0);
         pigment.addColorStop(0, Qt.lighter(root.color, 1.10));
         pigment.addColorStop(0.33, root.color);
-        pigment.addColorStop(0.74, root.taper ? Qt.alpha(root.color, 0.72) : root.color);
-        pigment.addColorStop(1, root.taper ? Qt.alpha(root.color, 0.04) : Qt.darker(root.color, 1.18));
+        pigment.addColorStop(0.74, root.taper ? Qt.alpha(root.color, 0.72 * root.color.a) : root.color);
+        pigment.addColorStop(1, root.taper ? Qt.alpha(root.color, 0) : Qt.darker(root.color, 1.18));
 
         // Slender, uneven fibres. Sampling in pairs leaves a visible dry
         // streak at the end of each pass even on the smallest buttons.
@@ -59,10 +59,10 @@ Canvas {
         }
         c.closePath();
         c.fill();
-        c.fillStyle = Qt.alpha(Design.Theme.textPrimary, 0.15);
+        c.fillStyle = Qt.alpha(Design.Theme.limewash, 0.15 * root.color.a);
         c.fillRect(length * 0.65, 3, w * 0.33, 0.8);
         c.fillRect(w * 0.60, h - 4, w * 0.24, 0.7);
-        c.fillStyle = Qt.alpha(root.color, 0.54);
+        c.fillStyle = Qt.alpha(root.color, 0.54 * root.color.a);
         c.fillRect(w * 0.04, h - 1, w * 0.30, 1);
         c.fillRect(w * 0.10, 0, w * 0.50, 1);
     }

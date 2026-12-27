@@ -81,13 +81,9 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/DifficultyCatalog.qml
             ui/qml/ScenarioChallenge.qml
             ui/qml/DifficultySelector.qml
-            ui/qml/DifficultyBadge.qml
             ui/qml/DifficultyStars.qml
             ui/qml/SkirmishChip.qml
-            ui/qml/MapListPanel.qml
             ui/qml/MapThumbnails.qml
-            ui/qml/PlayerListItem.qml
-            ui/qml/PlayerConfigPanel.qml
             ui/qml/MissionsScreen.qml
             ui/qml/MissionOrderList.qml
             ui/qml/BrushLine.qml

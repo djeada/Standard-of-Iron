@@ -14,7 +14,7 @@ Item {
     property string accessibleName: title
     property string listTitle: ""
     property string listCount: ""
-    property color listCountColor: Design.Theme.accent
+    property color listCountColor: Design.Theme.rubric
     property string listCountObjectName: "setupListCount"
 
     readonly property bool compact: width < Design.A11y.scaled(1080)
@@ -84,7 +84,7 @@ Item {
                         Text {
                             Layout.fillWidth: true
                             text: root.listTitle
-                            color: Design.Theme.textSecondary
+                            color: Design.Theme.inkMuted
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             font.weight: Design.Typography.bold
@@ -113,7 +113,7 @@ Item {
                 Rectangle {
                     Layout.fillHeight: true
                     Layout.preferredWidth: Design.Metrics.borderThin
-                    color: Design.Theme.borderSubtle
+                    color: Design.Theme.lineFaint
                 }
 
                 Item {
@@ -127,7 +127,7 @@ Item {
             Rectangle {
                 Layout.fillWidth: true
                 Layout.preferredHeight: Design.Metrics.borderThin
-                color: Design.Theme.borderSubtle
+                color: Design.Theme.lineFaint
             }
 
             RowLayout {

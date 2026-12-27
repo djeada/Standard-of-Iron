@@ -17,11 +17,8 @@ Design.IronPanel {
 
     implicitWidth: Design.Metrics.notificationWidth
     implicitHeight: Math.max(Design.Metrics.controlHeight, body.implicitHeight + Design.Metrics.space24)
-    raised: true
     // What is told to the player stands on parchment.
-    paper: true
     still: true
-    markColor: priority === "critical" ? priorityColor : "transparent"
 
     Accessible.role: Accessible.AlertMessage
     Accessible.name: root.message

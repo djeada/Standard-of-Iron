@@ -36,7 +36,7 @@ Rectangle {
 
     anchors.fill: parent
     clip: true
-    color: Design.Theme.backgroundDeep
+    color: Design.Theme.night
     visible: is_loading
 
     MouseArea {
@@ -91,26 +91,11 @@ Rectangle {
         asynchronous: true
     }
 
-    Rectangle {
-        anchors.fill: parent
-        gradient: Gradient {
-            GradientStop {
-                position: 0
-                color: Qt.alpha(Design.Theme.backgroundDeep, 0.06)
-            }
-            GradientStop {
-                position: 0.42
-                color: Qt.alpha(Design.Theme.backgroundDeep, 0.22)
-            }
-            GradientStop {
-                position: 0.70
-                color: Qt.alpha(Design.Theme.backgroundDeep, 0.89)
-            }
-            GradientStop {
-                position: 1
-                color: Design.Theme.backgroundDeep
-            }
-        }
+    Design.IronWall {
+        anchors.horizontalCenter: parent.horizontalCenter
+        width: loading_content.width + 2 * Design.Metrics.space32
+        height: parent.height - y
+        y: loading_content.y - Design.Metrics.space24
     }
 
     Column {
@@ -134,7 +119,6 @@ Rectangle {
             width: parent.width
             height: Design.Metrics.space8
             value: Math.max(0, Math.min(1, load_screen.display_progress))
-            fillColor: Design.Theme.accent
         }
 
         Item {
@@ -148,7 +132,7 @@ Rectangle {
                 anchors.right: percentage.left
                 anchors.rightMargin: Design.Metrics.space16
                 text: load_screen.stage_text
-                color: Design.Theme.textPrimary
+                color: Design.Theme.ink
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.label
                 elide: Text.ElideRight
@@ -159,7 +143,7 @@ Rectangle {
 
                 anchors.right: parent.right
                 text: qsTr("%1%").arg(Math.floor(load_screen.display_progress * 100))
-                color: Design.Theme.textPrimary
+                color: Design.Theme.ink
                 font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.label
                 font.weight: Design.Typography.bold
@@ -185,7 +169,7 @@ Rectangle {
 
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: Math.max(30, parent.height * 0.075)
+        anchors.bottomMargin: Design.Metrics.space24
         width: Math.min(parent.width * 0.72, 820)
         height: tip_column.implicitHeight
         visible: tip_text.text.length > 0
@@ -240,13 +224,11 @@ Rectangle {
                 horizontalAlignment: Text.AlignHCenter
                 wrapMode: Text.WordWrap
                 text: ""
-                color: Design.Theme.textSecondary
+                color: Design.Theme.inkMuted
                 font.family: Design.Typography.displayFamily
                 font.pixelSize: Design.Typography.body
                 font.italic: true
                 font.letterSpacing: 0.4
-                style: Text.Raised
-                styleColor: Design.Theme.backgroundDeep
             }
         }
     }

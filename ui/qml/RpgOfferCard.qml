@@ -24,18 +24,15 @@ Item {
         y: -height / 2
         width: Math.max(2, card.scaled(3))
         height: 2 * card.scaled(12)
-        color: card.parentSkill && card.parentSkill.learned ? Design.Theme.focus : Design.Theme.borderStrong
+        color: card.parentSkill && card.parentSkill.learned ? Design.Theme.focus : Design.Theme.line
     }
 
-    Design.IronPlate {
+    Design.IronWell {
         id: face
         anchors.fill: parent
         anchors.margins: card.scaled(10)
-        fill: card.complete ? Qt.tint(Design.Theme.panelIron, Qt.rgba(Design.Theme.success.r, Design.Theme.success.g, Design.Theme.success.b, 0.1)) : selectArea.containsMouse ? Qt.lighter(Design.Theme.panelIron, 1.18) : Design.Theme.backgroundRaised
-        edge: Design.Theme.accent
+        edge: Design.Theme.rubric
         edgeWidth: card.GridView.isCurrentItem ? Math.max(2, card.scaled(2)) : 0
-        chamfer: card.scaled(8)
-        recessed: card.complete
     }
 
     MouseArea {
@@ -139,7 +136,7 @@ Item {
                     anchors.right: value.left
                     anchors.rightMargin: card.scaled(4)
                     text: stat.dataRow.label || ""
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     elide: Text.ElideRight
                     font.family: Design.Typography.family
                     font.pixelSize: card.fontSize(Design.Typography.caption)

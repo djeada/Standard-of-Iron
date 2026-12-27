@@ -78,12 +78,9 @@ Item {
     Design.IronPanel {
         id: container
 
-        paper: true
-
         width: Math.min(parent.width * 0.72, Design.Metrics.space24 * 36)
         height: Math.min(parent.height * 0.82, Design.Metrics.space24 * 28)
         anchors.centerIn: parent
-        raised: true
         accessibleName: qsTr("Economy guide")
 
         MouseArea {

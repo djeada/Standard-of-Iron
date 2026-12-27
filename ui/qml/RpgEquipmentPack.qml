@@ -150,10 +150,8 @@ Item {
                     width: bagPanel.s(22)
                     height: bagPanel.s(22)
 
-                    Design.IronPlate {
+                    Design.IronWell {
                         anchors.fill: parent
-                        fill: cardDropArea.containsMouse ? Qt.darker(Design.Theme.danger, 1.8) : Qt.lighter(Design.Theme.panelIron, 1.16)
-                        chamfer: bagPanel.s(3)
                     }
 
                     Text {
@@ -190,11 +188,10 @@ Item {
         font.family: Design.Typography.family
         font.pixelSize: bagPanel.fs(Design.Typography.body)
 
-        Design.IronPlate {
+        Design.IronWell {
             z: -1
             anchors.fill: parent
             anchors.margins: -bagPanel.s(14)
-            chamfer: bagPanel.s(6)
         }
     }
 }

@@ -15,8 +15,6 @@ Item {
     Design.IronWell {
         anchors.fill: parent
         visible: !parent.filled
-        fillOpacity: 0.6
-        chamfer: scaled(5)
     }
 
     Design.IronRowFace {

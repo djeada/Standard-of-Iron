@@ -385,7 +385,7 @@ Item {
                 var ctx = getContext("2d");
                 ctx.clearRect(0, 0, width, height);
                 ctx.strokeStyle = Theme.accentBright;
-                ctx.fillStyle = Design.Theme.selection;
+                ctx.fillStyle = Design.Theme.pigment;
                 ctx.lineWidth = 2;
                 ctx.beginPath();
                 ctx.arc(16, 16, 11, 0, Math.PI * 2);

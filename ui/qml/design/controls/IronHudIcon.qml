@@ -4,6 +4,6 @@ import ".." as Design
 // Keep the mark independent of its button's hit area and the counter's digits.
 Design.IronVectorIcon {
     monochrome: true
-    tint: Design.Theme.accent
+    tint: Design.Theme.rubric
     Accessible.ignored: true
 }

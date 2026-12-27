@@ -45,7 +45,7 @@ Item {
         Text {
             width: parent.width
             text: section.heading
-            color: Design.Theme.written(root, section.kind === "risk" ? Design.Theme.warning : Design.Theme.textPrimary)
+            color: section.kind === "risk" ? Design.Theme.warning : Design.Theme.ink
             font.family: Design.Typography.displayFamily
             font.pixelSize: Design.Typography.bodyLarge
             font.weight: Design.Typography.bold
@@ -101,7 +101,7 @@ Item {
                     anchors.top: parent.top
                     anchors.topMargin: Math.max(0, missionTitle.baselineOffset - baselineOffset)
                     text: Design.FactionTheme.glyphFor(root.factionId)
-                    color: Design.Theme.written(root, Design.Theme.textSecondary)
+                    color: Design.Theme.inkMuted
                     font.family: Design.Typography.displayFamily
                     font.pixelSize: Design.Typography.body
                 }
@@ -115,7 +115,7 @@ Item {
 
                         width: parent.width
                         text: root.title
-                        color: Design.Theme.written(root, Design.Theme.textPrimary)
+                        color: Design.Theme.ink
                         font.family: Design.Typography.displayFamily
                         font.pixelSize: Design.Typography.heading
                         font.weight: Design.Typography.bold
@@ -126,7 +126,7 @@ Item {
                         width: parent.width
                         visible: root.summary !== ""
                         text: root.summary
-                        color: Design.Theme.written(root, Design.Theme.textSecondary)
+                        color: Design.Theme.inkMuted
                         font.family: Design.Typography.family
                         font.pixelSize: Design.Typography.body
                         wrapMode: Text.WordWrap
@@ -148,7 +148,7 @@ Item {
                     width: parent.width
                     wrapMode: Text.WordWrap
                     text: root.stagesHeading
-                    color: Design.Theme.written(root, Design.Theme.textPrimary)
+                    color: Design.Theme.ink
                     font.family: Design.Typography.displayFamily
                     font.pixelSize: Design.Typography.bodyLarge
                     font.weight: Design.Typography.bold

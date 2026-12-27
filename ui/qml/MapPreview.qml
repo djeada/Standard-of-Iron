@@ -79,8 +79,8 @@ Rectangle {
     }
 
     radius: Design.Metrics.radiusSmall
-    color: "#b814100d"
-    border.color: "#6b5032"
+    color: Design.Theme.wash
+    border.color: Design.Theme.line
     border.width: 1
     clip: true
     onMap_pathChanged: refresh_preview()
@@ -140,7 +140,7 @@ Rectangle {
                     radius: width / 2
                     color: "transparent"
                     border.width: marker.focused ? 3 : 2
-                    border.color: marker.focused ? Design.Theme.focus : (marker_mouse.containsMouse ? Design.Theme.textPrimary : "transparent")
+                    border.color: marker.focused ? Design.Theme.focus : (marker_mouse.containsMouse ? Design.Theme.ink : "transparent")
                     opacity: marker.focused || marker_mouse.containsMouse ? 1 : 0
 
                     Behavior on opacity  {
@@ -156,7 +156,7 @@ Rectangle {
                     anchors.margins: marker.focused ? 4 : 2
                     radius: width / 2
                     visible: marker.taken && !!marker.owner_entry.nationId
-                    color: Design.Theme.backgroundDeep
+                    color: Design.Theme.parchment
                     border.width: 2
                     border.color: marker.taken ? marker.owner_entry.colorHex : "transparent"
 
@@ -174,7 +174,7 @@ Rectangle {
                         anchors.centerIn: parent
                         visible: marker.emblem.length === 0
                         text: marker.taken && marker.owner_entry.nationName ? String(marker.owner_entry.nationName).charAt(0) : ""
-                        color: Design.Theme.textPrimary
+                        color: Design.Theme.ink
                         font.pixelSize: Design.Typography.caption
                         font.bold: true
                     }
@@ -209,7 +209,7 @@ Rectangle {
         anchors.right: parent.right
         anchors.bottom: parent.bottom
         height: legend_label.implicitHeight + Theme.spacingSmall
-        color: "#df100c09"
+        color: "transparent"
         visible: preview_image.visible && !root.shows_placing && root.legend_text.length > 0
 
         Rectangle {
@@ -217,7 +217,7 @@ Rectangle {
             anchors.right: parent.right
             anchors.top: parent.top
             height: 1
-            color: "#785a35"
+            color: Design.Theme.line
         }
 
         Text {
@@ -229,7 +229,7 @@ Rectangle {
             anchors.leftMargin: Theme.spacingTiny
             anchors.rightMargin: Theme.spacingTiny
             text: root.legend_text
-            color: Design.Theme.textSecondary
+            color: Design.Theme.inkMuted
             font.pixelSize: Design.Typography.caption
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: Design.Typography.minimumSize
@@ -249,7 +249,7 @@ Rectangle {
         anchors.margins: root.border.width
         height: placing_row.implicitHeight + Design.Metrics.space8
         visible: root.shows_placing
-        color: Design.Theme.backgroundDeep
+        color: "transparent"
 
         Rectangle {
             anchors.left: parent.left
@@ -287,7 +287,7 @@ Rectangle {
                     objectName: "mapPlacingNation"
                     Layout.fillWidth: true
                     text: root.placing ? String(root.placing.nationName) : ""
-                    color: Design.Theme.textPrimary
+                    color: Design.Theme.ink
                     font.pixelSize: Design.Typography.caption
                     font.bold: true
                     fontSizeMode: Text.HorizontalFit
@@ -299,7 +299,7 @@ Rectangle {
                     objectName: "mapPlacingOwner"
                     Layout.fillWidth: true
                     text: root.placing ? qsTr("Placing: %1").arg(String(root.placing.owner)) : ""
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     font.pixelSize: Design.Typography.caption
                     elide: Text.ElideRight
                 }
@@ -320,7 +320,7 @@ Rectangle {
         width: parent.width - Theme.spacingMedium * 2
         visible: !loading && !preview_image.visible
         text: map_path === "" ? qsTr("Select a map\nto see preview") : qsTr("No preview available")
-        color: Design.Theme.textDisabled
+        color: Design.Theme.inkFaint
         font.pixelSize: Design.Typography.caption
         horizontalAlignment: Text.AlignHCenter
         wrapMode: Text.WordWrap
@@ -331,7 +331,7 @@ Rectangle {
         visible: loading
         text: Design.Icons.autoGather
         font.pixelSize: Design.Typography.glyph
-        color: Design.Theme.accent
+        color: Design.Theme.rubric
 
         RotationAnimator on rotation  {
             from: 0

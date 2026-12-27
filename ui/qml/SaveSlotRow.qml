@@ -115,7 +115,7 @@ Rectangle {
         anchors.margins: Theme.spacingMedium
         spacing: Theme.spacingMedium
 
-        Design.IronPlate {
+        Design.IronWell {
             Layout.preferredWidth: 128
             Layout.preferredHeight: 80
             clip: true
@@ -137,7 +137,7 @@ Rectangle {
                 anchors.centerIn: parent
                 visible: !preview.visible
                 text: qsTr("No preview")
-                color: Design.Theme.textDisabled
+                color: Design.Theme.inkFaint
                 font.pixelSize: Design.Typography.label
             }
         }
@@ -155,7 +155,7 @@ Rectangle {
 
                     objectName: "saveSlotTitle"
                     text: row.display_title
-                    color: Design.Theme.textPrimary
+                    color: Design.Theme.ink
                     font.family: Design.Typography.displayFamily
                     font.pixelSize: Design.Typography.subheading
                     font.bold: true
@@ -174,7 +174,7 @@ Rectangle {
 
                         anchors.centerIn: parent
                         text: row.kind_label()
-                        color: Design.Theme.textSecondary
+                        color: Design.Theme.inkMuted
                         font.pixelSize: Design.Typography.caption
                     }
                 }
@@ -182,7 +182,7 @@ Rectangle {
 
             Label {
                 text: row.mission_label !== "" && !row.same_place(row.mission_label, row.map_name) ? qsTr("%1 · %2 · %3").arg(row.mission_label).arg(row.describe_mode()).arg(row.map_name) : qsTr("%1 · %2").arg(row.mission_label !== "" ? row.mission_label : row.map_name).arg(row.describe_mode())
-                color: row.highlighted ? Design.Theme.textPrimary : Design.Theme.textSecondary
+                color: row.highlighted ? Design.Theme.ink : Design.Theme.inkMuted
                 font.pixelSize: Design.Typography.body
                 Layout.fillWidth: true
                 elide: Label.ElideRight
@@ -195,7 +195,7 @@ Rectangle {
                 Label {
                     objectName: "saveSlotSavedAt"
                     text: qsTr("Saved %1").arg(row.format_timestamp(row.timestamp))
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     font.pixelSize: Design.Typography.caption
                     elide: Label.ElideRight
                 }
@@ -203,7 +203,7 @@ Rectangle {
                 Label {
                     objectName: "saveSlotPlayed"
                     text: qsTr("Played %1").arg(row.format_play_time(row.play_time_seconds))
-                    color: Design.Theme.textSecondary
+                    color: Design.Theme.inkMuted
                     font.pixelSize: Design.Typography.caption
                     visible: row.format_play_time(row.play_time_seconds) !== ""
                 }

@@ -10,15 +10,15 @@ Item {
 
     Rectangle {
         anchors.fill: parent
-        color: Design.Theme.backgroundDeep
+        color: Design.Theme.night
         gradient: Gradient {
             GradientStop {
                 position: 0.0
-                color: Design.Theme.backgroundRaised
+                color: Design.Theme.night
             }
             GradientStop {
                 position: 1.0
-                color: Design.Theme.backgroundDeep
+                color: Design.Theme.night
             }
         }
     }

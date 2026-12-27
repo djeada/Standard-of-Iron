@@ -4,7 +4,7 @@ import QtQuick.Layouts 1.15
 import StandardOfIron 1.0
 import StandardOfIron.Design 1.0 as Design
 
-Design.IronPlate {
+Design.IronWell {
     required property LobbyModel lobby
     required property bool compact
 
@@ -36,7 +36,7 @@ Design.IronPlate {
 
                 Design.IronBadge {
                     text: qsTranslate("MultiplayerPanel", "%1 / %2 SEATS").arg(lobby.filled_seat_count).arg(lobby.open_seats.length)
-                    tone: Design.Theme.accent
+                    tone: Design.Theme.rubric
                 }
 
                 Design.IronBadge {
