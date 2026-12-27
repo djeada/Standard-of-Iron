@@ -62,6 +62,51 @@ TestCase {
         screen.destroy();
     }
 
+    function test_replacing_the_catalog_at_the_same_index_refreshes_the_match() {
+        var screen = make_screen(two_slot_map);
+        screen.maps_model = solo_map;
+        tryCompare(screen, "selected_map_path", solo_map[0].path);
+        compare(screen.map_slots, [1]);
+        compare(screen.player_configs.length, 1);
+        verify(screen.can_start());
+        verify(!screen.can_observe());
+        screen.maps_model = [];
+        tryCompare(screen, "selected_map_path", "");
+        compare(screen.roster.count, 0);
+        verify(!screen.can_start());
+        screen.destroy();
+    }
+
+    function test_displaced_player_does_not_take_a_retained_slot() {
+        var screen = make_screen([{
+                    "path": "original.json",
+                    "player_ids": [1, 2, 3]
+                }, {
+                    "path": "replacement.json",
+                    "player_ids": [2, 3, 5]
+                }]);
+        screen.add_cpu();
+        screen.cycle_player_difficulty(1);
+        screen.select_map(1);
+        compare(screen.roster.get(0).player_id, 5);
+        compare(screen.roster.get(1).player_id, 2);
+        compare(screen.roster.get(1).difficulty, "hard");
+        compare(screen.roster.get(2).player_id, 3);
+        screen.destroy();
+    }
+
+    function test_slot_fallback_leaves_authored_map_data_unchanged() {
+        var map = {
+            "path": "without-ids.json",
+            "player_ids": [],
+            "playerCount": 2
+        };
+        var screen = make_screen([map]);
+        compare(screen.map_slots, [1, 2]);
+        compare(map.player_ids.length, 0);
+        screen.destroy();
+    }
+
     function test_selecting_a_two_slot_map_seats_a_human_and_an_opponent() {
         var screen = make_screen(two_slot_map);
         compare(screen.roster.count, 2, "one human and one CPU should be seated");

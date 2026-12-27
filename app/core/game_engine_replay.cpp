@@ -8,8 +8,8 @@
 #include <optional>
 
 #include "app/core/game_engine.h"
+#include "app/core/mission_session.h"
 #include "app/mission/campaign_armoury.h"
-#include "app/mission/mission_runtime.h"
 #include "app/session/replay_coordinator.h"
 #include "app/session/replay_library.h"
 #include "app/viewmodels/commander_view_model.h"
@@ -153,7 +153,7 @@ auto GameEngine::start_replay_at(const QString& path,
       tick);
   switch (result.failure) {
   case App::Session::ReplayPlaybackResult::Failure::None:
-    if (m_runtime.loading) {
+    if (m_loading_overlay.loading_world()) {
       return true;
     }
     m_replay->cancel_pending_playback();
@@ -183,17 +183,17 @@ void GameEngine::arm_match_recording() {
     }
     m_replay->set_match_record_path(path, m_replay->record_view_requested());
   }
-  const auto* mission = authored_mission_definition();
+  const auto* mission = m_mission->authored_definition();
   const auto* nation =
-      m_session->nations().get_nation_for_player(m_runtime.local_owner_id);
+      m_session->nations().get_nation_for_player(m_client.local_owner_id);
   const auto& config = Game::GameConfig::instance();
   auto* loot = m_world->get_system<Game::Systems::CommanderLootSystem>();
   const QJsonObject metadata{
       {"armoury",
-       App::Mission::CampaignArmoury::describe(*m_world, m_runtime.local_owner_id)},
+       App::Mission::CampaignArmoury::describe(*m_world, m_client.local_owner_id)},
       {"training",
        App::Mission::CampaignArmoury::describe_training(*m_world,
-                                                        m_runtime.local_owner_id)},
+                                                        m_client.local_owner_id)},
       {"loot_origin",
        loot != nullptr ? QString::fromStdString(loot->origin()) : QString{}},
       {"title", mission != nullptr ? mission->title : m_level.map_name},
@@ -201,14 +201,14 @@ void GameEngine::arm_match_recording() {
        nation != nullptr ? QString::fromStdString(nation->display_name) : QString{}},
       {"starting_gold",
        config.has_chosen_starting_gold() ? config.get_starting_gold() : -1},
-      {"local_owner_id", m_runtime.local_owner_id}};
+      {"local_owner_id", m_client.local_owner_id}};
   const auto error = m_replay->arm_for_started_match(
       m_session.get(),
       [this] {
         return Game::Save::capture_replay_checkpoint(
             *m_session,
-            {{"waves", m_mission->waves().serialize()},
-             {"stages", m_mission->serialize_stages()},
+            {{"waves", m_mission->runtime.waves().serialize()},
+             {"stages", m_mission->runtime.serialize_stages()},
              {"outcome", m_runtime.victory_state}});
       },
       metadata);
@@ -231,13 +231,18 @@ auto GameEngine::seek_loaded_replay() -> bool {
         m_victory_service->update(*m_world, dt);
       },
       [this](const QJsonObject& runtime) {
-        m_mission->restore_waves(mission_binding(), runtime.value("waves").toObject());
-        m_mission->restore_stages(mission_binding(),
-                                  runtime.value("stages").toObject());
+        m_mission->runtime.restore_waves(m_mission->binding(),
+                                         runtime.value("waves").toObject());
+        m_mission->runtime.restore_stages(m_mission->binding(),
+                                          runtime.value("stages").toObject());
         m_runtime.victory_state = runtime.value("outcome").toString();
       });
   if (reached) {
     m_world->ensure_render_snapshot();
   }
   return reached.has_value();
+}
+
+auto GameEngine::free_replay_camera() const -> bool {
+  return replay_playing() && !m_replay->following_view();
 }

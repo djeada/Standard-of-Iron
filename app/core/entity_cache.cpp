@@ -10,39 +10,38 @@
 void EntityCache::apply_spawn(const Engine::Core::UnitSpawnedEvent& event,
                               int local_owner_id,
                               const Game::Systems::OwnerRegistry& owners) {
-  if (event.owner_id == local_owner_id) {
-    if (event.spawn_type == Game::Units::SpawnType::Barracks) {
-      player_barracks_alive = true;
-    } else {
-      int const production_cost =
-          Game::Units::TroopConfig::instance().get_production_cost(event.spawn_type);
-      player_troop_count += production_cost;
-    }
-  } else if (owners.is_ai(event.owner_id)) {
-    if (event.spawn_type == Game::Units::SpawnType::Barracks) {
-      enemy_barracks_count++;
-      enemy_barracks_alive = true;
-    }
-  }
+  add_unit(event.owner_id, event.spawn_type, local_owner_id, owners);
 }
 
 void EntityCache::apply_death(const Engine::Core::UnitDiedEvent& event,
                               int local_owner_id,
                               const Game::Systems::OwnerRegistry& owners) {
-  if (event.owner_id == local_owner_id) {
-    if (event.spawn_type == Game::Units::SpawnType::Barracks) {
-      player_barracks_alive = false;
-    } else {
-      int const production_cost =
-          Game::Units::TroopConfig::instance().get_production_cost(event.spawn_type);
-      player_troop_count -= production_cost;
-      player_troop_count = std::max(0, player_troop_count);
-    }
-  } else if (owners.is_ai(event.owner_id)) {
-    if (event.spawn_type == Game::Units::SpawnType::Barracks) {
-      enemy_barracks_count--;
-      enemy_barracks_count = std::max(0, enemy_barracks_count);
-      enemy_barracks_alive = (enemy_barracks_count > 0);
-    }
+  apply_delta(event.owner_id, event.spawn_type, local_owner_id, owners, -1);
+}
+
+void EntityCache::add_unit(int owner_id,
+                           Game::Units::SpawnType type,
+                           int local_owner_id,
+                           const Game::Systems::OwnerRegistry& owners) {
+  apply_delta(owner_id, type, local_owner_id, owners, 1);
+}
+
+void EntityCache::apply_delta(int owner_id,
+                              Game::Units::SpawnType type,
+                              int local_owner_id,
+                              const Game::Systems::OwnerRegistry& owners,
+                              int delta) {
+  const bool local = owner_id == local_owner_id;
+  if (!local && !owners.is_ai(owner_id)) {
+    return;
+  }
+  if (type == Game::Units::SpawnType::Barracks) {
+    auto& count = local ? player_barracks_count : enemy_barracks_count;
+    count = std::max(0, count + delta);
+    return;
+  }
+  if (local) {
+    const int cost = Game::Units::TroopConfig::instance().get_production_cost(type);
+    player_troop_count = std::max(0, player_troop_count + delta * cost);
   }
 }

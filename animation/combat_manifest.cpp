@@ -3,24 +3,102 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <optional>
-#include <utility>
+#include <cstddef>
 
 namespace Animation {
 
 namespace {
 
 constexpr float k_recover_entry_phase = 0.60F;
-
 constexpr float k_recover_catch_up_seconds = 0.10F;
-
 constexpr float k_strike_commit_phase = 0.34F;
-
 constexpr float k_visual_catch_up_speed = 2.5F;
-
 constexpr float k_abort_resume_seconds = 0.5F;
-
 constexpr float k_late_join_after_hit_phase = 0.55F;
+constexpr float k_terminal_pose_phase = 0.92F;
+constexpr float k_max_continuous_visual_cycle_seconds = 0.95F;
+constexpr float k_max_terminal_pose_seconds = 0.10F;
+constexpr float k_end_phase = 0.995F;
+
+// Each segment starts where its predecessor ends. Scrubbing and forward
+// playback both read the same boundaries, including the inclusive end.
+struct PhaseEnd {
+  float end;
+  float weight;
+};
+
+using Timeline = std::array<PhaseEnd, 6>;
+
+constexpr Timeline k_normal{{
+    {0.14F, 0.90F},
+    {k_strike_commit_phase, 0.75F},
+    {0.52F, 0.25F},
+    {k_recover_entry_phase, 0.15F},
+    {0.86F, 0.80F},
+    {k_end_phase, 0.70F},
+}};
+constexpr Timeline k_amplified{{
+    {0.10F, 0.95F},
+    {0.38F, 0.80F},
+    {0.58F, 0.26F},
+    {0.68F, 0.16F},
+    {0.90F, 0.85F},
+    {k_end_phase, 0.70F},
+}};
+constexpr Timeline k_finisher{{
+    {0.14F, 0.95F},
+    {0.46F, 0.82F},
+    {0.68F, 0.22F},
+    {0.78F, 0.16F},
+    {0.94F, 0.88F},
+    {k_end_phase, 0.70F},
+}};
+static_assert(static_cast<std::size_t>(CombatPhase::Reposition) == k_normal.size());
+
+auto timeline(bool amplified, bool finisher) noexcept -> const Timeline& {
+  if (!amplified) {
+    return k_normal;
+  }
+  return finisher ? k_finisher : k_amplified;
+}
+
+auto window_at(const Timeline& track, std::size_t index) noexcept -> CombatPhaseWindow {
+  auto const [end, weight] = track[index];
+  return {index == 0 ? 0.0F : track[index - 1].end, end, weight};
+}
+
+// Transaction phases are visual. A swing can follow through after the
+// simulation has entered recovery. Round each authored span only once.
+struct TransactionSegment {
+  CombatTransactionPhase phase;
+  double end;
+};
+
+constexpr auto k_segments = std::to_array<TransactionSegment>({
+    {CombatTransactionPhase::Enter, 0.14},
+    {CombatTransactionPhase::Anticipation, 0.34},
+    {CombatTransactionPhase::Strike, 0.52},
+    {CombatTransactionPhase::FollowThrough, 0.74},
+    {CombatTransactionPhase::Recover, 0.995},
+});
+static_assert(static_cast<float>(k_segments[1].end) == k_strike_commit_phase);
+static_assert(static_cast<float>(k_segments.back().end) == k_end_phase);
+
+void set_playhead(auto& state, float phase) noexcept {
+  state.attack_phase = std::clamp(phase, 0.0F, k_end_phase);
+  double start = 0.0;
+  for (auto const& segment : k_segments) {
+    if (state.attack_phase <= static_cast<float>(segment.end) ||
+        segment.phase == CombatTransactionPhase::Recover) {
+      state.phase = segment.phase;
+      float const width = static_cast<float>(segment.end - start);
+      state.phase_progress = std::clamp(
+          (state.attack_phase - static_cast<float>(start)) / width, 0.0F, 1.0F);
+      return;
+    }
+    start = segment.end;
+  }
+}
 
 auto swing_family(CombatAttackFamily family,
                   bool is_melee) noexcept -> CombatAttackFamily {
@@ -52,24 +130,6 @@ auto smooth01(float t) noexcept -> float {
   return t * t * (3.0F - 2.0F * t);
 }
 
-auto all_attack_phase_windows(bool amplified_attack, bool finisher_attack)
-    -> std::array<std::pair<CombatPhase, CombatPhaseWindow>, 6> {
-  return {{
-      {CombatPhase::Advance,
-       attack_phase_window(CombatPhase::Advance, amplified_attack, finisher_attack)},
-      {CombatPhase::WindUp,
-       attack_phase_window(CombatPhase::WindUp, amplified_attack, finisher_attack)},
-      {CombatPhase::Strike,
-       attack_phase_window(CombatPhase::Strike, amplified_attack, finisher_attack)},
-      {CombatPhase::Impact,
-       attack_phase_window(CombatPhase::Impact, amplified_attack, finisher_attack)},
-      {CombatPhase::Recover,
-       attack_phase_window(CombatPhase::Recover, amplified_attack, finisher_attack)},
-      {CombatPhase::Reposition,
-       attack_phase_window(CombatPhase::Reposition, amplified_attack, finisher_attack)},
-  }};
-}
-
 auto eased_combat_phase_progress(CombatPhase phase, float progress) noexcept -> float {
   float const t = std::clamp(progress, 0.0F, 1.0F);
   switch (phase) {
@@ -90,56 +150,17 @@ auto eased_combat_phase_progress(CombatPhase phase, float progress) noexcept -> 
   return t;
 }
 
-auto attack_lane_profile_for_request(const CombatLaneProfile& requested_lane,
-                                     SoldierCombatLane fallback_lane,
-                                     const CombatRawInputs& raw) noexcept
-    -> std::optional<CombatLaneProfile> {
-  if (!lane_blocks_attack_request(requested_lane.lane)) {
-    return requested_lane;
+auto attack_lane(const CombatLaneProfile& requested,
+                 SoldierCombatLane fallback,
+                 const CombatRawInputs& raw) noexcept -> CombatLaneProfile {
+  if (!lane_blocks_attack_request(requested.lane)) {
+    return requested;
   }
-  if (lane_uses_attack_pose(fallback_lane)) {
-    return profile_with_lane(requested_lane, fallback_lane);
+  if (!lane_uses_attack_pose(fallback)) {
+    fallback = default_attack_lane_for_request(
+        requested.lane, raw.is_mounted, raw.attack_family);
   }
-  return profile_with_lane(requested_lane,
-                           default_attack_lane_for_request(
-                               requested_lane.lane, raw.is_mounted, raw.attack_family));
-}
-
-auto transaction_phase_from_attack_phase(float attack_phase) noexcept
-    -> CombatTransactionPhase {
-  if (attack_phase <= 0.14F) {
-    return CombatTransactionPhase::Enter;
-  }
-  if (attack_phase <= 0.34F) {
-    return CombatTransactionPhase::Anticipation;
-  }
-  if (attack_phase <= 0.52F) {
-    return CombatTransactionPhase::Strike;
-  }
-  if (attack_phase <= 0.74F) {
-    return CombatTransactionPhase::FollowThrough;
-  }
-  return CombatTransactionPhase::Recover;
-}
-
-auto transaction_phase_progress_from_attack_phase(
-    float attack_phase, CombatTransactionPhase phase) noexcept -> float {
-  switch (phase) {
-  case CombatTransactionPhase::Enter:
-    return std::clamp(attack_phase / 0.14F, 0.0F, 1.0F);
-  case CombatTransactionPhase::Anticipation:
-    return std::clamp((attack_phase - 0.14F) / 0.20F, 0.0F, 1.0F);
-  case CombatTransactionPhase::Strike:
-    return std::clamp((attack_phase - 0.34F) / 0.18F, 0.0F, 1.0F);
-  case CombatTransactionPhase::FollowThrough:
-    return std::clamp((attack_phase - 0.52F) / 0.22F, 0.0F, 1.0F);
-  case CombatTransactionPhase::Recover:
-    return std::clamp((attack_phase - 0.74F) / 0.255F, 0.0F, 1.0F);
-  case CombatTransactionPhase::ExitBlend:
-  case CombatTransactionPhase::None:
-    break;
-  }
-  return 0.0F;
+  return profile_with_lane(requested, fallback);
 }
 
 auto raw_attack_phase_hint(const CombatRawInputs& raw,
@@ -149,7 +170,7 @@ auto raw_attack_phase_hint(const CombatRawInputs& raw,
   }
 
   if (raw.has_authored_action_phase) {
-    return std::clamp(raw.authored_action_phase, 0.0F, 0.995F);
+    return std::clamp(raw.authored_action_phase, 0.0F, k_end_phase);
   }
 
   if (raw.combat_phase != CombatPhase::Idle) {
@@ -161,7 +182,7 @@ auto raw_attack_phase_hint(const CombatRawInputs& raw,
 
     constexpr float k_visual_cadence_scale = 0.65F;
     return std::clamp(
-        authored_phase + lane.phase_bias * k_visual_cadence_scale, 0.0F, 0.995F);
+        authored_phase + lane.phase_bias * k_visual_cadence_scale, 0.0F, k_end_phase);
   }
 
   float const attack_offset = raw.has_attack_offset ? raw.attack_offset : 0.0F;
@@ -169,7 +190,6 @@ auto raw_attack_phase_hint(const CombatRawInputs& raw,
 }
 
 auto attack_cycle_entry_phase(const CombatLaneProfile& lane) noexcept -> float {
-
   return std::clamp(0.045F + lane.phase_bias * 0.30F, 0.0F, 0.13F);
 }
 
@@ -190,38 +210,24 @@ auto interrupt_reason_for_exit_policy(CombatExitPolicy policy) noexcept
   return CombatInterruptReason::None;
 }
 
-void begin_transaction(CombatPersistentState& state,
-                       const CombatRawInputs& raw,
+auto begin_transaction(const CombatRawInputs& raw,
                        const CombatLaneProfile& lane,
                        const CombatTimingConfig& config,
                        std::uint32_t transaction_id,
-                       float raw_phase_hint) noexcept {
+                       float phase) noexcept -> CombatPersistentState {
+  CombatPersistentState state{};
   state.active = true;
-  state.strike_committed = false;
-  state.aborting = false;
-  state.aborted_phase = -1.0F;
-  state.aborted_at = -1.0F;
-  state.aborted_target_id = 0U;
-  state.aborted_is_melee = false;
   state.is_melee = raw.is_melee;
   state.is_mounted = raw.is_mounted;
   state.is_casting = raw.is_casting;
   state.finisher_attack = raw.finisher_attack;
   state.amplified_attack = raw.amplified_attack;
   state.locked_lane = lane.lane;
-  state.queued_next = {};
-  state.phase = transaction_phase_from_attack_phase(raw_phase_hint);
-  state.exit_policy = CombatExitPolicy::None;
-  state.interruption_reason = CombatInterruptReason::None;
-  state.attack_phase = std::clamp(raw_phase_hint, 0.0F, 0.995F);
-  state.phase_progress =
-      transaction_phase_progress_from_attack_phase(state.attack_phase, state.phase);
+  set_playhead(state, phase);
   state.last_sample_time = raw.sample_time;
   state.phase_start_time = raw.sample_time;
   state.transaction_start_time = raw.sample_time;
-  state.terminal_pose_start_time = -1.0F;
   state.minimum_hold_until = raw.sample_time + config.minimum_hold_duration;
-  state.exit_blend_progress = 0.0F;
   state.attack_emphasis =
       lane.emphasis_scale *
       (raw.finisher_attack ? 1.30F : (raw.amplified_attack ? 1.12F : 1.0F));
@@ -235,29 +241,38 @@ void begin_transaction(CombatPersistentState& state,
   state.transaction_id = transaction_id;
   state.source_target_id = raw.attack_target_id;
   state.locked_family = raw.attack_family;
+  return state;
+}
+
+auto start_requested_attack(const CombatPersistentState& idle,
+                            const CombatRawInputs& raw,
+                            const CombatLaneProfile& lane,
+                            const CombatTimingConfig& config,
+                            const CombatPersistentState& previous) noexcept
+    -> CombatPersistentState {
+  auto const startup = attack_lane(lane, previous.locked_lane, raw);
+  float const hint = raw_attack_phase_hint(raw, startup);
+  if (idle.interruption_reason == CombatInterruptReason::HitReaction &&
+      hint >= k_late_join_after_hit_phase) {
+    return idle;
+  }
+  return begin_transaction(raw,
+                           startup,
+                           config,
+                           previous.transaction_id + 1U,
+                           resume_phase_after_abort(idle, raw, hint));
 }
 
 void queue_followup_attack(CombatPersistentState& state,
                            const CombatRawInputs& raw,
                            const CombatLaneProfile& lane) noexcept {
-  std::optional<CombatLaneProfile> queued_lane;
-  if (lane_uses_attack_pose(lane.lane)) {
-    queued_lane = lane;
-  } else if (lane_uses_attack_pose(state.locked_lane)) {
-    queued_lane = profile_with_lane(lane, state.locked_lane);
-  } else if (lane_blocks_attack_request(lane.lane)) {
-    queued_lane = profile_with_lane(
-        lane,
-        default_attack_lane_for_request(lane.lane, raw.is_mounted, raw.attack_family));
+  // A queued swing may reuse a locked lane even without a new lane request.
+  auto const queued = lane.lane == SoldierCombatLane::None
+                          ? state.locked_lane
+                          : attack_lane(lane, state.locked_lane, raw).lane;
+  if (lane_uses_attack_pose(queued)) {
+    state.queued_next = {true, raw.attack_target_id, raw.attack_family, queued};
   }
-  if (!queued_lane.has_value()) {
-    return;
-  }
-
-  state.queued_next.pending = true;
-  state.queued_next.target_id = raw.attack_target_id;
-  state.queued_next.family = raw.attack_family;
-  state.queued_next.lane = queued_lane->lane;
 }
 
 auto queued_followup_valid(const CombatQueuedAttack& queued,
@@ -280,62 +295,278 @@ auto queued_followup_valid(const CombatQueuedAttack& queued,
   return raw.attack_target_id == queued.target_id && raw.attack_target_alive;
 }
 
-auto build_resolved_state(const CombatPersistentState& persistent,
+auto build_resolved_state(const CombatPersistentState& state,
                           const CombatRawInputs& raw,
                           const CombatLaneProfile& lane) noexcept
     -> CombatResolvedState {
   CombatResolvedState resolved{};
-  SoldierCombatLane const resolved_lane =
-      persistent.active ? persistent.locked_lane : lane.lane;
-  resolved.authoritative = persistent.active || raw.attack_requested ||
-                           raw.is_hit_reacting || raw.is_dying || raw.is_dead;
-  resolved.active = persistent.active && lane_uses_attack_pose(resolved_lane);
-  resolved.prioritize_action_over_locomotion =
-      resolved.active && persistent.phase != CombatTransactionPhase::ExitBlend;
-  resolved.is_melee = persistent.active ? persistent.is_melee : raw.is_melee;
-  resolved.is_mounted = persistent.active ? persistent.is_mounted : raw.is_mounted;
-  resolved.is_casting = persistent.active ? persistent.is_casting : raw.is_casting;
-  resolved.finisher_attack =
-      persistent.active ? persistent.finisher_attack : raw.finisher_attack;
-  resolved.amplified_attack =
-      persistent.active ? persistent.amplified_attack : raw.amplified_attack;
-  resolved.phase = persistent.active ? persistent.phase : CombatTransactionPhase::None;
-  resolved.exit_policy =
-      persistent.active ? persistent.exit_policy : CombatExitPolicy::None;
-  resolved.interruption_reason = persistent.interruption_reason;
-  resolved.lane = resolved_lane;
-  resolved.attack_phase = persistent.active ? persistent.attack_phase : 0.0F;
-  resolved.phase_progress = persistent.active ? persistent.phase_progress : 0.0F;
-  resolved.exit_blend_progress =
-      persistent.active ? persistent.exit_blend_progress : 0.0F;
-  resolved.attack_emphasis =
-      persistent.active ? persistent.attack_emphasis : lane.emphasis_scale;
-  resolved.attack_variant =
-      persistent.active ? persistent.locked_variant : raw.attack_variant;
-  resolved.transaction_id = persistent.transaction_id;
-  resolved.source_target_id =
-      persistent.active ? persistent.source_target_id : raw.attack_target_id;
-  resolved.attack_family =
-      persistent.active ? persistent.locked_family : raw.attack_family;
+  resolved.interruption_reason = state.interruption_reason;
+  resolved.transaction_id = state.transaction_id;
+  if (state.active) {
+    resolved.authoritative = true;
+    resolved.active = lane_uses_attack_pose(state.locked_lane);
+    resolved.prioritize_action_over_locomotion =
+        resolved.active && state.phase != CombatTransactionPhase::ExitBlend;
+    resolved.is_melee = state.is_melee;
+    resolved.is_mounted = state.is_mounted;
+    resolved.is_casting = state.is_casting;
+    resolved.finisher_attack = state.finisher_attack;
+    resolved.amplified_attack = state.amplified_attack;
+    resolved.phase = state.phase;
+    resolved.exit_policy = state.exit_policy;
+    resolved.lane = state.locked_lane;
+    resolved.attack_phase = state.attack_phase;
+    resolved.phase_progress = state.phase_progress;
+    resolved.exit_blend_progress = state.exit_blend_progress;
+    resolved.attack_emphasis = state.attack_emphasis;
+    resolved.attack_variant = state.locked_variant;
+    resolved.source_target_id = state.source_target_id;
+    resolved.attack_family = state.locked_family;
+  } else {
+    resolved.authoritative =
+        raw.attack_requested || raw.is_hit_reacting || raw.is_dying || raw.is_dead;
+    resolved.is_melee = raw.is_melee;
+    resolved.is_mounted = raw.is_mounted;
+    resolved.is_casting = raw.is_casting;
+    resolved.finisher_attack = raw.finisher_attack;
+    resolved.amplified_attack = raw.amplified_attack;
+    resolved.lane = lane.lane;
+    resolved.attack_emphasis = lane.emphasis_scale;
+    resolved.attack_variant = raw.attack_variant;
+    resolved.source_target_id = raw.attack_target_id;
+    resolved.attack_family = raw.attack_family;
+  }
 
   if (raw.has_authored_action_phase) {
     resolved.authoritative = true;
     resolved.active = true;
     resolved.prioritize_action_over_locomotion = true;
-    resolved.attack_phase = std::clamp(raw.authored_action_phase, 0.0F, 0.995F);
-    resolved.phase = transaction_phase_from_attack_phase(resolved.attack_phase);
-    resolved.phase_progress = transaction_phase_progress_from_attack_phase(
-        resolved.attack_phase, resolved.phase);
-
-    resolved.exit_blend_progress = resolved.phase == CombatTransactionPhase::ExitBlend
-                                       ? resolved.phase_progress
-                                       : 0.0F;
+    set_playhead(resolved, raw.authored_action_phase);
+    resolved.exit_blend_progress = 0.0F;
     resolved.is_melee = raw.is_melee;
     resolved.attack_family = raw.attack_family;
     resolved.finisher_attack = raw.finisher_attack;
     resolved.attack_variant = raw.attack_variant;
   }
   return resolved;
+}
+
+auto viable_attack(const CombatRawInputs& raw) noexcept -> bool {
+  return raw.attack_requested && !raw.is_healing && !raw.is_constructing &&
+         (raw.attack_target_id == 0U || raw.attack_target_alive);
+}
+
+auto target_died(const CombatPersistentState& state,
+                 const CombatRawInputs& raw) noexcept -> bool {
+  return state.source_target_id != 0U && !raw.attack_target_alive &&
+         (raw.attack_target_id == 0U || raw.attack_target_id == state.source_target_id);
+}
+
+auto retarget_required(CombatPersistentState& state,
+                       const CombatRawInputs& raw) noexcept -> bool {
+  bool const viable = viable_attack(raw);
+  if (viable && state.is_melee != raw.is_melee) {
+    return true;
+  }
+
+  // A change during wind-up can reuse this transaction. Retarget before
+  // comparing families, so even a queued weapon change sees the new target.
+  if (state.source_target_id != 0U && raw.attack_target_id != 0U &&
+      state.source_target_id != raw.attack_target_id) {
+    if (!viable || state.strike_committed ||
+        state.exit_policy != CombatExitPolicy::None ||
+        state.attack_phase >= k_strike_commit_phase) {
+      return true;
+    }
+    state.source_target_id = raw.attack_target_id;
+  }
+
+  auto const locked = swing_family(state.locked_family, state.is_melee);
+  auto const requested = swing_family(raw.attack_family, raw.is_melee);
+  return locked != CombatAttackFamily::None && requested != CombatAttackFamily::None &&
+         locked != requested;
+}
+
+auto active_phase_hint(const CombatPersistentState& state,
+                       const CombatRawInputs& raw,
+                       const CombatLaneProfile& lane) noexcept -> float {
+  if (!state.presentation_driven_followup) {
+    return raw_attack_phase_hint(raw, lane);
+  }
+  float const elapsed = raw.sample_time - state.transaction_start_time;
+  return std::clamp(attack_cycle_entry_phase(lane) +
+                        elapsed / k_max_continuous_visual_cycle_seconds,
+                    0.0F,
+                    k_end_phase);
+}
+
+auto cycle_expired(const CombatPersistentState& state,
+                   const CombatTimingConfig& config,
+                   float sample_time,
+                   float hint) noexcept -> bool {
+  if (state.phase == CombatTransactionPhase::ExitBlend ||
+      state.attack_phase < k_terminal_pose_phase) {
+    return false;
+  }
+  float const elapsed = sample_time - state.transaction_start_time;
+  return hint + config.new_transaction_reset_threshold < state.attack_phase ||
+         elapsed >= k_max_continuous_visual_cycle_seconds ||
+         (state.terminal_pose_start_time >= 0.0F &&
+          sample_time - state.terminal_pose_start_time >= k_max_terminal_pose_seconds);
+}
+
+void advance_swing(CombatPersistentState& state, float hint, float dt) noexcept {
+  float const catch_up =
+      k_visual_catch_up_speed * dt / k_max_continuous_visual_cycle_seconds;
+  float const wanted = std::max(state.attack_phase, hint);
+  set_playhead(state, std::min(wanted, state.attack_phase + catch_up));
+  if (state.attack_phase < k_terminal_pose_phase) {
+    state.terminal_pose_start_time = -1.0F;
+  } else if (state.terminal_pose_start_time < 0.0F) {
+    state.terminal_pose_start_time = state.last_sample_time;
+  }
+  state.exit_blend_progress = 0.0F;
+}
+
+auto exit_policy(const CombatPersistentState& state,
+                 const CombatRawInputs& raw,
+                 bool retarget) noexcept -> CombatExitPolicy {
+  if (retarget) {
+    return CombatExitPolicy::Retarget;
+  }
+  if (target_died(state, raw)) {
+    return CombatExitPolicy::TargetDied;
+  }
+  if (!viable_attack(raw) && raw.locomotion != MovementState::Idle) {
+    return CombatExitPolicy::ChaseResumes;
+  }
+  return CombatExitPolicy::NormalComplete;
+}
+
+void recover_swing(CombatPersistentState& state, float duration, float dt) noexcept {
+  float const phase_step = (dt / std::max(0.05F, duration)) * 0.40F;
+  float const catch_up = std::max(0.0F, k_recover_entry_phase - state.attack_phase) *
+                         std::min(1.0F, dt / k_recover_catch_up_seconds);
+  state.attack_phase = std::clamp(state.attack_phase + std::max(phase_step, catch_up),
+                                  state.attack_phase,
+                                  k_end_phase);
+  if (state.attack_phase >= k_end_phase) {
+    state.phase = CombatTransactionPhase::ExitBlend;
+    state.phase_progress = 0.0F;
+    state.exit_blend_progress = 0.0F;
+    return;
+  }
+  state.phase = CombatTransactionPhase::Recover;
+  state.phase_progress =
+      std::clamp((state.attack_phase - k_recover_entry_phase) / 0.395F, 0.0F, 1.0F);
+}
+
+// Recovery and blending occupy separate frames. Return true only after the
+// final blend frame has been sampled, even when dt spans both stages.
+auto advance_exit(CombatPersistentState& state,
+                  const CombatTimingConfig& config,
+                  float recover_scale,
+                  float dt) noexcept -> bool {
+  if (!state.strike_committed && state.exit_policy != CombatExitPolicy::TargetDied &&
+      state.attack_phase < k_strike_commit_phase &&
+      state.phase != CombatTransactionPhase::Recover) {
+    state.phase = CombatTransactionPhase::ExitBlend;
+    state.aborting = true;
+  }
+  if (state.attack_phase < k_end_phase &&
+      state.phase != CombatTransactionPhase::ExitBlend) {
+    recover_swing(state, config.recover_duration * recover_scale, dt);
+    return false;
+  }
+
+  state.phase = CombatTransactionPhase::ExitBlend;
+  state.exit_blend_progress = std::clamp(
+      state.exit_blend_progress + (dt / std::max(0.05F, config.exit_blend_duration)),
+      0.0F,
+      1.0F);
+  state.phase_progress = state.exit_blend_progress;
+  return state.exit_blend_progress >= 0.999F;
+}
+
+auto after_exit(const CombatPersistentState& finished,
+                const CombatRawInputs& raw,
+                const CombatLaneProfile& lane,
+                const CombatTimingConfig& config) noexcept -> CombatPersistentState {
+  if (queued_followup_valid(finished.queued_next, raw)) {
+    auto const queued = profile_with_lane(lane, finished.queued_next.lane);
+    auto next = begin_transaction(raw,
+                                  queued,
+                                  config,
+                                  finished.transaction_id + 1U,
+                                  attack_cycle_entry_phase(queued));
+    next.presentation_driven_followup = true;
+    return next;
+  }
+
+  CombatPersistentState idle{};
+  idle.transaction_id = finished.transaction_id;
+  idle.interruption_reason = interrupt_reason_for_exit_policy(finished.exit_policy);
+  idle.locked_lane = finished.locked_lane;
+  if (finished.aborting) {
+    idle.aborted_phase = finished.attack_phase;
+    idle.aborted_at = raw.sample_time;
+    idle.aborted_target_id = finished.source_target_id;
+    idle.aborted_is_melee = finished.is_melee;
+  }
+  if (viable_attack(raw) && !target_died(finished, raw)) {
+    return start_requested_attack(idle, raw, lane, config, finished);
+  }
+  return idle;
+}
+
+auto advance_transaction(CombatPersistentState& state,
+                         const CombatRawInputs& raw,
+                         const CombatLaneProfile& lane,
+                         const CombatTimingConfig& config) noexcept -> bool {
+  if (raw.has_authored_action_phase) {
+    // The fallback clock must stop as soon as the timeline is available.
+    state.presentation_driven_followup = false;
+    set_playhead(state, raw.authored_action_phase);
+  }
+
+  auto const active_lane = profile_with_lane(lane, state.locked_lane);
+  float const hint = active_phase_hint(state, raw, active_lane);
+  float const dt = std::max(0.0F, raw.sample_time - state.last_sample_time);
+  bool const retarget = retarget_required(state, raw);
+  bool const followup = retarget || cycle_expired(state, config, raw.sample_time, hint);
+  bool const viable = viable_attack(raw);
+  bool const continuing = viable && !followup;
+  if (viable && followup) {
+    queue_followup_attack(state, raw, lane);
+  }
+
+  state.last_sample_time = raw.sample_time;
+  if (raw.combat_phase == CombatPhase::Strike ||
+      raw.combat_phase == CombatPhase::Impact ||
+      raw.combat_phase == CombatPhase::Recover ||
+      state.attack_phase >= k_strike_commit_phase) {
+    state.strike_committed = true;
+  }
+
+  bool const resuming = continuing && state.exit_policy != CombatExitPolicy::None &&
+                        state.phase == CombatTransactionPhase::ExitBlend &&
+                        !state.strike_committed &&
+                        state.attack_phase < k_strike_commit_phase;
+  if (resuming) {
+    state.exit_policy = CombatExitPolicy::None;
+    state.aborting = false;
+  }
+  if (continuing && (resuming || !state.queued_next.pending) &&
+      state.exit_policy == CombatExitPolicy::None) {
+    advance_swing(state, hint, dt);
+    return false;
+  }
+
+  if (state.exit_policy == CombatExitPolicy::None &&
+      raw.sample_time >= state.minimum_hold_until) {
+    state.exit_policy = exit_policy(state, raw, retarget);
+  }
+  return advance_exit(state, config, active_lane.recover_scale, dt);
 }
 
 } // namespace
@@ -348,65 +579,25 @@ auto default_combat_timing_config() noexcept -> const CombatTimingConfig& {
 auto attack_phase_window(CombatPhase phase,
                          bool amplified_attack,
                          bool finisher_attack) noexcept -> CombatPhaseWindow {
-  if (amplified_attack) {
-    switch (phase) {
-    case CombatPhase::Advance:
-      return finisher_attack ? CombatPhaseWindow{0.00F, 0.14F, 0.95F}
-                             : CombatPhaseWindow{0.00F, 0.10F, 0.95F};
-    case CombatPhase::WindUp:
-      return finisher_attack ? CombatPhaseWindow{0.14F, 0.46F, 0.82F}
-                             : CombatPhaseWindow{0.10F, 0.38F, 0.80F};
-    case CombatPhase::Strike:
-      return finisher_attack ? CombatPhaseWindow{0.46F, 0.68F, 0.22F}
-                             : CombatPhaseWindow{0.38F, 0.58F, 0.26F};
-    case CombatPhase::Impact:
-      return finisher_attack ? CombatPhaseWindow{0.68F, 0.78F, 0.16F}
-                             : CombatPhaseWindow{0.58F, 0.68F, 0.16F};
-    case CombatPhase::Recover:
-      return finisher_attack ? CombatPhaseWindow{0.78F, 0.94F, 0.88F}
-                             : CombatPhaseWindow{0.68F, 0.90F, 0.85F};
-    case CombatPhase::Reposition:
-      return finisher_attack ? CombatPhaseWindow{0.94F, 0.995F, 0.70F}
-                             : CombatPhaseWindow{0.90F, 0.995F, 0.70F};
-    case CombatPhase::Idle:
-    default:
-      break;
-    }
+  auto const& track = timeline(amplified_attack, finisher_attack);
+  auto const id = static_cast<std::size_t>(phase);
+  if (id == 0 || id > track.size()) {
+    return {};
   }
-
-  switch (phase) {
-  case CombatPhase::Advance:
-    return {0.00F, 0.14F, 0.90F};
-  case CombatPhase::WindUp:
-    return {0.14F, 0.34F, 0.75F};
-  case CombatPhase::Strike:
-    return {0.34F, 0.52F, 0.25F};
-  case CombatPhase::Impact:
-    return {0.52F, 0.60F, 0.15F};
-  case CombatPhase::Recover:
-    return {0.60F, 0.86F, 0.80F};
-  case CombatPhase::Reposition:
-    return {0.86F, 0.995F, 0.70F};
-  case CombatPhase::Idle:
-  default:
-    break;
-  }
-
-  return {};
+  return window_at(track, id - 1);
 }
 
 auto scrubbed_combat_phase_from_attack_phase(float attack_phase,
                                              bool amplified_attack,
                                              bool finisher_attack) noexcept
     -> ScrubbedCombatPhase {
-  float const clamped_phase = std::clamp(attack_phase, 0.0F, 0.995F);
-  for (const auto& [phase, window] :
-       all_attack_phase_windows(amplified_attack, finisher_attack)) {
-    if (clamped_phase <= window.end || phase == CombatPhase::Reposition) {
-      float const span = std::max(window.end - window.start, 1.0e-4F);
-      float const progress =
-          std::clamp((clamped_phase - window.start) / span, 0.0F, 1.0F);
-      return {phase, progress};
+  auto const& track = timeline(amplified_attack, finisher_attack);
+  float const t = std::clamp(attack_phase, 0.0F, k_end_phase);
+  for (std::size_t i = 0; i < track.size(); ++i) {
+    auto const window = window_at(track, i);
+    if (t <= window.end || i + 1 == track.size()) {
+      float const progress = (t - window.start) / (window.end - window.start);
+      return {static_cast<CombatPhase>(i + 1), std::clamp(progress, 0.0F, 1.0F)};
     }
   }
   return {};
@@ -417,272 +608,32 @@ auto resolve_combat_transaction_state(const CombatPersistentState& previous,
                                       const CombatLaneProfile& lane,
                                       const CombatTimingConfig& config) noexcept
     -> CombatStateResolution {
-  CombatStateResolution resolution{};
-  resolution.persistent = previous;
-  std::optional<CombatPersistentState> resolved_override;
+  if (raw.is_dying || raw.is_dead || raw.is_hit_reacting) {
+    CombatPersistentState interrupted{};
+    interrupted.interruption_reason = raw.is_dying || raw.is_dead
+                                          ? CombatInterruptReason::Death
+                                          : CombatInterruptReason::HitReaction;
+    return {interrupted, build_resolved_state(interrupted, raw, lane)};
+  }
 
+  CombatPersistentState next = previous;
   if (raw.sample_time < previous.last_sample_time) {
-    resolution.persistent = {};
-    resolution.persistent.interruption_reason = CombatInterruptReason::Invalidated;
-  }
-
-  CombatPersistentState& next = resolution.persistent;
-
-  if (raw.has_authored_action_phase && next.active) {
-    // Once the timeline is available the fallback clock must stop advancing.
-    // Otherwise persistence can be several frames ahead of the visible pose.
-    next.presentation_driven_followup = false;
-    next.attack_phase = std::clamp(raw.authored_action_phase, 0.0F, 0.995F);
-    next.phase = transaction_phase_from_attack_phase(next.attack_phase);
-    next.phase_progress =
-        transaction_phase_progress_from_attack_phase(next.attack_phase, next.phase);
-  }
-
-  if (raw.is_dying || raw.is_dead) {
     next = {};
-    next.interruption_reason = CombatInterruptReason::Death;
-    resolution.resolved = build_resolved_state(next, raw, lane);
-    resolution.resolved.authoritative = true;
-    return resolution;
+    next.interruption_reason = CombatInterruptReason::Invalidated;
   }
-  if (raw.is_hit_reacting) {
-    next = {};
-    next.interruption_reason = CombatInterruptReason::HitReaction;
-    resolution.resolved = build_resolved_state(next, raw, lane);
-    resolution.resolved.authoritative = true;
-    return resolution;
-  }
-
-  bool const request_attack =
-      raw.attack_requested && !raw.is_healing && !raw.is_constructing;
-  bool const request_attack_viable =
-      request_attack && (raw.attack_target_id == 0U || raw.attack_target_alive);
-
-  CombatLaneProfile const active_lane =
-      next.active ? profile_with_lane(lane, next.locked_lane) : lane;
-  auto const startup_attack_lane =
-      attack_lane_profile_for_request(lane, previous.locked_lane, raw);
-  float const current_lane_phase_hint = raw_attack_phase_hint(raw, lane);
-  float const active_lane_phase_hint =
-      next.active && next.presentation_driven_followup
-          ? std::clamp(attack_cycle_entry_phase(active_lane) +
-                           (raw.sample_time - next.transaction_start_time) / 0.95F,
-                       0.0F,
-                       0.995F)
-          : (next.active ? raw_attack_phase_hint(raw, active_lane)
-                         : current_lane_phase_hint);
-
-  if (!request_attack_viable) {
+  bool const viable = viable_attack(raw);
+  if (!viable) {
     next.queued_next = {};
   }
 
-  if (!next.active) {
-    bool const late_join_after_hit =
-        next.interruption_reason == CombatInterruptReason::HitReaction &&
-        startup_attack_lane.has_value() &&
-        raw_attack_phase_hint(raw, *startup_attack_lane) >= k_late_join_after_hit_phase;
-    if (request_attack_viable && startup_attack_lane.has_value() &&
-        !late_join_after_hit) {
-      begin_transaction(
-          next,
-          raw,
-          *startup_attack_lane,
-          config,
-          previous.transaction_id + 1U,
-          resume_phase_after_abort(
-              next, raw, raw_attack_phase_hint(raw, *startup_attack_lane)));
-    }
-    resolution.resolved = build_resolved_state(next, raw, lane);
-    return resolution;
+  if (!next.active && viable) {
+    next = start_requested_attack(next, raw, lane, config, previous);
+  } else if (next.active && advance_transaction(next, raw, lane, config)) {
+    // Present the last frame of the outgoing swing while persisting the
+    // successor for the next sample. They may have different targets.
+    return {after_exit(next, raw, lane, config), build_resolved_state(next, raw, lane)};
   }
-
-  float const delta_time = std::max(0.0F, raw.sample_time - next.last_sample_time);
-  bool const mode_changed = request_attack_viable && next.is_melee != raw.is_melee;
-  bool const retarget_in_wind_up =
-      request_attack_viable && !mode_changed && !next.strike_committed &&
-      next.exit_policy == CombatExitPolicy::None && next.source_target_id > 0U &&
-      raw.attack_target_id > 0U && next.source_target_id != raw.attack_target_id &&
-      next.attack_phase < k_strike_commit_phase;
-  if (retarget_in_wind_up) {
-    next.source_target_id = raw.attack_target_id;
-  }
-  bool const same_target = next.source_target_id == 0U || raw.attack_target_id == 0U ||
-                           next.source_target_id == raw.attack_target_id;
-  bool const target_changed = next.source_target_id > 0U && raw.attack_target_id > 0U &&
-                              next.source_target_id != raw.attack_target_id;
-  bool const target_died =
-      next.source_target_id > 0U && !raw.attack_target_alive &&
-      (raw.attack_target_id == 0U || raw.attack_target_id == next.source_target_id);
-  CombatAttackFamily const locked_family =
-      swing_family(next.locked_family, next.is_melee);
-  CombatAttackFamily const requested_family =
-      swing_family(raw.attack_family, raw.is_melee);
-  bool const family_changed =
-      mode_changed || (locked_family != CombatAttackFamily::None &&
-                       requested_family != CombatAttackFamily::None &&
-                       locked_family != requested_family);
-  constexpr float k_max_continuous_visual_cycle_seconds = 0.95F;
-  constexpr float k_max_terminal_pose_seconds = 0.10F;
-  bool const terminal_pose_expired =
-      next.attack_phase >= 0.92F && next.terminal_pose_start_time >= 0.0F &&
-      raw.sample_time - next.terminal_pose_start_time >= k_max_terminal_pose_seconds;
-  bool const visual_cycle_expired =
-      next.attack_phase >= 0.92F && raw.sample_time - next.transaction_start_time >=
-                                        k_max_continuous_visual_cycle_seconds;
-  bool const cycle_restart =
-      request_attack_viable && next.phase != CombatTransactionPhase::ExitBlend &&
-      next.attack_phase >= 0.92F &&
-      (active_lane_phase_hint + config.new_transaction_reset_threshold <
-           next.attack_phase ||
-       visual_cycle_expired || terminal_pose_expired) &&
-      same_target && !family_changed;
-  bool const queued_followup_requested =
-      request_attack_viable && (cycle_restart || target_changed || family_changed);
-  bool const continue_current_transaction = request_attack_viable && same_target &&
-                                            !target_changed && !family_changed &&
-                                            !cycle_restart && !next.queued_next.pending;
-
-  if (queued_followup_requested) {
-    queue_followup_attack(next, raw, lane);
-  }
-
-  next.last_sample_time = raw.sample_time;
-  if (raw.combat_phase == CombatPhase::Strike ||
-      raw.combat_phase == CombatPhase::Impact ||
-      raw.combat_phase == CombatPhase::Recover ||
-      next.attack_phase >= k_strike_commit_phase) {
-    next.strike_committed = true;
-  }
-
-  bool const hold_attack_lifetime = raw.sample_time < next.minimum_hold_until;
-  bool const resume_aborted_swing =
-      request_attack_viable && same_target && !target_changed && !family_changed &&
-      next.exit_policy != CombatExitPolicy::None &&
-      next.phase == CombatTransactionPhase::ExitBlend && !next.strike_committed &&
-      next.attack_phase < k_strike_commit_phase;
-  if (resume_aborted_swing) {
-    next.exit_policy = CombatExitPolicy::None;
-    next.exit_blend_progress = 0.0F;
-    next.aborting = false;
-  }
-  if ((continue_current_transaction || resume_aborted_swing) &&
-      next.exit_policy == CombatExitPolicy::None) {
-    float const catch_up_limit =
-        k_visual_catch_up_speed * delta_time / k_max_continuous_visual_cycle_seconds;
-    float const wanted = std::max(next.attack_phase, active_lane_phase_hint);
-    next.attack_phase = std::clamp(std::min(wanted, next.attack_phase + catch_up_limit),
-                                   next.attack_phase,
-                                   0.995F);
-    next.phase = transaction_phase_from_attack_phase(next.attack_phase);
-    next.phase_progress =
-        transaction_phase_progress_from_attack_phase(next.attack_phase, next.phase);
-    if (next.attack_phase >= 0.92F && next.terminal_pose_start_time < 0.0F) {
-      next.terminal_pose_start_time = raw.sample_time;
-    } else if (next.attack_phase < 0.92F) {
-      next.terminal_pose_start_time = -1.0F;
-    }
-    next.exit_blend_progress = 0.0F;
-  } else {
-    if (next.exit_policy == CombatExitPolicy::None && !hold_attack_lifetime) {
-      if (target_changed) {
-        next.exit_policy = CombatExitPolicy::Retarget;
-      } else if (family_changed) {
-        next.exit_policy = CombatExitPolicy::Retarget;
-      } else if (target_died) {
-        next.exit_policy = CombatExitPolicy::TargetDied;
-      } else if (!request_attack_viable && raw.locomotion != MovementState::Idle) {
-        next.exit_policy = CombatExitPolicy::ChaseResumes;
-      } else {
-        next.exit_policy = CombatExitPolicy::NormalComplete;
-      }
-    }
-
-    bool const aborted_before_strike =
-        !next.strike_committed && next.exit_policy != CombatExitPolicy::TargetDied &&
-        next.attack_phase < k_strike_commit_phase &&
-        next.phase != CombatTransactionPhase::Recover;
-    if (aborted_before_strike) {
-      next.phase = CombatTransactionPhase::ExitBlend;
-      next.aborting = true;
-    }
-    if (next.attack_phase < 0.995F && next.phase != CombatTransactionPhase::ExitBlend) {
-      float const recover_duration =
-          std::max(0.05F, config.recover_duration * active_lane.recover_scale);
-      float const phase_step = (delta_time / recover_duration) * 0.40F;
-      float const catch_up =
-          next.attack_phase < k_recover_entry_phase
-              ? (k_recover_entry_phase - next.attack_phase) *
-                    std::min(1.0F, delta_time / k_recover_catch_up_seconds)
-              : 0.0F;
-      next.attack_phase = std::clamp(next.attack_phase + std::max(phase_step, catch_up),
-                                     next.attack_phase,
-                                     0.995F);
-      next.phase = CombatTransactionPhase::Recover;
-      next.phase_progress =
-          std::clamp((next.attack_phase - k_recover_entry_phase) / 0.395F, 0.0F, 1.0F);
-      if (next.attack_phase >= 0.995F) {
-        next.phase = CombatTransactionPhase::ExitBlend;
-        next.phase_progress = 0.0F;
-        next.exit_blend_progress = 0.0F;
-      }
-    } else {
-      next.phase = CombatTransactionPhase::ExitBlend;
-      next.phase_progress = next.exit_blend_progress;
-      next.exit_blend_progress =
-          std::clamp(next.exit_blend_progress +
-                         (delta_time / std::max(0.05F, config.exit_blend_duration)),
-                     0.0F,
-                     1.0F);
-      next.phase_progress = next.exit_blend_progress;
-      if (next.exit_blend_progress >= 0.999F) {
-        resolved_override = next;
-        CombatInterruptReason const reason =
-            interrupt_reason_for_exit_policy(next.exit_policy);
-        std::uint32_t const transaction_id = next.transaction_id;
-        CombatQueuedAttack const queued_next = next.queued_next;
-        SoldierCombatLane const last_attack_lane = next.locked_lane;
-        bool const was_aborted = next.aborting;
-        float const aborted_phase = next.attack_phase;
-        auto const aborted_target = next.source_target_id;
-        bool const aborted_is_melee = next.is_melee;
-        next = {};
-        next.transaction_id = transaction_id;
-        next.interruption_reason = reason;
-        next.locked_lane = last_attack_lane;
-        if (was_aborted) {
-          next.aborted_phase = aborted_phase;
-          next.aborted_at = raw.sample_time;
-          next.aborted_target_id = aborted_target;
-          next.aborted_is_melee = aborted_is_melee;
-        }
-        if (queued_followup_valid(queued_next, raw)) {
-          CombatLaneProfile const queued_lane =
-              profile_with_lane(lane, queued_next.lane);
-          begin_transaction(next,
-                            raw,
-                            queued_lane,
-                            config,
-                            transaction_id + 1U,
-                            attack_cycle_entry_phase(queued_lane));
-          next.presentation_driven_followup = true;
-        } else if (request_attack_viable && !target_died &&
-                   startup_attack_lane.has_value()) {
-          begin_transaction(
-              next,
-              raw,
-              *startup_attack_lane,
-              config,
-              transaction_id + 1U,
-              resume_phase_after_abort(
-                  next, raw, raw_attack_phase_hint(raw, *startup_attack_lane)));
-        }
-      }
-    }
-  }
-
-  resolution.resolved = build_resolved_state(
-      resolved_override.has_value() ? *resolved_override : next, raw, lane);
-  return resolution;
+  return {next, build_resolved_state(next, raw, lane)};
 }
 
 } // namespace Animation

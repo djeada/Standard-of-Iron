@@ -39,7 +39,6 @@ void CommanderFinale::begin(Kind kind,
     end();
     return;
   }
-  m_kind = kind;
   m_elapsed = 0.0F;
   m_handed_back = false;
   m_scale = scale;
@@ -56,6 +55,7 @@ void CommanderFinale::begin(Kind kind,
   m_start_angle = std::hypot(offset.x(), offset.z()) > 1.0e-3F
                       ? std::atan2(offset.x(), offset.z())
                       : 0.0F;
+  m_kind.store(kind, std::memory_order_release);
 }
 
 void CommanderFinale::advance(float real_seconds) {
@@ -66,9 +66,9 @@ void CommanderFinale::advance(float real_seconds) {
 }
 
 void CommanderFinale::end() {
-  m_kind = Kind::None;
   m_elapsed = 0.0F;
   m_handed_back = false;
+  m_kind.store(Kind::None, std::memory_order_release);
 }
 
 auto CommanderFinale::progress() const -> float {
@@ -89,7 +89,7 @@ auto CommanderFinale::pose() const -> CommanderFinalePose {
   float const end_radius =
       std::max(m_start_radius * k_radius_growth, k_minimum_end_radius * m_scale);
   float const radius = std::lerp(m_start_radius, end_radius, t);
-  float const rise = m_kind == Kind::Fallen ? k_fallen_rise : k_standing_rise;
+  float const rise = kind() == Kind::Fallen ? k_fallen_rise : k_standing_rise;
   float const end_height =
       std::max(m_start_height + (rise * m_scale), k_minimum_end_height * m_scale);
   float const height = std::lerp(m_start_height, end_height, t);
@@ -103,25 +103,21 @@ auto CommanderFinale::pose() const -> CommanderFinalePose {
 }
 
 void CommanderEntryDive::begin(const QVector3D& eye, const QVector3D& target) {
-  m_active = true;
   m_elapsed = 0.0F;
   m_eye = eye;
   m_target = target;
 }
 
 void CommanderEntryDive::advance(float real_seconds) {
-  if (!m_active) {
+  if (!active()) {
     return;
   }
   m_elapsed += std::max(real_seconds, 0.0F);
-  if (m_elapsed >= k_duration_seconds) {
-    m_active = false;
-  }
 }
 
 auto CommanderEntryDive::blend(const CommanderFinalePose& chase) const
     -> CommanderFinalePose {
-  if (!m_active) {
+  if (!active()) {
     return chase;
   }
 

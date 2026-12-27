@@ -1,356 +1,162 @@
-#include <QDebug>
-#include <QJsonArray>
-#include <QJsonObject>
-#include <QString>
-#include <qglobal.h>
-#include <qjsonarray.h>
-#include <qjsonobject.h>
-#include <qjsonvalue.h>
-
-#include <algorithm>
-#include <cstddef>
-#include <cstdint>
-#include <vector>
-
 #include "../core/component.h"
-#include "../core/entity.h"
+#include "component_fields.h"
 #include "entity_codec.h"
-#include "serialization.h"
 
 namespace Engine::Core::EntityCodec {
-
 namespace {
 
-void write_building(const Entity* entity, QJsonObject& entity_obj) {
-  if (entity->get_component<BuildingComponent>() != nullptr) {
-    const auto* building = entity->get_component<BuildingComponent>();
-    QJsonObject building_obj;
-    building_obj["original_nation_id"] =
-        Game::Systems::nation_id_to_qstring(building->original_nation_id);
-    if (!building->visual_style.empty()) {
-      building_obj["visual_style"] = QString::fromStdString(building->visual_style);
-    }
-    entity_obj["building"] = building_obj;
+void wall_replacement(FieldWriter field, const WallConstructionSiteComponent& site) {
+  field.json["product_type"] = Game::Units::spawn_typeToQString(site.product_type);
+  if (site.replaced_walls.empty()) {
+    return;
+  }
+  QJsonArray walls;
+  for (const auto id : site.replaced_walls) {
+    walls.append(static_cast<qint64>(id));
+  }
+  field.json["replaced_walls"] = walls;
+  QJsonObject paid;
+  for (const auto type : Game::Systems::k_all_resource_types) {
+    paid[Game::Systems::resource_type_key(type)] = site.paid.get(type);
+  }
+  field.json["paid"] = paid;
+}
+
+void wall_replacement(FieldReader field, WallConstructionSiteComponent& site) {
+  for (const auto id : field.json.value("replaced_walls").toArray()) {
+    site.replaced_walls.push_back(id.toVariant().toULongLong());
+  }
+  const auto paid = field.json.value("paid").toObject();
+  for (const auto type : Game::Systems::k_all_resource_types) {
+    site.paid.set(type, paid[Game::Systems::resource_type_key(type)].toInt());
+  }
+  const auto key = field.json.value("product_type").toString("wall_segment");
+  if (auto product = Game::Units::spawn_typeFromString(key.toStdString())) {
+    site.product_type = *product;
   }
 }
 
-void read_building(Entity* entity, const QJsonObject& json) {
-  if (json.contains("building")) {
-    auto* building = entity->add_component<BuildingComponent>();
-    if (json["building"].isObject()) {
-      const auto building_obj = json["building"].toObject();
-      if (building_obj.contains("original_nation_id")) {
-        const QString nation_str = building_obj["original_nation_id"].toString();
-        Game::Systems::NationID nation_id;
-        if (Game::Systems::try_parse_nation_id(nation_str, nation_id)) {
-          building->original_nation_id = nation_id;
-        }
+void wall_path(FieldWriter field, const WallWalkerComponent& walker) {
+  QJsonArray way;
+  for (const auto& spot : walker.way.spots()) {
+    way.append(QJsonArray{spot.x, spot.y, spot.z, spot.look.x, spot.look.z});
+  }
+  field.json["way"] = way;
+}
+
+void wall_path(FieldReader field, WallWalkerComponent& walker) {
+  for (const auto row : field.json.value("way").toArray()) {
+    const auto spot = row.toArray();
+    const auto at = [&spot](int column) {
+      return static_cast<float>(spot[column].toDouble());
+    };
+    walker.way.add(
+        {.x = at(0), .y = at(1), .z = at(2), .look = {.x = at(3), .z = at(4)}});
+  }
+}
+
+template <typename Archive>
+void structures_fields(Archive archive) {
+  component<BuildingComponent>(archive, "building", [](auto field, auto& building) {
+    if constexpr (decltype(field)::reading) {
+      Game::Systems::NationID nation;
+      const auto saved = field.json.value("original_nation_id");
+      if (!saved.isUndefined() &&
+          Game::Systems::try_parse_nation_id(saved.toString(), nation)) {
+        building.original_nation_id = nation;
       }
-      building->visual_style = building_obj["visual_style"].toString().toStdString();
+    } else {
+      field.json["original_nation_id"] =
+          Game::Systems::nation_id_to_qstring(building.original_nation_id);
     }
-  }
-}
-
-void write_capture(const Entity* entity, QJsonObject& entity_obj) {
-  if (const auto* capture = entity->get_component<CaptureComponent>()) {
-    QJsonObject capture_obj;
-    capture_obj["capturing_player_id"] = capture->capturing_player_id;
-    capture_obj["capture_progress"] = static_cast<double>(capture->capture_progress);
-    capture_obj["required_time"] = static_cast<double>(capture->required_time);
-    capture_obj["is_being_captured"] = capture->is_being_captured;
-    capture_obj["capture_objective"] = capture->capture_objective;
-    entity_obj["capture"] = capture_obj;
-  }
-}
-
-void read_capture(Entity* entity, const QJsonObject& json) {
-  if (json.contains("capture")) {
-    const auto capture_obj = json["capture"].toObject();
-    auto* capture = entity->add_component<CaptureComponent>();
-    capture->capturing_player_id = capture_obj["capturing_player_id"].toInt(-1);
-    capture->capture_progress =
-        static_cast<float>(capture_obj["capture_progress"].toDouble(0.0));
-    capture->required_time = static_cast<float>(capture_obj["required_time"].toDouble(
-        static_cast<double>(Defaults::k_capture_required_time)));
-    capture->is_being_captured = capture_obj["is_being_captured"].toBool(false);
-    capture->capture_objective = capture_obj["capture_objective"].toBool(false);
-  }
-}
-
-void write_assault_wave(const Entity* entity, QJsonObject& entity_obj) {
-  if (const auto* assault_wave = entity->get_component<AssaultWaveComponent>()) {
-    QJsonObject assault_obj;
-    assault_obj["active"] = assault_wave->active;
-    assault_obj["wave_phase"] = assault_wave->wave_phase;
-    assault_obj["has_march_target"] = assault_wave->has_march_target;
-    assault_obj["march_target_x"] = static_cast<double>(assault_wave->march_target_x);
-    assault_obj["march_target_z"] = static_cast<double>(assault_wave->march_target_z);
-    entity_obj["assault_wave"] = assault_obj;
-  }
-}
-
-void read_assault_wave(Entity* entity, const QJsonObject& json) {
-  if (json.contains("assault_wave")) {
-    const auto assault_obj = json["assault_wave"].toObject();
-    auto* assault_wave = entity->add_component<AssaultWaveComponent>();
-    assault_wave->active = assault_obj["active"].toBool(true);
-    assault_wave->wave_phase = assault_obj["wave_phase"].toInt(0);
-    assault_wave->has_march_target = assault_obj["has_march_target"].toBool(false);
-    assault_wave->march_target_x =
-        static_cast<float>(assault_obj["march_target_x"].toDouble(0.0));
-    assault_wave->march_target_z =
-        static_cast<float>(assault_obj["march_target_z"].toDouble(0.0));
-  }
-}
-
-void write_structure_fire(const Entity* entity, QJsonObject& entity_obj) {
-  if (const auto* structure_fire = entity->get_component<StructureFireComponent>()) {
-    QJsonObject structure_fire_obj;
-    structure_fire_obj["ignition_progress"] =
-        static_cast<double>(structure_fire->ignition_progress);
-    structure_fire_obj["ignition_threshold"] =
-        static_cast<double>(structure_fire->ignition_threshold);
-    structure_fire_obj["duration"] = static_cast<double>(structure_fire->duration);
-    structure_fire_obj["remaining_duration"] =
-        static_cast<double>(structure_fire->remaining_duration);
-    structure_fire_obj["ignition_elapsed"] =
-        static_cast<double>(structure_fire->ignition_elapsed);
-    structure_fire_obj["tick_interval"] =
-        static_cast<double>(structure_fire->tick_interval);
-    structure_fire_obj["tick_accumulator"] =
-        static_cast<double>(structure_fire->tick_accumulator);
-    structure_fire_obj["damage_per_tick"] = structure_fire->damage_per_tick;
-    structure_fire_obj["attacker_id"] =
-        static_cast<qint64>(structure_fire->attacker_id);
-    entity_obj["structure_fire"] = structure_fire_obj;
-  }
-}
-
-void read_structure_fire(Entity* entity, const QJsonObject& json) {
-  if (json.contains("structure_fire")) {
-    const auto structure_fire_obj = json["structure_fire"].toObject();
-    auto* structure_fire = entity->add_component<StructureFireComponent>();
-    structure_fire->ignition_progress =
-        static_cast<float>(structure_fire_obj["ignition_progress"].toDouble(
-            structure_fire->ignition_progress));
-    structure_fire->ignition_threshold =
-        static_cast<float>(structure_fire_obj["ignition_threshold"].toDouble(
-            structure_fire->ignition_threshold));
-    structure_fire->duration = static_cast<float>(
-        structure_fire_obj["duration"].toDouble(structure_fire->duration));
-    structure_fire->remaining_duration =
-        static_cast<float>(structure_fire_obj["remaining_duration"].toDouble(
-            structure_fire->remaining_duration));
-    structure_fire->ignition_elapsed =
-        static_cast<float>(structure_fire_obj["ignition_elapsed"].toDouble(
-            structure_fire->ignition_elapsed));
-    structure_fire->tick_interval = static_cast<float>(
-        structure_fire_obj["tick_interval"].toDouble(structure_fire->tick_interval));
-    structure_fire->tick_accumulator =
-        static_cast<float>(structure_fire_obj["tick_accumulator"].toDouble(
-            structure_fire->tick_accumulator));
-    structure_fire->damage_per_tick =
-        structure_fire_obj["damage_per_tick"].toInt(structure_fire->damage_per_tick);
-    structure_fire->attacker_id = static_cast<EntityID>(
-        structure_fire_obj["attacker_id"].toVariant().toULongLong());
-  }
-}
-
-void write_wall_segment(const Entity* entity, QJsonObject& entity_obj) {
-  // The wall network finds out again how it goes on.
-  if (entity->has_component<WallSegmentComponent>()) {
-    entity_obj["wall_segment"] = QJsonObject();
-  }
-}
-
-void read_wall_segment(Entity* entity, const QJsonObject& json) {
-  if (json.contains("wall_segment")) {
-    entity->add_component<WallSegmentComponent>();
-  }
-}
-
-void write_wall_construction_site(const Entity* entity, QJsonObject& entity_obj) {
-  if (const auto* site = entity->get_component<WallConstructionSiteComponent>()) {
-    QJsonObject site_obj;
-    site_obj["owner_id"] = site->owner_id;
-    site_obj["nation_id"] = static_cast<int>(site->nation_id);
-    site_obj["build_time"] = static_cast<double>(site->build_time);
-    site_obj["progress"] = static_cast<double>(site->progress);
-    site_obj["product_type"] =
-        QString::fromStdString(Game::Units::spawn_typeToString(site->product_type));
-    if (!site->replaced_walls.empty()) {
-      QJsonArray walls;
-      for (const auto id : site->replaced_walls) {
-        walls.append(static_cast<qint64>(id));
-      }
-      site_obj["replaced_walls"] = walls;
-      QJsonObject paid;
-      for (const auto type : Game::Systems::k_all_resource_types) {
-        paid[Game::Systems::resource_type_key(type)] = site->paid.get(type);
-      }
-      site_obj["paid"] = paid;
+    if (field.reading || !building.visual_style.empty()) {
+      field.text("visual_style", building.visual_style);
     }
-    entity_obj["wall_construction_site"] = site_obj;
-  }
-}
+  });
 
-void read_wall_construction_site(Entity* entity, const QJsonObject& json) {
-  if (json.contains("wall_construction_site")) {
-    const auto site_obj = json["wall_construction_site"].toObject();
-    auto* site = entity->add_component<WallConstructionSiteComponent>();
-    for (const auto id : site_obj["replaced_walls"].toArray()) {
-      site->replaced_walls.push_back(id.toVariant().toULongLong());
-    }
-    const auto paid = site_obj["paid"].toObject();
-    for (const auto type : Game::Systems::k_all_resource_types) {
-      site->paid.set(type, paid[Game::Systems::resource_type_key(type)].toInt());
-    }
-    site->owner_id = site_obj["owner_id"].toInt(0);
-    site->nation_id = static_cast<Game::Systems::NationID>(site_obj["nation_id"].toInt(
-        static_cast<int>(Game::Systems::NationID::RomanRepublic)));
-    site->build_time = static_cast<float>(site_obj["build_time"].toDouble(0.0));
-    site->progress = static_cast<float>(site_obj["progress"].toDouble(0.0));
-    if (auto product = Game::Units::spawn_typeFromString(
-            site_obj["product_type"].toString("wall_segment").toStdString())) {
-      site->product_type = *product;
-    }
-  }
-}
+  component<CaptureComponent>(archive, "capture", [](auto field, auto& capture) {
+    field("capturing_player_id", capture.capturing_player_id, -1);
+    field("capture_progress", capture.capture_progress, 0.0F);
+    field("required_time", capture.required_time, Defaults::k_capture_required_time);
+    field("is_being_captured", capture.is_being_captured, false);
+    field("capture_objective", capture.capture_objective, false);
+  });
 
-void write_dismantle_site(const Entity* entity, QJsonObject& entity_obj) {
-  if (const auto* site = entity->get_component<DismantleSiteComponent>()) {
-    QJsonObject site_obj;
-    site_obj["duration"] = static_cast<double>(site->duration);
-    site_obj["progress"] = static_cast<double>(site->progress);
-    entity_obj["dismantle_site"] = site_obj;
-  }
-}
+  component<AssaultWaveComponent>(
+      archive, "assault_wave", [](auto field, auto& assault_wave) {
+        field("active", assault_wave.active, true);
+        field("wave_phase", assault_wave.wave_phase, 0);
+        field("has_march_target", assault_wave.has_march_target, false);
+        field("march_target_x", assault_wave.march_target_x, 0.0F);
+        field("march_target_z", assault_wave.march_target_z, 0.0F);
+      });
 
-void read_dismantle_site(Entity* entity, const QJsonObject& json) {
-  if (json.contains("dismantle_site")) {
-    const auto site_obj = json["dismantle_site"].toObject();
-    auto* site = entity->add_component<DismantleSiteComponent>();
-    site->duration = static_cast<float>(site_obj["duration"].toDouble(1.0));
-    site->progress = static_cast<float>(site_obj["progress"].toDouble(0.0));
-  }
-}
+  component<StructureFireComponent>(
+      archive, "structure_fire", [](auto field, auto& structure_fire) {
+        field("ignition_progress", structure_fire.ignition_progress);
+        field("ignition_threshold", structure_fire.ignition_threshold);
+        field("duration", structure_fire.duration);
+        field("remaining_duration", structure_fire.remaining_duration);
+        field("ignition_elapsed", structure_fire.ignition_elapsed);
+        field("tick_interval", structure_fire.tick_interval);
+        field("tick_accumulator", structure_fire.tick_accumulator);
+        field("damage_per_tick", structure_fire.damage_per_tick);
+        field.legacy_id("attacker_id", structure_fire.attacker_id);
+      });
 
-void write_gate(const Entity* entity, QJsonObject& entity_obj) {
-  if (const auto* gate = entity->get_component<GateComponent>()) {
-    QJsonObject gate_obj;
-    gate_obj["state"] = static_cast<int>(gate->state);
-    gate_obj["manual_mode"] = static_cast<int>(gate->manual_mode);
-    gate_obj["open_amount"] = static_cast<double>(gate->open_amount);
-    gate_obj["open_speed"] = static_cast<double>(gate->open_speed);
-    gate_obj["trigger_radius"] = static_cast<double>(gate->trigger_radius);
-    gate_obj["hold_open_seconds"] = static_cast<double>(gate->hold_open_seconds);
-    gate_obj["hold_timer"] = static_cast<double>(gate->hold_timer);
-    gate_obj["bar_timer"] = static_cast<double>(gate->bar_timer);
-    entity_obj["gate"] = gate_obj;
-  }
-}
+  // The wall network reconstructs connections from the presence of the marker.
+  component<WallSegmentComponent>(archive, "wall_segment", [](auto, auto&) {});
 
-void read_gate(Entity* entity, const QJsonObject& json) {
-  if (json.contains("gate")) {
-    const auto gate_obj = json["gate"].toObject();
-    auto* gate = entity->add_component<GateComponent>();
-    gate->state = static_cast<GateComponent::State>(
-        gate_obj["state"].toInt(static_cast<int>(GateComponent::State::Closed)));
-    gate->manual_mode =
-        static_cast<GateComponent::ManualMode>(gate_obj["manual_mode"].toInt(
-            static_cast<int>(GateComponent::ManualMode::Automatic)));
-    gate->open_amount = static_cast<float>(gate_obj["open_amount"].toDouble(0.0));
-    gate->open_speed = static_cast<float>(gate_obj["open_speed"].toDouble(1.6));
-    gate->trigger_radius = static_cast<float>(gate_obj["trigger_radius"].toDouble(4.0));
-    gate->hold_open_seconds =
-        static_cast<float>(gate_obj["hold_open_seconds"].toDouble(1.25));
-    gate->hold_timer = static_cast<float>(gate_obj["hold_timer"].toDouble(0.0));
-    gate->bar_timer = static_cast<float>(gate_obj["bar_timer"].toDouble(0.0));
-  }
-}
+  component<WallConstructionSiteComponent>(
+      archive, "wall_construction_site", [](auto field, auto& site) {
+        field("owner_id", site.owner_id, 0);
+        field("nation_id", site.nation_id, Game::Systems::NationID::RomanRepublic);
+        field("build_time", site.build_time, 0.0F);
+        field("progress", site.progress, 0.0F);
+        wall_replacement(field, site);
+      });
 
-void write_siege_tower(const Entity* entity, QJsonObject& entity_obj) {
-  if (const auto* tower = entity->get_component<SiegeTowerComponent>()) {
-    QJsonObject obj;
-    obj["state"] = static_cast<int>(tower->state);
-    obj["docked_wall_id"] = static_cast<qint64>(tower->docked_wall_id);
-    obj["ramp"] = static_cast<double>(tower->ramp);
-    obj["dock_x"] = static_cast<double>(tower->dock_x);
-    obj["dock_z"] = static_cast<double>(tower->dock_z);
-    obj["dock_yaw"] = static_cast<double>(tower->dock_yaw);
-    obj["approach_seconds"] = static_cast<double>(tower->approach_seconds);
-    entity_obj["siege_tower"] = obj;
-  }
-}
+  component<DismantleSiteComponent>(
+      archive, "dismantle_site", [](auto field, auto& site) {
+        field("duration", site.duration, 1.0F);
+        field("progress", site.progress, 0.0F);
+      });
 
-void read_siege_tower(Entity* entity, const QJsonObject& json) {
-  if (json.contains("siege_tower")) {
-    const auto obj = json["siege_tower"].toObject();
-    auto* tower = entity->add_component<SiegeTowerComponent>();
-    tower->state = static_cast<SiegeTowerComponent::State>(
-        obj["state"].toInt(static_cast<int>(SiegeTowerComponent::State::Rolling)));
-    tower->docked_wall_id = static_cast<EntityID>(obj["docked_wall_id"].toInteger(0));
-    tower->ramp = static_cast<float>(obj["ramp"].toDouble(0.0));
-    tower->dock_x = static_cast<float>(obj["dock_x"].toDouble(0.0));
-    tower->dock_z = static_cast<float>(obj["dock_z"].toDouble(0.0));
-    tower->dock_yaw = static_cast<float>(obj["dock_yaw"].toDouble(0.0));
-    tower->approach_seconds = static_cast<float>(obj["approach_seconds"].toDouble(0.0));
-  }
-}
+  component<GateComponent>(archive, "gate", [](auto field, auto& gate) {
+    field("state", gate.state, GateComponent::State::Closed);
+    field("manual_mode", gate.manual_mode, GateComponent::ManualMode::Automatic);
+    field("open_amount", gate.open_amount, 0.0F);
+    field("open_speed", gate.open_speed, 1.6F);
+    field("trigger_radius", gate.trigger_radius, 4.0F);
+    field("hold_open_seconds", gate.hold_open_seconds, 1.25F);
+    field("hold_timer", gate.hold_timer, 0.0F);
+    field("bar_timer", gate.bar_timer, 0.0F);
+  });
 
-void write_wall_walker(const Entity* entity, QJsonObject& entity_obj) {
-  if (const auto* walker = entity->get_component<WallWalkerComponent>()) {
-    QJsonArray way;
-    for (auto const& spot : walker->way.spots()) {
-      way.append(QJsonArray{spot.x, spot.y, spot.z, spot.look.x, spot.look.z});
-    }
-    entity_obj["wall_walker"] =
-        QJsonObject{{"way", way}, {"elevation", walker->elevation}};
-  }
-}
+  component<SiegeTowerComponent>(archive, "siege_tower", [](auto field, auto& tower) {
+    field("state", tower.state, SiegeTowerComponent::State::Rolling);
+    field.integer_id("docked_wall_id", tower.docked_wall_id);
+    field("ramp", tower.ramp, 0.0F);
+    field("dock_x", tower.dock_x, 0.0F);
+    field("dock_z", tower.dock_z, 0.0F);
+    field("dock_yaw", tower.dock_yaw, 0.0F);
+    field("approach_seconds", tower.approach_seconds, 0.0F);
+  });
 
-void read_wall_walker(Entity* entity, const QJsonObject& json) {
-  if (json.contains("wall_walker")) {
-    const auto obj = json["wall_walker"].toObject();
-    auto* walker = entity->add_component<WallWalkerComponent>();
-    walker->elevation = static_cast<float>(obj["elevation"].toDouble());
-    for (auto const row : obj["way"].toArray()) {
-      auto const spot = row.toArray();
-      auto const at = [&spot](int column) {
-        return static_cast<float>(spot[column].toDouble());
-      };
-      walker->way.add(
-          {.x = at(0), .y = at(1), .z = at(2), .look = {.x = at(3), .z = at(4)}});
-    }
-  }
+  component<WallWalkerComponent>(archive, "wall_walker", [](auto field, auto& walker) {
+    field("elevation", walker.elevation, 0.0F);
+    wall_path(field, walker);
+  });
 }
 
 } // namespace
 
 void write_structures(const Entity* entity, QJsonObject& entity_obj) {
-  write_building(entity, entity_obj);
-  write_capture(entity, entity_obj);
-  write_assault_wave(entity, entity_obj);
-  write_structure_fire(entity, entity_obj);
-  write_wall_segment(entity, entity_obj);
-  write_wall_construction_site(entity, entity_obj);
-  write_dismantle_site(entity, entity_obj);
-  write_gate(entity, entity_obj);
-  write_siege_tower(entity, entity_obj);
-  write_wall_walker(entity, entity_obj);
+  structures_fields(ComponentWriter{*entity, entity_obj});
 }
 
 void read_structures(Entity* entity, const QJsonObject& json) {
-  read_building(entity, json);
-  read_capture(entity, json);
-  read_assault_wave(entity, json);
-  read_structure_fire(entity, json);
-  read_wall_segment(entity, json);
-  read_wall_construction_site(entity, json);
-  read_dismantle_site(entity, json);
-  read_gate(entity, json);
-  read_siege_tower(entity, json);
-  read_wall_walker(entity, json);
+  structures_fields(ComponentReader{*entity, json});
 }
 
 } // namespace Engine::Core::EntityCodec

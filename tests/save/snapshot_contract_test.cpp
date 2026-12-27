@@ -88,8 +88,8 @@ auto serialized_components(ComponentAccess access = ComponentAccess::ThroughTheE
   }
   const std::regex pattern(
       access == ComponentAccess::ThroughTheEntity
-          ? R"((?:get_component|add_component)<([A-Za-z0-9_]+)>)"
-          : R"((?:get_component|add_component|try_get|emplace)<(?:const\s+)?([A-Za-z0-9_]+)>)");
+          ? R"((?:\bcomponent|get_component|add_component)<([A-Za-z0-9_]+)>)"
+          : R"((?:\bcomponent|get_component|add_component|try_get|emplace)<(?:const\s+)?([A-Za-z0-9_]+)>)");
 
   std::set<std::string> names;
   for (auto it = std::sregex_iterator(source.begin(), source.end(), pattern);

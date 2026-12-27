@@ -1,6 +1,7 @@
 #include "app/audio/audio_coordinator.h"
 #include "app/core/audio_services.h"
 #include "app/core/game_engine.h"
+#include "app/core/mission_session.h"
 #include "app/core/order_feedback_presenter.h"
 #include "app/economy/production_manager.h"
 #include "app/input/cursor_manager.h"
@@ -8,17 +9,12 @@
 #include "app/input/input_command_handler.h"
 #include "app/input/rts_camera_controller.h"
 #include "app/mission/campaign_armoury.h"
-#include "app/mission/commander_message_runtime.h"
-#include "app/mission/mission_runtime.h"
-#include "app/mission/tutorial_runtime.h"
 #include "app/models/selected_units_model.h"
 #include "app/orders/command_controller.h"
 #include "app/orders/order_feedback.h"
 #include "app/orders/order_submission.h"
-#include "app/persistence/save_load_coordinator.h"
 #include "app/persistence/save_slot_controller.h"
 #include "app/session/loading_progress_tracker.h"
-#include "app/session/skirmish_runtime_coordinator.h"
 #include "app/viewmodels/activity_view_model.h"
 #include "app/viewmodels/commander_view_model.h"
 #include "app/viewmodels/match_setup_view_model.h"
@@ -29,7 +25,6 @@
 #include "app/world/battle_stats.h"
 #include "app/world/minimap_events.h"
 #include "app/world/minimap_manager.h"
-#include "app/world/selection_query_service.h"
 #include "app/world/visibility_coordinator.h"
 #include "game/audio/audio_cues.h"
 #include "game/core/component_core.h"
@@ -80,7 +75,7 @@ void GameEngine::wire_victory_service() {
            }});
 
   m_victory_service->set_objectives_changed_callback(
-      [this]() { m_mission->publish_stages(mission_binding()); });
+      [this]() { m_mission->runtime.publish_stages(m_mission->binding()); });
 
   m_victory_service->set_victory_callback(
       [this](const QString& state) { on_match_outcome(state); });
@@ -90,17 +85,17 @@ void GameEngine::on_match_outcome(const QString& state) {
   if (m_runtime.victory_state == state) {
     return;
   }
-  m_audio->coordinator().ensure_result_audio_ready(state, m_runtime.local_owner_id);
+  m_audio->coordinator().ensure_result_audio_ready(state, m_client.local_owner_id);
   if (state == "defeat") {
     Game::Audio::play_cue(Game::Audio::Cue::k_alert_objective_failed);
   }
 
-  m_commander_messages->notify_outcome(state);
+  m_mission->messages.notify_outcome(state);
   m_runtime.victory_state = state;
   m_runtime.defeat_reason =
       state == "defeat" ? m_victory_service->get_defeat_description() : QString();
-  if (m_mission->waves().has_convoy()) {
-    publish_wave_status();
+  if (m_mission->runtime.waves().has_convoy()) {
+    m_mission->runtime.publish_wave_status(m_mission->binding());
   }
   emit victory_state_changed();
 
@@ -108,31 +103,37 @@ void GameEngine::on_match_outcome(const QString& state) {
     return;
   }
 
-  if (!state.isEmpty() && m_commander_view_model->active() &&
-      !m_commander_view_model->follows_replay()) {
+  const auto may_conclude = [this]() {
+    return !m_runtime.victory_state.isEmpty() && m_commander_view_model->active() &&
+           !m_commander_view_model->follows_replay();
+  };
+  if (may_conclude()) {
     QMetaObject::invokeMethod(
         this,
-        [this]() {
-          if (!m_runtime.victory_state.isEmpty() && m_commander_view_model->active() &&
-              !m_commander_view_model->follows_replay()) {
+        [this, may_conclude]() {
+          if (may_conclude()) {
             m_commander_view_model->conclude_for_outcome(m_runtime.victory_state);
           }
         },
         Qt::QueuedConnection);
   }
+  if (state != "victory" && state != "defeat") {
+    return;
+  }
 
+  const bool won = state == "victory";
   const bool is_mission = m_campaign_manager->current_mission_context().has_mission();
   const std::string mission_id = m_campaign_manager->current_mission_id().toStdString();
-  if (state == "victory" && is_mission) {
-    // The weapons won here go into the campaign's armoury with the win itself.
-    // Watching a replay of a win banks nothing.
-    if (!replay_playing()) {
-      (void)App::Mission::CampaignArmoury::bank(
-          *m_world,
-          m_runtime.local_owner_id,
-          m_campaign_manager->current_mission_context(),
-          m_save_load_service);
-    }
+  if (!is_mission) {
+    m_timeline.skirmish_result(won);
+  } else if (!won) {
+    m_timeline.mission_failed(mission_id);
+  } else {
+    (void)App::Mission::CampaignArmoury::bank(
+        *m_world,
+        m_client.local_owner_id,
+        m_campaign_manager->current_mission_context(),
+        m_save_load_service);
     m_match_setup_view_model->mark_current_mission_completed();
     m_timeline.mission_completed(mission_id);
     if (m_campaign_manager->campaign_completed()) {
@@ -140,26 +141,19 @@ void GameEngine::on_match_outcome(const QString& state) {
           m_campaign_manager->current_campaign_id().toStdString());
       m_achievements.campaign_completed();
     }
-  } else if (state == "defeat" && is_mission) {
-    m_timeline.mission_failed(mission_id);
-  } else if (state == "victory" || state == "defeat") {
-    m_timeline.skirmish_result(state == "victory");
   }
-
-  if (state == "victory" || state == "defeat") {
-    if (state == "victory") {
-      m_achievements.match_won(mission_id, is_mission);
-    }
-    App::Platform::MatchSummary summary{
-        .victory = state == "victory",
-        .campaign_mission = is_mission,
-        .waves_cleared = m_mission->waves().director().cleared_wave_count()};
-    if (const auto* stats = m_session->stats().get_stats(m_runtime.local_owner_id)) {
-      summary.enemies_defeated = stats->enemies_killed;
-      summary.units_recruited = stats->troops_recruited;
-    }
-    m_match_stats.report(summary);
+  if (won) {
+    m_achievements.match_won(mission_id, is_mission);
   }
+  App::Platform::MatchSummary summary{
+      .victory = won,
+      .campaign_mission = is_mission,
+      .waves_cleared = m_mission->runtime.waves().director().cleared_wave_count()};
+  if (const auto* stats = m_session->stats().get_stats(m_client.local_owner_id)) {
+    summary.enemies_defeated = stats->enemies_killed;
+    summary.units_recruited = stats->troops_recruited;
+  }
+  m_match_stats.report(summary);
 }
 
 void GameEngine::wire_loading_and_saves() {
@@ -181,11 +175,9 @@ void GameEngine::wire_loading_and_saves() {
               [this]() {
                 // The guided tutorial keeps out of the autosave rotation: a
                 // first lesson must not push a real campaign's autosaves out.
-                const bool tutorial_running = m_tutorial != nullptr &&
-                                              m_tutorial->director() != nullptr &&
-                                              m_tutorial->director()->active();
-                return !renderer_has_failed() && m_runtime.initialized &&
-                       !m_runtime.loading && !m_level.map_path.isEmpty() &&
+                const bool tutorial_running = m_mission->tutorial.director()->active();
+                return renderer_initialized() && !m_loading_overlay.loading_world() &&
+                       !m_level.map_path.isEmpty() &&
                        m_runtime.victory_state.isEmpty() && !tutorial_running &&
                        !replay_playing() && !networked_match();
               }},
@@ -196,9 +188,6 @@ void GameEngine::wire_loading_and_saves() {
           this,
           &GameEngine::load_game_from_slot);
   m_saves->connect_service_signals();
-
-  m_save_load_coordinator = std::make_unique<App::Core::SaveLoadCoordinator>();
-  m_skirmish_runtime = std::make_unique<App::Core::SkirmishRuntimeCoordinator>();
 
   m_loading_progress_tracker = std::make_unique<LoadingProgressTracker>(this);
   connect(m_loading_progress_tracker.get(),
@@ -248,9 +237,9 @@ void GameEngine::wire_world_services() {
       App::Core::OrderFeedbackSources{.world = m_world,
                                       .minimap = m_minimap_view_model.get(),
                                       .feedback = &m_player_feedback,
-                                      .tutorial = m_tutorial.get(),
+                                      .tutorial = &m_mission->tutorial,
                                       .selection = m_selection_controller.get(),
-                                      .local_owner_id = &m_runtime.local_owner_id});
+                                      .local_owner_id = &m_client.local_owner_id});
 
   m_campaign_manager = std::make_unique<CampaignManager>(this);
   connect(m_campaign_manager.get(),
@@ -296,7 +285,7 @@ void GameEngine::wire_audio() {
   m_audio = std::make_unique<App::Core::AudioServices>();
   m_audio->initialize_audio_system(this);
   m_audio->create_event_handling(m_world, m_session->nations());
-  m_audio->initialize_event_handler(m_runtime.local_owner_id);
+  m_audio->initialize_event_handler(m_client.local_owner_id);
 }
 
 void GameEngine::wire_production_and_placement() {
@@ -348,8 +337,6 @@ void GameEngine::wire_production_and_placement() {
           &ProductionManager::order_feedback,
           this,
           &GameEngine::handle_order_feedback);
-
-  m_selection_query_service = std::make_unique<SelectionQueryService>(m_world, this);
 }
 
 void GameEngine::wire_command_controller() {
@@ -437,7 +424,7 @@ void GameEngine::wire_event_subscriptions() {
       Engine::Core::ScopedEventSubscription<Engine::Core::UnitDiedEvent>(
           [this](const Engine::Core::UnitDiedEvent& e) {
             on_unit_died(e);
-            if (m_battle_stats->note_unit_died(e, m_world, m_runtime.local_owner_id)) {
+            if (m_battle_stats->note_unit_died(e, m_world, m_client.local_owner_id)) {
               emit enemy_troops_defeated_changed();
             }
           });
@@ -451,7 +438,7 @@ void GameEngine::wire_event_subscriptions() {
           [this](const Engine::Core::MissionAnnouncementEvent& e) {
             const Engine::Core::LocalAudience audience{
                 m_level.is_spectator_mode ? Engine::Core::k_owner_everyone
-                                          : m_runtime.local_owner_id};
+                                          : m_client.local_owner_id};
             const auto& text =
                 audience.is_local(e.personal_owner_id) && !e.personal_text.isEmpty()
                     ? e.personal_text
@@ -459,7 +446,7 @@ void GameEngine::wire_event_subscriptions() {
             if (text.isEmpty() || !audience.addresses(e.owner_id)) {
               return;
             }
-            m_mission->queue_announcement(text, e.headline);
+            m_mission->runtime.queue_announcement(text, e.headline);
           });
 
   m_combat_hit_subscription =
@@ -475,15 +462,16 @@ void GameEngine::wire_event_subscriptions() {
             m_activity_view_model->record_world_feedback(e);
           });
 
-  m_minimap_events = std::make_unique<App::World::MinimapEvents>(
-      App::World::MinimapEventSources{.manager = m_minimap_manager.get(),
-                                      .view_model = m_minimap_view_model.get(),
-                                      .world = m_world,
-                                      .session = m_session.get(),
-                                      .local_owner_id = &m_runtime.local_owner_id,
-                                      .objective = [this] {
-                                        return m_mission->stages().active_target();
-                                      }});
+  m_minimap_events =
+      std::make_unique<App::World::MinimapEvents>(App::World::MinimapEventSources{
+          .manager = m_minimap_manager.get(),
+          .view_model = m_minimap_view_model.get(),
+          .world = m_world,
+          .session = m_session.get(),
+          .local_owner_id = &m_client.local_owner_id,
+          .objective = [this] {
+            return m_mission->runtime.stages().active_target();
+          }});
 }
 
 void GameEngine::route_combat_hit(const Engine::Core::CombatHitEvent& event) {

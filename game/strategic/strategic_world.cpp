@@ -26,6 +26,78 @@ constexpr std::array<std::pair<EffectOp, const char*>, 13> k_effect_ops = {{
     {EffectOp::SetFlag, "set_flag"},
 }};
 
+template <typename Items>
+auto by_id(Items& items, const QString& id) -> decltype(&items.front()) {
+  const auto it = std::find_if(
+      items.begin(), items.end(), [&](const auto& entry) { return entry.id == id; });
+  return it == items.end() ? nullptr : &*it;
+}
+
+// QVector may detach on a write. Compute the offset while the const pointer
+// still refers to this vector's storage, then request the writable element.
+template <typename T>
+auto writable(QVector<T>& items, const T* found) -> T* {
+  if (found == nullptr) {
+    return nullptr;
+  }
+  const auto offset = found - items.constData();
+  return &items[offset];
+}
+
+struct EntityLabel {
+  EntityKind kind;
+  const QString* name;
+  const Route* unnamed_route = nullptr;
+};
+
+// The order matters for a partially edited world with overlapping ids.
+// Both the editor's entity selection and its labels must agree on the winner.
+auto resolve(const WorldDefinition& def, const QString& id) -> EntityLabel {
+  if (const auto* site = def.site(id)) {
+    return {EntityKind::Site, &site->name};
+  }
+  if (const auto* route = def.route(id)) {
+    return {EntityKind::Route, &route->name, route->name.isEmpty() ? route : nullptr};
+  }
+  if (const auto* region = def.region(id)) {
+    return {EntityKind::Region, &region->name};
+  }
+  if (const auto* army = def.initial_state.army(id)) {
+    return {EntityKind::Army, &army->name};
+  }
+  if (const auto* commander = def.commander(id)) {
+    return {EntityKind::Commander, &commander->name};
+  }
+  if (const auto* faction = def.faction(id)) {
+    return {EntityKind::Faction, &faction->name};
+  }
+  if (const auto* event = def.event(id)) {
+    return {EntityKind::Event, &event->name};
+  }
+  EntityLabel result{EntityKind::None, nullptr};
+  for (const auto& event : def.events) {
+    for (const auto& effect : event.effects) {
+      if (effect.op != EffectOp::CreateArmy || effect.target != id) {
+        continue;
+      }
+      result.kind = EntityKind::Army;
+      if (!effect.name.isEmpty()) {
+        return {result.kind, &effect.name};
+      }
+    }
+  }
+  return result;
+}
+
+auto allied(const WorldDefinition& def,
+            const QString& first,
+            const QString& second) -> bool {
+  const auto* a = def.faction(first);
+  const auto* b = def.faction(second);
+  return (a != nullptr && a->allies.contains(second)) ||
+         (b != nullptr && b->allies.contains(first));
+}
+
 } // namespace
 
 auto to_string(EffectOp op) -> QString {
@@ -78,21 +150,11 @@ auto ResourceProfile::total() const -> int {
 }
 
 auto WorldState::army(const QString& id) const -> const ArmyState* {
-  for (const auto& entry : armies) {
-    if (entry.id == id) {
-      return &entry;
-    }
-  }
-  return nullptr;
+  return by_id(armies, id);
 }
 
 auto WorldState::army(const QString& id) -> ArmyState* {
-  for (auto& entry : armies) {
-    if (entry.id == id) {
-      return &entry;
-    }
-  }
-  return nullptr;
+  return by_id(armies, id);
 }
 
 auto WorldState::armies_at(const QString& site) const -> QVector<const ArmyState*> {
@@ -124,26 +186,24 @@ auto WorldDefinition::find_in(const QVector<T>& items,
   if (cached >= 0 && cached < items.size() && items[cached].id == id) {
     return &items[cached];
   }
-  index.clear();
-  const T* found = nullptr;
-  for (int i = 0; i < items.size(); ++i) {
-    if (!index.contains(items[i].id)) {
-      index.insert(items[i].id, i);
+  // An unsuccessful lookup is common when resolving an id across kinds.
+  // Leave the other hot entries intact instead of rebuilding on every miss.
+  const auto* item = by_id(items, id);
+  if (item == nullptr) {
+    if (cached >= 0) {
+      index.remove(id);
     }
-    if (found == nullptr && items[i].id == id) {
-      found = &items[i];
-    }
+    return nullptr;
   }
-  return found;
+  if (index.size() >= items.size() && cached < 0) {
+    index.clear();
+  }
+  index.insert(id, static_cast<int>(item - items.constData()));
+  return item;
 }
 
 auto WorldDefinition::faction(const QString& id) const -> const Faction* {
-  for (const auto& entry : factions) {
-    if (entry.id == id) {
-      return &entry;
-    }
-  }
-  return nullptr;
+  return by_id(factions, id);
 }
 
 auto WorldDefinition::region(const QString& id) const -> const Region* {
@@ -159,112 +219,42 @@ auto WorldDefinition::route(const QString& id) const -> const Route* {
 }
 
 auto WorldDefinition::commander(const QString& id) const -> const CommanderRecord* {
-  for (const auto& entry : commanders) {
-    if (entry.id == id) {
-      return &entry;
-    }
-  }
-  return nullptr;
+  return by_id(commanders, id);
 }
 
 auto WorldDefinition::event(const QString& id) const -> const WorldEvent* {
-  for (const auto& entry : events) {
-    if (entry.id == id) {
-      return &entry;
-    }
-  }
-  return nullptr;
+  return by_id(events, id);
 }
 
 auto WorldDefinition::site_mut(const QString& id) -> Site* {
-  const Site* found = site(id);
-  return found == nullptr ? nullptr
-                          : &sites[static_cast<qsizetype>(found - sites.constData())];
+  return writable(sites, site(id));
 }
 
 auto WorldDefinition::route_mut(const QString& id) -> Route* {
-  const Route* found = route(id);
-  return found == nullptr ? nullptr
-                          : &routes[static_cast<qsizetype>(found - routes.constData())];
+  return writable(routes, route(id));
 }
 
 auto WorldDefinition::region_mut(const QString& id) -> Region* {
-  const Region* found = region(id);
-  return found == nullptr
-             ? nullptr
-             : &regions[static_cast<qsizetype>(found - regions.constData())];
+  return writable(regions, region(id));
 }
 
 auto WorldDefinition::kind_of(const QString& id) const -> EntityKind {
-  if (id.isEmpty()) {
-    return EntityKind::None;
-  }
-  if (site(id) != nullptr) {
-    return EntityKind::Site;
-  }
-  if (route(id) != nullptr) {
-    return EntityKind::Route;
-  }
-  if (region(id) != nullptr) {
-    return EntityKind::Region;
-  }
-  if (initial_state.army(id) != nullptr) {
-    return EntityKind::Army;
-  }
-  if (commander(id) != nullptr) {
-    return EntityKind::Commander;
-  }
-  if (faction(id) != nullptr) {
-    return EntityKind::Faction;
-  }
-  if (event(id) != nullptr) {
-    return EntityKind::Event;
-  }
-  for (const auto& entry : events) {
-    for (const auto& effect : entry.effects) {
-      if (effect.op == EffectOp::CreateArmy && effect.target == id) {
-        return EntityKind::Army;
-      }
-    }
-  }
-  return EntityKind::None;
+  return id.isEmpty() ? EntityKind::None : resolve(*this, id).kind;
 }
 
 auto WorldDefinition::display_name(const QString& id) const -> QString {
-  if (const auto* entry = site(id)) {
-    return entry->name;
+  const auto label = resolve(*this, id);
+  if (label.unnamed_route == nullptr) {
+    return label.name == nullptr ? id : *label.name;
   }
-  if (const auto* entry = route(id)) {
-    if (!entry->name.isEmpty()) {
-      return entry->name;
-    }
-    return QStringLiteral("%1 – %2").arg(display_name(entry->from),
-                                         display_name(entry->to));
-  }
-  if (const auto* entry = region(id)) {
-    return entry->name;
-  }
-  if (const auto* entry = initial_state.army(id)) {
-    return entry->name;
-  }
-  if (const auto* entry = commander(id)) {
-    return entry->name;
-  }
-  if (const auto* entry = faction(id)) {
-    return entry->name;
-  }
-  if (const auto* entry = event(id)) {
-    return entry->name;
-  }
-  for (const auto& entry : events) {
-    for (const auto& effect : entry.effects) {
-      if (effect.op == EffectOp::CreateArmy && effect.target == id &&
-          !effect.name.isEmpty()) {
-        return effect.name;
-      }
-    }
-  }
-  return id;
+  // An invalid endpoint can itself name this route. Report its raw id
+  // instead of recursively formatting the same route during validation.
+  const auto endpoint = [&](const QString& key) {
+    const auto* entry = site(key);
+    return entry == nullptr ? key : entry->name;
+  };
+  return QStringLiteral("%1 – %2").arg(endpoint(label.unnamed_route->from),
+                                       endpoint(label.unnamed_route->to));
 }
 
 auto WorldDefinition::routes_at(const QString& site_id) const -> QVector<const Route*> {
@@ -446,13 +436,7 @@ auto are_hostile(const WorldDefinition& def,
       faction_b == QLatin1String(k_neutral_faction)) {
     return false;
   }
-  const auto* a = def.faction(faction_a);
-  const auto* b = def.faction(faction_b);
-  if ((a != nullptr && a->allies.contains(faction_b)) ||
-      (b != nullptr && b->allies.contains(faction_a))) {
-    return false;
-  }
-  return true;
+  return !allied(def, faction_a, faction_b);
 }
 
 auto are_friendly(const WorldDefinition& def,
@@ -464,10 +448,7 @@ auto are_friendly(const WorldDefinition& def,
   if (faction_a == faction_b) {
     return faction_a != QLatin1String(k_neutral_faction);
   }
-  const auto* a = def.faction(faction_a);
-  const auto* b = def.faction(faction_b);
-  return (a != nullptr && a->allies.contains(faction_b)) ||
-         (b != nullptr && b->allies.contains(faction_a));
+  return allied(def, faction_a, faction_b);
 }
 
 auto region_is_contested(const WorldDefinition& def,
@@ -484,10 +465,9 @@ auto region_is_contested(const WorldDefinition& def,
       armed.insert(army.faction);
     }
   }
-  const QStringList present(armed.begin(), armed.end());
-  for (int i = 0; i < present.size(); ++i) {
-    for (int j = i + 1; j < present.size(); ++j) {
-      if (are_hostile(def, present[i], present[j])) {
+  for (auto a = armed.cbegin(); a != armed.cend(); ++a) {
+    for (auto b = armed.cbegin(); b != a; ++b) {
+      if (are_hostile(def, *a, *b)) {
         return true;
       }
     }

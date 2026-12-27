@@ -622,4 +622,42 @@ TEST_F(CommanderViewModelInputTest, AVanishedCommanderCannotLeaveTheModeActive) 
   EXPECT_EQ(m_host.cursor_mode, CursorMode::Normal);
 }
 
+TEST_F(CommanderViewModelInputTest, FailedRestoreDoesNotAffectTheNextEntry) {
+  auto* commander = spawn_commander(0.0F, 0.0F);
+  ASSERT_NE(commander, nullptr);
+  commander->get_component<Engine::Core::TransformComponent>()->rotation.y = 42.0F;
+  m_context.commander_camera = nullptr;
+  m_commander->restore_view_state({{"active", true}, {"yaw", 120.0}});
+  EXPECT_FALSE(m_commander->active());
+  EXPECT_FALSE(m_commander->rpg_mode());
+
+  m_context.commander_camera = &m_commander_camera;
+  m_commander->enter_mode();
+  EXPECT_TRUE(m_commander->active());
+  EXPECT_TRUE(m_commander->rpg_mode());
+  EXPECT_EQ(m_commander->mode_state(), QStringLiteral("active"));
+  const auto saved = m_commander->capture_view_state();
+  EXPECT_DOUBLE_EQ(saved.value("yaw").toDouble(), 42.0);
+  EXPECT_FALSE(saved.contains("center_first_army_view"));
+
+  m_commander->exit_mode();
+  EXPECT_EQ(m_commander->mode_state(), QStringLiteral("inactive"));
+  EXPECT_EQ(m_commander->game_mode(), QStringLiteral("rts"));
+  EXPECT_EQ(m_commander->control_mode(), QStringLiteral("rts"));
+}
+
+TEST_F(CommanderViewModelInputTest, DirectRallyKeepsPointerAndReleasesHeldInput) {
+  ASSERT_NE(spawn_commander(0.0F, 0.0F), nullptr);
+  m_commander->enter_mode();
+  ASSERT_TRUE(m_commander->active());
+  m_commander->primary_action_down();
+  m_commander->sample_frame_intent();
+  ASSERT_TRUE(m_commander->frame_intent().attack_held);
+
+  m_commander->trigger_rally();
+  m_commander->sample_frame_intent();
+  EXPECT_FALSE(m_commander->frame_intent().attack_held);
+  EXPECT_EQ(m_host.cursor_mode, CursorMode::Normal);
+}
+
 } // namespace

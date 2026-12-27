@@ -53,7 +53,24 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/ReplayLibraryPanel.qml
             ui/qml/ReplayRecordingOptions.qml
             ui/qml/MapSelect.qml
+            ui/qml/SkirmishRoster.qml
+            ui/qml/SkirmishNations.qml
+            ui/qml/SkirmishBases.qml
+            ui/qml/SkirmishCatalog.qml
+            ui/qml/SkirmishBriefing.qml
+            ui/qml/SkirmishSeats.qml
+            ui/qml/SkirmishSeat.qml
             ui/qml/MultiplayerPanel.qml
+            ui/qml/LobbyActions.qml
+            ui/qml/LobbyBattlefield.qml
+            ui/qml/LobbyCaption.qml
+            ui/qml/LobbyCouncil.qml
+            ui/qml/LobbyFieldLabel.qml
+            ui/qml/LobbyHeading.qml
+            ui/qml/LobbyModel.qml
+            ui/qml/LobbyRoster.qml
+            ui/qml/LobbySectionLabel.qml
+            ui/qml/MultiplayerConnect.qml
             ui/qml/MultiplayerStatus.qml
             ui/qml/ChatLine.qml
             ui/qml/ChatPanel.qml
@@ -107,6 +124,23 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/RpgChampionBar.qml
             ui/qml/RpgFinaleOverlay.qml
             ui/qml/RpgFpvOverlay.qml
+            ui/qml/RpgBowDrawRing.qml
+            ui/qml/RpgComboIndicator.qml
+            ui/qml/RpgControlsStrip.qml
+            ui/qml/RpgCrosshair.qml
+            ui/qml/RpgDamageVignette.qml
+            ui/qml/RpgEquipmentDetails.qml
+            ui/qml/RpgEquipmentHands.qml
+            ui/qml/RpgEquipmentPack.qml
+            ui/qml/RpgMagicGlow.qml
+            ui/qml/RpgOfferCard.qml
+            ui/qml/RpgPassing.qml
+            ui/qml/RpgPlate.qml
+            ui/qml/RpgSlip.qml
+            ui/qml/RpgTakePrompt.qml
+            ui/qml/RpgTargetPlate.qml
+            ui/qml/RpgVitals.qml
+            ui/qml/RpgWeaponSlot.qml
             ui/qml/RpgMeter.qml
             ui/qml/RpgEquipmentPanel.qml
             ui/qml/RpgSkillsAndMarket.qml
@@ -146,6 +180,15 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/TutorialOverlay.qml
             ui/qml/TutorialFocusOverlay.qml
             ui/qml/SettingsPanel.qml
+            ui/qml/AudioSettings.qml
+            ui/qml/DisplaySettings.qml
+            ui/qml/ControlSettings.qml
+            ui/qml/AccessibilitySettings.qml
+            ui/qml/SystemSettings.qml
+            ui/qml/DiagnosticsSettings.qml
+            ui/qml/CreditsSettings.qml
+            ui/qml/SettingsLabel.qml
+            ui/qml/SettingsSlider.qml
             ui/qml/ContributorRoster.qml
             ui/qml/ControlsBindingList.qml
             ui/qml/HUDVictory.qml
@@ -159,6 +202,8 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/BootScreen.qml
         RESOURCES
             ui/qml/ui_audio.js
+            ui/qml/settings_values.js
+            ui/qml/skirmish_rules.js
             ui/qml/mod_labels.js
             ui/qml/contributors.js
         assets/shaders/include/environment_lighting.glsl

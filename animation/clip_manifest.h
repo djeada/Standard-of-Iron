@@ -3,6 +3,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
 #include <span>
 #include <string_view>
 
@@ -216,6 +217,13 @@ is_humanoid_hold_attack_clip(std::uint16_t clip) noexcept -> bool {
   return clip == k_humanoid_hold_spear_attack_clip ||
          clip == k_humanoid_hold_bow_attack_clip;
 }
+
+// A showcase routine triggers at contact. Only the spear also has its
+// weapon release marker at this exact time.
+inline constexpr ClipMarkers k_showcase_spear_throw_markers{
+    0.16F, 0.58F, 0.58F, 0.72F, 0.92F};
+inline constexpr ClipMarkers k_showcase_sword_flourish_markers{
+    0.08F, 0.36F, 0.44F, 0.80F, 0.95F};
 
 inline constexpr std::uint16_t k_humanoid_showcase_first_clip = 39U;
 inline constexpr std::uint16_t k_humanoid_showcase_jump_clip = 39U;
@@ -501,6 +509,70 @@ make_unmapped_clip_table() noexcept -> std::array<std::uint16_t, state_count()> 
   return t;
 }
 
+namespace ClipDetail {
+
+struct SwordClip {
+  SwordAttackAnimation animation;
+  StateId state;
+  std::uint16_t clip;
+  std::string_view name;
+};
+
+inline constexpr auto k_swords = std::to_array<SwordClip>({
+    {SwordAttackAnimation::InfantrySlashA,
+     StateId::AttackSword,
+     k_humanoid_attack_sword_a_clip,
+     "attack_sword_a"},
+    {SwordAttackAnimation::InfantrySlashB,
+     StateId::AttackSword,
+     k_humanoid_attack_sword_b_clip,
+     "attack_sword_b"},
+    {SwordAttackAnimation::InfantrySlashC,
+     StateId::AttackSword,
+     k_humanoid_attack_sword_c_clip,
+     "attack_sword_c"},
+    {SwordAttackAnimation::RpgSlashLeft,
+     StateId::RpgSwordSlashLeft,
+     k_humanoid_rpg_sword_slash_left_clip,
+     "rpg_sword_slash_left"},
+    {SwordAttackAnimation::RpgSlashRight,
+     StateId::RpgSwordSlashRight,
+     k_humanoid_rpg_sword_slash_right_clip,
+     "rpg_sword_slash_right"},
+    {SwordAttackAnimation::RpgOverhead,
+     StateId::RpgSwordOverhead,
+     k_humanoid_rpg_sword_overhead_clip,
+     "rpg_sword_overhead"},
+    {SwordAttackAnimation::RpgThrust,
+     StateId::RpgSwordThrust,
+     k_humanoid_rpg_sword_thrust_clip,
+     "rpg_sword_thrust"},
+    {SwordAttackAnimation::RpgFinisher,
+     StateId::RpgSwordFinisher,
+     k_humanoid_rpg_sword_finisher_clip,
+     "rpg_sword_finisher"},
+    {SwordAttackAnimation::MountedSlash,
+     StateId::AttackSword,
+     k_humanoid_riding_sword_strike_clip,
+     "riding_sword_strike"},
+});
+
+static_assert([] {
+  for (std::size_t i = 0; i < k_swords.size(); ++i) {
+    if (static_cast<std::size_t>(k_swords[i].animation) != i) {
+      return false;
+    }
+  }
+  return true;
+}());
+
+constexpr auto sword(SwordAttackAnimation animation) noexcept -> const SwordClip& {
+  auto const i = static_cast<std::size_t>(animation);
+  return i < k_swords.size() ? k_swords[i] : k_swords.front();
+}
+
+} // namespace ClipDetail
+
 [[nodiscard]] constexpr auto
 humanoid_clip_table() noexcept -> std::array<std::uint16_t, state_count()> {
   auto t = make_unmapped_clip_table();
@@ -512,15 +584,17 @@ humanoid_clip_table() noexcept -> std::array<std::uint16_t, state_count()> {
   t[state_index(StateId::AttackRanged)] = k_humanoid_hold_clip;
   t[state_index(StateId::Die)] = k_humanoid_die_infantry_clip;
   t[state_index(StateId::Dead)] = k_humanoid_dead_infantry_clip;
-  t[state_index(StateId::AttackSword)] = k_humanoid_attack_sword_a_clip;
+  t[state_index(StateId::AttackSword)] =
+      ClipDetail::sword(SwordAttackAnimation::InfantrySlashA).clip;
   t[state_index(StateId::AttackSpear)] = k_humanoid_attack_spear_a_clip;
   t[state_index(StateId::AttackBow)] = k_humanoid_attack_bow_clip;
   t[state_index(StateId::Cast)] = k_humanoid_attack_bow_clip;
-  t[state_index(StateId::RpgSwordSlashLeft)] = k_humanoid_rpg_sword_slash_left_clip;
-  t[state_index(StateId::RpgSwordSlashRight)] = k_humanoid_rpg_sword_slash_right_clip;
-  t[state_index(StateId::RpgSwordOverhead)] = k_humanoid_rpg_sword_overhead_clip;
-  t[state_index(StateId::RpgSwordThrust)] = k_humanoid_rpg_sword_thrust_clip;
-  t[state_index(StateId::RpgSwordFinisher)] = k_humanoid_rpg_sword_finisher_clip;
+  // Infantry variants share AttackSword. Each RPG action has its own state.
+  for (auto const& sword : ClipDetail::k_swords) {
+    if (sword.state != StateId::AttackSword) {
+      t[state_index(sword.state)] = sword.clip;
+    }
+  }
   t[state_index(StateId::WalkStrafeLeft)] = k_humanoid_walk_strafe_left_clip;
   t[state_index(StateId::WalkStrafeRight)] = k_humanoid_walk_strafe_right_clip;
   t[state_index(StateId::RunStrafeLeft)] = k_humanoid_run_strafe_left_clip;
@@ -555,7 +629,8 @@ rider_clip_table() noexcept -> std::array<std::uint16_t, state_count()> {
   t[state_index(StateId::AttackRanged)] = k_humanoid_riding_bow_shot_clip;
   t[state_index(StateId::Die)] = k_humanoid_die_mounted_clip;
   t[state_index(StateId::Dead)] = k_humanoid_dead_mounted_clip;
-  t[state_index(StateId::AttackSword)] = k_humanoid_riding_sword_strike_clip;
+  t[state_index(StateId::AttackSword)] =
+      ClipDetail::sword(SwordAttackAnimation::MountedSlash).clip;
   t[state_index(StateId::AttackSpear)] = k_humanoid_riding_spear_thrust_clip;
   t[state_index(StateId::AttackBow)] = k_humanoid_riding_bow_shot_clip;
   t[state_index(StateId::Cast)] = k_humanoid_riding_bow_shot_clip;
@@ -577,22 +652,47 @@ rider_variant_count_table() noexcept -> std::array<std::uint8_t, state_count()> 
   return {rider_clip_table(), rider_variant_count_table()};
 }
 
+namespace ClipDetail {
+
+struct MountClips {
+  std::uint16_t idle;
+  std::uint16_t walk;
+  std::uint16_t run;
+  std::uint16_t attack;
+  std::uint16_t die;
+  std::uint16_t dead;
+};
+
+constexpr auto mount_clip_table(MountClips clips) noexcept
+    -> std::array<std::uint16_t, state_count()> {
+  auto t = make_unmapped_clip_table();
+  t[state_index(StateId::Idle)] = clips.idle;
+  t[state_index(StateId::Walk)] = clips.walk;
+  t[state_index(StateId::Run)] = clips.run;
+  t[state_index(StateId::Hold)] = clips.idle;
+  t[state_index(StateId::Die)] = clips.die;
+  t[state_index(StateId::Dead)] = clips.dead;
+  for (auto state : {StateId::AttackMelee,
+                     StateId::AttackRanged,
+                     StateId::AttackSword,
+                     StateId::AttackSpear,
+                     StateId::AttackBow,
+                     StateId::Cast}) {
+    t[state_index(state)] = clips.attack;
+  }
+  return t;
+}
+
+} // namespace ClipDetail
+
 [[nodiscard]] constexpr auto
 horse_clip_table() noexcept -> std::array<std::uint16_t, state_count()> {
-  auto t = make_unmapped_clip_table();
-  t[state_index(StateId::Idle)] = k_horse_idle_clip;
-  t[state_index(StateId::Walk)] = k_horse_walk_clip;
-  t[state_index(StateId::Run)] = k_horse_run_clip;
-  t[state_index(StateId::Hold)] = k_horse_idle_clip;
-  t[state_index(StateId::AttackMelee)] = k_horse_attack_clip;
-  t[state_index(StateId::AttackRanged)] = k_horse_attack_clip;
-  t[state_index(StateId::Die)] = k_horse_die_clip;
-  t[state_index(StateId::Dead)] = k_horse_dead_clip;
-  t[state_index(StateId::AttackSword)] = k_horse_attack_clip;
-  t[state_index(StateId::AttackSpear)] = k_horse_attack_clip;
-  t[state_index(StateId::AttackBow)] = k_horse_attack_clip;
-  t[state_index(StateId::Cast)] = k_horse_attack_clip;
-  return t;
+  return ClipDetail::mount_clip_table({k_horse_idle_clip,
+                                       k_horse_walk_clip,
+                                       k_horse_run_clip,
+                                       k_horse_attack_clip,
+                                       k_horse_die_clip,
+                                       k_horse_dead_clip});
 }
 
 [[nodiscard]] constexpr auto horse_clip_manifest() noexcept -> ClipManifest {
@@ -602,20 +702,12 @@ horse_clip_table() noexcept -> std::array<std::uint16_t, state_count()> {
 
 [[nodiscard]] constexpr auto
 elephant_clip_table() noexcept -> std::array<std::uint16_t, state_count()> {
-  auto t = make_unmapped_clip_table();
-  t[state_index(StateId::Idle)] = k_elephant_idle_clip;
-  t[state_index(StateId::Walk)] = k_elephant_walk_clip;
-  t[state_index(StateId::Run)] = k_elephant_run_clip;
-  t[state_index(StateId::Hold)] = k_elephant_idle_clip;
-  t[state_index(StateId::AttackMelee)] = k_elephant_attack_clip;
-  t[state_index(StateId::AttackRanged)] = k_elephant_attack_clip;
-  t[state_index(StateId::Die)] = k_elephant_die_clip;
-  t[state_index(StateId::Dead)] = k_elephant_dead_clip;
-  t[state_index(StateId::AttackSword)] = k_elephant_attack_clip;
-  t[state_index(StateId::AttackSpear)] = k_elephant_attack_clip;
-  t[state_index(StateId::AttackBow)] = k_elephant_attack_clip;
-  t[state_index(StateId::Cast)] = k_elephant_attack_clip;
-  return t;
+  return ClipDetail::mount_clip_table({k_elephant_idle_clip,
+                                       k_elephant_walk_clip,
+                                       k_elephant_run_clip,
+                                       k_elephant_attack_clip,
+                                       k_elephant_die_clip,
+                                       k_elephant_dead_clip});
 }
 
 [[nodiscard]] constexpr auto elephant_clip_manifest() noexcept -> ClipManifest {
@@ -638,24 +730,7 @@ wildlife_clip_manifest(std::span<const StateId> states) noexcept -> ClipManifest
 
 [[nodiscard]] constexpr auto
 state_for_sword_attack_animation(SwordAttackAnimation animation) noexcept -> StateId {
-  switch (animation) {
-  case SwordAttackAnimation::RpgSlashLeft:
-    return StateId::RpgSwordSlashLeft;
-  case SwordAttackAnimation::RpgSlashRight:
-    return StateId::RpgSwordSlashRight;
-  case SwordAttackAnimation::RpgOverhead:
-    return StateId::RpgSwordOverhead;
-  case SwordAttackAnimation::RpgThrust:
-    return StateId::RpgSwordThrust;
-  case SwordAttackAnimation::RpgFinisher:
-    return StateId::RpgSwordFinisher;
-  case SwordAttackAnimation::InfantrySlashA:
-  case SwordAttackAnimation::InfantrySlashB:
-  case SwordAttackAnimation::InfantrySlashC:
-  case SwordAttackAnimation::MountedSlash:
-    return StateId::AttackSword;
-  }
-  return StateId::AttackSword;
+  return ClipDetail::sword(animation).state;
 }
 
 [[nodiscard]] auto

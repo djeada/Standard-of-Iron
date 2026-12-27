@@ -27,6 +27,13 @@ TEST(LoadingOverlayTest, BeginRaisesTheOverlayWithoutWaitingForAFrame) {
   overlay.begin();
   EXPECT_TRUE(overlay.active());
   EXPECT_FALSE(overlay.waiting_for_first_frame());
+  EXPECT_TRUE(overlay.loading_world());
+  overlay.arm_after_load();
+  EXPECT_FALSE(overlay.loading_world());
+  EXPECT_TRUE(overlay.active());
+  overlay.abort();
+  EXPECT_FALSE(overlay.loading_world());
+  EXPECT_FALSE(overlay.active());
 }
 
 TEST(LoadingOverlayTest, AbortedPreparationCannotCompleteTheNextLoad) {

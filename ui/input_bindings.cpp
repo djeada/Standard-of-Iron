@@ -122,584 +122,6 @@ auto sequence_from_combined(int combined) -> QKeySequence {
 #endif
 }
 
-auto make_catalog() -> QVector<InputBindings::ActionSpec> {
-  using Spec = InputBindings::ActionSpec;
-  const QString global = QString::fromLatin1(InputBindings::kContextGlobal);
-  const QString rts = QString::fromLatin1(InputBindings::kContextRts);
-  const QString commander = QString::fromLatin1(InputBindings::kContextCommander);
-
-  const QString system = QObject::tr("System");
-  const QString camera = QObject::tr("Camera");
-  const QString selection = QObject::tr("Selection");
-  const QString groups = QObject::tr("Control groups");
-  const QString orders = QObject::tr("Orders");
-  const QString movement = QObject::tr("Commander movement");
-  const QString combat = QObject::tr("Commander combat");
-
-  QVector<Spec> catalog;
-  catalog.reserve(80);
-
-  catalog.append({QStringLiteral("global.menu"),
-                  global,
-                  system,
-                  QObject::tr("Open menu"),
-                  QObject::tr("Also cancels a placement or rally in progress"),
-                  QStringLiteral("Esc"),
-                  false});
-  catalog.append({QStringLiteral("global.toggle_control_mode"),
-                  global,
-                  system,
-                  QObject::tr("Switch between army and commander"),
-                  {},
-                  QStringLiteral("Return"),
-                  false});
-  catalog.append({QStringLiteral("global.quicksave"),
-                  global,
-                  system,
-                  QObject::tr("Quick save"),
-                  {},
-                  QStringLiteral("F5"),
-                  false});
-  catalog.append({QStringLiteral("global.quickload"),
-                  global,
-                  system,
-                  QObject::tr("Quick load"),
-                  {},
-                  QStringLiteral("F9"),
-                  false});
-  catalog.append({QStringLiteral("global.chat"),
-                  global,
-                  system,
-                  QObject::tr("Chat with the other players"),
-                  QObject::tr("In a multiplayer battle, opens the message line. Enter "
-                              "sends it and Esc closes it."),
-                  QStringLiteral("Shift+Return"),
-                  false,
-                  QStringLiteral("`")});
-
-  catalog.append({QStringLiteral("rts.pause"),
-                  rts,
-                  system,
-                  QObject::tr("Pause"),
-                  {},
-                  QStringLiteral("Space"),
-                  false,
-                  QStringLiteral("P")});
-  catalog.append({QStringLiteral("commander.pause"),
-                  commander,
-                  system,
-                  QObject::tr("Pause"),
-                  {},
-                  QStringLiteral("P"),
-                  false});
-  catalog.append({QStringLiteral("rts.speed_up"),
-                  rts,
-                  system,
-                  QObject::tr("Speed up the battle"),
-                  QObject::tr("Steps through the speeds shown on the top bar"),
-                  QStringLiteral("+"),
-                  false});
-  catalog.append({QStringLiteral("rts.speed_down"),
-                  rts,
-                  system,
-                  QObject::tr("Slow down the battle"),
-                  QObject::tr("Steps through the speeds shown on the top bar"),
-                  QStringLiteral("-"),
-                  false});
-  catalog.append({QStringLiteral("rts.camera_pan_up"),
-                  rts,
-                  camera,
-                  QObject::tr("Pan camera up"),
-                  QObject::tr("Slides the view north over the battlefield. Hold Shift "
-                              "to cover twice the ground per step."),
-                  QStringLiteral("Up"),
-                  false,
-                  QStringLiteral("W")});
-  catalog.append({QStringLiteral("rts.camera_pan_down"),
-                  rts,
-                  camera,
-                  QObject::tr("Pan camera down"),
-                  QObject::tr("Slides the view south. Hold Shift to move faster."),
-                  QStringLiteral("Down"),
-                  false,
-                  QStringLiteral("S")});
-  catalog.append({QStringLiteral("rts.camera_pan_left"),
-                  rts,
-                  camera,
-                  QObject::tr("Pan camera left"),
-                  QObject::tr("Slides the view west. Hold Shift to move faster."),
-                  QStringLiteral("Left"),
-                  false,
-                  QStringLiteral("A")});
-  catalog.append({QStringLiteral("rts.camera_pan_right"),
-                  rts,
-                  camera,
-                  QObject::tr("Pan camera right"),
-                  QObject::tr("Slides the view east. Hold Shift to move faster."),
-                  QStringLiteral("Right"),
-                  false,
-                  QStringLiteral("D")});
-  catalog.append({QStringLiteral("rts.camera_rotate_left"),
-                  rts,
-                  camera,
-                  QObject::tr("Rotate camera left"),
-                  QObject::tr("Swings the view anticlockwise around the point you are "
-                              "looking at. Hold Shift to swing further."),
-                  QStringLiteral("Q"),
-                  false});
-  catalog.append({QStringLiteral("rts.camera_rotate_right"),
-                  rts,
-                  camera,
-                  QObject::tr("Rotate camera right"),
-                  QObject::tr("Swings the view clockwise around the point you are "
-                              "looking at. Hold Shift to swing further."),
-                  QStringLiteral("E"),
-                  false});
-  catalog.append({QStringLiteral("rts.camera_tilt_up"),
-                  rts,
-                  camera,
-                  QObject::tr("Tilt camera up"),
-                  QObject::tr("Raises the camera towards an overhead view. Hold Shift "
-                              "to tilt further."),
-                  QStringLiteral("Ctrl+Up"),
-                  false});
-  catalog.append({QStringLiteral("rts.camera_tilt_down"),
-                  rts,
-                  camera,
-                  QObject::tr("Tilt camera down"),
-                  QObject::tr("Lowers the camera towards the horizon. Hold Shift to "
-                              "tilt further."),
-                  QStringLiteral("Ctrl+Down"),
-                  false});
-  catalog.append(
-      {QStringLiteral("rts.camera_zoom_in"),
-       rts,
-       camera,
-       QObject::tr("Zoom in"),
-       QObject::tr("Moves the camera closer. The mouse wheel does the same."),
-       QStringLiteral("PgUp"),
-       false});
-  catalog.append({QStringLiteral("rts.camera_zoom_out"),
-                  rts,
-                  camera,
-                  QObject::tr("Zoom out"),
-                  QObject::tr("Pulls the camera back. The mouse wheel does the same."),
-                  QStringLiteral("PgDown"),
-                  false});
-  catalog.append({QStringLiteral("rts.camera_reset"),
-                  rts,
-                  camera,
-                  QObject::tr("Reset camera"),
-                  QObject::tr("Returns to your own camp at the framing the mission "
-                              "opened with. The top bar has the same button."),
-                  QStringLiteral("Home"),
-                  false});
-  catalog.append({QStringLiteral("rts.select"),
-                  rts,
-                  selection,
-                  QObject::tr("Select unit or drag a selection box"),
-                  {},
-                  QStringLiteral("Mouse Left"),
-                  false});
-  catalog.append({QStringLiteral("rts.select_all_troops"),
-                  rts,
-                  selection,
-                  QObject::tr("Select all troops"),
-                  {},
-                  QStringLiteral("X"),
-                  false});
-  catalog.append({QStringLiteral("rts.center_on_selection"),
-                  rts,
-                  selection,
-                  QObject::tr("Centre the camera on the selection"),
-                  QObject::tr("Jumps the view to the selected troops. Double-click a "
-                              "portrait in the selection panel to jump to that unit."),
-                  QStringLiteral("Tab"),
-                  false});
-  catalog.append({QStringLiteral("rts.select_idle_builders"),
-                  rts,
-                  selection,
-                  QObject::tr("Select idle builders"),
-                  QObject::tr("Selects every builder squad that has no job and centres "
-                              "the view on them."),
-                  QStringLiteral("."),
-                  false});
-  catalog.append({QStringLiteral("rts.cycle_production_building"),
-                  rts,
-                  selection,
-                  QObject::tr("Cycle production buildings"),
-                  QObject::tr("Selects your next Barracks, Home, Temple, Marketplace, "
-                              "or Mercenary Camp so you can queue troops or trade from "
-                              "anywhere. Hold Shift to centre the camera on it."),
-                  QStringLiteral("F2"),
-                  false});
-  for (int group = 1; group <= InputBindings::kControlGroupCount; ++group) {
-    catalog.append({QStringLiteral("%1%2")
-                        .arg(QLatin1String(InputBindings::kControlGroupPrefix))
-                        .arg(group),
-                    rts,
-                    groups,
-                    QObject::tr("Control group %1").arg(group),
-                    QObject::tr("Selects the group. Hold Ctrl to store the current "
-                                "selection in it, hold Shift to add the group to the "
-                                "selection, and press twice quickly to centre the "
-                                "camera on it."),
-                    QString::number(group),
-                    false});
-  }
-  catalog.append({QStringLiteral("rts.command"),
-                  rts,
-                  orders,
-                  QObject::tr("Move or attack-move to the cursor"),
-                  {},
-                  QStringLiteral("Mouse Right"),
-                  false});
-  catalog.append({QStringLiteral("rts.order_stop"),
-                  rts,
-                  orders,
-                  QObject::tr("Stop"),
-                  {},
-                  QStringLiteral("Z"),
-                  false});
-  catalog.append({QStringLiteral("rts.order_attack"),
-                  rts,
-                  orders,
-                  QObject::tr("Attack"),
-                  {},
-                  QStringLiteral("C"),
-                  false});
-  catalog.append({QStringLiteral("rts.order_move"),
-                  rts,
-                  orders,
-                  QObject::tr("Move"),
-                  {},
-                  QStringLiteral("M"),
-                  false});
-  catalog.append({QStringLiteral("rts.order_patrol"),
-                  rts,
-                  orders,
-                  QObject::tr("Patrol"),
-                  {},
-                  QStringLiteral("T"),
-                  false});
-  catalog.append({QStringLiteral("rts.order_guard"),
-                  rts,
-                  orders,
-                  QObject::tr("Guard"),
-                  {},
-                  QStringLiteral("G"),
-                  false});
-  catalog.append({QStringLiteral("rts.order_hold"),
-                  rts,
-                  orders,
-                  QObject::tr("Hold position"),
-                  {},
-                  QStringLiteral("H"),
-                  false});
-  catalog.append({QStringLiteral("rts.order_formation"),
-                  rts,
-                  orders,
-                  QObject::tr("Deploy the selection in a formation"),
-                  QObject::tr("Opens the formation planner for the selected troops"),
-                  QStringLiteral("V"),
-                  false});
-  catalog.append({QStringLiteral("rts.commander_rally"),
-                  rts,
-                  orders,
-                  QObject::tr("Place commander rally flag"),
-                  QObject::tr("Takes priority over anything else on its key while a "
-                              "rally can be placed"),
-                  QStringLiteral("R"),
-                  true});
-  catalog.append({QStringLiteral("rts.build_rotate_left"),
-                  rts,
-                  orders,
-                  QObject::tr("Rotate structure outline left"),
-                  QObject::tr("Turns the structure or wall you are placing "
-                              "anticlockwise. The mouse wheel does the same."),
-                  QStringLiteral("["),
-                  true});
-  catalog.append({QStringLiteral("rts.build_rotate_right"),
-                  rts,
-                  orders,
-                  QObject::tr("Rotate structure outline right"),
-                  QObject::tr("Turns the structure or wall you are placing "
-                              "clockwise. The mouse wheel does the same."),
-                  QStringLiteral("]"),
-                  true});
-  catalog.append({QStringLiteral("rts.order_build"),
-                  rts,
-                  orders,
-                  QObject::tr("Open builder structure list"),
-                  QObject::tr("Enters construction mode for selected builders; press "
-                              "1-9 or Alt+1-9 to pick a structure."),
-                  QStringLiteral("B"),
-                  false});
-  catalog.append({QStringLiteral("rts.order_collect"),
-                  rts,
-                  orders,
-                  QObject::tr("Collect resource"),
-                  QObject::tr("Orders selected builders to gather from a clicked "
-                              "resource node or farm."),
-                  QStringLiteral("Y"),
-                  false});
-  catalog.append({QStringLiteral("rts.order_auto_gather"),
-                  rts,
-                  orders,
-                  QObject::tr("Cycle auto gather"),
-                  QObject::tr("Cycles automatic gathering priority for selected "
-                              "builders across any resource, wood, stone, iron, food, "
-                              "and off."),
-                  QStringLiteral("N"),
-                  false});
-  catalog.append({QStringLiteral("rts.order_repair"),
-                  rts,
-                  orders,
-                  QObject::tr("Repair building"),
-                  QObject::tr("Orders selected builders to repair a damaged friendly "
-                              "building."),
-                  QStringLiteral("U"),
-                  false});
-  catalog.append({QStringLiteral("rts.order_dismantle"),
-                  rts,
-                  orders,
-                  QObject::tr("Dismantle building"),
-                  QObject::tr("Orders selected builders to dismantle one of your own "
-                              "buildings and recover part of its cost."),
-                  QStringLiteral("L"),
-                  false});
-  catalog.append({QStringLiteral("rts.order_join"),
-                  rts,
-                  orders,
-                  QObject::tr("Join depleted squads"),
-                  QObject::tr("Merges nearby depleted squads of the same unit type "
-                              "into full-strength squads."),
-                  QStringLiteral("J"),
-                  false});
-  catalog.append({QStringLiteral("rts.order_divide"),
-                  rts,
-                  orders,
-                  QObject::tr("Split squad"),
-                  QObject::tr("Splits the selected squad into two smaller squads."),
-                  QStringLiteral("Ctrl+J"),
-                  false});
-
-  catalog.append({QStringLiteral("commander.move_forward"),
-                  commander,
-                  movement,
-                  QObject::tr("Move forward"),
-                  {},
-                  QStringLiteral("W"),
-                  false});
-  catalog.append({QStringLiteral("commander.move_back"),
-                  commander,
-                  movement,
-                  QObject::tr("Move back"),
-                  {},
-                  QStringLiteral("S"),
-                  false});
-  catalog.append({QStringLiteral("commander.strafe_left"),
-                  commander,
-                  movement,
-                  QObject::tr("Strafe left"),
-                  {},
-                  QStringLiteral("A"),
-                  false});
-  catalog.append({QStringLiteral("commander.strafe_right"),
-                  commander,
-                  movement,
-                  QObject::tr("Strafe right"),
-                  {},
-                  QStringLiteral("D"),
-                  false});
-  catalog.append({QStringLiteral("commander.turn_left"),
-                  commander,
-                  movement,
-                  QObject::tr("Turn left"),
-                  QObject::tr("While a target is locked, moves the lock to the next "
-                              "enemy on the left instead."),
-                  QStringLiteral("Q"),
-                  false});
-  catalog.append({QStringLiteral("commander.turn_right"),
-                  commander,
-                  movement,
-                  QObject::tr("Turn right"),
-                  QObject::tr("While a target is locked, moves the lock to the next "
-                              "enemy on the right instead."),
-                  QStringLiteral("E"),
-                  false});
-  catalog.append({QStringLiteral("commander.sprint"),
-                  commander,
-                  movement,
-                  QObject::tr("Sprint"),
-                  QObject::tr("Sprint to jump farther."),
-                  QStringLiteral("Shift"),
-                  false});
-  catalog.append({QStringLiteral("commander.dodge"),
-                  commander,
-                  movement,
-                  QObject::tr("Dodge"),
-                  QObject::tr("Leaps clear of a blow, or off the wall he is climbing."),
-                  QStringLiteral("V"),
-                  false});
-
-  catalog.append(
-      {QStringLiteral("commander.jump"),
-       commander,
-       movement,
-       QObject::tr("Jump"),
-       QObject::tr("Climbs at a wall, vaults a low obstacle and leaps across a gap. "
-                   "Hold it on the run to take them as they come."),
-       QStringLiteral("Space"),
-       false});
-  catalog.append({QStringLiteral("commander.primary_action"),
-                  commander,
-                  combat,
-                  QObject::tr("Attack"),
-                  {},
-                  QStringLiteral("Mouse Left"),
-                  false});
-  catalog.append({QStringLiteral("commander.heavy_action"),
-                  commander,
-                  combat,
-                  QObject::tr("Heavy attack"),
-                  QObject::tr("Branches or finishes the current commander combo"),
-                  QStringLiteral("Mouse Middle"),
-                  false});
-  catalog.append({QStringLiteral("commander.secondary_action"),
-                  commander,
-                  combat,
-                  QObject::tr("Block"),
-                  {},
-                  QStringLiteral("Mouse Right"),
-                  false});
-  catalog.append({QStringLiteral("commander.cycle_lock_on"),
-                  commander,
-                  combat,
-                  QObject::tr("Lock on to a target, or release it"),
-                  QObject::tr("Locks the enemy nearest the centre of the view; "
-                              "press again to let go. Turn left and right step the "
-                              "lock to the next enemy over."),
-                  QStringLiteral("T"),
-                  false});
-  catalog.append({QStringLiteral("commander.equipment_bag"),
-                  commander,
-                  combat,
-                  QObject::tr("Open the equipment bag"),
-                  QObject::tr("Shows every weapon the commander carries with its "
-                              "numbers; pick one to put it in his hand."),
-                  QStringLiteral("Tab"),
-                  false});
-  catalog.append({QStringLiteral("commander.take_weapon"),
-                  commander,
-                  combat,
-                  QObject::tr("Take up a weapon"),
-                  QObject::tr("Takes the weapon lying nearest, within reach, into "
-                              "the commander's pack."),
-                  QStringLiteral("G"),
-                  false});
-  catalog.append({QStringLiteral("commander.ride"),
-                  commander,
-                  combat,
-                  QObject::tr("Get on or off a horse or an elephant"),
-                  QObject::tr("Horses stand at the stables of a city. An elephant "
-                              "has to be one of your own."),
-                  QStringLiteral("J"),
-                  false});
-  catalog.append({QStringLiteral("commander.special_action"),
-                  commander,
-                  combat,
-                  QObject::tr("Weapon special"),
-                  QObject::tr("Use while guarding to shield bash"),
-                  QStringLiteral("F"),
-                  false});
-  catalog.append({QStringLiteral("commander.ability_vanguard_rush"),
-                  commander,
-                  combat,
-                  QObject::tr("Vanguard rush"),
-                  {},
-                  QStringLiteral("1"),
-                  false});
-  catalog.append({QStringLiteral("commander.ability_second_wind"),
-                  commander,
-                  combat,
-                  QObject::tr("Second wind"),
-                  {},
-                  QStringLiteral("2"),
-                  false});
-  catalog.append({QStringLiteral("commander.ability_aura"),
-                  commander,
-                  combat,
-                  QObject::tr("Commanding aura"),
-                  {},
-                  QStringLiteral("3"),
-                  false});
-  catalog.append({QStringLiteral("commander.rally"),
-                  commander,
-                  combat,
-                  QObject::tr("Rally nearby troops"),
-                  {},
-                  QStringLiteral("R"),
-                  false});
-  catalog.append({QStringLiteral("commander.order_follow"),
-                  commander,
-                  combat,
-                  QObject::tr("Order nearby troops: form on me"),
-                  QObject::tr("Gathers friendly fighting squads within command reach "
-                              "to form up around the commander."),
-                  QStringLiteral("Z"),
-                  false});
-  catalog.append({QStringLiteral("commander.order_charge"),
-                  commander,
-                  combat,
-                  QObject::tr("Order nearby troops: charge"),
-                  QObject::tr("Sends nearby friendly squads against your locked or "
-                              "focused enemy target, or forward along your line of "
-                              "sight."),
-                  QStringLiteral("N"),
-                  false});
-  catalog.append({QStringLiteral("commander.order_hold"),
-                  commander,
-                  combat,
-                  QObject::tr("Order nearby troops: hold ground"),
-                  QObject::tr("Orders nearby friendly archers and spearmen to dig in "
-                              "and other nearby squads to guard their ground."),
-                  QStringLiteral("H"),
-                  false});
-  catalog.append({QStringLiteral("commander.order_advance"),
-                  commander,
-                  combat,
-                  QObject::tr("Order nearby troops: free engage"),
-                  QObject::tr("Releases hold or guard stances on nearby friendly "
-                              "squads and advances them forward to engage."),
-                  QStringLiteral("B"),
-                  false});
-  catalog.append({QStringLiteral("commander.toggle_weapon"),
-                  commander,
-                  combat,
-                  QObject::tr("Switch between melee weapon and bow"),
-                  {},
-                  QStringLiteral("X"),
-                  false});
-  catalog.append(
-      {QStringLiteral("commander.next_watch_target"),
-       commander,
-       camera,
-       QObject::tr("Cycle watch targets"),
-       QObject::tr("Point the compass at another shrine or post on the night watch."),
-       QStringLiteral("O"),
-       false});
-  catalog.append({QStringLiteral("commander.toggle_camera_mode"),
-                  commander,
-                  camera,
-                  QObject::tr("Toggle close and chase camera"),
-                  {},
-                  QStringLiteral("C"),
-                  false});
-
-  return catalog;
-}
-
 } // namespace
 
 InputBindings* InputBindings::m_instance = nullptr;
@@ -763,11 +185,6 @@ auto InputBindings::create(QQmlEngine* engine,
   return bindings;
 }
 
-auto InputBindings::catalog() -> const QVector<ActionSpec>& {
-  static const QVector<ActionSpec> k_catalog = make_catalog();
-  return k_catalog;
-}
-
 auto InputBindings::spec_for(const QString& action_id) const -> const ActionSpec* {
   for (const ActionSpec& spec : catalog()) {
     if (spec.id == action_id) {
@@ -793,12 +210,13 @@ auto InputBindings::shortcut_for(const QString& action_id, int slot) const -> QS
   if (!is_slot(slot)) {
     return {};
   }
-  const auto override_it = m_overrides.constFind(storage_key(action_id, slot));
-  if (override_it != m_overrides.constEnd()) {
-    return override_it.value();
-  }
-  const ActionSpec* spec = spec_for(action_id);
-  return spec != nullptr ? default_in(*spec, slot) : QString();
+  const auto* spec = spec_for(action_id);
+  return spec != nullptr ? shortcut_in(*spec, slot) : QString();
+}
+
+auto InputBindings::shortcut_in(const ActionSpec& spec, int slot) const -> QString {
+  const auto it = m_overrides.constFind(storage_key(spec.id, slot));
+  return it == m_overrides.cend() ? default_in(spec, slot) : it.value();
 }
 
 auto InputBindings::display_shortcut_for(const QString& action_id,
@@ -813,10 +231,6 @@ auto InputBindings::default_shortcut_for(const QString& action_id,
     return {};
   }
   return default_in(*spec, slot);
-}
-
-auto InputBindings::chord_for(const QString& action_id, int slot) const -> Chord {
-  return parse(shortcut_for(action_id, slot));
 }
 
 auto InputBindings::contexts_overlap(const QString& lhs, const QString& rhs) -> bool {
@@ -834,25 +248,26 @@ auto InputBindings::conflicts_for(const QString& action_id,
     return conflicts;
   }
 
-  for (int other_slot = 0; other_slot < kSlotCount; ++other_slot) {
-    if (other_slot != slot && chord_for(action_id, other_slot) == chord) {
-      conflicts.append(action_id);
-      break;
-    }
-  }
-
-  for (const ActionSpec& other : catalog()) {
-    if (other.id == action_id) {
-      continue;
-    }
-    if (!contexts_overlap(subject->context, other.context)) {
-      continue;
-    }
-    for (int other_slot = 0; other_slot < kSlotCount; ++other_slot) {
-      if (chord_for(other.id, other_slot) == chord) {
-        conflicts.append(other.id);
-        break;
+  // Report the other slot of the same command first, then other commands
+  // in catalogue order. Both slots of a command count as one conflict.
+  const auto collides = [&](const ActionSpec& spec) {
+    for (int candidate = 0; candidate < kSlotCount; ++candidate) {
+      if (&spec == subject && candidate == slot) {
+        continue;
       }
+      if (parse(shortcut_in(spec, candidate)) == chord) {
+        return true;
+      }
+    }
+    return false;
+  };
+  if (collides(*subject)) {
+    conflicts.append(action_id);
+  }
+  for (const auto& other : catalog()) {
+    if (&other != subject && contexts_overlap(subject->context, other.context) &&
+        collides(other)) {
+      conflicts.append(other.id);
     }
   }
   return conflicts;
@@ -861,38 +276,40 @@ auto InputBindings::conflicts_for(const QString& action_id,
 auto InputBindings::assign(const QString& action_id,
                            const QString& shortcut,
                            int slot) -> bool {
-  if (!conflicts_for(action_id, shortcut, slot).isEmpty()) {
-    return false;
-  }
-  const Chord chord = parse(shortcut);
-  if (spec_for(action_id) == nullptr || !chord.is_valid() || !is_slot(slot)) {
-    return false;
-  }
-  store(action_id, slot, format(chord));
-  emit bindings_changed();
-  return true;
+  return bind(action_id, shortcut, slot, false);
 }
 
 void InputBindings::assign_overriding(const QString& action_id,
                                       const QString& shortcut,
                                       int slot) {
-  const Chord chord = parse(shortcut);
-  if (spec_for(action_id) == nullptr || !chord.is_valid() || !is_slot(slot)) {
-    return;
-  }
+  bind(action_id, shortcut, slot, true);
+}
 
-  for (const QString& conflicting : conflicts_for(action_id, shortcut, slot)) {
-    for (int other_slot = 0; other_slot < kSlotCount; ++other_slot) {
-      if (conflicting == action_id && other_slot == slot) {
+auto InputBindings::bind(const QString& action_id,
+                         const QString& shortcut,
+                         int slot,
+                         bool replace) -> bool {
+  const auto chord = parse(shortcut);
+  if (!is_slot(slot) || !chord.is_valid() || spec_for(action_id) == nullptr) {
+    return false;
+  }
+  const auto conflicts = conflicts_for(action_id, shortcut, slot);
+  if (!replace && !conflicts.isEmpty()) {
+    return false;
+  }
+  for (const auto& conflict : conflicts) {
+    for (int candidate = 0; candidate < kSlotCount; ++candidate) {
+      if (conflict == action_id && candidate == slot) {
         continue;
       }
-      if (chord_for(conflicting, other_slot) == chord) {
-        store(conflicting, other_slot, QString());
+      if (parse(shortcut_for(conflict, candidate)) == chord) {
+        store(conflict, candidate, {});
       }
     }
   }
   store(action_id, slot, format(chord));
   emit bindings_changed();
+  return true;
 }
 
 void InputBindings::clear_binding(const QString& action_id, int slot) {
@@ -959,8 +376,8 @@ auto InputBindings::actions() const -> QVariantList {
   QVariantList list;
   list.reserve(catalog().size());
   for (const ActionSpec& spec : catalog()) {
-    const QString shortcut = shortcut_for(spec.id, Primary);
-    const QString alternate = shortcut_for(spec.id, Alternate);
+    const QString shortcut = shortcut_in(spec, Primary);
+    const QString alternate = shortcut_in(spec, Alternate);
     QVariantMap entry;
     entry[QStringLiteral("id")] = spec.id;
     entry[QStringLiteral("context")] = spec.context;
@@ -988,7 +405,7 @@ auto InputBindings::actions() const -> QVariantList {
 auto InputBindings::has_conflicts() const -> bool {
   for (const ActionSpec& spec : catalog()) {
     for (int slot = 0; slot < kSlotCount; ++slot) {
-      if (!conflicts_for(spec.id, shortcut_for(spec.id, slot), slot).isEmpty()) {
+      if (!conflicts_for(spec.id, shortcut_in(spec, slot), slot).isEmpty()) {
         return true;
       }
     }
@@ -1003,75 +420,45 @@ auto InputBindings::is_default() const -> bool {
 auto InputBindings::actions_for_key(int key,
                                     int modifiers,
                                     const QString& context) const -> QStringList {
-  QStringList exact;
-  QStringList unmodified;
-  const int masked = modifiers & kModifierMask;
-
-  for (const ActionSpec& spec : catalog()) {
-    if (!contexts_overlap(spec.context, context)) {
-      continue;
-    }
-    for (int slot = 0; slot < kSlotCount; ++slot) {
-      const Chord chord = chord_for(spec.id, slot);
-      if (chord.key == 0 || chord.key != key) {
-        continue;
-      }
-      QStringList& bucket = chord.modifiers == masked ? exact : unmodified;
-      if (chord.modifiers != masked && chord.modifiers != 0) {
-        continue;
-      }
-      if (bucket.contains(spec.id)) {
-        continue;
-      }
-      if (spec.contextual) {
-        bucket.prepend(spec.id);
-      } else {
-        bucket.append(spec.id);
-      }
-    }
-  }
-
-  if (!exact.isEmpty()) {
-    return exact;
-  }
-  return unmodified;
+  return matching_actions({.key = key, .modifiers = modifiers}, context);
 }
 
 auto InputBindings::actions_for_mouse(int button,
                                       int modifiers,
                                       const QString& context) const -> QStringList {
-  QStringList exact;
-  QStringList unmodified;
-  const int masked = modifiers & kModifierMask;
+  return matching_actions({.mouse_button = button, .modifiers = modifiers}, context);
+}
 
-  for (const ActionSpec& spec : catalog()) {
+auto InputBindings::matching_actions(Chord input,
+                                     const QString& context) const -> QStringList {
+  if (!input.is_valid()) {
+    return {};
+  }
+  input.modifiers &= kModifierMask;
+  QStringList exact;
+  QStringList fallback;
+  for (const auto& spec : catalog()) {
     if (!contexts_overlap(spec.context, context)) {
       continue;
     }
     for (int slot = 0; slot < kSlotCount; ++slot) {
-      const Chord chord = chord_for(spec.id, slot);
-      if (chord.mouse_button == 0 || chord.mouse_button != button) {
+      const auto binding = parse(shortcut_in(spec, slot));
+      if (binding.key != input.key || binding.mouse_button != input.mouse_button ||
+          (binding.modifiers != 0 && binding.modifiers != input.modifiers)) {
         continue;
       }
-      QStringList& bucket = chord.modifiers == masked ? exact : unmodified;
-      if (chord.modifiers != masked && chord.modifiers != 0) {
-        continue;
-      }
-      if (bucket.contains(spec.id)) {
+      auto& matches = binding.modifiers == input.modifiers ? exact : fallback;
+      if (matches.contains(spec.id)) {
         continue;
       }
       if (spec.contextual) {
-        bucket.prepend(spec.id);
+        matches.prepend(spec.id);
       } else {
-        bucket.append(spec.id);
+        matches.append(spec.id);
       }
     }
   }
-
-  if (!exact.isEmpty()) {
-    return exact;
-  }
-  return unmodified;
+  return exact.isEmpty() ? fallback : exact;
 }
 
 auto InputBindings::canonical_key_for(const QString& action_id) const -> int {

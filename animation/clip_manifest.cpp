@@ -77,50 +77,6 @@ rpg_spear_markers(std::uint16_t clip_id) noexcept -> ClipMarkers {
   };
 }
 
-[[nodiscard]] constexpr auto
-rpg_sword_markers(SwordAttackAnimation animation) noexcept -> ClipMarkers {
-  switch (animation) {
-  case SwordAttackAnimation::RpgThrust:
-    return {
-        .anticipation_start = 0.08F,
-        .weapon_release = 0.34F,
-        .contact = 0.46F,
-        .recover_unlocked = 0.70F,
-        .exit_safe = 0.90F,
-    };
-  case SwordAttackAnimation::RpgOverhead:
-    return {
-        .anticipation_start = 0.10F,
-        .weapon_release = 0.44F,
-        .contact = 0.58F,
-        .recover_unlocked = 0.80F,
-        .exit_safe = 0.94F,
-    };
-  case SwordAttackAnimation::RpgFinisher:
-    return {
-        .anticipation_start = 0.06F,
-        .weapon_release = 0.50F,
-        .contact = 0.66F,
-        .recover_unlocked = 0.84F,
-        .exit_safe = 0.96F,
-    };
-  case SwordAttackAnimation::RpgSlashLeft:
-  case SwordAttackAnimation::RpgSlashRight:
-  case SwordAttackAnimation::InfantrySlashA:
-  case SwordAttackAnimation::InfantrySlashB:
-  case SwordAttackAnimation::InfantrySlashC:
-  case SwordAttackAnimation::MountedSlash:
-    break;
-  }
-  return {
-      .anticipation_start = 0.09F,
-      .weapon_release = 0.38F,
-      .contact = 0.52F,
-      .recover_unlocked = 0.74F,
-      .exit_safe = 0.92F,
-  };
-}
-
 [[nodiscard]] constexpr auto bow_markers() noexcept -> ClipMarkers {
   return {
       .anticipation_start = 0.20F,
@@ -160,6 +116,66 @@ is_sword_ready(HumanoidClipProfile profile) noexcept -> bool {
          profile == HumanoidClipProfile::Skeleton;
 }
 
+struct IdleClip {
+  HumanoidAmbientIdle idle;
+  std::string_view name;
+};
+
+// The index is the baked variant. Unbaked gestures fall back to idle.
+constexpr auto k_idles = std::to_array<IdleClip>({
+    {HumanoidAmbientIdle::None, "idle"},
+    {HumanoidAmbientIdle::SitDown, "idle_squat"},
+    {HumanoidAmbientIdle::Jump, "idle_jump"},
+    {HumanoidAmbientIdle::RaiseWeapon, "idle_weapon"},
+    {HumanoidAmbientIdle::ShiftWeight, "idle_weave"},
+    {HumanoidAmbientIdle::PlantFlag, "idle_plant_flag"},
+});
+static_assert(k_idles.size() == k_humanoid_idle_variant_count);
+
+struct WorkClip {
+  HumanoidConstructionRole role;
+  std::uint16_t clip;
+  std::uint8_t tool;
+  std::uint8_t swing;
+};
+
+// Tool variety exceeds the three base arm swings. Only the first four
+// roles participate in the seeded assignment of generic building jobs.
+using Role = HumanoidConstructionRole;
+constexpr auto k_work = std::to_array<WorkClip>({
+    {Role::Hammer, k_humanoid_construct_hammer_clip, 0U, 0U},
+    {Role::Saw, k_humanoid_construct_saw_clip, 1U, 1U},
+    {Role::Chisel, k_humanoid_construct_chisel_clip, 2U, 2U},
+    {Role::KneelingChisel, k_humanoid_construct_kneel_chisel_clip, 3U, 2U},
+    {Role::Reap, k_humanoid_construct_reap_clip, 4U, 2U},
+    {Role::Push, k_humanoid_crew_push_clip, 0U, 0U},
+    {Role::Climb, k_humanoid_climb_clip, 0U, 0U},
+});
+static_assert([] {
+  for (std::size_t i = 0; i < k_work.size(); ++i) {
+    if (static_cast<std::size_t>(k_work[i].role) != i + 1) {
+      return false;
+    }
+  }
+  return true;
+}());
+
+auto work_clip(Role role) noexcept -> const WorkClip& {
+  auto const id = static_cast<std::size_t>(role);
+  return id > 0 && id <= k_work.size() ? k_work[id - 1] : k_work.front();
+}
+
+auto construction_swing(const HumanoidClipVariantInputs& inputs) noexcept
+    -> std::uint8_t {
+  auto const& entry = work_clip(inputs.construction_role);
+  if (entry.role == inputs.construction_role) {
+    return entry.swing;
+  }
+  auto const bucket =
+      static_cast<std::uint32_t>(std::floor(inputs.construction_jitter_seed * 64.0F));
+  return static_cast<std::uint8_t>(bucket % 3U);
+}
+
 } // namespace
 
 auto humanoid_attack_clip(AttackClipFamily family,
@@ -191,52 +207,12 @@ auto humanoid_attack_clip(AttackClipFamily family,
 
 auto humanoid_sword_attack_clip(SwordAttackAnimation animation) noexcept
     -> std::uint16_t {
-  switch (animation) {
-  case SwordAttackAnimation::InfantrySlashA:
-    return k_humanoid_attack_sword_a_clip;
-  case SwordAttackAnimation::InfantrySlashB:
-    return k_humanoid_attack_sword_b_clip;
-  case SwordAttackAnimation::InfantrySlashC:
-    return k_humanoid_attack_sword_c_clip;
-  case SwordAttackAnimation::RpgSlashLeft:
-    return k_humanoid_rpg_sword_slash_left_clip;
-  case SwordAttackAnimation::RpgSlashRight:
-    return k_humanoid_rpg_sword_slash_right_clip;
-  case SwordAttackAnimation::RpgOverhead:
-    return k_humanoid_rpg_sword_overhead_clip;
-  case SwordAttackAnimation::RpgThrust:
-    return k_humanoid_rpg_sword_thrust_clip;
-  case SwordAttackAnimation::RpgFinisher:
-    return k_humanoid_rpg_sword_finisher_clip;
-  case SwordAttackAnimation::MountedSlash:
-    return k_humanoid_riding_sword_strike_clip;
-  }
-  return k_humanoid_attack_sword_a_clip;
+  return ClipDetail::sword(animation).clip;
 }
 
 auto humanoid_sword_attack_name(SwordAttackAnimation animation) noexcept
     -> std::string_view {
-  switch (animation) {
-  case SwordAttackAnimation::InfantrySlashA:
-    return "attack_sword_a";
-  case SwordAttackAnimation::InfantrySlashB:
-    return "attack_sword_b";
-  case SwordAttackAnimation::InfantrySlashC:
-    return "attack_sword_c";
-  case SwordAttackAnimation::RpgSlashLeft:
-    return "rpg_sword_slash_left";
-  case SwordAttackAnimation::RpgSlashRight:
-    return "rpg_sword_slash_right";
-  case SwordAttackAnimation::RpgOverhead:
-    return "rpg_sword_overhead";
-  case SwordAttackAnimation::RpgThrust:
-    return "rpg_sword_thrust";
-  case SwordAttackAnimation::RpgFinisher:
-    return "rpg_sword_finisher";
-  case SwordAttackAnimation::MountedSlash:
-    return "riding_sword_strike";
-  }
-  return "attack_sword_a";
+  return ClipDetail::sword(animation).name;
 }
 
 auto humanoid_idle_breath_offset(std::uint32_t inst_seed) noexcept -> float {
@@ -251,102 +227,47 @@ auto humanoid_idle_breath_offset(std::uint32_t inst_seed) noexcept -> float {
 
 auto humanoid_ambient_idle_clip_variant(HumanoidAmbientIdle idle) noexcept
     -> std::uint8_t {
-  switch (idle) {
-  case HumanoidAmbientIdle::SitDown:
-    return 1U;
-  case HumanoidAmbientIdle::Jump:
-    return 2U;
-  case HumanoidAmbientIdle::RaiseWeapon:
-    return 3U;
-  case HumanoidAmbientIdle::ShiftWeight:
-    return 4U;
-  case HumanoidAmbientIdle::PlantFlag:
-    return 5U;
-  case HumanoidAmbientIdle::None:
-  case HumanoidAmbientIdle::ShuffleFeet:
-  case HumanoidAmbientIdle::TapFoot:
-  case HumanoidAmbientIdle::StepInPlace:
-  case HumanoidAmbientIdle::BendKnee:
-    break;
+  for (std::size_t i = 0; i < k_idles.size(); ++i) {
+    if (k_idles[i].idle == idle) {
+      return static_cast<std::uint8_t>(i);
+    }
   }
   return 0U;
 }
 
 auto humanoid_idle_variant_clip_name(std::uint8_t clip_variant) noexcept
     -> std::string_view {
-  switch (clip_variant) {
-  case 1U:
-    return "idle_squat";
-  case 2U:
-    return "idle_jump";
-  case 3U:
-    return "idle_weapon";
-  case 4U:
-    return "idle_weave";
-  case 5U:
-    return "idle_plant_flag";
-  default:
-    return "idle";
-  }
+  return k_idles[clip_variant < k_idles.size() ? clip_variant : 0U].name;
 }
 
 auto humanoid_construction_role_for_variant_index(std::uint8_t variant_index) noexcept
     -> HumanoidConstructionRole {
-  switch (variant_index) {
-  case 0U:
-    return HumanoidConstructionRole::Hammer;
-  case 1U:
-    return HumanoidConstructionRole::Saw;
-  case 2U:
-    return HumanoidConstructionRole::Chisel;
-  case 3U:
-    return HumanoidConstructionRole::KneelingChisel;
-  default:
-    return HumanoidConstructionRole::Hammer;
-  }
+  return variant_index < 4U ? k_work[variant_index].role : Role::Hammer;
 }
 
 auto humanoid_construction_role_for_job(HumanoidWorkJob job) noexcept
     -> HumanoidConstructionRole {
   switch (job) {
   case HumanoidWorkJob::Chop:
-    return HumanoidConstructionRole::Hammer;
-  case HumanoidWorkJob::Quarry:
-    return HumanoidConstructionRole::KneelingChisel;
-  case HumanoidWorkJob::Reap:
-    return HumanoidConstructionRole::Reap;
   case HumanoidWorkJob::Butcher:
-
-    return HumanoidConstructionRole::Hammer;
+    return Role::Hammer;
+  case HumanoidWorkJob::Quarry:
+    return Role::KneelingChisel;
+  case HumanoidWorkJob::Reap:
+    return Role::Reap;
   case HumanoidWorkJob::Push:
-    return HumanoidConstructionRole::Push;
+    return Role::Push;
   case HumanoidWorkJob::Climb:
-    return HumanoidConstructionRole::Climb;
-
+    return Role::Climb;
   case HumanoidWorkJob::Build:
     break;
   }
-  return HumanoidConstructionRole::None;
+  return Role::None;
 }
 
 auto humanoid_construction_variant_for_role(HumanoidConstructionRole role) noexcept
     -> std::uint8_t {
-  switch (role) {
-  case HumanoidConstructionRole::Saw:
-    return 1U;
-  case HumanoidConstructionRole::Chisel:
-    return 2U;
-  case HumanoidConstructionRole::KneelingChisel:
-    return 3U;
-  case HumanoidConstructionRole::Reap:
-    return 4U;
-  case HumanoidConstructionRole::Push:
-  case HumanoidConstructionRole::Climb:
-  case HumanoidConstructionRole::Hammer:
-  case HumanoidConstructionRole::None:
-    break;
-  }
-  return 0U;
+  return work_clip(role).tool;
 }
 
 auto humanoid_construction_tool_variant_for_job(
@@ -363,25 +284,7 @@ auto humanoid_construction_tool_variant_for_job(
 
 auto humanoid_construction_clip_for_role(HumanoidConstructionRole role) noexcept
     -> std::uint16_t {
-  switch (role) {
-  case HumanoidConstructionRole::Saw:
-    return k_humanoid_construct_saw_clip;
-  case HumanoidConstructionRole::Chisel:
-    return k_humanoid_construct_chisel_clip;
-  case HumanoidConstructionRole::KneelingChisel:
-    return k_humanoid_construct_kneel_chisel_clip;
-  case HumanoidConstructionRole::Reap:
-    return k_humanoid_construct_reap_clip;
-  case HumanoidConstructionRole::Push:
-    return k_humanoid_crew_push_clip;
-  case HumanoidConstructionRole::Climb:
-    return k_humanoid_climb_clip;
-
-  case HumanoidConstructionRole::Hammer:
-  case HumanoidConstructionRole::None:
-    break;
-  }
-  return k_humanoid_construct_hammer_clip;
+  return work_clip(role).clip;
 }
 
 auto resolve_humanoid_construction_role(
@@ -401,51 +304,28 @@ auto resolve_humanoid_construction_role(
 
 auto requested_humanoid_clip_variant(const HumanoidClipVariantInputs& inputs) noexcept
     -> std::uint8_t {
-  if (inputs.state == StateId::Die || inputs.state == StateId::Dead) {
-    return inputs.death_variant;
-  }
-
-  if (inputs.is_constructing && inputs.state == StateId::AttackSword) {
-    switch (inputs.construction_role) {
-    case HumanoidConstructionRole::Hammer:
-    case HumanoidConstructionRole::Push:
-    case HumanoidConstructionRole::Climb:
-      return 0U;
-    case HumanoidConstructionRole::Saw:
-      return 1U;
-    case HumanoidConstructionRole::Chisel:
-    case HumanoidConstructionRole::KneelingChisel:
-    case HumanoidConstructionRole::Reap:
-      return 2U;
-    case HumanoidConstructionRole::None:
-      break;
-    }
-
-    auto const bucket =
-        static_cast<std::uint32_t>(std::floor(inputs.construction_jitter_seed * 64.0F));
-    return static_cast<std::uint8_t>(bucket % 3U);
-  }
-
   switch (inputs.state) {
+  case StateId::Die:
+  case StateId::Dead:
+    return inputs.death_variant;
   case StateId::AttackMelee:
+    if (inputs.available_variant_count == 0U) {
+      return 0U;
+    }
     return static_cast<std::uint8_t>(inputs.attack_variant %
                                      inputs.available_variant_count);
   case StateId::AttackSword:
+    return inputs.is_constructing ? construction_swing(inputs) : inputs.attack_variant;
   case StateId::AttackSpear:
   case StateId::AttackBow:
   case StateId::Cast:
     return inputs.attack_variant;
   case StateId::Idle:
-    if (inputs.ambient_idle != HumanoidAmbientIdle::None) {
-      return humanoid_ambient_idle_clip_variant(inputs.ambient_idle);
-    }
-    break;
+    return humanoid_ambient_idle_clip_variant(inputs.ambient_idle);
   case StateId::Walk:
   case StateId::Run:
   case StateId::Hold:
   case StateId::AttackRanged:
-  case StateId::Die:
-  case StateId::Dead:
   case StateId::RidingIdle:
   case StateId::RidingCharge:
   case StateId::RidingReining:
@@ -475,8 +355,8 @@ auto resolve_humanoid_clip_variant(const HumanoidClipVariantInputs& inputs) noex
   if (inputs.available_variant_count <= 1U) {
     return 0U;
   }
-  return std::min<std::uint8_t>(requested_humanoid_clip_variant(inputs),
-                                inputs.available_variant_count - 1U);
+  auto const last = static_cast<std::uint8_t>(inputs.available_variant_count - 1U);
+  return std::min(requested_humanoid_clip_variant(inputs), last);
 }
 
 auto authored_humanoid_clip_markers(
@@ -511,15 +391,14 @@ auto authored_humanoid_clip_markers(
   case k_humanoid_riding_sword_strike_clip:
     return riding_sword_markers();
   case k_humanoid_rpg_sword_slash_left_clip:
-    return rpg_sword_markers(SwordAttackAnimation::RpgSlashLeft);
   case k_humanoid_rpg_sword_slash_right_clip:
-    return rpg_sword_markers(SwordAttackAnimation::RpgSlashRight);
+    return {0.09F, 0.38F, 0.52F, 0.74F, 0.92F};
   case k_humanoid_rpg_sword_overhead_clip:
-    return rpg_sword_markers(SwordAttackAnimation::RpgOverhead);
+    return {0.10F, 0.44F, 0.58F, 0.80F, 0.94F};
   case k_humanoid_rpg_sword_thrust_clip:
-    return rpg_sword_markers(SwordAttackAnimation::RpgThrust);
+    return {0.08F, 0.34F, 0.46F, 0.70F, 0.90F};
   case k_humanoid_rpg_sword_finisher_clip:
-    return rpg_sword_markers(SwordAttackAnimation::RpgFinisher);
+    return {0.06F, 0.50F, 0.66F, 0.84F, 0.96F};
   case k_humanoid_rpg_sword_spin_clip:
     return rpg_spear_markers(k_humanoid_rpg_spear_sweep_clip);
   case k_humanoid_rpg_spear_step_clip:
@@ -579,9 +458,9 @@ auto authored_humanoid_clip_markers(
   case k_humanoid_astride_gallop_bow_clip:
     return locomotion_markers();
   case k_humanoid_showcase_spear_throw_clip:
-    return ClipMarkers{0.16F, 0.58F, 0.58F, 0.72F, 0.92F};
+    return k_showcase_spear_throw_markers;
   case k_humanoid_showcase_sword_flourish_clip:
-    return ClipMarkers{0.08F, 0.36F, 0.44F, 0.80F, 0.95F};
+    return k_showcase_sword_flourish_markers;
   case k_humanoid_showcase_jump_clip:
   case k_humanoid_showcase_front_flip_clip:
   case k_humanoid_showcase_handstand_clip:

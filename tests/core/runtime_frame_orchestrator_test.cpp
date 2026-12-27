@@ -462,26 +462,37 @@ TEST(RuntimeFrameOrchestratorTest, SelectionRefreshNotifierFiresAtThreshold) {
   selection_system->select_unit(unit->get_id());
 
   RuntimeFrameOrchestrator orchestrator;
-  RuntimeFrameState state{.local_owner_id = 1,
-                          .selection_refresh_enabled = true,
-                          .selection_refresh_counter = 14};
+  RuntimeFrameState state{.local_owner_id = 1, .selection_refresh_enabled = true};
   EntityCache entity_cache;
   int selection_notifications = 0;
+  const auto update = [&]() {
+    orchestrator.update(AppSceneContext{.session = &session, .world = &world},
+                        state,
+                        entity_cache,
+                        nullptr,
+                        QString(),
+                        0.016F,
+                        {.on_selected_units_data_changed =
+                             [&]() {
+                               ++selection_notifications;
+                             }},
+                        {});
+  };
 
-  orchestrator.update(AppSceneContext{.session = &session, .world = &world},
-                      state,
-                      entity_cache,
-                      nullptr,
-                      QString(),
-                      0.016F,
-                      FrameUpdateCallbacks{.on_selected_units_data_changed =
-                                               [&]() {
-                                                 ++selection_notifications;
-                                               }},
-                      [](float) {});
-
+  for (int i = 0; i < 14; ++i) {
+    update();
+  }
+  EXPECT_EQ(selection_notifications, 0);
+  update();
   EXPECT_EQ(selection_notifications, 1);
-  EXPECT_EQ(state.selection_refresh_counter, 0);
+  update();
+  orchestrator.reset_refresh_intervals();
+  for (int i = 0; i < 14; ++i) {
+    update();
+  }
+  EXPECT_EQ(selection_notifications, 1);
+  update();
+  EXPECT_EQ(selection_notifications, 2);
 }
 
 } // namespace
@@ -518,7 +529,7 @@ TEST(RuntimeFrameOrchestratorTest, MinimapReadsThePublishedSnapshotNotTheLiveWor
                         entity_cache,
                         nullptr,
                         QString(),
-                        1.0F / 60.0F,
+                        0.05F,
                         {},
                         [](float) {});
   };
@@ -528,14 +539,12 @@ TEST(RuntimeFrameOrchestratorTest, MinimapReadsThePublishedSnapshotNotTheLiveWor
   ASSERT_FALSE(from_snapshot.isNull());
 
   moving_unit->get_component<Engine::Core::TransformComponent>()->position.x = 10.0F;
-  state.minimap_unit_update_accumulator = 1.0F;
   run_frame();
   EXPECT_EQ(minimap_manager.get_image(), from_snapshot)
       << "a live-world write that has not been published must not reach the minimap";
 
   world.update(0.0F);
   ASSERT_NE(world.acquire_render_snapshot(), nullptr);
-  state.minimap_unit_update_accumulator = 1.0F;
   run_frame();
   EXPECT_NE(minimap_manager.get_image(), from_snapshot)
       << "publishing the move must reach the minimap on the next frame";
