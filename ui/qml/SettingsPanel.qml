@@ -80,7 +80,6 @@ Item {
 
         width: Math.min(parent.width - Design.Metrics.space24 * 2, Design.A11y.scaled(1120))
         height: Math.min(parent.height - Design.Metrics.space24 * 2, Design.A11y.scaled(840))
-        anchors.centerIn: parent
         accessibleName: root.current_page === root.credits_page ? root.pages[root.credits_page].label : qsTr("Settings")
 
         ColumnLayout {

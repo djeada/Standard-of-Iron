@@ -1,7 +1,6 @@
 import QtQuick 2.15
 import ".." as Design
 
-
 // A slip of parchment for what is told to the player, and the guard that keeps what is
 // done on it from reaching the battle beneath.
 Item {

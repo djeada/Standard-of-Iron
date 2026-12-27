@@ -41,7 +41,6 @@ Item {
 
         width: Math.max(Design.A11y.scaled(420), Math.min(parent.width - root.frameMargin * 2, Design.A11y.scaled(1560)))
         height: Math.max(Design.A11y.scaled(460), Math.min(parent.height - root.frameMargin * 2, Design.A11y.scaled(980)))
-        anchors.centerIn: parent
         framePadding: root.shallow ? Design.Metrics.space16 : Design.Metrics.space24
         accessibleName: root.accessibleName
 

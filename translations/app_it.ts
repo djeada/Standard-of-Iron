@@ -7357,10 +7357,6 @@ Potrebbe trattarsi di una schermaglia o gli obiettivi potrebbero non essere conf
         <translation>Roma e Cartagine alle soglie dell’impero</translation>
     </message>
     <message>
-        <source>SECOND PUNIC WAR</source>
-        <translation>SECONDA GUERRA PUNICA</translation>
-    </message>
-    <message>
         <source>Enter</source>
         <translation>Invio</translation>
     </message>
@@ -7463,10 +7459,6 @@ Potrebbe trattarsi di una schermaglia o gli obiettivi potrebbero non essere conf
     <message>
         <source>Abandon</source>
         <translation>Abbandona</translation>
-    </message>
-    <message>
-        <source>Legions, war elephants, walled towns, and contested supply lines</source>
-        <translation>Legioni, elefanti da guerra, città fortificate e linee di rifornimento contese</translation>
     </message>
     <message>
         <source>March with Hannibal Barca on The Barcid Road</source>
@@ -7574,17 +7566,6 @@ Potrebbe trattarsi di una schermaglia o gli obiettivi potrebbero non essere conf
     <message>
         <source>South-East</source>
         <translation>Sud-est</translation>
-    </message>
-</context>
-<context>
-    <name>MapListPanel</name>
-    <message>
-        <source>Maps</source>
-        <translation>Mappe</translation>
-    </message>
-    <message>
-        <source>No maps available</source>
-        <translation>Nessuna mappa disponibile</translation>
     </message>
 </context>
 <context>
@@ -11264,10 +11245,6 @@ Inesplorato: mai osservato.</translation>
         <translation>Caricamento campi di battaglia…</translation>
     </message>
     <message>
-        <source>HOST</source>
-        <translation>HOST</translation>
-    </message>
-    <message>
         <source>BATTLEFIELD</source>
         <translation>CAMPO DI BATTAGLIA</translation>
     </message>
@@ -13475,76 +13452,10 @@ Tempo di costruzione: %3 s</translation>
     </message>
 </context>
 <context>
-    <name>PlayerConfigPanel</name>
-    <message>
-        <source>Select a map</source>
-        <translation>Seleziona una mappa</translation>
-    </message>
-    <message>
-        <source>Players (%1)</source>
-        <translation>Giocatori (%1)</translation>
-    </message>
-    <message>
-        <source>Click color/team to cycle</source>
-        <translation>Fai clic sul colore o sulla squadra per cambiarli</translation>
-    </message>
-    <message>
-        <source>Select a map to configure players</source>
-        <translation>Seleziona una mappa per configurare i giocatori</translation>
-    </message>
-    <message>
-        <source>+ Add CPU</source>
-        <translation>+ Aggiungi CPU</translation>
-    </message>
-    <message>
-        <source>Add AI player to the game</source>
-        <translation>Aggiungi alla partita un giocatore controllato dall’IA</translation>
-    </message>
-    <message>
-        <source>Max players reached</source>
-        <translation>Numero massimo di giocatori raggiunto</translation>
-    </message>
-    <message>
-        <source>%1 slot available</source>
-        <translation>%1 posto disponibile</translation>
-    </message>
-    <message>
-        <source>%1 slots available</source>
-        <translation>%1 posti disponibili</translation>
-    </message>
-    <message>
-        <source>(map preview)</source>
-        <translation>(anteprima mappa)</translation>
-    </message>
-    <message>
-        <source>Every slot on this map is taken</source>
-        <translation>Tutti i posti su questa mappa sono occupati</translation>
-    </message>
-</context>
-<context>
     <name>PlayerDefeatWatcher</name>
     <message>
         <source>Player %1</source>
         <translation>Giocatore %1</translation>
-    </message>
-</context>
-<context>
-    <name>PlayerListItem</name>
-    <message>
-        <source>Color</source>
-        <translation>Colore</translation>
-    </message>
-    <message>
-        <source>Click to change color</source>
-        <translation>Fai clic per cambiare colore</translation>
-    </message>
-    <message>
-        <source>Click to change team</source>
-        <translation>Fai clic per cambiare squadra</translation>
-    </message>
-    <message>
-        <source>Remove player</source>
-        <translation>Rimuovi giocatore</translation>
     </message>
 </context>
 <context>

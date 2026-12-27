@@ -1,7 +1,6 @@
 import QtQuick 2.15
 import ".." as Design
 
-
 // A piece of limewashed wall with worn edges on three sides; the fourth is the edge of
 // the screen it stands on.
 Item {

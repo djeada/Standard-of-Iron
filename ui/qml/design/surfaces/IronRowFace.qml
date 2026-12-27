@@ -1,7 +1,6 @@
 import QtQuick 2.15
 import ".." as Design
 
-
 // What lies under a row of a list: nothing, a wash of ink under the pointer, a stroke of
 // red on the one that is picked. The words on it stay as they are written.
 Item {

@@ -143,8 +143,6 @@ Item {
                     width: bagPanel.s(22)
                     height: bagPanel.s(22)
 
-
-
                     Text {
                         anchors.centerIn: parent
                         text: "✕"
@@ -178,7 +176,5 @@ Item {
         color: Design.Theme.inkMuted
         font.family: Design.Typography.family
         font.pixelSize: bagPanel.fs(Design.Typography.body)
-
-
     }
 }

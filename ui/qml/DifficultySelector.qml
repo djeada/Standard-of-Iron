@@ -144,13 +144,11 @@ FocusScope {
                         Accessible.description: DifficultyCatalog.summary_for(root.presets, segment.modelData.id)
                         Accessible.checked: segment.selected
 
-                        // The one block left proud of the slot is the one chosen.
-                        Design.IronWell {
+                        Design.IronRowFace {
                             anchors.fill: parent
-                            visible: segment.selected || segment_mouse.containsMouse
-                            color: segment.selected ? Design.Theme.picked : "transparent"
-                            edge: segment.selected && root.activeFocus ? Design.Theme.focus : "transparent"
-                            edgeWidth: segment.selected && root.activeFocus ? Design.Metrics.borderFocus : 0
+                            selected: segment.selected
+                            hovered: segment_mouse.containsMouse
+                            focusRing: segment.selected && root.activeFocus
                         }
 
                         Row {

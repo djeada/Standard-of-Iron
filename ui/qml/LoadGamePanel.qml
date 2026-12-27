@@ -106,7 +106,6 @@ Item {
 
         width: Math.min(parent.width * 0.72, Design.Metrics.space24 * 54)
         height: Math.min(parent.height * 0.86, Design.Metrics.space24 * 36, content_column.implicitHeight + Design.Metrics.space24 * 2)
-        anchors.centerIn: parent
         accessibleName: qsTr("Load game")
 
         ColumnLayout {

@@ -29,23 +29,32 @@ Use `Typography` for text, `Motion` for transitions, and `Theme` and
 [ui/theme.h](../ui/theme.h), which also supplies the Qt Widgets stylesheet
 for the Arena and the editor.
 
-## The standard and the field
+## The page on the wall
 
-The red military standard and ivory capitals tie the main menu, the march
-into battle and the outcome screen together. `IronScreenBackdrop` places a
-charcoal gradient over the panorama or the live battlefield. Keep the skyline
-clear and put text against the darker foreground. High contrast gives the
-text an opaque background.
+A page of the menus is written on a limewashed wall, as notices were in the towns of
+the time. `IronScreenFrame` stands the wall on the foot of the screen, and
+`IronScreenBackdrop` shows the painting beside and above it, bright and without a veil.
+Over a battle in progress the backdrop is the paused field at dusk instead.
 
-`IronScreenFrame` sets the margins. `IronScreenHeader` reserves space for
-actions so that the title in `IronHeading` fits beside them. Use a single
-`IronStandard` for the screen, then align sections with shared baselines,
-spacing and an occasional `IronRule`.
+There is one ink. Whatever is written on limewash or parchment is written in
+`Theme.ink`, a heading in `Theme.rubric`, and only words over the open field are limewash
+with a dark edge. A test holds every ink to a contrast of 4.5 to 1 in all vision modes.
 
-A primary button uses a solid `IronStroke`. On a selected `IronRowFace`
-the stroke fades in the reading direction. Keep corners square and give
-keyboard focus a distinct outline. Use `IronPlate` for floating controls,
-`IronWell` for insets and `IronParchment` for tooltips or historical notes.
+- **A choice is a word on a thin line.** The first choice of a page is painted over with
+  a solid `IronStroke` of the red brush, and there is only one such stroke at a time.
+- **A picked row is a fading stroke** (`IronRowFace`). The words on it stay in ink.
+- **A place to write or to pick from is a line** (`IronWell` with `ruled: true`), and a
+  warning is a sentence on a red line. Nothing is boxed in. Only a picture that has not
+  arrived yet keeps a faint wash of ink.
+- **A dialog, a menu or a tooltip is a slip of parchment** (`IronSlip`), and so is
+  everything told to the player in battle (`IronPanel`).
+- **The commander's weapons hang on the same wall.** An empty place is a nail, and the
+  colour of the line under a weapon is its grade.
+
+`IronScreenHeader` reserves space for actions so that the title in `IronHeading` fits
+beside them. Use a single `IronStandard` for the screen, then align sections with shared
+baselines, spacing and an occasional `IronRule`. Keep corners square and give keyboard
+focus a distinct outline.
 
 In the mission picker, keep the proportions of the battlefield in
 `MapPreview` and leave orders visible as the briefing scrolls. A warning
@@ -76,8 +85,6 @@ open to the eye and to the mouse.
 - **What you command is on stone, what is told to you is on parchment.** Tooltips, tasks
   and messages are slips of parchment. A few words over the open field, such as a
   refused order, are painted in limewash with a dark edge (`Lime`) and have no box.
-  A panel becomes parchment with `paper: true`. What lies on it finds out by itself
-  (`Theme.on_paper`) and writes in ink; `Theme.written` turns any tone into its ink.
 - **The wall is built by whoever you lead.** Roman stones are warm with red letters,
   Carthaginian ones pale with a purple band. The Iron Sepulcher brings gravestones.
 

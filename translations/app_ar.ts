@@ -7365,10 +7365,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>روما وقرطاج على حافة الإمبراطورية</translation>
     </message>
     <message>
-        <source>SECOND PUNIC WAR</source>
-        <translation>الحرب البونيقية الثانية</translation>
-    </message>
-    <message>
         <source>Enter</source>
         <translation>Enter</translation>
     </message>
@@ -7471,10 +7467,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Abandon</source>
         <translation>تخلَّ</translation>
-    </message>
-    <message>
-        <source>Legions, war elephants, walled towns, and contested supply lines</source>
-        <translation>فيالق، وفيلة حرب، ومدن مسوّرة، وطرق إمداد متنازع عليها</translation>
     </message>
     <message>
         <source>March with Hannibal Barca on The Barcid Road</source>
@@ -7582,17 +7574,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>South-East</source>
         <translation>الجنوب الشرقي</translation>
-    </message>
-</context>
-<context>
-    <name>MapListPanel</name>
-    <message>
-        <source>Maps</source>
-        <translation>الخرائط</translation>
-    </message>
-    <message>
-        <source>No maps available</source>
-        <translation>لا توجد خرائط متاحة</translation>
     </message>
 </context>
 <context>
@@ -11272,10 +11253,6 @@ Unseen: never scouted.</source>
         <translation>جارٍ تحميل ساحات المعارك…</translation>
     </message>
     <message>
-        <source>HOST</source>
-        <translation>المستضيف</translation>
-    </message>
-    <message>
         <source>BATTLEFIELD</source>
         <translation>ساحة المعركة</translation>
     </message>
@@ -13483,76 +13460,10 @@ Build time: %3s</source>
     </message>
 </context>
 <context>
-    <name>PlayerConfigPanel</name>
-    <message>
-        <source>Select a map</source>
-        <translation>اختر خريطة</translation>
-    </message>
-    <message>
-        <source>Players (%1)</source>
-        <translation>اللاعبون (%1)</translation>
-    </message>
-    <message>
-        <source>Click color/team to cycle</source>
-        <translation>انقر على اللون أو الفريق للتبديل</translation>
-    </message>
-    <message>
-        <source>Select a map to configure players</source>
-        <translation>اختر خريطة لضبط اللاعبين</translation>
-    </message>
-    <message>
-        <source>+ Add CPU</source>
-        <translation>+ إضافة حاسوب</translation>
-    </message>
-    <message>
-        <source>Add AI player to the game</source>
-        <translation>أضف لاعب ذكاء اصطناعي إلى اللعبة</translation>
-    </message>
-    <message>
-        <source>Max players reached</source>
-        <translation>بلغت الحد الأقصى للاعبين</translation>
-    </message>
-    <message>
-        <source>%1 slot available</source>
-        <translation>%1 خانة متاحة</translation>
-    </message>
-    <message>
-        <source>%1 slots available</source>
-        <translation>%1 من الخانات متاحة</translation>
-    </message>
-    <message>
-        <source>(map preview)</source>
-        <translation>(معاينة الخريطة)</translation>
-    </message>
-    <message>
-        <source>Every slot on this map is taken</source>
-        <translation>كل خانة في هذه الخريطة مشغولة</translation>
-    </message>
-</context>
-<context>
     <name>PlayerDefeatWatcher</name>
     <message>
         <source>Player %1</source>
         <translation>اللاعب %1</translation>
-    </message>
-</context>
-<context>
-    <name>PlayerListItem</name>
-    <message>
-        <source>Color</source>
-        <translation>لون</translation>
-    </message>
-    <message>
-        <source>Click to change color</source>
-        <translation>انقر لتغيير اللون</translation>
-    </message>
-    <message>
-        <source>Click to change team</source>
-        <translation>انقر لتغيير الفريق</translation>
-    </message>
-    <message>
-        <source>Remove player</source>
-        <translation>إزالة اللاعب</translation>
     </message>
 </context>
 <context>

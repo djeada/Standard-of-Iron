@@ -80,7 +80,6 @@ FocusScope {
     }
 
     Design.IronScreenFrame {
-        anchors.centerIn: parent
         width: Math.min(parent.width, Design.A11y.scaled(1060))
         height: Math.min(parent.height, Design.A11y.scaled(800))
         framePadding: root.narrow ? Design.Metrics.space12 : Design.Metrics.space32

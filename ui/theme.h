@@ -40,8 +40,8 @@ public:
   static auto instance() -> Theme*;
   static auto create(QQmlEngine* engine, QJSEngine* scriptEngine) -> Theme*;
 
-  // Everything the game writes is ink on limewash or parchment (ui/qml/design/Theme.qml);
-  // the dark tones dress the map editor's windows.
+  // Everything the game writes is ink on limewash or parchment
+  // (ui/qml/design/Theme.qml); the dark tones dress the map editor's windows.
   [[nodiscard]] static auto backgroundDeep() -> QColor;
   [[nodiscard]] static auto backgroundRaised() -> QColor { return {"#191A1E"}; }
   [[nodiscard]] static auto panelIron() -> QColor { return {"#232429"}; }

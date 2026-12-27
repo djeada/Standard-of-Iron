@@ -1,7 +1,6 @@
 import QtQuick 2.15
 import ".." as Design
 
-
 // A line drawn with a fine reed.
 Rectangle {
     property bool vertical: false

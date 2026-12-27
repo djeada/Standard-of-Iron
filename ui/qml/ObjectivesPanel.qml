@@ -69,7 +69,6 @@ Item {
         width: Math.min(parent.width - Design.Metrics.space32, Design.A11y.scaled(1000))
         height: Math.min(parent.height - Design.Metrics.space32, Design.A11y.scaled(820))
         framePadding: parent.height < Design.A11y.scaled(760) ? Design.Metrics.space16 : Design.Metrics.space24
-        anchors.centerIn: parent
         accessibleName: qsTr("Mission briefing")
 
         ColumnLayout {

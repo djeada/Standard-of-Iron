@@ -1,7 +1,6 @@
 import QtQuick 2.15
 import ".." as Design
 
-
 // What lies behind a page: a painting of the war, or the battle that waits.
 Item {
     id: root

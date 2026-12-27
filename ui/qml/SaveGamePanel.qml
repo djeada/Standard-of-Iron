@@ -82,7 +82,6 @@ Item {
 
         width: Math.min(parent.width * 0.7, 900)
         height: Math.min(parent.height * 0.8, 640)
-        anchors.centerIn: parent
         accessibleName: qsTr("Save game")
 
         ColumnLayout {

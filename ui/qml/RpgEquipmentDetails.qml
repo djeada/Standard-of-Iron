@@ -12,7 +12,6 @@ Item {
         detailScroll.contentY = 0;
     }
 
-
     Design.IronDivider {
         vertical: true
         height: parent.height

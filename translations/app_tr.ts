@@ -7411,10 +7411,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Savaşa dön</translation>
     </message>
     <message>
-        <source>SECOND PUNIC WAR</source>
-        <translation>İKİNCİ PÖN SAVAŞI</translation>
-    </message>
-    <message>
         <source>Hannibal Barca</source>
         <translation>Hannibal Barka</translation>
     </message>
@@ -7461,10 +7457,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Abandon</source>
         <translation>Bırak</translation>
-    </message>
-    <message>
-        <source>Legions, war elephants, walled towns, and contested supply lines</source>
-        <translation>Lejyonlar, savaş filleri, surlu kentler ve çekişmeli ikmal hatları</translation>
     </message>
     <message>
         <source>March with Hannibal Barca on The Barcid Road</source>
@@ -7572,17 +7564,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>South-East</source>
         <translation>Güneydoğu</translation>
-    </message>
-</context>
-<context>
-    <name>MapListPanel</name>
-    <message>
-        <source>Maps</source>
-        <translation>Haritalar</translation>
-    </message>
-    <message>
-        <source>No maps available</source>
-        <translation>Harita yok</translation>
     </message>
 </context>
 <context>
@@ -11262,10 +11243,6 @@ Görülmemiş: hiç gözetlenmedi.</translation>
         <translation>Savaş alanları yükleniyor…</translation>
     </message>
     <message>
-        <source>HOST</source>
-        <translation>KURUCU</translation>
-    </message>
-    <message>
         <source>BATTLEFIELD</source>
         <translation>SAVAŞ ALANI</translation>
     </message>
@@ -13473,76 +13450,10 @@ Bedel: %2
     </message>
 </context>
 <context>
-    <name>PlayerConfigPanel</name>
-    <message>
-        <source>Select a map</source>
-        <translation>Bir harita seç</translation>
-    </message>
-    <message>
-        <source>Players (%1)</source>
-        <translation>Oyuncular (%1)</translation>
-    </message>
-    <message>
-        <source>Click color/team to cycle</source>
-        <translation>Değiştirmek için renge/takıma tıkla</translation>
-    </message>
-    <message>
-        <source>Select a map to configure players</source>
-        <translation>Oyuncuları ayarlamak için bir harita seç</translation>
-    </message>
-    <message>
-        <source>+ Add CPU</source>
-        <translation>+ CPU Ekle</translation>
-    </message>
-    <message>
-        <source>Add AI player to the game</source>
-        <translation>Oyuna YZ oyuncusu ekle</translation>
-    </message>
-    <message>
-        <source>Every slot on this map is taken</source>
-        <translation>Bu haritadaki her yuva dolu</translation>
-    </message>
-    <message>
-        <source>Max players reached</source>
-        <translation>En çok oyuncu sayısına ulaşıldı</translation>
-    </message>
-    <message>
-        <source>%1 slot available</source>
-        <translation>%1 yuva boş</translation>
-    </message>
-    <message>
-        <source>%1 slots available</source>
-        <translation>%1 yuva boş</translation>
-    </message>
-    <message>
-        <source>(map preview)</source>
-        <translation>(harita önizlemesi)</translation>
-    </message>
-</context>
-<context>
     <name>PlayerDefeatWatcher</name>
     <message>
         <source>Player %1</source>
         <translation>Oyuncu %1</translation>
-    </message>
-</context>
-<context>
-    <name>PlayerListItem</name>
-    <message>
-        <source>Color</source>
-        <translation>Renk</translation>
-    </message>
-    <message>
-        <source>Click to change color</source>
-        <translation>Rengi değiştirmek için tıkla</translation>
-    </message>
-    <message>
-        <source>Click to change team</source>
-        <translation>Takımı değiştirmek için tıkla</translation>
-    </message>
-    <message>
-        <source>Remove player</source>
-        <translation>Oyuncuyu çıkar</translation>
     </message>
 </context>
 <context>

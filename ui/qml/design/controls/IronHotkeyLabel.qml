@@ -21,8 +21,6 @@ Item {
         border.width: root.lime ? 2 : 1
     }
 
-
-
     Text {
         id: label
         anchors.centerIn: parent

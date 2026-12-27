@@ -15,8 +15,6 @@ QtObject {
     readonly property int space24: A11y.scaled(24)
     readonly property int space32: A11y.scaled(32)
 
-
-
     readonly property int borderThin: 1
     readonly property int borderFocus: 2
 

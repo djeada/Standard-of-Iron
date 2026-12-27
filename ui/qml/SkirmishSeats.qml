@@ -115,26 +115,25 @@ Item {
                 anchors.margins: Theme.spacingMedium
                 spacing: Theme.spacingTiny
 
-                RowLayout {
+                // A plain row: a layout keeps the width a name had while it was hidden.
+                Row {
                     Layout.fillWidth: true
                     spacing: Theme.spacingSmall
 
                     Label {
+                        id: commander_name
+
                         text: Design.Icons.commander + " " + Rules.field(root.roster.human_seat, "commanderName")
-                        color: Design.Theme.focus
+                        color: Design.Theme.ink
                         font.pixelSize: Design.Typography.body
                         font.bold: true
                         font.family: Design.Typography.displayFamily
                     }
 
                     Design.IronBadge {
+                        anchors.baseline: commander_name.baseline
                         text: Rules.field(root.roster.human_seat, "nationName")
                         tone: Design.Theme.inkMuted
-                        visible: Rules.field(root.roster.human_seat, "nationName") !== ""
-                    }
-
-                    Item {
-                        Layout.fillWidth: true
                     }
                 }
 

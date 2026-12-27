@@ -7357,10 +7357,6 @@ Il s’agit peut-être d’une escarmouche ou les objectifs n’ont pas été d�
         <translation>Rome et Carthage aux confins de l’empire</translation>
     </message>
     <message>
-        <source>SECOND PUNIC WAR</source>
-        <translation>DEUXIÈME GUERRE PUNIQUE</translation>
-    </message>
-    <message>
         <source>Enter</source>
         <translation>Entrée</translation>
     </message>
@@ -7463,10 +7459,6 @@ Il s’agit peut-être d’une escarmouche ou les objectifs n’ont pas été d�
     <message>
         <source>Abandon</source>
         <translation>Abandonner</translation>
-    </message>
-    <message>
-        <source>Legions, war elephants, walled towns, and contested supply lines</source>
-        <translation>Légions, éléphants de guerre, villes fortifiées et lignes de ravitaillement disputées</translation>
     </message>
     <message>
         <source>March with Hannibal Barca on The Barcid Road</source>
@@ -7574,17 +7566,6 @@ Il s’agit peut-être d’une escarmouche ou les objectifs n’ont pas été d�
     <message>
         <source>South-East</source>
         <translation>Sud-est</translation>
-    </message>
-</context>
-<context>
-    <name>MapListPanel</name>
-    <message>
-        <source>Maps</source>
-        <translation>Cartes</translation>
-    </message>
-    <message>
-        <source>No maps available</source>
-        <translation>Aucune carte disponible</translation>
     </message>
 </context>
 <context>
@@ -11264,10 +11245,6 @@ Inconnu&#xa0;: zone jamais explorée.</translation>
         <translation>Chargement des champs de bataille…</translation>
     </message>
     <message>
-        <source>HOST</source>
-        <translation>HÔTE</translation>
-    </message>
-    <message>
         <source>BATTLEFIELD</source>
         <translation>CHAMP DE BATAILLE</translation>
     </message>
@@ -13475,76 +13452,10 @@ Durée&#xa0;: %3&#xa0;s</translation>
     </message>
 </context>
 <context>
-    <name>PlayerConfigPanel</name>
-    <message>
-        <source>Select a map</source>
-        <translation>Sélectionnez une carte</translation>
-    </message>
-    <message>
-        <source>Players (%1)</source>
-        <translation>Joueurs (%1)</translation>
-    </message>
-    <message>
-        <source>Click color/team to cycle</source>
-        <translation>Cliquez sur la couleur ou l’équipe pour changer</translation>
-    </message>
-    <message>
-        <source>Select a map to configure players</source>
-        <translation>Sélectionnez une carte pour configurer les joueurs</translation>
-    </message>
-    <message>
-        <source>+ Add CPU</source>
-        <translation>+ Ajouter une IA</translation>
-    </message>
-    <message>
-        <source>Add AI player to the game</source>
-        <translation>Ajouter un joueur IA à la partie</translation>
-    </message>
-    <message>
-        <source>Max players reached</source>
-        <translation>Nombre maximal de joueurs atteint</translation>
-    </message>
-    <message>
-        <source>%1 slot available</source>
-        <translation>%1 place libre</translation>
-    </message>
-    <message>
-        <source>%1 slots available</source>
-        <translation>%1 places libres</translation>
-    </message>
-    <message>
-        <source>(map preview)</source>
-        <translation>(aperçu de la carte)</translation>
-    </message>
-    <message>
-        <source>Every slot on this map is taken</source>
-        <translation>Toutes les places de cette carte sont prises</translation>
-    </message>
-</context>
-<context>
     <name>PlayerDefeatWatcher</name>
     <message>
         <source>Player %1</source>
         <translation>Joueur %1</translation>
-    </message>
-</context>
-<context>
-    <name>PlayerListItem</name>
-    <message>
-        <source>Color</source>
-        <translation>Couleur</translation>
-    </message>
-    <message>
-        <source>Click to change color</source>
-        <translation>Cliquez pour changer de couleur</translation>
-    </message>
-    <message>
-        <source>Click to change team</source>
-        <translation>Cliquez pour changer d’équipe</translation>
-    </message>
-    <message>
-        <source>Remove player</source>
-        <translation>Retirer le joueur</translation>
     </message>
 </context>
 <context>

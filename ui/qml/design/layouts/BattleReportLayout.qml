@@ -247,27 +247,17 @@ FocusScope {
         }
     }
 
-    Design.IronPanel {
+    Design.IronScreenFrame {
         id: sheet
 
         objectName: "battleReportSheet"
 
-        readonly property real chromeHeight: footerRule.height + reportFooter.height + Design.Metrics.space16 * 2 + contentPadding * 2
+        readonly property real chromeHeight: footerRule.height + reportFooter.height + Design.Metrics.space16 * 2 + framePadding * 2
 
-        plated: false
-        contentPadding: Design.Metrics.space24
-
-        anchors.centerIn: parent
+        framePadding: Design.Metrics.space24
         width: root.sheetWidth
         height: Math.max(0, Math.min(root.height - Design.Metrics.space24 * 2, sheetColumn.implicitHeight + sheet.chromeHeight))
         accessibleName: root.headline
-
-        Design.IronWall {
-            x: -sheet.contentPadding
-            y: -sheet.contentPadding
-            width: sheet.width
-            height: root.height - sheet.y
-        }
 
         Flickable {
             id: sheetFlick

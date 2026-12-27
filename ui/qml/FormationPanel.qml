@@ -194,7 +194,6 @@ Item {
         id: card
 
         // The plan of a battle is sketched in ink.
-
         color: "transparent"
         height: viewport.height + Design.Metrics.space16 * 2
         width: viewport.width + Design.Metrics.space16 * 2

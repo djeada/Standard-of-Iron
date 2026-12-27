@@ -51,7 +51,6 @@ FocusScope {
     }
 
     Design.IronScreenFrame {
-        anchors.centerIn: parent
         width: Math.min(parent.width - Design.Metrics.space24 * 2, Design.A11y.scaled(1120))
         height: Math.min(parent.height - Design.Metrics.space24 * 2, Design.A11y.scaled(820))
         accessibleName: qsTr("Replays")

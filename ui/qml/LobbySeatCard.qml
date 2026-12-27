@@ -111,11 +111,9 @@ Rectangle {
             Layout.fillWidth: true
             spacing: Design.Metrics.space8
 
-            Design.IronWell {
+            Item {
                 implicitWidth: 34
                 implicitHeight: 34
-                edge: root.faction_accent
-                edgeWidth: Design.Metrics.borderFocus
                 visible: !root.is_closed
 
                 Image {

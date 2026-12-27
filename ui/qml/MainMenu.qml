@@ -661,7 +661,7 @@ Item {
                         Design.IronStroke {
                             anchors.fill: parent
                             visible: commandItem.selected || commandItem.hovered
-                            taper: true
+                            taper: !commandItem.selected
                             color: !commandItem.selected ? Design.Theme.washLit : commandItem.pressed ? Qt.darker(Design.Theme.pigment, 1.25) : Design.Theme.pigment
                         }
 

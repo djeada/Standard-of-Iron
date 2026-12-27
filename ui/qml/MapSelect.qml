@@ -236,7 +236,6 @@ Item {
 
         width: Math.min(parent.width - Design.Metrics.space24 * 2, Design.A11y.scaled(1560))
         height: Math.min(parent.height - Design.Metrics.space24 * 2, Design.A11y.scaled(980))
-        anchors.centerIn: parent
         framePadding: root.short_screen ? Design.Metrics.space16 : Design.Metrics.space24
         accessibleName: qsTr("Skirmish")
 

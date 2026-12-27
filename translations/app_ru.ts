@@ -7415,10 +7415,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Продолжить бой</translation>
     </message>
     <message>
-        <source>SECOND PUNIC WAR</source>
-        <translation>ВТОРАЯ ПУНИЧЕСКАЯ ВОЙНА</translation>
-    </message>
-    <message>
         <source>Hannibal Barca</source>
         <translation>Ганнибал Барка</translation>
     </message>
@@ -7465,10 +7461,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Abandon</source>
         <translation>Покинуть</translation>
-    </message>
-    <message>
-        <source>Legions, war elephants, walled towns, and contested supply lines</source>
-        <translation>Легионы, боевые слоны, обнесённые стенами города и спорные пути снабжения</translation>
     </message>
     <message>
         <source>March with Hannibal Barca on The Barcid Road</source>
@@ -7576,17 +7568,6 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>South-East</source>
         <translation>Юго-восток</translation>
-    </message>
-</context>
-<context>
-    <name>MapListPanel</name>
-    <message>
-        <source>Maps</source>
-        <translation>Карты</translation>
-    </message>
-    <message>
-        <source>No maps available</source>
-        <translation>Карт нет</translation>
     </message>
 </context>
 <context>
@@ -11266,10 +11247,6 @@ Unseen: never scouted.</source>
         <translation>Загрузка полей боя…</translation>
     </message>
     <message>
-        <source>HOST</source>
-        <translation>ХОЗЯИН</translation>
-    </message>
-    <message>
         <source>BATTLEFIELD</source>
         <translation>ПОЛЕ БОЯ</translation>
     </message>
@@ -13477,76 +13454,10 @@ Build time: %3s</source>
     </message>
 </context>
 <context>
-    <name>PlayerConfigPanel</name>
-    <message>
-        <source>Select a map</source>
-        <translation>Выберите карту</translation>
-    </message>
-    <message>
-        <source>Players (%1)</source>
-        <translation>Игроки (%1)</translation>
-    </message>
-    <message>
-        <source>Click color/team to cycle</source>
-        <translation>Щёлкайте цвет или команду, чтобы перебрать</translation>
-    </message>
-    <message>
-        <source>Select a map to configure players</source>
-        <translation>Выберите карту, чтобы настроить игроков</translation>
-    </message>
-    <message>
-        <source>+ Add CPU</source>
-        <translation>+ Добавить ИИ</translation>
-    </message>
-    <message>
-        <source>Add AI player to the game</source>
-        <translation>Добавить в игру игрока-ИИ</translation>
-    </message>
-    <message>
-        <source>Every slot on this map is taken</source>
-        <translation>Все места на этой карте заняты</translation>
-    </message>
-    <message>
-        <source>Max players reached</source>
-        <translation>Достигнут предел игроков</translation>
-    </message>
-    <message>
-        <source>%1 slot available</source>
-        <translation>Свободных мест: %1</translation>
-    </message>
-    <message>
-        <source>%1 slots available</source>
-        <translation>Свободных мест: %1</translation>
-    </message>
-    <message>
-        <source>(map preview)</source>
-        <translation>(предпросмотр карты)</translation>
-    </message>
-</context>
-<context>
     <name>PlayerDefeatWatcher</name>
     <message>
         <source>Player %1</source>
         <translation>Игрок %1</translation>
-    </message>
-</context>
-<context>
-    <name>PlayerListItem</name>
-    <message>
-        <source>Color</source>
-        <translation>Цвет</translation>
-    </message>
-    <message>
-        <source>Click to change color</source>
-        <translation>Щёлкните, чтобы сменить цвет</translation>
-    </message>
-    <message>
-        <source>Click to change team</source>
-        <translation>Щёлкните, чтобы сменить команду</translation>
-    </message>
-    <message>
-        <source>Remove player</source>
-        <translation>Убрать игрока</translation>
     </message>
 </context>
 <context>

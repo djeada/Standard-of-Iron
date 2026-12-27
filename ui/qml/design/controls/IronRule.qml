@@ -1,7 +1,6 @@
 import QtQuick 2.15
 import ".." as Design
 
-
 // The line under a heading: the reed runs dry towards its end.
 Item {
     id: root

@@ -188,7 +188,6 @@ Item {
 
         width: Math.min(parent.width * 0.82, Design.Metrics.space24 * 44)
         height: Math.min(parent.height * 0.9, Design.Metrics.space24 * 40)
-        anchors.centerIn: parent
         accessibleName: qsTr("Field manual")
 
         ColumnLayout {

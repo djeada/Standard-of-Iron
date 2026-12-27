@@ -33,6 +33,11 @@ may change in any release — see [Save compatibility](#save-compatibility).
       purple band.
     - The commander's own view and the spectator's have the same wall.
     - Messages, tasks and the formation plan are slips of parchment.
+- **Every page is written on a limewashed wall.** Menus, settings, skirmish setup, the
+  multiplayer lobby, saves, mods, the field manual and the battle report have left their
+  dark iron plates. The painting behind them is bright again, and nothing is boxed in.
+- **The commander's weapons hang on the wall** behind his own stones when you open his
+  pack. The skills and the merchant's goods are shown the same way.
 - **A new minimap**, drawn like a small painted map, with a mark for north.
 - **The campaign map fills the screen**, and the mission you choose is written on it as a
   dispatch.

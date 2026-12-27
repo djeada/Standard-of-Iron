@@ -7357,10 +7357,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Rome and Carthage at the edge of empire</translation>
     </message>
     <message>
-        <source>SECOND PUNIC WAR</source>
-        <translation>SECOND PUNIC WAR</translation>
-    </message>
-    <message>
         <source>Enter</source>
         <translation>Enter</translation>
     </message>
@@ -7463,10 +7459,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>Abandon</source>
         <translation>Abandon</translation>
-    </message>
-    <message>
-        <source>Legions, war elephants, walled towns, and contested supply lines</source>
-        <translation>Legions, war elephants, walled towns, and contested supply lines</translation>
     </message>
     <message>
         <source>March with Hannibal Barca on The Barcid Road</source>
@@ -7574,17 +7566,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>South-East</source>
         <translation>South-East</translation>
-    </message>
-</context>
-<context>
-    <name>MapListPanel</name>
-    <message>
-        <source>Maps</source>
-        <translation>Maps</translation>
-    </message>
-    <message>
-        <source>No maps available</source>
-        <translation>No maps available</translation>
     </message>
 </context>
 <context>
@@ -11264,10 +11245,6 @@ Unseen: never scouted.</translation>
         <translation>Loading battlefields…</translation>
     </message>
     <message>
-        <source>HOST</source>
-        <translation>HOST</translation>
-    </message>
-    <message>
         <source>BATTLEFIELD</source>
         <translation>BATTLEFIELD</translation>
     </message>
@@ -13475,76 +13452,10 @@ Build time: %3s</translation>
     </message>
 </context>
 <context>
-    <name>PlayerConfigPanel</name>
-    <message>
-        <source>Select a map</source>
-        <translation>Select a map</translation>
-    </message>
-    <message>
-        <source>Players (%1)</source>
-        <translation>Players (%1)</translation>
-    </message>
-    <message>
-        <source>Click color/team to cycle</source>
-        <translation>Click color/team to cycle</translation>
-    </message>
-    <message>
-        <source>Select a map to configure players</source>
-        <translation>Select a map to configure players</translation>
-    </message>
-    <message>
-        <source>+ Add CPU</source>
-        <translation>+ Add CPU</translation>
-    </message>
-    <message>
-        <source>Add AI player to the game</source>
-        <translation>Add AI player to the game</translation>
-    </message>
-    <message>
-        <source>Max players reached</source>
-        <translation>Max players reached</translation>
-    </message>
-    <message>
-        <source>%1 slot available</source>
-        <translation>%1 slot available</translation>
-    </message>
-    <message>
-        <source>%1 slots available</source>
-        <translation>%1 slots available</translation>
-    </message>
-    <message>
-        <source>(map preview)</source>
-        <translation>(map preview)</translation>
-    </message>
-    <message>
-        <source>Every slot on this map is taken</source>
-        <translation>Every slot on this map is taken</translation>
-    </message>
-</context>
-<context>
     <name>PlayerDefeatWatcher</name>
     <message>
         <source>Player %1</source>
         <translation>Player %1</translation>
-    </message>
-</context>
-<context>
-    <name>PlayerListItem</name>
-    <message>
-        <source>Color</source>
-        <translation>Color</translation>
-    </message>
-    <message>
-        <source>Click to change color</source>
-        <translation>Click to change color</translation>
-    </message>
-    <message>
-        <source>Click to change team</source>
-        <translation>Click to change team</translation>
-    </message>
-    <message>
-        <source>Remove player</source>
-        <translation>Remove player</translation>
     </message>
 </context>
 <context>
