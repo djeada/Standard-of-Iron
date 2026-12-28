@@ -99,6 +99,21 @@ TEST(ReleaseContract, TagPreflightRunsTheCompiledTestWorkflow) {
   EXPECT_NE(release.find("gh release delete"), std::string::npos);
 }
 
+TEST(ReleaseContract, DirectMatchWaitsForTheViewToFinishItsFirstFrame) {
+  const auto main_cpp = read_text(find_repo_root() / "main.cpp");
+  const auto start = main_cpp.find("if (direct_match_requested) {");
+  ASSERT_NE(start, std::string::npos);
+  const auto end = main_cpp.find("&QQuickWindow::sceneGraphInitialized", start);
+  ASSERT_NE(end, std::string::npos);
+  const auto launch = main_cpp.substr(start, end - start);
+
+  // Both the signal and the already-ready path must wait for the view. Engine
+  // initialization alone leaves the render thread holding the frame barrier.
+  EXPECT_NE(launch.find("&GLView::renderer_ready"), std::string::npos);
+  EXPECT_NE(launch.find("gl_view->is_renderer_ready()"), std::string::npos);
+  EXPECT_EQ(launch.find("renderer_initialized"), std::string::npos);
+}
+
 TEST(ReleaseContract, EveryPackagedGameRunsTheFullReleaseSelfTest) {
   const auto workflows = find_repo_root() / ".github" / "workflows";
   for (const char* name : {"build-linux.yml", "build-macos.yml", "build-windows.yml"}) {

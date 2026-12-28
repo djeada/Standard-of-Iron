@@ -598,8 +598,9 @@ auto main(int argc, char* argv[]) -> int {
   }
 
   if (direct_match_requested) {
+    auto* game_engine_ptr = game_engine.get();
     QTimer::singleShot(
-        0, &app, [root_obj, &app, game_engine_ptr = game_engine.get(), opts] {
+        0, &app, [root_obj, &app, game_engine_ptr, opts, release_self_test] {
           auto* gl_view = root_obj->findChild<GLView*>();
           if (gl_view == nullptr) {
             qCritical() << "Could not find gameplay GLView for direct campaign mission";
@@ -668,25 +669,24 @@ auto main(int argc, char* argv[]) -> int {
             game_engine_ptr->set_game_speed(opts.direct_game_speed);
           };
 
-          QObject::connect(game_engine_ptr,
-                           &GameEngine::renderer_initialized_changed,
-                           &app,
-                           start_direct_mission,
-                           Qt::QueuedConnection);
-          QObject::connect(gl_view,
-                           &GLView::renderer_ready,
-                           &app,
-                           start_direct_mission,
-                           Qt::QueuedConnection);
-          QTimer::singleShot(App::Session::LoadingOverlay::k_first_frames_timeout,
-                             &app,
-                             [game_engine_ptr, mission_started]() {
-                               if (!*mission_started) {
-                                 game_engine_ptr->report_renderer_failure(
-                                     QStringLiteral("Timed out waiting for the OpenGL "
-                                                    "gameplay renderer to start."));
-                               }
-                             });
+          // Engine initialization happens inside the first render frame. Loading a
+          // match there can time out waiting for that very frame to finish.
+          QObject::connect(
+              gl_view, &GLView::renderer_ready, &app, start_direct_mission);
+          // The release self-test already covers startup and mission loading with
+          // one deadline, including cold shader compilation on software OpenGL.
+          if (!release_self_test) {
+            QTimer::singleShot(
+                App::Session::LoadingOverlay::k_first_frames_timeout,
+                &app,
+                [game_engine_ptr, mission_started]() {
+                  if (!*mission_started) {
+                    game_engine_ptr->report_renderer_failure(
+                        QStringLiteral("Timed out waiting for the OpenGL "
+                                       "gameplay renderer to start."));
+                  }
+                });
+          }
           if (opts.skip_briefing) {
 
             root_obj->setProperty("suppress_modals", true);
@@ -697,7 +697,7 @@ auto main(int argc, char* argv[]) -> int {
             QCoreApplication::exit(10);
             return;
           }
-          if (game_engine_ptr->renderer_initialized() || gl_view->is_renderer_ready()) {
+          if (gl_view->is_renderer_ready()) {
             qInfo() << "Gameplay renderer was ready during direct mission setup";
             QTimer::singleShot(0, &app, start_direct_mission);
           }

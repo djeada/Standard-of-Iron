@@ -54,6 +54,9 @@ TEST(GlContextLifetime, BuildingPreviewReadsBackEachFrameBeforeContextTeardown) 
   }
 
   const auto exe = QCoreApplication::applicationDirPath() + "/building_preview";
+  // Each process builds the full shader backend. A cold Mesa cache can take
+  // over a minute before the first tile is ready on a shared runner.
+  constexpr int k_preview_timeout_ms = 180'000;
   for (bool catalog : {false, true}) {
     SCOPED_TRACE(catalog ? "catalog" : "assembled");
     QTemporaryDir output;
@@ -67,7 +70,12 @@ TEST(GlContextLifetime, BuildingPreviewReadsBackEachFrameBeforeContextTeardown) 
     preview.setProcessChannelMode(QProcess::MergedChannels);
     preview.start(exe, args);
     ASSERT_TRUE(preview.waitForStarted()) << preview.errorString().toStdString();
-    ASSERT_TRUE(preview.waitForFinished(60000)) << preview.readAll().toStdString();
+    if (!preview.waitForFinished(k_preview_timeout_ms)) {
+      const auto error = preview.errorString();
+      preview.kill();
+      preview.waitForFinished();
+      FAIL() << error.toStdString() << "\n" << preview.readAll().toStdString();
+    }
     ASSERT_EQ(preview.exitStatus(), QProcess::NormalExit)
         << preview.readAll().toStdString();
     ASSERT_EQ(preview.exitCode(), 0) << preview.readAll().toStdString();
