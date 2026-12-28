@@ -206,6 +206,9 @@ for ts_path in FILES:
             s = src_text(msg)
             if not s:
                 continue
+            t_el = msg.find("translation")
+            if not INCL_UNFINISHED and (t_el is None or is_unfinished(t_el)):
+                continue
             if s not in seen:
                 seen.add(s)
                 rows.append([s])
