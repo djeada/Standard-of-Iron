@@ -85,7 +85,7 @@ def check_qrc(qrc_path: Path, root: Path) -> tuple[list[str], int]:
         return [f"{rel_qrc}: cannot read: {exc}"], 0
 
     problems: list[str] = []
-    seen: set[str] = set()
+    seen: dict[str, str] = {}
     entries = 0
 
     for resource in tree.getroot().iter("qresource"):
@@ -107,9 +107,11 @@ def check_qrc(qrc_path: Path, root: Path) -> tuple[list[str], int]:
             if resource_path in seen:
                 problems.append(
                     f"{rel_qrc}: duplicate resource :{resource_path} "
-                    f"(also from <file>{raw}</file>)"
+                    f"(first from <file>{seen[resource_path]}</file>, "
+                    f"also from <file>{raw}</file>)"
                 )
-            seen.add(resource_path)
+            else:
+                seen[resource_path] = raw
 
     return problems, entries
 
