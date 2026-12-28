@@ -74,6 +74,7 @@ def collect(history):
 def references(markdown):
     links = {}
     for line in markdown.splitlines():
+        line = line.strip()
         if line.startswith("|"):
             cells = [s.strip() for s in line.strip("|").split("|")]
             if len(cells) != 6:
