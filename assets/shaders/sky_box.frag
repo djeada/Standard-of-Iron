@@ -110,7 +110,10 @@ const float k_box_dither_scale = 52.9829189;
 float sky_box_dither(vec2 fragment) {
   float gradient = fract(k_box_dither_scale *
                          fract(dot(fragment, vec2(k_box_dither_x, k_box_dither_y))));
-  return fract(gradient + soi_hash12_dbdbc1(fragment));
+  // March near the centre of each interval. Small offsets break up
+  // banding without turning a lit cloud edge into screen-space static.
+  float spread = 0.045 * SOI_SKY_BOX_SOFTEN;
+  return 0.5 + (gradient - 0.5) * spread;
 }
 
 float sky_box_fbm2(vec2 point, int octaves) {
@@ -166,7 +169,10 @@ float sky_box_density(vec3 position, float coverage) {
                     k_box_edge_weight);
 
   float excess = field - (1.0 - coverage);
-  float softness = k_box_coverage_softness * SOI_SKY_BOX_SOFTEN;
+  // At a low viewing angle the same number of steps spans a longer
+  // column of air. Soften distant edges and unresolved erosion together.
+  float distant = smoothstep(1500.0, 6200.0, length(position));
+  float softness = k_box_coverage_softness * SOI_SKY_BOX_SOFTEN + distant * 0.06;
   float shape = smoothstep(-softness, softness, excess);
   if (shape <= 0.0) {
     return 0.0;
@@ -183,12 +189,13 @@ float sky_box_density(vec3 position, float coverage) {
   vec3 detail_position = position + vec3(drift.x, 0.0, drift.y) * k_box_detail_drift;
   float detail =
       sky_box_fbm3(detail_position * k_box_detail_scale, SOI_SKY_BOX_DETAIL_OCTAVES);
-  float erosion = detail * (k_box_erosion / SOI_SKY_BOX_SOFTEN) *
+  float erosion = mix(detail, 0.5, 0.36 * distant) *
+                  (k_box_erosion / SOI_SKY_BOX_SOFTEN) *
                   (k_box_erosion_floor + ((1.0 - k_box_erosion_floor) * height));
 
   float density =
       clamp((shape * profile - erosion) / max(1.0 - erosion, 1e-3), 0.0, 1.0);
-  return density * k_box_density_gain;
+  return density * k_box_density_gain * mix(1.0, 0.6, distant);
 }
 
 float sky_box_light_transmittance(vec3 position, vec3 sun_direction, float coverage) {
@@ -229,9 +236,9 @@ float sky_box_haze(float distance_travelled) {
   return (1.0 - exp(-max(distance_travelled, 0.0) * density)) * k_box_haze_strength;
 }
 
-vec4 sky_box_clouds(vec3 ray, float dither) {
+vec4 sky_box_clouds(vec3 ray, vec3 background, float dither) {
   float cloud_cover = clamp(environment_cloud_cover(), 0.0, 1.0);
-  if (cloud_cover <= 0.0001) {
+  if (cloud_cover <= 0.0) {
     return vec4(0.0);
   }
 
@@ -254,23 +261,35 @@ vec4 sky_box_clouds(vec3 ray, float dither) {
   sun_color = mix(sun_color,
                   vec3(max(sun_color.r, max(sun_color.g, sun_color.b))),
                   k_box_sun_whiten);
+  float dusk = environment_low_sun_amount();
+  float night = environment_night_amount();
   vec3 ambient = sky_cloud_tint(ray) * k_box_ambient_gain;
+  ambient *= mix(vec3(1.0), vec3(0.68, 0.71, 0.94), dusk);
+  sun_color *= mix(vec3(1.0), vec3(1.05, 0.76, 0.55), dusk);
+  sun_color *= 1.0 - 0.60 * night;
   vec3 ambient_base =
       mix(ambient, environment_sky_color() * k_box_ambient_gain, k_box_base_sky_tint) *
       k_box_base_shade;
   float phase = sky_box_phase(clamp(dot(ray, sun_direction), -1.0, 1.0));
 
-  float step_length = (far_distance - near_distance) / float(SOI_SKY_BOX_STEPS);
-  float travelled = near_distance + (step_length * dither);
+  // Spend more of the fixed budget at the visible base of the layer.
+  // An arithmetic progression centred on the mean still spans exactly
+  // the interval between the two intersections.
+  float mean_step = (far_distance - near_distance) / float(SOI_SKY_BOX_STEPS);
+  float step_delta = mean_step * 1.24 / float(SOI_SKY_BOX_STEPS);
+  float step_length = mean_step - step_delta * (float(SOI_SKY_BOX_STEPS) - 1.0) * 0.5;
+  float travelled = near_distance;
   float transmittance = 1.0;
-  float first_hit = far_distance;
+  // Integrate the distance of visible scattering along with its colour.
+  // A single wisp in front must not change the haze of a whole cloud.
+  float weighted_distance = 0.0;
   vec3 scattered = vec3(0.0);
 
   for (int step_index = 0; step_index < SOI_SKY_BOX_STEPS; ++step_index) {
-    vec3 position = ray * travelled;
+    float sample_distance = travelled + step_length * dither;
+    vec3 position = ray * sample_distance;
     float density = sky_box_density(position, coverage);
     if (density > 0.0) {
-      first_hit = min(first_hit, travelled);
       float sun_visibility =
           transmittance > k_box_light_skip_transmittance
               ? sky_box_light_transmittance(position, sun_direction, coverage)
@@ -284,26 +303,33 @@ vec4 sky_box_clouds(vec3 ray, float dither) {
       vec3 luminance = mix(ambient_base, ambient, height) +
                        sun_color * sun_visibility * phase * powder * k_box_sun_gain;
       float sample_transmittance = exp(-density * step_length * k_box_extinction);
-      scattered += transmittance * (1.0 - sample_transmittance) * luminance;
+      float contribution = transmittance * (1.0 - sample_transmittance);
+      weighted_distance += contribution * sample_distance;
+      scattered += contribution * luminance;
       transmittance *= sample_transmittance;
       if (transmittance < k_box_transmittance_cutoff) {
         break;
       }
     }
     travelled += step_length;
+    step_length += step_delta;
   }
 
   float alpha = 1.0 - transmittance;
 
-  scattered = mix(scattered, sky_gradient(ray) * alpha, sky_box_haze(first_hit));
+  float distance_to_cloud = weighted_distance / max(alpha, 1e-5);
+  scattered = mix(scattered, background * alpha, sky_box_haze(distance_to_cloud));
 
   float horizon_fade =
       smoothstep(k_box_horizon_fade_start, k_box_horizon_fade_end, ray.y);
-  return vec4(scattered * horizon_fade, alpha * horizon_fade);
+  // Coverage is authored from zero. Ease into the first wisps when
+  // the weather changes instead of popping in the coverage floor.
+  float visible = horizon_fade * smoothstep(0.0, 0.08, cloud_cover);
+  return vec4(scattered * visible, alpha * visible);
 }
 
 #if SOI_SKY_BOX_CIRRUS
-vec4 sky_box_cirrus(vec3 ray) {
+vec4 sky_box_cirrus(vec3 ray, vec3 background) {
   if (ray.y <= k_box_min_upward) {
     return vec4(0.0);
   }
@@ -333,25 +359,26 @@ vec4 sky_box_cirrus(vec3 ray) {
               max(environment_primary_intensity(), 0.35);
   float alpha = veil * k_box_cirrus_opacity *
                 smoothstep(k_box_horizon_fade_start, k_box_horizon_fade_end, ray.y);
-  vec3 color = mix(
-      tint * alpha, sky_gradient(ray) * alpha, sky_box_haze(distance_to_layer) * 0.58);
+  vec3 color =
+      mix(tint * alpha, background * alpha, sky_box_haze(distance_to_layer) * 0.58);
   return vec4(color, alpha);
 }
 #endif
 
 void main() {
   vec3 ray = normalize(v_direction);
-  vec3 sky = sky_gradient(ray);
+  vec3 background = sky_dome(ray);
+  vec3 sky = background;
 
 #if SOI_SKY_BOX_CIRRUS
-  vec4 cirrus = sky_box_cirrus(ray);
+  vec4 cirrus = sky_box_cirrus(ray, background);
   sky = sky * (1.0 - cirrus.a) + cirrus.rgb;
 #else
   vec4 cirrus = vec4(0.0);
 #endif
 
   float dither = sky_box_dither(gl_FragCoord.xy);
-  vec4 clouds = sky_box_clouds(ray, dither);
+  vec4 clouds = sky_box_clouds(ray, background, dither);
   sky = sky * (1.0 - clouds.a) + clouds.rgb;
 
   float occlusion = clamp(clouds.a + cirrus.a * 0.5, 0.0, 1.0);

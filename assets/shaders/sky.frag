@@ -19,7 +19,7 @@ vec3 sky_ray_direction() {
 void main() {
   vec3 ray = sky_ray_direction();
   float upward = clamp(ray.y, 0.0, 1.0);
-  vec3 sky = sky_gradient(ray);
+  vec3 sky = sky_dome(ray);
 
 #if SOI_SURFACE_DETAIL
 
@@ -42,7 +42,7 @@ void main() {
   sky = mix(sky, sky_cloud_tint(ray), bands * 0.42);
 #endif
 
-  sky += sky_celestial(ray, bands);
+  sky += sky_celestial(ray, bands) * (1.0 - 0.78 * bands);
 
   frag_color = vec4(sky * environment_exposure(), 1.0);
 }

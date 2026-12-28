@@ -597,8 +597,11 @@ void main() {
   if (u_godray_strength > 0.0) {
     float rays = texture(u_rays, v_uv).r;
     rays = (isnan(rays) || isinf(rays)) ? 0.0 : rays;
+    // Keep beams over distant silhouettes, without bleaching nearby walls
+    // and faces or adding a second halo over an unobstructed sky.
+    float air = has_geometry ? smoothstep(0.0, 18.0, center_depth) : 0.38;
     combined += environment_primary_color() * environment_primary_intensity() *
-                (rays * u_godray_strength);
+                (rays * u_godray_strength * air);
   }
 
   float occlusion = clamp(ao * u_ground_ao_strength, 0.0, 1.0);
@@ -634,6 +637,16 @@ void main() {
   float dusk = dusk_amount();
   combined *=
       mix(1.0, k_night_exposure_lift, night) * mix(1.0, k_dusk_exposure_lift, dusk);
+  // Warm sunlight over blue ambient light can leave purple shadows.
+  // Temper just that overlap in the lower midtones. Keep emissive colours
+  // and the team colours in direct sun untouched.
+  if (has_geometry) {
+    float value = dot(combined, k_soi_grade_luma);
+    float shade = 1.0 - smoothstep(0.08, 0.42, value);
+    float violet = max(min(combined.r, combined.b) - combined.g, 0.0);
+    combined.g += violet * (0.65 * shade * dusk);
+    combined = mix(combined, vec3(value), 0.12 * night * shade);
+  }
   vec3 graded = soi_finalize(combined);
   graded = soi_time_of_day_grade(graded, night, dusk);
   graded = soi_display_encode(graded);

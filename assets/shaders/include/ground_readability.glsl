@@ -24,6 +24,10 @@ vec3 ground_vegetation_chroma(vec3 color) {
   float straw = smoothstep(0.0, 0.10, color.g - color.b) * (1.0 - leafy);
   vec3 calmed = mix(gray, color, target / saturation);
   // Southern pasture leans to olive.
-  calmed *= mix(vec3(1.0), vec3(1.14, 0.97, 0.88), leafy);
+  calmed *=
+      mix(vec3(1.0),
+          vec3(1.14, 0.97, 0.88),
+          leafy * smoothstep(
+                      k_ground_chroma_knee, k_ground_chroma_knee + 0.20, saturation));
   return mix(color, calmed, max(leafy, straw * 0.62));
 }

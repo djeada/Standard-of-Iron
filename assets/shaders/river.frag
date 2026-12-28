@@ -26,12 +26,12 @@ uniform float u_water_neighbor_radius[4];
 uniform int u_water_neighbor_count;
 
 const float k_shallow_bed_reach = 0.20;
-const float k_shallow_bed_amount = 0.78;
-const float k_shallow_tint_reach = 0.16;
+const float k_shallow_bed_amount = 0.74;
+const float k_shallow_tint_reach = 0.22;
 const float k_shallow_tint_amount = 0.42;
-const vec3 k_shallow_tint = vec3(0.150, 0.320, 0.290);
-const float k_exposed_edge_base = 0.006;
-const float k_exposed_edge_noise = 0.057;
+const vec3 k_shallow_tint = vec3(0.186, 0.420, 0.344);
+const float k_exposed_edge_base = 0.004;
+const float k_exposed_edge_noise = 0.033;
 const float k_flow_streak_gain = 0.085;
 
 float saturate(float value) {
@@ -165,44 +165,68 @@ void main() {
   float shore_aa = max(fwidth(ribbon_shore_distance), 1e-4);
   float shore_distance =
       mix(ribbon_shore_distance, 0.5, inside_neighbor_water(world_pos.xz));
-  float normalized_depth = smoothstep(0.018, 0.38, shore_distance);
+  // One moving contour drives the wet gravel, the shallows and the lip
+  // of foam. Anchor the stones to the ground as water moves over them.
+  vec3 ford = ford_amount(world_pos.xz);
+  float ford_mix = ford.x;
+  float pixel = max(length(dFdx(world_pos.xz)), length(dFdy(world_pos.xz)));
+  float shore_noise = water_noise(world_pos.xz * 0.21 + vec2(-13.0, 5.0));
+  float gravel = water_noise(world_pos.xz * 1.45 + vec2(-6.0, 29.0));
+  vec4 shingle = water_profile(world_pos.xz * 8.5 + vec2(3.0, 11.0));
+  float grain_fade = 1.0 - smoothstep(0.20, 0.75, pixel * 8.5);
+  float grain = 0.5 + shingle.x * grain_fade;
+  float edge_field = mix(shore_noise, gravel, 0.56) + (grain - 0.5) * 0.16;
+  float wash = sin(dot(world_pos.xz, k_wind_direction) * 0.72 - time * 1.65 +
+                   shore_noise * 5.0 + height * 2.0);
+  float surge = (0.5 + 0.5 * wash) * (1.0 - 0.8 * u_water_calm);
+  float exposed_reach =
+      k_exposed_edge_base + k_exposed_edge_noise * smoothstep(0.30, 0.75, edge_field);
+  exposed_reach *= mix(1.0, 0.50, lake) * (1.0 - ford_mix) * (1.0 - 0.64 * surge);
+  float waterline = shore_distance - exposed_reach;
+  float edge_aa = max(shore_aa, 0.008);
+  float exposed = 1.0 - smoothstep(-edge_aa, edge_aa, waterline);
+  float normalized_depth = smoothstep(0.015, 0.29 + shore_noise * 0.17, waterline);
   float depth_variation =
-      (water_noise(world_pos.xz * 0.026 + vec2(17.0, -9.0)) - 0.5) * 0.055;
-  float optical_depth = saturate(normalized_depth * 0.72 + depth_variation + 0.16);
+      (water_noise(world_pos.xz * 0.026 + vec2(17.0, -9.0)) - 0.5) * 0.12;
+  float optical_depth = saturate(normalized_depth * 0.90 + depth_variation + 0.06);
   vec3 body_color = mix(shallow_water, deep_water, optical_depth);
   float silt = (1.0 - normalized_depth) *
                smoothstep(0.45, 0.78, water_noise(world_pos.xz * 0.075 + 31.0));
   body_color = mix(body_color, suspended_silt, silt * 0.28);
-  float shore_noise = water_noise(world_pos.xz * 0.21 + vec2(-13.0, 5.0));
   float shallow_reach = k_shallow_tint_reach * (0.65 + 0.70 * shore_noise);
-  float shallow_tint = 1.0 - smoothstep(0.0, shallow_reach, shore_distance);
+  float shallow_tint = 1.0 - smoothstep(0.0, shallow_reach, waterline);
   body_color = mix(body_color,
                    mix(k_shallow_tint, suspended_silt, sediment * 0.35),
                    shallow_tint * k_shallow_tint_amount * (1.0 - snow * 0.5));
   vec3 shallow_bed = mix(
       max(u_soil_color, vec3(0.025)) * vec3(0.66, 0.70, 0.62), suspended_silt, 0.30);
-  float bed_reach = k_shallow_bed_reach * (0.52 + 1.05 * shore_noise);
-  float bed_visibility = 1.0 - smoothstep(0.0, bed_reach, shore_distance);
-  // Scattered light catches the shelf under the shallows. It drifts
-  // with the waves and fades before the fine ripples become subpixel.
-  float caustic = 1.0 - smoothstep(0.0, 0.045, abs(height + 0.03));
-  float shelf = bed_visibility * (1.0 - bed_visibility) * 4.0;
-  body_color += vec3(0.082, 0.116, 0.078) * caustic * shelf * (1.0 - unresolved) *
-                (1.0 - sediment);
-  bed_visibility *= mix(0.7, 1.0, bed_visibility);
+  float bed_reach = k_shallow_bed_reach * (0.49 + 0.85 * shore_noise);
+  float bed_visibility = 1.0 - smoothstep(0.0, bed_reach, waterline);
+  // Catch light on the sunward side of each small stone. Its relief
+  // disappears under a pixel along with the variation in its colour.
+  float facet = clamp(-dot(shingle.yz, light_dir.xz), -1.0, 1.0) * grain_fade;
+  float bed_grain = (gravel - 0.5) * 0.48 + (grain - 0.5) * 0.45 + facet * 0.22;
+  shallow_bed *= (1.0 + bed_grain) * vec3(1.05, 1.30, 1.55);
   body_color = mix(body_color, shallow_bed, bed_visibility * k_shallow_bed_amount);
 
-  vec3 ford = ford_amount(world_pos.xz);
-  float ford_mix = ford.x;
+  // The sun draws broken ribbons of light across the submerged shelf.
+  // Fade them before their motion falls below the size of a pixel.
+  float shelf = bed_visibility * (1.0 - bed_visibility) * 4.0;
+  float focus = height + (gravel - 0.5) * 0.18;
+  float caustic = 1.0 - smoothstep(0.0, 0.036, abs(focus + 0.03));
+  float clarity = (1.0 - sediment) * (1.0 - smoothstep(0.035, 0.16, pixel));
+  body_color += vec3(0.162, 0.185, 0.112) * caustic * shelf * clarity *
+                environment_clear_daylight();
+
   vec2 flow_axis = ford.yz;
   vec2 flow_cross = vec2(-flow_axis.y, flow_axis.x);
   if (ford_mix > 0.0) {
     float pebbles = water_noise(world_pos.xz * 1.9 + vec2(3.1, -7.4));
     float bars = water_noise(world_pos.xz * 0.21 + vec2(-11.0, 4.0));
-    vec3 gravel =
+    vec3 ford_gravel =
         mix(shallow_bed, max(u_soil_color, vec3(0.03)) * vec3(0.92, 0.90, 0.80), 0.35) *
         (0.82 + 0.32 * pebbles);
-    vec3 ford_water = mix(gravel, shallow_water, 0.40 + 0.18 * bars);
+    vec3 ford_water = mix(ford_gravel, shallow_water, 0.40 + 0.18 * bars);
     body_color = mix(body_color, ford_water, ford_mix * 0.62);
   }
 
@@ -211,10 +235,10 @@ void main() {
       body_color, normal, view_dir, length(gradient), unresolved, u_water_calm);
 
   float river_energy = 1.0 - lake;
-  float shore_band = 1.0 - smoothstep(0.006, 0.060, shore_distance);
+  float shore_band = 1.0 - smoothstep(0.006, 0.060, waterline);
   float broken_edge = smoothstep(
       0.40, 0.78, water_noise(world_pos.xz * 0.72 + vec2(time * 0.12, -time * 0.08)));
-  float shore_foam = shore_band * broken_edge * mix(0.065, 0.11, river_energy);
+  float shore_foam = shore_band * broken_edge * mix(0.048, 0.105, river_energy);
   float crest = smoothstep(0.64, 1.18, abs(laplacian) * 0.006 + length(gradient));
   crest *= smoothstep(
       0.55, 0.86, water_noise(world_pos.xz * 1.15 - vec2(time * 0.18, time * 0.08)));
@@ -230,6 +254,10 @@ void main() {
   // onto a derivative-based direction magnifies tiny angular errors.
   vec2 stream_uv = vec2(tex_coord.y * 32.0, tex_coord.x * 8.0);
   vec2 span = fwidth(stream_uv);
+  // Bend and split long streaks around the shoals. Estimate the extra
+  // footprint without taking derivatives of the derivative-driven waves.
+  stream_uv.y += (shore_noise - 0.5) * 1.5 + (gravel - 0.5) * 0.14 + height * 0.38;
+  span.y += 0.35 * pixel;
   float broad = water_noise(vec2(stream_uv.x * 0.16 - time * 0.26, stream_uv.y * 1.35));
   float fine =
       water_noise(vec2(stream_uv.x * 0.42 - time * 0.48, stream_uv.y * 3.10 + 7.0));
@@ -245,42 +273,32 @@ void main() {
   color = mix(color, k_water_foam * daylight, foam);
   color *= 1.0 - smoothstep(0.30, 0.55, 1.0 - streak_field) * channel * 0.06;
 
-  float edge_field = water_noise(world_pos.xz * 0.34 + vec2(41.0, -17.0)) * 0.70 +
-                     water_noise(world_pos.xz * 1.45 + vec2(-6.0, 29.0)) * 0.30;
-  float exposed_reach =
-      k_exposed_edge_base + k_exposed_edge_noise * smoothstep(0.36, 0.80, edge_field);
-  exposed_reach *= mix(1.0, 0.50, lake) * (1.0 - ford_mix);
-  // Move the wet edge in short, staggered washes. The distance is
-  // measured across the ribbon, so keep broad lake margins quieter.
-  float wash =
-      sin(dot(world_pos.xz, k_wind_direction) * 0.72 - time * 1.65 + shore_noise * 5.0);
-  float surge = (0.5 + 0.5 * wash) * (1.0 - 0.8 * u_water_calm);
-  exposed_reach *= 1.0 - 0.46 * surge;
-  float edge_aa = max(shore_aa, 0.005);
-  float exposed =
-      1.0 -
-      smoothstep(exposed_reach - edge_aa, exposed_reach + edge_aa, shore_distance);
-  float lap_line =
-      (1.0 -
-       smoothstep(0.0, edge_aa * 2.5 + 0.006, abs(shore_distance - exposed_reach))) *
-      (1.0 - exposed);
+  // Let the wash break over raised gravel, leaving short, scalloped
+  // traces of foam. Filter both the width and coverage of the thin line.
+  float lip = 0.006 + 0.020 * (1.0 - surge) + (grain - 0.5) * 0.012;
+  float width = 0.005 + broken_edge * 0.010;
+  float lap_line = (1.0 - smoothstep(0.0, width + shore_aa, abs(waterline - lip))) *
+                   width / (width + shore_aa);
+  float lace =
+      smoothstep(0.36, 0.68, gravel * 0.32 + grain * 0.48 + broken_edge * 0.20);
+  float froth = lap_line * (0.014 + lace * (0.38 + 0.42 * surge)) * (1.0 - ford_mix) *
+                (1.0 - 0.6 * u_water_calm) * mix(0.56, 1.0, river_energy);
+  color = mix(color, k_water_foam * daylight, froth);
+
   vec3 sediment_soil = max(u_soil_color, vec3(0.025));
   sediment_soil =
       mix(sediment_soil, vec3(dot(sediment_soil, vec3(0.299, 0.587, 0.114))), 0.35);
-  vec3 wet_sediment = sediment_soil * vec3(0.46, 0.47, 0.45);
+  vec3 wet_sediment = sediment_soil * vec3(0.48, 0.55, 0.59);
   wet_sediment = mix(wet_sediment, shallow_bed * 0.55, 0.25);
-  wet_sediment *= 0.88 + 0.24 * water_noise(world_pos.xz * 0.90 + vec2(3.0, 11.0));
+  wet_sediment *= 1.0 + bed_grain;
   wet_sediment = mix(wet_sediment, vec3(0.42, 0.44, 0.46), snow * 0.6);
   vec3 sediment_lit = wet_sediment * soi_surface_lighting(vec3(0.0, 1.0, 0.0));
   float sediment_gloss =
       soi_wet_highlight(vec3(0.0, 1.0, 0.0), view_dir, light_dir, 0.30, 0.03);
   sediment_lit += water_sunlight() * environment_exposure() * sediment_gloss * 0.28;
-  float froth = lap_line * (0.025 + broken_edge * (0.27 + 0.41 * surge)) *
-                (1.0 - ford_mix) * (1.0 - 0.6 * u_water_calm);
-  color = mix(color, vec3(0.70, 0.80, 0.78) * daylight, froth);
   float tide = (1.0 - smoothstep(0.0, exposed_reach + edge_aa, shore_distance));
   // Grade wet silt into the submerged gravel instead of a solid ribbon.
-  vec3 wet_shingle = mix(shallow_bed * daylight, sediment_lit, 0.28 + tide * 0.72);
+  vec3 wet_shingle = mix(shallow_bed * daylight, sediment_lit, 0.18 + tide * 0.82);
   color = mix(color, wet_shingle, exposed);
 
   color = apply_visibility_world_shading(color, world_pos.xz);

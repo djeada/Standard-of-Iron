@@ -26,24 +26,24 @@ uniform float u_snow_coverage;
 
 out vec4 frag_color;
 
-const float k_needle_scatter = 0.45;
+const float k_needle_scatter = 0.56;
 const float k_trunk_base_cut = 0.028;
 
 #ifdef SOI_CYPRESS
 const vec3 k_needle_grain = vec3(36.0, 9.0, 36.0);
 const vec3 k_needle_clump = vec3(15.0, 5.5, 15.0);
-const vec3 k_needle_deep = vec3(0.017, 0.074, 0.046);
-const vec3 k_needle_mid = vec3(0.045, 0.165, 0.085);
-const vec3 k_needle_light = vec3(0.128, 0.305, 0.106);
-const vec3 k_needle_sun = vec3(0.225, 0.393, 0.115);
+const vec3 k_needle_deep = vec3(0.045, 0.086, 0.069);
+const vec3 k_needle_mid = vec3(0.092, 0.182, 0.114);
+const vec3 k_needle_light = vec3(0.204, 0.320, 0.167);
+const vec3 k_needle_sun = vec3(0.316, 0.417, 0.181);
 const float k_spray_tile = 0.26;
 #else
 const vec3 k_needle_grain = vec3(30.0, 13.0, 30.0);
 const vec3 k_needle_clump = vec3(11.0);
-const vec3 k_needle_deep = vec3(0.026, 0.112, 0.079);
-const vec3 k_needle_mid = vec3(0.056, 0.211, 0.123);
-const vec3 k_needle_light = vec3(0.141, 0.346, 0.155);
-const vec3 k_needle_sun = vec3(0.243, 0.426, 0.144);
+const vec3 k_needle_deep = vec3(0.067, 0.122, 0.087);
+const vec3 k_needle_mid = vec3(0.132, 0.231, 0.146);
+const vec3 k_needle_light = vec3(0.219, 0.370, 0.205);
+const vec3 k_needle_sun = vec3(0.357, 0.466, 0.205);
 const float k_spray_tile = 0.30;
 #endif
 
@@ -99,7 +99,7 @@ void main() {
       mix(needle_color, needle_light, smoothstep(0.48, 0.92, needle_tuft) * 0.45);
 
   needle_color = mix(needle_color, v_color, 0.23);
-  needle_color *= mix(vec3(0.94, 1.0, 1.07), vec3(1.06, 1.01, 0.92), v_needle_seed);
+  needle_color *= mix(vec3(0.87, 0.98, 1.10), vec3(1.13, 1.01, 0.86), v_needle_seed);
 
   vec3 n = perturb_normal(
       geometric_normal, v_world_pos, bump_height, 0.20 * v_foliage_mask * mid_detail);
@@ -113,7 +113,7 @@ void main() {
                                           leafy ? k_spray_tile : 0.34,
                                           leafy ? 0.80 : 1.10);
   n = surface.normal;
-  needle_color *= surface.tone;
+  needle_color *= mix(1.0, surface.tone, 0.70);
 #else
   SoiSurface surface = soi_plain_surface(n);
 #endif
@@ -122,7 +122,6 @@ void main() {
       normalize(mix(n, n + vec3(0.0, 1.2, 0.0), v_foliage_mask * 0.50));
 
   float ndl = dot(shading_normal, l);
-  float diffuse = max(ndl, 0.0);
   float wrap = clamp((ndl + 0.26) / 1.26, 0.0, 1.0);
   wrap *= wrap * (3.0 - 2.0 * wrap);
   float backlight = max(-dot(n, l), 0.0);
@@ -141,13 +140,13 @@ void main() {
   float radius = length(v_local_pos.xz);
   float canopy_core = 1.0 - smoothstep(0.06, 0.42, radius);
   float shelf_ao = underside * (0.40 + canopy_core * 0.55);
-  float bough_edge = smoothstep(0.30, 0.95, v_bough) * (1.0 - underside);
+  float bough_edge = smoothstep(0.30, 0.95, v_bough);
   float canopy_height = clamp(v_tex_coord.y, 0.0, 1.12);
 
-  float shelf = mix(1.0, 0.68, clamp(shelf_ao, 0.0, 1.0));
+  float shelf = mix(1.0, 0.70, clamp(shelf_ao, 0.0, 1.0));
   float core = mix(1.0, 0.80, canopy_core * 0.85);
   float tier = mix(0.84, 1.12, smoothstep(0.34, 1.06, canopy_height));
-  float bough_lift = mix(1.0, 1.12, bough_edge);
+  float bough_lift = mix(1.0, 1.18, bough_edge);
   float hemi = clamp(geometric_normal.y * 0.5 + 0.5, 0.0, 1.0);
   float canopy_occlusion = clamp(shelf * core * tier * bough_lift, 0.36, 1.12);
   float ao = mix(1.0, canopy_occlusion, v_foliage_mask) * mix(0.72, 1.0, hemi) *
@@ -168,8 +167,8 @@ void main() {
   }
   float bark_stripe = sin(v_tex_coord.y * 45.0 + v_bark_seed * TWO_PI) * 0.1 + 0.9;
 
-  vec3 bark_umber = vec3(0.214, 0.120, 0.074);
-  vec3 bark_red = vec3(0.373, 0.182, 0.087);
+  vec3 bark_umber = vec3(0.177, 0.119, 0.091);
+  vec3 bark_red = vec3(0.337, 0.208, 0.131);
   vec3 trunk_base = mix(bark_umber, bark_red, v_bark_seed) * bark_stripe;
   vec3 trunk_color = trunk_base * (0.82 + bark_noise * 0.40) * surface.tone;
   float trunk_moss = (1.0 - smoothstep(0.02, 0.24, v_local_pos.y)) *
@@ -198,11 +197,11 @@ void main() {
   illumination += dome * (0.14 * v_foliage_mask + 0.40 * tips);
   vec3 color = base_color * illumination * ao * environment_exposure();
 
-  float translucency =
-      backlight * backlight * (0.20 + smoothstep(0.82, 1.02, v_tex_coord.y) * 0.22) *
-      v_foliage_mask * (0.35 + bough_edge * 0.85) * (1.0 - 0.95 * v_corruption);
+  float translucency = backlight * (0.16 + 0.60 * bough_edge + 0.16 * canopy_height) *
+                       v_foliage_mask * mix(0.46, 1.0, needle_tuft) *
+                       (1.0 - 0.95 * v_corruption);
   color += needle_color * soi_leaf_transmission(translucency * (1.0 - snow_dust)) *
-           sun * 0.68;
+           sun * environment_exposure();
 
   vec3 half_dir = soi_specular_half(l, view_dir);
   float needle_spec =

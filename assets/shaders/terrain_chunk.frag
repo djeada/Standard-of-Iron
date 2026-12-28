@@ -87,7 +87,7 @@ const float k_soi_forest_margin_amount = 0.55;
 const float k_soi_wall_foot_amount = 0.68;
 const float k_soi_yard_amount = 0.78;
 const float k_soi_town_ground_amount = 0.95;
-const float k_soi_paving_frequency = 3.1;
+const float k_soi_paving_frequency = 2.55;
 const float k_soi_paving_relief = 0.55;
 const float k_soi_farm_relief = 0.34;
 const vec3 k_soi_paving_stone = vec3(0.54, 0.51, 0.46);
@@ -1434,7 +1434,10 @@ void main() {
                              0.0,
                              1.0);
   vec3 sunlit_meadow = mix(grass_color, u_grass_dry, k_soi_meadow_cured_share) * 1.05;
-  vec3 deep_meadow = mix(grass_color, u_grass_secondary, 0.55) * 0.88;
+  // Cooler grass in the damp hollows, flax and warm ochre on exposed ridges.
+  // Follow the same drainage and grazed patches as the blade layer.
+  vec3 deep_meadow = mix(grass_color, u_grass_primary, 0.40) * vec3(0.75, 0.84, 0.94);
+  sunlit_meadow *= mix(vec3(0.98, 0.96, 0.92), vec3(1.05, 0.98, 0.86), dry_patch);
   vec3 meadow_tone =
       mix(deep_meadow, sunlit_meadow, smoothstep(0.34, 0.66, meadow_drift));
   grass_color = mix(grass_color, meadow_tone, k_soi_meadow_drift_strength);
@@ -2206,8 +2209,14 @@ void main() {
   }
   vec2 paving_gradient = vec2(0.0);
   float paving_occlusion = 1.0;
-  float verge_reach = 0.64 + verge_drift * 0.90 + verge_breakup * 0.32;
-  float verge_shape = smoothstep(verge_reach - 0.10, verge_reach + 0.08, road_verge);
+  // Let patches of grass run into the verge. Use the existing filtered
+  // turf field so the worn shoulder follows the tussocks as the view recedes.
+  float encroachment = clamp(0.65 * tuft + 0.45 * graze_drift + 0.3 * sod, -0.5, 0.5);
+  float verge_reach =
+      clamp(0.57 + verge_drift * 0.64 + verge_breakup * 0.38 + encroachment * 0.33,
+            0.18,
+            0.82);
+  float verge_shape = smoothstep(verge_reach - 0.18, verge_reach + 0.18, road_verge);
   float verge_weight = verge_shape * (1.0 - rock_mask * 0.7) *
                        (1.0 - 0.45 * clamp(u_snow_coverage, 0.0, 1.0));
   if (verge_weight > 0.002) {
@@ -2220,8 +2229,11 @@ void main() {
     verge_color *= 0.94 + 0.10 * smoothstep(-0.25, 0.25, verge_breakup);
     terrain_color =
         mix(terrain_color, verge_color, verge_weight * k_soi_road_verge_amount);
-    float yard_threshold = 0.36 + verge_breakup * 0.40 + verge_drift * 0.25;
-    float yard = smoothstep(yard_threshold - 0.10, yard_threshold + 0.10, yard_ground) *
+    float yard_threshold =
+        clamp(0.42 + verge_breakup * 0.55 + verge_drift * 0.25 + encroachment * 0.48,
+              0.22,
+              0.78);
+    float yard = smoothstep(yard_threshold - 0.22, yard_threshold + 0.22, yard_ground) *
                  (1.0 - rock_mask * 0.7);
     vec3 packed_earth = mix(u_soil_color, u_grass_dry, 0.30) *
                         (0.90 + 0.14 * smoothstep(-0.25, 0.25, talus_breakup));
@@ -2240,7 +2252,7 @@ void main() {
       // earth lie over the stones in drifts, so a quarter is never one sheet.
       float paved = smoothstep(0.40, 0.74, town_ground + verge_breakup * 0.30);
       float drift = smoothstep(0.04, 0.38, verge_drift * 0.85 + talus_breakup * 0.55);
-      float paving = paved * (1.0 - drift * 0.88);
+      float paving = paved * (1.0 - drift * 0.72);
       vec3 stone_base = mix(mix(k_soi_paving_stone, k_soi_paving_stone_dry, biome_dry),
                             u_soil_color,
                             0.16);
@@ -2271,7 +2283,7 @@ void main() {
           vec4 stone = soi_paving_cells(paving_coord);
           float joint_aa = clamp(paving_footprint * 0.75, 0.004, 0.20);
           // Dust fills the joints first, so they close before the stones go.
-          float joint_width = mix(0.045, 0.020, drift);
+          float joint_width = mix(0.056, 0.025, drift);
           // Integrate across both edges of a joint so it loses contrast
           // instead of growing wider as the stones recede.
           float joint = 0.5 * (0.010 + joint_width);
@@ -2279,10 +2291,15 @@ void main() {
           float cut = smoothstep(-width, width, stone.z - joint) +
                       smoothstep(-width, width, -stone.z - joint);
           stone_mask = mix(stone_mask, cut, resolved);
-          stone_tone += (stone.w - 0.5) * 0.24 * resolved;
+          // Edge chips, mineral tint and the bright worn crown all belong
+          // to the same stone. Keep the centre smooth and the recess cool.
+          float shoulder = 1.0 - smoothstep(0.02, 0.18, stone.z);
+          float crown = smoothstep(0.07, 0.31, stone.z);
+          float wear = (0.055 * crown - 0.095 * shoulder) * (1.0 - drift);
+          stone_tone += ((stone.w - 0.5) * 0.31 + wear) * resolved;
           stone_tone *= 1.0 - 0.20 * step(0.90, stone.w) * resolved;
-          mineral = mix(vec3(0.96, 0.99, 1.03),
-                        vec3(1.08, 1.03, 0.94),
+          mineral = mix(vec3(0.91, 0.975, 1.055),
+                        vec3(1.10, 1.025, 0.91),
                         mix(0.5, fract(stone.w * 7.31), resolved));
           float bevel =
               smoothstep(0.0, 0.02, stone.z) * (1.0 - smoothstep(0.03, 0.10, stone.z));
@@ -2295,7 +2312,11 @@ void main() {
         vec3 stone_color = stone_base * mineral * stone_tone *
                            (0.94 + 0.12 * smoothstep(-0.30, 0.30, talus_breakup));
         stone_color = mix(stone_color, beaten_earth * 1.06, 0.07 + 0.30 * drift);
-        vec3 joint_color = beaten_earth * 0.62;
+        vec3 joint_color = beaten_earth * vec3(0.48, 0.51, 0.56);
+        float moss =
+            smoothstep(0.42, 0.84, max(u_moisture_level, environment_wetness())) *
+            smoothstep(-0.15, 0.25, sward_drift + tuft * 0.55) * (1.0 - drift);
+        joint_color = mix(joint_color, u_grass_primary * 0.46, 0.64 * moss);
         town_color = mix(town_color, mix(joint_color, stone_color, stone_mask), paving);
       }
       terrain_color =

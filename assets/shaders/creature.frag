@@ -81,6 +81,7 @@ vec4 shade_creature() {
   vec3 normal_width = fwidth(mesh_normal);
   float variance = min(0.05, dot(normal_width, normal_width) / 12.0);
 #if SOI_SURFACE_DETAIL
+  float surface_height = 1.0;
   SoiPlace place = soi_place(v_pos_ws);
   SoiPlace modelled = soi_place(v_pos_local);
   float near = 1.0 - smoothstep(18.0, 26.0, distance(u_camera_position, v_pos_ws));
@@ -89,6 +90,7 @@ vec4 shade_creature() {
         place, modelled, surface_normal, metal, v_material_id, lighting_role, v_tex.x);
     surface = soi_blend_surface(soi_plain_surface(surface_normal), surface, near);
     surface_normal = surface.normal;
+    surface_height = surface.height;
     base *= surface.tone * soi_surface_cavity(surface, 0.30);
   }
 #endif
@@ -129,9 +131,11 @@ vec4 shade_creature() {
                                lighting_role,
                                zoom);
 #if SOI_SURFACE_DETAIL
-  // A polished plate mirrors the broad curve of the metal. Keep the
-  // hammer marks in the diffuse light without breaking up the horizon.
-  vec3 finish_normal = normalize(mix(surface_normal, mesh_normal, 0.85 * metal));
+  // The broad reflection follows the curve of the plate, with a shallower
+  // impression of the hammer marks than the diffuse light.
+  vec3 finish_normal = normalize(mix(surface_normal, mesh_normal, 0.80 * metal));
+  CharacterFinish detail = CharacterFinish(
+      v_color, metal, surface_height, readable_wear.xy, variance, shadow);
   color = finish_close_surface(color,
                                base,
                                finish_normal,
@@ -141,8 +145,7 @@ vec4 shade_creature() {
                                lighting_role,
                                v_role_color_count,
                                v_eyelid_closure,
-                               metal,
-                               variance);
+                               detail);
 #endif
 #endif
   if (v_material_id == 0 && v_role_color_count >= k_humanoid_role_cloth) {

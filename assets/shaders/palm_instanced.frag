@@ -78,10 +78,10 @@ void main() {
   leaflet_gap *= 1.0 - smoothstep(0.18, 0.50, fwidth(leaflet_phase));
   float midrib = (1.0 - smoothstep(0.0, 0.16, across)) * fine_detail;
 
-  vec3 frond_dark = vec3(0.057, 0.121, 0.049);
-  vec3 frond_mid = vec3(0.123, 0.259, 0.084);
-  vec3 frond_light = vec3(0.197, 0.420, 0.107);
-  vec3 frond_sun = vec3(0.460, 0.552, 0.178);
+  vec3 frond_dark = vec3(0.087, 0.139, 0.065);
+  vec3 frond_mid = vec3(0.160, 0.278, 0.128);
+  vec3 frond_light = vec3(0.256, 0.436, 0.176);
+  vec3 frond_sun = vec3(0.458, 0.559, 0.215);
   vec3 frond_rib = vec3(0.453, 0.464, 0.161);
 
   vec3 leaf_color = mix(frond_mid, frond_light, frond_hue * 0.45 + along * 0.25);
@@ -124,11 +124,11 @@ void main() {
     bark_noise =
         mix(0.5, soi_noise3(bark_coord), 1.0 - smoothstep(0.35, 1.0, grain_span));
   }
-  vec3 bark_dark = vec3(0.192, 0.113, 0.062);
-  vec3 bark_mid = vec3(0.332, 0.192, 0.092);
+  vec3 bark_dark = vec3(0.184, 0.122, 0.086);
+  vec3 bark_mid = vec3(0.32, 0.215, 0.131);
   vec3 bark_color = mix(bark_mid, bark_dark, scars * 0.55);
   bark_color *= 0.86 + bark_noise * 0.24;
-  bark_color = mix(bark_color, vec3(0.40, 0.235, 0.128), v_bark_seed * 0.35);
+  bark_color = mix(bark_color, vec3(0.401, 0.272, 0.175), v_bark_seed * 0.35);
   bark_color *= mix(0.78, 1.0, smoothstep(0.0, 0.10, v_local_pos.y));
 
   vec3 fibre_color = mix(straw_dark * 1.2, straw_light, straw_grain * 0.7);
@@ -163,9 +163,10 @@ void main() {
 
   vec3 color = base_color * illumination * ao * environment_exposure();
 
-  float translucency = backlight * live * (0.30 + along * 0.45) *
+  float translucency = backlight * live * (0.22 + along * 0.75) *
                        (1.0 - leaflet_gap * 0.5) * (1.0 - 0.95 * v_corruption);
-  color += leaf_color * soi_leaf_transmission(translucency) * sun;
+  color +=
+      leaf_color * soi_leaf_transmission(translucency) * sun * environment_exposure();
 
   vec3 half_dir = soi_specular_half(l, view_dir);
   float waxy = pow(max(dot(geometric_normal, half_dir), 0.0), 24.0) * live * 0.10;

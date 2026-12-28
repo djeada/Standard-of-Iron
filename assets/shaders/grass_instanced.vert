@@ -295,7 +295,15 @@ void main() {
     if (crop < 0.5) {
       // The ground keeps its authored colour at the roots. Only exposed
       // ends of wild blades pick up the colour of young leaves.
-      tip_color = soi_leaf_pigment(tip_color, 0.72 + 0.28 * blade_variation);
+      float green = smoothstep(0.0, 0.10, blade_color.g - blade_color.r);
+      tip_color *= vec3(1.03, 0.97, 1.08);
+      tip_color = soi_leaf_pigment(tip_color, 0.54 + 0.46 * blade_variation);
+      // A few sun-cured blades among the new shoots. Keep the patch
+      // colour, dry pasture and crop heads supplied by the biome.
+      float cured = smoothstep(0.56, 1.0, blade_variation) * green;
+      tip_color = mix(tip_color, vec3(0.72, 0.57, 0.23), cured * 0.56);
+      varied_color *=
+          mix(vec3(0.95, 1.0, 1.18), vec3(1.16, 0.92, 1.06), blade_variation);
     }
     if (crop > 0.5 && crop < 1.5) {
       // The ear: paler and heavier than the straw under it.
@@ -303,7 +311,7 @@ void main() {
     }
     surface_color = mix(root_color, varied_color, smoothstep(0.0, 0.50, tip));
     surface_color = mix(surface_color, tip_color, smoothstep(0.45, 1.0, tip));
-    root_occlusion = mix(0.58, 1.0, smoothstep(0.0, 0.72, tip));
+    root_occlusion = mix(crop < 0.5 ? 0.47 : 0.58, 1.0, smoothstep(0.0, 0.72, tip));
   }
 
   vec3 world_pos = base_pos + width_axis * plane.x + lean_axis * plane.y +

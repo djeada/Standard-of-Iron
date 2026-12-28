@@ -91,7 +91,8 @@ void main() {
   color = soi_apply_damage_soot(color, v_world_pos, soi_damage_tier);
 
   float avg_color = (color.r + color.g + color.b) / 3.0;
-  float wrap_amount = avg_color > 0.65 ? 0.38 : (avg_color > 0.40 ? 0.16 : 0.04);
+  float wrap_amount = 0.04 + 0.12 * smoothstep(0.32, 0.48, avg_color) +
+                      0.22 * smoothstep(0.55, 0.75, avg_color);
   if (soi_material == k_material_plant) {
     wrap_amount = 0.28;
   }

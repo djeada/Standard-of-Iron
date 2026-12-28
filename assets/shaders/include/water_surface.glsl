@@ -124,11 +124,11 @@ float water_unresolved(vec2 point) {
 }
 
 vec3 water_shallow_color(float snow) {
-  return mix(vec3(0.095, 0.255, 0.240), vec3(0.115, 0.285, 0.310), snow);
+  return mix(vec3(0.122, 0.325, 0.276), vec3(0.141, 0.335, 0.350), snow);
 }
 
 vec3 water_deep_color(float snow) {
-  return mix(vec3(0.046, 0.158, 0.165), vec3(0.050, 0.160, 0.210), snow);
+  return mix(vec3(0.043, 0.142, 0.177), vec3(0.050, 0.155, 0.210), snow);
 }
 
 vec3 water_sunlight() {
@@ -144,8 +144,14 @@ vec3 water_lighting(vec3 normal) {
 // What lies in and under the water, with the sky and the sun on top of it.
 vec3 water_surface_color(
     vec3 body, vec3 normal, vec3 view_dir, float slope, float unresolved, float calm) {
-  vec3 reflection = sky_gradient(reflect(-view_dir, normal)) * environment_exposure();
-  float fresnel = soi_fresnel(dot(normal, view_dir), k_water_f0);
+  // Spread the narrow horizon over the rough water. A reflection crossing
+  // the sky gradient or a wave turning away should not flash at grazing angles.
+  vec3 ray = reflect(-view_dir, normal);
+  ray.y *= smoothstep(0.0, mix(0.08, 0.19, unresolved), abs(ray.y));
+  vec3 reflection = sky_gradient(ray) * environment_exposure();
+  float facing = dot(normal, view_dir);
+  float fresnel =
+      soi_fresnel(0.5 * (facing + sqrt(facing * facing + 0.0064)), k_water_f0);
   vec3 color = mix(body * water_lighting(normal),
                    reflection,
                    0.035 + fresnel * mix(0.46, 0.61, calm));
@@ -153,5 +159,6 @@ vec3 water_surface_color(
   roughness = mix(roughness, 0.51, unresolved);
   float specular = soi_wet_highlight(
       normal, view_dir, environment_primary_direction(), roughness, k_water_f0);
-  return color + water_sunlight() * environment_exposure() * specular * 0.52;
+  return color + water_sunlight() * environment_exposure() * specular *
+                     mix(0.46, 0.68, smoothstep(0.25, 0.78, facing));
 }

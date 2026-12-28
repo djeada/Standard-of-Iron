@@ -213,6 +213,15 @@ void main() {
   float unlit = max(shadow_amount, 1.0 - soi_wrapped_diffuse(normal));
   color += albedo * environment_sun_bounce() *
            (unlit * wall_face * k_street_bounce_gain * environment_exposure());
+
+  // A low sun can leave a whole facade in shade. Resolve the height of
+  // the sky above the street and keep a little warm reflection at the foot.
+  float twilight = environment_low_sun_amount() * unlit;
+  float sky_view = smoothstep(0.0, 3.2, storey);
+  vec3 reflected = mix(environment_ground_bounce_color() * vec3(1.08, 0.92, 0.72),
+                       environment_horizon_haze(),
+                       sky_view);
+  color += albedo * reflected * (0.24 * twilight * wall_face * environment_exposure());
 #endif
   color += albedo * local_lighting(v_world_pos, normal);
 

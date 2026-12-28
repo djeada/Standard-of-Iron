@@ -1508,7 +1508,7 @@ TEST(ShaderSource, BothSkiesShareOneGradientSoTheRpgCrossFadeStaysClean) {
     const auto source = read_text(shader_dir / name);
     ASSERT_FALSE(source.empty()) << name;
     EXPECT_NE(source.find("#include \"sky_common.glsl\""), std::string::npos) << name;
-    EXPECT_NE(source.find("sky_gradient(ray)"), std::string::npos) << name;
+    EXPECT_NE(source.find("sky_dome(ray)"), std::string::npos) << name;
     EXPECT_NE(source.find("sky_celestial(ray"), std::string::npos) << name;
 
     EXPECT_EQ(source.find("const float k_sky_horizon_lift"), std::string::npos)
@@ -1518,7 +1518,9 @@ TEST(ShaderSource, BothSkiesShareOneGradientSoTheRpgCrossFadeStaysClean) {
   const auto common = read_text(shader_dir / "include" / "sky_common.glsl");
   ASSERT_FALSE(common.empty());
   EXPECT_NE(common.find("#include \"environment_lighting.glsl\""), std::string::npos);
-  for (const auto* helper : {"vec3 sky_gradient(vec3 ray)",
+  EXPECT_NE(common.find("vec3 sky = sky_gradient(ray);"), std::string::npos);
+  for (const auto* helper : {"vec3 sky_dome(vec3 ray)",
+                             "vec3 sky_gradient(vec3 ray)",
                              "vec3 sky_cloud_tint(vec3 ray)",
                              "vec3 sky_celestial(vec3 ray, float cloud_occlusion)"}) {
     EXPECT_NE(common.find(helper), std::string::npos) << helper;
@@ -1899,6 +1901,69 @@ void main() {
     peak = std::max(peak, pixel[3]);
   }
   EXPECT_GT(peak, 0.1F);
+}
+
+TEST_F(ShaderGeometry, BloomIncludesEverySourceTexelExactlyOnce) {
+  const auto root = find_repo_root();
+  Render::GL::Shader shader;
+  ASSERT_TRUE(shader.load_from_source(
+      QString::fromStdString(read_shader_with_includes(root, "post_fullscreen.vert")),
+      QString::fromStdString(read_shader_with_includes(root, "post_bright.frag"))));
+
+  QOpenGLFramebufferObjectFormat format;
+  format.setInternalTextureFormat(GL_RGBA32F);
+  QOpenGLFramebufferObject target(1, 1, format);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 1, 1);
+  shader.use();
+  shader.set_uniform("u_scene", 0);
+  shader.set_uniform("u_threshold", 1.0F);
+  shader.set_uniform("u_knee", 0.35F);
+  GLuint texture = 0;
+  gl.glGenTextures(1, &texture);
+  gl.glBindTexture(GL_TEXTURE_2D, texture);
+  gl.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+
+  // The target is a third of each source dimension, rounded down.
+  // Move one glint through the block, including a partial final row.
+  for (const int height : {3, 4}) {
+    std::array<std::array<float, 4>, 12> texels{};
+    const auto count = static_cast<std::size_t>(3 * height);
+    for (std::size_t i = 0; i < count; ++i) {
+      texels[i] = {10.0F, 10.0F, 10.0F, 1.0F};
+      gl.glTexImage2D(
+          GL_TEXTURE_2D, 0, GL_RGBA32F, 3, height, 0, GL_RGBA, GL_FLOAT, texels.data());
+      gl.glDrawArrays(GL_TRIANGLES, 0, 3);
+      float red = 0.0F;
+      gl.glReadPixels(0, 0, 1, 1, GL_RED, GL_FLOAT, &red);
+      EXPECT_NEAR(red, 9.0F / static_cast<float>(count), 0.0001F) << i;
+      texels[i] = {};
+    }
+  }
+  gl.glDeleteTextures(1, &texture);
+}
+
+TEST_F(ShaderGeometry, FoliageHueIsContinuousAtTheSaturationKnee) {
+  Render::GL::Shader shader;
+  ASSERT_TRUE(load_probe(shader, "grass_instanced.frag", R"(
+void main() {
+  vec3 limit = vec3(0.65, 1.0, 1.0 - k_ground_chroma_knee);
+  vec3 below = ground_vegetation_chroma(limit + vec3(0.0, 0.0, 0.0001));
+  vec3 above = ground_vegetation_chroma(limit - vec3(0.0, 0.0, 0.0001));
+  frag_color = vec4(abs(above - below), below.g);
+}
+)"));
+  QOpenGLFramebufferObjectFormat format;
+  format.setInternalTextureFormat(GL_RGBA32F);
+  QOpenGLFramebufferObject target(8, 8, format);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 8, 8);
+  shader.use();
+  const auto delta = sample();
+  EXPECT_LT(delta[0], 0.001F);
+  EXPECT_LT(delta[1], 0.001F);
+  EXPECT_LT(delta[2], 0.001F);
+  EXPECT_NEAR(delta[3], 1.0F, 0.001F);
 }
 
 TEST_F(ShaderGeometry, DisplayDitherIsStableAndSmallerThanOneCodeValue) {

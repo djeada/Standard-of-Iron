@@ -68,14 +68,14 @@ void main() {
   float sprigs = soi_noise3(v_local_pos * vec3(22.0, 34.0, 22.0) + seed.yzx);
   float growth = shoot * 0.48 + leaf_clump * 0.52 + (sprigs - 0.5) * 0.40 * detail;
   float leaf_age = smoothstep(0.29, 0.94, growth);
-  vec3 mature = mix(vec3(0.050, 0.142, 0.072), vec3(0.088, 0.176, 0.058), v_leaf_seed);
-  vec3 leaf_color = mix(mature, vec3(0.264, 0.380, 0.166), leaf_age);
+  vec3 mature = mix(vec3(0.108, 0.175, 0.119), vec3(0.146, 0.208, 0.115), v_leaf_seed);
+  vec3 leaf_color = mix(mature, vec3(0.303, 0.401, 0.228), leaf_age);
   leaf_color = soi_leaf_pigment(leaf_color, 0.60 * leaf_age + 0.40 * canopy_height);
   // Glancing light picks out the waxy surface between the green shoots.
   float grazing = 1.0 - min(abs(dot(geometric_normal, view_dir)), 1.0);
-  leaf_color = mix(leaf_color, vec3(0.370, 0.484, 0.257), grazing * grazing * 0.32);
+  leaf_color = mix(leaf_color, vec3(0.405, 0.481, 0.306), grazing * grazing * 0.32);
   leaf_color *= mix(vec3(1.0), clamp(v_color * 2.8, 0.65, 1.25), 0.18);
-  vec3 reverse_color = mix(vec3(0.170, 0.272, 0.168), vec3(0.418, 0.510, 0.310), shoot);
+  vec3 reverse_color = mix(vec3(0.222, 0.298, 0.213), vec3(0.447, 0.515, 0.361), shoot);
   if (blade && !gl_FrontFacing) {
     leaf_color = reverse_color;
   }
@@ -116,14 +116,20 @@ void main() {
         mix(0.5, soi_noise3(grain_pos + seed), 1.0 - smoothstep(0.012, 0.04, span));
     float fiber = mix(
         0.5, soi_noise3(grain_pos * 2.8 + seed), 1.0 - smoothstep(0.006, 0.025, span));
-    bark_color = mix(vec3(0.145, 0.088, 0.050),
-                     vec3(0.420, 0.291, 0.177),
+    bark_color = mix(vec3(0.165, 0.105, 0.075),
+                     vec3(0.422, 0.322, 0.208),
                      smoothstep(0.18, 0.83, grain * 0.7 + fiber * 0.3));
     bark_color =
         mix(bark_color, vec3(0.285, 0.310, 0.162), smoothstep(0.48, 0.78, knot) * 0.34);
   }
 
-  vec3 base_color = mix(bark_color, leaf_color, v_foliage_mask) * surface.tone;
+  // Weathered wood darkens at the soil line. Young leaves collect
+  // skylight at the top and the outer edge of the canopy.
+  float crown = 0.62 * canopy_height + 0.38 * canopy_edge;
+  bark_color *= mix(0.58, 1.0, smoothstep(0.03, 0.22, v_local_pos.y));
+  leaf_color *= mix(0.89, 1.22, crown);
+  vec3 base_color = mix(bark_color, leaf_color, v_foliage_mask) *
+                    mix(surface.tone, 1.0, v_foliage_mask * 0.24);
   if (v_corruption > 0.02) {
     float luma = dot(base_color, vec3(0.299, 0.587, 0.114));
     vec3 dead_ash_bark = mix(
@@ -137,9 +143,10 @@ void main() {
       mix(base_color, vec3(0.86, 0.89, 0.94), clamp(snow_dust * 0.80, 0.0, 0.75));
   vec3 color = base_color * illumination * ao * environment_exposure();
 
-  float translucency = backlight * backlight * v_foliage_mask *
-                       (0.16 + canopy_edge * 0.34) * (1.0 - 0.96 * v_corruption);
-  color += leaf_color * soi_leaf_transmission(translucency * (1.0 - snow_dust)) * sun;
+  float translucency =
+      backlight * v_foliage_mask * (0.10 + crown * 0.56) * (1.0 - 0.96 * v_corruption);
+  color += leaf_color * soi_leaf_transmission(translucency * (1.0 - snow_dust)) * sun *
+           environment_exposure();
 
   vec3 half_dir = soi_specular_half(l, view_dir);
   float leaf_spec =

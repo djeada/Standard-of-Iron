@@ -66,24 +66,43 @@ float band_limit(float texels_per_pixel, float frequency) {
   return 1.0 - smoothstep(0.30, 0.85, texels_per_pixel * frequency);
 }
 
-vec3 bank_pebble(vec2 point) {
+// Keep each pebble's colour, contact shadow and slope together. At a
+// boundary between stones, taper both slopes into the gap.
+struct BankPebble {
+  float cover;
+  float tint;
+  vec2 slope;
+};
+
+BankPebble bank_pebble(vec2 point, float pixel) {
   vec2 cell = floor(point);
   vec2 local = fract(point);
   float nearest = 8.0;
+  float second = 8.0;
   vec2 slope = vec2(0.0);
+  float tint = 0.0;
   for (int y = -1; y <= 1; ++y) {
     for (int x = -1; x <= 1; ++x) {
       vec2 offset = vec2(float(x), float(y));
-      vec2 site = offset + vec2(soi_hash21_d64971(cell + offset),
-                                soi_hash21_d64971(cell + offset + 19.7));
-      float distance_to_site = length(site - local);
-      if (distance_to_site < nearest) {
-        slope = local - site;
-        nearest = distance_to_site;
+      vec2 seed = vec2(soi_hash21_d64971(cell + offset),
+                       soi_hash21_d64971(cell + offset + 19.7));
+      vec2 delta = local - (offset + 0.14 + 0.72 * seed);
+      float distance_sq = dot(delta, delta);
+      if (distance_sq < nearest) {
+        second = nearest;
+        slope = delta;
+        tint = fract(seed.x * 5.7 + seed.y * 3.1);
+        nearest = distance_sq;
+      } else {
+        second = min(second, distance_sq);
       }
     }
   }
-  return vec3(nearest, slope);
+  float radius = 0.16 + tint * 0.21;
+  float edge = 0.045 + pixel * 0.5;
+  float cover = 1.0 - smoothstep(radius - edge, radius + edge, sqrt(nearest));
+  cover *= smoothstep(0.0, edge, second - nearest) * band_limit(pixel, 1.0);
+  return BankPebble(cover, tint, slope / radius);
 }
 
 vec3 safe_normalize(vec3 value, vec3 fallback) {
@@ -252,21 +271,26 @@ void main() {
   earth = mix(earth, map_ground * mix(0.91, 1.01, detail), land_merge);
 
   float footprint = max(length(fwidth(world_uv)), 1e-5);
-  vec3 cobble_cells = bank_pebble(world_uv * 4.6 + vec2(41.0, -13.0));
-  float cobble =
-      (1.0 - smoothstep(0.10, 0.45, cobble_cells.x)) * band_limit(footprint, 4.6);
-  vec3 shingle_cells = bank_pebble(world_uv * 12.0 + vec2(-19.0, 8.0));
-  float shingle =
-      (1.0 - smoothstep(0.13, 0.49, shingle_cells.x)) * band_limit(footprint, 12.0);
+  vec2 bed = world_uv + vec2(grain, detail) * 0.024;
+  BankPebble cobble =
+      bank_pebble(bed * vec2(9.8, 7.6) + vec2(41.0, -13.0), footprint * 9.8);
+  BankPebble shingle = bank_pebble(bed * 22.0 + vec2(-19.0, 8.0), footprint * 22.0);
   float bar_field =
       smoothstep(0.37, 0.71, deposit_field * 0.44 + macro * 0.22 + detail * 0.34);
   float pebble_region =
-      smoothstep(0.03, 0.14, shore_t) * (1.0 - smoothstep(0.48, 0.78, shore_t));
-  float pebbles = saturate(cobble * 0.58 + shingle * 0.42) * pebble_region *
-                  mix(0.28, 0.96, bar_field) * mix(0.34, 1.0, stone_weight);
-  vec3 stone_color = mix(rock_low, rock_high, grain * 0.66 + detail * 0.34);
-  stone_color *= mix(0.66, 0.98, smoothstep(0.04, 0.50, shore_t));
-  earth = mix(earth, stone_color, pebbles * (0.34 + stone_weight * 0.52));
+      smoothstep(0.0, 0.08, shore_t) * (1.0 - smoothstep(0.48, 0.78, shore_t));
+  float deposit =
+      pebble_region * mix(0.61, 1.0, bar_field) * saturate(0.28 + 0.94 * stone_weight);
+  float large = cobble.cover * deposit;
+  float small = shingle.cover * deposit * (1.0 - cobble.cover);
+  float pebbles = large + small;
+  float stone_tint = (large * cobble.tint + small * shingle.tint) / max(pebbles, 1e-4);
+  vec3 stone_color = mix(rock_low, rock_high, stone_tint * 0.74 + detail * 0.26);
+  stone_color *= mix(0.86, 1.06, smoothstep(0.04, 0.50, shore_t));
+  earth = mix(earth, stone_color, pebbles * 0.92);
+  float edge_shadow = cobble.cover * (1.0 - cobble.cover) +
+                      shingle.cover * (1.0 - shingle.cover) * (1.0 - cobble.cover);
+  earth *= 1.0 - 0.84 * deposit * edge_shadow;
 
   float waterline =
       contact * exposed_bank * (0.42 + 0.58 * smoothstep(0.34, 0.72, detail));
@@ -292,25 +316,26 @@ void main() {
   vec3 base_normal = safe_normalize(v_normal, vec3(0.0, 1.0, 0.0));
 
   float relief_fade = band_limit(footprint, 2.8);
-  float relief_strength =
-      (0.42 * (0.35 + grain) + pebbles * 0.55 + cobble * 0.25) * relief_fade;
+  float relief_strength = 0.36 * (0.35 + grain) * relief_fade;
   vec3 normal = procedural_detail_normal(base_normal, world_uv * 2.8, relief_strength);
 
   // Tilt the light-facing sides of rounded stones using the same sites
   // and coverage as their albedo so the relief fades with the shingle.
-  vec2 relief = (cobble * cobble_cells.yz + shingle * shingle_cells.yz) * pebbles;
-  normal = safe_normalize(normal + vec3(relief.x, 0.0, relief.y) * 2.2, base_normal);
+  vec2 relief = large * cobble.slope + small * shingle.slope;
+  normal = safe_normalize(normal + vec3(relief.x, 0.0, relief.y) * 0.85, base_normal);
 
   vec3 film_normal = normal;
 
 #if SOI_SURFACE_DETAIL
   SoiPlace place = soi_place(world_pos);
-  SoiSurface gravel = soi_lay_surface(place, normal, k_surface_earth, 3.1, 1.1);
-  SoiSurface turf = soi_lay_surface(place, normal, k_surface_turf, 2.6, 0.55);
+  SoiSurface gravel = soi_lay_surface(place, normal, k_surface_earth, 3.1, 0.50);
+  SoiSurface turf = soi_lay_surface(place, normal, k_surface_turf, 2.6, 0.40);
   SoiSurface surface =
       soi_blend_surface(gravel, turf, saturate(land_merge * grass_cover));
-  normal = surface.normal;
-  earth *= surface.tone;
+  // Damp silt and polished pebbles carry less of the painted fine grain.
+  float grain_strength = (1.0 - 0.65 * pebbles) * (1.0 - 0.34 * wetness);
+  normal = safe_normalize(mix(normal, surface.normal, grain_strength), normal);
+  earth *= mix(1.0, surface.tone, grain_strength * 0.68);
 #endif
 
   vec3 light_dir = environment_primary_direction();
