@@ -21,13 +21,17 @@ STEP = re.compile(r"`([\w./-]+\.(?:cpp|h|qml))`\s+`([\w:~]+)`")
 
 def check(root: Path) -> list[str]:
     problems: list[str] = []
-    architecture = (root / "docs/ARCHITECTURE.md").read_text()
+    try:
+        architecture = (root / "docs/ARCHITECTURE.md").read_text()
+    except FileNotFoundError:
+        problems.append("docs/ARCHITECTURE.md: missing")
+        architecture = None
     for guide in GUIDES:
         path = root / guide
         if not path.exists():
             problems.append(f"{guide}: missing")
             continue
-        if guide not in architecture:
+        if architecture is not None and guide not in architecture:
             problems.append(f"docs/ARCHITECTURE.md: does not link {guide}")
         steps = STEP.findall(path.read_text())
         if not steps:
