@@ -646,32 +646,43 @@ auto roof_for(const BuildingFootprint& lot,
   if (type != "marketplace") {
     return yard_roof(lot, type);
   }
+  namespace Walk = Game::Units::LandmarkWalk;
   if (style == "curia_julia" && !terrace) {
     return {.eave = 8.44F,
             .rise = 1.25F,
             .half_run = 3.84F,
             .ridge_along_z = true,
-            .walls = {.z = -0.88F, .half_x = 3.60F, .half_z = 3.91F}};
+            .hall = Walk::Hall::Senate};
   }
   if (style == "byrsa_palace" && terrace) {
     auto const tower = [](float x) {
-      return BuildingRoofCrown{
-          .x = x, .z = -0.22F, .half_x = 1.3F, .half_z = 2.24F, .top = 6.51F};
+      return BuildingRoofCrown{.x = x,
+                               .z = 3.90F,
+                               .half_x = 1.35F,
+                               .half_z = 1.90F,
+                               .top = 7.50F * Walk::k_vertical};
     };
-    return {.eave = 4.25F,
-            .crowns = {BuildingRoofCrown{
-                           .z = -0.22F, .half_x = 2.55F, .half_z = 2.24F, .top = 8.84F},
-                       tower(-6.48F),
-                       tower(6.48F)}};
+    return {.eave = Walk::Palace::k_roof * Walk::k_vertical,
+            .crowns = {BuildingRoofCrown{.z = -1.50F,
+                                         .half_x = 3.10F,
+                                         .half_z = 4.15F,
+                                         .top = 9.0F * Walk::k_vertical},
+                       tower(-6.50F),
+                       tower(6.50F)},
+            .hall = Walk::Hall::Palace};
   }
   if (!terrace && style.starts_with("colosseum")) {
-    // The stands climb towards local +Z, then the outside wall rises above them.
-    BuildingRoof roof{.eave = 1.54F,
-                      .rise = 9.40F,
-                      .ridge = 5.0F,
-                      .half_run = 12.0F,
-                      .crowns = {BuildingRoofCrown{
-                          .z = 6.0F, .half_x = 2.6F, .half_z = 1.5F, .top = 16.21F}}};
+    // The stands climb towards local +Z. The recessed aisle stays level at
+    // the fifth row until it meets the arch below the upper seats.
+    BuildingRoof roof{
+        .eave = 1.54F,
+        .rise = 9.40F,
+        .ridge = 5.0F,
+        .half_run = 12.0F,
+        .crowns = {
+            BuildingRoofCrown{.z = 6.0F, .half_x = 2.6F, .half_z = 1.5F, .top = 16.21F},
+            BuildingRoofCrown{
+                .z = -1.795F, .half_x = 0.72F, .half_z = 1.455F, .top = 4.54F}}};
     if (style.ends_with("_left") || style.ends_with("_right")) {
       float const side = style.ends_with("_left") ? -1.F : 1.F;
       roof.hangings.front() = {
@@ -1253,6 +1264,7 @@ auto roof_fields(Roof& roof) {
                                  roof.arcade_floor,
                                  roof.arcade_ceiling,
                                  roof.porch,
+                                 roof.hall,
                                  roof.battered),
                         plan_fields(roof.walls),
                         crowns,

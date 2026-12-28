@@ -6,6 +6,7 @@
 
 #include "game/units/building_body.h"
 #include "render/entity/city_landmark_authoring.h"
+#include "render/entity/classical_column.h"
 #include "render/entity/nations/roman/building_palette.h"
 
 namespace Render::GL {
@@ -17,7 +18,17 @@ constexpr float k_radians = std::numbers::pi_v<float> / 180.0F;
 constexpr float k_half = 2.60F;
 constexpr float k_front = 7.0F;
 constexpr float k_storey = 4.10F;
+constexpr float k_row_depth = 0.75F;
+constexpr float k_row_rise = 0.586F;
 constexpr QVector3D k_vault{0.16F, 0.115F, 0.09F};
+
+auto row_front(int row) -> float {
+  return -k_front + k_row_depth * static_cast<float>(row);
+}
+
+auto row_top(int row) -> float {
+  return 1.50F + k_row_rise * static_cast<float>(row);
+}
 
 // A pair of arches measured from the outside face, in world metres. The
 // gallery over the gate turns through one more chord than the seats below it.
@@ -55,6 +66,55 @@ struct Arcade {
     }
   }
 
+  // The orders grow lighter up the wall. A plain cushion gives way to
+  // paired scrolls on the middle storey and a tall bell under the attic.
+  void column(float x, float base, int level) const {
+    BuildingPartLabel const label(desc, "engaged column");
+    float const shaft = 0.225F - 0.021F * static_cast<float>(level);
+    block(x, base + 0.43F, 0.08F, {0.29F, 0.19F, 0.24F}, Stone::k_marble_shade);
+    desc.add_axial_mesh(Column::shaft,
+                        point(x, base + 0.60F, 0.10F),
+                        point(x, base + 3.39F, 0.10F),
+                        shaft,
+                        Stone::k_marble);
+    float const neck = level == 2 ? 2.96F : 3.16F;
+    desc.add_axial_mesh(Column::echinus,
+                        point(x, base + neck, 0.10F),
+                        point(x, base + 3.39F, 0.10F),
+                        0.28F,
+                        Stone::k_marble_shade);
+    if (level == 1) {
+      for (float const offset : {-0.21F, 0.21F}) {
+        desc.add_cylinder(point(x + offset, base + 3.30F, 0.09F),
+                          point(x + offset, base + 3.30F, 0.41F),
+                          0.115F,
+                          Stone::k_marble);
+      }
+    }
+    block(x, base + 3.49F, 0.14F, {0.32F, 0.10F, 0.27F}, Stone::k_marble);
+  }
+
+  // A pair of robed figures look down on the street from the middle arcade.
+  void statue(float x, float base, float side) const {
+    BuildingPartLabel const label(desc, "marble figure");
+    block(x, base + 0.42F, -0.46F, {0.43F, 0.18F, 0.41F}, Stone::k_marble_shade);
+    desc.add_tapered_box(point(x, base + 1.27F, -0.47F),
+                         {0.32F, 0.67F, 0.24F},
+                         {.top_x = 0.69F, .top_z = 0.72F},
+                         Stone::k_marble,
+                         BuildingStateMask::All,
+                         {0, yaw, 0});
+    block(x, base + 2.04F, -0.47F, {0.32F, 0.16F, 0.19F}, Stone::k_marble);
+    desc.add_cylinder(point(x, base + 2.17F, -0.46F),
+                      point(x, base + 2.59F, -0.46F),
+                      0.16F,
+                      Stone::k_marble);
+    desc.add_cylinder(point(x + side * 0.23F, base + 2.12F, -0.30F),
+                      point(x - side * 0.24F, base + 1.55F, -0.23F),
+                      0.13F,
+                      Stone::k_marble_shade);
+  }
+
   void storey(int level) const {
     float const base = k_storey * static_cast<float>(level);
     float const spring = base + 2.27F;
@@ -62,6 +122,7 @@ struct Arcade {
     block(0, base + 0.12F, -0.88F, {2.62F, 0.12F, 1.06F}, Stone::k_limestone);
     block(0, base + 2.07F, -1.21F, {2.55F, 1.83F, 0.08F}, k_vault);
     block(0, base + 3.60F, -0.48F, {2.61F, 0.27F, 0.49F}, Stone::k_limestone);
+    block(0, base + 3.78F, 0.05F, {2.62F, 0.09F, 0.14F}, Stone::k_limestone_shade);
     block(0, base + 3.99F, -0.72F, {2.64F, 0.12F, 1.04F}, Stone::k_marble);
     for (float const side : {-1.0F, 1.0F}) {
       block(side * 2.38F,
@@ -69,29 +130,40 @@ struct Arcade {
             -0.43F,
             {0.23F, 1.03F, 0.44F},
             Stone::k_limestone);
-      block(side * 2.42F,
-            base + 2.82F,
+      block(side * 2.38F,
+            base + 2.63F,
             -0.45F,
-            {0.19F, 0.52F, 0.46F},
+            {0.23F, 0.34F, 0.46F},
+            Stone::k_limestone);
+      block(side * 2.22F,
+            base + 3.15F,
+            -0.47F,
+            {0.39F, 0.20F, 0.44F},
             Stone::k_limestone);
       arch(side * 1.30F, spring);
-    }
-    block(0, base + 1.27F, -0.43F, {0.46F, 1.03F, 0.44F}, Stone::k_limestone);
-    block(0, base + 2.82F, -0.45F, {0.33F, 0.52F, 0.46F}, Stone::k_limestone);
-
-    // Share the edge column with the next bay. The order lightens as it rises.
-    for (float const x : {0.0F, k_half}) {
-      float const shaft = 0.225F - 0.021F * static_cast<float>(level);
-      block(x, base + 0.43F, 0.08F, {0.29F, 0.19F, 0.24F}, Stone::k_marble_shade);
-      desc.add_cylinder(point(x, base + 0.62F, 0.10F),
-                        point(x, base + 3.39F, 0.10F),
-                        shaft,
-                        Stone::k_marble);
-      block(x, base + 3.49F, 0.14F, {0.32F, 0.10F, 0.22F}, Stone::k_marble);
-      if (level > 0) {
-        block(x, base + 3.29F, 0.13F, {0.26F, 0.10F, 0.21F}, Stone::k_marble_shade);
+      if (level == 1) {
+        statue(side * 1.30F, base, side);
+      } else if (level == 2) {
+        block(side * 1.30F,
+              base + 0.56F,
+              -0.27F,
+              {0.88F, 0.32F, 0.18F},
+              Stone::k_marble_shade);
+        block(
+            side * 1.30F, base + 0.95F, -0.27F, {0.90F, 0.07F, 0.24F}, Stone::k_marble);
       }
     }
+    block(0, base + 1.27F, -0.43F, {0.46F, 1.03F, 0.44F}, Stone::k_limestone);
+    desc.add_tapered_box(point(0, base + 2.82F, -0.47F),
+                         {0.90F, 0.54F, 0.44F},
+                         {.bottom_x = 0.32F},
+                         Stone::k_limestone,
+                         BuildingStateMask::All,
+                         {0, yaw, 0});
+
+    // Share the edge column with the next bay.
+    column(0, base, level);
+    column(k_half, base, level);
   }
 
   void portal(float side) const {
@@ -101,6 +173,12 @@ struct Arcade {
     block(0, 8.00F, -0.53F, {2.64F, 0.20F, 1.07F}, Stone::k_marble);
     block(-side * 1.63F, 3.80F, -0.74F, {0.97F, 4.00F, 0.76F}, Stone::k_limestone);
     block(-side * 1.63F, 7.52F, 0.10F, {1.01F, 0.28F, 0.21F}, Stone::k_marble);
+    desc.add_tapered_box(point(-side * 0.70F, 6.78F, -0.76F),
+                         {1.60F, 1.09F, 0.73F},
+                         {.bottom_x = 0.035F},
+                         Stone::k_limestone,
+                         BuildingStateMask::All,
+                         {0, yaw, 0});
     for (int i = 0; i < 6; ++i) {
       float const angle = -side * (7.5F + static_cast<float>(i) * 15.F);
       desc.add_tapered_box(point(side * k_half + 3.46F * std::sin(angle * k_radians),
@@ -112,17 +190,40 @@ struct Arcade {
                            BuildingStateMask::All,
                            {angle, yaw + 90.F, 0});
     }
-    BuildingPartMaterial const cloth(desc, k_building_material_cloth);
-    block(-side * 1.63F, 5.03F, 0.16F, {0.64F, 2.21F, 0.05F}, Stone::k_blue_accent);
-    block(-side * 1.63F, 3.16F, 0.23F, {0.64F, 0.07F, 0.025F}, Stone::k_gold);
+    // At the back of the arcade a stone fascia faces the arena over the gate.
+    block(0, 10.11F, -1.35F, {2.51F, 1.83F, 0.10F}, Stone::k_limestone);
+    block(0, 11.84F, -1.49F, {2.52F, 0.10F, 0.14F}, Stone::k_marble);
+    float const x = -side * 1.63F;
+    desc.add_cloth({.back_from = point(x - 0.66F, 7.24F, 0.28F),
+                    .back_to = point(x + 0.66F, 7.24F, 0.28F),
+                    .front_from = point(x - 0.66F, 3.12F, 0.36F),
+                    .front_to = point(x + 0.66F, 3.12F, 0.36F),
+                    .sag = 0.0F,
+                    .droop = 0.26F,
+                    .fall = 0.20F,
+                    .ripple = 0.06F,
+                    .dyed = true},
+                   Stone::k_blue_accent);
+    BuildingPartMaterial const metal(desc, k_building_material_metal);
+    desc.add_cylinder(point(x - 0.89F, 7.24F, 0.28F),
+                      point(x + 0.89F, 7.24F, 0.28F),
+                      0.07F,
+                      Stone::k_gold);
+    desc.add_cylinder(
+        point(x, 7.60F, 0.30F), point(x, 7.60F, 0.38F), 0.25F, Stone::k_bronze);
+    desc.add_cone(point(x, 7.60F, 0.38F), point(x, 7.60F, 0.53F), 0.17F, Stone::k_gold);
   }
 
   void attic() const {
     BuildingPartLabel const label(desc, "attic and velarium sockets");
-    block(0, 13.79F, -0.74F, {2.61F, 1.49F, 0.75F}, Stone::k_limestone);
+    // Alternate shields with open windows into the upper portico.
+    block(0, 12.75F, -0.74F, {2.61F, 0.45F, 0.75F}, Stone::k_limestone);
+    block(0, 14.91F, -0.74F, {2.61F, 0.37F, 0.75F}, Stone::k_limestone);
+    block(-2.20F, 13.87F, -0.74F, {0.41F, 0.67F, 0.75F}, Stone::k_limestone);
+    block(0.90F, 13.87F, -0.74F, {1.71F, 0.67F, 0.75F}, Stone::k_limestone);
     block(0, 15.43F, -0.62F, {2.65F, 0.15F, 1.04F}, Stone::k_marble);
     block(0, 15.69F, -0.64F, {2.62F, 0.11F, 0.81F}, Stone::k_marble_shade);
-    block(-1.30F, 13.88F, 0.03F, {0.48F, 0.67F, 0.04F}, k_vault);
+    block(-1.30F, 13.15F, 0.09F, {0.63F, 0.07F, 0.12F}, Stone::k_marble);
     block(-1.30F, 14.62F, 0.09F, {0.63F, 0.07F, 0.12F}, Stone::k_marble);
     for (float const x : {0.0F, k_half}) {
       block(x, 13.79F, 0.08F, {0.20F, 1.49F, 0.12F}, Stone::k_marble);
@@ -149,35 +250,113 @@ struct Arcade {
   }
 };
 
-// Shade the upper seats in the stretches between entrances. The cloth
-// narrows towards the arena, where a rope holds its lower hem.
-void add_velarium(BuildingArchetypeDesc& desc, float turn) {
+// The rigging follows the narrowing wedge. Leave the gate arches open to
+// the sky, with a shorter dyed sail to either side of each approach.
+void add_velarium(BuildingArchetypeDesc& desc, const ColosseumBay& bay) {
   BuildingPartLabel const label(desc, "velarium");
-  float const slope = std::tan(0.5F * turn * k_radians);
-  float const hem = 2.52F - 6.0F * slope;
-  {
-    BuildingPartMaterial const cloth(desc, k_building_material_cloth);
-    desc.add_tapered_box({0, 15.91F, 4.01F},
-                         {2.52F, 3.09F, 0.052F},
-                         {.bottom_x = hem / 2.52F},
-                         Stone::k_marble,
-                         BuildingStateMask::All,
-                         {76.0F, 0, 0});
-    desc.add_tapered_box({0, 16.0F, 4.0F},
-                         {0.51F, 3.07F, 0.03F},
-                         {.bottom_x = hem / 2.52F},
-                         Stone::k_blue_accent,
-                         BuildingStateMask::All,
-                         {76.F, 0, 0});
-  }
+  bool const at_gate = bay.gate_side != 0;
+  float const z = at_gate ? 0.25F : -2.80F;
+  float const height = at_gate ? 15.30F : 14.72F;
+  float const hem = 2.52F - (k_front - z) * std::tan(0.5F * bay.turn * k_radians);
+  BuildingSheet const sail{.back_from = {-2.52F, 17.22F, 7.34F},
+                           .back_to = {2.52F, 17.22F, 7.34F},
+                           .front_from = {-hem, height, z},
+                           .front_to = {hem, height, z},
+                           .sag = 0.48F,
+                           .droop = 0.34F,
+                           .fall = 0.30F,
+                           .ripple = 0.09F,
+                           .folds = 5,
+                           .dyed = at_gate};
+  desc.add_cloth(sail, Stone::k_blue_accent);
   BuildingPartMaterial const rope(desc, k_building_material_wood);
-  for (float const side : {-1.F, 1.F}) {
-    desc.add_cylinder({side * 2.15F, 17.22F, 7.34F},
-                      {side * hem, 15.17F, 1.02F},
-                      0.046F,
-                      Stone::k_rope);
+  desc.add_cylinder(sail.back_from, sail.back_to, 0.075F, Stone::k_cedar_dark);
+  desc.add_cylinder(sail.back_from, sail.front_from, 0.046F, Stone::k_rope);
+  desc.add_cylinder(sail.back_to, sail.front_to, 0.046F, Stone::k_rope);
+  desc.add_cylinder(sail.front_from, sail.front_to, 0.08F, Stone::k_cedar);
+}
+
+// Each bench is two treads high. Draw the flight as one continuous section
+// above the benches, with the underside buried in the supporting masonry.
+void add_flight(BuildingArchetypeDesc& desc, int first, int last) {
+  BuildingPartLabel const label(desc, "radial stair");
+  BuildingOutline steps;
+  steps.emplace_back(row_front(first), row_top(first) - 0.36F);
+  for (int row = first; row <= last; ++row) {
+    float const z = row_front(row);
+    float const y = row_top(row) + 0.04F;
+    steps.emplace_back(z, y);
+    steps.emplace_back(z + k_row_depth * 0.5F, y);
+    steps.emplace_back(z + k_row_depth * 0.5F, y + k_row_rise * 0.5F);
+    steps.emplace_back(z + k_row_depth, y + k_row_rise * 0.5F);
   }
-  desc.add_cylinder({-hem, 15.17F, 1.02F}, {hem, 15.17F, 1.02F}, 0.08F, Stone::k_cedar);
+  steps.emplace_back(row_front(last + 1), row_top(last) - 0.36F);
+  desc.add_extrusion(
+      steps, {.axis = 0, .from = -0.46F, .to = 0.46F}, Stone::k_limestone_shade);
+}
+
+// The aisle runs level under the middle seats. The recessed arch lies
+// entirely inside the stand, clear of the street entrances.
+void add_vomitorium(BuildingArchetypeDesc& desc) {
+  BuildingPartLabel const label(desc, "vomitorium");
+  float const floor = row_top(5);
+  float const cap = row_top(9);
+  float const spring = cap - 0.92F;
+  desc.add_box({0, floor - 0.10F, (row_front(6) + row_front(10)) * 0.5F},
+               {0.76F, 0.10F, 2.0F * k_row_depth},
+               Stone::k_limestone_shade);
+  desc.add_box({0, (floor + cap) * 0.5F, row_front(10) - 0.10F},
+               {0.74F, (cap - floor) * 0.5F, 0.06F},
+               k_vault);
+
+  BuildingOutline arch{{-0.94F, cap}, {-0.94F, floor}, {-0.68F, floor}};
+  for (int i = -5; i <= 5; ++i) {
+    float const angle = static_cast<float>(i) * 18.0F * k_radians;
+    arch.emplace_back(0.68F * std::sin(angle), spring + 0.68F * std::cos(angle));
+  }
+  arch.emplace_back(0.68F, floor);
+  arch.emplace_back(0.94F, floor);
+  arch.emplace_back(0.94F, cap);
+  desc.add_extrusion(arch,
+                     {.axis = 2, .from = row_front(9) - 0.09F, .to = row_front(10)},
+                     Stone::k_marble);
+  desc.add_box(
+      {0, cap + 0.08F, row_front(9) - 0.03F}, {1.02F, 0.08F, 0.16F}, Stone::k_marble);
+}
+
+void add_gallery(BuildingArchetypeDesc& desc, BuildingState state) {
+  BuildingPartLabel const gallery(desc, "upper ambulatory");
+  float const eave = state == BuildingState::Normal ? 15.15F : 12.28F;
+  desc.add_box({0, 5.26F, 5.08F}, {2.486F, 5.66F, 0.64F}, Stone::k_limestone);
+  for (float const x : {0.0F, 2.40F}) {
+    desc.add_axial_mesh(
+        Column::shaft, {x, 10.92F, 4.58F}, {x, eave, 4.58F}, 0.18F, Stone::k_marble);
+    desc.add_axial_mesh(Column::echinus,
+                        {x, eave - 0.25F, 4.58F},
+                        {x, eave, 4.58F},
+                        0.28F,
+                        Stone::k_marble_shade);
+  }
+  desc.add_box({0, eave + 0.14F, 5.02F}, {2.50F, 0.14F, 0.80F}, Stone::k_marble);
+}
+
+// Set the grilles into the foot of the podium. At the ends of each run a
+// bronze boss marks the way back out to the street.
+void add_podium(BuildingArchetypeDesc& desc, float half, bool at_gate) {
+  BuildingPartLabel const label(desc, "arena podium");
+  desc.add_box({0, 0.12F, -6.94F}, {half, 0.12F, 0.13F}, Stone::k_limestone);
+  desc.add_box({0, 1.21F, -6.96F}, {half, 0.07F, 0.10F}, Stone::k_marble);
+  BuildingPartMaterial const metal(desc, k_building_material_metal);
+  if (at_gate) {
+    desc.add_cylinder({0, 0.70F, -6.99F}, {0, 0.70F, -7.05F}, 0.40F, Stone::k_bronze);
+    desc.add_cone({0, 0.70F, -7.05F}, {0, 0.70F, -7.11F}, 0.28F, Stone::k_gold);
+    return;
+  }
+  desc.add_box({0, 0.70F, -7.0F}, {0.64F, 0.32F, 0.015F}, k_vault);
+  for (int i = -2; i <= 2; ++i) {
+    float const x = 0.22F * static_cast<float>(i);
+    desc.add_box({x, 0.70F, -7.025F}, {0.026F, 0.34F, 0.022F}, Stone::k_bronze);
+  }
 }
 
 void add_seats(BuildingArchetypeDesc& desc,
@@ -187,33 +366,46 @@ void add_seats(BuildingArchetypeDesc& desc,
   float const slope = std::tan(0.5F * bay.turn * k_radians);
   int const rows = state == BuildingState::Destroyed ? 4 : 16;
   for (int row = 0; row < rows; ++row) {
-    // A fan of terraces contracts towards the arena. The taller parapets
-    // separate the three seating bands and protect the sand at the bottom.
-    float const z = -6.62F + 0.75F * static_cast<float>(row);
-    float const half = k_half - (k_front - z - 0.375F) * slope + 0.04F;
-    float const y = 1.36F + 0.586F * static_cast<float>(row);
+    // A fan of terraces contracts towards the arena. Split the middle four
+    // benches so that the aisle meets a real opening beneath the upper bank.
+    float const z = row_front(row) + k_row_depth * 0.5F;
+    float const half = k_half - (k_front - row_front(row + 1)) * slope + 0.04F;
+    float const y = row_top(row) - 0.14F;
     bool const parapet = row == 0 || row == 5 || row == 11;
-    desc.add_box({0, (y - 0.38F) * 0.5F, z},
-                 {half, (y + 0.38F) * 0.5F, 0.375F},
-                 parapet ? Stone::k_limestone_shade : Stone::k_marble_shade);
-    desc.add_box({0, y + 0.07F, z - 0.035F},
-                 {half + 0.015F, 0.07F, 0.40F},
-                 parapet ? Stone::k_marble : Stone::k_limestone);
-    if (parapet) {
+    auto const bench = [&](float x, float width) {
+      desc.add_box({x, (y - 0.38F) * 0.5F, z},
+                   {width, (y + 0.38F) * 0.5F, k_row_depth * 0.5F},
+                   parapet ? Stone::k_limestone_shade : Stone::k_marble_shade);
+      desc.add_box({x, y + 0.07F, z - 0.035F},
+                   {width + 0.015F, 0.07F, 0.40F},
+                   parapet || row < 5 ? Stone::k_marble : Stone::k_limestone);
+    };
+    if (row >= 6 && row <= 9) {
+      for (float const side : {-1.0F, 1.0F}) {
+        bench(side * (half + 0.74F) * 0.5F, (half - 0.74F) * 0.5F);
+      }
+    } else {
+      bench(0, half);
+    }
+    if (row == 0) {
+      add_podium(desc, half, bay.gate_side != 0);
       desc.add_box(
           {0, y + 0.31F, z - 0.34F}, {half - 0.04F, 0.17F, 0.065F}, Stone::k_marble);
+    } else if (parapet) {
+      for (float const side : {-1.0F, 1.0F}) {
+        desc.add_box({side * (half + 0.5F) * 0.5F, y + 0.31F, z - 0.34F},
+                     {(half - 0.5F) * 0.5F, 0.17F, 0.065F},
+                     Stone::k_marble);
+      }
     }
   }
   if (state == BuildingState::Destroyed) {
     return;
   }
-  BuildingPartLabel const gallery(desc, "upper ambulatory");
-  desc.add_box({0, 5.26F, 5.08F}, {2.486F, 5.66F, 0.64F}, Stone::k_limestone);
-  desc.add_box({0, 11.60F, 5.16F}, {2.45F, 0.68F, 0.33F}, k_vault);
-  for (float const x : {-1.20F, 1.20F}) {
-    desc.add_cylinder({x, 10.92F, 4.58F}, {x, 12.28F, 4.58F}, 0.15F, Stone::k_marble);
-  }
-  desc.add_box({0, 12.40F, 5.02F}, {2.50F, 0.12F, 0.68F}, Stone::k_marble);
+  add_flight(desc, 0, 4);
+  add_vomitorium(desc);
+  add_flight(desc, 10, 15);
+  add_gallery(desc, state);
 }
 
 } // namespace
@@ -230,9 +422,7 @@ auto build_colosseum_desc(BuildingState state,
     face.storey(2);
     if (state == BuildingState::Normal) {
       face.attic();
-      if (bay.gate_side == 0) {
-        add_velarium(desc, bay.turn);
-      }
+      add_velarium(desc, bay);
     }
     if (bay.gate_side != 0) {
       float const side = static_cast<float>(bay.gate_side);

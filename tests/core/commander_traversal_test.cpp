@@ -171,6 +171,68 @@ protected:
   }
 };
 
+TEST_F(CommanderTraversalTest, WalkThroughTheSenateFromTheForum) {
+  BuildingComponent lot;
+  lot.original_nation_id = Game::Systems::NationID::RomanRepublic;
+  lot.visual_style = "curia_julia";
+  // Keep the Forum's angle. A world-aligned opening would miss both doors.
+  buildings.register_building(900, "marketplace", 0.0F, 0.0F, 1, 327.0F, &lot);
+  NavGrid::get_pathfinder()->update_navigation_grid();
+  auto const body = body_box_of(*buildings.find_building(900));
+  auto const approach = body.world({.z = 5.6F});
+  pose->position = {approach.x, 0.0F, approach.z};
+  Frame frame;
+  frame.commander = hero->get_id();
+  frame.view_yaw = 147.0F;
+  frame.buttons = Frame::Forward;
+  auto const along = [&] {
+    return body.local({.x = pose->position.x, .z = pose->position.z}).z;
+  };
+  for (int i = 0; i < 360 && along() > 0.0F; ++i) {
+    ASSERT_TRUE(runtime.advance(world, frame.commander, 1, frame, k_dt));
+  }
+  ASSERT_LE(along(), 0.0F);
+  EXPECT_NEAR(feet(), 0.74F, 0.03F);
+  EXPECT_TRUE(Ground::under_roof(pose->position.x, pose->position.z, feet()));
+  auto const benches = body.world({.x = 1.5F});
+  EXPECT_GT(Ground::contact(benches.x, benches.z, Ground::k_body_radius, feet()).depth,
+            0.0F);
+
+  for (int i = 0; i < 360 && along() > -5.6F; ++i) {
+    ASSERT_TRUE(runtime.advance(world, frame.commander, 1, frame, k_dt));
+  }
+  EXPECT_LE(along(), -5.6F);
+  EXPECT_NEAR(feet(), 0.0F, 0.03F);
+  EXPECT_FALSE(climbing());
+}
+
+TEST_F(CommanderTraversalTest, WalkIntoThePalaceAndBackDownTheStairs) {
+  BuildingComponent lot;
+  lot.original_nation_id = Game::Systems::NationID::Carthage;
+  lot.visual_style = "byrsa_palace";
+  buildings.register_building(900, "marketplace", 0.0F, 0.0F, 1, 0.0F, &lot);
+  NavGrid::get_pathfinder()->update_navigation_grid();
+  pose->position.z = 6.6F;
+  for (int i = 0; i < 720 && pose->position.z > -3.0F; ++i) {
+    frames(Frame::Backward);
+  }
+  ASSERT_LE(pose->position.z, -3.0F);
+  EXPECT_NEAR(feet(), 1.13F, 0.03F);
+  EXPECT_TRUE(Ground::under_roof(0.0F, 0.0F, feet()));
+  auto const blocked = [&](float x, float z) {
+    return Ground::contact(x, z, Ground::k_body_radius, feet()).depth > 0.0F;
+  };
+  EXPECT_TRUE(blocked(0.0F, -4.5F)) << "the throne";
+  EXPECT_TRUE(blocked(2.65F, -0.65F)) << "a column";
+  EXPECT_FALSE(blocked(3.60F, -0.65F)) << "the side aisle";
+  EXPECT_TRUE(blocked(4.5F, -0.65F)) << "the wing";
+  for (int i = 0; i < 540 && pose->position.z < 6.6F; ++i) {
+    frames(Frame::Forward);
+  }
+  EXPECT_GE(pose->position.z, 6.6F);
+  EXPECT_NEAR(feet(), 0.0F, 0.03F);
+}
+
 TEST_F(CommanderTraversalTest, AClimbTakesNoBreathAndLeavesTheFeetOnTheRoof) {
   approach_home();
   float const before = stamina->stamina;

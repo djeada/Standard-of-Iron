@@ -207,10 +207,13 @@ auto prop_entry_fraction(const PropOccluder& occluder,
     float const distance = length * (span->exit - span->enter);
     int const count =
         std::max(1, static_cast<int>(std::ceil(distance / k_probe_spacing)));
+    // A landmark's stairs and individual pillars are part of its profile
+    // even while the pivot is still out in the square.
+    auto const& lot = *occluder.roof;
     bool const walk_open =
-        body_box_of(*occluder.roof).overlap_depth(pivot.x(), pivot.z(), 0.0F) >= 0.0F &&
-        is_under_building_roof(
-            *occluder.roof, pivot.x(), pivot.z(), pivot.y() - occluder.top_y);
+        lot.roof.hall != Game::Units::LandmarkWalk::Hall::None ||
+        (body_box_of(lot).overlap_depth(pivot.x(), pivot.z(), 0.0F) >= 0.0F &&
+         is_under_building_roof(lot, pivot.x(), pivot.z(), pivot.y() - occluder.top_y));
     // The same over a roof his shoulder is hardly above.
     float const over = lip ? pivot.y() - occluder.height_at(pivot, walk_open) : radius;
     float const above = over > 0.0F ? std::min(radius, over * 0.9F) : radius;
@@ -310,20 +313,17 @@ auto camera_ceiling_over(const CameraObstructionField& field,
       point.z() - k_seam,
       point.z() + k_seam,
       [&](const BuildingFootprint& building) {
-        if (!building.blocks_navigation || building.roof.arcade <= 0.0F ||
+        if (!building.blocks_navigation || !building.roof.has_walk() ||
             body_box_of(building).overlap_depth(point.x(), point.z(), k_seam) < 0.0F) {
           return;
         }
         float const foundation = field.terrain->resolve_surface_world_y(
             building.center_x, building.center_z, 0.0F, 0.0F);
-        if (!is_under_building_roof(
-                building, point.x(), point.z(), point.y() - foundation)) {
-          return;
+        float const lid = building_ceiling_at_level(
+            building, point.x(), point.z(), point.y() - foundation);
+        if (lid > 0.0F) {
+          ceiling = ceiling ? std::min(*ceiling, foundation + lid) : foundation + lid;
         }
-        float const lid =
-            foundation + std::min(building.roof.arcade_ceiling,
-                                  building_roof_height(building, point.x(), point.z()));
-        ceiling = ceiling ? std::min(*ceiling, lid) : lid;
       });
   return ceiling;
 }

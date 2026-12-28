@@ -820,7 +820,7 @@ t.troops(
     "stair_guard", "spearman", BX + 60, BZ + 19, count=2, facing=0, cols=2, spacing=6
 )
 t.troops(
-    "eshmun_priests", "healer", BX - 12, BZ - 7, count=2, facing=90, cols=2, spacing=6
+    "eshmun_priests", "healer", BX - 12, BZ - 3, count=2, facing=90, cols=2, spacing=6
 )
 t.troops("isthmus_swords", "swordsman", W + 50, 30, count=8, facing=270, cols=4)
 t.troops(
@@ -1001,7 +1001,14 @@ p.ops[:] = [
     for op in p.ops
     if op.get("json", {}).get("id")
     not in {"byrsa_precinct_n_1", "byrsa_precinct_n_2", "byrsa_precinct_n_3"}
+    and not (
+        op.get("json", {}).get("type") == "plant"
+        and abs(op["json"]["x"] - (BX - 5.5)) < 8.6
+        and abs(op["json"]["z"] - (BZ - 14.05)) < 6.7
+    )
 ]
+# Leave room between the east tower and the statue at the mouth of the lane.
+p.amend(lambda e: (e.get("x"), e.get("z")) == (-66.8, 19.6), x=-66.3)
 p.structure("byrsa_palace", "marketplace", BX - 5.5, BZ - 14.05, style="byrsa_palace")
 p.ambience_zone(
     "ambient.temple_precinct",

@@ -32,7 +32,7 @@ inline constexpr std::array<CityLandmark, 3> k_city_landmarks{{
      "byrsa_palace",
      "carthage_byrsa_palace_",
      &build_byrsa_palace_desc,
-     8.2F},
+     9.9F},
     {"carthage",
      "temple",
      "admiralty",

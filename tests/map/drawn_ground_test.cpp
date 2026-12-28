@@ -375,6 +375,26 @@ TEST_F(DrawnGroundTest, AnArcadeIsWalkedUnderAndItsRoofWalkedOver) {
   EXPECT_FALSE(LedGround::under_roof(0.0F, 1.6F, 2.0F));
 }
 
+TEST_F(DrawnGroundTest, ACheckpointKeepsTheHallBelowThePalaceRoof) {
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  Engine::Core::BuildingComponent lot;
+  lot.original_nation_id = Game::Systems::NationID::Carthage;
+  lot.visual_style = "byrsa_palace";
+  registry.register_building(97U, "marketplace", 0.0F, 0.0F, 1, 0.0F, &lot);
+  auto const state = registry.capture_checkpoint();
+  registry.clear();
+  ASSERT_TRUE(registry.restore_checkpoint(state));
+
+  auto const hall = LedGround::contact(0.0F, 0.0F, k_body, 1.13F);
+  EXPECT_FLOAT_EQ(hall.depth, 0.0F);
+  EXPECT_NEAR(hall.support, 1.13F, 0.01F);
+  EXPECT_NEAR(hall.ceiling, 5.23F, 0.01F);
+  EXPECT_FALSE(LedGround::under_roof(0.0F, 5.5F, 0.0F));
+  auto const roof = LedGround::contact(0.0F, 0.0F, k_body, 9.24F);
+  EXPECT_NEAR(roof.support, 9.23F, 0.01F);
+  EXPECT_FALSE(LedGround::under_roof(0.0F, 0.0F, roof.support));
+}
+
 TEST_F(DrawnGroundTest, APunicBarracksIsAKeepWithADonjonAndAGatehouse) {
   auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
   Engine::Core::BuildingComponent lot;

@@ -51,7 +51,7 @@ struct LandmarkPlan {
 
 inline constexpr std::array<LandmarkPlan, 8> k_marketplace_landmark_plans{{
     {"curia_julia", 7.8F, 10.0F},
-    {"byrsa_palace", 15.8F, 5.3F},
+    {"byrsa_palace", 15.8F, 12.0F},
     {"colosseum", 4.30F, 14.0F},
     {"colosseum_left", 4.30F, 14.0F},
     {"colosseum_right", 4.30F, 14.0F},
