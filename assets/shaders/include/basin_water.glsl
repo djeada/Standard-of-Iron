@@ -26,11 +26,14 @@ vec2 basin_way_along(vec3 world_pos, float value) {
 
 vec4 basin_fall(vec3 world_pos, vec3 normal, vec3 view_dir) {
   // Threads of air run down it, faster than the eye can follow one of them.
-  float around = atan(normal.z, normal.x) * 2.2;
+  // Project onto two planes so the spray has no angular seam or pole.
+  vec2 around = normal.xz * 2.2;
   float down = world_pos.y * 7.0 + environment_cloud_time() * k_fall_speed;
-  float threads = water_noise(vec2(around, down * 0.45)) * 0.6 +
-                  water_noise(vec2(around * 2.3 + 5.0, down * 1.3)) * 0.4;
-  float air = smoothstep(0.28, 0.66, threads);
+  float threads = water_noise(vec2(around.x, down * 0.45)) * 0.6 +
+                  water_noise(vec2(around.y * 2.3 + 5.0, down * 1.3)) * 0.4;
+  float blur =
+      smoothstep(0.25, 1.0, length(fwidth(around)) + fwidth(world_pos.y) * 7.0);
+  float air = smoothstep(0.28, 0.66, mix(threads, 0.5, blur));
   vec3 color = water_surface_color(
       water_shallow_color(0.0) * 1.7, normal, view_dir, 0.6, 0.0, k_basin_calm);
   return vec4(mix(color, k_water_foam * water_lighting(normal), 0.22 + 0.62 * air),
@@ -62,7 +65,9 @@ vec4 basin_water(vec3 world_pos, vec3 normal, vec3 view_dir, vec2 frame, vec3 be
     float drawn = 1.0 - smoothstep(0.8, 2.6, fwidth(phase));
     slope -= basin_way_along(world_pos, frame.y) * (cos(phase) * dying * drawn * 0.42);
     float bubbles = water_noise(world_pos.xz * 26.0 + vec2(time * 1.9, -time * 2.3));
-    foam = smoothstep(0.52, 0.10, frame.y + bubbles * 0.34) * 0.75;
+    bubbles =
+        mix(bubbles, 0.5, smoothstep(0.24, 0.85, length(fwidth(world_pos.xz)) * 26.0));
+    foam = (1.0 - smoothstep(0.10, 0.52, frame.y + bubbles * 0.34)) * 0.75;
     foam += smoothstep(0.55, 1.0, sin(phase)) * dying * drawn * 0.16;
   }
   vec3 surface = normalize(vec3(-slope.x, 1.0, -slope.y));

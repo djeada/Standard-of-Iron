@@ -56,11 +56,10 @@ float grain_visibility(vec2 texel, vec2 frequency) {
 SoiSurface soi_character_surface(SoiPlace at,
                                  SoiPlace modelled,
                                  vec3 normal,
-                                 vec3 base,
+                                 float metal,
                                  int material,
                                  int role,
-                                 float u,
-                                 bool polished) {
+                                 float u) {
 #if SOI_CHARACTER_WANTS(SOI_CHARACTER_HUMANOID)
   if (material == 0) {
     if (role == k_humanoid_role_cloth || role == k_humanoid_role_cloth_dark) {
@@ -69,11 +68,10 @@ SoiSurface soi_character_surface(SoiPlace at,
     if (role == k_humanoid_role_leather || role == k_humanoid_role_leather_dark) {
       return soi_clothe_surface(at, modelled, normal, k_surface_leather, 0.40, 1.2);
     }
-    bool metal = polished || role == k_humanoid_role_metal ||
-                 (role > k_humanoid_last_body_role && !on_panel(u, k_shield_face_u) &&
-                  humanoid_equipment_metal_weight(base) > 0.5);
-    if (metal && !on_panel(u, k_blade_u)) {
-      return soi_clothe_surface(at, modelled, normal, k_surface_bronze, 0.42, 0.9);
+    if (metal > 0.0 && !on_panel(u, k_blade_u)) {
+      SoiSurface plate =
+          soi_clothe_surface(at, modelled, normal, k_surface_bronze, 0.42, 0.30);
+      return soi_blend_surface(soi_plain_surface(normal), plate, metal);
     }
     if (on_panel(u, k_shield_back_u)) {
       return soi_clothe_surface(at, modelled, normal, k_surface_timber, 0.60, 1.4);
@@ -180,7 +178,8 @@ vec3 polished_plate(vec3 color,
                     vec3 light,
                     vec3 sky,
                     vec3 key,
-                    float edge) {
+                    float edge,
+                    float variance) {
   // Polished plate shows the scene around it, tinted by the metal: earth
   // below, a bright band of sky on the horizon, deeper sky overhead.
   vec3 reflected = reflect(-view_dir, normal);
@@ -188,7 +187,10 @@ vec3 polished_plate(vec3 color,
   float fresnel = 0.62 + 0.38 * edge * edge;
   vec3 mirrored = polished_scene(reflected, sky, key) * fresnel;
   float sun = max(dot(reflected, light), 0.0);
-  vec3 glint = key * (0.95 * pow(sun, 42.0) + 0.16 * pow(sun, 7.0));
+  // The reflected ray turns twice as fast as the surface normal.
+  vec3 glint =
+      key * smoothstep(0.0, 0.16, dot(normal, light)) *
+      (0.95 * character_glint(sun, 42.0, 4.0 * variance) + 0.16 * pow(sun, 7.0));
   float shade = 0.40 + 0.60 * clamp(luminance_ratio(color, base), 0.0, 1.0);
   return color * 0.62 + tint * (mirrored + glint * shade);
 }
@@ -204,7 +206,8 @@ vec3 finish_close_surface(vec3 color,
                           int role,
                           int palette_size,
                           float closure,
-                          bool polished) {
+                          float metal,
+                          float variance) {
   vec3 eye = u_camera_position - world;
   float distance2 = dot(eye, eye);
   vec2 texel = fwidth(uv);
@@ -221,8 +224,7 @@ vec3 finish_close_surface(vec3 color,
   float edge = 1.0 - facing;
   float up = normal.y * 0.5 + 0.5;
   float backlight = max(-dot(normal, light), 0.0);
-  vec3 half_dir = view_dir + light;
-  half_dir *= inversesqrt(max(dot(half_dir, half_dir), 1.e-5));
+  vec3 half_dir = soi_specular_half(light, view_dir);
   float reflection = max(dot(normal, half_dir), 0.0);
   vec3 lit = color;
 
@@ -305,15 +307,9 @@ vec3 finish_close_surface(vec3 color,
       lit += sqrt(max(base, vec3(0.0))) * (sky + key * backlight) *
              (0.034 + 0.11 * edge) * tip;
     } else {
-      float metal = role == k_humanoid_role_metal ? 1.0 : 0.0;
-      if (polished) {
-        metal = 1.0;
-      } else if (role > k_humanoid_last_body_role) {
-        metal = humanoid_equipment_metal_weight(base);
-      }
       if (metal > 0.0) {
-        vec3 plate =
-            polished_plate(color, base, normal, view_dir, light, sky, key, edge);
+        vec3 plate = polished_plate(
+            color, base, normal, view_dir, light, sky, key, edge, variance);
         lit = mix(lit, plate, metal);
       } else if (role == k_humanoid_role_leather ||
                  role == k_humanoid_role_leather_dark) {
@@ -348,7 +344,7 @@ vec3 finish_close_surface(vec3 color,
   if ((animal || horse) && (role == 8 || (animal && role == 9))) {
     // Reflect the sky in the dark eye without bleaching the whole pupil.
     vec3 gleam_dir = normalize(view_dir + vec3(0.0, 0.36, 0.0) + 0.20 * light);
-    float glint = pow(max(dot(normal, gleam_dir), 0.0), 74.0);
+    float glint = character_glint(dot(normal, gleam_dir), 74.0, variance);
     if (role == 8) {
       lit = min(lit, vec3(0.026, 0.017, 0.013));
     }
@@ -366,8 +362,9 @@ vec3 finish_close_surface(vec3 color,
     if (horse && (role == 5 || role == 6)) {
       lit += 0.093 * key * pow(reflection, 12.0);
     }
-  } else if (elephant && polished) {
-    lit = polished_plate(color, base, normal, view_dir, light, sky, key, edge);
+  } else if (elephant && metal > 0.0) {
+    lit =
+        polished_plate(color, base, normal, view_dir, light, sky, key, edge, variance);
   } else if (elephant && role == k_elephant_role_eye && uv.x < -6.5) {
     float spark = 1.0 - smoothstep(0.07, 0.21, length(uv - vec2(-8.25, 0.28)));
     lit = mix(lit, vec3(1.20, 1.09, 0.89) * (1.0 - night * 0.48), spark);

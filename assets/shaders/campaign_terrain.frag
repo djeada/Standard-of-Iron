@@ -61,7 +61,10 @@ vec3 get_elevation_tint(float height) {
 }
 
 float land_at(vec2 uv) {
-  vec4 c = textureLod(u_base_texture, vec2(uv.x, 1.0 - uv.y), 0.0);
+  // All coastline taps use the footprint of the centre pixel. The tap
+  // offset already contains derivatives and must not be differentiated.
+  vec2 base = vec2(v_uv.x, 1.0 - v_uv.y);
+  vec4 c = textureGrad(u_base_texture, vec2(uv.x, 1.0 - uv.y), dFdx(base), dFdy(base));
   return smoothstep(-0.01, 0.05, c.r - c.b);
 }
 
@@ -82,7 +85,7 @@ void main() {
 
   vec3 color = base_color.rgb;
 
-  float land = land_at(v_uv);
+  float land = smoothstep(-0.01, 0.05, base_color.r - base_color.b);
   color *= mix(vec3(1.0), get_elevation_tint(v_height * u_elevation_scale), land);
 
   if (u_use_hillshade || u_use_lighting) {

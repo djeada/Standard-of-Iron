@@ -116,27 +116,39 @@ SoiSurface soi_wrap_surface(SoiPlace at,
       normalize(normal - (u * slope.x + v * slope.y) * relief), texel.r * 2.0, texel.a);
 }
 
-// The model-space frame below uses a triangle face, constant across the primitive.
-vec3 soi_surface_along(vec3 normal) {
-  const float k_step = 0.7853981634;
-  vec3 along = vec3(1.0, 0.0, 0.0);
-  if (abs(normal.y) < 0.93) {
-    float turn = floor(atan(normal.x, normal.z) / k_step + 0.5) * k_step;
-    along = vec3(cos(turn), 0.0, -sin(turn));
-  }
-  return normalize(along - normal * dot(along, normal));
-}
-
-// For what moves: laid on the body as it was modelled and carried along by it.
+// A triangle's model-space face comes from screen derivatives. Rounding
+// changes it slightly with the camera. Use that face only to blend fixed
+// projections, never to rotate texture coordinates or choose a discrete turn.
 SoiSurface soi_clothe_surface(
     SoiPlace at, SoiPlace modelled, vec3 normal, int layer, float tile, float relief) {
-  vec3 face = cross(modelled.dx, modelled.dy);
-  face *= inversesqrt(max(dot(face, face), 1e-24));
-  vec3 u = soi_surface_along(face);
-  vec3 v = cross(face, u);
-  v = v.y < 0.0 ? -v : v;
-  vec2 coord = vec2(dot(modelled.position, u), dot(modelled.position, v)) / tile;
-  vec2 coord_dx = vec2(dot(modelled.dx, u), dot(modelled.dx, v)) / tile;
-  vec2 coord_dy = vec2(dot(modelled.dy, u), dot(modelled.dy, v)) / tile;
-  return soi_wrap_surface(at, normal, coord, coord_dx, coord_dy, layer, relief);
+  vec3 face = abs(cross(modelled.dx, modelled.dy));
+  float major = max(face.x, max(face.y, face.z));
+  if (major <= 1e-12) {
+    return soi_plain_surface(normal);
+  }
+  vec3 weights = smoothstep(vec3(0.52), vec3(1.0), face / major);
+  weights /= weights.x + weights.y + weights.z;
+
+  // Keep the grain upright on the sides. Most triangles need only one lookup.
+  SoiSurface result = SoiSurface(vec3(0.0), 0.0, 0.0);
+  for (int axis = 0; axis < 3; ++axis) {
+    float weight = weights[axis];
+    if (weight > 0.0) {
+      vec3 u = axis == 0 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+      vec3 v = axis == 1 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+      mat3x2 plane = transpose(mat2x3(u, v)) / tile;
+      SoiSurface side = soi_wrap_surface(at,
+                                         normal,
+                                         plane * modelled.position,
+                                         plane * modelled.dx,
+                                         plane * modelled.dy,
+                                         layer,
+                                         relief);
+      result.normal += side.normal * weight;
+      result.tone += side.tone * weight;
+      result.height += side.height * weight;
+    }
+  }
+  result.normal = normalize(result.normal);
+  return result;
 }

@@ -63,7 +63,8 @@ void main() {
   vec3 footprint = fwidth(v_local_pos);
   float span = max(max(footprint.x, footprint.y), footprint.z);
   float detail = 1.0 - smoothstep(0.012, 0.046, span);
-  float leaf_clump = soi_noise3(v_local_pos * 8.0 + seed);
+  float leaf_clump = mix(
+      0.5, soi_noise3(v_local_pos * 8.0 + seed), 1.0 - smoothstep(0.04, 0.12, span));
   float sprigs = soi_noise3(v_local_pos * vec3(22.0, 34.0, 22.0) + seed.yzx);
   float growth = shoot * 0.48 + leaf_clump * 0.52 + (sprigs - 0.5) * 0.40 * detail;
   float leaf_age = smoothstep(0.29, 0.94, growth);
@@ -111,7 +112,8 @@ void main() {
     vec3 grain_pos = v_local_pos * vec3(25.0, 5.0, 25.0);
     float knot = soi_noise3(v_local_pos * 6.0 + seed);
     grain_pos.xz += vec2(2.1, -1.4) * knot;
-    float grain = soi_noise3(grain_pos + seed);
+    float grain =
+        mix(0.5, soi_noise3(grain_pos + seed), 1.0 - smoothstep(0.012, 0.04, span));
     float fiber = mix(
         0.5, soi_noise3(grain_pos * 2.8 + seed), 1.0 - smoothstep(0.006, 0.025, span));
     bark_color = mix(vec3(0.145, 0.088, 0.050),

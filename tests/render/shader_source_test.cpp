@@ -132,7 +132,7 @@ auto parse_glsl_float(const std::string& text) -> float {
 void expect_literal_smoothstep_edges_are_ordered(const std::string& shader_source,
                                                  const char* shader_name) {
   const std::regex literal_call(
-      R"(smoothstep\s*\(\s*([0-9]+(?:\.[0-9]+)?)\s*,\s*([0-9]+(?:\.[0-9]+)?))");
+      R"(\bsmoothstep\s*\(\s*(-?[0-9]+(?:\.[0-9]+)?)\s*,\s*(-?[0-9]+(?:\.[0-9]+)?)\s*,)");
   for (auto it = std::sregex_iterator(
            shader_source.begin(), shader_source.end(), literal_call);
        it != std::sregex_iterator();
@@ -256,11 +256,18 @@ TEST(ShaderSource, CombatDustAvoidsUndefinedSmoothstepEdges) {
   EXPECT_NE(frag.find("float inv_smoothstep("), std::string::npos);
 }
 
-TEST(ShaderSource, SurfaceBakeAvoidsUndefinedSmoothstepEdges) {
+TEST(ShaderSource, SmoothstepLiteralEdgesAreOrderedAcrossAllShaders) {
   const auto shaders = find_repo_root() / "assets" / "shaders";
-  const auto bake = read_text(shaders / "surface_bake.frag");
-  ASSERT_FALSE(bake.empty());
-  expect_literal_smoothstep_edges_are_ordered(bake, "surface_bake.frag");
+  ASSERT_TRUE(std::filesystem::is_directory(shaders));
+  for (const auto& entry : std::filesystem::recursive_directory_iterator(shaders)) {
+    if (!entry.is_regular_file()) {
+      continue;
+    }
+    const auto name = entry.path().filename().string();
+    const auto source = read_text(entry.path());
+    ASSERT_FALSE(source.empty()) << name;
+    expect_literal_smoothstep_edges_are_ordered(source, name.c_str());
+  }
 }
 
 TEST(ShaderSource, ACreatureReadsOnlyTheColoursItHas) {
@@ -643,6 +650,9 @@ TEST(ShaderSource, TerrainFacetNormalIsTakenBeforeTheFogEarlyReturn) {
   ASSERT_NE(early_return_at, std::string::npos);
   EXPECT_LT(terrain.find("ground_place(v_world_pos)", main_at), early_return_at)
       << "the ground texture gradients also need both sides of the fog border";
+  EXPECT_LT(terrain.find("upright_rock_projection(", main_at), early_return_at);
+  EXPECT_LT(terrain.find("dFdx(world_coord)", main_at), early_return_at);
+  EXPECT_LT(terrain.find("dFdy(v_world_pos.y)", main_at), early_return_at);
   EXPECT_LT(facet_at, early_return_at)
       << "screen-space derivatives taken after the unseen early return are undefined "
          "in the 2x2 quads on the fog border; the NaN facet normal reached the "
@@ -1853,6 +1863,105 @@ void main() {
   EXPECT_EQ(moulding[2], 1.0F);
   EXPECT_NEAR(moulding[1], 0.0F, 0.0001F);
   EXPECT_EQ(probe(0.0F, 0.0F, 0.0F)[2], 0.0F);
+  gl.glDeleteTextures(1, &texture);
+}
+
+TEST_F(ShaderGeometry, RiverCurrentCrossesItsLastCycleWithoutAFlash) {
+  Render::GL::Shader shader;
+  ASSERT_TRUE(load_probe(shader, "river.frag", R"(
+void main() {
+  vec2 p = vec2(3.43, -1.26) + gl_FragCoord.xy * 0.05;
+  vec2 flow = vec2(0.7, 0.2);
+  mat2 basis = water_turn(1.17) * 2.65;
+  vec4 a = water_current(p, basis, flow, 63.99999, 0.05);
+  vec4 b = water_current(p, basis, flow, 64.00001, 0.05);
+  // A small flow error after an hour must not travel an hour downstream.
+  vec4 c = water_current(p, basis, flow, 3600.25, 0.05);
+  vec4 d = water_current(p, basis, flow + vec2(0.0001, 0.0), 16.25, 0.05);
+  frag_color = vec4(abs(a.x - b.x), length(a.yz - b.yz),
+                    length(c.yz - d.yz), length(c.yz));
+}
+)"));
+  QOpenGLFramebufferObjectFormat format;
+  format.setInternalTextureFormat(GL_RGBA32F);
+  QOpenGLFramebufferObject target(8, 8, format);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 8, 8);
+  shader.use();
+  gl.glDrawArrays(GL_TRIANGLES, 0, 3);
+  std::array<std::array<float, 4>, 64> pixels{};
+  gl.glReadPixels(0, 0, 8, 8, GL_RGBA, GL_FLOAT, pixels.data());
+  float peak = 0.0F;
+  for (const auto& pixel : pixels) {
+    EXPECT_LT(pixel[0], 0.001F);
+    EXPECT_LT(pixel[1], 0.01F);
+    EXPECT_LT(pixel[2], 0.01F);
+    peak = std::max(peak, pixel[3]);
+  }
+  EXPECT_GT(peak, 0.1F);
+}
+
+TEST_F(ShaderGeometry, DisplayDitherIsStableAndSmallerThanOneCodeValue) {
+  Render::GL::Shader shader;
+  ASSERT_TRUE(load_probe(shader, "post_composite.frag", R"(
+void main() {
+  frag_color = vec4(display_dither(vec3(0.5)), u_time);
+}
+)"));
+  QOpenGLFramebufferObjectFormat format;
+  format.setInternalTextureFormat(GL_RGBA32F);
+  QOpenGLFramebufferObject target(8, 8, format);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 8, 8);
+  shader.use();
+  auto draw = [&](float time) {
+    shader.set_uniform("u_time", time);
+    gl.glDrawArrays(GL_TRIANGLES, 0, 3);
+    std::array<float, 64> red{};
+    gl.glReadPixels(0, 0, 8, 8, GL_RED, GL_FLOAT, red.data());
+    return red;
+  };
+  const auto still = draw(0.0F);
+  EXPECT_EQ(still, draw(0.125F));
+  EXPECT_EQ(still, draw(300.0F));
+  const auto [low, high] = std::minmax_element(still.begin(), still.end());
+  EXPECT_GT(*high - *low, 0.8F / 255.0F);
+  EXPECT_NEAR(*high, 0.5F, 0.501F / 255.0F);
+  EXPECT_NEAR(*low, 0.5F, 0.501F / 255.0F);
+}
+
+TEST_F(ShaderGeometry, ModelGrainStaysInPlaceAcrossAnEighthTurnBoundary) {
+  Render::GL::Shader shader;
+  ASSERT_TRUE(load_probe(shader, "basic_instanced.frag", R"(
+float model_tone(float turn) {
+  vec3 n = normalize(vec3(sin(turn), 0.4, cos(turn)));
+  vec3 u = vec3(n.z, 0.0, -n.x);
+  vec3 p = vec3(4.7, 0.13, 5.1) + vec3(gl_FragCoord.xy * 0.01, 0.0);
+  SoiPlace at = SoiPlace(p, u * 0.004, cross(n, u) * 0.004);
+  return soi_clothe_surface(at, at, n, 0, 1.6, 0.85).tone;
+}
+void main() {
+  // A face on either side of the old 22.5-degree rounding boundary.
+  frag_color = vec4(model_tone(0.3926), model_tone(0.3928), 0.0, 1.0);
+}
+)"));
+  QOpenGLFramebufferObjectFormat format;
+  format.setInternalTextureFormat(GL_RGBA32F);
+  QOpenGLFramebufferObject target(8, 8, format);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 8, 8);
+  shader.use();
+  shader.set_uniform("u_surface_textures", 0);
+  const std::array<float, 4> ramp{0.25F, 0.75F, 0.25F, 0.75F};
+  GLuint texture = 0;
+  gl.glGenTextures(1, &texture);
+  gl.glBindTexture(GL_TEXTURE_2D_ARRAY, texture);
+  gl.glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+  gl.glTexImage3D(
+      GL_TEXTURE_2D_ARRAY, 0, GL_R32F, 2, 2, 1, 0, GL_RED, GL_FLOAT, ramp.data());
+  const auto pixel = sample();
+  EXPECT_NEAR(pixel[0], pixel[1], 0.002F);
+  EXPECT_GT(pixel[0], 0.5F);
   gl.glDeleteTextures(1, &texture);
 }
 

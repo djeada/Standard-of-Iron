@@ -291,7 +291,7 @@ PaintedSward soi_painted_sward(vec2 p, float softness, float sparsity) {
   vec2 cell = floor(p);
   vec2 local = fract(p);
   PaintedSward sward = PaintedSward(0.0, 0.0, 0.5);
-  float best_rank = -1.0;
+  float best_rank = 0.0;
   for (int y = -1; y <= 1; ++y) {
     for (int x = -1; x <= 1; ++x) {
       vec2 offset = vec2(float(x), float(y));
@@ -300,10 +300,6 @@ PaintedSward soi_painted_sward(vec2 p, float softness, float sparsity) {
         continue;
       }
 
-      float rank = seed + 0.001;
-      if (rank <= best_rank) {
-        continue;
-      }
       vec2 jitter = hash22(cell + offset);
       float angle = k_soi_sward_lean + 1.15 * jitter.x;
       vec2 up = vec2(cos(angle), sin(angle));
@@ -332,11 +328,14 @@ PaintedSward soi_painted_sward(vec2 p, float softness, float sparsity) {
       float blade_half = mix(0.43, 0.035, smoothstep(0.12, 1.0, blade_t));
       float blade_soft =
           clamp(softness * blade_count / max(2.0 * fan, 1e-4), 0.04, 0.5);
-      float inside = (1.0 - smoothstep(blade_half - blade_soft,
-                                       blade_half,
-                                       abs(fract(blade_position) - 0.5))) *
-                     smoothstep(-0.04, 0.04, t) * (1.0 - step(1.0, blade_t));
-      if (inside > 0.35) {
+      // Filter both sides of each tapered blade. A fixed coverage test makes
+      // the tips blink in and out even when the camera barely moves.
+      float across_blade = abs(fract(blade_position) - 0.5);
+      float inside = smoothstep(-blade_soft, blade_soft, blade_half - across_blade) -
+                     smoothstep(-blade_soft, blade_soft, -blade_half - across_blade);
+      inside *= smoothstep(-0.04, 0.04, t) * (1.0 - smoothstep(0.85, 1.0, blade_t));
+      float rank = inside * (0.7 + 0.3 * seed);
+      if (rank > best_rank) {
         best_rank = rank;
         sward.tone = clamp(mix(-1.0, 1.0, smoothstep(0.02, 0.92, blade_t)) +
                                (blade_seed - 0.5) * 0.5,
@@ -404,11 +403,39 @@ float band_limit(float texels_per_pixel, float frequency) {
   return 1.0 - smoothstep(0.30, 0.85, texels_per_pixel * frequency);
 }
 
-vec3 relief_octave(vec2 coord, float footprint, float frequency, float step_size) {
+struct RockProjection {
+  vec2 coord;
+  // World directions the two coordinates run in.
+  vec3 axis_u;
+  vec3 axis_v;
+  // Stones per metre: taller than wide on a face, even on the level.
+  vec2 facet_frequency;
+  vec2 ddx;
+  vec2 ddy;
+  vec2 across;
+  vec2 down;
+};
+
+// Derivatives must be captured before branching on the selected cliff faces.
+float rock_footprint_size(RockProjection projection) {
+  return max(length(abs(projection.ddx) + abs(projection.ddy)), 1e-5);
+}
+
+vec3 relief_octave(RockProjection projection,
+                   vec2 offset,
+                   float frequency,
+                   float step_size) {
+  vec2 coord = projection.coord + offset;
+  float footprint = rock_footprint_size(projection);
   float fade = band_limit(footprint, frequency);
 
   if (HAS_MICRODETAIL) {
-    return vec3(micro_sample(coord * frequency).ba * frequency, fade);
+    return vec3(micro_sample_grad(coord * frequency,
+                                  projection.ddx * frequency,
+                                  projection.ddy * frequency)
+                        .ba *
+                    frequency,
+                fade);
   }
   if (fade <= k_soi_band_epsilon) {
     return vec3(0.0);
@@ -538,19 +565,6 @@ vec3 unseen_terrain_color() {
                               (u_ambient_boost * cavity));
 }
 
-struct RockProjection {
-  vec2 coord;
-  // World directions the two coordinates run in.
-  vec3 axis_u;
-  vec3 axis_v;
-  // Stones per metre: taller than wide on a face, even on the level.
-  vec2 facet_frequency;
-  vec2 ddx;
-  vec2 ddy;
-  vec2 across;
-  vec2 down;
-};
-
 struct RockPattern {
   vec3 facet_tilt;
   float facet_tone;
@@ -565,12 +579,11 @@ struct RockPattern {
 
 const float k_soi_projection_epsilon = 0.12;
 
-vec3 relief_field(vec2 coord) {
-  float footprint = max(length(fwidth(coord)), 1e-5);
-  vec3 coarse = relief_octave(coord + vec2(-17.0, 8.0), footprint, 1.40, 0.10);
+vec3 relief_field(RockProjection projection) {
+  vec3 coarse = relief_octave(projection, vec2(-17.0, 8.0), 1.40, 0.10);
 #if SOI_SURFACE_DETAIL
-  vec3 mid = relief_octave(coord + vec2(31.0, -19.0), footprint, 4.30, 0.033);
-  vec3 fine = relief_octave(coord + vec2(-9.0, 44.0), footprint, 12.50, 0.011);
+  vec3 mid = relief_octave(projection, vec2(31.0, -19.0), 4.30, 0.033);
+  vec3 fine = relief_octave(projection, vec2(-9.0, 44.0), 12.50, 0.011);
 #else
   vec3 mid = vec3(0.0);
   vec3 fine = vec3(0.0);
@@ -580,13 +593,14 @@ vec3 relief_field(vec2 coord) {
               0.30 * coarse.z + 0.20 * mid.z + 0.11 * fine.z);
 }
 
-RockProjection level_rock_projection(vec2 coord, vec2 across, vec2 down) {
+RockProjection
+level_rock_projection(vec2 coord, vec2 across, vec2 down, vec2 dx, vec2 dy) {
   return RockProjection(coord,
                         vec3(1.0, 0.0, 0.0),
                         vec3(0.0, 0.0, 1.0),
                         vec2(0.30),
-                        dFdx(coord),
-                        dFdy(coord),
+                        dx,
+                        dy,
                         across,
                         down);
 }
@@ -647,20 +661,29 @@ RockPattern rock_pattern_add(RockPattern sum, RockPattern sample, float weight) 
   return sum;
 }
 
-RockPattern sample_rock_pattern(RockProjection projection) {
+float rock_warp(RockProjection projection, float scale, vec2 offset) {
+  vec2 q = projection.coord * scale + offset;
+  return HAS_MICRODETAIL
+             ? micro_sample_grad(q, projection.ddx * scale, projection.ddy * scale).g
+             : gradient_fbm_with_footprint(q, rock_footprint_size(projection) * scale);
+}
+
+RockPattern sample_rock_pattern(RockProjection projection, vec2 height_derivatives) {
   vec2 coord = projection.coord;
   vec2 rock_ddx = projection.ddx;
   vec2 rock_ddy = projection.ddy;
-  float rock_footprint = max(length(abs(rock_ddx) + abs(rock_ddy)), 1e-5);
+  float rock_footprint = rock_footprint_size(projection);
   RockPattern pattern = rock_pattern_zero();
 
-  vec2 broken = coord + vec2(ecology_noise(coord * 0.23 + vec2(5.0, 61.0)),
-                             ecology_noise(coord * 0.23 + vec2(-47.0, 13.0))) *
+  vec2 broken = coord + vec2(rock_warp(projection, 0.23, vec2(5.0, 61.0)),
+                             rock_warp(projection, 0.23, vec2(-47.0, 13.0))) *
                             k_soi_facet_wander;
   RockFacet block = rock_facet(broken * projection.facet_frequency);
-  vec2 tilt = block.tilt;
-  pattern.facet_tone = block.tone;
-  pattern.fracture = block.seam;
+  float facet_fade = band_limit(
+      rock_footprint, max(projection.facet_frequency.x, projection.facet_frequency.y));
+  vec2 tilt = block.tilt * facet_fade;
+  pattern.facet_tone = mix(0.5, block.tone, facet_fade);
+  pattern.fracture = block.seam * facet_fade;
 
   vec2 detail_coord = coord * 0.62 + vec2(3.3, -11.0);
   pattern.detail =
@@ -687,13 +710,24 @@ RockPattern sample_rock_pattern(RockProjection projection) {
     pattern.grain = gradient_noise(coord * 2.4 + vec2(-17.0, 8.0)) * grain_band;
   }
 
-  float strata_warp = micro_sample(coord * 0.07 + vec2(-41.0, 7.0)).g;
-  float strata_height =
-      v_world_pos.y + strata_warp * 2.6 + dot(coord, vec2(0.11, -0.07));
-  pattern.bedding = micro_sample(vec2(coord.x * 0.05, strata_height * 0.55)).r;
-  vec2 streak_coord =
-      vec2(dot(coord, projection.across) * 1.7, dot(coord, projection.down) * 0.10);
-  pattern.streak = micro_sample(streak_coord + vec2(17.0, -53.0)).g;
+  float strata_warp = rock_warp(projection, 0.07, vec2(-41.0, 7.0));
+  vec2 dip = vec2(0.11, -0.07);
+  float strata_height = v_world_pos.y + strata_warp * 2.6 + dot(coord, dip);
+  vec2 bed = vec2(coord.x * 0.05, strata_height * 0.55);
+  mat2 slope = mat2(projection.across * 1.7, projection.down * 0.10);
+  vec2 streak = coord * slope + vec2(17.0, -53.0);
+  if (HAS_MICRODETAIL) {
+    vec2 bed_dx =
+        vec2(rock_ddx.x * 0.05, (height_derivatives.x + dot(rock_ddx, dip)) * 0.55);
+    vec2 bed_dy =
+        vec2(rock_ddy.x * 0.05, (height_derivatives.y + dot(rock_ddy, dip)) * 0.55);
+    pattern.bedding = micro_sample_grad(bed, bed_dx, bed_dy).r;
+    pattern.streak = micro_sample_grad(streak, rock_ddx * slope, rock_ddy * slope).g;
+  } else {
+    pattern.bedding = gradient_noise(bed) *
+                      band_limit(max(rock_footprint, length(height_derivatives)), 0.55);
+    pattern.streak = gradient_fbm_with_footprint(streak, rock_footprint * 1.7);
+  }
 
   vec2 scrub_coord = coord * 1.15 + vec2(-52.0, 17.0);
   pattern.scrub =
@@ -941,6 +975,24 @@ vec3 low_ground() {
 void main() {
 #if SOI_QUALITY_TIER > SOI_TIER_LOW
   vec3 facet_normal = geom_normal();
+  // Side planes and bedding also straddle the fog edge. Take the derivatives
+  // here, before unseen fragments leave their neighbours without a footprint.
+  float tile_scale = max(u_tile_size, 0.0001);
+  vec2 world_coord = (v_world_pos.xz / tile_scale) + u_noise_offset;
+
+  vec2 world_dx = dFdx(world_coord);
+  vec2 world_dy = dFdy(world_coord);
+  float coord_footprint = max(length(abs(world_dx) + abs(world_dy)), 1e-5);
+  vec2 height_derivatives = vec2(dFdx(v_world_pos.y), dFdy(v_world_pos.y));
+
+  vec2 side_x_coord =
+      vec2(v_world_pos.z, v_world_pos.y) / tile_scale + u_noise_offset.yx;
+  vec2 side_z_coord = vec2(v_world_pos.x, v_world_pos.y) / tile_scale + u_noise_offset;
+
+  RockProjection side_x_projection =
+      upright_rock_projection(side_x_coord, vec3(0.0, 0.0, 1.0));
+  RockProjection side_z_projection =
+      upright_rock_projection(side_z_coord, vec3(1.0, 0.0, 0.0));
 #endif
 #if SOI_SURFACE_DETAIL
   SoiPlace place = ground_place(v_world_pos);
@@ -1068,11 +1120,6 @@ void main() {
 
   float sheltered_ground = smoothstep(0.35, 0.92, sky_openness);
   float terrain_cavity = 1.0 - sheltered_ground;
-
-  float tile_scale = max(u_tile_size, 0.0001);
-  vec2 world_coord = (v_world_pos.xz / tile_scale) + u_noise_offset;
-
-  float coord_footprint = max(length(fwidth(world_coord)), 1e-5);
 
   float macro_scale = max(u_macro_noise_scale, 0.010);
   float detail_scale = max(u_detail_noise_scale, 0.045);
@@ -1442,7 +1489,7 @@ void main() {
     vec2 sward_coord =
         v_world_pos.xz * k_soi_sward_frequency * sward_scale + domain_warp * 0.30;
     float sward_footprint = max(length(fwidth(sward_coord)), 1e-5);
-    float sward_fade = 1.0 - smoothstep(0.16, 0.62, sward_footprint);
+    float sward_fade = 1.0 - smoothstep(0.065, 0.30, sward_footprint);
     vec3 open_earth = mix(u_soil_color, u_grass_dry, 0.22) *
                       (0.92 + surface_detail * 0.10 + granular * 0.08);
     if (sward_fade > k_soi_band_epsilon) {
@@ -1482,7 +1529,7 @@ void main() {
     vec2 fine_coord = v_world_pos.xz * k_soi_sward_fine_frequency * sward_scale -
                       domain_warp * 0.45 + vec2(17.0, 9.0);
     float fine_footprint = max(length(fwidth(fine_coord)), 1e-5);
-    float fine_fade = 1.0 - smoothstep(0.14, 0.50, fine_footprint);
+    float fine_fade = 1.0 - smoothstep(0.06, 0.26, fine_footprint);
     if (fine_fade > k_soi_band_epsilon) {
       PaintedSward blades = soi_painted_sward(
           fine_coord, clamp(fine_footprint * 0.9, 0.012, 0.20), steppe * 0.6);
@@ -1494,9 +1541,9 @@ void main() {
     }
   }
 #endif
-  float earth_fleck = smoothstep(-0.20, -0.40, tuft) * (0.30 + 0.70 * exposure_field) *
-                      (1.0 - smoothstep(0.20, 0.50, slope)) *
-                      (1.0 - 0.60 * u_moisture_level);
+  float earth_fleck =
+      (1.0 - smoothstep(-0.40, -0.20, tuft)) * (0.30 + 0.70 * exposure_field) *
+      (1.0 - smoothstep(0.20, 0.50, slope)) * (1.0 - 0.60 * u_moisture_level);
 
   float damp_patch = smoothstep(0.68, 0.86, drainage_field + u_moisture_level * 0.10);
   damp_patch *= 1.0 - smoothstep(0.16, 0.48, slope);
@@ -1654,18 +1701,13 @@ void main() {
   vec3 projection_weights =
       pow(abs(normal) * vec3(1.0, mix(1.0, 0.45, cliff_face), 1.0), vec3(8.0));
   projection_weights /= max(dot(projection_weights, vec3(1.0)), 1e-5);
-  projection_weights *= step(vec3(k_soi_projection_epsilon), projection_weights);
+  // Taper the least visible projection smoothly before skipping its samples.
+  projection_weights *= smoothstep(vec3(k_soi_projection_epsilon * 0.5),
+                                   vec3(k_soi_projection_epsilon * 1.5),
+                                   projection_weights);
   projection_weights /= max(dot(projection_weights, vec3(1.0)), 1e-5);
-  vec2 side_x_coord =
-      vec2(v_world_pos.z, v_world_pos.y) / tile_scale + u_noise_offset.yx;
-  vec2 side_z_coord = vec2(v_world_pos.x, v_world_pos.y) / tile_scale + u_noise_offset;
-
   RockProjection top_projection =
-      level_rock_projection(world_coord, flow_across, flow_down);
-  RockProjection side_x_projection =
-      upright_rock_projection(side_x_coord, vec3(0.0, 0.0, 1.0));
-  RockProjection side_z_projection =
-      upright_rock_projection(side_z_coord, vec3(1.0, 0.0, 0.0));
+      level_rock_projection(world_coord, flow_across, flow_down, world_dx, world_dy);
   vec3 rock_color = soil_blend;
   float strata_ledge = 0.0;
   vec3 facet_relief = vec3(0.0);
@@ -1673,16 +1715,22 @@ void main() {
   if (rock_mask > k_soi_rock_epsilon) {
     RockPattern pattern = rock_pattern_zero();
     if (projection_weights.y > 0.0) {
-      pattern = rock_pattern_add(
-          pattern, sample_rock_pattern(top_projection), projection_weights.y);
+      pattern =
+          rock_pattern_add(pattern,
+                           sample_rock_pattern(top_projection, height_derivatives),
+                           projection_weights.y);
     }
     if (projection_weights.x > 0.0) {
-      pattern = rock_pattern_add(
-          pattern, sample_rock_pattern(side_x_projection), projection_weights.x);
+      pattern =
+          rock_pattern_add(pattern,
+                           sample_rock_pattern(side_x_projection, height_derivatives),
+                           projection_weights.x);
     }
     if (projection_weights.z > 0.0) {
-      pattern = rock_pattern_add(
-          pattern, sample_rock_pattern(side_z_projection), projection_weights.z);
+      pattern =
+          rock_pattern_add(pattern,
+                           sample_rock_pattern(side_z_projection, height_derivatives),
+                           projection_weights.z);
     }
     float fracture = pattern.fracture;
     float chipping = pattern.chipping;
@@ -1859,7 +1907,7 @@ void main() {
       float settled =
           alpine_snow_core * (1.0 - smoothstep(0.10, 0.30, slope)) * drift_fade;
       snow_drift_gradient = drift.ba * k_soi_snow_drift_frequency * settled;
-      float hollow = smoothstep(-0.02, -0.34, drift.r);
+      float hollow = 1.0 - smoothstep(-0.34, -0.02, drift.r);
       float crest = smoothstep(0.04, 0.36, drift.r);
       alpine_snow_color *= 1.0 + (crest * 0.030 - hollow * 0.045) * settled;
       alpine_snow_color = mix(alpine_snow_color,
@@ -2224,7 +2272,12 @@ void main() {
           float joint_aa = clamp(paving_footprint * 0.75, 0.004, 0.20);
           // Dust fills the joints first, so they close before the stones go.
           float joint_width = mix(0.045, 0.020, drift);
-          float cut = smoothstep(0.010 - joint_aa, joint_width + joint_aa, stone.z);
+          // Integrate across both edges of a joint so it loses contrast
+          // instead of growing wider as the stones recede.
+          float joint = 0.5 * (0.010 + joint_width);
+          float width = joint_aa + 0.5 * (joint_width - 0.010);
+          float cut = smoothstep(-width, width, stone.z - joint) +
+                      smoothstep(-width, width, -stone.z - joint);
           stone_mask = mix(stone_mask, cut, resolved);
           stone_tone += (stone.w - 0.5) * 0.24 * resolved;
           stone_tone *= 1.0 - 0.20 * step(0.90, stone.w) * resolved;
@@ -2233,7 +2286,8 @@ void main() {
                         mix(0.5, fract(stone.w * 7.31), resolved));
           float bevel =
               smoothstep(0.0, 0.02, stone.z) * (1.0 - smoothstep(0.03, 0.10, stone.z));
-          paving_gradient = stone.xy * bevel * resolved * paving * town_edge;
+          float bevel_fade = 1.0 - smoothstep(0.035, 0.18, paving_footprint);
+          paving_gradient = stone.xy * bevel * bevel_fade * paving * town_edge;
           paving_occlusion =
               1.0 - 0.10 * (1.0 - smoothstep(0.0, 0.16, stone.z)) * resolved * paving;
         }
@@ -2302,18 +2356,18 @@ void main() {
 
   vec3 L = environment_primary_direction();
 
-  vec3 top_relief = relief_field(world_coord);
+  vec3 top_relief = relief_field(top_projection);
   vec2 relief_gradient = top_relief.xy;
   vec3 relief_side_offset = vec3(0.0);
   float relief_resolved = top_relief.z * projection_weights.y;
   if (projection_weights.x > 0.0) {
-    vec3 side_relief = relief_field(side_x_coord);
+    vec3 side_relief = relief_field(side_x_projection);
     relief_side_offset +=
         vec3(0.0, side_relief.y, side_relief.x) * projection_weights.x;
     relief_resolved += side_relief.z * projection_weights.x;
   }
   if (projection_weights.z > 0.0) {
-    vec3 side_relief = relief_field(side_z_coord);
+    vec3 side_relief = relief_field(side_z_projection);
     relief_side_offset +=
         vec3(side_relief.x, side_relief.y, 0.0) * projection_weights.z;
     relief_resolved += side_relief.z * projection_weights.z;
@@ -2347,8 +2401,7 @@ void main() {
   vec3 relief_offset =
       vec3(relief_gradient.x, 0.0, relief_gradient.y) * projection_weights.y +
       relief_side_offset;
-  vec3 detail_normal =
-      normalize(normal - relief_offset * relief_amp +
+  vec3 relief = -relief_offset * relief_amp +
                 facet_relief * k_soi_facet_relief * rock_mask * (1.0 - snow_cover) -
                 vec3(paving_gradient.x, 0.0, paving_gradient.y) * k_soi_paving_relief *
                     (1.0 - snow_cover) -
@@ -2356,7 +2409,11 @@ void main() {
                     (1.0 - snow_cover) -
                 vec3(snow_drift_gradient.x, 0.0, snow_drift_gradient.y) *
                     k_soi_snow_drift_relief -
-                paint.lean * k_soi_paint_relief);
+                paint.lean * k_soi_paint_relief;
+  // Only tilt the surface in its tangent plane. A steep slope must never
+  // cancel the base normal or flip the light onto its underside.
+  relief -= normal * dot(normal, relief);
+  vec3 detail_normal = normalize(normal + relief);
 
   float ndl = soi_wrapped_diffuse(detail_normal);
   float concavity =
@@ -2383,7 +2440,11 @@ void main() {
   ambient_term +=
       environment_sky_color() * environment_ambient_intensity() * steep_fill * 0.38;
 
-  float wet_glint = wet_surface * pow(max(dot(detail_normal, L), 0.0), 10.0) * 0.07;
+  float wet_glint =
+      wet_surface *
+      soi_wet_highlight(
+          detail_normal, view_dir, L, mix(0.45, 0.65, material_roughness), 0.025) *
+      0.48;
 
   float grazing = pow(1.0 - clamp(dot(detail_normal, view_dir), 0.0, 1.0), 5.0);
   float sheen = grazing * (0.020 + 0.070 * u_moisture_level) *
@@ -2414,11 +2475,10 @@ void main() {
       terrain_color *
       (ambient_term + sun_light * (ndl * direct_occlusion * 0.76 + wet_glint) + sheen) *
       u_ambient_boost * environment_exposure();
-  lit_color = apply_directional_shadow(
-      lit_color,
-      v_world_pos,
-      normal,
-      mix(k_soi_unlit_shadow_share, 1.0, smoothstep(0.03, 0.42, ndl)));
+  float shadow = directional_shadow_amount(v_world_pos, normal);
+  float direct_share = mix(k_soi_unlit_shadow_share, 1.0, smoothstep(0.03, 0.42, ndl));
+  lit_color =
+      mix(lit_color, lit_color * environment_shadow_tint(), shadow * direct_share);
   float landform_fill = smoothstep(0.12, 0.62, slope) *
                         clamp(hill_surface * 0.72 + mountain_surface, 0.0, 1.0);
   vec3 landform_fill_color = mix(environment_ground_bounce_color(),
@@ -2442,7 +2502,8 @@ void main() {
 #if SOI_SURFACE_DETAIL
   if (snow_cover > 0.05) {
 
-    float sparkle_fade = band_limit(coord_footprint, 30.0);
+    float sparkle_fade =
+        (1.0 - smoothstep(0.12, 0.50, coord_footprint * 30.0)) * (1.0 - shadow);
     if (sparkle_fade > k_soi_band_epsilon) {
       vec2 crystal = floor(world_coord * 30.0);
       vec2 in_crystal = fract(world_coord * 30.0) - 0.5;
@@ -2453,8 +2514,9 @@ void main() {
                               vec3(0.5, 0.0, 0.5)) *
                                  0.9);
       float glint = pow(max(dot(reflect(-L, facet), view_dir), 0.0), 24.0);
-      lit_color += sun_light * step(0.955, chance) * glint * k_soi_snow_sparkle *
-                   snow_cover * sparkle_fade * smoothstep(0.03, 0.42, ndl) *
+      lit_color += sun_light * smoothstep(0.94, 0.97, chance) * glint *
+                   k_soi_snow_sparkle * snow_cover * sparkle_fade *
+                   smoothstep(0.03, 0.42, dot(detail_normal, L)) *
                    environment_exposure();
     }
   }

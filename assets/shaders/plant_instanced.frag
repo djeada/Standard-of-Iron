@@ -59,10 +59,10 @@ float shrub_sdf(vec2 uv, float seed) {
 
 float rosette_sdf(vec2 uv, float seed) {
   vec2 p = uv - 0.5;
-  float a = atan(p.y, p.x);
+  float a = dot(p, p) > 1e-10 ? atan(p.y, p.x) : 0.0;
   float r = length(p);
 
-  float petals = mix(10.0, 16.0, h11(seed * 2.7));
+  float petals = round(mix(10.0, 16.0, h11(seed * 2.7)));
   float wave = 0.20 + 0.06 * sin(a * petals + seed * 5.1);
 
   return r - wave - 0.006;
@@ -135,6 +135,8 @@ void main() {
   float type_val = v_type;
   float sdf = plant_sdf(v_tex_coord, type_val, v_seed);
 
+  vec2 uv_span = fwidth(v_tex_coord);
+  float grad_step = pixel_width_uv(v_tex_coord) * 1.5;
   float sdf_aa = clamp(fwidth(sdf) * 0.85, 0.0015, 0.025);
   float coverage = 1.0 - smoothstep(-sdf_aa, sdf_aa, sdf);
   coverage *= v_alpha;
@@ -167,20 +169,22 @@ void main() {
   float r2 = clamp(dot(uv2, uv2), 0.0, 1.0);
   float z = sqrt(max(1.0 - r2, 0.0));
 
-  vec3 Nbulge =
-      normalize(v_tangent * uv2.x + v_bitangent * uv2.y + v_normal * (z * 1.8));
+  // The same silhouette is visible from both sides. Only turn the
+  // lighting normal, keeping the pattern anchored to the plant.
+  vec3 facing = normalize(gl_FrontFacing ? v_normal : -v_normal);
+  vec3 Nbulge = normalize(v_tangent * uv2.x + v_bitangent * uv2.y + facing * (z * 1.8));
 
-  vec3 N = normalize(mix(v_normal, Nbulge, 0.85));
+  vec3 N = normalize(mix(facing, Nbulge, 0.85));
 
-  float grad_step = max(pixel_width_uv(v_tex_coord) * 1.5, sdf_aa);
+  grad_step = max(grad_step, sdf_aa);
   vec2 g = sdf_grad(v_tex_coord, type_val, v_seed, grad_step);
 
-  vec3 Nshape = normalize(v_tangent * (-g.x) + v_bitangent * (-g.y) + v_normal * 3.0);
+  vec3 Nshape = normalize(v_tangent * (-g.x) + v_bitangent * (-g.y) + facing * 3.0);
 
   float rim = 1.0 - smoothstep(0.0, 0.14, -sdf);
 
   vec3 Ntemp = normalize(mix(N, Nshape, 0.65 * rim));
-  N = normalize(mix(Ntemp, v_normal, 0.25 * rim));
+  N = normalize(mix(Ntemp, facing, 0.25 * rim));
 
   float edge_atten = mix(1.0, 0.72, rim);
 
@@ -209,18 +213,24 @@ void main() {
     sss *= (1.0 - 0.90 * shrine_corruption);
   }
 
-  float leaf_angle = atan(uv2.y, uv2.x);
+  float leaf_angle = r2 > 1e-10 ? atan(uv2.y, uv2.x) : 0.0;
   float vein_count = floor(mix(5.0, 9.999, h11(v_seed * 8.1)));
   float leaf_wave = sin(leaf_angle * vein_count + v_seed * 6.0);
   float radial = smoothstep(0.08, 0.80, sqrt(r2));
   float lobe_shade = (0.5 - 0.5 * cos(leaf_angle * vein_count + v_seed * 6.0)) * radial;
-  float crease = pow(abs(leaf_wave), 24.0) * radial;
+  // The veins crowd together at the centre, even on a nearby rosette.
+  float phase_span = 2.0 * length(uv_span) * vein_count / max(sqrt(r2), 0.01);
+  float crease =
+      mix(pow(abs(leaf_wave), 24.0), 0.161, smoothstep(0.15, 0.80, phase_span)) *
+      radial;
+  lobe_shade = mix(lobe_shade, 0.5 * radial, smoothstep(1.0, 3.0, phase_span));
   albedo *= mix(1.0, 0.88, lobe_shade);
   albedo *= mix(1.0, 0.66, crease * 0.55);
 
   vec2 spot_cell = floor(v_tex_coord * vec2(13.0, 17.0));
   float blemish = h11(dot(spot_cell, vec2(23.0, 37.0)) + v_seed * 31.0);
   float leaf_spot = smoothstep(0.965, 0.995, blemish) * (1.0 - rim);
+  leaf_spot *= 1.0 - smoothstep(0.25, 0.75, max(uv_span.x * 13.0, uv_span.y * 17.0));
   albedo = mix(albedo, albedo * vec3(0.48, 0.42, 0.30), leaf_spot * 0.55);
 
   vec3 sun = environment_primary_color() * environment_primary_intensity();
@@ -228,8 +238,8 @@ void main() {
   vec3 color = (albedo * illumination + albedo * soi_leaf_transmission(sss) * sun) *
                environment_exposure();
 
-  color = apply_directional_shadow(color, v_world_pos, v_normal);
-  color += albedo * local_lighting(v_world_pos, normalize(v_normal));
+  color = apply_directional_shadow(color, v_world_pos, facing);
+  color += albedo * local_lighting(v_world_pos, facing);
   color = apply_visibility_world_shading(color, v_world_pos.xz);
   frag_color = vec4(color, coverage);
 }

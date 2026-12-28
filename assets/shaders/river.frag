@@ -125,17 +125,29 @@ void main() {
   // Small crosswind ripples ride on top of the current. A turn in the
   // weather leaves the long waves and the stream's direction intact.
 #if SOI_QUALITY_TIER >= SOI_TIER_HIGH
+  // Short, wind-stretched ripples break up a broad reflection. Their
+  // grid follows the prevailing current even when the weather changes.
+  vec2 heading = vec2(-k_wind_direction.y, k_wind_direction.x);
+  vec2 capillary_uv =
+      vec2(dot(world_pos.xz, heading) * 4.8, dot(world_pos.xz, k_wind_direction) * 1.9);
+  float ripple_span = max(length(dFdx(capillary_uv)), length(dFdy(capillary_uv)));
+  vec4 detail =
+      water_profile(capillary_uv + vec2(-time * 1.6, time * 0.54) + height * 2.0);
+  gradient += (heading * detail.y + k_wind_direction * detail.z * 0.40) *
+              (0.25 * (1.0 - smoothstep(0.18, 0.62, ripple_span)));
   if (u_env_surface_wind.z > 0.0) {
     vec2 wind = surface_wind_direction();
-    float phase = dot(world_pos.xz, wind) * 13.0 - time * 6.5 + height * 8.0;
-    float ripple = cos(phase) * (1.0 - smoothstep(0.7, 3.0, fwidth(phase)));
+    float carrier = dot(world_pos.xz, wind) * 13.0;
+    float phase = carrier - time * 6.5 + height * 8.0;
+    float ripple = cos(phase) * (1.0 - smoothstep(0.7, 3.0, fwidth(carrier)));
     gradient += wind * (0.32 * u_env_surface_wind.z * ripple);
   }
 #endif
   vec3 normal = normalize(
       vec3(-gradient.x * normal_strength, 1.0, -gradient.y * normal_strength));
 
-  vec3 view_dir = normalize(u_camera_pos - world_pos);
+  vec3 to_camera = u_camera_pos - world_pos;
+  vec3 view_dir = to_camera * inversesqrt(max(dot(to_camera, to_camera), 1e-8));
   vec3 light_dir = environment_primary_direction();
 
   float snow = saturate(u_snow_coverage);
@@ -214,21 +226,24 @@ void main() {
     float sparkle = water_noise(world_pos.xz * 2.4 + vec2(time * 0.35, -time * 0.21));
     riffle = ford_mix * smoothstep(0.56, 0.84, bands) * (0.55 + 0.45 * sparkle);
   }
-  vec2 world_cross = vec2(-world_flow.y, world_flow.x);
-  vec2 stream_uv = vec2(dot(world_pos.xz, world_flow), dot(world_pos.xz, world_cross));
+  // Follow the ribbon directly. Projecting the absolute map position
+  // onto a derivative-based direction magnifies tiny angular errors.
+  vec2 stream_uv = vec2(tex_coord.y * 32.0, tex_coord.x * 8.0);
+  vec2 span = fwidth(stream_uv);
+  float broad = water_noise(vec2(stream_uv.x * 0.16 - time * 0.26, stream_uv.y * 1.35));
+  float fine =
+      water_noise(vec2(stream_uv.x * 0.42 - time * 0.48, stream_uv.y * 3.10 + 7.0));
   float streak_field =
-      water_noise(vec2(stream_uv.x * 0.16 - time * 0.55, stream_uv.y * 1.35)) * 0.65 +
-      water_noise(vec2(stream_uv.x * 0.42 - time * 0.95, stream_uv.y * 3.10 + 7.0)) *
-          0.35;
-  float channel = smoothstep(0.08, 0.30, shore_distance);
-  float streak_footprint = length(fwidth(stream_uv)) * 3.1;
-  float streak = smoothstep(0.58, 0.80, streak_field) * channel * river_energy *
-                 (1.0 - smoothstep(0.35, 0.9, streak_footprint));
+      mix(broad,
+          fine,
+          0.35 * (1.0 - smoothstep(0.24, 0.75, length(span * vec2(0.42, 3.10)))));
+  float channel = smoothstep(0.08, 0.30, shore_distance) * river_energy *
+                  (1.0 - smoothstep(0.24, 0.75, length(span * vec2(0.16, 1.35))));
+  float streak = smoothstep(0.58, 0.80, streak_field) * channel;
   float foam = saturate(shore_foam + crest * mix(0.010, 0.022, river_energy) +
                         riffle * 0.16 + streak * k_flow_streak_gain);
   color = mix(color, k_water_foam * daylight, foam);
-  color *=
-      1.0 - smoothstep(0.30, 0.55, 1.0 - streak_field) * channel * river_energy * 0.06;
+  color *= 1.0 - smoothstep(0.30, 0.55, 1.0 - streak_field) * channel * 0.06;
 
   float edge_field = water_noise(world_pos.xz * 0.34 + vec2(41.0, -17.0)) * 0.70 +
                      water_noise(world_pos.xz * 1.45 + vec2(-6.0, 29.0)) * 0.30;
@@ -238,7 +253,7 @@ void main() {
   // Move the wet edge in short, staggered washes. The distance is
   // measured across the ribbon, so keep broad lake margins quieter.
   float wash =
-      sin(dot(world_pos.xz, world_flow) * 0.72 - time * 1.65 + shore_noise * 5.0);
+      sin(dot(world_pos.xz, k_wind_direction) * 0.72 - time * 1.65 + shore_noise * 5.0);
   float surge = (0.5 + 0.5 * wash) * (1.0 - 0.8 * u_water_calm);
   exposed_reach *= 1.0 - 0.46 * surge;
   float edge_aa = max(shore_aa, 0.005);
@@ -258,9 +273,8 @@ void main() {
   wet_sediment = mix(wet_sediment, vec3(0.42, 0.44, 0.46), snow * 0.6);
   vec3 sediment_lit = wet_sediment * soi_surface_lighting(vec3(0.0, 1.0, 0.0));
   float sediment_gloss =
-      water_glint(vec3(0.0, 1.0, 0.0), view_dir, light_dir, 0.30, 0.03);
-  sediment_lit +=
-      water_sunlight() * environment_exposure() * min(sediment_gloss, 0.5) * 0.10;
+      soi_wet_highlight(vec3(0.0, 1.0, 0.0), view_dir, light_dir, 0.30, 0.03);
+  sediment_lit += water_sunlight() * environment_exposure() * sediment_gloss * 0.28;
   float froth = lap_line * (0.025 + broken_edge * (0.27 + 0.41 * surge)) *
                 (1.0 - ford_mix) * (1.0 - 0.6 * u_water_calm);
   color = mix(color, vec3(0.70, 0.80, 0.78) * daylight, froth);

@@ -57,7 +57,7 @@ float sd_round_badge(vec2 p) {
   float r = 0.42;
   float d = length(p) - r;
 
-  float angle = atan(p.y, p.x);
+  float angle = dot(p, p) > 0.0 ? atan(p.y, p.x) : 0.0;
   float scallops = sin(angle * 12.0) * 0.03;
 
   return d + scallops;
@@ -66,7 +66,7 @@ float sd_round_badge(vec2 p) {
 float sd_seal(vec2 p) {
 
   float r = 0.4;
-  float angle = atan(p.y, p.x);
+  float angle = dot(p, p) > 0.0 ? atan(p.y, p.x) : 0.0;
 
   float wave1 = sin(angle * 8.0) * 0.04;
   float wave2 = sin(angle * 13.0 + 1.5) * 0.02;
@@ -105,20 +105,20 @@ float get_badge_sdf(vec2 p, int style) {
 float get_emblem_pattern(vec2 p, int style) {
   if (style == 1) {
 
-    float angle = atan(p.y, p.x);
+    float angle = dot(p, p) > 0.0 ? atan(p.y, p.x) : 0.0;
     float r = length(p);
 
     float leaves = sin(angle * 16.0) * 0.15;
     float ring = abs(r - 0.25) - 0.05;
 
-    return smoothstep(0.02, 0.0, ring + leaves * (r - 0.15));
+    return 1.0 - smoothstep(0.0, 0.02, ring + leaves * (r - 0.15));
   }
 
   if (style == 3 || style == 4) {
 
     vec2 q = abs(p);
     float cross = min(q.x, q.y) - 0.05;
-    return smoothstep(0.02, 0.0, cross) * 0.3;
+    return (1.0 - smoothstep(0.0, 0.02, cross)) * 0.3;
   }
 
   return 0.0;
@@ -134,29 +134,32 @@ void main() {
 
   float d = get_badge_sdf(p, u_badge_style);
 
+  // Keep the outline roughly one pixel soft as the map zooms.
+  float aa = max(0.01, 0.5 * fwidth(d));
   float shadow_alpha = 0.0;
   if (u_show_shadow) {
     vec2 shadow_p = p + vec2(u_shadow_offset, -u_shadow_offset);
     float shadow_d = get_badge_sdf(shadow_p, u_badge_style);
-    shadow_alpha = smoothstep(0.02, -0.02, shadow_d) * u_shadow_color.a;
+    shadow_alpha =
+        (1.0 - smoothstep(-max(aa, 0.02), max(aa, 0.02), shadow_d)) * u_shadow_color.a;
   }
 
-  float main_alpha = smoothstep(0.02, -0.02, d);
+  float main_alpha = 1.0 - smoothstep(-aa, aa, d);
 
   float border_d = abs(d) - u_border_width * 0.01;
-  float border_alpha = smoothstep(0.01, -0.01, border_d);
+  float border_alpha = 1.0 - smoothstep(-aa, aa, border_d);
 
   float interior_d = d + u_border_width * 0.01;
-  float interior_alpha = smoothstep(0.01, -0.01, interior_d);
+  float interior_alpha = 1.0 - smoothstep(-aa, aa, interior_d);
 
-  float gradient = (p.y + 0.5) * 0.8;
+  float gradient = clamp((p.y + 0.5) * 0.8, 0.0, 1.0);
   vec4 fill_color = mix(u_primary_color, u_secondary_color, gradient);
 
   float pattern = get_emblem_pattern(p, u_badge_style);
   fill_color.rgb = mix(fill_color.rgb, u_secondary_color.rgb, pattern);
 
-  vec2 light_dir = normalize(vec2(0.5, 0.7));
-  float lighting = dot(normalize(vec2(-d, -d)), light_dir) * 0.3 + 0.85;
+  // Highlight the upper lip and keep the centre free of a hard light seam.
+  float lighting = 1.06 + 0.08 * (1.0 - smoothstep(-0.4, 0.4, p.y));
   fill_color.rgb *= lighting;
 
   vec4 result = vec4(0.0);

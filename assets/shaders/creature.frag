@@ -10,6 +10,7 @@ in vec3 v_normal_ws;
 in vec2 v_tex;
 in vec3 v_pos_ws;
 in vec3 v_pos_local;
+in float v_body_height;
 flat in vec3 v_color;
 flat in float v_alpha;
 flat in int v_material_id;
@@ -24,17 +25,13 @@ in float v_shadow;
 
 out vec4 frag_color;
 
-void main() {
-  if (character_fade_discards(v_alpha)) {
-    discard;
-  }
+vec4 shade_creature() {
 #if SOI_CHARACTER_WANTS(SOI_CHARACTER_HUMANOID)
   if (v_material_id == 0 && v_color_role >= k_skeleton_bone_role &&
       v_color_role <= k_skeleton_ember_role) {
     vec3 surface = shade_skeleton(
         v_color_role, v_tex, v_pos_ws, normalize(v_normal_ws), v_eyelid_closure);
-    frag_color = vec4(surface, 1.0);
-    return;
+    return vec4(surface, 1.0);
   }
 #endif
   int finish = v_color_role & k_role_finish_mask;
@@ -75,20 +72,21 @@ void main() {
 #endif
 #endif
 
-  vec3 surface_normal = normalize(v_normal_ws);
+  vec3 mesh_normal = normalize(v_normal_ws);
+  vec3 surface_normal = mesh_normal;
+  // Resolve the finish once from the palette. Tarnish and wear may change
+  // a plate's colour, but should never turn patches of it into cloth.
+  float metal = character_metal_weight(
+      v_material_id, lighting_role, v_color, finish == k_role_polished_metal_flag);
+  vec3 normal_width = fwidth(mesh_normal);
+  float variance = min(0.05, dot(normal_width, normal_width) / 12.0);
 #if SOI_SURFACE_DETAIL
   SoiPlace place = soi_place(v_pos_ws);
   SoiPlace modelled = soi_place(v_pos_local);
   float near = 1.0 - smoothstep(18.0, 26.0, distance(u_camera_position, v_pos_ws));
   if (near > 0.0) {
-    SoiSurface surface = soi_character_surface(place,
-                                               modelled,
-                                               surface_normal,
-                                               base,
-                                               v_material_id,
-                                               lighting_role,
-                                               v_tex.x,
-                                               finish == k_role_polished_metal_flag);
+    SoiSurface surface = soi_character_surface(
+        place, modelled, surface_normal, metal, v_material_id, lighting_role, v_tex.x);
     surface = soi_blend_surface(soi_plain_surface(surface_normal), surface, near);
     surface_normal = surface.normal;
     base *= surface.tone * soi_surface_cavity(surface, 0.30);
@@ -96,11 +94,18 @@ void main() {
 #endif
   vec3 color =
       blade_glow
-          ? soi_blade_steel(base, surface_normal, v_pos_ws, u_camera_position, zoom)
-          : shade_readable_character(
-                base, surface_normal, v_pos_ws, v_material_id, lighting_role, zoom);
+          ? soi_blade_steel(
+                base, surface_normal, v_pos_ws, u_camera_position, zoom, variance)
+          : shade_readable_character(base,
+                                     surface_normal,
+                                     v_pos_ws,
+                                     v_material_id,
+                                     lighting_role,
+                                     zoom,
+                                     metal,
+                                     variance);
   float shadow =
-      v_shadow >= 0.0 ? v_shadow : directional_shadow_amount(v_pos_ws, surface_normal);
+      v_shadow >= 0.0 ? v_shadow : directional_shadow_amount(v_pos_ws, mesh_normal);
   color *= mix(vec3(1.0), environment_shadow_tint(), shadow);
 
   vec3 local_light = local_lighting(v_pos_ws, surface_normal);
@@ -110,11 +115,10 @@ void main() {
     vec3 view_dir = normalize(u_camera_position - v_pos_ws);
     color += base * local_lighting_specular(v_pos_ws, surface_normal, view_dir, 1.0);
     color += soi_blade_glow(base, surface_normal, view_dir);
-    frag_color = vec4(color, 1.0);
-    return;
+    return vec4(color, 1.0);
   }
   if (v_material_id == 0) {
-    color *= mix(0.80, 1.0, smoothstep(0.0, 0.32, v_pos_local.y));
+    color *= mix(0.80, 1.0, smoothstep(0.0, 0.32, v_body_height));
   }
   color = soi_finish_character(color,
                                base,
@@ -125,16 +129,20 @@ void main() {
                                lighting_role,
                                zoom);
 #if SOI_SURFACE_DETAIL
+  // A polished plate mirrors the broad curve of the metal. Keep the
+  // hammer marks in the diffuse light without breaking up the horizon.
+  vec3 finish_normal = normalize(mix(surface_normal, mesh_normal, 0.85 * metal));
   color = finish_close_surface(color,
                                base,
-                               surface_normal,
+                               finish_normal,
                                v_pos_ws,
                                v_tex,
                                v_material_id,
                                lighting_role,
                                v_role_color_count,
                                v_eyelid_closure,
-                               finish == k_role_polished_metal_flag);
+                               metal,
+                               variance);
 #endif
 #endif
   if (v_material_id == 0 && v_role_color_count >= k_humanoid_role_cloth) {
@@ -146,5 +154,17 @@ void main() {
                               color_role,
                               v_team_emphasis);
   }
-  frag_color = vec4(color, 1.0);
+  return vec4(color, 1.0);
+}
+
+void main() {
+  // A whole instance can leave early. Keep neighbouring fragments alive
+  // for texture gradients until the screen-space fade is applied.
+  if (v_alpha <= 0.0) {
+    discard;
+  }
+  frag_color = shade_creature();
+  if (character_fade_discards(v_alpha)) {
+    discard;
+  }
 }

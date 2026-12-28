@@ -129,20 +129,23 @@ void main() {
 
   float d = get_symbol_sdf(p, v_symbol_type);
 
+  // Keep the outline roughly one pixel soft as the map zooms.
+  float aa = max(0.01, 0.5 * fwidth(d));
   float shadow_alpha = 0.0;
   if (u_show_shadow) {
     vec2 shadow_p = p + vec2(u_shadow_offset, -u_shadow_offset) * 0.05;
     float shadow_d = get_symbol_sdf(shadow_p, v_symbol_type);
-    shadow_alpha = smoothstep(0.02, -0.02, shadow_d) * u_shadow_color.a;
+    shadow_alpha =
+        (1.0 - smoothstep(-max(aa, 0.02), max(aa, 0.02), shadow_d)) * u_shadow_color.a;
   }
 
-  float fill_alpha = smoothstep(0.02, -0.02, d);
+  float fill_alpha = 1.0 - smoothstep(-aa, aa, d);
 
   float stroke_d = abs(d) - u_stroke_width * 0.02;
-  float stroke_alpha = smoothstep(0.01, -0.01, stroke_d);
+  float stroke_alpha = 1.0 - smoothstep(-aa, aa, stroke_d);
 
   float interior_d = d + u_stroke_width * 0.02;
-  float interior_alpha = smoothstep(0.01, -0.01, interior_d);
+  float interior_alpha = 1.0 - smoothstep(-aa, aa, interior_d);
 
   vec4 result = vec4(0.0);
 

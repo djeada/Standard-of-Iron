@@ -81,6 +81,9 @@ void main() {
   float needle_clump =
       soi_noise3(v_local_pos * k_needle_clump + needle_seed_offset.zxy);
   float needle_tuft = soi_noise3(v_local_pos * 4.6 + needle_seed_offset.yzx);
+  // Differentiate the original signal, never a value containing fwidth.
+  float bump_height = needle_clump + needle_tuft * 0.55;
+  needle_tuft = mix(0.5, needle_tuft, 1.0 - smoothstep(0.05, 0.16, footprint));
   needle_fine = mix(0.5, needle_fine, fine_detail);
   needle_clump = mix(0.5, needle_clump, mid_detail);
 
@@ -98,10 +101,8 @@ void main() {
   needle_color = mix(needle_color, v_color, 0.23);
   needle_color *= mix(vec3(0.94, 1.0, 1.07), vec3(1.06, 1.01, 0.92), v_needle_seed);
 
-  float bump_height = needle_clump + needle_tuft * 0.55;
-  vec3 n = mix(geometric_normal,
-               perturb_normal(geometric_normal, v_world_pos, bump_height, 0.20),
-               v_foliage_mask * mid_detail);
+  vec3 n = perturb_normal(
+      geometric_normal, v_world_pos, bump_height, 0.20 * v_foliage_mask * mid_detail);
 
 #if SOI_SURFACE_DETAIL
   bool leafy = v_foliage_mask > 0.5;
@@ -156,9 +157,16 @@ void main() {
                       smoothstep(0.72, 0.96, needle_fine);
   needle_color = mix(needle_color, vec3(0.34, 0.265, 0.145), old_needles * 0.30);
 
+  // The ring mesh wraps U from its last vertex to zero. Follow the
+  // wood in model space so the grain also crosses that seam.
+  vec3 bark_coord = v_local_pos * vec3(128.0, 19.0, 128.0) + v_bark_seed * 13.0;
+  float grain_span = max(max(pixel_span.x, pixel_span.z) * 128.0, pixel_span.y * 19.0);
+  float bark_noise = 0.5;
+  if ((v_foliage_mask < 1.0 || v_corruption > 0.02) && grain_span < 1.0) {
+    bark_noise =
+        mix(0.5, soi_noise3(bark_coord), 1.0 - smoothstep(0.35, 1.0, grain_span));
+  }
   float bark_stripe = sin(v_tex_coord.y * 45.0 + v_bark_seed * TWO_PI) * 0.1 + 0.9;
-  float bark_noise = soi_hash_15a407(vec2(v_tex_coord.x * 18.0 + v_bark_seed * 4.3,
-                                          v_tex_coord.y * 10.0 + v_bark_seed * 7.7));
 
   vec3 bark_umber = vec3(0.214, 0.120, 0.074);
   vec3 bark_red = vec3(0.373, 0.182, 0.087);

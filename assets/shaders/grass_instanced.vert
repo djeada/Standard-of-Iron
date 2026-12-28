@@ -207,15 +207,26 @@ void main() {
                surface_wind_cross() * (0.28 * gust * flutter);
   vec2 bend = (lean_axis.xz * lean + drift * sway_strength) * tip * tip;
 
+  // Seven blades fan out from one root. Measure each ribbon across its
+  // own width, otherwise one edge-on blade inflates the entire tuft.
+  vec2 blade_dir = a_uv.zw;
+  vec2 blade_right = vec2(-blade_dir.y, blade_dir.x);
+  vec2 across_world = width_axis.xz * blade_right.x + lean_axis.xz * blade_right.y;
   vec4 base_clip = u_view_proj * vec4(base_pos, 1.0);
   vec4 side_clip =
-      base_clip + (u_view_proj[0] * cos_o + u_view_proj[2] * sin_o) * blade_width;
+      base_clip +
+      (u_view_proj[0] * across_world.x + u_view_proj[2] * across_world.y) * blade_width;
   vec4 top_clip = base_clip + u_view_proj[1] * blade_height;
 
   float safe_w = max(abs(base_clip.w), 1e-4);
   vec2 base_ndc = base_clip.xy / safe_w;
   float width_px = length((side_clip.xy / max(abs(side_clip.w), 1e-4) - base_ndc) *
                           u_viewport_size * 0.5);
+  if (is_flower) {
+    // All petals share a single stem. Keep one radius for the flower head.
+    width_px = length(vec2(u_view_proj[0].x, u_view_proj[2].x)) * blade_width *
+               u_viewport_size.x * 0.5 / safe_w;
+  }
   float height_px = length((top_clip.xy / max(abs(top_clip.w), 1e-4) - base_ndc) *
                            u_viewport_size * 0.5);
 
@@ -234,14 +245,13 @@ void main() {
   if (coverage_fade <= 0.002) {
     gl_Position = vec4(0.0, 0.0, 2.0, 1.0);
     v_color = vec3(0.0);
+    v_world_pos = base_pos;
     v_alpha = 0.0;
     v_edge = 0.0;
     v_edge_softness = 1.0;
     return;
   }
 
-  vec2 blade_dir = a_uv.zw;
-  vec2 blade_right = vec2(-blade_dir.y, blade_dir.x);
   float along = dot(a_position.xz, blade_dir);
   float across = dot(a_position.xz, blade_right);
 
@@ -300,9 +310,11 @@ void main() {
                    vec3(0.0, lift, 0.0) +
                    vec3(bend.x, -0.40 * dot(bend, bend), bend.y) * blade_height;
 
-  vec2 out_dir = plane / max(length(plane), 1e-4);
+  // A coverage adjustment must not rotate the lighting as the camera moves.
+  vec2 natural_plane = a_position.xz * blade_width;
+  vec2 out_dir = natural_plane / max(length(natural_plane), 1e-4);
   vec3 splay_normal = width_axis * out_dir.x + lean_axis * out_dir.y;
-  float dome = smoothstep(0.0, 2.5 * blade_width, length(plane));
+  float dome = smoothstep(0.0, max(2.5 * blade_width, 1e-4), length(natural_plane));
   vec3 normal = is_flower ? vec3(0.0, 1.0, 0.0)
                           : normalize(vec3(0.0, 1.0, 0.0) + splay_normal * dome * 0.85);
 

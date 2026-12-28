@@ -76,6 +76,7 @@ vec3 sky_cloud_tint(vec3 ray) {
 }
 
 vec3 sky_stars(vec3 ray, float night) {
+  float footprint = k_sky_star_scale * max(length(dFdx(ray)), length(dFdy(ray)));
   if (night <= 0.0 || ray.y <= 0.02) {
     return vec3(0.0);
   }
@@ -83,7 +84,11 @@ vec3 sky_stars(vec3 ray, float night) {
   float seed = soi_hash13_a1b3c9(cell);
   float star = smoothstep(k_sky_star_density, 1.0, seed);
   vec3 within = fract(ray * k_sky_star_scale) - 0.5;
-  float point = 1.0 - smoothstep(0.0, 0.32, length(within));
+  // Broaden the point spread while keeping each star inside its own cell.
+  // Conserve its integrated light until even the cell is subpixel.
+  float radius = min(0.5, sqrt(0.32 * 0.32 + 0.5 * footprint * footprint));
+  float point = 1.0 - smoothstep(0.0, radius, length(within));
+  point *= (0.32 * 0.32) / (radius * radius) * (1.0 - smoothstep(0.55, 1.0, footprint));
   float twinkle = 0.7 + 0.3 * soi_hash13_a1b3c9(cell + 17.0);
   float horizon_fade = smoothstep(0.02, 0.30, ray.y);
   return vec3(star * point * twinkle * k_sky_star_gain * night * horizon_fade);

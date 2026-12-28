@@ -92,17 +92,9 @@ void main() {
   n.xz = rot * n.xz;
   v_normal = normalize(n);
 
-  vec3 t = vec3(1.0, 0.0, 0.0);
-  vec3 b = vec3(0.0, 0.0, 1.0);
-
-  t.xz = tw * t.xz;
-  b.xz = tw * b.xz;
-
-  t.xz = rot * t.xz;
-  b.xz = rot * b.xz;
-
-  v_tangent = normalize(t);
-  v_bitangent = normalize(b);
+  // U runs along each of the three cards, V runs from root to tip.
+  v_bitangent = vec3(0.0, 1.0, 0.0);
+  v_tangent = cross(v_bitangent, v_normal);
 
   v_height = h;
   v_seed = seed;

@@ -241,8 +241,8 @@ vec3 carved_masonry(CarvedSpot spot) {
   stone *= mix(0.86, 1.09, carved_noise(spot, 13.0, 0.0));
   // Each stone bulges a little: its upper edge takes the light.
   stone *= 1.0 + 0.16 *
-                     (smoothstep(0.030, 0.0, above) - smoothstep(0.034, 0.0, below)) *
-                     spot.detail;
+                     (smoothstep(0.0, 0.034, below) - smoothstep(0.0, 0.030, above)) *
+                     (1.0 - smoothstep(0.014, 0.055, blur)) * spot.detail;
   stone = carved_weather(spot, stone);
   return stone * mix(vec3(1.0), vec3(0.50, 0.455, 0.40), joint * 0.80);
 }
@@ -254,7 +254,7 @@ vec3 carved_plaster(CarvedSpot spot) {
   float hold =
       0.62 * carved_noise(spot, 3.3, 4.0) + 0.38 * carved_noise(spot, 10.0, 1.0);
   hold += 0.16 * smoothstep(0.30, 1.05, spot.at.y) -
-          0.13 * smoothstep(0.32, 0.10, spot.at.y);
+          0.13 * (1.0 - smoothstep(0.10, 0.32, spot.at.y));
   hold -= 0.15 * smoothstep(-0.45, 0.65, spot.at.x);
   hold -= smoothstep(0.35, 0.70, abs(spot.normal.y));
   float blur = max(fwidth(hold), 0.006);

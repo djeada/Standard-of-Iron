@@ -34,11 +34,9 @@ out vec4 frag_color;
 const float k_vignette_inner = 0.55;
 const float k_vignette_outer = 1.35;
 const vec3 k_vignette_tint = vec3(0.97, 0.97, 0.98);
-const float k_grain_strength = 0.006;
 const float k_night_exposure_lift = 1.55;
 const float k_night_bloom_boost = 2.4;
 const float k_dusk_exposure_lift = 1.45;
-const float k_grain_shadow_bias = 0.65;
 const int k_ao_tap_count = 8;
 const int k_ao_ring_count = 3;
 const float k_ao_ring_spread[3] = float[3](0.09, 0.26, 0.61);
@@ -357,13 +355,12 @@ float dusk_amount() {
   return clamp(warm * low_sun, 0.0, 1.0);
 }
 
-vec3 film_grain(vec3 color) {
-  float luma = dot(color, vec3(0.2126, 0.7152, 0.0722));
-  vec2 seed = v_uv * vec2(1917.0, 1081.0) +
-              vec2(fract(u_time * 7.31) * 113.0, fract(u_time * 3.17) * 71.0);
-  float noise = soi_hash13_a1b3c9(vec3(floor(seed), 1.0)) - 0.5;
-  float weight = mix(1.0, 1.0 - luma, k_grain_shadow_bias);
-  return color + noise * k_grain_strength * weight;
+// A fixed sub-code-value dither breaks up bands in the sky and shadows.
+// Changing it with the clock made even a paused scene crawl.
+vec3 display_dither(vec3 color) {
+  float threshold =
+      fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  return color + (threshold - 0.5) / 255.0;
 }
 
 const int k_far_blur_taps = 8;
@@ -648,7 +645,7 @@ void main() {
   graded = mix(graded * k_vignette_tint, graded, vignette);
   graded *= vignette;
 #if SOI_SURFACE_DETAIL
-  graded = film_grain(graded);
+  graded = display_dither(graded);
 #endif
 
   frag_color = vec4(clamp(graded, 0.0, 1.0), 1.0);

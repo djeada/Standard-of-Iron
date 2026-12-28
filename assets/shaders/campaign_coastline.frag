@@ -44,19 +44,18 @@ void main() {
   float ink_offset = get_ink_variation(v_world_uv, v_distance);
   cross_pos += ink_offset;
 
-  float half_total = u_total_width * 0.5;
+  float half_total = max(u_total_width * 0.5, 1e-5);
+  float aa = max(max(u_smoothing, 0.5 * fwidth(v_uv.y)), 1e-5);
   float inner_start = (half_total - u_inner_width) / half_total;
   float outer_start = (half_total - u_outer_width) / half_total;
 
-  float outer_mask =
-      smoothstep(outer_start - u_smoothing, outer_start + u_smoothing, cross_pos);
+  float outer_mask = smoothstep(outer_start - aa, outer_start + aa, cross_pos);
 
   float inner_end = outer_start;
-  float inner_mask =
-      smoothstep(inner_start - u_smoothing, inner_start + u_smoothing, cross_pos) *
-      (1.0 - smoothstep(inner_end - u_smoothing, inner_end + u_smoothing, cross_pos));
+  float inner_mask = smoothstep(inner_start - aa, inner_start + aa, cross_pos) *
+                     (1.0 - smoothstep(inner_end - aa, inner_end + aa, cross_pos));
 
-  float edge_fade = 1.0 - smoothstep(1.0 - u_smoothing * 2.0, 1.0, cross_pos);
+  float edge_fade = 1.0 - smoothstep(1.0 - aa * 2.0, 1.0, cross_pos);
 
   vec4 color = vec4(0.0);
 

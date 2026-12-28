@@ -175,10 +175,10 @@ vec3 apply_wear(vec3 base, int material_id, int color_role, vec3 pos_local, vec4
   bool horse_hair = color_role == 5 || color_role == 6;
   bool horse_muzzle = color_role == 7;
   bool horse_eye = color_role == 8;
-  if (horse_eye) {
+  if (horse_material && horse_eye) {
     return base;
   }
-  if (horse_hoof) {
+  if (horse_material && horse_hoof) {
     vec3 hoof_pos = abs(pos_local) * vec3(11.0, 6.0, 13.0);
     float horn = soi_wear_fetch(hoof_pos, vec4(5.0, 7.0, 13.0, 31.0)).x;
     float band = 0.5 + 0.5 * sin(pos_local.y * 24.0 + pos_local.z * 7.0);

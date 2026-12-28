@@ -83,6 +83,27 @@ float humanoid_equipment_metal_weight(vec3 base) {
   return max(bronze, iron);
 }
 
+float character_metal_weight(int material,
+                             int color_role,
+                             vec3 palette,
+                             bool polished) {
+  if (polished || material == 2 ||
+      (material == 0 && color_role == k_humanoid_role_metal)) {
+    return 1.0;
+  }
+  if (material == 0 && color_role > k_humanoid_last_body_role) {
+    return humanoid_equipment_metal_weight(palette);
+  }
+  return 0.0;
+}
+
+// Broaden a glint that fits inside a pixel, reducing its peak in proportion
+// to the area it covers. Wide plates retain their original sharp highlights.
+float character_glint(float cosine, float power, float variance) {
+  float scale = 1.0 / (1.0 + power * variance);
+  return scale * pow(clamp(cosine, 0.0, 1.0), power * scale);
+}
+
 const float k_character_sky_chroma_day = 0.30;
 const float k_skin_sky_chroma_day = 0.10;
 const vec3 k_skin_fill_warmth = vec3(1.06, 0.99, 0.93);
@@ -103,7 +124,9 @@ vec3 shade_readable_character(vec3 base,
                               vec3 world_position,
                               int material_id,
                               int color_role,
-                              float zoom) {
+                              float zoom,
+                              float metal_weight,
+                              float variance) {
   vec3 light_dir = environment_primary_direction();
   vec3 view_dir = normalize(u_camera_position - world_position);
   float scene_ambient = clamp(environment_ambient_intensity(), 0.08, 0.40);
@@ -131,11 +154,6 @@ vec3 shade_readable_character(vec3 base,
                  mix(1.0, k_night_direct_keep, environment_night_amount());
   vec3 ambient_light =
       mix(environment_ground_bounce_color(), sky_color, hemisphere) * readable_ambient;
-  float metal_weight = float(material_id == 2 ||
-                             (material_id == 0 && color_role == k_humanoid_role_metal));
-  if (material_id == 0 && color_role > k_humanoid_last_body_role) {
-    metal_weight = humanoid_equipment_metal_weight(base);
-  }
   vec3 color = base * (ambient_light + sun_color * direct) * environment_exposure() *
                mix(1.0, k_metal_diffuse_scale, metal_weight);
 
@@ -168,7 +186,7 @@ vec3 shade_readable_character(vec3 base,
   if (metal_weight > 0.0) {
 
     float glint_power = mix(mix(48.0, 24.0, zoom), 64.0, wetness * 0.5);
-    float metal_glint = pow(n_dot_h, glint_power);
+    float metal_glint = character_glint(n_dot_h, glint_power, variance);
     float metal_sheen = pow(n_dot_h, 9.0);
     vec3 metal_tint = metal_reflectance(base);
     vec3 reflected = reflect(-view_dir, surface_normal);
@@ -176,6 +194,7 @@ vec3 shade_readable_character(vec3 base,
     vec3 reflected_environment = mix(
         environment_ground_bounce_color() * 0.32, environment_sky_color(), sky_view);
     color += metal_weight * sun_color * environment_primary_intensity() *
+             smoothstep(0.0, 0.16, ndl) *
              (metal_glint * mix(0.52, 0.36, zoom) * (1.0 + wetness * 0.35) +
               metal_sheen * k_metal_sheen_gain) *
              metal_tint;
@@ -241,11 +260,11 @@ vec3 soi_blade_steel(vec3 base,
                      vec3 surface_normal,
                      vec3 world_position,
                      vec3 camera_position,
-                     float zoom) {
+                     float zoom,
+                     float variance) {
   vec3 view_dir = normalize(camera_position - world_position);
   vec3 light_dir = environment_primary_direction();
-  vec3 half_sum = light_dir + view_dir;
-  vec3 half_vector = half_sum / max(length(half_sum), 0.001);
+  vec3 half_vector = soi_specular_half(light_dir, view_dir);
   float n_dot_v = clamp(abs(dot(surface_normal, view_dir)), 0.0, 1.0);
   float n_dot_l = max(dot(surface_normal, light_dir), 0.0);
   float n_dot_h = max(dot(surface_normal, half_vector), 0.0);
@@ -259,11 +278,11 @@ vec3 soi_blade_steel(vec3 base,
   vec3 metal = base * environment_ambient_light(surface_normal) * k_blade_ambient_gain;
   metal +=
       reflected_environment * steel_tint * (k_blade_reflection_gain + fresnel * 0.24);
-  metal +=
-      environment_primary_color() * environment_primary_intensity() *
-      (base * (0.30 + 0.70 * n_dot_l) * k_blade_diffuse_gain +
-       steel_tint * n_dot_l *
-           (pow(n_dot_h, mix(96.0, 56.0, zoom)) * 1.10 + pow(n_dot_h, 18.0) * 0.08));
+  metal += environment_primary_color() * environment_primary_intensity() *
+           (base * (0.30 + 0.70 * n_dot_l) * k_blade_diffuse_gain +
+            steel_tint * n_dot_l *
+                (character_glint(n_dot_h, mix(96.0, 56.0, zoom), variance) * 1.10 +
+                 pow(n_dot_h, 18.0) * 0.08));
   return metal * environment_exposure();
 }
 
@@ -591,7 +610,9 @@ const float k_saddlecloth_uv_offset = 28.0;
 // The trim is woven into the sheet, so it travels with the pleats. Filter
 // each stripe by its width in pixels and let fine stitches disappear first.
 float woven_stripe(float position, float center, float half_width, float aa) {
-  return 1.0 - smoothstep(half_width - aa, half_width + aa, abs(position - center));
+  // Filter both sides of the thread when they fall inside the same pixel.
+  float d = abs(position - center);
+  return smoothstep(-aa, aa, half_width - d) - smoothstep(-aa, aa, -half_width - d);
 }
 
 vec3 apply_cloak_trim(vec3 base, vec2 tex) {
