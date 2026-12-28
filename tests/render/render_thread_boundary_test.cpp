@@ -74,6 +74,31 @@ TEST(RenderThreadBoundaryTest, GlRendererDoesNotRunTheSimulationOnTheRenderThrea
   EXPECT_LT(start_pos, render_pos);
 }
 
+TEST(RenderThreadBoundaryTest, DirectLaunchGetsTheGapAfterTheFirstFrame) {
+  const auto source = read_text(find_repo_root() / "ui" / "gl_view.cpp");
+  const auto render = source.find("void GLView::GLRenderer::render()");
+  ASSERT_NE(render, std::string::npos);
+
+  // A queued repaint must not take the frame gate while the GUI thread is
+  // starting a mission. Release the gate before waking that thread.
+  const auto guard = source.find("m_startup == Startup::WaitingForView", render);
+  const auto acquire = source.find("try_begin_render_frame()", render);
+  const auto release = source.find("frame_gate.finish()", render);
+  const auto wait = source.find("m_startup = Startup::WaitingForView", render);
+  const auto notify = source.find("\"notify_renderer_ready\"", render);
+  ASSERT_NE(notify, std::string::npos);
+  EXPECT_LT(guard, acquire);
+  EXPECT_LT(acquire, release);
+  EXPECT_LT(release, wait);
+  EXPECT_LT(wait, notify);
+
+  const auto sync = source.find("void GLView::GLRenderer::synchronize(");
+  const auto acknowledged = source.find("view->is_renderer_ready()", sync);
+  const auto resume = source.find("m_startup = Startup::Ready", sync);
+  ASSERT_NE(resume, std::string::npos);
+  EXPECT_LT(acknowledged, resume);
+}
+
 TEST(RenderThreadBoundaryTest, RenderSubmitDoesNotCallCombatQuerySearches) {
   const auto root = find_repo_root();
   const std::vector<std::filesystem::path> render_sources = {

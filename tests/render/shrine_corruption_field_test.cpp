@@ -150,7 +150,10 @@ TEST(ShrineCorruptionFieldTest, ScoutedBridgeShowsBlightBeforeTheFirstRising) {
   EXPECT_EQ(vis.state_at(48, 32), Game::Map::VisibilityState::Explored);
   EXPECT_GT(at(48, 32), 0.9F);
   EXPECT_FLOAT_EQ(at(48, 47), 0.0F);
-  EXPECT_FLOAT_EQ(at(48, 4), 0.0F) << "The wave entry remains unscouted";
+  EXPECT_EQ(vis.state_at(48, 4), Game::Map::VisibilityState::Explored);
+  EXPECT_GT(at(48, 4), 0.9F) << "The portal approach is already scouted";
+  EXPECT_EQ(vis.state_at(4, 4), Game::Map::VisibilityState::Unseen);
+  EXPECT_FLOAT_EQ(at(4, 4), 0.0F) << "The unscouted corner must stay hidden";
 
   ASSERT_EQ(map.bridges.size(), 1U);
   const auto& south = map.bridges.front().end;
@@ -165,6 +168,7 @@ TEST(ShrineCorruptionFieldTest, ScoutedBridgeShowsBlightBeforeTheFirstRising) {
   (void)update_perceived_corruption_grid(
       width, height, tile, {}, {}, &vis, true, perceived, graveyards);
   EXPECT_GT(at(48, 4), 0.9F);
+  EXPECT_GT(at(4, 4), 0.9F) << "The western ossuary blights the corner too";
   for (int x = 0; x < width; ++x) {
     EXPECT_GT(at(x, 30), 0.8F) << "north bank x=" << x;
     EXPECT_FLOAT_EQ(at(x, 48), 0.0F) << "south bank x=" << x;

@@ -4,46 +4,97 @@
 var people = [
     {
         "name": "Abhishek",
-        "login": "abhishekmohank"
+        "login": "abhishekmohank",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=abhishekmohank"
     },
     {
         "name": "Adam Djellouli",
-        "login": "djeada"
+        "login": "djeada",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=djeada"
+    },
+    {
+        "name": "Adnan Chougle",
+        "login": "adnanchougle308-ux",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=adnanchougle308-ux"
     },
     {
         "name": "Alex Davicenko",
-        "login": "AlexDavicenko"
+        "login": "AlexDavicenko",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=AlexDavicenko"
     },
     {
         "name": "andy",
-        "login": "andyst-dev"
+        "login": "andyst-dev",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=andyst-dev"
+    },
+    {
+        "name": "Ansh Chauhan",
+        "login": "Anshieee",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=Anshieee"
+    },
+    {
+        "name": "Blazze",
+        "login": "blazze-dev",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=blazze-dev"
     },
     {
         "name": "djeada-test",
-        "login": "djeada-test"
+        "login": "djeada-test",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=djeada-test"
     },
     {
         "name": "dywoq",
-        "login": "dywoq"
+        "login": "dywoq",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=dywoq"
     },
     {
         "name": "FLUJO",
-        "login": "flujo-app"
+        "login": "flujo-app",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=flujo-app"
     },
     {
         "name": "iswastik3k",
-        "login": "iswastik3k"
+        "login": "iswastik3k",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=iswastik3k"
     },
     {
         "name": "Jamal",
-        "login": "JamalLyons"
+        "login": "JamalLyons",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=JamalLyons"
+    },
+    {
+        "name": "Jay",
+        "login": "jay23606",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=jay23606"
     },
     {
         "name": "Jose Toledo",
-        "login": "jtoledo3970"
+        "login": "jtoledo3970",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=jtoledo3970"
+    },
+    {
+        "name": "Kesh.",
+        "login": "4onv",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=4onv"
+    },
+    {
+        "name": "Messing777",
+        "login": "Messing777",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=Messing777"
+    },
+    {
+        "name": "Nayan Joshi",
+        "login": "nayan2408",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=nayan2408"
+    },
+    {
+        "name": "Xeron1337",
+        "login": "Xeron1337",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=Xeron1337"
     },
     {
         "name": "Éder",
-        "login": "Esderin"
+        "login": "Esderin",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=Esderin"
     }
 ];

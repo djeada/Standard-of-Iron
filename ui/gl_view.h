@@ -80,7 +80,12 @@ private:
     QSize m_item_pixel_size;
     bool m_resize_requested = false;
     QOpenGLTextureBlitter m_software_blitter;
-    bool m_ready_reported = false;
+    enum class Startup {
+      FirstFrame,
+      WaitingForView,
+      Ready
+    };
+    Startup m_startup = Startup::FirstFrame;
 
     bool m_item_visible = true;
     QStringList m_pending_commander_speakers;

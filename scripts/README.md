@@ -80,8 +80,8 @@ python3 scripts/update_contributors.py
 The script reads authors and `Co-authored-by` trailers from the history of `HEAD`.
 It counts a contributor once per commit and writes two files to commit together.
 
-- `CONTRIBUTORS.md` lists contributors, dates, commit counts and references. Tools have a separate table.
-- `ui/qml/contributors.js` supplies names and public GitHub handles for the Credits screen. The game reads this bundled file offline.
+- `CONTRIBUTORS.md` lists contributors, dates, commit counts and references. Commit counts link to each author’s work on GitHub. Tools have a separate table.
+- `ui/qml/contributors.js` supplies names and public GitHub handles for the Credits screen. The game reads this bundled file offline. Selecting a handle opens that contributor’s commits on GitHub.
 
 New authors appear under their Git names. Add a verified public handle to `PROFILES` in the script to link an account and combine commits made under that handle with the author's name.
 To include a personal website, add its HTTP or HTTPS link to the Reference column. The next refresh preserves these links.

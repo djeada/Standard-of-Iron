@@ -57,17 +57,41 @@ ColumnLayout {
                 }
 
                 Text {
+                    id: workLink
+
+                    readonly property string workUrl: credit.modelData.workUrl
+
+                    function openWork() {
+                        Qt.openUrlExternally(workUrl);
+                    }
+
                     objectName: "contributorLogin" + credit.index
-                    Layout.fillWidth: true
-                    visible: credit.modelData.login !== "" && credit.modelData.login !== credit.modelData.name
+                    Layout.maximumWidth: credit.width
+                    visible: workUrl !== ""
                     text: "@" + credit.modelData.login
                     textFormat: Text.PlainText
-                    color: Design.Theme.rubric
+                    color: activeFocus || pointer.containsMouse ? Design.Theme.ink : Design.Theme.rubric
                     font.family: Design.Typography.family
                     font.pixelSize: Design.Typography.label
+                    font.underline: true
                     wrapMode: Text.Wrap
-                    Accessible.role: Accessible.StaticText
+                    activeFocusOnTab: true
+                    Accessible.role: Accessible.Link
                     Accessible.name: text
+                    Accessible.description: workUrl
+                    Accessible.onPressAction: openWork()
+                    Keys.onReturnPressed: openWork()
+                    Keys.onEnterPressed: openWork()
+                    Keys.onSpacePressed: openWork()
+
+                    MouseArea {
+                        id: pointer
+
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: workLink.openWork()
+                    }
                 }
             }
         }

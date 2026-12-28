@@ -153,6 +153,10 @@ jobs:
       - name: Verify packaged gameplay renderer (Mesa software OpenGL)
         env:
           APPIMAGE: ${{ steps.package.outputs.name }}
+          # LLVM 15 on Jammy can spend minutes optimizing a single llvmpipe
+          # shader. Keep the real GL draws and skip those JIT optimizations.
+          GALLIVM_PERF: nopt
+          LP_NUM_THREADS: "2"
         run: |
           set -o pipefail
           appimage_path="./${APPIMAGE}"
@@ -168,7 +172,8 @@ jobs:
             AppDir/usr/bin/assets/maps/map_rivers.json
           test -s "${RUNNER_TEMP}/map-editor.png"
 
-          python scripts/ci-run.py renderer_self_test timeout 1560s xvfb-run --auto-servernum -- \
+          # Allow the game's 40-minute mission watchdog to report first.
+          python scripts/ci-run.py renderer_self_test timeout --kill-after=30s 42m xvfb-run --auto-servernum -- \
             "$appimage_path" --release-self-test
           grep -q "SOI_RENDERER_SELF_TEST: PASS" ci-logs/renderer_self_test.log
           grep -q "SOI_MISSION_SELF_TEST: PASS" ci-logs/renderer_self_test.log
@@ -181,7 +186,7 @@ jobs:
           # OpenGL 3.3 Core is the floor, and Apple stops at 4.1. The renderer
           # must present the same frame when the driver offers nothing beyond
           # that, such as persistently mapped buffers.
-          MESA_GL_VERSION_OVERRIDE=3.3 python scripts/ci-run.py renderer_fallback xvfb-run --auto-servernum -- \
+          MESA_GL_VERSION_OVERRIDE=3.3 python scripts/ci-run.py renderer_fallback timeout --kill-after=30s 3m xvfb-run --auto-servernum -- \
             "$appimage_path" --renderer-self-test
           grep -q "SOI_RENDERER_SELF_TEST: PASS" ci-logs/renderer_fallback.log
           # Music and ambience are read from assets/ rather than embedded in
@@ -191,6 +196,8 @@ jobs:
 
       - name: Verify localized startup in the packaged app
         env:
+          GALLIVM_PERF: nopt
+          LP_NUM_THREADS: "2"
           APPIMAGE: ${{ steps.package.outputs.name }}
         run: bash scripts/verify-polish-startup.sh "./${APPIMAGE}"
 

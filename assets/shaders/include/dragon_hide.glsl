@@ -118,7 +118,8 @@ vec3 shade_dragon(int role,
         smoothstep(0.42, 0.66, uv.x + 0.26 * (broad - 0.5) + 0.12 * (fine - 0.5));
     float taut = smoothstep(0.06, 0.24, uv.x);
     vec3 old = pigment * (0.80 + 0.30 * broad) * (0.88 + 0.24 * fine);
-    float grime = smoothstep(0.86, 0.22, open) + 0.45 * smoothstep(0.52, 0.80, broad);
+    float grime =
+        1.0 - smoothstep(0.22, 0.86, open) + 0.45 * smoothstep(0.52, 0.80, broad);
     old = mix(old, old * k_dragon_grime * 1.25, clamp(grime, 0.0, 1.0) * 0.78);
     vec3 flesh = mix(k_dragon_sinew, k_dragon_skin, taut) * (0.70 + 0.60 * broad);
 #if SOI_SURFACE_DETAIL

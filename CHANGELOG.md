@@ -9,41 +9,7 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ## [Unreleased]
 
-### Added
-
-- **Sheep hit back, now and then.** A frightened sheep has a very small chance to put its
-  head down and butt whoever scared it, for 3 damage. The bigger the flock, the braver it
-  gets: one sheep nearly always runs, a few hundred are a real problem.
-- **The dead march out of dark portals.** Reinforcements of the Iron Sepulcher no longer
-  appear out of thin air. A gate of soul fire tears open, the companies march out one after
-  another, and it closes behind the last of them. Large waves open several gates, and the
-  dragon flies out of a wider one. This goes for mission waves, waking barrows and recruits.
-
-### Changed
-
-- **Hold the Sepulcher Bridge has a new battlefield.** You defend a small Roman town with a
-  forum, porticoes, a temple, streets of houses, farms and olive groves, late in the evening.
-  Both ridges are larger, with level tops for more troops, two ramps each and a ballista
-  already on top.
-- **The Iron Dragon has ten times the health**, 11,000 instead of 1,100. Bring archers, and
-  hold them in place.
-- **Archers who hold their ground shoot 25% further than before.** Holding now adds 87.5% to
-  their range instead of 50%.
-- **The Iron Dragon has a new body.** It is a gaunt, long-necked beast with torn wings,
-  ribs that glow when it draws breath and a hide of its own, and it beats, glides, turns
-  its head and lands its fire like a heavy animal.
-- **Sheep and monkeys have new bodies.** Sheep wear thick wool instead of lumps. Monkeys
-  have bare faces, real hands that bend the right way, and new ways to sit, forage, groom,
-  look out, walk and run.
-
-### Fixed
-
-- Soldiers go round sheep, wolves and monkeys instead of walking through them, and
-  animals of a herd no longer stand inside one another. They ease apart, so a flock on
-  the run flows instead of shaking.
-- The wool that flies off a sheep looks like wool, and the stars over its head like stars.
-
-## [0.5.0] — 2026-12-27
+## [0.5.0] — 2026-12-28
 
 ### Added
 
@@ -73,6 +39,17 @@ may change in any release — see [Save compatibility](#save-compatibility).
   stables where horses stand ready. A horse gallops, jumps and rides men down, but a
   braced spear throws its rider. From the back of an elephant you shoot, and it tramples
   whoever stands in its way.
+- **Visit the Roman Senate and the palace on the Byrsa.** Both buildings now open
+  their doors to visitors.
+- **Meet the contributors.** Select a GitHub handle in the credits to see that
+  person's work on Standard of Iron.
+- **Sheep hit back, now and then.** A frightened sheep has a very small chance to put its
+  head down and butt whoever scared it, for 3 damage. The bigger the flock, the braver it
+  gets: one sheep nearly always runs, a few hundred are a real problem.
+- **The dead march out of dark portals.** Reinforcements of the Iron Sepulcher no longer
+  appear out of thin air. A gate of soul fire tears open, the companies march out one after
+  another, and it closes behind the last of them. Large waves open several gates, and the
+  dragon flies out of a wider one. This goes for mission waves, waking barrows and recruits.
 
 ### Changed
 
@@ -169,6 +146,20 @@ may change in any release — see [Save compatibility](#save-compatibility).
     - At Cannae a third way leads up to the camp, on the side of the battlefield.
 - **The middle camps of Amber Delta** have wood and a barracks to win as close by as
   their neighbours.
+- **Hold the Sepulcher Bridge has a new battlefield.** You defend a small Roman town with a
+  forum, porticoes, a temple, streets of houses, farms and olive groves, late in the evening.
+  Both ridges are larger, with level tops for more troops, two ramps each and a ballista
+  already on top.
+- **The Iron Dragon has ten times the health**, 11,000 instead of 1,100. Bring archers, and
+  hold them in place.
+- **Archers who hold their ground shoot 25% further than before.** Holding now adds 87.5% to
+  their range instead of 50%.
+- **The Iron Dragon has a new body.** It is a gaunt, long-necked beast with torn wings,
+  ribs that glow when it draws breath and a hide of its own, and it beats, glides, turns
+  its head and lands its fire like a heavy animal.
+- **Sheep and monkeys have new bodies.** Sheep wear thick wool instead of lumps. Monkeys
+  have bare faces, real hands that bend the right way, and new ways to sit, forage, groom,
+  look out, walk and run.
 
 ### Fixed
 
@@ -251,6 +242,36 @@ may change in any release — see [Save compatibility](#save-compatibility).
 - **A load remembers which battles your hastati are in.** They were promoted for battles
   the load had undone, and the battle they were in when you saved did not count.
 - Rafts carry war elephants.
+- The save list keeps the selected game in view as you move with the keyboard.
+- Buildings, terrain and units shimmer less when the camera moves.
+- Starting a mission directly could stall while the renderer drew another frame.
+  It now finishes the first frame and gives the mission time to start.
+- Soldiers go round sheep, wolves and monkeys instead of walking through them, and
+  animals of a herd no longer stand inside one another. They ease apart, so a flock on
+  the run flows instead of shaking.
+- The wool that flies off a sheep looks like wool, and the stars over its head like stars.
+
+### Contributors
+
+Thank you to everyone who worked on 0.5.0. Follow the links to see their changes on GitHub.
+
+- Adam Djellouli brought the [Iron Dragon](https://github.com/djeada/Standard-of-Iron/pull/1831),
+  [community mods](https://github.com/djeada/Standard-of-Iron/pull/1821) and
+  [dark portals](https://github.com/djeada/Standard-of-Iron/pull/1861) to the game.
+- Adnan Chougle illustrated [control groups](https://github.com/djeada/Standard-of-Iron/pull/1844)
+  and fixed [peak tracking for negative samples](https://github.com/djeada/Standard-of-Iron/pull/1846).
+- Ansh Chauhan fixed [map formatting for invalid numbers](https://github.com/djeada/Standard-of-Iron/pull/1836).
+- Blazze added a [CSV import example for translators](https://github.com/djeada/Standard-of-Iron/pull/1840).
+- Jay preserved [contributor links when refreshing the credits](https://github.com/djeada/Standard-of-Iron/pull/1857).
+- Kesh. taught the [typography checker to ignore comments](https://github.com/djeada/Standard-of-Iron/pull/1854).
+- Messing777 fixed [keyboard navigation in saved games](https://github.com/djeada/Standard-of-Iron/pull/1851),
+  [translation exports](https://github.com/djeada/Standard-of-Iron/pull/1852) and
+  [duplicate resource reports](https://github.com/djeada/Standard-of-Iron/pull/1855).
+- Nayan Joshi showed how to [apply one edit with the map tool](https://github.com/djeada/Standard-of-Iron/pull/1858).
+- Xeron1337 made the [navigation checker report missing documentation](https://github.com/djeada/Standard-of-Iron/pull/1856).
+
+[All 19 contributors and their commits](https://github.com/djeada/Standard-of-Iron/blob/v0.5.0/CONTRIBUTORS.md)
+· [All changes since 0.4.2](https://github.com/djeada/Standard-of-Iron/compare/v0.4.2...v0.5.0)
 
 ## [0.4.2] — 2026-12-23
 

@@ -39,13 +39,14 @@ constexpr Gait k_walk{.stride = 0.36F,
                       .sway = 0.022F,
                       .crouch = 0.016F,
                       .nod = 0.03F};
-// Hands land one after the other, then the feet swing past them.
+// The right hand lands once the chest has dropped within arm's reach,
+// just ahead of the left hand. The feet then swing past them.
 constexpr Gait k_bound{.stride = 0.46F,
                        .stance = 0.30F,
                        .lift = 0.105F,
                        .reach = 0.180F,
                        .flex = 1.10F,
-                       .footfall = {0.0F, 0.92F, 0.46F, 0.53F},
+                       .footfall = {0.0F, 0.94F, 0.46F, 0.53F},
                        .bob = -0.030F,
                        .rock = 0.066F,
                        .arch = 0.056F,

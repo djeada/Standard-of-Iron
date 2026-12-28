@@ -78,10 +78,10 @@ void main() {
       vec2(v_place.x * 3.1 + u_seed * 7.0, v_place.y * 2.4 - u_time * 1.7));
   float tears =
       soi_fbm_23e5ab(vec2(v_place.x * 7.0 - u_seed, v_place.y * 5.5 - u_time * 2.9));
-  float pane = smoothstep(2.95, 2.45, v_place.y);
+  float pane = 1.0 - smoothstep(2.45, 2.95, v_place.y);
   float reach = 0.03 + 0.66 * licks * licks + 0.18 * tears * tears;
-  float flame =
-      smoothstep(reach, reach * 0.15, edge) * smoothstep(-0.09, 0.0, edge) * pane;
+  float flame = (1.0 - smoothstep(reach * 0.15, reach, edge)) *
+                smoothstep(-0.09, 0.0, edge) * pane;
   float heat =
       clamp(0.74 - 0.62 * max(edge, 0.0) / reach + 0.55 * (tears - 0.5), 0.16, 0.92);
   // A gate that is only a slit burns white.
@@ -92,7 +92,7 @@ void main() {
 
   // The air round it glows.
   float air = exp(-3.4 * max(edge, 0.0)) * (1.0 - body) *
-              smoothstep(1.75, 1.0, abs(v_place.x)) * pane;
+              (1.0 - smoothstep(1.0, 1.75, abs(v_place.x))) * pane;
   color += vec3(0.030, 0.130, 0.480) * air * (0.75 + 0.5 * licks);
 
   // It has no straight sill: the ground mist eats into the foot of it.

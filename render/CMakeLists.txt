@@ -81,6 +81,16 @@ target_link_libraries(
 # game/CMakeLists.txt.
 add_library(soi_render_gl ALIAS render_gl)
 
+# The first dragon draw samples the skin field for four mesh resolutions.
+# Inline its vector arithmetic in Debug, as for the other mesh bakers. The
+# precompiled header uses different optimization flags from this one file.
+if(CMAKE_BUILD_TYPE STREQUAL "Debug" AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT MSVC)
+    set_source_files_properties(
+        creature/organic_skin.cpp
+        PROPERTIES COMPILE_OPTIONS "-O2;-finline" SKIP_PRECOMPILE_HEADERS ON
+    )
+endif()
+
 # Bake recipes: how a species' animation assets are produced from its source
 # asset. Deliberately a separate library so the game executable never links the
 # source-clip samplers or the bake clip tables — drawing a creature must not

@@ -284,7 +284,8 @@ TEST(RtsActionModel, HoldQuotesTheBonusesThatMakeItWorthPressing) {
   const auto detail = App::Core::get_action_states(context)[QStringLiteral("hold")]
                           .toMap()[QStringLiteral("detail")]
                           .toMap();
-  EXPECT_EQ(detail[QStringLiteral("archerRangeBonusPercent")].toInt(), 50);
+  // The order book rounds the 87.5% increase to a whole percent.
+  EXPECT_EQ(detail[QStringLiteral("archerRangeBonusPercent")].toInt(), 88);
   EXPECT_EQ(detail[QStringLiteral("spearmanRangeBonusPercent")].toInt(), 100);
   EXPECT_EQ(detail[QStringLiteral("damageBonusPercent")].toInt(), 50);
   EXPECT_EQ(detail[QStringLiteral("healthBonusPercent")].toInt(), 20);

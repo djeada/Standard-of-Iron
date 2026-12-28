@@ -36,22 +36,40 @@ class ContributorTests(unittest.TestCase):
             '2026-01-01\0Renée | "R"\0person@example.org\0<private@example.org>\n'
         )
         self.assertEqual(
-            people(credits.roster(dates)), [{"name": 'Renée | "R"', "login": ""}]
+            people(credits.roster(dates)),
+            [{"name": 'Renée | "R"', "login": "", "workUrl": ""}],
         )
         doc = credits.document(dates, {})
         self.assertIn("Renée &#124;", doc)
         self.assertNotIn("example.org", doc)
 
+    def test_work_links_use_the_verified_handle_even_when_it_is_a_coauthor(self):
+        history = "\0".join(["2026-12-28", "Kesh.", "4onv <a@example.org>"])
+        dates = credits.collect(history)
+        url = "https://github.com/djeada/Standard-of-Iron/commits/main/?author=4onv"
+        self.assertEqual(
+            people(credits.roster(dates)),
+            [{"name": "Kesh.", "login": "4onv", "workUrl": url}],
+        )
+        self.assertIn(f"[1]({url})", credits.document(dates, {}))
+
     def test_tools_are_documented_separately_and_excluded_from_the_game(self):
         dates = credits.collect(
-            "2026-02-01\0Éder\0Copilot\0copilot-swe-agent[bot]\0Claude Opus 5\0ci[bot]\n"
+            "2026-02-01\0Éder\0Copilot\0copilot-swe-agent[bot]\0Claude Opus 5\0ci[bot]\0OpenCode\n"
         )
         self.assertEqual(
-            people(credits.roster(dates)), [{"name": "Éder", "login": "Esderin"}]
+            people(credits.roster(dates)),
+            [
+                {
+                    "name": "Éder",
+                    "login": "Esderin",
+                    "workUrl": credits.work_url("Esderin"),
+                }
+            ],
         )
         self.assertEqual(dates["GitHub Copilot"], ["2026-02-01"])
         people_doc, tools_doc = credits.document(dates, {}).split("## Tools")
-        for tool in ("GitHub Copilot", "Claude", "ci[bot]"):
+        for tool in ("GitHub Copilot", "Claude", "ci[bot]", "OpenCode"):
             self.assertNotIn(tool, people_doc)
             self.assertIn(tool, tools_doc)
 

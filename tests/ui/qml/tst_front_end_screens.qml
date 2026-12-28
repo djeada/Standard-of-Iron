@@ -264,10 +264,12 @@ TestCase {
             verify(name !== null && name.visible && !name.truncated);
             compare(name.text, Credits.people[i].name);
             compare(name.textFormat, Text.PlainText);
-            if (Credits.people[i].login && Credits.people[i].login !== name.text) {
+            if (Credits.people[i].login) {
                 var login = findChild(host, "contributorLogin" + i);
                 verify(login.visible && !login.truncated);
                 compare(login.text, "@" + Credits.people[i].login);
+                compare(login.workUrl, "https://github.com/djeada/Standard-of-Iron/commits/main/?author=" + Credits.people[i].login);
+                verify(login.activeFocusOnTab);
             }
         }
         screen.show_page(0);

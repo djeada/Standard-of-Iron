@@ -72,12 +72,13 @@ TestCase {
 
     function test_hold_states_what_digging_in_is_worth() {
         var details = book.command_details(entry_for("hold"), state_with({
-                    "archerRangeBonusPercent": 50,
+                    "archerRangeBonusPercent": 88,
                     "spearmanRangeBonusPercent": 100,
                     "damageBonusPercent": 50,
                     "healthBonusPercent": 20
                 }));
         var dugIn = text_of(details, "Dug in");
+        verify(dugIn.indexOf("88%") >= 0);
         verify(dugIn.indexOf("50%") >= 0);
         verify(dugIn.indexOf("100%") >= 0);
         verify(dugIn.indexOf("20%") >= 0);

@@ -172,6 +172,8 @@ void GLView::notify_renderer_ready() {
   m_renderer_ready = true;
   qInfo() << "GLView: gameplay renderer produced its first frame";
   emit renderer_ready();
+  // Synchronize again once direct launch handlers have had the chance to load.
+  update();
 }
 
 namespace {
@@ -179,9 +181,12 @@ namespace {
 struct FrameGate {
   GameEngine* engine = nullptr;
 
-  ~FrameGate() {
+  ~FrameGate() { finish(); }
+
+  void finish() {
     if (engine != nullptr) {
       engine->end_render_frame();
+      engine = nullptr;
     }
   }
 };
@@ -257,7 +262,8 @@ GLView::GLRenderer::~GLRenderer() {
 }
 
 void GLView::GLRenderer::render() {
-  if (m_engine == nullptr || m_engine->renderer_has_failed()) {
+  if (m_startup == Startup::WaitingForView || m_engine == nullptr ||
+      m_engine->renderer_has_failed()) {
     return;
   }
 
@@ -320,7 +326,18 @@ void GLView::GLRenderer::render() {
       }
       return;
     }
-    const FrameGate frame_gate{m_engine};
+    FrameGate frame_gate{m_engine};
+    auto report_ready = [this, &frame_gate]() {
+      if (m_startup == Startup::FirstFrame && m_view != nullptr) {
+        // A direct launch freezes the world on the GUI thread. Drop our frame
+        // before posting readiness and keep the next frame out until the view
+        // has handled it, even if Qt already queued another repaint.
+        frame_gate.finish();
+        m_startup = Startup::WaitingForView;
+        QMetaObject::invokeMethod(
+            m_view, "notify_renderer_ready", Qt::QueuedConnection);
+      }
+    };
 
     m_engine->ensure_initialized();
     if (!m_engine->renderer_initialized()) {
@@ -332,16 +349,8 @@ void GLView::GLRenderer::render() {
       m_engine->start_simulation_thread();
     }
     if (!m_item_visible) {
-
-      if (!m_ready_reported && m_view != nullptr) {
-        m_ready_reported = true;
-        QMetaObject::invokeMethod(
-            m_view, "notify_renderer_ready", Qt::QueuedConnection);
-      }
+      report_ready();
       return;
-    }
-    if (m_film_fps <= 0 && !m_engine->simulation_thread_running()) {
-      m_engine->start_simulation_thread();
     }
 
     auto const frame_work_start = std::chrono::steady_clock::now();
@@ -418,11 +427,7 @@ void GLView::GLRenderer::render() {
       }
     }
 
-    if (!m_ready_reported && m_view != nullptr) {
-      m_ready_reported = true;
-      QMetaObject::invokeMethod(m_view, "notify_renderer_ready", Qt::QueuedConnection);
-    }
-
+    report_ready();
   } catch (const std::exception& e) {
     qCritical() << "GLRenderer::render() exception:" << e.what();
     m_engine->report_renderer_failure(
@@ -434,7 +439,7 @@ void GLView::GLRenderer::render() {
     return;
   }
 
-  if (m_item_visible) {
+  if (m_item_visible && m_startup == Startup::Ready) {
     update();
   }
 }
@@ -1033,6 +1038,9 @@ void GLView::GLRenderer::synchronize(QQuickFramebufferObject* item) {
   auto* view = dynamic_cast<GLView*>(item);
   m_engine = qobject_cast<GameEngine*>(view->engine());
   m_item_visible = view->isVisible();
+  if (view->is_renderer_ready()) {
+    m_startup = Startup::Ready;
+  }
   const bool cadence_exempt = m_benchmark_seconds > 0.0 || m_film_fps > 0;
   m_cadence.set_window_active(
       cadence_exempt || (view->window() != nullptr && view->window()->isActive()));

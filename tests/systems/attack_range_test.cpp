@@ -117,10 +117,13 @@ TEST_F(AttackRangeTest, HoldModeGrowsTheArcherRangeLikeCombatDoes) {
   auto* hold = archer->add_component<HoldModeComponent>();
   hold->active = true;
 
+  constexpr float k_hold_multiplier = 1.875F;
   EXPECT_FLOAT_EQ(hold_mode_range_multiplier(*archer, Game::Units::SpawnType::Archer),
-                  1.5F);
-  EXPECT_FLOAT_EQ(resolve_attack_range(*archer).max_range, 11.25F);
-  EXPECT_FLOAT_EQ(rings_for({archer->get_id()}).front().max_radius, 11.25F);
+                  k_hold_multiplier);
+  EXPECT_FLOAT_EQ(resolve_attack_range(*archer).max_range, 7.5F * k_hold_multiplier);
+  const auto rings = rings_for({archer->get_id()});
+  ASSERT_EQ(rings.size(), 1U);
+  EXPECT_FLOAT_EQ(rings.front().max_radius, 7.5F * k_hold_multiplier);
 }
 
 TEST_F(AttackRangeTest, OnlyRangedLocalUnitsGetRings) {
