@@ -542,8 +542,11 @@ void Backend::upload_frame_uniform_buffers(const QMatrix4x4& view_proj,
     const auto& submitted_lights = queue.local_lights();
     candidates.insert(
         candidates.end(), submitted_lights.begin(), submitted_lights.end());
-    const auto selected =
-        m_local_light_fader.update(candidates, cam.get_position(), m_animation_time);
+    const auto budget = m_shader_tier == Render::ShaderTier::Low
+                            ? Render::k_low_local_lights
+                            : Render::k_max_local_lights;
+    const auto selected = m_local_light_fader.update(
+        candidates, cam.get_position(), m_animation_time, budget);
     const auto packed = Render::pack_local_lights_std140(selected);
     glBindBuffer(GL_UNIFORM_BUFFER, m_local_lighting_ubo.id());
     glBufferSubData(GL_UNIFORM_BUFFER,
