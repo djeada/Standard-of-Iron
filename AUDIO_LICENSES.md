@@ -16,6 +16,7 @@ The blocks were written from the record that produced each file:
 | Recorded beds                            | `BEDS` in `tools/audio_field/sources.py` (`build_beds.py --list`)                              |
 | Sliced one-shots                         | `TAKES` in `tools/audio_field/oneshots.py` (`build_oneshots.py --list`)                        |
 | Composed battle cues                     | `CUES` in `tools/audio_field/battle.py` (`build_battle.py --list`)                             |
+| Commander bow draw and full draw         | OpenAI Sound renders described in `THIRD_PARTY_LICENSES.md`                                    |
 | ElevenLabs cues                          | `PLAN`, or `UNNAMED_IMPORTS` for imports older than it, in `tools/audio_import/import_cues.py` |
 | ElevenLabs music                         | `BATCHES` in `tools/audio_import/import_music.py`                                              |
 | Wolf howls and growls, death cry, voices | `THIRD_PARTY_LICENSES.md`; no recipe for these exists in the tree                              |
@@ -51,7 +52,7 @@ The ElevenLabs renders were generated under a licence held by the project author
 
 | Licence | Files |
 | --- | ---: |
-| CC0 1.0 | 139 |
+| CC0 1.0 | 137 |
 | Own work (MIT) | 72 |
 | ElevenLabs licence held by the project author; commercial use permitted | 71 |
 | CC Public Domain Mark 1.0 | 22 |
@@ -62,6 +63,7 @@ The ElevenLabs renders were generated under a licence held by the project author
 | Public Domain Mark 1.0 + CC0 1.0 | 4 |
 | CC BY 2.5 (attribution required) | 2 |
 | CC0 1.0 / CC Public Domain Mark 1.0 | 2 |
+| MIT (project licence) | 2 |
 | CC Public Domain Mark 1.0 / CC0 1.0 | 1 |
 | CC0 1.0 + Public Domain Mark 1.0 | 1 |
 | Public Domain Mark 1.0 + Public domain | 1 |
@@ -247,8 +249,8 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `blade_clash_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings'; retoned by `tools/audio_field/soften_hits.py` | CC0 1.0 |
 | `blade_clash_03.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings'; retoned by `tools/audio_field/soften_hits.py` | CC0 1.0 |
 | `blade_clash_04.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings'; retoned by `tools/audio_field/soften_hits.py` | CC0 1.0 |
-| `bow_draw_creak.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC WOOD, 'CU_Floorboard, Creak' | CC0 1.0 |
-| `bow_full_draw_seat.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC METAL, 'CU_Bolt, Drop'; TDC WOOD, 'CU_Floorboard, Creak' | CC0 1.0 |
+| `bow_draw_creak.ogg` | Leather and cord stretching, generated with OpenAI Sound for this project, layered and filtered for a 450 ms draw | MIT (project licence) |
+| `bow_full_draw_seat.ogg` | Soft leather contact, generated with OpenAI Sound for this project, pitched down and trimmed to 102 ms | MIT (project licence) |
 | `bow_hold_strain.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC WOOD, 'CU_Ship, Creaking, Sound Design' | CC0 1.0 |
 | `bow_release_single.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC SWOOSHES, 'CU_Stick, Small, Swishes, X4'; TDC METAL, 'CU_Bolt, Drop' | CC0 1.0 |
 | `carthage_prepare_battle.ogg` | Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis | CC0 1.0 / Own work (MIT) |

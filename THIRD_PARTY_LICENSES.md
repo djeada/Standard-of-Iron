@@ -121,10 +121,8 @@ Covers the interface and state cues only. The order and build cues that used to
 be synthesised here are composed from CC0 recordings now, and are listed under
 the composed battle cues below. See `tools/audio_synth/README.md`.
 
-Nothing under `sfx/combat/` is synthesised any more. The twenty-one cues that
-were — the shield and guard set, the commander's bow, the movement cues, the
-siege pair and the charge — are now cut from CC0 recordings like the rest of
-the combat audio, and are listed under the composed battle cues below.
+The former synthesised combat cues are listed under composed battle cues
+and generated cues below.
 
 ### Wildlife effects (`assets/audio/sfx/wildlife/`)
 
@@ -319,6 +317,12 @@ re-bake at any other rate, or in stereo, needs those masters back.
 
 ### Generated cues (`assets/audio/sfx/`, `source: generated`)
 
+The commander's `bow_draw_creak.ogg` and `bow_full_draw_seat.ogg` use sound
+effects generated with OpenAI Sound for this project in December 2026.
+The draw layers filtered leather and cord under tension. A separate, pitched-down
+leather tap marks full draw. Both edits ship under the project’s MIT licence.
+The field builder skips these files by default and retains the old CC0 recipes.
+
 Forty-four one-shots were generated in August and September 2026 with **ElevenLabs**, under a licence
 held by the project author that permits commercial use, replacing the synthesised cues that measured as oscillators rather
 than recordings (spectral flatness 0.024 against 0.336 for the recorded material, and almost
@@ -389,7 +393,7 @@ what shaping — and `tools/audio_field/build_battle.py` renders it.
 | `charge_roar`, `vanguard_rush`                                                                                                                                                                                       | CROWDS, the same applause recording high-passed off its claps, over FOOTSTEPS, `FEETHmn-…Running, Rocky Road` ranked at incommensurate offsets so a shout has a column behind it                                                                                                                                                                                                                                 |
 | `siege_launch`                                                                                                                                                                                                       | WOOD, `WOODFric-…Ship, Creaking` and `WOODBrk-…Stick, Small, Breaks`; SWOOSHES, `SWSH-…Rope, Twirling` for the arm                                                                                                                                                                                                                                                                                               |
 | `shield_bash`, `shield_block`, `guard_break`, `guard_raise`, `perfect_guard`                                                                                                                                         | METAL, `METLImpt-…Metal, Clang 01` and `…Clang, Thin 01`; CLOTH, `CLOTHImpt-…Glove Slap` and `…Swish, Impact, Fight`; WOOD, `WOODBrk-…Stick, Small, Breaks` for the guard failing; FIGHT, `FGHTImpt-…Boxing Glove Hits`                                                                                                                                                                                          |
-| the four `bow_` cues                                                                                                                                                                                                 | WOOD, `WOODFric-…Floorboard, Creak` and `…Ship, Creaking` for a limb under load; SWOOSHES, `SWSH-…Stick, Small, Swishes`; METAL, `METLImpt-…Bolt, Drop` for the nock                                                                                                                                                                                                                                             |
+| `bow_hold_strain`, `bow_release_single`                                                                                                                                                                              | WOOD, `WOODFric-…Ship, Creaking` for sustained strain, SWOOSHES, `SWSH-…Stick, Small, Swishes` and METAL, `METLImpt-…Bolt, Drop` for release                                                                                                                                                                                                                                                                     |
 | `dodge_roll`, `jump_effort`, `land_thud`                                                                                                                                                                             | CLOTH, `CLOTHImpt-…Swish, Impact, Fight`; FIGHT, `FGHTBf-…Bodyfall, On Grass`; FOOTSTEPS, `FEETHmn-…Running, Rocky Road`                                                                                                                                                                                                                                                                                         |
 | the order and build acknowledgements (`orders/move_kit_shuffle`, `run_kit_rattle`, `formation_pole_shift`, `gate_bolt_slide`, `rally_banner_peg`; `build/placement_begin`, `unit_queued`, `gate_open`, `gate_close`) | CHAINS, `CHAINMvmt-…Chains, Rattling, Rustling` for mail; FOOTSTEPS, `FEETHmn-…Footsteps, Rocky Surface`; HUMAN, `HMNBrth-…Panting, Fast`; CLOTH, `CLOTHFlp-…Flag, Large, Flapping`; DOORS, `DOORHdwr-…Door Lock`, `DOORCreak-…Two, Long`, `DOORWood-…Shed, Open, Close`; METAL, `METLImpt-…Stake, Hammer, Hit, Tent`; WOOD, `WOODImpt-…Board Drop 03`; PAPER, `PAPRImpt-…Paper, Punch, Rip` and `PAPRRip-…Card` |
 | `second_wind`, `heal_bind_wound`, `lock_on_tick`, `ability_refused`                                                                                                                                                  | CLOTH, `CLOTHRip-…Baseball Mitt, Velcro, Slow` for linen being bound; METAL, `METLImpt-…Small, Tin, Drop` and `…Metal, Clang, Dull, Quiet`                                                                                                                                                                                                                                                                       |
@@ -440,10 +444,10 @@ the file is the design decision (see `docs/AUDIO_SYSTEM.md`). Each
 replacement is therefore matched to the RMS of the file it replaces, so the mix
 is unchanged.
 
-Every track under `assets/audio/sfx/` now carries a `source` tag in the
-manifest — `synth` for the 28 synthesised cues, `generated` for the 44
-ElevenLabs renders, `field` for the 70 cut or composed from recordings — so "where did this sound come from" is answerable
-without reading this file.
+The manifest records a `source` tag for each effect under `assets/audio/sfx/`.
+It uses `synth` for synthesised cues, `generated` for ElevenLabs and OpenAI
+renders, `field` for cues cut or composed from recordings and `recorded` for
+imports supplied by the project owner.
 
 ### Where the audio actually ships
 
