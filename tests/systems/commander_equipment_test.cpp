@@ -696,6 +696,9 @@ TEST_F(CommanderMarketTest, CivicLotsAndLandmarksSellNothing) {
                           "dock",
                           "stable",
                           "curia_julia",
+                          "pantheon",
+                          "trajan_column",
+                          "triumphal_arch",
                           "byrsa_palace",
                           "colosseum",
                           "colosseum_turn_left"}) {

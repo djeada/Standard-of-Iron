@@ -34,6 +34,9 @@ struct AmbientPerson {
   bool priest{false};
   // The player deals with him, so he is there at every quality.
   bool serves{false};
+  // Every point lies on a built floor or tier. A sidestep or a terrain
+  // adjustment could put this person through the masonry.
+  bool on_structure{false};
 };
 
 struct WalkSurface {

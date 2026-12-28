@@ -151,8 +151,9 @@ void meet_house(const BuildingFootprint& lot,
   }
   // Under an arcade he has its floor, and the shops behind it for a wall.
   float const level = reach - foundation;
-  if (is_under_building_roof(lot, x, z, level)) {
-    met.ceiling = std::min(met.ceiling, foundation + roof.arcade_ceiling);
+  float const ceiling = building_ceiling_at_level(lot, x, z, level);
+  if (ceiling > 0.0F) {
+    met.ceiling = std::min(met.ceiling, foundation + ceiling);
   }
   if (roof.dock && reach < foundation + roof.eave) {
     auto const local = body.into_body(x - lot.center_x, z - lot.center_z);
@@ -280,7 +281,7 @@ auto under_roof(float x, float z, float feet) -> bool {
   // Shops in a row share one walk. The seam between two lots is under it too.
   Pathfinding::building_collisions().for_each_blocker_near(
       x, z, k_lot_seam, [&](const BuildingFootprint& lot) {
-        if (lot.roof.arcade <= 0.0F ||
+        if (!lot.roof.has_walk() ||
             body_box_of(lot).overlap_depth(x, z, k_lot_seam) < 0.0F) {
           return;
         }

@@ -43,6 +43,7 @@
         "game/systems/harvest_yields",
         "game/units/spawn_type",
         "game/units/building_body",
+        "game/units/landmark_walk",
         "game/units/iron_dragon_geometry",
         "game/units/rigid_body",
         "game/units/combat_role",

@@ -218,12 +218,26 @@ void Pathfinding::apply_building_cells(
   }
 
   auto const range = building_cell_ranges(building).padded;
+  bool const arch = building.roof.hall == Game::Units::LandmarkWalk::Hall::Arch;
   int const from_x = std::max({range.min_x, min_x, 0});
   int const to_x = std::min({range.max_x, max_x, m_width - 1});
   int const from_z = std::max({range.min_z, min_z, 0});
   int const to_z = std::min({range.max_z, max_z, m_height - 1});
   for (int grid_z = from_z; grid_z <= to_z; ++grid_z) {
     for (int grid_x = from_x; grid_x <= to_x; ++grid_x) {
+      if (arch) {
+        // Preserve the street and any other blockers already in the opening.
+        auto const body = body_box_of(building);
+        auto const local =
+            body.local({.x = static_cast<float>(grid_x) + m_grid_offset_x,
+                        .z = static_cast<float>(grid_z) + m_grid_offset_z});
+        float const half_cell =
+            (std::abs(body.cosine) + std::abs(body.sine)) * grid_cell_size() * 0.5F;
+        if (std::abs(local.x) + half_cell <=
+            Game::Units::LandmarkWalk::Arch::k_half_opening) {
+          continue;
+        }
+      }
       m_navigation_grid.set(grid_x, grid_z, CellValue::Blocked);
     }
   }

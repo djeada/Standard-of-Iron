@@ -207,7 +207,7 @@ auto walk_route(const std::array<QVector3D, k_max_route>& points,
 }
 
 // What a man in the street does about the general and his sword.
-void react(Pose& pose, const StreetMood& mood, bool walking) {
+void react(Pose& pose, const StreetMood& mood, bool walking, bool on_structure) {
   if (!mood.general().has_value()) {
     return;
   }
@@ -222,7 +222,9 @@ void react(Pose& pose, const StreetMood& mood, bool walking) {
     pose.blend_phase = 0.35F;
     pose.blend_weight = duck;
   }
-  pose.position += mood.step_aside(pose.position);
+  if (!on_structure) {
+    pose.position += mood.step_aside(pose.position);
+  }
 }
 
 auto owner_of(const DrawContext& ctx) -> int {
@@ -286,9 +288,11 @@ void submit_ambient_people(const DrawContext& ctx,
     return;
   }
 
-  const auto comes_out = [everyone =
-                              activity->actors_allowed](const AmbientPerson& who) {
-    return everyone || who.serves;
+  const auto state = resolve_building_state(ctx);
+  const auto comes_out = [everyone = activity->actors_allowed,
+                          state](const AmbientPerson& who) {
+    return (everyone || who.serves) &&
+           (!who.on_structure || state == BuildingState::Normal);
   };
   const auto present = std::ranges::count_if(people, comes_out);
   if (present == 0) {
@@ -296,7 +300,7 @@ void submit_ambient_people(const DrawContext& ctx,
   }
 
   float fallen_for = -1.0F;
-  if (resolve_building_state(ctx) == BuildingState::Destroyed) {
+  if (state == BuildingState::Destroyed) {
     fallen_for = building_state_transition_age(
         static_cast<std::uint32_t>(ctx.entity->get_id()), ctx.animation_time);
     if (fallen_for < 0.0F || fallen_for > k_fall_stagger_seconds +
@@ -427,7 +431,7 @@ void submit_ambient_people(const DrawContext& ctx,
     }
 
     if (down_for < 0.0F) {
-      react(pose, activity->mood, walks && !pose.dwelling);
+      react(pose, activity->mood, walks && !pose.dwelling, person.on_structure);
     }
 
     float body_sink = 0.0F;
@@ -454,10 +458,10 @@ void submit_ambient_people(const DrawContext& ctx,
     }
     // A raised deck is part of the building; the authored lift of a route
     // point off any deck is kept, measured from the ground beneath it.
-    const float lift = surfaces.empty() ? local.y() : deck;
+    const float lift = person.on_structure || surfaces.empty() ? local.y() : deck;
     const QVector3D on_plane = ctx.model.map(QVector3D(local.x(), 0.0F, local.z()));
     const float base =
-        deck > 0.0F
+        person.on_structure || deck > 0.0F
             ? on_plane.y()
             : ambient_ground_height(ctx.world_view.terrain(), footing, local, on_plane);
     const QVector3D lifted =

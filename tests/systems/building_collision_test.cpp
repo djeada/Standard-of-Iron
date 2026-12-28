@@ -152,6 +152,27 @@ TEST_F(BuildingCollisionRegistryTest, MultipleBuildings) {
   EXPECT_FALSE(registry.is_circle_overlapping_building(5.0F, 0.0F, 0.5F));
 }
 
+TEST_F(BuildingCollisionRegistryTest, TheViaSacraStaysOpenBetweenThePiers) {
+  Engine::Core::BuildingComponent lot;
+  lot.original_nation_id = NationID::RomanRepublic;
+  lot.visual_style = "triumphal_arch";
+  auto& registry = BuildingCollisionRegistry::instance();
+  registry.register_building(1, "marketplace", 0.0F, 0.0F, 1, 57.0F, &lot);
+  auto const body = body_box_of(*registry.find_building(1));
+  auto* pathfinder = NavGrid::get_pathfinder();
+  pathfinder->update_navigation_grid();
+  auto const open = [&](float x, float z) {
+    auto const point = body.world({.x = x, .z = z});
+    auto const cell = NavGrid::world_to_grid(point.x, point.z);
+    return pathfinder->is_walkable(cell.x, cell.y);
+  };
+  for (int step = -7; step <= 7; ++step) {
+    EXPECT_TRUE(open(0.0F, static_cast<float>(step)));
+  }
+  EXPECT_FALSE(open(-3.6F, 0.0F));
+  EXPECT_FALSE(open(3.6F, 0.0F));
+}
+
 TEST_F(BuildingCollisionRegistryTest, GridPaddingAccountsForUnitRadius) {
   auto& registry = BuildingCollisionRegistry::instance();
 

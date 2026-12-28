@@ -14839,6 +14839,30 @@ Build time: %3s</source>
         <source>Admiralty · Cothon</source>
         <translation>دار قيادة الأسطول · الكوثون</translation>
     </message>
+    <message>
+        <source>Pantheon</source>
+        <translation>البانثيون</translation>
+    </message>
+    <message>
+        <source>Arch of Titus</source>
+        <translation>قوس تيتوس</translation>
+    </message>
+    <message>
+        <source>Macellum</source>
+        <translation>سوق الماسيلوم</translation>
+    </message>
+    <message>
+        <source>Baths of Trajan</source>
+        <translation>حمامات تراجان</translation>
+    </message>
+    <message>
+        <source>Cothon shipyards</source>
+        <translation>أحواض بناء السفن في الكوثون</translation>
+    </message>
+    <message>
+        <source>Gate of Tunis</source>
+        <translation>باب تونس</translation>
+    </message>
 </context>
 <context>
     <name>RpgEquipmentPanel</name>

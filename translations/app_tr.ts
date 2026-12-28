@@ -14824,6 +14824,30 @@ Bedel: %2
         <source>Admiralty · Cothon</source>
         <translation>Donanma Komutanlığı · Kothon</translation>
     </message>
+    <message>
+        <source>Pantheon</source>
+        <translation>Panteon</translation>
+    </message>
+    <message>
+        <source>Arch of Titus</source>
+        <translation>Titus Kemeri</translation>
+    </message>
+    <message>
+        <source>Macellum</source>
+        <translation>Macellum</translation>
+    </message>
+    <message>
+        <source>Baths of Trajan</source>
+        <translation>Traianus Hamamları</translation>
+    </message>
+    <message>
+        <source>Cothon shipyards</source>
+        <translation>Kothon tersaneleri</translation>
+    </message>
+    <message>
+        <source>Gate of Tunis</source>
+        <translation>Tunus Kapısı</translation>
+    </message>
 </context>
 <context>
     <name>RpgEquipmentPanel</name>

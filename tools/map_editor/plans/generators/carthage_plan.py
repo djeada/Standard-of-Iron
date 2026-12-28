@@ -820,7 +820,7 @@ t.troops(
     "stair_guard", "spearman", BX + 60, BZ + 19, count=2, facing=0, cols=2, spacing=6
 )
 t.troops(
-    "eshmun_priests", "healer", BX - 12, BZ - 7, count=2, facing=90, cols=2, spacing=6
+    "eshmun_priests", "healer", BX - 12, BZ - 3, count=2, facing=90, cols=2, spacing=6
 )
 t.troops("isthmus_swords", "swordsman", W + 50, 30, count=8, facing=270, cols=4)
 t.troops(
@@ -1001,7 +1001,14 @@ p.ops[:] = [
     for op in p.ops
     if op.get("json", {}).get("id")
     not in {"byrsa_precinct_n_1", "byrsa_precinct_n_2", "byrsa_precinct_n_3"}
+    and not (
+        op.get("json", {}).get("type") == "plant"
+        and abs(op["json"]["x"] - (BX - 5.5)) < 8.6
+        and abs(op["json"]["z"] - (BZ - 14.05)) < 6.7
+    )
 ]
+# Leave room between the east tower and the statue at the mouth of the lane.
+p.amend(lambda e: (e.get("x"), e.get("z")) == (-66.8, 19.6), x=-66.3)
 p.structure("byrsa_palace", "marketplace", BX - 5.5, BZ - 14.05, style="byrsa_palace")
 p.ambience_zone(
     "ambient.temple_precinct",
@@ -1036,6 +1043,162 @@ p.stables(
     ("tunis_stable", -242.45, 112.3, 5.1),
     ("utica_stable", -243.62, -92.81, 166),
 )
+
+# Keep the palace stair and the bridge clear between the groups at work.
+p.folk(
+    "byrsa_petitioners",
+    "civilian",
+    [
+        (-86, 26),
+        (-84, 25),
+        (-80.8, 25),
+        (-80, 26.5),
+        (-72, 25),
+        (-70.8, 25.9),
+        (-68, 31),
+        (-65, 31),
+        (-62, 32),
+        (-60, 28),
+        (-58, 27),
+        (-55, 29),
+    ],
+    radius=5,
+)
+p.folk(
+    "eshmun_visitors",
+    "civilian",
+    [(-91, 28), (-90, 30), (-89, 32), (-89, 35), (-87, 36), (-86, 33)],
+    radius=5,
+)
+p.folk(
+    "admiralty_sailors",
+    "civilian",
+    [
+        (93.8, 194),
+        (94.2, 196),
+        (96, 198),
+        (97, 202),
+        (100, 205),
+        (103, 206),
+        (108, 205),
+        (110, 207),
+        (115, 203),
+        (116, 201),
+        (116, 194),
+        (114, 191),
+        (112, 188),
+        (108, 186),
+    ],
+    radius=7,
+)
+p.folk(
+    "cothon_shipwrights",
+    "civilian",
+    [
+        (64, 199),
+        (64, 203),
+        (65, 207),
+        (67, 214),
+        (69, 216),
+        (74, 223),
+        (76, 226),
+        (96, 236),
+        (99, 237),
+        (106, 238),
+        (111, 237),
+        (116, 236),
+        (124, 233),
+        (128, 231),
+        (132, 228),
+        (137, 223),
+        (139, 221),
+    ],
+    radius=7,
+)
+p.folk(
+    "salt_quay_workers",
+    "civilian",
+    [
+        (158, 225),
+        (161, 225),
+        (164.2, 224.5),
+        (169, 225),
+        (174, 225),
+        (177.2, 224.5),
+        (181, 225),
+        (184, 226),
+        (189, 225),
+        (195, 225),
+    ],
+    radius=7,
+)
+p.folk(
+    "tophet_visitors",
+    "civilian",
+    [(38, 281), (40, 282), (43, 283), (49, 281), (51, 282), (54.1, 279.2)],
+    radius=5,
+)
+p.folk(
+    "tunis_caravan",
+    "civilian",
+    [
+        (-238, 116.2),
+        (-236.1, 116.2),
+        (-234.4, 115.9),
+        (-231, 108.2),
+        (-229, 108),
+        (-227, 107.9),
+    ],
+    radius=7,
+)
+p.folk(
+    "megara_travellers",
+    "civilian",
+    [
+        (-148, -109),
+        (-146, -109),
+        (-144.5, -109.3),
+        (-141.8, -109.5),
+        (-139.8, -109.5),
+        (-137, -109),
+    ],
+    radius=6,
+)
+p.folk(
+    "gardens_travellers",
+    "civilian",
+    [
+        (1.1, -127.8),
+        (-0.8, -130),
+        (-3.6, -129.4),
+        (-6.2, -129.1),
+        (-9, -131),
+        (-10.8, -131.5),
+    ],
+    radius=6,
+)
+
+p.ambience_zone(
+    "ambient.quay_work",
+    zone_id="cothon_shipyards",
+    x=106,
+    z=236,
+    radius=23,
+    fade=9,
+    night_bed="ambient.mediterranean_harbor",
+)
+p.ambience_zone(
+    "ambient.mediterranean_city_market",
+    zone_id="tunis_caravan",
+    x=-239,
+    z=112,
+    radius=14,
+    fade=6,
+    night_bed="ambient.city_street_night",
+)
+
+for x, z, radius in ((170, 221, 22), (49, 277, 19), (-97, -151, 18)):
+    p.add("wildlife", species="birds", x=x, z=z, radius=radius)
 
 n = p.write("tools/map_editor/plans/carthage.ops.json")
 json.dump(

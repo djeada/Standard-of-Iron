@@ -6,6 +6,7 @@
 #include <set>
 #include <vector>
 
+#include "game/core/component_commander.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/world.h"
 #include "render/creature/archetype_registry.h"
@@ -351,6 +352,34 @@ TEST_F(HomeActivityTest, AShopkeeperStandsAtHisCounterAtEveryQuality) {
   EXPECT_GT(alone, 0U);
   EXPECT_EQ(seen(Render::GraphicsQuality::Medium), alone);
   EXPECT_EQ(seen(Render::GraphicsQuality::Ultra), 3U * alone);
+}
+
+TEST_F(HomeActivityTest, SpectatorsStayOnTheirTierAndLeaveWhenItFalls) {
+  const std::array<QVector3D, 1> tier{QVector3D(1.F, 2.F, -1.F)};
+  const std::array<AmbientPerson, 1> people{
+      AmbientPerson{.route = tier, .on_structure = true}};
+  const auto place = ctx.model.map(tier.front());
+  auto* general = world.create_entity();
+  auto* unit = general->add_component<Engine::Core::UnitComponent>();
+  unit->health = 100;
+  unit->owner_id = 1;
+  unit->spawn_type = Game::Units::SpawnType::Swordsman;
+  general->add_component<Engine::Core::CommanderComponent>()->fpv_controlled = true;
+  general->add_component<Engine::Core::TransformComponent>()->position = {
+      place.x() - 0.4F, place.y(), place.z()};
+  activity.begin_frame(&world, 1.F);
+  activity.mood.begin_frame(&world, nullptr);
+  ASSERT_GT(activity.mood.step_aside(place).length(), 0.1F);
+  submit_ambient_people(ctx, recorder, false, people);
+  ASSERT_FALSE(recorder.actors.empty());
+  for (const auto& actor : recorder.actors) {
+    EXPECT_LT((actor.column(3).toVector3D() - place).length(), 0.001F);
+  }
+
+  entity->get_component<Engine::Core::UnitComponent>()->health = 0;
+  recorder.clear();
+  submit_ambient_people(ctx, recorder, false, people);
+  EXPECT_TRUE(recorder.actors.empty());
 }
 
 TEST_F(HomeActivityTest, DenseStreetsStayInsideThePlumeBudget) {

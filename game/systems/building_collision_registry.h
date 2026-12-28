@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "game/core/wall_walk_geometry.h"
+#include "game/units/landmark_walk.h"
 #include "game/util/box_field.h"
 #include "game/util/turned_box.h"
 
@@ -109,6 +110,12 @@ struct BuildingRoof {
   // A temple's porch: the walk is at the low end of the body's x, before
   // its doors, instead of along the front of the run.
   bool porch{false};
+  // A hall has its own stair, doorways and interior in the lot's turned frame.
+  Game::Units::LandmarkWalk::Hall hall{Game::Units::LandmarkWalk::Hall::None};
+
+  [[nodiscard]] auto has_walk() const noexcept -> bool {
+    return arcade > 0.0F || hall != Game::Units::LandmarkWalk::Hall::None;
+  }
 
   // Empty ones come last.
   std::array<BuildingHanging, 3> hangings{};

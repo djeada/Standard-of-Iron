@@ -14827,6 +14827,30 @@ Bauzeit: %3s</translation>
         <source>Admiralty · Cothon</source>
         <translation>Admiralität · Kothon</translation>
     </message>
+    <message>
+        <source>Pantheon</source>
+        <translation>Pantheon</translation>
+    </message>
+    <message>
+        <source>Arch of Titus</source>
+        <translation>Titusbogen</translation>
+    </message>
+    <message>
+        <source>Macellum</source>
+        <translation>Macellum</translation>
+    </message>
+    <message>
+        <source>Baths of Trajan</source>
+        <translation>Trajansthermen</translation>
+    </message>
+    <message>
+        <source>Cothon shipyards</source>
+        <translation>Werften am Kothon</translation>
+    </message>
+    <message>
+        <source>Gate of Tunis</source>
+        <translation>Tor von Tunis</translation>
+    </message>
 </context>
 <context>
     <name>RpgEquipmentPanel</name>

@@ -1376,6 +1376,29 @@ TEST_F(CommanderCameraCollisionTest, TheEdgeHeClimbsOverIsNotBetweenHimAndTheLen
   EXPECT_LT(clear(1.5F, -1.0F), 0.1F) << "a room is no edge";
 }
 
+TEST_F(CommanderCameraCollisionTest, TheSenateAisleHasRoomForTheLens) {
+  using namespace Game::Systems;
+  load_flat_ground_with_props({});
+  auto& buildings = BuildingCollisionRegistry::instance();
+  auto const& terrain = Game::Map::TerrainService::instance();
+  Engine::Core::BuildingComponent lot;
+  lot.original_nation_id = NationID::RomanRepublic;
+  lot.visual_style = "curia_julia";
+  buildings.register_building(1U, "marketplace", 0.0F, 0.0F, 1, 0.0F, &lot);
+  CameraObstructionField const field{.buildings = &buildings, .terrain = &terrain};
+  float const ground = terrain.resolve_surface_world_y(0.0F, 0.0F, 0.0F, 0.0F);
+  QVector3D const pivot(0.0F, ground + 1.9F, 0.0F);
+  auto const hall = camera_ceiling_over(field, pivot);
+  auto const lintel = camera_ceiling_over(field, pivot + QVector3D(0, 0, 2.65F));
+  ASSERT_TRUE(hall);
+  ASSERT_TRUE(lintel);
+  EXPECT_LT(*lintel, *hall);
+  EXPECT_FALSE(camera_ceiling_over(field, pivot + QVector3D(0, 0, 4.5F)));
+  EXPECT_FLOAT_EQ(camera_boom_clear_fraction(field, pivot, pivot + QVector3D(0, 0, 4)),
+                  1.0F);
+  EXPECT_LT(camera_boom_clear_fraction(field, pivot, pivot + QVector3D(5, 0, 0)), 1.0F);
+}
+
 TEST_F(CommanderCameraCollisionTest, TheLensStaysUnderAnArcadeWithHim) {
   using namespace Game::Systems;
   load_flat_ground_with_props({});

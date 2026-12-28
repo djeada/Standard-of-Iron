@@ -11,7 +11,7 @@ ops="$tmp/ops.json"
 cp "$map" "$tmp/original.json"
 
 check_error() {
-  printf '%s\n' "$1" > "$ops"
+  printf '%s\n' "$1" >"$ops"
   local status=0
   "$cli" apply "$map" "$ops" --dry-run 2>"$tmp/error" || status=$?
   if [[ $status != 1 ]] || ! grep -Fq "$ops" "$tmp/error" || ! grep -Fq "$2" "$tmp/error"; then
@@ -25,7 +25,7 @@ edit='{"op":"map","name":"Ford"}'
 check_error "$edit" 'wrap the object in [...]'
 check_error '[' 'unterminated array'
 
-printf '[%s]\n' "$edit" > "$ops"
+printf '[%s]\n' "$edit" >"$ops"
 output="$("$cli" apply "$map" "$ops" --dry-run)"
-grep -Fq '1 operation(s) would apply' <<< "$output"
+grep -Fq '1 operation(s) would apply' <<<"$output"
 cmp "$tmp/original.json" "$map"

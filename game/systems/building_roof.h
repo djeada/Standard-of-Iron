@@ -59,6 +59,17 @@ template <typename Visit>
 void for_each_solid_ground(const BuildingFootprint& building,
                            const TurnedBox& house,
                            Visit&& visit) {
+  if (building.roof.hall == Game::Units::LandmarkWalk::Hall::Arch) {
+    // Sight lines and street traffic pass between the two piers.
+    constexpr float edge = Game::Units::LandmarkWalk::Arch::k_half_opening;
+    float const half = (house.half_x - edge) * 0.5F;
+    for (float side : {-1.0F, 1.0F}) {
+      auto pier = house.moved(house.out_of_body(side * (edge + half), 0.0F));
+      pier.half_x = half;
+      visit(pier);
+    }
+    return;
+  }
   if (!building.wall_link) {
     visit(house);
     return;
@@ -78,6 +89,9 @@ building_roof_height(const BuildingFootprint& lot, float x, float z) -> float {
   auto const body = walls_of(lot);
   auto const local = body.into_body(x - lot.center_x, z - lot.center_z);
 
+  if (roof.hall == Game::Units::LandmarkWalk::Hall::Pantheon) {
+    return Game::Units::LandmarkWalk::Pantheon::roof_at(local.x, local.z);
+  }
   float const across = roof.ridge_along_z ? local.x : local.z;
   for (auto const& crown : roof.crowns) {
     if (crown.top > 0.0F && std::abs(local.x - crown.x) <= crown.half_x &&
@@ -108,31 +122,59 @@ building_roof_height(const BuildingFootprint& lot, float x, float z) -> float {
   return roof.eave + roof.rise * pitch;
 }
 
-// What stands at (x, z) for a body or a lens `level` above the foundation:
-// the floor of an arcade for whoever is under its roof, the roof otherwise.
+// The same opening carries the feet and constrains the camera. An exposed
+// stair supports the feet without putting the commander under a roof.
+[[nodiscard]] inline auto
+building_passage_at(const BuildingFootprint& lot,
+                    float x,
+                    float z) -> Game::Units::LandmarkWalk::Passage {
+  auto const& roof = lot.roof;
+  auto const body = body_box_of(lot);
+  auto const inset = body.local({.x = x, .z = z});
+  if (roof.hall != Game::Units::LandmarkWalk::Hall::None) {
+    return Game::Units::LandmarkWalk::passage_at(roof.hall, inset.x, inset.z);
+  }
+  bool const along_x = roof.porch || roof.ridge_along_z;
+  float const across = roof.porch ? -inset.x : along_x ? inset.x : inset.z;
+  float const front = along_x ? body.half_x : body.half_z;
+  if (roof.arcade <= 0.0F || across < front - roof.arcade) {
+    return {};
+  }
+  return {roof.arcade_floor,
+          std::min(roof.arcade_ceiling, building_roof_height(lot, x, z))};
+}
+
 [[nodiscard]] inline auto building_height_at_level(const BuildingFootprint& lot,
                                                    float x,
                                                    float z,
                                                    float level) -> float {
-  float const top = building_roof_height(lot, x, z);
-  auto const& roof = lot.roof;
-  if (roof.arcade <= 0.0F || level >= std::min(top, roof.arcade_ceiling)) {
-    return top;
+  if (lot.roof.has_walk()) {
+    auto const passage = building_passage_at(lot, x, z);
+    if (passage.ceiling > 0.0F && level < passage.ceiling) {
+      return passage.floor;
+    }
   }
-  auto const body = body_box_of(lot);
-  auto const inset = body.into_body(x - body.center_x, z - body.center_z);
-  bool const along_x = roof.porch || roof.ridge_along_z;
-  float const across = roof.porch ? -inset.x : along_x ? inset.x : inset.z;
-  float const front = along_x ? body.half_x : body.half_z;
-  return across >= front - roof.arcade ? roof.arcade_floor : top;
+  return building_roof_height(lot, x, z);
+}
+
+[[nodiscard]] inline auto building_ceiling_at_level(const BuildingFootprint& lot,
+                                                    float x,
+                                                    float z,
+                                                    float level) -> float {
+  if (lot.roof.has_walk()) {
+    float const lid = building_passage_at(lot, x, z).ceiling;
+    if (lid > 0.0F && level < lid && std::isfinite(lid)) {
+      return lid;
+    }
+  }
+  return 0.0F;
 }
 
 [[nodiscard]] inline auto is_under_building_roof(const BuildingFootprint& lot,
                                                  float x,
                                                  float z,
                                                  float level) -> bool {
-  return lot.roof.arcade > 0.0F &&
-         building_height_at_level(lot, x, z, level) < building_roof_height(lot, x, z);
+  return building_ceiling_at_level(lot, x, z, level) > 0.0F;
 }
 
 } // namespace Game::Systems

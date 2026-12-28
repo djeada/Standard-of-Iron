@@ -1627,6 +1627,181 @@ p.stables(
     ("collina_stable", 71.16, -230.77, 80),
 )
 
+# Keep the street grid and the Campus houses as laid out. The portico faces
+# the paved square. Clear the planting behind the drum and replace the statue
+# in Trajan's forum with the column on its own plinth.
+p.amend(
+    lambda e: e.get("id") == "pantheon",
+    type="marketplace",
+    style="pantheon",
+    rotation=0,
+    z=-169,
+)
+p.ops[:] = [
+    op
+    for op in p.ops
+    if not (
+        op.get("kind") == "prop"
+        and (
+            (
+                op["json"]["type"] == "statue"
+                and (op["json"]["x"], op["json"]["z"]) == (-40, -98)
+            )
+            or (
+                op["json"]["type"] in {"plant", "olive_tree"}
+                and abs(op["json"]["x"] + 140) <= 7.5
+                and abs(op["json"]["z"] + 169) <= 9
+            )
+        )
+    )
+]
+
+# Leave the Via Sacra open through the arch, with the crowd off the piers.
+x, z = fw(30, -3.6)
+p.amend(lambda e: e.get("id") == "forum_crowd_27", x=x, z=z)
+p.structure("arch_of_titus", "marketplace", *fw(35, 0), 90 - FR, style="triumphal_arch")
+p.structure("trajan_column", "marketplace", -40, -98, 330, style="trajan_column")
+p.structure("macellum_stalls_w", "marketplace", 47, -87, 18, style="stalls")
+p.structure("macellum_stalls_c", "marketplace", 53.6, -89.2, 18, style="stalls")
+p.structure("macellum_stalls_e", "marketplace", 60.2, -91.3, 18, style="stalls")
+p.structure("campus_fountain", "marketplace", -140, -146, 0, style="fountain")
+p.structure("forum_caesaris_fountain", "marketplace", -46, -54, 327, style="fountain")
+
+# Small groups leave room for traffic between the stalls and around the baths.
+p.folk(
+    "campus_visitors",
+    "civilian",
+    [
+        (-149, -153),
+        (-147.5, -153.5),
+        (-148, -151),
+        (-145.2, -149),
+        (-144.2, -145.7),
+        (-141.9, -141.8),
+        (-137.9, -141.8),
+        (-135.8, -145),
+        (-131, -149),
+        (-134, -151),
+        (-136, -154),
+        (-137.2, -155),
+        (-142, -155),
+        (-144, -157),
+    ],
+    radius=7,
+)
+p.folk(
+    "macellum_buyers",
+    "civilian",
+    [
+        (46, -82),
+        (47.2, -81),
+        (49.2, -83.3),
+        (51.5, -84),
+        (55.2, -85),
+        (56.8, -85),
+        (59, -86),
+        (61, -87),
+        (63, -84),
+        (59, -82),
+        (58, -80),
+        (51, -79),
+    ],
+    radius=6,
+)
+p.folk(
+    "baths_visitors",
+    "civilian",
+    [
+        (102, 38),
+        (103, 40),
+        (106, 37),
+        (109, 36),
+        (118, 37),
+        (120, 38),
+        (122, 43),
+        (124, 45),
+        (123, 48),
+        (117, 54),
+        (114, 55),
+        (107, 53),
+        (103, 51),
+        (102, 47),
+    ],
+    radius=8,
+)
+p.folk(
+    "forum_traiani_crowd",
+    "civilian",
+    [
+        (-52, -105),
+        (-54, -104),
+        (-47, -106),
+        (-43, -105),
+        (-40, -104),
+        (-36, -101),
+        (-34, -101),
+        (-33, -97),
+        (-29, -90),
+        (-32, -91),
+        (-38.7, -93.6),
+        (-41, -93),
+        (-45, -97),
+        (-47, -98),
+        (-52, -98),
+    ],
+    radius=10,
+)
+p.folk(
+    "forum_caesaris_crowd",
+    "civilian",
+    [
+        (-58, -62),
+        (-56, -60),
+        (-54, -57),
+        (-48.5, -58),
+        (-42.8, -57),
+        (-41.5, -53),
+        (-44, -49),
+        (-39, -46),
+        (-37, -47),
+    ],
+    radius=7,
+)
+p.folk(
+    "palatine_walk",
+    "civilian",
+    [(-35, 62), (-34, 64), (-30, 60), (-24, 61), (-18, 68), (-15, 69), (-14, 72)],
+    radius=6,
+)
+
+p.ambience_zone(
+    "ambient.temple_precinct", zone_id="pantheon", x=-140, z=-165, radius=16, fade=6
+)
+p.ambience_zone(
+    "ambient.mediterranean_city_market",
+    zone_id="macellum",
+    x=54,
+    z=-84,
+    radius=15,
+    fade=6,
+    night_bed="ambient.city_street_night",
+)
+p.ambience_zone(
+    "ambient.city_square_crowd",
+    zone_id="thermae_traiani",
+    x=112,
+    z=46,
+    radius=19,
+    fade=7,
+    night_bed="ambient.city_street_night",
+)
+p.ambience_zone(
+    "ambient.stone_tunnel", zone_id="arch_of_titus", x=-20.65, z=21.06, radius=5, fade=3
+)
+
+for x, z, radius in ((-140, -151, 20), (-40, -98, 24), (112, 46, 19)):
+    p.add("wildlife", species="birds", x=x, z=z, radius=radius)
+
 n = p.write("tools/map_editor/plans/rome.ops.json")
 json.dump(
     {"size": SIZE},
