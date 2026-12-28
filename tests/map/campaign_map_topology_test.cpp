@@ -101,11 +101,19 @@ TEST(CityMapTopology, SenateAndPalaceStairsMeetLevelGround) {
         std::ranges::find(plans, style, &Game::Units::LandmarkPlan::style);
     ASSERT_NE(plan, plans.end());
 
+    // Both maps are centred on the world origin. Keep the same grid alignment
+    // and a margin for erosion without rebuilding the distant countryside.
+    auto const& center = site->position;
+    float const radius = 0.5F * std::hypot(plan->width, plan->depth);
+    auto const extent = [&](float coordinate) {
+      int const half = static_cast<int>(
+          std::ceil((std::abs(coordinate) + radius) / map.grid.tile_size));
+      return 2 * (half + 8) + 1;
+    };
     Game::Map::TerrainHeightMap terrain(
-        map.grid.width, map.grid.height, map.grid.tile_size);
+        extent(center.x()), extent(center.z()), map.grid.tile_size);
     terrain.apply_biome_variation(map.biome);
     terrain.build_from_features(map.terrain);
-    auto const& center = site->position;
     float const base = terrain.get_height_at(center.x(), center.z());
     float const yaw = lot->rotation * std::numbers::pi_v<float> / 180.0F;
     for (float x : {-plan->width * 0.5F, 0.0F, plan->width * 0.5F}) {
