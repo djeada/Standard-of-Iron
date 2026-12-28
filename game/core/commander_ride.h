@@ -68,6 +68,8 @@ struct SaddleHorseComponent {
   int health{k_health};
   // What it still runs at once its rider has left it at speed.
   float pace{0.0F};
+  // Recomputed for the riderless pose. A raised floor is not a leap.
+  float air_clearance{0.0F};
 };
 
 // Present from the moment a led commander goes to get on an animal until he is off it

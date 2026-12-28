@@ -17,6 +17,7 @@
 #include "game/systems/navigation/led_ground.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/units/building_body.h"
+#include "game/units/landmark_walk.h"
 #include "game/util/box_walk.h"
 #include "game/visuals/town_layout.h"
 #include "tests/support/houses.h"
@@ -424,10 +425,12 @@ TEST_F(DrawnGroundTest, ACheckpointKeepsTheHallBelowThePalaceRoof) {
   auto const hall = LedGround::contact(0.0F, 0.0F, k_body, 1.13F);
   EXPECT_FLOAT_EQ(hall.depth, 0.0F);
   EXPECT_NEAR(hall.support, 1.13F, 0.01F);
-  EXPECT_NEAR(hall.ceiling, 5.23F, 0.01F);
-  EXPECT_FALSE(LedGround::under_roof(0.0F, 5.5F, 0.0F));
-  auto const roof = LedGround::contact(0.0F, 0.0F, k_body, 9.24F);
-  EXPECT_NEAR(roof.support, 9.23F, 0.01F);
+  namespace Walk = Game::Units::LandmarkWalk;
+  EXPECT_NEAR(hall.ceiling, Walk::Palace::k_nave_ceiling * Walk::k_vertical, 0.01F);
+  EXPECT_FALSE(LedGround::under_roof(0.0F, Walk::Palace::k_landing + 0.5F, 0.0F));
+  constexpr float top = Walk::Palace::k_pavilion_top * Walk::k_vertical;
+  auto const roof = LedGround::contact(0.0F, 0.0F, k_body, top);
+  EXPECT_NEAR(roof.support, top, 0.01F);
   EXPECT_FALSE(LedGround::under_roof(0.0F, 0.0F, roof.support));
 }
 

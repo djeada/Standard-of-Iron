@@ -78,25 +78,28 @@ struct Going {
   float pace{0.0F};
   bool leaps{false};
   float climb{0.0F};
+  float clearance{0.0F};
 };
 
 auto going_of(const Engine::Core::World& world,
-              const Engine::Core::Mount& horse,
-              float height) -> Going {
+              const Engine::Core::Mount& horse) -> Going {
   constexpr float k_off_the_ground = 0.03F;
   constexpr float k_drops = -1.0F;
   auto const rider = Engine::Core::rider_of(world.registry(), horse.id);
   auto const* ride = world.try_get<CommanderRideComponent>(rider);
   auto const* man = world.try_get<Engine::Core::CommanderComponent>(rider);
   if (man == nullptr || ride->stage != CommanderRideComponent::Stage::Riding) {
-    return {.pace = world.try_get<SaddleHorseComponent>(horse.id)->pace,
-            .leaps = height > k_off_the_ground,
-            .climb = k_drops};
+    auto const& loose = *world.try_get<SaddleHorseComponent>(horse.id);
+    return {.pace = loose.pace,
+            .leaps = loose.air_clearance > k_off_the_ground,
+            .climb = k_drops,
+            .clearance = loose.air_clearance};
   }
   return {.pace = QVector3D::dotProduct({man->fpv_motion_vx, 0.0F, man->fpv_motion_vz},
                                         horse.ahead()),
           .leaps = man->jump_active,
-          .climb = man->airborne_velocity};
+          .climb = man->airborne_velocity,
+          .clearance = man->air_clearance};
 }
 
 void lay_down(const Engine::Core::DeathAnimationComponent& death,
@@ -184,7 +187,7 @@ auto pose_saddle_horse(const DrawContext& ctx) -> SaddleHorsePose {
       at.y() - ctx.world_view.terrain_or_empty().resolve_surface_world_y(
                    at.x(), at.z(), 0.0F, at.y());
   auto const horse = Engine::Core::mount_at(ctx.world->registry(), id);
-  auto const going = horse ? going_of(*ctx.world, *horse, height) : Going{};
+  auto const going = horse ? going_of(*ctx.world, *horse) : Going{};
 
   auto& state = *Engine::Core::get_or_add_component<
       Render::Creature::HorseAnimationStateComponent>(ctx.entity);
@@ -204,7 +207,7 @@ auto pose_saddle_horse(const DrawContext& ctx) -> SaddleHorsePose {
                                 : Render::Creature::MovementAnimationState::Idle;
   gait.reverse_gait = going.pace < 0.0F;
   gait.is_airborne = going.leaps;
-  gait.cycle_phase = Game::Commander::flight_phase(going.climb, height);
+  gait.cycle_phase = Game::Commander::flight_phase(going.climb, going.clearance);
   if (auto const* death =
           ctx.world->try_get<Engine::Core::DeathAnimationComponent>(id)) {
     lay_down(*death, inputs);
@@ -217,11 +220,11 @@ auto pose_saddle_horse(const DrawContext& ctx) -> SaddleHorsePose {
       &state,
       Render::Creature::Quadruped::mount_model_scale(ctx.world, ctx.entity));
   pose.world = Render::Horse::grounded_horse_world(ctx, inputs, pose.motion);
+  // Hoof contact is fitted to terrain. Restore the entire elevation, including
+  // the steps and floor under a walking horse, before seating the rider.
+  pose.world(1, 3) += height;
   if (gait.is_airborne) {
-    QMatrix4x4 raised;
-    raised.translate(0.0F, height, 0.0F);
-    pose.world = raised * pose.world;
-    tilt_in_the_air(pose.world, height, going.climb);
+    tilt_in_the_air(pose.world, going.clearance, going.climb);
   }
   return pose;
 }

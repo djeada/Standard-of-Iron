@@ -48,11 +48,14 @@ auto shown(Engine::Core::World& world, EntityID rider, const Mount& mount) -> Sh
           .mount_yaw = between_ticks ? sample->presented_mount_yaw : mount.yaw};
 }
 
-// How far off the ground a leap has the two of them.
-auto air_under(const Engine::Core::Registry& registry, EntityID rider) -> float {
+// The pose includes both the raised floor and any air under the hooves.
+auto elevation(const Engine::Core::Registry& registry, EntityID rider) -> float {
   auto const* pose =
       registry.try_get<Engine::Core::CreaturePresentationComponent>(rider);
-  float const lift = pose != nullptr ? pose->jump_height_offset : 0.0F;
+  auto const* commander = registry.try_get<Engine::Core::CommanderComponent>(rider);
+  float const lift = pose != nullptr        ? pose->jump_height_offset
+                     : commander != nullptr ? commander->jump_height_offset
+                                            : 0.0F;
   return std::max(0.0F, lift - Engine::Core::rider_lift(registry, rider));
 }
 
@@ -60,13 +63,15 @@ auto air_under(const Engine::Core::Registry& registry, EntityID rider) -> float 
 auto bring_under(TransformComponent& body,
                  Mount mount,
                  const Shown& rider,
-                 float air,
+                 float lift,
                  const Render::WorldView& view) -> QMatrix4x4 {
   mount.yaw = rider.mount_yaw;
   auto const stands = mount.stands_under(rider.position);
+  // The lift was measured at the rider. The ground at the horse's centre
+  // can be sloping below the level floor they are both standing on.
   float const ground = view.terrain_or_empty().resolve_surface_world_y(
-      stands.x(), stands.z(), 0.0F, stands.y());
-  body.position = {stands.x(), ground + air, stands.z()};
+      rider.position.x(), rider.position.z(), 0.0F, rider.position.y());
+  body.position = {stands.x(), ground + lift, stands.z()};
   body.rotation.y = mount.yaw;
 
   QMatrix4x4 model;
@@ -133,7 +138,7 @@ void seat_riders(Engine::Core::World& world,
     under.model = bring_under(*world.try_get<TransformComponent>(mount->id),
                               *mount,
                               rider,
-                              air_under(registry, id),
+                              elevation(registry, id),
                               view);
     under.animation_time = animation_time;
     world.emplace<RiderSeatComponent>(

@@ -20,6 +20,7 @@
 #include "game/systems/navigation/led_ground.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
+#include "game/units/landmark_walk.h"
 #include "game/visuals/town_layout.h"
 #include "tests/support/houses.h"
 
@@ -32,6 +33,7 @@ using Game::Systems::walls_of;
 using TestSupport::raise_gabled_house;
 namespace Ground = Game::Systems::LedGround;
 namespace Walk = Game::Systems::WallWalk;
+namespace Landmark = Game::Units::LandmarkWalk;
 constexpr float k_dt = 1.0F / 60.0F;
 
 class CommanderTraversalTest : public ::testing::Test {
@@ -179,7 +181,8 @@ TEST_F(CommanderTraversalTest, WalkThroughTheSenateFromTheForum) {
   buildings.register_building(900, "marketplace", 0.0F, 0.0F, 1, 327.0F, &lot);
   NavGrid::get_pathfinder()->update_navigation_grid();
   auto const body = body_box_of(*buildings.find_building(900));
-  auto const approach = body.world({.z = 5.6F});
+  constexpr float edge = Landmark::Senate::k_edge + 0.6F;
+  auto const approach = body.world({.z = edge});
   pose->position = {approach.x, 0.0F, approach.z};
   Frame frame;
   frame.commander = hero->get_id();
@@ -188,20 +191,24 @@ TEST_F(CommanderTraversalTest, WalkThroughTheSenateFromTheForum) {
   auto const along = [&] {
     return body.local({.x = pose->position.x, .z = pose->position.z}).z;
   };
-  for (int i = 0; i < 360 && along() > 0.0F; ++i) {
+  for (int i = 0; i < 480 && along() > 0.0F; ++i) {
     ASSERT_TRUE(runtime.advance(world, frame.commander, 1, frame, k_dt));
+    if (along() <= Landmark::Senate::k_edge) {
+      auto const step = Landmark::Senate::passage(0.0F, along());
+      EXPECT_GE(feet(), step.floor * Landmark::k_vertical - 0.001F);
+    }
   }
   ASSERT_LE(along(), 0.0F);
   EXPECT_NEAR(feet(), 0.74F, 0.03F);
   EXPECT_TRUE(Ground::under_roof(pose->position.x, pose->position.z, feet()));
-  auto const benches = body.world({.x = 1.5F});
+  auto const benches = body.world({.x = Landmark::Senate::k_aisle_half + 0.5F});
   EXPECT_GT(Ground::contact(benches.x, benches.z, Ground::k_body_radius, feet()).depth,
             0.0F);
 
-  for (int i = 0; i < 360 && along() > -5.6F; ++i) {
+  for (int i = 0; i < 480 && along() > -edge; ++i) {
     ASSERT_TRUE(runtime.advance(world, frame.commander, 1, frame, k_dt));
   }
-  EXPECT_LE(along(), -5.6F);
+  EXPECT_LE(along(), -edge);
   EXPECT_NEAR(feet(), 0.0F, 0.03F);
   EXPECT_FALSE(climbing());
 }
@@ -212,9 +219,15 @@ TEST_F(CommanderTraversalTest, WalkIntoThePalaceAndBackDownTheStairs) {
   lot.visual_style = "byrsa_palace";
   buildings.register_building(900, "marketplace", 0.0F, 0.0F, 1, 0.0F, &lot);
   NavGrid::get_pathfinder()->update_navigation_grid();
-  pose->position.z = 6.6F;
+  namespace Palace = Landmark::Palace;
+  constexpr float edge = Palace::k_front + 0.6F;
+  pose->position.z = edge;
   for (int i = 0; i < 720 && pose->position.z > -3.0F; ++i) {
     frames(Frame::Backward);
+    if (pose->position.z <= Palace::k_front) {
+      auto const step = Palace::passage(0.0F, pose->position.z);
+      EXPECT_GE(feet(), step.floor * Landmark::k_vertical - 0.001F);
+    }
   }
   ASSERT_LE(pose->position.z, -3.0F);
   EXPECT_NEAR(feet(), 1.13F, 0.03F);
@@ -222,14 +235,16 @@ TEST_F(CommanderTraversalTest, WalkIntoThePalaceAndBackDownTheStairs) {
   auto const blocked = [&](float x, float z) {
     return Ground::contact(x, z, Ground::k_body_radius, feet()).depth > 0.0F;
   };
-  EXPECT_TRUE(blocked(0.0F, -4.5F)) << "the throne";
-  EXPECT_TRUE(blocked(2.65F, -0.65F)) << "a column";
-  EXPECT_FALSE(blocked(3.60F, -0.65F)) << "the side aisle";
-  EXPECT_TRUE(blocked(4.5F, -0.65F)) << "the wing";
-  for (int i = 0; i < 540 && pose->position.z < 6.6F; ++i) {
+  EXPECT_TRUE(blocked(0.0F, Palace::k_dais_front - 0.5F)) << "the throne";
+  for (auto const z : Palace::k_column_z) {
+    EXPECT_TRUE(blocked(Palace::k_column_x, z)) << "a column";
+    EXPECT_FALSE(blocked(6.5F, z)) << "the side aisle";
+    EXPECT_TRUE(blocked(Palace::k_hall_half + 0.5F, z)) << "the wing";
+  }
+  for (int i = 0; i < 540 && pose->position.z < edge; ++i) {
     frames(Frame::Forward);
   }
-  EXPECT_GE(pose->position.z, 6.6F);
+  EXPECT_GE(pose->position.z, edge);
   EXPECT_NEAR(feet(), 0.0F, 0.03F);
 }
 

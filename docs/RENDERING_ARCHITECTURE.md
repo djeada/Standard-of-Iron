@@ -89,6 +89,14 @@ the rider. For an elephant it uses the floor of the howdah. The rider's
 `RiderSeatComponent` gives the animation code a moving frame of reference
 while the simulation keeps its own transforms.
 
+On the Senate steps and the raised floor of Byrsa Palace, the horse and
+rider share the same support height. The simulation samples the tread
+under the horse's centre. After fitting the animated hooves to terrain,
+[pose_saddle_horse()](../render/entity/saddle_horse_renderer.cpp) restores
+the height of the step or floor above it. A dismounted horse keeps that
+height too. Only the gap between the hooves and their support counts as
+airborne clearance.
+
 ## How the code is layered
 
 A new building starts as a description of parts and materials in

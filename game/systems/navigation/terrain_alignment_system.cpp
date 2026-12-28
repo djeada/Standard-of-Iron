@@ -8,6 +8,7 @@
 #include <cstdint>
 
 #include "core/ambient_session.h"
+#include "core/commander_ride.h"
 #include "core/component_core.h"
 #include "core/component_gameplay.h"
 #include "core/entity.h"
@@ -31,6 +32,11 @@ void TerrainAlignmentSystem::run(Engine::Core::SystemContext& context) {
   }
 
   for (auto [entity_id, transform] : context.view<Engine::Core::TransformComponent>()) {
+    // A saddle horse already stands on its actual support, including floors
+    // above terrain. The riding motor and the loose horse system own its Y.
+    if (context.has<Engine::Core::SaddleHorseComponent>(entity_id)) {
+      continue;
+    }
     std::size_t const slot = Engine::Core::Handle::index_of(entity_id);
     if (slot >= m_footings.size()) {
       m_footings.resize(slot + 1U);
@@ -70,8 +76,9 @@ void TerrainAlignmentSystem::align_transform_to_terrain(
 
 auto TerrainAlignmentSystem::access() const -> Engine::Core::SystemAccess {
   using namespace Engine::Core;
-  return SystemAccess::declare(Reads<WallWalkerComponent, RaftRiderComponent>{},
-                               Writes<TransformComponent>{});
+  return SystemAccess::declare(
+      Reads<WallWalkerComponent, RaftRiderComponent, SaddleHorseComponent>{},
+      Writes<TransformComponent>{});
 }
 
 } // namespace Game::Systems

@@ -221,7 +221,8 @@ private:
                           const QVector3D& from,
                           float ground_before,
                           float lift,
-                          float dt) -> float;
+                          float dt,
+                          const QVector3D& foot_offset = {}) -> float;
   void start_dodge_stage(const CommanderHandles& body,
                          const TickFacts& facts,
                          const MoveBasis& basis);

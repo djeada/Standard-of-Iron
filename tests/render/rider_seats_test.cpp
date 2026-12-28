@@ -7,12 +7,15 @@
 #include "game/core/commander_ride.h"
 #include "game/core/component.h"
 #include "game/core/world.h"
+#include "game/map/map_definition.h"
+#include "game/map/terrain_service.h"
 #include "game/session/session_context.h"
 #include "game/util/planar_math.h"
 #include "render/creature/humanoid/rider_seat.h"
 #include "render/entity/rider_seats.h"
 #include "render/entity/saddle_horse_renderer.h"
 #include "render/equipment/equipment_registry.h"
+#include "render/frame/draw_context.h"
 #include "render/frame/world_view.h"
 
 namespace {
@@ -91,6 +94,39 @@ TEST_F(RiderSeatsTest, TheSaddleIsAsHighAsTheSimulationHasHim) {
           90.0F, Game::Systems::yaw_degrees_from_direction(ahead.x(), ahead.z())),
       0.0F,
       1.0F);
+}
+
+TEST_F(RiderSeatsTest, AnIdleHorseAndItsRiderStandOnTheSameRaisedFloor) {
+  Game::Map::MapDefinition map;
+  map.grid.width = map.grid.height = 32;
+  map.grid.tile_size = 1.0F;
+  map.biome.ground_irregularity_enabled = false;
+  map.biome.height_noise_amplitude = 0.0F;
+  session.terrain().initialize(map);
+  auto const horse = animal(SaddleHorseComponent::k_scale);
+  world.emplace<SaddleHorseComponent>(horse);
+  rides(horse);
+  auto const mount = *mount_under(world.registry(), man);
+  auto* pose = world.emplace<CreaturePresentationComponent>(man);
+  float const ground = session.terrain().resolve_surface_world_y(5.0F, -3.0F);
+  constexpr float floor = 1.13F;
+  pose->jump_height_offset = floor + mount.lift(k_man);
+  auto const* held = seat();
+  ASSERT_NE(held, nullptr);
+  float const high = held->frame.column(3).y();
+  float const hips = Animation::Rig::MountedSeat::standing_hips_y * k_man;
+  EXPECT_NEAR(high - hips, ground + pose->jump_height_offset, 0.05F);
+
+  world.remove<CommanderRideComponent>(man);
+  Render::GL::DrawContext ctx{.entity = world.get_entity(horse),
+                              .world = &world,
+                              .world_view = Render::WorldView::of(session)};
+  auto const& at = world.try_get<TransformComponent>(horse)->position;
+  ctx.model.translate(at.x, at.y, at.z);
+  ctx.model.scale(mount.scale);
+  auto const loose = Render::GL::pose_saddle_horse(ctx);
+  EXPECT_FALSE(loose.going.gait.is_airborne);
+  EXPECT_NEAR(loose.world.column(3).y(), ground + floor, 0.05F);
 }
 
 TEST_F(RiderSeatsTest, TheBoardsOfAHowdahAreWhereTheSimulationStandsHim) {
