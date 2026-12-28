@@ -171,8 +171,13 @@ auto run_apply(const QStringList& args) -> int {
   }
   QJsonParseError parse_error;
   const QJsonDocument ops = QJsonDocument::fromJson(ops_file.readAll(), &parse_error);
+  if (parse_error.error != QJsonParseError::NoError) {
+    err() << args[1] << ": " << parse_error.errorString() << "\n";
+    return 1;
+  }
   if (!ops.isArray()) {
-    err() << args[1] << " is not a JSON array: " << parse_error.errorString() << "\n";
+    err() << args[1]
+          << ": expected a JSON array of operations; wrap the object in [...]\n";
     return 1;
   }
   const auto report = MapEditor::BatchEdit::apply(data, ops.array());
