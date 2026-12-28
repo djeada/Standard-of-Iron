@@ -54,6 +54,9 @@ struct LegJoints {
   QVector3D knee{};
   QVector3D foot{};
   QVector3D toe{};
+  // The axis the knee bends about, and which way the paw calls right.
+  QVector3D hinge{1.0F, 0.0F, 0.0F};
+  QVector3D paw_right{1.0F, 0.0F, 0.0F};
 };
 
 struct RigPose {
@@ -66,7 +69,8 @@ struct RigPose {
   float spine_arch{0.0F};
 
   // Which way each half of the animal calls right. An animal on its side has rolled
-  // these; without them its bones lie down but its body stays upright.
+  // these; without them its bones lie down but its body stays upright. Its legs have
+  // their own.
   QVector3D body_right{1.0F, 0.0F, 0.0F};
   QVector3D head_right{1.0F, 0.0F, 0.0F};
 

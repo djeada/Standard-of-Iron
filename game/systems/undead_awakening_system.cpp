@@ -4,10 +4,12 @@
 #include <QDebug>
 #include <QJsonArray>
 #include <QJsonObject>
+#include <QQuaternion>
 #include <QVector3D>
 
 #include <algorithm>
 #include <cmath>
+#include <span>
 #include <utility>
 
 #include "core/ambient_session.h"
@@ -24,9 +26,9 @@
 #include "game/map/visibility_service.h"
 #include "game/systems/commander_loot_system.h"
 #include "game/systems/cursed_gold_vein_system.h"
+#include "game/systems/movement/dark_portal_system.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/owner_registry.h"
-#include "game/systems/spawn_flare.h"
 #include "game/systems/undead_zone_persistence.h"
 #include "game/util/checkpoint_values.h"
 #include "units/factory.h"
@@ -41,6 +43,9 @@ constexpr float k_announced_wave_delay_seconds = 5.0F;
 constexpr float k_min_wave_multiplier = 0.1F;
 constexpr float k_max_wave_multiplier = 8.0F;
 constexpr float k_anchor_match_distance = 3.5F;
+// Portals open where the guardians keep their posts, and never in the shrine itself.
+constexpr float k_gate_ring_fraction = 0.5F;
+constexpr float k_min_gate_ring = 5.0F;
 
 constexpr const char* k_awakening_cue = "alert.undead_awakening";
 constexpr const char* k_toll_cue = "city.temple_bell";
@@ -617,6 +622,7 @@ void UndeadAwakeningSystem::spawn_wave_units(Engine::Core::World& world,
   // interval cuts off its reinforcements without despawning living enemies.
   const int wave_size = wave_squad_count(zone.definition.id, zone.next_wave_index);
   int spawn_index = 0;
+  std::vector<Engine::Core::EntityID> risen;
   for (const auto& unit_spawn : wave.units) {
     const int count = available_squads(unit_spawn);
     for (int i = 0; i < count; ++i) {
@@ -633,10 +639,36 @@ void UndeadAwakeningSystem::spawn_wave_units(Engine::Core::World& world,
         continue;
       }
 
-      attach_spawn_flare(
-          world, unit->id(), unit_spawn.type, Engine::Core::SpawnFlareStyle::Awakening);
       zone.active_spawn_ids.push_back(unit->id());
+      risen.push_back(unit->id());
     }
+  }
+
+  if (risen.empty()) {
+    return;
+  }
+  // The gates stand evenly round the shrine and the dead march out of them, away from
+  // it.
+  std::size_t const gates =
+      (risen.size() + k_companies_per_gate - 1) / k_companies_per_gate;
+  QVector3D const shrine = undead_zone_origin(zone);
+  QVector3D const spoke(
+      std::max(k_min_gate_ring, zone.definition.radius * k_gate_ring_fraction),
+      0.0F,
+      0.0F);
+  for (std::size_t gate = 0; gate < gates; ++gate) {
+    std::size_t const first = gate * k_companies_per_gate;
+    auto const turn = QQuaternion::fromAxisAndAngle(0.0F,
+                                                    1.0F,
+                                                    0.0F,
+                                                    360.0F * static_cast<float>(gate) /
+                                                        static_cast<float>(gates));
+    QVector3D const way = turn.rotatedVector(spoke);
+    march_in_through_portals(
+        world,
+        {.position = shrine + way, .towards = shrine + (way * 2.0F)},
+        std::span(risen).subspan(first,
+                                 std::min(k_companies_per_gate, risen.size() - first)));
   }
 }
 
@@ -678,7 +710,7 @@ void UndeadAwakeningSystem::announce_wave(const UndeadRuntimeZone& zone) const {
                                         "The graves open. %1 rises to meet you.")
                 .arg(progress)
           : QCoreApplication::translate("UndeadAwakeningSystem",
-                                        "%1 claws out of the ground.")
+                                        "%1 marches out of the dark.")
                 .arg(progress);
   Engine::Core::EventManager::instance().publish(
       Engine::Core::MissionAnnouncementEvent::for_owner(zone.awakened_by_owner_id,

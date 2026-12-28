@@ -4,7 +4,7 @@
   "theme": "Whatever crosses has to cross here.",
   "coord_system": "grid",
   "max_troops_per_player": 800,
-  "grid": {"width": 96, "height": 96, "tile_size": 1.0},
+  "grid": {"width": 96, "height": 124, "tile_size": 1.0},
   "camera": {
     "center": [0.0, 0.0, 0.0],
     "distance": 30.0,
@@ -14,11 +14,11 @@
     "near": 1.0,
     "far": 300.0
   },
-  "time_of_day": "afternoon",
+  "time_of_day": "night",
   "environment": {
-    "start_time": 17.6,
+    "start_time": 20.4,
     "time_mode": "continuous",
-    "day_length_seconds": 4800.0,
+    "day_length_seconds": 36000.0,
     "lighting_profile": "iron_sepulcher"
   },
   "biome": {
@@ -37,57 +37,62 @@
   "terrain": [
     {"id": "barrow_field", "type": "flat", "x": 48.0, "z": 14.0, "width": 46.0, "depth": 18.0, "description": "The open ground between the barrows, where the dead form up."},
     {"id": "bridgehead", "type": "flat", "x": 48.0, "z": 54.0, "width": 12.0, "depth": 12.0, "description": "The killing ground between the bridge and the gate."},
-    {"id": "camp_floor", "type": "flat", "x": 48.0, "z": 80.0, "width": 56.0, "depth": 20.0, "description": "The camp behind the wall."},
+    {"id": "camp_floor", "type": "flat", "x": 48.0, "z": 99.0, "width": 92.0, "depth": 48.0, "description": "The town behind the wall."},
     {
       "id": "west_ridge",
       "type": "hill",
       "shape": "path",
       "points": [
-        {"x": -4.0, "z": 62.0},
-        {"x": 12.0, "z": 59.0},
-        {"x": 26.0, "z": 56.0},
-        {"x": 34.5, "z": 53.5}
+        {"x": -6.0, "z": 64.0},
+        {"x": 8.0, "z": 62.5},
+        {"x": 18.0, "z": 61.5},
+        {"x": 25.0, "z": 61.0}
       ],
-      "thickness": 12.0,
-      "height": 3.2,
+      "thickness": 22.0,
+      "height": 4.0,
       "exact_height": true,
-      "crown": 0.55,
+      "crown": 0.74,
       "entrances": [
-        {"x": 18.0, "z": 67.0, "radius": 3.0},
-        {"x": 32.0, "z": 63.5, "radius": 3.0}
+        {"x": 9.0, "z": 71.0, "radius": 3.5},
+        {"x": 27.0, "z": 69.5, "radius": 3.5}
       ],
-      "description": "The west ridge. Bows on its crown reach the whole bridgehead; the only way up is from the camp."
+      "description": "The west hill. Bows on its crown reach the whole bridgehead; the only way up is from the camp."
     },
     {
       "id": "east_ridge",
       "type": "hill",
       "shape": "path",
       "points": [
-        {"x": 61.5, "z": 53.5},
-        {"x": 70.0, "z": 56.0},
-        {"x": 84.0, "z": 59.0},
-        {"x": 100.0, "z": 62.0}
+        {"x": 71.0, "z": 61.0},
+        {"x": 78.0, "z": 61.5},
+        {"x": 88.0, "z": 62.5},
+        {"x": 102.0, "z": 64.0}
       ],
-      "thickness": 12.0,
-      "height": 3.2,
+      "thickness": 22.0,
+      "height": 4.0,
       "exact_height": true,
-      "crown": 0.55,
+      "crown": 0.74,
       "entrances": [
-        {"x": 64.0, "z": 63.5, "radius": 3.0},
-        {"x": 78.0, "z": 67.0, "radius": 3.0}
+        {"x": 69.0, "z": 69.5, "radius": 3.5},
+        {"x": 87.0, "z": 71.0, "radius": 3.5}
       ],
-      "description": "The east ridge, the twin of the west one."
+      "description": "The east hill, the twin of the west one."
     }
   ],
   "forests": [
     {"id": "west_deadwood", "x": 16.0, "z": 18.0, "radius": 10.0},
     {"id": "east_deadwood", "x": 80.0, "z": 18.0, "radius": 10.0},
-    {"id": "west_camp_wood", "x": 11.0, "z": 80.0, "radius": 9.0},
-    {"id": "east_camp_wood", "x": 85.0, "z": 80.0, "radius": 9.0}
+    {"id": "west_camp_wood", "x": 7.0, "z": 117.0, "radius": 8.0},
+    {"id": "east_camp_wood", "x": 89.0, "z": 117.0, "radius": 8.0}
   ],
   "roads": [
     {"id": "barrow_road", "start": [48.0, 0.0], "end": [48.0, 33.0], "width": 3.6, "style": "default", "waypoints": [[48.0, 0.0], [46.0, 14.0], [48.0, 33.0]]},
-    {"id": "camp_road", "start": [48.0, 47.0], "end": [48.0, 80.0], "width": 3.6, "style": "default", "waypoints": [[48.0, 47.0], [48.0, 61.0], [48.0, 80.0]]}
+    {"id": "camp_road", "start": [48.0, 47.0], "end": [48.0, 70.0], "width": 3.6, "style": "default"},
+    {"id": "via_principalis", "start": [48.0, 70.0], "end": [48.0, 123.0], "width": 4.6, "style": "flagstone"},
+    {"id": "via_quintana", "start": [6.0, 104.0], "end": [95.0, 104.0], "width": 4.2, "style": "flagstone"},
+    {"id": "forum_north", "start": [27.0, 88.0], "end": [46.0, 88.0], "width": 6.5, "style": "flagstone", "plaza": true},
+    {"id": "forum_middle", "start": [27.0, 93.3], "end": [46.0, 93.3], "width": 6.5, "style": "flagstone", "plaza": true},
+    {"id": "forum_south", "start": [27.0, 98.6], "end": [46.0, 98.6], "width": 6.5, "style": "flagstone", "plaza": true}
   ],
   "rivers": [
     {"id": "the_grey_water", "start": [0.0, 38.0], "end": [95.0, 41.0], "width": 10.0, "waypoints": [[0.0, 38.0], [22.0, 42.0], [48.0, 40.0], [72.0, 37.5], [95.0, 41.0]]}
@@ -100,7 +105,6 @@
     {"id": "p1_commander", "type": "roman_field_commander", "x": 48.0, "z": 66.0, "rotation": 180.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"}
   ],
   "structures": [
-    {"id": "p1_barracks", "type": "barracks", "x": 48.0, "z": 85.0, "player_id": 1, "team_id": 1, "nation": "roman_republic", "max_population": 200, "description": "The camp."},
     {
       "id": "p1_bridge_wall_west",
       "type": "wall_segment",
@@ -124,32 +128,54 @@
       "description": "The wall across the bridgehead, east of the gate."
     },
     {"id": "p1_bridge_gate", "type": "wall_gate", "x": 48.0, "z": 61.0, "rotation": 0.0, "player_id": 1, "team_id": 1, "nation": "roman_republic", "description": "The bridge gate."},
-    {"id": "p1_tower_west", "type": "defense_tower", "x": 33.4, "z": 55.33, "player_id": 1, "team_id": 1, "nation": "roman_republic", "description": "The tower on the west ridge."},
-    {"id": "p1_tower_east", "type": "defense_tower", "x": 61.48, "z": 55.36, "player_id": 1, "team_id": 1, "nation": "roman_republic", "description": "The tower on the east ridge."},
     {"id": "p1_tower_gate_west", "type": "defense_tower", "x": 42.0, "z": 67.0, "player_id": 1, "team_id": 1, "nation": "roman_republic", "description": "The tower west of the bridge gate."},
     {"id": "p1_tower_gate_east", "type": "defense_tower", "x": 54.0, "z": 67.0, "player_id": 1, "team_id": 1, "nation": "roman_republic", "description": "The tower east of the bridge gate."},
-    {"id": "p1_home_w1", "type": "home", "x": 33.0, "z": 77.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
-    {"id": "p1_home_w2", "type": "home", "x": 33.0, "z": 84.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
-    {"id": "p1_home_w3", "type": "home", "x": 26.0, "z": 80.5, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
-    {"id": "p1_home_e1", "type": "home", "x": 63.0, "z": 77.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
-    {"id": "p1_home_e2", "type": "home", "x": 63.0, "z": 84.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
-    {"id": "p1_home_e3", "type": "home", "x": 70.0, "z": 80.5, "player_id": 1, "team_id": 1, "nation": "roman_republic"}
+    {"id": "p1_barracks", "type": "barracks", "x": 59.5, "z": 86.0, "player_id": 1, "team_id": 1, "nation": "roman_republic", "max_population": 200, "description": "The camp."},
+    {"id": "p1_tower_west", "type": "defense_tower", "x": 25.0, "z": 58.0, "player_id": 1, "team_id": 1, "nation": "roman_republic", "description": "The tower on the west hill."},
+    {"id": "p1_tower_east", "type": "defense_tower", "x": 71.0, "z": 58.0, "player_id": 1, "team_id": 1, "nation": "roman_republic", "description": "The tower on the east hill."},
+    {"id": "forum_temple", "type": "temple", "x": 20.6, "z": 93.3, "rotation": 180.0, "player_id": 1, "team_id": 1, "nation": "roman_republic", "description": "The temple on the forum."},
+    {"id": "forum_stoa_0", "type": "marketplace", "x": 29.5, "z": 81.6, "player_id": 1, "team_id": 1, "nation": "roman_republic", "style": "portico"},
+    {"id": "forum_stoa_1", "type": "marketplace", "x": 35.0, "z": 81.6, "player_id": 1, "team_id": 1, "nation": "roman_republic", "style": "portico"},
+    {"id": "forum_stoa_2", "type": "marketplace", "x": 40.5, "z": 81.6, "player_id": 1, "team_id": 1, "nation": "roman_republic", "style": "portico"},
+    {"id": "forum_fountain", "type": "marketplace", "x": 35.4, "z": 93.3, "player_id": 1, "team_id": 1, "nation": "roman_republic", "style": "fountain"},
+    {"id": "forum_stalls", "type": "marketplace", "x": 42.2, "z": 88.2, "rotation": 90.0, "player_id": 1, "team_id": 1, "nation": "roman_republic", "style": "stalls"},
+    {"id": "barracks_stable", "type": "marketplace", "x": 62.0, "z": 77.6, "player_id": 1, "team_id": 1, "nation": "roman_republic", "style": "stable"},
+    {"id": "quintana_nw_0", "type": "home", "x": 7.5, "z": 99.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
+    {"id": "quintana_nw_1", "type": "home", "x": 11.9, "z": 99.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
+    {"id": "quintana_ne_0", "type": "home", "x": 54.2, "z": 99.0, "player_id": 1, "team_id": 1, "nation": "roman_republic", "style": "tenement"},
+    {"id": "quintana_ne_1", "type": "home", "x": 58.6, "z": 99.0, "player_id": 1, "team_id": 1, "nation": "roman_republic", "style": "tenement"},
+    {"id": "quintana_ne_2", "type": "home", "x": 63.0, "z": 99.0, "player_id": 1, "team_id": 1, "nation": "roman_republic", "style": "tenement"},
+    {"id": "quintana_nee_0", "type": "home", "x": 70.0, "z": 99.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
+    {"id": "quintana_nee_1", "type": "home", "x": 74.4, "z": 99.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
+    {"id": "quintana_nee_2", "type": "home", "x": 82.4, "z": 99.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
+    {"id": "quintana_nee_3", "type": "home", "x": 86.8, "z": 99.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
+    {"id": "quintana_sw_0", "type": "home", "x": 42.0, "z": 109.0, "rotation": 180.0, "player_id": 1, "team_id": 1, "nation": "roman_republic", "style": "tenement"},
+    {"id": "quintana_sw_1", "type": "home", "x": 37.6, "z": 109.0, "rotation": 180.0, "player_id": 1, "team_id": 1, "nation": "roman_republic", "style": "tenement"},
+    {"id": "quintana_sw_2", "type": "home", "x": 33.2, "z": 109.0, "rotation": 180.0, "player_id": 1, "team_id": 1, "nation": "roman_republic", "style": "tenement"},
+    {"id": "quintana_sww_0", "type": "home", "x": 27.0, "z": 109.0, "rotation": 180.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
+    {"id": "quintana_sww_1", "type": "home", "x": 22.6, "z": 109.0, "rotation": 180.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
+    {"id": "quintana_sww_2", "type": "home", "x": 15.0, "z": 109.0, "rotation": 180.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
+    {"id": "quintana_sww_3", "type": "home", "x": 10.6, "z": 109.0, "rotation": 180.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
+    {"id": "quintana_se_0", "type": "home", "x": 54.0, "z": 109.0, "rotation": 180.0, "player_id": 1, "team_id": 1, "nation": "roman_republic", "style": "tenement"},
+    {"id": "quintana_se_1", "type": "home", "x": 58.4, "z": 109.0, "rotation": 180.0, "player_id": 1, "team_id": 1, "nation": "roman_republic", "style": "tenement"},
+    {"id": "quintana_see_0", "type": "home", "x": 66.0, "z": 109.0, "rotation": 180.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
+    {"id": "quintana_see_1", "type": "home", "x": 70.4, "z": 109.0, "rotation": 180.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
+    {"id": "quintana_see_2", "type": "home", "x": 79.0, "z": 109.0, "rotation": 180.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
+    {"id": "quintana_see_3", "type": "home", "x": 83.4, "z": 109.0, "rotation": 180.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
+    {"id": "via_south_w_0", "type": "home", "x": 42.6, "z": 115.6, "rotation": 90.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
+    {"id": "via_south_e_0", "type": "home", "x": 53.4, "z": 115.6, "rotation": 270.0, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
+    {"id": "farm_west", "type": "farm", "x": 9.0, "z": 88.6, "player_id": 1, "team_id": 1, "nation": "roman_republic"},
+    {"id": "farm_east", "type": "farm", "x": 78.0, "z": 88.6, "player_id": 1, "team_id": 1, "nation": "roman_republic"}
   ],
   "firecamps": [
     {"id": "gate_fire", "x": 51.5, "z": 70.5, "intensity": 1.0, "radius": 3.0},
-    {"id": "camp_fire", "x": 44.2, "z": 76, "intensity": 1.1, "radius": 3.6},
-    {"id": "west_ridge_fire", "x": 24.0, "z": 57.0, "intensity": 0.8, "radius": 2.4},
-    {"id": "east_ridge_fire", "x": 72.0, "z": 57.0, "intensity": 0.8, "radius": 2.4},
-    {"id": "barrow_fire", "x": 35.5, "z": 12, "intensity": 0.6, "radius": 2.2}
+    {"id": "barrow_fire", "x": 35.5, "z": 12, "intensity": 0.6, "radius": 2.2},
+    {"id": "camp_fire", "x": 42.4, "z": 71.0, "intensity": 1.1, "radius": 3.6},
+    {"id": "west_ridge_fire", "x": 14.0, "z": 62.5, "intensity": 0.8, "radius": 2.4},
+    {"id": "east_ridge_fire", "x": 82.0, "z": 62.5, "intensity": 0.8, "radius": 2.4},
+    {"id": "forum_fire", "x": 24.6, "z": 98.8, "intensity": 0.8, "radius": 2.6}
   ],
   "world_props": [
-    {"id": "camp_tent_a", "type": "tent", "x": 40.0, "z": 72.0, "rotation": 10.0},
-    {"id": "camp_tent_b", "type": "tent", "x": 56.0, "z": 72.0, "rotation": 350.0},
-    {"id": "camp_cart", "type": "supply_cart", "x": 41.0, "z": 89.0, "rotation": 90.0},
-    {"id": "camp_rack_west", "type": "weapon_rack", "x": 39.0, "z": 79.0, "rotation": 200.0},
-    {"id": "camp_rack_east", "type": "weapon_rack", "x": 57.0, "z": 79.0, "rotation": 160.0},
-    {"id": "bridgehead_stone_west", "type": "boulder", "x": 40.74, "z": 50.9, "scale": 1.1},
-    {"id": "bridgehead_stone_east", "type": "boulder", "x": 55.59, "z": 50.26, "scale": 1.2},
     {"id": "west_bank_snag", "type": "dead_tree", "x": 28.5, "z": 47.8, "scale": 1.0},
     {"id": "east_bank_snag", "type": "dead_tree", "x": 68.0, "z": 47.0, "scale": 1.1},
     {"id": "great_barrow", "type": "mausoleum", "x": 30.0, "z": 13.5, "scale": 1.3, "rotation": 0.24, "radius": 27.0},
@@ -176,22 +202,15 @@
     {"id": "north_snag_a", "type": "dead_tree", "x": 36.0, "z": 22.0, "scale": 1.2, "rotation": 0.66},
     {"id": "north_snag_b", "type": "dead_tree", "x": 62.0, "z": 29.0, "scale": 1.0, "rotation": -0.81},
     {"id": "ferryman_house", "type": "abandoned_home", "x": 34.0, "z": 29.0, "rotation": 20.0},
-    {"id": "camp_iron", "type": "iron_ore", "x": 20.0, "z": 88.0, "scale": 1.0},
     {"type": "boulder", "x": 54.62, "z": 29.62, "scale": 0.95, "rotation": 5.392, "dressing": "grey_water_bridgehead"},
     {"type": "boulder", "x": 41.92, "z": 29.62, "scale": 0.85, "rotation": 5.764, "dressing": "grey_water_bridgehead"},
     {"type": "firecamp", "x": 39.72, "z": 26.68, "scale": 1.0, "rotation": 0.0, "dressing": "grey_water_bridgehead", "radius": 3.2, "intensity": 1.15, "persistent": true},
-    {"type": "boulder", "x": 52.3, "z": 49.7, "scale": 1.07, "rotation": 2.046, "dressing": "grey_water_bridgehead"},
-    {"type": "boulder", "x": 42.9, "z": 49.6, "scale": 1.18, "rotation": 1.253, "dressing": "grey_water_bridgehead"},
-    {"type": "firecamp", "x": 54.82, "z": 56.22, "scale": 1.0, "rotation": 0.0, "dressing": "grey_water_bridgehead", "radius": 3.2, "intensity": 1.15, "persistent": true},
     {"type": "boulder", "x": 6.62, "z": 47.42, "scale": 0.97, "rotation": 1.555, "dressing": "grey_water_west_bank"},
     {"type": "plant", "x": 21.73, "z": 33.24, "scale": 1.29, "rotation": 4.492, "dressing": "grey_water_west_bank"},
     {"type": "plant", "x": 25.07, "z": 31.42, "scale": 1.15, "rotation": 5.17, "dressing": "grey_water_west_bank"},
     {"type": "boulder", "x": 63.85, "z": 47.08, "scale": 1.1, "rotation": 5.013, "dressing": "grey_water_east_bank"},
     {"type": "plant", "x": 76.67, "z": 28.98, "scale": 1.04, "rotation": 5.726, "dressing": "grey_water_east_bank"},
     {"type": "plant", "x": 79.07, "z": 25.99, "scale": 0.97, "rotation": 2.182, "dressing": "grey_water_east_bank"},
-    {"type": "dead_tree", "x": 83.97, "z": 50.88, "scale": 1.14, "rotation": 2.57, "dressing": "grey_water_east_bank"},
-    {"type": "firecamp", "x": 44.2, "z": 57.7, "scale": 1.0, "rotation": 0.0, "dressing": "bridge_gate_approach", "radius": 3.2, "intensity": 1.15, "persistent": true},
-    {"type": "weapon_rack", "x": 54.3, "z": 48.0, "scale": 1.0, "rotation": -1.571, "dressing": "bridge_gate_approach"},
     {"type": "ruins", "x": 26.4, "z": 25.58, "scale": 1.16, "rotation": 0.829, "dressing": "west_barrows"},
     {"type": "ruins", "x": 16.47, "z": 31.73, "scale": 0.84, "rotation": 0.571, "dressing": "west_barrows"},
     {"type": "ruins", "x": 11.34, "z": 26.9, "scale": 0.88, "rotation": 1.782, "dressing": "west_barrows"},
@@ -207,14 +226,61 @@
     {"type": "dead_tree", "x": 73.37, "z": 27.88, "scale": 0.88, "rotation": 2.512, "dressing": "east_boneyard"},
     {"type": "dead_tree", "x": 65.38, "z": 26.23, "scale": 0.88, "rotation": 2.265, "dressing": "east_boneyard"},
     {"type": "dead_tree", "x": 69.07, "z": 23.35, "scale": 1.02, "rotation": 0.687, "dressing": "east_boneyard"},
-    {"type": "boulder", "x": 75.66, "z": 31.09, "scale": 0.74, "rotation": 1.426, "dressing": "east_boneyard"}
+    {"type": "boulder", "x": 75.66, "z": 31.09, "scale": 0.74, "rotation": 1.426, "dressing": "east_boneyard"},
+    {"id": "bridgehead_stone_west", "type": "boulder", "x": 40.74, "z": 50.9, "scale": 1.1},
+    {"id": "bridgehead_stone_east", "type": "boulder", "x": 55.59, "z": 50.26, "scale": 1.2},
+    {"type": "boulder", "x": 52.3, "z": 49.7, "scale": 1.07, "rotation": 2.046, "dressing": "grey_water_bridgehead"},
+    {"type": "boulder", "x": 42.9, "z": 49.6, "scale": 1.18, "rotation": 1.253, "dressing": "grey_water_bridgehead"},
+    {"type": "firecamp", "x": 54.82, "z": 56.22, "scale": 1.0, "rotation": 0.0, "dressing": "grey_water_bridgehead", "radius": 3.2, "intensity": 1.15, "persistent": true},
+    {"type": "firecamp", "x": 44.2, "z": 57.7, "scale": 1.0, "rotation": 0.0, "dressing": "bridge_gate_approach", "radius": 3.2, "intensity": 1.15, "persistent": true},
+    {"id": "camp_tent_a", "type": "tent", "x": 39.0, "z": 74.5, "rotation": 10.0, "scale": 1.0},
+    {"id": "camp_tent_b", "type": "tent", "x": 56.0, "z": 72.6, "rotation": 350.0, "scale": 1.0},
+    {"id": "camp_rack_west", "type": "weapon_rack", "x": 43.6, "z": 73.0, "rotation": 200.0, "scale": 1.0},
+    {"id": "camp_rack_east", "type": "weapon_rack", "x": 52.4, "z": 73.0, "rotation": 160.0, "scale": 1.0},
+    {"id": "camp_cart", "type": "supply_cart", "x": 53.0, "z": 78.5, "rotation": 90.0, "scale": 1.0},
+    {"type": "supply_cart", "x": 23.6, "z": 83.2, "rotation": 80.0, "scale": 1.0},
+    {"type": "statue", "x": 28.5, "z": 88.0, "rotation": 90.0, "scale": 1.1},
+    {"type": "statue", "x": 28.5, "z": 98.6, "rotation": 90.0, "scale": 1.1},
+    {"id": "camp_iron", "type": "iron_ore", "x": 20.4, "z": 84.0, "rotation": 0.0, "scale": 1.0},
+    {"type": "cypress_tree", "x": 43.8, "z": 122.4, "rotation": 0.0, "scale": 1.0},
+    {"type": "cypress_tree", "x": 52.4, "z": 122.4, "rotation": 0.0, "scale": 1.0},
+    {"type": "cypress_tree", "x": 17.6, "z": 87.6, "rotation": 0.0, "scale": 1.0},
+    {"type": "cypress_tree", "x": 17.2, "z": 100.0, "rotation": 0.0, "scale": 1.0},
+    {"type": "cypress_tree", "x": 24.8, "z": 87.6, "rotation": 0.0, "scale": 1.0},
+    {"type": "olive_tree", "x": 18.0, "z": 115.4, "rotation": 0.0, "scale": 0.95},
+    {"type": "olive_tree", "x": 62.0, "z": 115.4, "rotation": 0.0, "scale": 0.95},
+    {"type": "olive_tree", "x": 18.6, "z": 120.0, "rotation": 1.0, "scale": 1.0},
+    {"type": "olive_tree", "x": 62.6, "z": 120.0, "rotation": 1.0, "scale": 1.0},
+    {"type": "olive_tree", "x": 23.2, "z": 115.4, "rotation": 1.3, "scale": 1.0},
+    {"type": "olive_tree", "x": 67.2, "z": 115.4, "rotation": 1.3, "scale": 1.0},
+    {"type": "olive_tree", "x": 23.8, "z": 120.0, "rotation": 2.3, "scale": 1.05},
+    {"type": "olive_tree", "x": 67.8, "z": 120.0, "rotation": 2.3, "scale": 1.05},
+    {"type": "olive_tree", "x": 28.4, "z": 115.4, "rotation": 2.6, "scale": 1.05},
+    {"type": "olive_tree", "x": 72.4, "z": 115.4, "rotation": 2.6, "scale": 1.05},
+    {"type": "olive_tree", "x": 29.0, "z": 120.0, "rotation": 3.6, "scale": 0.95},
+    {"type": "olive_tree", "x": 73.0, "z": 120.0, "rotation": 3.6, "scale": 0.95},
+    {"type": "olive_tree", "x": 33.6, "z": 115.4, "rotation": 3.9000000000000004, "scale": 0.95},
+    {"type": "olive_tree", "x": 77.6, "z": 115.4, "rotation": 3.9000000000000004, "scale": 0.95},
+    {"type": "olive_tree", "x": 34.2, "z": 120.0, "rotation": 4.9, "scale": 1.0},
+    {"type": "olive_tree", "x": 78.19999999999999, "z": 120.0, "rotation": 4.9, "scale": 1.0},
+    {"type": "weapon_rack", "x": 19.4, "z": 61.8, "rotation": 180.0, "scale": 1.0},
+    {"type": "supply_cart", "x": 11.0, "z": 60.0, "rotation": 90.0, "scale": 1.0},
+    {"type": "tent", "x": 5.4, "z": 59.4, "rotation": 180.0, "scale": 1.0},
+    {"type": "weapon_rack", "x": 76.6, "z": 61.8, "rotation": 180.0, "scale": 1.0},
+    {"type": "supply_cart", "x": 85.0, "z": 60.0, "rotation": 90.0, "scale": 1.0},
+    {"type": "tent", "x": 90.6, "z": 59.4, "rotation": 180.0, "scale": 1.0},
+    {"type": "statue", "x": 44.6, "z": 99.8, "rotation": 90.0, "scale": 1.0},
+    {"type": "statue", "x": 51.2, "z": 94.4, "rotation": 270.0, "scale": 1.0}
   ],
   "landmarks": [
     {"id": "the_old_barrows", "kind": "shrine", "x": 64.0, "z": 16.0, "facing": "south"}
   ],
   "undead_zones": [],
   "scouted_areas": [
-    {"x": 48, "z": 37, "radius": 17}
+    {"x": 48, "z": 37, "radius": 17},
+    {"x": 24, "z": 18, "radius": 19},
+    {"x": 48, "z": 18, "radius": 19},
+    {"x": 72, "z": 18, "radius": 19}
   ],
   "fog_zones": [
     {"x": 22, "z": 23, "width": 43, "height": 26, "density": 0.31},
@@ -223,7 +289,7 @@
   ],
   "ambience_zones": [
     {"id": "barrow_wind", "bed": "ambient.battlefield_dry_wind_distant_march_02", "x": 48, "z": 16, "radius": 22, "fade": 9},
-    {"id": "camp_hearth", "bed": "ambient.camp_fire_night", "x": 48, "z": 79, "radius": 15, "fade": 10}
+    {"id": "camp_hearth", "bed": "ambient.camp_fire_night", "x": 48, "z": 92, "radius": 24, "fade": 10}
   ],
   "wildlife": {
     "enabled": true,
@@ -252,7 +318,6 @@
     {"id": "grey_water_bridgehead", "kind": "bridgehead", "x": 48, "z": 40, "cart": false},
     {"from": [4, 38.3], "id": "grey_water_west_bank", "kind": "riverbank", "spacing": 11, "to": [38, 39.4]},
     {"from": [58, 40.6], "id": "grey_water_east_bank", "kind": "riverbank", "spacing": 11, "to": [92, 41]},
-    {"id": "bridge_gate_approach", "kind": "gate_approach", "x": 48, "z": 66},
     {"boulders": 3, "dead_trees": 3, "id": "west_barrows", "kind": "barrow_field", "radius": 7.5, "ruins": 4, "statues": 1, "x": 20, "z": 27},
     {"boulders": 4, "dead_trees": 5, "id": "east_boneyard", "kind": "boneyard", "radius": 8, "ruins": 1, "statues": 0, "x": 74, "z": 28}
   ]

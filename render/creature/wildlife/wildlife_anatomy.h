@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QQuaternion>
 #include <QVector3D>
 
 #include <array>
@@ -53,6 +54,10 @@ struct Foot {
   float reach{0.0F};
   // Paw folded back, in radians.
   float flex{0.0F};
+  // The knee or elbow turned out to the side, in radians.
+  float swing{0.0F};
+  // Any other way to hold the paw than flat on the ground, as hands do.
+  QQuaternion turn{};
 };
 
 // How an animal is holding itself, as offsets from its anatomy. Angles are in radians;

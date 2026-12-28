@@ -26,6 +26,7 @@
         <file>assets/creatures/elephant/elephant.cmesh</file>
 
         <!-- Shader files -->
+        <file>assets/shaders/include/dragon_hide.glsl</file>
         <file>assets/shaders/include/environment_lighting.glsl</file>
         <file>assets/shaders/include/local_lighting.glsl</file>
         <file>assets/shaders/include/directional_shadows.glsl</file>
@@ -146,6 +147,8 @@
         <file>assets/shaders/blood_pool.frag</file>
         <file>assets/shaders/blade_trail.vert</file>
         <file>assets/shaders/blade_trail.frag</file>
+        <file>assets/shaders/dark_portal.frag</file>
+        <file>assets/shaders/dark_portal.vert</file>
         <file>assets/shaders/healing_aura.frag</file>
         <file>assets/shaders/healing_aura.vert</file>
         <file>assets/shaders/healing_beam.frag</file>

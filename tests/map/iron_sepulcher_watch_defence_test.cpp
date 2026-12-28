@@ -193,8 +193,10 @@ TEST_P(IronSepulcherWatchDefenceTest, NoGuardianStandsIdleWhileItsZoneIsStormed)
             return ally != guardian && fighting(ally) &&
                    distance(ally, guardian) <= unit->vision_range;
           });
+      // Whoever is still on the way through a portal is not standing about.
       if (!(nearest <= unit->vision_range || ally_fighting_in_sight) ||
-          fighting(guardian)) {
+          fighting(guardian) ||
+          world.has<Engine::Core::PortalArrivalComponent>(guardian)) {
         idle_since.erase(guardian);
         continue;
       }

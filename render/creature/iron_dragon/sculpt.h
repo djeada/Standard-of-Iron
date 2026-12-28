@@ -1,63 +1,80 @@
 #pragma once
 
-#include <QVector3D>
-
+#include <array>
+#include <cstdint>
+#include <functional>
 #include <initializer_list>
 #include <memory>
 #include <vector>
 
-#include "render/creature/sepulcher_palette.h"
-#include "render/frame/material_classification.h"
-#include "render/geom/mesh.h"
+#include "render/creature/iron_dragon/anatomy.h"
+#include "render/creature/organic_skin.h"
+#include "render/geom/rigged_mesh.h"
 
 namespace Render::GL::IronDragon {
-using V = QVector3D;
-using namespace Sepulcher;
 
-inline constexpr V k_ivory{.827F, .772F, .630F};
-inline constexpr V k_patina{.157F, .196F, .218F};
-inline constexpr V k_bronze{.555F, .337F, .159F};
-inline constexpr V k_cinder{1.F, .27F, .032F};
-inline constexpr V k_ember{1.F, .68F, .135F};
-inline constexpr V k_marrow{.383F, .142F, .105F};
-inline constexpr V k_membrane{.258F, .128F, .123F};
-
-struct Surface {
-  std::unique_ptr<Mesh> mesh;
-  V colour;
-  int material;
-};
-
-using Joint = std::vector<Surface>;
-
-struct Section {
-  float z;
-  float y;
-  float width;
-  float height;
-};
-
-// Bake one immutable mesh per joint and material. Curved bones share vertices
-// along the length of the shaft, plates retain sharp facets at the edges.
-class Sculpt {
+// How strongly bones pull at a spot. Only the four strongest count in the end.
+class Pull {
 public:
-  void triangle(V a, V b, V c);
-  void sheet(V a, V b, V c);
-  void loft(std::initializer_list<Section> sections);
-  void bead(V centre, V radii, int sides = 10, int rings = 6);
-  void taper(V a, V b, float root, float tip = .003F, int sides = 8);
-  void curve(
-      V a, V control, V b, float root, float tip = .003F, int steps = 5, int sides = 8);
-  void attach(Joint& joint, V colour, int material = k_material_metal) const;
+  void add(Bone bone, float weight);
+  void add(const Pull& other, float weight);
+  void apply(RiggedVertex& vertex) const;
 
 private:
-  auto vertex(V p, V n) -> unsigned;
-  void join(unsigned start, int sides);
-  std::vector<Vertex> m_vertices;
-  std::vector<unsigned> m_indices;
+  std::array<float, k_bones> m_share{};
 };
 
-auto skull(bool full) -> Joint;
-auto jaw(bool full) -> Joint;
+// A horn, a claw, a finger: round, bent, and closed at both ends.
+struct Stem {
+  std::function<V(float)> path;       // from its root at 0 to its tip at 1
+  std::function<float(float)> radius; // along the same way
+  std::function<Pull(float)> pull;
+  Role role{Role::Horn};
+  int steps{8};
+  int sides{8};
+  // The first texture coordinate. Horns get darker or paler along the way instead.
+  float tone{-1.F};
+};
+
+// Gathers everything the dragon is made of into one mesh on one skeleton. `grain` is
+// how coarse to work: 1 for close by, more for a version that is only seen from afar.
+class Sculpt {
+public:
+  explicit Sculpt(float grain)
+      : m_grain(grain) {}
+
+  void grow(Creature::SkinRecipe recipe);
+  void stem(const Stem& stem);
+  // A straight-rooted spike that bends towards `bow` on its way.
+  void spike(Bone bone, Role role, V root, V bow, V tip, float radius, int sides = 7);
+  void bead(Bone bone, Role role, V centre, float radius);
+  // `corner(row, column)` for a sheet that is seen from both sides.
+  void
+  sheet(int rows, int columns, const std::function<RiggedVertex(int, int)>& corner);
+
+  // Fewer of something the coarser the grain, but never less than `least`.
+  [[nodiscard]] auto fewer(int count, int least) const -> int;
+
+  [[nodiscard]] auto vertices() const -> const std::vector<RiggedVertex>& {
+    return m_vertices;
+  }
+  [[nodiscard]] auto indices() const -> const std::vector<std::uint32_t>& {
+    return m_indices;
+  }
+
+private:
+  float m_grain;
+  std::vector<RiggedVertex> m_vertices;
+  std::vector<std::uint32_t> m_indices;
+};
+
+[[nodiscard]] auto corner(V at, V normal, float u, float v, Role role) -> RiggedVertex;
+
+void add_body(Sculpt& out);
+void add_skull(Sculpt& out);
+void add_wings(Sculpt& out);
+
+// All of it, made once.
+[[nodiscard]] auto dragon_mesh() -> RiggedMesh&;
 
 } // namespace Render::GL::IronDragon

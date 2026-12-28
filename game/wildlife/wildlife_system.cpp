@@ -201,11 +201,9 @@ void WildlifeSystem::update_animal(Engine::Core::World& world,
     return;
   }
 
-  if (animal.species == Species::Wolf) {
-    m_predation.try_contact_bite(world, animal, *wildlife);
-    if (wildlife->bite_timer > 0.0F) {
-      return;
-    }
+  m_predation.try_contact_bite(world, animal, *wildlife);
+  if (wildlife->bite_timer > 0.0F) {
+    return;
   }
 
   if (wildlife->held_timer > 0.0F) {

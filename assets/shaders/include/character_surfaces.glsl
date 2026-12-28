@@ -60,6 +60,7 @@ SoiSurface soi_character_surface(SoiPlace at,
                                  float metal,
                                  int material,
                                  int role,
+                                 int palette_size,
                                  float u) {
 #if SOI_CHARACTER_WANTS(SOI_CHARACTER_HUMANOID)
   if (material == 0) {
@@ -85,6 +86,17 @@ SoiSurface soi_character_surface(SoiPlace at,
     return soi_plain_surface(normal);
   }
 #endif
+  if (is_sheep(material, palette_size)) {
+    return is_wool(material, role, palette_size)
+               ? soi_clothe_surface(at, modelled, normal, k_surface_fleece, 0.30, 0.38)
+           : role == k_sheep_role_face
+               ? soi_clothe_surface(at, modelled, normal, k_surface_hide, 0.20, 0.22)
+               : soi_plain_surface(normal);
+  }
+  if (is_monkey(material, palette_size)) {
+    float hair = role == k_monkey_role_coat ? monkey_hair(u) : 0.0;
+    return soi_clothe_surface(at, modelled, normal, k_surface_hide, 0.26, 0.5 * hair);
+  }
   bool coat = (material == k_wildlife_material && role <= 5) ||
               (material == 6 && role <= 6 && role != 4);
   if (coat) {
@@ -380,21 +392,24 @@ vec3 finish_close_surface(vec3 color,
   bool horse = material == 6;
   bool animal = material == k_wildlife_material;
   bool elephant = material == k_elephant_material;
-  if ((animal || horse) && (role == 8 || (animal && role == 9))) {
+  bool monkey = is_monkey(material, palette_size);
+  int eye_role = monkey ? k_monkey_role_eye : 8;
+  if ((animal || horse) && (role == eye_role || (animal && role == eye_role + 1))) {
     // Reflect the sky in the dark eye without bleaching the whole pupil.
     vec3 gleam_dir = normalize(view_dir + vec3(0.0, 0.36, 0.0) + 0.20 * light);
     float glint = character_glint(dot(normal, gleam_dir), 74.0, finish.variance);
-    if (role == 8) {
+    if (role == eye_role) {
       lit = min(lit, vec3(0.026, 0.017, 0.013));
     }
     lit += glint * mix(vec3(1.14, 1.04, 0.83), vec3(0.39, 0.49, 0.74), night);
     lit += sky * 0.08 * up * edge;
   } else if ((animal && role <= 5) || (horse && role <= 6 && role != 4)) {
-    bool wool = animal && palette_size == 8 && role <= 4;
-    vec2 scale = wool ? vec2(24.0, 18.0) : vec2(58.0, 9.0);
-    float fibre = soi_noise2(uv * scale) - 0.50;
-    float rough = wool ? 0.26 : 0.18;
-    lit *= 1.0 + grain_visibility(texel, scale) * rough * fibre;
+    bool wool = is_wool(material, role, palette_size);
+    if (horse) {
+      const vec2 scale = vec2(58.0, 9.0);
+      lit *=
+          1.0 + grain_visibility(texel, scale) * 0.18 * (soi_noise2(uv * scale) - 0.5);
+    }
     lit *= mix(vec3(1.0), vec3(1.052, 0.99, 0.92), (1.0 - night) * float(wool));
     vec3 fuzz = key * (0.045 + 0.18 * backlight) + sky * 0.074;
     lit += fuzz * edge * edge * (0.35 + up * 0.65);

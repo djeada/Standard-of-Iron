@@ -20,7 +20,7 @@ void attach_spawn_flare(Engine::Core::World& world,
   }
   auto* effect = entity->add_component<Engine::Core::ProductionCompletionComponent>();
   effect->style = style;
-  effect->duration = Engine::Core::ProductionCompletionComponent::duration_for(style);
+  effect->duration = Engine::Core::ProductionCompletionComponent::k_duration;
   effect->remaining = effect->duration;
   effect->radius = std::max(
       1.0F, Game::Units::TroopConfig::instance().get_selection_ring_size(spawn_type));

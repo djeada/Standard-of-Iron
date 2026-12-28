@@ -4,8 +4,12 @@
 #include <QVector3D>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
+#include <cstdint>
+#include <memory>
 #include <numbers>
+#include <utility>
 
 #include "game/core/component_combat.h"
 #include "game/core/component_core.h"
@@ -14,55 +18,29 @@
 #include "game/core/entity.h"
 #include "game/units/iron_dragon_geometry.h"
 #include "render/creature/iron_dragon/rig.h"
+#include "render/creature/iron_dragon/sculpt.h"
 #include "render/entity/registry.h"
 #include "render/frame/local_lighting.h"
+#include "render/frame/role_color_palette.h"
 
 namespace Render::GL {
 namespace {
 using namespace IronDragon;
 namespace Dragon = Game::Units::IronDragonGeometry;
 
-struct Breath {
-  Joint core, tongues, embers;
-};
+constexpr V k_cinder{1.F, .27F, .032F};
+constexpr V k_ember{1.F, .68F, .135F};
 
-auto fire() -> Breath {
-  Breath flare;
-  Sculpt core, tongue, sparks;
-  core.loft({{0, 0, .052F, .056F},
-             {.23F, 0, .088F, .09F},
-             {.44F, .014F, .135F, .144F},
-             {.64F, -.02F, .111F, .13F},
-             {.83F, .021F, .072F, .066F},
-             {1.09F, .055F, .004F, .008F}});
-  for (int i = 0; i < 7; ++i) {
-    float const angle = i * .898F;
-    V const ray{std::cos(angle), std::sin(angle), 0};
-    V const swirl{-ray.y(), ray.x(), 0};
-    float const length = .77F + .13F * ((i * 3) % 5);
-    V const lip = ray * .162F + V{0, 0, .54F};
-    tongue.curve(ray * .044F + V{0, 0, .18F},
-                 lip - .096F * swirl - V{0, 0, .16F},
-                 lip,
-                 .019F,
-                 .061F,
-                 3,
-                 5);
-    tongue.curve(lip,
-                 lip + .175F * swirl + V{0, .04F, .16F},
-                 ray * .108F + V{0, .085F, length},
-                 .061F,
-                 .003F,
-                 4,
-                 5);
-    V const spark = ray * (.22F + .04F * (i % 3)) + V{0, 0, length - .19F};
-    sparks.taper(spark, spark + ray * .043F + V{0, .025F, .10F}, .015F, .002F, 5);
-    sparks.bead(spark + V{0, .063F, .21F}, {.013F, .013F, .025F}, 5, 3);
-  }
-  core.attach(flare.core, {1.F, .95F, .65F});
-  tongue.attach(flare.tongues, k_cinder);
-  sparks.attach(flare.embers, k_ember);
-  return flare;
+// By role, in the order of iron_dragon/anatomy.h.
+auto colours() -> const std::shared_ptr<const Render::RoleColorPalette>& {
+  static auto const palette = std::make_shared<const Render::RoleColorPalette>(
+      Render::RoleColorPalette{.colors = {V{.640F, .600F, .475F},
+                                          V{.135F, .150F, .095F},
+                                          V{.265F, .235F, .185F},
+                                          V{.800F, .730F, .560F},
+                                          V{1.30F, .480F, .070F}},
+                               .count = static_cast<std::uint8_t>(Role::Count)});
+  return palette;
 }
 
 auto flight(const DrawContext& ctx) -> Flight {
@@ -130,21 +108,37 @@ void warn(ISubmitter& out, V centre, float radius, float phase, float opacity) {
   }
 }
 
+// Out of a portal it comes flying from far off: small at first, in the middle of the
+// gate.
+auto place(const DrawContext& ctx) -> QMatrix4x4 {
+  auto const* arrival =
+      ctx.entity->registry()->try_get<Engine::Core::PortalArrivalComponent>(
+          ctx.entity->get_id());
+  if (arrival == nullptr) {
+    return ctx.model;
+  }
+  constexpr float k_far_off = .10F;
+  float const near = arrival->share_out() * arrival->share_out();
+  V const middle{0, Dragon::k_flight_height, 0};
+  auto at = ctx.model;
+  at.translate(middle);
+  at.scale(k_far_off + (1.F - k_far_off) * near);
+  at.translate(-middle);
+  return at;
+}
+
 void submit_dragon(const DrawContext& ctx, ISubmitter& out) {
   using namespace Engine::Core;
   if (!ctx.entity || !ctx.entity->registry()) {
     return;
   }
-  using Creature::CreatureLOD;
-  if (ctx.force_quadruped_lod && ctx.forced_quadruped_lod == CreatureLOD::Culled) {
+  if (ctx.force_quadruped_lod &&
+      ctx.forced_quadruped_lod == Creature::CreatureLOD::Culled) {
     return;
   }
-  bool const full = ctx.force_quadruped_lod
-                        ? ctx.forced_quadruped_lod == CreatureLOD::Full
-                        : ctx.selected || ctx.hovered || ctx.distance_sq < 34.F * 34.F;
-  auto const& dragon = skin(full);
   auto const& registry = *ctx.entity->registry();
   auto const id = ctx.entity->get_id();
+  auto const at = place(ctx);
   auto const f = flight(ctx);
   auto const p = sample(f);
   auto const* pose = registry.try_get<CreaturePresentationComponent>(id);
@@ -155,8 +149,7 @@ void submit_dragon(const DrawContext& ctx, ISubmitter& out) {
     if (f.attack < Dragon::k_breath_release) {
       warn(out, mark, breath->splash_radius, f.attack, ctx.alpha_multiplier);
     }
-    V const origin =
-        ctx.model.map(V{0, Dragon::k_mouth_height, Dragon::k_mouth_forward});
+    V const origin = at.map(V{0, Dragon::k_mouth_height, Dragon::k_mouth_forward});
     V const delta = mark + V{0, .85F, 0} - origin;
     aim_down = std::clamp(std::atan2(-delta.y(), std::hypot(delta.x(), delta.z())) *
                               180.F / std::numbers::pi_v<float>,
@@ -165,69 +158,41 @@ void submit_dragon(const DrawContext& ctx, ISubmitter& out) {
   }
   auto const rig = articulate(p, pose ? pose->death_sink_progress : 0.F, aim_down);
 
-  auto draw = [&](const Joint& part, const QMatrix4x4& local, float intensity = 1.F) {
-    auto const model = ctx.model * local;
-    for (auto const& layer : part) {
-      out.mesh(layer.mesh.get(),
-               model,
-               layer.colour * intensity,
-               nullptr,
-               ctx.alpha_multiplier,
-               layer.material);
-    }
-  };
-  draw(dragon.body, rig.body);
-  draw(dragon.heart,
-       rig.heart,
-       (.81F + .05F * p.breathe + .14F * p.heat) * (1.F - .92F * f.death));
-  for (unsigned i = 0; i < rig.legs.size(); ++i) {
-    auto const& leg = dragon.legs[i];
-    draw(leg.thigh, rig.legs[i].thigh);
-    draw(leg.shank, rig.legs[i].shank);
-    draw(leg.foot, rig.legs[i].foot);
-  }
-  for (unsigned i = 0; i < rig.wings.size(); ++i) {
-    auto const& wing = dragon.wings[i];
-    draw(wing.arm, rig.wings[i].arm);
-    for (unsigned j = 0; j < wing.sails.size(); ++j) {
-      draw(wing.sails[j], rig.wings[i].sails[j]);
-    }
-  }
-  for (unsigned i = 0; i < rig.tail.size(); ++i) {
-    draw(dragon.tail[i], rig.tail[i]);
-  }
-  for (unsigned i = 0; i < rig.neck.size(); ++i) {
-    draw(dragon.neck[i], rig.neck[i]);
-  }
-  draw(dragon.head, rig.head);
-  draw(dragon.mandible, rig.jaw);
+  RiggedCreatureCmd body;
+  body.mesh = &dragon_mesh();
+  body.world = at;
+  body.owned_bone_palette =
+      std::make_shared<std::array<QMatrix4x4, RiggedCreatureCmd::k_max_owned_bones>>();
+  std::copy(rig.bones.begin(), rig.bones.end(), body.owned_bone_palette->begin());
+  body.bone_palette = body.owned_bone_palette->data();
+  body.bone_count = static_cast<std::uint32_t>(k_bones);
+  body.role_colors = colours();
+  body.role_color_count = body.role_colors->count;
+  body.material_id = k_dragon_material;
+  body.alpha = ctx.alpha_multiplier;
+  // The fire inside: how far it has risen, and the time it flickers by.
+  body.wear_params = {p.heat * (1.F - f.death), f.time, 0.F, 0.F};
+  out.rigged(std::move(body));
 
-  if (p.heat > 0) {
-    static const Breath flare = fire();
+  if (p.heat > 0.F) {
+    // It gathers between the jaws while the dragon draws breath, and pours out of them
+    // at the release, where the shot takes over.
     float const flicker =
         1.F + .09F * std::sin(f.time * 43.F) + .055F * std::sin(f.time * 71.F);
-    V const mouth = ctx.model.map(rig.head.map(k_throat));
+    V const mouth = at.map(rig[Bone::Skull].map(k_throat));
+    V const back = at.map(rig[Bone::Skull].map(k_throat - V{0, 0, .42F}));
     out.local_light(
         {mouth, k_cinder, 2.4F + p.flare, p.heat * (2.35F + p.flare) * flicker});
-
-    // Keep the heat in the mouth during the inhale. At release, the outer
-    // flames stretch past the hot core and the sparks peel off downstream.
-    auto flame = rig.head;
-    flame.translate(0, -.085F, .28F);
-    flame.rotate(7.F * (1.F - p.lock), 1, 0, 0);
-    float const width = .43F * p.heat + .92F * p.flare;
-    float const reach = .26F + 1.53F * p.flare;
-    auto core = flame;
-    core.scale(width, width, reach * flicker);
-    draw(flare.core, core);
-    flame.rotate(19.F * std::sin(f.time * 24.F), 0, 0, 1);
-    auto tongues = flame;
-    tongues.scale(width * flicker, width * flicker, reach * (2.F - flicker));
-    draw(flare.tongues, tongues);
-    if (p.flare > 0.F) {
-      flame.rotate(f.time * 310.F, 0, 0, 1);
-      flame.scale(width, width, reach * 1.17F);
-      draw(flare.embers, flame, p.flare);
+    constexpr int k_puffs = 4;
+    for (int i = 0; i < k_puffs; ++i) {
+      float const along = static_cast<float>(i) / (k_puffs - 1);
+      float const size =
+          (.07F + .08F * along) * p.heat + (.05F + .17F * along) * p.flare;
+      out.fireball(back + (mouth - back) * (along * (.55F + .75F * p.flare)),
+                   k_ember + (k_cinder - k_ember) * along,
+                   size * flicker,
+                   (.55F + .6F * p.flare) * p.heat,
+                   f.time - .21F * static_cast<float>(i));
     }
   }
 }

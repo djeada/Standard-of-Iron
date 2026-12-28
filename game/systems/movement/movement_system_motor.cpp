@@ -282,7 +282,10 @@ void MovementSystem::Motor::record_motion(Mover& mover,
     facts.progress.route_advance = step.accepted_dx * facts.desired.tangent_x +
                                    step.accepted_dz * facts.desired.tangent_z;
   }
-  movement.travelled += planar_length(step.accepted_dx, step.accepted_dz);
+  // Whoever is nudged aside walks that way too, or it would glide on frozen legs.
+  movement.travelled +=
+      planar_length(step.accepted_dx, step.accepted_dz) +
+      planar_length(facts.steering.contact_push_x, facts.steering.contact_push_z);
 
   constexpr float k_travelled_wrap = 4096.0F;
   if (movement.travelled >= k_travelled_wrap) {

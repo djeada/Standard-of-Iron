@@ -80,6 +80,13 @@ public:
                   float radius,
                   float intensity,
                   float time) const;
+  void dark_portal(DrawQueue* queue,
+                   const QVector3D& sill,
+                   const QVector3D& along,
+                   float half_width,
+                   float openness,
+                   float seed,
+                   float time) const;
   void blade_trail(DrawQueue* queue,
                    const Render::BladeSlice& slice,
                    const QVector3D& color) const;

@@ -139,6 +139,20 @@ TEST_F(TargetRulesTest, AFlockBrushingPastASoldierIsNotButchered) {
       << "the hunt is still the player's to order";
 }
 
+TEST_F(TargetRulesTest, ASheepIsAnEnemyOnlyWhileItCharges) {
+  auto* sheep = spawn_animal(Game::Wildlife::Species::Sheep, true);
+  auto* wildlife = sheep->get_component<WildlifeComponent>();
+
+  wildlife->behavior = Game::Wildlife::Behavior::Stalk;
+  EXPECT_EQ(evaluate_target(owners(), k_local_owner, sheep, k_auto),
+            TargetRefusal::None);
+
+  wildlife->behavior = Game::Wildlife::Behavior::Flee;
+  EXPECT_EQ(evaluate_target(owners(), k_local_owner, sheep, k_auto),
+            TargetRefusal::Passive)
+      << "nobody hunts it down for running away";
+}
+
 TEST_F(TargetRulesTest, StructuresAreRefusedOnlyWhenTheQueryExcludesThem) {
   auto* keep = spawn(k_enemy_owner);
   keep->add_component<BuildingComponent>();

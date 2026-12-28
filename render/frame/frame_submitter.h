@@ -71,11 +71,6 @@ public:
                              float radius,
                              float intensity,
                              float time) = 0;
-  virtual void fireball(const QVector3D& position,
-                        const QVector3D& color,
-                        float radius,
-                        float intensity,
-                        float time) = 0;
   virtual void blood_pool(const QVector3D& position,
                           float radius,
                           float alpha_scale,
@@ -94,6 +89,13 @@ public:
                           float radius,
                           float intensity,
                           float time) = 0;
+  // An upright gate `along` the ground, from 0 shut to 1 wide open.
+  virtual void dark_portal(const QVector3D& sill,
+                           const QVector3D& along,
+                           float half_width,
+                           float openness,
+                           float seed,
+                           float time) = 0;
   // One slice of the light behind a moving blade; `color` is what it goes out in.
   virtual void blade_trail(const Render::BladeSlice& slice, const QVector3D& color) = 0;
   // A jagged bolt from `from` to the point it strikes. `width` is the lit

@@ -17132,8 +17132,8 @@ Każdy rekrut kosztuje ludzi swojego oddziału; rezerwa w koszarach podnosi limi
         <translation>Fala %1/%2</translation>
     </message>
     <message>
-        <source>%1 claws out of the ground.</source>
-        <translation>%1 wygrzebuje się z ziemi.</translation>
+        <source>%1 marches out of the dark.</source>
+        <translation>%1 wymaszerowuje z ciemności.</translation>
     </message>
     <message>
         <source>The risen guardians are put down. Hold the shrine to purify it.</source>

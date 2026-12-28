@@ -400,6 +400,64 @@ vec2 sand(vec2 uv) {
   return vec2(height, tone);
 }
 
+// Soft lumps that lean on one another, without an edge anywhere.
+float tufts(vec2 uv, vec2 cells, float seed) {
+  vec2 p = uv * cells;
+  vec2 base = floor(p);
+  float sum = 0.0;
+  for (int y = -2; y <= 2; ++y) {
+    for (int x = -2; x <= 2; ++x) {
+      vec2 cell = base + vec2(x, y);
+      vec2 dice = cell_hash(cell, cells, seed);
+      vec2 away = p - (cell + 0.5 + (dice - 0.5) * 0.9);
+      sum += exp(-6.5 * length(away));
+    }
+  }
+  return clamp(1.0 + log(sum) * 0.24, 0.0, 1.0);
+}
+
+// Wool on the animal: tufts of small locks, crimped all over.
+vec2 fleece(vec2 uv) {
+  vec2 sway = vec2(wrapped_noise(uv, vec2(9.0)), wrapped_noise(uv.yx + 0.3, vec2(9.0)));
+  vec2 bent = uv + 0.018 * sway;
+  float large = tufts(bent, vec2(9.0), 41.0);
+  float small = tufts(bent + 0.010 * sway.yx, vec2(24.0), 43.0);
+  float crimp =
+      0.5 + 0.5 * sin((bent.x + bent.y * 0.4) * 6.2831853 * 45.0 + 9.0 * large);
+  float strand = wrapped_noise(bent, vec2(90.0));
+  float height = 0.06 + 0.52 * large + 0.30 * small + 0.035 * crimp + 0.05 * strand;
+  float tone = 0.50 + 0.17 * (large - 0.58) + 0.13 * (small - 0.58) + 0.025 * strand;
+  return vec2(height, tone);
+}
+
+// Overlapping plates, row upon row. Each is keeled down the middle and comes to a point
+// that lies over the roots of the two below.
+vec2 scales(vec2 uv) {
+  const vec2 k_plates = vec2(8.0, 14.0);
+  vec2 p = uv * k_plates;
+  vec2 top = vec2(0.10, 0.40);
+  // The row that starts here lies below the one that started one further up.
+  for (int back = 0; back <= 1; ++back) {
+    float row = floor(p.y) - float(back);
+    float shift = 0.5 * mod(row, 2.0);
+    float column = floor(p.x - shift);
+    vec2 dice = cell_hash(vec2(column, row), k_plates, 47.0);
+    float side = abs(fract(p.x - shift) - 0.5);
+    float along = p.y - row;
+    float left = 1.86 - 0.12 * dice.x - 3.0 * side * side - 0.30 * side - along;
+    if (left <= 0.0) {
+      continue;
+    }
+    float keel = 1.0 - smoothstep(0.0, 0.14, side);
+    float lip = smoothstep(0.0, 0.16, left);
+    float scratch = wrapped_noise(uv + dice, vec2(26.0, 88.0));
+    top = vec2(lip * (0.34 + 0.24 * along + 0.10 * keel) + scratch * 0.03,
+               0.42 + 0.06 * along + 0.05 * keel + 0.13 * (dice.y - 0.5) -
+                   0.12 * (1.0 - lip) + scratch * 0.04);
+  }
+  return top;
+}
+
 vec2 painted(vec2 uv) {
   switch (u_layer) {
   case k_surface_plaster:
@@ -432,13 +490,17 @@ vec2 painted(vec2 uv) {
     return leaves(uv);
   case k_surface_hide:
     return hide(uv);
+  case k_surface_fleece:
+    return fleece(uv);
+  case k_surface_scales:
+    return scales(uv);
   default:
     return sand(uv);
   }
 }
 
 // Depth of the relief as a share of the tile, in the order of the layers.
-const float k_relief[16] = float[16](0.030,
+const float k_relief[18] = float[18](0.030,
                                      0.034,
                                      0.070,
                                      0.014,
@@ -453,11 +515,13 @@ const float k_relief[16] = float[16](0.030,
                                      0.050,
                                      0.050,
                                      0.022,
-                                     0.040);
+                                     0.040,
+                                     0.030,
+                                     0.034);
 
 // What the tone of a layer comes to over the whole tile. It is brought back to one
 // half, so that laying a surface on something never makes it darker or lighter.
-const float k_mean_tone[16] = float[16](0.500,
+const float k_mean_tone[18] = float[18](0.500,
                                         0.531,
                                         0.513,
                                         0.520,
@@ -472,6 +536,8 @@ const float k_mean_tone[16] = float[16](0.500,
                                         0.510,
                                         0.440,
                                         0.460,
+                                        0.480,
+                                        0.480,
                                         0.480);
 
 void main() {

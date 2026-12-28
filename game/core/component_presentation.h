@@ -32,18 +32,12 @@ namespace Engine::Core {
 
 enum class SpawnFlareStyle : std::uint8_t {
   Recruit,
-  Awakening,
   Upgrade,
 };
 
 class ProductionCompletionComponent {
 public:
   static constexpr float k_duration = 2.2F;
-  static constexpr float k_awakening_duration = 2.9F;
-
-  [[nodiscard]] static constexpr auto duration_for(SpawnFlareStyle style) -> float {
-    return style == SpawnFlareStyle::Awakening ? k_awakening_duration : k_duration;
-  }
 
   float remaining{k_duration};
   float radius{1.0F};

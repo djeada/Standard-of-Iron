@@ -383,7 +383,7 @@ TEST_F(UndeadAwakeningSystemTest, MapAuthoredWavesOverrideTheDefaultGarrison) {
   EXPECT_EQ(count_owner_units(world, 99), 2);
 }
 
-TEST_F(UndeadAwakeningSystemTest, WaveRisesTogetherAtDistinctSpreadPositions) {
+TEST_F(UndeadAwakeningSystemTest, ABigWaveRisesTogetherOnSeveralSidesOfItsGround) {
   Engine::Core::World world;
   Game::Systems::UndeadAwakeningSystem system(undead_services());
 
@@ -396,29 +396,19 @@ TEST_F(UndeadAwakeningSystemTest, WaveRisesTogetherAtDistinctSpreadPositions) {
   add_intruder(world, {0.5F, 0.0F, 0.5F});
   system.update(&world, 0.1F);
 
-  std::vector<QVector3D> positions;
-  for (auto* entity : world.collect_entities_with<Engine::Core::UnitComponent>()) {
-    auto* unit = entity->get_component<Engine::Core::UnitComponent>();
-    auto* transform = entity->get_component<Engine::Core::TransformComponent>();
-    if (unit != nullptr && transform != nullptr && unit->owner_id == 99 &&
-        Game::Units::is_troop_spawn(unit->spawn_type)) {
-      positions.emplace_back(
-          transform->position.x, transform->position.y, transform->position.z);
-    }
+  EXPECT_EQ(world.collect_entities_with<Engine::Core::PortalArrivalComponent>().size(),
+            6U);
+  std::vector<QVector3D> gates;
+  for (auto [id, portal, at] : world.view<Engine::Core::DarkPortalComponent,
+                                          Engine::Core::TransformComponent>()) {
+    gates.emplace_back(at.position.x, 0.0F, at.position.z);
   }
-
-  ASSERT_EQ(positions.size(), 6U);
-  for (std::size_t i = 0; i < positions.size(); ++i) {
-    for (std::size_t j = i + 1; j < positions.size(); ++j) {
-      const float dx = positions[i].x() - positions[j].x();
-      const float dz = positions[i].z() - positions[j].z();
-      EXPECT_GT(std::sqrt(dx * dx + dz * dz), 0.75F)
-          << "guardians " << i << " and " << j << " spawned on top of each other";
-    }
-  }
+  ASSERT_EQ(gates.size(), 2U);
+  EXPECT_GT(gates[0].distanceToPoint(gates[1]), 6.0F)
+      << "the two portals stand in each other";
 }
 
-TEST_F(UndeadAwakeningSystemTest, EveryGuardianOfAWaveRisesWithItsOwnFlare) {
+TEST_F(UndeadAwakeningSystemTest, EveryGuardianOfAWaveComesOutOfAPortal) {
   Engine::Core::World world;
   Game::Systems::UndeadAwakeningSystem system(undead_services());
 
@@ -431,29 +421,27 @@ TEST_F(UndeadAwakeningSystemTest, EveryGuardianOfAWaveRisesWithItsOwnFlare) {
   auto* intruder = add_intruder(world, {0.5F, 0.0F, 0.5F});
   system.update(&world, 0.1F);
 
-  int flaring = 0;
+  int arriving = 0;
   for (auto* entity : world.collect_entities_with<Engine::Core::UnitComponent>()) {
     auto* unit = entity->get_component<Engine::Core::UnitComponent>();
     if (unit == nullptr || unit->owner_id != 99 ||
         !Game::Units::is_troop_spawn(unit->spawn_type)) {
       continue;
     }
-    const auto* flare =
-        entity->get_component<Engine::Core::ProductionCompletionComponent>();
-    ASSERT_NE(flare, nullptr) << "a risen guardian rose with no flare on it";
-    EXPECT_EQ(flare->style, Engine::Core::SpawnFlareStyle::Awakening);
-    EXPECT_FLOAT_EQ(flare->remaining,
-                    Engine::Core::ProductionCompletionComponent::k_awakening_duration);
-    EXPECT_GT(flare->radius, 0.0F);
-    ++flaring;
+    const auto* arrival = entity->get_component<Engine::Core::PortalArrivalComponent>();
+    ASSERT_NE(arrival, nullptr) << "a risen guardian came by no portal";
+    EXPECT_TRUE(arrival->is_beyond());
+    ++arriving;
   }
 
-  EXPECT_EQ(flaring, 4);
-  EXPECT_FALSE(intruder->has_component<Engine::Core::ProductionCompletionComponent>())
-      << "the flare marks who rose, not who walked in";
+  EXPECT_EQ(arriving, 4);
+  EXPECT_EQ(world.collect_entities_with<Engine::Core::DarkPortalComponent>().size(),
+            1U);
+  EXPECT_FALSE(intruder->has_component<Engine::Core::PortalArrivalComponent>())
+      << "the portal is for who rose, not for who walked in";
 }
 
-TEST_F(UndeadAwakeningSystemTest, AFollowUpWaveFlaresAgainOnItsOwnGuardians) {
+TEST_F(UndeadAwakeningSystemTest, AFollowUpWaveOpensPortalsOfItsOwn) {
   Engine::Core::World world;
   Game::Systems::UndeadAwakeningSystem system(undead_services());
 
@@ -470,28 +458,26 @@ TEST_F(UndeadAwakeningSystemTest, AFollowUpWaveFlaresAgainOnItsOwnGuardians) {
         Game::Units::is_troop_spawn(unit->spawn_type)) {
       unit->health = 0;
     }
-    entity->remove_component<Engine::Core::ProductionCompletionComponent>();
+    entity->remove_component<Engine::Core::PortalArrivalComponent>();
   }
 
   for (int tick = 0; tick < 40; ++tick) {
     system.update(&world, 0.1F);
   }
 
-  int flaring = 0;
+  int arriving = 0;
   for (auto* entity : world.collect_entities_with<Engine::Core::UnitComponent>()) {
     auto* unit = entity->get_component<Engine::Core::UnitComponent>();
-    const auto* flare =
-        entity->get_component<Engine::Core::ProductionCompletionComponent>();
-    if (unit == nullptr || flare == nullptr) {
+    if (unit == nullptr ||
+        !entity->has_component<Engine::Core::PortalArrivalComponent>()) {
       continue;
     }
     EXPECT_EQ(unit->owner_id, 99);
     EXPECT_EQ(unit->spawn_type, Game::Units::SpawnType::SkeletonArcher);
-    EXPECT_EQ(flare->style, Engine::Core::SpawnFlareStyle::Awakening);
-    ++flaring;
+    ++arriving;
   }
 
-  EXPECT_EQ(flaring, 1) << "the second wave must flare as it rises, like the first";
+  EXPECT_EQ(arriving, 1) << "the second wave comes by portal, like the first";
 }
 
 TEST_F(UndeadAwakeningSystemTest, ShrineZoneGarrisonsACapturableSepulcherBarracks) {

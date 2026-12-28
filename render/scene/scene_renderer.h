@@ -449,6 +449,12 @@ public:
                   float radius,
                   float intensity,
                   float time) override;
+  void dark_portal(const QVector3D& sill,
+                   const QVector3D& along,
+                   float half_width,
+                   float openness,
+                   float seed,
+                   float time) override;
   void blade_trail(const Render::BladeSlice& slice, const QVector3D& color) override;
   void lightning(const QVector3D& from,
                  const QVector3D& struck,

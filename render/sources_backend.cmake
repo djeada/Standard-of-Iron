@@ -21,6 +21,7 @@ set(RENDER_BACKEND_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/effects_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/ground_marker_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/healer_aura_pipeline.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/backend/dark_portal_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/healing_beam_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/mesh_command_executor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/mesh_instancing_pipeline.cpp

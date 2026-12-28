@@ -17125,8 +17125,8 @@ Jede Rekrutierung kostet die Männer ihrer Einheit; die Reserve einer Kaserne he
         <translation>Welle %1/%2</translation>
     </message>
     <message>
-        <source>%1 claws out of the ground.</source>
-        <translation>%1 gräbt sich aus dem Boden.</translation>
+        <source>%1 marches out of the dark.</source>
+        <translation>%1 marschiert aus der Finsternis.</translation>
     </message>
     <message>
         <source>The risen guardians are put down. Hold the shrine to purify it.</source>

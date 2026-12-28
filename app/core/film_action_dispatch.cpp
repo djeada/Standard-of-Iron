@@ -109,6 +109,11 @@ void hide_everything_over_the_field(QQuickWindow& window) {
       layer->setOpacity(0.0);
     }
   }
+  // What the pointer says about an order hangs inside the view, not over it.
+  if (const auto* chip = window.findChild<QQuickItem*>(QStringLiteral("cursorChip"));
+      chip != nullptr && chip->parentItem() != nullptr) {
+    chip->parentItem()->setOpacity(0.0);
+  }
 }
 
 auto ground_y(float x, float z) -> float {
@@ -368,6 +373,9 @@ void apply_benchmark_action(GameEngine* engine,
                              QLatin1String("off"));
   } else if (camera != nullptr && name == QLatin1String("camera_pose")) {
     if (numbers.size() >= 7) {
+      if (commander != nullptr) {
+        commander->leave_camera_to_film();
+      }
       camera->hold_film_pose(QVector3D(numbers[0], numbers[1], numbers[2]),
                              QVector3D(numbers[3], numbers[4], numbers[5]),
                              numbers[6]);

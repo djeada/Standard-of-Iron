@@ -15,6 +15,7 @@
 #include "render/backend/combat_dust_pipeline.h"
 #include "render/backend/creature_pipeline.h"
 #include "render/backend/cylinder_pipeline.h"
+#include "render/backend/dark_portal_pipeline.h"
 #include "render/backend/effects_pipeline.h"
 #include "render/backend/ground_marker_pipeline.h"
 #include "render/backend/healer_aura_pipeline.h"

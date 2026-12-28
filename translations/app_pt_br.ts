@@ -17125,8 +17125,8 @@ Cada recruta custa os homens do seu esquadrão; a reserva num quartel eleva o li
         <translation>Onda %1/%2</translation>
     </message>
     <message>
-        <source>%1 claws out of the ground.</source>
-        <translation>%1 irrompe do solo.</translation>
+        <source>%1 marches out of the dark.</source>
+        <translation>%1 marcha para fora da escuridão.</translation>
     </message>
     <message>
         <source>The risen guardians are put down. Hold the shrine to purify it.</source>

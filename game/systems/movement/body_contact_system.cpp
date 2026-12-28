@@ -1,9 +1,11 @@
 #include "body_contact_system.h"
 
+#include <QVector2D>
 #include <QVector3D>
 
 #include <algorithm>
 #include <cmath>
+#include <optional>
 #include <vector>
 
 #include "body_profile.h"
@@ -42,6 +44,10 @@ struct ContactBody {
   bool soft{false};
   bool one_body{false};
   bool movable{false};
+  std::optional<Game::Wildlife::Species> animal;
+  // How far its herd would have it move over, and how far it did last tick.
+  QVector2D crowded;
+  QVector2D last_nudge;
   bool locked_in_melee{false};
 
   bool yields_when_idle{false};
@@ -102,18 +108,27 @@ auto melee_intent_of(const Engine::Core::World& world,
   return target != nullptr ? target->target_id : 0;
 }
 
+// People go round an animal. It steps aside for its own kind only, so that nothing
+// moves a wolf off the sheep it is after.
+auto gives_way_to(const ContactBody& me, const ContactBody& them) -> bool {
+  return me.movable && (!me.animal || me.animal == them.animal);
+}
+
 // An animal goes where its rider takes it, and he goes with it.
 auto body_stands_its_ground(const Engine::Core::World& world,
                             Engine::Core::EntityID id) -> bool {
   auto const& registry = world.registry();
   if (world.has<Engine::Core::BuildingComponent>(id) ||
-      world.has<Engine::Core::WildlifeComponent>(id) ||
       Engine::Core::mount_under(registry, id) ||
       Engine::Core::rider_of(registry, id) != 0) {
     return true;
   }
   if (const auto* attack = world.try_get<Engine::Core::AttackComponent>(id);
       attack != nullptr && attack->in_melee_lock) {
+    return true;
+  }
+  if (const auto* wildlife = world.try_get<Engine::Core::WildlifeComponent>(id);
+      wildlife != nullptr && wildlife->bite_timer > 0.0F) {
     return true;
   }
   const auto* hold = world.try_get<Engine::Core::HoldModeComponent>(id);
@@ -123,6 +138,7 @@ auto body_stands_its_ground(const Engine::Core::World& world,
 auto body_yields_when_idle(const Engine::Core::World& world,
                            Engine::Core::EntityID id) -> bool {
   if (body_stands_its_ground(world, id) ||
+      world.has<Engine::Core::WildlifeComponent>(id) ||
       world.has<Engine::Core::BuilderProductionComponent>(id)) {
     return false;
   }
@@ -156,7 +172,8 @@ auto body_is_movable(const Engine::Core::World& world,
 }
 
 void slide_along_travel(const ContactBody& body, float& dx, float& dz) {
-  if (!body.has_travel) {
+  // A herd leans; it has no lane to keep.
+  if (!body.has_travel || body.animal) {
     return;
   }
   float const along = (dx * body.travel_x) + (dz * body.travel_z);
@@ -202,6 +219,27 @@ auto try_push(ContactBody& body, float dx, float dz) -> bool {
     body.facts->steering.contact_push_z += dz;
   }
   return true;
+}
+
+// Wool gives. Men in contact come to a stop at once, but a flock in flight is all
+// contact, and hard stops would make every sheep in it tremble. So each hears what all
+// its neighbours want of it together, and leans that way without haste.
+void ease_herds_apart(std::vector<ContactBody>& bodies,
+                      float delta_time,
+                      BodyContactDiagnostics& diagnostics) {
+  constexpr float k_apart_seconds = 0.80F;
+  constexpr float k_lean_seconds = 0.18F;
+  float const lean = delta_time / (delta_time + k_lean_seconds);
+  for (auto& body : bodies) {
+    if (!body.animal || !body.movable) {
+      continue;
+    }
+    QVector2D const wanted = body.crowded * (delta_time / k_apart_seconds);
+    QVector2D const nudge = body.last_nudge + (wanted - body.last_nudge) * lean;
+    if (!try_push(body, nudge.x(), nudge.y())) {
+      ++diagnostics.pushes_rejected;
+    }
+  }
 }
 
 void resolve_duel_standoffs(
@@ -373,6 +411,8 @@ void BodyContactSystem::run(Engine::Core::SystemContext& context) {
     // report its last contact until it is removed.
     auto* facts = world.try_get<Engine::Core::MovementFactsComponent>(entry.id);
     if (facts != nullptr) {
+      bodies[slot].last_nudge = {facts->steering.contact_push_x,
+                                 facts->steering.contact_push_z};
       facts->steering.contact_push_x = 0.0F;
       facts->steering.contact_push_z = 0.0F;
       facts->steering.body_overlap = 0.0F;
@@ -408,6 +448,10 @@ void BodyContactSystem::run(Engine::Core::SystemContext& context) {
     body.radius = CommandService::get_unit_radii(world, entry.id).core;
     body.profile = body_profile_for(*entity);
     body.movable = body_is_movable(world, entry.id, body.facts);
+    if (const auto* wildlife =
+            world.try_get<Engine::Core::WildlifeComponent>(entry.id)) {
+      body.animal = wildlife->species;
+    }
     if (const auto* attack = world.try_get<Engine::Core::AttackComponent>(entry.id)) {
       body.locked_in_melee = attack->in_melee_lock;
     }
@@ -468,7 +512,8 @@ void BodyContactSystem::run(Engine::Core::SystemContext& context) {
           }
           const auto other_slot = static_cast<std::size_t>(&other - first);
           ContactBody& them = bodies[other_slot];
-          if (!can_touch(me, them) || (!me.movable && !them.movable) ||
+          if (!can_touch(me, them) ||
+              (!gives_way_to(me, them) && !gives_way_to(them, me)) ||
               (are_friends(services.owners, entries[slot].owner_id, other.owner_id) &&
                friends_pass(me, them))) {
             return;
@@ -538,12 +583,17 @@ void BodyContactSystem::run(Engine::Core::SystemContext& context) {
     // Whoever is in the other's way without going anywhere gives a little.
     constexpr float k_idle_share = 0.35F;
     float my_share = 0.5F;
-    if (!them.movable) {
+    if (!gives_way_to(them, me)) {
       my_share = them.yields_when_idle ? 1.0F - k_idle_share : 1.0F;
-    } else if (!me.movable) {
+    } else if (!gives_way_to(me, them)) {
       my_share = me.yields_when_idle ? k_idle_share : 0.0F;
     }
     float const their_share = 1.0F - my_share;
+    if (me.animal && them.animal) {
+      me.crowded += QVector2D(nx, nz) * (overlap * my_share);
+      them.crowded -= QVector2D(nx, nz) * (overlap * their_share);
+      continue;
+    }
 
     if (my_share > 0.0F &&
         !try_push(me, nx * overlap * my_share, nz * overlap * my_share)) {
@@ -555,6 +605,7 @@ void BodyContactSystem::run(Engine::Core::SystemContext& context) {
     }
   }
 
+  ease_herds_apart(bodies, delta_time, m_diagnostics);
   resolve_duel_standoffs(
       world, services.owners, entries, bodies, commander_slots, m_diagnostics);
   keep_led_commander_outside_frames(

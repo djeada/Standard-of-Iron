@@ -249,6 +249,9 @@ auto classify_movement_gate(const Engine::Core::Entity& entity) -> MovementGate 
       registry->has<Engine::Core::RaftRiderComponent>(entity.get_id())) {
     return MovementGate::OnRaft;
   }
+  if (entity.has_component<Engine::Core::PortalArrivalComponent>()) {
+    return MovementGate::InPortal;
+  }
 
   auto const* commander = entity.get_component<Engine::Core::CommanderComponent>();
   if (commander != nullptr && (commander->jump_active || commander->fpv_controlled)) {

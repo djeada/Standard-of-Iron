@@ -223,7 +223,7 @@ auto valid_references(const QJsonValue& value,
   }
   if (value.isArray()) {
     const auto list = value.toArray();
-    for (const auto& entry : list) {
+    for (const auto entry : list) {
       if (!valid_references(entry, p, out, remaining_units, depth + 1)) {
         return false;
       }
@@ -261,7 +261,7 @@ auto known_audio_tracks() -> QSet<QString> {
   const auto tracks =
       doc.isArray() ? doc.array() : doc.object().value("tracks").toArray();
   QSet<QString> ids;
-  for (const auto& track : tracks) {
+  for (const auto track : tracks) {
     ids.insert(track.toObject().value("id").toString());
   }
   return ids;
@@ -412,7 +412,7 @@ struct Reader {
   auto maps(bool skirmish) -> QString {
     const auto entries =
         pack.manifest.value(skirmish ? "maps" : "battlefields").toArray();
-    for (const auto& item : entries) {
+    for (const auto item : entries) {
       const auto name = item.toString();
       QByteArray bytes;
       const auto path = fetch(name, bytes, 16 * k_mib);
@@ -456,7 +456,7 @@ struct Reader {
 
   auto missions() -> QString {
     const auto entries = pack.manifest.value("missions").toArray();
-    for (const auto& item : entries) {
+    for (const auto item : entries) {
       const auto name = item.toString();
       QByteArray bytes;
       const auto path = fetch(name, bytes, 4 * k_mib);
@@ -611,7 +611,7 @@ auto read_ids(const QJsonValue& value, QStringList& ids) -> bool {
     return false;
   }
   const auto items = value.toArray();
-  for (const auto& item : items) {
+  for (const auto item : items) {
     const auto id = item.toString();
     if (!valid_id(id) || ids.contains(id)) {
       return false;

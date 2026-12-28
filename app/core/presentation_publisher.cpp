@@ -166,7 +166,7 @@ void PresentationPublisher::clear() {
       &m_latest, std::shared_ptr<const PresentationFrame>{}, std::memory_order_release);
   m_motion.track.clear();
   m_recorded_camera = nullptr;
-  m_look = {.animation_time = m_look.animation_time};
+  m_look = {.animation_time = m_look.animation_time, .cinematic = m_look.cinematic};
 }
 
 } // namespace App::Core

@@ -63,6 +63,7 @@ void BattlefieldPresenter::present_look(const BattlefieldLook& look,
   renderer.set_world_render_mode(look.commander_view ? WorldRenderMode::Rpg
                                                      : WorldRenderMode::Rts);
   renderer.set_rpg_camera_focus(look.followed_commander);
+  renderer.set_cinematic_mode(look.cinematic);
   if (look.lighting.has_value()) {
     renderer.set_environment_lighting(*look.lighting);
   }

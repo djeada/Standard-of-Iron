@@ -178,6 +178,7 @@ void MovementSystem::move_unit(Engine::Core::Entity* entity,
   case MovementGate::Dead:
   case MovementGate::OnWall:
   case MovementGate::OnRaft:
+  case MovementGate::InPortal:
     return;
   case MovementGate::RouteFollowing:
     Motor::drive(mover);
@@ -199,6 +200,7 @@ auto MovementSystem::access() const -> Engine::Core::SystemAccess {
                                      BuilderProductionComponent,
                                      WallWalkerComponent,
                                      RaftRiderComponent,
+                                     PortalArrivalComponent,
                                      RenderableComponent,
                                      PendingRemovalComponent>{},
                                Writes<MovementComponent,

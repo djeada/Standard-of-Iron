@@ -19,6 +19,7 @@
 #include "game/command/command_queue.h"
 #include "game/core/component_commander.h"
 #include "game/core/component_gameplay.h"
+#include "game/core/event_manager.h"
 #include "game/core/world.h"
 #include "game/map/map_context.h"
 #include "game/map/map_definition.h"
@@ -34,6 +35,7 @@
 #include "game/systems/ai_system.h"
 #include "game/systems/ai_system/ai_strategy.h"
 #include "game/systems/movement/command_service.h"
+#include "game/systems/movement/dark_portal_system.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/owner_registry.h"
@@ -304,6 +306,34 @@ auto all_waves_cleared_announcement(const PendingMissionWave& wave) -> QString {
       .arg(wave.phase_count);
 }
 
+namespace {
+
+auto is_of_the_dead(Game::Systems::NationID nation) -> bool {
+  return nation == Game::Systems::NationID::IronSepulcher;
+}
+
+// Deals the companies out over the entries, so that the horde comes from every side.
+void open_portals(Engine::Core::World& world,
+                  const std::vector<QVector3D>& entries,
+                  const QVector3D& destination,
+                  const std::vector<Engine::Core::EntityID>& the_dead) {
+  if (the_dead.empty() || entries.empty()) {
+    return;
+  }
+  std::vector<std::vector<Engine::Core::EntityID>> marches(entries.size());
+  for (std::size_t i = 0; i < the_dead.size(); ++i) {
+    marches[i % marches.size()].push_back(the_dead[i]);
+  }
+  for (std::size_t i = 0; i < marches.size(); ++i) {
+    Game::Systems::march_in_through_portals(
+        world, {.position = entries[i], .towards = destination}, marches[i]);
+  }
+  Engine::Core::EventManager::instance().publish(
+      Engine::Core::AudioCueEvent("alert.undead_awakening"));
+}
+
+} // namespace
+
 auto MissionWaves::spawn(const MissionWaveContext& ctx,
                          const PendingMissionWave& wave) const -> MissionWaveEffects {
   MissionWaveEffects effects;
@@ -335,8 +365,9 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
   // back out of sight, and the troops march in through it.
   std::vector<QVector3D> entry_positions = wave.entry_positions();
   for (auto& entry : entry_positions) {
-    if (wave.joins_commander) {
-      // Survivors step out of the place that was just made safe for them.
+    if (wave.joins_commander || is_of_the_dead(wave.nation_id)) {
+      // Survivors step out of the place that was just made safe for them, and the
+      // dead out of portals.
       break;
     }
     const QVector3D authored = entry;
@@ -355,6 +386,7 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
   constexpr float k_two_pi = 6.28318530718F;
   constexpr float k_elite_health_multiplier = 1.6F;
 
+  std::vector<Engine::Core::EntityID> the_dead;
   int spawned_units = 0;
   int extras_requested = 0;
   int extras_unplaced = 0;
@@ -428,6 +460,9 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
       }
 
       effects.spawned_entity_ids.push_back(unit->id());
+      if (is_of_the_dead(sp.nation_id)) {
+        the_dead.push_back(unit->id());
+      }
 
       auto* entity = ctx.world.get_entity(unit->id());
       if (entity != nullptr) {
@@ -458,6 +493,9 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
             << (extras_requested - extras_unplaced)
             << (extras_unplaced > 0 ? "- short of clear ground at the entry" : "");
   }
+
+  open_portals(
+      ctx.world, entry_positions, wave.defense_reference_world_position, the_dead);
 
   if (spawned_units > 0) {
     if (wave.reinforcement) {

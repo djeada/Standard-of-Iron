@@ -318,6 +318,12 @@ zones** authored on a map: dormant barrows that wake when someone comes near.
   recruitment and sends a restorative purification pulse over the ground. A
   stronghold the dead converted gives up 45–75 gold and 30–50 iron the first time
   it is purified, and nothing if it is lost and taken again.
+- The dead never appear out of thin air. A **dark portal** tears open where they
+  arrive: before the entry points of a mission wave, round a shrine that wakes, and
+  beside a stronghold that raises recruits. At most four companies share a gate and
+  march out of it one after another, so a large wave opens several. A dragon gets a
+  wider gate of its own. The gate closes behind the last company, and while it burns
+  it lights up the ground around it for anyone who has explored the place.
 - A zone can fill its ground with a thin haze, and announces when it wakes, when
   a wave rises and when it is cleared.
 - A broken shrine also gives up one **weapon** for the commander, drawn from the
@@ -328,6 +334,11 @@ zones** authored on a map: dormant barrows that wake when someone comes near.
 Clearing a zone is a strategic choice: a hoard that finances the next push, at
 the price of a fight you did not have to take. Missions can also field the dead
 as an ordinary opponent with waves, as at the Sepulcher Bridge.
+
+At the bridge the player defends a small Roman town with a forum and streets of
+houses. The two ridges have level tops with room for several companies each, a
+ramp at either end and a ballista already in place. Waves come out of portals before
+the old tombs.
 
 On the north bank of the Grey Water, each `mausoleum` with a `radius` greater
 than the default 3 metres marks a patch of permanent blight. The radius is

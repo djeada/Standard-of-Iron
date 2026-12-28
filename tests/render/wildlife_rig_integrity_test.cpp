@@ -93,14 +93,14 @@ TEST(WildlifeRigIntegrity, MacaqueKeepsItsFaceAndEyePlacementAcrossDetailLevels)
   ASSERT_LE(coat.role_count, coat.roles.size());
   const auto eyes = [&](const auto& lod) {
     std::vector<QVector3D> centres;
-    bool has_mask = false;
+    bool has_head = false;
     for (const auto& part : lod.mesh_nodes) {
       EXPECT_GE(part.color_role, 1U);
       EXPECT_LE(part.color_role, coat.role_count);
-      if (part.debug_name == "monkey.mask") {
-        has_mask = true;
-        EXPECT_EQ(part.anchor_bone, bone_index(Bone::Head));
-        EXPECT_EQ(part.color_role, static_cast<std::uint8_t>(MonkeyRole::Face));
+      if (part.debug_name == "monkey.head") {
+        has_head = true;
+        EXPECT_EQ(part.color_role, static_cast<std::uint8_t>(MonkeyRole::Coat))
+            << "face and fur are one surface; its tone says which is which";
       }
       if (part.debug_name == "monkey.eye") {
         EXPECT_EQ(part.anchor_bone, bone_index(Bone::Head));
@@ -110,7 +110,7 @@ TEST(WildlifeRigIntegrity, MacaqueKeepsItsFaceAndEyePlacementAcrossDetailLevels)
         }
       }
     }
-    EXPECT_TRUE(has_mask);
+    EXPECT_TRUE(has_head);
     return centres;
   };
   const auto full = eyes(rig.lod_full);

@@ -17125,8 +17125,8 @@ Chaque recrutement mobilise l’effectif de l’escouade. La réserve des casern
         <translation>Vague %1/%2</translation>
     </message>
     <message>
-        <source>%1 claws out of the ground.</source>
-        <translation>%1 s’extirpe du sol.</translation>
+        <source>%1 marches out of the dark.</source>
+        <translation>%1 sort des ténèbres en marchant.</translation>
     </message>
     <message>
         <source>The risen guardians are put down. Hold the shrine to purify it.</source>

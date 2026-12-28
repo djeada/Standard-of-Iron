@@ -120,6 +120,8 @@ void copy_authoritative_snapshot_components(const Entity& source, Entity& destin
   copy_snapshot_component<WallConstructionSiteComponent>(source, destination);
   copy_snapshot_component<DismantleSiteComponent>(source, destination);
   copy_snapshot_component<FirePatchComponent>(source, destination);
+  copy_snapshot_component<DarkPortalComponent>(source, destination);
+  copy_snapshot_component<PortalArrivalComponent>(source, destination);
   copy_snapshot_component<StructureFireComponent>(source, destination);
   copy_snapshot_component<ElephantComponent>(source, destination);
   copy_snapshot_component<ElephantStompImpactComponent>(source, destination);
@@ -291,6 +293,8 @@ void mark_unstable_render_entities(const World& world,
                         DismantleSiteComponent,
                         WallWalkerComponent,
                         RaftRiderComponent,
+                        DarkPortalComponent,
+                        PortalArrivalComponent,
                         StructureDamagePresentationComponent,
                         StructureRepairPresentationComponent,
                         ProductionCompletionComponent,

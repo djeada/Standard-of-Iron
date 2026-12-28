@@ -154,7 +154,8 @@ void CrowdBoard::enlist(const Engine::Core::World& world,
   if (unit == nullptr || transform == nullptr ||
       Game::Units::is_flying(unit->spawn_type) ||
       Game::Units::rigid_body_shape(unit->spawn_type).has_value() ||
-      world.has<Engine::Core::RaftRiderComponent>(id)) {
+      world.has<Engine::Core::RaftRiderComponent>(id) ||
+      world.has<Engine::Core::PortalArrivalComponent>(id)) {
     return;
   }
   company.first_man = m_men.count();
@@ -212,11 +213,12 @@ void CrowdBoard::survey(Engine::Core::World& world) {
   for (std::uint32_t slot = 0U; slot < entries.size(); ++slot) {
     auto const& entry = entries[slot];
     if (!entry.is(Index::k_alive) ||
-        entry.is(Index::k_building | Index::k_pending_removal | Index::k_wildlife)) {
+        entry.is(Index::k_building | Index::k_pending_removal)) {
       continue;
     }
     auto& company = m_companies[slot];
     company.owner_id = entry.owner_id;
+    company.animal = entry.is(Index::k_wildlife);
     enlist(world, entry.id, company);
     if (company.man_count > 0U) {
       m_left_to_right.push_back(slot);
@@ -251,7 +253,8 @@ void CrowdBoard::pair_up(const Engine::Core::World& world) {
         m_pairs.push_back(
             {.one = *one,
              .other = *other,
-             .friendly = are_friends(owners, mine.owner_id, his.owner_id)});
+             .makes_way = mine.animal || his.animal ||
+                          are_friends(owners, mine.owner_id, his.owner_id)});
       }
     }
   }
@@ -270,15 +273,15 @@ void CrowdBoard::list_meetings() {
     company.meeting_count = 0U;
   }
   m_meetings.resize(first);
-  auto const meet = [this](std::uint32_t mine, std::uint32_t his, bool friendly) {
+  auto const meet = [this](std::uint32_t mine, std::uint32_t his, bool makes_way) {
     auto& company = m_companies[mine];
     m_meetings[company.first_meeting + company.meeting_count++] = {
-        .company = his, .friendly = friendly};
-    company.friends_places += friendly ? m_companies[his].places : 0U;
+        .company = his, .makes_way = makes_way};
+    company.others_places += makes_way ? m_companies[his].places : 0U;
   };
   for (auto const& pair : m_pairs) {
-    meet(pair.one, pair.other, pair.friendly);
-    meet(pair.other, pair.one, pair.friendly);
+    meet(pair.one, pair.other, pair.makes_way);
+    meet(pair.other, pair.one, pair.makes_way);
   }
 }
 
@@ -347,7 +350,7 @@ void CrowdBoard::look_ahead(const Engine::Core::FormationSoldierPresentation& ma
   auto const meetings =
       std::span(m_meetings).subspan(company.first_meeting, company.meeting_count);
   for (auto const& meeting : meetings) {
-    if (meeting.friendly || look.enemies_too) {
+    if (meeting.makes_way || look.enemies_too) {
       meet(m_companies[meeting.company]);
     }
   }

@@ -95,6 +95,8 @@ public:
   Q_INVOKABLE void release_pointer();
 
   void aim_view_at_world(float x, float z);
+  // From here on a film places the camera; the one behind the commander stays away.
+  void leave_camera_to_film() { m_film_has_camera = true; }
   auto aim_view_at_nearest_enemy(float max_range, bool commanders_only) -> bool;
 
   Q_INVOKABLE void trigger_aura();
@@ -272,6 +274,7 @@ private:
   void set_equipment_bag_open(bool open);
   void reconcile_pointer();
   bool m_finale_body_live = false;
+  bool m_film_has_camera = false;
   App::Core::CommanderEntryDive m_entry_dive;
   App::Core::CommanderFinishingBlow m_finishing_blow;
 

@@ -42,6 +42,10 @@ constexpr std::array<float, 5> k_flee_veers{{0.0F, 1.05F, -1.05F, 1.95F, -1.95F}
 constexpr float k_wolf_avoid_base_strength = 2.5F;
 constexpr float k_civilian_standoff = 3.0F;
 constexpr float k_sheep_flee_strength_threshold = 0.5F;
+// A frightened sheep hardly ever turns on you, and the more of them watch, the
+// likelier.
+constexpr float k_sheep_temper_per_head = 0.0008F;
+constexpr float k_sheep_charge_radius = 16.0F;
 
 auto wolf_avoid_threshold(const SpeciesConfig& config) -> float {
   return k_wolf_avoid_base_strength * (0.6F + (config.aggression * 1.4F));
@@ -312,6 +316,44 @@ private:
   }
 
   std::string_view m_name;
+};
+
+// Now and then a frightened sheep has had enough: it puts its head down, runs at
+// whoever scared it, butts them once and is off again.
+class RamBehavior : public NatureBehavior {
+public:
+  [[nodiscard]] auto name() const noexcept -> std::string_view override {
+    return "sheep.ram";
+  }
+  [[nodiscard]] auto priority() const noexcept -> NaturePriority override {
+    return NaturePriority::Survival;
+  }
+
+  auto try_run(const NatureContext& ctx, NatureActions& actions) -> bool override {
+    PreyRef const foe = enemy_of(ctx, actions);
+    if (!foe.valid()) {
+      ctx.wildlife->focus_id = 0;
+      return false;
+    }
+    actions.mark_hostile(ctx, foe.id, false);
+    close_and_bite(ctx, actions, foe);
+    return true;
+  }
+
+private:
+  static auto enemy_of(const NatureContext& ctx, NatureActions& actions) -> PreyRef {
+    auto& wildlife = *ctx.wildlife;
+    if (wildlife.behavior == Behavior::Stalk) {
+      bool const has_struck = wildlife.state_timer > 0.0F;
+      return has_struck ? PreyRef{} : actions.locate(ctx, wildlife.focus_id);
+    }
+    float const temper = k_sheep_temper_per_head * static_cast<float>(ctx.herd.alive);
+    if (wildlife.alarm_timer <= 0.0F || next_random(wildlife.rng_state) >= temper) {
+      return {};
+    }
+    wildlife.state_timer = 0.0F;
+    return actions.nearest_quarry(ctx, k_sheep_charge_radius);
+  }
 };
 
 class HerdCohesionBehavior : public NatureBehavior {
@@ -753,6 +795,7 @@ auto brain_for(Species species) -> NatureBrain {
   switch (species) {
   case Species::Sheep:
     return brain_of(
+        act<RamBehavior>(),
         act<HerdFleeBehavior>("sheep.flee"),
         act<HerdCohesionBehavior>("sheep.regroup"),
         act<SettleBehavior>("sheep.rest", Behavior::Rest, Dwell{0.05F, 14.0F, 30.0F}),

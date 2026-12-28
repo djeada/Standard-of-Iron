@@ -9,6 +9,40 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ## [Unreleased]
 
+### Added
+
+- **Sheep hit back, now and then.** A frightened sheep has a very small chance to put its
+  head down and butt whoever scared it, for 3 damage. The bigger the flock, the braver it
+  gets: one sheep nearly always runs, a few hundred are a real problem.
+- **The dead march out of dark portals.** Reinforcements of the Iron Sepulcher no longer
+  appear out of thin air. A gate of soul fire tears open, the companies march out one after
+  another, and it closes behind the last of them. Large waves open several gates, and the
+  dragon flies out of a wider one. This goes for mission waves, waking barrows and recruits.
+
+### Changed
+
+- **Hold the Sepulcher Bridge has a new battlefield.** You defend a small Roman town with a
+  forum, porticoes, a temple, streets of houses, farms and olive groves, late in the evening.
+  Both ridges are larger, with level tops for more troops, two ramps each and a ballista
+  already on top.
+- **The Iron Dragon has ten times the health**, 11,000 instead of 1,100. Bring archers, and
+  hold them in place.
+- **Archers who hold their ground shoot 25% further than before.** Holding now adds 87.5% to
+  their range instead of 50%.
+- **The Iron Dragon has a new body.** It is a gaunt, long-necked beast with torn wings,
+  ribs that glow when it draws breath and a hide of its own, and it beats, glides, turns
+  its head and lands its fire like a heavy animal.
+- **Sheep and monkeys have new bodies.** Sheep wear thick wool instead of lumps. Monkeys
+  have bare faces, real hands that bend the right way, and new ways to sit, forage, groom,
+  look out, walk and run.
+
+### Fixed
+
+- Soldiers go round sheep, wolves and monkeys instead of walking through them, and
+  animals of a herd no longer stand inside one another. They ease apart, so a flock on
+  the run flows instead of shaking.
+- The wool that flies off a sheep looks like wool, and the stars over its head like stars.
+
 ## [0.5.0] — 2026-12-27
 
 ### Added

@@ -32,27 +32,18 @@ constexpr int k_ring_count = 2;
 
 constexpr float k_spark_cycle_seconds = 0.28F;
 constexpr int k_glint_count = 12;
-constexpr QVector3D k_gold{1.0F, 0.78F, 0.30F};
-constexpr QVector3D k_pale_gold{1.0F, 0.94F, 0.72F};
 
 constexpr float k_ripe_pulse_seconds = 2.4F;
 constexpr float k_ripe_field_radius = 5.7F;
 constexpr int k_ripe_glint_count = 8;
-
-constexpr QVector3D k_grave_light{0.30F, 0.86F, 0.52F};
-constexpr QVector3D k_pale_grave{0.76F, 1.0F, 0.84F};
 
 struct FlarePalette {
   QVector3D core;
   QVector3D pale;
 };
 
-auto palette_for(Engine::Core::SpawnFlareStyle style) -> FlarePalette {
-  if (style == Engine::Core::SpawnFlareStyle::Awakening) {
-    return {k_grave_light, k_pale_grave};
-  }
-  return {k_gold, k_pale_gold};
-}
+constexpr FlarePalette k_gold{.core = {1.0F, 0.78F, 0.30F},
+                              .pale = {1.0F, 0.94F, 0.72F}};
 
 void submit_ground_disc(FrameSubmitter* renderer,
                         const QVector3D& ground,
@@ -156,7 +147,7 @@ void render_production_completions(FrameSubmitter* renderer,
       }
       continue;
     }
-    const FlarePalette palette = palette_for(effect.style);
+    const FlarePalette& palette = k_gold;
     const float fade_in = std::clamp(age / k_fade_in_seconds, 0.0F, 1.0F);
     const float fade_out = 1.0F - progress * progress * (3.0F - 2.0F * progress);
     const float intensity = fade_in * fade_out;
@@ -229,7 +220,7 @@ void render_ripe_fields(FrameSubmitter* renderer,
   if (renderer == nullptr || world == nullptr) {
     return;
   }
-  const FlarePalette palette = palette_for(Engine::Core::SpawnFlareStyle::Recruit);
+  const FlarePalette& palette = k_gold;
   const float clock = renderer->get_animation_time();
   for (auto [entity_id, farm, transform, unit] :
        world->view<Engine::Core::FarmComponent,

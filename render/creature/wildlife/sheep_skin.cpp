@@ -1,7 +1,7 @@
 #include <algorithm>
 #include <cmath>
 
-#include "render/creature/wildlife/organic_skin.h"
+#include "render/creature/organic_skin.h"
 #include "render/creature/wildlife/sheep.h"
 #include "render/creature/wildlife/sheep_build.h"
 #include "render/creature/wildlife/wildlife_parts.h"
@@ -9,6 +9,12 @@
 namespace Render::Wildlife {
 
 namespace {
+
+using Creature::coat_curls;
+using Creature::coat_noise;
+using Creature::Flesh;
+using Creature::grow_leaf;
+using Creature::grow_skin;
 
 constexpr auto role(SheepRole r) -> std::uint8_t {
   return static_cast<std::uint8_t>(r);
@@ -85,15 +91,7 @@ auto fleece() -> std::vector<Flesh> {
        .035F,
        k_round,
        .014F},
-      {a.tail_mid,
-       a.tail_tip,
-       .038F,
-       .024F,
-       Bone::TailTip,
-       role(SheepRole::WoolGrubby),
-       .03F,
-       k_round,
-       .012F},
+      {a.tail_mid, a.tail_tip, .038F, .024F, Bone::TailTip, wool, .03F, k_round, .012F},
   };
   constexpr std::array<Bone, k_leg_count> k_upper{
       Bone::ShoulderFL, Bone::ShoulderFR, Bone::ShoulderBL, Bone::ShoulderBR};
@@ -126,7 +124,10 @@ auto skin() -> std::vector<Flesh> {
   std::vector<Flesh> flesh;
   for (std::size_t i = 0; i < k_leg_count; ++i) {
     const LegJoints& leg = a.legs[i];
-    flesh.push_back({leg.shoulder, leg.knee, .046F, .027F, k_upper[i], face, .02F});
+    // It starts well inside the wool, or it would show through at the shoulder.
+    QVector3D const thigh = leg.shoulder + ((leg.knee - leg.shoulder) * .30F) -
+                            QVector3D(.12F * leg.shoulder.x(), 0, 0);
+    flesh.push_back({thigh, leg.knee, .036F, .027F, k_upper[i], face, .02F});
     flesh.push_back({leg.knee, leg.foot, .027F, .019F, k_lower[i], face, .018F});
     flesh.push_back({leg.foot,
                      leg.toe + QVector3D(0, .016F, 0),
@@ -170,34 +171,28 @@ auto skull() -> std::vector<Flesh> {
   };
 }
 
-// Tight rolls of wool, bigger than life so they still read from the war map's height.
-auto curl_at(const QVector3D& p) -> float {
-  // Sampled at a slant, so rows of curls never line up with the rows of the mesh.
+// Wool parts into staples, soft clumps a few centimetres across. They are shallow: the
+// fleece is one round cushion, and the shader draws the crimp on it.
+auto staples(const QVector3D& p) -> float {
+  // Sampled at a slant, so rows of clumps never line up with the rows of the mesh.
   QVector3D const slant(p.x() + (0.55F * p.z()),
                         p.y() - (0.45F * p.x()) + (0.35F * p.z()),
                         p.z() - (0.50F * p.y()));
-  return coat_curls(slant * 13.0F);
+  return (coat_curls(slant * 19.0F) * 0.75F) + (coat_noise(p * 6.0F) * 0.6F) - 0.55F;
 }
 
-auto curls(const QVector3D& p) -> float {
-  return (curl_at(p) * 1.25F) + (coat_noise(p * 7.0F) * 0.5F) - 0.75F;
-}
-
-// Bright on top, in shadow where the fleece folds under, dirty along the belly.
-auto fleece_tone(const QVector3D& p,
-                 const QVector3D& n,
-                 std::uint8_t from) -> std::uint8_t {
-  if (from != role(SheepRole::Wool)) {
-    return from;
+// Loose ends of wool stand off the clumps, so the outline is soft and never a hard
+// edge.
+auto loose_wool(const QVector3D& at, const QVector3D& normal, float) -> QVector3D {
+  float const pick = coat_noise((at * 71.0F) + QVector3D(3.1F, 7.7F, 1.3F));
+  if (pick < 0.57F) {
+    return {};
   }
-  float const crown = curl_at(p);
-  if (n.y() < -0.35F && p.y() < 0.36F) {
-    return role(SheepRole::WoolGrubby);
-  }
-  if (crown < 0.50F) {
-    return role(SheepRole::WoolShade);
-  }
-  return role(n.y() + (crown * 0.5F) > 1.05F ? SheepRole::WoolLight : SheepRole::Wool);
+  QVector3D const swirl((coat_noise(at * 24.0F) - 0.5F) * 1.6F,
+                        -0.55F,
+                        (coat_noise((at * 24.0F) + QVector3D(9.0F, 0, 5.0F)) - 0.5F) *
+                            1.6F);
+  return ((normal * 0.62F) + swirl).normalized() * (0.009F + (0.016F * (pick - 0.5F)));
 }
 
 void add_face(MeshNodes& nodes) {
@@ -228,9 +223,9 @@ auto grow_sheep(SkinDetail detail) -> MeshNodes {
   bool const full = detail == SkinDetail::Full;
   MeshNodes nodes = grow_skin({.name = "sheep.fleece",
                                .flesh = fleece(),
-                               .cell = full ? 0.0215F : 0.044F,
-                               .coat = &curls,
-                               .paint = &fleece_tone});
+                               .cell = full ? 0.0175F : 0.044F,
+                               .coat = &staples,
+                               .lock = full ? &loose_wool : nullptr});
   append(nodes,
          grow_skin(
              {.name = "sheep.legs", .flesh = skin(), .cell = full ? 0.016F : 0.034F}));

@@ -28,6 +28,7 @@
 #include "healing_beam_system.h"
 #include "healing_system.h"
 #include "home_system.h"
+#include "movement/dark_portal_system.h"
 #include "order_resume_system.h"
 #include "patrol_system.h"
 #include "projectile_system.h"
@@ -189,6 +190,8 @@ void register_runtime_systems(Engine::Core::World& world) {
   world.add_system(
       std::make_unique<RaftSystem>(RaftSystem::Services{.terrain = session.terrain()}),
       Engine::Core::SystemPhase::Movement);
+  world.add_system(std::make_unique<DarkPortalSystem>(),
+                   Engine::Core::SystemPhase::Movement);
   world.add_system(
       std::make_unique<FordSystem>(FordSystem::Services{.terrain = session.terrain()}),
       Engine::Core::SystemPhase::Movement);

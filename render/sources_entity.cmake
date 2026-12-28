@@ -57,6 +57,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/farm_renderer_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/farm_worker_props.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/healer_aura_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/dark_portal_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/healer_renderer_common.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/healing_beam_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/healing_waves_renderer.cpp

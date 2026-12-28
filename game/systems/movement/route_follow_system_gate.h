@@ -20,6 +20,7 @@ enum class MovementGate : std::uint8_t {
   BuilderBypass,
   OnWall,
   OnRaft,
+  InPortal,
   InvalidGround
 };
 

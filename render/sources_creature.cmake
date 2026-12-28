@@ -76,10 +76,10 @@ set(RENDER_CREATURE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/runtime/style_palette.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/runtime/unit_layout_spacing.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/schema/skeleton_schema.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/iron_dragon/body.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/iron_dragon/clips.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/iron_dragon/rig.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/iron_dragon/sculpt.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/creature/iron_dragon/skin.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/iron_dragon/skull.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/iron_dragon/wings.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/part_graph.cpp
@@ -102,6 +102,7 @@ set(RENDER_CREATURE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/pipeline/prepared_submit.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/pipeline/shadow_batch.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/pipeline/species_contract.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/organic_skin.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/pose_intent.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/primitive_geometry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/quadruped/attachment_resolver.cpp
@@ -127,7 +128,6 @@ set(RENDER_CREATURE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/bird_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/monkey_clips.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/monkey_skin.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/organic_skin.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/sheep_clips.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/sheep_skin.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/wildlife/wildlife_anatomy.cpp

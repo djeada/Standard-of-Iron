@@ -2,22 +2,21 @@
 
 #include <QMatrix4x4>
 
+#include <array>
+
 #include "render/creature/iron_dragon/clips.h"
 
 namespace Render::GL::IronDragon {
-struct LimbFrames {
-  QMatrix4x4 thigh, shank, foot;
-};
-struct WingFrames {
-  QMatrix4x4 arm;
-  std::array<QMatrix4x4, 4> sails;
-};
+
+// Moves every bone from where it was modelled to where it is now.
 struct Rig {
-  QMatrix4x4 body, heart, head, jaw;
-  std::array<QMatrix4x4, 3> neck;
-  std::array<QMatrix4x4, k_tail_count> tail;
-  std::array<LimbFrames, 4> legs;
-  std::array<WingFrames, 2> wings;
+  std::array<QMatrix4x4, k_bones> bones;
+
+  [[nodiscard]] auto operator[](Bone bone) const -> const QMatrix4x4& {
+    return bones[static_cast<std::size_t>(bone)];
+  }
 };
+
 [[nodiscard]] auto articulate(const Posture& pose, float sink, float aim_down) -> Rig;
+
 } // namespace Render::GL::IronDragon

@@ -31,6 +31,7 @@
 #include "render/backend/combat_dust_pipeline.h"
 #include "render/backend/creature_pipeline.h"
 #include "render/backend/cylinder_pipeline.h"
+#include "render/backend/dark_portal_pipeline.h"
 #include "render/backend/directional_shadow_block.h"
 #include "render/backend/effects_pipeline.h"
 #include "render/backend/fog_range.h"
@@ -233,6 +234,10 @@ auto Backend::initialize() -> bool {
   }
   if (!create_subsystem(
           m_healer_aura_pipeline, "HealerAuraPipeline", m_context.shaders())) {
+    return false;
+  }
+  if (!create_subsystem(
+          m_dark_portal_pipeline, "DarkPortalPipeline", m_context.shaders())) {
     return false;
   }
   if (!create_subsystem(

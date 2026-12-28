@@ -151,6 +151,23 @@ void Renderer::shock_ring(const QVector3D& position,
       m_active_queue, position, color, radius, intensity, time);
 }
 
+void Renderer::dark_portal(const QVector3D& sill,
+                           const QVector3D& along,
+                           float half_width,
+                           float openness,
+                           float seed,
+                           float time) {
+  QVector3D const middle = sill + QVector3D(0.0F, 1.4F * half_width, 0.0F);
+  if (!m_submission_visibility.accepts_sphere(middle,
+                                              2.4F * half_width,
+                                              SubmissionFogMode::VisibleOnly,
+                                              FogExtent::Anchor)) {
+    return;
+  }
+  m_effects_submitter->dark_portal(
+      m_active_queue, sill, along, half_width, openness, seed, time);
+}
+
 void Renderer::blade_trail(const Render::BladeSlice& slice, const QVector3D& color) {
   if (!m_submission_visibility.accepts_sphere(
           slice.to_tip,

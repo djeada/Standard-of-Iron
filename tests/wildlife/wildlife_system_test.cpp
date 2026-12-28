@@ -324,6 +324,42 @@ TEST_F(WildlifeSystemTest, WolvesHuntNearbySheep) {
       << "the pack started a hunt without asking for a sound";
 }
 
+namespace {
+
+// How hard a flock of this size is on a soldier who walks into it.
+auto butts_from_a_flock(int heads, float seconds) -> std::pair<unsigned, int> {
+  World world;
+  WildlifeSystem system;
+  WildlifeSettings settings = make_settings();
+  settings.sheep.group_size_min = heads;
+  settings.sheep.group_size_max = heads;
+  settings.sheep.respawn = false;
+  system.configure(settings, 1U);
+  system.update(&world, 0.1F);
+  auto* soldier = add_troop(world, QVector3D(0.0F, 0.0F, 0.0F));
+  auto* unit = soldier->get_component<Engine::Core::UnitComponent>();
+  unit->health = 100000;
+  unit->max_health = 100000;
+  for (float elapsed = 0.0F; elapsed < seconds; elapsed += 0.1F) {
+    Game::Systems::MovementPipeline().update(&world, 0.1F);
+    system.update(&world, 0.1F);
+  }
+  return {static_cast<unsigned>(system.stats().bites), 100000 - unit->health};
+}
+
+} // namespace
+
+TEST_F(WildlifeSystemTest, AFrightenedSheepHardlyEverHitsBackButAFlockDoes) {
+  auto const [few, scratches] = butts_from_a_flock(4, 20.0F);
+  auto const [many, bruises] = butts_from_a_flock(60, 20.0F);
+
+  EXPECT_LE(few, 2U) << "a handful of sheep would rather run";
+  EXPECT_GE(many, 10U);
+  EXPECT_GT(bruises, 0);
+  EXPECT_LE(bruises, static_cast<int>(many) * 3) << "a butt is a bruise, not a wound";
+  EXPECT_LE(scratches, 6);
+}
+
 TEST_F(WildlifeSystemTest, WolvesBackOffFromLargeFormations) {
   World world;
   WildlifeSystem system;

@@ -106,6 +106,23 @@ void ability_fields(Archive archive) {
         breath_fields(field, special_attack);
       });
 
+  component<DarkPortalComponent>(archive, "dark_portal", [](auto field, auto& portal) {
+    field("half_width", portal.half_width);
+    field("age", portal.age);
+    field("closes_at", portal.closes_at);
+  });
+
+  component<PortalArrivalComponent>(
+      archive, "portal_arrival", [](auto field, auto& arrival) {
+        field("sill_x", arrival.sill_x);
+        field("sill_z", arrival.sill_z);
+        field("facing", arrival.facing);
+        field("wait", arrival.wait);
+        field("half_depth", arrival.half_depth);
+        field("past", arrival.past);
+        field("files_outside", arrival.files_outside);
+      });
+
   component<FirePatchComponent>(
       archive, "fire_patch", [](auto field, auto& fire_patch) {
         field("radius", fire_patch.radius);
