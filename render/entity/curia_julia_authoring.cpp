@@ -186,7 +186,7 @@ void add_clerestory(LotParts& parts, bool along_z, float wall, bool damaged) {
       desc.add_box({u, y, wall}, {width, height, depth}, stone);
     }
   };
-  block(0, 4.725F, half, 0.095F, thick + 0.11F, Stone::k_marble);
+  block(0, 4.725F, half, 0.095F, thick + 0.07F, Stone::k_marble);
   block(0, 4.95F, half, 0.13F, thick, Stone::k_marble_shade);
   block(0, 7.565F, half, 0.225F, thick, Stone::k_limestone);
   for (const float side : {-1.0F, 1.0F}) {

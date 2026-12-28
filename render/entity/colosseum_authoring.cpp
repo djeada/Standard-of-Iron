@@ -383,7 +383,8 @@ void add_seats(BuildingArchetypeDesc& desc,
       bench(0, half);
     }
     if (row == 0) {
-      add_podium(desc, half, bay.gate_side != 0);
+      // The podium courses end at the parapet, inset from the seat block.
+      add_podium(desc, half - 0.04F, bay.gate_side != 0);
       desc.add_box(
           {0, y + 0.31F, z - 0.34F}, {half - 0.04F, 0.17F, 0.065F}, Stone::k_marble);
     } else if (parapet) {
