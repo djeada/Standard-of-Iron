@@ -81,11 +81,12 @@ void main() {
   color *= soi_surface_lighting(normal) + local_lighting(v_world_pos, normal);
 #else
   vec3 surface_normal = normal;
+  vec2 frame = painted_material == k_material_mineral ? v_tex_coord : vec2(0.0);
   SoiSurface surface = soi_material_surface(
-      soi_place(v_world_pos), surface_normal, painted_material, vec2(0.0));
+      soi_place(v_world_pos), surface_normal, painted_material, frame);
   normal = surface.normal;
-  color = soi_material_variation(
-      color, v_world_pos, surface_normal, soi_material, vec2(0.0));
+  color =
+      soi_material_variation(color, v_world_pos, surface_normal, soi_material, frame);
   color *= surface.tone * soi_surface_cavity(surface, 0.45);
   color = soi_apply_damage_soot(color, v_world_pos, soi_damage_tier);
 

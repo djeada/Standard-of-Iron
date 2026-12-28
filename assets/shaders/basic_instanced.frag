@@ -45,8 +45,12 @@ vec3 soi_worn_limewash(
   float flake = soi_detail_coarse(face * 0.85) * 0.52 +
                 soi_detail_mid(face * 3.4) * 0.34 + soi_detail_fine(face * 9.0) * 0.14;
   float edge = mix(0.82, 0.66, reach);
-  float gone = smoothstep(edge, edge + 0.018, flake);
-  float lip = smoothstep(edge - 0.030, edge, flake) * (1.0 - gone);
+  // A chipped edge can be thinner than a pixel on a receding wall.
+  float pixel = max(length(at.dx), length(at.dy));
+  float soft = min(0.10, pixel * 0.85);
+  float gone = smoothstep(edge - soft, edge + 0.018 + soft, flake);
+  float lip = smoothstep(edge - 0.030 - soft, edge + soft, flake) * (1.0 - gone) *
+              (1.0 - smoothstep(0.01, 0.06, pixel));
   float scuff = reach * smoothstep(0.40, 0.75, soi_detail_mid(face * vec2(0.9, 2.2)));
 
   color *= mix(vec3(1.0), vec3(0.84, 0.81, 0.76), scuff);

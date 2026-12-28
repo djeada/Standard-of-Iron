@@ -772,16 +772,15 @@ vec4 painted_ground(SoiPlace at, vec3 axis_u, vec3 axis_v, int layer, float tile
   vec2 coord = vec2(dot(at.position, axis_u), dot(at.position, axis_v)) / tile;
   vec2 dx = vec2(dot(at.dx, axis_u), dot(at.dx, axis_v)) / tile;
   vec2 dy = vec2(dot(at.dy, axis_u), dot(at.dy, axis_v)) / tile;
-  vec4 step_wide = textureGrad(u_surface_textures, vec3(coord, layer), dx, dy);
+  vec4 step_wide = soi_surface_texel(vec3(coord, layer), dx, dy);
   // From far off it is tufts and hollows that differ, never blades as long as a man.
   const float k_coarsest = 14.0 / 1024.0;
   float coarser =
       k_larger *
       max(1.0, k_coarsest / (k_larger * max(max(length(dx), length(dy)), 1e-6)));
-  vec4 field_wide = textureGrad(u_surface_textures,
-                                vec3(k_turn * coord * k_larger, layer),
-                                k_turn * dx * coarser,
-                                k_turn * dy * coarser);
+  vec4 field_wide = soi_surface_texel(vec3(k_turn * coord * k_larger, layer),
+                                      k_turn * dx * coarser,
+                                      k_turn * dy * coarser);
   vec2 slope = (step_wide.gb * 2.0 - 1.0) * 0.74 +
                (transpose(k_turn) * (field_wide.gb * 2.0 - 1.0)) * 0.55;
   return vec4(slope,

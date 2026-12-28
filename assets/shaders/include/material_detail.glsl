@@ -81,10 +81,11 @@ vec3 soi_weathered_timber(vec3 base_color) {
 vec3 soi_wood_variation(
     vec3 base_color, vec2 uv, vec3 normal, vec3 view_dir, float height) {
   float grain_field = soi_detail_mid(uv * 4.5);
-  float grain = sin(height * 22.0 + grain_field * 3.5) * 0.5 + 0.5;
+  float grain = sin(height * 22.0 + grain_field * 3.5);
+  grain *= 1.0 - smoothstep(1.0, 3.14, fwidth(height) * 22.0);
   float fine = soi_detail_micro(uv * 48.0) * 0.10;
-  float knot = step(0.93, soi_detail_mid(uv * 2.2)) * 0.16;
-  float wood_noise = (grain - 0.5) * 0.18 + (fine - 0.05) - knot;
+  float knot = smoothstep(0.90, 0.96, soi_detail_mid(uv * 2.2)) * 0.16;
+  float wood_noise = grain * 0.09 + (fine - 0.05) - knot;
   float view_angle = min(abs(dot(normal, view_dir)), 1.0);
   float sheen = pow(1.0 - view_angle, 4.0) * 0.085;
   return base_color * (1.0 + wood_noise + sheen);
@@ -98,12 +99,62 @@ bool soi_has_grain_frame(vec2 frame) {
   return frame.y > k_grain_frame_offset * 0.5;
 }
 
+bool soi_is_end_grain(vec2 frame) {
+  return frame.x < -2.5 && frame.x >= -4.5;
+}
+
 float soi_wood_hash(float n) {
   return fract(sin(n * 91.3458 + 17.17) * 47453.5453);
 }
 
 float soi_line_fade(float width) {
   return 1.0 - smoothstep(0.25, 0.75, width);
+}
+
+// Column::shaft and Column::echinus store the turn in U and the height
+// within each piece in V. Neither is laid up in rectangular wall blocks.
+const float k_shaft_v = -16.0;
+const float k_moulding_v = -32.0;
+
+bool soi_is_shaft(vec2 frame) {
+  return abs(frame.y - k_shaft_v - 0.5) < 0.6;
+}
+
+bool soi_is_column(vec2 frame) {
+  return soi_is_shaft(frame) || abs(frame.y - k_moulding_v - 0.5) < 0.6;
+}
+
+SoiSurface soi_carved_stone(SoiPlace at, vec3 normal, vec2 frame) {
+  SoiSurface stone = soi_lay_surface(at, normal, k_surface_plaster, 1.25, 0.38);
+  stone.tone = mix(1.0, stone.tone, 0.32);
+  stone.height = mix(1.0, stone.height, 0.32);
+  if (soi_is_shaft(frame)) {
+    float height = frame.y - k_shaft_v;
+    float seat = min(height, 1.0 - height);
+    // Fade the grooves as their pitch becomes subpixel. Take the footprint
+    // on the unwrapped turn, before evaluating the periodic profile.
+    float flute = frame.x * 20.0;
+    float visible = 1.0 - smoothstep(0.18, 0.50, fwidth(flute));
+    float run = visible * smoothstep(0.008, 0.045, seat);
+    float phase = flute * 6.2831853;
+    vec3 tangent = cross(normal, vec3(0.0, 1.0, 0.0));
+    stone.normal = normalize(stone.normal - tangent * (0.25 * sin(phase) * run));
+    stone.tone *= 0.965 + 0.065 * cos(phase) * run;
+    stone.tone *= mix(0.81, 1.0, smoothstep(0.0, 0.065, seat));
+  }
+  return stone;
+}
+
+// Slanted mineral veins continue through the turned stone. Project them
+// independently of the face normal so the colour meets around the shaft.
+vec3 soi_column_colour(vec3 base, vec3 p) {
+  vec2 bed = vec2(p.x - 0.58 * p.z, p.y + 0.35 * p.x + 0.21 * p.z);
+  float cloud = soi_detail_mid(bed * vec2(2.4, 4.5)) - 0.5;
+  float grain = soi_detail_fine(bed * vec2(9.0, 19.0)) - 0.5;
+  float vein = soi_detail_mid(bed * vec2(1.7, 7.5) + cloud * 0.85 + grain * 0.14);
+  float trace = smoothstep(0.63, 0.9, vein);
+  return base * mix(vec3(1.0), vec3(0.83, 0.87, 0.92), trace) *
+         (1.0 + cloud * 0.11 + grain * 0.04);
 }
 
 // Where a place lies on its own timber: along the grain, then across it.
@@ -124,15 +175,24 @@ vec2 soi_timber_coord(vec2 frame) {
 SoiSurface soi_material_surface(SoiPlace at, vec3 normal, int material_id, vec2 frame) {
 #if SOI_SURFACE_DETAIL
   if (material_id == k_material_limewash) {
-    return soi_lay_surface(at, normal, k_surface_plaster, 2.4, 2.2);
+    // Pores in a skim coat catch light but do not occlude it like mortar.
+    SoiSurface coat = soi_lay_surface(at, normal, k_surface_plaster, 2.4, 0.80);
+    coat.height = mix(1.0, coat.height, 0.48);
+    coat.tone = mix(1.0, coat.tone, 0.76);
+    return coat;
   }
   if (material_id == k_material_mineral) {
+    if (soi_is_column(frame)) {
+      return soi_carved_stone(at, normal, frame);
+    }
     // Walls are laid in courses. What one walks on is worn smooth.
     float top = smoothstep(0.42, 0.58, abs(normal.y));
     if (top >= 1.0) {
       return soi_lay_surface(at, normal, k_surface_plaster, 1.3, 1.2);
     }
-    SoiSurface wall = soi_lay_surface(at, normal, k_surface_ashlar, 1.9, 1.4);
+    SoiSurface wall = soi_lay_surface(at, normal, k_surface_ashlar, 1.9, 0.95);
+    wall.height = mix(1.0, wall.height, 0.70);
+    wall.tone = mix(1.0, wall.tone, 0.85);
     if (top <= 0.0) {
       return wall;
     }
@@ -140,7 +200,7 @@ SoiSurface soi_material_surface(SoiPlace at, vec3 normal, int material_id, vec2 
     return soi_blend_surface(wall, cap, top);
   }
   if (material_id == k_material_ceramic) {
-    return soi_lay_surface(at, normal, k_surface_clay, 0.8, 1.6);
+    return soi_lay_surface(at, normal, k_surface_clay, 0.8, 1.05);
   }
   if (material_id == k_material_metal) {
     return soi_lay_surface(at, normal, k_surface_bronze, 0.55, 0.9);
@@ -152,6 +212,11 @@ SoiSurface soi_material_surface(SoiPlace at, vec3 normal, int material_id, vec2 
     if (!soi_has_grain_frame(frame)) {
       return soi_lay_surface(at, normal, k_surface_timber, 1.0, 1.6);
     }
+    // A cut carries only a radius, sometimes the same one at every vertex.
+    // The rings below supply its grain. There is no lengthwise tangent here.
+    if (soi_is_end_grain(frame)) {
+      return soi_plain_surface(normal);
+    }
     const float k_tile = 0.9;
     vec2 coord = soi_timber_coord(frame) / k_tile;
     return soi_wrap_surface(
@@ -159,14 +224,27 @@ SoiSurface soi_material_surface(SoiPlace at, vec3 normal, int material_id, vec2 
   }
   if (material_id == k_material_cloth) {
     if (!soi_is_hung_cloth(frame)) {
-      return soi_lay_surface(at, normal, k_surface_wool, 0.42, 1.2);
+      return soi_lay_surface(at, normal, k_surface_wool, 0.32, 0.60);
     }
-    vec2 coord = frame / 0.42;
+    vec2 coord = frame / 0.32;
     return soi_wrap_surface(
-        at, normal, coord, dFdx(coord), dFdy(coord), k_surface_wool, 1.4);
+        at, normal, coord, dFdx(coord), dFdy(coord), k_surface_wool, 0.72);
   }
 #endif
   return soi_plain_surface(normal);
+}
+
+// The share of a pixel covered by a narrow groove. Widening the groove alone
+// makes the whole gate go dark as the camera backs away.
+float soi_groove_coverage(float distance_to_line, float half_width, float pixel) {
+  float soft = max(pixel, 0.35 * half_width);
+  return smoothstep(-soft, soft, half_width - distance_to_line) -
+         smoothstep(-soft, soft, -half_width - distance_to_line);
+}
+
+vec2 soi_board_seeds(float timber, float board) {
+  return vec2(soi_wood_hash(timber * 7.13 + board * 3.71 + 0.5),
+              soi_wood_hash(timber * 1.37 + board * 11.3 + 9.1));
 }
 
 vec3 soi_wood_grain(
@@ -176,7 +254,7 @@ vec3 soi_wood_grain(
   float along = encoded - timber * k_grain_member_stride;
   bool sawn = frame.x >= 0.0;
   bool round_side = frame.x < -0.5 && frame.x >= -2.5;
-  bool end_grain = frame.x < -2.5 && frame.x >= -4.5;
+  bool end_grain = soi_is_end_grain(frame);
   bool hewn = frame.x < -4.5;
 
   float across = frame.x;
@@ -192,10 +270,28 @@ vec3 soi_wood_grain(
   float radius_width = fwidth(-3.0 - frame.x);
 
   float board = sawn ? floor(across / k_board_width) : 0.0;
-  float seed = soi_wood_hash(timber * 7.13 + board * 3.71 + 0.5);
-  float seed_b = soi_wood_hash(timber * 1.37 + board * 11.3 + 9.1);
-  float phase = seed * 37.0;
+  vec2 seeds = soi_board_seeds(timber, board);
+  float phase = seeds.x * 37.0;
   float micro = 1.0 - tactical * 0.6;
+  float seam = 0.0;
+  if (sawn) {
+    // At a joint the pixel sees both planks. Blend their tones, keeping the
+    // grain fixed on each one. Once a pixel spans a board use the mean tone.
+    float width = max(across_width, 1e-5);
+    float joint = max(1.0, floor(across / k_board_width + 0.5));
+    float gap = abs(across - joint * k_board_width);
+    float other = max(0.0, 0.5 - gap / width);
+    float visible = 1.0 - smoothstep(0.35, 1.0, width / k_board_width);
+    float neighbour = joint == board ? board - 1.0 : board + 1.0;
+    seeds = mix(seeds, soi_board_seeds(timber, neighbour), other);
+    seeds = mix(vec2(0.5), seeds, visible);
+    micro *= soi_line_fade(width * 7.0);
+
+    const float k_half_gap = 0.007;
+    seam = mix(2.0 * k_half_gap / k_board_width,
+               soi_groove_coverage(gap, k_half_gap, width),
+               visible);
+  }
 
   float luma = dot(base_color, vec3(0.299, 0.587, 0.114));
   // The sun bleaches the tops of boards to straw. Keep the end grain and
@@ -205,9 +301,9 @@ vec3 soi_wood_grain(
 
   float chroma = max(base_color.r, max(base_color.g, base_color.b)) -
                  min(base_color.r, min(base_color.g, base_color.b));
-  float weathering = (0.04 + 0.11 * seed_b + 0.14 * max(normal.y, 0.0)) *
+  float weathering = (0.04 + 0.11 * seeds.y + 0.14 * max(normal.y, 0.0)) *
                      (1.0 - smoothstep(0.25, 0.36, chroma));
-  vec3 tone = mix(warm, weathered, weathering) * (0.80 + 0.33 * seed);
+  vec3 tone = mix(warm, weathered, weathering) * (0.80 + 0.33 * seeds.x);
 
   float streak = soi_detail_mid(vec2(across * 7.0 + phase, along * 0.45)) - 0.5;
   float fibre = soi_detail_fine(vec2(across * 34.0 + phase, along * 1.6)) - 0.5;
@@ -237,24 +333,17 @@ vec3 soi_wood_grain(
     color = mix(color, bark_color, bark * 0.85);
   }
 
-  float check_line = abs(fract(across * 5.5 + streak * 0.6 + seed) - 0.5);
+  float check_line = abs(fract(across * 5.5 + streak * 0.6 + seeds.x) - 0.5);
   float check_run =
       smoothstep(0.62, 0.72, soi_detail_mid(vec2(across * 3.0 + phase, along * 0.35)));
-  float check = (1.0 - smoothstep(0.015, 0.04 + across_width * 6.0, check_line)) *
+  float check = soi_groove_coverage(check_line, 0.0275, across_width * 5.5) *
                 check_run * soi_line_fade(across_width * 12.0);
   color *= 1.0 - check * 0.45 * micro;
 
   float knot_field = soi_detail_mid(vec2(across * 2.6 + phase, along * 1.1 + phase));
   float knot = smoothstep(0.88, 0.94, knot_field);
-  color = mix(color, tone * vec3(0.46, 0.36, 0.28), knot * 0.70);
-
-  if (sawn && across > k_board_width * 0.5) {
-    float seam_distance =
-        abs(fract(across / k_board_width + 0.5) - 0.5) * k_board_width;
-    float seam_width = across_width;
-    float seam = 1.0 - smoothstep(0.007, 0.007 + seam_width * 1.5, seam_distance);
-    color *= 1.0 - seam * 0.55 * (1.0 - smoothstep(0.03, 0.09, seam_width));
-  }
+  color = mix(color, tone * vec3(0.46, 0.36, 0.28), knot * 0.70 * micro);
+  color *= 1.0 - seam * 0.55;
 
   if (end_grain) {
     float radius = -3.0 - frame.x;
@@ -267,6 +356,7 @@ vec3 soi_wood_grain(
 
   if (hewn) {
     float facet = soi_wood_hash(floor((-5.0 - frame.x) * 7.0) + timber * 5.0);
+    facet = mix(0.5, facet, soi_line_fade(radius_width * 7.0));
     color = tone * vec3(1.12, 1.04, 0.92) * (0.90 + facet * 0.18) *
             (1.0 + fibre * 0.10 * micro);
   }
@@ -276,6 +366,13 @@ vec3 soi_wood_grain(
 }
 
 vec3 soi_metal_variation(vec3 base_color, vec2 uv, vec3 normal, vec3 view_dir) {
+  // Bronze darkens unevenly outdoors. Leave bright gilding and cool iron alone.
+  float bronze = smoothstep(0.12, 0.30, base_color.r - base_color.b) *
+                 (1.0 - smoothstep(0.66, 0.92, base_color.r));
+  float age = smoothstep(0.44, 0.90, soi_detail_mid(uv * 0.85));
+  vec3 patina =
+      mix(base_color * vec3(0.84, 0.76, 0.74), vec3(0.15, 0.25, 0.21), age * 0.34);
+  base_color = mix(base_color, patina, bronze);
   float metal_noise = (soi_detail_fine(uv * 9.0) - 0.5) * 0.018;
   float view_angle = min(abs(dot(normal, view_dir)), 1.0);
   float fresnel = pow(1.0 - view_angle, 2.0) * 0.10;
@@ -297,8 +394,9 @@ vec3 soi_cloth_variation(
 }
 
 float soi_cloth_band(float at, float from, float to, float width) {
-  return smoothstep(from - width, from + width, at) *
-         (1.0 - smoothstep(to - width, to + width, at));
+  // Once both edges share a pixel their coverages cancel at a distance.
+  return smoothstep(from - width, from + width, at) -
+         smoothstep(to - width, to + width, at);
 }
 
 // Wool and linen off an upright loom: breadths sewn side by side, a border of narrow
@@ -393,7 +491,7 @@ vec3 soi_ceramic_variation(
   float dust = upness * smoothstep(0.45, 0.85, soi_detail_coarse(uv * 0.5));
   variation = mix(variation, vec3(0.70, 0.62, 0.50), dust * 0.20);
 
-  float chip = step(0.955, soi_detail_mid(uv * 5.3)) * side;
+  float chip = smoothstep(0.92, 0.99, soi_detail_mid(uv * 5.3)) * side;
   variation = mix(variation, base_color * vec3(1.18, 1.05, 0.92), chip * 0.35);
 
   float view_angle = min(abs(dot(normal, view_dir)), 1.0);
@@ -413,6 +511,9 @@ vec3 soi_material_variation(
   }
   if (!u_has_material_detail) {
     return base_color;
+  }
+  if (material_id == k_material_mineral && soi_is_column(grain_frame)) {
+    return soi_column_colour(base_color, world_pos);
   }
   vec3 view_dir = normalize(u_camera_pos - world_pos);
 
@@ -487,7 +588,7 @@ vec3 soi_material_response(vec3 albedo, vec3 normal, vec3 world_pos, int materia
   vec3 light_dir = environment_primary_direction();
   vec3 half_dir = soi_specular_half(light_dir, view_dir);
   float n_dot_l = max(dot(normal, light_dir), 0.0);
-  float n_dot_h = max(dot(normal, half_dir), 0.0);
+  float n_dot_h = clamp(dot(normal, half_dir), 0.0, 1.0);
   float n_dot_v = clamp(dot(normal, view_dir), 0.0, 1.0);
   float fresnel = pow(1.0 - n_dot_v, 5.0);
   float gloss = mix(response.gloss, max(response.gloss, 48.0), wet * response.wet_gain);

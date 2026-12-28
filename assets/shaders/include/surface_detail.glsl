@@ -37,6 +37,15 @@ SoiSurface soi_blend_surface(SoiSurface a, SoiSurface b, float amount) {
                     mix(a.height, b.height, amount));
 }
 
+// A constant coordinate has no anisotropy axis. Some drivers return NaNs
+// for this footprint even when the texture and all its mipmaps are valid.
+vec4 soi_surface_texel(vec3 coord, vec2 dx, vec2 dy) {
+  if (dot(dx, dx) + dot(dy, dy) <= 1e-12) {
+    return textureLod(u_surface_textures, coord, 0.0);
+  }
+  return textureGrad(u_surface_textures, coord, dx, dy);
+}
+
 // A projection must not turn with the interpolated normal. Even a small turn
 // multiplied by a large world position can cross many stones in one pixel.
 // Keep the axes fixed for both the lookup and its footprint. Only the relief
@@ -44,10 +53,8 @@ SoiSurface soi_blend_surface(SoiSurface a, SoiSurface b, float amount) {
 SoiSurface soi_project_surface(
     SoiPlace at, vec3 normal, int layer, float tile, float relief, vec3 u, vec3 v) {
   mat3x2 plane = transpose(mat2x3(u, v)) / tile;
-  vec4 texel = textureGrad(u_surface_textures,
-                           vec3(plane * at.position, layer),
-                           plane * at.dx,
-                           plane * at.dy);
+  vec4 texel =
+      soi_surface_texel(vec3(plane * at.position, layer), plane * at.dx, plane * at.dy);
   vec2 slope = texel.gb * 2.0 - 1.0;
   vec3 gradient = u * slope.x + v * slope.y;
   gradient -= normal * dot(gradient, normal);
@@ -96,7 +103,7 @@ SoiSurface soi_wrap_surface(SoiPlace at,
                             vec2 coord_dy,
                             int layer,
                             float relief) {
-  vec4 texel = textureGrad(u_surface_textures, vec3(coord, layer), coord_dx, coord_dy);
+  vec4 texel = soi_surface_texel(vec3(coord, layer), coord_dx, coord_dy);
   vec2 slope = texel.gb * 2.0 - 1.0;
   vec3 across_x = cross(at.dy, normal);
   vec3 across_y = cross(normal, at.dx);

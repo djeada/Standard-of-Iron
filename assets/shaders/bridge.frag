@@ -27,14 +27,14 @@ float fbm(vec2 p) {
   return value;
 }
 
-vec3 relief_normal(vec3 normal, float height) {
+vec3 relief_normal(vec3 normal, vec2 slope) {
   vec3 dpdx = dFdx(v_world_pos);
   vec3 dpdy = dFdy(v_world_pos);
   vec3 across_x = cross(dpdy, normal);
   vec3 across_y = cross(normal, dpdx);
   float determinant = dot(dpdx, across_x);
-  vec3 gradient = (dFdx(height) * across_x + dFdy(height) * across_y) *
-                  sign(determinant) / max(abs(determinant), 0.000001);
+  vec3 gradient = (slope.x * across_x + slope.y * across_y) * sign(determinant) /
+                  max(abs(determinant), 0.000001);
   gradient /= max(1.0, length(gradient) / 0.65);
   return normalize(normal - gradient);
 }
@@ -47,6 +47,11 @@ void main() {
 
   vec2 block_size = mix(vec2(0.92, 0.38), vec2(0.43, 0.31), paving);
   vec2 uv = v_tex_coord / block_size;
+  // Measure the continuous coordinates before staggering the courses.
+  // Across a row boundary the half-block offset is not part of a pixel.
+  vec2 pixel = fwidth(v_tex_coord);
+  vec2 footprint = pixel / block_size;
+  float distance_fade = smoothstep(0.12, 0.65, max(footprint.x, footprint.y));
   float row = floor(uv.y);
   uv.x += mod(row, 2.0) * 0.5;
   vec2 cell = floor(uv);
@@ -58,38 +63,54 @@ void main() {
   float mineral = fbm(mineral_pos * 1.7);
   float weather = fbm(mineral_pos * 0.23 + vec2(19.0, -7.0));
   float chips = soi_noise_3d41e6(v_tex_coord * 24.0 + cell_rnd * 7.0);
-  float edge = min(edge_distance.x, edge_distance.y) - (chips - 0.5) * 0.009;
-  float aa = max(fwidth(edge), 0.001);
-  float stone_mask = smoothstep(0.009 - aa, 0.020 + aa, edge);
-  float bevel = smoothstep(0.013, 0.043, edge);
-
-  float distance_fade = smoothstep(0.12, 0.65, max(fwidth(uv.x), fwidth(uv.y)));
-  stone_mask = mix(stone_mask, 0.88, distance_fade);
+  float chip_detail = 1.0 - smoothstep(0.01, 0.04, max(pixel.x, pixel.y));
+  vec2 edge = max(edge_distance - (chips - 0.5) * 0.009 * chip_detail -
+                      (mineral - 0.47) * 0.014,
+                  0.0);
+  // Filter both sides of each joint. A wide pixel may span the entire gap.
+  vec2 aa = 0.0055 + pixel * 0.5;
+  vec2 stone = smoothstep(0.0145 - aa, 0.0145 + aa, edge) +
+               smoothstep(0.0145 - aa, 0.0145 + aa, -edge);
+  float stone_mask = mix(stone.x * stone.y, 0.88, distance_fade);
   stone_mask = mix(stone_mask, 1.0, dressed);
-  bevel = mix(bevel, 1.0, dressed);
+
+  // The bevel follows the face of each block. Evaluate its slope directly
+  // so a change of neighbouring pixels cannot reverse the highlight.
+  vec2 width = 0.015 + pixel * 0.5;
+  vec2 t = clamp(0.5 + (edge - 0.028) / (2.0 * width), 0.0, 1.0);
+  vec2 ramp = t * t * (3.0 - 2.0 * t);
+  float relief = (1.0 - distance_fade) * (1.0 - dressed);
+  float bevel = mix(1.0, ramp.x * ramp.y, relief);
+  vec2 bevel_slope = sign(0.5 - local) * ramp.yx * 3.0 * t * (1.0 - t) / width;
+  bevel_slope *=
+      mix(0.009, 0.016, cell_rnd) * relief * (1.0 - smoothstep(0.015, 0.075, pixel));
   float mortar_mask = 1.0 - stone_mask;
 
   float hue = soi_hash_82bbee(cell + vec2(71.0, 9.0));
+  hue = mix(hue, 0.5, distance_fade);
+  cell_rnd = mix(cell_rnd, 0.5, distance_fade);
   vec3 warm_stone = vec3(1.08, 1.025, 0.92);
   vec3 cool_stone = vec3(0.88, 0.94, 1.015);
   vec3 tint = mix(warm_stone, cool_stone, hue * 0.58);
   tint = mix(tint, vec3(1.055, 1.035, 0.99), dressed);
   float block_variation = mix((cell_rnd - 0.5) * 0.24, (weather - 0.5) * 0.15, dressed);
-  float grain_fade = 1.0 - smoothstep(0.035, 0.18, length(fwidth(mineral_pos)));
-  float grain = (soi_noise_3d41e6(mineral_pos * 48.0) - 0.5) * grain_fade;
-  vec3 stone_color = u_color * tint *
-                     (1.0 + block_variation + (mineral - 0.45) * 0.20 + grain * 0.055);
+  float grain_fade = 1.0 - smoothstep(0.006, 0.03, length(fwidth(mineral_pos)));
+  float grain = soi_noise_3d41e6(mineral_pos * 48.0) - 0.5;
+  vec3 stone_color =
+      u_color * tint *
+      (1.0 + block_variation + (mineral - 0.45) * 0.20 + grain * grain_fade * 0.055);
   stone_color *= 1.0 + dressed * 0.095;
   vec3 mortar_color = u_color * vec3(0.65, 0.65, 0.62);
   vec3 base_color = mix(mortar_color, stone_color, stone_mask);
 
-  float arris = (1.0 - bevel) * stone_mask * (1.0 - distance_fade);
+  float arris = (1.0 - bevel) * stone_mask;
   base_color += u_color * arris * 0.11;
   float vein =
       1.0 - smoothstep(0.018, 0.065, abs(mineral - 0.49 + (weather - 0.5) * 0.16));
   base_color *= 1.0 - vein * stone_mask * 0.055;
-  float pits = smoothstep(0.72, 0.88, soi_noise_3d41e6(mineral_pos * 32.0));
-  base_color *= 1.0 - pits * grain_fade * 0.12;
+  float pits =
+      smoothstep(0.72, 0.88, soi_noise_3d41e6(mineral_pos * 32.0)) * grain_fade;
+  base_color *= 1.0 - pits * 0.12;
 
   float streaks = fbm(vec2(v_tex_coord.x * 3.2, v_tex_coord.y * 0.18));
   float sheltered = (1.0 - upward) * smoothstep(0.42, 0.72, weather);
@@ -99,9 +120,11 @@ void main() {
                (mortar_mask * 0.65 + (1.0 - bevel) * 0.18) * (1.0 - dressed);
   base_color = mix(base_color, u_color * vec3(0.43, 0.51, 0.29), moss * 0.65);
 
-  float height = (bevel * 0.024 + (mineral - 0.5) * 0.013 + grain * 0.003) *
-                 mix(1.0 - distance_fade, 1.0, dressed);
-  vec3 N = relief_normal(Ng, height);
+  vec2 slope =
+      vec2(dot(bevel_slope, dFdx(v_tex_coord)), dot(bevel_slope, dFdy(v_tex_coord)));
+  slope += vec2(dFdx(mineral), dFdy(mineral)) * 0.013;
+  slope += vec2(dFdx(grain), dFdy(grain)) * (0.0015 * grain_fade);
+  vec3 N = relief_normal(Ng, slope);
   float ao = mix(0.72, 1.0, bevel) * (1.0 - runoff * 0.07);
 
   float wetness = environment_wetness();

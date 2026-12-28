@@ -66,12 +66,16 @@ vec2 hash_2d_vec(vec2 p) {
   return fract(vec2(n, n * 1.2154));
 }
 
-vec3 worley_f(vec2 p) {
+// Keep the directions to the two closest seeds. Their difference gives
+// the slope of a stone joint, even when it is narrower than one pixel.
+vec3 worley_f(vec2 p, out vec2 radial, out vec2 joint) {
   vec2 n = floor(p);
   vec2 f = fract(p);
   float f1 = 1e9;
   float f2 = 1e9;
   vec2 nearest_cell = vec2(0.0);
+  vec2 first = vec2(0.0);
+  vec2 second = vec2(0.0);
   for (int j = -1; j <= 1; ++j) {
     for (int i = -1; i <= 1; ++i) {
       vec2 g = vec2(float(i), float(j));
@@ -79,15 +83,37 @@ vec3 worley_f(vec2 p) {
       vec2 r = (g + o) - f;
       float d = dot(r, r);
       if (d < f1) {
+        second = first;
+        first = r;
         f2 = f1;
         f1 = d;
         nearest_cell = n + g;
       } else if (d < f2) {
+        second = r;
         f2 = d;
       }
     }
   }
-  return vec3(sqrt(f1), sqrt(f2), hash_2d(nearest_cell + 71.3));
+  vec2 distance_pair = sqrt(vec2(f1, f2));
+  radial = -first / max(distance_pair.x, 0.0001);
+  joint = -second / max(distance_pair.y, 0.0001) - radial;
+  return vec3(distance_pair, hash_2d(nearest_cell + 71.3));
+}
+
+// Keep the height and slope of a rounded pebble on the same filtered profile.
+float road_pebble(float distance_to_seed,
+                  vec2 radial,
+                  float pixel,
+                  float frequency,
+                  float radius,
+                  float height,
+                  out vec2 slope) {
+  float footprint = pixel * frequency;
+  float resolved = 1.0 - smoothstep(0.10, 0.35, footprint);
+  float width = 0.09 + footprint;
+  float t = clamp((distance_to_seed - radius) / width + 0.5, 0.0, 1.0);
+  slope = -radial * (frequency * height * 6.0 * t * (1.0 - t) / width) * resolved;
+  return (1.0 - t * t * (3.0 - 2.0 * t)) * resolved;
 }
 
 vec3 road_relief_normal(vec3 position, vec3 normal, float height) {
@@ -110,8 +136,8 @@ void main() {
   float edge_noise = fbm_2d(uv * 0.42 + vec2(19.0, -7.0)) - 0.5;
   float edge_tufts = noise_2d(uv * 2.3 + vec2(-5.0, 9.0)) - 0.5;
   float edge_blades = noise_2d(uv * 7.5 + vec2(13.0, -21.0)) - 0.5;
-  float edge_resolved =
-      1.0 - smoothstep(0.10, 0.45, max(length(dFdx(uv)), length(dFdy(uv))));
+  float pixel = max(length(dFdx(uv)), length(dFdy(uv)));
+  float edge_resolved = 1.0 - smoothstep(0.10, 0.45, pixel);
   // Long patches of encroaching grass break up the two parallel shoulders.
   float bank = noise_2d(uv * 0.075 + vec2(41.0, -9.0)) - 0.5;
   float verge_shift = bank * (u_surface_kind == 2 ? 0.16 : 0.48);
@@ -139,6 +165,10 @@ void main() {
 
   vec3 base_color;
   float h;
+  float base_height;
+  vec2 detail_slope;
+  vec2 radial;
+  vec2 joint;
   float ao;
   float material_roughness;
 
@@ -147,13 +177,18 @@ void main() {
                            noise_2d(uv * 0.17 + vec2(-43.0, 11.0))) -
                       0.5;
     vec2 stone_uv = uv * 3.8 + stone_warp * 0.42;
-    vec3 worley_result = worley_f(stone_uv);
+    vec3 worley_result = worley_f(stone_uv, radial, joint);
     float edge_metric = worley_result.y - worley_result.x;
-    float edge_aa = max(fwidth(edge_metric) * 0.75, 0.008);
-    float footprint = max(length(dFdx(stone_uv)), length(dFdy(stone_uv)));
-    float resolved = 1.0 - smoothstep(0.28, 0.85, footprint);
-    float stone_mask = smoothstep(0.012 - edge_aa, 0.060 + edge_aa, edge_metric);
-    stone_mask = mix(0.91, stone_mask, resolved);
+    float footprint = pixel * 3.8;
+    float resolved = 1.0 - smoothstep(0.20, 0.70, footprint);
+    float edge_aa = 0.024 + 0.5 * (abs(dot(joint, dFdx(stone_uv))) +
+                                   abs(dot(joint, dFdy(stone_uv))));
+    // Integrate both sides of the recessed joint. Its slope cancels
+    // when the pixel straddles the middle of a crack.
+    vec2 t = clamp(
+        0.5 + (vec2(edge_metric, -edge_metric) - 0.036) / (2.0 * edge_aa), 0.0, 1.0);
+    vec2 ramp = t * t * (3.0 - 2.0 * t);
+    float stone_mask = mix(0.91, ramp.x + ramp.y, resolved);
     float mortar_mask = 1.0 - stone_mask;
     float stone_variation = (worley_result.z - 0.5) * 0.28 * resolved +
                             (broad - 0.5) * 0.09 + (grain - 0.5) * 0.055 * resolved;
@@ -170,8 +205,12 @@ void main() {
     // Traffic polishes exposed stones while the recessed joints stay rough.
     float polish = stone_mask * ruts * mix(0.55, 1.0, traveled);
     ao = mix(0.92, 1.0, stone_mask);
-    h = ((grain - 0.5) * 0.004 * stone_mask - mortar_mask * 0.010) * resolved;
+    base_height = (grain - 0.5) * 0.004;
+    h = (base_height * stone_mask - mortar_mask * 0.010) * resolved;
     h *= 1.0 - 0.45 * polish;
+    vec2 slope = 3.0 * t * (1.0 - t) / edge_aa;
+    detail_slope =
+        joint * (slope.x - slope.y) * 3.8 * 0.006 * (1.0 - 0.45 * polish) * resolved;
     material_roughness = 0.86 - 0.21 * polish;
   } else if (u_surface_kind == 1) {
     vec3 dry_earth = u_color * 1.02;
@@ -179,24 +218,22 @@ void main() {
     float compacted = clamp(ruts * 0.48 + center_wear * 0.10, 0.0, 1.0);
     base_color = mix(dry_earth, compressed_earth, compacted);
 
-    vec3 gravel_cells = worley_f(uv * 6.2 + vec2(-11.0, 6.0));
-    float gravel_aa = max(fwidth(gravel_cells.x), 0.01);
-    float gravel = 1.0 - smoothstep(0.10 - gravel_aa, 0.19 + gravel_aa, gravel_cells.x);
-    gravel *= 1.0 - smoothstep(0.10, 0.32, gravel_aa);
+    vec3 gravel_cells = worley_f(uv * 6.2 + vec2(-11.0, 6.0), radial, joint);
+    float gravel =
+        road_pebble(gravel_cells.x, radial, pixel, 6.2, 0.145, 0.008, detail_slope);
     base_color =
         mix(base_color, u_color * (0.90 + gravel_cells.z * 0.38), gravel * 0.65);
     base_color *= 0.88 + broad * 0.12 + medium * 0.07;
 
-    h = (medium - 0.5) * 0.035 + gravel * 0.008;
+    base_height = (medium - 0.5) * 0.035;
+    h = base_height + gravel * 0.008;
     ao = 0.92 - ruts * 0.11 - (1.0 - medium) * 0.06;
     material_roughness = 0.97;
   } else {
 
-    vec3 aggregate_cells = worley_f(uv * 7.5 + vec2(3.0, -8.0));
-    float aggregate_aa = max(fwidth(aggregate_cells.x), 0.01);
+    vec3 aggregate_cells = worley_f(uv * 7.5 + vec2(3.0, -8.0), radial, joint);
     float aggregate =
-        1.0 - smoothstep(0.08 - aggregate_aa, 0.17 + aggregate_aa, aggregate_cells.x);
-    aggregate *= 1.0 - smoothstep(0.10, 0.32, aggregate_aa);
+        road_pebble(aggregate_cells.x, radial, pixel, 7.5, 0.125, 0.006, detail_slope);
     float aggregate_tone = (aggregate_cells.z - 0.5) * 0.18;
     float wear = center_wear * smoothstep(0.30, 0.68, broad);
     float shoulder = 1.0 - smoothstep(0.055, 0.20, edge_distance);
@@ -214,7 +251,8 @@ void main() {
     base_color = mix(base_color, verge, crown_grass * 0.34);
     float dust_patch = smoothstep(0.50, 0.78, broad * 0.6 + road_age * 0.4);
     base_color *= 0.94 + dust_patch * 0.12;
-    h = (medium - 0.5) * 0.025 + aggregate * 0.006;
+    base_height = (medium - 0.5) * 0.025;
+    h = base_height + aggregate * 0.006;
     ao = 0.97 - ruts * 0.04 - shoulder * 0.025;
     material_roughness = 0.94;
   }
@@ -255,7 +293,13 @@ void main() {
   }
 
   vec3 n_geom = normalize(v_normal);
-  vec3 n_final = road_relief_normal(v_world_pos, n_geom, h);
+  // Differentiate only the continuous height field. Taking derivatives of
+  // a filtered height would also differentiate the pixel footprint.
+  vec3 n_final = road_relief_normal(v_world_pos, n_geom, base_height);
+  vec3 slope = vec3(detail_slope.x, 0.0, detail_slope.y);
+  slope -= n_geom * dot(n_geom, slope);
+  slope /= max(1.0, length(slope) / 0.65);
+  n_final = normalize(mix(n_geom, n_final - slope, ground_detail));
 #if SOI_SURFACE_DETAIL
   bool paved = u_surface_kind == 2;
   SoiSurface surface = soi_lay_surface(soi_place(v_world_pos),

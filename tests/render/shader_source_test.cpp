@@ -1,3 +1,4 @@
+#include <QByteArray>
 #include <QOffscreenSurface>
 #include <QOpenGLContext>
 #include <QOpenGLFramebufferObject>
@@ -21,6 +22,7 @@
 #include "render/backend/creature_frame.h"
 #include "render/backend/directional_shadow_block.h"
 #include "render/creature/humanoid/asset/humanoid_face_mesh.h"
+#include "render/entity/classical_column.h"
 #include "render/equipment/armor/cloak_renderer.h"
 #include "render/frame/local_lighting.h"
 #include "render/frame/portrait_lens.h"
@@ -1761,6 +1763,18 @@ void main() {
   gl.glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
   gl.glTexImage3D(
       GL_TEXTURE_2D_ARRAY, 0, GL_RGBA32F, 2, 2, 1, 0, GL_RGBA, GL_FLOAT, texels.data());
+  // Constant UVs used to return NaNs on an anisotropic sampler on Mesa.
+  if (context.hasExtension(QByteArrayLiteral("GL_EXT_texture_filter_anisotropic"))) {
+    constexpr GLenum k_texture_max_anisotropy = 0x84FE;
+    constexpr GLenum k_max_anisotropy = 0x84FF;
+    GLfloat maximum = 1.0F;
+    gl.glGetFloatv(k_max_anisotropy, &maximum);
+    gl.glTexParameterf(
+        GL_TEXTURE_2D_ARRAY, k_texture_max_anisotropy, std::min(maximum, 8.0F));
+    gl.glGenerateMipmap(GL_TEXTURE_2D_ARRAY);
+    gl.glTexParameteri(
+        GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+  }
   for (const float turn : {-0.20F, -0.01F, 0.0F, 0.01F, 0.20F}) {
     shader.set_uniform("u_test_normal", QVector3D(turn, 0.04F, 1.0F).normalized());
     const auto pixel = sample();
@@ -1769,6 +1783,76 @@ void main() {
     EXPECT_NEAR(pixel[2], 1.5F, 0.001F);
     EXPECT_NEAR(pixel[3], 1.0F, 0.001F);
   }
+  gl.glDeleteTextures(1, &texture);
+}
+
+TEST(ShaderSource, ColumnFramesKeepTheLastFacetOnOneTurn) {
+  const auto check = [](const Render::GL::Mesh& mesh, float offset) {
+    const auto& vertices = mesh.get_vertices();
+    for (const auto& vertex : vertices) {
+      EXPECT_NEAR(vertex.tex_coord[1] - offset, vertex.position[1] + 0.5F, 0.00001F);
+    }
+    const auto& indices = mesh.get_indices();
+    for (std::size_t i = 0; i < indices.size(); i += 3) {
+      const auto& a = vertices[indices[i]];
+      const auto& b = vertices[indices[i + 1]];
+      const auto& c = vertices[indices[i + 2]];
+      if (std::abs(a.normal[1]) == 1.0F) {
+        continue; // flat cap
+      }
+      const auto [low, high] =
+          std::minmax({a.tex_coord[0], b.tex_coord[0], c.tex_coord[0]});
+      EXPECT_LE(high - low, 1.0F / 12.0F + 0.00001F);
+    }
+  };
+  check(*Render::GL::Column::shaft(), Render::GL::Column::k_shaft_v);
+  check(*Render::GL::Column::echinus(), Render::GL::Column::k_moulding_v);
+}
+
+TEST_F(ShaderGeometry, ColumnFlutesAndClothBandsFadeBelowPixelSize) {
+  Render::GL::Shader shader;
+  ASSERT_TRUE(load_probe(shader, "basic_instanced.frag", R"(
+uniform vec3 u_test_frame;
+void main() {
+  vec2 frame = vec2(u_test_frame.x + (gl_FragCoord.x - 4.5) * u_test_frame.z,
+                    u_test_frame.y + 0.5);
+  SoiSurface stone = soi_carved_stone(soi_place(vec3(0.0)), vec3(0,0,1), frame);
+  frag_color = vec4(stone.tone, stone.normal.x, float(soi_is_column(frame)),
+                    soi_cloth_band(0.1, 0.095, 0.105, 0.5));
+}
+)"));
+  QOpenGLFramebufferObjectFormat format;
+  format.setInternalTextureFormat(GL_RGBA32F);
+  QOpenGLFramebufferObject target(8, 8, format);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 8, 8);
+  shader.use();
+  shader.set_uniform("u_surface_textures", 0);
+  GLuint texture = 0;
+  gl.glGenTextures(1, &texture);
+  gl.glBindTexture(GL_TEXTURE_2D_ARRAY, texture);
+  gl.glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+  const std::array<float, 4> flat{0.5F, 0.5F, 0.5F, 1.0F};
+  gl.glTexImage3D(
+      GL_TEXTURE_2D_ARRAY, 0, GL_RGBA32F, 1, 1, 1, 0, GL_RGBA, GL_FLOAT, flat.data());
+
+  const auto probe = [&](float offset, float turn, float width) {
+    shader.set_uniform("u_test_frame", QVector3D(turn, offset, width));
+    return sample();
+  };
+  using Render::GL::Column::k_moulding_v;
+  using Render::GL::Column::k_shaft_v;
+  const auto close = probe(k_shaft_v, 0.0125F, 0.001F);
+  EXPECT_EQ(close[2], 1.0F);
+  EXPECT_GT(std::abs(close[1]), 0.10F);
+  const auto far = probe(k_shaft_v, 0.0125F, 0.05F);
+  EXPECT_NEAR(far[1], 0.0F, 0.0001F);
+  EXPECT_NEAR(far[0], probe(k_shaft_v, 0.025F, 0.05F)[0], 0.0001F);
+  EXPECT_LT(far[3], 0.02F);
+  const auto moulding = probe(k_moulding_v, 0.0125F, 0.001F);
+  EXPECT_EQ(moulding[2], 1.0F);
+  EXPECT_NEAR(moulding[1], 0.0F, 0.0001F);
+  EXPECT_EQ(probe(0.0F, 0.0F, 0.0F)[2], 0.0F);
   gl.glDeleteTextures(1, &texture);
 }
 
