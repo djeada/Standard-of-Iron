@@ -1,6 +1,7 @@
 #include <array>
 
 #include "animation/bpat/bpat_format.h"
+#include "game/core/component_economy.h"
 #include "render/creature/wildlife/sheep.h"
 #include "render/creature/wildlife/sheep_build.h"
 #include "render/creature/wildlife/wildlife_breed.h"
@@ -227,6 +228,39 @@ auto rest(float t) -> Posture {
   return p;
 }
 
+constexpr float k_butt_contact = Engine::Core::WildlifeComponent::k_bite_impact_phase;
+
+// Rocks back on its haunches, drops its head and throws all it weighs into its brow.
+auto butt(float t) -> Posture {
+  float const coil = swell(t, 0.0F, 0.14F, 0.17F, k_butt_contact);
+  float const ram = swell(t, 0.17F, k_butt_contact, 0.36F, 0.72F);
+  float const jolt = blip(t, k_butt_contact + 0.05F, 0.06F);
+  float const shake = wave((t - 0.62F) * 7.0F) * swell(t, 0.62F, 0.68F, 0.84F, 0.96F);
+
+  Posture p;
+  p.hips = (QVector3D(0.0F, -0.040F, -0.070F) * coil) +
+           (QVector3D(0.0F, 0.050F, 0.150F) * ram);
+  p.chest = (QVector3D(0.0F, 0.045F, -0.080F) * coil) +
+            (QVector3D(0.0F, -0.045F, 0.190F) * ram);
+  p.chest.setZ(p.chest.z() - (0.045F * jolt));
+  p.neck_pitch = (0.34F * coil) - (0.62F * ram);
+  p.head_pitch = (0.10F * coil) - (0.42F * ram) + (0.18F * jolt);
+  p.head_yaw = 0.30F * shake;
+  p.neck_yaw = 0.12F * shake;
+  p.ears_turned = std::max(coil, ram);
+  p.ear_swivel = 0.6F * shake;
+  p.tail_lift = 0.7F * ram;
+  for (std::size_t i = 0; i < k_leg_count; ++i) {
+    bool const front = i < 2U;
+    float const lead = i % 2U == 0U ? 1.0F : 0.82F;
+    p.feet[i].shift = {0.0F,
+                       front ? (0.085F * coil * lead) : 0.0F,
+                       front ? (0.150F * ram * lead) - (0.030F * coil) : 0.0F};
+    p.feet[i].flex = front ? 0.8F * coil : 0.0F;
+  }
+  return p;
+}
+
 using Animation::StateId;
 
 constexpr std::array k_clips{
@@ -240,6 +274,11 @@ constexpr std::array k_clips{
     Clip{StateId::WildlifeTense, {"alert", 84U, 24.0F, true}, &alert},
     Clip{StateId::WildlifeTrot, {"trot", 22U, 36.0F, true}, &trot, &k_trot},
     Clip{StateId::WildlifeRest, {"rest", 108U, 12.0F, true}, &rest},
+    Clip{StateId::AttackMelee,
+         {"butt", 32U, 30.0F, false},
+         &butt,
+         nullptr,
+         k_butt_contact},
 };
 static_assert(clips_follow(k_clips, Animation::k_sheep_clip_states));
 

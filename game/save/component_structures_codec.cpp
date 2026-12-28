@@ -59,7 +59,7 @@ template <typename Archive>
 void structures_fields(Archive archive) {
   component<BuildingComponent>(archive, "building", [](auto field, auto& building) {
     if constexpr (decltype(field)::reading) {
-      Game::Systems::NationID nation;
+      Game::Systems::NationID nation{};
       const auto saved = field.json.value("original_nation_id");
       if (!saved.isUndefined() &&
           Game::Systems::try_parse_nation_id(saved.toString(), nation)) {

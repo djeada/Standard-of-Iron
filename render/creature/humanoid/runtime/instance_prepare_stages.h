@@ -94,6 +94,7 @@ struct HumanoidUnitSnapshot {
   const Engine::Core::FormationPresentationComponent* formation_presentation{nullptr};
   const Engine::Core::CreaturePresentationComponent* creature_presentation{nullptr};
   const Engine::Core::FormationHitPresentationComponent* formation_hit{nullptr};
+  const Engine::Core::PortalArrivalComponent* portal_arrival{nullptr};
   Engine::Core::SoldierCasualtyAnimationComponent* casualties_comp{nullptr};
   const Render::Creature::RiderSeatComponent* seat{nullptr};
 

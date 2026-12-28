@@ -225,6 +225,27 @@ void EffectsSubmitter::shock_ring(DrawQueue* queue,
   }
 }
 
+void EffectsSubmitter::dark_portal(DrawQueue* queue,
+                                   const QVector3D& sill,
+                                   const QVector3D& along,
+                                   float half_width,
+                                   float openness,
+                                   float seed,
+                                   float time) const {
+  EffectBatchCmd cmd;
+  cmd.kind = EffectBatchCmd::Kind::DarkPortal;
+  cmd.position = sill;
+  cmd.direction = along;
+  cmd.radius = half_width;
+  cmd.progress = openness;
+  cmd.seed = seed;
+  cmd.time = time;
+  cmd.priority = CommandPriority::Normal;
+  if (queue != nullptr) {
+    queue->submit(std::move(cmd));
+  }
+}
+
 void EffectsSubmitter::blade_trail(DrawQueue* queue,
                                    const Render::BladeSlice& slice,
                                    const QVector3D& color) const {

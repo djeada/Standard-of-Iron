@@ -77,6 +77,7 @@ auto pose_leg(const LegJoints& rest,
               const QVector3D& hip,
               const QQuaternion& roll) -> LegJoints {
   QVector3D const right = roll.rotatedVector(k_right);
+  QQuaternion const held = roll * foot.turn;
   float const upper = (rest.knee - rest.shoulder).length();
   float const lower = (rest.foot - rest.knee).length();
   QVector3D const rest_line = (rest.foot - rest.shoulder).normalized();
@@ -90,7 +91,7 @@ auto pose_leg(const LegJoints& rest,
   leg.shoulder = hip;
   leg.toe = rest.toe + foot.shift;
   leg.foot =
-      leg.toe + (roll * turn(k_right, foot.flex)).rotatedVector(rest.foot - rest.toe);
+      leg.toe + (held * turn(k_right, foot.flex)).rotatedVector(rest.foot - rest.toe);
 
   float const reach = (upper + lower) * 0.999F;
   if ((leg.foot - hip).length() > reach) {
@@ -105,8 +106,12 @@ auto pose_leg(const LegJoints& rest,
   float const beside =
       ((length * length) + (upper * upper) - (lower * lower)) / (2.0F * length);
   float const off = std::sqrt(std::max(0.0F, (upper * upper) - (beside * beside)));
-  leg.knee = hip + (along * beside) +
-             (unit_or(QVector3D::crossProduct(along, right), k_forward) * (off * bend));
+  float const outwards = rest.shoulder.x() < 0.0F ? 1.0F : -1.0F;
+  leg.hinge = turn(along, outwards * bend * foot.swing).rotatedVector(right);
+  leg.paw_right = held.rotatedVector(k_right);
+  leg.knee =
+      hip + (along * beside) +
+      (unit_or(QVector3D::crossProduct(along, leg.hinge), k_forward) * (off * bend));
   return leg;
 }
 

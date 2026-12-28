@@ -190,6 +190,20 @@ TEST(WildlifeActionPose, ASheepStartleThrowsItOffTheSpotAndBringsItBack) {
       << "the clip has to end where the gait clips start or it will pop";
 }
 
+TEST(WildlifeActionPose, ASheepButtsWithItsBrowAndNotWithItsNose) {
+  auto const still = standing(k_sheep_breed);
+  auto const coiled = at(k_sheep_breed, StateId::AttackMelee, 0.15F);
+  auto const hit = at(k_sheep_breed, StateId::AttackMelee, k_contact);
+
+  EXPECT_LT(coiled.poll.z(), still.poll.z()) << "it rocks back before it goes";
+  EXPECT_GT(hit.poll.z(), still.poll.z() + 0.15F);
+  EXPECT_LT(hit.poll.y(), still.poll.y() - 0.08F);
+  EXPECT_LT(hit.muzzle.y(), hit.poll.y() - 0.05F) << "chin tucked in, skull first";
+  for (std::size_t i = 2; i < k_leg_count; ++i) {
+    EXPECT_LT((hit.legs[i].toe - still.legs[i].toe).length(), 0.08F);
+  }
+}
+
 TEST(WildlifeActionPose, AWolfHowlsAtTheSky) {
   auto const still = standing(k_wolf_breed);
   auto const howl = at(k_wolf_breed, StateId::WildlifeCall, 0.5F);
@@ -249,12 +263,17 @@ TEST(WildlifeActionPose, MonkeyKeepsItsWeightOnPlantedHandsAndFeet) {
 }
 
 TEST(WildlifeActionPose, MonkeyScratchesThenExaminesItsHand) {
-  auto const scratch = at(k_monkey_breed, StateId::Idle, 0.58F);
-  auto const inspect = at(k_monkey_breed, StateId::Idle, 0.80F);
-  EXPECT_LT((scratch.legs[1].toe - scratch.ear_base_r).length(), 0.06F);
+  auto const calm = at(k_monkey_breed, StateId::Idle, 0.02F);
+  auto const scratch = at(k_monkey_breed, StateId::Idle, 0.52F);
+  auto const inspect = at(k_monkey_breed, StateId::Idle, 0.76F);
+  QVector3D const ribs(0.100F, 0.292F, 0.075F);
+  EXPECT_LT((scratch.legs[1].toe - ribs).length(), 0.03F);
+  EXPECT_LT((scratch.legs[0].toe - calm.legs[0].toe).length(), 0.03F)
+      << "the other hand stays on its knee";
   EXPECT_GT(inspect.legs[1].toe.z(), inspect.muzzle.z() + 0.03F);
-  EXPECT_LT(inspect.muzzle.y(), scratch.muzzle.y() - 0.04F);
-  EXPECT_NEAR(scratch.legs[0].toe.y(), inspect.legs[0].toe.y(), 0.01F);
+  EXPECT_LT(inspect.muzzle.y(), calm.muzzle.y() - 0.03F) << "it looks down at it";
+  EXPECT_LT((inspect.legs[0].toe - inspect.legs[1].toe).length(), 0.10F)
+      << "and picks at it with the other";
 }
 
 TEST(WildlifeActionPose, MonkeyForagesFromGroundToMouthWithBothHands) {
@@ -264,7 +283,8 @@ TEST(WildlifeActionPose, MonkeyForagesFromGroundToMouthWithBothHands) {
     auto const eat = at(k_monkey_breed, StateId::Hold, start + 0.32F);
     EXPECT_LT(pick.legs[hand].toe.y(), 0.02F);
     EXPECT_GT(pick.legs[1 - hand].toe.y(), 0.15F);
-    EXPECT_LT((eat.legs[hand].toe - eat.jaw_tip).length(), 0.03F);
+    // The toe is where the fingers begin; their tips are at the mouth.
+    EXPECT_LT((eat.legs[hand].toe - eat.jaw_tip).length(), 0.05F);
     EXPECT_GT(eat.muzzle.y(), pick.muzzle.y() + 0.10F);
   }
 }

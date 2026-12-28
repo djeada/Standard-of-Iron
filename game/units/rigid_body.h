@@ -63,11 +63,17 @@ engine_body_shape(SpawnType type) -> std::optional<RigidBodyShape> {
 }
 
 // The ground a big body covers where it stands, as drawn at scale 1: the elephant
-// between its feet, an engine, a wagon with its horse.
+// between its feet, a sheep, an engine, a wagon with its horse.
 [[nodiscard]] constexpr auto
 standing_frame(SpawnType type) -> std::optional<RigidBodyShape> {
   if (type == SpawnType::Elephant) {
     return RigidBodyShape{.half_width = 0.27F, .half_length = 0.52F, .height = 1.60F};
+  }
+  if (type == SpawnType::Sheep) {
+    return RigidBodyShape{.half_width = 0.18F, .half_length = 0.38F, .height = 0.62F};
+  }
+  if (type == SpawnType::Wolf) {
+    return RigidBodyShape{.half_width = 0.13F, .half_length = 0.46F, .height = 0.72F};
   }
   auto const engine = engine_body_shape(type);
   return engine ? engine : rigid_body_shape(type);

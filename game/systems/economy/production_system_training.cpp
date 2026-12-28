@@ -3,6 +3,7 @@
 #include <QVector3D>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <iterator>
 #include <map>
@@ -23,6 +24,7 @@
 #include "recruitment_gate.h"
 #include "systems/movement/body_profile.h"
 #include "systems/movement/command_service.h"
+#include "systems/movement/dark_portal_system.h"
 #include "systems/nation_registry.h"
 #include "systems/navigation/walkability.h"
 #include "systems/owner_queries.h"
@@ -126,8 +128,16 @@ auto spawn_recruit(Engine::Core::World& world,
         barracks_assembly_slot(assembly, gate, prod.produced_count),
         muster);
   }
-  attach_spawn_flare(
-      world, unit->id(), sp.spawn_type, Engine::Core::SpawnFlareStyle::Recruit);
+  if (nation_id == NationID::IronSepulcher) {
+    const QVector3D shrine(transform.position.x, 0.0F, transform.position.z);
+    march_in_through_portals(
+        world,
+        {.position = sp.position, .towards = sp.position * 2.0F - shrine},
+        std::array{unit->id()});
+  } else {
+    attach_spawn_flare(
+        world, unit->id(), sp.spawn_type, Engine::Core::SpawnFlareStyle::Recruit);
+  }
   Engine::Core::EventManager::instance().publish(
       Engine::Core::UnitRecruitedEvent(unit->id(), owner.owner_id, sp.spawn_type));
   Engine::Core::EventManager::instance().publish(

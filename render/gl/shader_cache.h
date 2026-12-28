@@ -213,6 +213,10 @@ public:
         resolve(shader_base + QStringLiteral("healing_aura.frag"));
     load(QStringLiteral("healing_aura"), healing_aura_vert, healing_aura_frag);
 
+    load(QStringLiteral("dark_portal"),
+         resolve(shader_base + QStringLiteral("dark_portal.vert")),
+         resolve(shader_base + QStringLiteral("dark_portal.frag")));
+
     load(QStringLiteral("combat_dust"),
          resolve(shader_base + QStringLiteral("combat_dust.vert")),
          resolve(shader_base + QStringLiteral("combat_dust.frag")));

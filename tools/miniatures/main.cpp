@@ -313,7 +313,7 @@ auto read_figures(const QString& path) -> QList<Figure> {
   }
   QList<Figure> figures;
   const auto root = QJsonDocument::fromJson(file.readAll()).object();
-  for (const auto& value : root.value("figures").toArray()) {
+  for (const auto value : root.value("figures").toArray()) {
     const auto plan = value.toObject();
     const QString name = plan.value("name").toString();
     if (is_sign(name)) {

@@ -411,7 +411,10 @@ TEST_F(SerializationTest, EntityDeserializationRoundTrip) {
 
 TEST_F(SerializationTest, HowAWalkIsGettingOnSurvivesACheckpoint) {
   auto* source = world->create_entity();
-  auto& progress = source->add_component<MovementFactsComponent>()->progress;
+  auto& moving = *source->add_component<MovementFactsComponent>();
+  moving.steering.contact_push_x = 0.0125F;
+  moving.steering.contact_push_z = -0.5F;
+  auto& progress = moving.progress;
   progress.tracked_order = 17U;
   progress.stalled_seconds = 3.5F;
   progress.holding_seconds = 1.25F;
@@ -426,6 +429,8 @@ TEST_F(SerializationTest, HowAWalkIsGettingOnSurvivesACheckpoint) {
   EntityCodec::read_core(current, snapshot);
   auto const* facts = current->get_component<MovementFactsComponent>();
   ASSERT_NE(facts, nullptr);
+  EXPECT_EQ(facts->steering.contact_push_x, 0.0125F);
+  EXPECT_EQ(facts->steering.contact_push_z, -0.5F);
   auto const& loaded = facts->progress;
   EXPECT_EQ(loaded.tracked_order, 17U);
   EXPECT_FLOAT_EQ(loaded.stalled_seconds, 3.5F);
@@ -1734,6 +1739,44 @@ TEST_F(SerializationTest, FirePatchComponentRoundTrip) {
   EXPECT_EQ(deserialized->attacker_id, 17U);
   EXPECT_TRUE(deserialized->friendly_fire);
   EXPECT_FLOAT_EQ(deserialized->fire_bonus_multiplier, 1.6F);
+}
+
+TEST_F(SerializationTest, AMarchThroughAPortalSurvivesASave) {
+  auto* gate = world->create_entity();
+  auto* portal = gate->add_component<DarkPortalComponent>();
+  portal->half_width = 4.6F;
+  portal->age = 2.5F;
+  portal->closes_at = 11.0F;
+  auto* company = world->create_entity();
+  auto* arrival = company->add_component<PortalArrivalComponent>();
+  arrival->sill_x = 3.0F;
+  arrival->sill_z = -7.5F;
+  arrival->facing = 135.0F;
+  arrival->wait = 1.25F;
+  arrival->half_depth = 2.4F;
+  arrival->past = -2.4F;
+  arrival->files_outside = 9;
+
+  auto* gate_again = world->create_entity();
+  auto* company_again = world->create_entity();
+  Serialization::deserialize_entity(gate_again, Serialization::serialize_entity(gate));
+  Serialization::deserialize_entity(company_again,
+                                    Serialization::serialize_entity(company));
+
+  auto const* opened = gate_again->get_component<DarkPortalComponent>();
+  ASSERT_NE(opened, nullptr);
+  EXPECT_FLOAT_EQ(opened->half_width, 4.6F);
+  EXPECT_FLOAT_EQ(opened->age, 2.5F);
+  EXPECT_FLOAT_EQ(opened->closes_at, 11.0F);
+  auto const* marching = company_again->get_component<PortalArrivalComponent>();
+  ASSERT_NE(marching, nullptr);
+  EXPECT_FLOAT_EQ(marching->sill_x, 3.0F);
+  EXPECT_FLOAT_EQ(marching->sill_z, -7.5F);
+  EXPECT_FLOAT_EQ(marching->facing, 135.0F);
+  EXPECT_FLOAT_EQ(marching->wait, 1.25F);
+  EXPECT_FLOAT_EQ(marching->half_depth, 2.4F);
+  EXPECT_FLOAT_EQ(marching->past, -2.4F);
+  EXPECT_EQ(marching->files_outside, 9);
 }
 
 TEST_F(SerializationTest, CatapultLoadingComponentSerialization) {

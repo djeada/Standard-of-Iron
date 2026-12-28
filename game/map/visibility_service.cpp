@@ -17,6 +17,7 @@
 
 #include "../core/ambient_session.h"
 #include "../core/component_commander.h"
+#include "../core/component_gameplay.h"
 #include "../core/ownership_constants.h"
 #include "../core/world.h"
 #include "../systems/owner_registry.h"
@@ -35,6 +36,8 @@ constexpr float k_default_vision_range =
     Engine::Core::Defaults::k_unit_default_vision_range;
 constexpr float k_fog_reveal_scale = Engine::Core::Defaults::k_vision_reveal_scale;
 constexpr float k_half_cell_offset = 0.5F;
+// How far the fire of a dark portal lights up the ground, in its half-widths.
+constexpr float k_portal_glare = 3.4F;
 constexpr float k_min_tile_size = 0.0001F;
 constexpr std::chrono::milliseconds k_min_job_interval{50};
 
@@ -182,6 +185,12 @@ auto VisibilityService::gather_vision_sources(
   const float inverse_tile_size_sq = 1.0F / (m_tile_size * m_tile_size);
   const auto& owner_registry = *Game::Session::services_for(world).owners;
 
+  auto cells_within = [&](float range) {
+    return std::max(1, static_cast<int>(std::ceil(range / m_tile_size)));
+  };
+  auto cells_within_sq = [&](float range) {
+    return (range + range_padding) * (range + range_padding) * inverse_tile_size_sq;
+  };
   auto add_source =
       [&](float world_x, float world_z, int cell_radius, float radius_sq) {
         const int center_x = world_to_grid(world_x, m_half_width);
@@ -204,11 +213,8 @@ auto VisibilityService::gather_vision_sources(
 
     const float vision_range =
         std::max(unit.vision_range, k_default_vision_range) * k_fog_reveal_scale;
-    const int cell_radius =
-        std::max(1, static_cast<int>(std::ceil(vision_range / m_tile_size)));
-    const float expanded_radius_cells_sq = (vision_range + range_padding) *
-                                           (vision_range + range_padding) *
-                                           inverse_tile_size_sq;
+    const int cell_radius = cells_within(vision_range);
+    const float expanded_radius_cells_sq = cells_within_sq(vision_range);
 
     if (!add_source(transform.position.x,
                     transform.position.z,
@@ -223,6 +229,20 @@ auto VisibilityService::gather_vision_sources(
                  commander->flag_rally_flag_z,
                  cell_radius,
                  expanded_radius_cells_sq);
+    }
+  }
+
+  // An open portal burns so bright that anyone who knows the place sees who comes out.
+  for (auto [id, portal, transform] :
+       world.view<const Engine::Core::DarkPortalComponent,
+                  const Engine::Core::TransformComponent>()) {
+    if (portal.openness() > 0.0F &&
+        is_explored_world(transform.position.x, transform.position.z)) {
+      const float glare = portal.half_width * k_portal_glare;
+      add_source(transform.position.x,
+                 transform.position.z,
+                 cells_within(glare),
+                 cells_within_sq(glare));
     }
   }
 

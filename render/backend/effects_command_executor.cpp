@@ -69,6 +69,11 @@ void Backend::execute_effects_commands(const PreparedBatch& prepared,
         m_healer_aura_pipeline->draw_auras(prepared, context);
       }
       break;
+    case EffectBatchCmd::Kind::DarkPortal:
+      if (m_dark_portal_pipeline != nullptr) {
+        m_dark_portal_pipeline->draw_portals(prepared, context);
+      }
+      break;
     case EffectBatchCmd::Kind::BloodPool:
       if (m_combat_dust_pipeline != nullptr) {
         m_combat_dust_pipeline->draw_blood_pools(prepared, context);

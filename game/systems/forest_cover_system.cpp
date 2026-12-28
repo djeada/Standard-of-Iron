@@ -90,7 +90,10 @@ void ForestCoverSystem::update(Engine::Core::World* world, float) {
     if (region == 0U) {
       if (cover != nullptr) {
         cover->in_forest = false;
-        cover->concealed = false;
+        // The dead behind a portal are not on the field yet.
+        const auto* arrival =
+            entity->get_component<Engine::Core::PortalArrivalComponent>();
+        cover->concealed = arrival != nullptr && arrival->is_beyond();
         cover->seen_by = 0U;
         cover->kin = 0U;
       }

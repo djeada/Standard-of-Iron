@@ -466,7 +466,8 @@ inline constexpr std::array k_sheep_clip_states{StateId::Idle,
                                                 StateId::WildlifeStartle,
                                                 StateId::WildlifeTense,
                                                 StateId::WildlifeTrot,
-                                                StateId::WildlifeRest};
+                                                StateId::WildlifeRest,
+                                                StateId::AttackMelee};
 
 inline constexpr std::array k_wolf_clip_states{StateId::Idle,
                                                StateId::Hold,

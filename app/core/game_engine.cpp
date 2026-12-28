@@ -375,6 +375,7 @@ void GameEngine::film_spectate() {
   m_level.is_spectator_mode = true;
   m_victory_service->set_spectator_mode(true);
   m_visibility_coordinator->reveal_to_spectator();
+  m_presentation_frame.look().cinematic = true;
   emit spectator_mode_changed();
 }
 

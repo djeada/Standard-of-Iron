@@ -17125,8 +17125,8 @@ Ogni recluta richiede gli uomini della sua squadra. La riserva in caserma aument
         <translation>Ondata %1/%2</translation>
     </message>
     <message>
-        <source>%1 claws out of the ground.</source>
-        <translation>%1 si fa strada fuori dalla terra.</translation>
+        <source>%1 marches out of the dark.</source>
+        <translation>%1 esce marciando dall&apos;oscurità.</translation>
     </message>
     <message>
         <source>The risen guardians are put down. Hold the shrine to purify it.</source>

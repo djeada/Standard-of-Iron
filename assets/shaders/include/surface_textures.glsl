@@ -17,3 +17,5 @@ const int k_surface_bark = 12;
 const int k_surface_leaves = 13;
 const int k_surface_hide = 14;
 const int k_surface_sand = 15;
+const int k_surface_fleece = 16;
+const int k_surface_scales = 17;

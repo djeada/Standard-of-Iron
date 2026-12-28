@@ -152,7 +152,7 @@ auto Cast::assemble(const QJsonArray& members, Game::Systems::NationID nation) -
   Game::Units::UnitFactoryRegistry factory;
   Game::Units::register_built_in_units(factory);
 
-  for (const auto& value : members) {
+  for (const auto value : members) {
     const auto member = value.toObject();
     const QString type = member.value("unit").toString();
     Game::Units::SpawnParams params;

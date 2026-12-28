@@ -23,6 +23,7 @@
 #include "game/visuals/tactical_palette.h"
 #include "render/entity/combat_dust_renderer.h"
 #include "render/entity/commander_aura_renderer.h"
+#include "render/entity/dark_portal_renderer.h"
 #include "render/entity/healer_aura_renderer.h"
 #include "render/entity/healing_beam_renderer.h"
 #include "render/entity/healing_waves_renderer.h"
@@ -376,6 +377,7 @@ void render_effects(const RenderEffectsContext& context) {
     }
   }
 
+  Render::GL::render_dark_portals(*context.renderer, *context.snapshot);
   Render::GL::render_combat_dust(context.renderer, res, context.snapshot);
   Render::GL::render_weapon_magic_statuses(context.renderer, context.snapshot);
   Render::GL::render_wading_effects(context.renderer, res, context.snapshot);

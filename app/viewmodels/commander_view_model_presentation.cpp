@@ -57,6 +57,13 @@ void CommanderViewModel::update_camera_presentation(float dt) {
       m_context.commander_camera == nullptr) {
     return;
   }
+  if (m_film_has_camera) {
+    // He still has to be shown where he is, so his own camera runs unseen.
+    Render::GL::Camera unseen = *m_context.commander_camera;
+    m_control.update_camera_presentation(
+        *m_context.world, m_controlled_commander_id, unseen, dt);
+    return;
+  }
   if (m_finale.active()) {
     update_finale_camera(dt);
     return;

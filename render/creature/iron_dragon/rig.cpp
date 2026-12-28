@@ -1,99 +1,157 @@
 #include "rig.h"
 
+#include <QQuaternion>
+
+#include <algorithm>
+
 #include "game/units/iron_dragon_geometry.h"
 
 namespace Render::GL::IronDragon {
 namespace {
 namespace Dragon = Game::Units::IronDragonGeometry;
+using Q = QQuaternion;
 
-void pivot(QMatrix4x4& frame, V at, float degrees, V axis) {
-  frame.translate(at);
-  frame.rotate(degrees, axis);
-  frame.translate(-at);
+auto turn(float degrees, V axis) -> Q {
+  return Q::fromAxisAndAngle(axis, degrees);
+}
+auto pitched(float degrees) -> Q {
+  return turn(degrees, {1, 0, 0});
+}
+auto yawed(float degrees) -> Q {
+  return turn(degrees, {0, 1, 0});
+}
+auto rolled(float degrees) -> Q {
+  return turn(degrees, {0, 0, 1});
 }
 
-void pose_head(Rig& rig, const Posture& p, float aim_down) {
-  auto neck = rig.body;
-  // A steep shot needs the muzzle lower than the base of the skull. Raise
-  // the neck to meet it, so locking the jaws barely moves the torso.
-  float const bend = p.neck + p.lock * .50F * (34.F - aim_down);
-  for (unsigned i = 0; i < rig.neck.size(); ++i) {
-    pivot(neck, k_neck[i], p.swivel * .15F, {0, 1, 0});
-    pivot(neck, k_neck[i], bend / 3.F, {1, 0, 0});
-    rig.neck[i] = neck;
+// Bones keep their own direction in the air and get their place from the one they hang
+// on, so that a head can stay level on a body that heaves.
+class Hanging {
+public:
+  void put(Bone bone, V pivot, V at, const Q& way) {
+    auto& frame = m_rig.bones[static_cast<std::size_t>(bone)];
+    frame.setToIdentity();
+    frame.translate(at);
+    frame.rotate(way);
+    frame.translate(-pivot);
+    m_ways[static_cast<std::size_t>(bone)] = way;
   }
-  auto& head = rig.head;
-  head = neck;
-  head.translate(k_neck.back());
-  head.rotate(.55F * p.swivel, 0, 1, 0);
-  float const neutral = p.nod - bend * .63F;
-  head.rotate(neutral + (aim_down - p.pitch - bend - neutral) * p.lock, 1, 0, 0);
-  head.rotate(p.tilt, 0, 0, 1);
-  rig.jaw = head;
-  rig.jaw.rotate(p.jaw, 1, 0, 0);
+  void hang(Bone bone, Bone from, V pivot, const Q& way) {
+    put(bone, pivot, m_rig[from].map(pivot), way);
+  }
+  void bend(Bone bone, Bone from, V pivot, const Q& by) {
+    hang(bone, from, pivot, way(from) * by);
+  }
+  [[nodiscard]] auto way(Bone bone) const -> const Q& {
+    return m_ways[static_cast<std::size_t>(bone)];
+  }
+  [[nodiscard]] auto rig() -> Rig& { return m_rig; }
 
-  // The head pitches down for close targets. Translate the whole skeleton
-  // through the lunge so the jaws still pass through the release socket.
-  V const socket{0, Dragon::k_mouth_height, Dragon::k_mouth_forward};
-  QMatrix4x4 shift;
-  shift.translate((socket - head.map(k_throat)) * p.lock);
-  rig.body = shift * rig.body;
-  for (auto& joint : rig.neck) {
-    joint = shift * joint;
+private:
+  Rig m_rig;
+  std::array<Q, k_bones> m_ways;
+};
+
+void pose_neck(Hanging& on, const Posture& p, float aim_down) {
+  // The gaze is steady and the neck makes up for what the body does beneath it, more of
+  // it the closer to the skull.
+  constexpr std::array<float, k_neck_count> k_share{.08F, .22F, .42F, .64F, .84F};
+  float const nod = p.nod + (aim_down - p.nod) * p.lock;
+  Q const gaze = yawed(p.swivel) * pitched(nod) * rolled(p.tilt);
+  Q const chest = on.way(Bone::Chest);
+  Bone from = Bone::Chest;
+  for (std::size_t i = 0; i < k_neck_count; ++i) {
+    Bone const bone = Bone::Neck + i;
+    on.hang(
+        bone, from, k_neck[i], Q::slerp(chest, gaze, k_share[i]) * pitched(p.neck[i]));
+    from = bone;
   }
-  head = shift * head;
-  rig.jaw = shift * rig.jaw;
+  on.hang(Bone::Skull, from, k_nape, gaze);
+  on.bend(Bone::Jaw, Bone::Skull, k_jaw_hinge, pitched(p.jaw));
 }
 
-void pose_wings(Rig& rig, const Posture& p) {
-  for (unsigned i = 0; i < k_wings.size(); ++i) {
-    auto const& w = k_wings[i];
-    auto& arm = rig.wings[i];
-    float const s = i ? 1.F : -1.F;
-    arm.arm = rig.body;
-    pivot(arm.arm, w.shoulder, p.wings[i].stroke * s, {0, 0, 1});
-    auto frame = arm.arm;
-    for (unsigned j = 0; j < arm.sails.size(); ++j) {
-      // Each panel inherits its neighbour's fold and turns around their
-      // common finger. No gap can open on the recovery stroke.
-      pivot(
-          frame, w.wrist, -s * p.wings[i].fold[j], (w.tips[j] - w.wrist).normalized());
-      arm.sails[j] = frame;
-    }
+void pose_tail(Hanging& on, const Posture& p) {
+  Bone from = Bone::Hips;
+  for (std::size_t i = 0; i < k_tail_count; ++i) {
+    Bone const bone = Bone::Tail + i;
+    on.bend(bone, from, tail_joint(i), yawed(p.sway[i]) * pitched(p.curl[i]));
+    from = bone;
   }
 }
 
-void pose_feet(Rig& rig, const Posture& p) {
-  for (unsigned i = 0; i < k_legs.size(); ++i) {
+void pose_legs(Hanging& on, const Posture& p) {
+  for (std::size_t i = 0; i < k_legs.size(); ++i) {
     auto const& leg = k_legs[i];
-    auto& frames = rig.legs[i];
-    frames.thigh = rig.body;
-    pivot(frames.thigh, leg.socket, p.tuck[i], {1, 0, 0});
-    frames.shank = frames.thigh;
-    pivot(frames.shank, leg.knee, -p.tuck[i] * .54F, {1, 0, 0});
-    frames.foot = frames.shank;
-    pivot(frames.foot, leg.ankle, p.grip[i], {1, 0, 0});
+    auto const& bent = p.legs[i];
+    float const s = k_sides[i % 2];
+    auto const bone = [i](LegBone part) {
+      return leg_bone(i, part);
+    };
+    on.bend(bone(LegBone::Thigh),
+            i < 2 ? Bone::Chest : Bone::Hips,
+            leg.socket,
+            rolled(s * bent.spread) * pitched(bent.hip));
+    on.bend(bone(LegBone::Shank), bone(LegBone::Thigh), leg.knee, pitched(bent.knee));
+    on.bend(bone(LegBone::Foot), bone(LegBone::Shank), leg.ankle, pitched(bent.ankle));
+    on.bend(bone(LegBone::Toes), bone(LegBone::Foot), leg.toes, pitched(bent.toes));
+  }
+}
+
+void pose_wings(Hanging& on, const Posture& p) {
+  // As the wrist folds, the outer fingers close towards the first like a fan.
+  constexpr std::array<float, k_finger_count> k_close{.06F, .42F, .78F, 1.06F};
+  for (std::size_t i = 0; i < k_wings.size(); ++i) {
+    auto const& w = k_wings[i];
+    auto const& bent = p.wings[i];
+    float const s = k_sides[i];
+    Bone const arm = wing_bone(i, WingBone::Arm);
+    Bone const forearm = wing_bone(i, WingBone::Forearm);
+    Bone const hand = wing_bone(i, WingBone::Hand);
+    on.bend(arm,
+            Bone::Chest,
+            w.shoulder,
+            rolled(s * bent.stroke) * yawed(-s * bent.sweep) * pitched(bent.twist));
+    on.bend(forearm, arm, w.elbow, yawed(-s * bent.elbow));
+    on.bend(hand, forearm, w.wrist, yawed(s * bent.wrist) * pitched(bent.twist * .5F));
+    for (std::size_t j = 0; j < k_finger_count; ++j) {
+      auto const& finger = w.fingers[j];
+      auto const across = [](V along) {
+        return V::crossProduct(along, {0, 1, 0}).normalized();
+      };
+      Bone const inner = finger_bone(i, j, false);
+      on.bend(inner,
+              hand,
+              w.wrist,
+              yawed(-s * k_close[j] * bent.wrist) *
+                  turn(bent.fingers[j] * .45F, across(finger.middle - w.wrist)));
+      on.bend(finger_bone(i, j, true),
+              inner,
+              finger.middle,
+              turn(bent.fingers[j], across(finger.tip - finger.middle)));
+    }
   }
 }
 } // namespace
 
 auto articulate(const Posture& p, float sink, float aim_down) -> Rig {
-  Rig rig;
-  rig.body.translate(0, Dragon::k_flight_height + p.lift - 1.95F * sink, p.advance);
-  rig.body.rotate(p.pitch, 1, 0, 0);
-  rig.body.rotate(p.roll, 0, 0, 1);
-  pose_head(rig, p, aim_down);
-  pose_wings(rig, p);
-  pose_feet(rig, p);
-  rig.heart = rig.body;
-  rig.heart.scale(1.F + .036F * p.breathe + .12F * p.heat);
-  auto tail = rig.body;
-  tail.translate(k_hip);
-  for (unsigned i = 0; i < k_tail_count; ++i) {
-    tail.rotate(p.sway[i], 0, 1, 0);
-    tail.rotate(p.curl[i], 1, 0, 0);
-    rig.tail[i] = tail;
-    tail.translate(0, 0, -k_link);
+  Hanging on;
+  V const middle{0, Dragon::k_flight_height + p.lift - 1.95F * sink, p.advance};
+  Q const body = yawed(p.yaw) * pitched(p.pitch) * rolled(p.roll);
+  on.put(Bone::Chest, {}, middle, body);
+  on.bend(Bone::Hips, Bone::Chest, k_loin, pitched(p.arch) * rolled(-.35F * p.roll));
+  pose_neck(on, p, aim_down);
+  pose_tail(on, p);
+  pose_legs(on, p);
+  pose_wings(on, p);
+
+  // The jaws pass through the release socket whatever the neck is doing. The whole
+  // body follows through the lunge.
+  Rig& rig = on.rig();
+  V const socket{0, Dragon::k_mouth_height, Dragon::k_mouth_forward};
+  QMatrix4x4 shift;
+  shift.translate((socket - rig[Bone::Skull].map(k_throat)) * p.lock);
+  for (auto& bone : rig.bones) {
+    bone = shift * bone;
   }
   return rig;
 }

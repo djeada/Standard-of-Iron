@@ -176,6 +176,13 @@ constexpr std::array k_fields = std::to_array<FieldSpec>({
     {"ElephantPanicComponent", AuthoritativeSerialized, "Panic timer."},
     {"ElephantStompImpactComponent", AuthoritativeSerialized, "Pending stomp impact."},
     {"FirePatchComponent", AuthoritativeSerialized, "Burning ground."},
+    {"DarkPortalComponent",
+     AuthoritativeSerialized,
+     "How long a gate of the dead has stood open and when it closes."},
+    {"PortalArrivalComponent",
+     AuthoritativeSerialized,
+     "A company still marching in through a portal; losing it would leave its men "
+     "behind the gate."},
     {"StructureFireComponent",
      AuthoritativeSerialized,
      "Ignition progress and burn timers for a structure set alight by "
@@ -231,7 +238,8 @@ constexpr std::array k_fields = std::to_array<FieldSpec>({
     {"ForestCoverComponent",
      DerivedRebuilt,
      "Recomputed every tick from the wood a unit stands in and which armies "
-     "have a man inside the same wood close enough to pick it out."},
+     "have a man inside the same wood close enough to pick it out, or from the portal "
+     "a company has yet to step through."},
 
     {"MotionPresentationComponent",
      PresentationOnly,

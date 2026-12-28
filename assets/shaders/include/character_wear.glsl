@@ -18,7 +18,6 @@ uniform bool u_has_wear_volume;
 
 const float k_wear_volume_cells = 32.0;
 
-const int k_wildlife_material = 7;
 const float k_wildlife_belly_y = 0.26;
 const float k_wildlife_back_span = 0.40;
 const float k_wildlife_rim = 0.030;

@@ -285,10 +285,12 @@ void stand_shield(ISubmitter& out, Game::Systems::NationID nation) {
   const Render::GL::RenderArchetype* shield = nullptr;
   if (nation == Game::Systems::NationID::Carthage) {
     shield = Render::GL::carthage_shield_make_static_attachment({}, 0).archetype;
-    Render::GL::carthage_shield_fill_role_colors(palette, colors.data(), colors.size());
+    static_cast<void>(Render::GL::carthage_shield_fill_role_colors(
+        palette, colors.data(), colors.size()));
   } else {
     shield = &Render::GL::roman_scutum_archetype();
-    Render::GL::roman_scutum_fill_role_colors(palette, colors.data(), colors.size());
+    static_cast<void>(Render::GL::roman_scutum_fill_role_colors(
+        palette, colors.data(), colors.size()));
   }
   QMatrix4x4 stand;
   stand.translate(0.0F, 0.6F, 0.0F);

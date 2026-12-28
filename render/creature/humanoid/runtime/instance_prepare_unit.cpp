@@ -290,6 +290,11 @@ auto snapshot_humanoid_unit(const HumanoidRendererBase& owner,
   snapshot.creature_presentation = creature_presentation;
   snapshot.seat = Render::Creature::rider_seat_of(ctx.entity);
   snapshot.formation_hit = formation_hit;
+  snapshot.portal_arrival =
+      ctx.entity != nullptr
+          ? ctx.entity->registry()->try_get<Engine::Core::PortalArrivalComponent>(
+                ctx.entity->get_id())
+          : nullptr;
   snapshot.casualties_comp = casualties_comp;
   snapshot.formation = formation;
   snapshot.seed = seed;

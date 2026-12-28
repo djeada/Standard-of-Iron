@@ -305,7 +305,8 @@ struct EffectBatchCmd {
     ShockRing,
     BladeTrail,
     HearthSmoke,
-    Lightning
+    Lightning,
+    DarkPortal
   };
 
   Kind kind = Kind::HealerAura;

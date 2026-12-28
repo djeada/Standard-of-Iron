@@ -46,11 +46,16 @@ auto resolve_joint(void* user, BoneIndex bone) -> BoneResolution {
   BoneResolution out;
   out.kind = Render::Creature::BoneBasisKind::FromHeadTail;
 
-  auto leg_of = [&pose](std::size_t index) -> const LegJoints& {
-    return pose.legs[index];
-  };
-
   auto const which = static_cast<Bone>(bone);
+  if (which >= Bone::ShoulderFL && which <= Bone::FootBR) {
+    auto const part = static_cast<std::size_t>(bone) - bone_index(Bone::ShoulderFL);
+    const LegJoints& leg = pose.legs[part / 3U];
+    std::array<QVector3D, 4> const joints{leg.shoulder, leg.knee, leg.foot, leg.toe};
+    out.head = joints[part % 3U];
+    out.tail = joints[(part % 3U) + 1U];
+    out.right_hint = part % 3U == 2U ? leg.paw_right : leg.hinge;
+    return out;
+  }
   bool const on_head = which == Bone::NeckTop || which == Bone::Head ||
                        which == Bone::Jaw || which == Bone::EarL || which == Bone::EarR;
   out.right_hint = on_head ? pose.head_right : pose.body_right;
@@ -67,54 +72,6 @@ auto resolve_joint(void* user, BoneIndex bone) -> BoneResolution {
   case Bone::Chest:
     out.head = spine_middle(pose);
     out.tail = pose.body_front;
-    break;
-  case Bone::ShoulderFL:
-    out.head = leg_of(0).shoulder;
-    out.tail = leg_of(0).knee;
-    break;
-  case Bone::KneeFL:
-    out.head = leg_of(0).knee;
-    out.tail = leg_of(0).foot;
-    break;
-  case Bone::FootFL:
-    out.head = leg_of(0).foot;
-    out.tail = leg_of(0).toe;
-    break;
-  case Bone::ShoulderFR:
-    out.head = leg_of(1).shoulder;
-    out.tail = leg_of(1).knee;
-    break;
-  case Bone::KneeFR:
-    out.head = leg_of(1).knee;
-    out.tail = leg_of(1).foot;
-    break;
-  case Bone::FootFR:
-    out.head = leg_of(1).foot;
-    out.tail = leg_of(1).toe;
-    break;
-  case Bone::ShoulderBL:
-    out.head = leg_of(2).shoulder;
-    out.tail = leg_of(2).knee;
-    break;
-  case Bone::KneeBL:
-    out.head = leg_of(2).knee;
-    out.tail = leg_of(2).foot;
-    break;
-  case Bone::FootBL:
-    out.head = leg_of(2).foot;
-    out.tail = leg_of(2).toe;
-    break;
-  case Bone::ShoulderBR:
-    out.head = leg_of(3).shoulder;
-    out.tail = leg_of(3).knee;
-    break;
-  case Bone::KneeBR:
-    out.head = leg_of(3).knee;
-    out.tail = leg_of(3).foot;
-    break;
-  case Bone::FootBR:
-    out.head = leg_of(3).foot;
-    out.tail = leg_of(3).toe;
     break;
   case Bone::NeckTop:
     out.head = pose.withers;

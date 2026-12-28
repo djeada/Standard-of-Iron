@@ -17125,8 +17125,8 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
         <translation>Oleada %1/%2</translation>
     </message>
     <message>
-        <source>%1 claws out of the ground.</source>
-        <translation>%1 se abre paso desde la tierra a zarpazos.</translation>
+        <source>%1 marches out of the dark.</source>
+        <translation>%1 sale marchando de la oscuridad.</translation>
     </message>
     <message>
         <source>The risen guardians are put down. Hold the shrine to purify it.</source>

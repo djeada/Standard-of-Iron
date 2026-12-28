@@ -3,7 +3,9 @@
 #include <thread>
 
 #include "game/core/component_core.h"
+#include "game/core/component_gameplay.h"
 #include "game/core/world.h"
+#include "game/map/map_definition.h"
 #include "game/map/visibility_service.h"
 #include "game/session/session_context.h"
 
@@ -85,6 +87,30 @@ TEST_F(VisibilityInvalidationTest, TheFogDimsWhenTheLastScoutDies) {
       << "the cell stayed lit by a unit that no longer exists";
   EXPECT_NE(visibility.state_at(k_centre, k_centre), VisibilityState::Unseen)
       << "what was seen stays remembered";
+}
+
+TEST_F(VisibilityInvalidationTest, AnOpenPortalLightsUpGroundSomebodyKnows) {
+  auto& visibility = VisibilityService::instance();
+  auto* gate = world().create_entity();
+  auto* at = gate->add_component<Engine::Core::TransformComponent>();
+  at->position.x = static_cast<float>(k_far - k_centre);
+  auto* portal = gate->add_component<Engine::Core::DarkPortalComponent>();
+  portal->age = Engine::Core::DarkPortalComponent::k_opening_seconds;
+  portal->closes_at = 10.0F;
+
+  visibility.compute_immediate(world(), k_player);
+  EXPECT_EQ(visibility.state_at(k_far, k_centre), VisibilityState::Unseen)
+      << "nobody has been there, so nobody is told";
+
+  Game::Map::ScoutedArea const known{at->position.x, at->position.z, 3.0F};
+  visibility.reveal_scouted_areas({&known, 1});
+  visibility.compute_immediate(world(), k_player);
+  EXPECT_EQ(visibility.state_at(k_far, k_centre), VisibilityState::Visible);
+
+  portal->age = 60.0F;
+  visibility.compute_immediate(world(), k_player);
+  EXPECT_EQ(visibility.state_at(k_far, k_centre), VisibilityState::Explored)
+      << "it goes dark again behind a closed gate";
 }
 
 TEST_F(VisibilityInvalidationTest, AJobPublishesOnTheTickAfterItWasScheduled) {

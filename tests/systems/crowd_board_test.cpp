@@ -37,6 +37,15 @@ struct Field {
     companies.push_back(entity->get_id());
     return entity->get_id();
   }
+  auto add_sheep(float x, float z) -> Engine::Core::EntityID {
+    auto* entity = world.create_entity();
+    entity->add_component<Engine::Core::TransformComponent>(x, 0.0F, z);
+    auto* unit = entity->add_component<Engine::Core::UnitComponent>(28, 28, 1.0F, 0.0F);
+    unit->owner_id = 0;
+    unit->spawn_type = Game::Units::SpawnType::Sheep;
+    entity->add_component<Engine::Core::WildlifeComponent>();
+    return entity->get_id();
+  }
   [[nodiscard]] auto
   men_of(Engine::Core::EntityID id) const -> const std::vector<Soldier>& {
     return world.try_get<Engine::Core::FormationPresentationComponent>(id)->soldiers;
@@ -178,7 +187,7 @@ TEST(CrowdBoard, AFriendWhoMovesWakesTheCompanyBesideHim) {
   CrowdBoard board;
   auto const key = [&] {
     board.survey(field.world);
-    return board.among_others(field.world, resting)->friends_places;
+    return board.among_others(field.world, resting)->others_places;
   };
   auto const before = key();
   EXPECT_EQ(key(), before);
@@ -189,6 +198,29 @@ TEST(CrowdBoard, AFriendWhoMovesWakesTheCompanyBesideHim) {
   EXPECT_EQ(key(), before) << "he only shifted his weight";
   friendly.world_x += 0.1F;
   EXPECT_NE(key(), before);
+}
+
+TEST(CrowdBoard, EverybodyMakesWayForASheep) {
+  Field field;
+  auto const roman = field.add(1, {man(0U, 0.0F, 0.0F, 1.5F, 0.0F)});
+  auto const punic = field.add(2, {man(0U, 2.0F, 0.1F, -1.5F, 0.0F)});
+  auto const sheep = field.add_sheep(1.0F, 0.0F);
+  CrowdBoard board;
+  board.survey(field.world);
+  EXPECT_NE(board.among_others(field.world, sheep), nullptr);
+  std::vector<Passerby> found;
+  for (auto const id : {roman, punic}) {
+    auto const* company = board.among_others(field.world, id);
+    ASSERT_NE(company, nullptr);
+    board.look_ahead(field.men_of(id).front(),
+                     *company,
+                     {.room = Game::Systems::Combat::soldier_room(k_spacing, false)},
+                     found);
+    ASSERT_EQ(found.size(), 1U) << "the sheep, and no enemy";
+    EXPECT_FLOAT_EQ(found.front().x, 1.0F);
+    EXPECT_GT(std::hypot(found.front().spine_x, found.front().spine_z), 0.1F)
+        << "it is longer than it is wide";
+  }
 }
 
 } // namespace

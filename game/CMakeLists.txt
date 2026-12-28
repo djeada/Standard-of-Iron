@@ -341,6 +341,7 @@ add_library(
     systems/movement/body_profile.cpp
     systems/movement/command_service.cpp
     systems/movement/company_arrival_system.cpp
+    systems/movement/dark_portal_system.cpp
     systems/movement/route_follow_system.cpp
     systems/movement/route_follow_system_arrival.cpp
     systems/movement/route_follow_system_gate.cpp

@@ -1,3 +1,6 @@
+#include <QVector2D>
+
+#include <algorithm>
 #include <cmath>
 #include <gtest/gtest.h>
 #include <set>
@@ -163,6 +166,90 @@ TEST_F(LocalAvoidanceTest, ContactPassDoesNotShoveAHoldingBody) {
   EXPECT_FLOAT_EQ(holder_transform->position.x, holder_x);
   EXPECT_FLOAT_EQ(holder_transform->position.z, holder_z);
   EXPECT_FLOAT_EQ(walker->get_component<TransformComponent>()->position.x, 8.05F);
+}
+
+TEST_F(LocalAvoidanceTest, SheepStepAsideForSheepAndNobodyElse) {
+  auto const running = [this](Game::Units::SpawnType type, float x, float z) {
+    auto* entity = world->create_entity();
+    entity->add_component<TransformComponent>(x, 0.0F, z);
+    auto* unit = entity->add_component<UnitComponent>(28, 28, 2.0F, 0.0F);
+    unit->owner_id = type == Game::Units::SpawnType::Sheep ? 0 : 1;
+    unit->spawn_type = type;
+    entity->add_component<MovementComponent>();
+    auto* facts = entity->add_component<MovementFactsComponent>();
+    facts->desired.valid = true;
+    facts->desired.velocity_z = 1.0F;
+    if (type == Game::Units::SpawnType::Sheep) {
+      entity->add_component<WildlifeComponent>();
+    }
+    return entity->get_component<TransformComponent>();
+  };
+  using Game::Units::SpawnType;
+  auto const* left = running(SpawnType::Sheep, 5.0F, 5.0F);
+  auto const* right = running(SpawnType::Sheep, 5.05F, 5.0F);
+  auto const* alone = running(SpawnType::Sheep, 9.0F, 5.0F);
+  auto const* rider = running(SpawnType::HorseArcher, 9.05F, 5.0F);
+
+  BodyContactSystem contact;
+  contact.update(world.get(), 1.0F / 60.0F);
+
+  EXPECT_LT(left->position.x, 5.0F);
+  EXPECT_GT(right->position.x, 5.05F);
+  EXPECT_FLOAT_EQ(alone->position.x, 9.0F);
+  EXPECT_GT(rider->position.x, 9.05F);
+}
+
+// Every sheep of a flock in flight touches another. Were each pushed clear of the next
+// at once, they would all shake.
+TEST_F(LocalAvoidanceTest, ACrowdedHerdEasesApartWithoutTrembling) {
+  std::vector<TransformComponent*> herd;
+  for (int i = 0; i < 9; ++i) {
+    auto* entity = world->create_entity();
+    entity->add_component<TransformComponent>(
+        5.0F + 0.12F * static_cast<float>(i % 3), 0.0F, 5.0F + 0.12F * (i / 3));
+    auto* unit = entity->add_component<UnitComponent>(28, 28, 2.0F, 0.0F);
+    unit->owner_id = 0;
+    unit->spawn_type = Game::Units::SpawnType::Sheep;
+    entity->add_component<MovementComponent>();
+    entity->add_component<MovementFactsComponent>()->desired.valid = true;
+    entity->add_component<WildlifeComponent>();
+  }
+  for (auto [entity, transform] : world->entity_view<TransformComponent>()) {
+    herd.push_back(&transform);
+  }
+  auto const spread = [&herd] {
+    float widest = 0.0F;
+    for (auto const* one : herd) {
+      for (auto const* other : herd) {
+        widest = std::max(widest,
+                          std::hypot(one->position.x - other->position.x,
+                                     one->position.z - other->position.z));
+      }
+    }
+    return widest;
+  };
+  float const crowded = spread();
+
+  BodyContactSystem contact;
+  std::vector<QVector2D> last(herd.size());
+  int turned_back = 0;
+  for (int tick = 0; tick < 120; ++tick) {
+    std::vector<QVector2D> before;
+    for (auto const* one : herd) {
+      before.emplace_back(one->position.x, one->position.z);
+    }
+    contact.update(world.get(), 1.0F / 60.0F);
+    for (std::size_t i = 0; i < herd.size(); ++i) {
+      QVector2D const step =
+          QVector2D(herd[i]->position.x, herd[i]->position.z) - before[i];
+      // Shoved clear at once, they jump five centimetres.
+      EXPECT_LT((step - last[i]).length(), 0.01F) << "a jolt in tick " << tick;
+      turned_back += QVector2D::dotProduct(step, last[i]) < -1.0e-8F ? 1 : 0;
+      last[i] = step;
+    }
+  }
+  EXPECT_LE(turned_back, 9) << "each may think better of it once in two seconds";
+  EXPECT_GT(spread(), crowded * 1.8F) << "they still have to make room";
 }
 
 TEST_F(LocalAvoidanceTest, DenseContactsShareOneBoundedCorrectionPerBody) {

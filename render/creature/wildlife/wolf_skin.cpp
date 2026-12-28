@@ -1,6 +1,6 @@
 #include <cmath>
 
-#include "render/creature/wildlife/organic_skin.h"
+#include "render/creature/organic_skin.h"
 #include "render/creature/wildlife/wildlife_parts.h"
 #include "render/creature/wildlife/wolf.h"
 #include "render/creature/wildlife/wolf_build.h"
@@ -8,6 +8,12 @@
 namespace Render::Wildlife {
 
 namespace {
+
+using Creature::coat_noise;
+using Creature::Flesh;
+using Creature::grow_leaf;
+using Creature::grow_skin;
+using Creature::SkinRecipe;
 
 constexpr auto role(WolfRole r) -> std::uint8_t {
   return static_cast<std::uint8_t>(r);

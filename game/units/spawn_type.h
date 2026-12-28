@@ -322,7 +322,7 @@ inline auto is_wall_network_spawn(SpawnType type) -> bool {
   case SpawnType::HorseSpearman:
     return 300.0F;
   case SpawnType::Sheep:
-    return 200.0F;
+    return 150.0F;
   case SpawnType::Wolf:
     return 300.0F;
   case SpawnType::Monkey:
@@ -357,7 +357,7 @@ turn_in_place_speed_degrees(SpawnType type) noexcept -> float {
   case SpawnType::Elephant:
     return 60.0F;
   case SpawnType::Sheep:
-    return 150.0F;
+    return 95.0F;
   case SpawnType::Wolf:
     return 220.0F;
   case SpawnType::Monkey:

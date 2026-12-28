@@ -8,7 +8,7 @@ inline constexpr float k_chase_near_range_buffer = 0.25F;
 inline constexpr float k_ideal_melee_distance = 0.6F;
 inline constexpr float k_min_distance = 0.001F;
 inline constexpr float k_max_displacement_per_frame = 0.02F;
-inline constexpr float k_range_multiplier_hold = 1.5F;
+inline constexpr float k_range_multiplier_hold = 1.875F;
 inline constexpr float k_range_multiplier_spearman_hold = 2.0F;
 
 inline constexpr float k_range_multiplier_wall_walk = 1.35F;

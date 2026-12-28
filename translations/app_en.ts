@@ -17125,8 +17125,8 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>Wave %1/%2</translation>
     </message>
     <message>
-        <source>%1 claws out of the ground.</source>
-        <translation>%1 claws out of the ground.</translation>
+        <source>%1 marches out of the dark.</source>
+        <translation>%1 marches out of the dark.</translation>
     </message>
     <message>
         <source>The risen guardians are put down. Hold the shrine to purify it.</source>

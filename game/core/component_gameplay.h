@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstdint>
 #include <limits>
+#include <numbers>
 #include <optional>
 #include <ranges>
 #include <string>
@@ -949,6 +950,56 @@ class RaftRiderComponent {
 public:
   float deck_y{0.0F};
   bool afloat{false};
+};
+
+// The gate the Iron Sepulcher tears open for its dead. It opens, stays while they
+// march out, and closes behind the last of them.
+class DarkPortalComponent {
+public:
+  static constexpr float k_opening_seconds = 1.6F;
+  static constexpr float k_closing_seconds = 1.5F;
+
+  float half_width{3.0F};
+  float age{0.0F};
+  float closes_at{0.0F};
+
+  // 0 while it is shut, 1 while it stands wide open.
+  [[nodiscard]] auto openness() const noexcept -> float {
+    float const opened = age / k_opening_seconds;
+    float const left = 1.0F - (age - closes_at) / k_closing_seconds;
+    return std::clamp(std::min(opened, left), 0.0F, 1.0F);
+  }
+  [[nodiscard]] auto is_gone() const noexcept -> bool {
+    return age >= closes_at + k_closing_seconds;
+  }
+};
+
+// A company on its way in through a dark portal. Nobody sees a man of it before he has
+// stepped over the sill.
+class PortalArrivalComponent {
+public:
+  float sill_x{0.0F};
+  float sill_z{0.0F};
+  // The way the march goes over the sill, as a yaw in degrees.
+  float facing{0.0F};
+  // Until its front rank comes to the sill.
+  float wait{0.0F};
+  // From its middle to its front rank, and how far its middle is past the sill.
+  float half_depth{0.0F};
+  float past{0.0F};
+  // What it marches in ranks of once it is out.
+  int files_outside{0};
+
+  [[nodiscard]] auto is_beyond() const noexcept -> bool { return wait > 0.0F; }
+  [[nodiscard]] auto is_through() const noexcept -> bool { return past >= half_depth; }
+  // How much of it is out, from 0 to 1.
+  [[nodiscard]] auto share_out() const noexcept -> float {
+    return std::clamp(0.5F + (0.5F * past / std::max(half_depth, 0.01F)), 0.0F, 1.0F);
+  }
+  [[nodiscard]] auto is_over_the_sill(float x, float z) const noexcept -> bool {
+    float const yaw = facing * std::numbers::pi_v<float> / 180.0F;
+    return ((x - sill_x) * std::sin(yaw)) + ((z - sill_z) * std::cos(yaw)) >= 0.0F;
+  }
 };
 
 class WadingComponent {

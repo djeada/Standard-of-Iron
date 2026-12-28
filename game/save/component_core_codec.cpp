@@ -395,7 +395,9 @@ auto movement_progress_fields(Facts& facts) {
                   t.lateral_scale,
                   t.transition_progress,
                   t.mode_dwell_seconds,
-                  t.about_faced);
+                  t.about_faced,
+                  facts.steering.contact_push_x,
+                  facts.steering.contact_push_z);
 }
 
 void write_movement_progress(const Entity* entity, QJsonObject& json) {

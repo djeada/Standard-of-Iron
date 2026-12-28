@@ -214,8 +214,12 @@ public:
   float orbit{0.0F};
   std::uint32_t rng_state{0U};
 
+  // A wolf stays angry for a while. A sheep means it only as long as it charges.
   [[nodiscard]] auto is_hostile() const noexcept -> bool {
-    return species == Game::Wildlife::Species::Wolf && hostile_timer > 0.0F;
+    bool const attacks = species == Game::Wildlife::Species::Wolf ||
+                         (species == Game::Wildlife::Species::Sheep &&
+                          behavior == Game::Wildlife::Behavior::Stalk);
+    return attacks && hostile_timer > 0.0F;
   }
 };
 

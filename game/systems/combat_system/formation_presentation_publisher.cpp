@@ -411,7 +411,7 @@ auto resting_key(const EntityFrame& frame,
   for (auto const& standing : frame.obstacles) {
     key.add(standing);
   }
-  key.add(frame.among_others != nullptr ? frame.among_others->friends_places : 0U);
+  key.add(frame.among_others != nullptr ? frame.among_others->others_places : 0U);
   key.add(id);
   auto const& actor = *frame.actor;
   key.add(actor.position.x);

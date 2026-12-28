@@ -2,6 +2,7 @@
 #include "character_shading.glsl"
 #include "character_surfaces.glsl"
 #include "directional_shadows.glsl"
+#include "dragon_hide.glsl"
 #include "environment_lighting.glsl"
 #include "local_lighting.glsl"
 #include "noise.glsl"
@@ -34,10 +35,26 @@ vec4 shade_creature() {
     return vec4(surface, 1.0);
   }
 #endif
+  if (v_material_id == k_dragon_material) {
+    if (v_color_role == k_dragon_role_membrane &&
+        dragon_wing_is_torn(v_pos_local, v_tex)) {
+      discard;
+    }
+    vec3 dragon = shade_dragon(v_color_role,
+                               v_tex,
+                               v_pos_ws,
+                               v_pos_local,
+                               normalize(v_normal_ws),
+                               v_color,
+                               v_wear_params.x,
+                               v_wear_params.y);
+    return vec4(dragon, 1.0);
+  }
   int finish = v_color_role & k_role_finish_mask;
   bool blade_glow = finish == k_role_blade_glow_flag;
   int color_role = v_color_role & ~k_role_finish_mask;
-  vec3 base = v_color;
+  vec3 base = soi_coat_color(
+      v_color, v_team_color, v_material_id, color_role, v_role_color_count, v_tex);
 #if SOI_QUALITY_TIER == SOI_TIER_LOW
   float zoom = readable_zoom(v_pos_ws);
   if (zoom < 0.5) {
@@ -86,8 +103,14 @@ vec4 shade_creature() {
   SoiPlace modelled = soi_place(v_pos_local);
   float near = 1.0 - smoothstep(18.0, 26.0, distance(u_camera_position, v_pos_ws));
   if (near > 0.0) {
-    SoiSurface surface = soi_character_surface(
-        place, modelled, surface_normal, metal, v_material_id, lighting_role, v_tex.x);
+    SoiSurface surface = soi_character_surface(place,
+                                               modelled,
+                                               surface_normal,
+                                               metal,
+                                               v_material_id,
+                                               lighting_role,
+                                               v_role_color_count,
+                                               v_tex.x);
     surface = soi_blend_surface(soi_plain_surface(surface_normal), surface, near);
     surface_normal = surface.normal;
     surface_height = surface.height;
@@ -108,6 +131,10 @@ vec4 shade_creature() {
                                      variance);
   float shadow =
       v_shadow >= 0.0 ? v_shadow : directional_shadow_amount(v_pos_ws, mesh_normal);
+  if (is_wool(v_material_id, color_role, v_role_color_count)) {
+    // Light soaks through wool, so one tuft hardly shades the next.
+    shadow *= 0.45;
+  }
   color *= mix(vec3(1.0), environment_shadow_tint(), shadow);
 
   vec3 local_light = local_lighting(v_pos_ws, surface_normal);

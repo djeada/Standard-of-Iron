@@ -28,6 +28,8 @@ struct BattlefieldLook {
   std::optional<WeatherLook> weather;
   // Null when nothing is hidden from this player.
   Game::Map::VisibilityService::SnapshotPtr fog_of_war;
+  // Nobody commands in a film: no rings, flags or zones on the grass.
+  bool cinematic{false};
   // The view over a commander's shoulder instead of the strategic one, and whose.
   bool commander_view{false};
   Engine::Core::EntityID followed_commander{0};

@@ -88,8 +88,8 @@
         "is_melee": false
       },
       "combat": {
-        "health": 1100,
-        "max_health": 1100,
+        "health": 11000,
+        "max_health": 11000,
         "speed": 4.5,
         "vision_range": 18.0,
         "ranged_range": 7.5,

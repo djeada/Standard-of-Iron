@@ -17153,8 +17153,8 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <translation>الموجة %1/%2</translation>
     </message>
     <message>
-        <source>%1 claws out of the ground.</source>
-        <translation>يشقّ %1 طريقه من باطن الأرض.</translation>
+        <source>%1 marches out of the dark.</source>
+        <translation>%1 تخرج من الظلام.</translation>
     </message>
     <message>
         <source>The risen guardians are put down. Hold the shrine to purify it.</source>

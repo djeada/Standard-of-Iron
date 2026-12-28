@@ -471,7 +471,12 @@ auto evaluate_soldier_visibility(const SoldierScope& sc,
 
   SoldierVisibility visibility;
   visibility.outside_frustum = !visibility_result.in_frustum;
-  visibility.hidden_by_fog = !sc.animation.unit_fog_visible;
+  // A man still behind his portal's sill is as hidden as one in the fog.
+  auto const* arrival = sc.unit.portal_arrival;
+  visibility.hidden_by_fog =
+      !sc.animation.unit_fog_visible ||
+      (arrival != nullptr &&
+       !arrival->is_over_the_sill(p.world_pos.x(), p.world_pos.z()));
   visibility.lens_gap_visibility =
       ctx.submission_visibility != nullptr
           ? ctx.submission_visibility->lens_gap_visibility(

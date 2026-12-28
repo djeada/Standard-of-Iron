@@ -50,7 +50,8 @@ struct Passerby {
 
 // Who might walk into whom this tick.
 //
-// Friendly companies walk through one another and it is their men who make way.
+// Friendly companies walk through one another and it is their men who make way. So they
+// do for any animal in the field, whether it is somebody's or nobody's.
 // Asking every man about every other would cost more than the march itself, so the
 // companies are asked first: each has a box round its men, and only where the gap
 // between two boxes can close while they look ahead are the men held against each
@@ -87,10 +88,11 @@ public:
     std::uint32_t first_meeting{0U};
     std::uint32_t meeting_count{0U};
     int owner_id{0};
+    bool animal{false};
     // Another number as soon as one of its men stands visibly elsewhere.
     std::uint64_t places{0U};
-    // The same for all friends it meets.
-    std::uint64_t friends_places{0U};
+    // The same for all it meets and makes way for.
+    std::uint64_t others_places{0U};
   };
 
   struct Look {
@@ -115,12 +117,12 @@ public:
 private:
   struct Meeting {
     std::uint32_t company{0U};
-    bool friendly{false};
+    bool makes_way{false};
   };
   struct Pair {
     std::uint32_t one{0U};
     std::uint32_t other{0U};
-    bool friendly{false};
+    bool makes_way{false};
   };
 
   // Everybody on the field, company after company. Column by column, so that a man is
