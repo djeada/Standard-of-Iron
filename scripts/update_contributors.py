@@ -34,6 +34,7 @@ PROFILES = {
     "Kesh.": "4onv",
     "Messing777": "Messing777",
     "Nayan Joshi": "nayan2408",
+    "surya57596": "surya57596",
     "Xeron1337": "Xeron1337",
     "Éder": "Esderin",
 }

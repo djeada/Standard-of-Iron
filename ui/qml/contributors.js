@@ -88,6 +88,11 @@ var people = [
         "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=nayan2408"
     },
     {
+        "name": "surya57596",
+        "login": "surya57596",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=surya57596"
+    },
+    {
         "name": "Xeron1337",
         "login": "Xeron1337",
         "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=Xeron1337"
