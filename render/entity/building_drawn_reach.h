@@ -40,10 +40,10 @@ building_drawn_reach(Game::Units::SpawnType type,
       return 14.5F;
     }
     if (renderer_id.ends_with("/marketplace_byrsa_palace")) {
-      return 14.0F;
+      return 21.5F;
     }
     if (renderer_id.ends_with("/marketplace_curia_julia")) {
-      return 12.0F;
+      return 19.5F;
     }
     return 7.0F;
   default:

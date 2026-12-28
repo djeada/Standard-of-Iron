@@ -659,28 +659,31 @@ auto roof_for(const BuildingFootprint& lot,
     return {.eave = 8.60F * Walk::k_vertical, .hall = Walk::Hall::Pantheon};
   }
   if (style == "curia_julia" && !terrace) {
-    return {.eave = 8.44F,
-            .rise = 1.25F,
-            .half_run = 3.84F,
+    namespace Senate = Walk::Senate;
+    return {.eave = Senate::k_eave * Walk::k_vertical,
+            .rise = Senate::k_rise * Walk::k_vertical,
+            .half_run = Senate::k_roof_half,
             .ridge_along_z = true,
             .hall = Walk::Hall::Senate};
   }
   if (style == "byrsa_palace" && terrace) {
+    namespace Palace = Walk::Palace;
     auto const tower = [](float x) {
       return BuildingRoofCrown{.x = x,
-                               .z = 3.90F,
-                               .half_x = 1.35F,
-                               .half_z = 1.90F,
-                               .top = 7.50F * Walk::k_vertical};
+                               .z = Palace::k_tower_z,
+                               .half_x = 2.70F,
+                               .half_z = 3.40F,
+                               .top = Palace::k_tower_top * Walk::k_vertical};
     };
-    return {.eave = Walk::Palace::k_roof * Walk::k_vertical,
-            .crowns = {BuildingRoofCrown{.z = -1.50F,
-                                         .half_x = 3.10F,
-                                         .half_z = 4.15F,
-                                         .top = 9.0F * Walk::k_vertical},
-                       tower(-6.50F),
-                       tower(6.50F)},
-            .hall = Walk::Hall::Palace};
+    return {
+        .eave = Palace::k_roof * Walk::k_vertical,
+        .crowns = {BuildingRoofCrown{.z = -2.0F,
+                                     .half_x = 6.25F,
+                                     .half_z = 7.85F,
+                                     .top = Palace::k_pavilion_top * Walk::k_vertical},
+                   tower(-Palace::k_tower_x),
+                   tower(Palace::k_tower_x)},
+        .hall = Walk::Hall::Palace};
   }
   if (!terrace && style.starts_with("colosseum")) {
     // The stands climb towards local +Z. The recessed aisle stays level at

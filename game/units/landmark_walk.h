@@ -41,29 +41,36 @@ stair(float distance, float run, int steps, float rise) -> float {
 
 namespace Senate {
 inline constexpr float k_floor = 0.72F;
-inline constexpr float k_front = 2.80F;
-inline constexpr float k_rear = -4.54F;
-inline constexpr float k_thickness = 0.30F;
-inline constexpr float k_door_half = 0.90F;
-inline constexpr float k_lintel = 3.45F;
-inline constexpr float k_hall_half = 2.75F;
-inline constexpr float k_aisle_half = 1.10F;
-inline constexpr float k_bench_rear = -3.55F;
-inline constexpr float k_bench_front = 1.65F;
-inline constexpr float k_ceiling = 7.60F;
-inline constexpr float k_stair_half = 3.43F;
-inline constexpr float k_edge = 5.0F;
-inline constexpr float k_landing = 3.80F;
-inline constexpr float k_porch_ceiling = 4.12F;
-inline constexpr float k_column_z = 3.51F;
-inline constexpr float k_column_half = 0.26F;
-inline constexpr std::array<float, 2> k_column_x{1.15F, 3.05F};
-inline constexpr int k_steps = 6;
+inline constexpr float k_front = 4.50F;
+inline constexpr float k_rear = -6.70F;
+inline constexpr float k_thickness = 0.50F;
+inline constexpr float k_door_half = 2.10F;
+inline constexpr float k_lintel = 5.60F;
+inline constexpr float k_hall_half = 7.30F;
+inline constexpr float k_aisle_half = 2.65F;
+inline constexpr float k_bench_rear = -4.65F;
+inline constexpr float k_bench_front = 2.25F;
+inline constexpr float k_ceiling = 11.90F;
+inline constexpr float k_eave = 12.90F;
+inline constexpr float k_rise = 2.40F;
+inline constexpr float k_roof_half = 8.90F;
+inline constexpr float k_stair_half = 9.0F;
+inline constexpr float k_rear_stair_half = 2.70F;
+inline constexpr float k_edge = 10.0F;
+inline constexpr float k_landing = 7.20F;
+inline constexpr float k_porch_ceiling = 6.50F;
+inline constexpr float k_column_z = 6.60F;
+inline constexpr float k_column_half = 0.46F;
+inline constexpr std::array<float, 4> k_column_x{2.40F, 4.20F, 6.0F, 7.80F};
+inline constexpr int k_steps = 8;
 
 [[nodiscard]] inline auto passage(float x, float z) -> Passage {
-  if (z > k_landing) {
-    return {x <= k_stair_half ? stair(k_edge - z, k_edge - k_landing, k_steps, k_floor)
-                              : 0.0F,
+  if (std::abs(z) > k_landing) {
+    // Both stairs end on level landings outside the bronze doors.
+    float const half = z > 0.0F ? k_stair_half : k_rear_stair_half;
+    return {x <= half
+                ? stair(k_edge - std::abs(z), k_edge - k_landing, k_steps, k_floor)
+                : 0.0F,
             k_sky};
   }
   if (z > k_front) {
@@ -74,12 +81,6 @@ inline constexpr int k_steps = 6;
       }
     }
     return {k_floor, k_porch_ceiling};
-  }
-  if (z < -k_landing && x <= k_door_half) {
-    return {stair(k_edge + z, k_edge - k_landing, k_steps, k_floor),
-            z < k_rear                 ? k_sky
-            : z < k_rear + k_thickness ? k_lintel
-                                       : k_ceiling};
   }
   if (z < k_rear) {
     return {k_floor, k_sky};
@@ -97,21 +98,27 @@ inline constexpr int k_steps = 6;
 
 namespace Palace {
 inline constexpr float k_floor = 1.10F;
-inline constexpr float k_stair_half = 1.75F;
-inline constexpr float k_front = 6.0F;
-inline constexpr float k_landing = 3.80F;
-inline constexpr int k_steps = 10;
-inline constexpr float k_gate_half = 1.50F;
-inline constexpr float k_hall_front = 2.40F;
-inline constexpr float k_hall_half = 4.30F;
-inline constexpr float k_hall_rear = -5.50F;
-inline constexpr float k_dais_half = 1.35F;
-inline constexpr float k_dais_front = -3.85F;
-inline constexpr float k_column_x = 2.65F;
-inline constexpr float k_column_half = 0.26F;
-inline constexpr std::array<float, 3> k_column_z{-3.05F, -0.65F, 1.75F};
-inline constexpr float k_ceiling = 5.10F;
-inline constexpr float k_roof = 5.70F;
+inline constexpr float k_stair_half = 4.0F;
+inline constexpr float k_front = 10.0F;
+inline constexpr float k_landing = 6.0F;
+inline constexpr int k_steps = 12;
+inline constexpr float k_gate_half = 2.80F;
+inline constexpr float k_hall_front = 3.0F;
+inline constexpr float k_hall_half = 8.60F;
+inline constexpr float k_hall_rear = -9.30F;
+inline constexpr float k_dais_half = 2.65F;
+inline constexpr float k_dais_front = -6.35F;
+inline constexpr float k_column_x = 4.50F;
+inline constexpr float k_column_half = 0.50F;
+inline constexpr std::array<float, 4> k_column_z{-7.50F, -4.40F, -1.30F, 1.80F};
+inline constexpr float k_ceiling = 7.0F;
+inline constexpr float k_roof = 7.60F;
+inline constexpr float k_nave_half = 4.0F;
+inline constexpr float k_nave_ceiling = 12.60F;
+inline constexpr float k_pavilion_top = 13.20F;
+inline constexpr float k_tower_x = 11.25F;
+inline constexpr float k_tower_z = 6.35F;
+inline constexpr float k_tower_top = 12.0F;
 
 [[nodiscard]] inline auto passage(float x, float z) -> Passage {
   if (z > k_landing && x <= k_stair_half) {
@@ -129,7 +136,7 @@ inline constexpr float k_roof = 5.70F;
       return {};
     }
   }
-  return {k_floor, k_ceiling};
+  return {k_floor, x < k_nave_half ? k_nave_ceiling : k_ceiling};
 }
 } // namespace Palace
 
