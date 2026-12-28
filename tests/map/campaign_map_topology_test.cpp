@@ -1,10 +1,18 @@
 #include <QDir>
 #include <QString>
 
+#include <algorithm>
+#include <cmath>
 #include <gtest/gtest.h>
+#include <numbers>
+#include <ranges>
+#include <utility>
+#include <variant>
 
 #include "game/map/map_loader.h"
+#include "game/map/terrain.h"
 #include "game/map/terrain_topology_audit.h"
+#include "game/units/building_body.h"
 
 namespace {
 
@@ -69,5 +77,43 @@ TEST(CityMapTopology, RomeAndCarthageRoadsAndRiversAllLeadSomewhere) {
     EXPECT_EQ(audit.roads_through_water, 0) << file;
     EXPECT_TRUE(audit.passed())
         << file << ": " << audit.details.join("\n").toStdString();
+  }
+}
+
+TEST(CityMapTopology, SenateAndPalaceStairsMeetLevelGround) {
+  for (auto const& [file, style] : {std::pair{"map_rome.json", "curia_julia"},
+                                    std::pair{"map_carthage.json", "byrsa_palace"}}) {
+    SCOPED_TRACE(file);
+    Game::Map::MapDefinition map;
+    QString error;
+    ASSERT_TRUE(Game::Map::MapLoader::load_from_json_file(
+        QDir(QStringLiteral("assets/maps")).filePath(QString::fromLatin1(file)),
+        map,
+        &error))
+        << error.toStdString();
+    auto const lot = std::ranges::find(
+        map.structures, QString::fromLatin1(style), &Game::Map::StructureEntry::style);
+    ASSERT_NE(lot, map.structures.end());
+    auto const* site = std::get_if<Game::Map::PointStructureGeometry>(&lot->geometry);
+    ASSERT_NE(site, nullptr);
+    auto const& plans = Game::Units::k_marketplace_landmark_plans;
+    auto const plan =
+        std::ranges::find(plans, style, &Game::Units::LandmarkPlan::style);
+    ASSERT_NE(plan, plans.end());
+
+    Game::Map::TerrainHeightMap terrain(
+        map.grid.width, map.grid.height, map.grid.tile_size);
+    terrain.apply_biome_variation(map.biome);
+    terrain.build_from_features(map.terrain);
+    auto const& center = site->position;
+    float const base = terrain.get_height_at(center.x(), center.z());
+    float const yaw = lot->rotation * std::numbers::pi_v<float> / 180.0F;
+    for (float x : {-plan->width * 0.5F, 0.0F, plan->width * 0.5F}) {
+      for (float z : {-plan->depth * 0.5F, 0.0F, plan->depth * 0.5F}) {
+        float const wx = center.x() + x * std::cos(yaw) + z * std::sin(yaw);
+        float const wz = center.z() - x * std::sin(yaw) + z * std::cos(yaw);
+        EXPECT_NEAR(terrain.get_height_at(wx, wz), base, 0.01F) << wx << ", " << wz;
+      }
+    }
   }
 }

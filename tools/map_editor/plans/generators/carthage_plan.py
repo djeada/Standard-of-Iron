@@ -199,16 +199,16 @@ for tx, tz in [
     (BX + 25, BZ + 17),
 ]:
     t.tree("palm_tree", tx, tz, 1.15)
-for k in range(5):
-    p.prop("statue", BX + 2 + k * 3.6, BZ + (1 if k % 2 else -1) * 4.5, 0.9)
-# A fountain between cypresses fills the open half of the precinct.
+for dx, dz in ((-15.25, -8), (5.6, 4.5), (15.25, -8), (12.8, 4.5), (16.4, -4.5)):
+    p.prop("statue", BX + dx, BZ + dz, 0.9)
+# Cypresses mark the fountain and the lanes beside the palace.
 t.building("byrsa_fountain", "marketplace", BX - 8, BZ + 2, 0, style="fountain")
 for k, (tx, tz) in enumerate(
     [
         (BX - 14, BZ + 8.2),
         (BX - 2, BZ + 8.2),
-        (BX - 14.5, BZ - 2.5),
-        (BX - 1.5, BZ - 2.5),
+        (BX - 20, BZ - 5.5),
+        (BX + 20, BZ - 5.5),
     ]
 ):
     t.tree("cypress_tree", tx, tz, 1.1 + 0.1 * (k % 2))
@@ -820,7 +820,7 @@ t.troops(
     "stair_guard", "spearman", BX + 60, BZ + 19, count=2, facing=0, cols=2, spacing=6
 )
 t.troops(
-    "eshmun_priests", "healer", BX - 12, BZ - 3, count=2, facing=90, cols=2, spacing=6
+    "eshmun_priests", "healer", BX - 22, BZ - 6, count=2, facing=90, cols=2, spacing=6
 )
 t.troops("isthmus_swords", "swordsman", W + 50, 30, count=8, facing=270, cols=4)
 t.troops(
@@ -994,28 +994,36 @@ for x, z, length in (
         depth=0.3,
     )
 
-# The royal compound spans three lots overlooking the fountain. Keep
-# the approach to Eshmun and the avenue down to the agora open.
+# The palace occupies the middle five lots. Carry the upper terrace
+# under the rear wall, keeping the houses on the northern curve.
+p.add("terrain", type="flat", x=BX, z=BZ - 15, width=56, depth=30, height=6, taper=0.12)
+p.move("byrsa_precinct_n_0", BX - 18, BZ - 13)
+p.move("byrsa_precinct_n_6", BX + 18, BZ - 13)
+for k, x, z in ((11, -85.35, 6.1), (12, -80.6, 5), (17, -58.1, 5.25), (18, -53.3, 6.8)):
+    p.move(f"byrsa0_l0_{k}", x, z)
+palace_lots = {f"byrsa_precinct_n_{k}" for k in range(1, 6)}
 p.ops[:] = [
     op
     for op in p.ops
-    if op.get("json", {}).get("id")
-    not in {"byrsa_precinct_n_1", "byrsa_precinct_n_2", "byrsa_precinct_n_3"}
+    if op.get("json", {}).get("id") not in palace_lots
+    and op.get("json", {}).get("start") != [BX - 20, BZ - 6]
     and not (
-        op.get("json", {}).get("type") == "plant"
-        and abs(op["json"]["x"] - (BX - 5.5)) < 8.6
-        and abs(op["json"]["z"] - (BZ - 14.05)) < 6.7
+        op.get("json", {}).get("type") in {"plant", "statue"}
+        and abs(op["json"]["x"] - BX) < 14.7
+        and abs(op["json"]["z"] - (BZ - 12)) < 10.7
     )
 ]
-# Leave room between the east tower and the statue at the mouth of the lane.
-p.amend(lambda e: (e.get("x"), e.get("z")) == (-66.8, 19.6), x=-66.3)
-p.structure("byrsa_palace", "marketplace", BX - 5.5, BZ - 14.05, style="byrsa_palace")
+# End the axial paving at the stair. Frame the ascent with the old gateway statues.
+p.amend(lambda e: e.get("start") == [BX, BZ - 6] and e.get("plaza"), start=[BX, BZ - 2])
+for dx in (-4.3, 4.3):
+    p.prop("statue", BX + dx, BZ - 0.7, 1.15)
+p.structure("byrsa_palace", "marketplace", BX, BZ - 12, style="byrsa_palace")
 p.ambience_zone(
     "ambient.temple_precinct",
     zone_id="byrsa_palace",
-    x=BX - 5.5,
-    z=BZ - 9,
-    radius=11,
+    x=BX,
+    z=BZ - 12,
+    radius=16,
     fade=4,
 )
 p.ambience_zone(
@@ -1049,17 +1057,17 @@ p.folk(
     "byrsa_petitioners",
     "civilian",
     [
-        (-86, 26),
-        (-84, 25),
-        (-80.8, 25),
-        (-80, 26.5),
-        (-72, 25),
-        (-70.8, 25.9),
-        (-68, 31),
+        (-86, 29),
+        (-84, 30),
+        (-83, 32),
+        (-82, 29),
+        (-64, 30.7),
+        (-63, 29.6),
+        (-66, 32.5),
         (-65, 31),
         (-62, 32),
-        (-60, 28),
-        (-58, 27),
+        (-60, 32.5),
+        (-58, 30.8),
         (-55, 29),
     ],
     radius=5,
