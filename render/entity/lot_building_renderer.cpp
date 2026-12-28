@@ -6,10 +6,13 @@
 #include <array>
 #include <cstdint>
 #include <memory>
+#include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "game/core/entity.h"
+#include "game/units/landmark_walk.h"
 #include "game/visuals/building_asset_key.h"
 #include "game/visuals/town_layout.h"
 #include "render/entity/building_archetype_library.h"
@@ -48,6 +51,108 @@ const std::array<AmbientPerson, 1> k_groom{
     AmbientPerson{.role = AmbientRole::Porter,
                   .route = k_grooms_round,
                   .facing = QVector3D(0.0F, 0.0F, -3.0F)}};
+
+// The landmarks are authored in metres, then reduced to market-lot units.
+namespace Walk = Game::Units::LandmarkWalk;
+
+auto place(float x, float y, float z) -> QVector3D {
+  return QVector3D(x, y, z) / Walk::k_scale.horizontal;
+}
+
+auto visitor(const QVector3D& spot,
+             const QVector3D& facing,
+             AmbientRole role = AmbientRole::Stand) -> AmbientPerson {
+  return {.role = role, .route = {&spot, 1}, .facing = facing, .on_structure = true};
+}
+
+// A discussion at the end of the benches leaves the whole central aisle free.
+const std::array<QVector3D, 4> k_curia_places{
+    place(-2.31F, Walk::Senate::k_floor, 2.08F),
+    place(-1.36F, Walk::Senate::k_floor, 2.08F),
+    place(1.93F, Walk::Senate::k_floor, 2.08F),
+    place(-2.10F, Walk::Senate::k_floor, 3.46F)};
+const std::array<AmbientPerson, 4> k_assembly{
+    visitor(k_curia_places[0], k_curia_places[1], AmbientRole::Haggle),
+    visitor(k_curia_places[1], k_curia_places[0]),
+    visitor(k_curia_places[2], place(0.F, 0.F, -2.95F)),
+    visitor(k_curia_places[3], place(0.F, 0.F, 10.F))};
+
+// The attendant follows the outer aisle and pauses to speak by the dais.
+const std::array<QVector3D, 2> k_palace_round{
+    place(-3.52F, Walk::Palace::k_floor, 1.55F),
+    place(-3.52F, Walk::Palace::k_floor, -4.43F)};
+const QVector3D k_auditor = place(-2.18F, Walk::Palace::k_floor, -4.43F);
+const QVector3D k_petitioner = place(1.85F, Walk::Palace::k_floor, -2.28F);
+const std::array<AmbientPerson, 3> k_court{
+    AmbientPerson{.role = AmbientRole::Stroll,
+                  .route = k_palace_round,
+                  .facing = k_auditor,
+                  .linger = AmbientRole::Haggle,
+                  .on_structure = true},
+    visitor(k_auditor, k_palace_round.back()),
+    visitor(k_petitioner, place(0.F, 0.F, -4.70F))};
+
+// The priest and a visitor approach different shrines around the rotunda.
+namespace Pantheon = Walk::Pantheon;
+const std::array<QVector3D, 2> k_priest_route{
+    place(2.40F, Pantheon::k_floor, 1.10F),
+    place(4.28F, Pantheon::k_floor, Pantheon::k_center_z)};
+const std::array<QVector3D, 2> k_pilgrim_route{
+    place(-2.10F, Pantheon::k_floor, 0.75F),
+    place(-3.02F, Pantheon::k_floor, Pantheon::k_center_z - 3.02F)};
+const std::array<AmbientPerson, 2> k_worshippers{
+    AmbientPerson{.role = AmbientRole::Stroll,
+                  .route = k_priest_route,
+                  .facing = place(5.90F, 0.F, Pantheon::k_center_z),
+                  .linger = AmbientRole::Kneel,
+                  .priest = true,
+                  .on_structure = true},
+    AmbientPerson{.role = AmbientRole::Stroll,
+                  .route = k_pilgrim_route,
+                  .facing = place(-4.17F, 0.F, Pantheon::k_center_z - 4.17F),
+                  .linger = AmbientRole::Kneel,
+                  .on_structure = true}};
+
+auto terrace(float x, int row) -> QVector3D {
+  return place(x,
+               Colosseum::row_top(row),
+               Colosseum::row_front(row) + 0.5F * Colosseum::k_row_depth);
+}
+
+// Leave the stairs and the mouths of the tunnels clear. Vary the group
+// along the oval using the same stable seed as the stonework.
+const std::array<QVector3D, 6> k_stands{terrace(-0.96F, 2),
+                                        terrace(1.20F, 8),
+                                        terrace(-1.23F, 12),
+                                        terrace(1.12F, 4),
+                                        terrace(-1.28F, 7),
+                                        terrace(1.46F, 13)};
+const QVector3D k_arena = place(0.F, 0.F, -20.F);
+const std::array<AmbientPerson, 6> k_spectators{
+    visitor(k_stands[0], k_arena),
+    visitor(k_stands[1], k_arena, AmbientRole::Weave),
+    visitor(k_stands[2], k_arena),
+    visitor(k_stands[3], k_arena),
+    visitor(k_stands[4], k_arena, AmbientRole::Weave),
+    visitor(k_stands[5], k_arena)};
+
+auto landmark_people(std::string_view style,
+                     std::uint32_t seed) -> std::span<const AmbientPerson> {
+  if (style == "curia_julia") {
+    return k_assembly;
+  }
+  if (style == "byrsa_palace") {
+    return k_court;
+  }
+  if (style == "pantheon") {
+    return k_worshippers;
+  }
+  if (style.starts_with("colosseum")) {
+    const auto first = seed % (k_spectators.size() - 1);
+    return std::span(k_spectators).subspan(first, 1 + ((seed >> 8U) & 1U));
+  }
+  return {};
+}
 
 } // namespace
 
@@ -96,10 +201,14 @@ void register_lot_building_renderer(EntityRendererRegistry& registry,
             submit_settlement_birds(ctx, out, BirdHabitat::Market, seed);
           }
         }
+        auto people = config.people;
+        if (people.empty() && state == BuildingState::Normal) {
+          people = landmark_people(config.style, seed);
+        }
         submit_ambient_people(ctx,
                               out,
                               config.nation_slug == "carthage",
-                              config.people,
+                              people,
                               {},
                               config.building_type);
         draw_building_selection_overlay(out, ctx, config.selection);

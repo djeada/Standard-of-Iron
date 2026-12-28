@@ -647,6 +647,17 @@ auto roof_for(const BuildingFootprint& lot,
     return yard_roof(lot, type);
   }
   namespace Walk = Game::Units::LandmarkWalk;
+  if (style == "trajan_column" && !terrace) {
+    return {.eave = 2.98F * Walk::k_vertical,
+            .crowns = {BuildingRoofCrown{
+                .half_x = 1.12F, .half_z = 1.12F, .top = 14.26F * Walk::k_vertical}}};
+  }
+  if (style == "triumphal_arch" && !terrace) {
+    return {.eave = 10.40F * Walk::k_vertical, .hall = Walk::Hall::Arch};
+  }
+  if (style == "pantheon" && !terrace) {
+    return {.eave = 8.60F * Walk::k_vertical, .hall = Walk::Hall::Pantheon};
+  }
   if (style == "curia_julia" && !terrace) {
     return {.eave = 8.44F,
             .rise = 1.25F,

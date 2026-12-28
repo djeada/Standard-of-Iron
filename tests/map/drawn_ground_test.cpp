@@ -375,6 +375,42 @@ TEST_F(DrawnGroundTest, AnArcadeIsWalkedUnderAndItsRoofWalkedOver) {
   EXPECT_FALSE(LedGround::under_roof(0.0F, 1.6F, 2.0F));
 }
 
+TEST_F(DrawnGroundTest, ThePantheonOpensToTheSkyUnderTheOculus) {
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  Engine::Core::BuildingComponent lot;
+  lot.original_nation_id = Game::Systems::NationID::RomanRepublic;
+  lot.visual_style = "pantheon";
+  registry.register_building(98U, "marketplace", 0.0F, 0.0F, 1, 0.0F, &lot);
+  float feet = 0.0F;
+  for (int i = 94; i >= -18; --i) {
+    auto const step =
+        LedGround::contact(0.0F, static_cast<float>(i) * 0.1F, k_body, feet);
+    ASSERT_FLOAT_EQ(step.depth, 0.0F);
+    feet = step.support;
+  }
+  EXPECT_NEAR(feet, 0.74F, 0.02F);
+  EXPECT_FALSE(LedGround::under_roof(0.0F, -1.8F, feet));
+  EXPECT_TRUE(LedGround::under_roof(2.0F, -1.8F, feet));
+  EXPECT_GT(LedGround::contact(2.0F, -1.8F, k_body, feet).ceiling, 10.0F);
+  EXPECT_GT(LedGround::contact(0.96F, 7.36F, k_body, feet).depth, 0.0F);
+  EXPECT_GT(LedGround::contact(6.5F, -1.8F, k_body, feet).depth, 0.0F);
+}
+
+TEST_F(DrawnGroundTest, TheArchVaultCurvesUpAboveTheStreet) {
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  Engine::Core::BuildingComponent lot;
+  lot.original_nation_id = Game::Systems::NationID::RomanRepublic;
+  lot.visual_style = "triumphal_arch";
+  registry.register_building(99U, "marketplace", 0.0F, 0.0F, 1, 0.0F, &lot);
+  auto const centre = LedGround::contact(0.0F, 0.0F, k_body, 0.0F);
+  auto const side = LedGround::contact(2.0F, 0.0F, k_body, 0.0F);
+  EXPECT_FLOAT_EQ(centre.depth, 0.0F);
+  EXPECT_FLOAT_EQ(side.depth, 0.0F);
+  EXPECT_NEAR(centre.ceiling, 6.97F, 0.01F);
+  EXPECT_LT(side.ceiling, centre.ceiling);
+  EXPECT_GT(LedGround::contact(3.5F, 0.0F, k_body, 0.0F).depth, 0.0F);
+}
+
 TEST_F(DrawnGroundTest, ACheckpointKeepsTheHallBelowThePalaceRoof) {
   auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
   Engine::Core::BuildingComponent lot;

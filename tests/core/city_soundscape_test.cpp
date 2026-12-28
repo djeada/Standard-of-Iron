@@ -189,6 +189,10 @@ TEST_F(CitySoundscapeTest, RomeWalkCrossfadesDistinctDistrictZonesSmoothly) {
                   QStringLiteral("roman"));
   EXPECT_GT(scape.zone_count(), rome.ambience_zones.size());
   EXPECT_EQ(scape.district_at(-141.2F, 124.0F), QStringLiteral("emporium_quay"));
+  EXPECT_EQ(scape.district_at(-140.0F, -169.0F), QStringLiteral("pantheon"));
+  EXPECT_EQ(scape.district_at(-20.65F, 21.06F), QStringLiteral("arch_of_titus"));
+  EXPECT_EQ(scape.district_at(54.0F, -84.0F), QStringLiteral("macellum"));
+  EXPECT_EQ(scape.district_at(112.0F, 46.0F), QStringLiteral("thermae_traiani"));
   EXPECT_EQ(scape.district_at(-73.59F, -22.26F), QStringLiteral("curia_julia"));
   EXPECT_EQ(scape.district_at(46.0F, 30.0F), QStringLiteral("colosseum_bowl"));
   EXPECT_EQ(scape.district_at(14.0F, 30.0F), QStringLiteral("colosseum_west_tunnel"));
@@ -258,6 +262,8 @@ TEST_F(CitySoundscapeTest, CarthageWalkCrossfadesHarbourAgoraBazaarAndByrsa) {
                   QStringLiteral("carthage"));
   EXPECT_EQ(scape.district_at(160.5F, 167.5F), QStringLiteral("merchant_harbour"));
   EXPECT_EQ(scape.district_at(-70.0F, 30.0F), QStringLiteral("byrsa_precinct"));
+  EXPECT_EQ(scape.district_at(106.0F, 236.0F), QStringLiteral("cothon_shipyards"));
+  EXPECT_EQ(scape.district_at(-239.0F, 112.0F), QStringLiteral("tunis_caravan"));
   EXPECT_EQ(scape.district_at(-75.5F, 21.0F), QStringLiteral("byrsa_palace"));
   EXPECT_EQ(scape.district_at(105.01F, 202.0F), QStringLiteral("admiralty"));
   EXPECT_EQ(scape.district_at(144.0F, 196.0F), QStringLiteral("cothon_harbour"));

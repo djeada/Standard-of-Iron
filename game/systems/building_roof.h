@@ -59,6 +59,17 @@ template <typename Visit>
 void for_each_solid_ground(const BuildingFootprint& building,
                            const TurnedBox& house,
                            Visit&& visit) {
+  if (building.roof.hall == Game::Units::LandmarkWalk::Hall::Arch) {
+    // Sight lines and street traffic pass between the two piers.
+    constexpr float edge = Game::Units::LandmarkWalk::Arch::k_half_opening;
+    float const half = (house.half_x - edge) * 0.5F;
+    for (float side : {-1.0F, 1.0F}) {
+      auto pier = house.moved(house.out_of_body(side * (edge + half), 0.0F));
+      pier.half_x = half;
+      visit(pier);
+    }
+    return;
+  }
   if (!building.wall_link) {
     visit(house);
     return;
@@ -78,6 +89,9 @@ building_roof_height(const BuildingFootprint& lot, float x, float z) -> float {
   auto const body = walls_of(lot);
   auto const local = body.into_body(x - lot.center_x, z - lot.center_z);
 
+  if (roof.hall == Game::Units::LandmarkWalk::Hall::Pantheon) {
+    return Game::Units::LandmarkWalk::Pantheon::roof_at(local.x, local.z);
+  }
   float const across = roof.ridge_along_z ? local.x : local.z;
   for (auto const& crown : roof.crowns) {
     if (crown.top > 0.0F && std::abs(local.x - crown.x) <= crown.half_x &&

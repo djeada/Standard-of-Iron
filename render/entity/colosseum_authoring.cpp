@@ -16,19 +16,14 @@ namespace Stone = Roman::BuildingPalette;
 
 constexpr float k_radians = std::numbers::pi_v<float> / 180.0F;
 constexpr float k_half = 2.60F;
-constexpr float k_front = 7.0F;
 constexpr float k_storey = 4.10F;
-constexpr float k_row_depth = 0.75F;
-constexpr float k_row_rise = 0.586F;
 constexpr QVector3D k_vault{0.16F, 0.115F, 0.09F};
 
-auto row_front(int row) -> float {
-  return -k_front + k_row_depth * static_cast<float>(row);
-}
-
-auto row_top(int row) -> float {
-  return 1.50F + k_row_rise * static_cast<float>(row);
-}
+using Colosseum::k_front;
+using Colosseum::k_row_depth;
+using Colosseum::k_row_rise;
+using Colosseum::row_front;
+using Colosseum::row_top;
 
 // A pair of arches measured from the outside face, in world metres. The
 // gallery over the gate turns through one more chord than the seats below it.

@@ -32,6 +32,13 @@ building_drawn_reach(Game::Units::SpawnType type,
     if (renderer_id.starts_with("troops/roman/marketplace_colosseum")) {
       return 21.0F;
     }
+    if (renderer_id.ends_with("/marketplace_trajan_column")) {
+      return 18.5F;
+    }
+    if (renderer_id.ends_with("/marketplace_pantheon") ||
+        renderer_id.ends_with("/marketplace_triumphal_arch")) {
+      return 14.5F;
+    }
     if (renderer_id.ends_with("/marketplace_byrsa_palace")) {
       return 14.0F;
     }

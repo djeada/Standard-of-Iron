@@ -292,8 +292,11 @@ TEST_F(BuildingBodyFootprintTest, CityLandmarkCullingCoversTheStyledMesh) {
     SpawnType type;
     const char* style;
   };
-  constexpr std::array<Landmark, 9> k_landmarks{{
+  constexpr std::array<Landmark, 12> k_landmarks{{
       {NationID::RomanRepublic, SpawnType::Marketplace, "curia_julia"},
+      {NationID::RomanRepublic, SpawnType::Marketplace, "pantheon"},
+      {NationID::RomanRepublic, SpawnType::Marketplace, "trajan_column"},
+      {NationID::RomanRepublic, SpawnType::Marketplace, "triumphal_arch"},
       {NationID::RomanRepublic, SpawnType::Marketplace, "colosseum"},
       {NationID::RomanRepublic, SpawnType::Marketplace, "colosseum_left"},
       {NationID::RomanRepublic, SpawnType::Marketplace, "colosseum_right"},

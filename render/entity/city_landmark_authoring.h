@@ -7,6 +7,9 @@
 
 namespace Render::GL {
 
+auto build_pantheon_desc(BuildingState state) -> BuildingArchetypeDesc;
+auto build_triumphal_arch_desc(BuildingState state) -> BuildingArchetypeDesc;
+auto build_trajan_column_desc(BuildingState state) -> BuildingArchetypeDesc;
 auto build_curia_julia_desc(BuildingState state) -> BuildingArchetypeDesc;
 auto build_byrsa_palace_desc(BuildingState state) -> BuildingArchetypeDesc;
 auto build_admiralty_desc(BuildingState state) -> BuildingArchetypeDesc;
@@ -20,13 +23,26 @@ struct CityLandmark {
   float selection_radius;
 };
 
-inline constexpr std::array<CityLandmark, 3> k_city_landmarks{{
+inline constexpr std::array<CityLandmark, 6> k_city_landmarks{{
     {"roman",
      "marketplace",
      "curia_julia",
      "roman_curia_julia_",
      &build_curia_julia_desc,
      5.2F},
+    {"roman", "marketplace", "pantheon", "roman_pantheon_", &build_pantheon_desc, 9.0F},
+    {"roman",
+     "marketplace",
+     "triumphal_arch",
+     "roman_triumphal_arch_",
+     &build_triumphal_arch_desc,
+     5.4F},
+    {"roman",
+     "marketplace",
+     "trajan_column",
+     "roman_trajan_column_",
+     &build_trajan_column_desc,
+     3.1F},
     {"carthage",
      "marketplace",
      "byrsa_palace",
@@ -40,6 +56,21 @@ inline constexpr std::array<CityLandmark, 3> k_city_landmarks{{
      &build_admiralty_desc,
      4.5F},
 }};
+
+// Tier coordinates in authored metres, shared by the stonework and spectators.
+namespace Colosseum {
+inline constexpr float k_front = 7.0F;
+inline constexpr float k_row_depth = 0.75F;
+inline constexpr float k_row_rise = 0.586F;
+
+constexpr auto row_front(int row) -> float {
+  return -k_front + k_row_depth * static_cast<float>(row);
+}
+
+constexpr auto row_top(int row) -> float {
+  return 1.50F + k_row_rise * static_cast<float>(row);
+}
+} // namespace Colosseum
 
 // Two pitches make the oval. At each end of a run the upper gallery continues
 // over one half of a working gate, leaving the passage clear at street level.

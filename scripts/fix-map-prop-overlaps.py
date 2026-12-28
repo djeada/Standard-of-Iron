@@ -220,9 +220,9 @@ PLAZA_FURNITURE = {
 """What may stand on a road marked ``"plaza": true``: square furniture, and
 the trees planted in the square."""
 
-PLAZA_STYLES = {"stalls", "fountain"}
-"""The marketplace styles that are square furniture too: a pitch of market
-stalls and a public fountain stand in the open of a square, on its paving."""
+PLAZA_STYLES = {"stalls", "fountain", "triumphal_arch", "trajan_column"}
+"""Stalls, fountains and free-standing monuments are built on square paving.
+They still have to keep clear of the streets that feed the square."""
 
 SPAWN_BODY_RADIUS = 0.5
 """The default ``navigation_clearance`` in game/core/component.h.
