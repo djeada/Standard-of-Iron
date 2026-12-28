@@ -1857,10 +1857,10 @@ void main() {
   const auto close = probe(k_shaft_v, 0.0125F, 0.001F);
   EXPECT_EQ(close[2], 1.0F);
   EXPECT_GT(std::abs(close[1]), 0.10F);
-  const auto far = probe(k_shaft_v, 0.0125F, 0.05F);
-  EXPECT_NEAR(far[1], 0.0F, 0.0001F);
-  EXPECT_NEAR(far[0], probe(k_shaft_v, 0.025F, 0.05F)[0], 0.0001F);
-  EXPECT_LT(far[3], 0.02F);
+  const auto distant = probe(k_shaft_v, 0.0125F, 0.05F);
+  EXPECT_NEAR(distant[1], 0.0F, 0.0001F);
+  EXPECT_NEAR(distant[0], probe(k_shaft_v, 0.025F, 0.05F)[0], 0.0001F);
+  EXPECT_LT(distant[3], 0.02F);
   const auto moulding = probe(k_moulding_v, 0.0125F, 0.001F);
   EXPECT_EQ(moulding[2], 1.0F);
   EXPECT_NEAR(moulding[1], 0.0F, 0.0001F);
