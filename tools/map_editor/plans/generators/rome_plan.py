@@ -1449,7 +1449,7 @@ p.move("ostia_capitolium", -60.22, 245.24)
 # the north, the Vicus Tuscus and the Vicus Jugarius on the south.
 FORUM_AXIS = (math.cos(math.radians(FR)), math.sin(math.radians(FR)))
 FORUM_LOTS = 15
-FORUM_OPEN = {"n": {0, 1, 2, 9, 10}, "s": {0, 1, 2, 5, 6}}
+FORUM_OPEN = {"n": {0, 1, 2, 3, 9, 10}, "s": {0, 1, 2, 5, 6}}
 
 
 def forum_frame(j):
@@ -1534,22 +1534,35 @@ for side, sgn in (("n", -1), ("s", 1)):
                 1.15,
                 round(turned_to(sgn * FORUM_AXIS[1], -sgn * FORUM_AXIS[0]), 3),
             )
-# The Curia Julia replaces the first three lots. Flank its steps with
-# statues instead of leaving one in the doorway.
-p.structure(
-    "curia_julia", "marketplace", *fw(-33, -13.5), 360 - FR, style="curia_julia"
-)
-for u in (-38.5, -27.5):
+# The Curia Julia takes the first four lots. Level both stairs and leave
+# a passage between the houses on the street behind the Senate.
+cx, cz = fw(-30.8, -15.5)
+p.add("terrain", type="flat", x=cx, z=cz, width=38, depth=38, height=0.2, taper=0.2)
+p.structure("curia_julia", "marketplace", cx, cz, 360 - FR, style="curia_julia")
+for k, u in enumerate((-37, -24.5, -19.8)):
+    x, z = fw(u, -30.5)
+    p.amend(lambda e, k=k: e.get("id") == f"rest04_l0_{k}", x=x, z=z, rotation=180 - FR)
+for u in (-37.8, -23.8):
     p.prop(
-        "statue", *fw(u, -9.6), 1.15, round(turned_to(-FORUM_AXIS[1], FORUM_AXIS[0]), 3)
+        "statue", *fw(u, -3.7), 1.15, round(turned_to(-FORUM_AXIS[1], FORUM_AXIS[0]), 3)
     )
-x, z = fw(-33, -7.5)
+for k, u, v in (
+    (5, -25, -2.5),
+    (10, -36, -3),
+    (13, -34.8, -1.7),
+    (25, -35.5, -4),
+    (30, -26.9, -2.2),
+    (33, -39.8, -2.8),
+    (53, -20.3, -4.5),
+):
+    x, z = fw(u, v)
+    p.amend(lambda e, k=k: e.get("id") == f"forum_crowd_{k}", x=x, z=z)
 p.ambience_zone(
     "ambient.city_square_crowd",
     zone_id="curia_julia",
-    x=x,
-    z=z,
-    radius=9,
+    x=cx,
+    z=cz,
+    radius=13,
     fade=4,
     night_bed="ambient.camp_fire_night",
 )

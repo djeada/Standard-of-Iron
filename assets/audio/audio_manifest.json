@@ -3091,11 +3091,11 @@
       "cooldown_ms": 240,
       "load_policy": "startup",
       "tags": {
-        "source": "field"
+        "source": "generated"
       },
       "provenance": {
-        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC WOOD, 'CU_Floorboard, Creak'",
-        "licence": "CC0 1.0"
+        "origin": "Leather and cord stretching, generated with OpenAI Sound for this project, layered and filtered for a 450 ms draw",
+        "licence": "MIT (project licence)"
       }
     },
     {
@@ -3106,11 +3106,11 @@
       "cooldown_ms": 200,
       "load_policy": "startup",
       "tags": {
-        "source": "field"
+        "source": "generated"
       },
       "provenance": {
-        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC METAL, 'CU_Bolt, Drop'; TDC WOOD, 'CU_Floorboard, Creak'",
-        "licence": "CC0 1.0"
+        "origin": "Soft leather contact, generated with OpenAI Sound for this project, pitched down and trimmed to 102 ms",
+        "licence": "MIT (project licence)"
       }
     },
     {

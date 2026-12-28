@@ -339,10 +339,28 @@ auto CommanderMotor::is_walkable_at(const Engine::Core::Entity& commander,
 auto CommanderMotor::way_is_clear(const Engine::Core::Entity& commander,
                                   const QVector3D& from,
                                   const QVector3D& to) const -> bool {
-  auto const profile = Game::Systems::motor_profile_for(commander);
-  float const feet = profile.feet.value_or(from.y());
-  return step_is_free(
-      profile, m_world, {from.x(), feet, from.z()}, {to.x(), feet, to.z()});
+  // The horse looks several metres ahead. Read each tread from the last
+  // foothold, or a clear stair looks like a wall and it turns aside.
+  constexpr float k_stride = 0.6F;
+  auto profile = Game::Systems::motor_profile_for(commander);
+  QVector3D const way(to.x() - from.x(), 0.0F, to.z() - from.z());
+  int const steps = std::max(1, static_cast<int>(std::ceil(way.length() / k_stride)));
+  QVector3D at(from.x(), profile.feet.value_or(from.y()), from.z());
+  for (int step = 1; step <= steps; ++step) {
+    auto next = from + way * (static_cast<float>(step) / steps);
+    next.setY(at.y());
+    if (!step_is_free(profile, m_world, at, next)) {
+      return false;
+    }
+    if (profile.feet && step < steps) {
+      auto const hit =
+          Game::Systems::LedGround::contact(next.x(), next.z(), profile.radius, at.y());
+      profile.feet = hit.support;
+      next.setY(hit.support);
+    }
+    at = next;
+  }
+  return true;
 }
 
 auto CommanderMotor::finds_room(const Engine::Core::Entity& commander,

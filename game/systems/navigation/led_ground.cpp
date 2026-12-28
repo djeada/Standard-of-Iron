@@ -351,8 +351,11 @@ auto footing(const QVector3D& at, const QVector3D& way, float feet) -> Footing {
     if (met.depth > 0.0F) {
       break;
     }
+    // The leading foot is already on a tread a foothold ahead of his
+    // centre. Allow the rise to finish there, before the body reaches it.
+    float const remaining = std::max(0.0F, ahead - k_foothold);
     float const lifted =
-        met.support - surface_height(spot.x(), spot.z()) - (ahead * k_lift);
+        met.support - surface_height(spot.x(), spot.z()) - (remaining * k_lift);
     if (lifted > rise) {
       rise = lifted;
       grade = std::max(grade, k_lift);

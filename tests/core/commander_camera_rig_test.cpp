@@ -30,6 +30,7 @@
 #include "game/systems/navigation/led_ground.h"
 #include "game/systems/rpg_combat_system/rpg_targeting.h"
 #include "game/units/building_body.h"
+#include "game/units/landmark_walk.h"
 #include "game/visuals/town_layout.h"
 #include "scene/camera.h"
 #include "tests/support/houses.h"
@@ -1389,11 +1390,14 @@ TEST_F(CommanderCameraCollisionTest, TheSenateAisleHasRoomForTheLens) {
   float const ground = terrain.resolve_surface_world_y(0.0F, 0.0F, 0.0F, 0.0F);
   QVector3D const pivot(0.0F, ground + 1.9F, 0.0F);
   auto const hall = camera_ceiling_over(field, pivot);
-  auto const lintel = camera_ceiling_over(field, pivot + QVector3D(0, 0, 2.65F));
+  namespace Senate = Game::Units::LandmarkWalk::Senate;
+  auto const lintel = camera_ceiling_over(
+      field, pivot + QVector3D(0, 0, Senate::k_front - Senate::k_thickness * 0.5F));
   ASSERT_TRUE(hall);
   ASSERT_TRUE(lintel);
   EXPECT_LT(*lintel, *hall);
-  EXPECT_FALSE(camera_ceiling_over(field, pivot + QVector3D(0, 0, 4.5F)));
+  EXPECT_FALSE(
+      camera_ceiling_over(field, pivot + QVector3D(0, 0, Senate::k_landing + 0.5F)));
   EXPECT_FLOAT_EQ(camera_boom_clear_fraction(field, pivot, pivot + QVector3D(0, 0, 4)),
                   1.0F);
   EXPECT_LT(camera_boom_clear_fraction(field, pivot, pivot + QVector3D(5, 0, 0)), 1.0F);

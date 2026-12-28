@@ -66,31 +66,41 @@ auto visitor(const QVector3D& spot,
 }
 
 // A discussion at the end of the benches leaves the whole central aisle free.
-const std::array<QVector3D, 4> k_curia_places{
-    place(-2.31F, Walk::Senate::k_floor, 2.08F),
-    place(-1.36F, Walk::Senate::k_floor, 2.08F),
-    place(1.93F, Walk::Senate::k_floor, 2.08F),
-    place(-2.10F, Walk::Senate::k_floor, 3.46F)};
-const std::array<AmbientPerson, 4> k_assembly{
+const std::array<QVector3D, 7> k_curia_places{
+    place(-5.65F, Walk::Senate::k_floor, 3.10F),
+    place(-4.30F, Walk::Senate::k_floor, 3.10F),
+    place(4.35F, Walk::Senate::k_floor, 3.10F),
+    place(-5.10F, Walk::Senate::k_floor, 5.46F),
+    place(5.10F, Walk::Senate::k_floor, 5.46F),
+    place(4.65F, Walk::Senate::k_floor, -5.42F),
+    place(-4.65F, Walk::Senate::k_floor, -5.42F)};
+const std::array<AmbientPerson, 7> k_assembly{
     visitor(k_curia_places[0], k_curia_places[1], AmbientRole::Haggle),
     visitor(k_curia_places[1], k_curia_places[0]),
     visitor(k_curia_places[2], place(0.F, 0.F, -2.95F)),
-    visitor(k_curia_places[3], place(0.F, 0.F, 10.F))};
+    visitor(k_curia_places[3], place(0.F, 0.F, 12.F)),
+    visitor(k_curia_places[4], place(0.F, 0.F, 12.F)),
+    visitor(k_curia_places[5], k_curia_places[2], AmbientRole::Weave),
+    visitor(k_curia_places[6], k_curia_places[0])};
 
 // The attendant follows the outer aisle and pauses to speak by the dais.
 const std::array<QVector3D, 2> k_palace_round{
-    place(-3.52F, Walk::Palace::k_floor, 1.55F),
-    place(-3.52F, Walk::Palace::k_floor, -4.43F)};
-const QVector3D k_auditor = place(-2.18F, Walk::Palace::k_floor, -4.43F);
-const QVector3D k_petitioner = place(1.85F, Walk::Palace::k_floor, -2.28F);
-const std::array<AmbientPerson, 3> k_court{
+    place(-6.60F, Walk::Palace::k_floor, 1.55F),
+    place(-6.60F, Walk::Palace::k_floor, -5.95F)};
+const QVector3D k_auditor = place(-5.35F, Walk::Palace::k_floor, -5.95F);
+const QVector3D k_petitioner = place(2.90F, Walk::Palace::k_floor, -4.10F);
+const QVector3D k_usher = place(6.20F, Walk::Palace::k_floor, 1.F);
+const QVector3D k_envoy = place(6.55F, Walk::Palace::k_floor, -0.30F);
+const std::array<AmbientPerson, 5> k_court{
     AmbientPerson{.role = AmbientRole::Stroll,
                   .route = k_palace_round,
                   .facing = k_auditor,
                   .linger = AmbientRole::Haggle,
                   .on_structure = true},
     visitor(k_auditor, k_palace_round.back()),
-    visitor(k_petitioner, place(0.F, 0.F, -4.70F))};
+    visitor(k_petitioner, place(0.F, 0.F, -8.20F)),
+    visitor(k_usher, k_envoy, AmbientRole::Haggle),
+    visitor(k_envoy, k_usher)};
 
 // The priest and a visitor approach different shrines around the rotunda.
 namespace Pantheon = Walk::Pantheon;

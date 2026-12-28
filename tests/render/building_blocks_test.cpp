@@ -7,14 +7,17 @@
 #include <gtest/gtest.h>
 #include <limits>
 #include <map>
+#include <ranges>
 #include <tuple>
 #include <utility>
 #include <vector>
 
+#include "game/units/landmark_walk.h"
 #include "game/visuals/town_layout.h"
 #include "render/entity/building_archetype_catalog.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_blocks.h"
+#include "render/entity/city_landmark_authoring.h"
 #include "render/frame/render_archetype.h"
 #include "render/geom/mesh.h"
 #include "render/geom/primitives.h"
@@ -301,4 +304,48 @@ TEST(BuildingBlocks, NoTenementShowsWhereItsWallsWereCut) {
                std::abs(part.point_a.z() + part.point_b.z() - Lot::k_front) < 0.02F;
       });
   EXPECT_EQ(whole, 1);
+}
+
+TEST(BuildingBlocks, SenateAndPalacePavingMeetsTheWalkingSurface) {
+  namespace Walk = Game::Units::LandmarkWalk;
+  for (const auto hall : {Walk::Hall::Senate, Walk::Hall::Palace}) {
+    const bool senate = hall == Walk::Hall::Senate;
+    const auto build = senate ? build_curia_julia_desc : build_byrsa_palace_desc;
+    const auto desc = build(BuildingState::Normal);
+    SCOPED_TRACE(desc.name());
+    auto floor = stand(desc);
+    // Look down in world metres. Discard the roof and lintels above the
+    // rider, leaving the actual treads, thresholds and inlaid pieces.
+    for (auto& face : floor) {
+      for (auto& p : face) {
+        p = {p.x() * Walk::k_scale.horizontal,
+             p.z() * Walk::k_scale.horizontal,
+             p.y() * Walk::k_scale.vertical};
+      }
+    }
+    std::erase_if(floor, [](const Triangle& face) {
+      return std::ranges::all_of(face, [](const auto& p) { return p.z() > 4.F; });
+    });
+    const auto check = [&](float x, float z) {
+      const auto opening = Walk::passage_at(hall, x, z);
+      ASSERT_GT(opening.ceiling - opening.floor, 3.5F);
+      EXPECT_NEAR(front_at(floor, x, z), opening.floor, 0.025F) << x << ", " << z;
+    };
+    const float end = senate ? Walk::Senate::k_edge : Walk::Palace::k_front;
+    const float landing = senate ? Walk::Senate::k_landing : Walk::Palace::k_landing;
+    const int steps = senate ? Walk::Senate::k_steps : Walk::Palace::k_steps;
+    for (int i = 0; i < steps; ++i) {
+      const float z = end - (i + 0.5F) * (end - landing) / steps;
+      check(0.F, z);
+      if (senate) {
+        check(0.F, -z);
+      }
+    }
+    const float rear = senate ? -landing : Walk::Palace::k_dais_front;
+    for (float z = rear + 0.12F; z < landing; z += 0.43F) {
+      for (const float x : {-1.85F, 0.23F, 1.38F}) {
+        check(x, z);
+      }
+    }
+  }
 }

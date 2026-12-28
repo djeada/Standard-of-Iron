@@ -193,7 +193,7 @@ TEST_F(CitySoundscapeTest, RomeWalkCrossfadesDistinctDistrictZonesSmoothly) {
   EXPECT_EQ(scape.district_at(-20.65F, 21.06F), QStringLiteral("arch_of_titus"));
   EXPECT_EQ(scape.district_at(54.0F, -84.0F), QStringLiteral("macellum"));
   EXPECT_EQ(scape.district_at(112.0F, 46.0F), QStringLiteral("thermae_traiani"));
-  EXPECT_EQ(scape.district_at(-73.59F, -22.26F), QStringLiteral("curia_julia"));
+  EXPECT_EQ(scape.district_at(-67.39F, -27.77F), QStringLiteral("curia_julia"));
   EXPECT_EQ(scape.district_at(46.0F, 30.0F), QStringLiteral("colosseum_bowl"));
   EXPECT_EQ(scape.district_at(14.0F, 30.0F), QStringLiteral("colosseum_west_tunnel"));
   // The garden centre lies inside the Circus sound bed as well.
@@ -264,7 +264,7 @@ TEST_F(CitySoundscapeTest, CarthageWalkCrossfadesHarbourAgoraBazaarAndByrsa) {
   EXPECT_EQ(scape.district_at(-70.0F, 30.0F), QStringLiteral("byrsa_precinct"));
   EXPECT_EQ(scape.district_at(106.0F, 236.0F), QStringLiteral("cothon_shipyards"));
   EXPECT_EQ(scape.district_at(-239.0F, 112.0F), QStringLiteral("tunis_caravan"));
-  EXPECT_EQ(scape.district_at(-75.5F, 21.0F), QStringLiteral("byrsa_palace"));
+  EXPECT_EQ(scape.district_at(-70.0F, 18.0F), QStringLiteral("byrsa_palace"));
   EXPECT_EQ(scape.district_at(105.01F, 202.0F), QStringLiteral("admiralty"));
   EXPECT_EQ(scape.district_at(144.0F, 196.0F), QStringLiteral("cothon_harbour"));
 

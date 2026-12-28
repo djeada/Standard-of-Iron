@@ -12,11 +12,16 @@
 #include "game/core/commander_flight.h"
 #include "game/core/commander_ride.h"
 #include "game/core/component.h"
+#include "game/core/system_context.h"
 #include "game/core/world.h"
+#include "game/map/map_definition.h"
+#include "game/map/terrain_service.h"
 #include "game/session/session_context.h"
 #include "game/systems/building_collision_registry.h"
+#include "game/systems/building_roof.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
+#include "game/systems/navigation/terrain_alignment_system.h"
 #include "game/systems/saddle_horse_system.h"
 #include "game/units/saddle_horses.h"
 #include "game/util/planar_math.h"
@@ -89,11 +94,12 @@ protected:
     return troop(Game::Units::SpawnType::Elephant, owner, 2.0F, {x, 0.0F, z})->get_id();
   }
 
-  void frames(std::uint32_t buttons, int count = 1) {
+  void frames(std::uint32_t buttons, int count = 1, float yaw = 0.0F) {
     for (int i = 0; i < count; ++i) {
       Frame frame;
       frame.commander = hero->get_id();
       frame.buttons = buttons;
+      frame.view_yaw = yaw;
       ASSERT_TRUE(runtime.advance(world, frame.commander, 1, frame, k_dt));
       herd.update(&world, k_dt);
     }
@@ -147,6 +153,50 @@ protected:
     auto const horse = horse_at(house.center_x, z);
     pose->position = {house.center_x - 0.9F, 0.0F, z};
     get_on(horse);
+  }
+
+  void enter_hall(const char* style, Game::Systems::NationID nation, float rotation) {
+    BuildingComponent lot;
+    lot.original_nation_id = nation;
+    lot.visual_style = style;
+    buildings.register_building(900, "marketplace", 0.0F, 0.0F, 1, rotation, &lot);
+    NavGrid::get_pathfinder()->update_navigation_grid();
+    auto const& hall = *buildings.find_building(900);
+    auto const body = body_box_of(hall);
+    float const heading = rotation - 180.0F;
+    auto const start = body.world({.z = body.half_z + 2.0F});
+    auto const flank = body.world({.x = -0.9F, .z = body.half_z + 2.0F});
+    pose->position = {flank.x, 0.0F, flank.z};
+    get_on(horse_at(start.x, start.z, heading));
+    ASSERT_TRUE(mount());
+    bool rested = false;
+    for (int i = 0; i < 300; ++i) {
+      frames(Frame::Forward, 1, heading);
+      auto const horse = mount();
+      ASSERT_TRUE(horse);
+      ASSERT_FALSE(fighter->jump_active);
+      auto const& at = horse->stands;
+      auto const local = body.local({at.x(), at.z()});
+      ASSERT_NEAR(local.x, 0.0F, 0.1F) << "steered away from a clear stair";
+      if (local.z <= body.half_z) {
+        auto const step = building_passage_at(hall, at.x(), at.z());
+        EXPECT_GE(at.y(), step.floor - 0.001F) << "sank on the approach at " << local.z;
+        EXPECT_NEAR(feet(), at.y() + horse->lift(pose->scale.y), 0.001F);
+      }
+      if (!rested && local.z < body.half_z - 1.45F) {
+        frames(0, 60, heading);
+        ASSERT_TRUE(mount());
+        auto const stopped = mount()->stands;
+        auto const tread = building_passage_at(hall, stopped.x(), stopped.z());
+        EXPECT_NEAR(stopped.y(), tread.floor, 0.001F);
+        rested = true;
+      }
+      if (local.z <= 0.0F) {
+        frames(0, 60, heading);
+        return;
+      }
+    }
+    FAIL() << "could not ride into " << style;
   }
 
   auto noses_into(const std::vector<TurnedBox>& houses) const -> bool {
@@ -267,6 +317,48 @@ TEST_F(CommanderRidingTest, SpaceTakesTheHorseOverThingsAndNobodyRollsOutOfASadd
   frames(Frame::Forward | Frame::DodgePressed);
   EXPECT_FALSE(fighter->dodge_active);
   EXPECT_EQ(refused(), "commander.dodge");
+}
+
+TEST_F(CommanderRidingTest, TheHorseCarriesHimThroughBothSenateDoors) {
+  enter_hall("curia_julia", Game::Systems::NationID::RomanRepublic, 327.0F);
+  ASSERT_TRUE(mount());
+  EXPECT_NEAR(mount()->stands.y(), 0.74F, 0.01F);
+  frames(Frame::Forward, 210, 147.0F);
+  auto const body = body_box_of(*buildings.find_building(900));
+  EXPECT_LT(body.local({pose->position.x, pose->position.z}).z, -body.half_z);
+  EXPECT_NEAR(mount()->stands.y(), 0.0F, 0.01F);
+}
+
+TEST_F(CommanderRidingTest, DismountAndRemountOnThePalaceFloor) {
+  Game::Map::MapDefinition map;
+  map.grid.width = map.grid.height = 96;
+  map.grid.tile_size = 1.0F;
+  map.biome.ground_irregularity_enabled = false;
+  map.biome.height_noise_amplitude = 0.0F;
+  map.biome.procedural_boulders_enabled = false;
+  map.biome.procedural_iron_ore_enabled = false;
+  map.biome.procedural_trees_enabled = false;
+  session.terrain().initialize(map);
+  NavGrid::initialize(96, 96);
+  Game::Systems::TerrainAlignmentSystem alignment;
+  SystemContext context(world, k_dt);
+  enter_hall("byrsa_palace", Game::Systems::NationID::Carthage, 0.0F);
+  alignment.run(context);
+  ASSERT_TRUE(mount());
+  auto const horse = mount()->id;
+  EXPECT_NEAR(mount()->stands.y(), 1.13F, 0.01F);
+  press_ride();
+  frames(0, 120);
+  alignment.run(context);
+  ASSERT_EQ(on(), nullptr);
+  EXPECT_NEAR(feet(), 1.13F, 0.01F);
+  EXPECT_NEAR(world.try_get<TransformComponent>(horse)->position.y, 1.13F, 0.01F);
+  EXPECT_FLOAT_EQ(world.try_get<SaddleHorseComponent>(horse)->air_clearance, 0.0F);
+  get_on(horse);
+  ASSERT_TRUE(mount());
+  EXPECT_NEAR(feet(), 1.13F + mount()->lift(pose->scale.y), 0.01F);
+  Game::Commander::end_control(&world, hero->get_id());
+  EXPECT_NEAR(feet(), 1.13F, 0.01F);
 }
 
 TEST_F(CommanderRidingTest, StandingStillHeStepsDownBesideIt) {

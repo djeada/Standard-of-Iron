@@ -83,10 +83,13 @@ void run_on(Engine::Core::World& world, const Mount& horse, float& pace, float d
 }
 
 // One that loses its rider in the middle of a leap still has to come down.
-void come_down(Engine::Core::World& world, Engine::Core::EntityID horse, float dt) {
+void come_down(Engine::Core::World& world, const Mount& horse, float dt) {
   constexpr float k_falls = 4.5F;
-  auto& body = world.try_get<Engine::Core::TransformComponent>(horse)->position;
-  body.y = std::max(LedGround::surface_height(body.x, body.z), body.y - (k_falls * dt));
+  auto& body = world.try_get<Engine::Core::TransformComponent>(horse.id)->position;
+  auto const floor = LedGround::contact(body.x, body.z, horse.half_width(), body.y);
+  body.y = std::max(floor.support, body.y - (k_falls * dt));
+  world.try_get<Engine::Core::SaddleHorseComponent>(horse.id)->air_clearance =
+      body.y - floor.support;
 }
 
 } // namespace
@@ -106,7 +109,7 @@ void SaddleHorseSystem::update(Engine::Core::World* world, float delta_time) {
     if (pace > 0.0F) {
       run_on(*world, *horse, pace, delta_time);
     }
-    come_down(*world, id, delta_time);
+    come_down(*world, *horse, delta_time);
   }
 }
 

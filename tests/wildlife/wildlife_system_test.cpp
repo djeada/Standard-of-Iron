@@ -17,6 +17,7 @@
 #include "game/map/map_definition.h"
 #include "game/map/map_loader.h"
 #include "game/map/terrain_service.h"
+#include "game/map/visibility_service.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/combat_system/attack_processor.h"
 #include "game/systems/combat_system/combat_action_processor.h"
@@ -28,6 +29,7 @@
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/walkability.h"
 #include "game/systems/owner_registry.h"
+#include "game/units/factory.h"
 #include "game/wildlife/bird_flock.h"
 #include "game/wildlife/wildlife_config.h"
 #include "game/wildlife/wildlife_placement.h"
@@ -408,6 +410,54 @@ TEST_F(WildlifeSystemTest, WolvesHuntIsolatedPeople) {
   EXPECT_TRUE(wolf->is_hostile());
   EXPECT_GT(system.stats().bites, 0U);
   EXPECT_LT(victim_unit->health, victim_unit->max_health);
+}
+
+TEST_F(WildlifeSystemTest, CarthageCommanderCanSeeMonkeysFromTheQuay) {
+  Game::Map::MapDefinition map;
+  QString error;
+  ASSERT_TRUE(Game::Map::MapLoader::load_from_json_file(
+      QStringLiteral("assets/maps/map_carthage.json"), map, &error))
+      << error.toStdString();
+  // Use the spawner's flat ground fallback. The fixture's small grid would clamp
+  // the real spawn coordinates, and building all of Carthage is costly here.
+  Game::Map::TerrainService::instance().clear();
+
+  // The campaign centers the view on the commander at the quay.
+  const auto start =
+      std::find_if(map.spawns.begin(), map.spawns.end(), [](const auto& spawn) {
+        return spawn.id == QStringLiteral("p1_commander");
+      });
+  ASSERT_NE(start, map.spawns.end());
+  World world;
+  Game::Units::UnitFactoryRegistry factory;
+  Game::Units::register_built_in_units(factory);
+  Game::Units::SpawnParams params;
+  params.position = QVector3D(start->x, 0.0F, start->z);
+  params.player_id = start->player_id;
+  params.spawn_type = start->type;
+  params.nation_id = Game::Systems::NationID::Carthage;
+  ASSERT_NE(factory.create(start->type, world, params), nullptr);
+
+  WildlifeSystem system;
+  system.configure(map);
+  system.update(&world, 0.1F);
+  Game::Map::VisibilityService visibility;
+  visibility.initialize(map.grid.width, map.grid.height, map.grid.tile_size);
+  visibility.compute_immediate(world, start->player_id);
+
+  int visible = 0;
+  for (auto* monkey : collect_species(world, Species::Monkey)) {
+    const auto* renderable = monkey->get_component<Engine::Core::RenderableComponent>();
+    ASSERT_NE(renderable, nullptr);
+    EXPECT_TRUE(renderable->visible);
+    EXPECT_EQ(renderable->renderer_id, "wildlife/monkey");
+    const auto& position =
+        monkey->get_component<Engine::Core::TransformComponent>()->position;
+    if (visibility.is_visible_world(position.x, position.z)) {
+      ++visible;
+    }
+  }
+  EXPECT_GE(visible, map.wildlife.monkeys.group_size_min);
 }
 
 TEST_F(WildlifeSystemTest, MonkeysForageScamperAndRestWhenLeftAlone) {

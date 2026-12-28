@@ -474,7 +474,8 @@ auto CommanderRuntime::settle_feet(const CommanderHandles& body,
                                    const QVector3D& from,
                                    float ground_before,
                                    float lift,
-                                   float dt) -> float {
+                                   float dt,
+                                   const QVector3D& foot_offset) -> float {
   if (body.commander_data == nullptr) {
     return 0.0F;
   }
@@ -485,8 +486,12 @@ auto CommanderRuntime::settle_feet(const CommanderHandles& body,
   // Street, stair, roof and wall walk are all measured in world height, so stepping
   // from one onto another is an ordinary step.
   QVector3D const step(at.x - from.x(), 0.0F, at.z - from.z());
-  auto const footing = LedGround::footing(
-      {at.x, at.y, at.z}, data.jump_active ? QVector3D() : step.normalized(), feet);
+  // A saddle can still be over the lower tread after the mount has
+  // stopped on the next one. Its feet decide where they both stand.
+  auto const footing =
+      LedGround::footing(QVector3D(at.x, at.y, at.z) + foot_offset,
+                         data.jump_active ? QVector3D() : step.normalized(),
+                         feet);
   float const impact = CommanderLocomotion::settle_feet(
       body,
       {.feet_before = feet,

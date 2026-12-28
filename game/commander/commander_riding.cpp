@@ -78,13 +78,15 @@ auto animal_in_reach(Engine::Core::World& world,
     return std::nullopt;
   }
   auto const& here = at->position;
+  float const feet =
+      feet_height(commander.get_component<Engine::Core::CommanderComponent>(), *at);
   std::optional<Mount> nearest;
   float reach = k_reach;
   auto const consider = [&](Engine::Core::EntityID animal) {
     auto const mount = Engine::Core::mount_at(world.registry(), animal);
     if (!mount || Engine::Core::rider_of(world.registry(), animal) != 0 ||
         world.has<Engine::Core::RaftRiderComponent>(animal) ||
-        std::abs(mount->stands.y() - here.y) > Ground::k_step_height) {
+        std::abs(mount->stands.y() - feet) > Ground::k_step_height) {
       return;
     }
     float const gap = Game::Systems::box_facing({mount->stands.x(), mount->stands.z()},
@@ -267,8 +269,12 @@ void set_down(Engine::Core::World& world, Engine::Core::Entity& commander) {
     at.z = place->z();
   }
   at.y = Ground::surface_height(at.x, at.z);
-  // Whoever died up there falls from there.
-  data.jump_height_offset = dead ? std::max(0.0F, feet - at.y) : 0.0F;
+  // Leave him on the floor beside the horse. Whoever died up there falls from there.
+  float const floor =
+      Ground::contact(
+          at.x, at.z, Ground::k_body_radius, mount ? mount->stands.y() : feet)
+          .support;
+  data.jump_height_offset = std::max(0.0F, (dead ? feet : floor) - at.y);
 }
 
 } // namespace Riding
@@ -652,7 +658,8 @@ void CommanderRuntime::ride_on(Engine::Core::World& world,
   // However it slides along what it meets, it runs the way it faces.
   float const pace = QVector3D::dotProduct(velocity, ahead);
   velocity = ahead * pace;
-  (void)settle_feet(body, from, ground, lift, dt);
+  auto const foot_offset = ahead * (mount.build().saddle_behind * mount.scale);
+  (void)settle_feet(body, from, ground, lift, dt, foot_offset);
   auto const now = Riding::carry(world,
                                  mount,
                                  position_of(body.transform),

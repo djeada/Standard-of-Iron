@@ -32,9 +32,9 @@ TEST_F(BuildingCollisionRegistryTest, CityLandmarksFollowTheirOwnPlans) {
   building.visual_style = "curia_julia";
   auto const senate =
       BuildingCollisionRegistry::describe_building("marketplace", 0, 0, 90, &building);
-  EXPECT_NEAR(senate.width, 10.0F, 0.001F);
-  EXPECT_NEAR(senate.depth, 7.8F, 0.001F);
-  EXPECT_FLOAT_EQ(senate.body_half_z, 5.F);
+  EXPECT_NEAR(senate.width, 20.0F, 0.001F);
+  EXPECT_NEAR(senate.depth, 18.0F, 0.001F);
+  EXPECT_FLOAT_EQ(senate.body_half_z, 10.F);
   EXPECT_TRUE(senate.roof.ridge_along_z);
 
   building.visual_style = "colosseum_turn_left";
@@ -49,7 +49,8 @@ TEST_F(BuildingCollisionRegistryTest, CityLandmarksFollowTheirOwnPlans) {
   building.visual_style = "byrsa_palace";
   auto const palace =
       BuildingCollisionRegistry::describe_building("marketplace", 0, 0, 0, &building);
-  EXPECT_FLOAT_EQ(palace.body_width, 15.8F);
+  EXPECT_FLOAT_EQ(palace.body_width, 28.F);
+  EXPECT_FLOAT_EQ(palace.body_depth, 20.F);
   EXPECT_FLOAT_EQ(palace.width, palace.body_width);
   EXPECT_GT(palace.roof.crowns.front().top, palace.roof.eave);
 

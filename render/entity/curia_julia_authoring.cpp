@@ -19,161 +19,157 @@ constexpr QVector3D k_patina{0.19F, 0.29F, 0.24F};
 constexpr float k_inner_rear = k_rear + Plan::k_thickness;
 constexpr float k_inner_front = k_front - Plan::k_thickness;
 constexpr float k_middle = (k_rear + k_front) * 0.5F;
-constexpr float k_outer_half = 3.09F;
+constexpr float k_outer_half = Plan::k_hall_half + Plan::k_thickness;
+constexpr float k_frieze = 7.50F;
+constexpr float k_wall_top = 12.20F;
 
-// The marble, porphyry and green stone are flush with the landings. Each
-// square is cut into a central slab, a diamond and four corner stones.
+// Four squares of opus sectile. All the pieces end at the same height as
+// the marble slabs around them, including the green and porphyry inlays.
 void add_pavement(LotParts& parts) {
   auto& desc = parts.desc();
   const BuildingPartLabel label(desc, "opus sectile");
   constexpr ExtrusionRun course{.axis = 1, .from = 0.58F, .to = k_floor};
   for (const float side : {-1.0F, 1.0F}) {
-    desc.add_box(
-        {side * 0.825F, 0.65F, -0.60F}, {0.075F, 0.07F, 3.0F}, Stone::k_limestone_dark);
+    desc.add_box({side * 1.35F, 0.65F, k_middle},
+                 {0.15F, 0.07F, 4.80F},
+                 Stone::k_limestone_dark);
   }
   for (int tile = 0; tile < 4; ++tile) {
-    const float z = -2.85F + 1.50F * static_cast<float>(tile);
+    const float z = k_middle - 3.60F + 2.40F * static_cast<float>(tile);
     const auto& stone = tile % 2 == 0 ? Stone::k_terracotta_dark : k_patina;
-    desc.add_box({0, 0.65F, z}, {0.375F, 0.07F, 0.375F}, Stone::k_marble);
-    for (const float x : {-0.75F, 0.75F}) {
-      for (const float dz : {-0.75F, 0.75F}) {
+    desc.add_box({0, 0.65F, z}, {0.60F, 0.07F, 0.60F}, Stone::k_marble);
+    for (const float x : {-1.20F, 1.20F}) {
+      for (const float dz : {-1.20F, 1.20F}) {
         desc.add_extrusion(
             {{x, z}, {0, z + dz}, {x, z + dz}}, course, Stone::k_marble_shade);
       }
       desc.add_extrusion(
-          {{x, z}, {x * 0.5F, z - 0.375F}, {x * 0.5F, z + 0.375F}}, course, stone);
+          {{x, z}, {x * 0.5F, z - 0.60F}, {x * 0.5F, z + 0.60F}}, course, stone);
       desc.add_extrusion(
-          {{0, z + x}, {-0.375F, z + x * 0.5F}, {0.375F, z + x * 0.5F}}, course, stone);
+          {{0, z + x}, {-0.60F, z + x * 0.5F}, {0.60F, z + x * 0.5F}}, course, stone);
     }
   }
 }
 
 void add_podium(LotParts& parts) {
   const BuildingPartLabel label(parts.desc(), "senate steps");
-  // The stair at the back is cut into the podium, under the second lintel.
-  constexpr float edge = Plan::k_door_half;
-  const auto course =
-      [&](float half, float bottom, float top, float rear, const QVector3D& stone) {
-        parts.box(-half, -edge, bottom, top, rear, Plan::k_landing, stone);
-        parts.box(edge, half, bottom, top, rear, Plan::k_landing, stone);
-      };
-  course(3.89F, 0.0F, 0.24F, -4.97F, Stone::k_limestone_shade);
-  course(3.75F, 0.24F, 0.58F, -4.83F, Stone::k_limestone);
-  course(3.81F, 0.58F, k_floor, -4.91F, Stone::k_marble);
-  parts.box(
-      -edge, edge, 0, 0.58F, -Plan::k_landing, Plan::k_landing, Stone::k_limestone);
-  parts.box(-edge, edge, 0.58F, k_floor, -Plan::k_landing, -3.60F, Stone::k_marble);
-  parts.box(-edge, edge, 0.58F, k_floor, 2.40F, Plan::k_landing, Stone::k_marble);
+  constexpr float half = Plan::k_stair_half;
+  constexpr float end = Plan::k_landing;
+  parts.box(-half, half, 0, 0.58F, -end, end, Stone::k_limestone);
+  parts.box(-half, -1.50F, 0.58F, k_floor, -end, end, Stone::k_marble);
+  parts.box(1.50F, half, 0.58F, k_floor, -end, end, Stone::k_marble);
+  parts.box(-1.50F, 1.50F, 0.58F, k_floor, -end, k_middle - 4.80F, Stone::k_marble);
+  parts.box(-1.50F, 1.50F, 0.58F, k_floor, k_middle + 4.80F, end, Stone::k_marble);
   add_pavement(parts);
-  constexpr float tread = (Plan::k_edge - Plan::k_landing) / Plan::k_steps;
+  constexpr float tread = (Plan::k_edge - end) / Plan::k_steps;
   for (int step = 0; step < Plan::k_steps; ++step) {
     const float z = Plan::k_edge - tread * static_cast<float>(step);
     const float y = k_floor * static_cast<float>(step + 1) / Plan::k_steps;
-    parts.box(
-        -Plan::k_stair_half, Plan::k_stair_half, 0, y, z - tread, z, Stone::k_marble);
-    parts.box(
-        -Plan::k_door_half, Plan::k_door_half, 0, y, -z, tread - z, Stone::k_marble);
+    parts.box(-half, half, 0, y, z - tread, z, Stone::k_marble);
+    parts.box(-Plan::k_rear_stair_half,
+              Plan::k_rear_stair_half,
+              0,
+              y,
+              -z,
+              tread - z,
+              Stone::k_marble);
   }
 }
 
-// Both bronze leaves lie open against the outer wall.
+// The doors open flat against the exterior beside each passage.
 void add_portal(LotParts& parts, float face, float outward) {
   auto& desc = parts.desc();
   const BuildingPartLabel label(desc, "bronze doors");
   constexpr float edge = Plan::k_door_half;
-  constexpr float width = k_outer_half - edge;
   constexpr float lintel = Plan::k_lintel;
-  const float wall = face - outward * Plan::k_thickness * 0.5F;
-  const float frame = face + outward * 0.07F;
-  desc.add_box({0, (lintel + 4.63F) * 0.5F, wall},
-               {edge, (4.63F - lintel) * 0.5F, Plan::k_thickness * 0.5F},
+  constexpr float thick = Plan::k_thickness * 0.5F;
+  const float wall = face - outward * thick;
+  const float frame = face + outward * 0.10F;
+  desc.add_box({0, (lintel + k_frieze) * 0.5F, wall},
+               {edge, (k_frieze - lintel) * 0.5F, thick},
                Stone::k_limestone);
   for (const float direction : {-1.0F, 1.0F}) {
-    const float z = wall + direction * (Plan::k_thickness * 0.5F + 0.07F);
-    desc.add_box({0, lintel + 0.11F, z}, {edge + 0.18F, 0.11F, 0.07F}, Stone::k_marble);
+    const float z = wall + direction * (thick + 0.10F);
+    desc.add_box({0, lintel + 0.17F, z}, {edge + 0.30F, 0.17F, 0.10F}, Stone::k_marble);
     desc.add_box(
-        {0, lintel + 0.29F, z}, {edge + 0.30F, 0.07F, 0.14F}, Stone::k_limestone);
+        {0, lintel + 0.45F, z}, {edge + 0.52F, 0.11F, 0.20F}, Stone::k_limestone);
     for (const float side : {-1.0F, 1.0F}) {
-      desc.add_box({side * (edge + 0.09F), (k_floor + lintel) * 0.5F, z},
-                   {0.09F, (lintel - k_floor) * 0.5F, 0.07F},
+      desc.add_box({side * (edge + 0.15F), (k_floor + lintel) * 0.5F, z},
+                   {0.15F, (lintel - k_floor) * 0.5F, 0.10F},
                    Stone::k_marble);
     }
     const BuildingPartMaterial bronze(desc, k_building_material_metal);
-    for (int i = -3; i <= 3; ++i) {
-      const float x = 0.29F * static_cast<float>(i);
-      parts.cylinder({x, lintel + 0.11F, z + direction * 0.07F},
-                     {x, lintel + 0.11F, z + direction * 0.10F},
-                     0.06F,
+    for (int i = -4; i <= 4; ++i) {
+      const float x = 0.52F * static_cast<float>(i);
+      parts.cylinder({x, lintel + 0.17F, z + direction * 0.10F},
+                     {x, lintel + 0.17F, z + direction * 0.15F},
+                     0.10F,
                      Stone::k_gold);
     }
   }
   for (const float side : {-1.0F, 1.0F}) {
-    desc.add_box({side * (edge + width * 0.5F), (k_floor + 4.63F) * 0.5F, wall},
-                 {width * 0.5F, (4.63F - k_floor) * 0.5F, Plan::k_thickness * 0.5F},
-                 Stone::k_limestone);
+    desc.add_box(
+        {side * (edge + k_outer_half) * 0.5F, (k_floor + k_frieze) * 0.5F, wall},
+        {(k_outer_half - edge) * 0.5F, (k_frieze - k_floor) * 0.5F, thick},
+        Stone::k_limestone);
     const BuildingPartMaterial bronze(desc, k_building_material_metal);
-    const float x = side * (edge + 0.64F);
-    desc.add_box({x, 2.08F, frame}, {0.44F, 1.33F, 0.07F}, Stone::k_bronze);
-    for (const float y : {1.23F, 2.08F, 2.93F}) {
-      desc.add_box({x, y, frame + outward * 0.09F}, {0.35F, 0.35F, 0.02F}, k_patina);
-      parts.cylinder({x, y, frame + outward * 0.11F},
-                     {x, y, frame + outward * 0.15F},
-                     0.077F,
+    const float x = side * (edge + 1.35F);
+    desc.add_box({x, 3.16F, frame}, {1.03F, 2.39F, 0.10F}, Stone::k_bronze);
+    for (const float y : {1.60F, 3.16F, 4.72F}) {
+      desc.add_box({x, y, frame + outward * 0.13F}, {0.87F, 0.69F, 0.03F}, k_patina);
+      parts.cylinder({x, y, frame + outward * 0.16F},
+                     {x, y, frame + outward * 0.24F},
+                     0.22F,
                      Stone::k_gold);
     }
   }
 }
 
-// The low Chalcidicum leaves the three windows of the tall chamber exposed.
+// A deep, eight-column porch with a continuous red frieze. The broad centre
+// bay lines up with both portals and the aisle between the benches.
 void add_porch(LotParts& parts, bool damaged) {
   auto& desc = parts.desc();
   const BuildingPartLabel label(desc, "chalcidicum");
-  for (const float x : {-Plan::k_column_x[1],
-                        -Plan::k_column_x[0],
-                        Plan::k_column_x[0],
-                        Plan::k_column_x[1]}) {
-    constexpr float z = Plan::k_column_z;
-    constexpr float half = Plan::k_column_half;
-    parts.box(x - half, x + half, k_floor, 0.90F, z - half, z + half, Stone::k_marble);
-    parts.post(x, z, 0.90F, 1.04F, 0.22F, Stone::k_marble_shade);
-    if (damaged && x > 2.0F) {
-      parts.post(x, z, 1.04F, 1.88F, 0.17F, Stone::k_marble);
-      parts.cylinder(
-          {1.60F, 0.90F, 3.20F}, {2.85F, 0.90F, 3.45F}, 0.18F, Stone::k_marble);
-      continue;
+  constexpr float z = Plan::k_column_z;
+  constexpr float half = Plan::k_column_half;
+  for (const float side : {-1.0F, 1.0F}) {
+    for (const float offset : Plan::k_column_x) {
+      const float x = side * offset;
+      desc.add_box({x, 0.86F, z}, {half, 0.14F, half}, Stone::k_marble);
+      parts.post(x, z, 1.0F, 1.22F, 0.41F, Stone::k_marble_shade);
+      if (damaged && x > 7.0F) {
+        parts.post(x, z, 1.22F, 2.40F, 0.32F, Stone::k_marble);
+        parts.cylinder(
+            {6.35F, 1.04F, 5.32F}, {8.20F, 1.04F, 5.84F}, 0.32F, Stone::k_marble);
+        continue;
+      }
+      desc.add_axial_mesh(
+          Column::shaft, {x, 1.0F, z}, {x, 6.30F, z}, 0.32F, Stone::k_marble);
+      desc.add_axial_mesh(
+          Column::echinus, {x, 5.91F, z}, {x, 6.30F, z}, half, Stone::k_limestone);
+      desc.add_box({x, 6.40F, z}, {half, 0.10F, half}, Stone::k_marble);
     }
-    // Let the shaft reach through the mouldings, which drop out at distance.
-    desc.add_axial_mesh(
-        Column::shaft, {x, 0.90F, z}, {x, 4.00F, z}, 0.17F, Stone::k_marble);
-    desc.add_axial_mesh(
-        Column::echinus, {x, 3.79F, z}, {x, 4.00F, z}, 0.24F, Stone::k_limestone);
-    parts.box(x - 0.25F,
-              x + 0.25F,
-              4.00F,
-              Plan::k_porch_ceiling,
-              z - 0.25F,
-              z + 0.25F,
-              Stone::k_marble);
   }
-  const float end = damaged ? 1.62F : 3.44F;
-  parts.box(-3.44F, end, Plan::k_porch_ceiling, 4.29F, k_front, 3.83F, Stone::k_marble);
-  parts.box(-3.38F, end - 0.06F, 4.29F, 4.49F, k_front, 3.78F, Stone::k_blue_accent);
-  parts.box(-3.53F, end + 0.09F, 4.49F, 4.63F, k_front, 3.89F, Stone::k_marble);
+  const float end = damaged ? 6.62F : 8.60F;
+  parts.box(-8.60F, end, Plan::k_porch_ceiling, 6.80F, k_front, 7.12F, Stone::k_marble);
+  parts.box(-8.50F, end - 0.10F, 6.80F, 7.22F, k_front, 7.02F, Stone::k_blue_accent);
+  parts.box(-8.75F, end + 0.15F, 7.22F, k_frieze, k_front, 7.20F, Stone::k_marble);
   const BuildingPartMaterial bronze(desc, k_building_material_metal);
-  for (int i = -5; i <= (damaged ? 2 : 5); ++i) {
-    const float x = 0.60F * static_cast<float>(i);
-    parts.cylinder({x, 4.39F, 3.78F}, {x, 4.39F, 3.81F}, 0.063F, Stone::k_gold);
+  for (int i = -9; i <= (damaged ? 7 : 9); ++i) {
+    const float x = 0.88F * static_cast<float>(i);
+    parts.cylinder({x, 7.01F, 7.02F}, {x, 7.01F, 7.09F}, 0.125F, Stone::k_gold);
   }
 }
 
-// Three high windows on each side let the daylight reach the benches. The
-// stone sill projects on both faces, with bronze bars set back in the opening.
+// Three tall, open windows above the porch and on each return. Stone piers
+// carry the roof between the grilles, admitting daylight above the benches.
 void add_clerestory(LotParts& parts, bool along_z, float wall, bool damaged) {
   auto& desc = parts.desc();
   const BuildingPartLabel label(desc, "clerestory");
   const float half = along_z ? (k_inner_front - k_inner_rear) * 0.5F : k_outer_half;
-  const float thick =
-      along_z ? (k_outer_half - Plan::k_hall_half) * 0.5F : Plan::k_thickness * 0.5F;
+  constexpr float thick = Plan::k_thickness * 0.5F;
+  const float pitch = half * 0.60F;
+  const float opening = pitch * 0.31F;
   const auto block = [&](float u,
                          float y,
                          float width,
@@ -186,29 +182,35 @@ void add_clerestory(LotParts& parts, bool along_z, float wall, bool damaged) {
       desc.add_box({u, y, wall}, {width, height, depth}, stone);
     }
   };
-  block(0, 4.725F, half, 0.095F, thick + 0.07F, Stone::k_marble);
-  block(0, 4.95F, half, 0.13F, thick, Stone::k_marble_shade);
-  block(0, 7.565F, half, 0.225F, thick, Stone::k_limestone);
+  block(0, 7.65F, half, 0.15F, thick + 0.12F, Stone::k_marble);
+  block(0, 8.0F, half, 0.20F, thick, Stone::k_marble_shade);
+  block(0, 11.85F, half, 0.35F, thick, Stone::k_limestone);
   for (const float side : {-1.0F, 1.0F}) {
-    block(side * 0.89F, 6.21F, 0.30F, 1.13F, thick, Stone::k_limestone);
-    block(side * (half + 2.37F) * 0.5F,
-          6.21F,
-          (half - 2.37F) * 0.5F,
-          1.13F,
+    block(side * pitch * 0.5F,
+          9.85F,
+          pitch * 0.5F - opening,
+          1.65F,
+          thick,
+          Stone::k_limestone);
+    block(side * (half + pitch + opening) * 0.5F,
+          9.85F,
+          (half - pitch - opening) * 0.5F,
+          1.65F,
           thick,
           Stone::k_limestone);
   }
-  for (const float u : {-1.78F, 0.0F, 1.78F}) {
-    block(u, 5.06F, 0.73F, 0.07F, thick + 0.10F, Stone::k_marble);
+  for (const float u : {-pitch, 0.0F, pitch}) {
+    block(u, 8.17F, opening + 0.19F, 0.10F, thick + 0.14F, Stone::k_marble);
+    block(u, 11.56F, opening + 0.22F, 0.12F, thick + 0.10F, Stone::k_marble);
     if (damaged && u > 0) {
       continue;
     }
     const BuildingPartMaterial metal(desc, k_building_material_metal);
-    for (const float offset : {-0.20F, 0.20F}) {
-      block(u + offset, 6.21F, 0.026F, 1.13F, 0.036F, k_patina);
+    for (const float offset : {-0.5F, 0.0F, 0.5F}) {
+      block(u + offset * opening, 9.85F, 0.045F, 1.65F, 0.055F, k_patina);
     }
-    for (const float y : {5.64F, 6.21F, 6.78F}) {
-      block(u, y, 0.59F, 0.026F, 0.025F, Stone::k_bronze);
+    for (const float y : {9.0F, 9.85F, 10.70F}) {
+      block(u, y, opening, 0.045F, 0.04F, Stone::k_bronze);
     }
   }
 }
@@ -222,70 +224,62 @@ void add_chamber(LotParts& parts, bool damaged) {
   add_clerestory(parts, false, k_rear + Plan::k_thickness * 0.5F, damaged);
   for (const float side : {-1.0F, 1.0F}) {
     const float wall = side * (k_outer_half + Plan::k_hall_half) * 0.5F;
-    desc.add_box({wall, (k_floor + 4.63F) * 0.5F, k_middle},
-                 {(k_outer_half - Plan::k_hall_half) * 0.5F,
-                  (4.63F - k_floor) * 0.5F,
+    desc.add_box({wall, (k_floor + k_frieze) * 0.5F, k_middle},
+                 {Plan::k_thickness * 0.5F,
+                  (k_frieze - k_floor) * 0.5F,
                   (k_inner_front - k_inner_rear) * 0.5F},
                  Stone::k_limestone);
     add_clerestory(parts, true, wall, damaged);
-    // Four great buttresses frame the quieter side elevations.
-    for (const float z : {-4.10F, 2.34F}) {
-      const float x = side * 3.28F;
-      desc.add_box({x, 0.92F, z}, {0.42F, 0.20F, 0.65F}, Stone::k_marble_shade);
-      desc.add_box({x, 4.30F, z}, {0.32F, 3.18F, 0.55F}, Stone::k_marble);
-      desc.add_box({x, 7.635F, z}, {0.41F, 0.155F, 0.63F}, Stone::k_limestone);
+    // The pilasters on both faces divide the bays of the side walls.
+    for (const float offset : {-4.59F, -1.53F, 1.53F, 4.59F}) {
+      const float z = k_middle + offset;
+      const float x = side * 8.16F;
+      desc.add_box({x, 1.02F, z}, {0.55F, 0.30F, 0.58F}, Stone::k_marble_shade);
+      desc.add_box({x, 6.52F, z}, {0.36F, 5.20F, 0.40F}, Stone::k_marble);
+      desc.add_box({x, 11.96F, z}, {0.54F, 0.24F, 0.55F}, Stone::k_limestone);
+      desc.add_box({side * 7.20F, 4.11F, z}, {0.10F, 3.39F, 0.16F}, Stone::k_marble);
     }
-    for (int slab = 0; slab < 4; ++slab) {
-      const float z = -2.83F + static_cast<float>(slab) * 1.30F;
+    for (const float offset : {-3.06F, 0.0F, 3.06F}) {
+      const float z = k_middle + offset;
       desc.add_box(
-          {side * 3.12F, 2.61F, z}, {0.03F, 1.53F, 0.63F}, Stone::k_marble_shade);
-    }
-    // Painted panels between the marble pilasters behind the senators.
-    for (const float z : {-2.65F, k_middle, 0.91F}) {
-      const float x = side * (Plan::k_hall_half - 0.03F);
-      desc.add_box({x, 2.98F, z}, {0.03F, 1.35F, 0.82F}, Stone::k_blue_accent);
-      desc.add_box({x - side * 0.04F, 2.98F, z},
-                   {0.02F, 1.18F, 0.66F},
-                   Stone::k_terracotta_dark);
+          {side * 7.86F, 4.11F, z}, {0.06F, 2.98F, 1.06F}, Stone::k_marble_shade);
+      desc.add_box(
+          {side * 7.25F, 4.65F, z}, {0.05F, 2.35F, 1.26F}, Stone::k_blue_accent);
+      desc.add_box(
+          {side * 7.17F, 4.65F, z}, {0.03F, 2.10F, 1.04F}, Stone::k_terracotta_dark);
       const BuildingPartMaterial bronze(desc, k_building_material_metal);
       parts.cylinder(
-          {x, 3.42F, z}, {x - side * 0.10F, 3.42F, z}, 0.36F, Stone::k_bronze);
-      parts.cylinder({x, 3.42F, z}, {x - side * 0.14F, 3.42F, z}, 0.15F, Stone::k_gold);
-    }
-    for (const float offset : {-2.67F, -0.89F, 0.89F, 2.67F}) {
-      const float x = side * (Plan::k_hall_half - 0.06F);
-      desc.add_box(
-          {x, 2.61F, k_middle + offset}, {0.06F, 1.89F, 0.09F}, Stone::k_marble);
-      desc.add_box(
-          {x, 4.55F, k_middle + offset}, {0.12F, 0.08F, 0.18F}, Stone::k_marble_shade);
+          {side * 7.14F, 5.12F, z}, {side * 7.03F, 5.12F, z}, 0.65F, Stone::k_bronze);
+      parts.cylinder(
+          {side * 7.03F, 5.12F, z}, {side * 6.90F, 5.12F, z}, 0.38F, Stone::k_gold);
     }
   }
 }
 
-// A pair of eagle standards behind the magistrates.
-void add_standards(LotParts& parts) {
+// Eagle standards on the Forum facade and behind the magistrates.
+void add_standards(LotParts& parts, float face, float offset) {
   auto& desc = parts.desc();
   const BuildingPartLabel label(desc, "senate standards");
-  constexpr float z = k_inner_rear + 0.07F;
+  const float z = face + 0.09F;
   for (const float side : {-1.0F, 1.0F}) {
-    const float x = side * (Plan::k_hall_half + Plan::k_aisle_half) * 0.5F;
+    const float x = side * offset;
     const BuildingPartMaterial cloth(desc, k_building_material_cloth);
-    desc.add_box({x, 3.10F, z}, {0.48F, 1.14F, 0.045F}, Stone::k_blue_accent);
+    desc.add_box({x, 4.25F, z}, {0.96F, 1.97F, 0.05F}, Stone::k_blue_accent);
     const BuildingPartMaterial bronze(desc, k_building_material_metal);
     parts.cylinder(
-        {x - 0.61F, 4.24F, z}, {x + 0.61F, 4.24F, z}, 0.056F, Stone::k_bronze);
-    desc.add_box({x, 2.10F, z + 0.05F}, {0.48F, 0.04F, 0.02F}, Stone::k_gold);
+        {x - 1.13F, 6.22F, z}, {x + 1.13F, 6.22F, z}, 0.09F, Stone::k_bronze);
+    desc.add_box({x, 2.52F, z + 0.07F}, {0.96F, 0.07F, 0.02F}, Stone::k_gold);
     for (const float wing : {-1.0F, 1.0F}) {
-      desc.add_rotated_box({x + wing * 0.20F, 3.22F, z + 0.07F},
-                           {0.21F, 0.08F, 0.02F},
+      desc.add_rotated_box({x + wing * 0.40F, 4.57F, z + 0.09F},
+                           {0.42F, 0.16F, 0.04F},
                            {0, 0, wing * 26.0F},
                            Stone::k_gold);
     }
-    desc.add_tapered_box({x, 3.08F, z + 0.08F},
-                         {0.12F, 0.24F, 0.03F},
+    desc.add_tapered_box({x, 4.29F, z + 0.12F},
+                         {0.24F, 0.48F, 0.07F},
                          {.bottom_x = 0.38F},
                          Stone::k_gold);
-    desc.add_box({x + 0.03F, 3.35F, z + 0.08F}, {0.085F, 0.055F, 0.03F}, Stone::k_gold);
+    desc.add_box({x + 0.06F, 4.83F, z + 0.12F}, {0.17F, 0.11F, 0.06F}, Stone::k_gold);
   }
 }
 
@@ -314,7 +308,7 @@ void add_benches(LotParts& parts, bool ruined) {
   auto& desc = parts.desc();
   const BuildingPartLabel label(desc, "senate benches");
   constexpr float width = Plan::k_hall_half - Plan::k_aisle_half;
-  constexpr float pitch = width / 3.0F;
+  constexpr float pitch = width / 5.0F;
   constexpr float start = Plan::k_bench_rear + 1.20F;
   constexpr float half = (Plan::k_bench_front - start) * 0.5F;
   constexpr float middle = start + half;
@@ -324,12 +318,14 @@ void add_benches(LotParts& parts, bool ruined) {
                  {width * 0.5F, 0.15F, 0.60F},
                  Stone::k_marble_shade);
     if (!ruined) {
-      add_curule_seat(parts, seat, start - 0.60F, k_floor + 0.30F);
+      for (const float offset : {-1.30F, 0.0F, 1.30F}) {
+        add_curule_seat(parts, seat + offset, start - 0.60F, k_floor + 0.30F);
+      }
     }
-    for (int row = 0; row < 3; ++row) {
+    for (int row = 0; row < 5; ++row) {
       const float level = static_cast<float>(row);
       const float x = side * (Plan::k_aisle_half + (level + 0.5F) * pitch);
-      const float rise = 0.13F + level * 0.22F;
+      const float rise = 0.18F + level * 0.29F;
       desc.add_box({x, k_floor + rise * 0.5F, middle},
                    {pitch * 0.5F, rise * 0.5F, half},
                    Stone::k_marble);
@@ -337,13 +333,13 @@ void add_benches(LotParts& parts, bool ruined) {
         continue;
       }
       const BuildingPartMaterial wood(desc, k_building_material_wood);
-      for (const float z : {-1.80F, -0.60F, 0.60F, 1.80F}) {
-        desc.add_box({x, k_floor + rise + 0.13F, middle + z},
-                     {0.13F, 0.13F, 0.05F},
+      for (const float z : {-2.55F, -0.85F, 0.85F, 2.55F}) {
+        desc.add_box({x, k_floor + rise + 0.18F, middle + z},
+                     {0.18F, 0.18F, 0.065F},
                      Stone::k_cedar_dark);
       }
-      desc.add_box({x, k_floor + rise + 0.30F, middle},
-                   {0.17F, 0.04F, half - 0.06F},
+      desc.add_box({x, k_floor + rise + 0.41F, middle},
+                   {0.23F, 0.05F, half - 0.06F},
                    Stone::k_cedar);
     }
   }
@@ -354,89 +350,103 @@ void add_coffers(LotParts& parts) {
   const BuildingPartLabel label(desc, "coffered ceiling");
   const BuildingPartMaterial wood(desc, k_building_material_wood);
   constexpr float half = (k_inner_front - k_inner_rear) * 0.5F;
-  constexpr float y = (Plan::k_ceiling + 7.79F) * 0.5F;
-  constexpr float depth = (7.79F - Plan::k_ceiling) * 0.5F;
-  for (const float x : {-1.80F, -0.60F, 0.60F, 1.80F}) {
-    desc.add_box({x, y, k_middle}, {0.07F, depth, half}, Stone::k_cedar_dark);
+  constexpr float y = (Plan::k_ceiling + k_wall_top) * 0.5F;
+  constexpr float depth = (k_wall_top - Plan::k_ceiling) * 0.5F;
+  for (const float x : {-6.0F, -3.60F, -1.20F, 1.20F, 3.60F, 6.0F}) {
+    desc.add_box({x, y, k_middle}, {0.13F, depth, half}, Stone::k_cedar_dark);
   }
   for (int i = -2; i <= 2; ++i) {
-    const float z = k_middle + static_cast<float>(i) * 1.12F;
-    desc.add_box({0, y, z}, {Plan::k_hall_half, depth - 0.01F, 0.07F}, Stone::k_cedar);
+    const float z = k_middle + static_cast<float>(i) * 2.0F;
+    desc.add_box({0, y, z}, {Plan::k_hall_half, depth - 0.01F, 0.13F}, Stone::k_cedar);
   }
 }
 
-// Octavian's denarius (RIC I 266) shows a winged Victory on the ridge,
-// spearmen at the corners and a relief between the two slopes.
+// A gilded Victory on the ridge, flanked by spearmen on the two corners.
 void add_roof_statues(LotParts& parts) {
   auto& desc = parts.desc();
   const BuildingPartLabel label(desc, "winged victory");
   const BuildingPartMaterial metal(desc, k_building_material_metal);
-  desc.add_box({0, 9.32F, 2.93F}, {0.23F, 0.16F, 0.23F}, Stone::k_bronze);
-  desc.add_tapered_box({0, 9.87F, 2.93F},
-                       {0.21F, 0.39F, 0.14F},
+  constexpr float z = k_front + 0.22F;
+  desc.add_box({0, 15.43F, z}, {0.48F, 0.30F, 0.40F}, Stone::k_bronze);
+  desc.add_tapered_box({0, 16.50F, z},
+                       {0.40F, 0.77F, 0.28F},
                        {.top_x = 0.50F, .top_z = 0.65F},
                        Stone::k_gold);
-  parts.post(0, 2.93F, 10.02F, 10.30F, 0.115F, Stone::k_gold);
-  parts.post(0, 2.95F, 10.30F, 10.48F, 0.085F, Stone::k_gold);
-  parts.cylinder({0, 10.19F, 3.00F}, {0.28F, 10.42F, 3.23F}, 0.045F, Stone::k_gold);
-  parts.cylinder({0, 10.19F, 3.00F}, {-0.21F, 9.97F, 3.20F}, 0.045F, Stone::k_gold);
+  parts.post(0, z, 16.82F, 17.31F, 0.22F, Stone::k_gold);
+  parts.post(0, z, 17.31F, 17.68F, 0.17F, Stone::k_gold);
+  parts.cylinder({0, 17.09F, z}, {0.56F, 17.55F, z + 0.55F}, 0.09F, Stone::k_gold);
+  parts.cylinder({0, 17.09F, z}, {-0.42F, 16.65F, z + 0.54F}, 0.09F, Stone::k_gold);
   for (const float side : {-1.0F, 1.0F}) {
-    desc.add_tapered_box({side * 0.31F, 10.28F, 2.86F},
-                         {0.15F, 0.42F, 0.05F},
-                         {.bottom_x = 0.36F},
+    desc.add_tapered_box({side * 0.74F, 17.27F, z - 0.16F},
+                         {0.30F, 1.06F, 0.10F},
+                         {.bottom_x = 0.26F},
                          Stone::k_gold,
                          BuildingStateMask::All,
                          {0, 0, -side * 46.0F});
-
-    const float x = side * 3.42F;
-    desc.add_box({x, 8.32F, 2.93F}, {0.23F, 0.14F, 0.21F}, Stone::k_bronze);
+    const float x = side * 8.04F;
+    desc.add_box({x, 13.20F, z}, {0.45F, 0.25F, 0.38F}, Stone::k_bronze);
     desc.add_tapered_box(
-        {x, 8.79F, 2.93F}, {0.15F, 0.33F, 0.12F}, {.top_x = 0.62F}, Stone::k_gold);
-    parts.post(x, 2.93F, 9.12F, 9.29F, 0.085F, Stone::k_gold);
-    parts.post(x + 0.18F * side, 2.93F, 8.46F, 9.53F, 0.027F, Stone::k_gold);
+        {x, 14.06F, z}, {0.30F, 0.61F, 0.25F}, {.top_x = 0.62F}, Stone::k_gold);
+    parts.post(x, z, 14.67F, 15.01F, 0.17F, Stone::k_gold);
+    parts.post(x + 0.40F * side, z, 13.45F, 15.54F, 0.05F, Stone::k_gold);
     parts.cylinder(
-        {x, 8.98F, 2.93F}, {x + 0.18F * side, 9.04F, 2.93F}, 0.043F, Stone::k_gold);
-
-    desc.add_tapered_box({side * 0.95F, 8.31F, 3.09F},
-                         {0.53F, 0.16F, 0.05F},
-                         {.top_x = 0.64F},
-                         Stone::k_bronze);
-    parts.post(side * 0.55F, 3.08F, 8.37F, 8.62F, 0.084F, Stone::k_bronze);
+        {x, 14.45F, z}, {x + 0.40F * side, 14.55F, z}, 0.085F, Stone::k_gold);
   }
-  desc.add_tapered_box(
-      {0, 8.41F, 3.08F}, {0.21F, 0.27F, 0.08F}, {.top_x = 0.62F}, Stone::k_bronze);
-  parts.post(0, 3.08F, 8.68F, 8.85F, 0.092F, Stone::k_bronze);
+  // A bronze shield and two branches of gilded laurel in the pediment.
+  parts.cylinder({0, 13.90F, 5.04F}, {0, 13.90F, 5.22F}, 0.83F, Stone::k_bronze);
+  parts.cylinder({0, 13.90F, 5.22F}, {0, 13.90F, 5.29F}, 0.65F, k_patina);
+  parts.cylinder({0, 13.90F, 5.29F}, {0, 13.90F, 5.40F}, 0.33F, Stone::k_gold);
+  for (const float side : {-1.0F, 1.0F}) {
+    parts.cylinder({side * 0.72F, 13.64F, 5.14F},
+                   {side * 5.50F, 13.05F, 5.14F},
+                   0.07F,
+                   Stone::k_bronze);
+    for (int i = 0; i < 7; ++i) {
+      const float t = static_cast<float>(i);
+      const float x = side * (1.22F + 0.63F * t);
+      const float y = 13.58F - t * 0.078F;
+      for (const float leaf : {-1.0F, 1.0F}) {
+        desc.add_tapered_box({x, y + leaf * (0.25F - 0.02F * t), 5.14F},
+                             {0.13F, 0.43F - 0.024F * t, 0.055F},
+                             {.bottom_x = 0.56F, .top_x = 0.0F},
+                             Stone::k_gold,
+                             BuildingStateMask::All,
+                             {0, 0, side * (leaf * 45.0F - 90.0F)});
+      }
+    }
+  }
 }
 
 void add_roof(LotParts& parts, bool damaged) {
   auto& desc = parts.desc();
   const BuildingPartLabel label(desc, "senate pediments");
-  parts.box(-3.73F, 3.73F, 7.79F, 7.93F, -4.84F, 3.04F, Stone::k_limestone_shade);
-  parts.box(-3.83F, 3.83F, 7.93F, 8.11F, -4.94F, 3.14F, Stone::k_marble);
-  desc.add_tapered_box(
-      {0, 8.63F, -0.90F}, {3.70F, 0.52F, 3.94F}, {.top_x = 0.0F}, Stone::k_limestone);
+  parts.box(-8.75F, 8.75F, k_wall_top, 12.45F, -7.0F, 4.80F, Stone::k_limestone_shade);
+  parts.box(-8.95F, 8.95F, 12.45F, 12.78F, -7.20F, 5.0F, Stone::k_marble);
+  desc.add_tapered_box({0, 13.98F, k_middle},
+                       {8.80F, 1.20F, 6.18F},
+                       {.top_x = 0.0F},
+                       Stone::k_limestone);
   for (const float side : {-1.0F, 1.0F}) {
-    const QVector3D pitch(0.0F, 0.0F, -side * 15.7F);
-    for (const float z : {-4.92F, 3.12F}) {
+    const QVector3D pitch(0.0F, 0.0F, -side * 15.1F);
+    const float x = side * Plan::k_roof_half * 0.5F;
+    for (const float z : {-7.40F, 5.20F}) {
       desc.add_rotated_box(
-          {side * 1.91F, 8.66F, z}, {1.99F, 0.12F, 0.056F}, pitch, Stone::k_marble);
+          {x, 14.0F, z}, {4.61F, 0.19F, 0.12F}, pitch, Stone::k_marble);
     }
     const BuildingPartMaterial tiles(desc, k_building_material_ceramic);
-    desc.add_rotated_box({side * 1.91F, 8.68F, -0.90F},
-                         {1.99F, 0.10F, 4.01F},
-                         pitch,
-                         Stone::k_terracotta);
-    for (int i = 0; i < 20; ++i) {
-      const float z = -4.70F + 0.40F * static_cast<float>(i);
-      parts.cylinder({side * 3.81F, 8.25F, z},
-                     {0.0F, 9.32F, z},
-                     0.042F,
+    desc.add_rotated_box(
+        {x, 13.99F, k_middle}, {4.61F, 0.11F, 6.22F}, pitch, Stone::k_terracotta);
+    for (int i = 0; i < 25; ++i) {
+      const float z = k_middle - 6.0F + 0.50F * static_cast<float>(i);
+      parts.cylinder({side * Plan::k_roof_half, Plan::k_eave, z},
+                     {0.0F, Plan::k_eave + Plan::k_rise, z},
+                     0.065F,
                      Stone::k_terracotta_light);
     }
   }
   const BuildingPartMaterial tiles(desc, k_building_material_ceramic);
   parts.cylinder(
-      {0, 9.31F, -4.96F}, {0, 9.31F, 3.18F}, 0.14F, Stone::k_terracotta_dark);
+      {0, 15.28F, -7.45F}, {0, 15.28F, 5.25F}, 0.20F, Stone::k_terracotta_dark);
   if (!damaged) {
     add_roof_statues(parts);
   }
@@ -445,31 +455,34 @@ void add_roof(LotParts& parts, bool damaged) {
 void add_ruin(LotParts& parts) {
   auto& desc = parts.desc();
   const BuildingPartLabel label(desc, "exposed senate benches");
-  parts.box(-3.09F,
+  parts.box(-k_outer_half,
             -Plan::k_door_half,
             k_floor,
-            3.11F,
+            4.50F,
             k_rear,
-            -4.06F,
+            k_inner_rear,
             Stone::k_limestone_shade);
-  parts.box(-2.87F, -1.05F, 3.11F, 4.20F, -4.49F, -4.13F, Stone::k_marble_shade);
+  parts.box(-7.40F, -3.10F, 4.50F, 6.0F, -6.65F, -6.25F, Stone::k_marble_shade);
   for (const float side : {-1.0F, 1.0F}) {
-    const float height = side < 0.0F ? 2.27F : 1.28F;
-    parts.box(side * 2.90F - 0.19F,
-              side * 2.90F + 0.19F,
+    const float height = side < 0.0F ? 3.87F : 2.28F;
+    const float wall = side * (k_outer_half + Plan::k_hall_half) * 0.5F;
+    parts.box(wall - 0.25F,
+              wall + 0.25F,
               k_floor,
               height,
-              -4.06F,
-              2.58F,
+              k_inner_rear,
+              k_inner_front,
               Stone::k_limestone);
-    parts.post(side * Plan::k_column_x[1],
-               Plan::k_column_z,
-               k_floor,
-               height,
-               0.17F,
-               Stone::k_marble);
-    desc.add_rotated_box({side * 1.95F, 0.92F, 2.43F},
-                         {0.94F, 0.20F, 0.18F},
+    for (const float x : Plan::k_column_x) {
+      parts.post(side * x,
+                 Plan::k_column_z,
+                 k_floor,
+                 height + 0.12F * x,
+                 0.32F,
+                 Stone::k_marble);
+    }
+    desc.add_rotated_box({side * 5.95F, 1.02F, 4.43F},
+                         {1.94F, 0.30F, 0.32F},
                          {0, side * 22.0F, 0},
                          Stone::k_limestone_shade);
   }
@@ -490,7 +503,8 @@ auto build_curia_julia_desc(BuildingState state) -> BuildingArchetypeDesc {
     add_chamber(parts, damaged);
     add_porch(parts, damaged);
     if (!damaged) {
-      add_standards(parts);
+      add_standards(parts, k_inner_rear, 4.98F);
+      add_standards(parts, k_front, 6.35F);
     }
     add_coffers(parts);
     add_roof(parts, damaged);
