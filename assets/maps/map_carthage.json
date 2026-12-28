@@ -7351,10 +7351,12 @@
     "enabled": true,
     "monkeys": {
       "enabled": true,
-      "groups": 2,
+      "groups": 4,
       "spawn_areas": [
         {"radius": 6, "x": -117, "z": -142},
-        {"radius": 6, "x": 99, "z": -149}
+        {"radius": 6, "x": 99, "z": -149},
+        {"radius": 2, "x": -49, "z": 11},
+        {"radius": 1, "x": 143, "z": 185}
       ]
     },
     "sheep": {
@@ -9857,7 +9859,8 @@
     {"scale": 1, "type": "palm_tree", "x": -387.4, "z": -116.08},
     {"scale": 1, "type": "palm_tree", "x": -388.2, "z": -103.99},
     {"scale": 1, "type": "palm_tree", "x": -399.4, "z": -116.0},
-    {"scale": 1, "type": "palm_tree", "x": -398.5, "z": -104.02}
+    {"scale": 1, "type": "palm_tree", "x": -398.5, "z": -104.02},
+    {"scale": 1, "type": "palm_tree", "x": 147, "z": 178}
   ],
   "fords": [
     {"id": "carthage_stream_ford_1", "position": [-169.42, -186.44], "length": 8.0, "depth": 0.3},

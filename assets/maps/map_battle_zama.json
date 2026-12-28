@@ -1061,7 +1061,7 @@
       "group_size_max": 9,
       "roam_radius": 15,
       "spawn_areas": [
-        {"radius": 7, "x": 315, "z": 507},
+        {"radius": 7, "x": 339, "z": 546},
         {"radius": 8, "x": 615, "z": 234},
         {"radius": 8, "x": 175, "z": 222}
       ]

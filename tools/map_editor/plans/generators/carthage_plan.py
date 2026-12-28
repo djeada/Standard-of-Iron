@@ -855,6 +855,10 @@ for x, z in ((AG[0], AG[1]), (CCX, HZ), (BX, BZ), (70, -148)):
 # The groves beside the garden of Tanit and the Megara oasis.
 for x, z in ((-117, -142), (99, -149)):
     p.add("wildlife", species="monkeys", x=x, z=z, radius=6)
+# The two starting views look over the Byrsa and the commander's quay.
+p.add("wildlife", species="monkeys", x=-49, z=11, radius=2)
+p.prop("palm_tree", 147, 178)
+p.add("wildlife", species="monkeys", x=143, z=185, radius=1)
 p.add(
     "spawn",
     type="roman_veteran_consul",
