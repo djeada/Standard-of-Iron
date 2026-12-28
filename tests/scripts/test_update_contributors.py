@@ -66,6 +66,19 @@ class ContributorTests(unittest.TestCase):
         self.assertEqual(credits.references(doc), links)
         self.assertEqual(credits.document(dates, credits.references(doc)), doc)
 
+    def test_links_survive_trailing_whitespace_after_the_last_pipe(self):
+        dates = credits.collect("2026-10-11\0Jamal\0A | B\0djeada\n")
+        links = {
+            "Jamal": "https://example.org",
+            "A | B": "[Site](https://example.org/a)",
+            "Adam Djellouli": "<https://example.org/b>",
+        }
+        doc = credits.document(dates, links)
+        for whitespace in (" ", "\t"):
+            with self.subTest(whitespace=whitespace):
+                padded = doc.replace("|\n", f"|{whitespace * 2}\n")
+                self.assertEqual(credits.references(padded), links)
+
     def test_incomplete_or_empty_history_leaves_both_files_intact(self):
         with tempfile.TemporaryDirectory() as tmp:
             output = Path(tmp) / "doc"
