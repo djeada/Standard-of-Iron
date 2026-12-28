@@ -14,6 +14,8 @@ in vec3 v_color;
 in vec3 v_tex_coord;
 in vec3 v_local_pos;
 in float v_frond_reach;
+in vec2 v_bark_axis;
+flat in float v_frond_hue;
 in float v_leaf_seed;
 in float v_bark_seed;
 in float v_corruption;
@@ -67,19 +69,19 @@ void main() {
   float mid_detail = 1.0 - smoothstep(0.016, 0.055, footprint);
 
   float frond_id = v_tex_coord.x + v_leaf_seed * 0.37;
-  float frond_hue = soi_hash_15a407(vec2(frond_id * 31.0, v_leaf_seed * 7.0));
+  float frond_hue = v_frond_hue;
   float tree_hue = fract(v_leaf_seed * 3.71 + v_bark_seed * 1.37);
 
   float leaflet_phase = along * 34.0 - across * 3.2 + frond_id * 11.0;
   float leaflet = abs(fract(leaflet_phase) - 0.5) * 2.0;
   float leaflet_gap = smoothstep(0.62, 0.95, leaflet) * smoothstep(0.30, 0.75, across);
-  leaflet_gap *= mid_detail;
+  leaflet_gap *= 1.0 - smoothstep(0.18, 0.50, fwidth(leaflet_phase));
   float midrib = (1.0 - smoothstep(0.0, 0.16, across)) * fine_detail;
 
-  vec3 frond_dark = vec3(0.057, 0.121, 0.049);
-  vec3 frond_mid = vec3(0.123, 0.259, 0.084);
-  vec3 frond_light = vec3(0.197, 0.420, 0.107);
-  vec3 frond_sun = vec3(0.460, 0.552, 0.178);
+  vec3 frond_dark = vec3(0.087, 0.139, 0.065);
+  vec3 frond_mid = vec3(0.160, 0.278, 0.128);
+  vec3 frond_light = vec3(0.256, 0.436, 0.176);
+  vec3 frond_sun = vec3(0.458, 0.559, 0.215);
   vec3 frond_rib = vec3(0.453, 0.464, 0.161);
 
   vec3 leaf_color = mix(frond_mid, frond_light, frond_hue * 0.45 + along * 0.25);
@@ -93,24 +95,40 @@ void main() {
       smoothstep(0.82, 1.0, along) * smoothstep(0.55, 0.90, frond_hue) * 0.45;
   leaf_color = mix(leaf_color, vec3(0.46, 0.40, 0.20), tip_burn);
 
-  float straw_grain = soi_hash_15a407(
-      vec2(across * 9.0 + frond_id * 13.0, along * 40.0 + v_local_pos.y * 30.0));
+  vec2 straw_uv =
+      vec2(across * 9.0 + frond_id * 13.0, along * 40.0 + v_local_pos.y * 30.0);
+  vec2 straw_span = fwidth(straw_uv);
+  float straw_grain = mix(0.5,
+                          soi_noise2(straw_uv),
+                          1.0 - smoothstep(0.35, 1.0, max(straw_span.x, straw_span.y)));
   vec3 straw_dark = vec3(0.191, 0.103, 0.042);
   vec3 straw_light = vec3(0.456, 0.274, 0.091);
   vec3 dead_color = mix(straw_dark, straw_light, straw_grain * 0.6 + along * 0.4);
 
-  float bark_u = v_tex_coord.x * TWO_PI;
+  // Interpolate the ring direction across the U seam and fit exactly
+  // six scars around it. Use the direction, not atan, for the footprint.
+  float bark_turn = dot(v_bark_axis, v_bark_axis) > 1e-8
+                        ? atan(v_bark_axis.y, v_bark_axis.x) * (6.0 / TWO_PI)
+                        : 0.0;
   float scar_row = v_local_pos.y * 30.0 + v_bark_seed * 3.0;
-  float scar_a = abs(fract(scar_row + bark_u * 0.95) - 0.5) * 2.0;
-  float scar_b = abs(fract(scar_row - bark_u * 0.95) - 0.5) * 2.0;
-  float scars = smoothstep(0.55, 0.92, max(scar_a, scar_b)) * mid_detail;
-  float bark_noise =
-      soi_hash_15a407(vec2(bark_u * 4.0 + v_bark_seed * 9.0, v_local_pos.y * 22.0));
-  vec3 bark_dark = vec3(0.192, 0.113, 0.062);
-  vec3 bark_mid = vec3(0.332, 0.192, 0.092);
+  float scar_a = abs(fract(scar_row + bark_turn) - 0.5) * 2.0;
+  float scar_b = abs(fract(scar_row - bark_turn) - 0.5) * 2.0;
+  float scar_width = fwidth(scar_row) + length(fwidth(v_bark_axis)) * (6.0 / TWO_PI);
+  float pattern = smoothstep(0.55, 0.92, max(scar_a, scar_b));
+  float scars =
+      mix(0.46, pattern, 1.0 - smoothstep(0.18, 0.52, scar_width)) * mid_detail;
+  vec3 bark_coord = v_local_pos * vec3(166.0, 44.0, 166.0) + v_bark_seed * 9.0;
+  float grain_span = max(max(pixel_span.x, pixel_span.z) * 166.0, pixel_span.y * 44.0);
+  float bark_noise = 0.5;
+  if (fibre < 1.0 && grain_span < 1.0) {
+    bark_noise =
+        mix(0.5, soi_noise3(bark_coord), 1.0 - smoothstep(0.35, 1.0, grain_span));
+  }
+  vec3 bark_dark = vec3(0.184, 0.122, 0.086);
+  vec3 bark_mid = vec3(0.32, 0.215, 0.131);
   vec3 bark_color = mix(bark_mid, bark_dark, scars * 0.55);
   bark_color *= 0.86 + bark_noise * 0.24;
-  bark_color = mix(bark_color, vec3(0.40, 0.235, 0.128), v_bark_seed * 0.35);
+  bark_color = mix(bark_color, vec3(0.401, 0.272, 0.175), v_bark_seed * 0.35);
   bark_color *= mix(0.78, 1.0, smoothstep(0.0, 0.10, v_local_pos.y));
 
   vec3 fibre_color = mix(straw_dark * 1.2, straw_light, straw_grain * 0.7);
@@ -145,11 +163,12 @@ void main() {
 
   vec3 color = base_color * illumination * ao * environment_exposure();
 
-  float translucency = backlight * live * (0.30 + along * 0.45) *
+  float translucency = backlight * live * (0.22 + along * 0.75) *
                        (1.0 - leaflet_gap * 0.5) * (1.0 - 0.95 * v_corruption);
-  color += leaf_color * soi_leaf_transmission(translucency) * sun;
+  color +=
+      leaf_color * soi_leaf_transmission(translucency) * sun * environment_exposure();
 
-  vec3 half_dir = normalize(l + view_dir);
+  vec3 half_dir = soi_specular_half(l, view_dir);
   float waxy = pow(max(dot(geometric_normal, half_dir), 0.0), 24.0) * live * 0.10;
   float rim = pow(1.0 - min(abs(dot(geometric_normal, view_dir)), 1.0), 4.0) *
               mix(0.029, 0.059, frond);

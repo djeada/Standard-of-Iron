@@ -3,11 +3,6 @@
 #endif
 
 const int SOI_MAX_LOCAL_LIGHTS = 16;
-#if defined(SOI_QUALITY_TIER) && SOI_QUALITY_TIER <= 0
-const int SOI_LOCAL_LIGHT_BUDGET = 4;
-#else
-const int SOI_LOCAL_LIGHT_BUDGET = SOI_MAX_LOCAL_LIGHTS;
-#endif
 
 layout(std140) uniform LocalLighting {
   vec4 u_local_position_radius[SOI_MAX_LOCAL_LIGHTS];
@@ -41,7 +36,7 @@ vec3 soi_local_soft_ceiling(vec3 light) {
 
 vec3 local_lighting(vec3 world_position, vec3 normal) {
   vec3 result = vec3(0.0);
-  int count = clamp(int(u_local_light_meta.x + 0.5), 0, SOI_LOCAL_LIGHT_BUDGET);
+  int count = clamp(int(u_local_light_meta.x + 0.5), 0, SOI_MAX_LOCAL_LIGHTS);
   for (int i = 0; i < SOI_MAX_LOCAL_LIGHTS; ++i) {
     if (i >= count) {
       break;
@@ -73,7 +68,7 @@ vec3 local_lighting_specular(vec3 world_position,
 #if defined(SOI_QUALITY_TIER) && SOI_QUALITY_TIER <= 0
   return result;
 #endif
-  int count = clamp(int(u_local_light_meta.x + 0.5), 0, SOI_LOCAL_LIGHT_BUDGET);
+  int count = clamp(int(u_local_light_meta.x + 0.5), 0, SOI_MAX_LOCAL_LIGHTS);
   for (int i = 0; i < SOI_MAX_LOCAL_LIGHTS; ++i) {
     if (i >= count) {
       break;
@@ -87,8 +82,11 @@ vec3 local_lighting_specular(vec3 world_position,
     float distance_to_light = sqrt(distance_sq);
     vec3 direction = delta / max(distance_to_light, 0.001);
     float falloff = soi_local_falloff(distance_to_light, radius);
-    vec3 half_vector = normalize(direction + view_dir);
-    float facing = step(0.0, dot(normal, direction));
+    // Fade as the light passes behind the surface or directly behind the
+    // eye ray. The light may also coincide with the fragment.
+    vec3 bisector = direction + view_dir;
+    vec3 half_vector = bisector * inversesqrt(dot(bisector, bisector) + 0.0001);
+    float facing = smoothstep(0.0, 0.10, dot(normal, direction));
     float glint = pow(max(dot(normal, half_vector), 0.0), k_soi_local_specular_power);
     result += u_local_color_intensity[i].rgb *
               (u_local_color_intensity[i].w * falloff * glint * facing * gloss *

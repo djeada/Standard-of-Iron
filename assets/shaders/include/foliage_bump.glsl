@@ -5,7 +5,10 @@ vec3 perturb_normal(vec3 n, vec3 world_pos, float height, float strength) {
   vec3 r2 = cross(n, dpdx);
   float det = dot(dpdx, r1);
   vec3 gradient = sign(det) * (dFdx(height) * r1 + dFdy(height) * r2);
-  return normalize(abs(det) * n - strength * gradient);
+  // A nearly edge-on patch has no reliable tangent frame. Let the
+  // underlying normal carry the light there, limiting the relief slope.
+  vec3 slope = strength * gradient;
+  return normalize(n - slope / max(max(abs(det), length(slope)), 1e-12));
 }
 
 vec3 lobe_normal(vec3 n,

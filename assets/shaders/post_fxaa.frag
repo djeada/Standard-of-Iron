@@ -9,60 +9,54 @@ out vec4 frag_color;
 
 const float k_edge_threshold_min = 0.0312;
 const float k_edge_threshold_max = 0.125;
-const float k_subpixel_blend = 0.75;
 const vec3 k_fxaa_luma = vec3(0.2126, 0.7152, 0.0722);
 
 float sample_luma(vec2 uv) {
-  return dot(texture(u_source, uv).rgb, k_fxaa_luma);
+  return dot(textureLod(u_source, uv, 0.0).rgb, k_fxaa_luma);
 }
 
 void main() {
-  vec3 center_color = texture(u_source, v_uv).rgb;
-  float luma_center = dot(center_color, k_fxaa_luma);
-  float luma_north = sample_luma(v_uv + vec2(0.0, u_inverse_resolution.y));
-  float luma_south = sample_luma(v_uv - vec2(0.0, u_inverse_resolution.y));
-  float luma_east = sample_luma(v_uv + vec2(u_inverse_resolution.x, 0.0));
-  float luma_west = sample_luma(v_uv - vec2(u_inverse_resolution.x, 0.0));
-
-  float luma_min =
-      min(luma_center, min(min(luma_north, luma_south), min(luma_east, luma_west)));
-  float luma_max =
-      max(luma_center, max(max(luma_north, luma_south), max(luma_east, luma_west)));
-  float range = luma_max - luma_min;
-
-  if (range < max(k_edge_threshold_min, luma_max * k_edge_threshold_max)) {
-    frag_color = vec4(center_color, 1.0);
+  vec2 dx = vec2(u_inverse_resolution.x, 0.0);
+  vec2 dy = vec2(0.0, u_inverse_resolution.y);
+  vec3 center = texture(u_source, v_uv).rgb;
+  vec3 north = texture(u_source, v_uv + dy).rgb;
+  vec3 south = texture(u_source, v_uv - dy).rgb;
+  vec3 east = texture(u_source, v_uv + dx).rgb;
+  vec3 west = texture(u_source, v_uv - dx).rgb;
+  float c = dot(center, k_fxaa_luma);
+  float n = dot(north, k_fxaa_luma);
+  float s = dot(south, k_fxaa_luma);
+  float e = dot(east, k_fxaa_luma);
+  float w = dot(west, k_fxaa_luma);
+  float low = min(c, min(min(n, s), min(e, w)));
+  float high = max(c, max(max(n, s), max(e, w)));
+  float contrast = high - low;
+  float threshold = max(k_edge_threshold_min, high * k_edge_threshold_max);
+  if (contrast <= threshold) {
+    frag_color = vec4(center, 1.0);
     return;
   }
 
-  float luma_north_west =
-      sample_luma(v_uv + vec2(-u_inverse_resolution.x, u_inverse_resolution.y));
-  float luma_north_east = sample_luma(v_uv + u_inverse_resolution);
-  float luma_south_west = sample_luma(v_uv - u_inverse_resolution);
-  float luma_south_east =
-      sample_luma(v_uv + vec2(u_inverse_resolution.x, -u_inverse_resolution.y));
+  float nw = sample_luma(v_uv - dx + dy);
+  float ne = sample_luma(v_uv + dx + dy);
+  float sw = sample_luma(v_uv - dx - dy);
+  float se = sample_luma(v_uv + dx - dy);
 
-  float edge_horizontal =
-      abs(luma_north_west + luma_north_east - 2.0 * luma_north) * 2.0 +
-      abs(luma_west + luma_east - 2.0 * luma_center) * 4.0 +
-      abs(luma_south_west + luma_south_east - 2.0 * luma_south) * 2.0;
-  float edge_vertical = abs(luma_north_west + luma_south_west - 2.0 * luma_west) * 2.0 +
-                        abs(luma_north + luma_south - 2.0 * luma_center) * 4.0 +
-                        abs(luma_north_east + luma_south_east - 2.0 * luma_east) * 2.0;
-  bool horizontal_span = edge_horizontal >= edge_vertical;
+  // The strongest curvature is ACROSS the edge. A near-diagonal edge
+  // needs both directions, without flipping between neighbours as it moves.
+  float across_x =
+      abs(nw + ne - 2.0 * n) + 2.0 * abs(w + e - 2.0 * c) + abs(sw + se - 2.0 * s);
+  float across_y =
+      abs(nw + sw - 2.0 * w) + 2.0 * abs(n + s - 2.0 * c) + abs(ne + se - 2.0 * e);
+  float total = max(across_x + across_y, 1e-5);
+  float diagonal = 2.0 * min(across_x, across_y) / total;
+  vec3 neighbours = mix(north + south, east + west, across_x / total) * 0.5;
 
-  vec2 step_direction = horizontal_span ? vec2(0.0, u_inverse_resolution.y)
-                                        : vec2(u_inverse_resolution.x, 0.0);
-  float luma_positive = horizontal_span ? luma_north : luma_east;
-  float luma_negative = horizontal_span ? luma_south : luma_west;
-  if (abs(luma_negative - luma_center) > abs(luma_positive - luma_center)) {
-    step_direction = -step_direction;
-  }
-
-  vec3 blended = 0.5 * (center_color + texture(u_source, v_uv + step_direction).rgb);
-  float average = (luma_north + luma_south + luma_east + luma_west) * 0.25;
-  float subpixel = clamp(abs(average - luma_center) / max(range, 1e-4), 0.0, 1.0);
-  subpixel = smoothstep(0.0, 1.0, subpixel) * k_subpixel_blend;
-
-  frag_color = vec4(mix(center_color, blended, subpixel + 0.5), 1.0);
+  // A straight edge needs no softening. Increase coverage around steps
+  // and isolated glints, leaving narrow continuous lines legible.
+  float average = (n + s + e + w) * 0.25;
+  float isolated = smoothstep(0.42, 0.95, abs(average - c) / contrast);
+  float coverage = mix(0.48 * diagonal, 0.58, isolated);
+  coverage *= smoothstep(threshold, 2.0 * threshold, contrast);
+  frag_color = vec4(mix(center, neighbours, coverage), 1.0);
 }

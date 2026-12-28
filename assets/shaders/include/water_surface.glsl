@@ -4,7 +4,6 @@
 #include "noise.glsl"
 #include "sky_common.glsl"
 
-const float k_water_pi = 3.14159265359;
 const float k_water_f0 = 0.020;
 const vec3 k_water_foam = vec3(0.76, 0.86, 0.84);
 
@@ -36,18 +35,56 @@ float water_noise(vec2 point) {
   return result;
 }
 
-// `drift` is how far the current has carried the waves by now.
-float water_height(vec2 point, vec2 flow_dir, float drift) {
-  vec2 flow = flow_dir * drift;
-  vec2 counter_flow = vec2(-flow_dir.y, flow_dir.x) * drift * 0.62;
-  vec2 warp =
-      vec2(water_noise(point * 0.55 - flow), water_noise(point * 0.55 + counter_flow));
-  vec2 warped = point + (warp - 0.5) * 0.72;
-  float height = (water_noise(warped * 1.35 - flow * 1.4) - 0.5) * 0.58;
-  height +=
-      (water_noise(water_turn(1.17) * warped * 2.65 + counter_flow * 1.7) - 0.5) * 0.29;
-  height += (water_noise(water_turn(2.35) * warped * 5.3 - flow * 2.2) - 0.5) * 0.13;
-  return height;
+// Differentiate quintic value noise directly. The four corners give us
+// height, both slopes and curvature without four more displaced evaluations.
+vec4 water_profile(vec2 point) {
+  vec2 cell = floor(point);
+  vec2 f = fract(point);
+  vec2 w = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
+  vec2 t = f * (1.0 - f);
+  vec2 slope = 30.0 * t * t;
+  vec2 curvature = 60.0 * t * (1.0 - 2.0 * f);
+  float a = soi_hash21_d64971(cell);
+  float b = soi_hash21_d64971(cell + vec2(1.0, 0.0));
+  float c = soi_hash21_d64971(cell + vec2(0.0, 1.0));
+  float d = soi_hash21_d64971(cell + vec2(1.0, 1.0));
+  vec2 delta = vec2(mix(b - a, d - c, w.y), mix(c - a, d - b, w.x));
+  float height = mix(mix(a, b, w.x), mix(c, d, w.x), w.y) - 0.5;
+  return vec4(height, delta * slope, dot(delta, curvature));
+}
+
+// Each octave's slopes live in its own rotated grid. Bring them back to
+// water coordinates and filter out waves smaller than the projected pixel.
+vec4 water_swell(vec2 point, mat2 basis, float footprint) {
+  const mat2 turn = mat2(0.80, -0.60, 0.60, 0.80) * 2.03;
+  float amplitude = 0.59;
+  vec4 result = vec4(0.0);
+  for (int octave = 0; octave < SOI_WATER_OCTAVES; ++octave) {
+    float scale = length(basis[0]);
+    float weight = 1.0 - smoothstep(0.16, 0.68, scale * footprint);
+    vec4 wave = water_profile(point);
+    wave.yz = transpose(basis) * wave.yz;
+    wave.w *= scale * scale;
+    result += wave * (amplitude * weight);
+    point = turn * point + vec2(7.1, -3.8);
+    basis = turn * basis;
+    amplitude *= 0.41;
+  }
+  return result;
+}
+
+// A river estimates its direction from screen derivatives. Integrating even
+// tiny errors over the whole match turns reflections into static. Crossfade
+// overlapping waves, each travelling only a short way with the local flow.
+vec4 water_current(vec2 point, mat2 basis, vec2 flow, float cycle, float footprint) {
+  float phase = fract(cycle);
+  vec2 seed = vec2(3.13, -5.71);
+  vec2 start = basis * point + seed * mod(floor(cycle), 64.0);
+  vec2 end = basis * point + seed * mod(floor(cycle) + 1.0, 64.0);
+  vec4 a = water_swell(start - flow * phase, basis, footprint);
+  vec4 b = water_swell(end + flow * (1.0 - phase), basis, footprint);
+  float blend = smoothstep(0.0, 1.0, phase);
+  return mix(a, b, blend) / length(vec2(1.0 - blend, blend));
 }
 
 void water_waves(vec2 point,
@@ -56,18 +93,28 @@ void water_waves(vec2 point,
                  out float height,
                  out vec2 gradient,
                  out float lap) {
-  float step_size = max(0.003, length(fwidth(point)) * 0.42);
-  vec2 dx = vec2(step_size, 0.0);
-  vec2 dz = vec2(0.0, step_size);
-  float center = water_height(point, flow_dir, drift);
-  float left = water_height(point - dx, flow_dir, drift);
-  float right = water_height(point + dx, flow_dir, drift);
-  float down = water_height(point - dz, flow_dir, drift);
-  float up = water_height(point + dz, flow_dir, drift);
-  gradient = vec2(right - left, up - down) / (2.0 * step_size);
-  lap = (left + right + down + up - 4.0 * center) /
-        max(step_size * step_size * 2.0, 1e-5);
-  height = center;
+  float footprint = max(length(dFdx(point)), length(dFdy(point)));
+  vec2 wind = k_wind_direction * drift;
+  vec2 warp = vec2(water_noise(point * 0.55 - wind),
+                   water_noise(point * 0.55 + vec2(-wind.y, wind.x) * 0.62));
+  vec2 warped = point + (warp - 0.5) * 0.72;
+  float cycle = drift * 2.0;
+  vec2 cross_flow = vec2(-flow_dir.y, flow_dir.x);
+  vec4 swell =
+      water_current(warped, mat2(1.35), flow_dir * 0.70, cycle, footprint) * 0.58;
+  swell += water_current(warped,
+                         water_turn(1.17) * 2.65,
+                         -cross_flow * 0.53,
+                         cycle + 0.33,
+                         footprint) *
+           0.29;
+  swell +=
+      water_current(
+          warped, water_turn(2.35) * 5.3, flow_dir * 1.1, cycle + 0.67, footprint) *
+      0.13;
+  height = swell.x;
+  gradient = swell.yz;
+  lap = swell.w * 0.5;
 }
 
 // How much of the waves is lost between the pixels.
@@ -76,34 +123,12 @@ float water_unresolved(vec2 point) {
   return smoothstep(0.035, 0.20, footprint);
 }
 
-float water_fresnel(float cosine) {
-  return k_water_f0 + (1.0 - k_water_f0) * pow(1.0 - clamp(cosine, 0.0, 1.0), 5.0);
-}
-
-float water_glint(
-    vec3 normal, vec3 view_dir, vec3 light_dir, float roughness, float f0) {
-  vec3 half_dir = normalize(view_dir + light_dir);
-  float ndv = max(dot(normal, view_dir), 0.001);
-  float ndl = max(dot(normal, light_dir), 0.001);
-  float ndh = max(dot(normal, half_dir), 0.0);
-  float vdh = max(dot(view_dir, half_dir), 0.0);
-  float alpha = max(roughness * roughness, 0.002);
-  float alpha2 = alpha * alpha;
-  float denominator = ndh * ndh * (alpha2 - 1.0) + 1.0;
-  float distribution = alpha2 / max(k_water_pi * denominator * denominator, 0.001);
-  float k = (alpha + 1.0) * (alpha + 1.0) / 8.0;
-  float geometry_v = ndv / (ndv * (1.0 - k) + k);
-  float geometry_l = ndl / (ndl * (1.0 - k) + k);
-  float fresnel = f0 + (1.0 - f0) * pow(1.0 - clamp(vdh, 0.0, 1.0), 5.0);
-  return distribution * geometry_v * geometry_l * fresnel / max(4.0 * ndv * ndl, 0.001);
-}
-
 vec3 water_shallow_color(float snow) {
-  return mix(vec3(0.095, 0.255, 0.240), vec3(0.115, 0.285, 0.310), snow);
+  return mix(vec3(0.122, 0.325, 0.276), vec3(0.141, 0.335, 0.350), snow);
 }
 
 vec3 water_deep_color(float snow) {
-  return mix(vec3(0.046, 0.158, 0.165), vec3(0.050, 0.160, 0.210), snow);
+  return mix(vec3(0.043, 0.142, 0.177), vec3(0.050, 0.155, 0.210), snow);
 }
 
 vec3 water_sunlight() {
@@ -119,14 +144,21 @@ vec3 water_lighting(vec3 normal) {
 // What lies in and under the water, with the sky and the sun on top of it.
 vec3 water_surface_color(
     vec3 body, vec3 normal, vec3 view_dir, float slope, float unresolved, float calm) {
-  vec3 reflection = sky_gradient(reflect(-view_dir, normal)) * environment_exposure();
-  float fresnel = water_fresnel(max(dot(normal, view_dir), 0.0));
+  // Spread the narrow horizon over the rough water. A reflection crossing
+  // the sky gradient or a wave turning away should not flash at grazing angles.
+  vec3 ray = reflect(-view_dir, normal);
+  ray.y *= smoothstep(0.0, mix(0.08, 0.19, unresolved), abs(ray.y));
+  vec3 reflection = sky_gradient(ray) * environment_exposure();
+  float facing = dot(normal, view_dir);
+  float fresnel =
+      soi_fresnel(0.5 * (facing + sqrt(facing * facing + 0.0064)), k_water_f0);
   vec3 color = mix(body * water_lighting(normal),
                    reflection,
                    0.035 + fresnel * mix(0.46, 0.61, calm));
   float roughness = mix(0.34, 0.46, clamp(slope * 1.5, 0.0, 1.0));
   roughness = mix(roughness, 0.51, unresolved);
-  float specular = water_glint(
+  float specular = soi_wet_highlight(
       normal, view_dir, environment_primary_direction(), roughness, k_water_f0);
-  return color + water_sunlight() * environment_exposure() * min(specular, 0.42) * 0.19;
+  return color + water_sunlight() * environment_exposure() * specular *
+                     mix(0.46, 0.68, smoothstep(0.25, 0.78, facing));
 }

@@ -27,6 +27,10 @@ const float k_shadow_min_spread_texels = 0.55;
 const float k_shadow_max_spread_texels = 3.0;
 const float k_shadow_far_fade_start = 0.82;
 
+// Stagger the taps so a thin upright never crosses a whole column at once.
+// Both axes stay within the radius tested by the scouts.
+const mat2 k_shadow_grid = mat2(0.75, 0.25, -0.25, 0.75);
+
 #if SOI_QUALITY_TIER >= SOI_TIER_HIGH
 #define SOI_SHADOW_PCF_RADIUS 2
 #else
@@ -40,39 +44,24 @@ const float k_shadow_far_fade_start = 0.82;
 const float k_shadow_pcss_light_size_m = 0.55;
 const float k_shadow_pcss_search_m = 1.6;
 const float k_shadow_pcss_max_spread_texels = 9.0;
-const float k_shadow_probe_all_lit = 8.999;
 
 #if SOI_SHADOW_PCSS
-
-float shadow_blocker_depth(vec3 projected, int cascade, float search_texels) {
-  vec2 step_uv = vec2(search_texels * 0.5 * u_shadow_params.z);
-  float blocker_sum = 0.0;
-  float blocker_count = 0.0;
-  for (int y = -2; y <= 2; ++y) {
-    for (int x = -2; x <= 2; ++x) {
-      vec2 uv = projected.xy + vec2(x, y) * step_uv;
-      float depth = texture(u_directional_shadow_depth, vec3(uv, float(cascade))).r;
-      if (depth < projected.z) {
-        blocker_sum += depth;
-        blocker_count += 1.0;
-      }
-    }
-  }
-  return blocker_count > 0.0 ? blocker_sum / blocker_count : -1.0;
-}
-
-float shadow_footprint_probe(vec3 projected,
-                             float layer,
-                             float compare_depth,
-                             float spread_uv) {
-  float lit = 0.0;
-  for (int y = -1; y <= 1; ++y) {
-    for (int x = -1; x <= 1; ++x) {
-      lit += texture(u_directional_shadow_map,
-                     vec4(projected.xy + vec2(x, y) * spread_uv, layer, compare_depth));
-    }
-  }
-  return lit;
+// Filter blocker distances and coverage separately. Interpolating raw depth across
+// a silhouette would put the blocker somewhere between the caster and the sky.
+vec2 shadow_blockers(vec2 uv, float layer, float compare_depth, float depth_span) {
+  vec2 texel = uv / u_shadow_params.z - 0.5;
+  vec2 f = fract(texel);
+  vec3 at = vec3((floor(texel) + 0.5) * u_shadow_params.z, layer);
+  vec4 depths =
+      vec4(textureLodOffset(u_directional_shadow_depth, at, 0.0, ivec2(0, 0)).r,
+           textureLodOffset(u_directional_shadow_depth, at, 0.0, ivec2(1, 0)).r,
+           textureLodOffset(u_directional_shadow_depth, at, 0.0, ivec2(0, 1)).r,
+           textureLodOffset(u_directional_shadow_depth, at, 0.0, ivec2(1, 1)).r);
+  vec4 gap = (compare_depth - depths) * depth_span;
+  vec4 weight =
+      vec4(1.0 - f.x, f.x, 1.0 - f.x, f.x) * vec4(1.0 - f.y, 1.0 - f.y, f.y, f.y);
+  weight *= smoothstep(0.0, 0.02, gap);
+  return vec2(dot(weight, gap), dot(weight, vec4(1.0)));
 }
 #endif
 
@@ -82,9 +71,7 @@ float shadow_light_at(vec2 uv, float layer, float compare_depth, bool in_far_atl
                       : texture(u_directional_shadow_map, lookup);
 }
 
-// Looks for the edge of a shadow around a point: 0 is all dark, 1 is all lit, and only
-// in between is there an edge to soften. No two lookups share a row, a column or a
-// diagonal, so that not even the shadow of a spear slips through.
+// A few staggered samples find edges before paying for the full filter.
 #define SOI_SCOUT(x, y) shadow_light_at(uv + vec2(x, y) * reach, layer, depth, wide)
 float scout_shadow_near(vec2 uv, float layer, float depth, float reach, bool wide) {
   return 0.25 * (SOI_SCOUT(-1.0, -0.3333) + SOI_SCOUT(-0.3333, 1.0) +
@@ -153,62 +140,59 @@ float sample_shadow_cascade(vec3 world_position,
   float light = scout_shadow_near(
       projected.xy, layer, compare_depth, spread * texel_uv, in_far_atlas);
 #endif
-  if (per_corner || light < 0.001 || light > 0.999) {
+  if (per_corner) {
     return 1.0 - light;
   }
 
+  // A thin caster can fall between the outer probes. Reuse this central
+  // sample in the final filter, since the width does not move it.
+  float center = shadow_light_at(projected.xy, layer, compare_depth, in_far_atlas);
+  float estimate = mix(light, center, 0.2);
+  float edge = min(estimate, 1.0 - estimate);
+  if (edge <= 0.001) {
+    return 1.0 - estimate;
+  }
+
 #if SOI_SHADOW_PCSS
-
   if (!in_far_atlas) {
-    float search_texels = clamp(k_shadow_pcss_search_m / texel_world, 2.0, 24.0);
-    float blocker = shadow_blocker_depth(projected, cascade, search_texels);
-    if (blocker < 0.0) {
-
-      float lit =
-          shadow_footprint_probe(projected, layer, compare_depth, spread * texel_uv);
-      if (lit >= k_shadow_probe_all_lit) {
-        return 0.0;
+    float search_texels = clamp(
+        k_shadow_pcss_search_m / texel_world, 2.0, k_shadow_pcss_max_spread_texels);
+    mat2 probe_step = k_shadow_grid * (search_texels * texel_uv);
+    vec2 blocker = vec2(0.0);
+    for (int y = -1; y <= 1; ++y) {
+      for (int x = -1; x <= 1; ++x) {
+        vec2 uv = projected.xy + probe_step * vec2(x, y);
+        blocker += shadow_blockers(uv, layer, compare_depth, depth_span);
       }
-#if SOI_SHADOW_PCF_RADIUS == 2
-      // The probe already sampled all nine even/even taps of the 5x5 filter.
-      // Keep exactly that footprint, even on a partially covered receiver.
-      float half_step = 0.5 * spread * texel_uv;
-      for (int y = -2; y <= 2; ++y) {
-        for (int x = -2; x <= 2; ++x) {
-          if ((x & 1) != 0 || (y & 1) != 0) {
-            vec2 uv = projected.xy + vec2(x, y) * half_step;
-            lit += texture(u_directional_shadow_map, vec4(uv, layer, compare_depth));
-          }
-        }
-      }
-      return 1.0 - lit / 25.0;
-#endif
-    } else {
-      float gap_world = max(compare_depth - blocker, 0.0) * depth_span;
-      float soft_world = gap_world * k_shadow_pcss_light_size_m /
-                         max(gap_world + k_shadow_pcss_light_size_m * 0.5, 0.05);
-      spread = clamp(max(spread, soft_world / texel_world),
-                     k_shadow_min_spread_texels,
-                     k_shadow_pcss_max_spread_texels);
     }
+    float gap_world = blocker.x / max(blocker.y, 0.0001);
+    float soft_world = gap_world * k_shadow_pcss_light_size_m /
+                       (gap_world + k_shadow_pcss_light_size_m * 0.5);
+    float soft =
+        clamp(soft_world / texel_world, spread, k_shadow_pcss_max_spread_texels);
+    // Give the contact width one vote so a sliver of a distant blocker
+    // cannot widen the whole filter in one step.
+    spread = mix(spread, soft, blocker.y / (blocker.y + 1.0));
   }
 #endif
 
   const int radius = SOI_SHADOW_PCF_RADIUS;
   float step_texels = spread / float(radius);
-  vec2 step_uv = vec2(step_texels * texel_uv);
+  mat2 step_uv = k_shadow_grid * (step_texels * texel_uv);
 
-  float lit = 0.0;
-  float samples = 0.0;
+  float lit = center;
   for (int y = -radius; y <= radius; ++y) {
     for (int x = -radius; x <= radius; ++x) {
-      vec4 lookup = vec4(projected.xy + vec2(x, y) * step_uv, layer, compare_depth);
-      lit += in_far_atlas ? texture(u_directional_shadow_map_far, lookup)
-                          : texture(u_directional_shadow_map, lookup);
-      samples += 1.0;
+      if (x != 0 || y != 0) {
+        vec2 uv = projected.xy + step_uv * vec2(x, y);
+        lit += shadow_light_at(uv, layer, compare_depth, in_far_atlas);
+      }
     }
   }
-  return 1.0 - lit / max(samples, 1.0);
+  const int side = 2 * radius + 1;
+  float filtered = lit / float(side * side);
+  // Match the early return continuously as a scout grazes a shadow.
+  return 1.0 - mix(estimate, filtered, smoothstep(0.001, 0.16, edge));
 }
 
 float directional_shadow_occlusion(vec3 world_position, vec3 normal, bool per_corner) {

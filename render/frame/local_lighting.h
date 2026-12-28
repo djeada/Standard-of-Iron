@@ -6,11 +6,13 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <span>
 #include <vector>
 
 namespace Render {
 
 inline constexpr std::size_t k_max_local_lights = 16;
+inline constexpr std::size_t k_low_local_lights = 4;
 
 struct LocalLight {
   QVector3D position;
@@ -123,20 +125,30 @@ inline constexpr float k_local_light_match_distance = 0.75F;
 
 class LocalLightFader {
 public:
-  [[nodiscard]] auto
-  update(const std::vector<LocalLight>& candidates,
-         const QVector3D& camera_position,
-         float elapsed_seconds) -> std::array<LocalLight, k_max_local_lights> {
+  [[nodiscard]] auto update(const std::vector<LocalLight>& candidates,
+                            const QVector3D& camera_position,
+                            float elapsed_seconds,
+                            std::size_t budget = k_max_local_lights)
+      -> std::array<LocalLight, k_max_local_lights> {
     const float delta = m_has_previous_time
                             ? std::clamp(elapsed_seconds - m_previous_time, 0.0F, 0.25F)
                             : 0.0F;
     m_previous_time = elapsed_seconds;
     m_has_previous_time = true;
 
-    const auto selected = select_local_lights(candidates, camera_position);
+    // Rank and fade within the same budget the shader sees. Otherwise a
+    // hidden light can already be at full strength when an earlier slot clears.
+    budget = std::min(budget, m_slots.size());
+    const auto ranked = select_local_lights(candidates, camera_position);
+    const auto selected = std::span{ranked}.first(budget);
+    const auto visible_slots = std::span{m_slots}.first(budget);
+    // A lower quality tier must not leave live slots behind for a later upgrade.
+    for (auto& hidden : std::span{m_slots}.subspan(budget)) {
+      hidden = {};
+    }
     std::array<bool, k_max_local_lights> claimed{};
 
-    for (auto& slot : m_slots) {
+    for (auto& slot : visible_slots) {
       if (!slot.occupied) {
         continue;
       }
@@ -160,7 +172,7 @@ public:
       if (claimed[i] || selected[i].radius <= 0.0F || selected[i].intensity <= 0.0F) {
         continue;
       }
-      for (auto& slot : m_slots) {
+      for (auto& slot : visible_slots) {
         if (slot.occupied) {
           continue;
         }
@@ -176,7 +188,7 @@ public:
     const float step = delta <= 0.0F ? 1.0F : delta / k_local_light_fade_seconds;
     std::array<LocalLight, k_max_local_lights> result{};
     std::size_t emitted = 0;
-    for (auto& slot : m_slots) {
+    for (auto& slot : visible_slots) {
       if (!slot.occupied) {
         continue;
       }

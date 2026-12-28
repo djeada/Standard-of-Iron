@@ -45,8 +45,12 @@ vec3 soi_worn_limewash(
   float flake = soi_detail_coarse(face * 0.85) * 0.52 +
                 soi_detail_mid(face * 3.4) * 0.34 + soi_detail_fine(face * 9.0) * 0.14;
   float edge = mix(0.82, 0.66, reach);
-  float gone = smoothstep(edge, edge + 0.018, flake);
-  float lip = smoothstep(edge - 0.030, edge, flake) * (1.0 - gone);
+  // A chipped edge can be thinner than a pixel on a receding wall.
+  float pixel = max(length(at.dx), length(at.dy));
+  float soft = min(0.10, pixel * 0.85);
+  float gone = smoothstep(edge - soft, edge + 0.018 + soft, flake);
+  float lip = smoothstep(edge - 0.030 - soft, edge + soft, flake) * (1.0 - gone) *
+              (1.0 - smoothstep(0.01, 0.06, pixel));
   float scuff = reach * smoothstep(0.40, 0.75, soi_detail_mid(face * vec2(0.9, 2.2)));
 
   color *= mix(vec3(1.0), vec3(0.84, 0.81, 0.76), scuff);
@@ -209,6 +213,15 @@ void main() {
   float unlit = max(shadow_amount, 1.0 - soi_wrapped_diffuse(normal));
   color += albedo * environment_sun_bounce() *
            (unlit * wall_face * k_street_bounce_gain * environment_exposure());
+
+  // A low sun can leave a whole facade in shade. Resolve the height of
+  // the sky above the street and keep a little warm reflection at the foot.
+  float twilight = environment_low_sun_amount() * unlit;
+  float sky_view = smoothstep(0.0, 3.2, storey);
+  vec3 reflected = mix(environment_ground_bounce_color() * vec3(1.08, 0.92, 0.72),
+                       environment_horizon_haze(),
+                       sky_view);
+  color += albedo * reflected * (0.24 * twilight * wall_face * environment_exposure());
 #endif
   color += albedo * local_lighting(v_world_pos, normal);
 

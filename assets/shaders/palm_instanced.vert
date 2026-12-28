@@ -21,6 +21,8 @@ out vec3 v_color;
 out vec3 v_tex_coord;
 out vec3 v_local_pos;
 out float v_frond_reach;
+out vec2 v_bark_axis;
+flat out float v_frond_hue;
 out float v_leaf_seed;
 out float v_bark_seed;
 out float v_corruption;
@@ -92,6 +94,14 @@ void main() {
   v_tex_coord = a_tex_coord;
   v_local_pos = model_pos;
   v_frond_reach = reach;
+  // Frond U is a constant ID on each blade. Hash it once before
+  // interpolation can turn tiny rounding errors into colour changes.
+  float frond_id = a_tex_coord.x + leaf_seed * 0.37;
+  v_frond_hue =
+      fract(sin(dot(vec2(frond_id * 31.0, leaf_seed * 7.0), vec2(127.1, 311.7))) *
+            43758.5453);
+  float turn = a_tex_coord.x * TWO_PI;
+  v_bark_axis = vec2(cos(turn), sin(turn));
   v_leaf_seed = leaf_seed;
   v_bark_seed = bark_seed;
   v_corruption = corruption;

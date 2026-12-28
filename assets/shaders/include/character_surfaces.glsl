@@ -39,7 +39,8 @@ vec3 honed_edge(vec3 base, vec2 uv) {
   float edge = smoothstep(0.82 - pixel, 0.86 + pixel, across);
   float grind = woven_stripe(across, 0.79, 0.035, pixel);
   float visible = 1.0 - smoothstep(0.10, 0.50, pixel);
-  return base * (1.0 + visible * (0.32 * edge - 0.17 * grind));
+  float ridge = 1.0 - smoothstep(0.0, 0.16 + pixel, across);
+  return base * (1.0 + visible * (0.52 * edge - 0.25 * grind + 0.13 * ridge));
 }
 
 // Fade a pattern as its repeat approaches two pixels. Keep directional
@@ -56,24 +57,27 @@ float grain_visibility(vec2 texel, vec2 frequency) {
 SoiSurface soi_character_surface(SoiPlace at,
                                  SoiPlace modelled,
                                  vec3 normal,
-                                 vec3 base,
+                                 float metal,
                                  int material,
                                  int role,
-                                 float u,
-                                 bool polished) {
+                                 float u) {
 #if SOI_CHARACTER_WANTS(SOI_CHARACTER_HUMANOID)
   if (material == 0) {
     if (role == k_humanoid_role_cloth || role == k_humanoid_role_cloth_dark) {
-      return soi_clothe_surface(at, modelled, normal, k_surface_wool, 0.46, 1.3);
+      // Horsehair runs in long locks. The close-up pass draws it along
+      // the authored coordinates without a wool weave crossing it.
+      if (on_panel(u, k_plume_u)) {
+        return soi_plain_surface(normal);
+      }
+      return soi_clothe_surface(at, modelled, normal, k_surface_wool, 0.32, 0.88);
     }
     if (role == k_humanoid_role_leather || role == k_humanoid_role_leather_dark) {
       return soi_clothe_surface(at, modelled, normal, k_surface_leather, 0.40, 1.2);
     }
-    bool metal = polished || role == k_humanoid_role_metal ||
-                 (role > k_humanoid_last_body_role && !on_panel(u, k_shield_face_u) &&
-                  humanoid_equipment_metal_weight(base) > 0.5);
-    if (metal && !on_panel(u, k_blade_u)) {
-      return soi_clothe_surface(at, modelled, normal, k_surface_bronze, 0.42, 0.9);
+    if (metal > 0.0 && !on_panel(u, k_blade_u)) {
+      SoiSurface plate =
+          soi_clothe_surface(at, modelled, normal, k_surface_bronze, 0.22, 0.42);
+      return soi_blend_surface(soi_plain_surface(normal), plate, metal);
     }
     if (on_panel(u, k_shield_back_u)) {
       return soi_clothe_surface(at, modelled, normal, k_surface_timber, 0.60, 1.4);
@@ -159,19 +163,27 @@ vec3 shade_skeleton(int role, vec2 uv, vec3 world, vec3 normal, float extinguish
 #endif
 
 #if SOI_SURFACE_DETAIL
-// What a polished plate mirrors in the direction `ray`.
-vec3 polished_scene(vec3 ray, vec3 sky, vec3 key) {
-  vec3 earth = environment_ground_bounce_color() * (0.62 + 0.42 * key);
-  float above = max(ray.y, 0.0);
-  vec3 dome = sky * (0.36 + 0.66 * exp(-5.0 * above));
-  dome += key * 0.10 * exp(-9.0 * above);
-  return mix(earth, dome, smoothstep(-0.10, 0.06, ray.y));
+// The horizon is brighter towards the key. Spread its reflection on
+// weathered metal and on small curved parts within a single pixel.
+vec3 polished_scene(vec3 ray, vec3 light, vec3 sky, vec3 key, float blur) {
+  float sunward = max(dot(ray.xz, light.xz), 0.0);
+  float horizon = 1.0 - smoothstep(0.0, 0.24 + blur, abs(ray.y - 0.10));
+  float high = smoothstep(0.12, 0.90, ray.y);
+  vec3 dome = sky * mix(0.78, 0.38, high);
+  dome += (sky * 0.62 + key * (0.28 + 0.54 * sunward)) * horizon;
+  float ground = smoothstep(0.06, 0.85, -ray.y);
+  vec3 earth = environment_ground_bounce_color() * (0.22 + 0.84 * ground);
+  return mix(earth, dome, smoothstep(-0.09 - blur, 0.08 + blur, ray.y));
 }
 
-float luminance_ratio(vec3 lit, vec3 base) {
-  const vec3 luma = vec3(0.2126, 0.7152, 0.0722);
-  return dot(lit, luma) / max(dot(base, luma), 0.02);
-}
+struct CharacterFinish {
+  vec3 palette;
+  float metal;
+  float height;
+  vec2 wear;
+  float variance;
+  float shadow;
+};
 
 vec3 polished_plate(vec3 color,
                     vec3 base,
@@ -180,17 +192,35 @@ vec3 polished_plate(vec3 color,
                     vec3 light,
                     vec3 sky,
                     vec3 key,
-                    float edge) {
-  // Polished plate shows the scene around it, tinted by the metal: earth
-  // below, a bright band of sky on the horizon, deeper sky overhead.
-  vec3 reflected = reflect(-view_dir, normal);
+                    float edge,
+                    CharacterFinish finish) {
+  // Read the alloy from the original palette, before dirt and blood tint it.
+  float bronze = smoothstep(0.08, 0.32, finish.palette.r - finish.palette.b);
+  float inlay = smoothstep(0.57, 0.89, finish.palette.r) * bronze;
+
+  // Raised parts of the plate take a higher polish. Tarnish collects in
+  // the hammer marks stored in the mipmapped bronze height channel.
+  float age = clamp(finish.wear.x + 0.5 * finish.wear.y, 0.0, 1.0);
+  float hollow = 1.0 - smoothstep(0.54, 0.79, finish.height);
+  float polish = 1.0 - hollow * mix(0.30, 0.92, age) * (1.0 - 0.55 * inlay);
   vec3 tint = metal_reflectance(base);
-  float fresnel = 0.62 + 0.38 * edge * edge;
-  vec3 mirrored = polished_scene(reflected, sky, key) * fresnel;
-  float sun = max(dot(reflected, light), 0.0);
-  vec3 glint = key * (0.95 * pow(sun, 42.0) + 0.16 * pow(sun, 7.0));
-  float shade = 0.40 + 0.60 * clamp(luminance_ratio(color, base), 0.0, 1.0);
-  return color * 0.62 + tint * (mirrored + glint * shade);
+  vec3 patina = mix(vec3(0.82, 0.89, 0.95), vec3(0.48, 0.67, 0.73), bronze);
+  tint *= mix(patina, vec3(1.0), polish);
+  float grazing = edge * edge * edge;
+  vec3 fresnel = mix(tint, vec3(1.0), 0.56 * grazing);
+  vec3 reflected = reflect(-view_dir, normal);
+  float blur = 0.20 * (1.0 - polish) + 1.8 * sqrt(finish.variance);
+  vec3 direct = key * (1.0 - finish.shadow);
+  vec3 mirrored = polished_scene(reflected, light, sky, direct, blur);
+  // The reflected ray turns twice as fast as the surface normal.
+  float sun = clamp(dot(reflected, light), 0.0, 1.0);
+  float hotspot = character_glint(sun, mix(28.0, 78.0, polish), 4.0 * finish.variance);
+  vec3 glint = direct * smoothstep(0.0, 0.16, dot(normal, light)) *
+               (hotspot * mix(0.44, 1.75, polish) + 0.22 * pow(sun, 7.0));
+  // Let bright metal inlay keep its value on the shaded half of the plate.
+  vec3 diffuse = color * (mix(0.35, 0.46, polish) + 0.34 * inlay);
+  return diffuse + fresnel * mirrored * (0.45 + 0.28 * polish) +
+         mix(fresnel, vec3(1.0), 0.24) * glint;
 }
 
 // Close-up response to the actual sky and key for this frame. Keep the
@@ -204,7 +234,7 @@ vec3 finish_close_surface(vec3 color,
                           int role,
                           int palette_size,
                           float closure,
-                          bool polished) {
+                          CharacterFinish finish) {
   vec3 eye = u_camera_position - world;
   float distance2 = dot(eye, eye);
   vec2 texel = fwidth(uv);
@@ -221,8 +251,7 @@ vec3 finish_close_surface(vec3 color,
   float edge = 1.0 - facing;
   float up = normal.y * 0.5 + 0.5;
   float backlight = max(-dot(normal, light), 0.0);
-  vec3 half_dir = view_dir + light;
-  half_dir *= inversesqrt(max(dot(half_dir, half_dir), 1.e-5));
+  vec3 half_dir = soi_specular_half(light, view_dir);
   float reflection = max(dot(normal, half_dir), 0.0);
   vec3 lit = color;
 
@@ -289,32 +318,33 @@ vec3 finish_close_surface(vec3 color,
       vec2 board = vec2(uv.x - (painted ? k_shield_face_u : k_shield_back_u), uv.y);
       const vec2 grain = vec2(34.0, 3.0);
       float streak = soi_noise2(board * grain) - 0.5;
-      lit *= 1.0 + (painted ? 0.10 : 0.24) * grain_visibility(texel, grain) * streak;
-      lit += key * (painted ? 0.044 : 0.018) * pow(reflection, 12.0);
+      const vec2 brush = vec2(92.0, 8.0);
+      float fluting = grain_visibility(texel, grain) * streak;
+      float fibre = soi_noise2(board * brush + vec2(0.0, fluting)) - 0.5;
+      float strokes = grain_visibility(texel, brush) * fibre;
+      lit *= 1.0 + (painted ? 0.23 : 0.32) * fluting + 0.14 * strokes;
+      lit += key * (1.0 - finish.shadow) * (painted ? 0.072 : 0.018) *
+             pow(reflection, 18.0);
+      lit += sky * (painted ? 0.075 : 0.02) * edge * edge;
     } else if (on_panel(uv.x, k_plume_u)) {
       // Denser roots and fine, light-catching fibres running out of the socket.
       float u = uv.x - k_plume_u;
-      const vec2 fibres = vec2(56.0, 2.0);
-      const vec2 locks = vec2(15.0, 1.0);
+      const vec2 fibres = vec2(37.0, 1.5);
+      const vec2 locks = vec2(12.0, 1.0);
       vec2 plume = vec2(u, uv.y);
-      float streak = soi_noise2(plume * fibres) - 0.5;
-      float lock = soi_noise2(plume * locks) - 0.5;
+      float streak =
+          (soi_noise2(plume * fibres) - 0.5) * grain_visibility(texel, fibres);
+      float lock = (soi_noise2(plume * locks) - 0.5) * grain_visibility(texel, locks);
       float tip = smoothstep(0.0, 0.92, uv.y);
-      lit *= 0.78 + 0.30 * tip + 0.26 * grain_visibility(texel, locks) * lock +
-             0.42 * grain_visibility(texel, fibres) * streak;
-      lit += sqrt(max(base, vec3(0.0))) * (sky + key * backlight) *
-             (0.034 + 0.11 * edge) * tip;
+      lit *= 0.66 + 0.54 * tip + 0.45 * lock + 0.66 * streak;
+      vec3 sheen = sky * (0.055 + 0.10 * edge) +
+                   key * (1.0 - finish.shadow) * (0.11 * backlight + 0.08 * reflection);
+      lit += sqrt(max(base, vec3(0.0))) * sheen * tip * (1.0 + 0.78 * streak);
     } else {
-      float metal = role == k_humanoid_role_metal ? 1.0 : 0.0;
-      if (polished) {
-        metal = 1.0;
-      } else if (role > k_humanoid_last_body_role) {
-        metal = humanoid_equipment_metal_weight(base);
-      }
-      if (metal > 0.0) {
-        vec3 plate =
-            polished_plate(color, base, normal, view_dir, light, sky, key, edge);
-        lit = mix(lit, plate, metal);
+      if (finish.metal > 0.0) {
+        vec3 plate = polished_plate(
+            color, base, normal, view_dir, light, sky, key, edge, finish);
+        lit = mix(lit, plate, finish.metal);
       } else if (role == k_humanoid_role_leather ||
                  role == k_humanoid_role_leather_dark) {
         lit += key * pow(reflection, 23.0) * 0.046;
@@ -334,7 +364,12 @@ vec3 finish_close_surface(vec3 color,
           lit *= 1.0 + 0.13 * grain_visibility(texel, nap) * fibre -
                  0.24 * seam * (1.0 - smoothstep(0.008, 0.035, texel.x));
         }
-        lit += (key * backlight + sky) * 0.036 * edge * edge * up;
+        // The soft nap catches backlight at the folds, especially on dry wool.
+        vec3 dye = sqrt(max(base, vec3(0.0)));
+        vec3 sheen =
+            sky * 0.12 + key * (1.0 - finish.shadow) * (0.045 + 0.24 * backlight);
+        lit += dye * sheen * edge * edge * (0.45 + 0.55 * up) *
+               (1.0 - 0.68 * environment_wetness());
         float fold = 1.0 - smoothstep(0.12, 0.68, portrait_light_ratio(lit, base));
         lit += base * (0.046 + 0.115 * fold) * (1.0 - 0.8 * night);
       }
@@ -348,7 +383,7 @@ vec3 finish_close_surface(vec3 color,
   if ((animal || horse) && (role == 8 || (animal && role == 9))) {
     // Reflect the sky in the dark eye without bleaching the whole pupil.
     vec3 gleam_dir = normalize(view_dir + vec3(0.0, 0.36, 0.0) + 0.20 * light);
-    float glint = pow(max(dot(normal, gleam_dir), 0.0), 74.0);
+    float glint = character_glint(dot(normal, gleam_dir), 74.0, finish.variance);
     if (role == 8) {
       lit = min(lit, vec3(0.026, 0.017, 0.013));
     }
@@ -366,8 +401,8 @@ vec3 finish_close_surface(vec3 color,
     if (horse && (role == 5 || role == 6)) {
       lit += 0.093 * key * pow(reflection, 12.0);
     }
-  } else if (elephant && polished) {
-    lit = polished_plate(color, base, normal, view_dir, light, sky, key, edge);
+  } else if (elephant && finish.metal > 0.0) {
+    lit = polished_plate(color, base, normal, view_dir, light, sky, key, edge, finish);
   } else if (elephant && role == k_elephant_role_eye && uv.x < -6.5) {
     float spark = 1.0 - smoothstep(0.07, 0.21, length(uv - vec2(-8.25, 0.28)));
     lit = mix(lit, vec3(1.20, 1.09, 0.89) * (1.0 - night * 0.48), spark);

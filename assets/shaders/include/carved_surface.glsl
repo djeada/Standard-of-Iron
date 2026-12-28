@@ -241,8 +241,8 @@ vec3 carved_masonry(CarvedSpot spot) {
   stone *= mix(0.86, 1.09, carved_noise(spot, 13.0, 0.0));
   // Each stone bulges a little: its upper edge takes the light.
   stone *= 1.0 + 0.16 *
-                     (smoothstep(0.030, 0.0, above) - smoothstep(0.034, 0.0, below)) *
-                     spot.detail;
+                     (smoothstep(0.0, 0.034, below) - smoothstep(0.0, 0.030, above)) *
+                     (1.0 - smoothstep(0.014, 0.055, blur)) * spot.detail;
   stone = carved_weather(spot, stone);
   return stone * mix(vec3(1.0), vec3(0.50, 0.455, 0.40), joint * 0.80);
 }
@@ -254,7 +254,7 @@ vec3 carved_plaster(CarvedSpot spot) {
   float hold =
       0.62 * carved_noise(spot, 3.3, 4.0) + 0.38 * carved_noise(spot, 10.0, 1.0);
   hold += 0.16 * smoothstep(0.30, 1.05, spot.at.y) -
-          0.13 * smoothstep(0.32, 0.10, spot.at.y);
+          0.13 * (1.0 - smoothstep(0.10, 0.32, spot.at.y));
   hold -= 0.15 * smoothstep(-0.45, 0.65, spot.at.x);
   hold -= smoothstep(0.35, 0.70, abs(spot.normal.y));
   float blur = max(fwidth(hold), 0.006);
@@ -451,7 +451,7 @@ vec3 carved_metal(CarvedSpot spot, vec3 key, vec3 V, vec3 H, out vec3 albedo) {
 // The lit colour of a spot, before shadows and lamps. `key` is soi_key_light().
 vec3 carved_light(CarvedSpot spot, vec3 key, vec3 L, vec3 V, out vec3 albedo) {
   vec3 N = spot.normal;
-  vec3 H = normalize(L + V);
+  vec3 H = soi_specular_half(L, V);
   if (carved_is(spot, k_carved_bronze) || carved_is(spot, k_carved_iron) ||
       carved_is(spot, k_carved_cast)) {
     return carved_metal(spot, key, V, H, albedo);
@@ -469,7 +469,7 @@ vec3 carved_light(CarvedSpot spot, vec3 key, vec3 L, vec3 V, out vec3 albedo) {
   vec3 color = albedo * illumination;
   float polish = 0.040 * (1.0 - 0.7 * spot.age) * (1.0 + environment_wetness() * 2.2);
   color += sun * pow(max(dot(N, H), 0.0), 38.0) * polish * spot.shelter;
-  color += sky * pow(1.0 - max(dot(N, V), 0.0), 3.4) * 0.060 * spot.shelter;
+  color += sky * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.4) * 0.060 * spot.shelter;
   // White marble in full sun would burn out and lose every fold; hold it back.
   float glare = max(dot(color, vec3(0.2126, 0.7152, 0.0722)) - 0.46, 0.0);
   return color / (1.0 + glare * 0.70);

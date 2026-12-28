@@ -117,6 +117,41 @@ TEST(LocalLightingTest, FaderRampsDroppedLightsOutInsteadOfPoppingThem) {
   EXPECT_FLOAT_EQ(dark.front().radius, 0.0F);
 }
 
+TEST(LocalLightingTest, LowTierFadesInTheNextLightAsTheCameraMoves) {
+  Render::LocalLightFader fader;
+  constexpr auto budget = Render::k_low_local_lights;
+  std::vector<Render::LocalLight> lights(budget + 1);
+  for (std::size_t i = 0; i < lights.size(); ++i) {
+    lights[i].position = QVector3D(static_cast<float>(i) * 4.0F, 0.0F, 0.0F);
+  }
+
+  // Switch down from a tier where all five were already lit.
+  const auto full = fader.update(lights, QVector3D(), 0.0F);
+  ASSERT_FLOAT_EQ(full[budget].intensity, 1.0F);
+  const auto limited = fader.update(lights, QVector3D(), 0.05F, budget);
+  EXPECT_FLOAT_EQ(limited[budget].intensity, 0.0F);
+
+  // Crossing the row replaces the first light with the last.
+  float previous = 0.0F;
+  for (int frame = 2; frame <= 24; ++frame) {
+    const auto visible = fader.update(
+        lights, lights.back().position, static_cast<float>(frame) * 0.05F, budget);
+    const auto packed = Render::pack_local_lights_std140(visible);
+    EXPECT_LE(packed[Render::LocalLightingBlock::k_meta_offset],
+              static_cast<float>(budget));
+    float incoming = 0.0F;
+    for (const auto& light : visible) {
+      if (light.position == lights.back().position) {
+        incoming = light.intensity;
+      }
+    }
+    EXPECT_GE(incoming, previous);
+    EXPECT_LE(incoming - previous, 0.05F / Render::k_local_light_fade_seconds + 1e-5F);
+    previous = incoming;
+  }
+  EXPECT_FLOAT_EQ(previous, 1.0F);
+}
+
 TEST(LocalLightingTest, FaderResetDropsLightsFromThePreviousMap) {
   Render::LocalLightFader fader;
   Render::LocalLight camp;

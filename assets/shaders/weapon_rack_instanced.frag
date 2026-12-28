@@ -502,11 +502,11 @@ void main() {
   }
 
   vec3 L = environment_primary_direction();
-  vec3 H = normalize(L + V);
+  vec3 H = soi_specular_half(L, V);
   float n_dot_l = max(dot(N, L), 0.0);
-  float n_dot_v = max(dot(N, V), 1.0e-3);
+  float n_dot_v = clamp(dot(N, V), 1.0e-3, 1.0);
   float n_dot_h = max(dot(N, H), 0.0);
-  float v_dot_h = max(dot(V, H), 0.0);
+  float v_dot_h = clamp(dot(V, H), 0.0, 1.0);
   vec3 normal_dx = dFdx(N);
   vec3 normal_dy = dFdy(N);
   float normal_variance = dot(normal_dx, normal_dx) + dot(normal_dy, normal_dy);

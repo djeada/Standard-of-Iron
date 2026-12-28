@@ -238,12 +238,18 @@ float soi_soft_band(float value) {
   return clamp(stepped / k_soi_shade_band_count, 0.0, 1.0);
 }
 
-float soi_wrapped_diffuse(vec3 normal) {
+float soi_wrapped_diffuse(vec3 normal, float wrap) {
   float ndl = dot(normal, environment_primary_direction());
-  float wrap =
-      mix(k_soi_shade_wrap, k_soi_shade_wrap_clear, environment_clear_daylight());
   float wrapped = clamp((ndl + wrap) / (1.0 + wrap), 0.0, 1.0);
   return mix(wrapped, soi_soft_band(wrapped), k_soi_shade_band_mix);
+}
+
+float soi_daylight_wrap() {
+  return mix(k_soi_shade_wrap, k_soi_shade_wrap_clear, environment_clear_daylight());
+}
+
+float soi_wrapped_diffuse(vec3 normal) {
+  return soi_wrapped_diffuse(normal, soi_daylight_wrap());
 }
 
 vec3 soi_key_light(vec3 normal) {
@@ -286,7 +292,12 @@ vec3 environment_direct_light(vec3 normal, float wrap) {
 }
 
 vec3 environment_lighting(vec3 normal, float wrap) {
-  return soi_surface_lighting(normal);
+  // Let pale stone and straw scatter light a little further than timber
+  // and metal, retaining the shared daylight response and tone bands.
+  float material_wrap = mix(soi_daylight_wrap(), clamp(wrap, 0.0, 0.60), 0.55);
+  vec3 key = environment_primary_color() * environment_primary_intensity() *
+             soi_wrapped_diffuse(normal, material_wrap);
+  return (environment_ambient_light(normal) + key) * environment_exposure();
 }
 
 const float k_fog_reference_span = 88.0;

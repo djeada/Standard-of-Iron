@@ -22,6 +22,7 @@ out vec3 v_normal_ws;
 out vec2 v_tex;
 out vec3 v_pos_ws;
 out vec3 v_pos_local;
+out float v_body_height;
 flat out vec3 v_color;
 flat out float v_alpha;
 flat out int v_material_id;
@@ -58,8 +59,10 @@ void main() {
   v_pos_ws = place;
   v_alpha = tint.a;
   v_material_id = int(build.w);
-  // The elephant has no skin UVs. Keep its folds on the same points as it moves.
-  v_pos_local = v_material_id == k_elephant_material ? a_position : body;
+  // Surface patterns belong to the bind pose, including on moving equipment.
+  // Only the darkening at ground level follows a lifted foot.
+  v_pos_local = a_position;
+  v_body_height = body.y;
   v_color_role = int(a_pull_and_role.w);
   v_role_color_count = int(traits.x);
   // A color belongs to a whole triangle. Looked up here, a crowd needs a fraction of

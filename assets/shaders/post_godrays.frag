@@ -1,6 +1,5 @@
 #version 330 core
 #include "environment_lighting.glsl"
-#include "noise.glsl"
 
 in vec2 v_uv;
 
@@ -39,7 +38,10 @@ void main() {
   vec2 to_sun = u_sun_screen - v_uv;
   float distance_to_sun = length(to_sun);
   vec2 step_uv = to_sun * (k_ray_density / float(k_ray_samples));
-  float jitter = soi_hash13_a1b3c9(vec3(floor(v_uv * vec2(640.0, 360.0)), 3.0));
+  // Interleave neighbouring rays in the actual shaft buffer. A fixed
+  // 640x360 noise grid left blocks of identical samples at higher resolutions.
+  float jitter =
+      fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   vec2 sample_uv = v_uv + step_uv * jitter;
   float illumination = 0.0;
   float weight = 1.0;
@@ -53,6 +55,12 @@ void main() {
   illumination /= max(weight_total, 1e-4);
   float source_falloff = 1.0 - smoothstep(0.0, k_ray_reach, distance_to_sun);
   source_falloff = pow(source_falloff, k_source_falloff);
-  float rays = illumination * source_falloff * u_sun_visibility;
+  // Concentrate the shafts around the light. Leave the far side of the
+  // picture and the night sky to the ambient and moon lighting.
+  float scatter = mix(0.36, 1.0, environment_low_sun_amount());
+  scatter *= mix(1.0, 0.20, environment_night_amount());
+  scatter *= 1.0 - 0.72 * clamp(environment_cloud_cover(), 0.0, 1.0);
+  float rays =
+      illumination * source_falloff * source_falloff * u_sun_visibility * scatter;
   frag_color = vec4(vec3(rays), 1.0);
 }

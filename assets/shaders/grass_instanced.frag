@@ -16,7 +16,10 @@ out vec4 frag_color;
 void main() {
 
   float edge = 1.0 - smoothstep(1.0 - v_edge_softness, 1.0, abs(v_edge));
-  float alpha = v_alpha * edge;
+  // v_edge spans two units across a blade. Attenuate subpixel tips
+  // instead of flashing a full-strength highlight on a single sample.
+  float resolved = 2.0 / max(fwidth(v_edge), 2.0);
+  float alpha = v_alpha * edge * resolved;
   if (alpha <= 0.02)
     discard;
 
@@ -31,7 +34,7 @@ void main() {
 #if SOI_ULTRA_EFFECTS
 
   vec3 sun_dir = environment_primary_direction();
-  vec3 view_dir = normalize(u_shadow_camera_position.xyz - v_world_pos);
+  vec3 view_dir = normalize(u_camera_pos - v_world_pos);
   float backlit =
       pow(max(dot(view_dir, -sun_dir), 0.0), 3.0) * clamp(sun_dir.y * 2.0, 0.0, 1.0);
   vec3 sun = environment_primary_color() * environment_primary_intensity();

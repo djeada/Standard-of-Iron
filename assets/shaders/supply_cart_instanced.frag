@@ -46,7 +46,7 @@ void main() {
   vec3 N = normalize(v_normal);
   vec3 L = environment_primary_direction();
   vec3 V = normalize(u_camera_pos - v_world_pos);
-  vec3 H = normalize(L + V);
+  vec3 H = soi_specular_half(L, V);
 
   float wheel_x = smoothstep(0.71, 0.755, abs(v_local_pos.x)) *
                   (1.0 - smoothstep(0.90, 0.94, abs(v_local_pos.x)));
@@ -141,7 +141,7 @@ void main() {
   float specular = mix(pow(max(dot(N, H), 0.0), 24.0) * 0.035,
                        pow(max(dot(N, H), 0.0), 54.0) * 0.32,
                        metal_mask);
-  float rim = pow(1.0 - max(dot(N, V), 0.0), 4.0) * 0.045;
+  float rim = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0) * 0.045;
 
   vec3 color = albedo * illumination * cavity;
   color += sun * specular;

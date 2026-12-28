@@ -37,32 +37,62 @@ SoiSurface soi_blend_surface(SoiSurface a, SoiSurface b, float amount) {
                     mix(a.height, b.height, amount));
 }
 
-// The horizontal direction along a face, in steps of 45 degrees: a wall keeps its
-// courses level at any angle, and a round column does not smear them.
-vec3 soi_surface_along(vec3 normal) {
-  const float k_step = 0.7853981634;
-  vec3 along = vec3(1.0, 0.0, 0.0);
-  if (abs(normal.y) < 0.93) {
-    float turn = floor(atan(normal.x, normal.z) / k_step + 0.5) * k_step;
-    along = vec3(cos(turn), 0.0, -sin(turn));
+// A constant coordinate has no anisotropy axis. Some drivers return NaNs
+// for this footprint even when the texture and all its mipmaps are valid.
+vec4 soi_surface_texel(vec3 coord, vec2 dx, vec2 dy) {
+  if (dot(dx, dx) + dot(dy, dy) <= 1e-12) {
+    return textureLod(u_surface_textures, coord, 0.0);
   }
-  return normalize(along - normal * dot(along, normal));
+  return textureGrad(u_surface_textures, coord, dx, dy);
+}
+
+// A projection must not turn with the interpolated normal. Even a small turn
+// multiplied by a large world position can cross many stones in one pixel.
+// Keep the axes fixed for both the lookup and its footprint. Only the relief
+// is projected back onto the smooth surface.
+SoiSurface soi_project_surface(
+    SoiPlace at, vec3 normal, int layer, float tile, float relief, vec3 u, vec3 v) {
+  mat3x2 plane = transpose(mat2x3(u, v)) / tile;
+  vec4 texel =
+      soi_surface_texel(vec3(plane * at.position, layer), plane * at.dx, plane * at.dy);
+  vec2 slope = texel.gb * 2.0 - 1.0;
+  vec3 gradient = u * slope.x + v * slope.y;
+  gradient -= normal * dot(gradient, normal);
+  return SoiSurface(normalize(normal - gradient * relief), texel.r * 2.0, texel.a);
 }
 
 SoiSurface
 soi_lay_surface(SoiPlace at, vec3 normal, int layer, float tile, float relief) {
-  vec3 along = soi_surface_along(normal);
-  vec3 up = cross(normal, along);
-  vec3 u = along / tile;
-  vec3 v = up / tile;
-  vec4 texel = textureGrad(u_surface_textures,
-                           vec3(dot(at.position, u), dot(at.position, v), layer),
-                           vec2(dot(at.dx, u), dot(at.dx, v)),
-                           vec2(dot(at.dy, u), dot(at.dy, v)));
-  vec2 slope = texel.gb * 2.0 - 1.0;
-  return SoiSurface(normalize(normal - (along * slope.x + up * slope.y) * relief),
-                    texel.r * 2.0,
-                    texel.a);
+  // Keep courses level, including on diagonal walls. Only sample neighbouring
+  // projections in the narrow overlap on round columns and bevels.
+  const vec3 up = vec3(0.0, 1.0, 0.0);
+  const vec3 x = vec3(1.0, 0.0, 0.0);
+  const vec3 z = vec3(0.0, 0.0, 1.0);
+  float top = smoothstep(0.58, 0.78, abs(normal.y));
+  SoiSurface surface = soi_plain_surface(normal);
+  if (top < 1.0) {
+    vec2 side = abs(normal.xz);
+    float ratio = min(side.x, side.y) / max(max(side.x, side.y), 1e-5);
+    float diagonal = smoothstep(0.28, 0.56, ratio);
+    vec3 along_x = x * sign(normal.z);
+    vec3 along_z = -z * sign(normal.x);
+    if (diagonal < 1.0) {
+      vec3 along = side.x > side.y ? along_z : along_x;
+      surface = soi_project_surface(at, normal, layer, tile, relief, along, up);
+    }
+    if (diagonal > 0.0) {
+      vec3 along = (along_x + along_z) * 0.70710678;
+      SoiSurface corner =
+          soi_project_surface(at, normal, layer, tile, relief, along, up);
+      surface = diagonal == 1.0 ? corner : soi_blend_surface(surface, corner, diagonal);
+    }
+  }
+  if (top > 0.0) {
+    SoiSurface cap =
+        soi_project_surface(at, normal, layer, tile, relief, x, -z * sign(normal.y));
+    surface = top == 1.0 ? cap : soi_blend_surface(surface, cap, top);
+  }
+  return surface;
 }
 
 // The same for a mesh with coordinates of its own, which may move with a body.
@@ -73,7 +103,7 @@ SoiSurface soi_wrap_surface(SoiPlace at,
                             vec2 coord_dy,
                             int layer,
                             float relief) {
-  vec4 texel = textureGrad(u_surface_textures, vec3(coord, layer), coord_dx, coord_dy);
+  vec4 texel = soi_surface_texel(vec3(coord, layer), coord_dx, coord_dy);
   vec2 slope = texel.gb * 2.0 - 1.0;
   vec3 across_x = cross(at.dy, normal);
   vec3 across_y = cross(normal, at.dx);
@@ -86,16 +116,39 @@ SoiSurface soi_wrap_surface(SoiPlace at,
       normalize(normal - (u * slope.x + v * slope.y) * relief), texel.r * 2.0, texel.a);
 }
 
-// For what moves: laid on the body as it was modelled and carried along by it.
+// A triangle's model-space face comes from screen derivatives. Rounding
+// changes it slightly with the camera. Use that face only to blend fixed
+// projections, never to rotate texture coordinates or choose a discrete turn.
 SoiSurface soi_clothe_surface(
     SoiPlace at, SoiPlace modelled, vec3 normal, int layer, float tile, float relief) {
-  vec3 face = cross(modelled.dx, modelled.dy);
-  face *= inversesqrt(max(dot(face, face), 1e-24));
-  vec3 u = soi_surface_along(face);
-  vec3 v = cross(face, u);
-  v = v.y < 0.0 ? -v : v;
-  vec2 coord = vec2(dot(modelled.position, u), dot(modelled.position, v)) / tile;
-  vec2 coord_dx = vec2(dot(modelled.dx, u), dot(modelled.dx, v)) / tile;
-  vec2 coord_dy = vec2(dot(modelled.dy, u), dot(modelled.dy, v)) / tile;
-  return soi_wrap_surface(at, normal, coord, coord_dx, coord_dy, layer, relief);
+  vec3 face = abs(cross(modelled.dx, modelled.dy));
+  float major = max(face.x, max(face.y, face.z));
+  if (major <= 1e-12) {
+    return soi_plain_surface(normal);
+  }
+  vec3 weights = smoothstep(vec3(0.52), vec3(1.0), face / major);
+  weights /= weights.x + weights.y + weights.z;
+
+  // Keep the grain upright on the sides. Most triangles need only one lookup.
+  SoiSurface result = SoiSurface(vec3(0.0), 0.0, 0.0);
+  for (int axis = 0; axis < 3; ++axis) {
+    float weight = weights[axis];
+    if (weight > 0.0) {
+      vec3 u = axis == 0 ? vec3(0.0, 0.0, 1.0) : vec3(1.0, 0.0, 0.0);
+      vec3 v = axis == 1 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+      mat3x2 plane = transpose(mat2x3(u, v)) / tile;
+      SoiSurface side = soi_wrap_surface(at,
+                                         normal,
+                                         plane * modelled.position,
+                                         plane * modelled.dx,
+                                         plane * modelled.dy,
+                                         layer,
+                                         relief);
+      result.normal += side.normal * weight;
+      result.tone += side.tone * weight;
+      result.height += side.height * weight;
+    }
+  }
+  result.normal = normalize(result.normal);
+  return result;
 }

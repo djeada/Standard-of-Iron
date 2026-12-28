@@ -81,16 +81,18 @@ void main() {
   color *= soi_surface_lighting(normal) + local_lighting(v_world_pos, normal);
 #else
   vec3 surface_normal = normal;
+  vec2 frame = painted_material == k_material_mineral ? v_tex_coord : vec2(0.0);
   SoiSurface surface = soi_material_surface(
-      soi_place(v_world_pos), surface_normal, painted_material, vec2(0.0));
+      soi_place(v_world_pos), surface_normal, painted_material, frame);
   normal = surface.normal;
-  color = soi_material_variation(
-      color, v_world_pos, surface_normal, soi_material, vec2(0.0));
+  color =
+      soi_material_variation(color, v_world_pos, surface_normal, soi_material, frame);
   color *= surface.tone * soi_surface_cavity(surface, 0.45);
   color = soi_apply_damage_soot(color, v_world_pos, soi_damage_tier);
 
   float avg_color = (color.r + color.g + color.b) / 3.0;
-  float wrap_amount = avg_color > 0.65 ? 0.38 : (avg_color > 0.40 ? 0.16 : 0.04);
+  float wrap_amount = 0.04 + 0.12 * smoothstep(0.32, 0.48, avg_color) +
+                      0.22 * smoothstep(0.55, 0.75, avg_color);
   if (soi_material == k_material_plant) {
     wrap_amount = 0.28;
   }

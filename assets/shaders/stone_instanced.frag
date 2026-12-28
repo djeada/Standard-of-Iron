@@ -60,31 +60,41 @@ void main() {
   vec3 N_face = normalize(v_normal);
   vec3 L = environment_primary_direction();
   vec3 V = normalize(u_camera_pos - v_world_pos);
-  vec3 H = normalize(L + V);
+  vec3 H = soi_specular_half(L, V);
   float detail_weight =
       mix(1.0, 0.25, ground_tactical_distance(length(u_camera_pos - v_world_pos)));
 
   vec3 p = v_local_pos;
+  SoiPlace local = soi_place(p);
+  float footprint = max(length(local.dx), length(local.dy));
   vec3 seed_offset = vec3(v_seed * 7.3, v_seed * 3.1, v_seed * 11.7);
   float broad = stone_noise3(p * 3.2 + vec3(1.7, 5.1, 2.3) + seed_offset);
-  float grain = stone_noise3(p * 13.0 + v_world_pos * 0.12);
-  float speckle = stone_noise3(p * 31.0 + seed_offset);
-  float strata = 0.5 + 0.5 * sin(p.y * 22.0 + p.x * 4.0 + broad * 3.2 + v_seed * 6.0);
-  float fissure_field =
-      abs(sin(p.x * 13.0 - p.z * 9.0 + p.y * 6.0 + broad * 4.0 + v_seed * 4.0));
-  float fissures = 1.0 - smoothstep(0.035, 0.14, fissure_field);
+  float grain = mix(0.5,
+                    stone_noise3(p * 13.0 + v_world_pos * 0.12),
+                    1.0 - smoothstep(0.28, 0.86, footprint * 13.0));
+  float speckle = mix(0.5,
+                      stone_noise3(p * 31.0 + seed_offset),
+                      1.0 - smoothstep(0.28, 0.86, footprint * 31.0));
+  float layer = p.y * 22.0 + p.x * 4.0 + broad * 3.2 + v_seed * 6.0;
+  float strata = 0.5 + 0.5 * sin(layer) * (1.0 - smoothstep(1.0, 3.14, fwidth(layer)));
+  float crack = p.x * 13.0 - p.z * 9.0 + p.y * 6.0 + broad * 4.0 + v_seed * 4.0;
+  // Measure the phase before folding it. At a narrow crack the adjacent
+  // samples can land on opposite sides at exactly the same distance.
+  float span = fwidth(crack);
+  float width = 0.0525 + min(0.5 * span, 0.65);
+  float offset = abs(sin(crack));
+  float fissures = smoothstep(-width, width, 0.0875 - offset) -
+                   smoothstep(-width, width, -0.0875 - offset);
+  fissures = mix(fissures, 0.056, smoothstep(0.6, 1.6, span));
   fissures *= smoothstep(0.48, 0.72, stone_noise3(p * 4.6 + seed_offset * 1.7));
 
 #if SOI_SURFACE_DETAIL
-  SoiSurface surface = soi_clothe_surface(soi_place(v_world_pos),
-                                          soi_place(p + vec3(v_seed * 19.0)),
-                                          N_face,
-                                          k_surface_rock,
-                                          1.6,
-                                          0.85);
+  local.position += vec3(v_seed * 19.0);
+  SoiSurface surface = soi_clothe_surface(
+      soi_place(v_world_pos), local, N_face, k_surface_rock, 1.6, 0.85);
 #else
-  SoiSurface surface =
-      soi_plain_surface(relief_normal(N_face, p, 0.10 * detail_weight));
+  SoiSurface surface = soi_plain_surface(relief_normal(
+      N_face, p, 0.10 * detail_weight * (1.0 - smoothstep(0.04, 0.14, footprint))));
 #endif
   vec3 N = surface.normal;
 
@@ -125,9 +135,10 @@ void main() {
                      mix(1.0, 0.80, skirt) * soi_surface_cavity(surface, 0.38);
 
   float wet_surface = max(ground_damp, rain_damp);
-  float wet_spec = wet_surface * pow(max(dot(N, H), 0.0), 38.0) * 0.22;
-  float dry_spec = pow(max(dot(N, H), 0.0), 18.0) * 0.025 * (1.0 - moss);
-  float rim = pow(1.0 - max(dot(N, V), 0.0), 4.0) * 0.055;
+  float wet_spec = wet_surface * soi_wet_highlight(N, V, L, 0.42, 0.04) * 0.76;
+  float dry_spec = pow(max(dot(N, H), 0.0), 18.0) * 0.025 * (1.0 - moss) *
+                   smoothstep(0.0, 0.16, min(dot(N, L), dot(N, V)));
+  float rim = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0) * 0.055;
 
   vec3 color = stone * illumination * crevice_ao;
 

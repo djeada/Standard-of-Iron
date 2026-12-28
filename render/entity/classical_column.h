@@ -7,6 +7,11 @@
 
 namespace Render::GL::Column {
 
+// Keep the height within the piece in V. material_detail.glsl uses the two
+// ranges to distinguish carved stone from masonry without changing material IDs.
+inline constexpr float k_shaft_v = -16.0F;
+inline constexpr float k_moulding_v = -32.0F;
+
 // The shaft swells very slightly above its foot and narrows at the neck.
 // Both the large temple columns and the small shop fronts use this taper.
 inline auto shaft() -> Mesh* {
@@ -19,7 +24,7 @@ inline auto shaft() -> Mesh* {
             {.84F, .91F},
             {1, .85F},
         }};
-        return turned_profile(rings);
+        return turned_profile(rings, 12, true, k_shaft_v);
       });
   return mesh;
 }
@@ -38,7 +43,7 @@ inline auto echinus() -> Mesh* {
             {.82F, 1},
             {1, .99F},
         }};
-        return turned_profile(rings);
+        return turned_profile(rings, 12, true, k_moulding_v);
       });
   return mesh;
 }

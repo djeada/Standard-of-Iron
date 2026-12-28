@@ -21,6 +21,7 @@ out vec2 v_tex_coord;
 out float v_alpha;
 out float v_height;
 flat out float v_seed;
+flat out float v_card_seed;
 flat out float v_type;
 out vec3 v_tangent;
 out vec3 v_bitangent;
@@ -92,20 +93,14 @@ void main() {
   n.xz = rot * n.xz;
   v_normal = normalize(n);
 
-  vec3 t = vec3(1.0, 0.0, 0.0);
-  vec3 b = vec3(0.0, 0.0, 1.0);
-
-  t.xz = tw * t.xz;
-  b.xz = tw * b.xz;
-
-  t.xz = rot * t.xz;
-  b.xz = rot * b.xz;
-
-  v_tangent = normalize(t);
-  v_bitangent = normalize(b);
+  // U runs along each of the three cards, V runs from root to tip.
+  v_bitangent = vec3(0.0, 1.0, 0.0);
+  v_tangent = cross(v_bitangent, v_normal);
 
   v_height = h;
+  // Keep the crossed cards related but give each its own outline.
   v_seed = seed;
+  v_card_seed = fract(seed + dot(a_normal.xz, vec2(0.37, 0.19)));
   v_type = a_type_params.x;
   v_color = a_color_sway.rgb;
   v_tex_coord = a_tex_coord;

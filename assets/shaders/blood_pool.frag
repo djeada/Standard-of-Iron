@@ -17,6 +17,11 @@ float noise(vec2 p) {
              f.y);
 }
 
+float filtered_noise(vec2 position, float scale, float footprint) {
+  float resolved = 1.0 - smoothstep(0.3, 0.85, footprint * scale);
+  return mix(0.5, noise(position * scale), resolved);
+}
+
 void main() {
   vec2 c = v_uv * 2.0 - 1.0;
   float dist = length(c);
@@ -25,10 +30,11 @@ void main() {
   float alpha = (1.0 - smoothstep(0.42, 1.0, dist)) * v_alpha_scale;
   vec3 color = mix(vec3(0.088, 0.009, 0.008), vec3(0.046, 0.013, 0.010), dist);
 #else
+  float footprint = max(length(dFdx(c)), length(dFdy(c)));
   vec2 seeded = c + vec2(v_seed * 8.31, v_seed * 3.77);
-  float edge_noise =
-      (noise(seeded * 4.4) - 0.5) * 0.52 + (noise(seeded * 9.5) - 0.5) * 0.24;
-  float alpha = smoothstep(1.0 + edge_noise, 0.42 + edge_noise * 0.45, dist);
+  float edge_noise = (filtered_noise(seeded, 4.4, footprint) - 0.5) * 0.52 +
+                     (filtered_noise(seeded, 9.5, footprint) - 0.5) * 0.24;
+  float alpha = 1.0 - smoothstep(0.42 + edge_noise * 0.45, 1.0 + edge_noise, dist);
 
   float droplet_1 = 1.0 - smoothstep(0.045, 0.12, length(c - vec2(0.47, -0.28)));
   float droplet_2 = 1.0 - smoothstep(0.035, 0.09, length(c - vec2(-0.56, 0.18)));
@@ -36,13 +42,15 @@ void main() {
   float droplets = max(max(droplet_1, droplet_2), droplet_3);
   droplets *= smoothstep(0.45, 1.25, v_radius);
   alpha = max(alpha, droplets * 0.72);
-  float mottle = 0.68 + noise(seeded * 6.2) * 0.30 + noise(seeded * 15.5) * 0.14;
-  alpha *= mix(mottle, 1.0, smoothstep(0.55, 0.15, dist));
+  float mottle = 0.68 + filtered_noise(seeded, 6.2, footprint) * 0.30 +
+                 filtered_noise(seeded, 15.5, footprint) * 0.14;
+  alpha *= mix(1.0, mottle, smoothstep(0.15, 0.55, dist));
   alpha *= v_alpha_scale;
 
   vec3 wet = vec3(0.088, 0.009, 0.008);
   vec3 dry = vec3(0.046, 0.013, 0.010);
-  float grain = noise(seeded * 13.0) * 0.16 + noise(seeded * 27.0) * 0.05;
+  float grain = filtered_noise(seeded, 13.0, footprint) * 0.16 +
+                filtered_noise(seeded, 27.0, footprint) * 0.05;
   float dry_ring = smoothstep(0.52, 0.98, dist);
   vec3 color = mix(wet, dry, dry_ring * 0.75);
   color += vec3(grain * 0.18, grain * 0.05, grain * 0.04);
