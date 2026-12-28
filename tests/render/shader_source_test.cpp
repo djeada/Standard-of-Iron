@@ -826,7 +826,7 @@ TEST(ShaderSource, MainWorldReceiversUseDirectionalAndLocalLighting) {
             std::string::npos)
       << "receivers rely on hardware depth-compare PCF; the backend sets "
          "GL_TEXTURE_COMPARE_MODE on the cascade array to match";
-  EXPECT_NE(shadow.find("for (int y = -2; y <= 2; ++y)"), std::string::npos);
+  EXPECT_NE(shadow.find("#define SOI_SHADOW_PCF_RADIUS 2"), std::string::npos);
   EXPECT_NE(shadow.find("u_shadow_cascade_texel_world[cascade]"), std::string::npos)
       << "biases and the penumbra are authored in world metres per cascade";
 }
@@ -1716,6 +1716,163 @@ void main() {
     EXPECT_NEAR(pixel[0], pixel[2], 0.0001F) << "height";
     EXPECT_NEAR(pixel[1], pixel[3], 0.0001F) << "tone";
   }
+}
+
+TEST_F(ShaderGeometry, StoneCoursesStayInPlaceAsAColumnTurns) {
+  Render::GL::Shader shader;
+  ASSERT_TRUE(load_probe(shader, "basic_instanced.frag", R"(
+uniform vec3 u_test_normal;
+void main() {
+  vec3 p = vec3(128.25, 16.25, 93.0);
+  SoiSurface a = soi_lay_surface(soi_place(p), u_test_normal, 0, 1.0, 1.0);
+  SoiSurface b = soi_lay_surface(soi_place(p + vec3(0.5, 0.5, 0.0)),
+                                  u_test_normal, 0, 1.0, 1.0);
+  frag_color = vec4(a.tone, a.height, b.tone, b.height);
+}
+)"));
+  QOpenGLFramebufferObjectFormat format;
+  format.setInternalTextureFormat(GL_RGBA32F);
+  QOpenGLFramebufferObject target(8, 8, format);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 8, 8);
+  shader.use();
+  shader.set_uniform("u_surface_textures", 0);
+
+  // The tone marks the column of the texel and its height marks the row.
+  const std::array<float, 16> texels{0.25F,
+                                     0.5F,
+                                     0.5F,
+                                     0.0F,
+                                     0.75F,
+                                     0.5F,
+                                     0.5F,
+                                     0.0F,
+                                     0.25F,
+                                     0.5F,
+                                     0.5F,
+                                     1.0F,
+                                     0.75F,
+                                     0.5F,
+                                     0.5F,
+                                     1.0F};
+  GLuint texture = 0;
+  gl.glGenTextures(1, &texture);
+  gl.glBindTexture(GL_TEXTURE_2D_ARRAY, texture);
+  gl.glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+  gl.glTexImage3D(
+      GL_TEXTURE_2D_ARRAY, 0, GL_RGBA32F, 2, 2, 1, 0, GL_RGBA, GL_FLOAT, texels.data());
+  for (const float turn : {-0.20F, -0.01F, 0.0F, 0.01F, 0.20F}) {
+    shader.set_uniform("u_test_normal", QVector3D(turn, 0.04F, 1.0F).normalized());
+    const auto pixel = sample();
+    EXPECT_NEAR(pixel[0], 0.5F, 0.001F);
+    EXPECT_NEAR(pixel[1], 0.0F, 0.001F);
+    EXPECT_NEAR(pixel[2], 1.5F, 0.001F);
+    EXPECT_NEAR(pixel[3], 1.0F, 0.001F);
+  }
+  gl.glDeleteTextures(1, &texture);
+}
+
+TEST_F(ShaderGeometry, WetStoneHasFiniteGrazingHighlights) {
+  Render::GL::Shader shader;
+  ASSERT_TRUE(load_probe(shader, "road.frag", R"(
+uniform float u_cosine;
+void main() {
+  vec3 n = vec3(0.0, 1.0, 0.0);
+  vec3 l = vec3(sqrt(1.0 - u_cosine * u_cosine), u_cosine, 0.0);
+  vec3 v = vec3(-l.x, l.y, 0.0);
+  frag_color = vec4(soi_wet_highlight(n, v, l, 0.27, 0.05),
+                    soi_wet_highlight(n, v, -v, 0.10, 0.05),
+                    length(soi_specular_half(v, -v)), 1.0);
+}
+)"));
+  QOpenGLFramebufferObjectFormat format;
+  format.setInternalTextureFormat(GL_RGBA32F);
+  QOpenGLFramebufferObject target(8, 8, format);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 8, 8);
+  shader.use();
+  for (const float cosine : {0.0F, 0.0001F, 0.01F, 0.15F, 0.5F, 1.0F}) {
+    shader.set_uniform("u_cosine", cosine);
+    const auto pixel = sample();
+    EXPECT_GE(pixel[0], 0.0F);
+    EXPECT_LE(pixel[0], 1.0F);
+    if (cosine >= 0.15F) {
+      EXPECT_GT(pixel[0], 0.1F);
+    }
+    EXPECT_FLOAT_EQ(pixel[1], 0.0F);
+    EXPECT_FLOAT_EQ(pixel[2], 0.0F);
+  }
+}
+
+TEST_F(ShaderGeometry, AThinShadowCrossesTheFilterWithoutPopping) {
+  Render::GL::Shader shader;
+  ASSERT_TRUE(load_probe(shader, "road.frag", R"(
+void main() {
+  // Sweep eight shadow texels at 128 samples per texel, centred on the caster.
+  float x = (gl_FragCoord.x - 512.5) / 128.0;
+  vec3 point = vec3((0.5 + x) / 16.0, 0.0, 0.0);
+  float shade = sample_shadow_cascade(point, vec3(0.0, 0.0, 1.0), 0, false);
+  frag_color = vec4(shade, 0.0, 0.0, 1.0);
+}
+)"));
+  QOpenGLFramebufferObjectFormat format;
+  format.setInternalTextureFormat(GL_RGBA32F);
+  QOpenGLFramebufferObject target(1025, 1, format);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 1025, 1);
+  shader.use();
+  Render::EnvironmentLightingState sky;
+  sky.primary_direction = QVector3D(0.0F, 0.0F, 1.0F);
+  Render::GL::DirectionalShadowBlock shadows;
+  shadows.near_cascade_count = 0.0F;
+  shadows.far_shadow_map_texel_size = 1.0F / 32.0F;
+  shadows.cascade_texel_world[0] = 0.01F;
+  shadows.cascade_depth_span[0] = 10.0F;
+  const auto upload = [&](GLuint binding, const auto& data) {
+    GLuint buffer = 0;
+    gl.glGenBuffers(1, &buffer);
+    gl.glBindBuffer(GL_UNIFORM_BUFFER, buffer);
+    gl.glBufferData(GL_UNIFORM_BUFFER, sizeof(data), data.data(), GL_STATIC_DRAW);
+    gl.glBindBufferBase(GL_UNIFORM_BUFFER, binding, buffer);
+    return buffer;
+  };
+  const std::array<GLuint, 2> buffers{
+      upload(Render::GL::k_environment_lighting_binding_point, sky.packed_std140()),
+      upload(Render::GL::k_directional_shadow_binding_point, shadows.packed_std140())};
+
+  std::array<float, 32 * 32> depth{};
+  depth.fill(1.0F);
+  for (std::size_t row = 0; row < 32; ++row) {
+    depth[row * 32 + 16] = 0.45F;
+  }
+  GLuint texture = 0;
+  gl.glGenTextures(1, &texture);
+  gl.glBindTexture(GL_TEXTURE_2D_ARRAY, texture);
+  gl.glTexImage3D(GL_TEXTURE_2D_ARRAY,
+                  0,
+                  GL_DEPTH_COMPONENT24,
+                  32,
+                  32,
+                  1,
+                  0,
+                  GL_DEPTH_COMPONENT,
+                  GL_FLOAT,
+                  depth.data());
+  gl.glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+  gl.glTexParameteri(
+      GL_TEXTURE_2D_ARRAY, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
+  shader.set_uniform("u_directional_shadow_map_far", 0);
+  gl.glDrawArrays(GL_TRIANGLES, 0, 3);
+  std::array<float, 1025> shade{};
+  gl.glReadPixels(0, 0, 1025, 1, GL_RED, GL_FLOAT, shade.data());
+  EXPECT_GT(shade[512], 0.05F);
+  EXPECT_NEAR(shade.front(), 0.0F, 0.001F);
+  EXPECT_NEAR(shade.back(), 0.0F, 0.001F);
+  for (std::size_t i = 1; i < shade.size(); ++i) {
+    EXPECT_LT(std::abs(shade[i] - shade[i - 1]), 0.04F) << i;
+  }
+  gl.glDeleteTextures(1, &texture);
+  gl.glDeleteBuffers(2, buffers.data());
 }
 
 TEST_F(ShaderGeometry, RoadReliefFollowsTheSurfaceAcrossCameraRotationAndScale) {

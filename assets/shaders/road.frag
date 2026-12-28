@@ -30,8 +30,6 @@ uniform vec2 u_cover_uv_offset;
 
 out vec4 frag_color;
 
-const float PI = 3.14159265359;
-
 float saturate_val(float x) {
   return clamp(x, 0.0, 1.0);
 }
@@ -102,32 +100,6 @@ vec3 road_relief_normal(vec3 position, vec3 normal, float height) {
   vec3 gradient = dFdx(height) * tangent_x + dFdy(height) * tangent_y;
   float inverse_determinant = sign(determinant) / max(abs(determinant), 1e-8);
   return normalize(normal - gradient * inverse_determinant);
-}
-
-float fresnel_schlick(float cos_theta, float f0) {
-  return f0 + (1.0 - f0) * pow(1.0 - cos_theta, 5.0);
-}
-
-float ggx_specular(vec3 n_vec, vec3 v_vec, vec3 l_vec, float rough, float f0) {
-  vec3 h_vec = normalize(v_vec + l_vec);
-  float n_dot_v = max(dot(n_vec, v_vec), 0.0);
-  float n_dot_l = max(dot(n_vec, l_vec), 0.0);
-  float n_dot_h = max(dot(n_vec, h_vec), 0.0);
-  float v_dot_h = max(dot(v_vec, h_vec), 0.0);
-
-  float a = max(rough * rough, 0.001);
-  float a2 = a * a;
-  float denom = (n_dot_h * n_dot_h * (a2 - 1.0) + 1.0);
-  float d_val = a2 / max(PI * denom * denom, 1e-4);
-
-  float k = (a + 1.0);
-  k = (k * k) * 0.125;
-  float g_v = n_dot_v / (n_dot_v * (1.0 - k) + k);
-  float g_l = n_dot_l / (n_dot_l * (1.0 - k) + k);
-  float g_val = g_v * g_l;
-
-  float f_val = fresnel_schlick(v_dot_h, f0);
-  return (d_val * g_val * f_val) / max(4.0 * n_dot_v * n_dot_l, 1e-4);
 }
 
 void main() {
@@ -313,7 +285,7 @@ void main() {
       clamp(material_roughness + steep * 0.08 - damp * 0.30 - puddle * 0.45, 0.10, 1.0);
   float f0 = mix(0.03, 0.05, wetness);
 
-  float spec = ggx_specular(n_wet, view_dir, light_dir, roughness, f0);
+  float spec = soi_wet_highlight(n_wet, view_dir, light_dir, roughness, f0);
 
   float corruption = sample_shrine_corruption(v_world_pos.xz);
   if (corruption > 0.004) {

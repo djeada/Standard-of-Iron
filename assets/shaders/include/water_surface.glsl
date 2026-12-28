@@ -82,7 +82,7 @@ float water_fresnel(float cosine) {
 
 float water_glint(
     vec3 normal, vec3 view_dir, vec3 light_dir, float roughness, float f0) {
-  vec3 half_dir = normalize(view_dir + light_dir);
+  vec3 half_dir = soi_specular_half(light_dir, view_dir);
   float ndv = max(dot(normal, view_dir), 0.001);
   float ndl = max(dot(normal, light_dir), 0.001);
   float ndh = max(dot(normal, half_dir), 0.0);

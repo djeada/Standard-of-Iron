@@ -38,7 +38,7 @@ void main() {
   vec3 N = normalize(v_normal);
   vec3 L = environment_primary_direction();
   vec3 V = normalize(u_camera_pos - v_world_pos);
-  vec3 H = normalize(L + V);
+  vec3 H = soi_specular_half(L, V);
 
   vec3 p = v_local_pos * 1.15;
 
@@ -104,7 +104,7 @@ void main() {
   float spec_gain = mix(0.07, 0.85, metal);
   float specular = pow(max(dot(N, H), 0.0), spec_power) * spec_gain;
   float glint = pow(max(dot(N, H), 0.0), 420.0) * crystal * (0.35 + 0.65 * facet_key);
-  float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+  float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
 
   vec3 color = base_color * (ambient + direct) * ao * environment_exposure();
   color += soi_rim_light(N, V) * mix(0.6, 1.5, metal);

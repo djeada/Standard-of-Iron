@@ -322,7 +322,7 @@ void main() {
       environment_exposure() * (u_ambient_boost > 0.001 ? u_ambient_boost : 1.0);
   vec3 color = earth * (ambient_term + soi_key_light(normal) * 0.70) * exposure;
 
-  vec3 half_dir = safe_normalize(light_dir + view_dir, normal);
+  vec3 half_dir = soi_specular_half(light_dir, view_dir);
 
   float specular_power = mix(62.0, 24.0, shore_t);
 

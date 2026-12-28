@@ -87,8 +87,11 @@ vec3 local_lighting_specular(vec3 world_position,
     float distance_to_light = sqrt(distance_sq);
     vec3 direction = delta / max(distance_to_light, 0.001);
     float falloff = soi_local_falloff(distance_to_light, radius);
-    vec3 half_vector = normalize(direction + view_dir);
-    float facing = step(0.0, dot(normal, direction));
+    // Fade as the light passes behind the surface or directly behind the
+    // eye ray. The light may also coincide with the fragment.
+    vec3 bisector = direction + view_dir;
+    vec3 half_vector = bisector * inversesqrt(dot(bisector, bisector) + 0.0001);
+    float facing = smoothstep(0.0, 0.10, dot(normal, direction));
     float glint = pow(max(dot(normal, half_vector), 0.0), k_soi_local_specular_power);
     result += u_local_color_intensity[i].rgb *
               (u_local_color_intensity[i].w * falloff * glint * facing * gloss *

@@ -1,3 +1,35 @@
+// When looking into a light the half vector loses its direction. Let its
+// length, and hence the highlight, go to zero over the last fraction of a
+// degree instead of normalizing a near-zero sum.
+vec3 soi_specular_half(vec3 light, vec3 view) {
+  vec3 bisector = light + view;
+  return bisector * inversesqrt(dot(bisector, bisector) + 0.0001);
+}
+
+float soi_fresnel(float cosine, float f0) {
+  return f0 + (1.0 - f0) * pow(1.0 - clamp(cosine, 0.0, 1.0), 5.0);
+}
+
+// Wet roads and bridge decks share the same GGX response. Include the
+// incident cosine and cancel the matching Smith factors analytically so
+// the result stays well behaved at grazing incidence.
+float soi_wet_highlight(vec3 n, vec3 v, vec3 l, float roughness, float f0) {
+  vec3 h = soi_specular_half(l, v);
+  float nv = clamp(dot(n, v), 0.0, 1.0);
+  float nl = clamp(dot(n, l), 0.0, 1.0);
+  float nh = clamp(dot(n, h), 0.0, 1.0);
+  // A puddle's unresolved ripples broaden its reflection. Roll off the
+  // brightest peaks before a single sample can light up the bloom pass.
+  float a = max(roughness * roughness, 0.09);
+  float a2 = a * a;
+  float denominator = nh * nh * (a2 - 1.0) + 1.0;
+  float distribution = a2 / (3.14159265 * denominator * denominator);
+  float k = (a + 1.0) * (a + 1.0) * 0.125;
+  float visibility = 0.25 / (mix(k, 1.0, nv) * mix(k, 1.0, nl));
+  float spec = distribution * visibility * soi_fresnel(dot(v, h), f0) * nl;
+  return smoothstep(0.0, 0.04, nv) * spec / (1.0 + spec);
+}
+
 // Diffuse light returned from sunlit ground. It reaches the underside of
 // an eave, the shadow side of a wall and the lower planes of a face.
 vec3 soi_ground_reflection(vec3 normal, vec3 sun, vec3 radiance) {

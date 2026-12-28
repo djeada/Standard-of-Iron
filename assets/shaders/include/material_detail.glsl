@@ -85,7 +85,7 @@ vec3 soi_wood_variation(
   float fine = soi_detail_micro(uv * 48.0) * 0.10;
   float knot = step(0.93, soi_detail_mid(uv * 2.2)) * 0.16;
   float wood_noise = (grain - 0.5) * 0.18 + (fine - 0.05) - knot;
-  float view_angle = abs(dot(normal, view_dir));
+  float view_angle = min(abs(dot(normal, view_dir)), 1.0);
   float sheen = pow(1.0 - view_angle, 4.0) * 0.085;
   return base_color * (1.0 + wood_noise + sheen);
 }
@@ -128,12 +128,16 @@ SoiSurface soi_material_surface(SoiPlace at, vec3 normal, int material_id, vec2 
   }
   if (material_id == k_material_mineral) {
     // Walls are laid in courses. What one walks on is worn smooth.
-    bool upright = abs(normal.y) < 0.5;
-    return soi_lay_surface(at,
-                           normal,
-                           upright ? k_surface_ashlar : k_surface_plaster,
-                           upright ? 1.9 : 1.3,
-                           upright ? 1.4 : 1.2);
+    float top = smoothstep(0.42, 0.58, abs(normal.y));
+    if (top >= 1.0) {
+      return soi_lay_surface(at, normal, k_surface_plaster, 1.3, 1.2);
+    }
+    SoiSurface wall = soi_lay_surface(at, normal, k_surface_ashlar, 1.9, 1.4);
+    if (top <= 0.0) {
+      return wall;
+    }
+    SoiSurface cap = soi_lay_surface(at, normal, k_surface_plaster, 1.3, 1.2);
+    return soi_blend_surface(wall, cap, top);
   }
   if (material_id == k_material_ceramic) {
     return soi_lay_surface(at, normal, k_surface_clay, 0.8, 1.6);
@@ -267,13 +271,13 @@ vec3 soi_wood_grain(
             (1.0 + fibre * 0.10 * micro);
   }
 
-  float view_angle = abs(dot(normal, view_dir));
+  float view_angle = min(abs(dot(normal, view_dir)), 1.0);
   return color * (1.0 + pow(1.0 - view_angle, 4.0) * 0.085);
 }
 
 vec3 soi_metal_variation(vec3 base_color, vec2 uv, vec3 normal, vec3 view_dir) {
   float metal_noise = (soi_detail_fine(uv * 9.0) - 0.5) * 0.018;
-  float view_angle = abs(dot(normal, view_dir));
+  float view_angle = min(abs(dot(normal, view_dir)), 1.0);
   float fresnel = pow(1.0 - view_angle, 2.0) * 0.10;
   vec3 metal_tint = mix(base_color, sqrt(max(base_color, vec3(0.0))), 0.35);
   return base_color + metal_tint * (metal_noise + fresnel);
@@ -287,7 +291,7 @@ vec3 soi_cloth_variation(
   float weave_pattern =
       sin(world_pos.x * 55.0) * sin(world_pos.z * 55.0) * 0.018 * weave_visibility;
   float cloth_noise = soi_detail_mid(uv * 2.5) * 0.10 - 0.05;
-  float view_angle = abs(dot(normal, view_dir));
+  float view_angle = min(abs(dot(normal, view_dir)), 1.0);
   float sheen = pow(1.0 - view_angle, 3.0) * 0.045;
   return base_color * (1.0 + cloth_noise + weave_pattern + sheen);
 }
@@ -392,7 +396,7 @@ vec3 soi_ceramic_variation(
   float chip = step(0.955, soi_detail_mid(uv * 5.3)) * side;
   variation = mix(variation, base_color * vec3(1.18, 1.05, 0.92), chip * 0.35);
 
-  float view_angle = abs(dot(normal, view_dir));
+  float view_angle = min(abs(dot(normal, view_dir)), 1.0);
   float burnish = pow(1.0 - view_angle, 3.0) * 0.06;
   return variation + base_color * burnish;
 }
@@ -481,7 +485,7 @@ vec3 soi_material_response(vec3 albedo, vec3 normal, vec3 world_pos, int materia
   }
   vec3 view_dir = normalize(u_camera_pos - world_pos);
   vec3 light_dir = environment_primary_direction();
-  vec3 half_dir = normalize(light_dir + view_dir);
+  vec3 half_dir = soi_specular_half(light_dir, view_dir);
   float n_dot_l = max(dot(normal, light_dir), 0.0);
   float n_dot_h = max(dot(normal, half_dir), 0.0);
   float n_dot_v = clamp(dot(normal, view_dir), 0.0, 1.0);

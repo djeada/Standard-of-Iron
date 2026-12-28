@@ -139,7 +139,7 @@ void main() {
                        (0.16 + canopy_edge * 0.34) * (1.0 - 0.96 * v_corruption);
   color += leaf_color * soi_leaf_transmission(translucency * (1.0 - snow_dust)) * sun;
 
-  vec3 half_dir = normalize(l + view_dir);
+  vec3 half_dir = soi_specular_half(l, view_dir);
   float leaf_spec =
       pow(max(dot(shading_normal, half_dir), 0.0), 16.0) * v_foliage_mask * 0.060;
   float rim = pow(grazing, 4.0) * mix(0.030, 0.044, v_foliage_mask);

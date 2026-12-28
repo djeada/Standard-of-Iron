@@ -84,7 +84,7 @@ void main() {
     N = -N;
   vec3 L = environment_primary_direction();
   vec3 V = normalize(u_camera_pos - v_world_pos);
-  vec3 H = normalize(L + V);
+  vec3 H = soi_specular_half(L, V);
 
   float warp = 0.5 + 0.5 * sin(uv.x * 178.0 + uv.y * 2.0);
   float weft = 0.5 + 0.5 * sin(uv.y * 154.0 - uv.x * 1.5);
@@ -138,7 +138,7 @@ void main() {
   float backscatter = max(dot(-N, L), 0.0) * (1.0 - embroidery * 0.28);
   float cloth_sheen = pow(max(dot(N, H), 0.0), 13.0) * 0.065;
   float thread_sheen = pow(max(dot(N, H), 0.0), 38.0) * embroidery * 0.34;
-  float grazing = pow(1.0 - max(dot(N, V), 0.0), 4.0) * 0.055;
+  float grazing = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0) * 0.055;
 
   vec3 color = albedo * illumination * pinned_ao * fold_ao * environment_exposure();
   color += cloth * sun * backscatter * 0.16;

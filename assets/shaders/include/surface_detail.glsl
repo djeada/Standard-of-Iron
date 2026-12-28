@@ -37,32 +37,55 @@ SoiSurface soi_blend_surface(SoiSurface a, SoiSurface b, float amount) {
                     mix(a.height, b.height, amount));
 }
 
-// The horizontal direction along a face, in steps of 45 degrees: a wall keeps its
-// courses level at any angle, and a round column does not smear them.
-vec3 soi_surface_along(vec3 normal) {
-  const float k_step = 0.7853981634;
-  vec3 along = vec3(1.0, 0.0, 0.0);
-  if (abs(normal.y) < 0.93) {
-    float turn = floor(atan(normal.x, normal.z) / k_step + 0.5) * k_step;
-    along = vec3(cos(turn), 0.0, -sin(turn));
-  }
-  return normalize(along - normal * dot(along, normal));
+// A projection must not turn with the interpolated normal. Even a small turn
+// multiplied by a large world position can cross many stones in one pixel.
+// Keep the axes fixed for both the lookup and its footprint. Only the relief
+// is projected back onto the smooth surface.
+SoiSurface soi_project_surface(
+    SoiPlace at, vec3 normal, int layer, float tile, float relief, vec3 u, vec3 v) {
+  mat3x2 plane = transpose(mat2x3(u, v)) / tile;
+  vec4 texel = textureGrad(u_surface_textures,
+                           vec3(plane * at.position, layer),
+                           plane * at.dx,
+                           plane * at.dy);
+  vec2 slope = texel.gb * 2.0 - 1.0;
+  vec3 gradient = u * slope.x + v * slope.y;
+  gradient -= normal * dot(gradient, normal);
+  return SoiSurface(normalize(normal - gradient * relief), texel.r * 2.0, texel.a);
 }
 
 SoiSurface
 soi_lay_surface(SoiPlace at, vec3 normal, int layer, float tile, float relief) {
-  vec3 along = soi_surface_along(normal);
-  vec3 up = cross(normal, along);
-  vec3 u = along / tile;
-  vec3 v = up / tile;
-  vec4 texel = textureGrad(u_surface_textures,
-                           vec3(dot(at.position, u), dot(at.position, v), layer),
-                           vec2(dot(at.dx, u), dot(at.dx, v)),
-                           vec2(dot(at.dy, u), dot(at.dy, v)));
-  vec2 slope = texel.gb * 2.0 - 1.0;
-  return SoiSurface(normalize(normal - (along * slope.x + up * slope.y) * relief),
-                    texel.r * 2.0,
-                    texel.a);
+  // Keep courses level, including on diagonal walls. Only sample neighbouring
+  // projections in the narrow overlap on round columns and bevels.
+  const vec3 up = vec3(0.0, 1.0, 0.0);
+  const vec3 x = vec3(1.0, 0.0, 0.0);
+  const vec3 z = vec3(0.0, 0.0, 1.0);
+  float top = smoothstep(0.58, 0.78, abs(normal.y));
+  SoiSurface surface = soi_plain_surface(normal);
+  if (top < 1.0) {
+    vec2 side = abs(normal.xz);
+    float ratio = min(side.x, side.y) / max(max(side.x, side.y), 1e-5);
+    float diagonal = smoothstep(0.28, 0.56, ratio);
+    vec3 along_x = x * sign(normal.z);
+    vec3 along_z = -z * sign(normal.x);
+    if (diagonal < 1.0) {
+      vec3 along = side.x > side.y ? along_z : along_x;
+      surface = soi_project_surface(at, normal, layer, tile, relief, along, up);
+    }
+    if (diagonal > 0.0) {
+      vec3 along = (along_x + along_z) * 0.70710678;
+      SoiSurface corner =
+          soi_project_surface(at, normal, layer, tile, relief, along, up);
+      surface = diagonal == 1.0 ? corner : soi_blend_surface(surface, corner, diagonal);
+    }
+  }
+  if (top > 0.0) {
+    SoiSurface cap =
+        soi_project_surface(at, normal, layer, tile, relief, x, -z * sign(normal.y));
+    surface = top == 1.0 ? cap : soi_blend_surface(surface, cap, top);
+  }
+  return surface;
 }
 
 // The same for a mesh with coordinates of its own, which may move with a body.
@@ -84,6 +107,17 @@ SoiSurface soi_wrap_surface(SoiPlace at,
   v *= inversesqrt(max(dot(v, v), 1e-20));
   return SoiSurface(
       normalize(normal - (u * slope.x + v * slope.y) * relief), texel.r * 2.0, texel.a);
+}
+
+// The model-space frame below uses a triangle face, constant across the primitive.
+vec3 soi_surface_along(vec3 normal) {
+  const float k_step = 0.7853981634;
+  vec3 along = vec3(1.0, 0.0, 0.0);
+  if (abs(normal.y) < 0.93) {
+    float turn = floor(atan(normal.x, normal.z) / k_step + 0.5) * k_step;
+    along = vec3(cos(turn), 0.0, -sin(turn));
+  }
+  return normalize(along - normal * dot(along, normal));
 }
 
 // For what moves: laid on the body as it was modelled and carried along by it.

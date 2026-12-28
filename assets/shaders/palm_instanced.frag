@@ -149,7 +149,7 @@ void main() {
                        (1.0 - leaflet_gap * 0.5) * (1.0 - 0.95 * v_corruption);
   color += leaf_color * soi_leaf_transmission(translucency) * sun;
 
-  vec3 half_dir = normalize(l + view_dir);
+  vec3 half_dir = soi_specular_half(l, view_dir);
   float waxy = pow(max(dot(geometric_normal, half_dir), 0.0), 24.0) * live * 0.10;
   float rim = pow(1.0 - min(abs(dot(geometric_normal, view_dir)), 1.0), 4.0) *
               mix(0.029, 0.059, frond);

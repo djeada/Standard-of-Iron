@@ -451,7 +451,7 @@ vec3 carved_metal(CarvedSpot spot, vec3 key, vec3 V, vec3 H, out vec3 albedo) {
 // The lit colour of a spot, before shadows and lamps. `key` is soi_key_light().
 vec3 carved_light(CarvedSpot spot, vec3 key, vec3 L, vec3 V, out vec3 albedo) {
   vec3 N = spot.normal;
-  vec3 H = normalize(L + V);
+  vec3 H = soi_specular_half(L, V);
   if (carved_is(spot, k_carved_bronze) || carved_is(spot, k_carved_iron) ||
       carved_is(spot, k_carved_cast)) {
     return carved_metal(spot, key, V, H, albedo);
@@ -469,7 +469,7 @@ vec3 carved_light(CarvedSpot spot, vec3 key, vec3 L, vec3 V, out vec3 albedo) {
   vec3 color = albedo * illumination;
   float polish = 0.040 * (1.0 - 0.7 * spot.age) * (1.0 + environment_wetness() * 2.2);
   color += sun * pow(max(dot(N, H), 0.0), 38.0) * polish * spot.shelter;
-  color += sky * pow(1.0 - max(dot(N, V), 0.0), 3.4) * 0.060 * spot.shelter;
+  color += sky * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.4) * 0.060 * spot.shelter;
   // White marble in full sun would burn out and lose every fold; hold it back.
   float glare = max(dot(color, vec3(0.2126, 0.7152, 0.0722)) - 0.46, 0.0);
   return color / (1.0 + glare * 0.70);

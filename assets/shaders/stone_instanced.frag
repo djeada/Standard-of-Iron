@@ -60,7 +60,7 @@ void main() {
   vec3 N_face = normalize(v_normal);
   vec3 L = environment_primary_direction();
   vec3 V = normalize(u_camera_pos - v_world_pos);
-  vec3 H = normalize(L + V);
+  vec3 H = soi_specular_half(L, V);
   float detail_weight =
       mix(1.0, 0.25, ground_tactical_distance(length(u_camera_pos - v_world_pos)));
 
@@ -127,7 +127,7 @@ void main() {
   float wet_surface = max(ground_damp, rain_damp);
   float wet_spec = wet_surface * pow(max(dot(N, H), 0.0), 38.0) * 0.22;
   float dry_spec = pow(max(dot(N, H), 0.0), 18.0) * 0.025 * (1.0 - moss);
-  float rim = pow(1.0 - max(dot(N, V), 0.0), 4.0) * 0.055;
+  float rim = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0) * 0.055;
 
   vec3 color = stone * illumination * crevice_ao;
 

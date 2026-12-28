@@ -144,12 +144,13 @@ vec3 shade_readable_character(vec3 base,
            mix(k_readable_fill_near, k_readable_fill_far, zoom);
 
 #if SOI_CHARACTER_HIGHLIGHTS
-  float rim = pow(1.0 - max(dot(surface_normal, view_dir), 0.0), 3.0);
+  float grazing = 1.0 - clamp(dot(surface_normal, view_dir), 0.0, 1.0);
+  float rim = pow(grazing, 3.0);
   color += sky_color * rim * mix(k_readable_rim_near, k_readable_rim_far, zoom) *
            (1.0 + k_night_rim_boost * environment_night_amount());
 
   float back_facing = clamp(dot(-view_dir, light_dir), 0.0, 1.0);
-  float sun_rim = pow(1.0 - max(dot(surface_normal, view_dir), 0.0), k_sun_rim_power) *
+  float sun_rim = pow(grazing, k_sun_rim_power) *
                   clamp(dot(surface_normal, light_dir) + k_sun_rim_wrap, 0.0, 1.0);
 #if SOI_CHARACTER_WANTS(SOI_CHARACTER_ELEPHANT)
   float sun_rim_scale =
@@ -161,9 +162,9 @@ vec3 shade_readable_character(vec3 base,
            (k_sun_rim_gain + k_sun_rim_backlight_gain * back_facing);
 
   float wetness = environment_wetness();
-  vec3 half_vector = normalize(light_dir + view_dir);
+  vec3 half_vector = soi_specular_half(light_dir, view_dir);
   float n_dot_h = max(dot(surface_normal, half_vector), 0.0);
-  float fresnel = pow(1.0 - max(dot(surface_normal, view_dir), 0.0), 4.0);
+  float fresnel = pow(grazing, 4.0);
   if (metal_weight > 0.0) {
 
     float glint_power = mix(mix(48.0, 24.0, zoom), 64.0, wetness * 0.5);
@@ -193,8 +194,7 @@ vec3 shade_readable_character(vec3 base,
     color += base * vec3(0.16, 0.05, 0.02) * shadow_side * readable_ambient;
     color += sun_color * environment_primary_intensity() * pow(n_dot_h, 18.0) * 0.05;
     float skin_transmission =
-        pow(clamp(dot(-surface_normal, light_dir), 0.0, 1.0), 2.0) *
-        pow(1.0 - max(dot(surface_normal, view_dir), 0.0), 2.0);
+        pow(clamp(dot(-surface_normal, light_dir), 0.0, 1.0), 2.0) * pow(grazing, 2.0);
     color += base * vec3(0.14, 0.045, 0.018) * skin_transmission *
              environment_primary_intensity();
   } else if (material_id == 0 && (color_role == k_humanoid_role_cloth ||
@@ -203,7 +203,7 @@ vec3 shade_readable_character(vec3 base,
     float cloth_sheen = pow(n_dot_h, 6.0);
     color +=
         base * mix(sky_color, sun_color, 0.30) * cloth_sheen * mix(0.018, 0.028, zoom);
-    float cloth_edge = pow(1.0 - max(dot(surface_normal, view_dir), 0.0), 2.5);
+    float cloth_edge = pow(grazing, 2.5);
     color += base * sky_color * cloth_edge * 0.05 * (1.0 - wetness);
     color = mix(color, color * k_wet_darken, wetness * k_cloth_wet_darken);
   } else if (wetness > 0.0) {
@@ -302,7 +302,7 @@ vec3 soi_finish_character(vec3 color,
   if (material_id == k_wildlife_material) {
     vec3 view_dir = normalize(camera_position - world_position);
     float skylight = clamp(surface_normal.y * 0.5 + 0.5, 0.0, 1.0);
-    float edge = pow(1.0 - max(dot(surface_normal, view_dir), 0.0), 3.0);
+    float edge = pow(1.0 - clamp(dot(surface_normal, view_dir), 0.0, 1.0), 3.0);
     float sheen =
         pow(max(dot(normalize(surface_normal + vec3(0.0, 0.30, 0.12)), light_dir), 0.0),
             9.0);
@@ -333,7 +333,7 @@ vec3 soi_finish_character(vec3 color,
 #if SOI_CHARACTER_WANTS(SOI_CHARACTER_ELEPHANT)
   if (material_id == k_elephant_material) {
     vec3 view_dir = normalize(camera_position - world_position);
-    float edge = pow(1.0 - max(dot(surface_normal, view_dir), 0.0), 3.0);
+    float edge = pow(1.0 - clamp(dot(surface_normal, view_dir), 0.0, 1.0), 3.0);
     float skylight = clamp(surface_normal.y * 0.5 + 0.5, 0.0, 1.0);
 
     color -= sky_color * edge * mix(k_readable_rim_near, k_readable_rim_far, zoom) *
@@ -411,7 +411,7 @@ vec3 apply_team_accent(vec3 color,
     color = max(color, accent * k_team_night_cloth_floor * night);
   }
   vec3 view_dir = normalize(camera_position - world_position);
-  float edge = pow(1.0 - max(dot(surface_normal, view_dir), 0.0), 2.2);
+  float edge = pow(1.0 - clamp(dot(surface_normal, view_dir), 0.0, 1.0), 2.2);
   color += accent * edge * strength * (cloth ? 1.0 : 0.55);
   return clamp(color, 0.0, 1.0);
 }

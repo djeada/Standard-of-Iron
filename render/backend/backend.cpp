@@ -2,6 +2,7 @@
 
 #include <QDebug>
 #include <QOpenGLContext>
+#include <QOpenGLFunctions_3_3_Core>
 #include <qglobal.h>
 #include <qmatrix4x4.h>
 #include <qopenglcontext.h>
@@ -81,6 +82,20 @@ using namespace Render::GL::ColorIndex;
 using namespace Render::GL::VertexAttrib;
 using namespace Render::GL::ComponentCount;
 
+namespace {
+
+// Qt shares this context. Its clipping and write masks can leave parts of a
+// texture unwritten when we bake the surface layers before the first frame.
+void prepare_shared_context(QOpenGLFunctions_3_3_Core& gl) {
+  render_state().forget();
+  render_state().disable(GL_SCISSOR_TEST);
+  render_state().disable(GL_STENCIL_TEST);
+  render_state().set_polygon_mode(GL_FILL);
+  gl.glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+}
+
+} // namespace
+
 Backend::Backend() = default;
 
 Backend::Backend(ShaderQuality quality)
@@ -108,7 +123,7 @@ auto Backend::initialize() -> bool {
 
   while (glGetError() != GL_NO_ERROR) {
   }
-  render_state().forget();
+  prepare_shared_context(*this);
 
   apply_graphics_profile(Render::GraphicsSettings::instance().snapshot(), true);
 
@@ -405,21 +420,17 @@ void Backend::begin_frame() {
   // Qt has drawn the interface since our last frame. Nothing it left behind may
   // decide how this one looks, so every state is set here, before the clear: a
   // clear obeys the scissor and the depth mask as well.
-  render_state().forget();
-  render_state().disable(GL_SCISSOR_TEST);
-  render_state().disable(GL_STENCIL_TEST);
+  prepare_shared_context(*this);
   render_state().disable(GL_CULL_FACE);
   render_state().set_cull_face(GL_BACK);
   render_state().set_front_face(GL_CCW);
   render_state().disable(GL_POLYGON_OFFSET_FILL);
-  render_state().set_polygon_mode(GL_FILL);
   render_state().enable(GL_DEPTH_TEST);
   render_state().set_depth_func(GL_LESS);
   render_state().set_depth_write(true);
   render_state().disable(GL_BLEND);
   render_state().set_blend_equation(GL_FUNC_ADD);
   render_state().set_blend_func(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-  glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
 
   drain_deferred_gl_deletes();
   refresh_draw_resources();

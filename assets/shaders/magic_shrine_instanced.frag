@@ -129,7 +129,7 @@ void main() {
   vec3 N = normalize(v_normal);
   vec3 L = environment_primary_direction();
   vec3 V = normalize(u_camera_pos - v_world_pos);
-  vec3 H = normalize(L + V);
+  vec3 H = soi_specular_half(L, V);
 
   vec3 lp = v_local_pos;
   vec3 ln = normalize(v_local_normal);
@@ -255,7 +255,7 @@ void main() {
   vec3 direct = soi_key_light(N) * 0.85;
 
   float n_dot_h = max(dot(N, H), 0.0);
-  float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+  float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
   float gloss = mix(0.05, 0.42, obsidian) * (1.0 - scorch * 0.5);
   float specular = pow(n_dot_h, mix(24.0, 96.0, obsidian)) * gloss;
   float bronze_spec = pow(n_dot_h, 42.0) * 0.55 * bronze;

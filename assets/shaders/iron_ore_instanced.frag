@@ -54,7 +54,7 @@ void main() {
   vec3 N = normalize(v_normal);
   vec3 L = environment_primary_direction();
   vec3 V = normalize(u_camera_pos - v_world_pos);
-  vec3 H = normalize(L + V);
+  vec3 H = soi_specular_half(L, V);
 
   vec3 lp = v_local_pos;
   vec3 p = lp * 1.5;
@@ -113,7 +113,7 @@ void main() {
   float n_dot_h = max(dot(N, H), 0.0);
   float rock_spec = pow(n_dot_h, mix(30.0, 70.0, polished)) * mix(0.06, 0.42, polished);
   float crystal_spec = pow(n_dot_h, 140.0) * 1.6 * (0.45 + 0.55 * facet_key);
-  float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
+  float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.0);
 
   vec3 color = albedo * illumination * ao;
   color += sun_color * vec3(0.80, 0.84, 0.96) * rock_spec * ao * (1.0 - crystal);

@@ -196,10 +196,10 @@ void main() {
   color += needle_color * soi_leaf_transmission(translucency * (1.0 - snow_dust)) *
            sun * 0.68;
 
-  vec3 half_dir = normalize(l + view_dir);
+  vec3 half_dir = soi_specular_half(l, view_dir);
   float needle_spec =
       pow(max(dot(shading_normal, half_dir), 0.0), 20.0) * v_foliage_mask * 0.045;
-  float rim = pow(1.0 - max(dot(geometric_normal, view_dir), 0.0), 4.0) *
+  float rim = pow(1.0 - clamp(dot(geometric_normal, view_dir), 0.0, 1.0), 4.0) *
               mix(0.030, 0.047, v_foliage_mask);
   color += sun * needle_spec;
   color += sky * rim;

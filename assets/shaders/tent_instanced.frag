@@ -212,11 +212,11 @@ void main() {
   float backlit = clamp(dot(-N, L), 0.0, 1.0) * is_canvas * (1.0 - mud);
   color += albedo * sun * backlit * 0.22 * exposure;
 
-  vec3 Hh = normalize(L + V);
+  vec3 Hh = soi_specular_half(L, V);
   float spec = pow(max(dot(N, Hh), 0.0), mix(14.0, 40.0, is_wood)) *
                (0.035 * cloth + 0.06 * is_wood + 0.02 * is_rope);
   color += sun * spec * (1.0 - interior);
-  color += sky * pow(1.0 - max(dot(N, V), 0.0), 4.0) * 0.04 * (1.0 - interior);
+  color += sky * pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 4.0) * 0.04 * (1.0 - interior);
 
   color = apply_directional_shadow(color, v_world_pos, N);
   color += albedo * ao * local_lighting(v_world_pos, N);

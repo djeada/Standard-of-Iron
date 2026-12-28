@@ -16,8 +16,6 @@ uniform vec3 u_camera_pos;
 
 out vec4 frag_color;
 
-const float PI = 3.14159265359;
-
 float fbm(vec2 p) {
   float value = 0.0;
   float amplitude = 0.5;
@@ -39,32 +37,6 @@ vec3 relief_normal(vec3 normal, float height) {
                   sign(determinant) / max(abs(determinant), 0.000001);
   gradient /= max(1.0, length(gradient) / 0.65);
   return normalize(normal - gradient);
-}
-
-float fresnel_schlick(float cos_theta, float F0) {
-  return F0 + (1.0 - F0) * pow(1.0 - cos_theta, 5.0);
-}
-
-float ggx_specular(vec3 N, vec3 V, vec3 L, float rough, float F0) {
-  vec3 H = normalize(V + L);
-  float NdotV = max(dot(N, V), 0.0);
-  float NdotL = max(dot(N, L), 0.0);
-  float NdotH = max(dot(N, H), 0.0);
-  float VdotH = max(dot(V, H), 0.0);
-
-  float a = max(rough * rough, 0.001);
-  float a2 = a * a;
-  float denom = (NdotH * NdotH * (a2 - 1.0) + 1.0);
-  float D = a2 / max(PI * denom * denom, 1e-4);
-
-  float k = (a + 1.0);
-  k = (k * k) * 0.125;
-  float Gv = NdotV / (NdotV * (1.0 - k) + k);
-  float Gl = NdotL / (NdotL * (1.0 - k) + k);
-  float G = Gv * Gl;
-
-  float F = fresnel_schlick(VdotH, F0);
-  return (D * G * F) / max(4.0 * NdotV * NdotL, 1e-4);
 }
 
 void main() {
@@ -147,12 +119,12 @@ void main() {
   float F0 = mix(0.035, 0.05, damp);
   vec3 L = environment_primary_direction();
   vec3 V = normalize(u_camera_pos - v_world_pos);
-  float spec = ggx_specular(wet_normal, V, L, roughness, F0);
-  float sky_fresnel = fresnel_schlick(max(dot(wet_normal, V), 0.0), F0);
+  float spec = soi_wet_highlight(wet_normal, V, L, roughness, F0);
+  float sky_fresnel = soi_fresnel(dot(wet_normal, V), F0);
 
   vec3 lit_color = base_color * soi_surface_lighting_scaled(wet_normal, 0.76) * ao;
   lit_color += environment_primary_color() * environment_primary_intensity() * spec *
-               max(dot(wet_normal, L), 0.0) * (0.24 + damp * 0.50 + joint_pool * 0.42);
+               (0.24 + damp * 0.50 + joint_pool * 0.42);
   lit_color +=
       environment_sky_color() * sky_fresnel * (damp * 0.065 + joint_pool * 0.10);
   lit_color += soi_rim_light(wet_normal, V) * 0.65;
