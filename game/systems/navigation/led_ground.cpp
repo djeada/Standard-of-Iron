@@ -231,6 +231,10 @@ void meet_house(const BuildingFootprint& lot,
   float const top = building_height_at_level(lot, x, z, level);
   if (depth >= radius - k_foothold && top <= level) {
     met.support = std::max(met.support, foundation + top);
+    // A foot reaching for a step must not extend the quay out over open water.
+    if (roof.dock && top < roof.eave && depth >= radius) {
+      met.on_quay = true;
+    }
   }
 }
 
@@ -303,8 +307,10 @@ auto meet(const Body& body) -> Contact {
   }
   if (auto const* map = height_map(); map != nullptr) {
     meet_bridge_rails(*map, x, z, radius, reach, met);
-    met.depth =
-        std::max(met.depth, Game::Map::open_water_depth(*map, x, z, k_shallows));
+    if (!met.on_quay) {
+      met.depth =
+          std::max(met.depth, Game::Map::open_water_depth(*map, x, z, k_shallows));
+    }
   }
   return met;
 }
@@ -528,8 +534,9 @@ auto footing(const QVector3D& at,
     // The leading foot is already on a tread a foothold ahead of his
     // centre. Allow the rise to finish there, before the body reaches it.
     float const remaining = std::max(0.0F, ahead - k_foothold);
-    float const lifted =
-        met.support - surface_height(spot.x(), spot.z()) - (remaining * k_lift);
+    // A flat quay stays at one world height as the lake bed drops away.
+    float const base = met.on_quay ? ground : surface_height(spot.x(), spot.z());
+    float const lifted = met.support - base - (remaining * k_lift);
     if (lifted > rise) {
       rise = lifted;
       grade = std::max(grade, k_lift);
@@ -557,7 +564,8 @@ auto refuses_step(const QVector3D& from, const QVector3D& to, float feet) -> boo
   }
   return surface_height(from.x(), from.z()) - ahead > k_climb_back_grade * k_stride &&
          Game::Map::water_reach(Game::Map::waters_of(*map), ahead_x, ahead_z) >
-             -k_quay_margin;
+             -k_quay_margin &&
+         !contact(to.x(), to.z(), k_body_radius, feet).on_quay;
 }
 
 auto along_the_slope(const QVector3D& from,

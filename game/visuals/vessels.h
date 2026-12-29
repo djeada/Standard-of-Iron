@@ -140,7 +140,8 @@ inline constexpr float k_boards = 0.016F;
 // How high over the water he has his feet there.
 [[nodiscard]] inline auto helm_floor() -> float {
   auto const boat = lines_of(Kind::Boat);
-  return boat.deck(k_helm / boat.half_length) + k_boards;
+  // The helm boards are flat at the half-stern section of the curved deck.
+  return boat.deck(-0.5F) + k_boards;
 }
 
 // How far along the quay from the middle of its dock a vessel lies. A ship has its

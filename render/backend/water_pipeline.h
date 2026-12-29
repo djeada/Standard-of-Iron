@@ -4,6 +4,7 @@
 
 #include "render/backend/pipeline_draw_context.h"
 #include "render/backend/pipeline_interface.h"
+#include "render/backend/water_wakes.h"
 #include "render/frame/draw_commands.h"
 #include "render/gl/shader.h"
 
@@ -30,6 +31,8 @@ public:
 
 private:
   struct WaterUniforms {
+    GL::Shader::UniformHandle wake_count{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle wakes{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle soil_color{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle moisture{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle snow_coverage{GL::Shader::InvalidUniform};
@@ -161,6 +164,7 @@ private:
   GL::Shader* m_bridge_shader = nullptr;
   GL::Shader* m_road_shader = nullptr;
 
+  WaterWakes m_wakes;
   WaterUniforms m_water_uniforms;
   RiverbankUniforms m_riverbank_uniforms;
   BridgeUniforms m_bridge_uniforms;

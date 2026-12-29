@@ -1,13 +1,24 @@
+#include <QMatrix4x4>
 #include <QVector3D>
 
 #include <algorithm>
+#include <cstddef>
+#include <cstdint>
 #include <gtest/gtest.h>
 #include <limits>
+#include <vector>
 
+#include "animation/clip_manifest.h"
+#include "animation/rig/humanoid_proportions.h"
 #include "game/visuals/vessels.h"
+#include "render/creature/humanoid/asset/humanoid_manifest.h"
+#include "render/creature/humanoid/asset/humanoid_spec.h"
+#include "render/creature/humanoid/schema/skeleton_schema.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/dock_authoring.h"
 #include "render/entity/dock_ship.h"
+#include "render/entity/rowing.h"
+#include "render/frame/draw_commands.h"
 #include "render/geom/mesh.h"
 
 namespace {
@@ -40,6 +51,86 @@ auto bounds_of(const Render::GL::BuildingArchetypeDesc& desc) -> Bounds {
     }
   }
   return bounds;
+}
+
+// Bake the actual clips and convert their bone frames to the skin matrices used by
+// the renderer. The two samples also exercise the resident-frame interpolation path.
+auto rowing_frame(std::uint16_t clip, std::uint32_t frame) -> std::vector<QMatrix4x4> {
+  auto const& recipe =
+      Render::Humanoid::humanoid_bake_recipe(Render::Humanoid::BakeProfile::Default);
+  auto const bind = Render::Humanoid::humanoid_bind_palette();
+  std::vector<QMatrix4x4> skin;
+  recipe.bake_clip_frame(clip, frame, skin, nullptr);
+  for (std::size_t i = 0; i < skin.size(); ++i) {
+    skin[i] = skin[i] * bind[i].inverted();
+  }
+  return skin;
+}
+
+TEST(Rowing, BothHandsStayOnTheHandlesThroughRestDriveAndRecovery) {
+  using Bone = Render::Humanoid::HumanoidBone;
+  using HP = Render::GL::HumanProportions;
+  auto const bind = Render::Humanoid::humanoid_bind_palette();
+  QMatrix4x4 boat;
+  boat.translate(32.0F, -0.5F, -47.0F);
+  boat.rotate(73.0F, 0.0F, 1.0F, 0.0F);
+  boat.rotate(2.0F, 1.0F, 0.0F, 1.0F);
+  boat.scale(Vessels::k_scale);
+  for (std::uint32_t f = 0; f < 48U; ++f) {
+    SCOPED_TRACE(f);
+    float const phase = static_cast<float>(f) / 48.0F;
+    auto const rest = rowing_frame(Animation::k_humanoid_row_rest_clip, 3U * f);
+    auto const pull = rowing_frame(Animation::k_humanoid_row_clip, f);
+    ASSERT_EQ(rest.size(), bind.size());
+    ASSERT_EQ(pull.size(), bind.size());
+    for (float const bench : Vessels::k_benches) {
+      for (float const effort : {0.0F, 0.45F, 1.0F}) {
+        Render::GL::BenchOars const oars{
+            Render::GL::rowing_oar(boat, bench, -1.0F, phase, effort),
+            Render::GL::rowing_oar(boat, bench, 1.0F, phase, effort)};
+        Render::GL::RiggedCreatureCmd actor;
+        actor.world = Render::GL::rower_seat(boat, bench);
+        actor.world.scale(0.56F);
+        actor.bone_count = static_cast<std::uint32_t>(bind.size());
+        actor.bone_palette = rest.data();
+        actor.bone_palette_next = pull.data();
+        actor.palette_lerp = effort;
+        actor.palette_frames_resident = true;
+        Render::GL::fit_rower(actor, oars);
+        ASSERT_NE(actor.bone_palette, rest.data());
+        EXPECT_FALSE(actor.palette_frames_resident);
+        auto const point = [&](Bone bone) {
+          auto const i = static_cast<std::size_t>(bone);
+          return actor.bone_palette[i].map(bind[i].column(3).toVector3D());
+        };
+        for (std::size_t i = 0; i < oars.size(); ++i) {
+          bool const left = i == 0U;
+          auto const shoulder = point(left ? Bone::UpperArmL : Bone::UpperArmR);
+          auto const elbow = point(left ? Bone::ForearmL : Bone::ForearmR);
+          auto const hand = point(left ? Bone::HandL : Bone::HandR);
+          auto const grip =
+              oars[i].map(QVector3D(0.0F, 0.0F, Render::GL::k_rowing_grip));
+          EXPECT_LT((actor.world.map(hand) - grip).length(), 0.0001F);
+          EXPECT_NEAR((shoulder - elbow).length(), HP::UPPER_ARM_LEN, 0.001F);
+          EXPECT_NEAR((elbow - hand).length(), HP::FORE_ARM_LEN, 0.001F);
+        }
+      }
+    }
+  }
+}
+
+TEST(Rowing, TheSpoonDipsOnTheDriveAndLiftsClearOnTheReturn) {
+  for (float const bench : Vessels::k_benches) {
+    for (float const side : {-1.0F, 1.0F}) {
+      auto const height = [&](float phase, float effort) {
+        auto const oar = Render::GL::rowing_oar({}, bench, side, phase, effort);
+        return oar.map(QVector3D(0.0F, 0.0F, Render::GL::k_rowing_tip)).y();
+      };
+      EXPECT_GT(height(0.20F, 0.0F), 0.0F);
+      EXPECT_LT(height(0.20F, 1.0F), 0.0F);
+      EXPECT_GT(height(0.72F, 1.0F), 0.0F);
+    }
+  }
 }
 
 class VesselModel : public ::testing::TestWithParam<Vessels::Kind> {};

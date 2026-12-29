@@ -101,6 +101,8 @@ public:
                            float intensity,
                            float time) = 0;
 
+  virtual void vessel_wake(const VesselWake&) {}
+
   virtual void local_light(const Render::LocalLight& light) { (void)light; }
 
   virtual void hearth_smoke(const QVector3D& position,
@@ -233,6 +235,7 @@ public:
                    float time) override {
     m_inner.healer_aura(position, color, radius, intensity, time);
   }
+  void vessel_wake(const VesselWake& wake) override { m_inner.vessel_wake(wake); }
   void local_light(const Render::LocalLight& light) override {
     m_inner.local_light(light);
   }
@@ -496,6 +499,11 @@ public:
     cmd.time = time;
     m_queue->submit(std::move(cmd));
   }
+  void vessel_wake(const VesselWake& wake) override {
+    if (m_queue != nullptr) {
+      m_queue->submit_wake(wake);
+    }
+  }
   void local_light(const Render::LocalLight& light) override {
     if (m_queue == nullptr || light.intensity <= 0.0F || light.radius <= 0.0F) {
       return;
@@ -730,6 +738,12 @@ public:
                    float time) override {
     if (m_fallback != nullptr) {
       m_fallback->healer_aura(position, color, radius, intensity, time);
+    }
+  }
+
+  void vessel_wake(const VesselWake& wake) override {
+    if (m_fallback != nullptr) {
+      m_fallback->vessel_wake(wake);
     }
   }
 

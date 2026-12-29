@@ -158,19 +158,19 @@ private:
       if (!destroyed()) {
         for (const float y : {0.045F, 0.069F, 0.093F}) {
           m_parts.post(x,
-                       k_half - 0.20F,
+                       Quay::k_bollard.z,
                        k_quay + y,
                        k_quay + y + 0.021F,
                        0.065F,
                        m_look.goods.rope);
         }
       }
-      m_parts.post(x, k_half - 0.20F, k_quay, k_quay + 0.13F, 0.055F, m_dress.socle);
+      m_parts.post(x, Quay::k_bollard.z, k_quay, k_quay + 0.13F, 0.055F, m_dress.socle);
       m_parts.post(x,
-                   k_half - 0.20F,
+                   Quay::k_bollard.z,
                    k_quay + 0.13F,
-                   k_quay + 0.16F,
-                   0.07F,
+                   Quay::k_bollard.top,
+                   Quay::k_bollard.half_x,
                    m_dress.socle * 1.1F);
     }
   }
@@ -529,7 +529,7 @@ auto build_dock_desc(const DockLook& look,
   DockBuilder(desc, look, state, variant).build();
 
   const Motif::Setter set(desc, state);
-  const QVector3D corner = set.at(-1.24F, 1.14F, 0.5F);
+  const QVector3D corner = set.at(Quay::k_fire_stand.x, Quay::k_fire_stand.z, 0.5F);
   if (look.dress.punic()) {
     Motif::add_punic_incense_stand(desc, corner, 1.25F);
   } else {

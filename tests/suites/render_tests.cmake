@@ -58,6 +58,7 @@ add_executable(
     render/tenement_test.cpp
     render/market_lot_test.cpp
     render/vessel_model_test.cpp
+    render/vessel_wake_test.cpp
     render/nation_motifs_test.cpp
     render/building_render_common_test.cpp
     render/structure_flames_test.cpp
