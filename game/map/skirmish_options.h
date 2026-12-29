@@ -5,10 +5,17 @@
 
 #include <algorithm>
 
-#include "game/map/skirmish_camp_start.h"
 #include "game/systems/resource_types.h"
 
 namespace Game::Map {
+
+struct CampStart {
+  int homes = 2;
+  int farms = 1;
+  int builder_crews = 3;
+  int barracks_reserve = 200;
+  int squads = 2;
+};
 
 // The local launch, replay header and saved restart all carry the seat list.
 // The human seat owns the optional local match settings. Old launches, observers
@@ -41,8 +48,9 @@ struct SkirmishOptions {
           continue; // Gold has its own existing treasury control.
         }
         bool ok = false;
-        const int amount = values.value(
-            QLatin1String(Game::Systems::resource_type_key(resource))).toInt(&ok);
+        const int amount =
+            values.value(QLatin1String(Game::Systems::resource_type_key(resource)))
+                .toInt(&ok);
         if (ok && amount >= 0) {
           options.supplies.set(resource, std::min(amount, 9999));
         }

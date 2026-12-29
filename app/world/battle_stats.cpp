@@ -58,7 +58,8 @@ auto field_image(const Game::Map::TerrainHeightMap& terrain) -> QString {
   if (!output.open(QIODevice::WriteOnly) || !image.save(&output, "PNG")) {
     return {};
   }
-  return QStringLiteral("data:image/png;base64,") + QString::fromLatin1(bytes.toBase64());
+  return QStringLiteral("data:image/png;base64,") +
+         QString::fromLatin1(bytes.toBase64());
 }
 
 auto is_soldier(Game::Units::SpawnType type) -> bool {

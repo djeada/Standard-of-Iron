@@ -64,8 +64,18 @@ TestCase {
     }
 
     function test_tactical_warnings_clear_and_cull_overlapping_labels() {
-        var mark = { "label": "ROUTING", "routing": true, "own": true, "x": 0, "y": 2, "z": 0 };
-        testCase.tactics = { "marks": [mark, mark], "notice": "Rally the line" };
+        var mark = {
+            "label": "ROUTING",
+            "routing": true,
+            "own": true,
+            "x": 0,
+            "y": 2,
+            "z": 0
+        };
+        testCase.tactics = {
+            "marks": [mark, mark],
+            "notice": "Rally the line"
+        };
         numbers.sample_tactics();
         compare(numbers.tacticalMarks.length, 1);
         verify(findChild(numbers, "tacticalAnnouncement").visible);

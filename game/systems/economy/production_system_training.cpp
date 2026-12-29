@@ -222,8 +222,11 @@ void finish_training_job(Engine::Core::World& world,
       if (household && prod.produced_count >= prod.max_units) {
         Engine::Core::EventManager::instance().publish(
             Engine::Core::MissionAnnouncementEvent::for_owner(
-                recruiting_owner, QCoreApplication::translate(
-                    "Production", "A Home has raised its last civilian. Build another Home or research Housing.")));
+                recruiting_owner,
+                QCoreApplication::translate(
+                    "Production",
+                    "A Home has raised its last civilian. Build another Home or "
+                    "research Housing.")));
       }
     }
     prod.has_product_nation = false;

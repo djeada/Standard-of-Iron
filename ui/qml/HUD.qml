@@ -642,7 +642,11 @@ Item {
                 repeat: true
                 triggeredOnStart: true
                 running: skirmishCard.visible && skirmishCard.checkpoints && hud.skirmish_expanded
-                onTriggered: skirmishCard.status = game.setup.checkpoint_status()
+                onTriggered: {
+                    const snapshot = game.setup.checkpoint_status();
+                    if (!snapshot.busy)
+                        skirmishCard.status = snapshot;
+                }
             }
 
             Column {

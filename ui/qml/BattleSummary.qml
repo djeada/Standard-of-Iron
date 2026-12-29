@@ -211,7 +211,10 @@ Item {
                     "killsByClass": stats.killsByClass || {},
                     "fieldImage": stats.fieldImage || "",
                     "fieldAspect": stats.fieldAspect || 1,
-                    "fieldMarks": (stats.fieldMarks || []).map(mark => Object.assign({}, mark, {owner: owner.id, ink: owner.color})),
+                    "fieldMarks": (stats.fieldMarks || []).map(mark => Object.assign({}, mark, {
+                                    "owner": owner.id,
+                                    "ink": owner.color
+                                })),
                     "allCommanderDamage": stats.allCommanderDamage || 0,
                     "allCommanderStructureDamage": stats.allCommanderStructureDamage || 0,
                     "commanderDamage": stats.commanderDamage || 0,

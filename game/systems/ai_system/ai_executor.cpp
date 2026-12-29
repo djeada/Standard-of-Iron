@@ -60,13 +60,15 @@ void reinforce_wave(const AISnapshot& snapshot,
         is_stood_down(unit.id, context, snapshot.game_time) ||
         is_under_recovery(unit.id, context, snapshot.game_time) ||
         is_reserved_unit(unit.id, context) || is_harass_unit(unit.id, context) ||
-        std::find(context.garrison_unit_ids.begin(), context.garrison_unit_ids.end(),
+        std::find(context.garrison_unit_ids.begin(),
+                  context.garrison_unit_ids.end(),
                   unit.id) != context.garrison_unit_ids.end() ||
         std::find(wave.withdrawing.begin(), wave.withdrawing.end(), unit.id) !=
             wave.withdrawing.end() ||
         distance_squared(unit.pos_x, 0.0F, unit.pos_z, x, 0.0F, z) <= 900.0F ||
-        claim_units({unit.id}, move.owner, "reinforcing", context,
-                    snapshot.game_time, 1.0F).empty()) {
+        claim_units(
+            {unit.id}, move.owner, "reinforcing", context, snapshot.game_time, 1.0F)
+            .empty()) {
       continue;
     }
     const float side = move.units.empty() ? -2.0F : 2.0F;
@@ -74,7 +76,8 @@ void reinforce_wave(const AISnapshot& snapshot,
     move.move_target_x.push_back(x + (dx * 10.0F - dz * side) / distance);
     move.move_target_y.push_back(0.0F);
     move.move_target_z.push_back(z + (dz * 10.0F + dx * side) / distance);
-    if (static_cast<int>(move.units.size()) >= std::min(2, wave.initial_size - fighters)) {
+    if (static_cast<int>(move.units.size()) >=
+        std::min(2, wave.initial_size - fighters)) {
       break;
     }
   }
@@ -100,10 +103,9 @@ void contest_checkpoints(const AISnapshot& snapshot,
     if (site.capture_blocked || !site.reachable) {
       continue;
     }
-    const float score = std::hypot(site.pos_x - context.base_pos_x,
-                                   site.pos_z - context.base_pos_z) +
-                        12.0F * site.nearby_hostile_defenders +
-                        (site.is_neutral ? 0.0F : -40.0F);
+    const float score =
+        std::hypot(site.pos_x - context.base_pos_x, site.pos_z - context.base_pos_z) +
+        12.0F * site.nearby_hostile_defenders + (site.is_neutral ? 0.0F : -40.0F);
     if (score < best || (score == best && target != nullptr && site.id < target->id)) {
       target = &site;
       best = score;
@@ -122,7 +124,8 @@ void contest_checkpoints(const AISnapshot& snapshot,
         is_stood_down(unit.id, context, snapshot.game_time) ||
         is_under_recovery(unit.id, context, snapshot.game_time) ||
         unit.health < 0.55F * unit.max_health ||
-        std::find(context.wave.withdrawing.begin(), context.wave.withdrawing.end(),
+        std::find(context.wave.withdrawing.begin(),
+                  context.wave.withdrawing.end(),
                   unit.id) != context.wave.withdrawing.end()) {
       continue;
     }
@@ -132,8 +135,8 @@ void contest_checkpoints(const AISnapshot& snapshot,
     return;
   }
   const auto gap = [&](const EntitySnapshot* unit) {
-    return distance_squared(unit->pos_x, 0.0F, unit->pos_z,
-                            target->pos_x, 0.0F, target->pos_z);
+    return distance_squared(
+        unit->pos_x, 0.0F, unit->pos_z, target->pos_x, 0.0F, target->pos_z);
   };
   std::sort(column.begin(), column.end(), [&](const auto* a, const auto* b) {
     const float d1 = gap(a);
@@ -151,14 +154,18 @@ void contest_checkpoints(const AISnapshot& snapshot,
                                  context.base_pos_x - target->pos_x);
   for (int i = 0; i < count; ++i) {
     const auto* unit = column[static_cast<std::size_t>(i)];
-    if (claim_units({unit->id}, move.owner, "checkpoint", context,
-                    snapshot.game_time, 1.0F).empty()) {
+    if (claim_units(
+            {unit->id}, move.owner, "checkpoint", context, snapshot.game_time, 1.0F)
+            .empty()) {
       continue;
     }
-    if (gap(unit) <= 7.5F * 7.5F ||
-        (unit->movement.has_objective &&
-         distance_squared(unit->movement.objective_x, 0.0F, unit->movement.objective_z,
-                          target->pos_x, 0.0F, target->pos_z) <= 7.5F * 7.5F)) {
+    if (gap(unit) <= 7.5F * 7.5F || (unit->movement.has_objective &&
+                                     distance_squared(unit->movement.objective_x,
+                                                      0.0F,
+                                                      unit->movement.objective_z,
+                                                      target->pos_x,
+                                                      0.0F,
+                                                      target->pos_z) <= 7.5F * 7.5F)) {
       continue;
     }
     const float theta = angle + (static_cast<float>(i) - (count - 1) * 0.5F) * 0.58F;

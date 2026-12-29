@@ -6,11 +6,11 @@
 
 #include "core/component_economy.h"
 #include "core/event_manager.h"
+#include "core/gold_vein_query.h"
 #include "core/world.h"
 #include "nation_recruitment.h"
 #include "recruitment_gate.h"
 #include "systems/building_collision_registry.h"
-#include "systems/cursed_gold_vein_system.h"
 #include "systems/movement/body_profile.h"
 #include "systems/movement/command_service.h"
 #include "systems/navigation/walkability.h"
@@ -60,8 +60,9 @@ auto is_at_barracks_delivery_edge(
   return std::max(edge_dx, edge_dz) <= barracks_delivery_clearance();
 }
 
-auto friendly_camp(Engine::Core::World& world, Engine::Core::EntityID id, int owner)
-    -> bool {
+auto friendly_camp(Engine::Core::World& world,
+                   Engine::Core::EntityID id,
+                   int owner) -> bool {
   const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
   return unit && unit->health > 0 && unit->owner_id == owner &&
          unit->spawn_type == Game::Units::SpawnType::Barracks &&
@@ -70,7 +71,8 @@ auto friendly_camp(Engine::Core::World& world, Engine::Core::EntityID id, int ow
          !is_gold_vein_anchor(world, id);
 }
 
-void route_wagon(Engine::Core::World& world, Engine::Core::EntityID wagon,
+void route_wagon(Engine::Core::World& world,
+                 Engine::Core::EntityID wagon,
                  Engine::Core::EntityID target) {
   const auto* transform = world.try_get<Engine::Core::TransformComponent>(target);
   CommandService::MoveOptions options;
@@ -94,9 +96,10 @@ void CivilianDeliverySystem::dispatch_caravan(Engine::Core::World& world,
   int room = destination->manpower_limit() - destination->manpower_available;
   for (auto [id, delivery] : world.view<CivilianDeliveryComponent>()) {
     const auto* carrier = world.try_get<UnitComponent>(id);
-    if (carrier && carrier->owner_id == owner_id && delivery.target_barracks_id == target) {
+    if (carrier && carrier->owner_id == owner_id &&
+        delivery.target_barracks_id == target) {
       room -= delivery.reserve_cargo > 0 ? delivery.reserve_cargo
-                                        : civilian_reserve_grant(world, owner_id);
+                                         : civilian_reserve_grant(world, owner_id);
     }
   }
   constexpr int cargo = k_civilian_delivery_reserve_grant;
@@ -122,8 +125,8 @@ void CivilianDeliverySystem::dispatch_caravan(Engine::Core::World& world,
   delivery->target_barracks_id = target;
   delivery->return_barracks_id = source;
   delivery->reserve_cargo = cargo;
-  EventManager::instance().publish(UnitSpawnedEvent(
-      id, owner_id, Game::Units::SpawnType::SupplyWagon, false));
+  EventManager::instance().publish(
+      UnitSpawnedEvent(id, owner_id, Game::Units::SpawnType::SupplyWagon, false));
   route_wagon(world, id, target);
 }
 
@@ -143,7 +146,8 @@ void CivilianDeliverySystem::update(Engine::Core::World* world, float delta_time
     const auto* civilian_transform =
         world->try_get<Engine::Core::TransformComponent>(civilian_id);
 
-    if (civilian_unit && civilian_unit->spawn_type == Game::Units::SpawnType::SupplyWagon &&
+    if (civilian_unit &&
+        civilian_unit->spawn_type == Game::Units::SpawnType::SupplyWagon &&
         delivery->reserve_cargo > 0) {
       if (civilian_unit->health <= 0 || !civilian_transform) {
         continue;
@@ -156,16 +160,16 @@ void CivilianDeliverySystem::update(Engine::Core::World* world, float delta_time
         const auto* move = world->try_get<Engine::Core::MovementComponent>(civilian_id);
         if (is_at_barracks_gate(*civilian_transform, *camp) ||
             is_at_barracks_delivery_edge(*civilian_transform, *camp)) {
-          delivery->reserve_cargo -= grant_manpower(owner, target, *prod,
-                                                    delivery->reserve_cargo,
-                                                    prod->manpower_limit());
+          delivery->reserve_cargo -= grant_manpower(
+              owner, target, *prod, delivery->reserve_cargo, prod->manpower_limit());
           if (delivery->reserve_cargo <= 0) {
             to_remove.push_back(civilian_id);
             continue;
           }
         } else {
           delivery->stalled_seconds = move && move->get_has_target()
-                                          ? 0.0F : delivery->stalled_seconds + delta_time;
+                                          ? 0.0F
+                                          : delivery->stalled_seconds + delta_time;
           if (delivery->stalled_seconds < 5.0F) {
             continue;
           }

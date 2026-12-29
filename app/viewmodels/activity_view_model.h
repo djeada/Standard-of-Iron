@@ -81,8 +81,8 @@ public:
   void record_world_feedback(const Engine::Core::WorldFeedbackEvent& event);
   void advance_feedback(float dt) { m_feedback.update(dt); }
   void clear_feedback();
-  [[nodiscard]] auto advance_tactics(float dt, bool commander_mode)
-      -> App::Core::Tactics::Notice;
+  [[nodiscard]] auto advance_tactics(float dt,
+                                     bool commander_mode) -> App::Core::Tactics::Notice;
   [[nodiscard]] auto death_time_scale() const -> float;
 
 signals:

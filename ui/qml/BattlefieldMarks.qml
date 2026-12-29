@@ -113,7 +113,7 @@ Item {
         Text {
             id: caption
             anchors.centerIn: parent
-            font.pixelSize: Math.round(12 * marks.scaleUnit)
+            font.pixelSize: Design.Typography.caption
             font.family: Design.Typography.family
             font.bold: true
             color: Design.Theme.limewash
@@ -139,9 +139,7 @@ Item {
                 x: vein.anchor ? vein.anchor.x - width / 2 : 0
                 y: vein.anchor ? vein.anchor.y + 8 : 0
                 ink: vein.ink
-                text: !vein.info.seconds ? qsTr("Cursed gold") : vein.info.own ?
-                    qsTr("+%1 gold in %2s · −%3 HP inside").arg(vein.info.gold).arg(vein.info.seconds).arg(vein.info.damage) :
-                    qsTr("Gold in %1s").arg(vein.info.seconds)
+                text: !vein.info.seconds ? qsTr("Cursed gold") : vein.info.own ? qsTr("+%1 gold in %2s · −%3 HP inside").arg(vein.info.gold).arg(vein.info.seconds).arg(vein.info.damage) : qsTr("Gold in %1s").arg(vein.info.seconds)
             }
         }
     }
@@ -196,7 +194,10 @@ Item {
             if (used.has(key) && !unit.leader)
                 continue;
             used.add(key);
-            result.push({ "unit": unit, "anchor": anchor });
+            result.push({
+                    "unit": unit,
+                    "anchor": anchor
+                });
         }
         return result;
     }

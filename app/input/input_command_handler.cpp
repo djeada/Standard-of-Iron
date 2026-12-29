@@ -524,7 +524,8 @@ void InputCommandHandler::on_area_selected(qreal x1,
   }
 }
 
-void InputCommandHandler::select_all_troops(int local_owner_id, bool include_commander) {
+void InputCommandHandler::select_all_troops(int local_owner_id,
+                                            bool include_commander) {
   if (m_is_spectator_mode) {
     return;
   }

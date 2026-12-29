@@ -19,13 +19,13 @@
 #include "game/systems/economy/nation_economy_system.h"
 #include "game/systems/economy/nation_recruitment.h"
 #include "game/systems/economy/production_service.h"
-#include "game/systems/economy/recruitment_gate.h"
-#include "game/systems/recruitment_rules.h"
 #include "game/systems/economy/production_system_shared_site.h"
+#include "game/systems/economy/recruitment_gate.h"
 #include "game/systems/harvest_yields.h"
 #include "game/systems/nation_id.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/owner_queries.h"
+#include "game/systems/recruitment_rules.h"
 #include "game/systems/troop_profile_service.h"
 #include "game/units/commander_catalog.h"
 #include "game/units/troop_config.h"
@@ -36,8 +36,10 @@ namespace App::Economy {
 
 namespace {
 
-void reserve_forecast(Engine::Core::World& world, int owner,
-                      Engine::Core::EntityID id, QVariantMap& state) {
+void reserve_forecast(Engine::Core::World& world,
+                      int owner,
+                      Engine::Core::EntityID id,
+                      QVariantMap& state) {
   using namespace Engine::Core;
   const auto* camp = world.try_get<TransformComponent>(id);
   if (!camp || !world.has<ProductionComponent>(id)) {
@@ -58,8 +60,9 @@ void reserve_forecast(Engine::Core::World& world, int owner,
     const int amount = delivery.reserve_cargo > 0 ? delivery.reserve_cargo : grant;
     incoming[delivery.target_barracks_id] += amount;
     if (delivery.target_barracks_id == id && unit->speed > 0) {
-      const float seconds = std::hypot(pos->position.x - gate.x(),
-                                       pos->position.z - gate.z()) / unit->speed;
+      const float seconds =
+          std::hypot(pos->position.x - gate.x(), pos->position.z - gate.z()) /
+          unit->speed;
       if (seconds < eta) {
         eta = seconds;
         next = amount;
@@ -96,7 +99,8 @@ void reserve_forecast(Engine::Core::World& world, int owner,
           {"id", static_cast<qulonglong>(other)},
           {"reserve", prod.manpower_available},
           {"room", prod.manpower_limit() - prod.manpower_available - incoming[other]},
-          {"dx", qRound(dx)}, {"dz", qRound(dz)}});
+          {"dx", qRound(dx)},
+          {"dz", qRound(dz)}});
     }
   }
   if (nation && nation->economy.levy_interval_seconds > 0.0F) {
@@ -145,9 +149,12 @@ auto selected_barracks_state(Engine::Core::World* world,
 
   m["has_barracks"] = st.has_barracks;
   if (st.has_barracks) {
-    reserve_forecast(*world, local_owner_id,
-                     Game::Systems::ProductionService::find_selected_barracks(
-                         *world, selection_system->get_selected_units(), local_owner_id), m);
+    reserve_forecast(
+        *world,
+        local_owner_id,
+        Game::Systems::ProductionService::find_selected_barracks(
+            *world, selection_system->get_selected_units(), local_owner_id),
+        m);
   }
   m["in_progress"] = st.in_progress;
 

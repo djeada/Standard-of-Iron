@@ -214,7 +214,8 @@ TEST_F(InputCommandHandlerTest, PreviewingACompanyDoesNotSendItAnywhere) {
   ASSERT_EQ(preview.size(), 2U);
   EXPECT_NE(preview[0].position, preview[1].position);
   for (auto* unit : {archer, spear}) {
-    EXPECT_FALSE(unit->get_component<Engine::Core::MovementComponent>()->get_has_target());
+    EXPECT_FALSE(
+        unit->get_component<Engine::Core::MovementComponent>()->get_has_target());
   }
   EXPECT_TRUE(selection_system->get_selected_units().empty());
 }

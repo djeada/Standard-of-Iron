@@ -116,8 +116,7 @@ TEST_F(BattleStatsTest, GoldClaimsAreTerritoryButNeverCountAsBarracks) {
   system->restore_state(QJsonArray{record});
   world.add_system(std::move(system));
   ASSERT_TRUE(Game::Systems::is_gold_vein_anchor(world, anchor));
-  session.stats().on_barrack_captured(
-      {anchor, Game::Core::NEUTRAL_OWNER_ID, k_rome});
+  session.stats().on_barrack_captured({anchor, Game::Core::NEUTRAL_OWNER_ID, k_rome});
   EXPECT_EQ(stats(k_rome).barracks_owned, 0);
   EXPECT_EQ(stats(k_rome).captures.size(), 1);
   (void)squad(k_rome, SpawnType::Barracks);

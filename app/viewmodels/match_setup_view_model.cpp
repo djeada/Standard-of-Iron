@@ -51,13 +51,15 @@ auto opposite_bases(const std::optional<App::Core::MatchLaunch>& launch)
   const auto& seats = launch->player_configs;
   for (int i = 0; i < seats.size(); ++i) {
     const auto local = seats[i].toMap();
-    if (!local.value("isHuman").toBool() || local.value("baseKey").toString().isEmpty()) {
+    if (!local.value("isHuman").toBool() ||
+        local.value("baseKey").toString().isEmpty()) {
       continue;
     }
     const int team = local.value("team_id").toInt();
     for (int j = 0; j < seats.size(); ++j) {
       const auto other = seats[j].toMap();
-      if (other.value("isHuman").toBool() || other.value("baseKey").toString().isEmpty() ||
+      if (other.value("isHuman").toBool() ||
+          other.value("baseKey").toString().isEmpty() ||
           other.value("baseKey") == local.value("baseKey") ||
           (team > 0 && team == other.value("team_id").toInt())) {
         continue;
@@ -301,7 +303,10 @@ auto MatchSetupViewModel::campaign_completed() const -> bool {
 }
 
 auto MatchSetupViewModel::elapsed_match_seconds() const -> double {
-  const auto frame_lock = m_host.lock_frame();
+  const auto frame_lock = m_host.try_lock_frame();
+  if (!frame_lock.owns_lock()) {
+    return -1.0;
+  }
   return m_context.session ? m_context.session->clock().now_seconds() : 0.0;
 }
 
@@ -702,7 +707,10 @@ auto MatchSetupViewModel::checkpoint_income() const -> bool {
 
 auto MatchSetupViewModel::checkpoint_status() const -> QVariantMap {
   using Game::Systems::NationEconomySystem;
-  const auto frame_lock = m_host.lock_frame();
+  const auto frame_lock = m_host.try_lock_frame();
+  if (!frame_lock.owns_lock()) {
+    return {{QStringLiteral("busy"), true}};
+  }
   NationEconomySystem::CheckpointStatus status;
   if (m_context.world != nullptr) {
     if (const auto* economy = m_context.world->get_system<NationEconomySystem>()) {

@@ -1,6 +1,5 @@
-#include <gtest/gtest.h>
-
 #include <cmath>
+#include <gtest/gtest.h>
 #include <vector>
 
 #include "game/systems/ai_system/ai_attack_wave.h"
@@ -11,8 +10,9 @@ namespace {
 using namespace Game::Systems::AI;
 using Game::Units::SpawnType;
 
-auto company(Engine::Core::EntityID id, SpawnType type, float x = 0.0F)
-    -> EntitySnapshot {
+auto company(Engine::Core::EntityID id,
+             SpawnType type,
+             float x = 0.0F) -> EntitySnapshot {
   EntitySnapshot unit;
   unit.id = id;
   unit.spawn_type = type;
@@ -96,11 +96,19 @@ TEST(SkirmishOrdersTest, InfantryAndMissilesScreenTheCatapult) {
   snapshot.friendly_units = {company(1, SpawnType::Spearman),
                              company(2, SpawnType::Archer),
                              company(3, SpawnType::Catapult)};
-  snapshot.visible_enemies = {
-      {.id = 9, .is_building = true, .owner_id = 2, .pos_x = 9.0F,
-       .health = 100, .max_health = 100, .spawn_type = SpawnType::DefenseTower},
-      {.id = 10, .owner_id = 2, .pos_x = 5.0F, .health = 60,
-       .max_health = 100, .spawn_type = SpawnType::Swordsman}};
+  snapshot.visible_enemies = {{.id = 9,
+                               .is_building = true,
+                               .owner_id = 2,
+                               .pos_x = 9.0F,
+                               .health = 100,
+                               .max_health = 100,
+                               .spawn_type = SpawnType::DefenseTower},
+                              {.id = 10,
+                               .owner_id = 2,
+                               .pos_x = 5.0F,
+                               .health = 60,
+                               .max_health = 100,
+                               .spawn_type = SpawnType::Swordsman}};
   AIContext context;
   context.state = AIState::Attacking;
   context.damaged_units_count = 1;

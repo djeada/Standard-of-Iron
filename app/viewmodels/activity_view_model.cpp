@@ -244,12 +244,10 @@ void ActivityViewModel::record_hit(const Engine::Core::CombatHitEvent& event,
       return;
     }
   }
-  auto* target = world->get_entity(event.target_id);
-  if (target == nullptr) {
-    return;
-  }
-  const auto* transform = target->get_component<Engine::Core::TransformComponent>();
-  const auto* target_unit = target->get_component<Engine::Core::UnitComponent>();
+  const auto* transform =
+      world->try_get<Engine::Core::TransformComponent>(event.target_id);
+  const auto* target_unit =
+      world->try_get<Engine::Core::UnitComponent>(event.target_id);
   if (transform == nullptr || target_unit == nullptr) {
     return;
   }
@@ -292,12 +290,13 @@ void ActivityViewModel::record_hit(const Engine::Core::CombatHitEvent& event,
                   App::Core::primary_attack_target(world, selected) == event.target_id;
   }
   if (style == App::Core::FeedbackStyle::Tick && event.is_killing_blow &&
-      target->has_component<Engine::Core::CommanderComponent>()) {
-    if (!m_context.networked && !Game::Accessibility::MotionSettings::reduced_motion()) {
+      world->has<Engine::Core::CommanderComponent>(event.target_id)) {
+    if (!m_context.networked &&
+        !Game::Accessibility::MotionSettings::reduced_motion()) {
       m_death_time_left = k_death_seconds;
     }
-    m_notice = hit.incoming ? tr("Our commander has fallen")
-                            : tr("Enemy commander defeated");
+    m_notice =
+        hit.incoming ? tr("Our commander has fallen") : tr("Enemy commander defeated");
     m_notice_left = 3.6F;
   }
 
@@ -335,10 +334,9 @@ void ActivityViewModel::clear_feedback() {
 }
 
 auto ActivityViewModel::death_time_scale() const -> float {
-  return m_death_time_left > 0.0F
-             ? App::Core::CommanderFinale::fallen_time_scale(
-                   1.0F - m_death_time_left / k_death_seconds)
-             : 1.0F;
+  return m_death_time_left > 0.0F ? App::Core::CommanderFinale::fallen_time_scale(
+                                        1.0F - m_death_time_left / k_death_seconds)
+                                  : 1.0F;
 }
 
 auto ActivityViewModel::tactical_frame() const -> QVariantMap {
@@ -346,8 +344,8 @@ auto ActivityViewModel::tactical_frame() const -> QVariantMap {
   return {{QStringLiteral("marks"), m_marks}, {QStringLiteral("notice"), m_notice}};
 }
 
-auto ActivityViewModel::advance_tactics(float dt, bool commander_mode)
-    -> Tactics::Notice {
+auto ActivityViewModel::advance_tactics(float dt,
+                                        bool commander_mode) -> Tactics::Notice {
   using namespace Engine::Core;
   if (commander_mode) {
     // A view change must not replay old announcements or resume a slowed
@@ -386,10 +384,9 @@ auto ActivityViewModel::advance_tactics(float dt, bool commander_mode)
       m_context.visibility ? m_context.visibility->current_snapshot() : nullptr;
   auto const visible = [&](const UnitComponent& unit, const TransformComponent& at) {
     return unit.health > 0 && Game::Units::is_combatant_spawn(unit.spawn_type) &&
-           (unit.owner_id == local ||
-            (!snapshot || !snapshot->initialized ||
-             Game::Map::should_render_non_local_unit(
-                 *snapshot, at.position.x, at.position.z)));
+           (unit.owner_id == local || (!snapshot || !snapshot->initialized ||
+                                       Game::Map::should_render_non_local_unit(
+                                           *snapshot, at.position.x, at.position.z)));
   };
 
   struct Engagement {
@@ -471,9 +468,9 @@ auto ActivityViewModel::advance_tactics(float dt, bool commander_mode)
       continue;
     }
     if (own || strike != m_strikes.end() || signal == Signal::Encircled) {
-      int const opponent = !own ? unit.owner_id
-                                : (contact == contacts.end() ? -1
-                                                             : contact->second.opponent);
+      int const opponent =
+          !own ? unit.owner_id
+               : (contact == contacts.end() ? -1 : contact->second.opponent);
       m_announcer.observe(id, signal, opponent);
     }
     QVariantMap const mark{{QStringLiteral("x"), at->position.x},

@@ -21,13 +21,13 @@
 #include "game/map/terrain_service.h"
 #include "game/map/visibility_service.h"
 #include "game/mission/skirmish_setup.h"
-#include "game/systems/economy/nation_economy_system.h"
 #include "game/session/map_session.h"
 #include "game/session/selection_service.h"
 #include "game/session/session_context.h"
 #include "game/systems/cursed_gold_vein_system.h"
 #include "game/systems/default_content.h"
 #include "game/systems/economy/build_site.h"
+#include "game/systems/economy/nation_economy_system.h"
 #include "game/systems/economy/nation_recruitment.h"
 #include "game/systems/economy/production_service.h"
 #include "game/systems/economy/recruitment_gate.h"
@@ -179,15 +179,23 @@ TEST(SkirmishRulesTest, TwoFordsCheckpointsPayAndTheHoldResetsOnRecapture) {
   Game::Systems::VictoryService victory{
       {session.stats(), session.owners(), session.nations(), session.economy()}};
 
-  const QVariantMap rules{{"mode", "domination"}, {"checkpointIncome", true},
-                          {"squads", 4}, {"wood", 600}, {"iron", 0}};
-  const QVariantMap local{{"player_id", 1}, {"team_id", 1}, {"isHuman", true},
-                          {"nationId", "roman_republic"}, {"skirmishRules", rules}};
-  const QVariantMap rival{{"player_id", 2}, {"team_id", 2}, {"isHuman", false},
-                          {"nationId", "carthage"}};
+  const QVariantMap rules{{"mode", "domination"},
+                          {"checkpointIncome", true},
+                          {"squads", 4},
+                          {"wood", 600},
+                          {"iron", 0}};
+  const QVariantMap local{{"player_id", 1},
+                          {"team_id", 1},
+                          {"isHuman", true},
+                          {"nationId", "roman_republic"},
+                          {"skirmishRules", rules}};
+  const QVariantMap rival{
+      {"player_id", 2}, {"team_id", 2}, {"isHuman", false}, {"nationId", "carthage"}};
   const auto match = Game::Mission::set_up_skirmish(
-      session, {.map_path = QStringLiteral("assets/maps/map_rivers.json"),
-                .player_configs = {local, rival}}, &victory);
+      session,
+      {.map_path = QStringLiteral("assets/maps/map_rivers.json"),
+       .player_configs = {local, rival}},
+      &victory);
   ASSERT_TRUE(match.ok) << match.error.toStdString();
   EXPECT_EQ(session.economy().get(1, ResourceType::Wood), 600);
   EXPECT_EQ(session.economy().get(2, ResourceType::Iron), 0);
@@ -197,9 +205,9 @@ TEST(SkirmishRulesTest, TwoFordsCheckpointsPayAndTheHoldResetsOnRecapture) {
   std::vector<Engine::Core::EntityID> camps;
   int squads = 0;
   for (auto [id, unit] : world.view<Engine::Core::UnitComponent>()) {
-    if (unit.owner_id == 1 &&
-        (unit.spawn_type == SpawnType::Swordsman ||
-         unit.spawn_type == SpawnType::Spearman || unit.spawn_type == SpawnType::Velites)) {
+    if (unit.owner_id == 1 && (unit.spawn_type == SpawnType::Swordsman ||
+                               unit.spawn_type == SpawnType::Spearman ||
+                               unit.spawn_type == SpawnType::Velites)) {
       ++squads;
     }
     if (economy->is_checkpoint(id)) {

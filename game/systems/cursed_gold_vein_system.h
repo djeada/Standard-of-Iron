@@ -8,6 +8,7 @@
 #include <memory>
 #include <vector>
 
+#include "game/core/gold_vein_query.h"
 #include "game/core/ownership_constants.h"
 #include "game/core/system.h"
 #include "map/map_definition.h"
@@ -36,7 +37,7 @@ inline constexpr int k_cursed_gold_vein_gold_per_tick = 25;
 inline constexpr int k_cursed_gold_vein_curse_damage = 10;
 inline constexpr float k_cursed_gold_vein_curse_radius = 9.0F;
 
-class CursedGoldVeinSystem : public Engine::Core::System {
+class CursedGoldVeinSystem : public Engine::Core::System, public GoldVeinQuery {
 public:
   struct Services {
     Game::Map::TerrainService& terrain;
@@ -63,7 +64,7 @@ public:
 
   [[nodiscard]] auto vein_count() const -> std::size_t { return m_veins.size(); }
   [[nodiscard]] auto anchor_entity(std::size_t index) const -> Engine::Core::EntityID;
-  [[nodiscard]] auto is_anchor(Engine::Core::EntityID entity_id) const -> bool;
+  [[nodiscard]] auto is_anchor(Engine::Core::EntityID entity_id) const -> bool override;
   [[nodiscard]] auto vein_world_position(std::size_t index) const -> QVector3D;
   [[nodiscard]] auto vein_owner(std::size_t index) const -> int;
   [[nodiscard]] auto vein_markers() const -> std::vector<VeinMarker>;
@@ -90,8 +91,5 @@ private:
   std::vector<RuntimeVein> m_veins;
   std::shared_ptr<Game::Units::UnitFactoryRegistry> m_factory_registry;
 };
-
-[[nodiscard]] auto is_gold_vein_anchor(Engine::Core::World& world,
-                                       Engine::Core::EntityID entity_id) -> bool;
 
 } // namespace Game::Systems

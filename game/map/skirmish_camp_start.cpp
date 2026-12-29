@@ -333,9 +333,12 @@ auto apply_skirmish_camp_start(Engine::Core::World& world,
 
     using Game::Units::SpawnType;
     const auto missiles = missile_squad_for(nation);
-    const std::array squads = {SpawnType::Swordsman, missiles,
-                               SpawnType::Spearman, SpawnType::Swordsman,
-                               SpawnType::Spearman, missiles};
+    const std::array squads = {SpawnType::Swordsman,
+                               missiles,
+                               SpawnType::Spearman,
+                               SpawnType::Swordsman,
+                               SpawnType::Spearman,
+                               missiles};
     const int count = std::clamp(camp.squads, 0, static_cast<int>(squads.size()));
     for (int i = 0; i < count; ++i) {
       const auto type = squads[static_cast<std::size_t>(i)];
@@ -346,8 +349,8 @@ auto apply_skirmish_camp_start(Engine::Core::World& world,
       const float depth = 4.0F + static_cast<float>(i / 2) * 5.0F;
       const QVector3D wanted =
           muster + frame.outward * depth + frame.across * (side * 3.5F);
-      if (const auto id = place_troop(
-              world, seat, ai_controlled, nation_id, type, wanted, yaw);
+      if (const auto id =
+              place_troop(world, seat, ai_controlled, nation_id, type, wanted, yaw);
           id != 0) {
         report.squads.push_back(id);
       }

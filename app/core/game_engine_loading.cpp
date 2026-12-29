@@ -330,8 +330,7 @@ void GameEngine::configure_loaded_match(const App::Core::MatchLaunch& launch,
   m_mission->configure_victory();
   if (m_session->rules().mode == Game::Session::MatchMode::Skirmish &&
       !m_level.is_spectator_mode && shared == nullptr) {
-    Game::Mission::activate_skirmish_rules(
-        *m_world, options, m_victory_service.get());
+    Game::Mission::activate_skirmish_rules(*m_world, options, m_victory_service.get());
   }
 
   m_mission->runtime.publish_stages(m_mission->binding());

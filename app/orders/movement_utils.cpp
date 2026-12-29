@@ -63,14 +63,15 @@ auto blocked_ground_reason(const QVector3D& at) -> App::Core::OrderRefusal {
   } else if (const auto* terrain = grid->terrain_service();
              terrain && !grid->is_terrain_walkable(cell.x, cell.y) &&
              Game::Map::is_water_terrain(terrain->get_terrain_type(cell.x, cell.y))) {
-    reason.text = QCoreApplication::translate(
-        "OrderFeedback", "Deep water. Cross at a ford or bridge.");
+    reason.text = QCoreApplication::translate("OrderFeedback",
+                                              "Deep water. Cross at a ford or bridge.");
   } else if (!grid->is_walkable(cell.x, cell.y)) {
     reason.text = QCoreApplication::translate(
         "OrderFeedback", "Blocked ground. Choose a clear spot nearby.");
   } else {
     reason.text = QCoreApplication::translate(
-        "OrderFeedback", "No room for this group here. Try open ground or fewer troops.");
+        "OrderFeedback",
+        "No room for this group here. Try open ground or fewer troops.");
   }
   return reason;
 }
@@ -355,13 +356,14 @@ namespace {
 
 // Only an intact, already deployed army keeps its standing order. A subset
 // or a new selection must be able to move without forming a new army.
-auto standing_army_order(Engine::Core::World& world,
-                         const std::vector<Engine::Core::EntityID>& units,
-                         const QVector3D& destination,
-                         int owner_id,
-                         Game::Systems::MoveOrderKind kind,
-                         bool queue,
-                         std::vector<Game::Systems::CommandService::GroupSlot>* preview = nullptr)
+auto standing_army_order(
+    Engine::Core::World& world,
+    const std::vector<Engine::Core::EntityID>& units,
+    const QVector3D& destination,
+    int owner_id,
+    Game::Systems::MoveOrderKind kind,
+    bool queue,
+    std::vector<Game::Systems::CommandService::GroupSlot>* preview = nullptr)
     -> std::optional<Game::Command::DeployFormation> {
   if (units.size() < 2U) {
     return std::nullopt;
@@ -419,20 +421,23 @@ auto standing_army_order(Engine::Core::World& world,
 auto preview_ground_move(Engine::Core::World& world,
                          const std::vector<Engine::Core::EntityID>& selected,
                          const QVector3D& destination,
-                         int owner_id) -> std::vector<Game::Systems::CommandService::GroupSlot> {
+                         int owner_id)
+    -> std::vector<Game::Systems::CommandService::GroupSlot> {
   using Game::Systems::CommandService;
   constexpr auto kind = Game::Systems::MoveOrderKind::PlayerMove;
   std::vector<Engine::Core::EntityID> movable;
   for (const auto id : selected) {
     const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
     if (unit && unit->health > 0 && unit->owner_id == owner_id &&
-        !world.has<Engine::Core::BuildingComponent>(id) && !is_hauling_a_load(world, id)) {
+        !world.has<Engine::Core::BuildingComponent>(id) &&
+        !is_hauling_a_load(world, id)) {
       movable.push_back(id);
     }
   }
   std::vector<CommandService::GroupSlot> preview;
   if (movable.empty() ||
-      standing_army_order(world, movable, destination, owner_id, kind, false, &preview)) {
+      standing_army_order(
+          world, movable, destination, owner_id, kind, false, &preview)) {
     return preview;
   }
   return CommandService::plan_ground_move(

@@ -206,12 +206,19 @@ FocusScope {
                 const key = mark.u + "," + mark.v;
                 if (mark.losses) {
                     const old = cells[key];
-                    cells[key] = {u: mark.u, v: mark.v, losses: mark.losses + (old ? old.losses : 0)};
+                    cells[key] = {
+                        "u": mark.u,
+                        "v": mark.v,
+                        "losses": mark.losses + (old ? old.losses : 0)
+                    };
                 } else {
                     const old = claims[key];
                     const last = old && old.at > mark.at ? old : mark;
                     const from = armies.find(a => a.ownerId === last.from);
-                    claims[key] = Object.assign({}, last, {before: from ? from.accent : Design.Theme.ink, count: (old ? old.count : 0) + 1});
+                    claims[key] = Object.assign({}, last, {
+                            "before": from ? from.accent : Design.Theme.ink,
+                            "count": (old ? old.count : 0) + 1
+                        });
                 }
             }
         }
@@ -977,8 +984,20 @@ FocusScope {
                             delegate: Item {
                                 required property int index
                                 anchors.fill: parent
-                                Rectangle { width: 1; height: parent.height; x: parent.width * (parent.index + 1) / 4; color: Design.Theme.ink; opacity: 0.18 }
-                                Rectangle { height: 1; width: parent.width; y: parent.height * (parent.index + 1) / 4; color: Design.Theme.ink; opacity: 0.18 }
+                                Rectangle {
+                                    width: 1
+                                    height: parent.height
+                                    x: parent.width * (parent.index + 1) / 4
+                                    color: Design.Theme.ink
+                                    opacity: 0.18
+                                }
+                                Rectangle {
+                                    height: 1
+                                    width: parent.width
+                                    y: parent.height * (parent.index + 1) / 4
+                                    color: Design.Theme.ink
+                                    opacity: 0.18
+                                }
                             }
                         }
                         Repeater {

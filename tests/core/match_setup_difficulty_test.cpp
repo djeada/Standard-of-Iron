@@ -140,11 +140,14 @@ TEST_F(MatchSetupDifficultyTest, FightingTheSameBattleAgainKeepsItsPreset) {
 
 TEST_F(MatchSetupDifficultyTest, SwappedRematchPreservesSidesAndBattleSettings) {
   const QVariantList seats{
-      QVariantMap{{"player_id", 1}, {"team_id", 1}, {"isHuman", true}, {"baseKey", "a"}},
-      QVariantMap{{"player_id", 2}, {"team_id", 1}, {"isHuman", false}, {"baseKey", "b"}},
-      QVariantMap{{"player_id", 3}, {"team_id", 2}, {"isHuman", false}, {"baseKey", "c"}}};
-  const QVariantMap options{{"mode", "domination"}, {"checkpointIncome", true},
-                            {"wood", 600}, {"squads", 4}};
+      QVariantMap{
+          {"player_id", 1}, {"team_id", 1}, {"isHuman", true}, {"baseKey", "a"}},
+      QVariantMap{
+          {"player_id", 2}, {"team_id", 1}, {"isHuman", false}, {"baseKey", "b"}},
+      QVariantMap{
+          {"player_id", 3}, {"team_id", 2}, {"isHuman", false}, {"baseKey", "c"}}};
+  const QVariantMap options{
+      {"mode", "domination"}, {"checkpointIncome", true}, {"wood", 600}, {"squads", 4}};
   m_setup->start_skirmish("map.json", seats, {{"skirmishRules", options}});
   EXPECT_EQ(m_setup->skirmish_mode(), QStringLiteral("domination"));
   EXPECT_TRUE(m_setup->checkpoint_income());

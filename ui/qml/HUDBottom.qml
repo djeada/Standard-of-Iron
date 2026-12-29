@@ -394,11 +394,7 @@ Item {
             id: order_grid
             readonly property real unit: wall.dock_unit
             readonly property int columns: 7
-            readonly property var slots: [
-                "attack", "guard", "patrol", "hold", "stop", "formation", "lead_commander",
-                "build", "collect", "auto_gather", "repair", "dismantle", "deliver", "heal",
-                "divide", "join", "rally", "aura", "gate", "roll_stones", "cross_raft"
-            ]
+            readonly property var slots: ["attack", "guard", "patrol", "hold", "stop", "formation", "lead_commander", "build", "collect", "auto_gather", "repair", "dismantle", "deliver", "heal", "divide", "join", "rally", "aura", "gate", "roll_stones", "cross_raft"]
             readonly property int cell_width: Math.round(112 * unit)
             readonly property int cell_height: Math.round(68 * unit)
             readonly property int occupied_columns: wall.order_ids.reduce((n, id) => Math.max(n, slots.indexOf(id) % columns + 1), 0)

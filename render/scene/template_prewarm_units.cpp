@@ -475,11 +475,14 @@ void Renderer::prewarm_unit_templates(
   }
 
   const std::size_t lod_domain_count = full_lod_only ? 1U : 3U;
-  const std::size_t domain_count = profiles.size() * owner_ids.size() * lod_domain_count;
+  const std::size_t domain_count =
+      profiles.size() * owner_ids.size() * lod_domain_count;
   const auto animation_budget = [&]() {
     return select_template_prewarm_anim_budget(
-        domain_count, choose_template_budget_by_quality(),
-        build_template_prewarm_anim_catalog(Render::Creature::ArchetypeRegistry::instance()));
+        domain_count,
+        choose_template_budget_by_quality(),
+        build_template_prewarm_anim_catalog(
+            Render::Creature::ArchetypeRegistry::instance()));
   };
   const auto animations_resident = [&]() {
     const auto plan = animation_budget();
@@ -494,11 +497,16 @@ void Renderer::prewarm_unit_templates(
     return a.renderer_id == b.renderer_id && a.spawn_type == b.spawn_type &&
            a.nation_id == b.nation_id && a.max_health == b.max_health;
   };
-  if (ready && previous && previous->epoch == m_rigged_mesh_cache.invalidation_epoch() &&
+  if (ready && previous &&
+      previous->epoch == m_rigged_mesh_cache.invalidation_epoch() &&
       previous->graphics == m_prewarmed_graphics_generation &&
       previous->full_lod_only == full_lod_only && previous->owners == owner_ids &&
-      animations_resident() && std::equal(profiles.begin(), profiles.end(), previous->profiles.begin(),
-                 previous->profiles.end(), same_profile)) {
+      animations_resident() &&
+      std::equal(profiles.begin(),
+                 profiles.end(),
+                 previous->profiles.begin(),
+                 previous->profiles.end(),
+                 same_profile)) {
     reset_humanoid_runtime_context();
     m_completed_muster = std::move(previous);
     set_forbids_runtime_bake(true);
@@ -509,8 +517,11 @@ void Renderer::prewarm_unit_templates(
     m_rigged_mesh_cache.clear();
   }
   CompletedMuster muster{m_rigged_mesh_cache.invalidation_epoch(),
-                         m_prewarmed_graphics_generation, full_lod_only,
-                         owner_ids, profiles, {}};
+                         m_prewarmed_graphics_generation,
+                         full_lod_only,
+                         owner_ids,
+                         profiles,
+                         {}};
   prewarm_timer.profiles = profiles.size();
   {
     auto const started = std::chrono::steady_clock::now();

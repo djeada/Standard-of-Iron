@@ -68,9 +68,10 @@ auto ground_move(const ContextIntentRequest& request) -> ContextIntentResolution
     return invalid(QObject::tr("No ground under the cursor"));
   }
   if (!request.wall_refusal.isEmpty() || !request.ground_is_walkable) {
-    auto result = invalid(!request.wall_refusal.isEmpty() ? request.wall_refusal
-                           : !request.ground_refusal.isEmpty() ? request.ground_refusal
-                                                               : QObject::tr("Cannot reach"));
+    auto result =
+        invalid(!request.wall_refusal.isEmpty()     ? request.wall_refusal
+                : !request.ground_refusal.isEmpty() ? request.ground_refusal
+                                                    : QObject::tr("Cannot reach"));
     result.position = request.ground;
     result.has_position = true;
     return result;

@@ -480,8 +480,7 @@ void NationEconomySystem::configure_checkpoints(
 }
 
 auto NationEconomySystem::checkpoint_status(const Engine::Core::World& world,
-                                              int local_owner) const
-    -> CheckpointStatus {
+                                            int local_owner) const -> CheckpointStatus {
   CheckpointStatus status;
   const auto* owners = Game::Session::services_for(world).owners;
   for (const auto& [id, point] : m_checkpoints) {
@@ -494,8 +493,10 @@ auto NationEconomySystem::checkpoint_status(const Engine::Core::World& world,
       ++status.held;
     }
   }
-  status.enemy_controls_all = m_holder >= 0 && !are_friends(owners, local_owner, m_holder);
-  status.seconds_held = static_cast<int>(std::min(m_hold_seconds, k_domination_seconds));
+  status.enemy_controls_all =
+      m_holder >= 0 && !are_friends(owners, local_owner, m_holder);
+  status.seconds_held =
+      static_cast<int>(std::min(m_hold_seconds, k_domination_seconds));
   return status;
 }
 
@@ -550,10 +551,12 @@ void NationEconomySystem::update_checkpoints(Engine::Core::World& world,
     m_hold_seconds = 0.0;
     const auto local = owners->get_local_player_id();
     const auto text = are_friends(owners, local, holder)
-        ? QCoreApplication::translate("NationEconomy",
-                                     "Your side controls every checkpoint. Hold the camps!")
-        : QCoreApplication::translate("NationEconomy",
-                                     "The enemy controls every checkpoint. Retake a camp!");
+                          ? QCoreApplication::translate(
+                                "NationEconomy",
+                                "Your side controls every checkpoint. Hold the camps!")
+                          : QCoreApplication::translate(
+                                "NationEconomy",
+                                "The enemy controls every checkpoint. Retake a camp!");
     announce(local, text, nullptr);
   }
   m_hold_seconds += seconds;
@@ -642,15 +645,15 @@ void NationEconomySystem::restore_state(const QJsonObject& state) {
   m_checkpoint_income = state.value("checkpoint_income").toBool();
   m_domination = state.value("domination").toBool();
   m_holder = state.value("holder").toInt(-1);
-  m_hold_seconds = std::clamp(state.value("hold_seconds").toDouble(),
-                              0.0, k_domination_seconds);
+  m_hold_seconds =
+      std::clamp(state.value("hold_seconds").toDouble(), 0.0, k_domination_seconds);
   for (const auto entry : state.value("checkpoints").toArray()) {
     const auto obj = entry.toObject();
     const auto id = obj.value("id").toString().toULongLong();
     if (id != 0) {
-      m_checkpoints[id] = {obj.value("owner").toInt(-1),
-                           std::clamp(obj.value("seconds").toDouble(),
-                                      0.0, k_checkpoint_payday)};
+      m_checkpoints[id] = {
+          obj.value("owner").toInt(-1),
+          std::clamp(obj.value("seconds").toDouble(), 0.0, k_checkpoint_payday)};
     }
   }
   m_research.restore(state.value("research").toArray());

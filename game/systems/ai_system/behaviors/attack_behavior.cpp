@@ -90,16 +90,17 @@ auto coordinate_escort(const AISnapshot& snapshot,
   float structure_score = std::numeric_limits<float>::max();
   float exposed = std::numeric_limits<float>::max();
   for (const auto* enemy : enemies) {
-    const float gap = distance_squared(centre_x, 0.0F, centre_z,
-                                       enemy->pos_x, 0.0F, enemy->pos_z);
+    const float gap =
+        distance_squared(centre_x, 0.0F, centre_z, enemy->pos_x, 0.0F, enemy->pos_z);
     if (enemy->is_building) {
       if (gap > 20.0F * 20.0F ||
-          std::any_of(snapshot.checkpoints.begin(), snapshot.checkpoints.end(),
+          std::any_of(snapshot.checkpoints.begin(),
+                      snapshot.checkpoints.end(),
                       [&](const auto& site) { return site.id == enemy->id; })) {
         continue;
       }
-      const float score = enemy->spawn_type == SpawnType::DefenseTower
-                              ? gap * 0.2F : gap;
+      const float score =
+          enemy->spawn_type == SpawnType::DefenseTower ? gap * 0.2F : gap;
       if (score < structure_score) {
         siege_target = enemy;
         structure_score = score;
@@ -137,7 +138,8 @@ auto coordinate_escort(const AISnapshot& snapshot,
     const bool ranged = type == SpawnType::Archer || type == SpawnType::Slinger ||
                         type == SpawnType::Velites || type == SpawnType::HorseArcher;
     auto& order = Game::Units::is_siege_engine_spawn(type) ? siege
-                  : ranged ? missiles : line;
+                  : ranged                                 ? missiles
+                                                           : line;
     if (unit->attack_target_id != order.target_id) {
       order.units.push_back(unit->id);
     }
@@ -506,8 +508,13 @@ void AttackBehavior::execute(const AISnapshot& snapshot,
       unit_ids, get_priority(), "attacking", context, snapshot.game_time, 2.5F);
 
   if (snapshot.skirmish && escorting_siege && !claimed_units.empty() &&
-      coordinate_escort(snapshot, ready_units, nearby_enemies, claimed_units,
-                        group_center_x, group_center_z, out_commands)) {
+      coordinate_escort(snapshot,
+                        ready_units,
+                        nearby_enemies,
+                        claimed_units,
+                        group_center_x,
+                        group_center_z,
+                        out_commands)) {
     return;
   }
 

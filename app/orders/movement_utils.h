@@ -27,7 +27,8 @@ auto snap_to_walkable_ground(const QVector3D& world_position) -> QVector3D;
 
 // The hover cursor and the button press must allow the same small correction.
 [[nodiscard]] auto ground_click_allowed(const QVector3D& clicked) -> bool;
-[[nodiscard]] auto blocked_ground_reason(const QVector3D& at) -> App::Core::OrderRefusal;
+[[nodiscard]] auto
+blocked_ground_reason(const QVector3D& at) -> App::Core::OrderRefusal;
 
 [[nodiscard]] auto preview_ground_move(
     Engine::Core::World& world,

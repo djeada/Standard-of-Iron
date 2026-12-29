@@ -231,10 +231,9 @@ auto ArmyFormationController::deployment_blocked(
   }
   if (!deploy.units.empty() &&
       preview.blocked_count >= static_cast<int>(deploy.units.size())) {
-    reject_deployment(
-        deploy.anchor,
-        App::Utils::blocked_ground_reason(deploy.anchor),
-        App::Core::OrderKind::Move);
+    reject_deployment(deploy.anchor,
+                      App::Utils::blocked_ground_reason(deploy.anchor),
+                      App::Core::OrderKind::Move);
     return true;
   }
   return false;

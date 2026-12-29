@@ -1,5 +1,3 @@
-#include "app/viewmodels/orders_view_model.h"
-
 #include <QColor>
 #include <QVector3D>
 
@@ -13,6 +11,7 @@
 #include "app/input/viewport_state.h"
 #include "app/orders/command_controller.h"
 #include "app/orders/movement_utils.h"
+#include "app/viewmodels/orders_view_model.h"
 #include "game/core/component_combat.h"
 #include "game/core/component_commander.h"
 #include "game/core/component_core.h"
@@ -108,13 +107,14 @@ auto OrdersViewModel::battlefield_marks(bool banners) const -> QVariantMap {
         seen(unit.owner_id, p.x, p.z)) {
       const auto site = QVector3D(p.x, p.y + 4.0F, p.z);
       if (in_view(site, 30)) {
-        const auto progress = capture->capture_progress /
-                              std::max(0.001F, capture->required_time);
-        captures.append(QVariantMap{
-            {QStringLiteral("point"), site},
-            {QStringLiteral("ratio"), std::clamp(progress, 0.0F, 1.0F)},
-            {QStringLiteral("colour"), owner_colour(owners, capture->capturing_player_id)},
-            {QStringLiteral("blocked"), capture->capture_blocked}});
+        const auto progress =
+            capture->capture_progress / std::max(0.001F, capture->required_time);
+        captures.append(
+            QVariantMap{{QStringLiteral("point"), site},
+                        {QStringLiteral("ratio"), std::clamp(progress, 0.0F, 1.0F)},
+                        {QStringLiteral("colour"),
+                         owner_colour(owners, capture->capturing_player_id)},
+                        {QStringLiteral("blocked"), capture->capture_blocked}});
       }
     }
     if (!show_units || !Game::Units::is_troop_spawn(unit.spawn_type) ||
@@ -147,7 +147,8 @@ auto OrdersViewModel::battlefield_marks(bool banners) const -> QVariantMap {
           {QStringLiteral("point"), on_surface(p.x(), p.z())},
           {QStringLiteral("ring"), vein_boundary(p)},
           {QStringLiteral("own"), own},
-          {QStringLiteral("seconds"), static_cast<int>(std::ceil(vein.seconds_to_payout))},
+          {QStringLiteral("seconds"),
+           static_cast<int>(std::ceil(vein.seconds_to_payout))},
           {QStringLiteral("gold"), Game::Systems::k_cursed_gold_vein_gold_per_tick},
           {QStringLiteral("damage"), Game::Systems::k_cursed_gold_vein_curse_damage}});
     }
@@ -179,7 +180,8 @@ auto route_to(Game::Systems::Pathfinding& grid,
     return {from, to};
   }
 
-  const auto cells = grid.find_path(start, end, passability, k_person_body_radius, owner);
+  const auto cells =
+      grid.find_path(start, end, passability, k_person_body_radius, owner);
   // A partial search result must never draw a shortcut across blocked ground.
   if (cells.size() < 2 || cells.back() != end) {
     return route;
@@ -211,7 +213,8 @@ auto OrdersViewModel::movement_preview() const -> QVariantMap {
   if (!world || !m_context.commands || !m_last_hover.valid) {
     return {};
   }
-  const auto& selected = Game::Session::session_for(*world).selection().get_selected_units();
+  const auto& selected =
+      Game::Session::session_for(*world).selection().get_selected_units();
   if (selected.empty()) {
     return {};
   }
@@ -271,14 +274,17 @@ auto OrdersViewModel::movement_preview() const -> QVariantMap {
   for (const auto& place : places) {
     const auto target = on_surface(place.position.x(), place.position.z());
     const bool blocked = place.placement == SlotStatus::Blocked;
-    targets.append(QVariantMap{{QStringLiteral("point"), target},
-                               {QStringLiteral("blocked"), blocked},
-                               {QStringLiteral("adjusted"), place.placement == SlotStatus::Adjusted}});
+    targets.append(QVariantMap{
+        {QStringLiteral("point"), target},
+        {QStringLiteral("blocked"), blocked},
+        {QStringLiteral("adjusted"), place.placement == SlotStatus::Adjusted}});
     if (!grid || blocked) {
       continue;
     }
-    const auto* movement = world->try_get<Engine::Core::MovementComponent>(place.member);
-    const auto* transform = world->try_get<Engine::Core::TransformComponent>(place.member);
+    const auto* movement =
+        world->try_get<Engine::Core::MovementComponent>(place.member);
+    const auto* transform =
+        world->try_get<Engine::Core::TransformComponent>(place.member);
     const auto* unit = world->try_get<Engine::Core::UnitComponent>(place.member);
     if (!movement || !transform || !unit || Game::Units::is_flying(unit->spawn_type)) {
       continue;
@@ -290,8 +296,8 @@ auto OrdersViewModel::movement_preview() const -> QVariantMap {
     }
     done = true;
     const auto& start = transform->position;
-    const auto route = route_to(
-        *grid, mode, unit->owner_id, on_surface(start.x, start.z), target);
+    const auto route =
+        route_to(*grid, mode, unit->owner_id, on_surface(start.x, start.z), target);
     if (!route.isEmpty()) {
       routes.append(QVariant::fromValue(route));
     }

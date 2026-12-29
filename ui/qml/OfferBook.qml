@@ -170,15 +170,15 @@ Item {
         for (const target of (prod.destinations || [])) {
             const direction = Math.abs(target.dx) > Math.abs(target.dz) ? (target.dx > 0 ? qsTr("East") : qsTr("West")) : (target.dz > 0 ? qsTr("South") : qsTr("North"));
             list.push({
-                "key": "caravan_" + target.id,
-                "group": "orders",
-                "picture": "deliver",
-                "label": qsTr("Send reserve · %1").arg(direction),
-                "enabled": prod.manpower_available >= prod.caravan_size && target.room >= prod.caravan_size,
-                "reason": target.room < prod.caravan_size ? qsTr("No room after incoming deliveries") : qsTr("Requires %1 reserve").arg(prod.caravan_size),
-                "tooltip": qsTr("Send %1 reserve by wagon to the barracks %2 units away to the %3 (%4 held). Guard it on the road. A destroyed wagon loses its cargo.").arg(prod.caravan_size).arg(Math.round(Math.sqrt(target.dx * target.dx + target.dz * target.dz))).arg(direction).arg(target.reserve),
-                "run": () => book.production.send_reserve(prod.source_id, target.id)
-            });
+                    "key": "caravan_" + target.id,
+                    "group": "orders",
+                    "picture": "deliver",
+                    "label": qsTr("Send reserve · %1").arg(direction),
+                    "enabled": prod.manpower_available >= prod.caravan_size && target.room >= prod.caravan_size,
+                    "reason": target.room < prod.caravan_size ? qsTr("No room after incoming deliveries") : qsTr("Requires %1 reserve").arg(prod.caravan_size),
+                    "tooltip": qsTr("Send %1 reserve by wagon to the barracks %2 units away to the %3 (%4 held). Guard it on the road. A destroyed wagon loses its cargo.").arg(prod.caravan_size).arg(Math.round(Math.sqrt(target.dx * target.dx + target.dz * target.dz))).arg(direction).arg(target.reserve),
+                    "run": () => book.production.send_reserve(prod.source_id, target.id)
+                });
         }
         if (book.ally_call.kind === "defend" && book.ally_call.allies > 0)
             list.push({

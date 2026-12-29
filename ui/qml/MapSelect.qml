@@ -329,7 +329,9 @@ Item {
                 wrapMode: Text.WordWrap
             }
 
-            Design.IronRule { Layout.fillWidth: true }
+            Design.IronRule {
+                Layout.fillWidth: true
+            }
 
             Label {
                 Layout.fillWidth: true

@@ -374,10 +374,10 @@ Item {
         duration: 680
         width: contactLabel.implicitWidth
         height: contactLabel.implicitHeight
-        property alias text: contactLabel.text
+        property string text: ""
 
         function show(message, ink) {
-            contactLabel.text = message;
+            contactWord.text = message;
             contactLabel.color = ink;
             play();
         }
@@ -385,6 +385,7 @@ Item {
         Word {
             id: contactLabel
             anchors.centerIn: parent
+            text: contactWord.text
             font.pixelSize: root.fontSize(Design.Typography.subheading)
         }
     }

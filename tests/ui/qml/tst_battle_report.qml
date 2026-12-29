@@ -448,15 +448,45 @@ TestCase {
 
     function test_clashes_merge_and_latest_captor_owns_the_marker() {
         var host = testCase.makeReport(1280, 720);
-        const marks = host.report.battlefield([
-            {ownerId: 1, accent: "red", fieldMarks: [{u: 0.3, v: 0.4, losses: 10}, {u: 0.7, v: 0.5, at: 44, from: 2, ink: "red"}]},
-            {ownerId: 2, accent: "blue", fieldMarks: [{u: 0.3, v: 0.4, losses: 6}, {u: 0.7, v: 0.5, at: 10, from: 1, ink: "blue"}]}
-        ]);
+        const marks = host.report.battlefield([{
+                    "ownerId": 1,
+                    "accent": "red",
+                    "fieldMarks": [{
+                            "u": 0.3,
+                            "v": 0.4,
+                            "losses": 10
+                        }, {
+                            "u": 0.7,
+                            "v": 0.5,
+                            "at": 44,
+                            "from": 2,
+                            "ink": "red"
+                        }]
+                }, {
+                    "ownerId": 2,
+                    "accent": "blue",
+                    "fieldMarks": [{
+                            "u": 0.3,
+                            "v": 0.4,
+                            "losses": 6
+                        }, {
+                            "u": 0.7,
+                            "v": 0.5,
+                            "at": 10,
+                            "from": 1,
+                            "ink": "blue"
+                        }]
+                }]);
         compare(marks.length, 2);
         compare(marks[0].losses, 16);
         compare(marks[1].ink, "red");
         compare(marks[1].count, 2);
-        verify(host.report.commander_summary({killsByClass: {commanders: 4}, kills: 16}).indexOf("25%") !== -1);
+        verify(host.report.commander_summary({
+                    "killsByClass": {
+                        "commanders": 4
+                    },
+                    "kills": 16
+                }).indexOf("25%") !== -1);
         host.destroy();
     }
 

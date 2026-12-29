@@ -392,9 +392,9 @@ deal_commander_attack_damage(Engine::Core::World* world,
     bool const blocked = result.blocked();
     // Mark an actual damage bonus. A heavy animation, a kill or shield
     // chip damage alone cannot turn an ordinary strike into a critical.
-    result.critical = !blocked && result.effective_damage > 0 &&
-                      (result.critical || punish_opening || finisher_hit ||
-                       power_strike_hit);
+    result.critical =
+        !blocked && result.effective_damage > 0 &&
+        (result.critical || punish_opening || finisher_hit || power_strike_hit);
     if (commander != nullptr && (result.effective_damage > 0 || blocked)) {
       using Targets = Engine::Core::RpgCommanderTargetComponent;
       if (auto* targets =

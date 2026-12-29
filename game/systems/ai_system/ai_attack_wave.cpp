@@ -228,8 +228,10 @@ auto committable_units(const AISnapshot& snapshot,
       if ((task != context.assigned_units.end() &&
            std::string_view(task->second.assigned_task) == "checkpoint") ||
           (entity.max_health > 0 &&
-           entity.health < entity.max_health * context.strategy_config.retreat_threshold) ||
-          std::find(context.wave.withdrawing.begin(), context.wave.withdrawing.end(),
+           entity.health <
+               entity.max_health * context.strategy_config.retreat_threshold) ||
+          std::find(context.wave.withdrawing.begin(),
+                    context.wave.withdrawing.end(),
                     entity.id) != context.wave.withdrawing.end()) {
         continue;
       }
@@ -825,8 +827,9 @@ void step_committed_wave(const AISnapshot& snapshot,
   const bool losing_in_open_ground =
       snapshot.skirmish && engaged && context.has_base_anchor &&
       !context.barracks_under_threat && losses >= k_bleeding_losses &&
-      distance_squared(centre_x, 0.0F, centre_z, context.base_pos_x, 0.0F,
-                       context.base_pos_z) > 24.0F * 24.0F;
+      distance_squared(
+          centre_x, 0.0F, centre_z, context.base_pos_x, 0.0F, context.base_pos_z) >
+          24.0F * 24.0F;
   if ((at_their_works || losing_in_open_ground) && theirs > 0.0F &&
       (ours < base_withdraw * theirs ||
        (losses >= k_bleeding_losses && ours < bleeding_withdraw * theirs))) {

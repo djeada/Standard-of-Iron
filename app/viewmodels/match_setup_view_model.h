@@ -28,7 +28,8 @@ class MatchSetupViewModel : public QObject {
   Q_PROPERTY(bool can_restart READ can_restart NOTIFY can_restart_changed)
   Q_PROPERTY(bool battle_skirmish READ battle_skirmish NOTIFY skirmish_rules_changed)
   Q_PROPERTY(QString skirmish_mode READ skirmish_mode NOTIFY skirmish_rules_changed)
-  Q_PROPERTY(bool checkpoint_income READ checkpoint_income NOTIFY skirmish_rules_changed)
+  Q_PROPERTY(
+      bool checkpoint_income READ checkpoint_income NOTIFY skirmish_rules_changed)
   Q_PROPERTY(bool can_swap_bases READ can_swap_bases NOTIFY skirmish_rules_changed)
   Q_PROPERTY(int starting_gold READ starting_gold WRITE set_starting_gold NOTIFY
                  starting_gold_changed)

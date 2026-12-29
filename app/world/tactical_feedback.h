@@ -11,7 +11,11 @@ namespace App::Core::Tactics {
 
 // Each bearing is one engaged squad, measured clockwise from world +Z.
 // A pair can threaten a pincer, but can never close the ring on its own.
-enum class Pressure : std::uint8_t { Front, Pincer, Surrounded };
+enum class Pressure : std::uint8_t {
+  Front,
+  Pincer,
+  Surrounded
+};
 
 inline auto pressure(std::vector<float>& bearings) -> Pressure {
   if (bearings.size() < 2) {
@@ -67,12 +71,10 @@ public:
       return;
     }
     m_seen[id] = signal;
-    if (auto it = m_previous.find(id);
-        it != m_previous.end() && it->second >= signal) {
+    if (auto it = m_previous.find(id); it != m_previous.end() && it->second >= signal) {
       return;
     }
-    if (signal <= m_next.signal ||
-        (m_elapsed < m_busy_until && signal <= m_last) ||
+    if (signal <= m_next.signal || (m_elapsed < m_busy_until && signal <= m_last) ||
         (m_cooldowns.contains(signal) && m_elapsed < m_cooldowns.at(signal))) {
       return;
     }

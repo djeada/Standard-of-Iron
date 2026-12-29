@@ -346,8 +346,8 @@ Item {
             if (!pt || pt.x < 0 || pt.x > root.width || pt.y < root.playfieldTop || pt.y > root.playfieldBottom)
                 continue;
             const busy = placed.some(function (other) {
-                return Math.abs(pt.x - other.x) < gap && Math.abs(pt.y - other.y) < gap * 0.22;
-            });
+                    return Math.abs(pt.x - other.x) < gap && Math.abs(pt.y - other.y) < gap * 0.22;
+                });
             if (busy)
                 continue;
             placed.push(pt);

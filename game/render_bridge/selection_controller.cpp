@@ -246,7 +246,8 @@ void SelectionController::select_all_player_troops(int local_owner_id,
       continue;
     }
 
-    if (!include_commander && e->has_component<Engine::Core::CommanderComponent>()) {
+    if (!include_commander &&
+        m_world->has<Engine::Core::CommanderComponent>(e->get_id())) {
       continue;
     }
 

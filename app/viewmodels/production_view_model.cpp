@@ -571,10 +571,11 @@ void ProductionViewModel::send_reserve(qulonglong source, qulonglong destination
   if (std::find(selected.begin(), selected.end(), source) == selected.end()) {
     return;
   }
-  Game::Command::submit(*m_context.world, Game::Command::Source::LocalPlayer,
-                        m_context.local_owner_id,
-                        Game::Command::DeliverCivilians{.units = {source},
-                                                        .barracks = destination});
+  Game::Command::submit(
+      *m_context.world,
+      Game::Command::Source::LocalPlayer,
+      m_context.local_owner_id,
+      Game::Command::DeliverCivilians{.units = {source}, .barracks = destination});
   emit player_state_stale();
 }
 

@@ -925,8 +925,8 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
     for (auto [id, unit, position] :
          world.view<const Engine::Core::UnitComponent,
                     const Engine::Core::TransformComponent>()) {
-      if (unit.spawn_type != Game::Units::SpawnType::Barracks ||
-          unit.health <= 0 || !economy->is_checkpoint(id) ||
+      if (unit.spawn_type != Game::Units::SpawnType::Barracks || unit.health <= 0 ||
+          !economy->is_checkpoint(id) ||
           are_friends(&session.owners(), ai_owner_id, unit.owner_id)) {
         continue;
       }
@@ -942,8 +942,9 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
       site.pos_z = position.position.z;
       for (const auto& enemy : snapshot.visible_enemies) {
         if (enemy.health > 0 && !enemy.is_building && is_war_contact(enemy) &&
-            distance_squared(enemy.pos_x, 0.0F, enemy.pos_z,
-                             site.pos_x, 0.0F, site.pos_z) <= 144.0F) {
+            distance_squared(
+                enemy.pos_x, 0.0F, enemy.pos_z, site.pos_x, 0.0F, site.pos_z) <=
+                144.0F) {
           ++site.nearby_hostile_defenders;
         }
       }

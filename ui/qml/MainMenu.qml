@@ -23,6 +23,8 @@ Item {
             if (typeof game === "undefined" || !game || !game.setup || !game.setup.elapsed_match_seconds)
                 return;
             const elapsed = Math.floor(game.setup.elapsed_match_seconds());
+            if (elapsed < 0)
+                return;
             root.battleDuration = qsTr("Time played %1:%2").arg(Math.floor(elapsed / 60)).arg(("0" + elapsed % 60).slice(-2));
         }
     }

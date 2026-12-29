@@ -4,10 +4,10 @@
 #include "game/core/component_gameplay.h"
 #include "game/core/ownership_constants.h"
 #include "game/core/world.h"
-#include "game/systems/recruitment_rules.h"
 #include "game/session/session_context.h"
 #include "game/systems/economy/capture_system.h"
 #include "game/systems/owner_registry.h"
+#include "game/systems/recruitment_rules.h"
 
 namespace {
 
