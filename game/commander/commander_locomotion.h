@@ -85,6 +85,8 @@ struct JumpTickInput {
 struct FeetTickInput {
   float feet_before{0.0F};
   float ground{0.0F};
+  // Motion eases toward support, but must never go below the floor underfoot.
+  float floor{ground};
   float support{0.0F};
   float grade{0.0F};
   // How high his feet can go before his head meets something.

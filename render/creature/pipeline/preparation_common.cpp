@@ -78,9 +78,14 @@ auto palette_contact_y(CreatureKind kind,
                        std::span<const QMatrix4x4> skin_palette) noexcept -> float {
   if (kind == CreatureKind::Humanoid) {
     auto const bind = bind_palette_for_kind(kind);
+    using HP = Render::GL::HumanProportions;
     constexpr std::array<QVector3D, 2> k_sole_points{
-        QVector3D{0.0F, -Render::GL::HumanProportions::FOOT_Y_OFFSET_DEFAULT, -0.060F},
-        QVector3D{0.0F, -Render::GL::HumanProportions::FOOT_Y_OFFSET_DEFAULT, 0.165F}};
+        QVector3D{0.0F,
+                  -HP::FOOT_Y_OFFSET_DEFAULT,
+                  HP::SOLE_CENTER_Z - HP::SOLE_HALF_LENGTH},
+        QVector3D{0.0F,
+                  -HP::FOOT_Y_OFFSET_DEFAULT,
+                  HP::SOLE_CENTER_Z + HP::SOLE_HALF_LENGTH}};
     return lowest_of(foot_bones(kind), skin_palette, [&](std::size_t bone) {
       if (bone >= bind.size()) {
         return 0.0F;
@@ -154,7 +159,7 @@ auto ground_model_contact_to_surface(const Game::Map::TerrainService& terrain,
                                      float entity_ground_offset,
                                      float elevation) noexcept -> float {
   float const world_y_offset =
-      ((entity_ground_offset + local_contact_y) * y_scale) - elevation;
+      entity_ground_offset + local_contact_y * y_scale - elevation;
   return ground_model_to_terrain(terrain, model, world_y_offset);
 }
 

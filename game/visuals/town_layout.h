@@ -393,6 +393,8 @@ inline constexpr float k_shed_roof_front = k_shed_front + 0.10F;
 inline constexpr float k_shed_rise = 0.30F;
 
 inline constexpr float k_floor = 0.08F;
+inline constexpr std::array k_columns{-0.94F, 0.0F, 0.94F};
+inline constexpr float k_column_radius = 0.056F;
 inline constexpr float k_column_z = 1.14F;
 inline constexpr float k_column_height = 0.88F;
 inline constexpr float k_entablature = 0.16F;
@@ -410,11 +412,59 @@ inline constexpr float k_clerestory = 0.62F;
 inline constexpr float k_hall_roof_front = k_shop_front + 0.07F;
 } // namespace MarketLot
 
-// The fighting platform of a tower: where its deck stands and how far the
-// crown reaches from the centre, both in the tower's own measure.
+namespace DockLot {
+inline constexpr int k_dock_merchantman_variant = 0;
+inline constexpr int k_net_rack_variant = 2;
+inline constexpr int k_dock_galley_variant = 3;
+inline constexpr Block k_mast{1.06F, 0.86F, 0.035F, 0.035F, MarketLot::k_quay + 1.36F};
+inline constexpr Block k_net_rack{
+    0.08F, 1.10F, 0.38F, 0.016F, MarketLot::k_quay + 0.50F};
+
+[[nodiscard]] inline auto dock_visual_variant(float world_x, float world_z) -> int {
+  if (!std::isfinite(world_x) || !std::isfinite(world_z)) {
+    return 0;
+  }
+  constexpr float k_lot = 5.5F;
+  const auto lot_x = static_cast<std::int32_t>(std::lround(world_x / k_lot));
+  const auto lot_z = static_cast<std::int32_t>(std::lround(world_z / k_lot));
+
+  if (((lot_x + lot_z) & 1) == 0) {
+    return (cell_hash(lot_x, lot_z, 0x3C6EF372U) & 1U) != 0U
+               ? k_dock_galley_variant
+               : k_dock_merchantman_variant;
+  }
+  return 1 + static_cast<int>(cell_hash(lot_x, lot_z, 0xBB67AE85U) & 1U);
+}
+} // namespace DockLot
+
+// The square is authored facing +z, then turned to face -x.
+namespace MarketSquareLot {
+inline constexpr Block k_booth{0.86F, 0.42F, 0.28F, 0.42F, 0.70F, 0.20F};
+inline constexpr Block k_pillar{0.50F, 1.14F, 0.105F, 0.105F, 0.82F, 0.10F};
+inline constexpr float k_well_z = 0.30F;
+inline constexpr float k_well_radius = 0.215F;
+inline constexpr float k_rim_height = 0.165F;
+inline constexpr float k_beam = 0.62F;
+} // namespace MarketSquareLot
+
+// Both temples have the same six treads in the frame used by the sculptor.
+namespace TempleStair {
+inline constexpr float k_mesh_scale = 2.0F;
+inline constexpr int k_count = 6;
+inline constexpr float k_first = -1.70F;
+inline constexpr float k_run = 0.078F;
+inline constexpr float k_rise = 0.082F;
+inline constexpr float k_nosing = 0.043F;
+inline constexpr float k_roman_half = 0.805F;
+inline constexpr float k_punic_half = 0.665F;
+} // namespace TempleStair
+
 // The Punic temple in mesh units: a shrine and its porch on a stepped podium,
 // with the forecourt and the stair before them.
 namespace PunicTempleLot {
+inline constexpr float k_pillar_x = -1.16F;
+inline constexpr float k_pillar_z = 0.62F;
+inline constexpr float k_pillar_height = 1.86F;
 inline constexpr float k_podium = 0.98F;
 inline constexpr float k_roof = 3.82F;
 inline constexpr float k_porch_front = -1.77F;
@@ -489,7 +539,12 @@ inline constexpr Store k_roman{
 // The Roman temple in the units it is authored in, half the mesh's: a cella
 // behind a deep columned porch on a podium, all under one gabled roof.
 namespace RomanTempleLot {
-inline constexpr float k_mesh_scale = 2.0F;
+inline constexpr float k_mesh_scale = TempleStair::k_mesh_scale;
+inline constexpr std::array k_porch_x{-1.10F, -0.56F};
+inline constexpr std::array k_porch_z{-0.76F, -0.26F, 0.26F, 0.76F};
+inline constexpr float k_column_half = 0.128F;
+inline constexpr float k_pole_x = -1.33F;
+inline constexpr float k_pole_z = 0.60F;
 inline constexpr float k_podium = 0.492F;
 inline constexpr float k_column_height = 1.52F;
 inline constexpr float k_ceiling = k_podium + k_column_height;
@@ -531,12 +586,37 @@ inline constexpr float k_tower_deck_y = 2.34F;
 inline constexpr float k_tower_eave_y = 2.86F;
 } // namespace RomanBarracksLot
 
-// The yard beside every barracks where the army's stores lie, in mesh units.
+// The stock yard is drawn in world metres, independent of the scale of the hall.
 namespace StockYardLot {
 inline constexpr float k_center_x = 5.20F;
 inline constexpr float k_center_z = 0.0F;
 inline constexpr float k_half_width = 1.45F;
 inline constexpr float k_half_depth = 2.10F;
+inline constexpr float k_floor = 0.07F;
+inline constexpr float k_wall_half = 0.11F;
+inline constexpr float k_rear_x = k_center_x - k_half_width + k_wall_half;
+inline constexpr float k_side_z = k_half_depth - k_wall_half - 0.02F;
+inline constexpr float k_open_x = k_center_x + k_half_width - 0.17F;
+inline constexpr float k_part_z = 0.66F;
+inline constexpr float k_part_half = 0.085F;
+inline constexpr float k_part_end = k_center_x + 0.02F;
+
+template <typename Wall, typename Pillar>
+void for_each_boundary(Wall&& wall, Pillar&& pillar) {
+  constexpr float k_wall_top = 0.62F;
+  constexpr float k_part_top = 0.44F;
+  wall(2, k_rear_x, k_center_z - k_side_z, k_center_z + k_side_z, k_wall_half,
+       k_wall_top);
+  for (const float side : {-1.0F, 1.0F}) {
+    const float z = k_center_z + side * k_side_z;
+    wall(0, z, k_rear_x, k_open_x, k_wall_half, k_wall_top);
+    const float part = k_center_z + side * k_part_z;
+    wall(0, part, k_rear_x, k_part_end, k_part_half, k_part_top);
+    pillar(k_part_end, part, 0.115F, 0.46F);
+    pillar(k_open_x, z, 0.145F, 0.74F);
+    pillar(k_rear_x, z, 0.145F, 0.68F);
+  }
+}
 } // namespace StockYardLot
 
 // The Roman market square in mesh units: a paved yard with a range of shops
@@ -595,6 +675,8 @@ inline constexpr float k_fence_top = 0.62F;
 inline constexpr Block k_gate{0.0F, 2.8F, 1.05F, 0.45F, k_yard_ground};
 } // namespace FabricaLot
 
+// The fighting platform of a tower: where its deck stands and how far the
+// crown reaches from the centre, both in the tower's own measure.
 namespace TowerLot {
 struct Deck {
   float top;

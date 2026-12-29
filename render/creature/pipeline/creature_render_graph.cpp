@@ -215,6 +215,7 @@ auto build_request(const CreatureGraphOutput& output,
   req.lod = output.lod;
   req.pass = output.pass_intent;
   req.world_already_grounded = output.world_already_grounded;
+  req.floor_normal = output.floor_normal;
   return req;
 }
 

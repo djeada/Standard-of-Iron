@@ -341,6 +341,31 @@ TEST_F(CommanderModeResourcesTest, TheManYouLeadStopsAtTheFlankOfABeastOrAnEngin
   }
 }
 
+TEST_F(CommanderModeResourcesTest, HandingBackALowFloorKeepsFeetOnIt) {
+  Game::Session::ScopedSession const scope(session);
+  Game::Systems::NavGrid::initialize(32, 32);
+  auto& world = session.world();
+  Game::Systems::BuildingFootprint hall(
+      0.0F, 0.0F, 3.0F, 3.0F, 1, world.create_entity()->get_id());
+  hall.roof = {.eave = 3.0F,
+               .arcade = 3.0F,
+               .arcade_floor = 0.2F,
+               .arcade_ceiling = 2.0F};
+  session.building_collision().register_footprint(hall);
+  auto* data = commander->get_component<Engine::Core::CommanderComponent>();
+  ASSERT_TRUE(coordinator.enter_commander_control_mode(context()).entered);
+  EXPECT_FLOAT_EQ(data->jump_height_offset, 0.2F);
+  static_cast<void>(coordinator.exit_commander_control_mode(context()));
+  EXPECT_FLOAT_EQ(data->jump_height_offset, 0.2F);
+  Game::Systems::CommanderSystem commands;
+  commands.update(&world, 0.05F);
+  EXPECT_FALSE(data->jump_active);
+  EXPECT_FLOAT_EQ(data->jump_height_offset, 0.2F);
+  commander->get_component<Engine::Core::TransformComponent>()->position.x = 4.0F;
+  commands.update(&world, 0.05F);
+  EXPECT_FLOAT_EQ(data->jump_height_offset, 0.0F);
+}
+
 TEST_F(CommanderModeResourcesTest, ReleasingALedgeClearsTheFacadeBeforeFalling) {
   Game::Session::ScopedSession const scope(session);
   Game::Systems::NavGrid::initialize(32, 32);

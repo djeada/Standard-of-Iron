@@ -174,7 +174,10 @@ auto make_shoe(unsigned int radial, bool left) -> std::unique_ptr<Render::GL::Me
   // The foot bone pivots at the ankle. Keep the sole flat between the
   // heel and toe contacts used by the gait, then draw the instep back.
   constexpr float sole = -HP::FOOT_Y_OFFSET_DEFAULT;
-  auto shell = Render::GL::make_garment_shell({{sole, 0.054F, 0.1125F, 0.0525F},
+  auto shell = Render::GL::make_garment_shell({{sole,
+                                                HP::SOLE_HALF_WIDTH,
+                                                HP::SOLE_HALF_LENGTH,
+                                                HP::SOLE_CENTER_Z},
                                                {sole + 0.013F, 0.058F, 0.114F, 0.0525F},
                                                {sole + 0.018F, 0.054F, 0.109F, 0.0525F},
                                                {0.016F, 0.052F, 0.102F, 0.047F},

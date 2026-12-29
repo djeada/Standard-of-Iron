@@ -316,8 +316,7 @@ struct SoldierConstruction {
 
 struct SoldierGrounding {
   bool world_already_grounded{false};
-  bool surface_height_valid{false};
-  float surface_world_y{0.0F};
+  QVector3D floor_normal{};
 };
 
 auto resolve_casualty_launch(

@@ -470,6 +470,7 @@ auto build_soldier_animation_context(const SoldierScope& sc,
 
   HumanoidAnimationContext anim_ctx{};
   anim_ctx.inputs = a;
+  anim_ctx.support_elevation = p.elevation;
   anim_ctx.inputs.is_mounted = sc.unit.is_mounted_spawn;
   anim_ctx.variation = basis.variation;
   anim_ctx.formation = sc.unit.formation;
@@ -550,43 +551,44 @@ auto ground_soldier(const SoldierScope& sc,
     HumanoidPose const pose{};
     float const grounded_contact_y = RCP::grounded_humanoid_contact_y(
         grounding_archetype, grounding_species, pose, anim_ctx);
-    grounding.surface_world_y =
-        RCP::ground_model_contact_to_surface(ctx.world_view.terrain_or_empty(),
-                                             inst_ctx.model,
-                                             grounded_contact_y,
-                                             basis.combined_height_scale,
-                                             p.entity_ground_offset,
-                                             p.elevation);
-    grounding.surface_height_valid = true;
+    RCP::ground_model_contact_to_surface(ctx.world_view.terrain_or_empty(),
+                                         inst_ctx.model,
+                                         grounded_contact_y,
+                                         basis.combined_height_scale,
+                                         p.entity_ground_offset,
+                                         p.elevation);
   } else if (!grounding.world_already_grounded) {
-    constexpr float k_ground_cache_epsilon = 1.0e-3F;
-    SoldierGroundSample* ground_sample = nullptr;
-    if (cache != nullptr && sc.slot < cache->ground_samples.size()) {
-      ground_sample = &cache->ground_samples[sc.slot];
+    // Cache the map, never a soldier's height. A wall, raft or landing can
+    // change the support without changing the horizontal coordinates.
+    auto const& terrain = ctx.world_view.terrain_or_empty();
+    auto const origin = RCP::model_world_origin(inst_ctx.model);
+    SoldierGroundSample uncached;
+    auto& sample = cache != nullptr && sc.slot < cache->ground_samples.size()
+                       ? cache->ground_samples[sc.slot]
+                       : uncached;
+    auto const revision = terrain.navigation_topology_revision();
+    if (!sample.valid || sample.terrain_revision != revision ||
+        sample.x != origin.x() || sample.z != origin.z()) {
+      sample.x = origin.x();
+      sample.z = origin.z();
+      sample.terrain_revision = revision;
+      sample.valid = terrain.is_initialized();
+      auto const surface =
+          terrain.sample_surface_height(sample.x, sample.z, origin.y());
+      sample.surface_y = surface.world_y;
+      sample.normal = Render::footing_normal(terrain, sample.x, sample.z, surface);
     }
-    QVector3D const pre_ground_origin = RCP::model_world_origin(inst_ctx.model);
-    if (ground_sample != nullptr && ground_sample->valid && p.elevation <= 0.0F &&
-        std::abs(ground_sample->x - pre_ground_origin.x()) < k_ground_cache_epsilon &&
-        std::abs(ground_sample->z - pre_ground_origin.z()) < k_ground_cache_epsilon) {
-      RCP::set_model_world_y(inst_ctx.model, ground_sample->model_y);
-      grounding.surface_world_y = ground_sample->surface_y;
-    } else {
-      grounding.surface_world_y =
-          RCP::ground_model_contact_to_surface(ctx.world_view.terrain_or_empty(),
-                                               inst_ctx.model,
-                                               0.0F,
-                                               basis.combined_height_scale,
-                                               p.entity_ground_offset,
-                                               p.elevation);
-      if (ground_sample != nullptr) {
-        ground_sample->x = pre_ground_origin.x();
-        ground_sample->z = pre_ground_origin.z();
-        ground_sample->model_y = RCP::model_world_origin(inst_ctx.model).y();
-        ground_sample->surface_y = grounding.surface_world_y;
-        ground_sample->valid = true;
-      }
+    RCP::set_model_world_y(inst_ctx.model,
+                           sample.surface_y + p.elevation - p.entity_ground_offset);
+    if (!p.casualty_body && !sc.unit.is_mounted_spawn &&
+        !(sc.presented != nullptr && sc.presented->climbing)) {
+      auto const* actor = sc.unit.creature_presentation;
+      bool const elevated = p.elevation > 0.0F || p.entity_ground_offset != 0.0F ||
+                            (actor != nullptr && actor->jump_height_offset != 0.0F);
+      // A deck or floor has its own level, independent of the hillside below.
+      grounding.floor_normal =
+          elevated ? QVector3D(0.0F, 1.0F, 0.0F) : sample.normal;
     }
-    grounding.surface_height_valid = true;
   }
   return grounding;
 }

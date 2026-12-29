@@ -353,8 +353,8 @@ auto CommanderMotor::way_is_clear(const Engine::Core::Entity& commander,
       return false;
     }
     if (profile.feet && step < steps) {
-      auto const hit =
-          Game::Systems::LedGround::contact(next.x(), next.z(), profile.radius, at.y());
+      auto const hit = Game::Systems::LedGround::contact(
+          next.x(), next.z(), profile.radius, at.y(), profile.rider_lift);
       profile.feet = hit.support;
       next.setY(hit.support);
     }
@@ -406,7 +406,8 @@ auto CommanderMotor::advance(const Engine::Core::Entity& commander,
   } else {
     auto const separated =
         Game::Systems::depenetrate_rigid_bodies(m_world, from, berth_of(profile));
-    if (separated != from && walkable_point(profile, separated.x(), separated.z())) {
+    if (separated != from && walkable_point(profile, separated.x(), separated.z()) &&
+        Game::Systems::Walkability::clears_buildings(from, separated, profile)) {
       step = {.x = separated.x(), .z = separated.z(), .moved = true};
     }
   }
@@ -414,7 +415,17 @@ auto CommanderMotor::advance(const Engine::Core::Entity& commander,
     QVector3D const at =
         step.moved ? QVector3D(step.x, from.y(), step.z) : QVector3D(from);
     if (auto const room = with_room(profile, m_world, at, request.body)) {
-      step = {.x = room->x(), .z = room->z(), .moved = *room != from};
+      // Correcting one end of the animal can move the other through a pier
+      // even when all three final positions are clear.
+      auto const passes = [&](const QVector3D& offset) {
+        return Game::Systems::Walkability::clears_buildings(
+            from + offset, *room + offset, profile);
+      };
+      if (passes({}) && passes(request.body.nose) && passes(request.body.croup)) {
+        step = {.x = room->x(), .z = room->z(), .moved = *room != from};
+      } else {
+        step = {};
+      }
     } else if (crowding(profile, m_world, at, request.body) >=
                crowding(profile, m_world, from, request.body)) {
       step = {};

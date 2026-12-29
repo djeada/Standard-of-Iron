@@ -22,6 +22,7 @@
 #include "systems/economy/nation_collapse_service.h"
 #include "systems/movement/command_service.h"
 #include "systems/movement/route_follow_system_gate.h"
+#include "systems/navigation/led_ground.h"
 #include "troop_profile_service.h"
 #include "units/spawn_type.h"
 #include "util/asset_text.h"
@@ -402,17 +403,23 @@ void CommanderSystem::update(Engine::Core::World* world, float delta_time) {
         commander_entity->get_component<Engine::Core::RpgCommanderActionComponent>(),
         delta_time);
 
-    // A roof has no RTS path. Let the usual invalid-ground recovery walk
-    // to the edge first. Marking a jump earlier would suspend that motor.
-    if (!commander->fpv_controlled && !commander->jump_active &&
-        commander->jump_height_offset > 0.0F &&
-        is_movement_point_allowed({transform->position.x, 0.0F, transform->position.z},
-                                  *commander_entity)) {
-      Game::Commander::begin_flight(*commander, 0.0F);
-    }
-    if (!commander->fpv_controlled && commander->jump_active) {
-      commander->jump_height_offset = Game::Commander::advance_flight(
-          *commander, commander->jump_height_offset, delta_time);
+    if (!commander->fpv_controlled &&
+        !commander_entity->get_component<Engine::Core::WallWalkerComponent>()) {
+      auto const& at = transform->position;
+      auto& feet = commander->jump_height_offset;
+      float const floor = LedGround::building_elevation(at.x, at.z, feet);
+      if (!commander->jump_active) {
+        if (feet <= floor + LedGround::k_step_height) {
+          feet = floor;
+        } else if (is_movement_point_allowed({at.x, 0.0F, at.z}, *commander_entity)) {
+          // A roof has no RTS path. Let recovery reach the edge before
+          // starting a fall, since flight suspends the ground motor.
+          Game::Commander::begin_flight(*commander, 0.0F);
+        }
+      }
+      if (commander->jump_active) {
+        feet = Game::Commander::fly(*commander, feet, floor, delta_time);
+      }
     }
 
     if (commander->aura_ability_active) {

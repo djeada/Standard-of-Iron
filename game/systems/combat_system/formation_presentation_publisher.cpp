@@ -143,12 +143,8 @@ void look_round(EntityFrame& frame, const Tick& tick, Surroundings& around) {
   float const reach = soldier_reach(frame);
   tick.props.gather_near(company, reach + k_obstacle_awareness, around.obstacles);
   around.walls.clear();
-  // Whoever builds or storms a wall stands against it.
-  bool const against_a_wall = frame.structure.attacks_structure ||
-                              frame.unit.spawn_type == Game::Units::SpawnType::Builder;
-  if (!against_a_wall) {
-    tick.walls.gather_near(company, reach * 2.0F + k_wall_awareness, around.walls);
-  }
+  // Work and melee change the desired post, never which buildings are solid.
+  tick.walls.gather_near(company, reach * 2.0F + k_wall_awareness, around.walls);
   frame.obstacles = around.obstacles;
   frame.walls = around.walls;
 }

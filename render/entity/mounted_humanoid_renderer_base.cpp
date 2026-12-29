@@ -301,8 +301,8 @@ void MountedHumanoidRendererBase::append_companion_preparation(
   HorseMotionSample motion{};
   resolve_mount_render_state(
       ctx, seed, variant, anim_ctx, true, profile, dims, mount, motion);
-  QMatrix4x4 const grounded_horse_world =
-      Render::Horse::grounded_horse_world(ctx, anim_ctx.inputs, motion);
+  QMatrix4x4 const grounded_horse_world = Render::Horse::grounded_horse_world(
+      ctx, anim_ctx.inputs, motion, anim_ctx.support_elevation);
 
   Render::Horse::prepare_horse_render(mounted_visual_spec().mount,
                                       ctx,

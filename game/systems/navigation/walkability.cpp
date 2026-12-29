@@ -5,6 +5,7 @@
 #include <limits>
 
 #include "game/core/nav_profile.h"
+#include "game/util/box_walk.h"
 #include "game/util/planar_math.h"
 #include "gate_service.h"
 #include "led_ground.h"
@@ -45,14 +46,18 @@ auto padding_covers_cell(const Pathfinding& pathfinder,
   return covered;
 }
 
-// A facade body (the commander) collides with what is drawn, at his real radius,
-// where everyone else stops at whole navigation cells.
+// Ground troops meet the solid parts even in a partially open cell. The
+// commander can also enter the navigation margin and pass below a roof.
 auto facade_penetration(const Pathfinding* pathfinder,
                         float x,
                         float z,
                         const BodyProfile& profile) -> float {
   if (profile.feet.has_value()) {
-    return LedGround::contact(x, z, profile.radius, *profile.feet).depth;
+    return LedGround::contact(x, z, profile.radius, *profile.feet, profile.rider_lift)
+        .depth;
+  }
+  if (!profile.stops_at_building_facade) {
+    return StandingRoom::depth_in_houses(x, z, profile.radius);
   }
   auto const* terrain = pathfinder != nullptr ? pathfinder->terrain_service() : nullptr;
   return StandingRoom(terrain).depth(x, z, profile.radius);
@@ -65,7 +70,7 @@ auto cell_is_open(const Pathfinding& pathfinder,
   if (pathfinder.is_walkable(grid_x, grid_z, profile.passability)) {
     return true;
   }
-  if (!profile.stops_at_building_facade) {
+  if (!profile.stops_at_building_facade && !profile.feet) {
     return false;
   }
 
@@ -135,8 +140,7 @@ auto can_stand_on(Pathfinding* pathfinder,
                   const BodyProfile& profile) -> bool {
   Engine::Core::NavScope const scope(Engine::Core::NavCounter::StandabilityTests);
   if (pathfinder == nullptr) {
-    return StandingRoom(nullptr).depth(position.x(), position.z(), profile.radius) <=
-           0.0F;
+    return facade_penetration(nullptr, position.x(), position.z(), profile) <= 0.0F;
   }
 
   float const radius = profile.clearance();
@@ -148,10 +152,8 @@ auto can_stand_on(Pathfinding* pathfinder,
   if (blocked) {
     return false;
   }
-  if (profile.stops_at_building_facade) {
-    return facade_penetration(pathfinder, position.x(), position.z(), profile) <= 0.0F;
-  }
-  return true;
+  return profile.radius <= 0.0F ||
+         facade_penetration(pathfinder, position.x(), position.z(), profile) <= 0.0F;
 }
 
 } // namespace
@@ -168,10 +170,7 @@ auto can_stand(const QVector3D& position, const BodyProfile& profile) -> bool {
 
 auto penetration(const QVector3D& position, const BodyProfile& profile) -> float {
   auto* pathfinder = current_pathfinder();
-  float deepest =
-      profile.stops_at_building_facade
-          ? facade_penetration(pathfinder, position.x(), position.z(), profile)
-          : 0.0F;
+  float deepest = facade_penetration(pathfinder, position.x(), position.z(), profile);
   if (pathfinder == nullptr) {
     return deepest;
   }
@@ -184,24 +183,48 @@ auto penetration(const QVector3D& position, const BodyProfile& profile) -> float
   return deepest;
 }
 
+auto clears_buildings(const QVector3D& from,
+                      const QVector3D& to,
+                      const BodyProfile& profile) -> bool {
+  if (profile.feet) {
+    return LedGround::clears_buildings(
+        from, to, profile.radius, *profile.feet, profile.rider_lift);
+  }
+  auto const& field = registry().solid_bodies();
+  PlanarPoint const start{from.x(), from.z()};
+  PlanarPoint const end{to.x(), to.z()};
+  bool clear = true;
+  field.for_each_within((start + end) * 0.5F,
+                        std::abs(end.x - start.x) * 0.5F + profile.radius,
+                        std::abs(end.z - start.z) * 0.5F + profile.radius,
+                        [&](std::uint32_t index) {
+                          clear = clear && open_disc_share(field.boxes()[index],
+                                                           start,
+                                                           end,
+                                                           profile.radius) >= 1.0F;
+                        });
+  return clear;
+}
+
 auto can_traverse(const QVector3D& from,
                   const QVector3D& to,
                   const BodyProfile& profile) -> bool {
   Engine::Core::count_nav(Engine::Core::NavCounter::SegmentTests);
-  if (GateService::blocks_move(from, to)) {
+  if (GateService::blocks_move(from, to) || !clears_buildings(from, to, profile)) {
     return false;
   }
   auto* pathfinder = current_pathfinder();
-  if (pathfinder == nullptr) {
-    return can_stand_on(nullptr, to, profile);
-  }
   if (profile.feet.has_value() && LedGround::refuses_step(from, to, *profile.feet)) {
     return false;
   }
 
   QVector3D const delta = to - from;
   float const length = Game::Systems::planar_length(delta.x(), delta.z());
-  float const spacing = std::max(0.2F, pathfinder->grid_cell_size() * 0.35F);
+  // Sample the varying height of stairs and openings independently of the
+  // resolution of the route grid. Individual blocks were swept above.
+  float const spacing = profile.feet || !pathfinder
+                            ? 0.10F
+                            : std::max(0.2F, pathfinder->grid_cell_size() * 0.35F);
   int const samples = std::max(1, static_cast<int>(std::ceil(length / spacing)));
   for (int sample = 0; sample <= samples; ++sample) {
     float const t = static_cast<float>(sample) / static_cast<float>(samples);

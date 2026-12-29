@@ -122,6 +122,8 @@ struct CreatureRenderRequest {
   Render::Creature::Pipeline::RenderPassIntent pass{
       Render::Creature::Pipeline::RenderPassIntent::Main};
   bool world_already_grounded{false};
+  // World-space normal at the feet. Zero leaves contact to the authored pose.
+  QVector3D floor_normal{};
 
   std::shared_ptr<const Render::RoleColorPalette> role_colors{};
   std::uint8_t clip_variant{0};

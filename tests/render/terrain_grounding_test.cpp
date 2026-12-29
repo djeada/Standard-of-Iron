@@ -9,10 +9,15 @@
 #include <gtest/gtest.h>
 #include <vector>
 
+#include "game/core/component.h"
+#include "game/core/entity.h"
 #include "game/map/map_definition.h"
 #include "game/map/terrain.h"
 #include "game/map/terrain_service.h"
 #include "game/map/terrain_surface.h"
+#include "game/session/session_context.h"
+#include "render/creature/humanoid/runtime/humanoid_renderer.h"
+#include "render/creature/humanoid/runtime/prepare.h"
 #include "render/entity/structure_foundation.h"
 #include "render/frame/terrain_contact.h"
 
@@ -344,4 +349,50 @@ TEST(TerrainGroundingTest, TiltLaysTheUpAxisOnTheGroundWithinItsLimit) {
               0.05F);
 
   EXPECT_TRUE(Render::ground_tilt_rotation(normal, 45.0F, 0.0F).isIdentity());
+}
+
+TEST(TerrainGroundingTest, FootingAndPitchFollowTheBridgeAboveFlatTerrain) {
+  auto map = flat_map();
+  map.bridges.push_back({.start = {0.0F, 0.0F, -8.0F},
+                         .end = {0.0F, 0.0F, 8.0F},
+                         .width = 8.0F,
+                         .height = 1.0F});
+  Game::Map::TerrainService terrain;
+  terrain.initialize(map);
+  for (float z : {-4.0F, 4.0F}) {
+    auto const surface = terrain.sample_surface_height(0.0F, z);
+    ASSERT_EQ(surface.kind, Game::Map::SurfaceHeightKind::Bridge);
+    auto const normal = Render::footing_normal(terrain, 0.0F, z, surface);
+    EXPECT_GT(normal.z() * z, 0.1F);
+    QMatrix4x4 horse;
+    horse.translate(0.0F, surface.world_y, z);
+    Render::pitch_model_to_ground(horse, terrain, 22.0F);
+    EXPECT_NEAR(horse(1, 2) / horse(2, 2), -normal.z(), k_eps);
+  }
+}
+
+TEST(TerrainGroundingTest, StationarySoldierFollowsChangingWorldHeight) {
+  Game::Session::SessionContext session;
+  session.terrain().initialize(flat_map());
+  Engine::Core::StandaloneEntity entity;
+  auto* unit = entity->add_component<Engine::Core::UnitComponent>(100, 100, 1.0F, 2.0F);
+  unit->spawn_type = Game::Units::SpawnType::Swordsman;
+  entity->add_component<Engine::Core::TransformComponent>()->scale.y = 0.8F;
+  entity->add_component<Engine::Core::WallWalkerComponent>();
+
+  Render::GL::HumanoidRendererBase const owner;
+  Render::GL::DrawContext ctx{};
+  ctx.world_view = Render::WorldView::of(session);
+  ctx.entity = &entity.entity();
+  ctx.force_single_soldier = true;
+  Render::Humanoid::HumanoidRuntimeContext runtime{};
+  for (float elevation : {0.0F, 3.6F, 1.2F, 0.0F}) {
+    entity->get_component<Engine::Core::WallWalkerComponent>()->elevation = elevation;
+    ++runtime.frame_index;
+    Render::Humanoid::HumanoidPreparation prep;
+    Render::Humanoid::prepare_humanoid_instances(owner, ctx, {}, runtime, prep);
+    auto const requests = prep.bodies.requests();
+    ASSERT_EQ(requests.size(), 1U);
+    EXPECT_NEAR(requests.front().world(1, 3), elevation, k_eps);
+  }
 }

@@ -116,6 +116,38 @@ auto yaw_of_his_animal(const Engine::Core::Entity& commander) -> std::optional<f
   return mount ? std::optional(mount->yaw) : std::nullopt;
 }
 
+// A rendered frame can be up to a tick ahead of the motor. Never predict
+// through a wall, or below the surface reached during a landing.
+void constrain_presented_step(
+    const Engine::Core::Entity& commander,
+    const Engine::Core::CommanderPresentationSampleComponent& sample,
+    Engine::Core::PresentationPose& pose) {
+  namespace Ground = Game::Systems::LedGround;
+  auto const* ride = commander.get_component<Engine::Core::CommanderRideComponent>();
+  if (sample.snap || pose.alpha == 1.0F ||
+      commander.get_component<Engine::Core::CommanderClimbComponent>() != nullptr ||
+      (ride != nullptr &&
+       ride->stage != Engine::Core::CommanderRideComponent::Stage::WalkingUp)) {
+    return;
+  }
+  auto const& at = pose.position;
+  auto const contact = Ground::contact(at.x, at.z, Ground::k_body_radius, pose.feet);
+  bool const blocked =
+      contact.depth > Game::Commander::k_contact_skin ||
+      contact.support > pose.feet + Ground::k_step_height ||
+      (pose.extrapolated &&
+       !Ground::clears_buildings({sample.position.x, sample.feet, sample.position.z},
+                                  {at.x, pose.feet, at.z},
+                                  Ground::k_body_radius,
+                                  sample.feet,
+                                  0.0F));
+  if (blocked) {
+    pose = Engine::Core::resolve_presentation_pose(sample, sample.tick_seconds);
+    return;
+  }
+  pose.feet = std::max(pose.feet, contact.support);
+}
+
 } // namespace
 
 void CommanderPresentation::publish_sample(
@@ -166,8 +198,9 @@ auto CommanderPresentation::advance_pose(
     m_pose.position = transform.position;
     m_pose.yaw = transform.rotation.y;
     m_pose.mount_yaw = transform.rotation.y;
-    m_pose.feet = transform.position.y;
-    m_pose.lift = 0.0F;
+    auto const* data = commander.get_component<Engine::Core::CommanderComponent>();
+    m_pose.lift = data != nullptr ? data->jump_height_offset : 0.0F;
+    m_pose.feet = transform.position.y + m_pose.lift;
     m_pose.alpha = 1.0F;
     m_pose.extrapolated = false;
     m_pose_valid = true;
@@ -176,10 +209,13 @@ auto CommanderPresentation::advance_pose(
 
   float const age = m_clock.advance(*sample, dt);
   m_pose = Engine::Core::resolve_presentation_pose(*sample, age);
+  constrain_presented_step(commander, *sample, m_pose);
   // The body is drawn on the ground it stands over. Between two ticks that
   // ground is not halfway between theirs, so the lift is measured from it here.
-  m_pose.lift = m_pose.feet - Game::Systems::LedGround::surface_height(
-                                  m_pose.position.x, m_pose.position.z);
+  float const ground =
+      Game::Systems::LedGround::surface_height(m_pose.position.x, m_pose.position.z);
+  m_pose.feet = std::max(m_pose.feet, ground);
+  m_pose.lift = m_pose.feet - ground;
   m_pose_valid = true;
   sample->presented_position = m_pose.position;
   sample->presented_yaw = m_pose.yaw;

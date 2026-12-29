@@ -229,6 +229,8 @@ struct HumanoidAnimationContext {
   QVector3D locomotion_velocity{0.0F, 0.0F, 0.0F};
   QVector3D movement_target{0.0F, 0.0F, 0.0F};
   QVector3D instance_position{0.0F, 0.0F, 0.0F};
+  // A mounted soldier and his horse stand on the same deck.
+  float support_elevation{0.0F};
   float move_speed{0.0F};
   bool has_movement_target{false};
   float yaw_radians{0.0F};

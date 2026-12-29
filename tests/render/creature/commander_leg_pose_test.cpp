@@ -2,14 +2,18 @@
 #include <QVector3D>
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <gtest/gtest.h>
 #include <span>
 #include <string>
 #include <vector>
 
+#include "animation/bpat/bpat_reader.h"
 #include "animation/rig/humanoid_proportions.h"
 #include "render/creature/bake/creature_bake_recipe.h"
 #include "render/creature/humanoid/asset/humanoid_manifest.h"
+#include "render/creature/humanoid/schema/blend_profile.h"
 #include "render/creature/humanoid/schema/skeleton_schema.h"
 #include "render/creature/schema/creature_runtime_manifest.h"
 
@@ -133,4 +137,46 @@ TEST(CommanderLegPose, LungesBendTheKneesForwardOverTheToes) {
       EXPECT_LE(worst_sideways, k_max_sideways) << "a knee splays out sideways";
     }
   }
+}
+
+TEST(HumanoidLegPose, SlopingFloorClearsTheWholeSoleWithoutMovingTheOtherLeg) {
+  using HP = Render::GL::HumanProportions;
+  using Pose = Render::Creature::Bpat::LocalBonePose;
+  std::array<Pose, Render::Humanoid::k_bone_count> pose{};
+  auto joint = [&](HumanoidBone bone) -> Pose& {
+    return pose[static_cast<std::size_t>(bone)];
+  };
+  joint(HumanoidBone::Root).translation =
+      {0.0F, HP::UPPER_LEG_LEN + HP::LOWER_LEG_LEN + HP::FOOT_Y_OFFSET_DEFAULT, 0.0F};
+  joint(HumanoidBone::HipL).translation = {-0.1F, 0.0F, 0.0F};
+  joint(HumanoidBone::HipR).translation = {0.1F, 0.0F, 0.0F};
+  for (auto knee : {HumanoidBone::KneeL, HumanoidBone::KneeR}) {
+    joint(knee).translation = {0.0F, -HP::UPPER_LEG_LEN, 0.0F};
+  }
+  for (auto foot : {HumanoidBone::FootL, HumanoidBone::FootR}) {
+    joint(foot).translation = {0.0F, -HP::LOWER_LEG_LEN, 0.0F};
+  }
+
+  QVector4D const floor(-0.45F, 1.0F, -0.15F, 0.0F);
+  auto const root = joint(HumanoidBone::Root).matrix();
+  Render::Humanoid::fit_feet_to_floor(pose, floor);
+  EXPECT_EQ(root, joint(HumanoidBone::Root).matrix());
+  EXPECT_TRUE(joint(HumanoidBone::HipL).rotation.isIdentity());
+  EXPECT_TRUE(joint(HumanoidBone::KneeL).rotation.isIdentity());
+  auto const hip = root * joint(HumanoidBone::HipR).matrix();
+  auto const knee = hip * joint(HumanoidBone::KneeR).matrix();
+  auto const foot = knee * joint(HumanoidBone::FootR).matrix();
+  EXPECT_NEAR((knee.column(3) - hip.column(3)).length(), HP::UPPER_LEG_LEN, 1.0e-5F);
+  EXPECT_NEAR((foot.column(3) - knee.column(3)).length(), HP::LOWER_LEG_LEN, 1.0e-5F);
+  float closest = 1.0F;
+  for (int i = 0; i < 128; ++i) {
+    float const angle = static_cast<float>(i) * 6.2831853F / 128.0F;
+    auto const point = foot * QVector4D(HP::SOLE_HALF_WIDTH * std::cos(angle),
+                                        -HP::FOOT_Y_OFFSET_DEFAULT,
+                                        HP::SOLE_CENTER_Z +
+                                            HP::SOLE_HALF_LENGTH * std::sin(angle),
+                                        1.0F);
+    closest = std::min(closest, QVector4D::dotProduct(floor, point));
+  }
+  EXPECT_NEAR(closest, 0.0F, 1.0e-4F);
 }

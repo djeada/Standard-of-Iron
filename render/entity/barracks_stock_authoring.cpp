@@ -16,16 +16,14 @@ namespace {
 
 namespace Yard = Game::Visuals::Town::StockYardLot;
 
-constexpr float k_floor = 0.07F;
-// The middle line of the wall round it.
-constexpr float k_wall_half = 0.11F;
-constexpr float k_rear_x = Yard::k_center_x - Yard::k_half_width + k_wall_half;
-constexpr float k_side_z = Yard::k_half_depth - k_wall_half - 0.02F;
-constexpr float k_open_x = Yard::k_center_x + Yard::k_half_width - 0.17F;
-// Two low walls part the three bays.
-constexpr float k_part_z = 0.66F;
-constexpr float k_part_half = 0.085F;
-constexpr float k_part_end = Yard::k_center_x + 0.02F;
+using Yard::k_floor;
+using Yard::k_open_x;
+using Yard::k_part_end;
+using Yard::k_part_half;
+using Yard::k_part_z;
+using Yard::k_rear_x;
+using Yard::k_side_z;
+using Yard::k_wall_half;
 
 constexpr float k_bay_x = (k_rear_x + k_wall_half + k_part_end) * 0.5F;
 constexpr float k_bay_z = (k_part_z + k_part_half + k_side_z - k_wall_half) * 0.5F;
@@ -262,37 +260,17 @@ auto build_stock_yard_desc(const Dress::Style& style,
                               .half = half,
                               .broken = broken});
       };
-  constexpr float k_wall_top = 0.62F;
-  constexpr float k_part_top = 0.44F;
-  wall(2,
-       k_rear_x,
-       Yard::k_center_z - k_side_z,
-       Yard::k_center_z + k_side_z,
-       k_wall_half,
-       k_wall_top);
-  for (const float side : {-1.0F, 1.0F}) {
-    wall(0,
-         Yard::k_center_z + (side * k_side_z),
-         k_rear_x,
-         k_open_x,
-         k_wall_half,
-         k_wall_top);
-    const float part = Yard::k_center_z + (side * k_part_z);
-    wall(0, part, k_rear_x, k_part_end, k_part_half, k_part_top);
-    const auto pillar = [&](float x, float z, float half, float top) {
-      Dress::add_pillar(desc,
-                        style,
-                        {.foot = {x, 0.0F, z},
-                         .half = half,
-                         .top = standing ? top : top * 0.6F,
-                         .socle = half * 0.95F,
-                         .crown = standing ? half * 0.80F : 0.0F,
-                         .flare = half * 0.36F});
-    };
-    pillar(k_part_end, part, 0.115F, 0.46F);
-    pillar(k_open_x, Yard::k_center_z + (side * k_side_z), 0.145F, 0.74F);
-    pillar(k_rear_x, Yard::k_center_z + (side * k_side_z), 0.145F, 0.68F);
-  }
+  const auto pillar = [&](float x, float z, float half, float top) {
+    Dress::add_pillar(desc,
+                      style,
+                      {.foot = {x, 0.0F, z},
+                       .half = half,
+                       .top = standing ? top : top * 0.6F,
+                       .socle = half * 0.95F,
+                       .crown = standing ? half * 0.80F : 0.0F,
+                       .flare = half * 0.36F});
+  };
+  Yard::for_each_boundary(wall, pillar);
 
   if (!standing) {
     return desc;

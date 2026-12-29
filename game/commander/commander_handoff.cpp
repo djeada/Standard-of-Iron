@@ -32,13 +32,18 @@ auto rpg_pool_for_commander(const Engine::Core::UnitComponent* unit) -> int {
   return std::clamp(scaled, k_rpg_pool_min, k_rpg_pool_max);
 }
 
-void settle_body_on_handoff(Engine::Core::CommanderComponent& data) {
+void settle_body_on_handoff(const Engine::Core::Entity& commander,
+                            Engine::Core::CommanderComponent& data) {
   data.break_combo();
   data.jump_active = false;
   // Hand a roof back to the ground motor at its real height. Once the
   // footprint is clear the commander system will let the body fall.
   if (data.jump_height_offset <= Game::Systems::LedGround::k_step_height) {
-    data.jump_height_offset = 0.0F;
+    auto const* at = commander.get_component<Engine::Core::TransformComponent>();
+    data.jump_height_offset =
+        at != nullptr ? Game::Systems::LedGround::building_elevation(
+                            at->position.x, at->position.z, data.jump_height_offset)
+                      : 0.0F;
   }
   data.airborne_velocity = 0.0F;
   data.air_clearance = 0.0F;
@@ -125,7 +130,7 @@ void begin_control(Engine::Core::Entity& commander) {
     bool const resuming = commander_data->fpv_controlled;
     commander_data->fpv_controlled = true;
     if (!preserve_advanced_action && !resuming) {
-      settle_body_on_handoff(*commander_data);
+      settle_body_on_handoff(commander, *commander_data);
     }
     leave_the_way(commander, *commander_data);
   }
@@ -200,7 +205,7 @@ void end_control(Engine::Core::World* world,
     commander_data->rally_requires_manual_trigger = true;
     commander_data->fpv_controlled = false;
     if (!preserve_advanced_action) {
-      settle_body_on_handoff(*commander_data);
+      settle_body_on_handoff(*commander, *commander_data);
     }
     wait_on_the_walk(*world, *commander, *commander_data);
   }

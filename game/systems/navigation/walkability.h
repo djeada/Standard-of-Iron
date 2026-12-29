@@ -19,9 +19,14 @@ struct BodyProfile {
   // Set for a body led by hand: how high its feet are. It then meets the ground
   // as LedGround describes it instead of by navigation cells.
   std::optional<float> feet;
+  float rider_lift{0.0F};
+
+  // The route already accounts for grid clearance. Keep the physical radius
+  // for collisions even when the motor only checks its centre cell.
+  bool center_cell_only{false};
 
   [[nodiscard]] auto clearance() const -> float {
-    return radius <= 0.0F || stops_at_building_facade
+    return radius <= 0.0F || stops_at_building_facade || center_cell_only
                ? 0.0F
                : Pathfinding::traversal_clearance_for_body(radius);
   }
@@ -33,6 +38,12 @@ void refresh();
 
 [[nodiscard]] auto can_stand(const QVector3D& position,
                              const BodyProfile& profile) -> bool;
+
+// A sweep against physical parts, including those narrower than a grid cell.
+// Suitable also for a push or work approach that may bypass navigation padding.
+[[nodiscard]] auto clears_buildings(const QVector3D& from,
+                                    const QVector3D& to,
+                                    const BodyProfile& profile) -> bool;
 
 [[nodiscard]] auto can_traverse(const QVector3D& from,
                                 const QVector3D& to,

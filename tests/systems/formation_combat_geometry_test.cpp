@@ -1961,6 +1961,53 @@ TEST_F(FormationCombatGeometry, SoldiersBesideABuildingNeverStandInsideOrBeyondI
       << "a man who appears beside a wall appears outside it";
 }
 
+TEST_F(FormationCombatGeometry, ARejoiningRiderCannotRunThroughANewWall) {
+  std::vector<Game::Systems::TurnedBox> const wall{
+      {.half_x = 0.05F, .half_z = 2.0F}};
+  std::vector<Game::Systems::Combat::Passerby> others;
+  Engine::Core::TransformComponent root;
+  root.position.x = 4.0F;
+  Engine::Core::FormationPresentationComponent formation;
+  formation.motion_root_valid = true;
+  formation.motion_root_x = root.position.x;
+  constexpr float k_radius = 0.55F;
+  Engine::Core::FormationSoldierPresentation previous;
+  previous.alive = true;
+  previous.world_motion_valid = true;
+  previous.world_x = -0.61F;
+  previous.world_yaw = 90.0F;
+  previous.world_velocity_x = 4.0F;
+  previous.rejoining = true;
+  previous.held_seconds = 1.0F;
+  previous.route_x = root.position.x;
+  // Hold a stale leg for the whole run to exercise local avoidance even
+  // without a navigation grid update.
+  previous.route_hold = 12.0F;
+  for (int tick = 0; tick < 240; ++tick) {
+    Engine::Core::FormationSoldierPresentation next;
+    next.alive = true;
+    Game::Systems::Combat::walk_formation_slot({.actor = root,
+                                                .formation = formation,
+                                                .in_the_way = others,
+                                                .walls = wall,
+                                                .march_speed = 3.0F,
+                                                .spacing = 1.0F,
+                                                .body_radius = k_radius,
+                                                .mounted = true,
+                                                .delta_time = 0.05F},
+                                               &previous,
+                                               next);
+    float const gap = Game::Systems::segment_box_gap(
+        {previous.world_x, previous.world_z},
+        {next.world_x, next.world_z},
+        wall.front().half_x,
+        wall.front().half_z);
+    ASSERT_GE(gap, k_radius - 1.0e-3F) << "tick " << tick;
+    previous = next;
+  }
+  EXPECT_GT(previous.world_x, 3.0F) << "a clear detour brings him back to his unit";
+}
+
 TEST_F(FormationCombatGeometry, AChargingFileKeepsPaceAlongAWallItsSlotsLieBehind) {
   std::vector<Game::Systems::TurnedBox> const wall{
       {.center_x = 2.0F, .center_z = 0.0F, .half_x = 1.0F, .half_z = 20.0F}};
@@ -2057,6 +2104,70 @@ TEST_F(FormationCombatGeometry, RestingCompanyPublishesEnteringAndLeavingAnArmy)
   EXPECT_GT(pose->revision, grouped_revision);
 }
 
+TEST_F(FormationCombatGeometry, ANewBuildingMovesBuildersOutOfItsFootprint) {
+  Engine::Core::World world;
+  auto* crew = add_spearmen(world, 1, 0.0F, 0.0F);
+  crew->get_component<Engine::Core::UnitComponent>()->spawn_type =
+      Game::Units::SpawnType::Builder;
+  Game::Systems::Combat::publish_formation_presentation(world, 0.05F);
+  auto const* pose =
+      crew->get_component<Engine::Core::FormationPresentationComponent>();
+  ASSERT_NE(pose, nullptr);
+  ASSERT_FALSE(pose->soldiers.empty());
+  auto const& man = pose->soldiers.front();
+  ASSERT_TRUE(man.world_motion_valid);
+  auto& buildings = Game::Systems::BuildingCollisionRegistry::instance();
+  Game::Systems::BuildingFootprint const post(
+      man.world_x, man.world_z, 0.2F, 0.2F, 1, 987656);
+  buildings.register_footprint(post);
+  Game::Systems::Combat::publish_formation_presentation(world, 0.05F);
+  buildings.unregister_building(post.entity_id);
+  for (auto const& worker : pose->soldiers) {
+    if (worker.alive) {
+      EXPECT_GE(Game::Systems::body_box_of(post).distance_to(
+                    {worker.world_x, worker.world_z}),
+                0.27F);
+    }
+  }
+}
+
+TEST_F(FormationCombatGeometry, SoldiersOnAFarmKeepTheirFootingWithoutFalling) {
+  Engine::Core::World world;
+  auto* company = add_spearmen(world, 1, 0.0F, 0.0F);
+  auto& buildings = Game::Systems::BuildingCollisionRegistry::instance();
+  constexpr Engine::Core::EntityID farm = 987655;
+  buildings.register_building(farm, "farm", 0.0F, 0.0F, 1);
+  auto const publish = [&] {
+    Game::Systems::Combat::publish_formation_presentation(world, 1.0F / 30.0F);
+  };
+  for (int tick = 0; tick < 3; ++tick) {
+    publish();
+    auto const* pose =
+        company->get_component<Engine::Core::FormationPresentationComponent>();
+    if (pose == nullptr) {
+      buildings.unregister_building(farm);
+      FAIL() << "the formation was not published";
+    }
+    int supported = 0;
+    for (auto const& man : pose->soldiers) {
+      if (man.alive && man.world_motion_valid && man.on_building_floor) {
+        ++supported;
+        EXPECT_GT(man.elevation, 0.0F);
+      }
+    }
+    EXPECT_GT(supported, 0) << "tick " << tick;
+  }
+  buildings.unregister_building(farm);
+  publish();
+  auto const* pose =
+      company->get_component<Engine::Core::FormationPresentationComponent>();
+  ASSERT_NE(pose, nullptr);
+  for (auto const& man : pose->soldiers) {
+    EXPECT_FALSE(man.on_building_floor);
+    EXPECT_FLOAT_EQ(man.elevation, 0.0F);
+  }
+}
+
 TEST_F(FormationCombatGeometry, ACompanyRestsBesideAWagonAndMakesRoomWhenItComes) {
   constexpr float k_dt = 1.0F / 30.0F;
   Engine::Core::World world;
@@ -2146,6 +2257,7 @@ TEST_F(FormationCombatGeometry, ABuilderWalksAroundABuildingToReachHisPost) {
   previous.world_x = -6.0F;
   previous.world_yaw = 90.0F;
   std::vector<Game::Systems::Combat::Passerby> others;
+  auto const walls = buildings.solid_bodies().boxes();
   float max_step = 0.0F;
   bool crossed_building = false;
   for (int i = 0; i < 1200; ++i) {
@@ -2156,6 +2268,7 @@ TEST_F(FormationCombatGeometry, ABuilderWalksAroundABuildingToReachHisPost) {
     Game::Systems::Combat::walk_formation_slot({.actor = root,
                                                 .formation = formation,
                                                 .in_the_way = others,
+                                                .walls = walls,
                                                 .squad_speed = 2.0F,
                                                 .march_speed = 2.0F,
                                                 .spacing = 0.6F,

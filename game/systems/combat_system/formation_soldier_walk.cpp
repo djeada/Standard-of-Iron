@@ -52,7 +52,6 @@ constexpr float k_side_step_full_speed = 0.6F;
 
 constexpr float k_wall_standoff = 0.3F;
 constexpr float k_wall_shy_share = 0.5F;
-constexpr float k_wall_step_skin = 0.05F;
 constexpr float k_wall_corner_margin = 0.12F;
 
 constexpr float k_mounted_turn_radius = 1.8F;
@@ -84,8 +83,7 @@ constexpr float k_rejoin_pace = 1.6F;
 constexpr float k_rejoin_min_speed = 2.4F;
 constexpr float k_rejoin_spur_seconds = 0.3F;
 constexpr float k_rejoin_turn_degrees = 300.0F;
-// On the road an obstacle may turn a step aside while the step still gains ground,
-// and only for so long without gaining much: after that he walks through it.
+// How long to prefer a local sidestep on the road back to the company.
 constexpr float k_aside_progress = 0.02F;
 constexpr float k_aside_patience = 0.4F;
 constexpr float k_road_look_seconds = 0.5F;
@@ -342,10 +340,22 @@ void step_aside(const SlotWalk& walk,
   return std::max(walk.body_radius, k_min_berth);
 }
 
-[[nodiscard]] auto
-in_a_wall(const SlotWalk& walk, PlanarPoint place, float standoff = 0.0F) -> bool {
-  return std::ranges::any_of(
-      walk.walls, [&](const TurnedBox& wall) { return wall.holds(place, standoff); });
+[[nodiscard]] auto clear_of_walls(const SlotWalk& walk, PlanarPoint place)
+    -> PlanarPoint {
+  return clear_place(walk.walls, place, berth_of(walk)).value_or(place);
+}
+
+// Marching, rejoining and reforming all sweep the same body. A wall
+// slide beside a prop must still clear the prop.
+auto step_clear_of_solids(const SlotWalk& walk, PlanarPoint from, PlanarPoint step)
+    -> PlanarPoint {
+  float const berth = berth_of(walk);
+  auto const beside = slide_disc(walk.obstacles, from, step, berth);
+  auto const along = slide_disc(walk.walls, from, beside, berth);
+  if (beside == along) {
+    return along;
+  }
+  return along * first_blockage(walk.obstacles, from, from + along, berth).open;
 }
 
 // How his place in the ranks itself moves, with the company's turn.
@@ -383,15 +393,18 @@ auto beside_obstacles(const SlotWalk& walk,
 auto this_side_of_walls(const SlotWalk& walk, PlanarPoint place) -> PlanarPoint {
   PlanarPoint const company = company_place(walk);
   float const distance = planar_length(place - company);
-  // Contact slots can lie inside a long wall. Follow its near face while
-  // the unit advances instead of committing to a distant corner for that slot.
-  if (distance < 1.0e-3F || (walk.closed_with_target && !in_a_wall(walk, place))) {
+  // Workers can have posts all around their site. They walk round the
+  // building to get there. Contact slots inside a wall still follow its face.
+  float const berth = berth_of(walk);
+  if (walk.walls.empty() || distance < 1.0e-3F || walk.walking_to_work_posts ||
+      (walk.closed_with_target && deepest_overlap(walk.walls, place, berth) <= 0.0F)) {
     return place;
   }
   PlanarPoint const out = (place - company) * (1.0F / distance);
-  float const probe = distance / k_wall_shy_share + k_wall_standoff;
-  auto const wall = first_blockage(walk.walls, company, company + out * probe);
-  float const room = std::max(0.0F, wall.open * probe - k_wall_standoff);
+  float const margin = std::max(0.0F, k_wall_standoff - berth);
+  float const probe = distance / k_wall_shy_share + margin;
+  auto const wall = first_blockage(walk.walls, company, company + out * probe, berth);
+  float const room = std::max(0.0F, wall.open * probe - margin);
   float const at_ease = room * k_wall_shy_share;
   if (wall.box == nullptr || distance <= at_ease) {
     return place;
@@ -416,44 +429,13 @@ auto on_company_ground(const SlotWalk& walk,
                       walk.footing);
     place = on_the_ground(pulled);
   }
-  return this_side_of_walls(walk, place);
+  return clear_of_walls(walk, this_side_of_walls(walk, place));
 }
 
-// The wall that stops a step, and the share of the step that is open before it.
-auto wall_before(Boxes walls, PlanarPoint from, PlanarPoint step) -> Blockage {
-  float const length = planar_length(step);
-  if (length < 1.0e-5F) {
-    return {};
-  }
-  float const reach = length + k_wall_step_skin;
-  auto wall = first_blockage(walls, from, from + step * (reach / length));
-  if (wall.box != nullptr) {
-    wall.open = std::clamp((wall.open * reach - k_wall_step_skin) / length, 0.0F, 1.0F);
-  }
-  return wall;
-}
-
-// A step held at the first wall in its way, the rest of it turned along that wall.
-auto step_along_walls(Boxes walls, PlanarPoint from, PlanarPoint step) -> PlanarPoint {
-  auto const wall = wall_before(walls, from, step);
-  if (wall.open >= 1.0F) {
-    return step;
-  }
-  PlanarPoint const up_to_it = step * wall.open;
-  auto const open_part = [&](PlanarPoint way) {
-    return way * wall_before(walls, from + up_to_it, way).open;
-  };
-  auto const rest = wall.box->into_body(step.x - up_to_it.x, step.z - up_to_it.z);
-  PlanarPoint const one_way = open_part(wall.box->out_of_body(rest.x, 0.0F));
-  PlanarPoint const other_way = open_part(wall.box->out_of_body(0.0F, rest.z));
-  return up_to_it +
-         (planar_length(one_way) >= planar_length(other_way) ? one_way : other_way);
-}
-
-// Whether he could go round by this corner: no wall stands on it, nor before it.
+// Every route, including the road back to the company, must leave room for
+// the whole body on the way there.
 auto open_to_him(const SlotWalk& walk, PlanarPoint from, PlanarPoint corner) -> bool {
-  return !in_a_wall(walk, corner) &&
-         first_blockage(walk.walls, from, corner).box == nullptr;
+  return first_blockage(walk.walls, from, corner, berth_of(walk)).box == nullptr;
 }
 
 // Round the corner of the wall or the obstacle between him and his place. That is as
@@ -461,10 +443,12 @@ auto open_to_him(const SlotWalk& walk, PlanarPoint from, PlanarPoint corner) -> 
 auto way_round_wall(const SlotWalk& walk,
                     PlanarPoint from,
                     PlanarPoint to) -> std::optional<PlanarPoint> {
-  return way_round(
-      walk.walls, from, to, 0.0F, k_wall_corner_margin, [&](PlanarPoint corner) {
-        return open_to_him(walk, from, corner);
-      });
+  return way_round(walk.walls,
+                   from,
+                   to,
+                   berth_of(walk),
+                   k_wall_corner_margin,
+                   [&](PlanarPoint corner) { return open_to_him(walk, from, corner); });
 }
 
 auto way_round_obstacle(const SlotWalk& walk,
@@ -489,7 +473,7 @@ auto may_take(const SlotWalk& walk,
   bool const footing = pathfinder == nullptr || walk.on_open_terrain(place) ||
                        soldier_may_stand(*pathfinder, walk.footing, place.x, place.z);
   return footing && !clear_place(walk.obstacles, place, berth_of(walk)).has_value() &&
-         !in_a_wall(walk, place, k_wall_standoff) &&
+         deepest_overlap(walk.walls, place, berth_of(walk)) <= 1.0e-3F &&
          std::ranges::none_of(*walk.reserved_places, [&](PlanarPoint other) {
            PlanarPoint const apart = other - place;
            return planar_dot(apart, apart) < gap * gap;
@@ -652,7 +636,7 @@ auto onto_the_road(const SlotWalk& walk,
       bool const nearer = !nearest.has_value() ||
                           planar_length(place - from) < planar_length(*nearest - from);
       if (nearer && grid.is_walkable(other.x, other.y, walk.passability) &&
-          first_blockage(walk.walls, from, place).box == nullptr) {
+          open_to_him(walk, from, place)) {
         nearest = place;
       }
     }
@@ -664,12 +648,8 @@ auto onto_the_road(const SlotWalk& walk,
 // position is the one the game knows and the navigation grid is the ground it
 // was allowed to cross to get there, so the road back is a route over that
 // grid to the company, and a point on it is one a man can walk straight to.
-// Nothing sized for a single soldier is consulted: those obstacles are what he
-// fell behind at. With no road at all (a gate shut behind the company), or
-// only one that leads far round, he heads straight for his place; nothing here
-// ever answers "stay where you are" to a man who is not yet back. No answer means the
-// road has nothing left to give: he stands at the company's centre and his place is a
-// step away.
+// With no road (a gate shut behind the company), he tries the local route
+// around the first obstruction. No answer means he is already at the centre.
 auto road_back(const SlotWalk& walk,
                PlanarPoint from,
                PlanarPoint goal,
@@ -682,7 +662,7 @@ auto road_back(const SlotWalk& walk,
   auto const straight_to = [&](PlanarPoint place) {
     return grid->is_world_segment_walkable(
                here, on_his_level(walk, place), walk.passability) &&
-           first_blockage(walk.walls, from, place).box == nullptr;
+           open_to_him(walk, from, place);
   };
   if (on_the_road && straight_to(goal)) {
     return goal;
@@ -694,11 +674,11 @@ auto road_back(const SlotWalk& walk,
   bool const reaches_company =
       !road.empty() && std::max(std::abs(road.back().x - end.x),
                                 std::abs(road.back().y - end.y)) <= k_road_end_cells;
-  // A road many times longer than the gap is a way round the far end of a
-  // wall or a ridge: nothing a man a few paces from his company should take.
+  // Allow the longer route if a wall cuts him off from the company.
   if (!reaches_company ||
-      road_length(*grid, road) >
-          planar_length(company - from) * k_road_detour_ratio + k_road_detour_slack) {
+      (open_to_him(walk, from, goal) &&
+       road_length(*grid, road) >
+           planar_length(company - from) * k_road_detour_ratio + k_road_detour_slack)) {
     return goal;
   }
   auto const point = [&](std::size_t index) {
@@ -744,7 +724,7 @@ auto step_past(const SlotWalk& walk,
 
 // One tick of the way back: he turns to the road and runs along it, faster
 // than the company marches, so the gap can only close. An obstacle beside the road
-// turns him aside; nothing on it stops him.
+// turns him aside. Even a stale waypoint cannot lead him through a wall.
 void rejoin_step(const SlotWalk& walk,
                  const Soldier& previous,
                  Soldier& soldier,
@@ -752,7 +732,10 @@ void rejoin_step(const SlotWalk& walk,
                  const WalkTiming& timing) {
   float const dt = timing.dt;
   PlanarPoint const from = place_of(soldier);
-  PlanarPoint const way = waypoint - from;
+  auto const corner = way_round_wall(walk, from, waypoint);
+  auto const next = corner.value_or(waypoint);
+  auto const detour = way_round_obstacle(walk, from, next);
+  PlanarPoint const way = detour.value_or(next) - from;
   float const distance = planar_length(way);
   float const pace = rejoin_speed(walk, timing);
   float mobility = 1.0F;
@@ -775,7 +758,7 @@ void rejoin_step(const SlotWalk& walk,
     auto const aside =
         pushed && patient ? step_past(walk, from, ahead, *pushed) : std::nullopt;
     PlanarPoint const free = aside.value_or(ahead);
-    PlanarPoint const step = patient ? step_along_walls(walk.walls, from, free) : free;
+    PlanarPoint const step = step_clear_of_solids(walk, from, free);
     bool const loses_time =
         planar_dot(step, way) / distance < k_stranded_walk_progress * length;
     float const passed = pushed ? 0.0F : -dt;
@@ -894,6 +877,8 @@ auto aim_at_slot(const SlotWalk& walk,
       timing,
       reserve_place(
           walk, &previous, pathfinder, on_company_ground(walk, pathfinder, beside)));
+  // Carrying last tick's goal along with the company can undo its clearance.
+  aim.goal = clear_of_walls(walk, aim.goal);
   aim.slot_distance = planar_length(aim.goal - from);
   aim.obstructed = aim.goal != place || previous.relocation_blocked;
   aim.destination = aim.goal;
@@ -1177,8 +1162,7 @@ auto step_beside(Boxes things,
 // The step is held to exactly what the goal was held to: terrain, obstacles
 // and walls at a soldier's own size. The navigation grid is the
 // company's ground, drawn with a company's berth; holding a single rider's
-// step to it left him creeping at a cell edge short of a place it allowed. Where
-// two walls leave him less room than he likes, he squeezes through.
+// step to it left him creeping at a cell edge short of a place it allowed.
 auto constrained_step(const SlotWalk& walk,
                       PlanarPoint from,
                       PlanarPoint step,
@@ -1191,11 +1175,7 @@ auto constrained_step(const SlotWalk& walk,
   float const berth = berth_of(walk);
   step = step_beside(walk.obstacles, berth, from, step, pathfinder, timing)
              .value_or(PlanarPoint{});
-  step =
-      step_beside(
-          walk.walls, std::min(berth, k_wall_standoff), from, step, pathfinder, timing)
-          .value_or(step);
-  return step_along_walls(walk.walls, from, step);
+  return step_clear_of_solids(walk, from, step);
 }
 
 // How long he has been held short of his place, whatever the reason: when what is left
@@ -1305,11 +1285,13 @@ void walk_formation_slot(const SlotWalk& walk,
       on_the_ground(local_to_world(walk.actor, soldier.local_x, soldier.local_z)));
   WalkTiming const timing = measure_timing(walk, previous, soldier);
   if (timing.reset || (walk.external_reform && !walk.worker)) {
-    PlanarPoint const place =
-        reserve_place(walk,
-                      previous,
-                      pathfinder,
-                      clear_place(walk.obstacles, slot, berth_of(walk)).value_or(slot));
+    auto const beside = clear_place(walk.obstacles, slot, berth_of(walk));
+    auto place = reserve_place(
+        walk, previous, pathfinder, clear_of_walls(walk, beside.value_or(slot)));
+    if (!timing.reset) {
+      auto const from = clear_of_walls(walk, place_of(*previous));
+      place = from + step_clear_of_solids(walk, from, place - from);
+    }
     snap_to_slot(previous, soldier, place, timing);
     soldier.goal_x = place.x;
     soldier.goal_z = place.z;
@@ -1321,6 +1303,11 @@ void walk_formation_slot(const SlotWalk& walk,
   }
 
   inherit_previous_motion(*previous, soldier);
+  // A new building can cover an existing slot. Start from the nearest
+  // free face, even when the company itself did not move.
+  auto const start = clear_of_walls(walk, place_of(*previous));
+  soldier.world_x = start.x;
+  soldier.world_z = start.z;
   step_aside(walk, *previous, soldier, timing.dt);
   SlotAim const aim = aim_at_slot(walk, *previous, soldier, slot, timing, pathfinder);
   soldier.goal_x = aim.goal.x;

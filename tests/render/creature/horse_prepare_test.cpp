@@ -300,6 +300,26 @@ TEST(HorsePrepare, MinimalPreparationSnapsHorseHoofContactToTerrainHeight) {
       requests[0].world.map(QVector3D(0.0F, hoof_contact_y, 0.0F)).y(), 1.9F, 0.01F);
 }
 
+TEST(HorsePrepare, RaisedSupportIsInWorldMetresAndDoesNotPitchWithTheHillBelow) {
+  ScopedFlatTerrain const terrain(0.0F);
+  auto& map = Game::Map::TerrainService::instance();
+  std::vector<float> const heights{0, 0, 0, 0.5F, 0.5F, 0.5F, 1, 1, 1};
+  std::vector<Game::Map::TerrainType> const types(9, Game::Map::TerrainType::Hill);
+  map.restore_from_serialized(
+      3, 3, 1.0F, heights, types, {}, {}, {}, Game::Map::BiomeSettings{});
+
+  Render::GL::DrawContext ctx{};
+  ctx.world_view = Render::WorldView::of(Game::Session::SessionContext::active());
+  ctx.model.scale(0.8F);
+  Render::GL::HorseMotionSample const motion{};
+  Render::GL::AnimationInputs const anim{};
+  auto const grounded = Render::Horse::grounded_horse_world(ctx, anim, motion);
+  auto const raised = Render::Horse::grounded_horse_world(ctx, anim, motion, 1.2F);
+  ASSERT_GT(std::abs(grounded(1, 2)), 0.05F);
+  EXPECT_NEAR(raised(1, 2), 0.0F, 1.0e-5F);
+  EXPECT_NEAR(raised(1, 3) - grounded(1, 3), 1.2F, 1.0e-5F);
+}
+
 TEST(AnimationCoreHorseGaitManifest, SelectionUsesHysteresisAroundGaitBands) {
   using Animation::HorseGaitType;
 

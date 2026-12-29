@@ -4,6 +4,7 @@
 #include <vector>
 
 #include "app/commander/commander_control_controller.h"
+#include "app/commander/commander_presentation.h"
 #include "game/core/component.h"
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
@@ -288,6 +289,46 @@ TEST_F(CommanderPresentationPoseTest, ResettingControlSnapsTheNextPresentedPose)
   EXPECT_TRUE(sample->snap)
       << "mode entry, focus loss and death all reset control; none of them may "
          "blend the commander in from where he used to be";
+}
+
+TEST_F(CommanderPresentationPoseTest, ExtrapolationStopsBeforeAWall) {
+  Engine::Core::World world;
+  auto* commander = create_commander(world);
+  ASSERT_NE(commander, nullptr);
+  auto* transform = commander->get_component<Engine::Core::TransformComponent>();
+  Game::Systems::BuildingCollisionRegistry::instance().register_footprint(
+      {0.0F, 0.0F, 1.0F, 1.0F, 2, 900U});
+  App::Core::CommanderPresentation presentation;
+  transform->position.x = -1.1F;
+  presentation.publish_sample(*commander, *transform, k_simulation_tick_seconds);
+  transform->position.x = -0.8F;
+  presentation.publish_sample(*commander, *transform, k_simulation_tick_seconds);
+  (void)presentation.advance_pose(*commander, *transform, k_simulation_tick_seconds);
+  auto const pose =
+      presentation.advance_pose(*commander, *transform, k_simulation_tick_seconds);
+  EXPECT_FALSE(pose.extrapolated);
+  EXPECT_FLOAT_EQ(pose.position.x, transform->position.x);
+}
+
+TEST_F(CommanderPresentationPoseTest, LandingNeverDrawsBelowTheFloor) {
+  Engine::Core::World world;
+  auto* commander = create_commander(world);
+  ASSERT_NE(commander, nullptr);
+  auto& transform = *commander->get_component<Engine::Core::TransformComponent>();
+  auto& data = *commander->get_component<Engine::Core::CommanderComponent>();
+  App::Core::CommanderPresentation presentation;
+  data.jump_height_offset = 0.2F;
+  auto const first =
+      presentation.advance_pose(*commander, transform, k_simulation_tick_seconds);
+  EXPECT_FLOAT_EQ(first.feet, 0.2F);
+  presentation.publish_sample(*commander, transform, k_simulation_tick_seconds);
+  data.jump_height_offset = 0.0F;
+  presentation.publish_sample(*commander, transform, k_simulation_tick_seconds);
+  (void)presentation.advance_pose(*commander, transform, k_simulation_tick_seconds);
+  auto const landed =
+      presentation.advance_pose(*commander, transform, k_simulation_tick_seconds);
+  EXPECT_FLOAT_EQ(landed.feet, 0.0F);
+  EXPECT_FLOAT_EQ(landed.lift, 0.0F);
 }
 
 } // namespace

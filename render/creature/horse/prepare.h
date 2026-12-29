@@ -29,7 +29,8 @@ using HorsePreparation = Render::Creature::Pipeline::CreaturePreparationResult;
 [[nodiscard]] auto grounded_horse_world(
     const Render::GL::DrawContext& ctx,
     const Render::GL::AnimationInputs& anim,
-    const Render::GL::HorseMotionSample& motion) noexcept -> QMatrix4x4;
+    const Render::GL::HorseMotionSample& motion,
+    float support_elevation = 0.0F) noexcept -> QMatrix4x4;
 
 void prepare_horse_render(const Render::Creature::Pipeline::UnitVisualSpec& spec,
                           const Render::GL::DrawContext& ctx,

@@ -174,6 +174,9 @@ struct FormationSoldierPresentation {
 
   float elevation{0.0F};
 
+  // A low floor supports normal ground movement. Only elevation from a
+  // wall walk or a deck implies a fall once the way or the raft is gone.
+  bool on_building_floor{false};
   bool climbing{false};
 
   // How long he has been short of his place and making no way towards it.

@@ -20,6 +20,8 @@
 namespace Render::GL {
 namespace {
 
+namespace Square = Game::Visuals::Town::MarketSquareLot;
+
 // The square is drawn with its gate at +z and its shops at the back, and turned once it
 // stands.
 constexpr float k_half = 1.35F;
@@ -301,16 +303,16 @@ private:
     BuildingPartLabel const label(m_desc, "booth");
     int index = 0;
     for (const float side : {-1.0F, 1.0F}) {
-      const MarketBooth booth{.x = side * 0.86F,
-                              .z = 0.42F,
+      const MarketBooth booth{.x = side * Square::k_booth.x,
+                              .z = Square::k_booth.z,
                               .along_z = true,
                               .front = -side,
                               .ground = m_floor,
                               .counter_top = 0.36F,
-                              .eave = 0.70F,
-                              .ridge = 0.90F,
-                              .half_run = 0.42F,
-                              .half_depth = 0.28F,
+                              .eave = Square::k_booth.top,
+                              .ridge = Square::k_booth.top + Square::k_booth.rise,
+                              .half_run = Square::k_booth.half_z,
+                              .half_depth = Square::k_booth.half_x,
                               .cloth_slot =
                                   index == 0 ? k_lot_cloth_slot : k_lot_accent_slot,
                               .dyed = index != 0,
@@ -348,14 +350,14 @@ private:
   // them.
   void add_gate() {
     BuildingPartLabel const label(m_desc, "gate");
-    constexpr float k_pillar = 0.105F;
-    constexpr float k_z = 1.14F;
-    const float top = m_state == BuildingState::Normal    ? 0.82F
+    constexpr float k_pillar = Square::k_pillar.half_x;
+    constexpr float k_z = Square::k_pillar.z;
+    const float top = m_state == BuildingState::Normal    ? Square::k_pillar.top
                       : m_state == BuildingState::Damaged ? 0.62F
                                                           : 0.34F;
-    const float crown = intact() ? 0.10F : 0.0F;
+    const float crown = intact() ? Square::k_pillar.rise : 0.0F;
     for (const float side : {-1.0F, 1.0F}) {
-      const float x = side * 0.50F;
+      const float x = side * Square::k_pillar.x;
       Dress::add_pillar(
           m_desc,
           m_dress,
@@ -368,9 +370,9 @@ private:
 
   void add_well() {
     BuildingPartLabel const label(m_desc, "well");
-    constexpr float k_z = 0.30F;
-    constexpr float k_radius = 0.215F;
-    const float rim = m_floor + 0.165F;
+    constexpr float k_z = Square::k_well_z;
+    constexpr float k_radius = Square::k_well_radius;
+    const float rim = m_floor + Square::k_rim_height;
     {
       BuildingPartMaterial const stone(m_desc, k_building_material_stone);
       m_desc.add_axial_mesh(Basin::curb,
@@ -390,7 +392,7 @@ private:
       return;
     }
     BuildingPartMaterial const wood(m_desc, k_building_material_wood);
-    constexpr float k_beam = 0.62F;
+    constexpr float k_beam = Square::k_beam;
     for (const float x : {-0.205F, 0.205F}) {
       m_desc.add_box({x, (m_floor + k_beam) * 0.5F, k_z},
                      {0.022F, (k_beam - m_floor) * 0.5F, 0.022F},

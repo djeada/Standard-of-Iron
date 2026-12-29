@@ -79,6 +79,17 @@ struct BuildingHanging {
   float top{0.0F};
 };
 
+// Fixed parts with their own ground plan, beyond the roof profile. Keep the
+// layout in the footprint so a replay needs neither a renderer nor an entity.
+enum class BuildingLayout : std::uint8_t {
+  Plain,
+  RomanTemple,
+  PunicTemple,
+  RomanBarracks,
+  PunicBarracks,
+  Farm
+};
+
 // Height above the foundation and pitch in the building's own frame.
 // A zero eave leaves the body solid at every height.
 struct BuildingRoof {
@@ -114,13 +125,20 @@ struct BuildingRoof {
   Game::Units::LandmarkWalk::Hall hall{Game::Units::LandmarkWalk::Hall::None};
 
   [[nodiscard]] auto has_walk() const noexcept -> bool {
-    return arcade > 0.0F || hall != Game::Units::LandmarkWalk::Hall::None;
+    return arcade > 0.0F || hall != Game::Units::LandmarkWalk::Hall::None ||
+           layout == BuildingLayout::PunicTemple;
+  }
+
+  [[nodiscard]] auto has_stock_yard() const noexcept -> bool {
+    return eave > 0.0F && (layout == BuildingLayout::RomanBarracks ||
+                           layout == BuildingLayout::PunicBarracks);
   }
 
   // Empty ones come last.
   std::array<BuildingHanging, 3> hangings{};
   // A battered building is drawn without them, until it is repaired.
   bool battered{false};
+  BuildingLayout layout{BuildingLayout::Plain};
 };
 
 struct BuildingFootprint {

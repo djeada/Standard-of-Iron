@@ -199,11 +199,24 @@ auto humanoid_provider(void* user,
   return r;
 }
 
-} // namespace
+// Project the entire elliptical sole onto the floor normal. With the normal
+// expressed in shoe space, the lowest rim point follows from the two radii.
+auto sole_clearance(QVector3D ankle, QQuaternion turn, QVector4D floor) noexcept
+    -> float {
+  using HP = Render::GL::HumanProportions;
+  auto const normal = floor.toVector3D();
+  auto const local = turn.conjugated().rotatedVector(normal);
+  float const center = QVector3D::dotProduct(normal, ankle) + floor.w() -
+                       HP::FOOT_Y_OFFSET_DEFAULT * local.y() +
+                       HP::SOLE_CENTER_Z * local.z();
+  return center - std::hypot(HP::SOLE_HALF_WIDTH * local.x(),
+                             HP::SOLE_HALF_LENGTH * local.z());
+}
 
-void fit_stride_to_pelvis(std::span<const Creature::Bpat::LocalBonePose> action,
-                          std::span<Creature::Bpat::LocalBonePose> stride,
-                          float ground_delta) noexcept {
+void fit_legs(std::span<const Creature::Bpat::LocalBonePose> action,
+              std::span<Creature::Bpat::LocalBonePose> stride,
+              float ground_delta,
+              QVector4D floor) noexcept {
   if (action.size() < k_bone_count || stride.size() < k_bone_count) {
     return;
   }
@@ -211,9 +224,12 @@ void fit_stride_to_pelvis(std::span<const Creature::Bpat::LocalBonePose> action,
   constexpr auto root = static_cast<std::size_t>(Bone::Root);
   constexpr auto pelvis = static_cast<std::size_t>(Bone::Pelvis);
   auto const body = action[root].matrix() * action[pelvis].matrix();
-  auto const walk = stride[root].matrix() * stride[pelvis].matrix();
+  bool const fitting_floor = floor.y() > 0.0F;
+  auto const walk =
+      fitting_floor ? body : stride[root].matrix() * stride[pelvis].matrix();
   auto const body_turn = action[root].rotation * action[pelvis].rotation;
-  auto const walk_turn = stride[root].rotation * stride[pelvis].rotation;
+  auto const walk_turn =
+      fitting_floor ? body_turn : stride[root].rotation * stride[pelvis].rotation;
 
   auto fit = [&](Bone thigh, Bone shin, Bone ankle, float side) {
     auto const h = static_cast<std::size_t>(thigh);
@@ -225,7 +241,17 @@ void fit_stride_to_pelvis(std::span<const Creature::Bpat::LocalBonePose> action,
     auto const thigh_axis = upper.rotatedVector(stride[k].translation);
     auto const shin_axis = lower.rotatedVector(stride[f].translation);
     auto foot = walk.map(stride[h].translation) + thigh_axis + shin_axis;
-    foot.setY(foot.y() + ground_delta);
+    if (fitting_floor) {
+      // Only a penetrating leg needs solving. Keep the swinging foot, pelvis,
+      // weapon path and the other leg where the animation put them.
+      float const gap = sole_clearance(foot, lower * stride[f].rotation, floor);
+      if (gap >= -1.0e-4F) {
+        return;
+      }
+      foot.setY(foot.y() - gap);
+    } else {
+      foot.setY(foot.y() + ground_delta);
+    }
 
     // Keep the stride's ankle height through a lunge. Shorten an unreachable
     // step along the ground instead of stretching the shin or lifting a toe.
@@ -260,6 +286,19 @@ void fit_stride_to_pelvis(std::span<const Creature::Bpat::LocalBonePose> action,
   };
   fit(Bone::HipL, Bone::KneeL, Bone::FootL, -1.0F);
   fit(Bone::HipR, Bone::KneeR, Bone::FootR, 1.0F);
+}
+
+} // namespace
+
+void fit_stride_to_pelvis(std::span<const Creature::Bpat::LocalBonePose> action,
+                          std::span<Creature::Bpat::LocalBonePose> stride,
+                          float ground_delta) noexcept {
+  fit_legs(action, stride, ground_delta, {});
+}
+
+void fit_feet_to_floor(std::span<Creature::Bpat::LocalBonePose> pose,
+                       QVector4D floor) noexcept {
+  fit_legs(pose, pose, 0.0F, floor);
 }
 
 namespace {

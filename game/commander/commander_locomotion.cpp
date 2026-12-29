@@ -320,10 +320,13 @@ auto CommanderLocomotion::settle_feet(const CommanderHandles& body,
       touch_down(body, input.support);
     }
   } else {
-    feet += std::clamp(-drop, -reach, reach);
+    feet = std::min(feet + std::clamp(-drop, -reach, reach), input.highest);
     data->airborne_velocity = (feet - input.feet_before) / input.dt;
   }
 
+  // A fast approach or a landing can reach a tread before the eased pose.
+  // The ballistic arc still owns take-off and the instant of touchdown.
+  feet = std::max(feet, input.floor);
   data->jump_height_offset = feet - input.ground;
   if (std::abs(data->jump_height_offset) < k_contact_skin) {
     data->jump_height_offset = 0.0F;

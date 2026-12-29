@@ -652,6 +652,11 @@ void compose_palette(const LayeredPose& request) {
     request.blend_profile->bend_trunk(std::span(pose).first(request.bone_count),
                                       layers.trunk_give_degrees);
   }
+  if (layers.floor.y() > 0.0F && request.blend_profile != nullptr &&
+      request.blend_profile->fit_feet != nullptr) {
+    request.blend_profile->fit_feet(std::span(pose).first(request.bone_count),
+                                    layers.floor);
+  }
   skin_palette_from_local_pose(
       *request.blob, pose, request.bone_count, *request.palette);
 }
