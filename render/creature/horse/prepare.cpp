@@ -292,8 +292,10 @@ void prepare_horse_render(const Render::Creature::Pipeline::UnitVisualSpec& spec
   body_state.variant = v;
   body_state.animation_state = input.animation;
   body_state.phase = input.phase;
-  // Far off nobody sees which way a leg is going.
-  if (lod == Render::Creature::CreatureLOD::Full) {
+  // When the rider shares this transform, its seat follows both poses even
+  // at minimal detail. Dropping the outgoing pose would separate the two.
+  body_state.shared_saddle = shared_grounded_world != nullptr;
+  if (lod == Render::Creature::CreatureLOD::Full || body_state.shared_saddle) {
     auto const leaving = playback_of(motion.outgoing);
     body_state.outgoing_state = leaving.state;
     body_state.outgoing_phase = leaving.phase;

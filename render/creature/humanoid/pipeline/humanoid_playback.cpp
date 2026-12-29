@@ -1,7 +1,6 @@
 #include "render/creature/humanoid/pipeline/humanoid_playback.h"
 
 #include <algorithm>
-#include <cmath>
 #include <cstdint>
 #include <optional>
 
@@ -10,7 +9,6 @@
 #include "animation/locomotion_manifest.h"
 #include "animation/playback_manifest.h"
 #include "render/creature/archetype_registry.h"
-#include "render/creature/gpu/anim_key.h"
 #include "render/creature/humanoid/humanoid_types.h"
 #include "render/creature/humanoid_clip_ids.h"
 #include "render/creature/pose_intent.h"
@@ -73,23 +71,16 @@ auto humanoid_phase_for_state(const Render::GL::HumanoidAnimationContext& anim,
       humanoid_playback_phase_inputs_for_state(anim, state));
 }
 
-auto humanoid_idle_breath_phase_for_lod(float sample_time,
-                                        std::uint32_t inst_seed,
-                                        Render::Creature::CreatureLOD lod,
-                                        bool template_prewarm) noexcept -> float {
-
+auto humanoid_idle_breath_phase(float sample_time,
+                                std::uint32_t inst_seed,
+                                bool template_prewarm) noexcept -> float {
+  // Both mesh levels interpolate the same loop. Only the template recorder
+  // supplies an already normalized phase instead of elapsed seconds.
   float const phase = template_prewarm
                           ? sample_time
                           : sample_time / Animation::k_humanoid_idle_breath_cycle_time +
                                 Animation::humanoid_idle_breath_offset(inst_seed);
-
-  if (lod == Render::Creature::CreatureLOD::Full) {
-    return Animation::wrap_locomotion_phase(phase);
-  }
-
-  constexpr auto k_steps = static_cast<float>(Render::GL::k_anim_frame_count - 1U);
-  float const wrapped = Animation::wrap_locomotion_phase(phase);
-  return Animation::wrap_locomotion_phase(std::round(wrapped * k_steps) / k_steps);
+  return Animation::wrap_locomotion_phase(phase);
 }
 
 namespace {

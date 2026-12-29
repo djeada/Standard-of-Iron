@@ -211,17 +211,18 @@ void apply_elephant_secondary(SourceAsset const& asset,
   rotate_elephant_subtree_about(
       out, bones, k_ear_right, motion.ear_right_degrees, k_yaw_axis);
   rotate_elephant_subtree_about(out, bones, k_tail, motion.tail_degrees, k_roll_axis);
-  QVector3D const body_pivot = out[k_body].column(3).toVector3D();
-  transform_elephant_palette(out,
-                             asset.bind_palette.size(),
-                             body_pivot,
-                             motion.body_roll_degrees,
-                             k_roll_axis);
-  transform_elephant_palette(out,
-                             asset.bind_palette.size(),
-                             body_pivot,
-                             motion.body_pitch_degrees,
-                             k_pitch_axis);
+  apply_elephant_body_motion(
+      out.first(asset.bind_palette.size()), out[k_body].column(3).toVector3D(), motion);
+}
+
+void apply_elephant_body_motion(
+    std::span<QMatrix4x4> bones,
+    const QVector3D& pivot,
+    const Animation::ElephantSecondaryMotion& motion) noexcept {
+  transform_elephant_palette(
+      bones, bones.size(), pivot, motion.body_roll_degrees, ElephantRig::k_roll_axis);
+  transform_elephant_palette(
+      bones, bones.size(), pivot, motion.body_pitch_degrees, ElephantRig::k_pitch_axis);
 }
 
 auto synthesise_elephant_locomotion(SourceAsset const& asset,

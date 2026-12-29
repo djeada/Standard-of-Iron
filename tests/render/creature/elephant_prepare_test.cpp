@@ -447,6 +447,134 @@ TEST(ElephantPrepare, AnIdlePausePreservesThePlantedStridePhase) {
   EXPECT_NEAR(resumed.phase, walking.phase, 1.0e-5F);
 }
 
+TEST(ElephantPrepare, BothStridesKeepSteppingThroughAReversalAndLoopSeam) {
+  using Animation::StateId;
+  Render::Creature::ElephantAnimationStateComponent state{};
+  auto sample = [&](StateId clip, float phase, float time) {
+    return Render::GL::resolve_elephant_clip_blend(&state, clip, phase, time);
+  };
+  EXPECT_FLOAT_EQ(sample(StateId::Walk, 0.94F, 0.0F).outgoing_weight, 0.0F);
+  auto const start = sample(StateId::Run, 0.98F, 0.02F);
+  EXPECT_EQ(start.outgoing_state, StateId::Walk);
+  EXPECT_FLOAT_EQ(start.outgoing_weight, 1.0F);
+  EXPECT_FLOAT_EQ(start.outgoing_phase, 0.98F);
+
+  auto const early = sample(StateId::Run, 0.07F, 0.09F);
+  EXPECT_FLOAT_EQ(early.outgoing_phase, 0.07F);
+  EXPECT_NEAR(early.outgoing_weight, 0.84375F, 1.0e-5F);
+  auto const back = sample(StateId::Walk, 0.07F, 0.09F);
+  EXPECT_EQ(back.outgoing_state, StateId::Run);
+  EXPECT_FLOAT_EQ(back.outgoing_phase, 0.07F);
+  EXPECT_NEAR(early.outgoing_weight + back.outgoing_weight, 1.0F, 1.0e-5F);
+  EXPECT_FLOAT_EQ(sample(StateId::Walk, 0.07F, 0.09F).outgoing_weight,
+                  back.outgoing_weight);
+  EXPECT_FLOAT_EQ(sample(StateId::Walk, 0.16F, 0.17F).outgoing_weight, 0.0F);
+}
+
+TEST(ElephantPrepare, ReturningFromAMovingStompKeepsTheSameFootAndWeight) {
+  using Animation::StateId;
+  Render::Creature::ElephantAnimationStateComponent state{};
+  auto const profile = make_test_elephant_profile();
+  Render::GL::AnimationInputs anim{};
+  anim.movement_state = Render::Creature::MovementAnimationState::Walk;
+  auto const sample = [&](float time, float attack) {
+    anim.time = time;
+    anim.is_attacking = attack > 0.0F;
+    anim.authored_action_phase = attack;
+    auto const motion = Render::GL::evaluate_elephant_motion(profile, anim, &state);
+    auto const clip = motion.is_fighting ? StateId::AttackMelee : StateId::Walk;
+    return Render::GL::resolve_elephant_clip_blend(&state, clip, motion.phase, time);
+  };
+  (void)sample(0.0F, 0.0F);
+  (void)sample(0.04F, 0.1F);
+  auto const entering = sample(0.11F, 0.41F);
+  auto const returning = sample(0.11F, 0.0F);
+  EXPECT_EQ(entering.outgoing_state, StateId::Walk);
+  EXPECT_NEAR(entering.outgoing_phase, state.clip_phase, 1.0e-5F);
+  EXPECT_EQ(returning.outgoing_state, StateId::AttackMelee);
+  EXPECT_FLOAT_EQ(returning.outgoing_phase, 0.41F);
+  EXPECT_NEAR(entering.outgoing_weight + returning.outgoing_weight, 1.0F, 1.0e-5F);
+}
+
+TEST(ElephantPrepare, HowdahSamplingMatchesTheFullSkeletonAcrossEachLoop) {
+  using namespace Render::Elephant;
+  auto const profile = make_test_elephant_profile();
+  auto const rest = Render::GL::compute_howdah_frame(profile);
+  auto const bind = elephant_source_bind_palette();
+  constexpr auto index = static_cast<std::size_t>(ElephantBone::MountBack);
+  ASSERT_LT(index, bind.size());
+  for (auto const* clip : {"Idle", "Walk", "Run"}) {
+    for (int step = 0; step < 120; ++step) {
+      float const phase = static_cast<float>(step) / 120.0F;
+      BonePalette pose{};
+      ASSERT_TRUE(elephant_source_sample_clip(clip, phase, pose));
+      auto const delta = pose[index] * bind[index].inverted();
+      auto frame = rest;
+      ASSERT_TRUE(elephant_source_pose_howdah(clip, phase, frame));
+      EXPECT_LT((frame.howdah_center - delta.map(rest.howdah_center)).length(),
+                1.0e-5F);
+      EXPECT_LT((frame.seat_position - delta.map(rest.seat_position)).length(),
+                1.0e-5F);
+      EXPECT_LT((frame.seat_up - delta.mapVector(rest.seat_up).normalized()).length(),
+                1.0e-5F);
+      EXPECT_LT((frame.seat_forward - delta.mapVector(rest.seat_forward).normalized())
+                    .length(),
+                1.0e-5F);
+    }
+  }
+}
+
+TEST(ElephantPrepare, IdleKeepsBreathingWhileAStompUsesItsOwnClock) {
+  using Animation::StateId;
+  Render::Creature::ElephantAnimationStateComponent state{};
+  auto sample = [&](StateId clip, float phase, float time) {
+    return Render::GL::resolve_elephant_clip_blend(&state, clip, phase, time);
+  };
+  (void)sample(StateId::Idle, 0.98F, 1.0F);
+  auto const start = sample(StateId::AttackMelee, 0.1F, 1.05F);
+  EXPECT_NEAR(start.outgoing_phase, 0.995F, 1.0e-5F);
+  auto const middle = sample(StateId::AttackMelee, 0.6F, 1.15F);
+  EXPECT_NEAR(middle.outgoing_phase, 0.025F, 1.0e-5F);
+  EXPECT_NEAR(middle.outgoing_weight, 0.5F, 1.0e-5F);
+  EXPECT_FLOAT_EQ(sample(StateId::Walk, 0.3F, 0.0F).outgoing_weight, 0.0F);
+  EXPECT_FLOAT_EQ(sample(StateId::Run, 0.6F, 2.0F).outgoing_weight, 0.0F);
+  EXPECT_FLOAT_EQ(sample(StateId::Die, 0.9F, 2.03F).outgoing_weight, 1.0F);
+  EXPECT_FLOAT_EQ(sample(StateId::Dead, 1.0F, 2.04F).outgoing_weight, 0.0F);
+}
+
+TEST(ElephantPrepare,
+     HowdahTracksTheBackThroughAStompWithoutTiltingItsFloorOutOfSquare) {
+  auto const profile = make_test_elephant_profile();
+  auto idle = Render::GL::compute_howdah_frame(profile);
+  auto stomp = idle;
+  ASSERT_TRUE(Render::Elephant::elephant_source_pose_howdah("Idle", 0.22F, idle));
+  ASSERT_TRUE(Render::Elephant::elephant_source_pose_howdah("Angry", 0.35F, stomp));
+  ASSERT_GT((stomp.howdah_center - idle.howdah_center).length(), 0.01F);
+  for (int step = 0; step <= 20; ++step) {
+    float const weight = static_cast<float>(step) / 20.0F;
+    auto frame = idle;
+    Render::GL::blend_elephant_howdah(
+        profile,
+        {.outgoing_state = Animation::StateId::AttackMelee,
+         .outgoing_phase = 0.35F,
+         .outgoing_weight = weight},
+        frame);
+    auto const center =
+        idle.howdah_center * (1.0F - weight) + stomp.howdah_center * weight;
+    auto const seat =
+        idle.seat_position * (1.0F - weight) + stomp.seat_position * weight;
+    EXPECT_LT((frame.howdah_center - center).length(), 1.0e-5F);
+    EXPECT_LT((frame.seat_position - seat).length(), 1.0e-5F);
+    EXPECT_NEAR(frame.seat_forward.length(), 1.0F, 1.0e-5F);
+    EXPECT_NEAR(frame.seat_up.length(), 1.0F, 1.0e-5F);
+    EXPECT_NEAR(frame.seat_right.length(), 1.0F, 1.0e-5F);
+    EXPECT_LT(
+        (QVector3D::crossProduct(frame.seat_up, frame.seat_forward) - frame.seat_right)
+            .length(),
+        1.0e-5F);
+  }
+}
+
 TEST(ElephantPrepare, SharedWalkRunClassifierControlsPreparedPlaybackState) {
   Render::GL::ElephantRendererBase const renderer;
   Render::GL::ElephantProfile profile = make_test_elephant_profile();
@@ -465,6 +593,7 @@ TEST(ElephantPrepare, SharedWalkRunClassifierControlsPreparedPlaybackState) {
   unit->spawn_type = Game::Units::SpawnType::Elephant;
   ctx.entity = &entity;
 
+  QMatrix4x4 walking_floor;
   Render::GL::AnimationInputs walk_anim{};
   walk_anim.time = 0.25F;
   walk_anim.movement_state = Render::Creature::MovementAnimationState::Walk;
@@ -475,12 +604,14 @@ TEST(ElephantPrepare, SharedWalkRunClassifierControlsPreparedPlaybackState) {
                                             nullptr,
                                             nullptr,
                                             Render::Creature::CreatureLOD::Full,
-                                            prep);
+                                            prep,
+                                            &walking_floor);
   ASSERT_FALSE(prep.bodies.requests().empty());
   EXPECT_EQ(prep.bodies.requests().front().state,
             Render::Creature::AnimationStateId::Walk);
 
   prep = Render::Elephant::ElephantPreparation{};
+  QMatrix4x4 running_floor;
   Render::GL::AnimationInputs run_anim = walk_anim;
   run_anim.movement_state = Render::Creature::MovementAnimationState::Run;
   Render::Elephant::prepare_elephant_render(renderer,
@@ -489,11 +620,17 @@ TEST(ElephantPrepare, SharedWalkRunClassifierControlsPreparedPlaybackState) {
                                             profile,
                                             nullptr,
                                             nullptr,
-                                            Render::Creature::CreatureLOD::Full,
-                                            prep);
+                                            Render::Creature::CreatureLOD::Minimal,
+                                            prep,
+                                            &running_floor);
   ASSERT_FALSE(prep.bodies.requests().empty());
   EXPECT_EQ(prep.bodies.requests().front().state,
             Render::Creature::AnimationStateId::Run);
+  auto const& request = prep.bodies.requests().front();
+  EXPECT_TRUE(request.has_animated_attachment);
+  EXPECT_EQ(request.full_body_blend.state, Render::Creature::AnimationStateId::Walk);
+  EXPECT_FLOAT_EQ(request.full_body_blend.weight, 1.0F);
+  EXPECT_LT((walking_floor.column(3) - running_floor.column(3)).length(), 1.0e-5F);
 }
 
 TEST(ElephantPrepare, PoseMotionBuildsFromPreparedSample) {

@@ -21,7 +21,6 @@ void append_soldier_bodies(const SoldierScope& sc,
                            float lens_gap_visibility,
                            HumanoidPreparation& out) {
   const auto& s = sc.unit;
-  const DrawContext& ctx = *s.ctx;
   const HumanoidRendererBase& owner = *s.owner;
   const HumanoidVariant& variant = s.variant;
   auto& stats = *sc.animation.stats;
@@ -50,8 +49,8 @@ void append_soldier_bodies(const SoldierScope& sc,
 
   case HumanoidLOD::Minimal:
     ++stats.lod_minimal;
-    if (s.is_mounted_spawn && !ctx.allow_template_cache &&
-        ctx.suppress_animation_state_persistence) {
+    // The mounted renderer places the rider on the horse and submits both.
+    if (s.is_mounted_spawn && owner.uses_mounted_pipeline()) {
       append_companions();
       break;
     }
@@ -118,6 +117,8 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
       Render::Creature::is_moving_animation(soldier_render_anim.movement_state);
   HumanoidAnimationContext anim_ctx = build_soldier_animation_context(
       sc, placement, basis, persistent, render_has_locomotion, soldier_render_anim);
+  anim_ctx.idle_breath_phase = RCP::humanoid_idle_breath_phase(
+      anim.time, sc.layout.inst_seed, ctx.prewarming_via_runtime_path);
 
   SoldierGrounding const grounding =
       ground_soldier(sc, placement, basis, anim_ctx, inst_ctx);
@@ -162,9 +163,6 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
     return;
   }
   auto const soldier_lod = static_cast<HumanoidLOD>(lod_decision.lod);
-
-  anim_ctx.idle_breath_phase = RCP::humanoid_idle_breath_phase_for_lod(
-      anim.time, sc.layout.inst_seed, soldier_lod, ctx.prewarming_via_runtime_path);
 
   ++stats.soldiers_rendered;
 

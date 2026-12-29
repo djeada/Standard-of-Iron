@@ -230,28 +230,31 @@ auto resolve_locomotion_crossfade(const LocomotionCrossfadeInputs& inputs) noexc
       {run_strafe, locomotion * run * lateral},
   }};
 
-  LocomotionCrossfade crossfade{};
-  crossfade.primary = inputs.resolved;
-  crossfade.secondary = inputs.resolved;
-
-  float primary_weight = 0.0F;
-  float secondary_weight = -1.0F;
+  // Keep the two largest contributions. The movement order can name a
+  // forward walk even when all the weight belongs to idle and a side step.
+  Candidate first{inputs.resolved, -1.0F};
+  Candidate second = first;
   for (auto const& candidate : candidates) {
-    if (candidate.state == crossfade.primary) {
-      primary_weight = candidate.weight;
-    } else if (candidate.weight > secondary_weight) {
-      secondary_weight = candidate.weight;
-      crossfade.secondary = candidate.state;
+    if (candidate.weight > first.weight) {
+      second = first;
+      first = candidate;
+    } else if (candidate.weight > second.weight) {
+      second = candidate;
     }
   }
 
-  float const pair_total = primary_weight + std::max(0.0F, secondary_weight);
-  if (pair_total <= 1.0e-4F || crossfade.secondary == crossfade.primary) {
-    return crossfade;
+  // Keep the layer order stable as a stride fades through half weight.
+  // When the requested clip didn't make the pair, prefer a moving base.
+  if (second.weight > 0.0F &&
+      (second.state == inputs.resolved ||
+       (first.state == StateId::Idle && inputs.resolved != StateId::Idle))) {
+    std::swap(first, second);
   }
-  crossfade.secondary_weight = std::max(0.0F, secondary_weight) / pair_total;
-  crossfade.active = crossfade.secondary_weight > k_locomotion_crossfade_epsilon;
-  return crossfade;
+  float const weight = second.weight / (first.weight + second.weight);
+  return {.active = weight > k_locomotion_crossfade_epsilon,
+          .primary = first.state,
+          .secondary = second.state,
+          .secondary_weight = weight};
 }
 
 } // namespace Animation

@@ -3,6 +3,7 @@
 
 #include "animation/quadruped_gait_manifest.h"
 #include "animation/rig/quadruped_gait.h"
+#include "render/creature/quadruped/turn_watch.h"
 
 namespace {
 
@@ -28,6 +29,22 @@ auto to_core_gait(const Gait& gait) -> Animation::QuadrupedGait {
       .rear_leg_phase = gait.rear_leg_phase,
       .phase_offset = gait.phase_offset,
   };
+}
+
+TEST(QuadrupedGaitTest, PivotStepsSurviveRepeatedFramesButResetAfterASeek) {
+  TurnWatch once;
+  EXPECT_FLOAT_EQ(once.advance(175.0F, 0.0F), 0.0F);
+  EXPECT_FLOAT_EQ(once.advance(-175.0F, 0.0F), 0.0F);
+  float const rate = once.advance(-175.0F, 0.125F);
+  EXPECT_GT(rate, 0.0F);
+  EXPECT_LT(rate, 80.0F);
+
+  TurnWatch split;
+  (void)split.advance(175.0F, 0.0F);
+  (void)split.advance(180.0F, 0.0625F);
+  EXPECT_NEAR(split.advance(-175.0F, 0.125F), rate, 1.0e-5F);
+  EXPECT_FLOAT_EQ(split.advance(15.0F, 0.0F), 0.0F);
+  EXPECT_FLOAT_EQ(once.advance(15.0F, 2.0F), 0.0F);
 }
 
 TEST(QuadrupedGaitTest, WrapPhaseNormalizesNegativeAndOverflowInput) {
