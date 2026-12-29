@@ -127,6 +127,11 @@ auto build_riverbank_mesh(const std::vector<Game::Map::RiverSegment>& river_netw
   };
 
   auto bank_point_inside_other_channel = [&](const QVector3D& center) {
+    for (const auto& lake : height_map.get_lakes()) {
+      if (Game::Map::point_in_lake(lake, center.x(), center.z(), tile_size * 0.70F)) {
+        return true;
+      }
+    }
     for (std::size_t other_index = 0; other_index < river_network.size();
          ++other_index) {
       if (other_index == segment_index) {
@@ -162,6 +167,8 @@ auto build_riverbank_mesh(const std::vector<Game::Map::RiverSegment>& river_netw
     return false;
   };
 
+  bool previous_left = false;
+  bool previous_right = false;
   for (int i = 0; i < length_steps; ++i) {
     float const t = static_cast<float>(i) / static_cast<float>(length_steps - 1);
     const auto cross_section =
@@ -201,7 +208,6 @@ auto build_riverbank_mesh(const std::vector<Game::Map::RiverSegment>& river_netw
     auto const beach = [&](float side, float width) {
       constexpr float k_step = 0.25F;
       constexpr float k_too_steep = 0.55F;
-      constexpr float k_least = 0.05F;
       if (!ribbon_segment.cut_channel) {
         return width;
       }
@@ -212,8 +218,14 @@ auto build_riverbank_mesh(const std::vector<Game::Map::RiverSegment>& river_netw
       };
       for (float out = 0.0F; out < width; out += k_step) {
         if (ground(out + k_step) - ground(out) > k_too_steep * k_step) {
-          return std::max(k_least, out);
+          width = out;
+          break;
         }
+      }
+      // The remaining strip must cross the waterline. It can sit entirely
+      // above the wall or below the surface of an adjoining basin.
+      if (ground(0.0F) > center_pos.y() || ground(width) < center_pos.y()) {
+        return 0.0F;
       }
       return width;
     };
@@ -371,11 +383,15 @@ auto build_riverbank_mesh(const std::vector<Game::Map::RiverSegment>& river_netw
       vertices.push_back(vtx);
     }
 
-    if (i < length_steps - 1) {
-      unsigned int const base_idx = ring_start_idx;
-      unsigned int const next_base_idx = base_idx + k_total_rings;
+    // A strip narrowed to the face of a quay breaks into specks as the
+    // camera moves. Only join rows that both have room for a beach.
+    const bool join_left = previous_left && left_bank_width > 0.0F;
+    const bool join_right = previous_right && right_bank_width > 0.0F;
+    if (join_left || join_right) {
+      unsigned int const base_idx = ring_start_idx - k_total_rings;
+      unsigned int const next_base_idx = ring_start_idx;
       const float midpoint_t =
-          (static_cast<float>(i) + 0.5F) / static_cast<float>(length_steps - 1);
+          (static_cast<float>(i) - 0.5F) / static_cast<float>(length_steps - 1);
       const auto midpoint = sample_linear_feature_cross_section(
           ribbon_segment, midpoint_t, ribbon_settings);
       const QVector3D midpoint_direction = local_bank_direction(midpoint_t);
@@ -392,7 +408,7 @@ auto build_riverbank_mesh(const std::vector<Game::Map::RiverSegment>& river_netw
         unsigned int const idx2 = next_base_idx + ring;
         unsigned int const idx3 = next_base_idx + ring + 1;
 
-        if (!clip_left_bank) {
+        if (join_left && !clip_left_bank) {
           indices.push_back(idx0);
           indices.push_back(idx2);
           indices.push_back(idx1);
@@ -408,7 +424,7 @@ auto build_riverbank_mesh(const std::vector<Game::Map::RiverSegment>& river_netw
         unsigned int const idx2 = next_base_idx + k_rings_per_side + ring;
         unsigned int const idx3 = next_base_idx + k_rings_per_side + ring + 1;
 
-        if (!clip_right_bank) {
+        if (join_right && !clip_right_bank) {
           indices.push_back(idx0);
           indices.push_back(idx1);
           indices.push_back(idx2);
@@ -418,6 +434,8 @@ auto build_riverbank_mesh(const std::vector<Game::Map::RiverSegment>& river_netw
         }
       }
     }
+    previous_left = left_bank_width > 0.0F;
+    previous_right = right_bank_width > 0.0F;
   }
 
   if (vertices.empty() || indices.empty()) {

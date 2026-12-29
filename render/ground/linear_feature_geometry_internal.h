@@ -7,12 +7,15 @@
 #include <cmath>
 #include <numbers>
 #include <optional>
+#include <ranges>
+#include <span>
 #include <utility>
 #include <vector>
 
 #include "game/map/bridge_geometry.h"
 #include "game/map/river_ribbon.h"
 #include "game/map/scatter/ground_utils.h"
+#include "game/map/shoreline.h"
 #include "game/map/terrain_surface.h"
 #include "render/ground/linear_feature_geometry.h"
 #include "render/math/render_constants.h"
@@ -115,6 +118,62 @@ inline auto smoothstep01(float value) -> float {
 
 inline auto mixf(float a, float b, float t) -> float {
   return a + (b - a) * t;
+}
+
+// Close the step where a channel flows into a basin at the same level. Keep
+// a small separation between the two meshes even at the crest of a wave.
+inline auto channel_mouth_lift(const Game::Map::TerrainHeightMap& map,
+                               const QVector3D& point) -> float {
+  constexpr float k_lift = 0.075F;
+  const float tile = map.get_tile_size();
+  float lift = 0.0F;
+  for (const auto& lake : map.get_lakes()) {
+    if (lake.calm && std::abs(lake.center.y() - point.y()) < 0.001F) {
+      const Game::Map::Waters water{{}, {&lake, 1}, {}, tile};
+      const float reach = Game::Map::water_reach(water, point.x(), point.z());
+      lift = std::max(lift, k_lift * smoothstep(-4.0F * tile, 0.0F, reach));
+    }
+  }
+  return lift;
+}
+
+// Lake UVs carry shelter from waves and distance from the bank. Only blend
+// across a shared rim. A pond across dry ground must keep its own shallows.
+inline void blend_lake_joins(const Game::Map::Lake& lake,
+                             std::span<const Game::Map::Lake> lakes,
+                             float tile_size,
+                             int segments,
+                             std::span<Render::GL::Vertex> vertices) {
+  const auto rim = vertices.last(static_cast<std::size_t>(segments));
+  const float shelf = Game::Map::lake_shallows_reach(lake);
+  // A sea triangle can span several metres. Start the transition a sample
+  // early so its interpolation cannot cut across the mouth.
+  const float spacing = std::numbers::pi_v<float> * std::max(lake.width, lake.depth) /
+                        static_cast<float>(segments);
+  const float blend = std::min(spacing, 0.30F * shelf);
+  for (const auto& other : lakes) {
+    const auto submerged = [&](const auto& vertex) {
+      return Game::Map::point_in_lake(
+          other, vertex.position[0], vertex.position[2], tile_size * 0.70F);
+    };
+    if (other.center == lake.center || !std::ranges::any_of(rim, submerged)) {
+      continue;
+    }
+    const Game::Map::Waters water{{}, {&other, 1}, {}, tile_size};
+    for (auto& vertex : vertices) {
+      auto& [shelter, depth] = vertex.tex_coord;
+      if (depth >= 0.5F && (!lake.calm || other.calm)) {
+        continue;
+      }
+      const float reach =
+          Game::Map::water_reach(water, vertex.position[0], vertex.position[2]);
+      const float joined = smoothstep(-0.35F * shelf - blend, tile_size - blend, reach);
+      depth = std::max(depth, 0.5F * joined);
+      if (lake.calm && !other.calm) {
+        shelter = std::min(shelter, 1.0F - smoothstep(0.0F, 8.0F * tile_size, reach));
+      }
+    }
+  }
 }
 
 } // namespace Render::Ground::linear_feature_detail

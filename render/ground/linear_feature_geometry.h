@@ -19,6 +19,7 @@ struct LinearFeatureRibbonSegment {
   float width = 1.0F;
   // The water of a cut channel, which has a shape of its own.
   bool cut_channel = false;
+  bool calm = false;
 };
 
 struct LinearFeatureRibbonSettings {

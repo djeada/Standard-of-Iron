@@ -163,11 +163,16 @@ auto segment_gap_xz(const QVector3D& a0,
                    distance_to_segment_xz(b1, a0, a1)});
 }
 
-// The middle of each water, well clear of its own shore: a line with a radius round it.
+// Cut channels have a fixed cross section. Use the same radius on both sides
+// of a join, including the margin out to the quay wall.
 auto core_of(const Game::Map::RiverSegment& river) -> WaterRenderer::WaterNeighbor {
   constexpr float k_core = 0.48F;
+  float const radius =
+      river.elevation_mode == Game::Map::WaterElevationMode::Authored
+          ? Game::Map::river_drawn_cross_section(river, 0.5F).half_width
+          : river.width * k_core;
   return {QVector4D(river.start.x(), river.start.z(), river.end.x(), river.end.z()),
-          river.width * k_core};
+          radius};
 }
 
 auto core_of(const Game::Map::Lake& lake) -> WaterRenderer::WaterNeighbor {
@@ -214,9 +219,10 @@ auto WaterRenderer::water_neighbors_near(const QVector3D& start,
       consider(core_of(m_river_segments[index]));
     }
   }
-  for (std::size_t index = 0; index < m_lakes.size(); ++index) {
-    if (static_cast<std::ptrdiff_t>(index) != own_lake) {
-      consider(core_of(m_lakes[index]));
+  // Lake meshes already account for the actual outlines of adjoining lakes.
+  if (own_lake < 0) {
+    for (const auto& lake : m_lakes) {
+      consider(core_of(lake));
     }
   }
   std::sort(candidates.begin(), candidates.end(), [](const auto& lhs, const auto& rhs) {
