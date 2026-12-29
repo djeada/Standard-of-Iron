@@ -647,15 +647,15 @@ TEST(LinearFeatureGeometryTest, NoBankTriangleProjectsIntoCarthageHarbour) {
 
 TEST(LinearFeatureGeometryTest, CanalBanksStopAtTheBasin) {
   using namespace Game::Map;
-  const Lake basin{{16.0F, -0.59F, 0.0F},
+  const Lake basin{{16.0F, -0.18F, 0.0F},
                    32.0F,
                    24.0F,
                    0.0F,
                    WaterElevationMode::Authored,
                    LakeShape::Basin,
                    true};
-  const RiverSegment canal{{-16.0F, -0.59F, 0.0F},
-                           {6.0F, -0.59F, 0.0F},
+  const RiverSegment canal{{-16.0F, -0.18F, 0.0F},
+                           {6.0F, -0.18F, 0.0F},
                            10.0F,
                            WaterElevationMode::Authored,
                            {},
@@ -664,6 +664,7 @@ TEST(LinearFeatureGeometryTest, CanalBanksStopAtTheBasin) {
   map.add_lakes({basin});
   map.add_river_segments({canal});
   const auto banks = Render::Ground::build_riverbank_mesh(canal, map);
+  ASSERT_NE(banks.mesh, nullptr);
   ASSERT_FALSE(banks.mesh->get_indices().empty());
   for (const auto index : banks.mesh->get_indices()) {
     const auto& at = banks.mesh->get_vertices()[index].position;
@@ -679,6 +680,21 @@ TEST(LinearFeatureGeometryTest, CanalBanksStopAtTheBasin) {
   EXPECT_LT(gap, 0.03F);
   EXPECT_FLOAT_EQ(water->get_vertices().front().position[1],
                   canal.start.y() + settings.y_offset);
+}
+
+TEST(LinearFeatureGeometryTest, SteepQuaysDoNotLeaveSliversOfBeach) {
+  using namespace Game::Map;
+  const RiverSegment canal{{-16.0F, -0.59F, 0.0F},
+                           {16.0F, -0.59F, 0.0F},
+                           10.0F,
+                           WaterElevationMode::Authored,
+                           {},
+                           true};
+  TerrainHeightMap map(81, 81, 1.0F);
+  map.add_river_segments({canal});
+  const auto banks = Render::Ground::build_riverbank_mesh(canal, map);
+  EXPECT_TRUE(banks.mesh == nullptr);
+  EXPECT_TRUE(banks.visibility_samples.empty());
 }
 
 auto deep_share(const Render::GL::Mesh& water) -> float {
