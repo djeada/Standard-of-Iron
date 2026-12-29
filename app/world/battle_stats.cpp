@@ -1,6 +1,8 @@
 #include "app/world/battle_stats.h"
 
+#include <QBuffer>
 #include <QCoreApplication>
+#include <QImage>
 #include <QJsonArray>
 
 #include <algorithm>
@@ -9,10 +11,12 @@
 #include "game/core/component_gameplay.h"
 #include "game/core/ownership_constants.h"
 #include "game/core/world.h"
+#include "game/map/terrain_service.h"
 #include "game/session/session_context.h"
 #include "game/session/simulation_clock.h"
 #include "game/systems/global_stats_registry.h"
 #include "game/systems/nation_id.h"
+#include "game/systems/owner_registry.h"
 #include "game/systems/player_resource_registry.h"
 #include "game/systems/troop_count_registry.h"
 #include "game/units/spawn_type.h"
@@ -22,6 +26,40 @@ namespace App::World {
 namespace {
 
 constexpr int k_stats_version = 1;
+
+// A small north-up terrain plate for the report. Never include a live unit
+// layer or the camera transform of the last frame.
+auto field_image(const Game::Map::TerrainHeightMap& terrain) -> QString {
+  using Game::Map::TerrainType;
+  const int width = terrain.get_width();
+  const int height = terrain.get_height();
+  QImage image(std::min(width, 256), std::min(height, 256), QImage::Format_RGB32);
+  for (int row = 0; row < image.height(); ++row) {
+    const int z = row * height / image.height();
+    auto* line = reinterpret_cast<QRgb*>(image.scanLine(row));
+    for (int col = 0; col < image.width(); ++col) {
+      const int x = col * width / image.width();
+      const auto type = terrain.getTerrainType(x, z);
+      if (terrain.is_ford_cell(x, z)) {
+        line[col] = qRgb(169, 193, 184);
+      } else if (Game::Map::is_water_terrain(type)) {
+        line[col] = qRgb(90, 137, 154);
+      } else if (type == TerrainType::Mountain || type == TerrainType::Hill) {
+        line[col] = qRgb(165, 146, 117);
+      } else if (type == TerrainType::Forest) {
+        line[col] = qRgb(150, 166, 112);
+      } else {
+        line[col] = qRgb(223, 207, 165);
+      }
+    }
+  }
+  QByteArray bytes;
+  QBuffer output(&bytes);
+  if (!output.open(QIODevice::WriteOnly) || !image.save(&output, "PNG")) {
+    return {};
+  }
+  return QStringLiteral("data:image/png;base64,") + QString::fromLatin1(bytes.toBase64());
+}
 
 auto is_soldier(Game::Units::SpawnType type) -> bool {
   return Game::Units::is_troop_spawn(type) && type != Game::Units::SpawnType::Builder &&
@@ -89,6 +127,31 @@ auto BattleStats::player_stats(Game::Session::SessionContext& session,
       }
     }
     result["killsByClass"] = kills_by_class;
+    result["allCommanderDamage"] = stats->all_commander_damage;
+    result["allCommanderStructureDamage"] = stats->all_commander_structure_damage;
+    if (const auto* terrain = session.terrain().get_height_map()) {
+      const float width = terrain->get_width() * terrain->get_tile_size();
+      const float height = terrain->get_height() * terrain->get_tile_size();
+      if (width > 0 && height > 0) {
+        result["fieldAspect"] = width / height;
+        if (stats->game_ended && owner_id == session.owners().get_local_player_id()) {
+          result["fieldImage"] = field_image(*terrain);
+        }
+        QVariantList marks;
+        for (const auto& [cell, losses] : stats->battlefield_losses) {
+          marks.append(QVariantMap{{"u", 0.5 + cell.first / width},
+                                   {"v", 0.5 + cell.second / height},
+                                   {"losses", losses}});
+        }
+        for (const QJsonValue value : stats->captures) {
+          auto mark = value.toVariant().toMap();
+          mark["u"] = 0.5 + mark.value("x").toDouble() / width;
+          mark["v"] = 0.5 + mark.value("z").toDouble() / height;
+          marks.append(mark);
+        }
+        result["fieldMarks"] = marks;
+      }
+    }
     result["commanderDamage"] = stats->commander_damage;
     result["commanderMenFelled"] = stats->commander_men_felled;
     result["commanderStructureDamage"] = stats->commander_structure_damage;
