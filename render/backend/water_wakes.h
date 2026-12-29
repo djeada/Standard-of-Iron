@@ -15,8 +15,8 @@ namespace Render::GL::BackendPipelines {
 // four small ripples in world space so turning the boat cannot pull them round.
 class WaterWakes {
 public:
-  [[nodiscard]] auto update(std::span<const VesselWake> wakes, float time)
-      -> std::span<const QVector4D> {
+  [[nodiscard]] auto update(std::span<const VesselWake> wakes,
+                            float time) -> std::span<const QVector4D> {
     constexpr float k_lifetime = 0.62F;
     std::size_t used = 0;
     wakes = wakes.first(std::min(wakes.size(), m_contacts.size()));

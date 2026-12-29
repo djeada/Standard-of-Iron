@@ -17,7 +17,7 @@ struct VesselWake {
   static constexpr std::size_t k_blades = 4;
 
   std::uint64_t owner{0};
-  QVector4D hull; // Centre and heading in world XZ.
+  QVector4D hull;  // Centre and heading in world XZ.
   QVector4D shape; // Half length and beam in metres, strength and stroke phase.
   std::array<QVector4D, k_blades> blades{};
 

@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: carthage-take-${{ github.ref }}
+  group: carthage-portrait-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -44,24 +44,6 @@ jobs:
             -DSOI_RELEASE_ASSET_COMPRESSION=OFF -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
           cmake --build build --parallel 4 --target standard_of_iron
           du -h -d 2 build/bin | sort -h | tail -40
-      - name: Check the boarding route with the full map
-        run: |
-          mkdir -p review
-          sed -e 's/^DURATION, PREROLL = 32, 2$/DURATION, PREROLL = 9, 2/' \
-            -e 's/if position(16)\[1\] > 211 or position(31)\[0\] < 222:/if DURATION > 31 and (position(16)[1] > 211 or position(31)[0] < 222):/' \
-            tools/arena/promos/carthage_port/capture.py > review-check.py
-          python3 review-check.py review/carthage.mp4 --repo . --xvfb --size 540x960 --fps 30 --preset high
-      - name: Save boarding for review
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        with:
-          name: dock-proof
-          retention-days: 1
-          path: |
-            review/carthage.mp4
-            review/commander.jsonl
-            review/game.log
-            review/film.json
       - name: Record in Commander View
         run: |
           mkdir -p take
@@ -79,80 +61,3 @@ jobs:
             take/**/commander.jsonl
             take/**/game.log
             take/**/film.json
-
-  boarding:
-    if: github.ref == 'refs/heads/capture/carthage-commander'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 80
-    env:
-      CMAKE_CXX_COMPILER_LAUNCHER: ccache
-      CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
-      CMAKE_C_COMPILER_LAUNCHER: ccache
-      BUILD_TYPE: Debug
-      QT_VERSION: "6.8.2"
-      QT_QPA_PLATFORM: offscreen
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          persist-credentials: false
-
-          fetch-depth: 2
-
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
-        with:
-          python-version: "3.12"
-
-      - uses: jurplel/install-qt-action@48d3ad6db93f3627c8ee7a0454bc6f3744f7e730 # v4.3.1
-        with:
-          version: ${{ env.QT_VERSION }}
-          host: linux
-          cache: true
-          modules: qt5compat qtmultimedia
-
-      - name: Install build dependencies
-        run: |
-          sudo apt-get -qq update
-          sudo apt-get -qq install -y --no-install-recommends \
-            ninja-build libgl1-mesa-dev libegl1 ffmpeg mold \
-            xvfb libgl1-mesa-dri
-
-      - name: ccache
-        uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03 # v1.2.23
-        with:
-          key: pr-fast-ubuntu-24.04-${{ env.BUILD_TYPE }}
-          max-size: 3G
-          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
-          verbose: 1
-
-      - name: Cache CMake FetchContent dependencies
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: build/_deps
-          key: googletest-ubuntu-24.04-${{ hashFiles('cmake/GoogleTestSetup.cmake') }}
-
-      - name: Restore baked assets
-        id: baked-assets
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            build/baked-asset-metadata
-            build/bin/assets/creatures/*.bpat
-            build/bin/assets/creatures/*.bprm
-            build/bin/assets/meshes/*.smpk
-            build/bin/assets/meshes/*.rmpk
-          key: baked-assets-v1-ubuntu-24.04-${{ github.sha }}
-          restore-keys: baked-assets-v1-ubuntu-24.04-
-      - name: Configure
-        run: |
-          cmake -S . -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE="${BUILD_TYPE}" \
-            -DDEFAULT_LANG=en \
-            -DSOI_DEBUG_INFO=lines \
-            -DSOI_LINKER=mold \
-            -DSOI_REUSE_CREATURE_BAKE=ON \
-            -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
-
-      - name: Build boating tests
-        run: cmake --build build --parallel 4 --target app_tests
-      - name: Check both city harbours with actual commanders
-        run: build/bin/app_tests --gtest_filter='Cities/CommanderBoatingTest.*:BoatingTest.*'

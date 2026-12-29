@@ -88,20 +88,21 @@ def fixture(fps):
     cue(3.97, "commander_key_down", "w")
     cue(4.17, "commander_key_up", "a")
     cue(4.60, "commander_key_up", "w")
-    turn(4.61, 5.43, 180, 161)
-    tilt(4.72, 5.79, -4)
-    turn(5.85, 7.30, 161, 224)
+    turn(4.61, 5.20, 180, 210)
+    tilt(4.58, 5.60, -8)
+    turn(5.28, 6.14, 210, 165)
+    turn(6.23, 7.45, 165, 224)
     cue(BOARD, "commander_ride")
 
     # Leave the dock with the crew in full view, then fall in behind the boat.
     cue(PUSH_OFF, "commander_key_down", "w")
     cue(PUSH_OFF, "commander_key_down", "d")
-    tilt(6.7, 11.15, 23)
+    tilt(6.55, 11.15, 29)
     turn(9.45, 10.95, 224, 179)
     cue(10.20, "commander_key_up", "d")
     cue(10.40, "commander_key_down", "shift")
     turn(12.1, 16.25, 179, 100)
-    tilt(12.25, 15.6, -26)
+    tilt(12.25, 15.6, -24)
 
     # Look down across the wake as the oars gather speed, then swing back
     # towards the crew and lighthouse as the boat clears the harbour mouth.
@@ -110,7 +111,7 @@ def fixture(fps):
     cue(19.25, "commander_key_up", "w")
     cue(20.60, "commander_key_down", "s")
     cue(21.92, "commander_key_up", "d")
-    tilt(17.5, 22.50, 26)
+    tilt(17.5, 22.50, 24)
     turn(23.72, 26.95, 266, 259)
     cue(26.8, "commander_key_up", "shift")
     cue(27, "commander_key_up", "s")
@@ -206,6 +207,7 @@ def capture(args, work):
     config.mkdir(parents=True)
     (config / "StandardOfIron.ini").write_text(
         "[audio]\nmaster_volume=0\n[display]\nvsync=false\n"
+        "[commander]\ncamera_distance=1.27\n"
         "[ui]\ncamera_legend_seen=true\neconomy_coach=false\n"
         "formation_hints=false\nedge_scroll_enabled=false\n", encoding="utf-8")
     env = dict(os.environ, XDG_CONFIG_HOME=str(config.parent), XDG_DATA_HOME=str(work / "data"),

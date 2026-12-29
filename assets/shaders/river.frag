@@ -156,8 +156,7 @@ vec3 boat_wash(vec2 point, float pixel) {
     hull_wave *= contact * (1.0 - 0.38 * smoothstep(0.20, shape.x, aft));
 
     // The divergent wave outruns the bubbles. A lower crest follows in its lee.
-    float fan = smoothstep(0.0, 0.54, aft) *
-                (1.0 - smoothstep(1.0, 5.3, astern));
+    float fan = smoothstep(0.0, 0.54, aft) * (1.0 - smoothstep(1.0, 5.3, astern));
     float edge = outboard - 0.42 * shape.y - 0.34 * aft + chop;
     vec2 bow = wake_ridge(edge, 0.14 + 0.023 * max(aft, 0.0), pixel);
     bow += 0.40 * wake_ridge(edge + 0.36, 0.11, pixel);
@@ -165,8 +164,8 @@ vec3 boat_wash(vec2 point, float pixel) {
 
     // Two seams of foam curl in behind the stern. The broken water between
     // them pulses with the pull of the oars.
-    float parted = smoothstep(-0.74, 0.05, astern) *
-                   (1.0 - smoothstep(0.72, 4.7, astern));
+    float parted =
+        smoothstep(-0.74, 0.05, astern) * (1.0 - smoothstep(0.72, 4.7, astern));
     float pulse = sin(6.283185 * shape.w - astern * 2.4 + chop * 11.0);
     float seam = abs(outboard - shape.y * 0.48 - 0.12 * astern) + chop;
     float trail = parted * (1.0 - smoothstep(0.01, 0.39, seam));

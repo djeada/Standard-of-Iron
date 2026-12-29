@@ -11,14 +11,23 @@
 #include "animation/clip_manifest.h"
 #include "animation/rig/humanoid_proportions.h"
 #include "game/visuals/vessels.h"
+#include "render/cache/static_attachment_spec.h"
+#include "render/creature/archetype_registry.h"
+#include "render/creature/humanoid/asset/facial_hair_catalog.h"
+#include "render/creature/humanoid/asset/humanoid_hand_mesh.h"
 #include "render/creature/humanoid/asset/humanoid_manifest.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/schema/skeleton_schema.h"
+#include "render/creature/pipeline/creature_asset.h"
 #include "render/entity/building_archetype_desc.h"
+#include "render/entity/civilian_actor.h"
+#include "render/entity/civilian_actor_prewarm.h"
 #include "render/entity/dock_authoring.h"
 #include "render/entity/dock_ship.h"
+#include "render/entity/registry.h"
 #include "render/entity/rowing.h"
 #include "render/frame/draw_commands.h"
+#include "render/frame/render_archetype.h"
 #include "render/geom/mesh.h"
 
 namespace {
@@ -51,6 +60,46 @@ auto bounds_of(const Render::GL::BuildingArchetypeDesc& desc) -> Bounds {
     }
   }
   return bounds;
+}
+
+TEST(Rowing, BothNationsPrewarmClosedGripsOnlyForTheRowingOutfit) {
+  using Render::Creature::AttachmentGrip;
+  using Render::Creature::CreatureLOD;
+  using namespace Render::Humanoid;
+  Render::GL::EntityRendererRegistry renderers;
+  Render::GL::register_built_in_entity_renderers(renderers);
+  auto const& registry = Render::Creature::ArchetypeRegistry::instance();
+  auto const targets = Render::GL::civilian_actor_prewarm_targets();
+  for (bool const punic : {false, true}) {
+    auto const& rig = Render::GL::nation_civilian_rig(punic);
+    auto const* idle = registry.get(rig.idle);
+    ASSERT_NE(idle, nullptr);
+    auto const idle_hands = hand_pose_for_loadout(
+        humanoid_creature_spec(), CreatureLOD::Full, idle->attachments_view());
+    EXPECT_EQ(idle_hands.left, AttachmentGrip::None);
+    EXPECT_EQ(idle_hands.right, AttachmentGrip::None);
+    for (auto id :
+         {rig.rowing, body_variant_archetype(rig.rowing, HumanoidBodyVariant::Woman)}) {
+      auto const* outfit = registry.get(id);
+      ASSERT_NE(outfit, nullptr);
+      ASSERT_EQ(outfit->bake_attachment_count, idle->bake_attachment_count + 2U);
+      EXPECT_LE(outfit->bake_attachment_count,
+                Render::Creature::Pipeline::k_max_attachment_set_specs);
+      EXPECT_TRUE(std::any_of(targets.begin(), targets.end(), [&](auto const& target) {
+        return target.archetype == id;
+      }));
+      auto const* spec = humanoid_creature_spec_for_body_variant(outfit->body_variant);
+      ASSERT_NE(spec, nullptr);
+      auto const parts = outfit->attachments_view();
+      auto const grip = hand_pose_for_loadout(*spec, CreatureLOD::Full, parts);
+      EXPECT_EQ(grip.left, AttachmentGrip::Upright);
+      EXPECT_EQ(grip.right, AttachmentGrip::Upright);
+      for (auto const& wrap : parts.last(2U)) {
+        ASSERT_NE(wrap.archetype, nullptr);
+        EXPECT_FALSE(wrap.archetype->lods.front().draws.empty());
+      }
+    }
+  }
 }
 
 // Bake the actual clips and convert their bone frames to the skin matrices used by
@@ -111,6 +160,13 @@ TEST(Rowing, BothHandsStayOnTheHandlesThroughRestDriveAndRecovery) {
           auto const grip =
               oars[i].map(QVector3D(0.0F, 0.0F, Render::GL::k_rowing_grip));
           EXPECT_LT((actor.world.map(hand) - grip).length(), 0.0001F);
+          auto const h = static_cast<std::size_t>(left ? Bone::HandL : Bone::HandR);
+          auto const palm = actor.world * actor.bone_palette[h] * bind[h];
+          auto const thumb = palm.column(1).toVector3D().normalized();
+          auto const inboard = (grip - oars[i].column(3).toVector3D()).normalized();
+          EXPECT_GT(QVector3D::dotProduct(thumb, inboard), 0.9999F);
+          auto const up = palm.column(0).toVector3D().normalized().y();
+          EXPECT_GT(left ? -up : up, 0.8F);
           EXPECT_NEAR((shoulder - elbow).length(), HP::UPPER_ARM_LEN, 0.001F);
           EXPECT_NEAR((elbow - hand).length(), HP::FORE_ARM_LEN, 0.001F);
         }
