@@ -3,12 +3,14 @@
 #include <QJsonObject>
 
 #include <algorithm>
+#include <cmath>
 #include <optional>
 #include <unordered_map>
 
 #include "../core/ambient_session.h"
 #include "../core/component_commander.h"
 #include "../core/component_core.h"
+#include "../core/gold_vein_query.h"
 #include "../core/ownership_constants.h"
 #include "../core/world.h"
 #include "../session/simulation_clock.h"
@@ -21,6 +23,17 @@
 
 namespace Game::Systems {
 namespace {
+
+auto vein_anchor(Engine::Core::EntityID id) -> bool {
+  auto* world = Game::Session::ambient_services().world;
+  return world != nullptr && is_gold_vein_anchor(*world, id);
+}
+
+auto location(Engine::Core::EntityID id) -> const Engine::Core::TransformComponent* {
+  const auto* world = Game::Session::ambient_services().world;
+  return world != nullptr ? world->try_get<Engine::Core::TransformComponent>(id)
+                          : nullptr;
+}
 
 auto counts_as_troop(Game::Units::SpawnType spawn_type) -> bool {
   return Game::Units::is_troop_spawn(spawn_type);
@@ -202,6 +215,14 @@ auto GlobalStatsRegistry::serialize_counters() const -> QJsonArray {
       entry["commander_men_felled"] = stats.commander_men_felled;
       entry["commander_structure_damage"] = stats.commander_structure_damage;
     }
+    QJsonArray cells;
+    for (const auto& [cell, losses] : stats.battlefield_losses) {
+      cells.append(QJsonArray{cell.first, cell.second, losses});
+    }
+    entry["battlefield_losses"] = cells;
+    entry["captures"] = stats.captures;
+    entry["all_commander_damage"] = stats.all_commander_damage;
+    entry["all_commander_structure_damage"] = stats.all_commander_structure_damage;
     counters.append(entry);
   }
   return counters;
@@ -230,6 +251,19 @@ void GlobalStatsRegistry::restore_counters(const QJsonArray& counters) {
     stats.commander_men_felled = entry.value("commander_men_felled").toInt();
     stats.commander_structure_damage =
         entry.value("commander_structure_damage").toInt();
+    stats.all_commander_damage =
+        entry.value("all_commander_damage").toInt(stats.commander_damage);
+    stats.all_commander_structure_damage = entry.value("all_commander_structure_damage")
+                                               .toInt(stats.commander_structure_damage);
+    stats.captures = entry.value("captures").toArray();
+    stats.battlefield_losses.clear();
+    for (const QJsonValue value : entry.value("battlefield_losses").toArray()) {
+      const auto cell = value.toArray();
+      if (cell.size() == 3) {
+        stats.battlefield_losses[{cell.at(0).toInt(), cell.at(1).toInt()}] =
+            cell.at(2).toInt();
+      }
+    }
   }
 }
 
@@ -276,7 +310,8 @@ void GlobalStatsRegistry::on_unit_spawned(const Engine::Core::UnitSpawnedEvent& 
   }
   auto& stats = m_player_stats[event.owner_id];
 
-  if (event.spawn_type == Game::Units::SpawnType::Barracks) {
+  if (event.spawn_type == Game::Units::SpawnType::Barracks &&
+      !Game::Core::is_neutral_owner(event.owner_id) && !vein_anchor(event.unit_id)) {
     stats.barracks_owned++;
   }
 }
@@ -300,13 +335,19 @@ void GlobalStatsRegistry::on_unit_died(const Engine::Core::UnitDiedEvent& event)
     if (it != m_player_stats.end()) {
       if (!event.disbanded) {
         it->second.losses += men;
+        if (const auto* t = men > 0 ? location(event.unit_id) : nullptr) {
+          const int x = static_cast<int>(std::floor(t->position.x / 12.0F)) * 12 + 6;
+          const int z = static_cast<int>(std::floor(t->position.z / 12.0F)) * 12 + 6;
+          it->second.battlefield_losses[{x, z}] += men;
+        }
         it->second.losses_by_class[static_cast<std::size_t>(
             troop_class_of(event.spawn_type))] += men;
         if (men > 0 && !killer_is_contender(event.killer_owner_id)) {
           it->second.losses_to_wild += men;
         }
       }
-      if (event.spawn_type == Game::Units::SpawnType::Barracks) {
+      if (event.spawn_type == Game::Units::SpawnType::Barracks &&
+          !vein_anchor(event.unit_id)) {
         it->second.barracks_owned--;
         if (it->second.barracks_owned < 0) {
           it->second.barracks_owned = 0;
@@ -334,6 +375,25 @@ void GlobalStatsRegistry::on_unit_died(const Engine::Core::UnitDiedEvent& event)
 void GlobalStatsRegistry::on_barrack_captured(
     const Engine::Core::BarrackCapturedEvent& event) {
 
+  const bool vein = vein_anchor(event.barrack_id);
+  if (!is_frozen(event.new_owner_id) &&
+      !Game::Core::is_neutral_owner(event.new_owner_id)) {
+    if (const auto* t = location(event.barrack_id)) {
+      auto& claims = m_player_stats[event.new_owner_id].captures;
+      if (claims.size() >= 256) {
+        claims.removeFirst();
+      }
+      claims.append(
+          QJsonObject{{"x", t->position.x},
+                      {"z", t->position.z},
+                      {"from", event.previous_owner_id},
+                      {"vein", vein},
+                      {"at", Game::Session::ambient_services().clock->now_seconds()}});
+    }
+  }
+  if (vein) {
+    return;
+  }
   if (!is_frozen(event.previous_owner_id)) {
     auto prev_it = m_player_stats.find(event.previous_owner_id);
     if (prev_it != m_player_stats.end() && event.previous_owner_id != -1) {
@@ -344,7 +404,8 @@ void GlobalStatsRegistry::on_barrack_captured(
     }
   }
 
-  if (is_frozen(event.new_owner_id)) {
+  if (is_frozen(event.new_owner_id) ||
+      Game::Core::is_neutral_owner(event.new_owner_id)) {
     return;
   }
   auto& new_stats = m_player_stats[event.new_owner_id];
@@ -362,10 +423,18 @@ void GlobalStatsRegistry::on_combat_hit(const Engine::Core::CombatHitEvent& even
       world != nullptr
           ? world->try_get<Engine::Core::CommanderComponent>(event.attacker_id)
           : nullptr;
-  if (commander == nullptr || !commander->fpv_controlled) {
+  if (commander == nullptr) {
     return;
   }
   auto& stats = m_player_stats[event.attacker_owner_id];
+  if (event.target_is_structure) {
+    stats.all_commander_structure_damage += event.damage;
+  } else {
+    stats.all_commander_damage += event.damage;
+  }
+  if (!commander->fpv_controlled) {
+    return;
+  }
   if (event.target_is_structure) {
     stats.commander_structure_damage += event.damage;
     return;
@@ -389,7 +458,11 @@ void GlobalStatsRegistry::rebuild_from_world(Engine::Core::World& world) {
     counters.commander_damage = stats.commander_damage;
     counters.commander_men_felled = stats.commander_men_felled;
     counters.commander_structure_damage = stats.commander_structure_damage;
-    kept.emplace(owner_id, counters);
+    counters.all_commander_damage = stats.all_commander_damage;
+    counters.all_commander_structure_damage = stats.all_commander_structure_damage;
+    counters.battlefield_losses = std::move(stats.battlefield_losses);
+    counters.captures = stats.captures;
+    kept.emplace(owner_id, std::move(counters));
   }
 
   m_player_stats = std::move(kept);
@@ -402,7 +475,9 @@ void GlobalStatsRegistry::rebuild_from_world(Engine::Core::World& world) {
 
     auto& stats = m_player_stats[unit.owner_id];
 
-    if (unit.spawn_type == Game::Units::SpawnType::Barracks) {
+    if (unit.spawn_type == Game::Units::SpawnType::Barracks &&
+        !Game::Core::is_neutral_owner(unit.owner_id) &&
+        !is_gold_vein_anchor(world, entity_id)) {
       stats.barracks_owned++;
     }
   }

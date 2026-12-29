@@ -75,6 +75,19 @@ auto CommanderFinale::progress() const -> float {
   return active() ? std::clamp(m_elapsed / k_duration_seconds, 0.0F, 1.0F) : 0.0F;
 }
 
+auto CommanderFinale::fallen_time_scale(float progress) -> float {
+  // Hold the impact, let the body fall, then ease back to the player's pace.
+  float const ramp = smoother((progress - 0.24F) / 0.76F);
+  return std::lerp(0.16F, 1.0F, std::clamp(ramp, 0.0F, 1.0F));
+}
+
+auto CommanderFinale::time_scale() const -> float {
+  if (!active()) {
+    return 1.0F;
+  }
+  return kind() == Kind::Fallen ? fallen_time_scale(progress()) : k_time_scale;
+}
+
 auto CommanderFinale::take_hand_back() -> bool {
   if (!expired() || m_handed_back) {
     return false;

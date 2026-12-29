@@ -48,6 +48,7 @@ TEST_F(UiPreferencesTest, DefaultsMatchTheShippedPresentation) {
   EXPECT_DOUBLE_EQ(prefs->camera_motion_scale(),
                    UserSettings::kDefaultCameraMotionScale);
   EXPECT_TRUE(prefs->damage_numbers());
+  EXPECT_FALSE(prefs->unit_banners());
   EXPECT_DOUBLE_EQ(prefs->screen_effect_intensity(),
                    UserSettings::kDefaultScreenEffectIntensity);
   EXPECT_EQ(prefs->display_window_mode(),
@@ -89,10 +90,12 @@ TEST_F(UiPreferencesTest, AccessibilityTogglesRoundTripThroughSettings) {
   prefs->set_reduced_motion(true);
   prefs->set_high_contrast(true);
   prefs->set_always_show_focus(true);
+  prefs->set_unit_banners(true);
 
   EXPECT_TRUE(UserSettings::load_ui_reduced_motion());
   EXPECT_TRUE(UserSettings::load_ui_high_contrast());
   EXPECT_TRUE(UserSettings::load_ui_always_show_focus());
+  EXPECT_TRUE(UserSettings::load_ui_unit_banners());
 }
 
 TEST_F(UiPreferencesTest, OnlySupportedColorVisionModesAreAccepted) {

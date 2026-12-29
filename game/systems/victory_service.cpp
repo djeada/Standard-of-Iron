@@ -1,5 +1,6 @@
 #include "victory_service.h"
 
+#include <QCoreApplication>
 #include <QDebug>
 #include <QJsonArray>
 #include <qglobal.h>
@@ -14,6 +15,7 @@
 #include "game/core/world.h"
 #include "game/map/map_definition.h"
 #include "game/systems/cursed_gold_vein_system.h"
+#include "game/systems/economy/nation_economy_system.h"
 #include "game/systems/global_stats_registry.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/owner_registry.h"
@@ -75,6 +77,7 @@ void VictoryService::reset() {
   m_startup_delay = 0.0F;
   m_only_commander_defeat_armed = false;
   m_eliminate_commanders_armed = false;
+  m_assassination = false;
   m_world_state_dirty = false;
   m_spectator_mode = false;
   m_spectator_saw_rivals = false;
@@ -127,8 +130,20 @@ void VictoryService::configure(const VictoryRuleSet& rules, int objective_owner)
   m_startup_delay = k_startup_delay_seconds;
 }
 
+void VictoryService::use_commander_assassination() {
+  VictoryRuleSet rules;
+  rules.victory_rules.emplace_back(EliminateCommandersVictoryRule{});
+  rules.defeat_rules.emplace_back(NoCommanderDefeatRule{});
+  configure(rules, m_objective_owner);
+  m_shared_team_objectives = true;
+  m_assassination = true;
+}
+
 auto VictoryService::serialize_state() const -> QJsonObject {
   QJsonObject state;
+  if (m_assassination) {
+    state["assassination"] = true;
+  }
   state["elapsed_time"] = m_elapsed_time;
   state["startup_delay"] = static_cast<double>(m_startup_delay);
   state["spectator_poll_timer"] = static_cast<double>(m_spectator_poll_timer);
@@ -153,6 +168,9 @@ auto VictoryService::serialize_state() const -> QJsonObject {
 void VictoryService::restore_state(const QJsonObject& state) {
   if (state.isEmpty()) {
     return;
+  }
+  if (state.value("assassination").toBool()) {
+    use_commander_assassination();
   }
   m_elapsed_time = state.value("elapsed_time").toDouble(0.0);
   m_startup_delay = static_cast<float>(state.value("startup_delay").toDouble(0.0));
@@ -208,6 +226,16 @@ void VictoryService::update(Engine::Core::World& world, float delta_time) {
       evaluate_spectator_state();
     }
     return;
+  }
+
+  if (m_shared_team_objectives && !m_assassination) {
+    if (const auto* economy = world.get_system<NationEconomySystem>();
+        economy != nullptr && economy->domination_winner() >= 0) {
+      const bool won = are_friends(
+          &m_owner_registry, m_objective_owner, economy->domination_winner());
+      finalize_game(won ? QStringLiteral("victory") : QStringLiteral("defeat"));
+      return;
+    }
   }
 
   if (m_world_state_dirty || !m_has_world_summary) {

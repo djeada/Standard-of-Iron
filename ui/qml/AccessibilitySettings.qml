@@ -139,6 +139,14 @@ ColumnLayout {
             onToggled: UiPreferences.teamPatterns = checked
         }
 
+        Design.IronCheckBox {
+            Layout.columnSpan: 2
+            text: qsTranslate("SettingsPanel", "Unit banners")
+            description: qsTranslate("SettingsPanel", "Show troop symbols in army view. At a distance, friendly and enemy troops also have different marker shapes.")
+            checked: UiPreferences.unitBanners
+            onToggled: UiPreferences.unitBanners = checked
+        }
+
         SettingsLabel {
             text: qsTranslate("SettingsPanel", "Damage numbers:")
             Layout.preferredWidth: root.label_column

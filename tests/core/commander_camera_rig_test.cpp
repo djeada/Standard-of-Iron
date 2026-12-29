@@ -850,6 +850,31 @@ TEST(CommanderCameraRig, AnEnemyAtArmsLengthDoesNotTipTheLensIntoTheGround) {
       << "a melee lock framed the fight from above, looking at the ground";
 }
 
+TEST(CommanderCameraRig, ACloseDuelLiftsTheViewAndOpensTheNearShoulder) {
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+  for (float const scale : {0.62F, 1.0F}) {
+    CommanderCameraRig rig;
+    Render::GL::Camera camera;
+    auto inputs = default_inputs();
+    inputs.commander_scale = scale;
+    inputs.lock_target_scale = scale;
+    inputs.view_pitch_degrees = k_commander_rest_view_pitch_degrees;
+    inputs.fight_context = FightContext::Duel;
+    inputs.lock_target_position = QVector3D(0.0F, 0.0F, 4.0F * scale);
+    settle(rig, camera, inputs);
+    auto const far_eye = rig.trace().eye_resolved;
+
+    inputs.lock_target_position = QVector3D(0.0F, 0.0F, 1.4F * scale);
+    rig.update(camera, inputs);
+    EXPECT_LT((rig.trace().eye_resolved - far_eye).length(), 0.04F * scale);
+    settle(rig, camera, inputs);
+    auto const near_eye = rig.trace().eye_resolved;
+    EXPECT_GT(near_eye.y(), far_eye.y() + 0.30F * scale);
+    EXPECT_GT(std::abs(near_eye.x()), std::abs(far_eye.x()) + 0.45F * scale);
+    EXPECT_GT(rig.forward().y(), -0.5F);
+  }
+}
+
 TEST(CommanderCameraRig, CirclingKeepsBothFightersOnEitherSideOfTheCentre) {
   Game::Accessibility::CommanderInput::reset_to_defaults();
   for (float const turn : {-3.0F, 3.0F}) {

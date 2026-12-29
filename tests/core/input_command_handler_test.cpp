@@ -10,15 +10,18 @@
 #include "app/input/hover_tracker.h"
 #include "app/input/input_command_handler.h"
 #include "app/orders/command_controller.h"
+#include "app/orders/movement_utils.h"
 #include "app/orders/order_feedback.h"
 #include "game/command/command_queue.h"
 #include "game/command/command_validator.h"
 #include "game/core/ambient_session.h"
+#include "game/core/component_commander.h"
 #include "game/core/component_economy.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/component_structures.h"
 #include "game/core/world.h"
 #include "game/formation/army_formation_registry.h"
+#include "game/formation/army_formation_service.h"
 #include "game/map/terrain_service.h"
 #include "game/render_bridge/picking_service.h"
 #include "game/render_bridge/selection_controller.h"
@@ -183,6 +186,39 @@ TEST_F(InputCommandHandlerTest, MoveOrderLiftsGuardWhileTroopsWalkBackToTheirPos
   const auto* after = unit->get_component<Engine::Core::GuardModeComponent>();
   ASSERT_NE(after, nullptr);
   EXPECT_FALSE(after->active);
+}
+
+TEST_F(InputCommandHandlerTest, SelectArmyCanLeaveTheCommanderAtHome) {
+  auto* commander = create_unit(1, 1, 1, Game::Units::SpawnType::Spearman);
+  ASSERT_NE(commander, nullptr);
+  commander->add_component<Engine::Core::CommanderComponent>();
+  auto* archer = create_unit(2, 1, 1, Game::Units::SpawnType::Archer);
+  ASSERT_NE(archer, nullptr);
+  create_unit(3, 1, 2, Game::Units::SpawnType::Archer);
+  create_unit(4, 1, 1, Game::Units::SpawnType::Builder);
+
+  input_handler->select_all_troops(1);
+  ASSERT_EQ(selection_system->get_selected_units().size(), 2U);
+  input_handler->select_all_troops(1, false);
+  const auto& selected = selection_system->get_selected_units();
+  ASSERT_EQ(selected.size(), 1U);
+  EXPECT_EQ(selected.front(), archer->get_id());
+}
+
+TEST_F(InputCommandHandlerTest, PreviewingACompanyDoesNotSendItAnywhere) {
+  auto* archer = create_unit(-3, 0, 1, Game::Units::SpawnType::Archer);
+  auto* spear = create_unit(-1, 0, 1, Game::Units::SpawnType::Spearman);
+  ASSERT_NE(archer, nullptr);
+  ASSERT_NE(spear, nullptr);
+  const auto preview = App::Utils::preview_ground_move(
+      world, {archer->get_id(), spear->get_id()}, QVector3D(4, 0, 4), 1);
+  ASSERT_EQ(preview.size(), 2U);
+  EXPECT_NE(preview[0].position, preview[1].position);
+  for (auto* unit : {archer, spear}) {
+    EXPECT_FALSE(
+        unit->get_component<Engine::Core::MovementComponent>()->get_has_target());
+  }
+  EXPECT_TRUE(selection_system->get_selected_units().empty());
 }
 
 TEST_F(InputCommandHandlerTest, HudGroupClickKeepsOnlySelectedUnitsOfThatType) {
@@ -604,7 +640,23 @@ TEST_F(InputCommandHandlerTest, PositioningOneTroopDoesNotRegisterAnArmyFormatio
   ASSERT_NE(group, Game::Formation::k_invalid_group);
   ASSERT_NE(registry.find(group), nullptr);
   EXPECT_EQ(registry.find(group)->members.size(), 3U);
-  input_handler->on_minimap_right_click(QVector3D(2, 0, -4), 1);
+  const QVector3D destination(2, 0, -4);
+  const std::vector<Engine::Core::EntityID> members{
+      third->get_id(), first->get_id(), second->get_id()};
+  using Game::Formation::ArmyFormationService;
+  const auto order = ArmyFormationService::standing_order(world, members, destination);
+  const auto expected = ArmyFormationService::preview(world, order);
+  ASSERT_TRUE(expected.valid);
+  const auto preview = App::Utils::preview_ground_move(world, members, destination, 1);
+  ASSERT_EQ(preview.size(), members.size());
+  for (std::size_t i = 0; i < members.size(); ++i) {
+    EXPECT_EQ(preview[i].member, order.members[i]);
+    EXPECT_EQ(preview[i].stable_slot_id, expected.stable_slot_ids[i]);
+    EXPECT_EQ(preview[i].position, expected.positions[i]);
+    EXPECT_EQ(preview[i].placement, expected.slot_status[i]);
+    EXPECT_FLOAT_EQ(preview[i].facing_angle, expected.facing_angles[i]);
+  }
+  input_handler->on_minimap_right_click(destination, 1);
   EXPECT_FALSE(input_handler->is_placing_formation());
   ASSERT_EQ(registry.group_of(first->get_id()), group);
   ASSERT_NE(registry.find(group), nullptr);

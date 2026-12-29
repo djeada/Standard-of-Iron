@@ -1,6 +1,7 @@
 #include <gtest/gtest.h>
 
 #include "app/world/focus_target.h"
+#include "app/world/tactical_feedback.h"
 #include "app/world/world_feedback.h"
 #include "app/world/world_feedback_events.h"
 #include "game/core/component_structures.h"
@@ -37,6 +38,40 @@ auto resource_on(Engine::Core::EntityID anchor,
   tick.resource = resource;
   tick.amount = amount;
   return tick;
+}
+
+TEST(TacticalFeedback, AccountsForFacingAndTheOpenSideOfTheRing) {
+  using namespace App::Core::Tactics;
+  EXPECT_FALSE(flank(179.0F, -175.0F));
+  EXPECT_TRUE(flank(bearing(-2.0F, 0.0F), 0.0F));
+  std::vector<float> same_side{178.0F, -171.0F, -152.0F};
+  std::vector<float> opposite{90.0F, -90.0F};
+  std::vector<float> ring{0.0F, -120.0F, 120.0F};
+  EXPECT_EQ(pressure(same_side), Pressure::Front);
+  EXPECT_EQ(pressure(opposite), Pressure::Pincer);
+  EXPECT_EQ(pressure(ring), Pressure::Surrounded);
+}
+
+TEST(TacticalFeedback, WarningsInterruptSuccessButDoNotRepeatEachSample) {
+  using namespace App::Core::Tactics;
+  Announcer announcer;
+  announcer.advance(0.2F);
+  announcer.observe(5, Signal::Flanked, 2);
+  EXPECT_EQ(announcer.finish().signal, Signal::Flanked);
+  announcer.advance(0.2F);
+  announcer.observe(6, Signal::Closing, 3);
+  auto const warning = announcer.finish();
+  EXPECT_EQ(warning.signal, Signal::Closing);
+  EXPECT_EQ(warning.opponent, 3);
+  announcer.advance(20.0F);
+  announcer.observe(6, Signal::Closing, 3);
+  EXPECT_EQ(announcer.finish().signal, Signal::None);
+  announcer.advance(0.2F);
+  announcer.observe(6, Signal::Trapped, 3);
+  EXPECT_EQ(announcer.finish().signal, Signal::Trapped);
+  announcer.advance(0.2F);
+  announcer.observe(7, Signal::Trapped, 3);
+  EXPECT_EQ(announcer.finish().signal, Signal::None);
 }
 
 TEST(WorldFeedbackStoreTest, HitsOnTheSameTargetWithinTheWindowCoalesce) {

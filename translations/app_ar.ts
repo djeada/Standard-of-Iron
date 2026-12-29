@@ -221,6 +221,69 @@
     </message>
 </context>
 <context>
+    <name>ActivityViewModel</name>
+    <message>
+        <source>Our commander has fallen</source>
+        <translation>سقط قائدنا</translation>
+    </message>
+    <message>
+        <source>Enemy commander defeated</source>
+        <translation>هُزم قائد العدو</translation>
+    </message>
+    <message>
+        <source>FLEEING</source>
+        <translation>يفرّون</translation>
+    </message>
+    <message>
+        <source>ROUTING</source>
+        <translation>ينهزمون</translation>
+    </message>
+    <message>
+        <source>SURROUNDED</source>
+        <translation>محاصَرون</translation>
+    </message>
+    <message>
+        <source>ENCIRCLED</source>
+        <translation>مطوَّقون</translation>
+    </message>
+    <message>
+        <source>FLANKS AT RISK</source>
+        <translation>الجناحان في خطر</translation>
+    </message>
+    <message>
+        <source>FLANKED</source>
+        <translation>ضُرب الجناح</translation>
+    </message>
+    <message>
+        <source>WAVERING</source>
+        <translation>يتزعزعون</translation>
+    </message>
+    <message>
+        <source>Enemies on both sides. Pull back before the gap closes.</source>
+        <translation>العدو على الجناحين. تراجع قبل أن ينغلق الممر.</translation>
+    </message>
+    <message>
+        <source>A formation is surrounded. Break through from outside.</source>
+        <translation>حوصرت إحدى تشكيلاتنا. افتح لها ثغرة من الخارج.</translation>
+    </message>
+    <message>
+        <source>Our line is breaking. Rally the fleeing troops.</source>
+        <translation>صفوفنا تنهار. اجمع شمل القوات الفارّة.</translation>
+    </message>
+    <message>
+        <source>Flank attack landed</source>
+        <translation>أصبنا جناح العدو</translation>
+    </message>
+    <message>
+        <source>Enemy formation encircled</source>
+        <translation>طوّقنا تشكيلًا للعدو</translation>
+    </message>
+    <message>
+        <source>Enemy formation routed</source>
+        <translation>دحرنا تشكيلًا للعدو</translation>
+    </message>
+</context>
+<context>
     <name>AllyAppealPanel</name>
     <message>
         <source>Accept</source>
@@ -377,10 +440,6 @@
         <translation>العمال</translation>
     </message>
     <message>
-        <source>%1 enemy men cut down by his own hand</source>
-        <translation>%1 من رجال العدو صرعهم بيده</translation>
-    </message>
-    <message>
         <source>%1 damage dealt to troops</source>
         <translation>%1 ضرر أُلحق بالقوات</translation>
     </message>
@@ -397,10 +456,6 @@
         <translation>خسائرك حسب الصنف</translation>
     </message>
     <message>
-        <source>YOUR COMMANDER, IN PERSON</source>
-        <translation>قائدك بنفسه</translation>
-    </message>
-    <message>
         <source>%1 felled, none lost</source>
         <translation>%1 صرعى، بلا خسائر</translation>
     </message>
@@ -411,6 +466,26 @@
     <message>
         <source>YOUR MOST EFFECTIVE ARMS</source>
         <translation>أكثر أسلحتك فاعلية</translation>
+    </message>
+    <message>
+        <source>%1 kills · %2% of army kills</source>
+        <translation>قتلى العدو %1 · %2% من إجمالي من قتلهم جيشك</translation>
+    </message>
+    <message>
+        <source>%1 enemy men cut down in direct control</source>
+        <translation>قتلتَ %1 من جنود العدو بالتحكم المباشر</translation>
+    </message>
+    <message>
+        <source>GROUND TAKEN AND MAJOR CLASHES</source>
+        <translation>المواقع التي استوليت عليها وأبرز الاشتباكات</translation>
+    </message>
+    <message>
+        <source>Circles show combined losses. Squares mark barracks and diamonds mark veins. The rim shows the previous owner and the center shows the last captor. A number inside a position counts changes of control.</source>
+        <translation>تبيّن الدوائر مجموع خسائر الطرفين، والمربعات الثكنات، والمُعيَّنات عروق الذهب. يدلّ لون الإطار على المالك السابق، ولون المركز على آخر من استولى على الموقع. ويبيّن الرقم داخل الموقع عدد مرات انتقال السيطرة عليه.</translation>
+    </message>
+    <message>
+        <source>YOUR COMMANDER</source>
+        <translation>قائدك</translation>
     </message>
 </context>
 <context>
@@ -437,6 +512,29 @@
     <message>
         <source>Course of the battle</source>
         <translation>مجرى المعركة</translation>
+    </message>
+</context>
+<context>
+    <name>BattlefieldMarks</name>
+    <message>
+        <source>Cursed gold</source>
+        <translation>ذهب ملعون</translation>
+    </message>
+    <message>
+        <source>+%1 gold in %2s · −%3 HP inside</source>
+        <translation>+%1 ذهب بعد %2 ث · −%3 صحة داخل النطاق</translation>
+    </message>
+    <message>
+        <source>Gold in %1s</source>
+        <translation>الذهب بعد %1 ث</translation>
+    </message>
+    <message>
+        <source>Blocked %1%</source>
+        <translation>متوقّف %1%</translation>
+    </message>
+    <message>
+        <source>Capture %1%</source>
+        <translation>استيلاء %1%</translation>
     </message>
 </context>
 <context>
@@ -990,6 +1088,25 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>The velites run before they throw, and Scipio is carried from the field across his son&apos;s saddle. Rome falls back over the Po to Placentia. The Insubres see that Carthage can defeat Rome on Italian ground - but pale bowmen still haunt the abandoned ford.</source>
         <translation>يفرّ الفيليتس قبل أن يرموا، ويُحمل سكيبيو من الميدان على سرج ابنه. تتراجع روما عبر البو إلى بلاسنتيا. يرى الإنسوبريون أن قرطاج قادرة على هزيمة روما على أرض إيطالية - لكن رماة شاحبين ما زالوا يسكنون المخاضة المهجورة.</translation>
+    </message>
+</context>
+<context>
+    <name>CaptureSystem</name>
+    <message>
+        <source>Cursed gold vein lost</source>
+        <translation>فقدنا عِرق الذهب الملعون</translation>
+    </message>
+    <message>
+        <source>Barracks lost</source>
+        <translation>فقدنا الثكنة</translation>
+    </message>
+    <message>
+        <source>Barracks taken · +%1 reserve</source>
+        <translation>استولينا على الثكنة · +%1 للاحتياطي</translation>
+    </message>
+    <message>
+        <source>Barracks taken</source>
+        <translation>استولينا على الثكنة</translation>
     </message>
 </context>
 <context>
@@ -2799,6 +2916,78 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Your friend is at my camp. Fine. Now there are two of you to hit and I do not have to walk far.</source>
         <translation>صديقك عند معسكري. حسنًا. صار عندي اثنان أضربهما ولا أحتاج إلى المشي بعيدًا.</translation>
     </message>
+    <message>
+        <source>A snare around my own men. Loose a volley at one point and cut a path home.</source>
+        <translation>وقع رجالي في الفخ. أمطروا موضعًا واحدًا بالسهام واشقّوا لنا طريق العودة.</translation>
+    </message>
+    <message>
+        <source>An encirclement. I know that trick. All spears through the thinnest point!</source>
+        <translation>تطويق؟ أعرف هذه الحيلة. وجّهوا كل الرماح إلى أضعف مواضعهم!</translation>
+    </message>
+    <message>
+        <source>I paid for shields on that flank. I should have paid for eyes.</source>
+        <translation>دفعتُ ثمن تروس تحمي ذلك الجناح. ليتني دفعتُ ثمن عيون تراقبه.</translation>
+    </message>
+    <message>
+        <source>I want the scattered men counted at the standard. Start with their officers.</source>
+        <translation>أحصوا المتفرّقين من رجالي عند الراية. ابدؤوا بضبّاطهم.</translation>
+    </message>
+    <message>
+        <source>I watched the ridge and missed the men beneath it. Archers, turn!</source>
+        <translation>راقبتُ قمّة التلّ وغفلتُ عمّن تحته. أيها الرماة، استديروا!</translation>
+    </message>
+    <message>
+        <source>Let the broken ranks pass through. Dress the line behind them and wait.</source>
+        <translation>دعوا المنهزمين يمرّون. سوّوا الصفّ خلفهم وانتظروا.</translation>
+    </message>
+    <message>
+        <source>Let them run. Keep the veterans in place and see who breaks ranks to follow.</source>
+        <translation>دعوهم يفرّون. ثبّتوا المحاربين القدامى في مواقعهم وراقبوا من يترك صفّه ليلحق بهم.</translation>
+    </message>
+    <message>
+        <source>My hunters have scattered. Sound the horn twice and draw them back to cover.</source>
+        <translation>تفرّق الصيّادون من رجالي. انفخوا في البوق مرّتين وردّوهم إلى مكامنهم.</translation>
+    </message>
+    <message>
+        <source>Our flank is open. Give ground by files. We have time to make a new line.</source>
+        <translation>جناحنا مكشوف. تراجعوا رتلًا رتلًا. لدينا وقت لتشكيل صفّ جديد.</translation>
+    </message>
+    <message>
+        <source>Running from a fight you were paid for? Back to the standard before I count the silver.</source>
+        <translation>أتفرّون من قتال قبضتم أجره؟ عودوا إلى الراية قبل أن أعدّ قطع الفضّة.</translation>
+    </message>
+    <message>
+        <source>Stop running! If you can hear me, you can still hold a shield.</source>
+        <translation>كفّوا عن الفرار! من يسمعني ما زال يقوى على حمل ترس.</translation>
+    </message>
+    <message>
+        <source>The ring is complete. Gather the standards and drive a wedge through one face.</source>
+        <translation>أطبقوا الطوق. اجمعوا الرايات واخترقوا أحد جوانبه بتشكيل إسفيني.</translation>
+    </message>
+    <message>
+        <source>They are on our flank! Turn and hit them before the next rank arrives.</source>
+        <translation>هجموا على جناحنا! استديروا واضربوهم قبل وصول الصفّ التالي.</translation>
+    </message>
+    <message>
+        <source>They have closed the ring. Hold the centre and let the reserves cut a lane.</source>
+        <translation>أحكموا الطوق. اثبتوا في القلب ودعوا الاحتياط يشقّ لنا ممرًّا.</translation>
+    </message>
+    <message>
+        <source>We are hemmed in. Pick a side and put a road through it!</source>
+        <translation>حاصرونا. اختاروا جانبًا واشقّوا طريقًا عبره!</translation>
+    </message>
+    <message>
+        <source>We left an interval on the flank and you measured it well. Centurions, close it.</source>
+        <translation>تركنا ثغرة في الجناح فأحسنتَ تقديرها. يا قادة المئات، سدّوها.</translation>
+    </message>
+    <message>
+        <source>You found my flank. Turn the second line and give them a front to fight.</source>
+        <translation>وجدتَ جناحي. أديروا الصفّ الثاني ليواجه العدوّ جبهةً كاملة.</translation>
+    </message>
+    <message>
+        <source>You have my men in a ring. Double pay for the first file through it!</source>
+        <translation>طوّقتَ رجالي. أجر مضاعف لأول رتل يخترق الطوق!</translation>
+    </message>
 </context>
 <context>
     <name>CommanderWall</name>
@@ -3943,8 +4132,8 @@ This may be a skirmish, or objectives have not been configured.</source>
 <context>
     <name>CursedGoldVeinSystem</name>
     <message>
-        <source>The cursed vein is yours. It bleeds gold - and the men who guard it.</source>
-        <translation>صار العرق الملعون لك. ينزف ذهبًا — وينزف الرجال الذين يحرسونه.</translation>
+        <source>Cursed gold vein taken · Keep clear of the curse</source>
+        <translation>استولينا على عِرق الذهب الملعون · ابتعد عن نطاق اللعنة</translation>
     </message>
 </context>
 <context>
@@ -5603,6 +5792,14 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>%1 withdraws the request: you have no marketplace to send supplies through.</source>
         <translation>يسحب %1 طلبه: ليس لديك سوق ترسل المؤن عبره.</translation>
     </message>
+    <message>
+        <source>Preparing the first frames</source>
+        <translation>تجهيز الإطارات الأولى</translation>
+    </message>
+    <message>
+        <source>Waiting for %1</source>
+        <translation>بانتظار %1</translation>
+    </message>
 </context>
 <context>
     <name>GameView</name>
@@ -5698,6 +5895,42 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Minimap</source>
         <translation>الخريطة المصغّرة</translation>
+    </message>
+    <message>
+        <source>Commander  %1 / %2</source>
+        <translation>القائد  %1 / %2</translation>
+    </message>
+    <message>
+        <source>Defeat all enemy commanders. Keep an allied commander alive.</source>
+        <translation>اهزم جميع قادة العدو. أبقِ قائدًا واحدًا على الأقل من جانبك حيًّا.</translation>
+    </message>
+    <message>
+        <source>Hold all neutral camps for 90 seconds or eliminate the enemy.</source>
+        <translation>سيطر على جميع المعسكرات المحايدة لمدة 90 ثانية أو اقضِ على العدو.</translation>
+    </message>
+    <message>
+        <source>Defeat all enemy commanders or eliminate all enemy barracks. Protect your own.</source>
+        <translation>اهزم جميع قادة العدو أو دمّر كل ثكناته. احمِ قادتك وثكناتك.</translation>
+    </message>
+    <message>
+        <source>Objectives (O)</source>
+        <translation>الأهداف (O)</translation>
+    </message>
+    <message>
+        <source> · Enemy hold %1/90 s</source>
+        <translation> · سيطرة العدو %1/90 ث</translation>
+    </message>
+    <message>
+        <source> · Hold %1/90 s</source>
+        <translation> · مدة السيطرة %1/90 ث</translation>
+    </message>
+    <message>
+        <source>Camps %1/%2</source>
+        <translation>المعسكرات %1/%2</translation>
+    </message>
+    <message>
+        <source> · +25 gold per camp every 30 s</source>
+        <translation> · +25 ذهبًا لكل معسكر كل 30 ث</translation>
     </message>
 </context>
 <context>
@@ -5911,6 +6144,14 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>The roll call ends</source>
         <translation>انتهى نداء الأسماء</translation>
+    </message>
+    <message>
+        <source>March the Campaign</source>
+        <translation>امضِ إلى الحملة</translation>
+    </message>
+    <message>
+        <source>Swap camps</source>
+        <translation>تبادل المعسكرات</translation>
     </message>
 </context>
 <context>
@@ -6218,6 +6459,14 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>A barracks or temple starts with a reserve and spends it on every recruit; the slip over each one tells exactly what he costs. Homes refill it: each Home raises families over time, a civilian can be recruited there for food and sent to either building with Deliver, and that building&apos;s reserve grows. A squad then stands in the field for what it cost, which is what the wall counts against the map&apos;s manpower cap.</source>
         <translation>تبدأ الثكنة أو المعبد باحتياطي وتنفقه على كل مجنّد؛ والورقة فوق كل واحد تذكر ثمنه بالضبط. تعيد المنازل ملأه: ينشئ كل منزل عائلات مع الوقت، ويمكن تجنيد مدني هناك مقابل الطعام وإرساله إلى أحد المبنيين بأمر أوصِل، فيزيد احتياطي ذلك المبنى. وتُحسب الفرقة في الميدان بقدر ما كلّفت، وهذا ما يعدّه الجدار مقابل حد القوى البشرية للخريطة.</translation>
+    </message>
+    <message>
+        <source>Selecting an army</source>
+        <translation>تحديد الجيش</translation>
+    </message>
+    <message>
+        <source>Press %1 for all fighting troops. Press %2 to leave your commander out of the selection.</source>
+        <translation>اضغط على %1 لتحديد جميع القوات المقاتلة. اضغط على %2 لاستثناء قائدك من التحديد.</translation>
     </message>
 </context>
 <context>
@@ -7552,6 +7801,10 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Contributors</source>
         <translation>المساهمون</translation>
     </message>
+    <message>
+        <source>Time played %1:%2</source>
+        <translation>وقت اللعب %1:%2</translation>
+    </message>
 </context>
 <context>
     <name>MapBases</name>
@@ -7930,6 +8183,158 @@ to see preview</source>
     <message>
         <source>Rival players</source>
         <translation>لاعبون خصوم</translation>
+    </message>
+    <message>
+        <source>Domination</source>
+        <translation>سيطرة</translation>
+    </message>
+    <message>
+        <source>Assassination</source>
+        <translation>اغتيال</translation>
+    </message>
+    <message>
+        <source>Elimination</source>
+        <translation>إقصاء</translation>
+    </message>
+    <message>
+        <source>Battle settings</source>
+        <translation>إعدادات المعركة</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>تم</translation>
+    </message>
+    <message>
+        <source>Reset rules</source>
+        <translation>إعادة ضبط القواعد</translation>
+    </message>
+    <message>
+        <source>Victory</source>
+        <translation>النصر</translation>
+    </message>
+    <message>
+        <source>Click to cycle battle modes</source>
+        <translation>انقر للتنقّل بين أنماط المعركة</translation>
+    </message>
+    <message>
+        <source>Add a rival to change the battle mode</source>
+        <translation>أضف خصمًا لتغيير نمط المعركة</translation>
+    </message>
+    <message>
+        <source>Starting army</source>
+        <translation>الجيش عند البداية</translation>
+    </message>
+    <message>
+        <source>1 squad</source>
+        <translation>فرقة واحدة</translation>
+    </message>
+    <message>
+        <source>%1 squads</source>
+        <translation>%1 فرق</translation>
+    </message>
+    <message>
+        <source>Combat squads at each camp before difficulty adjustments</source>
+        <translation>عدد الفرق المقاتلة في كل معسكر قبل تطبيق تعديلات الصعوبة</translation>
+    </message>
+    <message>
+        <source>Camp income</source>
+        <translation>دخل المعسكرات</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>مفعّل</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>معطّل</translation>
+    </message>
+    <message>
+        <source>Each checkpoint pays its owner 25 gold every 30 seconds</source>
+        <translation>تمنح كل نقطة سيطرة مالكها 25 ذهبًا كل 30 ثانية</translation>
+    </message>
+    <message>
+        <source>Requires a rival and a vacant camp</source>
+        <translation>يتطلّب خصمًا ومعسكرًا شاغرًا</translation>
+    </message>
+    <message>
+        <source>Leave a camp vacant to enable domination and camp income.</source>
+        <translation>اترك معسكرًا شاغرًا لتفعيل نمط السيطرة ودخل المعسكرات.</translation>
+    </message>
+    <message>
+        <source>Each camp that starts vacant pays its owner 25 gold every 30 seconds.</source>
+        <translation>يمنح كل معسكر شاغر عند البداية مالكه 25 ذهبًا كل 30 ثانية.</translation>
+    </message>
+    <message>
+        <source>Enable camp income to earn gold from captured checkpoints.</source>
+        <translation>فعّل دخل المعسكرات لكسب الذهب من نقاط السيطرة التي تستولي عليها.</translation>
+    </message>
+    <message>
+        <source>Starting supplies</source>
+        <translation>المؤن عند البداية</translation>
+    </message>
+    <message>
+        <source>Food</source>
+        <translation>طعام</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <translation>خشب</translation>
+    </message>
+    <message>
+        <source>Stone</source>
+        <translation>حجر</translation>
+    </message>
+    <message>
+        <source>Iron</source>
+        <translation>حديد</translation>
+    </message>
+    <message>
+        <source>Map</source>
+        <translation>الخريطة</translation>
+    </message>
+    <message>
+        <source>Click to cycle the starting amount for each player</source>
+        <translation>انقر للتنقّل بين الكميات المتاحة لكل لاعب في البداية</translation>
+    </message>
+    <message>
+        <source>Change gold on the Treasury chip. Difficulty modifies each opponent’s starting army and supplies.</source>
+        <translation>غيّر مقدار الذهب من زر «الخزينة». يغيّر مستوى الصعوبة حجم جيش كل خصم ومؤنه في بداية المعركة.</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>الإعدادات</translation>
+    </message>
+    <message>
+        <source>Rules · %1</source>
+        <translation>القواعد · %1</translation>
+    </message>
+    <message>
+        <source>Set the battle mode, starting troops and supplies for Play</source>
+        <translation>اضبط نمط المعركة والقوات والمؤن التي تبدأ بها عند الضغط على «ابدأ»</translation>
+    </message>
+    <message>
+        <source>Cautious • Fortifies early</source>
+        <translation>حذر • يتحصّن مبكرًا</translation>
+    </message>
+    <message>
+        <source>Aggressive • Hunts armies</source>
+        <translation>هجومي • يطارد الجيوش</translation>
+    </message>
+    <message>
+        <source>Bold • Rushes barracks</source>
+        <translation>جريء • يباغت الثكنات</translation>
+    </message>
+    <message>
+        <source>Patient • Builds wealth</source>
+        <translation>صبور • يراكم الثروة</translation>
+    </message>
+    <message>
+        <source>Mobile • Raids workers</source>
+        <translation>سريع الحركة • يغير على العمّال</translation>
+    </message>
+    <message>
+        <source>Aggressive • Mass attacks</source>
+        <translation>هجومي • يشنّ هجمات حاشدة</translation>
     </message>
 </context>
 <context>
@@ -11617,6 +12022,14 @@ Unseen: never scouted.</source>
         <source>A cohort of principes has seen enough battles to stand with the veterans.</source>
         <translation>شهدت فرقة من البرينسيبس ما يكفي من المعارك لتقف مع المخضرمين.</translation>
     </message>
+    <message>
+        <source>Your side controls every checkpoint. Hold the camps!</source>
+        <translation>نسيطر على جميع النقاط. تمسّك بالمعسكرات!</translation>
+    </message>
+    <message>
+        <source>The enemy controls every checkpoint. Retake a camp!</source>
+        <translation>يسيطر العدو على جميع النقاط. استعد أحد المعسكرات!</translation>
+    </message>
 </context>
 <context>
     <name>Nations</name>
@@ -11820,16 +12233,8 @@ Right-click to cancel.</source>
         <translation>الاحتياطي %1 / %2</translation>
     </message>
     <message>
-        <source>Next levy</source>
-        <translation>التجنيد التالي</translation>
-    </message>
-    <message>
         <source>in %1 s</source>
         <translation>بعد %1 ث</translation>
-    </message>
-    <message>
-        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
-        <translation>نفد الاحتياطي: %1 رجلاً متاحين، وأرخص مجنّد يحتاج %2. المدنيون الذين يُربَّون في منزل يجلبون مزيداً من الرجال.</translation>
     </message>
     <message>
         <source>Harvest</source>
@@ -12082,12 +12487,6 @@ Shift-click queues five, Ctrl-click keeps recruiting</source>
     <message>
         <source>Home</source>
         <translation>منزل</translation>
-    </message>
-    <message>
-        <source>Residential building
-Adds +50 reserve to the nearest barracks</source>
-        <translation>مبنى سكني
-يضيف 50+ إلى احتياطي أقرب ثكنة</translation>
     </message>
     <message>
         <source>Build Home
@@ -12436,6 +12835,74 @@ Build time: %3s</source>
 %1
 التكلفة: %2
 مدة البناء: %3 ث</translation>
+    </message>
+    <message>
+        <source>All Homes have raised their last civilian. Build a Home or research Housing.</source>
+        <translation>أنهت جميع المنازل تنشئة آخر مدني لديها. ابنِ منزلًا أو ابحث في الإسكان.</translation>
+    </message>
+    <message>
+        <source>Select civilians and use Deliver on this temple to replenish its reserve.</source>
+        <translation>حدّد المدنيين واستخدم أمر «تسليم» على هذا المعبد لتجديد احتياطيه.</translation>
+    </message>
+    <message>
+        <source>A Home raises civilians for food. They walk to a barracks with room, or you can use Deliver to choose one. Each arrival adds %1 reserve.</source>
+        <translation>ينشّئ المنزل مدنيين مقابل الطعام. يسيرون إلى ثكنة فيها متّسع، أو يمكنك اختيار ثكنة بأمر «تسليم». يضيف كل مدني يصل %1 إلى الاحتياطي.</translation>
+    </message>
+    <message>
+        <source>Active Homes across your army · ~%1 reserve/min while raising civilians</source>
+        <translation>المنازل النشطة في جيشك · نحو %1 للاحتياطي في الدقيقة أثناء تنشئة المدنيين</translation>
+    </message>
+    <message>
+        <source>Local levy · %1/min · +%2 in %3 s</source>
+        <translation>التجنيد المحلي · %1 في الدقيقة · +%2 بعد %3 ث</translation>
+    </message>
+    <message>
+        <source>%1 en route · Next +%2 in ~%3 s by direct route</source>
+        <translation>%1 في الطريق · الدفعة التالية +%2 بعد نحو %3 ث عبر الطريق المباشر</translation>
+    </message>
+    <message>
+        <source>East</source>
+        <translation>الشرق</translation>
+    </message>
+    <message>
+        <source>West</source>
+        <translation>الغرب</translation>
+    </message>
+    <message>
+        <source>South</source>
+        <translation>الجنوب</translation>
+    </message>
+    <message>
+        <source>North</source>
+        <translation>الشمال</translation>
+    </message>
+    <message>
+        <source>Send reserve · %1</source>
+        <translation>إرسال احتياطي · %1</translation>
+    </message>
+    <message>
+        <source>No room after incoming deliveries</source>
+        <translation>لن يبقى متّسع بعد وصول الدفعات القادمة</translation>
+    </message>
+    <message>
+        <source>Requires %1 reserve</source>
+        <translation>يتطلّب %1 من الاحتياطي</translation>
+    </message>
+    <message>
+        <source>Send %1 reserve by wagon to the barracks %2 units away to the %3 (%4 held). Guard it on the road. A destroyed wagon loses its cargo.</source>
+        <translation>أرسل %1 من الاحتياطي بعربة إلى الثكنة على بُعد %2 وحدة باتجاه %3 (فيها %4). احمِ العربة في الطريق، فإن دُمّرت ضاعت حمولتها.</translation>
+    </message>
+    <message>
+        <source>No households left. Build another Home or research Housing.</source>
+        <translation>لم تعد هناك أُسر. ابنِ منزلًا آخر أو ابحث في الإسكان.</translation>
+    </message>
+    <message>
+        <source>Replenishment</source>
+        <translation>تعويض النقص</translation>
+    </message>
+    <message>
+        <source>Raises civilians for delivery to your barracks</source>
+        <translation>ينشّئ مدنيين لإرسالهم إلى ثكناتك</translation>
     </message>
 </context>
 <context>
@@ -13455,6 +13922,22 @@ Build time: %3s</source>
         <source>Face direction</source>
         <translation>مواجهة الاتجاه</translation>
     </message>
+    <message>
+        <source>Outside the battlefield. Choose ground inside the map.</source>
+        <translation>خارج ساحة المعركة. اختر موضعًا داخل الخريطة.</translation>
+    </message>
+    <message>
+        <source>Deep water. Cross at a ford or bridge.</source>
+        <translation>مياه عميقة. اعبر من مخاضة أو جسر.</translation>
+    </message>
+    <message>
+        <source>Blocked ground. Choose a clear spot nearby.</source>
+        <translation>الأرض مسدودة. اختر موضعًا خاليًا قريبًا.</translation>
+    </message>
+    <message>
+        <source>No room for this group here. Try open ground or fewer troops.</source>
+        <translation>لا متّسع لهذه المجموعة هنا. اختر أرضًا مفتوحة أو قلّل عدد القوات.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -13484,6 +13967,13 @@ Build time: %3s</source>
     <message>
         <source>Player %1</source>
         <translation>اللاعب %1</translation>
+    </message>
+</context>
+<context>
+    <name>Production</name>
+    <message>
+        <source>A Home has raised its last civilian. Build another Home or research Housing.</source>
+        <translation>أنهى أحد المنازل تنشئة آخر مدني لديه. ابنِ منزلًا آخر أو ابحث في الإسكان.</translation>
     </message>
 </context>
 <context>
@@ -14236,6 +14726,10 @@ Build time: %3s</source>
     <message>
         <source>Choose a building first</source>
         <translation>اختر مبنى أولًا</translation>
+    </message>
+    <message>
+        <source>Select all troops except the commander</source>
+        <translation>تحديد جميع القوات باستثناء القائد</translation>
     </message>
 </context>
 <context>
@@ -15188,6 +15682,18 @@ Build time: %3s</source>
         <source>Staggered</source>
         <translation>مترنّح</translation>
     </message>
+    <message>
+        <source>BLOCK</source>
+        <translation>صدّ</translation>
+    </message>
+    <message>
+        <source>PARRY</source>
+        <translation>ردّ الضربة</translation>
+    </message>
+    <message>
+        <source>CRITICAL</source>
+        <translation>ضربة حرجة</translation>
+    </message>
 </context>
 <context>
     <name>RpgOpponent</name>
@@ -15497,6 +16003,14 @@ Build time: %3s</source>
     <message>
         <source>Quicksave</source>
         <translation>حفظ سريع</translation>
+    </message>
+    <message>
+        <source>Autosaving…</source>
+        <translation>جارٍ الحفظ التلقائي…</translation>
+    </message>
+    <message>
+        <source>Autosaved</source>
+        <translation>تم الحفظ التلقائي</translation>
     </message>
 </context>
 <context>
@@ -16349,6 +16863,14 @@ Build time: %3s</source>
     <message>
         <source>Contributors, software and audio</source>
         <translation>المساهمون والبرمجيات والصوت</translation>
+    </message>
+    <message>
+        <source>Unit banners</source>
+        <translation>رايات الوحدات</translation>
+    </message>
+    <message>
+        <source>Show troop symbols in army view. At a distance, friendly and enemy troops also have different marker shapes.</source>
+        <translation>أظهر رموز القوات في عرض الجيش. عند إبعاد الكاميرا، تتميّز علامات القوات الصديقة والمعادية بأشكال مختلفة أيضًا.</translation>
     </message>
 </context>
 <context>

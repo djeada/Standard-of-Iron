@@ -267,7 +267,7 @@ TEST(CommanderVoiceBankTest, ExpandsVariantsIntoOwnerScopedRules) {
 }
 
 TEST(CommanderVoiceBankTest, TriggerNamesRoundTrip) {
-  for (int raw = 0; raw <= static_cast<int>(CommanderMessageTrigger::UndeadCleared);
+  for (int raw = 0; raw <= static_cast<int>(CommanderMessageTrigger::TacticalSetback);
        ++raw) {
     const auto trigger = static_cast<CommanderMessageTrigger>(raw);
     CommanderMessageTrigger parsed{};
@@ -313,6 +313,23 @@ TEST(CommanderVoiceAssetTest, EveryVoiceBankCoversTheRequiredBeats) {
           << bank.commander_id.toStdString()
           << " as ally has no line for: " << beat.what;
     }
+  }
+}
+
+TEST(CommanderVoiceAssetTest, EveryRivalReactsToTacticalSetbacks) {
+  const auto library = load_shipped_library();
+  for (const auto& bank : library.banks()) {
+    std::set<QString> reactions;
+    for (const auto& line : bank.lines) {
+      if (line.trigger == CommanderMessageTrigger::TacticalSetback &&
+          line.relationship == CommanderRelationship::Enemy &&
+          line.condition.subject_type.has_value()) {
+        reactions.insert(*line.condition.subject_type);
+      }
+    }
+    EXPECT_TRUE(reactions.contains(QStringLiteral("flank")));
+    EXPECT_TRUE(reactions.contains(QStringLiteral("encirclement")));
+    EXPECT_TRUE(reactions.contains(QStringLiteral("rout")));
   }
 }
 

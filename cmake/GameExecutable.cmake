@@ -147,6 +147,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/RpgSkillsAndMarket.qml
             ui/qml/WeaponIcon.qml
             ui/qml/FloatingNumbers.qml
+            ui/qml/BattlefieldMarks.qml
             ui/qml/CommanderCombatMarks.qml
             ui/qml/WorldProjector.qml
             ui/qml/FormationPanel.qml

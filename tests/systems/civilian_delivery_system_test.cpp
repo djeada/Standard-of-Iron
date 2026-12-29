@@ -21,6 +21,41 @@
 
 namespace {
 
+TEST(CivilianDeliverySystemTest, OnlyLivingWagonsPayTheirActualCargoOnArrival) {
+  using namespace Engine::Core;
+  World world;
+  Game::Systems::CivilianDeliverySystem system;
+  auto* camp = world.create_entity();
+  const auto destination = camp->get_id();
+  auto* building = camp->add_component<UnitComponent>();
+  building->owner_id = 1;
+  building->spawn_type = Game::Units::SpawnType::Barracks;
+  camp->add_component<TransformComponent>();
+  camp->add_component<ProductionComponent>()->max_units = 100;
+  const auto send = [&](float x, int health, int owner) {
+    auto* wagon = world.create_entity();
+    auto* unit = wagon->add_component<UnitComponent>();
+    unit->spawn_type = Game::Units::SpawnType::SupplyWagon;
+    unit->owner_id = owner;
+    unit->health = health;
+    wagon->add_component<TransformComponent>(x, 0.0F, 0.0F);
+    auto* order = wagon->add_component<CivilianDeliveryComponent>();
+    order->target_barracks_id = destination;
+    order->reserve_cargo = 7;
+    return wagon->get_id();
+  };
+  send(0.0F, 0, 1);
+  send(0.0F, 100, 2);
+  const auto paid = send(30.0F, 100, 1);
+  system.update(&world, 0.1F);
+  EXPECT_EQ(world.try_get<ProductionComponent>(destination)->manpower_available, 0);
+  world.try_get<TransformComponent>(paid)->position.x = 0.0F;
+  system.update(&world, 0.1F);
+  system.update(&world, 0.1F);
+  EXPECT_EQ(world.try_get<ProductionComponent>(destination)->manpower_available, 7);
+  EXPECT_EQ(world.get_entity(paid), nullptr);
+}
+
 TEST(CivilianDeliverySystemTest, HomeRecruitsCivilianUsingHomeManpowerPool) {
   Engine::Core::World world;
 

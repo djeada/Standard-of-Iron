@@ -196,15 +196,50 @@ FocusScope {
         return key;
     }
 
+    // Combine losses from both armies. Keep the two owners of the latest
+    // change at each position, including repeated recaptures.
+    function battlefield(armies) {
+        const cells = {};
+        const claims = {};
+        for (const army of armies) {
+            for (const mark of (army.fieldMarks || [])) {
+                const key = mark.u + "," + mark.v;
+                if (mark.losses) {
+                    const old = cells[key];
+                    cells[key] = {
+                        "u": mark.u,
+                        "v": mark.v,
+                        "losses": mark.losses + (old ? old.losses : 0)
+                    };
+                } else {
+                    const old = claims[key];
+                    const last = old && old.at > mark.at ? old : mark;
+                    const from = armies.find(a => a.ownerId === last.from);
+                    claims[key] = Object.assign({}, last, {
+                            "before": from ? from.accent : Design.Theme.ink,
+                            "count": (old ? old.count : 0) + 1
+                        });
+                }
+            }
+        }
+        const clashes = Object.values(cells).sort((a, b) => b.losses - a.losses).slice(0, 8);
+        return clashes.concat(Object.values(claims));
+    }
+
     function commander_summary(army) {
         if (!army)
             return "";
         var parts = [];
         var felled = Number(army.commanderMenFelled) || 0;
-        var damage = Number(army.commanderDamage) || 0;
-        var walls = Number(army.commanderStructureDamage) || 0;
+        var commanderKills = Number((army.killsByClass || {}).commanders) || 0;
+        if (commanderKills > 0) {
+            var share = Math.round(100 * commanderKills / Math.max(1, Number(army.kills) || 0));
+            parts.push(qsTr("%1 kills · %2% of army kills").arg(commanderKills).arg(share));
+        }
+        var damage = Number(army.allCommanderDamage) || Number(army.commanderDamage) || 0;
+        var walls = Number(army.allCommanderStructureDamage) || Number(army.commanderStructureDamage) || 0;
         if (felled > 0)
-            parts.push(qsTr("%1 enemy men cut down by his own hand").arg(Design.Numerals.grouped(felled)));
+            parts.push(qsTr("%1 enemy men cut down in direct control").arg(Design.Numerals.grouped(felled)));
         if (damage > 0)
             parts.push(qsTr("%1 damage dealt to troops").arg(Design.Numerals.grouped(damage)));
         if (walls > 0)
@@ -914,10 +949,97 @@ FocusScope {
                     }
                 }
 
+                Column {
+                    id: field
+                    objectName: "battleReportField"
+                    readonly property var marks: root.battlefield(root.armies)
+                    readonly property real aspect: root.armies.length ? root.armies[0].fieldAspect || 1 : 1
+                    width: parent.width
+                    spacing: Design.Metrics.space8
+                    visible: marks.length > 0
+
+                    Text {
+                        text: qsTr("GROUND TAKEN AND MAJOR CLASHES")
+                        font.family: Design.Typography.family
+                        font.pixelSize: Design.Typography.caption
+                        font.weight: Design.Typography.bold
+                        color: Design.Theme.rubric
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                    }
+                    Rectangle {
+                        width: Math.min(parent.width, Design.A11y.scaled(260) * field.aspect)
+                        height: width / field.aspect
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        color: Qt.rgba(0.35, 0.27, 0.13, 0.09)
+                        border.color: Design.Theme.ink
+                        Image {
+                            anchors.fill: parent
+                            anchors.margins: 1
+                            source: root.localArmy ? root.localArmy.fieldImage || "" : ""
+                            cache: false
+                        }
+                        Repeater {
+                            model: 3
+                            delegate: Item {
+                                required property int index
+                                anchors.fill: parent
+                                Rectangle {
+                                    width: 1
+                                    height: parent.height
+                                    x: parent.width * (parent.index + 1) / 4
+                                    color: Design.Theme.ink
+                                    opacity: 0.18
+                                }
+                                Rectangle {
+                                    height: 1
+                                    width: parent.width
+                                    y: parent.height * (parent.index + 1) / 4
+                                    color: Design.Theme.ink
+                                    opacity: 0.18
+                                }
+                            }
+                        }
+                        Repeater {
+                            model: field.marks
+                            delegate: Rectangle {
+                                required property var modelData
+                                readonly property bool clash: !!modelData.losses
+                                width: Design.A11y.scaled(clash ? Math.min(50, 20 + 2 * Math.sqrt(modelData.losses)) : 18)
+                                height: width
+                                x: Math.max(0, Math.min(parent.width - width, modelData.u * parent.width - width / 2))
+                                y: Math.max(0, Math.min(parent.height - height, modelData.v * parent.height - height / 2))
+                                radius: clash ? width / 2 : 0
+                                rotation: modelData.vein ? 45 : 0
+                                color: clash ? Qt.rgba(0.60, 0.12, 0.04, 0.28) : modelData.ink || Design.Theme.rubric
+                                border.width: clash ? 1 : 4
+                                border.color: clash ? Design.Theme.rubric : modelData.before
+                                Text {
+                                    anchors.centerIn: parent
+                                    rotation: -parent.rotation
+                                    text: parent.clash ? parent.modelData.losses : parent.modelData.count > 1 ? parent.modelData.count : ""
+                                    color: Design.Theme.ink
+                                    font.family: Design.Typography.family
+                                    font.pixelSize: Design.Typography.caption
+                                    font.bold: true
+                                }
+                            }
+                        }
+                    }
+                    Text {
+                        width: parent.width
+                        wrapMode: Text.WordWrap
+                        font.family: Design.Typography.family
+                        font.pixelSize: Design.Typography.caption
+                        color: Design.Theme.ink
+                        text: qsTr("Circles show combined losses. Squares mark barracks and diamonds mark veins. The rim shows the previous owner and the center shows the last captor. A number inside a position counts changes of control.")
+                    }
+                }
+
                 Rectangle {
                     objectName: "battleReportCommander"
                     width: parent.width
-                    visible: root.localArmy !== null && ((Number(root.localArmy.commanderDamage) || 0) > 0 || (Number(root.localArmy.commanderStructureDamage) || 0) > 0)
+                    visible: root.commander_summary(root.localArmy) !== ""
                     height: commanderColumn.implicitHeight + Design.Metrics.space12 * 2
                     color: "transparent"
 
@@ -935,7 +1057,7 @@ FocusScope {
                         spacing: Design.Metrics.space4
 
                         Text {
-                            text: qsTr("YOUR COMMANDER, IN PERSON")
+                            text: qsTr("YOUR COMMANDER")
                             color: Design.Theme.rubric
                             font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption

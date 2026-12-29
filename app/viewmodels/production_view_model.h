@@ -57,6 +57,7 @@ public:
 
   Q_INVOKABLE void set_rally_at_screen(qreal sx, qreal sy);
 
+  Q_INVOKABLE void send_reserve(qulonglong source, qulonglong destination);
   Q_INVOKABLE void set_home_reporting(bool active);
   Q_INVOKABLE [[nodiscard]] QVariantMap selected_research_state() const;
   Q_INVOKABLE void start_research(const QString& topic);

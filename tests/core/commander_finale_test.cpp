@@ -28,6 +28,25 @@ TEST(CommanderFinale, NothingRunsUntilItIsBegun) {
   EXPECT_FALSE(finale.take_hand_back());
 }
 
+TEST(CommanderFinale, ADeathHoldsTheImpactThenReturnsToFullSpeed) {
+  CommanderFinale finale;
+  EXPECT_FLOAT_EQ(finale.time_scale(), 1.0F);
+  finale.begin(CommanderFinale::Kind::Fallen, k_ground, 1.0F, k_eye, k_target);
+  float last = finale.time_scale();
+  EXPECT_LT(last, CommanderFinale::k_time_scale);
+  for (int step = 0; step < 61; ++step) {
+    finale.advance(CommanderFinale::k_duration_seconds / 60.0F);
+    EXPECT_GE(finale.time_scale(), last);
+    EXPECT_LE(finale.time_scale(), 1.0F);
+    last = finale.time_scale();
+  }
+  EXPECT_FLOAT_EQ(last, 1.0F);
+  finale.begin(CommanderFinale::Kind::Victory, k_ground, 1.0F, k_eye, k_target);
+  EXPECT_FLOAT_EQ(finale.time_scale(), CommanderFinale::k_time_scale);
+  finale.end();
+  EXPECT_FLOAT_EQ(finale.time_scale(), 1.0F);
+}
+
 TEST(CommanderFinale, TheTakeOverStartsFromThePlayersOwnView) {
   CommanderFinale finale;
   finale.begin(CommanderFinale::Kind::Fallen, k_ground, 1.0F, k_eye, k_target);

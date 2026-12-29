@@ -178,7 +178,12 @@ public:
   [[nodiscard]] auto
   require_rigged_asset(const Key& key) const -> const RiggedMeshEntry*;
 
+  [[nodiscard]] auto invalidation_epoch() const noexcept -> std::uint64_t {
+    return m_invalidation_epoch;
+  }
+
   void clear() {
+    ++m_invalidation_epoch;
     release_skin_atlases();
     m_entries.clear();
     m_skin_atlases.clear();
@@ -285,6 +290,7 @@ private:
     }
   };
 
+  std::uint64_t m_invalidation_epoch = 0;
   void release_skin_atlases();
   void release_retired_palette_blocks();
   void recount_residency();

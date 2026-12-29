@@ -5,10 +5,15 @@
 #include <vector>
 
 #include "core/component_economy.h"
+#include "core/event_manager.h"
+#include "core/gold_vein_query.h"
 #include "core/world.h"
 #include "nation_recruitment.h"
 #include "recruitment_gate.h"
 #include "systems/building_collision_registry.h"
+#include "systems/movement/body_profile.h"
+#include "systems/movement/command_service.h"
+#include "systems/navigation/walkability.h"
 #include "systems/player_feedback.h"
 #include "units/spawn_type.h"
 #include "units/troop_config.h"
@@ -55,9 +60,77 @@ auto is_at_barracks_delivery_edge(
   return std::max(edge_dx, edge_dz) <= barracks_delivery_clearance();
 }
 
+auto friendly_camp(Engine::Core::World& world,
+                   Engine::Core::EntityID id,
+                   int owner) -> bool {
+  const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
+  return unit && unit->health > 0 && unit->owner_id == owner &&
+         unit->spawn_type == Game::Units::SpawnType::Barracks &&
+         world.has<Engine::Core::ProductionComponent>(id) &&
+         world.has<Engine::Core::TransformComponent>(id) &&
+         !is_gold_vein_anchor(world, id);
+}
+
+void route_wagon(Engine::Core::World& world,
+                 Engine::Core::EntityID wagon,
+                 Engine::Core::EntityID target) {
+  const auto* transform = world.try_get<Engine::Core::TransformComponent>(target);
+  CommandService::MoveOptions options;
+  options.kind = MoveOrderKind::ScriptedMove;
+  CommandService::move_unit(world, wagon, barracks_gate(*transform).position, options);
+}
+
 } // namespace
 
-void CivilianDeliverySystem::update(Engine::Core::World* world, float) {
+void CivilianDeliverySystem::dispatch_caravan(Engine::Core::World& world,
+                                              int owner_id,
+                                              Engine::Core::EntityID source,
+                                              Engine::Core::EntityID target) {
+  using namespace Engine::Core;
+  if (source == target || !friendly_camp(world, source, owner_id) ||
+      !friendly_camp(world, target, owner_id)) {
+    return;
+  }
+  auto* depot = world.try_get<ProductionComponent>(source);
+  const auto* destination = world.try_get<ProductionComponent>(target);
+  int room = destination->manpower_limit() - destination->manpower_available;
+  for (auto [id, delivery] : world.view<CivilianDeliveryComponent>()) {
+    const auto* carrier = world.try_get<UnitComponent>(id);
+    if (carrier && carrier->owner_id == owner_id &&
+        delivery.target_barracks_id == target) {
+      room -= delivery.reserve_cargo > 0 ? delivery.reserve_cargo
+                                         : civilian_reserve_grant(world, owner_id);
+    }
+  }
+  constexpr int cargo = k_civilian_delivery_reserve_grant;
+  if (room < cargo || depot->manpower_available < cargo) {
+    return;
+  }
+  const auto gate = barracks_gate(*world.try_get<TransformComponent>(source));
+  const auto start = Walkability::nearest_standable(gate.position, BodyProfile{}, 6.0F);
+  if (!start) {
+    return;
+  }
+  const auto nation = world.try_get<UnitComponent>(source)->nation_id;
+  spend_manpower(owner_id, source, *depot, cargo);
+  const auto id = world.create_entity()->get_id();
+  world.emplace<TransformComponent>(id, start->x(), start->y(), start->z());
+  world.emplace<RenderableComponent>(id)->renderer_id = "supply_wagon";
+  auto* wagon = world.emplace<UnitComponent>(id, 100, 100, 2.5F, 10.0F);
+  wagon->owner_id = owner_id;
+  wagon->nation_id = nation;
+  wagon->spawn_type = Game::Units::SpawnType::SupplyWagon;
+  world.emplace<MovementComponent>(id);
+  auto* delivery = world.emplace<CivilianDeliveryComponent>(id);
+  delivery->target_barracks_id = target;
+  delivery->return_barracks_id = source;
+  delivery->reserve_cargo = cargo;
+  EventManager::instance().publish(
+      UnitSpawnedEvent(id, owner_id, Game::Units::SpawnType::SupplyWagon, false));
+  route_wagon(world, id, target);
+}
+
+void CivilianDeliverySystem::update(Engine::Core::World* world, float delta_time) {
   if (world == nullptr) {
     return;
   }
@@ -72,6 +145,48 @@ void CivilianDeliverySystem::update(Engine::Core::World* world, float) {
         world->try_get<Engine::Core::UnitComponent>(civilian_id);
     const auto* civilian_transform =
         world->try_get<Engine::Core::TransformComponent>(civilian_id);
+
+    if (civilian_unit &&
+        civilian_unit->spawn_type == Game::Units::SpawnType::SupplyWagon &&
+        delivery->reserve_cargo > 0) {
+      if (civilian_unit->health <= 0 || !civilian_transform) {
+        continue;
+      }
+      const int owner = civilian_unit->owner_id;
+      const auto target = delivery->target_barracks_id;
+      if (friendly_camp(*world, target, owner)) {
+        auto* prod = world->try_get<Engine::Core::ProductionComponent>(target);
+        const auto* camp = world->try_get<Engine::Core::TransformComponent>(target);
+        const auto* move = world->try_get<Engine::Core::MovementComponent>(civilian_id);
+        if (is_at_barracks_gate(*civilian_transform, *camp) ||
+            is_at_barracks_delivery_edge(*civilian_transform, *camp)) {
+          delivery->reserve_cargo -= grant_manpower(
+              owner, target, *prod, delivery->reserve_cargo, prod->manpower_limit());
+          if (delivery->reserve_cargo <= 0) {
+            to_remove.push_back(civilian_id);
+            continue;
+          }
+        } else {
+          delivery->stalled_seconds = move && move->get_has_target()
+                                          ? 0.0F
+                                          : delivery->stalled_seconds + delta_time;
+          if (delivery->stalled_seconds < 5.0F) {
+            continue;
+          }
+        }
+      }
+      // Captured, full or unreachable. Only a physical return can refund cargo.
+      const auto home = delivery->return_barracks_id;
+      if (home != 0 && friendly_camp(*world, home, owner)) {
+        delivery->target_barracks_id = home;
+        delivery->return_barracks_id = 0;
+        delivery->stalled_seconds = 0.0F;
+        route_wagon(*world, civilian_id, home);
+      } else {
+        to_remove.push_back(civilian_id);
+      }
+      continue;
+    }
 
     if ((civilian_unit == nullptr) || (civilian_transform == nullptr) ||
         (civilian_unit->spawn_type != Game::Units::SpawnType::Civilian) ||

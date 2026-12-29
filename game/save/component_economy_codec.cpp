@@ -175,6 +175,12 @@ void economy_fields(Archive archive) {
   component<CivilianDeliveryComponent>(
       archive, "civilian_delivery", [](auto field, auto& delivery) {
         field.legacy_id("target_barracks_id", delivery.target_barracks_id);
+        // Only a wagon has cargo. Ordinary deliveries keep their original save shape.
+        if (field.reading || delivery.reserve_cargo > 0) {
+          field.legacy_id("return_barracks_id", delivery.return_barracks_id);
+          field("reserve_cargo", delivery.reserve_cargo, 0);
+          field("stalled_seconds", delivery.stalled_seconds, 0.0F);
+        }
       });
 
   component<ResourceCarryComponent>(

@@ -15,16 +15,20 @@
 
 #include "app/core/client_context.h"
 #include "app/core/user_settings.h"
+#include "game/core/world.h"
 #include "game/game_config.h"
 #include "game/map/map_catalog.h"
 #include "game/map/mission_catalog.h"
 #include "game/map/player_maps.h"
+#include "game/map/skirmish_options.h"
 #include "game/mission/campaign_manager.h"
 #include "game/mission/difficulty_profile.h"
 #include "game/mission/mission_commander_setup.h"
 #include "game/mission/mission_definition_view.h"
 #include "game/render_bridge/minimap/map_preview_generator.h"
 #include "game/session/session_context.h"
+#include "game/session/simulation_clock.h"
+#include "game/systems/economy/nation_economy_system.h"
 #include "game/systems/nation_id.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/persistence/save_campaign_catalog.h"
@@ -36,6 +40,35 @@
 
 namespace App::ViewModels {
 namespace {
+
+// Exchange only the camps. In team games use the first opposing seat in
+// deployment order, leaving every other player and the alliances intact.
+auto opposite_bases(const std::optional<App::Core::MatchLaunch>& launch)
+    -> std::optional<std::pair<int, int>> {
+  if (!launch || launch->kind != "skirmish" || launch->economy_only) {
+    return std::nullopt;
+  }
+  const auto& seats = launch->player_configs;
+  for (int i = 0; i < seats.size(); ++i) {
+    const auto local = seats[i].toMap();
+    if (!local.value("isHuman").toBool() ||
+        local.value("baseKey").toString().isEmpty()) {
+      continue;
+    }
+    const int team = local.value("team_id").toInt();
+    for (int j = 0; j < seats.size(); ++j) {
+      const auto other = seats[j].toMap();
+      if (other.value("isHuman").toBool() ||
+          other.value("baseKey").toString().isEmpty() ||
+          other.value("baseKey") == local.value("baseKey") ||
+          (team > 0 && team == other.value("team_id").toInt())) {
+        continue;
+      }
+      return std::pair{i, j};
+    }
+  }
+  return std::nullopt;
+}
 
 auto commander_entry(const Game::Units::CommanderDefinition& definition,
                      bool is_default) -> QVariantMap {
@@ -269,6 +302,14 @@ auto MatchSetupViewModel::campaign_completed() const -> bool {
   return false;
 }
 
+auto MatchSetupViewModel::elapsed_match_seconds() const -> double {
+  const auto frame_lock = m_host.try_lock_frame();
+  if (!frame_lock.owns_lock()) {
+    return -1.0;
+  }
+  return m_context.session ? m_context.session->clock().now_seconds() : 0.0;
+}
+
 auto MatchSetupViewModel::is_mission_match() const -> bool {
   return m_context.campaign != nullptr &&
          m_context.campaign->current_mission_context().has_mission();
@@ -381,11 +422,23 @@ void MatchSetupViewModel::start_skirmish(const QString& map_path,
                                          const QVariantMap& options) {
   const QString battlefield = Utils::Resources::portable_resource_path(map_path);
   const auto& config = Game::GameConfig::instance();
+  QVariantList seats = player_configs;
+  const auto rules = options.value("skirmishRules").toMap();
+  if (!rules.isEmpty()) {
+    for (auto& entry : seats) {
+      auto seat = entry.toMap();
+      if (seat.value("isHuman").toBool()) {
+        seat["skirmishRules"] = rules;
+        entry = seat;
+        break;
+      }
+    }
+  }
   const App::Core::MatchLaunch launch{
       .kind = QStringLiteral("skirmish"),
       .reference = battlefield,
       .map_path = battlefield,
-      .player_configs = player_configs,
+      .player_configs = seats,
       .economy_only = options.value("economy_only").toBool(),
       .starting_gold =
           config.has_chosen_starting_gold() ? config.get_starting_gold() : -1,
@@ -632,9 +685,61 @@ void MatchSetupViewModel::set_current_launch(
       m_current_launch->record_replay_view = false;
     }
   }
+  emit skirmish_rules_changed();
   if (can_restart() != could_restart) {
     emit can_restart_changed();
   }
+}
+
+auto MatchSetupViewModel::skirmish_mode() const -> QString {
+  return m_current_launch && m_current_launch->kind == "skirmish" &&
+                 !m_current_launch->economy_only
+             ? Game::Map::SkirmishOptions::read(m_current_launch->player_configs).mode
+             : QStringLiteral("elimination");
+}
+
+auto MatchSetupViewModel::checkpoint_income() const -> bool {
+  return m_current_launch && m_current_launch->kind == "skirmish" &&
+         !m_current_launch->economy_only &&
+         Game::Map::SkirmishOptions::read(m_current_launch->player_configs)
+             .checkpoint_income;
+}
+
+auto MatchSetupViewModel::checkpoint_status() const -> QVariantMap {
+  using Game::Systems::NationEconomySystem;
+  const auto frame_lock = m_host.try_lock_frame();
+  if (!frame_lock.owns_lock()) {
+    return {{QStringLiteral("busy"), true}};
+  }
+  NationEconomySystem::CheckpointStatus status;
+  if (m_context.world != nullptr) {
+    if (const auto* economy = m_context.world->get_system<NationEconomySystem>()) {
+      status = economy->checkpoint_status(*m_context.world, m_context.local_owner_id);
+    }
+  }
+  return {{"held", status.held},
+          {"total", status.total},
+          {"enemyControlsAll", status.enemy_controls_all},
+          {"secondsHeld", status.seconds_held}};
+}
+
+auto MatchSetupViewModel::can_swap_bases() const -> bool {
+  return opposite_bases(m_current_launch).has_value();
+}
+
+auto MatchSetupViewModel::prepare_swapped_rematch() -> bool {
+  const auto pair = opposite_bases(m_current_launch);
+  if (!pair) {
+    return false;
+  }
+  auto next = *m_current_launch;
+  auto local = next.player_configs.at(pair->first).toMap();
+  auto rival = next.player_configs.at(pair->second).toMap();
+  std::swap(local["baseKey"], rival["baseKey"]);
+  next.player_configs[pair->first] = local;
+  next.player_configs[pair->second] = rival;
+  set_current_launch(std::move(next));
+  return true;
 }
 
 auto MatchSetupViewModel::restart_current_match() -> bool {

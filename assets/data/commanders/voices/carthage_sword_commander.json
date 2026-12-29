@@ -617,6 +617,57 @@
         "{amount} {resource}. Thank you. I will spend it where it hurts them most.",
         "Your {resource} arrived. Well timed. I shall make sure they feel it."
       ]
+    },
+    {
+      "id": "hannibal.enemy.flank",
+      "relationship": "enemy",
+      "pose": "dismissive",
+      "priority": 40,
+      "once": false,
+      "trigger": {
+        "type": "tactical_setback",
+        "kind": "flank",
+        "subject": "self",
+        "actor": "player",
+        "cooldown": 65
+      },
+      "variants": [
+        "You found my flank. Turn the second line and give them a front to fight."
+      ]
+    },
+    {
+      "id": "hannibal.enemy.encirclement",
+      "relationship": "enemy",
+      "pose": "dismissive",
+      "priority": 45,
+      "once": false,
+      "trigger": {
+        "type": "tactical_setback",
+        "kind": "encirclement",
+        "subject": "self",
+        "actor": "player",
+        "cooldown": 65
+      },
+      "variants": [
+        "An encirclement. I know that trick. All spears through the thinnest point!"
+      ]
+    },
+    {
+      "id": "hannibal.enemy.rout",
+      "relationship": "enemy",
+      "pose": "dismissive",
+      "priority": 50,
+      "once": false,
+      "trigger": {
+        "type": "tactical_setback",
+        "kind": "rout",
+        "subject": "self",
+        "actor": "player",
+        "cooldown": 65
+      },
+      "variants": [
+        "Let them run. Keep the veterans in place and see who breaks ranks to follow."
+      ]
     }
   ]
 }

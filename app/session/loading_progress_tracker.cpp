@@ -1,5 +1,7 @@
 #include "app/session/loading_progress_tracker.h"
 
+#include <algorithm>
+
 LoadingProgressTracker::LoadingProgressTracker(QObject* parent)
     : QObject(parent)
     , m_current_stage(LoadingStage::NOT_STARTED)
@@ -10,6 +12,7 @@ void LoadingProgressTracker::start_loading() {
   m_current_stage = LoadingStage::INITIALIZING;
   m_current_detail = "";
   m_failed = false;
+  m_muster_fraction = 0.0F;
   emit stage_changed(m_current_stage, m_current_detail);
   emit progress_changed(progress());
 }
@@ -98,42 +101,22 @@ QString LoadingProgressTracker::stage_name(LoadingStage stage) const {
 
 float LoadingProgressTracker::stage_to_progress(LoadingStage stage) const {
 
-  const float total_stages = 14.0F;
-
-  switch (stage) {
-  case LoadingStage::NOT_STARTED:
-    return 0.0F;
-  case LoadingStage::INITIALIZING:
-    return 1.0F / total_stages;
-  case LoadingStage::LOADING_MAP_DATA:
-    return 2.0F / total_stages;
-  case LoadingStage::LOADING_TERRAIN:
-    return 3.0F / total_stages;
-  case LoadingStage::LOADING_BIOME:
-    return 4.0F / total_stages;
-  case LoadingStage::LOADING_WATER_FEATURES:
-    return 5.0F / total_stages;
-  case LoadingStage::LOADING_ROADS:
-    return 6.0F / total_stages;
-  case LoadingStage::LOADING_ENVIRONMENT:
-    return 7.0F / total_stages;
-  case LoadingStage::LOADING_FOG:
-    return 8.0F / total_stages;
-  case LoadingStage::LOADING_ENTITIES:
-    return 9.0F / total_stages;
-  case LoadingStage::LOADING_AUDIO:
-    return 10.0F / total_stages;
-  case LoadingStage::GENERATING_MINIMAP:
-    return 11.0F / total_stages;
-  case LoadingStage::INITIALIZING_SYSTEMS:
-    return 12.0F / total_stages;
-  case LoadingStage::FINALIZING:
-    return 13.0F / total_stages;
-  case LoadingStage::COMPLETED:
-    return 1.0F;
-  case LoadingStage::FAILED:
-    return 0.0F;
-  default:
+  if (stage == LoadingStage::FAILED || stage == LoadingStage::NOT_STARTED) {
     return 0.0F;
   }
+  if (stage == LoadingStage::COMPLETED) {
+    return 1.0F;
+  }
+  if (stage == LoadingStage::FINALIZING) {
+    return 0.90F;
+  }
+  if (stage == LoadingStage::INITIALIZING_SYSTEMS) {
+    return 0.36F + 0.52F * m_muster_fraction;
+  }
+  return 0.03F * static_cast<float>(stage);
+}
+
+void LoadingProgressTracker::report_muster(const QString& detail, float fraction) {
+  m_muster_fraction = std::clamp(fraction, m_muster_fraction, 1.0F);
+  set_stage(LoadingStage::INITIALIZING_SYSTEMS, detail);
 }

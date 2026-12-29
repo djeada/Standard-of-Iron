@@ -174,6 +174,8 @@ TEST_F(CursedGoldVeinSystemTest, ClaimedVeinPaysGoldAndBleedsItsOwnersNearbyTroo
   const int gold_before = economy.get(1, Game::Systems::ResourceType::Gold);
 
   system.update(&world, k_cursed_gold_vein_tick_seconds * 0.5F);
+  EXPECT_FLOAT_EQ(system.vein_markers().front().seconds_to_payout,
+                  k_cursed_gold_vein_tick_seconds * 0.5F);
   EXPECT_EQ(economy.get(1, Game::Systems::ResourceType::Gold), gold_before)
       << "nothing is paid before the first full interval";
   EXPECT_EQ(health_of(near_own), 100);
@@ -265,6 +267,7 @@ TEST_F(CursedGoldVeinSystemTest, RazedVeinGoesInert) {
   system.update(&world, k_cursed_gold_vein_tick_seconds * 3.0F);
   EXPECT_EQ(economy.get(1, Game::Systems::ResourceType::Gold), gold_before);
   EXPECT_TRUE(system.vein_markers().front().destroyed);
+  EXPECT_FLOAT_EQ(system.vein_markers().front().seconds_to_payout, 0.0F);
 }
 
 TEST_F(CursedGoldVeinSystemTest, StateSurvivesASaveLoadWithoutASecondAnchor) {
