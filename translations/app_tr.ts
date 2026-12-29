@@ -15898,6 +15898,22 @@ Bedel: %2
         <source>CRITICAL</source>
         <translation>KRİTİK</translation>
     </message>
+    <message>
+        <source>Take the boat</source>
+        <translation>Kayığa bin</translation>
+    </message>
+    <message>
+        <source>Row hard</source>
+        <translation>Hızlı kürek çek</translation>
+    </message>
+    <message>
+        <source>Go ashore</source>
+        <translation>Karaya çık</translation>
+    </message>
+    <message>
+        <source>NO SHORE IN REACH</source>
+        <translation>YAKINDA KIYI YOK</translation>
+    </message>
 </context>
 <context>
     <name>RpgOpponent</name>

@@ -54,6 +54,8 @@
         "game/util/compass",
         "game/util/planar_math",
         "game/util/turned_box",
+        "game/visuals/town_layout",
+        "game/visuals/vessels",
         "game/core/wall_walk_geometry",
         "game/formation/formation_roles",
         "game/formation/army_formation_types",
@@ -114,7 +116,6 @@
         "game/units/commander_weapon_catalog",
         "game/units/historical_commander_catalog",
         "game/visuals/building_asset_key",
-        "game/visuals/town_layout",
         "game/units/troop_catalog_loader"
       ],
       "may_use": ["domain_types", "components"]

@@ -14,6 +14,7 @@ namespace Render::GL {
 
 struct DockLook {
   std::string_view name_prefix;
+  std::string_view vessel_prefix;
   const Dress::Style& dress;
   QVector3D hull;
   MarketGoodsPalette goods;
@@ -21,6 +22,11 @@ struct DockLook {
 
 [[nodiscard]] auto roman_dock_look() -> const DockLook&;
 [[nodiscard]] auto carthage_dock_look() -> const DockLook&;
+
+namespace Dock {
+// A dock has a bollard so far to either side of its middle.
+inline constexpr float k_bollard = 0.80F;
+} // namespace Dock
 
 auto build_dock_desc(const DockLook& look,
                      BuildingState state,

@@ -54,6 +54,9 @@ TEST(DetailView, MoreIsAllowedTheFurtherAwayAndTheSmallerSomethingIs) {
   EXPECT_FLOAT_EQ(DetailView().allowed_error(far_off, 0.0F, 1.0F), 0.0F);
   EXPECT_FLOAT_EQ(DetailView::everywhere(0.2F).allowed_error(near_by, 0.0F, 4.0F),
                   0.05F);
+  EXPECT_GT(view.in_unscouted_land().allowed_error(near_by, 0.0F, 1.0F),
+            view.allowed_error(near_by, 0.0F, 1.0F))
+      << "grey land may be drawn coarser";
 }
 
 // A model as the builder takes it: position, normal and what it is made of.

@@ -414,28 +414,9 @@ inline constexpr float k_hall_roof_front = k_shop_front + 0.07F;
 } // namespace MarketLot
 
 namespace DockLot {
-inline constexpr int k_dock_merchantman_variant = 0;
-inline constexpr int k_net_rack_variant = 2;
-inline constexpr int k_dock_galley_variant = 3;
 inline constexpr Block k_mast{1.06F, 0.86F, 0.035F, 0.035F, MarketLot::k_quay + 1.36F};
 inline constexpr Block k_net_rack{
     0.08F, 1.10F, 0.38F, 0.016F, MarketLot::k_quay + 0.50F};
-
-[[nodiscard]] inline auto dock_visual_variant(float world_x, float world_z) -> int {
-  if (!std::isfinite(world_x) || !std::isfinite(world_z)) {
-    return 0;
-  }
-  constexpr float k_lot = 5.5F;
-  const auto lot_x = static_cast<std::int32_t>(std::lround(world_x / k_lot));
-  const auto lot_z = static_cast<std::int32_t>(std::lround(world_z / k_lot));
-
-  if (((lot_x + lot_z) & 1) == 0) {
-    return (cell_hash(lot_x, lot_z, 0x3C6EF372U) & 1U) != 0U
-               ? k_dock_galley_variant
-               : k_dock_merchantman_variant;
-  }
-  return 1 + static_cast<int>(cell_hash(lot_x, lot_z, 0xBB67AE85U) & 1U);
-}
 } // namespace DockLot
 
 // The square is authored facing +z, then turned to face -x.

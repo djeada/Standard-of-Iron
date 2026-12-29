@@ -150,8 +150,8 @@ float soi_cloud_value_noise(vec2 p) {
 
 // Noise is sampled at position + offset, so the offset moves upwind.
 const vec2 k_cloud_wind = -1.27 * k_wind_direction;
-const float k_cloud_scale = 0.0105;
-const float k_cloud_clear_strength = 0.24;
+const float k_cloud_scale = 0.0135;
+const float k_cloud_clear_strength = 0.33;
 const float k_cloud_overcast_strength = 0.46;
 
 float environment_cloud_shadow_amount(vec3 world_position) {

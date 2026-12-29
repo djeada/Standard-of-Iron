@@ -20,6 +20,8 @@ struct RibbonShape {
   float meander_frequency = 0.0F;
   float meander_length_scale = 0.1F;
   float meander_amplitude = 0.0F;
+  // So many metres more on either side, whatever the width.
+  float margin = 0.0F;
 };
 
 inline constexpr RibbonShape k_river_ribbon_shape{
@@ -80,7 +82,7 @@ sample_ribbon_cross_section(const QVector3D& start,
     center += perpendicular * meander;
   }
 
-  const float half_width = width * 0.5F * shape.width_scale;
+  const float half_width = (width * 0.5F * shape.width_scale) + shape.margin;
   return {
       center,
       std::max(half_width + combined_noise * half_width * shape.width_variation_scale,

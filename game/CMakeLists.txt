@@ -149,6 +149,7 @@ add_library(
     map/scatter/spawn_validator.cpp
     map/scatter/tree_scatter_walk.cpp
     map/scatter/world_prop_clearance_index.cpp
+    map/harbour.cpp
     map/shoreline.cpp
     map/terrain.cpp
     map/terrain_biome.cpp
@@ -261,6 +262,7 @@ add_library(
     units/home.cpp
     units/marketplace.cpp
     units/saddle_horses.cpp
+    units/vessels.cpp
     units/temple.cpp
     units/nation_building.cpp
     units/farm.cpp
@@ -546,6 +548,7 @@ add_library(
     commander/commander_handoff.cpp
     commander/commander_input_port.cpp
     commander/commander_jump.cpp
+    commander/commander_boating.cpp
     commander/commander_riding.cpp
     commander/wagon_hail.cpp
     commander/commander_latency_probe.cpp
@@ -606,6 +609,7 @@ add_library(
     systems/commander_market.cpp
     systems/raft_system.cpp
     systems/saddle_horse_system.cpp
+    systems/vessel_system.cpp
     systems/undead_awakening_system.cpp
     systems/undead_guardians.cpp
     systems/undead_shrine.cpp

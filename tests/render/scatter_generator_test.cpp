@@ -1,5 +1,11 @@
+#include <QFile>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
 #include <QString>
+#include <QVector2D>
 #include <QVector3D>
+#include <QVector4D>
 
 #include <algorithm>
 #include <array>
@@ -8,7 +14,9 @@
 #include <cstdint>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
 #include <gtest/gtest.h>
+#include <iterator>
 #include <memory>
 #include <ranges>
 #include <string>
@@ -16,6 +24,7 @@
 #include <vector>
 
 #include "game/map/biome_settings.h"
+#include "game/map/bridge_geometry.h"
 #include "game/map/map_definition.h"
 #include "game/map/map_loader.h"
 #include "game/map/scatter/scatter_world.h"
@@ -26,6 +35,7 @@
 #include "game/systems/building_collision_registry.h"
 #include "render/frame/terrain_scene_types.h"
 #include "render/frame/world_view.h"
+#include "render/geom/props/plant_mesh.h"
 #include "render/ground/ground_ecology.h"
 #include "render/ground/plant_renderer.h"
 #include "render/ground/scatter/scatter_budget.h"
@@ -262,6 +272,105 @@ TEST_F(ScatterGeneratorTest, GrassThinsWithTheGraphicsProfileDensity) {
   EXPECT_FLOAT_EQ(low.generated_density, 0.3F);
   EXPECT_LT(low.instances.size(), full.instances.size());
   EXPECT_GT(full.typical_blade_height, 0.0F);
+}
+
+TEST_F(ScatterGeneratorTest, ReedsStandInBedsAtTheWaterAndLeaveCrossingsClear) {
+  using namespace Render::Ground::Scatter;
+  using Render::GL::BackendPipelines::PlantKind;
+  constexpr float k_river_width = 6.0F;
+  constexpr float k_bridge_width = 4.0F;
+  Game::Map::MapDefinition map;
+  map.grid.width = 160;
+  map.grid.height = 64;
+  map.grid.tile_size = 1.0F;
+  map.biome = m_map.biome;
+  map.rivers.push_back({.start = {-70.0F, 0.0F, 0.0F},
+                        .end = {70.0F, 0.0F, 0.0F},
+                        .width = k_river_width});
+  map.bridges.push_back({.start = {0.0F, 0.0F, -8.0F},
+                         .end = {0.0F, 0.0F, 8.0F},
+                         .width = k_bridge_width});
+  const std::vector<Game::Map::WorldProp> no_props;
+  const auto reeds_on = [&](const Game::Map::MapDefinition& definition) {
+    terrain().initialize(definition);
+    std::vector<QVector3D> reeds;
+    for (const auto& plant : generate_plants({grid_of(*terrain().get_height_map()),
+                                              nullptr,
+                                              definition.biome,
+                                              terrain(),
+                                              no_props})) {
+      if (plant.type_params.x() == static_cast<float>(PlantKind::Reeds)) {
+        reeds.push_back(plant.pos_scale.toVector3D());
+      }
+    }
+    return reeds;
+  };
+
+  const auto reeds = reeds_on(map);
+  constexpr int k_stretch = 5;
+  std::array<int, 140 / k_stretch> crowd{};
+  for (const auto& at : reeds) {
+    const auto water = Game::Map::river_drawn_cross_section(map.rivers.front(),
+                                                            (at.x() + 70.0F) / 140.0F);
+    const float from_edge = std::abs(at.z() - water.center.z()) - water.half_width;
+    EXPECT_GT(from_edge, -0.5F) << "not out in the stream";
+    EXPECT_LT(from_edge, 1.0F) << "not up on the land";
+    EXPECT_GT(std::abs(at.x()), k_bridge_width * 0.5F) << "not on the bridge";
+    const auto stretch = static_cast<std::size_t>((at.x() + 70.0F) / k_stretch);
+    ++crowd.at(std::min(stretch, crowd.size() - 1U));
+  }
+  EXPECT_GT(std::ranges::max(crowd), 6) << "a bed is dense";
+  EXPECT_GT(std::ranges::count(crowd, 0), 3) << "and there is open bank in between";
+
+  const auto densest = std::ranges::max_element(crowd) - crowd.begin();
+  const float ford_x = (static_cast<float>(densest) + 0.5F) * k_stretch - 70.0F;
+  map.fords.push_back(
+      {.id = "ford", .position = {ford_x, 0.0F, 0.0F}, .length = 2.0F * k_stretch});
+  const auto beside_the_ford = reeds_on(map);
+  EXPECT_FALSE(beside_the_ford.empty());
+  for (const auto& at : beside_the_ford) {
+    EXPECT_GT(std::abs(at.x() - ford_x), k_stretch - 1.0F) << "men wade across here";
+  }
+
+  map.rivers.front().elevation_mode = Game::Map::WaterElevationMode::Authored;
+  EXPECT_TRUE(reeds_on(map).empty()) << "a cut channel has a quay";
+}
+
+// The ground shader shares a field out into whole plots from its middle, size and
+// direction. A field it was not told of would be a hole in the crops.
+TEST(FarmFields, AFieldLiesAlongItsLongerSide) {
+  const auto fields = Render::Ground::farm_fields_of(
+      {{.x = 5.0F, .z = -3.0F, .width = 40.0F, .depth = 20.0F, .rotation_deg = 0.0F},
+       {.x = 1.0F, .z = 2.0F, .width = 10.0F, .depth = 30.0F, .rotation_deg = 0.0F}});
+  ASSERT_EQ(fields.count, 2);
+  EXPECT_EQ(fields.lines[0], QVector4D(5.0F, -3.0F, 20.0F, 10.0F));
+  EXPECT_EQ(fields.lines[1].toVector2D(), QVector2D(1.0F, 0.0F));
+  EXPECT_EQ(fields.lines[2], QVector4D(1.0F, 2.0F, 15.0F, 5.0F));
+  EXPECT_EQ(fields.lines[3].toVector2D(), QVector2D(0.0F, 1.0F));
+}
+
+TEST(FarmFields, EveryShippedMapFitsTheShader) {
+  const std::filesystem::path assets = "assets";
+  std::ifstream shader(assets / "shaders" / "include" / "farmland.glsl");
+  const std::string source{std::istreambuf_iterator<char>(shader), {}};
+  EXPECT_NE(source.find("k_farm_most_fields = " +
+                        std::to_string(Render::GL::FarmFields::k_most) + ";"),
+            std::string::npos);
+
+  int worked = 0;
+  for (const auto& entry : std::filesystem::directory_iterator(assets / "maps")) {
+    if (entry.path().extension() != ".json") {
+      continue;
+    }
+    QFile file(QString::fromStdString(entry.path().string()));
+    ASSERT_TRUE(file.open(QIODevice::ReadOnly));
+    const auto farmland =
+        QJsonDocument::fromJson(file.readAll()).object().value("farmland").toArray();
+    worked += farmland.isEmpty() ? 0 : 1;
+    EXPECT_LE(static_cast<std::size_t>(farmland.size()), Render::GL::FarmFields::k_most)
+        << entry.path();
+  }
+  EXPECT_GT(worked, 0);
 }
 
 TEST(ScatterGeneratorExclusion, StonesAndPlantsStayOffAMountain) {

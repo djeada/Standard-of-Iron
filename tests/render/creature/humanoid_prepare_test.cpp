@@ -4088,6 +4088,8 @@ TEST(AnimationCoreAmbientPoseManifest, SelectionSuppressesAmbientWhileBusy) {
 
 TEST(AnimationCoreAmbientPoseManifest, GestureTimingSurvivesTicksAcrossFadeBoundaries) {
   using Stage = Animation::HumanoidAmbientStage;
+  // What rounding adds up to over three seconds of ticks.
+  constexpr float k_rounding = 1.0e-4F;
   auto const play = [](int fps) {
     Animation::HumanoidAmbientTickInputs inputs{
         .previous = {.cooldown = 0.125F, .initialized = true},
@@ -4106,20 +4108,20 @@ TEST(AnimationCoreAmbientPoseManifest, GestureTimingSurvivesTicksAcrossFadeBound
         EXPECT_EQ(tick.state.stage, Stage::BlendIn);
         EXPECT_NEAR(tick.sample.blend,
                     0.0625F / Animation::k_ambient_blend_in_duration,
-                    1.0e-5F);
+                    k_rounding);
       }
       if (frame == 3 * fps) {
         EXPECT_EQ(tick.state.stage, Stage::BlendOut);
         EXPECT_NEAR(tick.sample.blend,
                     0.1875F / Animation::k_ambient_blend_out_duration,
-                    1.0e-5F);
+                    k_rounding);
       }
     }
     EXPECT_EQ(inputs.previous.stage, Stage::Dormant);
     EXPECT_EQ(inputs.previous.play_count, 1U);
     return inputs.previous.cooldown;
   };
-  EXPECT_NEAR(play(4), play(60), 1.0e-5F);
+  EXPECT_NEAR(play(4), play(60), k_rounding);
 }
 
 TEST(AnimationCoreAmbientPoseManifest, TickSurvivesTimeJumpsWithoutTeleporting) {

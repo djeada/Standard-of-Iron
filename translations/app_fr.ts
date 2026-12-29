@@ -15901,6 +15901,22 @@ Durée&#xa0;: %3&#xa0;s</translation>
         <source>CRITICAL</source>
         <translation>COUP CRITIQUE</translation>
     </message>
+    <message>
+        <source>Take the boat</source>
+        <translation>Prendre la barque</translation>
+    </message>
+    <message>
+        <source>Row hard</source>
+        <translation>Ramer plus fort</translation>
+    </message>
+    <message>
+        <source>Go ashore</source>
+        <translation>Débarquer</translation>
+    </message>
+    <message>
+        <source>NO SHORE IN REACH</source>
+        <translation>AUCUNE RIVE À PORTÉE</translation>
+    </message>
 </context>
 <context>
     <name>RpgOpponent</name>

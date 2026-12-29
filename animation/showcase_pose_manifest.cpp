@@ -121,6 +121,8 @@ constexpr auto k_moves = std::to_array<MoveSpec>({
      "showcase_gesture_recoil",
      2.6F,
      Showcase::k_gesture_recoil_keys},
+    {Move::Row, "showcase_row", 1.6F, Showcase::k_row_keys},
+    {Move::RowRest, "showcase_row_rest", 5.0F, Showcase::k_row_rest_keys},
 });
 
 static_assert(k_moves.size() == k_humanoid_showcase_move_count);
@@ -128,9 +130,9 @@ static_assert(static_cast<std::size_t>(Move::TauntDismissive) ==
               1U + k_humanoid_showcase_clip_count);
 static_assert(static_cast<std::size_t>(Move::GestureTalk) ==
               1U + k_humanoid_showcase_clip_count + k_humanoid_taunt_clip_count);
-static_assert(k_moves.size() == 1U + k_humanoid_showcase_clip_count +
-                                    k_humanoid_taunt_clip_count +
-                                    k_humanoid_gesture_clip_count);
+static_assert(k_moves.size() ==
+              1U + k_humanoid_showcase_clip_count + k_humanoid_taunt_clip_count +
+                  k_humanoid_gesture_clip_count + k_humanoid_row_clip_count);
 static_assert([] {
   for (std::size_t i = 1; i < k_moves.size(); ++i) {
     auto const& spec = k_moves[i];
@@ -286,7 +288,8 @@ auto resolve_humanoid_showcase_pose(const HumanoidShowcasePoseInputs& inputs) no
   Key const key = sample_key(keys,
                              inputs.phase,
                              humanoid_showcase_move_is_taunt(inputs.move) ||
-                                 humanoid_showcase_move_is_gesture(inputs.move));
+                                 humanoid_showcase_move_is_gesture(inputs.move) ||
+                                 humanoid_showcase_move_is_rowing(inputs.move));
   HumanoidShowcaseRig const& rig = inputs.rig;
 
   Mat3 const spine = rotation(key.spine);

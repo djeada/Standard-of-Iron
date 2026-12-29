@@ -16,8 +16,8 @@ uniform float u_vignette_strength;
 uniform vec2 u_depth_range;
 uniform vec2 u_portrait_lens;
 uniform vec2 u_inverse_resolution;
-uniform float u_ground_ao_radius;
-uniform float u_ground_ao_strength;
+uniform sampler2D u_occlusion;
+uniform float u_occlusion_strength;
 uniform mat4 u_inverse_view_proj;
 uniform mat4 u_view_proj;
 uniform vec3 u_camera_position;
@@ -37,11 +37,9 @@ const vec3 k_vignette_tint = vec3(0.97, 0.97, 0.98);
 const float k_night_exposure_lift = 1.55;
 const float k_night_bloom_boost = 2.4;
 const float k_dusk_exposure_lift = 1.45;
-const int k_ao_tap_count = 8;
-const int k_ao_ring_count = 3;
-const float k_ao_ring_spread[3] = float[3](0.09, 0.26, 0.61);
-const float k_ao_ring_weight[3] = float[3](1.0, 0.78, 0.52);
-const vec3 k_ao_tint = vec3(0.36, 0.40, 0.47);
+// What the sky no longer reaches is still lit by the ground around it, so shade keeps
+// a colour of its own and never closes to black.
+const vec3 k_occlusion_tint = vec3(0.17, 0.20, 0.27);
 
 const float k_fog_horizon_weight = 0.46;
 const float k_fog_horizon_gain = 0.48;
@@ -54,7 +52,7 @@ const float k_ground_fog_gain = 0.05;
 const float k_ground_fog_night_gain = 0.16;
 const float k_ground_fog_dawn_gain = 0.22;
 const float k_ground_fog_weather_gain = 0.12;
-const float k_ground_fog_max_opacity = 0.14;
+const float k_ground_fog_max_opacity = 0.08;
 const float k_ground_fog_distance_reach = 34.0;
 const vec3 k_ground_fog_lift = vec3(1.02, 1.03, 1.04);
 const float k_mist_water_ceiling = 1.7;
@@ -78,15 +76,6 @@ const float k_mist_water_wetness = 0.70;
 const vec3 k_mist_miasma_tint = vec3(0.92, 1.03, 1.02);
 const vec3 k_mist_miasma_floor = vec3(0.008, 0.014, 0.014);
 
-const vec2 k_ao_taps[8] = vec2[8](vec2(1.0, 0.0),
-                                  vec2(0.7071, 0.7071),
-                                  vec2(0.0, 1.0),
-                                  vec2(-0.7071, 0.7071),
-                                  vec2(-1.0, 0.0),
-                                  vec2(-0.7071, -0.7071),
-                                  vec2(0.0, -1.0),
-                                  vec2(0.7071, -0.7071));
-
 float linear_depth(vec2 uv) {
   float raw = texture(u_depth, uv).r;
   float near_plane = u_depth_range.x;
@@ -101,50 +90,6 @@ vec3 world_position(vec2 uv) {
   vec4 ndc = vec4(uv * 2.0 - 1.0, raw * 2.0 - 1.0, 1.0);
   vec4 world = u_inverse_view_proj * ndc;
   return world.xyz / world.w;
-}
-
-float grounding_occlusion(vec3 world, float center_depth) {
-#if !SOI_SURFACE_DETAIL
-  return 0.0;
-#else
-  // Work in the receiving surface's hemisphere. A sloping floor should
-  // stay bright, while a shoe or a wall meeting the floor darkens it.
-  vec3 dx = dFdx(world);
-  vec3 dy = dFdy(world);
-  if (u_ground_ao_strength <= 0.0 || center_depth >= u_depth_range.y * 0.999) {
-    return 0.0;
-  }
-  float pixel_size = max(0.0001,
-                         center_depth * 2.0 * u_inverse_resolution.y *
-                             length(u_inverse_view_proj[1].xyz));
-  float radius = max(0.001, u_ground_ao_radius);
-  float projected = radius / pixel_size;
-  // Avoid using derivatives across silhouettes as surface normals.
-  float span = max(length(dx), length(dy)) / pixel_size;
-  float reliable =
-      (1.0 - smoothstep(5.0, 12.0, span)) * smoothstep(1.0, 4.0, projected);
-  if (reliable <= 0.0) {
-    return 0.0;
-  }
-  vec3 n = cross(dx, dy);
-  n *= inversesqrt(max(dot(n, n), 1e-18));
-  float occlusion = 0.0;
-  float weight_total = 0.0;
-  for (int ring = 0; ring < k_ao_ring_count; ++ring) {
-    float spread = max(1.5, min(52.0, projected) * k_ao_ring_spread[ring]);
-    float weight = k_ao_ring_weight[ring];
-    for (int tap = 0; tap < k_ao_tap_count; ++tap) {
-      vec2 offset = k_ao_taps[tap] * u_inverse_resolution * spread;
-      vec3 delta = world_position(v_uv + offset) - world;
-      float reach = max(length(delta), 0.0001);
-      float horizon = max(0.0, dot(delta, n) / reach - 0.08);
-      float falloff = 1.0 - smoothstep(radius * 0.20, radius * 1.24, reach);
-      occlusion += horizon * weight * falloff;
-    }
-    weight_total += weight * float(k_ao_tap_count);
-  }
-  return reliable * occlusion / weight_total;
-#endif
 }
 
 float scene_fog_amount(vec3 world) {
@@ -450,9 +395,9 @@ vec3 far_softened_scene(float fog) {
 // looking along a street toward the sun sees the far end dissolve in gold.
 const float k_sun_haze_reach = 240.0;
 const float k_sun_haze_scale_height = 16.0;
-const float k_sun_haze_max = 0.30;
+const float k_sun_haze_max = 0.18;
 const float k_sun_haze_back_share = 0.07;
-const float k_sun_haze_gain = 0.40;
+const float k_sun_haze_gain = 0.32;
 const vec3 k_sun_haze_tone = vec3(1.00, 0.93, 0.80);
 
 float sun_haze_amount(vec3 world) {
@@ -581,10 +526,13 @@ void main() {
   float center_depth = linear_depth(v_uv);
   bool has_geometry = center_depth < u_depth_range.y * 0.999;
   vec3 world = has_geometry ? world_position(v_uv) : vec3(0.0);
-  float ao = grounding_occlusion(world, center_depth);
   float fog = has_geometry ? scene_fog_amount(world) : 0.0;
   vec3 scene = portrait_background(far_softened_scene(fog), center_depth);
   vec3 combined = scene;
+  if (has_geometry && u_occlusion_strength > 0.0) {
+    float shut = (1.0 - texture(u_occlusion, v_uv).r) * u_occlusion_strength;
+    combined *= mix(vec3(1.0), k_occlusion_tint, clamp(shut, 0.0, 1.0));
+  }
   float water_mark = clamp(texture(u_scene, v_uv).a - 1.0, 0.0, 1.0);
   if (has_geometry && water_mark > 0.0) {
     vec4 mirror = water_mirror(world, water_mark);
@@ -603,9 +551,6 @@ void main() {
     combined += environment_primary_color() * environment_primary_intensity() *
                 (rays * u_godray_strength * air);
   }
-
-  float occlusion = clamp(ao * u_ground_ao_strength, 0.0, 1.0);
-  combined = mix(combined, combined * k_ao_tint, occlusion);
 
   if (has_geometry) {
     vec2 mist = ground_mist(world);
@@ -637,6 +582,9 @@ void main() {
   float dusk = dusk_amount();
   combined *=
       mix(1.0, k_night_exposure_lift, night) * mix(1.0, k_dusk_exposure_lift, dusk);
+  // Once the sun is down the shade is as cool as at night, however red the last light,
+  // and so is a land under a curse at any hour.
+  night = max(environment_darkness_amount(), environment_gloom());
   // Warm sunlight over blue ambient light can leave purple shadows.
   // Temper just that overlap in the lower midtones. Keep emissive colours
   // and the team colours in direct sun untouched.
@@ -644,13 +592,13 @@ void main() {
     float value = dot(combined, k_soi_grade_luma);
     float shade = 1.0 - smoothstep(0.08, 0.42, value);
     float violet = max(min(combined.r, combined.b) - combined.g, 0.0);
-    combined.g += violet * (0.65 * shade * dusk);
+    combined.g += violet * shade * max(0.65 * dusk, 0.85 * night);
     combined = mix(combined, vec3(value), 0.12 * night * shade);
   }
   vec3 graded = soi_finalize(combined);
   graded = soi_time_of_day_grade(graded, night, dusk);
   graded = soi_display_encode(graded);
-  graded = soi_daylight_finish(graded, environment_clear_daylight());
+  graded = soi_fresco(graded, environment_darkness_amount());
 
   vec2 centered = v_uv * 2.0 - 1.0;
   float falloff = smoothstep(k_vignette_inner, k_vignette_outer, length(centered));

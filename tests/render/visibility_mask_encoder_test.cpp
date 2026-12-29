@@ -4,7 +4,9 @@
 #include <vector>
 
 #include "game/map/visibility_service.h"
+#include "render/frame/scouted_land.h"
 #include "render/ground/visibility_mask_encoder.h"
+#include "render/ground/visibility_texture_helper.h"
 
 namespace {
 
@@ -248,4 +250,32 @@ TEST(VisibilityMaskEncoder, FogRowReuseMatchesTheTentFilterAtEdgesAndDirtyRegion
       }
     }
   }
+}
+
+TEST(VisibilityMask, WhatIsDrawnKnowsWhetherItStandsOnUnscoutedLand) {
+  Game::Map::VisibilityService::Snapshot snapshot;
+  snapshot.initialized = true;
+  snapshot.version = 1;
+  snapshot.width = 8;
+  snapshot.height = 6;
+  snapshot.tile_size = 2.0F;
+  snapshot.cells = half_visible_grid(8, 6);
+  Render::Ground::VisibilityTextureHelper helper;
+  const auto mask = helper.update(snapshot, snapshot.tile_size);
+
+  EXPECT_FALSE(Render::GL::lies_unscouted(mask, -7.0F, 0.0F));
+  EXPECT_FALSE(Render::GL::lies_unscouted(mask, 1.0F, 0.0F))
+      << "next to scouted land the colours already begin";
+  EXPECT_TRUE(Render::GL::lies_unscouted(mask, 3.0F, 0.0F));
+  EXPECT_TRUE(Render::GL::lies_unscouted(mask, 7.9F, -5.9F));
+  EXPECT_FALSE(Render::GL::lies_unscouted(mask, 40.0F, 0.0F))
+      << "beyond the map there is nothing to scout";
+  EXPECT_FALSE(Render::GL::lies_unscouted({}, 3.0F, 0.0F))
+      << "without fog of war all land is known";
+
+  EXPECT_TRUE(Render::GL::lies_unscouted(mask, 6.0F, 0.0F, 2.0F));
+  EXPECT_TRUE(Render::GL::lies_unscouted(mask, 6.0F, 0.0F, 3.5F))
+      << "what lies beyond the map does not count";
+  EXPECT_FALSE(Render::GL::lies_unscouted(mask, 6.0F, 0.0F, 5.0F))
+      << "some of it is next to scouted land";
 }

@@ -25,6 +25,7 @@
 #include "render/frame/draw_resources.h"
 #include "render/frame/frame_submitter.h"
 #include "render/frame/graphics_settings.h"
+#include "render/frame/scouted_land.h"
 #include "render/ground/scatter/scatter_generators.h"
 #include "render/ground/scatter_runtime.h"
 #include "render/ground/scatter_submission.h"
@@ -38,6 +39,8 @@ constexpr float k_grass_full_screen_fraction = 0.0040F;
 constexpr float k_grass_min_screen_fraction = 0.0018F;
 constexpr float k_grass_cull_screen_fraction = 0.0010F;
 constexpr float k_grass_min_density = 0.04F;
+// How far into grey land the first blades stand, in metres.
+constexpr float k_grass_fog_margin = 3.0F;
 
 } // namespace
 
@@ -79,10 +82,7 @@ void BiomeRenderer::submit(FrameSubmitter& renderer, const DrawResources* resour
       [](const GrassInstanceGpu& instance) -> const QVector4D& {
         return instance.pos_height;
       },
-      renderer.static_world_visibility_filter_enabled()
-          ? renderer.submission_visibility().snapshot()
-          : nullptr,
-      Scatter::ScatterMemoryMode::Remembered);
+      nullptr);
   if (visible_count == 0) {
     return;
   }
@@ -110,6 +110,13 @@ void BiomeRenderer::submit(FrameSubmitter& renderer, const DrawResources* resour
       m_state,
       cmd,
       [&](const QVector3D& chunk_center, std::size_t chunk_size) -> std::size_t {
+        // The ground itself is painted like grass. In grey land that is enough.
+        if (lies_unscouted(cmd.visibility,
+                           chunk_center.x(),
+                           chunk_center.z(),
+                           0.5F * Scatter::k_chunk_world_size + k_grass_fog_margin)) {
+          return 0;
+        }
         const float distance =
             std::max((chunk_center - camera_position).length(), 0.001F);
         const float screen_fraction =

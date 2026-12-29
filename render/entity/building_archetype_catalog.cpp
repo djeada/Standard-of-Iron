@@ -7,10 +7,12 @@
 
 #include "game/visuals/building_asset_key.h"
 #include "game/visuals/town_layout.h"
+#include "game/visuals/vessels.h"
 #include "render/entity/barracks_stock_authoring.h"
 #include "render/entity/building_upgrade.h"
 #include "render/entity/city_landmark_authoring.h"
 #include "render/entity/dock_authoring.h"
+#include "render/entity/dock_ship.h"
 #include "render/entity/farm_field.h"
 #include "render/entity/farm_lot_authoring.h"
 #include "render/entity/home_yard.h"
@@ -38,6 +40,7 @@
 #include "render/entity/stable_authoring.h"
 #include "render/entity/tenement_layout.h"
 #include "render/entity/town_dress.h"
+#include "render/entity/vessel_renderer.h"
 #include "render/entity/wall_authoring.h"
 #include "render/entity/wall_gate_authoring.h"
 
@@ -306,7 +309,7 @@ auto build_catalog() -> std::vector<BuildingArchetypeCatalogEntry> {
                      },
                      std::move(kinds)});
     }
-    for (int variant = 0; variant < k_dock_variant_count; ++variant) {
+    for (int variant = 0; variant < Game::Visuals::Vessels::k_dock_trades; ++variant) {
       out.push_back(
           {std::string(look.dock->name_prefix) + std::to_string(variant),
            [dock = look.dock, variant](BuildingState state) {
@@ -315,6 +318,18 @@ auto build_catalog() -> std::vector<BuildingArchetypeCatalogEntry> {
            {kind_of(look.nation,
                     Game::Visuals::styled_building_type("marketplace", "dock"))}});
     }
+    for (const auto kind : Game::Visuals::Vessels::k_kinds) {
+      for (const bool moored : {true, false}) {
+        out.push_back({vessel_archetype_name(*look.dock, kind, moored),
+                       [dock = look.dock, kind, moored](BuildingState) {
+                         return build_vessel_desc(*dock, kind, moored);
+                       },
+                       {std::string(k_vessel_renderer)}});
+      }
+    }
+    out.push_back({std::string(look.dock->vessel_prefix) + "oar",
+                   [dock = look.dock](BuildingState) { return build_oar_desc(*dock); },
+                   {std::string(k_vessel_renderer)}});
   }
 
   for (const PlazaLook* look : {&roman_plaza_look(), &carthage_plaza_look()}) {

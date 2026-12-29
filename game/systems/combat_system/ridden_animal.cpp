@@ -185,6 +185,10 @@ void land_stamp(Engine::Core::World& world,
 auto finds_the_animal(const Mount& mount,
                       const Engine::Core::Entity* attacker,
                       const HitManner& manner) -> bool {
+  // Planks feel nothing.
+  if (mount.build().afloat) {
+    return false;
+  }
   float const seat = mount.stands.y() + (mount.build().saddle_height * mount.scale);
   if (manner.projectile_multiplier.has_value()) {
     return manner.contact_point && manner.contact_point->y() < seat;

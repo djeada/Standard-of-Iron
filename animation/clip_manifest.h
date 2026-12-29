@@ -360,7 +360,17 @@ inline constexpr std::uint16_t k_humanoid_idle_sneeze_clip = 137U;
 inline constexpr std::uint16_t k_humanoid_idle_stretch_bow_clip = 138U;
 inline constexpr std::uint16_t k_humanoid_idle_tap_bow_clip = 139U;
 inline constexpr std::uint16_t k_humanoid_idle_inspect_bow_clip = 140U;
-inline constexpr std::uint16_t k_humanoid_clip_count = 141U;
+
+// On the bench of a boat, hands at the oars: one whole stroke from catch to catch, and
+// how he waits for the next order.
+inline constexpr std::uint16_t k_humanoid_row_first_clip = 141U;
+inline constexpr std::uint16_t k_humanoid_row_clip = 141U;
+inline constexpr std::uint16_t k_humanoid_row_rest_clip = 142U;
+inline constexpr std::uint8_t k_humanoid_row_clip_count = 2U;
+// From here on the blades are out of the water.
+inline constexpr float k_humanoid_row_finish = 0.45F;
+
+inline constexpr std::uint16_t k_humanoid_clip_count = 143U;
 
 [[nodiscard]] auto
 humanoid_ambient_clip(HumanoidAmbientIdle idle,

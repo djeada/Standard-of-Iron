@@ -18,10 +18,11 @@ class Registry;
 
 enum class MountKind : std::uint8_t {
   Horse,
-  Elephant
+  Elephant,
+  Boat
 };
 
-// What an animal can do under a man. Its lengths are those at scale one.
+// What an animal or a boat can do under a man. Its lengths are those at scale one.
 struct MountBuild {
   // Its pace at a loose rein and flat out.
   float pace{0.0F};
@@ -47,6 +48,8 @@ struct MountBuild {
   bool astride{false};
   float saddle_height{0.0F};
   float saddle_behind{0.0F};
+  // It goes on the water, and he steps aboard over its side.
+  bool afloat{false};
   // The rail round the floor that he has to climb over.
   float rail_height{0.0F};
   float rail_aside{0.0F};
@@ -89,7 +92,7 @@ struct CommanderRideComponent {
   float elapsed{0.0F};
 };
 
-// An animal a man can ride, as it stands there.
+// An animal or a boat a man can ride, as it stands or lies there.
 struct Mount {
   EntityID id{0};
   MountKind kind{MountKind::Horse};

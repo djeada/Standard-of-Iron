@@ -9,6 +9,7 @@
 #include "core/commander_ride.h"
 #include "core/component_commander.h"
 #include "core/entity.h"
+#include "core/vessel.h"
 #include "core/world.h"
 #include "map/terrain_service.h"
 #include "save/entity_codec.h"
@@ -148,6 +149,50 @@ TEST_F(CommanderStateRoundTripTest, SaveAndReplayKeepHimInTheSaddleOfTheSameHors
     EXPECT_EQ(loaded->nation, Game::Systems::NationID::Carthage);
     EXPECT_EQ(loaded->health, 640);
     EXPECT_FLOAT_EQ(loaded->pace, 2.5F);
+  }
+}
+
+TEST_F(CommanderStateRoundTripTest, SaveAndReplayKeepHimAtTheHelmOfTheSameBoat) {
+  auto const boat = world->create_entity()->get_id();
+  world->emplace<TransformComponent>(boat, 3.0F, 0.4F, 4.0F);
+  *world->emplace<VesselComponent>(boat) = {.nation = Game::Systems::NationID::Carthage,
+                                            .owner_id = 2,
+                                            .moored = false,
+                                            .pace = 2.5F,
+                                            .rowed = 31.5F,
+                                            .effort = 0.75F};
+  auto const ship = world->create_entity()->get_id();
+  world->emplace<TransformComponent>(ship, 30.0F, 0.4F, 4.0F);
+  world->emplace<VesselComponent>(ship)->kind = Game::Visuals::Vessels::Kind::Galley;
+  auto* hero = make_commander();
+  auto* ride = world->emplace<CommanderRideComponent>(hero->get_id());
+  ride->mount = boat;
+  ride->stage = CommanderRideComponent::Stage::Riding;
+
+  auto const replay = Serialization::serialize_world(
+                          world.get(), Serialization::WorldCapture::ReplayCheckpoint)
+                          .object();
+  auto const saved = Serialization::serialize_world(world.get());
+  for (auto const& document : {QJsonDocument(replay), saved}) {
+    World restored;
+    Serialization::deserialize_world(&restored, document);
+    auto const under_him = mount_under(restored.registry(), hero->get_id());
+    ASSERT_TRUE(under_him);
+    EXPECT_EQ(under_him->id, boat);
+    EXPECT_EQ(under_him->kind, MountKind::Boat);
+    auto const* loaded = restored.try_get<VesselComponent>(boat);
+    ASSERT_NE(loaded, nullptr);
+    EXPECT_EQ(loaded->nation, Game::Systems::NationID::Carthage);
+    EXPECT_EQ(loaded->owner_id, 2);
+    EXPECT_FALSE(loaded->moored);
+    EXPECT_FLOAT_EQ(loaded->pace, 2.5F);
+    EXPECT_FLOAT_EQ(loaded->rowed, 31.5F);
+    EXPECT_FLOAT_EQ(loaded->effort, 0.75F);
+    auto const* galley = restored.try_get<VesselComponent>(ship);
+    ASSERT_NE(galley, nullptr);
+    EXPECT_EQ(galley->kind, Game::Visuals::Vessels::Kind::Galley);
+    EXPECT_TRUE(galley->moored);
+    EXPECT_FALSE(mount_at(restored.registry(), ship)) << "nobody takes out a ship";
   }
 }
 

@@ -51,13 +51,13 @@ struct BodySize {
   float wake_step;
 };
 
-// What stands in the water: the man, the horse under him, or neither for one who sits
-// high on an elephant, which stirs the water itself.
+// What stands in the water: the man, the horse under him, or neither for one who is
+// carried over it by an elephant, which stirs the water itself, or a boat.
 auto body_size_for(Engine::Core::World& world,
                    Engine::Core::EntityID id,
                    const Engine::Core::UnitComponent& unit) -> std::optional<BodySize> {
   auto const mount = Engine::Core::mount_under(world.registry(), id);
-  if (mount && mount->kind == Engine::Core::MountKind::Elephant) {
+  if (mount && !mount->build().astride) {
     return std::nullopt;
   }
   if (world.has<Engine::Core::ElephantComponent>(id)) {

@@ -135,7 +135,7 @@ Item {
     readonly property real incomingStrength: Math.min(1, Number(status_value("incoming_tell_intensity", 0)))
     readonly property bool unblockable: incomingStrength > 0 && status_value("incoming_unblockable", false) === true
     readonly property bool lockedOn: status_value("focus_marker_locked", false) === true
-    // The animal under him, "horse" or "elephant".
+    // What carries him: "horse", "elephant" or "boat".
     readonly property string mount: String(status_value("mount", ""))
     readonly property real mountHealth: Math.max(0.0, Math.min(1.0, Number(status_value("mount_health_ratio", 1.0))))
     // Whom he is up against. A champion is the one enemy on this ground worth naming.
@@ -912,6 +912,8 @@ Item {
         if (action === "commander.ride") {
             if (root.mount === "")
                 modeToast.show(qsTr("NOTHING TO RIDE IN REACH"));
+            else if (root.mount === "boat")
+                modeToast.show(qsTr("NO SHORE IN REACH"));
             return;
         }
         if (action === "commander.jump" || action === "commander.dodge") {

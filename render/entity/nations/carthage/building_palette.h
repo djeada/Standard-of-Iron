@@ -12,6 +12,8 @@ inline constexpr QVector3D k_sandstone_dark{0.209F, 0.165F, 0.154F};
 inline constexpr QVector3D k_sandstone_shade{0.673F, 0.471F, 0.266F};
 inline constexpr QVector3D k_plaster{0.975F, 0.916F, 0.785F};
 inline constexpr QVector3D k_plaster_shade{0.809F, 0.699F, 0.533F};
+// Beaten clay and crushed tile, trodden hard on every flat roof.
+inline constexpr QVector3D k_terrace{0.76F, 0.52F, 0.29F};
 inline constexpr QVector3D k_brick{0.648F, 0.346F, 0.192F};
 inline constexpr QVector3D k_brick_dark{0.363F, 0.171F, 0.112F};
 inline constexpr QVector3D k_tile_red{0.669F, 0.259F, 0.118F};

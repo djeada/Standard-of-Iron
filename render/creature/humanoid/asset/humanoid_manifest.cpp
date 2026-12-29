@@ -50,6 +50,10 @@ auto to_showcase_move(BakerShowcaseType t) noexcept -> Animation::HumanoidShowca
     return Animation::HumanoidShowcaseMove::GesturePresent;
   case BakerShowcaseType::GestureRecoil:
     return Animation::HumanoidShowcaseMove::GestureRecoil;
+  case BakerShowcaseType::Row:
+    return Animation::HumanoidShowcaseMove::Row;
+  case BakerShowcaseType::RowRest:
+    return Animation::HumanoidShowcaseMove::RowRest;
   case BakerShowcaseType::RestSit:
     return Animation::HumanoidShowcaseMove::RestSit;
   case BakerShowcaseType::RestSitKnees:

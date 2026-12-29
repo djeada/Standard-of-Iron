@@ -53,13 +53,3 @@ vec3 soi_leaf_pigment(vec3 base, float growth) {
 vec3 soi_leaf_transmission(float backlight) {
   return vec3(0.74, 0.61, 0.33) * max(0.0, backlight);
 }
-
-// Retain colour in the toe of the display curve. Move the shadows farther
-// from black than the lit surfaces, without washing out silhouettes.
-vec3 soi_daylight_finish(vec3 encoded, float daylight) {
-  float luma = dot(encoded, vec3(0.255, 0.655, 0.090));
-  float shade = 1.0 - smoothstep(0.0, 0.66, luma);
-  vec3 toe = vec3(0.016, 0.021, 0.033) * shade;
-  vec3 fill = (1.0 - encoded) * encoded * vec3(0.19, 0.147, 0.11);
-  return encoded + (toe + fill) * daylight;
-}

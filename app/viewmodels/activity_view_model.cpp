@@ -35,6 +35,7 @@ namespace App::ViewModels {
 namespace {
 
 namespace Tactics = App::Core::Tactics;
+using Tactics::Notice;
 using Tactics::Signal;
 constexpr float k_death_seconds = 1.45F;
 
@@ -344,8 +345,7 @@ auto ActivityViewModel::tactical_frame() const -> QVariantMap {
   return {{QStringLiteral("marks"), m_marks}, {QStringLiteral("notice"), m_notice}};
 }
 
-auto ActivityViewModel::advance_tactics(float dt,
-                                        bool commander_mode) -> Tactics::Notice {
+auto ActivityViewModel::advance_tactics(float dt, bool commander_mode) -> Notice {
   using namespace Engine::Core;
   if (commander_mode) {
     // A view change must not replay old announcements or resume a slowed

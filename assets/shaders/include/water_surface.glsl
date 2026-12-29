@@ -101,17 +101,17 @@ void water_waves(vec2 point,
   float cycle = drift * 2.0;
   vec2 cross_flow = vec2(-flow_dir.y, flow_dir.x);
   vec4 swell =
-      water_current(warped, mat2(1.35), flow_dir * 0.70, cycle, footprint) * 0.58;
+      water_current(warped, mat2(1.35), flow_dir * 0.70, cycle, footprint) * 0.34;
   swell += water_current(warped,
                          water_turn(1.17) * 2.65,
                          -cross_flow * 0.53,
                          cycle + 0.33,
                          footprint) *
-           0.29;
+           0.27;
   swell +=
       water_current(
           warped, water_turn(2.35) * 5.3, flow_dir * 1.1, cycle + 0.67, footprint) *
-      0.13;
+      0.17;
   height = swell.x;
   gradient = swell.yz;
   lap = swell.w * 0.5;
@@ -124,11 +124,11 @@ float water_unresolved(vec2 point) {
 }
 
 vec3 water_shallow_color(float snow) {
-  return mix(vec3(0.122, 0.325, 0.276), vec3(0.141, 0.335, 0.350), snow);
+  return mix(vec3(0.150, 0.445, 0.400), vec3(0.165, 0.420, 0.450), snow);
 }
 
 vec3 water_deep_color(float snow) {
-  return mix(vec3(0.043, 0.142, 0.177), vec3(0.050, 0.155, 0.210), snow);
+  return mix(vec3(0.026, 0.178, 0.262), vec3(0.040, 0.180, 0.270), snow);
 }
 
 vec3 water_sunlight() {

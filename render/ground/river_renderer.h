@@ -32,6 +32,12 @@ public:
 
   void for_each_mesh(const MeshVisitor& visit) const override;
 
+  // Another water that opens into this one: there it has no shore.
+  struct WaterNeighbor {
+    QVector4D segment;
+    float radius = 0.0F;
+  };
+
 private:
   void build_meshes();
 
@@ -43,10 +49,6 @@ private:
   struct FordPatch {
     QVector4D a;
     QVector4D b;
-  };
-  struct WaterNeighbor {
-    QVector4D segment;
-    float radius = 0.0F;
   };
   struct SurfaceMesh {
     std::unique_ptr<Mesh> mesh;

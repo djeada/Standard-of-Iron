@@ -151,14 +151,14 @@ Item {
             }
         }
 
-        // The animal under him loses its paint with its strength.
+        // The animal under him loses its paint with its strength. A boat has none to lose.
         Stone {
             id: mount
 
             readonly property bool elephant: wall.host.mount === "elephant"
 
             objectName: "rpgMountBar"
-            visible: wall.host.mount !== ""
+            visible: wall.host.mount !== "" && wall.host.mount !== "boat"
             pattern: 3
             least_width: elephant ? 150 : 112
             words: elephant ? qsTr("Elephant") : qsTr("Horse")

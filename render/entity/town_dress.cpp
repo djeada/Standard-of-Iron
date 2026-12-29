@@ -81,7 +81,7 @@ auto carthage_style() -> const Style& {
                              .trim = P::k_sandstone_light,
                              .stone = P::k_sandstone,
                              .stone_shade = P::k_sandstone_shade,
-                             .paving = P::k_plaster_shade,
+                             .paving = P::k_terrace,
                              .timber = P::k_wood,
                              .timber_light = P::k_wood_light,
                              .timber_dark = P::k_wood_dark,
@@ -821,7 +821,8 @@ void add_roof_shade(BuildingArchetypeDesc& desc,
       .sag = 0.075F,
       .fall = 0.055F,
       .seed = static_cast<int>(
-          std::lround(std::abs((shade.x * 37.0F) + (shade.z * 91.0F) + deck) * 10.0F))};
+          std::lround(std::abs((shade.x * 37.0F) + (shade.z * 91.0F) + deck) * 10.0F)),
+      .dyed = true};
   {
     BuildingPartLabel const label(desc, "shade");
     add_awning(desc, awning);

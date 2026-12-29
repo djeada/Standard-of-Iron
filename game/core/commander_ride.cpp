@@ -10,6 +10,7 @@
 #include "game/units/rigid_body.h"
 #include "game/util/planar_math.h"
 #include "registry.h"
+#include "vessel.h"
 
 namespace Engine::Core {
 namespace {
@@ -56,12 +57,35 @@ constexpr MountBuild k_elephant{.pace = 2.6F,
                                 .rail_height = 2.10F,
                                 .rail_aside = 0.30F};
 
+namespace Vessels = Game::Visuals::Vessels;
+
+// Heavier than anything on four legs and slow to answer the helm.
+auto boat_build() -> MountBuild {
+  auto const hull = Vessels::lines_of(Vessels::Kind::Boat);
+  return {.pace = 3.2F,
+          .full_pace = 5.2F,
+          .acceleration = 1.5F,
+          .braking = 1.2F,
+          .turn_standing = 58.0F,
+          .turn_running = 42.0F,
+          .half_width = hull.half_beam,
+          .half_length = hull.half_length,
+          .saddle_height = Vessels::helm_floor(),
+          .saddle_behind = -Vessels::k_helm,
+          .afloat = true};
+}
+
 constexpr float k_getting_on_seconds = 0.90F;
 constexpr float k_getting_off_seconds = 0.70F;
 
 auto kind_of(const Registry& registry, EntityID animal) -> std::optional<MountKind> {
   if (auto const* horse = registry.try_get<SaddleHorseComponent>(animal)) {
     return horse->health > 0 ? std::optional(MountKind::Horse) : std::nullopt;
+  }
+  if (auto const* vessel = registry.try_get<VesselComponent>(animal)) {
+    // A ship has a crew and a master of its own.
+    return vessel->kind == Vessels::Kind::Boat ? std::optional(MountKind::Boat)
+                                               : std::nullopt;
   }
   auto const* unit = registry.try_get<UnitComponent>(animal);
   bool const elephant = unit != nullptr && unit->health > 0 &&
@@ -72,7 +96,16 @@ auto kind_of(const Registry& registry, EntityID animal) -> std::optional<MountKi
 } // namespace
 
 auto mount_build(MountKind kind) -> const MountBuild& {
-  return kind == MountKind::Horse ? k_horse : k_elephant;
+  static MountBuild const k_boat = boat_build();
+  switch (kind) {
+  case MountKind::Elephant:
+    return k_elephant;
+  case MountKind::Boat:
+    return k_boat;
+  case MountKind::Horse:
+    break;
+  }
+  return k_horse;
 }
 
 auto MountBuild::runs_at(float speed) const -> bool {
@@ -131,6 +164,9 @@ auto mount_health(const Registry& registry, EntityID animal) -> float {
   };
   if (auto const* horse = registry.try_get<SaddleHorseComponent>(animal)) {
     return share(horse->health, SaddleHorseComponent::k_health);
+  }
+  if (registry.has<VesselComponent>(animal)) {
+    return 1.0F;
   }
   auto const* unit = registry.try_get<UnitComponent>(animal);
   return unit != nullptr ? share(unit->health, unit->max_health) : 0.0F;

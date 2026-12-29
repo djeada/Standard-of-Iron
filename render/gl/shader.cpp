@@ -610,14 +610,15 @@ void Shader::set_uniform(UniformHandle handle, bool value) {
   set_uniform(handle, static_cast<int>(value));
 }
 
-void Shader::set_uniform_vec3_array(UniformHandle handle,
-                                    const float* data,
-                                    int count) {
+void Shader::set_uniform(UniformHandle handle, std::span<const QVector4D> values) {
+  static_assert(sizeof(QVector4D) == 4U * sizeof(float));
   const GLint location = location_for(handle);
-  if (location < 0 || data == nullptr || count <= 0) {
+  if (location < 0 || values.empty()) {
     return;
   }
-  glUniform3fv(location, count, data);
+  glUniform4fv(location,
+               static_cast<GLsizei>(values.size()),
+               reinterpret_cast<const float*>(values.data()));
 }
 
 void Shader::set_uniform(const char* name, float value) {

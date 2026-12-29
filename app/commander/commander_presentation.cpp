@@ -368,4 +368,12 @@ void play_hoof(const Engine::Core::World& world,
       cue, std::lerp(k_softly, 1.0F, std::clamp(speed / k_flat_out, 0.0F, 1.0F)));
 }
 
+void play_oars(float speed) {
+  constexpr float k_softly = 0.6F;
+  constexpr float k_flat_out = 5.0F;
+  Game::Audio::play_cue(
+      Game::Audio::Cue::k_move_oar_stroke,
+      std::lerp(k_softly, 1.0F, std::clamp(speed / k_flat_out, 0.0F, 1.0F)));
+}
+
 } // namespace App::Core

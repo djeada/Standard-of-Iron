@@ -5,6 +5,7 @@
 
 #include "app/commander/mount_stride.h"
 #include "game/core/commander_ride.h"
+#include "game/core/vessel.h"
 #include "render/creature/animation_inputs.h"
 #include "render/creature/horse/dimensions.h"
 #include "render/creature/horse/horse_components.h"
@@ -83,6 +84,22 @@ TEST(MountStride, ItIsStillWhileItStands) {
   for (int i = 0; i < 300; ++i) {
     ASSERT_FALSE(stride.advance(horse(), 0.0F, k_dt));
   }
+}
+
+TEST(MountStride, TheOarsAreHeardOnceAStrokeAsTheyGoIn) {
+  Engine::Core::VesselComponent boat;
+  MountStride stride;
+  int heard = 0;
+  constexpr int k_strokes = 7;
+  constexpr float k_step = 0.05F;
+  for (int i = 0; i < 710; ++i) {
+    boat.rowed += k_step;
+    if (stride.pull(boat.stroke())) {
+      ++heard;
+      EXPECT_LT(boat.stroke(), 0.02F);
+    }
+  }
+  EXPECT_EQ(heard, k_strokes);
 }
 
 TEST(MountStride, TheHoovesAreHeardWhenTheyAreSeenToFall) {

@@ -37,8 +37,13 @@ protected:
     };
     ASSERT_TRUE(load("sky", "sky"));
     ASSERT_TRUE(load("sky_box", "sky_box"));
-    for (const char* const name :
-         {"post_bright", "post_blur", "post_composite", "post_fxaa"}) {
+    for (const char* const name : {"post_bright",
+                                   "post_bloom_down",
+                                   "post_bloom_up",
+                                   "post_occlusion",
+                                   "post_occlusion_soften",
+                                   "post_composite",
+                                   "post_fxaa"}) {
       ASSERT_TRUE(load(name, "post_fullscreen")) << name;
     }
     // What the light is like does not matter here, but it has to be bound.

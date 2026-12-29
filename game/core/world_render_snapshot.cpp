@@ -16,6 +16,7 @@
 #include "commander_ride.h"
 #include "component.h"
 #include "core/entity.h"
+#include "vessel.h"
 #include "world.h"
 
 namespace Engine::Core {
@@ -93,6 +94,7 @@ void copy_authoritative_snapshot_components(const Entity& source, Entity& destin
   // Who sits on which animal, and whose the horses in the stables are.
   copy_snapshot_component<CommanderRideComponent>(source, destination);
   copy_snapshot_component<SaddleHorseComponent>(source, destination);
+  copy_snapshot_component<VesselComponent>(source, destination);
   copy_snapshot_component<CommanderAuraBuffComponent>(source, destination);
   copy_snapshot_component<RpgCommanderActionComponent>(source, destination);
   // The weapon a commander holds is drawn from his stance. Without it here the
@@ -273,6 +275,9 @@ void mark_unstable_render_entities(const World& world,
         return wildlife.dazed_timer > 0.0F || wildlife.flinch_timer > 0.0F ||
                wildlife.bite_timer > 0.0F;
       });
+  // A ship at its quay stays there. A boat somebody has taken out does not.
+  mark_unstable_where<VesselComponent>(
+      world, unstable, [](const VesselComponent& vessel) { return !vessel.moored; });
   mark_unstable_holders<PendingRemovalComponent,
                         DeathAnimationComponent,
                         BuilderProductionComponent,

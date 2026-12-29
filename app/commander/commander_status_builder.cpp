@@ -158,8 +158,15 @@ auto mount_name(const std::optional<Engine::Core::Mount>& mount) -> QString {
   if (!mount) {
     return {};
   }
-  return mount->kind == Engine::Core::MountKind::Horse ? QStringLiteral("horse")
-                                                       : QStringLiteral("elephant");
+  switch (mount->kind) {
+  case Engine::Core::MountKind::Elephant:
+    return QStringLiteral("elephant");
+  case Engine::Core::MountKind::Boat:
+    return QStringLiteral("boat");
+  case Engine::Core::MountKind::Horse:
+    break;
+  }
+  return QStringLiteral("horse");
 }
 
 // The animal under him and how it fares, or the one he could get on from where he is.

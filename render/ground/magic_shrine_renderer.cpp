@@ -50,7 +50,7 @@ void MagicShrineRenderer::submit(FrameSubmitter& renderer,
     const QVector3D shrine_pos = inst.pos_scale.toVector3D();
     const float scale = std::max(inst.pos_scale.w(), 0.1F);
     if (!renderer.submission_visibility().accepts_sphere(
-            shrine_pos, scale * 2.0F, SubmissionFogMode::Revealed)) {
+            shrine_pos, scale * 2.0F, SubmissionFogMode::Ignore)) {
       continue;
     }
     float corruption = 1.0F;

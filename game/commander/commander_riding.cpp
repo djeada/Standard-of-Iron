@@ -11,6 +11,7 @@
 #include "game/core/component.h"
 #include "game/core/fighter_cue.h"
 #include "game/core/ford_rules.h"
+#include "game/core/vessel.h"
 #include "game/core/world.h"
 #include "game/systems/combat_system/ridden_animal.h"
 #include "game/systems/movement/body_profile.h"
@@ -131,11 +132,14 @@ auto animal_in_reach(Engine::Core::World& world,
       feet_height(commander.get_component<Engine::Core::CommanderComponent>(), *at);
   std::optional<Mount> nearest;
   float reach = k_reach;
+  auto const from = QVector3D(here.x, feet, here.z);
   auto const consider = [&](Engine::Core::EntityID animal) {
     auto const mount = Engine::Core::mount_at(world.registry(), animal);
     if (!mount || Engine::Core::rider_of(world.registry(), animal) != 0 ||
         world.has<Engine::Core::RaftRiderComponent>(animal) ||
-        std::abs(mount->stands.y() - feet) > Ground::k_step_height) {
+        (mount->build().afloat
+             ? !can_board(*mount, from)
+             : std::abs(mount->stands.y() - feet) > Ground::k_step_height)) {
       return;
     }
     float const gap = Game::Systems::box_facing({mount->stands.x(), mount->stands.z()},
@@ -143,8 +147,9 @@ auto animal_in_reach(Engine::Core::World& world,
                                                 mount->half_width(),
                                                 mount->half_length())
                           .distance_to({here.x, here.z});
-    if (gap < reach && room_to_ride(*mount, at->scale.y) &&
-        place_beside(world, commander, *mount)) {
+    if (gap < reach &&
+        (mount->build().afloat || (room_to_ride(*mount, at->scale.y) &&
+                                   place_beside(world, commander, *mount)))) {
       reach = gap;
       nearest = mount;
     }
@@ -154,6 +159,10 @@ auto animal_in_reach(Engine::Core::World& world,
     if (world.try_get<SaddleHorseComponent>(animal)->pace <= 0.0F) {
       consider(animal);
     }
+  }
+  for (auto const boat :
+       world.registry().entities_with<Engine::Core::VesselComponent>()) {
+    consider(boat);
   }
   auto& index = world.spatial_index();
   index.refresh(world);
@@ -289,6 +298,7 @@ void let_go(Engine::Core::World& world, Engine::Core::EntityID rider, float pace
 
 void set_down(Engine::Core::World& world, Engine::Core::Entity& commander) {
   constexpr float k_search = 6.0F;
+  constexpr float k_search_ashore = 60.0F;
   // It bolts from under a man who dies in the saddle.
   constexpr float k_bolts = 3.5F;
   auto const id = commander.get_id();
@@ -300,8 +310,10 @@ void set_down(Engine::Core::World& world, Engine::Core::Entity& commander) {
   bool const dead = commander.get_component<Engine::Core::UnitComponent>()->health <= 0;
   auto const mount = Engine::Core::mount_at(world.registry(), ride->mount);
   auto& data = *commander.get_component<Engine::Core::CommanderComponent>();
-  auto place =
-      mount && !on_foot ? place_beside(world, commander, *mount) : std::nullopt;
+  bool const afloat = mount && mount->build().afloat;
+  auto place = !mount || on_foot ? std::nullopt
+               : afloat          ? landing_of(world, commander, *mount)
+                                 : place_beside(world, commander, *mount);
   let_go(world,
          id,
          std::max(dead ? k_bolts : 0.0F,
@@ -311,6 +323,15 @@ void set_down(Engine::Core::World& world, Engine::Core::Entity& commander) {
   }
   auto& at = commander.get_component<TransformComponent>()->position;
   float const feet = at.y + data.jump_height_offset;
+  if (afloat && dead) {
+    return;
+  }
+  if (!place && afloat) {
+    place = Game::Systems::Walkability::nearest_standable(
+        {at.x, 0.0F, at.z},
+        Game::Systems::body_profile_for(commander),
+        k_search_ashore);
+  }
   if (!place) {
     // A forced handoff in a narrow lane must not choose the saddle itself
     // or a point beyond a nearby wall. Search from ground level.
@@ -345,8 +366,10 @@ void set_down(Engine::Core::World& world, Engine::Core::Entity& commander) {
   at.y = Ground::surface_height(at.x, at.z);
   // Leave him on the floor beside the horse. Whoever died up there falls from there.
   float const floor =
-      Ground::contact(
-          at.x, at.z, Ground::k_body_radius, mount ? mount->stands.y() : feet)
+      Ground::contact(at.x,
+                      at.z,
+                      Ground::k_body_radius,
+                      afloat && place ? place->y() : (mount ? mount->stands.y() : feet))
           .support;
   data.jump_height_offset = std::max(0.0F, (dead ? feet : floor) - at.y);
 }
@@ -386,8 +409,10 @@ void CommanderRuntime::ride(Engine::Core::World& world,
 auto CommanderRuntime::go_and_get_on(Engine::Core::World& world,
                                      const CommanderHandles& body) -> bool {
   auto const mount = Riding::animal_in_reach(world, body.entity);
-  auto const place =
-      mount ? Riding::place_beside(world, body.entity, *mount) : std::nullopt;
+  auto const place = !mount ? std::nullopt
+                     : mount->build().afloat
+                         ? std::optional(Traversal::feet_of(body))
+                         : Riding::place_beside(world, body.entity, *mount);
   if (!place) {
     return false;
   }
@@ -415,11 +440,15 @@ auto CommanderRuntime::get_off(Engine::Core::World& world,
   if (CommanderLocomotion::airborne(body)) {
     return false;
   }
-  auto const place = Riding::place_beside(world, body.entity, *mount);
+  bool const afloat = mount->build().afloat;
+  auto const place = afloat ? Riding::landing_of(world, body.entity, *mount)
+                            : Riding::place_beside(world, body.entity, *mount);
   if (!place) {
+    // Out on the water, or hemmed in, he stays where he is.
     return false;
   }
-  if (!mount->build().astride || m_locomotion.planar_speed() > k_steps_down) {
+  if (!afloat &&
+      (!mount->build().astride || m_locomotion.planar_speed() > k_steps_down)) {
     leap_off(world, body, *mount, mount->flank_of(*place));
     return true;
   }
@@ -478,6 +507,12 @@ auto CommanderRuntime::advance_ride(Engine::Core::World& world,
     }
     return false;
   }
+  if (mount && mount->build().afloat) {
+    if (!aboard(world, body, *mount, *ride, basis.move, motion, dt)) {
+      world.remove<Ride>(id);
+    }
+    return true;
+  }
   if (!mount || facts.knocked_down) {
     thrown(world, body);
     return false;
@@ -530,13 +565,14 @@ auto CommanderRuntime::walk_up(const CommanderHandles& body,
     return false;
   }
   auto const left = ride.ground - here;
-  if (std::hypot(left.x(), left.z()) > k_there) {
+  if (!mount.build().afloat && std::hypot(left.x(), left.z()) > k_there) {
     basis.move = way;
     return true;
   }
   // The horse or the surroundings can change while he approaches.
-  if (!Riding::room_to_ride(mount, body.transform.scale.y) ||
-      !Riding::clear_swing(mount, here, body.transform.scale.y, false)) {
+  if (!mount.build().afloat &&
+      (!Riding::room_to_ride(mount, body.transform.scale.y) ||
+       !Riding::clear_swing(mount, here, body.transform.scale.y, false))) {
     return false;
   }
   basis.move = {};
@@ -544,10 +580,12 @@ auto CommanderRuntime::walk_up(const CommanderHandles& body,
   ride.ground = here;
   ride.elapsed = 0.0F;
   m_lunge.reset();
-  if (mount.build().astride) {
+  if (mount.build().astride || mount.build().afloat) {
     m_locomotion.m_planar_velocity = {};
     begin_flight(*body.commander_data, 0.0F);
-    publish_cue(body.entity, Game::Audio::Cue::k_move_grip);
+    publish_cue(body.entity,
+                mount.build().afloat ? Game::Audio::Cue::k_combat_jump
+                                     : Game::Audio::Cue::k_move_grip);
   } else {
     m_locomotion.take_hold(body, Riding::up_the_flank(mount, here));
   }

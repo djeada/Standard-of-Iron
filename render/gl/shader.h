@@ -11,6 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <functional>
+#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -79,7 +80,7 @@ public:
   void set_uniform(UniformHandle handle, unsigned int value);
   void set_uniform(UniformHandle handle, bool value);
 
-  void set_uniform_vec3_array(UniformHandle handle, const float* data, int count);
+  void set_uniform(UniformHandle handle, std::span<const QVector4D> values);
 
   void set_uniform(const char* name, float value);
   void set_uniform(const char* name, const QVector3D& value);

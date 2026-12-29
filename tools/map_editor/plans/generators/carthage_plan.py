@@ -33,6 +33,12 @@ p.map(
     "the isthmus.",
     biome={
         "ground_type": "grass_dry",
+        "grass_dry": [0.68, 0.53, 0.24],
+        "grass_primary": [0.29, 0.44, 0.15],
+        "grass_secondary": [0.42, 0.52, 0.19],
+        "rock_high": [0.86, 0.68, 0.44],
+        "rock_low": [0.66, 0.46, 0.26],
+        "soil_color": [0.64, 0.42, 0.21],
         "seed": 814,
         "procedural_boulders_enabled": False,
         "procedural_iron_ore_enabled": False,

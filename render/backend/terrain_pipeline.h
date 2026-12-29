@@ -34,6 +34,14 @@ public:
   void cache_uniforms() override;
   [[nodiscard]] auto is_initialized() const -> bool override;
 
+  struct FarmFieldUniforms {
+    GL::Shader::UniformHandle lines{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle count{GL::Shader::InvalidUniform};
+
+    void find_in(GL::Shader& shader);
+    void set(GL::Shader& shader, const GL::FarmFields* fields) const;
+  };
+
   struct GrassUniforms {
     GL::Shader::UniformHandle view_proj{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle time{GL::Shader::InvalidUniform};
@@ -48,6 +56,7 @@ public:
     GL::Shader::UniformHandle cover_texture{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle cover_uv_scale{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle cover_uv_offset{GL::Shader::InvalidUniform};
+    FarmFieldUniforms farm_fields;
     GL::Shader::UniformHandle has_corruption_texture{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle corruption_texture{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle corruption_uv_scale{GL::Shader::InvalidUniform};
@@ -105,6 +114,7 @@ public:
     GL::Shader::UniformHandle noise_atlas_world_size{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle field_texture{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle cover_texture{GL::Shader::InvalidUniform};
+    FarmFieldUniforms farm_fields;
     GL::Shader::UniformHandle has_corruption_texture{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle corruption_texture{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle corruption_uv_scale{GL::Shader::InvalidUniform};

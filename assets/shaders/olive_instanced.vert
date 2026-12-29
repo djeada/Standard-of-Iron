@@ -2,7 +2,9 @@
 #include "environment_lighting.glsl"
 
 layout(location = 0) in vec3 a_pos;
-layout(location = 1) in vec3 a_tex_coord;
+// The number of the tuft and across its leaves as the fraction, how far along them, and
+// how open to the sky, which is below 0 on wood.
+layout(location = 1) in vec3 a_spray;
 layout(location = 2) in vec3 a_normal;
 layout(location = 3) in vec4 a_pos_scale;
 layout(location = 4) in vec4 a_color_sway;
@@ -18,13 +20,13 @@ uniform float u_wind_speed;
 out vec3 v_world_pos;
 out vec3 v_normal;
 out vec3 v_color;
-out vec2 v_tex_coord;
-out float v_foliage_mask;
-out float v_leaf_seed;
-out float v_bark_seed;
-out float v_leaf_tone;
+out vec3 v_spray;
 out vec3 v_local_pos;
-out float v_corruption;
+flat out float v_own;
+flat out float v_silver;
+flat out float v_leaf_seed;
+flat out float v_bark_seed;
+flat out float v_corruption;
 flat out float v_lens_inside;
 
 void main() {
@@ -41,7 +43,8 @@ void main() {
 
   vec3 model_pos = a_pos;
 
-  float foliage_mask = smoothstep(0.45, 0.55, a_tex_coord.y);
+  // What sets this tuft apart from the others.
+  float own = fract(floor(a_spray.x) * 0.618034);
 
   float height_norm = clamp(a_pos.y / 1.10, 0.0, 1.0);
   float lean_angle = (silhouette_seed - 0.5) * 0.22;
@@ -90,11 +93,14 @@ void main() {
   v_world_pos = local_pos + world_pos;
   v_normal = final_normal;
   v_color = a_color_sway.rgb;
-  v_tex_coord = a_tex_coord.xy;
-  v_foliage_mask = foliage_mask;
+  v_spray = vec3(fract(a_spray.x), a_spray.yz);
+  v_own = own;
+  // A gust turns the leaves over and runs through the grove as a wave of silver.
+  v_silver = smoothstep(0.62, 1.0, fract(own * 5.0)) * 0.30 +
+             smoothstep(0.10, 0.90, gust) * smoothstep(-0.2, 1.0, ripple) *
+                 min(u_wind_strength, 1.0) * 0.45;
   v_leaf_seed = leaf_seed;
   v_bark_seed = bark_seed;
-  v_leaf_tone = a_tex_coord.z;
   v_local_pos = model_pos;
   v_corruption = corruption;
 

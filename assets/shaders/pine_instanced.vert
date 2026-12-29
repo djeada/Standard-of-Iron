@@ -2,7 +2,9 @@
 #include "environment_lighting.glsl"
 
 layout(location = 0) in vec3 a_pos;
-layout(location = 1) in vec3 a_tex_coord;
+// The number of the spray and across its twigs as the fraction, how far along it, and
+// how open to the sky, which is below 0 on wood.
+layout(location = 1) in vec3 a_spray;
 layout(location = 2) in vec3 a_normal;
 layout(location = 3) in vec4 a_pos_scale;
 layout(location = 4) in vec4 a_color_sway;
@@ -18,13 +20,12 @@ uniform float u_wind_speed;
 out vec3 v_world_pos;
 out vec3 v_normal;
 out vec3 v_color;
-out vec2 v_tex_coord;
-out float v_foliage_mask;
-out float v_needle_seed;
-out float v_bark_seed;
+out vec3 v_spray;
 out vec3 v_local_pos;
-out float v_bough;
-out float v_corruption;
+flat out float v_own;
+flat out float v_needle_seed;
+flat out float v_bark_seed;
+flat out float v_corruption;
 flat out float v_lens_inside;
 
 void main() {
@@ -42,9 +43,9 @@ void main() {
   vec3 model_pos = a_pos;
   float source_radius = length(a_pos.xz);
 
-  float foliage_mask = smoothstep(0.34, 0.42, a_tex_coord.y);
-  float tip_mask = smoothstep(0.88, 1.02, a_tex_coord.y);
-  float angle = a_tex_coord.x * TWO_PI;
+  float foliage_mask = step(0.0, a_spray.z);
+  // What sets this spray apart from the others.
+  float own = fract(floor(a_spray.x) * 0.618034);
 
   float aspect_w = mix(0.78, 1.22, needle_seed);
   float aspect_h = mix(1.08, 0.92, needle_seed) *
@@ -98,10 +99,11 @@ void main() {
       (surface_wind_direction() * sway + surface_wind_cross() * secondary) *
       sway_influence;
   float branch_flex =
-      foliage_mask * smoothstep(0.16, 0.48, source_radius) * mix(0.45, 1.0, tip_mask);
+      foliage_mask * smoothstep(0.10, 0.48, source_radius) * mix(0.35, 1.0, a_spray.y);
+  // Every bough nods in its own time.
   float branch_flutter =
-      sin(wind_time * 2.45 + angle * 3.0 + sway_phase * 1.37 + needle_seed * TWO_PI) *
-      sin(wind_time * 0.91 + angle * 1.7 + silhouette_seed * TWO_PI);
+      sin(wind_time * 2.45 + (own * 3.0 + needle_seed) * TWO_PI + sway_phase) *
+      sin(wind_time * 0.91 + (own * 1.7 + silhouette_seed) * TWO_PI);
   wind_offset += surface_wind_cross() * branch_flutter * branch_flex * gust *
                  u_wind_strength * (0.018 * scale);
   local_pos.y -= abs(sway) * 0.012 * reach * scale;
@@ -124,9 +126,8 @@ void main() {
   v_world_pos = local_pos + world_pos;
   v_normal = final_normal;
   v_color = a_color_sway.rgb;
-  v_tex_coord = a_tex_coord.xy;
-  v_bough = a_tex_coord.z;
-  v_foliage_mask = foliage_mask;
+  v_spray = vec3(fract(a_spray.x), a_spray.yz);
+  v_own = own;
   v_needle_seed = needle_seed;
   v_bark_seed = bark_seed;
   v_local_pos = model_pos;

@@ -29,6 +29,15 @@ public:
     return view;
   }
 
+  // Land nobody has scouted lies there in greys, only to make plans on. What stands on
+  // it may be a little further off, and what throws a shadow on it much further.
+  [[nodiscard]] auto in_unscouted_land() const noexcept -> DetailView {
+    DetailView view = *this;
+    view.m_per_metre *= 2.0F;
+    view.m_everywhere *= 8.0F;
+    return view;
+  }
+
   // For something within `radius` of `center`, drawn `scale` times the size it is
   // made in: the error allowed in the units it is made in.
   [[nodiscard]] auto allowed_error(const QVector3D& center,

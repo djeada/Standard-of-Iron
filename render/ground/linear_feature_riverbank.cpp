@@ -40,8 +40,7 @@ auto build_riverbank_mesh(const std::vector<Game::Map::RiverSegment>& river_netw
   dir.normalize();
   float const tile_size = height_map.get_tile_size();
   const auto ribbon_settings = make_river_ribbon_settings();
-  const LinearFeatureRibbonSegment ribbon_segment{
-      segment.start, segment.end, segment.width};
+  const LinearFeatureRibbonSegment ribbon_segment = ribbon_segment_of(segment);
 
   constexpr int k_rings_per_side = 7;
   constexpr int k_total_rings = k_rings_per_side * 2;
@@ -107,7 +106,6 @@ auto build_riverbank_mesh(const std::vector<Game::Map::RiverSegment>& river_netw
 
   std::vector<Render::GL::Vertex> vertices;
   std::vector<unsigned int> indices;
-  const float rendered_water_width_scale = make_river_ribbon_settings().width_scale;
 
   auto is_same_watercourse_continuation = [&](const Game::Map::RiverSegment& other) {
     const float join_distance = std::max(tile_size * 0.60F, 0.10F);
@@ -153,7 +151,10 @@ auto build_riverbank_mesh(const std::vector<Game::Map::RiverSegment>& river_netw
       const float nearest_z = other.start.z() + river_dz * projection;
       const float dx = center.x() - nearest_x;
       const float dz = center.z() - nearest_z;
-      const float water_radius = other.width * rendered_water_width_scale * 0.5F;
+      const auto shape = Game::Map::river_ribbon_shape(
+          other.width, ribbon_segment_of(other).cut_channel);
+      const float water_radius =
+          (other.width * shape.width_scale * 0.5F) + shape.margin;
       if (dx * dx + dz * dz <= water_radius * water_radius) {
         return true;
       }
@@ -171,26 +172,20 @@ auto build_riverbank_mesh(const std::vector<Game::Map::RiverSegment>& river_netw
         cross_section.half_width - std::min(0.22F, cross_section.half_width * 0.075F);
     const QVector3D bank_direction = local_bank_direction(t);
     const QVector3D bank_perpendicular(-bank_direction.z(), 0.0F, bank_direction.x());
-    float const center_height =
-        sample_height_clamped(height_map, center_pos.x(), center_pos.z());
 
     struct RingProfile {
-
       float distance_from_water;
-
       float height_offset;
-
-      float terrain_follow;
     };
 
     constexpr RingProfile k_bank_rings[k_rings_per_side] = {
-        {0.00F, -0.035F, 0.00F},
-        {0.08F, -0.012F, 0.10F},
-        {0.20F, 0.010F, 0.34F},
-        {0.38F, 0.012F, 0.64F},
-        {0.60F, 0.008F, 0.86F},
-        {0.82F, 0.004F, 0.96F},
-        {1.00F, 0.002F, 1.00F},
+        {0.00F, -0.035F},
+        {0.08F, -0.004F},
+        {0.20F, 0.016F},
+        {0.38F, 0.018F},
+        {0.60F, 0.014F},
+        {0.82F, 0.008F},
+        {1.00F, 0.002F},
     };
 
     float const ring_noise =
@@ -201,16 +196,36 @@ auto build_riverbank_mesh(const std::vector<Game::Map::RiverSegment>& river_netw
     float const side_bias =
         value_noise(center_pos.x() * 0.028F + 21.7F, center_pos.z() * 0.028F - 8.3F) -
         0.5F;
-    float const left_bank_width = base_bank_width * (1.0F + side_bias * 0.70F);
-    float const right_bank_width = base_bank_width * (1.0F - side_bias * 0.70F);
+    // A dug channel has steep sides. Its beach ends where they climb: a strip laid over
+    // that step would cut in and out of the ground.
+    auto const beach = [&](float side, float width) {
+      constexpr float k_step = 0.25F;
+      constexpr float k_too_steep = 0.55F;
+      constexpr float k_least = 0.05F;
+      if (!ribbon_segment.cut_channel) {
+        return width;
+      }
+      auto const ground = [&](float out) {
+        auto const at =
+            center_pos + (bank_perpendicular * side * (bank_half_width + out));
+        return sample_height_clamped(height_map, at.x(), at.z());
+      };
+      for (float out = 0.0F; out < width; out += k_step) {
+        if (ground(out + k_step) - ground(out) > k_too_steep * k_step) {
+          return std::max(k_least, out);
+        }
+      }
+      return width;
+    };
+    float const left_bank_width =
+        beach(-1.0F, base_bank_width * (1.0F + side_bias * 0.70F));
+    float const right_bank_width =
+        beach(1.0F, base_bank_width * (1.0F - side_bias * 0.70F));
 
+    // The strip lies on the ground that is drawn. Sinking it towards the water would
+    // hide it wherever that ground is not cut down to the river, as beside a ford.
     auto bank_surface_height = [&](const QVector3D& position, int ring) {
-      float const terrain_height =
-          sample_height_clamped(height_map, position.x(), position.z());
-
-      const float channel_height = std::min(terrain_height, center_height + 0.05F);
-      const float follow = k_bank_rings[ring].terrain_follow;
-      return channel_height + (terrain_height - channel_height) * follow +
+      return sample_height_clamped(height_map, position.x(), position.z()) +
              k_bank_rings[ring].height_offset;
     };
 
@@ -460,7 +475,7 @@ auto build_riverbank_junction_meshes(
   };
 
   for (const auto& segment : river_network) {
-    const LinearFeatureRibbonSegment ribbon{segment.start, segment.end, segment.width};
+    const LinearFeatureRibbonSegment ribbon = ribbon_segment_of(segment);
     add_endpoint(sample_linear_feature_cross_section(ribbon, 0.0F, settings),
                  segment.width);
     add_endpoint(sample_linear_feature_cross_section(ribbon, 1.0F, settings),

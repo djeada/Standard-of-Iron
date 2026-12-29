@@ -209,6 +209,25 @@ private:
                                     float dt) const -> Riding::Gait;
   void
   spur(const CommanderHandles& body, const Riding::Mount& mount, Riding::Gait& gait);
+  // Everything from the step into a boat to the step out of it. True until then.
+  [[nodiscard]] auto aboard(Engine::Core::World& world,
+                            const CommanderHandles& body,
+                            const Riding::Mount& boat,
+                            Riding::Ride& ride,
+                            const QVector3D& wish,
+                            MotionOutcome& motion,
+                            float dt) -> bool;
+  [[nodiscard]] auto step_over(const CommanderHandles& body,
+                               const Riding::Mount& boat,
+                               Riding::Ride& ride,
+                               MotionOutcome& motion,
+                               float dt) -> bool;
+  void sail_on(Engine::Core::World& world,
+               const CommanderHandles& body,
+               const Riding::Mount& boat,
+               const QVector3D& wish,
+               MotionOutcome& motion,
+               float dt);
   void ride_on(Engine::Core::World& world,
                const CommanderHandles& body,
                const Riding::Mount& mount,

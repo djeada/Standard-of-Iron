@@ -13,6 +13,7 @@
 #include "game/map/bridge_geometry.h"
 #include "game/map/river_ribbon.h"
 #include "game/map/scatter/ground_utils.h"
+#include "game/map/shoreline.h"
 #include "game/map/terrain_surface.h"
 #include "render/ground/linear_feature_geometry_internal.h"
 #include "render/math/render_constants.h"
@@ -20,6 +21,19 @@
 namespace Render::Ground {
 
 using namespace linear_feature_detail;
+
+// A sea is drawn along its whole shore, and harbours open on it: a coarser outline
+// would run right across their mouths.
+constexpr int k_most_shore_segments = 1440;
+
+auto ribbon_segment_of(const Game::Map::RiverSegment& river)
+    -> LinearFeatureRibbonSegment {
+  return {.start = river.start,
+          .end = river.end,
+          .width = river.width,
+          .cut_channel =
+              river.elevation_mode == Game::Map::WaterElevationMode::Authored};
+}
 
 auto make_river_ribbon_settings() -> LinearFeatureRibbonSettings {
   constexpr auto& shape = Game::Map::k_river_ribbon_shape;
@@ -69,7 +83,11 @@ auto sample_linear_feature_cross_section(const LinearFeatureRibbonSegment& segme
       .meander_amplitude = settings.meander_amplitude,
   };
   const auto section = Game::Map::sample_ribbon_cross_section(
-      segment.start, segment.end, segment.width, t, shape);
+      segment.start,
+      segment.end,
+      segment.width,
+      t,
+      segment.cut_channel ? Game::Map::river_ribbon_shape(segment.width, true) : shape);
   return {section.center, section.half_width};
 }
 
@@ -320,7 +338,7 @@ auto build_lake_surface_mesh(const Game::Map::Lake& lake,
       std::clamp(static_cast<int>(std::ceil(two_pi * std::max(half_width, half_depth) /
                                             std::max(tile_size * 0.65F, 0.25F))),
                  lake.shape == Game::Map::LakeShape::Basin ? 96 : 32,
-                 160);
+                 k_most_shore_segments);
   const int radial_rings =
       std::clamp(static_cast<int>(std::ceil(std::min(half_width, half_depth) /
                                             std::max(tile_size * 0.8F, 0.35F))),
@@ -877,7 +895,7 @@ auto build_lake_shore_mesh(const Game::Map::Lake& lake,
       std::clamp(static_cast<int>(std::ceil(two_pi * std::max(half_width, half_depth) /
                                             std::max(tile_size * 0.75F, 0.3F))),
                  lake.shape == Game::Map::LakeShape::Basin ? 96 : 32,
-                 160);
+                 k_most_shore_segments);
   const float rotation = lake.rotation_deg * deg_to_rad;
   const float cos_rotation = std::cos(rotation);
   const float sin_rotation = std::sin(rotation);
@@ -946,6 +964,19 @@ auto build_lake_shore_mesh(const Game::Map::Lake& lake,
     }
   }
 
+  // Where a river or another lake joins it there is no shore.
+  auto waters = Game::Map::waters_of(height_map);
+  std::vector<Game::Map::Lake> others(waters.lakes.begin(), waters.lakes.end());
+  std::erase_if(others, [&](const auto& other) { return other.center == lake.center; });
+  waters.lakes = others;
+  std::vector<bool> drowned;
+  drowned.reserve(vertices.size());
+  for (const auto& vertex : vertices) {
+    drowned.push_back(Game::Map::water_reach(waters,
+                                             vertex.position[0],
+                                             vertex.position[2]) > 0.05F * tile_size);
+  }
+
   for (int ring = 0; ring < ring_count; ++ring) {
     const auto inner = static_cast<unsigned int>(ring * angular_segments);
     const auto outer = static_cast<unsigned int>((ring + 1) * angular_segments);
@@ -955,7 +986,9 @@ auto build_lake_shore_mesh(const Game::Map::Lake& lake,
       const unsigned int b = outer + static_cast<unsigned int>(segment);
       const unsigned int c = outer + next;
       const unsigned int d = inner + next;
-      indices.insert(indices.end(), {a, d, b, d, c, b});
+      if (!(drowned[a] && drowned[b] && drowned[c] && drowned[d])) {
+        indices.insert(indices.end(), {a, d, b, d, c, b});
+      }
     }
   }
 

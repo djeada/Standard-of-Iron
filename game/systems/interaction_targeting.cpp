@@ -22,6 +22,7 @@ constexpr float k_rock_marker_radius = 1.3F;
 constexpr float k_building_marker_radius = 1.6F;
 constexpr float k_hover_reach_scale = 1.5F;
 
+// The flock has to be found first. Trees, stone and ore are always on the map.
 auto target_is_visible(const Game::Map::VisibilityService::Snapshot* visibility,
                        float world_x,
                        float world_z) -> bool {
@@ -61,10 +62,6 @@ void collect_resource_nodes(const InteractionTargetingRequest& request,
     const float dz = position.z() - request.anchor_z;
     const float distance_sq = (dx * dx) + (dz * dz);
     if (distance_sq > max_distance_sq) {
-      continue;
-    }
-
-    if (!target_is_visible(request.visibility, position.x(), position.z())) {
       continue;
     }
 

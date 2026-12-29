@@ -5008,7 +5008,7 @@
       "category": "sfx",
       "volume": 0.52,
       "priority": 2,
-      "cooldown_ms": 3000,
+      "cooldown_ms": 300,
       "max_instances": 2,
       "load_policy": "mission",
       "tags": {
@@ -5026,7 +5026,7 @@
       "category": "sfx",
       "volume": 0.52,
       "priority": 2,
-      "cooldown_ms": 3000,
+      "cooldown_ms": 300,
       "max_instances": 2,
       "load_policy": "mission",
       "tags": {
@@ -5044,7 +5044,7 @@
       "category": "sfx",
       "volume": 0.52,
       "priority": 2,
-      "cooldown_ms": 3000,
+      "cooldown_ms": 300,
       "max_instances": 2,
       "load_policy": "mission",
       "tags": {

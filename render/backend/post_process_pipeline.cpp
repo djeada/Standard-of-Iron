@@ -39,14 +39,19 @@ auto PostProcessPipeline::initialize() -> bool {
   }
 
   m_bright_shader = m_shader_cache->get(QStringLiteral("post_bright"));
-  m_blur_shader = m_shader_cache->get(QStringLiteral("post_blur"));
+  m_bloom_down_shader = m_shader_cache->get(QStringLiteral("post_bloom_down"));
+  m_bloom_up_shader = m_shader_cache->get(QStringLiteral("post_bloom_up"));
+  m_occlusion_shader = m_shader_cache->get(QStringLiteral("post_occlusion"));
+  m_occlusion_soften_shader =
+      m_shader_cache->get(QStringLiteral("post_occlusion_soften"));
   m_composite_shader = m_shader_cache->get(QStringLiteral("post_composite"));
   m_fxaa_shader = m_shader_cache->get(QStringLiteral("post_fxaa"));
   m_sky_shader = m_shader_cache->get(QStringLiteral("sky"));
   m_godrays_shader = m_shader_cache->get(QStringLiteral("post_godrays"));
 
-  if (m_bright_shader == nullptr || m_blur_shader == nullptr ||
-      m_composite_shader == nullptr || m_fxaa_shader == nullptr) {
+  if (m_bright_shader == nullptr || m_bloom_down_shader == nullptr ||
+      m_bloom_up_shader == nullptr || m_composite_shader == nullptr ||
+      m_fxaa_shader == nullptr) {
     qWarning() << "PostProcessPipeline: post shaders unavailable, scene will render "
                   "without grading";
     return false;
@@ -118,9 +123,6 @@ auto PostProcessPipeline::ensure_targets(int width, int height) -> bool {
 
   release_disabled_targets();
 
-  const int bloom_width = std::max(width / k_bloom_divisor, 1);
-  const int bloom_height = std::max(height / k_bloom_divisor, 1);
-
   m_scene_is_float = true;
   const bool compact_scene = !m_passes.bloom && !m_passes.godrays && !m_passes.fxaa;
   const bool scene_ready =
@@ -169,8 +171,25 @@ auto PostProcessPipeline::ensure_targets(int width, int height) -> bool {
   if (m_passes.bloom) {
     const unsigned int bloom_format =
         m_scene_is_float ? k_format_rgba16f : k_format_rgba8;
+    int divisor = k_bloom_divisor;
     for (auto& target : m_bloom) {
-      if (!create_color_target(target, bloom_width, bloom_height, bloom_format)) {
+      if (!create_color_target(target,
+                               std::max(width / divisor, 1),
+                               std::max(height / divisor, 1),
+                               bloom_format)) {
+        release_targets();
+        return false;
+      }
+      divisor *= 2;
+    }
+  }
+
+  if (m_passes.ambient_occlusion) {
+    for (auto& target : m_occlusion) {
+      if (!create_color_target(target,
+                               std::max(width / k_occlusion_divisor, 1),
+                               std::max(height / k_occlusion_divisor, 1),
+                               k_format_rgba8)) {
         release_targets();
         return false;
       }
@@ -204,6 +223,11 @@ void PostProcessPipeline::release_disabled_targets() {
       drop(target);
     }
   }
+  if (!m_passes.ambient_occlusion) {
+    for (auto& target : m_occlusion) {
+      drop(target);
+    }
+  }
   if (!m_passes.fxaa) {
     drop(m_composite);
   }
@@ -221,6 +245,9 @@ void PostProcessPipeline::release_targets() {
   drop(m_composite);
   drop(m_rays);
   for (auto& target : m_bloom) {
+    drop(target);
+  }
+  for (auto& target : m_occlusion) {
     drop(target);
   }
   m_scene_depth.reset();
@@ -302,21 +329,78 @@ void PostProcessPipeline::draw_fullscreen() {
   glBindVertexArray(0);
 }
 
-void PostProcessPipeline::blur_bloom_once() {
-  const auto blur_width = static_cast<float>(m_bloom[0].width);
-  const auto blur_height = static_cast<float>(m_bloom[0].height);
-
-  render_state().bind_framebuffer(m_bloom[1].fbo.id());
-  render_state().set_viewport(0, 0, m_bloom[1].width, m_bloom[1].height);
-  m_blur_shader->set_uniform("u_texel_step", QVector2D(1.0F / blur_width, 0.0F));
-  glBindTexture(GL_TEXTURE_2D, m_bloom[0].color.id());
+void PostProcessPipeline::draw_into(const RenderTarget& target) {
+  render_state().bind_framebuffer(target.fbo.id());
+  render_state().set_viewport(0, 0, target.width, target.height);
   draw_fullscreen();
+}
 
-  render_state().bind_framebuffer(m_bloom[0].fbo.id());
-  render_state().set_viewport(0, 0, m_bloom[0].width, m_bloom[0].height);
-  m_blur_shader->set_uniform("u_texel_step", QVector2D(0.0F, 1.0F / blur_height));
-  glBindTexture(GL_TEXTURE_2D, m_bloom[1].color.id());
-  draw_fullscreen();
+void PostProcessPipeline::draw_bloom() {
+  const auto take_from = [this](GL::Shader& shader, const RenderTarget& source) {
+    shader.set_uniform("u_texel",
+                       QVector2D(1.0F / static_cast<float>(source.width),
+                                 1.0F / static_cast<float>(source.height)));
+    glBindTexture(GL_TEXTURE_2D, source.color.id());
+  };
+
+  m_bright_shader->use();
+  m_bright_shader->set_uniform("u_scene", 0);
+  m_bright_shader->set_uniform("u_threshold", k_bloom_threshold);
+  m_bright_shader->set_uniform("u_knee", k_bloom_knee);
+  glBindTexture(GL_TEXTURE_2D, m_scene.color.id());
+  draw_into(m_bloom.front());
+
+  m_bloom_down_shader->use();
+  m_bloom_down_shader->set_uniform("u_source", 0);
+  for (std::size_t level = 1; level < m_bloom.size(); ++level) {
+    take_from(*m_bloom_down_shader, m_bloom[level - 1]);
+    draw_into(m_bloom[level]);
+  }
+
+  // On the way back each picture takes a share of the wider glow behind it, so the
+  // sum stays as bright as the light that went in.
+  BlendScope const share(true);
+  render_state().set_blend_func(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  m_bloom_up_shader->use();
+  m_bloom_up_shader->set_uniform("u_source", 0);
+  m_bloom_up_shader->set_uniform("u_spread", k_bloom_spread);
+  for (std::size_t level = m_bloom.size() - 1; level > 0; --level) {
+    take_from(*m_bloom_up_shader, m_bloom[level]);
+    draw_into(m_bloom[level - 1]);
+  }
+}
+
+void PostProcessPipeline::describe_depth(GL::Shader& shader) const {
+  shader.set_uniform("u_depth", 0);
+  shader.set_uniform("u_depth_range", QVector2D(m_near_plane, m_far_plane));
+}
+
+// How much of the sky a place sees between the things around it: the shade under a
+// colonnade, between houses and at the foot of a wood.
+void PostProcessPipeline::draw_occlusion() {
+  const QVector2D texel(1.0F / static_cast<float>(m_occlusion.front().width),
+                        1.0F / static_cast<float>(m_occlusion.front().height));
+
+  glBindTexture(GL_TEXTURE_2D, m_scene_depth.id());
+  m_occlusion_shader->use();
+  describe_depth(*m_occlusion_shader);
+  m_occlusion_shader->set_uniform("u_texel", texel);
+  m_occlusion_shader->set_uniform("u_inverse_view_proj", m_inverse_view_proj);
+  m_occlusion_shader->set_uniform("u_camera_position", m_camera_position);
+  draw_into(m_occlusion[0]);
+
+  m_occlusion_soften_shader->use();
+  describe_depth(*m_occlusion_soften_shader);
+  m_occlusion_soften_shader->set_uniform("u_occlusion", 1);
+  for (int turn = 0; turn < 2; ++turn) {
+    m_occlusion_soften_shader->set_uniform(
+        "u_step", turn == 0 ? QVector2D(texel.x(), 0.0F) : QVector2D(0.0F, texel.y()));
+    glActiveTexture(GL_TEXTURE1);
+    glBindTexture(GL_TEXTURE_2D,
+                  m_occlusion[static_cast<std::size_t>(turn)].color.id());
+    glActiveTexture(GL_TEXTURE0);
+    draw_into(m_occlusion[static_cast<std::size_t>(1 - turn)]);
+  }
 }
 
 void PostProcessPipeline::resolve_scene() {
@@ -332,34 +416,25 @@ void PostProcessPipeline::resolve_scene() {
   glActiveTexture(GL_TEXTURE0);
 
   if (m_passes.bloom) {
-    render_state().bind_framebuffer(m_bloom[0].fbo.id());
-    render_state().set_viewport(0, 0, m_bloom[0].width, m_bloom[0].height);
-    m_bright_shader->use();
-    m_bright_shader->set_uniform("u_scene", 0);
-    m_bright_shader->set_uniform("u_threshold", k_bloom_threshold);
-    m_bright_shader->set_uniform("u_knee", k_bloom_knee);
-    glBindTexture(GL_TEXTURE_2D, m_scene.color.id());
-    draw_fullscreen();
+    draw_bloom();
+  }
 
-    m_blur_shader->use();
-    m_blur_shader->set_uniform("u_source", 0);
-    blur_bloom_once();
-    blur_bloom_once();
+  const bool occlusion_enabled =
+      m_passes.ambient_occlusion && m_occlusion_shader != nullptr &&
+      m_occlusion_soften_shader != nullptr && m_occlusion.front().fbo.valid();
+  if (occlusion_enabled) {
+    draw_occlusion();
   }
 
   const bool rays_enabled =
       m_passes.godrays && m_godrays_shader != nullptr && m_rays.fbo.valid();
   if (rays_enabled) {
-    render_state().bind_framebuffer(m_rays.fbo.id());
-    render_state().set_viewport(0, 0, m_rays.width, m_rays.height);
     m_godrays_shader->use();
-    m_godrays_shader->set_uniform("u_depth", 0);
-    m_godrays_shader->set_uniform("u_depth_range",
-                                  QVector2D(m_near_plane, m_far_plane));
+    describe_depth(*m_godrays_shader);
     m_godrays_shader->set_uniform("u_sun_screen", m_sun_screen);
     m_godrays_shader->set_uniform("u_sun_visibility", m_sun_visibility);
     glBindTexture(GL_TEXTURE_2D, m_scene_depth.id());
-    draw_fullscreen();
+    draw_into(m_rays);
   }
 
   if (m_passes.fxaa) {
@@ -379,6 +454,9 @@ void PostProcessPipeline::resolve_scene() {
   m_composite_shader->set_uniform("u_rays", 3);
   m_composite_shader->set_uniform("u_godray_strength",
                                   rays_enabled ? k_godray_strength : 0.0F);
+  m_composite_shader->set_uniform("u_occlusion", 4);
+  m_composite_shader->set_uniform("u_occlusion_strength",
+                                  occlusion_enabled ? k_occlusion_strength : 0.0F);
   m_composite_shader->set_uniform("u_depth_range",
                                   QVector2D(m_near_plane, m_far_plane));
 
@@ -391,12 +469,6 @@ void PostProcessPipeline::resolve_scene() {
       m_composite_shader->optional_uniform_handle("u_inverse_resolution"),
       QVector2D(1.0F / static_cast<float>(std::max(output_width, 1)),
                 1.0F / static_cast<float>(std::max(output_height, 1))));
-  m_composite_shader->set_uniform(
-      m_composite_shader->optional_uniform_handle("u_ground_ao_radius"),
-      k_ground_ao_radius);
-  m_composite_shader->set_uniform(
-      m_composite_shader->optional_uniform_handle("u_ground_ao_strength"),
-      m_passes.ambient_occlusion ? k_ground_ao_strength : 0.0F);
   m_composite_shader->set_uniform("u_inverse_view_proj", m_inverse_view_proj);
   m_composite_shader->set_uniform(
       m_composite_shader->optional_uniform_handle("u_view_proj"),
@@ -428,6 +500,8 @@ void PostProcessPipeline::resolve_scene() {
     }
     m_mist_dirty = false;
   }
+  glActiveTexture(GL_TEXTURE4);
+  glBindTexture(GL_TEXTURE_2D, occlusion_enabled ? m_occlusion.front().color.id() : 0);
   glActiveTexture(GL_TEXTURE3);
   glBindTexture(GL_TEXTURE_2D, rays_enabled ? m_rays.color.id() : 0);
   glActiveTexture(GL_TEXTURE2);
@@ -451,6 +525,8 @@ void PostProcessPipeline::resolve_scene() {
     draw_fullscreen();
   }
 
+  glActiveTexture(GL_TEXTURE4);
+  glBindTexture(GL_TEXTURE_2D, 0);
   glActiveTexture(GL_TEXTURE3);
   glBindTexture(GL_TEXTURE_2D, 0);
   glActiveTexture(GL_TEXTURE2);

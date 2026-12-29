@@ -21,18 +21,19 @@ uniform vec4 u_ford_a[2];
 uniform vec4 u_ford_b[2];
 uniform int u_ford_count;
 
-uniform vec4 u_water_neighbor_segment[4];
-uniform float u_water_neighbor_radius[4];
+uniform vec4 u_water_neighbor_segment[8];
+uniform float u_water_neighbor_radius[8];
 uniform int u_water_neighbor_count;
 
-const float k_shallow_bed_reach = 0.20;
+const float k_shallow_bed_reach = 0.17;
 const float k_shallow_bed_amount = 0.74;
-const float k_shallow_tint_reach = 0.22;
-const float k_shallow_tint_amount = 0.42;
-const vec3 k_shallow_tint = vec3(0.186, 0.420, 0.344);
+const float k_shallow_tint_reach = 0.26;
+const float k_shallow_tint_amount = 0.62;
+const vec3 k_shallow_tint = vec3(0.215, 0.560, 0.470);
 const float k_exposed_edge_base = 0.004;
 const float k_exposed_edge_noise = 0.033;
-const float k_flow_streak_gain = 0.085;
+const float k_exposed_bar_reach = 0.090;
+const float k_flow_streak_gain = 0.050;
 
 float saturate(float value) {
   return clamp(value, 0.0, 1.0);
@@ -67,7 +68,7 @@ vec3 ford_amount(vec2 point) {
 
 float inside_neighbor_water(vec2 point) {
   float inside = 0.0;
-  for (int index = 0; index < 4; ++index) {
+  for (int index = 0; index < 8; ++index) {
     if (index >= u_water_neighbor_count) {
       break;
     }
@@ -106,7 +107,10 @@ void main() {
   float lake = float(u_water_surface_kind == 1);
   vec2 water_uv = water_turn(0.31) * world_pos.xz * 0.115;
   vec2 ribbon_flow = river_flow_direction();
-  vec2 world_flow = u_water_surface_kind == 0 ? ribbon_flow : k_wind_direction;
+  // A harbour basin or a pond has no current: only the wind stirs it, the same way in
+  // every piece it is drawn in.
+  float still = max(lake, u_water_calm);
+  vec2 world_flow = still < 0.5 ? ribbon_flow : k_wind_direction;
   vec2 uv_flow = water_turn(0.31) * world_flow;
   float drift = time * mix(0.105, 0.055, lake) * mix(1.0, 0.38, u_water_calm);
 
@@ -182,10 +186,17 @@ void main() {
   float exposed_reach =
       k_exposed_edge_base + k_exposed_edge_noise * smoothstep(0.30, 0.75, edge_field);
   exposed_reach *= mix(1.0, 0.50, lake) * (1.0 - ford_mix) * (1.0 - 0.64 * surge);
+  // Bars of shingle reach out from the bank here and there, so that a river dug as a
+  // straight ditch still has a wandering edge.
+  float bar_field =
+      water_noise(world_pos.xz * 0.085 + vec2(23.0, -41.0)) * 0.78 + shore_noise * 0.22;
+  exposed_reach += k_exposed_bar_reach * smoothstep(0.42, 0.78, bar_field) *
+                   (0.72 + 0.28 * gravel) * (1.0 - lake) * (1.0 - ford_mix) *
+                   (1.0 - u_water_calm);
   float waterline = shore_distance - exposed_reach;
   float edge_aa = max(shore_aa, 0.008);
   float exposed = 1.0 - smoothstep(-edge_aa, edge_aa, waterline);
-  float normalized_depth = smoothstep(0.015, 0.29 + shore_noise * 0.17, waterline);
+  float normalized_depth = smoothstep(0.015, 0.34 + shore_noise * 0.20, waterline);
   float depth_variation =
       (water_noise(world_pos.xz * 0.026 + vec2(17.0, -9.0)) - 0.5) * 0.12;
   float optical_depth = saturate(normalized_depth * 0.90 + depth_variation + 0.06);
@@ -234,7 +245,7 @@ void main() {
   vec3 color = water_surface_color(
       body_color, normal, view_dir, length(gradient), unresolved, u_water_calm);
 
-  float river_energy = 1.0 - lake;
+  float river_energy = 1.0 - still;
   float shore_band = 1.0 - smoothstep(0.006, 0.060, waterline);
   float broken_edge = smoothstep(
       0.40, 0.78, water_noise(world_pos.xz * 0.72 + vec2(time * 0.12, -time * 0.08)));
@@ -301,7 +312,10 @@ void main() {
   vec3 wet_shingle = mix(shallow_bed * daylight, sediment_lit, 0.18 + tide * 0.82);
   color = mix(color, wet_shingle, exposed);
 
-  color = apply_visibility_world_shading(color, world_pos.xz);
+  // A gap between what two companies see would lie on open water like a slick of oil.
+  VisibilityMask scouted = visibility_mask_fetch(world_pos.xz);
+  scouted.seen_now = max(scouted.seen_now, 0.72 * scouted.known);
+  color = apply_visibility_world_shading(color, scouted);
   color *= u_segment_visibility;
 
   // Opaque water marks itself in alpha so the composite pass can mirror the

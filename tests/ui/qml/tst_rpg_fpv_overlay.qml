@@ -929,6 +929,10 @@ TestCase {
                 "ride_offered": "elephant"
             });
         compare(strip.entries[0][1], qsTranslate("RpgFpvOverlay", "Ride the elephant"));
+        host.overlay.status = Object.assign(quietStatus(), {
+                "ride_offered": "boat"
+            });
+        compare(strip.entries[0][1], qsTranslate("RpgFpvOverlay", "Take the boat"));
         host.destroy();
     }
 
@@ -952,6 +956,10 @@ TestCase {
         var host = makeOverlay(1280, 720, quietStatus());
         var overlay = host.overlay;
         var strip = findChild(overlay, "rpgControlsStrip");
+        overlay.status = ridingStatus("boat");
+        compare(labelsOf(strip), ["Row hard", "Go ashore"].map(function (label) {
+                    return qsTranslate("RpgFpvOverlay", label);
+                }));
         overlay.status = ridingStatus("horse");
         compare(labelsOf(strip), ["Gallop", "Jump", "Spur", "Get off"].map(function (label) {
                     return qsTranslate("RpgFpvOverlay", label);

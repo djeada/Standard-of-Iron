@@ -13,6 +13,7 @@
 #include "game/commander/commander_runtime.h"
 #include "game/core/commander_ride.h"
 #include "game/core/component.h"
+#include "game/core/vessel.h"
 #include "game/core/world.h"
 #include "game/session/session_context.h"
 #include "game/session/simulation_clock.h"
@@ -282,6 +283,12 @@ void CommanderControlController::hear_the_mount(const Engine::Core::World& world
     return;
   }
   float const speed = runtime().locomotion().move_speed();
+  if (auto const* boat = world.try_get<Engine::Core::VesselComponent>(mount->id)) {
+    if (m_mount_stride.pull(boat->stroke())) {
+      App::Core::play_oars(speed);
+    }
+    return;
+  }
   if (m_mount_stride.advance(*mount, speed, dt)) {
     App::Core::play_hoof(world, commander_id, mount->kind, speed);
   }

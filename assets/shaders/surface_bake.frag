@@ -299,6 +299,28 @@ vec2 earth(vec2 uv) {
   return vec2(height, tone);
 }
 
+// Grassland as it looks from a hill: ragged stands of long blades, from a hand to a
+// stride across, that lean with the wind of their own hollow, and short bitten turf
+// between them.
+vec2 meadow(vec2 uv) {
+  float broad = wrapped_fbm(uv, vec2(4.0), 3);
+  vec2 bent = uv + 0.035 * vec2(wrapped_fbm(uv, vec2(7.0), 4),
+                                wrapped_fbm(uv.yx + 0.3, vec2(7.0), 4));
+  vec3 tuft = wrapped_cells(bent, vec2(21.0), 1.0, 41.0);
+  float stand = wrapped_fbm(bent + 0.6, vec2(8.0), 5) * 1.5 + 0.34 * (0.55 - tuft.x) +
+                0.22 * (tuft.z - 0.5);
+  float clump = smoothstep(-0.30, 0.42, stand);
+  float lie = 0.9 + 2.2 * wrapped_noise(uv + 0.4, vec2(3.0));
+  vec3 bitten = strokes(uv, vec2(74.0), lie + 0.5, 4.5, vec2(0.95, 0.20), 44.0);
+  vec3 low = strokes(uv + 0.31, vec2(53.0), lie, 2.2, vec2(0.98, 0.16), 45.0);
+  vec3 high = strokes(uv + 0.77, vec2(41.0), lie - 0.3, 1.7, vec2(0.98, 0.12), 46.0);
+  float tall = max(low.x * 0.80, high.x) * smoothstep(0.10, 0.80, clump);
+  float height = 0.10 + 0.13 * bitten.x + 0.24 * clump + 0.34 * tall + 0.08 * broad;
+  float tone = 0.36 + 0.10 * bitten.x + 0.06 * clump + 0.21 * tall +
+               0.09 * (tuft.z - 0.5) + 0.13 * broad;
+  return vec2(height, tone);
+}
+
 // Stone as it breaks: tilted faces that cut into one another. Returns the height and
 // how far the face in front stands clear of the next one.
 vec2 broken_faces(vec2 uv, vec2 cells, float seed) {
@@ -494,13 +516,15 @@ vec2 painted(vec2 uv) {
     return fleece(uv);
   case k_surface_scales:
     return scales(uv);
+  case k_surface_meadow:
+    return meadow(uv);
   default:
     return sand(uv);
   }
 }
 
 // Depth of the relief as a share of the tile, in the order of the layers.
-const float k_relief[18] = float[18](0.030,
+const float k_relief[19] = float[19](0.030,
                                      0.034,
                                      0.070,
                                      0.014,
@@ -517,11 +541,12 @@ const float k_relief[18] = float[18](0.030,
                                      0.022,
                                      0.040,
                                      0.030,
-                                     0.034);
+                                     0.034,
+                                     0.026);
 
 // What the tone of a layer comes to over the whole tile. It is brought back to one
 // half, so that laying a surface on something never makes it darker or lighter.
-const float k_mean_tone[18] = float[18](0.500,
+const float k_mean_tone[19] = float[19](0.500,
                                         0.531,
                                         0.513,
                                         0.520,
@@ -536,6 +561,7 @@ const float k_mean_tone[18] = float[18](0.500,
                                         0.510,
                                         0.440,
                                         0.460,
+                                        0.480,
                                         0.480,
                                         0.480,
                                         0.480);

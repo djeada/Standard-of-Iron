@@ -11,6 +11,7 @@
 #include "game/core/commander_ride.h"
 #include "game/core/component.h"
 #include "game/core/entity.h"
+#include "game/core/vessel.h"
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
 #include "game/util/planar_math.h"
@@ -19,6 +20,7 @@
 #include "render/creature/humanoid/runtime/formation_instance_layout.h"
 #include "render/entity/nations/carthage/elephant_renderer.h"
 #include "render/entity/saddle_horse_renderer.h"
+#include "render/entity/vessel_renderer.h"
 #include "render/frame/draw_context.h"
 #include "render/frame/world_view.h"
 
@@ -120,6 +122,23 @@ auto seat_on_horse(const DrawContext& horse, const Shown& rider) -> RiderSeatCom
           .gallop = gait.is_airborne ? 1.0F : std::clamp(hard, 0.0F, 1.0F)};
 }
 
+auto seat_on(const Mount& mount,
+             const DrawContext& under,
+             const Shown& rider) -> RiderSeatComponent {
+  switch (mount.kind) {
+  case Engine::Core::MountKind::Elephant:
+    return {.frame = Carthage::howdah_floor(under)};
+  case Engine::Core::MountKind::Boat: {
+    RiderSeatComponent helm;
+    helm.frame.translate(vessel_helm(under));
+    return helm;
+  }
+  case Engine::Core::MountKind::Horse:
+    break;
+  }
+  return seat_on_horse(under, rider);
+}
+
 } // namespace
 
 void seat_riders(Engine::Core::World& world,
@@ -139,19 +158,20 @@ void seat_riders(Engine::Core::World& world,
       continue;
     }
     auto const rider = shown(world, id, *mount);
+    auto& carrier = *world.try_get<TransformComponent>(mount->id);
+    auto const where_it_was = mount->stands;
     DrawContext under{
         .entity = world.get_entity(mount->id), .world = &world, .world_view = view};
-    under.model = bring_under(*world.try_get<TransformComponent>(mount->id),
-                              *mount,
-                              rider,
-                              elevation(registry, id),
-                              view);
+    under.model = bring_under(carrier, *mount, rider, elevation(registry, id), view);
     under.animation_time = animation_time;
-    world.emplace<RiderSeatComponent>(
-        id,
-        mount->build().astride
-            ? seat_on_horse(under, rider)
-            : RiderSeatComponent{.frame = Carthage::howdah_floor(under)});
+    if (auto* vessel = world.try_get<Engine::Core::VesselComponent>(mount->id)) {
+      // Its oars go on between two ticks as well.
+      vessel->rowed += QVector3D::dotProduct(
+          QVector3D(carrier.position.x, 0.0F, carrier.position.z) -
+              QVector3D(where_it_was.x(), 0.0F, where_it_was.z()),
+          mount->ahead());
+    }
+    world.emplace<RiderSeatComponent>(id, seat_on(*mount, under, rider));
   }
 }
 

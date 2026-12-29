@@ -2,9 +2,11 @@
 
 #include <algorithm>
 #include <cmath>
+#include <iterator>
 #include <limits>
+#include <ranges>
 
-#include "bridge_geometry.h"
+#include "map_definition.h"
 #include "terrain.h"
 #include "terrain_features.h"
 
@@ -14,7 +16,12 @@ namespace {
 
 constexpr float k_far = std::numeric_limits<float>::max();
 
-auto river_reach(const RiverSegment& river, float x, float z) -> float {
+struct OnAxis {
+  float share;
+  float off;
+};
+
+auto on_axis(const RiverSegment& river, float x, float z) -> OnAxis {
   float const delta_x = river.end.x() - river.start.x();
   float const delta_z = river.end.z() - river.start.z();
   float const length_sq = (delta_x * delta_x) + (delta_z * delta_z);
@@ -24,13 +31,21 @@ auto river_reach(const RiverSegment& river, float x, float z) -> float {
                                                        length_sq,
                                                    0.0F,
                                                    1.0F);
-  float const off_axis = std::hypot(x - (river.start.x() + (delta_x * t)),
-                                    z - (river.start.z() + (delta_z * t)));
-  // The ribbon wanders and swells, but never past this: far from the river
-  // its exact line does not matter.
-  float const widest = river_drawn_half_width(river.width);
-  if (off_axis > widest + river.width) {
-    return widest - off_axis;
+  return {.share = t,
+          .off = std::hypot(x - (river.start.x() + (delta_x * t)),
+                            z - (river.start.z() + (delta_z * t)))};
+}
+
+// The ribbon wanders and swells, but never this far from its axis.
+auto farthest_bank(const RiverSegment& river) -> float {
+  return river_drawn_half_width(river.width) + river.width;
+}
+
+auto river_reach(const RiverSegment& river, float x, float z) -> float {
+  auto const [t, off_axis] = on_axis(river, x, z);
+  // Far from the river its exact line does not matter.
+  if (off_axis > farthest_bank(river)) {
+    return river_drawn_half_width(river.width) - off_axis;
   }
   RibbonCrossSection const section = river_drawn_cross_section(river, t);
   return section.half_width -
@@ -52,27 +67,6 @@ auto lake_reach(const Lake& lake, float padding, float x, float z) -> float {
   }
   float const shore = lake_boundary_scale(lake, std::atan2(unit_z, unit_x));
   return std::hypot(local_x, local_z) * ((shore / radial) - 1.0F);
-}
-
-// Distance off the nearest bridge, rails included: he may walk along the top
-// of a rail, and the water begins past its outer face.
-auto off_bridge(const TerrainHeightMap& map, float x, float z) -> float {
-  float nearest = k_far;
-  for (auto const& bridge : map.get_bridges()) {
-    auto const at = bridge_coordinates(bridge, x, z);
-    if (at.length <= 0.0F) {
-      continue;
-    }
-    auto const profile = bridge_profile_at(bridge, map.get_tile_size(), at.along);
-    float const run =
-        bridge_visual_landing_run(std::max(bridge.width, k_min_bridge_width));
-    float const beyond_end =
-        std::max({0.0F, -run - at.along, at.along - at.length - run});
-    float const beyond_rail =
-        std::max(0.0F, at.across - profile.rail_centre - profile.rail_half_thickness);
-    nearest = std::min(nearest, std::hypot(beyond_end, beyond_rail));
-  }
-  return nearest;
 }
 
 auto off_ford(const TerrainHeightMap& map, float x, float z) -> float {
@@ -103,28 +97,74 @@ auto off_ford(const TerrainHeightMap& map, float x, float z) -> float {
 
 } // namespace
 
-auto water_reach(const TerrainHeightMap& map, float world_x, float world_z) -> float {
+auto waters_of(const TerrainHeightMap& map) -> Waters {
+  return {.rivers = map.get_river_segments(),
+          .lakes = map.get_lakes(),
+          .bridges = map.get_bridges(),
+          .tile_size = map.get_tile_size()};
+}
+
+auto waters_of(const MapDefinition& map) -> Waters {
+  return {.rivers = map.rivers,
+          .lakes = map.lakes,
+          .bridges = map.bridges,
+          .tile_size = map.grid.tile_size};
+}
+
+auto rivers_near(const Waters& waters,
+                 float world_x,
+                 float world_z,
+                 float radius) -> std::vector<RiverSegment> {
+  std::vector<RiverSegment> near;
+  std::ranges::copy_if(waters.rivers, std::back_inserter(near), [&](auto const& river) {
+    return on_axis(river, world_x, world_z).off <= farthest_bank(river) + radius;
+  });
+  return near;
+}
+
+auto water_reach(const Waters& waters, float world_x, float world_z) -> float {
   float reach = -k_far;
-  for (auto const& river : map.get_river_segments()) {
+  for (auto const& river : waters.rivers) {
     reach = std::max(reach, river_reach(river, world_x, world_z));
   }
-  float const padding = drawn_lake_padding(map.get_tile_size());
-  for (auto const& lake : map.get_lakes()) {
+  float const padding = drawn_lake_padding(waters.tile_size);
+  for (auto const& lake : waters.lakes) {
     reach = std::max(reach, lake_reach(lake, padding, world_x, world_z));
   }
   return reach;
+}
+
+// He may walk along the top of a rail, and the water begins past its outer face.
+auto off_bridge(const Waters& waters, float world_x, float world_z) -> float {
+  float nearest = k_far;
+  for (auto const& bridge : waters.bridges) {
+    auto const at = bridge_coordinates(bridge, world_x, world_z);
+    if (at.length <= 0.0F) {
+      continue;
+    }
+    auto const profile = bridge_profile_at(bridge, waters.tile_size, at.along);
+    float const run =
+        bridge_visual_landing_run(std::max(bridge.width, k_min_bridge_width));
+    float const beyond_end =
+        std::max({0.0F, -run - at.along, at.along - at.length - run});
+    float const beyond_rail =
+        std::max(0.0F, at.across - profile.rail_centre - profile.rail_half_thickness);
+    nearest = std::min(nearest, std::hypot(beyond_end, beyond_rail));
+  }
+  return nearest;
 }
 
 auto open_water_depth(const TerrainHeightMap& map,
                       float world_x,
                       float world_z,
                       float shallows) -> float {
-  float const depth = water_reach(map, world_x, world_z) - shallows;
+  auto const waters = waters_of(map);
+  float const depth = water_reach(waters, world_x, world_z) - shallows;
   if (depth <= 0.0F) {
     return 0.0F;
   }
   return std::min(
-      {depth, off_bridge(map, world_x, world_z), off_ford(map, world_x, world_z)});
+      {depth, off_bridge(waters, world_x, world_z), off_ford(map, world_x, world_z)});
 }
 
 } // namespace Game::Map

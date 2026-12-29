@@ -33,6 +33,12 @@ p.map(
     "the sea.",
     biome={
         "ground_type": "grass_dry",
+        "grass_dry": [0.52, 0.47, 0.24],
+        "grass_primary": [0.23, 0.42, 0.17],
+        "grass_secondary": [0.33, 0.51, 0.2],
+        "rock_high": [0.58, 0.57, 0.57],
+        "rock_low": [0.4, 0.39, 0.39],
+        "soil_color": [0.5, 0.35, 0.22],
         "seed": 753,
         "procedural_trees_enabled": False,
         "procedural_boulders_enabled": False,
@@ -850,7 +856,7 @@ for side, sgn in (("w", -1), ("e", 1)):
     t.run(
         f"ostia_quay_{side}",
         (qx, HN + 4),
-        (qx, HCZ + HB_D / 2 - 4),
+        (qx, HCZ + HB_D / 2 - 9.5),
         270 if sgn > 0 else 90,
         style="dock",
     )
@@ -1435,9 +1441,12 @@ p.move("temple_of_aesculapius", -117.51, 48)
 p.move("emporium_quay_0", -135.69, 111.68)
 p.move("emporium_quay_1", -135.69, 117.18)
 p.move("emporium_quay_2", -135.69, 122.68)
+p.move("emporium_quay_5", -149.3, 135.75)
+# The street runs between these three and the river: storehouses, not berths for ships.
+for op in p.ops:
+    if op.get("json", {}).get("id") in {f"emporium_quay_{i}" for i in range(3)}:
+        op["json"]["style"] = "portico"
 p.move("theatrum_pompei_0", -190.55, -93.01)
-p.move("ostia_quay_w_5", -146.88, 339.26)
-p.move("ostia_quay_e_5", -38.25, 332.58)
 p.move("forum_augusti_n_0", -26.32, -66.19)
 p.move("ostia_capitolium", -60.22, 245.24)
 

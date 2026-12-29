@@ -11,6 +11,7 @@
 #include "game/units/building_spawn_setup.h"
 #include "game/visuals/building_asset_key.h"
 #include "game/visuals/town_layout.h"
+#include "game/visuals/vessels.h"
 #include "render/entity/building_archetype_catalog.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_state.h"
@@ -175,7 +176,7 @@ TEST(MarketStyles, TheBakeCatalogHoldsEveryVariantUnderTheKindThatDrawsIt) {
   }
   EXPECT_EQ(names.size(),
             2U * static_cast<std::size_t>(Render::GL::k_portico_variant_count +
-                                          Render::GL::k_dock_variant_count));
+                                          Game::Visuals::Vessels::k_dock_trades));
 }
 
 TEST(MarketLot, AStoaClosesUpOnTheMarketplaceFootprint) {
@@ -269,46 +270,37 @@ TEST(MarketLot, ARunOfPorticoesSharesOneSeedHoweverLongItIs) {
   }
 }
 
-TEST(MarketLot, NeighbouringDocksNeverBothMoorAShip) {
-
+TEST(MarketLot, NeighbouringDocksNeverBothCallAShip) {
+  namespace Vessels = Game::Visuals::Vessels;
   constexpr float k_pitch = 5.5F;
+  auto const ship_at = [](float x, float z) {
+    int const trade = Vessels::dock_trade(x, z);
+    EXPECT_GE(trade, 0);
+    EXPECT_LT(trade, Vessels::k_dock_trades);
+    return Vessels::caller_at(trade) != Vessels::Kind::Boat;
+  };
   for (const bool along_x : {true, false}) {
     int ships = 0;
-    int previous = -1;
+    bool previous = false;
     for (int lot = -20; lot <= 20; ++lot) {
       const float run = k_pitch * static_cast<float>(lot);
-      const int variant = along_x ? Render::GL::dock_visual_variant(run, 47.25F)
-                                  : Render::GL::dock_visual_variant(-83.75F, run);
-      ASSERT_GE(variant, 0);
-      ASSERT_LT(variant, Render::GL::k_dock_variant_count);
-      EXPECT_FALSE(Render::GL::dock_variant_moors_ship(variant) &&
-                   Render::GL::dock_variant_moors_ship(previous))
-          << "lot " << lot;
-      ships += Render::GL::dock_variant_moors_ship(variant) ? 1 : 0;
-      previous = variant;
+      const bool ship = along_x ? ship_at(run, 47.25F) : ship_at(-83.75F, run);
+      EXPECT_FALSE(ship && previous) << "lot " << lot;
+      ships += ship ? 1 : 0;
+      previous = ship;
     }
     EXPECT_GT(ships, 12) << "a quay with no ships at it is not a harbour";
   }
 
   for (const auto* look :
        {&Render::GL::roman_dock_look(), &Render::GL::carthage_dock_look()}) {
-    for (int variant = 0; variant < Render::GL::k_dock_variant_count; ++variant) {
-      if (Render::GL::dock_variant_moors_ship(variant)) {
-        const float ship = extent_of(Render::GL::build_dock_desc(
-                                         *look, BuildingState::Normal, variant),
-                                     BuildingState::Normal)
-                               .reach_x;
-        EXPECT_GT(ship, Lot::k_half) << "the ship is what overhangs";
-        EXPECT_LT(ship, 3.0F * Lot::k_half)
-            << "but never past the lot beyond its neighbour";
-        continue;
-      }
+    for (int trade = 0; trade < Vessels::k_dock_trades; ++trade) {
       EXPECT_LE(
-          extent_of(Render::GL::build_dock_desc(*look, BuildingState::Normal, variant),
+          extent_of(Render::GL::build_dock_desc(*look, BuildingState::Normal, trade),
                     BuildingState::Normal)
               .reach_x,
           Lot::k_half + 0.02F)
-          << look->name_prefix << variant;
+          << look->name_prefix << trade;
     }
   }
 }

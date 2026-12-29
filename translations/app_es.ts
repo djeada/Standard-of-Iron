@@ -15901,6 +15901,22 @@ Tiempo de construcción: %3 s</translation>
         <source>CRITICAL</source>
         <translation>CRÍTICO</translation>
     </message>
+    <message>
+        <source>Take the boat</source>
+        <translation>Tomar la barca</translation>
+    </message>
+    <message>
+        <source>Row hard</source>
+        <translation>Remar con fuerza</translation>
+    </message>
+    <message>
+        <source>Go ashore</source>
+        <translation>Desembarcar</translation>
+    </message>
+    <message>
+        <source>NO SHORE IN REACH</source>
+        <translation>NO HAY ORILLA AL ALCANCE</translation>
+    </message>
 </context>
 <context>
     <name>RpgOpponent</name>

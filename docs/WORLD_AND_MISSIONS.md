@@ -40,9 +40,10 @@ exception to matching the visible outline. Only the trunk blocks movement,
 so troops can pass beneath the crown.
 
 A `farmland` entry is a rectangle in metres with a centre, `width`,
-`depth` and `rotation`. The renderer divides it into strips that can carry
-ripe wheat, green corn, ploughed fallow, vines, garden beds or pasture, with
-cart tracks and grass baulks between them. The ground is painted to match and
+`depth` and `rotation`. The renderer shares it out into whole plots of ripe
+wheat, green corn, ploughed fallow, vines, garden beds or pasture, with cart
+tracks and grass baulks between them. The plots follow the rectangle's own
+edges, and a small rectangle is a single plot. A map can have up to 16. The ground is painted to match and
 the grass layer grows what stands there, so corn waves in the wind and vines
 stand in their rows. Farmland is scenery only: it blocks nothing, it yields to
 roads, hills and buildings, and it is kept in a save. Rome and Carthage get
@@ -98,6 +99,10 @@ walked on is decided by the authored shape, never by the weathering.
   one unit at a time. Elephants ride it too, only siege engines stay ashore.
   Select troops near either landing and choose _Cross by Raft_. The Rhône
   crossing of 218 BC is built around them.
+- **Boats and ships.** Every dock gets a vessel when the map loads. The rules in
+  [harbour.h](../game/map/harbour.h) give it a merchantman or a galley where one
+  fits and a rowing boat elsewhere, always clear of the banks, bridges, quays and
+  other hulls. A commander can [take a boat out](COMBAT_SYSTEM.md#riding).
 - **Cursed gold veins** and **magic shrines** are props that become capturable
   places at runtime (see [the economy](ECONOMY.md) and the Iron Sepulcher below).
 - **Undead zones** wake the dead (below).
@@ -185,6 +190,9 @@ of placement errors.
   or bridge. In repair mode the script can move and rotate a bridge to put
   its full width on dry banks and reconnect the roads. Review the diff
   before keeping a repair.
+- The terrain audit in the map editor and `map_cli` lists docks that have no room
+  for a boat (`docks.no_berth`). Move such a dock to the edge of deep water, away
+  from bridges. A dock that is only shut in by its neighbours' ships is fine.
 
 A pull request checks placement on the maps it changes. Extended validation
 covers all maps. Intentional contacts such as adjoining wall sections are

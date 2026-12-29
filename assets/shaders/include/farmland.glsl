@@ -1,13 +1,19 @@
-// Farm plots: where a map marks tilled country, the land is cut into strips
-// the way a plough team works it, and every strip is given a crop. The ground
-// paints the plots and the grass layer grows what stands in them, so both read
-// the same layout from here.
+// Farm plots: a map marks its tilled land as fields, and every field is shared out into
+// whole strips and plots the way a plough team works it, so none is ever cut short by
+// the field's edge. The ground paints the plots and the grass layer grows what stands
+// in them; both read the same layout from here.
+
+// As many as FarmFields in render/frame/farm_fields.h holds.
+const int k_farm_most_fields = 16;
+uniform int u_farm_field_count;
+// Two to a field: its middle and half its size, then the direction its length lies in.
+uniform vec4 u_farm_fields[k_farm_most_fields * 2];
 
 const float k_farm_strip_width = 30.0;
 const float k_farm_plot_length = 46.0;
-const float k_farm_angle = 0.42;
-const float k_farm_warp_reach = 16.0;
-const float k_farm_warp_frequency = 0.011;
+// Hand-ploughed edges are never quite straight.
+const float k_farm_warp_reach = 1.6;
+const float k_farm_warp_frequency = 0.05;
 const float k_farm_baulk = 0.85;
 const float k_farm_track_half_width = 1.15;
 
@@ -47,8 +53,11 @@ float soi_farm_noise(vec2 p) {
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }
 
-float soi_farm_joint(float cell, float band) {
-  return (soi_farm_hash(vec2(cell, band * 1.37 + 5.0)) - 0.5) * 0.56;
+// Where one plot of a strip ends and the next begins, in plots. The ends of the strip
+// itself stay where they are.
+float soi_farm_joint(float cell, float plots, vec2 strip) {
+  float inner = step(0.5, cell) * step(cell, plots - 0.5);
+  return (soi_farm_hash(strip + vec2(cell * 1.37, 5.0)) - 0.5) * 0.56 * inner;
 }
 
 FarmPlot soi_farm_plot(vec2 world) {
@@ -56,39 +65,59 @@ FarmPlot soi_farm_plot(vec2 world) {
                    soi_farm_noise(world * k_farm_warp_frequency + vec2(37.0, 11.0))) -
               0.5;
   vec2 p = world + warp * k_farm_warp_reach;
-  float c = cos(k_farm_angle);
-  float s = sin(k_farm_angle);
-  vec2 q = vec2(c * p.x + s * p.y, -s * p.x + c * p.y);
 
-  float band = floor(q.y / k_farm_strip_width);
-  float across = q.y - band * k_farm_strip_width;
-
-  float plot_length =
-      k_farm_plot_length * mix(0.72, 1.45, soi_farm_hash(vec2(band, 3.7)));
-  float run = q.x / plot_length + soi_farm_hash(vec2(band, 9.1)) * 7.0;
-  float cell = floor(run);
-  float f = run - cell;
-  float joint_lo = soi_farm_joint(cell, band);
-  float joint_hi = soi_farm_joint(cell + 1.0, band);
-  if (f < joint_lo) {
-    cell -= 1.0;
-    f += 1.0;
-    joint_hi = joint_lo;
-    joint_lo = soi_farm_joint(cell, band);
-  } else if (f > 1.0 + joint_hi) {
-    cell += 1.0;
-    f -= 1.0;
-    joint_lo = joint_hi;
-    joint_hi = soi_farm_joint(cell + 1.0, band);
+  // The field this point lies in, or the nearest one: metres along and across it from
+  // its corner, its size, and how far inside its edge the point is.
+  vec2 at = vec2(0.0);
+  vec2 size = vec2(k_farm_plot_length, k_farm_strip_width);
+  vec2 middle = vec2(0.0);
+  vec2 lengthwise = vec2(1.0, 0.0);
+  float inside = -1.0e6;
+  for (int i = 0; i < u_farm_field_count; ++i) {
+    vec4 field = u_farm_fields[2 * i];
+    vec2 turn = u_farm_fields[2 * i + 1].xy;
+    vec2 from_middle = p - field.xy;
+    vec2 q = vec2(dot(from_middle, turn), dot(from_middle, vec2(-turn.y, turn.x)));
+    vec2 rim = field.zw - abs(q);
+    float depth = min(rim.x, rim.y);
+    if (depth > inside) {
+      inside = depth;
+      at = q + field.zw;
+      size = field.zw * 2.0;
+      middle = field.xy;
+      lengthwise = turn;
+    }
   }
-  float edge_run = min(f - joint_lo, 1.0 + joint_hi - f) * plot_length;
-  float edge_across = min(across, k_farm_strip_width - across);
 
-  vec2 id = vec2(cell, band);
-  // Some plots are worked as two narrow strips.
-  float halved = step(0.58, soi_farm_hash(id + vec2(13.0, 71.0)));
-  float half_line =
-      k_farm_strip_width * mix(0.42, 0.58, soi_farm_hash(id + vec2(5.0, 3.0)));
+  float bands = max(1.0, floor(size.y / k_farm_strip_width + 0.5));
+  float strip_width = size.y / bands;
+  float band = clamp(floor(at.y / strip_width), 0.0, bands - 1.0);
+  float across = at.y - band * strip_width;
+  vec2 strip = middle * 0.113 + vec2(0.0, band * 3.7);
+
+  float plots = max(1.0,
+                    floor(size.x / (k_farm_plot_length *
+                                    mix(0.78, 1.30, soi_farm_hash(strip + 3.7))) +
+                          0.5));
+  float plot_length = size.x / plots;
+  float run = at.x / plot_length;
+  float cell = clamp(floor(run), 0.0, plots - 1.0);
+  if (cell > 0.5 && run < cell + soi_farm_joint(cell, plots, strip)) {
+    cell -= 1.0;
+  } else if (cell < plots - 1.5 &&
+             run > cell + 1.0 + soi_farm_joint(cell + 1.0, plots, strip)) {
+    cell += 1.0;
+  }
+  float edge_run = min(run - cell - soi_farm_joint(cell, plots, strip),
+                       cell + 1.0 + soi_farm_joint(cell + 1.0, plots, strip) - run) *
+                   plot_length;
+  float edge_across = min(across, strip_width - across);
+
+  vec2 id = strip + vec2(cell * 1.9, 0.0);
+  // Some plots of a wide strip are worked as two narrow ones.
+  float halved = step(0.58, soi_farm_hash(id + vec2(13.0, 71.0))) *
+                 step(k_farm_strip_width * 0.75, strip_width);
+  float half_line = strip_width * mix(0.42, 0.58, soi_farm_hash(id + vec2(5.0, 3.0)));
   float upper = step(half_line, across);
   edge_across = mix(edge_across, min(edge_across, abs(across - half_line)), halved);
   id += vec2(0.0, 0.5) * halved * upper;
@@ -96,10 +125,15 @@ FarmPlot soi_farm_plot(vec2 world) {
   FarmPlot plot;
   plot.edge = min(edge_run, edge_across);
 
-  float lane = mod(band, 2.0);
-  plot.track = mix(across, k_farm_strip_width - across, lane);
+  // A cart track parts every other pair of strips, and ends with the field.
+  float upper_strip = mod(band, 2.0);
+  float paired = max(upper_strip, step(band, bands - 1.5));
+  plot.track = mix(strip_width - across, across, upper_strip);
+  plot.track = mix(1.0e3, max(plot.track, -inside), paired);
 
-  float pick = soi_farm_hash(id + vec2(101.0, 17.0));
+  // A field of one plot is always sown.
+  float lone = step(bands * plots, 1.5);
+  float pick = soi_farm_hash(id + vec2(101.0, 17.0)) * mix(1.0, 0.90, lone);
   plot.kind = pick < 0.36   ? k_farm_wheat
               : pick < 0.50 ? k_farm_green_corn
               : pick < 0.63 ? k_farm_ploughed
@@ -107,14 +141,20 @@ FarmPlot soi_farm_plot(vec2 world) {
               : pick < 0.91 ? k_farm_garden
                             : k_farm_pasture;
 
+  // Rows are counted along one side of the field and run along the other.
   float crosswise = step(0.74, soi_farm_hash(id + vec2(31.0, 7.0)));
-  plot.row = mix(q.y, q.x, crosswise);
-  vec2 along_local = mix(vec2(1.0, 0.0), vec2(0.0, 1.0), crosswise);
-  plot.along = vec2(c * along_local.x - s * along_local.y,
-                    s * along_local.x + c * along_local.y);
+  plot.row = mix(at.y, at.x, crosswise);
+  plot.along = mix(lengthwise, vec2(lengthwise.y, -lengthwise.x), crosswise);
   plot.tone = soi_farm_hash(id + vec2(57.0, 43.0));
   plot.grain = soi_farm_hash(id + vec2(3.0, 89.0));
   return plot;
+}
+
+// The colour of standing corn, ripe or green.
+vec3 soi_farm_corn(FarmPlot plot) {
+  return plot.kind == k_farm_wheat
+             ? mix(vec3(0.80, 0.57, 0.16), vec3(0.90, 0.69, 0.24), plot.tone)
+             : mix(vec3(0.33, 0.48, 0.16), vec3(0.45, 0.58, 0.20), plot.tone);
 }
 
 // How much of a point is standing crop rather than baulk or track.

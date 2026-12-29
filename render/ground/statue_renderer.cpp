@@ -55,7 +55,7 @@ void StatueRenderer::Figure::light_votives(FrameSubmitter& renderer,
     QVector3D const statue_pos = inst.pos_scale.toVector3D();
     float const scale = std::max(inst.pos_scale.w(), 0.1F);
     if (!renderer.submission_visibility().accepts_sphere(
-            statue_pos, scale, SubmissionFogMode::Revealed)) {
+            statue_pos, scale, SubmissionFogMode::Ignore)) {
       continue;
     }
     float const rotation = inst.color_rot.w();

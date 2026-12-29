@@ -8,6 +8,7 @@
 #include "app/commander/commander_status_builder.h"
 #include "game/core/commander_ride.h"
 #include "game/core/component_commander.h"
+#include "game/core/vessel.h"
 #include "game/core/world.h"
 #include "game/save/entity_codec.h"
 #include "game/session/session_context.h"
@@ -191,6 +192,34 @@ TEST(CommanderStatusBuilder, AHorseInReachIsOfferedAndShowsHowItFaresOnceHeRides
   EXPECT_FALSE(riding["shield_bash_ready"].toBool());
   EXPECT_TRUE(riding["vanguard_rush_ready"].toBool()) << "it is what the spur does";
   EXPECT_TRUE(riding["second_wind_ready"].toBool());
+}
+
+TEST(CommanderStatusBuilder, ABoatInReachIsOfferedButAShipIsNot) {
+  using namespace Engine::Core;
+  using Game::Visuals::Vessels::Kind;
+  Game::Session::SessionContext session;
+  Game::Session::ScopedSession const scope{session};
+  auto& world = session.world();
+  auto* hero = make_commander(world);
+  auto const offered = [&] {
+    App::Core::CommanderStatusInput input;
+    input.world = &world;
+    input.controlled_commander_id = hero->get_id();
+    return App::Core::build_controlled_commander_status(input)["ride_offered"]
+        .toString();
+  };
+  auto const id = world.create_entity()->get_id();
+  auto* lies = world.emplace<TransformComponent>(id);
+  lies->scale = {Game::Visuals::Vessels::k_scale,
+                 Game::Visuals::Vessels::k_scale,
+                 Game::Visuals::Vessels::k_scale};
+  auto* vessel = world.emplace<VesselComponent>(id);
+  // He stands on the quay, half a metre from the helm.
+  auto const under = mount_at(world.registry(), id)->stands_under({0.5F, 0.0F, 0.0F});
+  lies->position = {under.x(), -0.3F, under.z()};
+  EXPECT_EQ(offered(), "boat");
+  vessel->kind = Kind::Galley;
+  EXPECT_EQ(offered(), "");
 }
 
 TEST(CommanderStatusBuilder, AnAttackerOnTheRightLightsTheRightHandPip) {

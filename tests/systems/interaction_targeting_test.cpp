@@ -166,7 +166,7 @@ TEST_F(InteractionTargetingTest, ADepletedNodeIsNoLongerOffered) {
   EXPECT_EQ(count_of(highlights, InteractionAction::Gather), 0);
 }
 
-TEST_F(InteractionTargetingTest, GroundNobodyHasScoutedStaysDark) {
+TEST_F(InteractionTargetingTest, ResourcesAreOfferedBeforeTheirGroundIsScouted) {
   lay_out({{.type = WorldProp::Type::PineTree, .x = 3.0F, .z = 0.0F}});
   Engine::Core::World world;
 
@@ -180,8 +180,8 @@ TEST_F(InteractionTargetingTest, GroundNobodyHasScoutedStaysDark) {
 
   const auto highlights = Game::Systems::collect_interaction_target_highlights(request);
 
-  EXPECT_EQ(count_of(highlights, InteractionAction::Gather), 0)
-      << "fog must not give away what is out there";
+  EXPECT_EQ(count_of(highlights, InteractionAction::Gather), 1)
+      << "the fog hides the enemy; a tree it shows can be pointed at";
 }
 
 TEST_F(InteractionTargetingTest, CiviliansLightUpABarracksWithRoom) {

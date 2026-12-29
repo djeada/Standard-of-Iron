@@ -46,7 +46,7 @@ void CursedGoldVeinRenderer::submit(FrameSubmitter& renderer,
     const QVector3D vein_pos = inst.pos_scale.toVector3D();
     const float scale = std::max(inst.pos_scale.w(), 0.1F);
     if (!renderer.submission_visibility().accepts_sphere(
-            vein_pos, scale * 1.5F, SubmissionFogMode::Revealed)) {
+            vein_pos, scale * 1.5F, SubmissionFogMode::Ignore)) {
       continue;
     }
     const float phase = inst.color_rot.w();

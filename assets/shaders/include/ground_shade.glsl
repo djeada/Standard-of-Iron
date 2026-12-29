@@ -17,7 +17,8 @@ vec3 ground_shade_grade(vec3 lit, vec3 open_lit, vec3 shade_tone) {
   return mix(raised, own_shade, k_ground_shade_hue_keep * in_shade);
 }
 
-const float k_ground_daylight_target = 0.84;
+// The land is a step darker than the men and walls on it.
+const float k_ground_daylight_target = 0.81;
 const float k_ground_daylight_follow = 0.62;
 const float k_ground_daylight_max_gain = 1.85;
 

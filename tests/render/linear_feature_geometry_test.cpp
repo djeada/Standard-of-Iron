@@ -2,6 +2,7 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include <limits>
+#include <ranges>
 
 #include "game/map/terrain.h"
 #include "render/geom/mesh.h"
@@ -575,6 +576,26 @@ TEST(LinearFeatureGeometryTest, BuildsLakeSurfaceAndShorelineMeshes) {
   EXPECT_FALSE(shore.mesh->get_vertices().empty());
   EXPECT_FALSE(shore.mesh->get_indices().empty());
   EXPECT_FALSE(shore.visibility_samples.empty());
+}
+
+TEST(LinearFeatureGeometryTest, ALakeHasNoShoreWhereAnotherWaterJoinsIt) {
+  const Game::Map::Lake sea{{0.0F, 0.0F, 0.0F}, 30.0F, 24.0F, 0.0F};
+  const Game::Map::Lake basin{{0.0F, 0.0F, 12.0F}, 14.0F, 12.0F, 0.0F};
+  Game::Map::TerrainHeightMap alone(64, 64, 1.0F);
+  alone.add_lakes({sea});
+  Game::Map::TerrainHeightMap joined(64, 64, 1.0F);
+  joined.add_lakes({sea, basin});
+
+  auto const lies_across_the_mouth = [&](const Game::Map::TerrainHeightMap& map) {
+    auto const shore = Render::Ground::build_lake_shore_mesh(sea, map);
+    auto const& vertices = shore.mesh->get_vertices();
+    return std::ranges::any_of(shore.mesh->get_indices(), [&](unsigned int index) {
+      auto const& at = vertices[index].position;
+      return std::abs(at[0]) < 2.0F && at[2] > 0.0F;
+    });
+  };
+  EXPECT_TRUE(lies_across_the_mouth(alone));
+  EXPECT_FALSE(lies_across_the_mouth(joined));
 }
 
 auto deep_share(const Render::GL::Mesh& water) -> float {

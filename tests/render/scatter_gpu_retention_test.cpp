@@ -19,7 +19,6 @@
 
 namespace {
 
-using Render::Ground::Scatter::ScatterMemoryMode;
 using Render::Profiling::asset_counters;
 using Render::Profiling::AssetCounter;
 
@@ -174,10 +173,9 @@ void prewarm_chunk_buffers(State& state, Render::GL::InstanceBufferTable& table)
 
 auto sync(State& state,
           Render::GL::InstanceBufferTable& table,
-          const Game::Map::VisibilityService::Snapshot& snapshot,
-          ScatterMemoryMode mode) -> std::uint32_t {
+          const Game::Map::VisibilityService::Snapshot& snapshot) -> std::uint32_t {
   const auto visible =
-      Render::Ground::Scatter::sync_filtered_state(state, position_of, &snapshot, mode);
+      Render::Ground::Scatter::sync_filtered_state(state, position_of, &snapshot);
   for (const auto& chunk : state.spatial_chunks) {
     (void)table.resolve(chunk.block.get());
   }
@@ -212,8 +210,7 @@ TEST_F(ScatterGpuRetention, RevealHideRevealRetainsBuffersAndHidesInstances) {
   auto snapshot = make_snapshot();
 
   reveal_world_band(snapshot, -80.0F, 80.0F);
-  const std::uint32_t revealed =
-      sync(state, m_table, snapshot, ScatterMemoryMode::VisibleOnly);
+  const std::uint32_t revealed = sync(state, m_table, snapshot);
   ASSERT_EQ(revealed, state.instances.size());
   const std::uint64_t created_after_reveal = buffers_created();
   const std::uint64_t transferred_after_reveal = transfer_bytes();
@@ -226,8 +223,7 @@ TEST_F(ScatterGpuRetention, RevealHideRevealRetainsBuffersAndHidesInstances) {
   EXPECT_EQ(submitted_instances(state), revealed);
 
   hide_everything(snapshot);
-  const std::uint32_t hidden =
-      sync(state, m_table, snapshot, ScatterMemoryMode::VisibleOnly);
+  const std::uint32_t hidden = sync(state, m_table, snapshot);
   EXPECT_EQ(hidden, 0U);
   EXPECT_EQ(submitted_instances(state), 0U)
       << "hidden chunks must not submit their retained instances";
@@ -239,8 +235,7 @@ TEST_F(ScatterGpuRetention, RevealHideRevealRetainsBuffersAndHidesInstances) {
   EXPECT_EQ(transfer_bytes(), transferred_after_reveal) << "hiding must not upload";
 
   reveal_world_band(snapshot, -80.0F, 80.0F);
-  const std::uint32_t revealed_again =
-      sync(state, m_table, snapshot, ScatterMemoryMode::VisibleOnly);
+  const std::uint32_t revealed_again = sync(state, m_table, snapshot);
   EXPECT_EQ(revealed_again, revealed);
   EXPECT_EQ(submitted_instances(state), revealed);
   EXPECT_EQ(buffers_created(), created_after_reveal)
@@ -253,9 +248,9 @@ TEST_F(ScatterGpuRetention, PrewarmedChunksSubmitNothingUntilTheyAreRevealed) {
   auto snapshot = make_snapshot();
 
   reveal_world_band(snapshot, -80.0F, 80.0F);
-  sync(state, m_table, snapshot, ScatterMemoryMode::VisibleOnly);
+  sync(state, m_table, snapshot);
   hide_everything(snapshot);
-  sync(state, m_table, snapshot, ScatterMemoryMode::VisibleOnly);
+  sync(state, m_table, snapshot);
   ASSERT_EQ(submitted_instances(state), 0U);
 
   asset_counters().reset();
@@ -268,8 +263,7 @@ TEST_F(ScatterGpuRetention, PrewarmedChunksSubmitNothingUntilTheyAreRevealed) {
 
   const float narrow_min = static_cast<float>(k_first_chunk) * k_chunk;
   reveal_world_band(snapshot, narrow_min, narrow_min + 4.0F);
-  const std::uint32_t narrow =
-      sync(state, m_table, snapshot, ScatterMemoryMode::VisibleOnly);
+  const std::uint32_t narrow = sync(state, m_table, snapshot);
   EXPECT_GT(narrow, 0U);
   EXPECT_LT(narrow, state.instances.size());
   EXPECT_EQ(submitted_instances(state), narrow)
@@ -280,17 +274,17 @@ TEST_F(ScatterGpuRetention, RepeatedChunkTraversalStopsAllocating) {
   State state = make_state();
   auto snapshot = make_snapshot();
 
-  const auto traverse = [&](ScatterMemoryMode mode) {
+  const auto traverse = [&]() {
     std::uint32_t seen = 0;
     for (int step = k_first_chunk; step <= k_last_chunk; ++step) {
       const float centre = static_cast<float>(step) * k_chunk;
       reveal_world_band(snapshot, centre - k_chunk, centre + k_chunk);
-      seen = std::max(seen, sync(state, m_table, snapshot, mode));
+      seen = std::max(seen, sync(state, m_table, snapshot));
     }
     return seen;
   };
 
-  const std::uint32_t first_pass = traverse(ScatterMemoryMode::VisibleOnly);
+  const std::uint32_t first_pass = traverse();
   ASSERT_GT(first_pass, 0U);
   const std::uint64_t created_after_first = buffers_created();
   const std::size_t bytes_after_first = retained_buffer_bytes(state, m_table);
@@ -298,7 +292,7 @@ TEST_F(ScatterGpuRetention, RepeatedChunkTraversalStopsAllocating) {
       << "a full traversal should have made every chunk resident";
 
   const std::uint64_t transferred_before_second = transfer_bytes();
-  const std::uint32_t second_pass = traverse(ScatterMemoryMode::VisibleOnly);
+  const std::uint32_t second_pass = traverse();
   const std::uint64_t second_pass_bytes = transfer_bytes() - transferred_before_second;
   EXPECT_EQ(second_pass, first_pass);
   EXPECT_EQ(buffers_created(), created_after_first)
@@ -307,40 +301,12 @@ TEST_F(ScatterGpuRetention, RepeatedChunkTraversalStopsAllocating) {
       << "retained chunk memory must be stable across traversals";
 
   const std::uint64_t transferred_before_third = transfer_bytes();
-  const std::uint32_t third_pass = traverse(ScatterMemoryMode::VisibleOnly);
+  const std::uint32_t third_pass = traverse();
   const std::uint64_t third_pass_bytes = transfer_bytes() - transferred_before_third;
   EXPECT_EQ(third_pass, first_pass);
   EXPECT_EQ(buffers_created(), created_after_first);
   EXPECT_EQ(third_pass_bytes, second_pass_bytes)
       << "per-traversal upload volume must not grow";
-}
-
-TEST_F(ScatterGpuRetention, RememberedTraversalConvergesToNoGpuWork) {
-  State state = make_state();
-  auto snapshot = make_snapshot();
-
-  const auto traverse = [&]() {
-    for (int step = k_first_chunk; step <= k_last_chunk; ++step) {
-      const float centre = static_cast<float>(step) * k_chunk;
-      reveal_world_band(snapshot, centre - k_chunk, centre + k_chunk);
-      sync(state, m_table, snapshot, ScatterMemoryMode::Remembered);
-    }
-  };
-
-  traverse();
-  const std::uint64_t created_after_first = buffers_created();
-  const std::size_t bytes_after_first = retained_buffer_bytes(state, m_table);
-  ASSERT_GT(created_after_first, 0U);
-
-  const std::uint64_t transferred_before_second = transfer_bytes();
-  traverse();
-  EXPECT_EQ(buffers_created(), created_after_first)
-      << "remembered chunks must not reallocate on a second traversal";
-  EXPECT_EQ(transfer_bytes(), transferred_before_second)
-      << "fully remembered chunks must not re-upload";
-  EXPECT_EQ(retained_buffer_bytes(state, m_table), bytes_after_first);
-  EXPECT_EQ(submitted_instances(state), state.instances.size())
-      << "remembered scatter stays submitted once explored";
 }
 
 } // namespace

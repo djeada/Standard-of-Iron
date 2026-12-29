@@ -431,7 +431,8 @@ void Renderer::render_world(Engine::Core::World* world) {
 
   collect_non_unit_entries(
       *world, building_ids, 8.0F, visibility_enabled, building_entries);
-  collect_non_unit_entries(*world, other_ids, 3.0F, visibility_enabled, other_entries);
+  // The longest of them is a galley at its quay.
+  collect_non_unit_entries(*world, other_ids, 6.0F, visibility_enabled, other_entries);
 
   m_unit_render_cache.prune(m_frame_counter);
   m_model_matrix_cache.prune(m_frame_counter);

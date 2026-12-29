@@ -19,3 +19,4 @@ const int k_surface_hide = 14;
 const int k_surface_sand = 15;
 const int k_surface_fleece = 16;
 const int k_surface_scales = 17;
+const int k_surface_meadow = 18;

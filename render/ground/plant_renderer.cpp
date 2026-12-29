@@ -42,6 +42,7 @@ void PlantRenderer::configure(const Game::Map::TerrainHeightMap& height_map,
   plant_params.time = 0.0F;
   plant_params.wind_strength = wind_profile.sway_strength;
   plant_params.wind_speed = wind_profile.sway_speed;
+  plant_params.snow_coverage = std::clamp(profiles.climate.snow_coverage, 0.0F, 1.0F);
 
   m_ecology = Render::Ground::shared_ground_ecology(
       world().terrain(), height_map, m_noise_seed);

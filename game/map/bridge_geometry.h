@@ -84,6 +84,20 @@ cut_channel_quay_half_width(float river_width) -> float {
   return river_width * 0.5F * k_cut_channel_quay_scale;
 }
 
+// What is drawn of a river's water. A cut channel is as straight as its quays and full
+// to the foot of the walls behind that line; any other river wanders and swells.
+[[nodiscard]] inline constexpr auto
+river_ribbon_shape(float river_width, bool cut_channel) -> RibbonShape {
+  if (!cut_channel) {
+    return k_river_ribbon_shape;
+  }
+  constexpr float k_to_the_wall = 1.0F;
+  return {.width_scale = k_cut_channel_quay_scale,
+          .margin = std::min(k_to_the_wall,
+                             river_drawn_half_width(river_width) -
+                                 cut_channel_quay_half_width(river_width))};
+}
+
 [[nodiscard]] inline constexpr auto
 river_bank_standing_half_width(float river_width) -> float {
   return river_drawn_half_width(river_width) + k_water_bank_clearance;
@@ -202,7 +216,12 @@ struct BridgeCoordinates {
 [[nodiscard]] inline auto river_drawn_cross_section(const RiverSegment& river,
                                                     float t) -> RibbonCrossSection {
   return sample_ribbon_cross_section(
-      river.start, river.end, river.width, t, k_river_ribbon_shape);
+      river.start,
+      river.end,
+      river.width,
+      t,
+      river_ribbon_shape(river.width,
+                         river.elevation_mode == WaterElevationMode::Authored));
 }
 
 [[nodiscard]] inline constexpr auto drawn_lake_padding(float tile_size) -> float {

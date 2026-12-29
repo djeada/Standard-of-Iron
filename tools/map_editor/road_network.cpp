@@ -226,6 +226,8 @@ auto topology_check_id(Game::Map::TopologyProblem problem) -> QString {
     return QStringLiteral("hills.one_approach");
   case TopologyProblem::UnanchoredLake:
     return QStringLiteral("lakes.unanchored");
+  case TopologyProblem::DockWithoutBerth:
+    return QStringLiteral("docks.no_berth");
   }
   return QStringLiteral("terrain.topology");
 }

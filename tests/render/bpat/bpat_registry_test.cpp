@@ -174,8 +174,8 @@ TEST(BpatRegistry, LoadAllFindsAssetsWhenLaunchedFromBuildDir) {
   namespace fs = std::filesystem;
   fs::path const build_dir =
       fs::path(QCoreApplication::applicationDirPath().toStdString()).parent_path();
-  if (!fs::exists(build_dir)) {
-    GTEST_SKIP() << "build directory not present";
+  if (!fs::exists(build_dir / "bin")) {
+    GTEST_SKIP() << "this program does not lie in a build directory";
   }
 
   fs::path const previous_cwd = fs::current_path();
