@@ -17,6 +17,16 @@ install(
 )
 install(DIRECTORY assets/ DESTINATION assets COMPONENT runtime)
 
+# The packagers also need the images registered outside assets.qrc. Use the
+# same lists as the executable, including an empty campaign list when disabled.
+set(_soi_embedded_files ${GENERATED_CAMPAIGN_MAP_RESOURCES})
+foreach(_picture IN LISTS SOI_WALL_PICTURES)
+    file(RELATIVE_PATH _relative "${CMAKE_CURRENT_SOURCE_DIR}" "${_picture}")
+    list(APPEND _soi_embedded_files "${_relative}")
+endforeach()
+string(JOIN "\n" _soi_embedded_paths ${_soi_embedded_files})
+file(GENERATE OUTPUT "${CMAKE_BINARY_DIR}/embedded-assets.txt" CONTENT "${_soi_embedded_paths}\n")
+
 soi_require_baked_assets(standard_of_iron)
 
 # Stage assets next to the binary for dev runs.

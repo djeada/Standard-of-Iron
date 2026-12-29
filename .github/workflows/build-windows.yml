@@ -421,7 +421,8 @@ jobs:
             New-Item -ItemType Directory -Path "$env:APP_DIR\assets" | Out-Null
           }
           robocopy assets "$env:APP_DIR\assets" /E /NFL /NDL /NJH /NJS /nc /ns /np
-          if ($LASTEXITCODE -ge 8) { exit $LASTEXITCODE } else { exit 0 }
+          if ($LASTEXITCODE -ge 8) { exit $LASTEXITCODE }
+          python scripts/compact_package.py build/embedded-assets.txt "$env:APP_DIR\assets"
 
       - name: Sanity check deployed files
         shell: pwsh

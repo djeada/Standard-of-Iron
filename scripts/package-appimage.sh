@@ -107,6 +107,7 @@ cp dist/linux/standard_of_iron.png AppDir/usr/share/icons/hicolor/1024x1024/apps
 
 echo "=== Copying assets ==="
 rsync -a assets/ AppDir/usr/bin/assets/
+python3 scripts/compact_package.py "${APP_DIR}/../embedded-assets.txt" AppDir/usr/bin/assets
 
 # Qt is LGPL v3, so its notice has to travel with the binary rather than living
 # only in the source repository. The music additionally carries a

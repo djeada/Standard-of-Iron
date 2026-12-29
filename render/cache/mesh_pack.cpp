@@ -190,7 +190,8 @@ auto shape_hash(const Detail::Rows& model) -> QByteArray {
 
 auto source_hash(std::span<const Detail::Rows> models,
                  std::uint32_t family,
-                 std::uint32_t corner_bytes) -> std::string {
+                 std::uint32_t corner_bytes,
+                 std::optional<int> alternate_level) -> std::string {
   QCryptographicHash hash(QCryptographicHash::Sha256);
   const auto add = [&hash](const void* bytes, std::size_t count) {
     hash.addData(
@@ -200,6 +201,9 @@ auto source_hash(std::span<const Detail::Rows> models,
                           .corner_bytes = corner_bytes,
                           .model_count = static_cast<std::uint32_t>(models.size())};
   add(&header, sizeof(header));
+  if (alternate_level) {
+    add(&*alternate_level, sizeof(int));
+  }
   const std::string table = table_of(models, corner_bytes, {});
   add(table.data(), table.size());
   for (const Detail::Rows& model : models) {
@@ -232,9 +236,15 @@ auto Detail::write(const Target& target,
     std::vector<std::string> packed(different.size());
     std::vector<std::string> failures(different.size());
     in_parallel(different.size(), [&](std::size_t i) {
-      packed[i] = bpat::compress_asset(in_columns(models[different[i]], corner_bytes),
-                                       target.compression_level,
-                                       failures[i]);
+      const auto columns = in_columns(models[different[i]], corner_bytes);
+      packed[i] = bpat::compress_asset(columns, target.compression_level, failures[i]);
+      if (target.alternate_compression_level && !packed[i].empty()) {
+        auto other = bpat::compress_asset(
+            columns, *target.alternate_compression_level, failures[i]);
+        if (!other.empty() && other.size() < packed[i].size()) {
+          packed[i] = std::move(other);
+        }
+      }
     });
     std::vector<Stretch> stretches;
     std::uint64_t offset = 0;
@@ -264,12 +274,10 @@ auto Detail::write(const Target& target,
     }
     return out;
   };
-  return bpat::write_unless_current(target.file,
-                                    target.sidecar,
-                                    source_hash(models, family, corner_bytes),
-                                    target.compression_level,
-                                    pack_all,
-                                    error);
+  const auto hash =
+      source_hash(models, family, corner_bytes, target.alternate_compression_level);
+  return bpat::write_unless_current(
+      target.file, target.sidecar, hash, target.compression_level, pack_all, error);
 }
 
 auto Archive::open(std::filesystem::path file,
