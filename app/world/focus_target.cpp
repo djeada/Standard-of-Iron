@@ -171,7 +171,7 @@ auto building_display_name(Game::Units::SpawnType type) -> QString {
     return QCoreApplication::translate("FocusTarget", "Fabrica");
   case Game::Units::SpawnType::Barricade:
     return QCoreApplication::translate("FocusTarget", "Barricade");
-  case Game::Units::SpawnType::Oil:
+  case Game::Units::SpawnType::BurningOil:
     return QCoreApplication::translate("FocusTarget", "Burning Oil");
   case Game::Units::SpawnType::SnareTrap:
     return QCoreApplication::translate("FocusTarget", "Snare Trap");
