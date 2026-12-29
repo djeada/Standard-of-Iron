@@ -21,6 +21,7 @@
 #include "game/core/component_structures.h"
 #include "game/core/world.h"
 #include "game/formation/army_formation_registry.h"
+#include "game/formation/army_formation_service.h"
 #include "game/map/terrain_service.h"
 #include "game/render_bridge/picking_service.h"
 #include "game/render_bridge/selection_controller.h"
@@ -639,7 +640,23 @@ TEST_F(InputCommandHandlerTest, PositioningOneTroopDoesNotRegisterAnArmyFormatio
   ASSERT_NE(group, Game::Formation::k_invalid_group);
   ASSERT_NE(registry.find(group), nullptr);
   EXPECT_EQ(registry.find(group)->members.size(), 3U);
-  input_handler->on_minimap_right_click(QVector3D(2, 0, -4), 1);
+  const QVector3D destination(2, 0, -4);
+  const std::vector<Engine::Core::EntityID> members{
+      third->get_id(), first->get_id(), second->get_id()};
+  using Game::Formation::ArmyFormationService;
+  const auto order = ArmyFormationService::standing_order(world, members, destination);
+  const auto expected = ArmyFormationService::preview(world, order);
+  ASSERT_TRUE(expected.valid);
+  const auto preview = App::Utils::preview_ground_move(world, members, destination, 1);
+  ASSERT_EQ(preview.size(), members.size());
+  for (std::size_t i = 0; i < members.size(); ++i) {
+    EXPECT_EQ(preview[i].member, order.members[i]);
+    EXPECT_EQ(preview[i].stable_slot_id, expected.stable_slot_ids[i]);
+    EXPECT_EQ(preview[i].position, expected.positions[i]);
+    EXPECT_EQ(preview[i].placement, expected.slot_status[i]);
+    EXPECT_FLOAT_EQ(preview[i].facing_angle, expected.facing_angles[i]);
+  }
+  input_handler->on_minimap_right_click(destination, 1);
   EXPECT_FALSE(input_handler->is_placing_formation());
   ASSERT_EQ(registry.group_of(first->get_id()), group);
   ASSERT_NE(registry.find(group), nullptr);

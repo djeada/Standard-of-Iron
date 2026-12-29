@@ -391,13 +391,15 @@ auto standing_army_order(
     return std::nullopt;
   }
   if (preview != nullptr) {
-    for (const auto& slot : plan.slot_list) {
-      if (slot.is_occupied()) {
-        preview->push_back({.member = slot.occupant,
-                            .position = slot.world_position,
-                            .stable_slot_id = slot.id,
-                            .facing_angle = slot.facing,
-                            .placement = slot.status});
+    // The service returns each placement at its index in the requested army.
+    preview->reserve(order.members.size());
+    for (std::size_t i = 0; i < order.members.size(); ++i) {
+      if (plan.stable_slot_ids[i] != Game::Formation::k_invalid_slot) {
+        preview->push_back({.member = order.members[i],
+                            .position = plan.positions[i],
+                            .stable_slot_id = plan.stable_slot_ids[i],
+                            .facing_angle = plan.facing_angles[i],
+                            .placement = plan.slot_status[i]});
       }
     }
   }
