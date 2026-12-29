@@ -290,9 +290,19 @@ the turn. The weapon stays on the attack clock.
 When a hit interrupts a transition, the next blend starts from the mix
 already visible on screen. A looping stride can cross the end of its clip
 in either direction. A one-shot reaction that returns to the start begins
-a new gesture. A [horse](../render/creature/horse/horse_motion.cpp) that
-returns to its previous gait during a fade reverses the blend, keeping the
-saddle and hooves on the same pair of poses.
+a new gesture.
+
+Both detail levels read the same breathing clock. [Idle gestures](../animation/ambient_pose_manifest.cpp)
+use time left in the clip to fade out. A frame crossing the end of a
+gesture spends its remaining time on the next cooldown.
+
+Horses, elephants and wildlife share [ClipFade](../animation/transition_manifest.h).
+A change back to the previous gait swaps the two pose weights. Wildlife
+advances each stride by the ground covered, accounting for the animal's
+size. An [elephant's platform](../render/creature/elephant/elephant_motion.cpp)
+follows both back poses throughout a change of gait or a stomp. A distant
+elephant carrying a platform retains both clips so the rider, floor and
+body stay together.
 
 Weapon choice changes the attack clip. Its contact marker aligns the strike
 with the [combat system](COMBAT_SYSTEM.md). A killing blow chooses a fall

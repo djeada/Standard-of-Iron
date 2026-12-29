@@ -355,6 +355,11 @@ const QVector3D k_yaw_axis{0.0F, 1.0F, 0.0F};
 const QVector3D k_roll_axis{0.0F, 0.0F, 1.0F};
 } // namespace ElephantRig
 
+void apply_elephant_body_motion(
+    std::span<QMatrix4x4> bones,
+    const QVector3D& pivot,
+    const Animation::ElephantSecondaryMotion& motion) noexcept;
+
 void apply_elephant_secondary(SourceAsset const& asset,
                               const Animation::ElephantSecondaryMotion& motion,
                               std::span<QMatrix4x4> out) noexcept;

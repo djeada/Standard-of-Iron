@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstddef>
 #include <numbers>
+#include <string_view>
 
 #include "animation/elephant_gait_manifest.h"
 #include "animation/elephant_motion_manifest.h"
@@ -60,7 +61,107 @@ elephant_motion_config() noexcept -> Quadruped::MotionConfig {
   return config;
 }
 
+auto elephant_blend_seconds(Render::Creature::AnimationStateId from,
+                            Render::Creature::AnimationStateId to) noexcept -> float {
+  using Render::Creature::AnimationStateId;
+  if (to == AnimationStateId::Die || to == AnimationStateId::Dead) {
+    return from == AnimationStateId::Die ? 0.0F : 0.18F;
+  }
+  if (to == AnimationStateId::AttackMelee || from == AnimationStateId::AttackMelee) {
+    return 0.20F;
+  }
+  if (to == AnimationStateId::Idle || from == AnimationStateId::Idle) {
+    return 0.35F;
+  }
+  return 0.28F;
+}
+
+constexpr auto is_stride(Animation::StateId state) noexcept -> bool {
+  return state == Animation::StateId::Walk || state == Animation::StateId::Run;
+}
+
+auto pose_howdah(Animation::StateId state,
+                 float phase,
+                 HowdahAttachmentFrame& frame) noexcept -> bool {
+  using Animation::StateId;
+  std::string_view const clip = state == StateId::AttackMelee ? "Angry"
+                                : state == StateId::Run       ? "Run"
+                                : state == StateId::Walk      ? "Walk"
+                                                              : "Idle";
+  return Render::Elephant::elephant_source_pose_howdah(clip, phase, frame);
+}
+
 } // namespace
+
+auto resolve_elephant_clip_blend(
+    Render::Creature::ElephantAnimationStateComponent* state,
+    Animation::StateId incoming,
+    float incoming_phase,
+    float time) noexcept -> ElephantClipBlend {
+  using Animation::StateId;
+  if (state == nullptr) {
+    return {};
+  }
+  float const elapsed = time - state->clip_time;
+  auto& fade = state->clip_fade;
+  if (!state->clip_valid || elapsed < 0.0F || elapsed > 0.5F) {
+    fade = {};
+  } else {
+    fade.advance(elapsed);
+    if (incoming != state->clip_state) {
+      // Walk and run share a footfall clock. An interrupted return to
+      // either gait or idle can swap the weights of the same two clips.
+      bool const reverse = incoming == state->outgoing_state &&
+                           (is_stride(incoming) || incoming == StateId::Idle);
+      fade.start(elephant_blend_seconds(state->clip_state, incoming), reverse);
+      state->outgoing_state = state->clip_state;
+      state->outgoing_phase = state->clip_phase;
+    }
+    if (fade.active()) {
+      if (is_stride(state->outgoing_state) && is_stride(incoming)) {
+        state->outgoing_phase = incoming_phase;
+      } else if (is_stride(state->outgoing_state) && incoming == StateId::AttackMelee &&
+                 state->locomotion_phase_valid) {
+        // The stride clock still runs underneath a moving stomp.
+        state->outgoing_phase = state->locomotion_phase;
+      } else if (state->outgoing_state == StateId::Idle) {
+        state->outgoing_phase = Quadruped::wrap_phase(
+            state->outgoing_phase + elapsed * k_elephant_idle_cycle_rate);
+      }
+    }
+  }
+  state->clip_valid = true;
+  state->clip_state = incoming;
+  state->clip_phase = incoming_phase;
+  state->clip_time = time;
+  if (!fade.active()) {
+    return {};
+  }
+  return {.outgoing_state = state->outgoing_state,
+          .outgoing_phase = state->outgoing_phase,
+          .outgoing_weight = fade.outgoing_weight()};
+}
+
+void blend_elephant_howdah(const ElephantProfile& profile,
+                           const ElephantClipBlend& blend,
+                           HowdahAttachmentFrame& frame) noexcept {
+  auto leaving = compute_howdah_frame(profile);
+  if (blend.outgoing_weight <= 0.0F ||
+      !pose_howdah(blend.outgoing_state, blend.outgoing_phase, leaving)) {
+    return;
+  }
+  auto const mix = [&](QVector3D& now, const QVector3D& before) {
+    now += (before - now) * blend.outgoing_weight;
+  };
+  mix(frame.howdah_center, leaving.howdah_center);
+  mix(frame.seat_position, leaving.seat_position);
+  mix(frame.seat_forward, leaving.seat_forward);
+  mix(frame.seat_up, leaving.seat_up);
+  frame.seat_forward.normalize();
+  frame.seat_right =
+      QVector3D::crossProduct(frame.seat_up, frame.seat_forward).normalized();
+  frame.seat_up = QVector3D::crossProduct(frame.seat_forward, frame.seat_right);
+}
 
 auto compute_howdah_frame(const ElephantProfile& profile) -> HowdahAttachmentFrame {
   HowdahAttachmentFrame frame{};
@@ -217,15 +318,12 @@ auto evaluate_elephant_motion(
                                   d.head_length * (0.35F + sample.trunk_swing * 0.04F));
 
   sample.howdah = compute_howdah_frame(profile);
-  std::string_view source_clip = "Idle";
-  if (sample.is_fighting) {
-    source_clip = "Angry";
-  } else if (sample.is_moving) {
-    source_clip =
-        Render::Creature::is_running_animation(movement_animation) ? "Run" : "Walk";
-  }
-  (void)Render::Elephant::elephant_source_pose_howdah(
-      source_clip, sample.phase, sample.howdah);
+  auto const state_id =
+      sample.is_fighting ? Animation::StateId::AttackMelee
+      : sample.is_pivoting
+          ? Animation::StateId::Walk
+          : Render::Creature::animation_state_for_movement(movement_animation);
+  (void)pose_howdah(state_id, sample.phase, sample.howdah);
 
   return sample;
 }

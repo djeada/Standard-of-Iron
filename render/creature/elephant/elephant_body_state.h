@@ -19,6 +19,7 @@ struct PreparedElephantBodyState {
       Render::Creature::AnimationStateId::Idle};
   float outgoing_phase{0.0F};
   float outgoing_weight{0.0F};
+  bool has_howdah{false};
 };
 
 } // namespace Render::Creature::Pipeline
