@@ -57,6 +57,7 @@ auto flat_map() -> Game::Map::MapDefinition {
   map_def.grid.tile_size = 1.0F;
   map_def.biome.ground_irregularity_enabled = false;
   map_def.biome.irregularity_amplitude = 0.0F;
+  map_def.biome.height_noise_amplitude = 0.0F;
   return map_def;
 }
 
