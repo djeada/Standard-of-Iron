@@ -15694,6 +15694,22 @@ Build time: %3s</source>
         <source>CRITICAL</source>
         <translation>ضربة حرجة</translation>
     </message>
+    <message>
+        <source>Take the boat</source>
+        <translation>اركب القارب</translation>
+    </message>
+    <message>
+        <source>Row hard</source>
+        <translation>جدّف بقوة</translation>
+    </message>
+    <message>
+        <source>Go ashore</source>
+        <translation>انزل إلى البر</translation>
+    </message>
+    <message>
+        <source>NO SHORE IN REACH</source>
+        <translation>لا شاطئ في المتناول</translation>
+    </message>
 </context>
 <context>
     <name>RpgOpponent</name>

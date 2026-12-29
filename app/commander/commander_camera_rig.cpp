@@ -356,9 +356,9 @@ auto CommanderCameraRig::framing_for(const CommanderCameraInputs& inputs,
     -> CommanderFramingState {
   // A mount keeps the same framing on the road and in a fight.
   if (inputs.mount && !inputs.aiming_bow) {
-    return inputs.mount == Engine::Core::MountKind::Horse
-               ? CommanderFramingState::Saddle
-               : CommanderFramingState::Howdah;
+    return inputs.mount == Engine::Core::MountKind::Elephant
+               ? CommanderFramingState::Howdah
+               : CommanderFramingState::Saddle;
   }
   // From one wall to the next he is still climbing.
   if (inputs.wall_ahead ||

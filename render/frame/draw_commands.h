@@ -18,6 +18,7 @@
 #include "render/frame/character_motion.h"
 #include "render/frame/decoration_gpu.h"
 #include "render/frame/draw_part.h"
+#include "render/frame/farm_fields.h"
 #include "render/frame/local_lighting.h"
 #include "render/frame/primitive_batch.h"
 #include "render/frame/rain_gpu.h"
@@ -175,6 +176,7 @@ struct TerrainSurfaceCmd {
     const TextureImage* field_texture = nullptr;
     const TextureImage* cover_texture = nullptr;
     const TextureImage* corruption_texture = nullptr;
+    const FarmFields* farm_fields = nullptr;
     TerrainNoiseRequest noise{};
     QVector2D noise_atlas_world_size{0.0F, 0.0F};
     QVector2D texel_size{0.0F, 0.0F};
@@ -223,7 +225,7 @@ struct TerrainFeatureCmd {
   std::array<QVector4D, k_max_ford_patches> ford_patch_a{};
   std::array<QVector4D, k_max_ford_patches> ford_patch_b{};
   int ford_patch_count = 0;
-  static constexpr int k_max_water_neighbors = 4;
+  static constexpr int k_max_water_neighbors = 8;
   std::array<QVector4D, k_max_water_neighbors> water_neighbor_segment{};
   std::array<float, k_max_water_neighbors> water_neighbor_radius{};
   int water_neighbor_count = 0;

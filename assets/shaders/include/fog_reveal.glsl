@@ -3,9 +3,9 @@ uniform vec2 u_fog_mask_size;
 uniform float u_fog_mask_tile_size;
 uniform int u_has_fog_mask;
 
-const vec3 k_fog_reveal_shade = vec3(0.56, 0.56, 0.58);
+const vec3 k_fog_reveal_shade = vec3(0.68, 0.68, 0.70);
 const vec3 k_fog_reveal_lift = vec3(0.010, 0.010, 0.012);
-const float k_fog_reveal_chroma = 0.80;
+const float k_fog_reveal_chroma = 0.36;
 
 bool fog_reveal_active() {
   return u_has_fog_mask == 1 && u_fog_mask_size.x > 0.0 && u_fog_mask_size.y > 0.0;

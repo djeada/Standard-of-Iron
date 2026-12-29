@@ -146,6 +146,13 @@ void main() {
                 edge_blades * 0.20 * edge_resolved,
             0.08,
             0.74);
+#if SOI_SURFACE_DETAIL
+  // A country road ends where the clumps of the meadow stand.
+  if (u_surface_kind != 2) {
+    float clump = texture(u_surface_textures, vec3(uv / 8.6, k_surface_meadow)).a;
+    edge_threshold = clamp(edge_threshold + (clump - 0.28) * 1.1, 0.06, 0.88);
+  }
+#endif
   float edge_alpha =
       smoothstep(edge_threshold - 0.085, edge_threshold + 0.085, boundary) *
       smoothstep(0.0, 0.10, boundary);
@@ -173,30 +180,33 @@ void main() {
   float material_roughness;
 
   if (u_surface_kind == 2) {
+    // Roman paving: polygonal slabs a good stride across, large enough to be read from
+    // the commander's height.
+    const float k_slabs_per_metre = 1.45;
     vec2 stone_warp = vec2(noise_2d(uv * 0.17 + vec2(17.0, -31.0)),
                            noise_2d(uv * 0.17 + vec2(-43.0, 11.0))) -
                       0.5;
-    vec2 stone_uv = uv * 3.8 + stone_warp * 0.42;
+    vec2 stone_uv = uv * k_slabs_per_metre + stone_warp * 0.42;
     vec3 worley_result = worley_f(stone_uv, radial, joint);
     float edge_metric = worley_result.y - worley_result.x;
-    float footprint = pixel * 3.8;
+    float footprint = pixel * k_slabs_per_metre;
     float resolved = 1.0 - smoothstep(0.20, 0.70, footprint);
     float edge_aa = 0.024 + 0.5 * (abs(dot(joint, dFdx(stone_uv))) +
                                    abs(dot(joint, dFdy(stone_uv))));
     // Integrate both sides of the recessed joint. Its slope cancels
     // when the pixel straddles the middle of a crack.
     vec2 t = clamp(
-        0.5 + (vec2(edge_metric, -edge_metric) - 0.036) / (2.0 * edge_aa), 0.0, 1.0);
+        0.5 + (vec2(edge_metric, -edge_metric) - 0.050) / (2.0 * edge_aa), 0.0, 1.0);
     vec2 ramp = t * t * (3.0 - 2.0 * t);
     float stone_mask = mix(0.91, ramp.x + ramp.y, resolved);
     float mortar_mask = 1.0 - stone_mask;
-    float stone_variation = (worley_result.z - 0.5) * 0.28 * resolved +
+    float stone_variation = (worley_result.z - 0.5) * 0.34 * resolved +
                             (broad - 0.5) * 0.09 + (grain - 0.5) * 0.055 * resolved;
     vec3 mineral = mix(vec3(0.95, 0.98, 1.02),
                        vec3(1.09, 1.04, 0.94),
                        worley_result.z * resolved + 0.5 * (1.0 - resolved));
     vec3 stone_color = u_color * mineral * (1.01 + stone_variation);
-    vec3 mortar_color = mix(u_color * 0.81, vec3(0.32, 0.28, 0.21), 0.22);
+    vec3 mortar_color = mix(u_color * 0.60, vec3(0.27, 0.24, 0.17), 0.30);
     base_color = mix(mortar_color, stone_color, stone_mask);
     float verge = 1.0 - smoothstep(0.07, 0.30, edge_distance);
     float settled_soil = verge * smoothstep(0.38, 0.67, medium) * mortar_mask;
@@ -209,8 +219,8 @@ void main() {
     h = (base_height * stone_mask - mortar_mask * 0.010) * resolved;
     h *= 1.0 - 0.45 * polish;
     vec2 slope = 3.0 * t * (1.0 - t) / edge_aa;
-    detail_slope =
-        joint * (slope.x - slope.y) * 3.8 * 0.006 * (1.0 - 0.45 * polish) * resolved;
+    detail_slope = joint * (slope.x - slope.y) * k_slabs_per_metre * 0.014 *
+                   (1.0 - 0.45 * polish) * resolved;
     material_roughness = 0.86 - 0.21 * polish;
   } else if (u_surface_kind == 1) {
     vec3 dry_earth = u_color * 1.02;

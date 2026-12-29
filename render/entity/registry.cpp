@@ -53,6 +53,7 @@
 #include "render/entity/skirmisher_renderer.h"
 #include "render/entity/supply_wagon_renderer.h"
 #include "render/entity/temple_renderer.h"
+#include "render/entity/vessel_renderer.h"
 #include "render/entity/wall_renderer.h"
 #include "render/entity/wildlife/wildlife_renderer.h"
 #include "render/frame/frame_submitter.h"
@@ -204,6 +205,7 @@ void register_built_in_entity_renderers(EntityRendererRegistry& registry) {
 
   register_elephant_renderer(registry);
   register_saddle_horse_renderer(registry);
+  register_vessel_renderer(registry);
 
   register_ballista_renderer(registry);
   register_siege_assault_renderers(registry);

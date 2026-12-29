@@ -14,7 +14,9 @@ namespace Game::Map {
 // end reaches the map edge, joins another road, a bridge or a paved square,
 // or stops at a building, a landmark or a wood it leads to; every river end reaches the
 // map edge, joins another river or meets the shore of a body of water big enough to
-// feed it; and no road runs into a river without a bridge or a ford.
+// feed it; no road runs into a river without a bridge or a ford; and at every dock a
+// boat finds water enough, clear of the banks, the bridges, the houses and the vessels
+// that lie at the next one.
 //
 // map_cli audit, the map editor's network check, the Arena terrain review and
 // the map tests all ask this one function, so a map passes or fails the same
@@ -38,6 +40,7 @@ enum class TopologyProblem : std::uint8_t {
   RoadThroughWater,
   HillWithOneApproach,
   UnanchoredLake,
+  DockWithoutBerth,
 };
 
 struct TopologyFinding {
@@ -54,6 +57,7 @@ struct TerrainTopologyAudit {
   int roads_through_water = 0;
   int hills_without_two_approaches = 0;
   int tactically_unanchored_lakes = 0;
+  int docks_without_berth = 0;
   QStringList issues;
 
   QStringList details;

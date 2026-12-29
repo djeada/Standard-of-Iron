@@ -32,6 +32,7 @@
 #include "game/units/spawn_type.h"
 #include "game/util/planar_vector.h"
 #include "game/wildlife/wildlife_system.h"
+#include "render/frame/world_view.h"
 #include "render/ground/fog_renderer.h"
 #include "render/ground/map_boundary_fog_renderer.h"
 #include "render/ground/rain_renderer.h"
@@ -278,6 +279,8 @@ void ArenaViewport::configure_rendering_from_terrain() {
   if (m_terrain_review_mode && !m_terrain_review_content_enabled) {
     m_scatter->clear();
   } else {
+    // First, because the layers take the rivers and the slopes from it.
+    m_scatter->set_world_view(Render::WorldView::of(m_session));
     m_scatter->configure(*height_map,
                          terrain_service.biome_settings(),
                          terrain_service.authored_world_props(),

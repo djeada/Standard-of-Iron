@@ -1,5 +1,6 @@
 #include "../core/commander_ride.h"
 #include "../core/component.h"
+#include "../core/vessel.h"
 #include "component_fields.h"
 #include "entity_codec.h"
 
@@ -81,6 +82,38 @@ void read_saddle_horse(Entity* entity, const QJsonObject& json) {
   horse.health = in["health"].toInt(horse.health);
   horse.pace = static_cast<float>(in["pace"].toDouble());
   entity->registry()->emplace<SaddleHorseComponent>(entity->get_id(), horse);
+}
+
+void write_vessel(const Entity* entity, QJsonObject& entity_obj) {
+  if (const auto* vessel =
+          entity->registry()->try_get<const VesselComponent>(entity->get_id())) {
+    entity_obj["vessel"] =
+        QJsonObject{{"kind", static_cast<int>(vessel->kind)},
+                    {"nation", Game::Systems::nation_id_to_qstring(vessel->nation)},
+                    {"owner_id", vessel->owner_id},
+                    {"moored", vessel->moored},
+                    {"pace", static_cast<double>(vessel->pace)},
+                    {"rowed", static_cast<double>(vessel->rowed)},
+                    {"effort", static_cast<double>(vessel->effort)}};
+  }
+}
+
+void read_vessel(Entity* entity, const QJsonObject& json) {
+  using Game::Visuals::Vessels::k_kinds;
+  if (!json.contains("vessel")) {
+    return;
+  }
+  const auto in = json["vessel"].toObject();
+  VesselComponent vessel;
+  const auto kind = static_cast<std::size_t>(in["kind"].toInt());
+  vessel.kind = kind < k_kinds.size() ? k_kinds[kind] : vessel.kind;
+  Game::Systems::try_parse_nation_id(in["nation"].toString(), vessel.nation);
+  vessel.owner_id = in["owner_id"].toInt();
+  vessel.moored = in["moored"].toBool(true);
+  vessel.pace = static_cast<float>(in["pace"].toDouble());
+  vessel.rowed = static_cast<float>(in["rowed"].toDouble());
+  vessel.effort = static_cast<float>(in["effort"].toDouble());
+  entity->registry()->emplace<VesselComponent>(entity->get_id(), vessel);
 }
 
 void duration_fields(auto field, auto& effect) {
@@ -187,8 +220,10 @@ void status_fields(Archive archive) {
 
   if constexpr (std::is_same_v<Archive, ComponentReader>) {
     read_saddle_horse(&archive.entity, archive.json);
+    read_vessel(&archive.entity, archive.json);
   } else {
     write_saddle_horse(&archive.entity, archive.json);
+    write_vessel(&archive.entity, archive.json);
   }
 }
 

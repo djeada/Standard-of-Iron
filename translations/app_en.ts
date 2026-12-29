@@ -15682,6 +15682,22 @@ Build time: %3s</translation>
         <source>CRITICAL</source>
         <translation>CRITICAL</translation>
     </message>
+    <message>
+        <source>Take the boat</source>
+        <translation>Take the boat</translation>
+    </message>
+    <message>
+        <source>Row hard</source>
+        <translation>Row hard</translation>
+    </message>
+    <message>
+        <source>Go ashore</source>
+        <translation>Go ashore</translation>
+    </message>
+    <message>
+        <source>NO SHORE IN REACH</source>
+        <translation>NO SHORE IN REACH</translation>
+    </message>
 </context>
 <context>
     <name>RpgOpponent</name>

@@ -556,7 +556,8 @@ auto refuses_step(const QVector3D& from, const QVector3D& to, float feet) -> boo
     return slope_at(to.x(), to.z()).too_steep;
   }
   return surface_height(from.x(), from.z()) - ahead > k_climb_back_grade * k_stride &&
-         Game::Map::water_reach(*map, ahead_x, ahead_z) > -k_quay_margin;
+         Game::Map::water_reach(Game::Map::waters_of(*map), ahead_x, ahead_z) >
+             -k_quay_margin;
 }
 
 auto along_the_slope(const QVector3D& from,

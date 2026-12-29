@@ -230,9 +230,18 @@ public:
     load(QStringLiteral("post_bright"),
          post_vert,
          resolve(shader_base + QStringLiteral("post_bright.frag")));
-    load(QStringLiteral("post_blur"),
+    load(QStringLiteral("post_bloom_down"),
          post_vert,
-         resolve(shader_base + QStringLiteral("post_blur.frag")));
+         resolve(shader_base + QStringLiteral("post_bloom_down.frag")));
+    load(QStringLiteral("post_bloom_up"),
+         post_vert,
+         resolve(shader_base + QStringLiteral("post_bloom_up.frag")));
+    load(QStringLiteral("post_occlusion"),
+         post_vert,
+         resolve(shader_base + QStringLiteral("post_occlusion.frag")));
+    load(QStringLiteral("post_occlusion_soften"),
+         post_vert,
+         resolve(shader_base + QStringLiteral("post_occlusion_soften.frag")));
     load(QStringLiteral("post_composite"),
          post_vert,
          resolve(shader_base + QStringLiteral("post_composite.frag")));

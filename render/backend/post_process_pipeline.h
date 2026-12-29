@@ -5,6 +5,7 @@
 #include <QVector3D>
 
 #include <array>
+#include <cstddef>
 #include <vector>
 
 #include "render/backend/pipeline_interface.h"
@@ -69,7 +70,8 @@ private:
   [[nodiscard]] static auto
   attachments_match(const PassSelection& lhs,
                     const PassSelection& rhs) noexcept -> bool {
-    return lhs.bloom == rhs.bloom && lhs.godrays == rhs.godrays && lhs.fxaa == rhs.fxaa;
+    return lhs.bloom == rhs.bloom && lhs.godrays == rhs.godrays &&
+           lhs.ambient_occlusion == rhs.ambient_occlusion && lhs.fxaa == rhs.fxaa;
   }
 
   auto ensure_targets(int width, int height) -> bool;
@@ -80,21 +82,31 @@ private:
                            int height,
                            unsigned int internal_format) -> bool;
   void draw_fullscreen();
-  void blur_bloom_once();
+  void draw_into(const RenderTarget& target);
+  void draw_bloom();
+  void draw_occlusion();
+  void describe_depth(GL::Shader& shader) const;
 
+  // Bright light spreads over a chain of ever smaller pictures: the first holds the
+  // glint itself, the last a glow as wide as a tenth of the screen.
+  static constexpr std::size_t k_bloom_levels = 5;
   static constexpr int k_bloom_divisor = 3;
   static constexpr float k_bloom_threshold = 0.98F;
   static constexpr float k_bloom_knee = 0.35F;
   static constexpr float k_bloom_intensity = 0.24F;
+  static constexpr float k_bloom_spread = 0.62F;
   static constexpr float k_vignette_strength = 0.14F;
-  static constexpr float k_ground_ao_radius = 0.55F;
-  static constexpr float k_ground_ao_strength = 2.40F;
+  static constexpr int k_occlusion_divisor = 2;
+  static constexpr float k_occlusion_strength = 1.0F;
   static constexpr float k_godray_strength = 0.34F;
   static constexpr int k_godray_divisor = 3;
 
   GL::ShaderCache* m_shader_cache;
   GL::Shader* m_bright_shader{nullptr};
-  GL::Shader* m_blur_shader{nullptr};
+  GL::Shader* m_bloom_down_shader{nullptr};
+  GL::Shader* m_bloom_up_shader{nullptr};
+  GL::Shader* m_occlusion_shader{nullptr};
+  GL::Shader* m_occlusion_soften_shader{nullptr};
   GL::Shader* m_composite_shader{nullptr};
   GL::Shader* m_fxaa_shader{nullptr};
   GL::Shader* m_sky_shader{nullptr};
@@ -104,7 +116,8 @@ private:
 
   RenderTarget m_scene{};
   RenderTarget m_composite{};
-  std::array<RenderTarget, 2> m_bloom{};
+  std::array<RenderTarget, k_bloom_levels> m_bloom{};
+  std::array<RenderTarget, 2> m_occlusion{};
   RenderTarget m_rays{};
   Render::GroundFogSettings m_ground_fog{};
   QVector2D m_sun_screen{0.5F, 0.5F};

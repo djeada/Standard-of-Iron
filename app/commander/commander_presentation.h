@@ -58,4 +58,7 @@ void play_hoof(const Engine::Core::World& world,
                Engine::Core::MountKind kind,
                float speed);
 
+// The blades of his boat go into the water.
+void play_oars(float speed);
+
 } // namespace App::Core

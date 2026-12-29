@@ -13,6 +13,7 @@
 #include "render/backend/visibility_mask_binding.h"
 #include "render/frame/decoration_gpu.h"
 #include "render/frame/draw_commands.h"
+#include "render/frame/scouted_land.h"
 #include "render/geom/instance_block.h"
 #include "render/gl/platform_gl.h"
 #include "render/gl/render_constants.h"
@@ -121,10 +122,16 @@ void VegetationPipeline::draw_instances(Instances<Rows>& instances,
                 cmd->instances->data(),
                 cmd->instance_count * sizeof(Row));
   }
+  // They look alike, and so they all have the same mask.
+  const VisibilityMaskResources& scouting = run.front()->visibility;
+  const DetailView& scouted = context.frame.detail;
+  const DetailView unscouted = scouted.in_unscouted_land();
   const auto level_of = [&](const Row& instance) {
     const QVector4D& at = instance.front();
-    return model.levels.within(context.frame.detail.allowed_error(
-        at.toVector3D(), model.reach * at.w(), at.w()));
+    const DetailView& detail =
+        lies_unscouted(scouting, at.x(), at.z()) ? unscouted : scouted;
+    return model.levels.within(
+        detail.allowed_error(at.toVector3D(), model.reach * at.w(), at.w()));
   };
   const auto sorted =
       instances.levels.sort(std::span<const Row>(instances.all), level_of);

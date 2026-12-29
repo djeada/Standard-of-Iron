@@ -15685,6 +15685,22 @@ Czas budowy: %3 s</translation>
         <source>CRITICAL</source>
         <translation>CIOS KRYTYCZNY</translation>
     </message>
+    <message>
+        <source>Take the boat</source>
+        <translation>Wsiądź do łodzi</translation>
+    </message>
+    <message>
+        <source>Row hard</source>
+        <translation>Wiosłuj mocniej</translation>
+    </message>
+    <message>
+        <source>Go ashore</source>
+        <translation>Zejdź na ląd</translation>
+    </message>
+    <message>
+        <source>NO SHORE IN REACH</source>
+        <translation>BRZEG JEST ZA DALEKO</translation>
+    </message>
 </context>
 <context>
     <name>RpgOpponent</name>

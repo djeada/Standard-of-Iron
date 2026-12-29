@@ -6,6 +6,7 @@
 #include "animation/rig/mounted_seat.h"
 #include "game/core/commander_ride.h"
 #include "game/core/component.h"
+#include "game/core/vessel.h"
 #include "game/core/world.h"
 #include "game/map/map_definition.h"
 #include "game/map/terrain_service.h"
@@ -187,6 +188,26 @@ TEST_F(RiderSeatsTest, TheBoardsOfAHowdahAreWhereTheSimulationStandsHim) {
                 height,
                 1.0e-4F);
   }
+}
+
+TEST_F(RiderSeatsTest, AtTheHelmOfABoatHeRocksWithItsBoards) {
+  constexpr float k_water = 0.4F;
+  constexpr float k_swell = 0.09F;
+  auto const boat = animal(Game::Visuals::Vessels::k_scale);
+  world.emplace<VesselComponent>(boat)->effort = 1.0F;
+  rides(boat);
+  auto mount = *mount_under(world.registry(), man);
+  auto const lies = mount.stands_under({5.0F, 0.0F, -3.0F});
+  world.try_get<TransformComponent>(boat)->position = {lies.x(), k_water, lies.z()};
+  world.try_get<CommanderComponent>(man)->jump_height_offset =
+      k_water + mount.lift(k_man);
+  auto const* held = seat();
+  ASSERT_NE(held, nullptr);
+  EXPECT_FALSE(held->astride) << "he stands in it";
+  auto const boards = held->frame.column(3).toVector3D();
+  EXPECT_NEAR(boards.y(), k_water + mount.lift(k_man), k_swell);
+  EXPECT_NEAR(boards.x(), 5.0F, k_swell);
+  EXPECT_NEAR(boards.z(), -3.0F, k_swell);
 }
 
 TEST_F(RiderSeatsTest, OffTheHorseNothingHoldsHim) {

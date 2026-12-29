@@ -13,7 +13,9 @@ set(RENDER_GEOM_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/parts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/primitives.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/cursed_gold_vein_mesh.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/foliage_builder.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/iron_ore_mesh.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/plant_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/prop_mesh_builder.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/prop_parts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/ring_loft_builder.cpp

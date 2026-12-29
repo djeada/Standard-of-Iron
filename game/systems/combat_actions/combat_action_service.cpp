@@ -177,7 +177,8 @@ auto CombatActionService::request_attack(
 
   // No blade gets down to anybody from a howdah: his elephant strikes for him.
   if (auto const mount = Engine::Core::mount_under(*attacker);
-      mount && !mount->build().astride && mode == Mode::Melee) {
+      mount && mount->kind == Engine::Core::MountKind::Elephant &&
+      mode == Mode::Melee) {
     result.accepted = true;
     result.outcome = Combat::begin_stamp(world, mount->id)
                          ? Engine::Core::CombatIntentOutcome::Accepted

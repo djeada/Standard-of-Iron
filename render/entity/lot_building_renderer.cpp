@@ -15,6 +15,7 @@
 #include "game/units/landmark_walk.h"
 #include "game/visuals/building_asset_key.h"
 #include "game/visuals/town_layout.h"
+#include "game/visuals/vessels.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/city_landmark_authoring.h"
 #include "render/entity/entity_presentation.h"
@@ -288,8 +289,8 @@ void register_market_lot_renderers(EntityRendererRegistry& registry) {
                           .building_type = "marketplace",
                           .style = "dock",
                           .archetype_prefix = roman ? k_roman_dock : k_punic_dock,
-                          .variant_count = k_dock_variant_count,
-                          .variant = &dock_visual_variant,
+                          .variant_count = Game::Visuals::Vessels::k_dock_trades,
+                          .variant = &Game::Visuals::Vessels::dock_trade,
                           .palette = nation.palette,
                           .selection = BuildingSelectionStyle{3.1F, 3.1F}});
     const PlazaLook& plaza = roman ? roman_plaza_look() : carthage_plaza_look();

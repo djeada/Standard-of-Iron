@@ -2,28 +2,13 @@
 
 #include <QVector3D>
 
-#include <cstdint>
+#include <string>
 
-#include "game/visuals/town_layout.h"
+#include "game/visuals/vessels.h"
 #include "render/entity/building_archetype_desc.h"
-#include "render/entity/building_state.h"
 #include "render/entity/dock_authoring.h"
 
 namespace Render::GL {
-
-namespace Dock {
-
-using Game::Visuals::Town::MarketLot::k_quay;
-inline constexpr float k_keel = -0.62F;
-inline constexpr float k_waterline = -0.32F;
-
-} // namespace Dock
-
-enum class DockVessel : std::uint8_t {
-  Merchantman,
-  Galley,
-  Boat
-};
 
 void add_dock_amphora(BuildingArchetypeDesc& desc,
                       const QVector3D& clay,
@@ -32,12 +17,18 @@ void add_dock_amphora(BuildingArchetypeDesc& desc,
                       float base,
                       float scale);
 
-// The vessel lies along the quay, moored off its water edge. A hull is planked
-// in strakes that follow its plan and its sheer, so it reads as a boat and not
-// as a row of crates; what stands on it depends on the kind and the nation.
-void add_dock_vessel(BuildingArchetypeDesc& desc,
-                     const DockLook& look,
-                     BuildingState state,
-                     DockVessel vessel);
+[[nodiscard]] auto vessel_archetype_name(const DockLook& look,
+                                         Game::Visuals::Vessels::Kind kind,
+                                         bool moored) -> std::string;
+
+// A vessel with its bow along x on water at 0. A hull is planked in strakes that follow
+// its plan and its sheer, so it reads as a boat and not as a row of crates; what stands
+// on it depends on the kind and the nation. A moored one has its lines ashore.
+[[nodiscard]] auto build_vessel_desc(const DockLook& look,
+                                     Game::Visuals::Vessels::Kind kind,
+                                     bool moored) -> BuildingArchetypeDesc;
+
+// One oar of a boat.
+[[nodiscard]] auto build_oar_desc(const DockLook& look) -> BuildingArchetypeDesc;
 
 } // namespace Render::GL

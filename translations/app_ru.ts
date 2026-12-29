@@ -15685,6 +15685,22 @@ Build time: %3s</source>
         <source>CRITICAL</source>
         <translation>КРИТИЧЕСКИЙ УДАР</translation>
     </message>
+    <message>
+        <source>Take the boat</source>
+        <translation>Сесть в лодку</translation>
+    </message>
+    <message>
+        <source>Row hard</source>
+        <translation>Грести сильнее</translation>
+    </message>
+    <message>
+        <source>Go ashore</source>
+        <translation>Сойти на берег</translation>
+    </message>
+    <message>
+        <source>NO SHORE IN REACH</source>
+        <translation>БЕРЕГ СЛИШКОМ ДАЛЕКО</translation>
+    </message>
 </context>
 <context>
     <name>RpgOpponent</name>

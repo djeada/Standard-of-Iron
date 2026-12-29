@@ -160,6 +160,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/registry.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/rider_seats.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/saddle_horse_renderer.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/vessel_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nation_horse_coat.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/rig_dsl/rig_interpreter.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/rpg_telegraph_renderer.cpp

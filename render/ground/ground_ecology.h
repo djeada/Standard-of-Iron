@@ -15,6 +15,7 @@
 #include "game/map/terrain.h"
 #include "game/map/terrain_features.h"
 #include "game/map/terrain_service.h"
+#include "render/frame/farm_fields.h"
 
 namespace Render::Ground {
 
@@ -416,8 +417,9 @@ inline auto sample_bilinear(const std::vector<float>& field,
   }
 
   if (farmland != nullptr && !farmland->empty()) {
-    // Plots stop short of roads, water, woods and slopes, and their outer edge
-    // wanders so a field never ends on a ruled line.
+    // Where the plough may go: the field and a verge round it, short of roads, water,
+    // woods and slopes. The plots and their edges are laid out in
+    // include/farmland.glsl.
     field.farmland.assign(count, 0.0F);
     std::vector<float> open(count, 0.0F);
     for (std::size_t i = 0; i < count; ++i) {
@@ -427,15 +429,14 @@ inline auto sample_bilinear(const std::vector<float>& field,
     box_blur(open, width, height, open_radius);
     float const half_extent_x = static_cast<float>(width) * 0.5F - 0.5F;
     float const half_extent_z = static_cast<float>(height) * 0.5F - 0.5F;
-    constexpr float k_edge_wander = 3.0F;
-    constexpr float k_edge_soft = 2.0F;
+    constexpr float k_verge = 3.0F;
     for (const auto& land : *farmland) {
       float const half_w = land.width * 0.5F;
       float const half_d = land.depth * 0.5F;
       float const angle = land.rotation_deg * 0.017453292F;
       float const cos_a = std::cos(angle);
       float const sin_a = std::sin(angle);
-      float const reach = std::sqrt(half_w * half_w + half_d * half_d) + k_edge_wander;
+      float const reach = std::sqrt(half_w * half_w + half_d * half_d) + k_verge;
       int const min_x = std::max(
           0, static_cast<int>(std::floor((land.x - reach) / tile + half_extent_x)));
       int const max_x = std::min(
@@ -455,14 +456,11 @@ inline auto sample_bilinear(const std::vector<float>& field,
           float const u = dx * cos_a + dz * sin_a;
           float const v = -dx * sin_a + dz * cos_a;
           float const inside = std::min(half_w - std::abs(u), half_d - std::abs(v));
-          if (inside < -k_edge_wander) {
+          if (inside < -k_verge) {
             continue;
           }
           std::size_t const i = index(x, z);
-          float const wander =
-              (fbm(wx * 0.05F, wz * 0.05F, seed ^ 0x7F4A7C15U) - 0.5F) * 2.0F;
-          float value =
-              step_between(0.0F, k_edge_soft, inside + wander * k_edge_wander);
+          float value = step_between(-k_verge, -1.0F, inside);
           value *= step_between(0.80F, 0.99F, open[i]);
           if (!field.road_proximity.empty()) {
             value *= 1.0F - step_between(0.62F, 0.86F, field.road_proximity[i]);
@@ -474,6 +472,28 @@ inline auto sample_bilinear(const std::vector<float>& field,
   }
 
   return field;
+}
+
+[[nodiscard]] inline auto
+farm_fields_of(const std::vector<Game::Map::Farmland>& farmland) -> GL::FarmFields {
+  GL::FarmFields fields;
+  for (const auto& land : farmland) {
+    if (static_cast<std::size_t>(fields.count) == GL::FarmFields::k_most) {
+      break;
+    }
+    float const angle = land.rotation_deg * 0.017453292F;
+    QVector2D const length(std::cos(angle), std::sin(angle));
+    bool const deep = land.depth > land.width;
+    auto const at = static_cast<std::size_t>(fields.count) * 2U;
+    fields.lines[at] = QVector4D(land.x,
+                                 land.z,
+                                 std::max(land.width, land.depth) * 0.5F,
+                                 std::min(land.width, land.depth) * 0.5F);
+    fields.lines[at + 1U] = deep ? QVector4D(-length.y(), length.x(), 0.0F, 0.0F)
+                                 : QVector4D(length.x(), length.y(), 0.0F, 0.0F);
+    ++fields.count;
+  }
+  return fields;
 }
 
 [[nodiscard]] inline auto ecology_seed(std::uint32_t biome_seed) -> std::uint32_t {

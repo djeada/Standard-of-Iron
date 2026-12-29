@@ -14,6 +14,7 @@
 #include "core/component_gameplay.h"
 #include "core/entity.h"
 #include "core/system_context.h"
+#include "core/vessel.h"
 #include "core/world.h"
 #include "led_ground.h"
 #include "map/terrain_service.h"
@@ -49,7 +50,9 @@ void TerrainAlignmentSystem::run(Engine::Core::SystemContext& context) {
   }
   for (auto [entity_id, transform] : context.view<Engine::Core::TransformComponent>()) {
     transform.building_elevation = 0.0F;
-    if (context.has<Engine::Core::SaddleHorseComponent>(entity_id)) {
+    // A loose saddle horse already stands on its actual support, and a vessel floats.
+    if (context.has<Engine::Core::SaddleHorseComponent>(entity_id) ||
+        context.has<Engine::Core::VesselComponent>(entity_id)) {
       continue;
     }
     if (std::ranges::find(ridden, entity_id) != ridden.end()) {
@@ -117,6 +120,7 @@ auto TerrainAlignmentSystem::access() const -> Engine::Core::SystemAccess {
   return SystemAccess::declare(Reads<WallWalkerComponent,
                                      RaftRiderComponent,
                                      SaddleHorseComponent,
+                                     VesselComponent,
                                      CommanderRideComponent,
                                      CommanderComponent,
                                      UnitComponent>{},

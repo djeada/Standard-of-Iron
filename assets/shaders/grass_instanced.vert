@@ -77,8 +77,7 @@ void main() {
     blade_height *= keep;
     blade_width *= mix(0.55, 1.0, keep);
 
-    float tilled = smoothstep(0.25, 0.75, max(-cover.b, 0.0));
-    if (tilled > 0.5) {
+    if (-cover.b > 0.52) {
       FarmPlot plot = soi_farm_plot(base_pos.xz);
       bool track = plot.track < k_farm_track_half_width + 0.3;
       bool standing = plot.edge > k_farm_baulk + 0.2;
@@ -132,9 +131,7 @@ void main() {
         crop = ripe ? 1.0 : 2.0;
         blade_height = ripe ? mix(0.40, 0.52, stalk) : mix(0.20, 0.28, stalk);
         blade_width *= ripe ? 1.75 : 1.35;
-        blade_color =
-            ripe ? mix(vec3(0.74, 0.56, 0.22), vec3(0.86, 0.69, 0.31), plot.tone)
-                 : mix(vec3(0.33, 0.48, 0.16), vec3(0.45, 0.58, 0.20), plot.tone);
+        blade_color = soi_farm_corn(plot);
         crop_sway = ripe ? 1.7 : 1.3;
       }
     }

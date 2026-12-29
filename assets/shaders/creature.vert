@@ -81,7 +81,7 @@ void main() {
 #if SOI_QUALITY_TIER > SOI_TIER_LOW
   v_shadow =
       distance(matrix_origin(world), u_camera_position) > k_shadow_per_corner_from
-          ? directional_shadow_amount(place, v_normal_ws, true)
+          ? directional_shadow_amount(place, v_normal_ws, k_shadow_per_corner)
           : -1.0;
 #else
   v_shadow = 0.0;

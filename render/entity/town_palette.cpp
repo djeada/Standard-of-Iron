@@ -34,12 +34,17 @@ constexpr std::array<QVector3D, 5> k_roman_cloths{Rome::k_blue_light,
                                                   Rome::k_blue_accent,
                                                   Rome::k_marble,
                                                   QVector3D(0.79F, 0.215F, 0.12F)};
-constexpr std::array<QVector3D, 6> k_punic_washes{Punic::k_plaster,
+// White lime stands next to ochre, rose and clay, so a street of flat roofs is not one
+// block of sand.
+constexpr std::array<QVector3D, 9> k_punic_washes{Punic::k_plaster,
+                                                  QVector3D(0.92F, 0.66F, 0.36F),
                                                   Punic::k_sandstone_light,
-                                                  QVector3D(0.905F, 0.872F, 0.75F),
-                                                  QVector3D(0.95F, 0.83F, 0.66F),
-                                                  QVector3D(0.97F, 0.86F, 0.70F),
-                                                  QVector3D(0.92F, 0.81F, 0.64F)};
+                                                  QVector3D(0.90F, 0.585F, 0.43F),
+                                                  QVector3D(0.95F, 0.89F, 0.76F),
+                                                  QVector3D(0.96F, 0.77F, 0.47F),
+                                                  Punic::k_plaster,
+                                                  QVector3D(0.79F, 0.50F, 0.33F),
+                                                  QVector3D(0.93F, 0.80F, 0.60F)};
 // Murex purple as it dries on a wall: deep, not the bright dye of a new cloak.
 constexpr QVector3D k_murex{0.33F, 0.12F, 0.30F};
 constexpr std::array<QVector3D, 5> k_punic_accents{Punic::k_teal,

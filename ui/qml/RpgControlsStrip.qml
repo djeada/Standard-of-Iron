@@ -57,8 +57,12 @@ RpgPassing {
             return [[ride, qsTranslate("RpgFpvOverlay", "Ride the horse")]];
         case "elephant":
             return [[ride, qsTranslate("RpgFpvOverlay", "Ride the elephant")]];
+        case "boat":
+            return [[ride, qsTranslate("RpgFpvOverlay", "Take the boat")]];
         case "riding":
             var sprint = hud.key_for("commander.sprint");
+            if (hud.mount === "boat")
+                return [[sprint, qsTranslate("RpgFpvOverlay", "Row hard")], [ride, qsTranslate("RpgFpvOverlay", "Go ashore")]];
             var getOff = [ride, qsTranslate("RpgFpvOverlay", "Get off")];
             if (hud.mount === "elephant")
                 return [[hud.key_for("commander.primary_action"), hud.bowStance ? qsTranslate("RpgFpvOverlay", "Draw, release to shoot") : qsTranslate("RpgFpvOverlay", "Stamp")], [sprint, qsTranslate("RpgFpvOverlay", "Run")], getOff];

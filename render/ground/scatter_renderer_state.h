@@ -1,10 +1,10 @@
 #pragma once
 
-#include <QVector2D>
 #include <QVector3D>
 
 #include <algorithm>
 #include <cmath>
+#include <concepts>
 #include <cstdint>
 #include <limits>
 #include <memory>
@@ -22,10 +22,27 @@ namespace Render::Ground::Scatter {
 inline constexpr float k_chunk_world_size = 24.0F;
 inline constexpr float k_chunk_bounds_padding = 8.0F;
 
+// Its species has several models, and every instance names its own.
+template <typename Instance>
+concept PicksItsModel = requires(const Instance& instance) {
+  { instance.variant() } -> std::same_as<std::uint8_t>;
+};
+
+template <typename Instance>
+[[nodiscard]] auto variant_of(const Instance& instance) -> std::uint8_t {
+  if constexpr (PicksItsModel<Instance>) {
+    return instance.variant();
+  } else {
+    return 0U;
+  }
+}
+
 template <typename Instance>
 struct SpatialChunk {
   std::size_t first = 0;
   std::size_t count = 0;
+  // The same for all of its instances.
+  std::uint8_t variant = 0;
   std::vector<std::uint8_t> accepted;
 
   std::unique_ptr<Render::GL::InstanceBlock> block;
@@ -33,11 +50,6 @@ struct SpatialChunk {
   bool all_accepted = false;
   QVector3D center;
   float radius = 0.0F;
-  // The land the instances stand on, and the stamp it bore when they were last sorted
-  // into those that may be shown and those that may not.
-  QVector2D land_min;
-  QVector2D land_max;
-  std::uint64_t land_stamp = 0;
 };
 
 template <typename Instance, typename Params>
@@ -53,7 +65,6 @@ struct FilteredRendererState {
   std::vector<SpatialChunk<Instance>> spatial_chunks;
   std::vector<std::unique_ptr<Render::GL::InstanceBlock>> retired_blocks;
   std::uint64_t cached_visibility_version = 0;
-  std::uint64_t cached_land_stamp = 0;
   bool visibility_dirty = true;
   SyncStats last_sync_stats{};
 
@@ -83,7 +94,6 @@ struct FilteredRendererState {
     instance_count = 0;
     instances_dirty = false;
     cached_visibility_version = 0;
-    cached_land_stamp = 0;
     visibility_dirty = true;
     last_sync_stats = {};
   }
@@ -100,11 +110,6 @@ struct FilteredRendererState {
           return chunk.visible_count == 0 || chunk.block != nullptr;
         });
   }
-};
-
-enum class ScatterMemoryMode : std::uint8_t {
-  VisibleOnly,
-  Remembered
 };
 
 template <typename Instance, typename PositionAccessor>
@@ -127,6 +132,12 @@ void rebuild_spatial_partition(std::vector<Instance>& instances,
     return;
   }
 
+  // Chunks follow each other as their first instances do, and are drawn in that order:
+  // those with the same model side by side become one draw.
+  if constexpr (PicksItsModel<Instance>) {
+    std::ranges::stable_sort(instances, {}, &Instance::variant);
+  }
+
   std::unordered_map<std::uint64_t, std::size_t> chunk_indices;
   chunk_indices.reserve(instances.size() / 16U + 1U);
   std::vector<std::size_t> chunk_of_instance(instances.size(), 0U);
@@ -138,12 +149,16 @@ void rebuild_spatial_partition(std::vector<Instance>& instances,
         static_cast<std::int32_t>(std::floor(position.x() / k_chunk_world_size));
     const auto chunk_z =
         static_cast<std::int32_t>(std::floor(position.z() / k_chunk_world_size));
-    const std::uint64_t key =
-        (static_cast<std::uint64_t>(static_cast<std::uint32_t>(chunk_x)) << 32U) |
-        static_cast<std::uint32_t>(chunk_z);
+    const std::uint8_t variant = variant_of(instances[index]);
+    const auto twenty_eight_bits = [](std::int32_t chunk) {
+      return static_cast<std::uint64_t>(static_cast<std::uint32_t>(chunk) &
+                                        0x0FFFFFFFU);
+    };
+    const std::uint64_t key = (twenty_eight_bits(chunk_x) << 36U) |
+                              (twenty_eight_bits(chunk_z) << 8U) | variant;
     auto [it, inserted] = chunk_indices.emplace(key, chunks.size());
     if (inserted) {
-      chunks.emplace_back();
+      chunks.emplace_back().variant = variant;
       counts.push_back(0U);
     }
     chunk_of_instance[index] = it->second;
@@ -183,9 +198,6 @@ void rebuild_spatial_partition(std::vector<Instance>& instances,
     }
     chunk.center = (min + max) * 0.5F;
     chunk.radius = (max - chunk.center).length() + k_chunk_bounds_padding;
-    chunk.land_min = {min.x(), min.z()};
-    chunk.land_max = {max.x(), max.z()};
-    chunk.land_stamp = 0;
     chunk.accepted.assign(chunk.count, 0U);
     chunk.visible_count = 0;
     chunk.all_accepted = false;
@@ -270,11 +282,12 @@ void for_each_filtered_block(const FilteredRendererState<Instance, Params>& stat
   }
 }
 
+// The landscape is no secret and is synced without a snapshot, which shows all of it.
+// With one, only what stands in sight right now is shown, as for the fires of a camp.
 template <typename Instance, typename Params, typename PositionAccessor>
 auto sync_filtered_state(FilteredRendererState<Instance, Params>& state,
                          PositionAccessor position_accessor,
-                         const Game::Map::VisibilityService::Snapshot* snapshot,
-                         ScatterMemoryMode memory_mode = ScatterMemoryMode::VisibleOnly)
+                         const Game::Map::VisibilityService::Snapshot* snapshot)
     -> std::uint32_t {
   state.last_sync_stats = {};
   if (state.instances.empty()) {
@@ -294,18 +307,6 @@ auto sync_filtered_state(FilteredRendererState<Instance, Params>& state,
     return static_cast<std::uint32_t>(state.instance_count);
   }
 
-  const bool remembered = memory_mode == ScatterMemoryMode::Remembered;
-  // What may be shown of remembered land changes only as more of it is found out. An
-  // army on the move changes what is in sight ten times a second, and going through
-  // every blade of grass each time made those frames half as long again.
-  const std::uint64_t land_stamp =
-      remembered && snapshot != nullptr ? snapshot->newest_land_stamp : 0U;
-  const bool sorted_before = !structure_dirty && !state.visibility_dirty;
-  if (sorted_before && land_stamp != 0U && land_stamp == state.cached_land_stamp) {
-    state.cached_visibility_version = version;
-    return static_cast<std::uint32_t>(state.instance_count);
-  }
-
   ++state.last_sync_stats.visibility_rebuilds;
   if (structure_dirty) {
     rebuild_spatial_partition(state.instances,
@@ -314,14 +315,10 @@ auto sync_filtered_state(FilteredRendererState<Instance, Params>& state,
                               &state.retired_blocks);
   }
 
-  const auto accepts = [snapshot, remembered](float world_x, float world_z) -> bool {
-    if (snapshot == nullptr) {
-      return true;
-    }
-    const auto visibility =
-        Game::Map::classify_world_visibility(*snapshot, world_x, world_z);
-    return remembered ? visibility != Game::Map::RenderVisibilityState::Hidden
-                      : visibility == Game::Map::RenderVisibilityState::Visible;
+  const auto accepts = [snapshot](float world_x, float world_z) -> bool {
+    return snapshot == nullptr ||
+           Game::Map::classify_world_visibility(*snapshot, world_x, world_z) ==
+               Game::Map::RenderVisibilityState::Visible;
   };
 
   std::vector<std::uint8_t> flags;
@@ -330,24 +327,6 @@ auto sync_filtered_state(FilteredRendererState<Instance, Params>& state,
   bool any_chunk_changed = false;
 
   for (auto& chunk : state.spatial_chunks) {
-
-    if (remembered && chunk.all_accepted && chunk.block != nullptr) {
-      total_visible += chunk.visible_count;
-      continue;
-    }
-
-    const std::uint64_t chunk_stamp =
-        land_stamp != 0U ? snapshot->land_stamp_within(chunk.land_min.x(),
-                                                       chunk.land_min.y(),
-                                                       chunk.land_max.x(),
-                                                       chunk.land_max.y())
-                         : 0U;
-    if (sorted_before && chunk_stamp != 0U && chunk_stamp == chunk.land_stamp) {
-      total_visible += chunk.visible_count;
-      continue;
-    }
-    chunk.land_stamp = chunk_stamp;
-
     ++state.last_sync_stats.chunks_rescanned;
     const bool changed = refresh_chunk_acceptance(
         state.instances, chunk, position_accessor, accepts, flags, packed);
@@ -388,7 +367,6 @@ auto sync_filtered_state(FilteredRendererState<Instance, Params>& state,
   state.instances_dirty = false;
   state.visibility_dirty = false;
   state.cached_visibility_version = version;
-  state.cached_land_stamp = land_stamp;
   return static_cast<std::uint32_t>(state.instance_count);
 }
 

@@ -9,6 +9,7 @@
 #include <cmath>
 #include <cstddef>
 #include <numbers>
+#include <span>
 
 #include "render/gl/gl_resource_tracking.h"
 #include "render/gl/platform_gl.h"
@@ -109,6 +110,7 @@ void TerrainPipeline::cache_grass_uniforms() {
       m_grass_shader->optional_uniform_handle("u_cover_uv_scale");
   m_grass_uniforms.cover_uv_offset =
       m_grass_shader->optional_uniform_handle("u_cover_uv_offset");
+  m_grass_uniforms.farm_fields.find_in(*m_grass_shader);
   m_grass_uniforms.has_corruption_texture =
       m_grass_shader->optional_uniform_handle("u_has_corruption_tex");
   m_grass_uniforms.corruption_texture =
@@ -117,6 +119,24 @@ void TerrainPipeline::cache_grass_uniforms() {
       m_grass_shader->optional_uniform_handle("u_corruption_uv_scale");
   m_grass_uniforms.corruption_uv_offset =
       m_grass_shader->optional_uniform_handle("u_corruption_uv_offset");
+}
+
+void TerrainPipeline::FarmFieldUniforms::find_in(GL::Shader& shader) {
+  lines = shader.optional_uniform_handle("u_farm_fields");
+  count = shader.optional_uniform_handle("u_farm_field_count");
+}
+
+void TerrainPipeline::FarmFieldUniforms::set(GL::Shader& shader,
+                                             const GL::FarmFields* fields) const {
+  if (lines == GL::Shader::InvalidUniform || count == GL::Shader::InvalidUniform) {
+    return;
+  }
+  shader.set_uniform(count, fields != nullptr ? fields->count : 0);
+  if (fields != nullptr) {
+    shader.set_uniform(
+        lines,
+        std::span{fields->lines}.first(static_cast<std::size_t>(fields->count) * 2U));
+  }
 }
 
 void TerrainPipeline::cache_terrain_uniforms() {
@@ -191,6 +211,7 @@ void TerrainPipeline::cache_terrain_uniforms(GL::Shader* shader,
       shader->optional_uniform_handle("u_noise_atlas_world_size");
   uniforms.field_texture = shader->optional_uniform_handle("u_field_tex");
   uniforms.cover_texture = shader->optional_uniform_handle("u_cover_tex");
+  uniforms.farm_fields.find_in(*shader);
   uniforms.has_corruption_texture =
       shader->optional_uniform_handle("u_has_corruption_tex");
   uniforms.corruption_texture = shader->optional_uniform_handle("u_corruption_tex");

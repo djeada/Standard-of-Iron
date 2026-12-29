@@ -4,7 +4,7 @@ float ground_tactical_distance(float view_distance) {
   return smoothstep(32.0, 85.0, view_distance);
 }
 
-const float k_ground_chroma_knee = 0.53;
+const float k_ground_chroma_knee = 0.44;
 const float k_ground_chroma_ratio = 0.32;
 
 vec3 ground_vegetation_chroma(vec3 color) {
@@ -29,5 +29,5 @@ vec3 ground_vegetation_chroma(vec3 color) {
           vec3(1.14, 0.97, 0.88),
           leafy * smoothstep(
                       k_ground_chroma_knee, k_ground_chroma_knee + 0.20, saturation));
-  return mix(color, calmed, max(leafy, straw * 0.62));
+  return mix(color, calmed, max(leafy, straw * 0.90));
 }

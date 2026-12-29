@@ -11,9 +11,9 @@ const float k_visibility_unseen_cutoff = 0.06;
 
 const float k_visibility_unseen_blend_end = 0.52;
 
-const vec3 k_visibility_unseen_shade = vec3(0.56, 0.56, 0.58);
+const vec3 k_visibility_unseen_shade = vec3(0.68, 0.68, 0.70);
 const vec3 k_visibility_unseen_lift = vec3(0.010, 0.010, 0.012);
-const float k_visibility_unseen_chroma = 0.80;
+const float k_visibility_unseen_chroma = 0.36;
 
 struct VisibilityMask {
   float seen_now;
@@ -43,10 +43,6 @@ bool visibility_is_unknown(VisibilityMask mask) {
   return mask.known < k_visibility_known_cutoff;
 }
 
-bool visibility_is_unseen(VisibilityMask mask) {
-  return mask.known < k_visibility_unseen_cutoff;
-}
-
 float visibility_unseen_blend(VisibilityMask mask) {
   return smoothstep(
       k_visibility_unseen_cutoff, k_visibility_unseen_blend_end, mask.known);
@@ -57,10 +53,6 @@ vec3 unseen_surface_color(vec3 lit_color) {
   vec3 shaded = mix(vec3(luminance), lit_color, k_visibility_unseen_chroma);
 
   return shaded * k_visibility_unseen_shade + k_visibility_unseen_lift;
-}
-
-float visibility_known_weight(VisibilityMask mask) {
-  return smoothstep(k_visibility_unseen_cutoff, k_visibility_known_cutoff, mask.known);
 }
 
 float visibility_live_weight(VisibilityMask mask) {
@@ -90,29 +82,41 @@ VisibilityMask visibility_mask_fetch(vec2 world_xz) {
     mask.known = 1.0;
     return mask;
   }
+#if SOI_QUALITY_TIER == SOI_TIER_LOW
   return sample_visibility_mask(
       u_visibility_tex, world_xz, u_visibility_size, u_visibility_tile_size);
+#else
+  // What the scouts know ends in a wandering, soft edge, not in compass arcs.
+  vec2 p = world_xz + 0.9 * vec2(sin(world_xz.y * 0.41 + 1.3) + sin(world_xz.y * 0.97),
+                                 sin(world_xz.x * 0.37 + 4.1) + sin(world_xz.x * 1.09));
+  const float k_reach = 2.1;
+  VisibilityMask mask = VisibilityMask(0.0, 0.0);
+  for (int i = 0; i < 4; ++i) {
+    vec2 corner = vec2(float(i & 1), float(i >> 1)) * 2.0 - 1.0;
+    VisibilityMask tap = sample_visibility_mask(u_visibility_tex,
+                                                p + corner * k_reach,
+                                                u_visibility_size,
+                                                u_visibility_tile_size);
+    mask.seen_now += 0.25 * tap.seen_now;
+    mask.known += 0.25 * tap.known;
+  }
+  return mask;
+#endif
 }
 
-vec3 apply_visibility_memory_mask(vec3 lit_color, VisibilityMask mask) {
-  if (!visibility_mask_active()) {
-    return lit_color;
-  }
+vec3 scouted_surface_color(vec3 lit_color, VisibilityMask mask) {
   vec3 memory = remembered_surface_color(lit_color, u_explored_alpha) *
                 visibility_memory_falloff(mask);
-  vec3 charted = mix(memory, lit_color, visibility_live_weight(mask));
-  return mix(unseen_surface_color(lit_color), charted, visibility_known_weight(mask));
+  return mix(memory, lit_color, visibility_live_weight(mask));
 }
 
 vec3 apply_visibility_world_shading(vec3 lit_color, VisibilityMask mask) {
   if (!visibility_mask_active()) {
     return lit_color;
   }
-  vec3 memory = remembered_surface_color(lit_color, u_explored_alpha) *
-                visibility_memory_falloff(mask);
-  vec3 shaded = mix(memory, lit_color, visibility_live_weight(mask));
-
-  return mix(unseen_surface_color(lit_color), shaded, visibility_unseen_blend(mask));
+  return mix(unseen_surface_color(lit_color),
+             scouted_surface_color(lit_color, mask),
+             visibility_unseen_blend(mask));
 }
 
 vec3 apply_visibility_world_shading(vec3 lit_color, vec2 world_xz) {
@@ -131,7 +135,5 @@ vec3 apply_visibility_revealed(vec3 lit_color, vec2 world_xz) {
   if (visibility_is_unknown(mask)) {
     discard;
   }
-  vec3 memory = remembered_surface_color(lit_color, u_explored_alpha) *
-                visibility_memory_falloff(mask);
-  return mix(memory, lit_color, visibility_live_weight(mask));
+  return scouted_surface_color(lit_color, mask);
 }

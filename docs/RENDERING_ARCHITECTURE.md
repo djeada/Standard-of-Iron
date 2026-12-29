@@ -207,8 +207,11 @@ the triangles the player sees. Bilinear interpolation across all four corners
 would give a different height on a twisted quad. A unit could float above a
 slope even if every corner of the height field were correct.
 
-The terrain shader varies grass colour over hundreds of metres. Up close,
-overlapping fans of blades darken towards the roots. Steep rock uses
+The terrain shader varies grass colour over hundreds of metres. From the
+play camera a meadow is a painted layer of clumps, `k_surface_meadow`, laid
+twice at different angles and sizes to hide the repeat. The height of a clump
+also decides where grass gives way to soil, rock and dirt roads, so those edges
+are ragged. Up close, overlapping fans of blades darken towards the roots. Steep rock uses
 triplanar projection with strata and undercuts. Each map bakes a noise atlas
 and micro-detail texture at load time. If that fails, a second shader
 variant generates noise procedurally.
@@ -219,11 +222,47 @@ instance buffers when the map or props change. Each frame submits those
 buffers for drawing. If a tree appears twice after harvesting, check which
 prop revision triggered a rebuild before changing the generator.
 
+Trees and undergrowth are modelled leaf by leaf. The scene has one sample
+per pixel, so leaves cut out of a picture would shimmer at their edges.
+[FoliageBuilder](../render/geom/props/foliage_builder.h) makes limbs, sprays
+of needles, tufts and single blades. [tree_mesh.cpp](../render/geom/props/tree_mesh.cpp)
+and [plant_mesh.cpp](../render/geom/props/plant_mesh.cpp) arrange them into
+firs, olives, ferns and the rest. Each corner records which spray it belongs
+to, how far along the spray it lies and how open that place is to the sky. A
+leaf beside the trunk is therefore darker than one at the edge of the crown.
+A species' shader holds its colours. `include/foliage_surface.glsl` adds
+sunlight, snow and the blight of a cursed shrine for all of them. On firs,
+cypresses and olives it also splits each twig into leaflets or needles when
+the camera is close. They close up again before they get finer than a pixel.
+
+To add a kind of undergrowth, extend `PlantKind`, shape it in
+`build_plant_mesh()` and give it a height and a place to grow in
+[plant_scatter.cpp](../render/ground/scatter/plant_scatter.cpp). Plants of
+one kind are kept side by side, because neighbours with the same model
+become a single draw.
+
 Water colour and foam vary with distance to the shore. Drifting noise
 breaks up fog over low ground. Materials share sun direction, sky light,
 ground bounce and exposure from `scene/environment_lighting.h`. Building
-walls darken and warm near the soil. The final composite applies display
-gamma to the single-sample HDR image, with FXAA on presets that enable it.
+walls darken and warm near the soil.
+
+[PostProcessPipeline](../render/backend/post_process_pipeline.h) turns the
+single-sample HDR image into the picture on screen:
+
+1. `post_occlusion.frag` works at half size from the depth buffer. It measures
+   how much of the sky is hidden from each point, over a reach that grows with
+   the distance to the camera. `post_occlusion_soften.frag` smooths the result
+   without crossing edges.
+2. Bright areas pass through five ever smaller images and back up again
+   (`post_bloom_down.frag`, `post_bloom_up.frag`), which gives a wide, soft glow.
+3. `post_composite.frag` applies the shade, glow and god rays. It then calls
+   `include/tonemap.glsl` for contrast and colour, including the olive cast of
+   greens and the cool blue of moonlight, and applies display gamma last.
+   `soi_fresco` there sets the look of the game: red, purple, blue and bronze
+   come out strongest, because soldiers, banners and awnings wear them, while
+   straw, sand and grass hold back. Change the balance of the whole picture
+   there and not in the shader of one surface.
+4. FXAA follows on presets that enable it.
 
 ## Fog of war
 
@@ -238,10 +277,26 @@ magic shrines that disappeared outside sight, and hides new props placed
 there. On a visibility change it drops the remembered entries for places
 the player can see again. A map change clears that memory.
 
-The terrain darkens unexplored ground and dims explored ground outside
-current sight. Scatter layers hide vegetation, ruins and resources on
-unexplored tiles. Strongholds are a deliberate exception on the minimap,
-where players can follow changes in territorial control through fog.
+The fog hides the enemy and leaves the country in view. Terrain, vegetation,
+ruins and resources are drawn everywhere, and players can send workers to a
+resource before anyone has scouted it. Enemy troops show only in sight.
+Enemy buildings, tents and carts show once their ground has been explored.
+
+Land nobody has scouted is greyed out, and explored land outside current sight
+is dimmed. Every shader takes both from `include/visibility_mask.glsl`, which
+also makes the border soft and uneven. Sampling the mask any other way leaves a
+seam where two materials meet.
+
+At the start of a match most of a map is grey, so grey land has to be cheap. Its
+ground is `plain_ground()` in `terrain_chunk.frag`, the same one that Low draws
+everywhere. No blades of grass stand on it. Its trees, rocks and ruins may be
+drawn a little coarser than others at that distance, and throw their shadows
+from much coarser versions (`lies_unscouted()`). A pixel of the ground may skip the
+full painting only where its neighbours skip it too, because the graphics card
+compares neighbours to choose how sharp a texture is.
+
+Strongholds show through the fog on the minimap, where players can
+follow changes in territorial control.
 
 ## Bodies and animation
 

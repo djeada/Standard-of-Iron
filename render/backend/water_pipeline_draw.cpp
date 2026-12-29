@@ -200,13 +200,13 @@ void WaterPipeline::draw_water(const PreparedBatch& prepared,
       water_shader->set_uniform(uniforms.neighbor_count, neighbors);
       for (int neighbor = 0; neighbor < neighbors; ++neighbor) {
         auto const slot = static_cast<std::size_t>(neighbor);
-        if (uniforms.neighbor_segment[slot] != Shader::InvalidUniform) {
-          water_shader->set_uniform(uniforms.neighbor_segment[slot],
+        auto const& uniform = uniforms.neighbors[slot];
+        if (uniform.segment != Shader::InvalidUniform) {
+          water_shader->set_uniform(uniform.segment,
                                     single.water_neighbor_segment[slot]);
         }
-        if (uniforms.neighbor_radius[slot] != Shader::InvalidUniform) {
-          water_shader->set_uniform(uniforms.neighbor_radius[slot],
-                                    single.water_neighbor_radius[slot]);
+        if (uniform.radius != Shader::InvalidUniform) {
+          water_shader->set_uniform(uniform.radius, single.water_neighbor_radius[slot]);
         }
       }
     }

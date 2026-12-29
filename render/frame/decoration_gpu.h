@@ -71,6 +71,11 @@ struct PlantInstanceGpu {
   QVector4D pos_scale;
   QVector4D color_sway;
   QVector4D type_params;
+
+  // Every kind of plant has a model of its own.
+  [[nodiscard]] auto variant() const -> std::uint8_t {
+    return static_cast<std::uint8_t>(type_params.x());
+  }
 };
 
 struct TreeInstanceGpu {

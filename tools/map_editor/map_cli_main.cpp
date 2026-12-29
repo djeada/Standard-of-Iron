@@ -140,7 +140,8 @@ auto run_audit(const QString& path) -> int {
         << "roads through water: " << audit.roads_through_water << "\n"
         << "hills without two approaches: " << audit.hills_without_two_approaches
         << "\n"
-        << "unanchored lakes: " << audit.tactically_unanchored_lakes << "\n";
+        << "unanchored lakes: " << audit.tactically_unanchored_lakes << "\n"
+        << "docks without room for a boat: " << audit.docks_without_berth << "\n";
   for (const QString& detail : audit.details) {
     out() << "  - " << detail << "\n";
   }

@@ -62,6 +62,7 @@
 #include "game/units/troop_type.h"
 #include "game/visuals/faction_colors.h"
 #include "render/frame/mist_volume.h"
+#include "render/frame/world_view.h"
 #include "render/ground/ambient_fog_renderer.h"
 #include "render/ground/biome_renderer.h"
 #include "render/ground/firecamp_renderer.h"
@@ -336,6 +337,8 @@ auto SkirmishLoader::start(const QString& map_path,
   if (m_scatter != nullptr) {
     if (terrain_service.is_initialized() &&
         (terrain_service.get_height_map() != nullptr)) {
+      // First, because the layers take the rivers and the slopes from it.
+      m_scatter->set_world_view(Render::WorldView::of(session));
       m_scatter->configure(*terrain_service.get_height_map(),
                            terrain_service.biome_settings(),
                            terrain_service.authored_world_props(),

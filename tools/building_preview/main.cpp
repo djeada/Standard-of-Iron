@@ -28,6 +28,7 @@
 #include "game/systems/nation_id.h"
 #include "game/units/building_spawn_setup.h"
 #include "game/visuals/town_layout.h"
+#include "game/visuals/vessels.h"
 #include "render/backend/backend.h"
 #include "render/cache/static_building_batch.h"
 #include "render/cache/static_mesh_pack.h"
@@ -433,7 +434,7 @@ auto render_building(EntityRendererRegistry& registry,
         return Game::Visuals::Town::StallsLot::visual_variant(x, z);
       }
       return type == "portico" ? Render::GL::portico_visual_variant(x, z)
-                               : Render::GL::dock_visual_variant(x, z);
+                               : Game::Visuals::Vessels::dock_trade(x, z);
     };
     QVector3D at(g_at_x, 0.0F, g_at_z);
     if (g_tenement_variant >= 0 && type != "basilica" && type != "fountain" &&

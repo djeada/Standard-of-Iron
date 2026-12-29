@@ -56,4 +56,10 @@ auto MountStride::advance(const Mount& mount, float speed, float dt) -> bool {
   });
 }
 
+auto MountStride::pull(float stroke) -> bool {
+  bool const goes_in = stroke < m_phase;
+  m_phase = stroke;
+  return goes_in;
+}
+
 } // namespace App::Core

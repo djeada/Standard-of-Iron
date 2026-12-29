@@ -9,6 +9,7 @@
 #include "game/core/wall_walk_geometry.h"
 #include "game/units/building_body.h"
 #include "game/visuals/town_layout.h"
+#include "game/visuals/vessels.h"
 
 namespace Game::Systems {
 
@@ -202,8 +203,8 @@ void for_each_mass(const BuildingFootprint& building, Visit&& visit) {
           .top = block.top * scale.vertical});
     };
     stand(Quay::k_mast);
-    if (Quay::dock_visual_variant(building.center_x, building.center_z) ==
-        Quay::k_net_rack_variant) {
+    if (Game::Visuals::Vessels::dock_trade(building.center_x, building.center_z) ==
+        Game::Visuals::Vessels::k_fishing_dock) {
       stand(Quay::k_net_rack);
     }
   }

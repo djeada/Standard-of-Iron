@@ -1577,6 +1577,20 @@
       "wanted": "A soft pad with four tonnes on it, felt more than heard."
     },
     {
+      "id": "move.oar_stroke",
+      "description": "The oars of the boat the commander steers go into the water.",
+      "category": "sfx",
+      "importance": "ambient",
+      "volume": 0.34,
+      "priority": 3,
+      "cooldown_ms": 300,
+      "resources": [
+        "sfx.city.water_splash_01",
+        "sfx.city.water_splash_02",
+        "sfx.city.water_splash_03"
+      ]
+    },
+    {
       "id": "wildlife.wolf_hunt",
       "description": "A wolf pack picks up a scent and moves onto prey.",
       "category": "sfx",

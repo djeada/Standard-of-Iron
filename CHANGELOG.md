@@ -9,6 +9,57 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ## [Unreleased]
 
+### Added
+
+- **Take a boat out.** In direct control you can step into the rowing boats at the docks
+  of Rome and Carthage, as you would mount a horse or an elephant. You steer, two men row,
+  and you can fight and shoot from the deck. Press J beside the stern to get in, and near a
+  quay or bank to step ashore.
+
+### Changed
+
+- **Strong colours of its own.** The game looks like a painted fresco: red, purple, blue
+  and bronze stand out on soldiers, banners and awnings, and the land around them keeps to
+  deep greens and earth tones. The pale haze over the picture is gone.
+- **A richer picture everywhere.**
+    - Light: shade gathers under walls, trees and ranks of soldiers, bright things glow
+      softly, and clouds cast clearer shadows.
+    - Meadows: grass has natural greens and straw tones, and overgrows the edges of dirt
+      roads and the lips of cliffs. The ground is quiet, so soldiers stand out on it.
+    - Water: rivers, lakes and the sea are clearer and turn turquoise in the shallows.
+      Bars of silt and shingle lie along the rivers.
+    - Cities: streets are paved with large stone slabs, and Carthage has ochre, rose and
+      clay walls and dyed awnings among its white houses.
+    - Night: moonlight is one cool blue, and torches and windows stand out against it.
+- **The fog of war hides the enemy, not the country.** Land you have not explored shows its
+  ground, trees, ruins and gold in grey, and you can send workers there. Enemy troops,
+  buildings and camps stay hidden until you find them.
+  Maps that are mostly unexplored take the graphics card longer to draw than before.
+- **Trees with real leaves.** Trees and undergrowth are modelled leaf by leaf, with
+  sunlight coming through. They also take less time to draw, above all close up.
+    - Firs carry drooping boughs of needles, and cypresses stand like dark flames.
+    - Olives have gnarled trunks and dense crowns that turn silver in the wind.
+    - Date palms wear a skirt of dry fronds and carry fruit.
+    - Snow lies on the boughs. Near a cursed shrine the leaves fall and bare branches
+      are left.
+- **Undergrowth you can recognise.** Flowering shrubs, acanthus, ferns and tall reeds
+  replace flat pictures of leaves. Ferns like damp ground, shrubs dry ground, and reeds
+  stand in beds along the rivers.
+
+### Fixed
+
+- **Fields are whole.** Each is shared out into complete plots that follow its own edges,
+  where stray corners and strips of crops used to lie about on the grass. The brown dashes
+  that looked like furrows in wild meadows are gone.
+- Fields are sown evenly to their edges, instead of in patches with bushes in between.
+  Grass and plants used to be placed before they knew the map, both in a new match and in
+  a loaded save.
+- **Ships and boats have room.** They no longer lie across each other, on the bank or under
+  a bridge. Each dock gets a ship only where one fits, and otherwise a boat. Map makers are
+  told which docks have no room for either.
+- The harbours of Rome and Carthage are filled with water right up to their quays, and
+  strips of shore no longer lie across their mouths.
+
 ## [0.5.0] — 2026-12-28
 
 ### Added

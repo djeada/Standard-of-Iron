@@ -1,21 +1,26 @@
 #include <QVector2D>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <memory>
 #include <vector>
 
+#include "game/map/bridge_geometry.h"
 #include "game/map/scatter/ground_utils.h"
 #include "game/map/scatter/scatter_composition.h"
 #include "game/map/scatter/scatter_world.h"
 #include "game/map/scatter/spawn_validator.h"
+#include "game/map/scatter/value_noise.h"
+#include "game/map/terrain_features.h"
 #include "map/biome_settings.h"
 #include "map/terrain.h"
 #include "map/terrain_service.h"
 #include "render/frame/decoration_gpu.h"
 #include "render/frame/terrain_contact.h"
+#include "render/geom/props/plant_mesh.h"
 #include "render/ground/ground_ecology.h"
 #include "render/ground/scatter/scatter_generators.h"
 #include "render/ground/scatter_runtime.h"
@@ -37,12 +42,49 @@ constexpr float k_plant_density_area_scale = 4.0F / 9.0F;
 constexpr float k_plant_edge_padding_scale = 0.35F;
 constexpr float k_reference_scatter_extent = 220.0F;
 constexpr float k_plant_yard_clearance = 2.8F;
+constexpr float k_reed_step = 0.5F;
+constexpr float k_reed_bed_frequency = 0.13F;
+constexpr float k_reed_crossing_clearance = 1.6F;
 
-constexpr float k_plant_type_shrub = 0.0F;
-constexpr float k_plant_type_rosette = 1.0F;
-constexpr float k_plant_type_frond = 2.0F;
-constexpr float k_upland_plant_type_count = 3.0F;
-constexpr float k_plant_type_reeds = 3.0F;
+using BackendPipelines::PlantKind;
+
+// Reeds are not among them: they stand in beds of their own along the rivers.
+constexpr std::array k_upland_kinds{
+    PlantKind::Shrub, PlantKind::Acanthus, PlantKind::Fern};
+
+// How high a kind stands: crowded by its neighbours, and with a rock or a field edge to
+// itself. A man is 0.9 high.
+struct PlantHeights {
+  float least;
+  float most;
+};
+
+auto heights_of(PlantKind kind) -> PlantHeights {
+  switch (kind) {
+  case PlantKind::Shrub:
+    return {0.26F, 0.86F};
+  case PlantKind::Acanthus:
+    return {0.30F, 0.60F};
+  case PlantKind::Fern:
+    return {0.24F, 0.50F};
+  case PlantKind::Reeds:
+    return {0.75F, 1.35F};
+  }
+  return {};
+}
+
+// `pick` is the share, from 0 to 1, that decides between those that grow there.
+auto kind_for(const ScatterCompositionSample& scene, float pick) -> PlantKind {
+  if (scene.archetype == ScatterSceneArchetype::RiverFringe ||
+      scene.archetype == ScatterSceneArchetype::FertilePatch) {
+    return pick < 0.45F ? PlantKind::Shrub : PlantKind::Fern;
+  }
+  const float fern = std::lerp(0.62F, -0.20F, std::clamp(scene.dryness, 0.0F, 1.0F));
+  if (pick < fern) {
+    return PlantKind::Fern;
+  }
+  return pick > 0.84F ? PlantKind::Acanthus : PlantKind::Shrub;
+}
 
 auto bed_plant_base(const Game::Map::TerrainService& terrain,
                     float world_x,
@@ -91,8 +133,10 @@ auto generate_plants(const ScatterRequest& request) -> std::vector<PlantInstance
       const QVector3D var_color = prop_profile.grass_secondary * 0.66F;
       const QVector3D tint = base_color * (1.0F - color_var) + var_color * color_var;
       const float sway_phase = rand_01(var_state) * MathConstants::k_two_pi;
-      const float plant_type =
-          std::floor(rand_01(var_state) * k_upland_plant_type_count);
+      const auto kind = static_cast<std::size_t>(
+          rand_01(var_state) * static_cast<float>(k_upland_kinds.size()));
+      const auto plant_type = static_cast<float>(
+          k_upland_kinds[std::min(kind, k_upland_kinds.size() - 1U)]);
 
       const float plant_scale = prop.scale * Game::Map::world_prop_render_scale(
                                                  Game::Map::WorldProp::Type::Plant);
@@ -150,52 +194,36 @@ auto generate_plants(const ScatterRequest& request) -> std::vector<PlantInstance
                     2.2F);
   };
 
-  auto add_plant = [&](float gx, float gz, uint32_t& state) -> bool {
-    if (!validator.can_spawn_at_grid(gx, gz)) {
-      return false;
-    }
-
-    auto const scene = composition.sample_grid(gx, gz, 0x4BE531F0U);
-    if (rand_01(state) > scatter_spawn_chance(ScatterRuleSpecies::Plant, scene)) {
-      return false;
-    }
-
-    float const sgx = std::clamp(gx, 0.0F, float(grid_width - 1));
-    float const sgz = std::clamp(gz, 0.0F, float(grid_height - 1));
-
+  // `vigour`, from 0 to 1, is how much of its full height the plant has reached.
+  auto stand = [&](float gx,
+                   float gz,
+                   const ScatterCompositionSample& scene,
+                   PlantKind kind,
+                   float vigour,
+                   uint32_t& state) {
     float world_x = 0.0F;
     float world_z = 0.0F;
     validator.grid_to_world(gx, gz, world_x, world_z);
-    float const world_y = terrain_cache.sample_height_at(sgx, sgz);
+    float const world_y =
+        terrain_cache.sample_height_at(std::clamp(gx, 0.0F, float(grid_width - 1)),
+                                       std::clamp(gz, 0.0F, float(grid_height - 1)));
 
-    float const scale = remap(rand_01(state), 0.15F, 0.40F) * tile_safe *
-                        scatter_scale_bias(ScatterRuleSpecies::Plant, scene) *
-                        (1.0F + scrub_growth(sgx, sgz));
-
-    float plant_type = 0.0F;
-    if (scene.archetype == ScatterSceneArchetype::RiverFringe) {
-      plant_type = rand_01(state) < 0.72F ? k_plant_type_reeds : k_plant_type_frond;
-    } else if (scene.archetype == ScatterSceneArchetype::FertilePatch) {
-      plant_type = rand_01(state) < 0.45F ? k_plant_type_shrub : k_plant_type_frond;
-    } else if (scene.archetype == ScatterSceneArchetype::DryClearing ||
-               scene.dryness > 0.65F) {
-      plant_type = rand_01(state) < 0.55F ? k_plant_type_rosette : k_plant_type_shrub;
-    } else {
-      plant_type = std::floor(rand_01(state) * k_upland_plant_type_count);
-    }
+    PlantHeights const heights = heights_of(kind);
+    float const scale = std::lerp(heights.least, heights.most, vigour) * tile_safe *
+                        scatter_scale_bias(ScatterRuleSpecies::Plant, scene);
 
     float const color_var = remap(rand_01(state), 0.0F, 1.0F);
     QVector3D const base_color =
-        scatter_profile.grass_primary * (0.55F + scene.fertility * 0.25F);
+        scatter_profile.grass_primary * (0.76F + scene.fertility * 0.20F);
     QVector3D const var_color =
-        scatter_profile.grass_secondary * (0.55F + (1.0F - scene.dryness) * 0.25F);
+        scatter_profile.grass_secondary * (0.76F + (1.0F - scene.dryness) * 0.20F);
     QVector3D tint_color = base_color * (1.0F - color_var) + var_color * color_var;
     tint_color =
         tint_color * (1.0F - scene.dryness) +
         scatter_profile.grass_dry * (0.70F + scene.dryness * 0.20F) * scene.dryness;
 
-    float const brown_mix = remap(
-        rand_01(state), 0.08F + scene.dryness * 0.10F, 0.22F + scene.rockiness * 0.12F);
+    float const brown_mix =
+        scene.dryness * remap(rand_01(state), 0.12F, 0.30F + scene.rockiness * 0.12F);
     QVector3D const brown_tint(0.40F, 0.37F, 0.28F);
     tint_color = tint_color * (1.0F - brown_mix) + brown_tint * brown_mix;
 
@@ -214,8 +242,28 @@ auto generate_plants(const ScatterRequest& request) -> std::vector<PlantInstance
                   scale);
     instance.color_sway =
         QVector4D(tint_color.x(), tint_color.y(), tint_color.z(), sway_phase);
-    instance.type_params = QVector4D(plant_type, rotation, sway_strength, sway_speed);
+    instance.type_params =
+        QVector4D(static_cast<float>(kind), rotation, sway_strength, sway_speed);
     plant_instances.push_back(instance);
+  };
+
+  auto add_plant = [&](float gx, float gz, uint32_t& state) -> bool {
+    if (!validator.can_spawn_at_grid(gx, gz)) {
+      return false;
+    }
+
+    auto const scene = composition.sample_grid(gx, gz, 0x4BE531F0U);
+    if (rand_01(state) > scatter_spawn_chance(ScatterRuleSpecies::Plant, scene)) {
+      return false;
+    }
+
+    float const vigour =
+        std::min(0.55F * rand_01(state) +
+                     0.25F * scrub_growth(std::clamp(gx, 0.0F, float(grid_width - 1)),
+                                          std::clamp(gz, 0.0F, float(grid_height - 1))),
+                 1.0F);
+    PlantKind const kind = kind_for(scene, rand_01(state));
+    stand(gx, gz, scene, kind, vigour, state);
     return true;
   };
 
@@ -268,7 +316,7 @@ auto generate_plants(const ScatterRequest& request) -> std::vector<PlantInstance
       float const cluster_mult = scatter_patch_multiplier(cell_scene.cluster_bias);
 
       float const effective_density = plant_density * density_mult * cluster_mult *
-                                      0.47F * k_plant_density_area_scale;
+                                      0.30F * k_plant_density_area_scale;
       if (effective_density < 0.05F) {
         continue;
       }
@@ -296,6 +344,66 @@ auto generate_plants(const ScatterRequest& request) -> std::vector<PlantInstance
           add_plant(gx + std::cos(angle) * radius_tiles,
                     gz + std::sin(angle) * radius_tiles,
                     state);
+        }
+      }
+    }
+  }
+
+  // Reeds stand in beds at the water's edge, with open bank between one bed and the
+  // next. Quays and crossings stay clear.
+  SpawnValidationConfig shallows = config;
+  shallows.allow_river = true;
+  shallows.check_river_margin = false;
+  shallows.river_clearance = 0.0F;
+  shallows.check_slope = false;
+  shallows.road_clearance = k_reed_crossing_clearance;
+  shallows.bridge_clearance = k_reed_crossing_clearance;
+  SpawnValidator const reed_validator(terrain_cache, shallows, request.world);
+
+  auto const* height_map = request.terrain.get_height_map();
+  if (height_map == nullptr) {
+    return instances;
+  }
+  for (const auto& river : height_map->get_river_segments()) {
+    QVector2D const course(river.end.x() - river.start.x(),
+                           river.end.z() - river.start.z());
+    if (river.elevation_mode == Game::Map::WaterElevationMode::Authored ||
+        course.length() < k_reed_step) {
+      continue;
+    }
+    QVector2D const across = QVector2D(-course.y(), course.x()).normalized();
+    int const steps = static_cast<int>(course.length() / k_reed_step);
+    uint32_t state = hash_coords(static_cast<int>(std::round(river.start.x())),
+                                 static_cast<int>(std::round(river.start.z())),
+                                 noise_seed ^ 0x5D17C3E9U);
+    for (int step = 0; step < steps; ++step) {
+      auto const water = Game::Map::river_drawn_cross_section(
+          river,
+          (static_cast<float>(step) + rand_01(state)) / static_cast<float>(steps));
+      if (height_map->ford_profile_at(water.center.x(), water.center.z()) != nullptr) {
+        continue;
+      }
+      for (float const side : {-1.0F, 1.0F}) {
+        float const reach = rand_01(state);
+        float const off_centre =
+            side * (water.half_width + std::lerp(-0.35F, 0.90F, reach * reach));
+        float const world_x = water.center.x() + across.x() * off_centre;
+        float const world_z = water.center.z() + across.y() * off_centre;
+        float const bed = value_noise(world_x * k_reed_bed_frequency,
+                                      world_z * k_reed_bed_frequency,
+                                      noise_seed ^ 0x3A6F20B7U);
+        float const lushness = std::clamp((bed - 0.60F) / 0.12F, 0.0F, 1.0F) *
+                               std::min(0.55F + 0.45F * plant_density, 1.0F);
+        float gx = 0.0F;
+        float gz = 0.0F;
+        reed_validator.world_to_grid(world_x, world_z, gx, gz);
+        if (rand_01(state) < lushness && reed_validator.can_spawn_at_grid(gx, gz)) {
+          stand(gx,
+                gz,
+                composition.sample_grid(gx, gz, 0x4BE531F0U),
+                PlantKind::Reeds,
+                lushness * rand_01(state),
+                state);
         }
       }
     }

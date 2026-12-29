@@ -9,7 +9,7 @@ namespace Render::GL {
 // are listed in surface_textures.glsl and painted in surface_bake.frag.
 class SurfaceTextures {
 public:
-  static constexpr int k_layers = 18;
+  static constexpr int k_layers = 19;
 
   // Paints every layer anew if the size has changed. Nothing is kept for size 0.
   void bake(int size);

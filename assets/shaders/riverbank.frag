@@ -129,23 +129,12 @@ vec3 procedural_detail_normal(vec3 base_normal, vec2 point, float strength) {
   return safe_normalize(base_normal + detail_offset, base_normal);
 }
 
-float calculate_visibility() {
+bool outside_charted_map() {
   if (!visibility_mask_active()) {
-    return 1.0;
+    return false;
   }
-
-  vec2 visibility_uv =
-      visibility_mask_uv(world_pos.xz, u_visibility_size, u_visibility_tile_size);
-  if (visibility_uv.x < 0.0 || visibility_uv.y < 0.0 || visibility_uv.x > 1.0 ||
-      visibility_uv.y > 1.0) {
-    return -1.0;
-  }
-
-  VisibilityMask mask = sample_visibility_mask(
-      u_visibility_tex, world_pos.xz, u_visibility_size, u_visibility_tile_size);
-
-  float memory = saturate(u_explored_alpha) * visibility_memory_falloff(mask);
-  return mix(memory, 1.0, visibility_live_weight(mask));
+  vec2 uv = visibility_mask_uv(world_pos.xz, u_visibility_size, u_visibility_tile_size);
+  return any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)));
 }
 
 void main() {
@@ -267,8 +256,18 @@ void main() {
   earth = mix(map_ground, earth, 0.18 + exposed_bank * 0.82);
 
   float land_merge = smoothstep(
-      0.38 + (edge_macro - 0.5) * 0.14, 0.88 + (deposit_field - 0.5) * 0.10, shore_t);
+      0.54 + (edge_macro - 0.5) * 0.14, 0.98 + (deposit_field - 0.5) * 0.10, shore_t);
   earth = mix(earth, map_ground * mix(0.91, 1.01, detail), land_merge);
+
+  // The river lays down bars of silt and shingle a stride or two wide in one place, and
+  // in the next the meadow stands at the water's edge.
+  float bar =
+      mix(0.06, 0.80, smoothstep(0.36, 0.62, edge_macro * 0.62 + macro * 0.38)) +
+      (detail - 0.5) * 0.30;
+  float beach = 1.0 - smoothstep(bar - 0.05, bar + 0.13, shore_t);
+  vec3 silt = mix(sand_color, shingle_color, 0.25 + 0.45 * shingle_zone) *
+              (0.92 + 0.22 * (grain - 0.5));
+  earth = mix(earth, silt, beach * 0.74 * (1.0 - 0.7 * bank_snow));
 
   float footprint = max(length(fwidth(world_uv)), 1e-5);
   vec2 bed = world_uv + vec2(grain, detail) * 0.024;
@@ -371,20 +370,12 @@ void main() {
 
   float segment_visibility = saturate(u_segment_visibility);
 
-  float visibility_factor = calculate_visibility();
-  if (visibility_factor < 0.0) {
+  if (outside_charted_map()) {
     discard;
   }
-  color *= visibility_factor * segment_visibility;
-  if (visibility_mask_active()) {
+  color = apply_visibility_world_shading(color, world_pos.xz) * segment_visibility;
 
-    float unseen_blend = visibility_unseen_blend(visibility_mask_fetch(world_pos.xz));
-    color = mix(unseen_surface_color(color), color, unseen_blend);
-  }
-
-  float core_alpha =
-      (1.0 - smoothstep(0.10 + mud_weight * 0.03, 0.30 + mud_weight * 0.06, shore_t)) *
-      mix(0.70, 1.0, smoothstep(0.40, 0.67, exposed_bank + transition_coverage * 0.12));
+  float core_alpha = beach * mix(0.86, 1.0, exposed_bank);
   float transition_envelope = 1.0 - smoothstep(0.12, shore_extent, shore_t);
   float broken_transition =
       transition_envelope * transition_coverage * (0.30 + exposed_bank * 0.70);

@@ -17,6 +17,8 @@ struct LinearFeatureRibbonSegment {
   QVector3D start;
   QVector3D end;
   float width = 1.0F;
+  // The water of a cut channel, which has a shape of its own.
+  bool cut_channel = false;
 };
 
 struct LinearFeatureRibbonSettings {
@@ -50,6 +52,9 @@ struct LinearFeatureJunctionMesh {
   QVector3D center;
   int connections = 0;
 };
+
+[[nodiscard]] auto
+ribbon_segment_of(const Game::Map::RiverSegment& river) -> LinearFeatureRibbonSegment;
 
 [[nodiscard]] auto make_river_ribbon_settings() -> LinearFeatureRibbonSettings;
 

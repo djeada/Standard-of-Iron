@@ -88,6 +88,7 @@ private:
   TextureImage m_cover_texture;
   std::vector<float> m_cover_data;
   std::shared_ptr<const Render::Ground::GroundEcologyField> m_ecology;
+  FarmFields m_farm_fields;
   std::vector<Render::Ground::BuildingGroundFootprint> m_building_footprints;
   std::vector<Render::Ground::CoverRoad> m_cover_roads;
   std::vector<Render::Ground::CoverGarden> m_cover_gardens;

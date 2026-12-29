@@ -340,6 +340,33 @@ inline constexpr auto k_rest_sit_keys = closed({
     seated(k_rest_sit, 0.74F, 0.199F, {11.8F, 0.0F, 1.6F}, 6.0F),
 });
 
+// On a bench, his feet braced on the boards before him. He swings his back into the
+// stroke and draws his hands in at the end of it.
+constexpr auto
+at_the_oars(float t, float lean, float reach, float bend, float look) -> Key {
+  return {.t = t,
+          .root = {0.0F, 0.47F, 0.0F},
+          .spine = {lean, 0.0F, 0.0F},
+          .head_pitch = look,
+          .arms = both({reach, 15.0F, 0.0F, bend}),
+          .legs = both({84.0F, 7.0F, 0.0F, 44.0F})};
+}
+
+inline constexpr auto k_row_keys = closed({
+    at_the_oars(0.0F, 34.0F, 84.0F, 8.0F, -20.0F),
+    at_the_oars(0.16F, 14.0F, 68.0F, 12.0F, -8.0F),
+    at_the_oars(0.32F, -8.0F, 34.0F, 52.0F, 4.0F),
+    at_the_oars(0.45F, -14.0F, -8.0F, 98.0F, 8.0F),
+    at_the_oars(0.60F, -2.0F, 14.0F, 62.0F, 2.0F),
+    at_the_oars(0.80F, 22.0F, 58.0F, 22.0F, -12.0F),
+});
+
+inline constexpr auto k_row_rest_keys = closed({
+    at_the_oars(0.0F, 12.0F, 26.0F, 58.0F, 2.0F),
+    at_the_oars(0.35F, 9.0F, 25.0F, 56.0F, -2.0F),
+    at_the_oars(0.70F, 14.0F, 27.0F, 60.0F, 4.0F),
+});
+
 inline constexpr Key k_rest_sit_knees = {
     .root = {0.0F, 0.195F, 0.0F},
     .spine = {13.0F, 0.0F, 0.0F},

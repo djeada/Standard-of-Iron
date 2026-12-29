@@ -24,9 +24,11 @@
 #include "render/creature/humanoid/asset/humanoid_face_mesh.h"
 #include "render/entity/classical_column.h"
 #include "render/equipment/armor/cloak_renderer.h"
+#include "render/frame/draw_commands.h"
 #include "render/frame/local_lighting.h"
 #include "render/frame/portrait_lens.h"
 #include "render/geom/packed_pose.h"
+#include "render/geom/props/plant_mesh.h"
 #include "render/gl/shader.h"
 #include "render/gl/ubo_bindings.h"
 #include "scene/environment_lighting.h"
@@ -428,6 +430,14 @@ TEST(ShaderSource, EveryWorldLightingVariantUsesSharedEnvironmentBlock) {
   }
 }
 
+TEST(ShaderSource, TheWaterShaderHoldsEveryNeighbourItIsGiven) {
+  const auto source = read_text(find_repo_root() / "assets" / "shaders" / "river.frag");
+  const auto most =
+      "[" + std::to_string(Render::GL::TerrainFeatureCmd::k_max_water_neighbors) + "]";
+  EXPECT_NE(source.find("u_water_neighbor_segment" + most), std::string::npos);
+  EXPECT_NE(source.find("u_water_neighbor_radius" + most), std::string::npos);
+}
+
 TEST(ShaderSource, RiversAndBasinsAreTheSameWater) {
   const auto shaders = find_repo_root() / "assets" / "shaders";
   const auto surface = read_text(shaders / "include" / "water_surface.glsl");
@@ -526,20 +536,19 @@ TEST(PortraitLens, OpensForCloseSubjectsAndFallsOffWithDistance) {
   EXPECT_GT(middle, Render::portrait_aperture(6.5F, 4.2F, true));
 }
 
-TEST(ShaderSource, ContactOcclusionFollowsTheSurfaceAndSkipsDisabledSampling) {
-  const auto composite =
-      read_text(find_repo_root() / "assets" / "shaders" / "post_composite.frag");
-  auto const start = composite.find("float grounding_occlusion(");
+TEST(ShaderSource, OcclusionFollowsTheSurfaceAndSparesTheSky) {
+  const auto root = find_repo_root() / "assets" / "shaders";
+  const auto shade = read_text(root / "post_occlusion.frag");
+  auto const start = shade.find("void main()");
   ASSERT_NE(start, std::string::npos);
-  auto const disabled = composite.find("u_ground_ao_strength <= 0.0", start);
-  auto const taps = composite.find("world_position(v_uv + offset)", start);
+  auto const sky = shade.find("k_sky_share", start);
+  auto const taps = shade.find("place_at(v_uv + offset)", start);
   ASSERT_NE(taps, std::string::npos);
-  EXPECT_LT(disabled, taps);
-  // Surface derivatives must be evaluated before neighboring fragments can exit.
-  EXPECT_LT(composite.find("dFdx(world)", start), disabled);
-  EXPECT_LT(composite.find("dFdy(world)", start), disabled);
-  EXPECT_LT(composite.find("radius / pixel_size", start), taps);
-  EXPECT_NE(composite.find("dot(delta, n)", taps), std::string::npos);
+  EXPECT_LT(sky, taps) << "the open sky has nothing to stand in its light";
+  EXPECT_NE(shade.find("dot(ahead, normal)", taps), std::string::npos);
+
+  const auto composite = read_text(root / "post_composite.frag");
+  EXPECT_NE(composite.find("u_occlusion_strength > 0.0"), std::string::npos);
 }
 
 TEST(ShaderSource, WorldSurfacesTakeTheirKeyLightFromTheSharedModel) {
@@ -604,20 +613,37 @@ TEST(ShaderSource, WorldSurfacesShareTheSunBounceAndCanopyScatter) {
   EXPECT_LT(common.find("vec3 soi_canopy_scatter(vec3 normal)"),
             common.find("vec3 soi_surface_lighting_scaled("));
 
-  const auto pine = read_text(root / "assets" / "shaders" / "pine_instanced.frag");
-  ASSERT_FALSE(pine.empty());
-  EXPECT_NE(collapse_whitespace(pine).find(
-                "soi_canopy_scatter(geometric_normal) * v_foliage_mask"),
-            std::string::npos)
-      << "pine lights its crown as a shell, so the shaded side reads black";
+  const auto foliage =
+      read_text(root / "assets" / "shaders" / "include" / "foliage_surface.glsl");
+  EXPECT_NE(foliage.find("soi_canopy_scatter("), std::string::npos)
+      << "leaves pass light on to each other; without that the shaded side of every "
+         "crown reads black";
+  for (const auto* name : {"pine", "olive", "palm", "plant"}) {
+    const auto source = read_text(root / "assets" / "shaders" /
+                                  (std::string(name) + "_instanced.frag"));
+    EXPECT_NE(source.find("#include \"foliage_surface.glsl\""), std::string::npos)
+        << name;
+    EXPECT_NE(source.find("foliage_light("), std::string::npos)
+        << name << " must take the light like every other plant";
+  }
+}
 
-  const auto olive = read_text(root / "assets" / "shaders" / "olive_instanced.frag");
-  ASSERT_FALSE(olive.empty());
-  const auto flat_olive = collapse_whitespace(olive);
-  // Folded olive leaves use a foliage-biased normal for their lighting.
-  EXPECT_NE(flat_olive.find("soi_canopy_scatter(shading_normal) * v_foliage_mask"),
-            std::string::npos)
-      << "olive must retain canopy scatter on the shaded side";
+TEST(ShaderSource, PlantShadersReadTheKindsOfLeafTheirMeshesWrite) {
+  const auto source = read_text(find_repo_root() / "assets" / "shaders" / "include" /
+                                "foliage_surface.glsl");
+  ASSERT_FALSE(source.empty());
+  using namespace Render::GL::BackendPipelines;
+  EXPECT_FLOAT_EQ(glsl_float_constant(source, "k_leaf_dry"), k_dry);
+  EXPECT_FLOAT_EQ(glsl_float_constant(source, "k_leaf_bloom"), k_bloom);
+
+  const auto plant =
+      read_text(find_repo_root() / "assets" / "shaders" / "plant_instanced.frag");
+  EXPECT_FLOAT_EQ(glsl_float_constant(plant, "k_shrub"),
+                  static_cast<float>(PlantKind::Shrub));
+  EXPECT_FLOAT_EQ(glsl_float_constant(plant, "k_acanthus"),
+                  static_cast<float>(PlantKind::Acanthus));
+  EXPECT_FLOAT_EQ(glsl_float_constant(plant, "k_fern"),
+                  static_cast<float>(PlantKind::Fern));
 }
 
 TEST(ShaderSource, MergedBuildingsDarkenTheirFootAndPartsDoNot) {
@@ -636,7 +662,7 @@ TEST(ShaderSource, MergedBuildingsDarkenTheirFootAndPartsDoNot) {
   EXPECT_NE(frag.find("flat in float v_ground_height;"), std::string::npos);
 }
 
-TEST(ShaderSource, TerrainFacetNormalIsTakenBeforeTheFogEarlyReturn) {
+TEST(ShaderSource, UnscoutedGroundIsTheSameGroundGreyedOut) {
   const auto root = find_repo_root();
   const auto terrain = read_text(root / "assets" / "shaders" / "terrain_chunk.frag");
   ASSERT_FALSE(terrain.empty());
@@ -644,19 +670,22 @@ TEST(ShaderSource, TerrainFacetNormalIsTakenBeforeTheFogEarlyReturn) {
   const auto main_at = terrain.find("void main()");
   ASSERT_NE(main_at, std::string::npos);
   const auto facet_at = terrain.find("geom_normal()", main_at);
-  const auto early_return_at =
-      terrain.find("visibility_is_unseen(visibility)", main_at);
   ASSERT_NE(facet_at, std::string::npos);
-  ASSERT_NE(early_return_at, std::string::npos);
-  EXPECT_LT(terrain.find("ground_place(v_world_pos)", main_at), early_return_at)
-      << "the ground texture gradients also need both sides of the fog border";
-  EXPECT_LT(terrain.find("upright_rock_projection(", main_at), early_return_at);
-  EXPECT_LT(terrain.find("dFdx(world_coord)", main_at), early_return_at);
-  EXPECT_LT(terrain.find("dFdy(v_world_pos.y)", main_at), early_return_at);
-  EXPECT_LT(facet_at, early_return_at)
-      << "screen-space derivatives taken after the unseen early return are undefined "
-         "in the 2x2 quads on the fog border; the NaN facet normal reached the "
-         "ambient light and bloom spread it into black squares";
+  const auto stop_at = terrain.find("return;", main_at);
+  ASSERT_NE(stop_at, std::string::npos);
+  const auto until_stop = terrain.substr(main_at, stop_at - main_at);
+  EXPECT_NE(until_stop.find("unseen_surface_color(plain_ground())"), std::string::npos)
+      << "unscouted land shows its own fields, woods and roads, greyed out";
+  EXPECT_NE(until_stop.find("visibility.known + 2.0 * scouting_step <= "
+                            "k_visibility_unseen_cutoff"),
+            std::string::npos)
+      << "a fragment may only stop where its whole neighbourhood is unscouted: "
+         "derivatives next to a stopped one are undefined, and NaN normals once "
+         "reached "
+         "the bloom and spread into black squares";
+  EXPECT_NE(collapse_whitespace(terrain).find("lit_color = scouted > 0.0 ? mix("),
+            std::string::npos)
+      << "a fragment beside a stopped one must drop its full painting, not blend it";
   EXPECT_EQ(terrain.find("geom_normal()", facet_at + 1), std::string::npos)
       << "the facet normal must be computed once, before any divergent branch";
 
@@ -1287,10 +1316,10 @@ TEST(ShaderSource, UnexploredGroundShadesTheMapInsteadOfPaintingItBlue) {
   EXPECT_LE(*std::max_element(lift.begin(), lift.end()), 0.05F)
       << "a large lift washes the terrain out into flat haze";
 
-  EXPECT_GE(chroma, 0.70F)
-      << "fogged ground stays recognisably the same terrain, so it keeps most of its "
-         "colour; draining it further turned green meadows into grey-brown mud that "
-         "made the explored area read as an island";
+  EXPECT_LE(chroma, 0.40F)
+      << "land nobody has scouted is greyed out, so that it cannot be taken for land "
+         "in sight";
+  EXPECT_GE(chroma, 0.10F) << "a trace of colour still tells meadow from bare rock";
 }
 
 TEST(ShaderSource, LandscapeScatterDarkensIntoTheFogAtTheExploredEdge) {
@@ -1321,8 +1350,7 @@ TEST(ShaderSource, LandscapeScatterDarkensIntoTheFogAtTheExploredEdge) {
               std::string::npos)
         << name
         << " is shaded by the visibility mask, so a tree standing on the explored edge "
-           "darkens into the fog instead of being sliced in half; the CPU scatter "
-           "filter is what keeps landscape off ground that was never explored";
+           "darkens into the fog instead of being sliced in half";
     EXPECT_EQ(flat.find("apply_visibility_revealed("), std::string::npos) << name;
   }
 
@@ -2069,7 +2097,7 @@ void main() {
   // Sweep eight shadow texels at 128 samples per texel, centred on the caster.
   float x = (gl_FragCoord.x - 512.5) / 128.0;
   vec3 point = vec3((0.5 + x) / 16.0, 0.0, 0.0);
-  float shade = sample_shadow_cascade(point, vec3(0.0, 0.0, 1.0), 0, false);
+  float shade = sample_shadow_cascade(point, vec3(0.0, 0.0, 1.0), 0, k_shadow_soft);
   frag_color = vec4(shade, 0.0, 0.0, 1.0);
 }
 )"));

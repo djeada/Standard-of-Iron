@@ -35,6 +35,8 @@ enum class HumanoidShowcaseMove : std::uint8_t {
   GestureRead,
   GesturePresent,
   GestureRecoil,
+  Row,
+  RowRest,
   Count
 };
 
@@ -47,7 +49,12 @@ humanoid_showcase_move_is_taunt(HumanoidShowcaseMove move) noexcept -> bool {
 [[nodiscard]] constexpr auto
 humanoid_showcase_move_is_gesture(HumanoidShowcaseMove move) noexcept -> bool {
   return move >= HumanoidShowcaseMove::GestureTalk &&
-         move < HumanoidShowcaseMove::Count;
+         move <= HumanoidShowcaseMove::GestureRecoil;
+}
+
+[[nodiscard]] constexpr auto
+humanoid_showcase_move_is_rowing(HumanoidShowcaseMove move) noexcept -> bool {
+  return move == HumanoidShowcaseMove::Row || move == HumanoidShowcaseMove::RowRest;
 }
 
 [[nodiscard]] constexpr auto

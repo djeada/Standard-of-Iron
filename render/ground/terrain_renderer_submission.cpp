@@ -82,6 +82,9 @@ void TerrainRenderer::bake_cover_mask(const Render::Ground::CoverCells& cells) {
               Render::Ground::ecology_seed(m_noise_seed),
               nullptr));
     }
+    m_farm_fields = terrain != nullptr
+                        ? Render::Ground::farm_fields_of(terrain->farmland())
+                        : FarmFields{};
   }
   m_cover_data.resize(count * k_cover_channels, 0.0F);
   auto copy_layer = [&](const std::vector<float>& layer, std::size_t channel) {
@@ -354,6 +357,7 @@ auto TerrainRenderer::update_height_texture(
   resources.field_texture = &m_terrain_field_texture;
   resources.cover_texture = &m_cover_texture;
   resources.corruption_texture = &m_corruption_texture;
+  resources.farm_fields = &m_farm_fields;
   resources.noise = noise_request();
   resources.noise_atlas_world_size =
       QVector2D(static_cast<float>(m_width) * m_tile_size,

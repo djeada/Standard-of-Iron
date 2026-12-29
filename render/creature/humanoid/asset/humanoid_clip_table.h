@@ -130,6 +130,8 @@ enum class BakerShowcaseType : std::uint8_t {
   GestureRead,
   GesturePresent,
   GestureRecoil,
+  Row,
+  RowRest,
 };
 
 using BakerAmbientIdleType = Animation::HumanoidAmbientIdle;
@@ -1784,6 +1786,20 @@ constexpr std::array<HumanoidClipSpec, k_humanoid_baker_clip_count> k_humanoid_c
     ambient_clip("idle_stretch_bow", BakerAmbientIdleType::Stretch),
     ambient_clip("idle_tap_bow", BakerAmbientIdleType::TapFoot),
     ambient_clip("idle_inspect_bow", BakerAmbientIdleType::InspectWeapon),
+    {.name = "showcase_row",
+     .state = Render::GL::HumanoidMotionState::Idle,
+     .showcase_type = BakerShowcaseType::Row,
+     .frames = 48U,
+     .fps = 30.0F,
+     .cycle_time = 1.6F,
+     .loops = true},
+    {.name = "showcase_row_rest",
+     .state = Render::GL::HumanoidMotionState::Idle,
+     .showcase_type = BakerShowcaseType::RowRest,
+     .frames = 150U,
+     .fps = 30.0F,
+     .cycle_time = 5.0F,
+     .loops = true},
 }};
 
 } // namespace Render::Humanoid::humanoid_manifest_detail

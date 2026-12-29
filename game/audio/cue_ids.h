@@ -132,6 +132,7 @@ inline constexpr const char* k_move_grip = "move.grip";
 inline constexpr const char* k_move_hoof = "move.hoof";
 inline constexpr const char* k_move_hoof_hard = "move.hoof_hard";
 inline constexpr const char* k_move_elephant_step = "move.elephant_step";
+inline constexpr const char* k_move_oar_stroke = "move.oar_stroke";
 inline constexpr const char* k_move_footstep_run = "move.footstep_run";
 inline constexpr const char* k_move_footstep_gravel = "move.footstep_gravel";
 inline constexpr const char* k_move_footstep_stone_interior =
@@ -180,7 +181,7 @@ inline constexpr const char* k_loot_weapon_taken = "loot.weapon_taken";
 inline constexpr const char* k_move_army_march = "move.army_march";
 inline constexpr const char* k_move_cavalry_march = "move.cavalry_march";
 
-inline constexpr std::array<const char*, 151> k_all = {
+inline constexpr std::array<const char*, 152> k_all = {
     k_ui_hover,
     k_ui_click,
     k_ui_back,
@@ -292,6 +293,7 @@ inline constexpr std::array<const char*, 151> k_all = {
     k_move_hoof,
     k_move_hoof_hard,
     k_move_elephant_step,
+    k_move_oar_stroke,
     k_move_footstep_run,
     k_alert_undead_awakening,
     k_build_building_burning,

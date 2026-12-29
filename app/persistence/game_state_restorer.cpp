@@ -15,6 +15,7 @@
 #include "game/systems/match_snapshot.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/owner_registry.h"
+#include "render/frame/world_view.h"
 #include "render/ground/biome_renderer.h"
 #include "render/ground/firecamp_renderer.h"
 #include "render/ground/fog_renderer.h"
@@ -124,6 +125,9 @@ void GameStateRestorer::restore_environment_from_metadata(
                                   terrain_service.biome_settings());
       }
       if (scene.scatter != nullptr) {
+        // First, because the layers take the rivers and the slopes from it.
+        scene.scatter->set_world_view(
+            Render::WorldView::of(Game::Session::session_for(*world)));
         scene.scatter->configure(*height_map,
                                  terrain_service.biome_settings(),
                                  terrain_service.authored_world_props(),

@@ -28,9 +28,11 @@
 #include "../systems/owner_registry.h"
 #include "../units/factory.h"
 #include "../units/spawn_type.h"
+#include "../units/vessels.h"
 #include "../util/planar_vector.h"
 #include "base_options.h"
 #include "core/entity.h"
+#include "harbour.h"
 #include "map/map_definition.h"
 #include "terrain_service.h"
 #include "units/unit.h"
@@ -535,6 +537,7 @@ auto MapTransformer::apply_to_world(const MapDefinition& def,
 
   const Game::Systems::WallNetworkService::MapGrid wall_grid{.width = def.grid.width,
                                                              .height = def.grid.height};
+  auto const harbour = plan_harbour(def);
   for (std::size_t structure_index = 0; structure_index < def.structures.size();
        ++structure_index) {
     const auto& structure = def.structures[structure_index];
@@ -564,6 +567,11 @@ auto MapTransformer::apply_to_world(const MapDefinition& def,
     if (const auto* point = std::get_if<PointStructureGeometry>(&structure.geometry)) {
       sp.position = point->position + structure_offset;
       sp.rotation_y = structure.rotation;
+      if (auto const mooring =
+              std::ranges::find(harbour.moorings, structure_index, &Mooring::dock);
+          mooring != harbour.moorings.end() && structure_offset.isNull()) {
+        Game::Units::put_out_vessel(world, *mooring, sp.nation_id, sp.player_id);
+      }
       if (Game::Units::is_wall_network_spawn(structure.type) &&
           !Engine::Core::WallSegmentComponent::is_freeform_rotation(sp.rotation_y)) {
         sp.position =

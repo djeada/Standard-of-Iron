@@ -15,6 +15,7 @@
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
 #include "visuals/town_layout.h"
+#include "visuals/vessels.h"
 
 using namespace Game::Systems;
 
@@ -575,7 +576,7 @@ TEST_F(BuildingCollisionRegistryTest, ALoftStandsAboveTheHallBeneathIt) {
 }
 
 TEST_F(BuildingCollisionRegistryTest, DockEquipmentFollowsTheQuayAndItsCondition) {
-  namespace Quay = Game::Visuals::Town::DockLot;
+  namespace Vessels = Game::Visuals::Vessels;
   Engine::Core::BuildingComponent dock;
   dock.visual_style = "dock";
   auto& registry = BuildingCollisionRegistry::instance();
@@ -586,7 +587,7 @@ TEST_F(BuildingCollisionRegistryTest, DockEquipmentFollowsTheQuayAndItsCondition
     float const x = 5.5F * static_cast<float>(i);
     registry.register_building(1, "marketplace", x, 0.0F, 1, 23.0F, &dock);
     auto const& lot = *registry.find_building(1);
-    bool const rack = Quay::dock_visual_variant(x, 0.0F) == Quay::k_net_rack_variant;
+    bool const rack = Vessels::dock_trade(x, 0.0F) == Vessels::k_fishing_dock;
     rack_seen |= rack;
     clear_seen |= !rack;
     EXPECT_GT(contact_in(lot, 2.067F, 1.677F, 0.2F).depth, 0.0F);

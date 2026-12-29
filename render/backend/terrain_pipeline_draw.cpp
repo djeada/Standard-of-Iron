@@ -222,14 +222,18 @@ void TerrainPipeline::set_surface_uniforms(Shader& shader,
     shader.set_uniform(uniforms.has_cover_texture, cover_ready ? 1 : 0);
   }
   if (cover_ready || corruption_ready) {
-    context.frame.surface.ground_cover = {
-        cover_tex, corruption_tex, height.uv_scale, height.uv_offset};
+    context.frame.surface.ground_cover = {cover_tex,
+                                          corruption_tex,
+                                          height.farm_fields,
+                                          height.uv_scale,
+                                          height.uv_offset};
   }
   if (cover_ready) {
     cover_tex->bind(TextureUnit::terrain_cover);
     if (uniforms.cover_texture != Shader::InvalidUniform) {
       shader.set_uniform(uniforms.cover_texture, TextureUnit::terrain_cover);
     }
+    uniforms.farm_fields.set(shader, height.farm_fields);
   }
   if (uniforms.has_corruption_texture != Shader::InvalidUniform) {
     shader.set_uniform(uniforms.has_corruption_texture, corruption_ready ? 1 : 0);
@@ -413,6 +417,7 @@ void TerrainPipeline::draw_grass(ScatterRun run, PipelineDrawContext& context) {
       if (grass_uniforms.cover_uv_offset != Shader::InvalidUniform) {
         m_grass_shader->set_uniform(grass_uniforms.cover_uv_offset, cover.uv_offset);
       }
+      grass_uniforms.farm_fields.set(*m_grass_shader, cover.farm_fields);
     }
     const bool corruption_ready = cover.corruption_texture != nullptr;
     if (grass_uniforms.has_corruption_texture != Shader::InvalidUniform) {

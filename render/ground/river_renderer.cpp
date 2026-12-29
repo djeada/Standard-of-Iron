@@ -3,6 +3,7 @@
 #include <QVector2D>
 #include <QVector3D>
 #include <qglobal.h>
+#include <qmath.h>
 #include <qmatrix4x4.h>
 #include <qvectornd.h>
 
@@ -133,8 +134,6 @@ auto WaterRenderer::fords_near(const QVector3D& start,
 
 namespace {
 
-constexpr float k_river_neighbor_core = 0.48F;
-constexpr float k_lake_neighbor_core = 0.40F;
 constexpr float k_neighbor_search_margin = 2.0F;
 
 auto distance_to_segment_xz(const QVector3D& point,
@@ -163,6 +162,30 @@ auto segment_gap_xz(const QVector3D& a0,
                    distance_to_segment_xz(b1, a0, a1)});
 }
 
+// The middle of each water, well clear of its own shore: a line with a radius round it.
+auto core_of(const Game::Map::RiverSegment& river) -> WaterRenderer::WaterNeighbor {
+  constexpr float k_core = 0.48F;
+  return {QVector4D(river.start.x(), river.start.z(), river.end.x(), river.end.z()),
+          river.width * k_core};
+}
+
+auto core_of(const Game::Map::Lake& lake) -> WaterRenderer::WaterNeighbor {
+  constexpr float k_core = 0.40F;
+  constexpr float k_basin_core = 0.47F;
+  float const across = std::min(lake.width, lake.depth);
+  float const radius =
+      across * (lake.shape == Game::Map::LakeShape::Basin ? k_basin_core : k_core);
+  // Turned with its lake, and as long as that is longer than wide.
+  bool const lies_along_x = lake.width > lake.depth;
+  float const angle = qDegreesToRadians(lake.rotation_deg);
+  auto const way = lies_along_x ? QVector3D(std::cos(angle), 0.0F, std::sin(angle))
+                                : QVector3D(-std::sin(angle), 0.0F, std::cos(angle));
+  auto const half = way * ((std::max(lake.width, lake.depth) * 0.5F) - (across * 0.5F));
+  auto const from = lake.center - half;
+  auto const to = lake.center + half;
+  return {QVector4D(from.x(), from.z(), to.x(), to.z()), radius};
+}
+
 } // namespace
 
 auto WaterRenderer::water_neighbors_near(const QVector3D& start,
@@ -176,36 +199,24 @@ auto WaterRenderer::water_neighbors_near(const QVector3D& start,
     float gap = 0.0F;
   };
   std::vector<Candidate> candidates;
+  auto const consider = [&](const WaterNeighbor& core) {
+    float const gap = segment_gap_xz(start,
+                                     end,
+                                     {core.segment.x(), 0.0F, core.segment.y()},
+                                     {core.segment.z(), 0.0F, core.segment.w()});
+    if (gap <= reach + core.radius + k_neighbor_search_margin) {
+      candidates.push_back({core, gap - core.radius});
+    }
+  };
   for (std::size_t index = 0; index < m_river_segments.size(); ++index) {
-    if (static_cast<std::ptrdiff_t>(index) == own_river) {
-      continue;
+    if (static_cast<std::ptrdiff_t>(index) != own_river) {
+      consider(core_of(m_river_segments[index]));
     }
-    const auto& segment = m_river_segments[index];
-    float const radius = segment.width * k_river_neighbor_core;
-    float const gap = segment_gap_xz(start, end, segment.start, segment.end);
-    if (gap > reach + radius + k_neighbor_search_margin) {
-      continue;
-    }
-    candidates.push_back(
-        {{QVector4D(
-              segment.start.x(), segment.start.z(), segment.end.x(), segment.end.z()),
-          radius},
-         gap});
   }
   for (std::size_t index = 0; index < m_lakes.size(); ++index) {
-    if (static_cast<std::ptrdiff_t>(index) == own_lake) {
-      continue;
+    if (static_cast<std::ptrdiff_t>(index) != own_lake) {
+      consider(core_of(m_lakes[index]));
     }
-    const auto& lake = m_lakes[index];
-    float const radius = std::min(lake.width, lake.depth) * k_lake_neighbor_core;
-    float const gap = distance_to_segment_xz(lake.center, start, end);
-    if (gap > reach + radius + k_neighbor_search_margin) {
-      continue;
-    }
-    candidates.push_back(
-        {{QVector4D(lake.center.x(), lake.center.z(), lake.center.x(), lake.center.z()),
-          radius},
-         gap});
   }
   std::sort(candidates.begin(), candidates.end(), [](const auto& lhs, const auto& rhs) {
     return lhs.gap < rhs.gap;
@@ -234,7 +245,7 @@ void WaterRenderer::build_meshes() {
   std::vector<Ground::LinearFeatureRibbonSegment> segments;
   segments.reserve(m_river_segments.size());
   for (const auto& segment : m_river_segments) {
-    segments.push_back({segment.start, segment.end, segment.width});
+    segments.push_back(Ground::ribbon_segment_of(segment));
   }
 
   auto river_meshes =
@@ -255,11 +266,18 @@ void WaterRenderer::build_meshes() {
                               static_cast<std::ptrdiff_t>(index),
                               -1)});
   }
+  auto const calm_at = [&](const QVector3D& joint) {
+    return std::ranges::any_of(m_river_segments, [&](const auto& segment) {
+      return segment.calm && std::min((segment.start - joint).lengthSquared(),
+                                      (segment.end - joint).lengthSquared()) <
+                                 m_tile_size * m_tile_size;
+    });
+  };
   for (auto& junction : river_junctions) {
     m_meshes.push_back(
         {std::move(junction.mesh),
          WaterSurfaceKind::River,
-         0.0F,
+         calm_at(junction.center) ? 1.0F : 0.0F,
          fords_near(junction.center, junction.center, 4.0F),
          water_neighbors_near(junction.center, junction.center, 4.0F, -1, -1)});
   }

@@ -39,7 +39,7 @@
         <file>assets/shaders/include/carved_vertex.glsl</file>
         <file>assets/shaders/include/farmland.glsl</file>
         <file>assets/shaders/include/lamplight.glsl</file>
-        <file>assets/shaders/include/foliage_bump.glsl</file>
+        <file>assets/shaders/include/foliage_surface.glsl</file>
         <file>assets/shaders/include/wind_field.glsl</file>
         <file>assets/shaders/include/cloak_motion.glsl</file>
         <file>assets/shaders/include/character_motion.glsl</file>
@@ -156,7 +156,10 @@
         <file>assets/shaders/ground_marker.frag</file>
         <file>assets/shaders/post_fullscreen.vert</file>
         <file>assets/shaders/post_bright.frag</file>
-        <file>assets/shaders/post_blur.frag</file>
+        <file>assets/shaders/post_bloom_down.frag</file>
+        <file>assets/shaders/post_bloom_up.frag</file>
+        <file>assets/shaders/post_occlusion.frag</file>
+        <file>assets/shaders/post_occlusion_soften.frag</file>
         <file>assets/shaders/post_composite.frag</file>
         <file>assets/shaders/post_fxaa.frag</file>
         <file>assets/shaders/post_godrays.frag</file>

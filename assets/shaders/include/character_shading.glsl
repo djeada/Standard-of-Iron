@@ -20,6 +20,13 @@ const float k_readable_wear_far = 0.30;
 const float k_readable_grime_far = 0.20;
 const float k_readable_blood_far = 0.75;
 const float k_readable_shadow_floor = 0.49;
+// From the height of command a soldier is a few pixels of cloth and skin. His colours
+// carry over the ground he stands on and over the shade between the ranks.
+const float k_readable_cloth_saturation = 1.80;
+const float k_readable_kit_saturation = 1.05;
+const float k_readable_far_gain = 1.16;
+// A dye that is brightened fades: murex goes pink.
+const float k_readable_cloth_gain = 1.02;
 const float k_sun_rim_power = 2.4;
 const float k_sun_rim_wrap = 0.35;
 const float k_sun_rim_gain = 0.125;
@@ -373,8 +380,10 @@ vec3 soi_finish_character(vec3 color,
     bool cloth =
         color_role == k_humanoid_role_cloth || color_role == k_humanoid_role_cloth_dark;
     float luma = dot(color, vec3(0.299, 0.587, 0.114));
-    color = mix(vec3(luma), color, mix(1.0, cloth ? 1.08 : 0.82, zoom));
-    color = clamp(color, 0.0, 1.0);
+    float saturation = cloth ? k_readable_cloth_saturation : k_readable_kit_saturation;
+    color = mix(vec3(luma), color, mix(1.0, saturation, zoom));
+    float gain = cloth ? k_readable_cloth_gain : k_readable_far_gain;
+    color = clamp(color * mix(1.0, gain, zoom), 0.0, 1.0);
   } else {
     float color_zoom = zoom;
 #if SOI_CHARACTER_WANTS(SOI_CHARACTER_WILDLIFE)
@@ -408,7 +417,7 @@ vec3 soi_finish_character(vec3 color,
 }
 
 const float k_team_night_edge = 0.30;
-const float k_team_night_cloth_floor = 0.24;
+const float k_team_night_cloth_floor = 0.30;
 
 vec3 apply_team_accent(vec3 color,
                        vec3 team,
@@ -417,7 +426,8 @@ vec3 apply_team_accent(vec3 color,
                        vec3 camera_position,
                        int color_role,
                        float fighting) {
-  float night = environment_night_amount();
+  // Dusk hides a soldier as well as night does.
+  float night = environment_darkness_amount();
   float strength = k_team_night_edge * night + fighting * mix(0.05, 0.20, night);
   if (strength <= 0.0) {
     return color;

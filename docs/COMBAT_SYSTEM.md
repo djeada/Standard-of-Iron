@@ -428,6 +428,16 @@ you alone. [Mount profiles](../game/core/commander_ride.cpp) define speed,
 turning and impact. [Riding controls](../game/commander/commander_riding.cpp)
 handle approach, steering and dismounting.
 
+The small rowing boats at a dock can be taken out the same way. Stand on the
+quay beside the stern and press J to step aboard. You steer while two men row,
+at 3.2 m/s or 5.2 m/s with Shift. A boat is slow to turn and glides on when you
+let go. From its deck you can look around, fight and shoot. Press J near a
+quay or a bank to step ashore; out on open water the key is refused. The boat
+stays where you leave it. Merchantmen and galleys keep to their berths.
+[Boat controls](../game/commander/commander_boating.cpp) handle the step
+aboard and ashore. [Sailing](../game/systems/vessel_system.cpp) keeps every
+hull off banks, bridges, walls and other hulls.
+
 ### Checking a duel
 
 The game records player intent and applies it on simulation ticks. Run

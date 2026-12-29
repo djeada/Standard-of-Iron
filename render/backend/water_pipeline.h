@@ -4,6 +4,7 @@
 
 #include "render/backend/pipeline_draw_context.h"
 #include "render/backend/pipeline_interface.h"
+#include "render/frame/draw_commands.h"
 #include "render/gl/shader.h"
 
 namespace Render::GL {
@@ -51,16 +52,11 @@ private:
     std::array<GL::Shader::UniformHandle, 2> ford_b{GL::Shader::InvalidUniform,
                                                     GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle ford_count{GL::Shader::InvalidUniform};
-    std::array<GL::Shader::UniformHandle, 4> neighbor_segment{
-        GL::Shader::InvalidUniform,
-        GL::Shader::InvalidUniform,
-        GL::Shader::InvalidUniform,
-        GL::Shader::InvalidUniform};
-    std::array<GL::Shader::UniformHandle, 4> neighbor_radius{
-        GL::Shader::InvalidUniform,
-        GL::Shader::InvalidUniform,
-        GL::Shader::InvalidUniform,
-        GL::Shader::InvalidUniform};
+    struct Neighbor {
+      GL::Shader::UniformHandle segment{GL::Shader::InvalidUniform};
+      GL::Shader::UniformHandle radius{GL::Shader::InvalidUniform};
+    };
+    std::array<Neighbor, GL::TerrainFeatureCmd::k_max_water_neighbors> neighbors{};
     GL::Shader::UniformHandle neighbor_count{GL::Shader::InvalidUniform};
   };
 

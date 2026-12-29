@@ -17,10 +17,6 @@ inline constexpr int grass_blade_vertex_count =
     grass_blades_per_tuft * grass_blade_segments * 6;
 inline constexpr int cube_vertex_count = 24;
 inline constexpr int cube_index_count = 36;
-inline constexpr int plant_cross_quad_vertex_count = 12;
-inline constexpr int plant_cross_quad_index_count = 18;
-inline constexpr int pine_tree_segments = 6;
-inline constexpr int olive_tree_segments = 12;
 inline constexpr int ground_plane_subdivisions = 128;
 inline constexpr int default_capsule_segments = 8;
 inline constexpr int default_torso_height_segments = 8;

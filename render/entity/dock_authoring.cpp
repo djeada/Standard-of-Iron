@@ -7,6 +7,7 @@
 #include <span>
 #include <string>
 
+#include "game/visuals/vessels.h"
 #include "render/entity/building_decay.h"
 #include "render/entity/building_ornaments.h"
 #include "render/entity/building_outlines.h"
@@ -26,10 +27,12 @@ namespace {
 using MarketLot::k_half;
 namespace Quay = Game::Visuals::Town::DockLot;
 
-using Dock::k_keel;
-using Dock::k_quay;
+using MarketLot::k_quay;
+namespace Vessels = Game::Visuals::Vessels;
 using MarketLot::k_shed_front;
 using MarketLot::k_shed_height;
+constexpr float k_waterline = k_quay - Vessels::k_quay;
+constexpr float k_foot = k_waterline - 0.30F;
 constexpr float k_wall = 0.09F;
 constexpr float k_shed_top = k_quay + k_shed_height;
 constexpr float k_socle_top = k_quay + 0.14F;
@@ -66,19 +69,8 @@ public:
       add_goods();
       add_crane();
     }
-    switch (m_variant) {
-    case k_dock_merchantman_variant:
-      add_dock_vessel(m_desc, m_look, m_state, DockVessel::Merchantman);
-      break;
-    case k_dock_galley_variant:
-      add_dock_vessel(m_desc, m_look, m_state, DockVessel::Galley);
-      break;
-    case 1:
-      add_dock_vessel(m_desc, m_look, m_state, DockVessel::Boat);
-      break;
-    case Quay::k_net_rack_variant:
+    if (m_variant == Vessels::k_fishing_dock) {
       add_net_rack();
-      break;
     }
     add_ruin_dressing(m_desc,
                       RuinDressing{.center = QVector3D(0.0F, 0.0F, -0.4F),
@@ -124,7 +116,7 @@ private:
     // Keep a continuous backing behind the recessed joints at the waterline.
     m_parts.box(-k_half,
                 k_half,
-                k_keel,
+                k_foot,
                 k_quay,
                 k_half - 0.10F,
                 k_half - 0.035F,
@@ -133,11 +125,11 @@ private:
     constexpr float width = 2.0F * k_half / blocks;
     for (int i = 0; i < blocks; ++i) {
       const float x = -k_half + width * static_cast<float>(i);
-      const float tide = Dock::k_waterline + 0.055F + 0.045F * roll(70 + i);
+      const float tide = k_waterline + 0.055F + 0.045F * roll(70 + i);
       const float face = k_half - 0.008F * roll(80 + i);
       m_parts.box(x + 0.003F,
                   x + width - 0.003F,
-                  k_keel,
+                  k_foot,
                   tide,
                   k_half - 0.035F,
                   face,
@@ -156,13 +148,13 @@ private:
         m_parts.post(
             x,
             k_half + 0.045F,
-            k_keel,
+            k_foot,
             k_quay + 0.10F,
             0.040F,
             weathered(m_dress.timber_dark, static_cast<int>(x * 10.0F) + 20, 0.10F));
       }
     }
-    for (const float x : {-0.80F, 0.80F}) {
+    for (const float x : {-Dock::k_bollard, Dock::k_bollard}) {
       if (!destroyed()) {
         for (const float y : {0.045F, 0.069F, 0.093F}) {
           m_parts.post(x,
@@ -375,7 +367,7 @@ private:
                      QVector3D(0.11F, 0.085F, 0.11F),
                      goods,
                      true);
-    if (m_variant == k_dock_merchantman_variant) {
+    if (Vessels::caller_at(m_variant) == Vessels::Kind::Merchantman) {
       add_market_crate(m_desc,
                        QVector3D(1.00F, k_quay + 0.288F, 0.23F),
                        QVector3D(0.105F, 0.08F, 0.10F),
@@ -514,6 +506,7 @@ private:
 
 auto roman_dock_look() -> const DockLook& {
   static const DockLook k_look{.name_prefix = "roman_dock_variant_",
+                               .vessel_prefix = "roman_vessel_",
                                .dress = Dress::roman_style(),
                                .hull = Roman::BuildingPalette::k_terracotta_dark,
                                .goods = roman_plaza_look().goods};
@@ -522,6 +515,7 @@ auto roman_dock_look() -> const DockLook& {
 
 auto carthage_dock_look() -> const DockLook& {
   static const DockLook k_look{.name_prefix = "carthage_dock_variant_",
+                               .vessel_prefix = "carthage_vessel_",
                                .dress = Dress::carthage_style(),
                                .hull = Carthage::BuildingPalette::k_wood_dark,
                                .goods = carthage_plaza_look().goods};

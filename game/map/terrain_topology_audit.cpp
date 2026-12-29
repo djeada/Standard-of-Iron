@@ -10,6 +10,7 @@
 #include <vector>
 
 #include "../units/building_body.h"
+#include "harbour.h"
 
 namespace Game::Map {
 namespace {
@@ -377,6 +378,20 @@ auto format_point(const QVector3D& point) -> QString {
       .arg(static_cast<double>(point.z()), 0, 'f', 1);
 }
 
+auto what_is_in_the_way(HullFault fault) -> QString {
+  switch (fault) {
+  case HullFault::Aground:
+    return QStringLiteral("it would lie on the bank");
+  case HullFault::Bridge:
+    return QStringLiteral("a bridge is in the way");
+  case HullFault::Building:
+    return QStringLiteral("a building is in the way");
+  case HullFault::Vessel:
+    return QStringLiteral("the vessel of the next dock is in the way");
+  }
+  return {};
+}
+
 auto entrance_cluster_count(const TerrainFeature& hill, float tile_size) -> int {
   if (hill.entrances.empty()) {
     return 0;
@@ -660,6 +675,21 @@ auto audit_terrain_topology(const MapDefinition& map) -> TerrainTopologyAudit {
     audit.issues.push_back(QStringLiteral("%1 lakes neither constrain a route nor "
                                           "anchor a map boundary")
                                .arg(audit.tactically_unanchored_lakes));
+  }
+
+  for (auto const& idle : plan_harbour(map).idle) {
+    auto const& dock =
+        std::get<PointStructureGeometry>(map.structures[idle.dock].geometry).position;
+    ++audit.docks_without_berth;
+    audit.details.push_back(
+        QStringLiteral("dock at %1 has no room for a boat: %2")
+            .arg(format_point(dock), what_is_in_the_way(idle.fault)));
+    audit.findings.push_back(
+        {TopologyProblem::DockWithoutBerth, dock, audit.details.back()});
+  }
+  if (audit.docks_without_berth > 0) {
+    audit.issues.push_back(QStringLiteral("%1 docks have no room for a boat")
+                               .arg(audit.docks_without_berth));
   }
 
   return audit;

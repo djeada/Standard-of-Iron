@@ -226,7 +226,7 @@ TEST(ShrineCorruptionFieldTest,
 TEST(ShrineCorruptionFieldTest, TerrainAndFloraShadersSampleShrineCorruption) {
   for (const char* shader_path : {"assets/shaders/terrain_chunk.frag",
                                   "assets/shaders/grass_instanced.vert",
-                                  "assets/shaders/plant_instanced.frag",
+                                  "assets/shaders/plant_instanced.vert",
                                   "assets/shaders/pine_instanced.vert",
                                   "assets/shaders/olive_instanced.vert",
                                   "assets/shaders/palm_instanced.vert"}) {

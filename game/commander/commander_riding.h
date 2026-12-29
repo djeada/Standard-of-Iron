@@ -19,7 +19,7 @@ using Engine::Core::Mount;
 using Engine::Core::MountBuild;
 
 // The nearest animal he can get on from where he stands: a horse nobody rides or an
-// elephant of his own.
+// elephant of his own. A boat counts as one of them.
 [[nodiscard]] auto
 animal_in_reach(Engine::Core::World& world,
                 const Engine::Core::Entity& commander) -> std::optional<Mount>;
@@ -42,6 +42,14 @@ in_the_swing(const Ride& ride, const Mount& mount, float man) -> QVector3D;
 // Up its flank by hand, over the rail and down onto the floor behind it.
 [[nodiscard]] auto up_the_flank(const Mount& mount, const QVector3D& feet)
     -> Engine::Core::CommanderClimbComponent;
+
+// Whether one long step takes a man with his feet there to the helm of a boat.
+[[nodiscard]] auto can_board(const Mount& boat, const QVector3D& feet) -> bool;
+
+// Where he can step ashore from the helm of a boat, for preference the way he looks.
+[[nodiscard]] auto landing_of(Engine::Core::World& world,
+                              const Engine::Core::Entity& commander,
+                              const Mount& boat) -> std::optional<QVector3D>;
 
 // How an animal goes at a moment. Backing out of a place it is slower than nothing.
 struct Gait {

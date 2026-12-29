@@ -182,9 +182,10 @@ TEST_F(DrawnGroundTest, WaterIsMeasuredFromTheBankThatIsDrawn) {
       terrain.get_river_segments().front(), (k_clear_of_the_bridge + 48.0F) / 96.0F);
   float const bank = section.center.z() - section.half_width;
 
-  EXPECT_LT(Game::Map::water_reach(terrain, k_clear_of_the_bridge, bank - 0.3F), 0.0F)
+  auto const waters = Game::Map::waters_of(terrain);
+  EXPECT_LT(Game::Map::water_reach(waters, k_clear_of_the_bridge, bank - 0.3F), 0.0F)
       << "the dry bank counts as water";
-  EXPECT_GT(Game::Map::water_reach(terrain, k_clear_of_the_bridge, bank + 0.3F), 0.0F);
+  EXPECT_GT(Game::Map::water_reach(waters, k_clear_of_the_bridge, bank + 0.3F), 0.0F);
   EXPECT_LE(Game::Map::open_water_depth(
                 terrain, k_clear_of_the_bridge, bank + 0.3F, k_shallows),
             0.0F)
