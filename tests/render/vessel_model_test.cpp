@@ -78,8 +78,8 @@ TEST(Rowing, BothNationsPrewarmClosedGripsOnlyForTheRowingOutfit) {
         humanoid_creature_spec(), CreatureLOD::Full, idle->attachments_view());
     EXPECT_EQ(idle_hands.left, AttachmentGrip::None);
     EXPECT_EQ(idle_hands.right, AttachmentGrip::None);
-    for (auto id : {rig.rowing,
-                    body_variant_archetype(rig.rowing, HumanoidBodyVariant::Woman)}) {
+    for (auto id :
+         {rig.rowing, body_variant_archetype(rig.rowing, HumanoidBodyVariant::Woman)}) {
       auto const* outfit = registry.get(id);
       ASSERT_NE(outfit, nullptr);
       ASSERT_EQ(outfit->bake_attachment_count, idle->bake_attachment_count + 2U);

@@ -208,8 +208,8 @@ auto register_civilian_outfit(Render::Creature::ArchetypeId base,
 void register_nation_civilian_rig(bool carthage, NationCivilianRig rig) {
   rig.carthage = carthage;
   auto& current = rigs()[carthage ? 1U : 0U];
-  rig.rowing = current.idle == rig.idle ? current.rowing
-                                        : register_rower(rig.idle, carthage);
+  rig.rowing =
+      current.idle == rig.idle ? current.rowing : register_rower(rig.idle, carthage);
   current = rig;
 }
 
