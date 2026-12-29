@@ -33,6 +33,67 @@ TestCase {
         }
     }
 
+    Component {
+        id: bridgeComponent
+
+        BridgeDefence {
+            width: 900
+            height: 620
+            canPan: false
+            projector: WorldProjector {
+                active: false
+            }
+            waves: QtObject {
+                property var bridge: ({})
+                property int requested: -1
+
+                function start_assault(endless) {
+                    requested = endless ? 1 : 0;
+                }
+            }
+        }
+    }
+
+    function test_bridge_preparation_and_bonus_are_conditional() {
+        var hud = createTemporaryObject(bridgeComponent, testCase);
+        verify(hud !== null);
+        verify(!hud.visible);
+        hud.waves.bridge = {
+            "bridge": true,
+            "preparing": true,
+            "seconds_until_next": 60
+        };
+        var start = findChild(hud, "startBridgeAssault");
+        var endless = findChild(hud, "startBridgeEndless");
+        verify(start.visible && !endless.visible);
+        start.clicked();
+        compare(hud.waves.requested, 0);
+        hud.waves.bridge = Object.assign({}, hud.waves.bridge, {
+                "endless_unlocked": true
+            });
+        verify(endless.visible);
+        endless.clicked();
+        compare(hud.waves.requested, 1);
+        hud.waves.bridge = {
+            "bridge": true,
+            "warden_health": 320,
+            "warden_max": 500
+        };
+        verify(hud.warden && !hud.rescuing && !start.visible);
+        hud.waves.bridge = {
+            "bridge": true,
+            "gate_breached": true,
+            "gate_x": 0,
+            "gate_z": 0,
+            "evacuation_total": 6
+        };
+        verify(hud.rescuing && !hud.warden);
+        hud.waves.bridge = Object.assign({}, hud.waves.bridge, {
+                "evacuation_bonus": 1000
+            });
+        verify(!hud.rescuing && !hud.controls.visible);
+    }
+
     function test_the_errand_in_hand_is_shown_before_the_ones_on_offer() {
         var tracker = createTemporaryObject(errandComponent, testCase);
         verify(!tracker.active);
