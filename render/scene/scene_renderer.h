@@ -316,6 +316,7 @@ public:
   auto is_paused() const -> bool { return m_paused; }
 
   void clear_entity_render_caches(bool keep_formation_assets = false) {
+    clear_missing_body_warnings();
     m_unit_render_cache.clear();
     m_model_matrix_cache.clear();
     if (!keep_formation_assets || !m_completed_muster || !m_forbids_runtime_bake) {
@@ -323,7 +324,6 @@ public:
       m_completed_muster.reset();
     }
     m_animation_time_cache.clear();
-    clear_missing_body_warnings();
     if (m_backend) {
       m_backend->reset_local_lights();
     }

@@ -622,6 +622,7 @@ TEST(CommanderControlRegressionTest, WorldAnchoredOverlaysShareOneProjectionCloc
 
   EXPECT_TRUE(contains(hud_source, "id: worldProjector"));
   constexpr const char* overlays[] = {"FloatingNumbers.qml",
+                                      "BattlefieldMarks.qml",
                                       "RpgFpvOverlay.qml",
                                       "TutorialFocusOverlay.qml",
                                       "MissionWaymark.qml",
