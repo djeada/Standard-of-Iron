@@ -425,11 +425,19 @@ public:
 
   // The same for all that lies so close to a place, authored obstacles included.
   template <typename Fn>
-  void for_each_footprint_near(float x, float z, float reach, Fn&& fn) const {
-    grounds().for_each_within({.x = x, .z = z}, reach, reach, [&](std::size_t index) {
+  void for_each_footprint_with_bounds(float x, float z, float reach, Fn&& fn) const {
+    auto const& field = grounds();
+    field.for_each_within({.x = x, .z = z}, reach, reach, [&](std::size_t index) {
       fn(index < m_buildings.size() ? m_buildings[index]
-                                    : m_authored_obstacles[index - m_buildings.size()]);
+                                    : m_authored_obstacles[index - m_buildings.size()],
+         field.boxes()[index]);
     });
+  }
+
+  template <typename Fn>
+  void for_each_footprint_near(float x, float z, float reach, Fn&& fn) const {
+    for_each_footprint_with_bounds(
+        x, z, reach, [&](const BuildingFootprint& lot, const TurnedBox&) { fn(lot); });
   }
 
   // And for what stands in the way there.

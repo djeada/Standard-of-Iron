@@ -921,11 +921,13 @@ auto is_falling(const EntityFrame& frame, const SlotContext& slot) -> bool {
 }
 
 void stand_on_floor(const EntityFrame& frame, Soldier& directive) {
-  // Melee easing and making room for the focused soldier can move him by
-  // 0.75 m and 0.62 m respectively after his slot was checked.
-  constexpr float k_visual_reach = 1.4F;
-  float const reach = frame.layout.body_radius + k_visual_reach;
   PlanarPoint const feet{directive.world_x, directive.world_z};
+  if (frame.open_floor_half_width > 0.0F &&
+      std::abs(feet.x - frame.actor->position.x) < frame.open_floor_half_width &&
+      std::abs(feet.z - frame.actor->position.z) < frame.open_floor_half_width) {
+    return;
+  }
+  float const reach = frame.visual_reach();
   auto const floor = LedGround::building_floor(feet.x, feet.z, reach);
   // Rails are part of the terrain, outside the building registry.
   directive.near_building =

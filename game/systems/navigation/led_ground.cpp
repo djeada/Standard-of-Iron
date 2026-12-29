@@ -157,6 +157,27 @@ auto blocks(const Mass& mass, float foundation, const Body& body) -> bool {
          foundation + mass.top > reach;
 }
 
+// A pitched wing may overhang its facade. Match meet_house, which only reads the
+// roof profile inside the walls. Awnings and balconies have their own masses.
+auto crown_walls(const TurnedBox& walls,
+                 PlanarPoint origin,
+                 const BuildingRoofCrown& crown) -> std::optional<TurnedBox> {
+  float const x = origin.x + crown.x;
+  float const z = origin.z + crown.z;
+  float const left = std::max(-walls.half_x, x - crown.half_x);
+  float const right = std::min(walls.half_x, x + crown.half_x);
+  float const back = std::max(-walls.half_z, z - crown.half_z);
+  float const front = std::min(walls.half_z, z + crown.half_z);
+  if (left >= right || back >= front) {
+    return std::nullopt;
+  }
+  auto box =
+      walls.moved(walls.out_of_body((left + right) * 0.5F, (back + front) * 0.5F));
+  box.half_x = (right - left) * 0.5F;
+  box.half_z = (front - back) * 0.5F;
+  return box;
+}
+
 // A block is a floor to whoever is above it, a wall to whoever comes at it level, and a
 // ceiling to whoever is below. Its heights are over `foundation`.
 void meet_mass(const Mass& mass, float foundation, const Body& body, Contact& met) {
@@ -285,12 +306,13 @@ auto meet(const Body& body) -> Contact {
     met.depth =
         std::max(met.depth, Game::Map::open_water_depth(*map, x, z, k_shallows));
   }
-  // Separate pieces may provide the floor and ceiling. Check their combined
-  // clearance after visiting them all, independently of registration order.
-  if (met.support + k_body_height + lift > met.ceiling + k_brush) {
-    met.depth = std::max(met.depth, radius);
-  }
   return met;
+}
+
+// Separate pieces may provide the floor and ceiling. Check their combined
+// clearance after visiting them all, independently of registration order.
+auto has_headroom(const Contact& met, float lift) -> bool {
+  return met.support + k_body_height + lift <= met.ceiling + k_brush;
 }
 
 } // namespace
@@ -302,12 +324,21 @@ auto surface_height(float x, float z) -> float {
 
 auto building_floor(float x, float z, float reach, float offset) -> BuildingFloor {
   BuildingFloor result;
-  Pathfinding::building_collisions().for_each_blocker_near(
-      x, z, std::max(k_foothold, reach), [&](const BuildingFootprint& lot) {
+  Pathfinding::building_collisions().for_each_footprint_with_bounds(
+      x,
+      z,
+      std::max(k_foothold, reach),
+      [&](const BuildingFootprint& lot, const TurnedBox& bounds) {
+        if (!lot.blocks_navigation) {
+          return;
+        }
         result.near_building = true;
-        // Wall walkers have their own route and height. Ordinary troops can
-        // stand on a low surface, or keep a higher one across a handoff.
-        if (lot.wall_link || lot.roof.eave <= 0.0F) {
+        // A nearby wall restricts visual offsets, but only a floor under a
+        // foot can raise the soldier. Use the same bounds as the spatial
+        // index, including all extensions beyond the main building.
+        if (lot.wall_link || lot.roof.eave <= 0.0F ||
+            std::abs(bounds.center_x - x) > bounds.bounds_half_x() + k_foothold ||
+            std::abs(bounds.center_z - z) > bounds.bounds_half_z() + k_foothold) {
           return;
         }
         float const ground = surface_height(x, z);
@@ -323,12 +354,16 @@ auto building_floor(float x, float z, float reach, float offset) -> BuildingFloo
 }
 
 auto contact(float x, float z, float radius, float feet, float lift) -> Contact {
-  return meet({.x = x,
-               .z = z,
-               .radius = radius,
-               .feet = feet,
-               .reach = feet + k_step_height,
-               .lift = lift});
+  auto met = meet({.x = x,
+                   .z = z,
+                   .radius = radius,
+                   .feet = feet,
+                   .reach = feet + k_step_height,
+                   .lift = lift});
+  if (!has_headroom(met, lift)) {
+    met.depth = std::max(met.depth, radius);
+  }
+  return met;
 }
 
 auto clears_buildings(const QVector3D& from,
@@ -364,20 +399,24 @@ auto clears_buildings(const QVector3D& from,
         }
         float const level = body.reach - base;
         // A crown can also cut down into the roof, as in an open court.
-        bool solid = roof.eave + std::min(0.0F, roof.parapet) > level &&
-                     (roof.apron <= 0.0F || roof.apron > level);
+        auto const walls = walls_of(lot);
+        bool const solid = roof.eave + std::min(0.0F, roof.parapet) > level &&
+                           (roof.apron <= 0.0F || roof.apron > level) &&
+                           std::ranges::none_of(roof.crowns, [level](const auto& part) {
+                             return part.top > 0.0F && part.top <= level;
+                           });
+        if (roof.eave <= 0.0F || solid) {
+          sweep(walls);
+          return;
+        }
+        auto const origin = walls.local({lot.center_x, lot.center_z});
         for (auto const& part : roof.crowns) {
-          if (part.top <= 0.0F) {
+          if (part.top <= 0.0F || part.top <= level) {
             continue;
           }
-          if (part.top > level) {
-            sweep(box_on(lot, {part.x, part.z, part.half_x, part.half_z}));
-          } else {
-            solid = false;
+          if (auto const box = crown_walls(walls, origin, part)) {
+            sweep(*box);
           }
-        }
-        if (roof.eave <= 0.0F || solid) {
-          sweep(walls_of(lot));
         }
       });
   // Gate leaves move independently of the gatehouse. Use the same height
@@ -430,9 +469,14 @@ auto ledge_height(float x, float z, float radius, float feet, float max_rise)
     }
   }
   float const reach = feet + max_rise;
-  auto const met =
-      meet({.x = x, .z = z, .radius = radius, .feet = feet, .reach = reach});
-  if (met.depth > 0.0F || met.support > reach) {
+  auto met = meet({.x = x, .z = z, .radius = radius, .feet = feet, .reach = reach});
+  // The ceiling seen from the street can lie below the proposed rooftop.
+  // Check standing room up there. Traversal checks the path past the overhang.
+  if (met.depth <= 0.0F && met.support <= reach && met.support >= met.ceiling) {
+    met = meet(
+        {.x = x, .z = z, .radius = radius, .feet = met.support, .reach = met.support});
+  }
+  if (met.depth > 0.0F || met.support > reach || !has_headroom(met, 0.0F)) {
     return std::nullopt;
   }
   return met.support;

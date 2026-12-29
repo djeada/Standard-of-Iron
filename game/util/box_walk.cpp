@@ -7,6 +7,15 @@ namespace Game::Systems {
 
 namespace {
 
+// Companies share a list of nearby obstacles. Most are out of reach of any
+// one soldier's step. The sum of the half extents bounds both axes at every
+// rotation, so distant boxes need no transformation into local coordinates.
+auto within_reach(const TurnedBox& box, PlanarPoint at, float x, float z) -> bool {
+  float const extent = box.half_x + box.half_z;
+  return std::abs(box.center_x - at.x) <= extent + x &&
+         std::abs(box.center_z - at.z) <= extent + z;
+}
+
 // The nearest place `berth` away from this one box, for one who is nearer.
 auto clear_of_box(const TurnedBox& box, PlanarPoint at, float berth) -> PlanarPoint {
   PlanarPoint const within = box.local(at);
@@ -23,7 +32,9 @@ auto clear_of_box(const TurnedBox& box, PlanarPoint at, float berth) -> PlanarPo
 auto deepest_overlap(Boxes boxes, PlanarPoint at, float radius) -> float {
   float deepest = 0.0F;
   for (auto const& box : boxes) {
-    deepest = std::max(deepest, radius - box.distance_to(at));
+    if (within_reach(box, at, radius, radius)) {
+      deepest = std::max(deepest, radius - box.distance_to(at));
+    }
   }
   return deepest;
 }
@@ -40,7 +51,8 @@ auto clear_place(Boxes boxes,
   for (int pass = 0; pass < k_passes && still_moving; ++pass) {
     still_moving = false;
     for (auto const& box : boxes) {
-      if (box.distance_to(at) < berth - k_rounding) {
+      if (within_reach(box, at, berth, berth) &&
+          box.distance_to(at) < berth - k_rounding) {
         at = clear_of_box(box, at, berth);
         still_moving = true;
       }
@@ -167,7 +179,12 @@ auto first_blockage(Boxes boxes,
                     PlanarPoint to,
                     float radius) -> Blockage {
   Blockage first;
+  float const reach_x = radius + std::abs(to.x - from.x);
+  float const reach_z = radius + std::abs(to.z - from.z);
   for (auto const& box : boxes) {
+    if (!within_reach(box, from, reach_x, reach_z)) {
+      continue;
+    }
     float const open = radius > 0.0F ? open_disc_share(box, from, to, radius)
                                      : open_share(box, from, to);
     if (open < first.open) {

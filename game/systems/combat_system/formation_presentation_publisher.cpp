@@ -191,6 +191,15 @@ void look_round(EntityFrame& frame, const Tick& tick, Surroundings& around) {
   tick.rails.gather_near(company, wall_reach, around.walls);
   frame.obstacles = around.obstacles;
   frame.walls = around.walls;
+  // One lookup covers the whole company on open ground. A walkable
+  // platform can have a floor without any solid walls.
+  if (frame.walls.empty() && frame.layout.live_slots.size() > 1U) {
+    frame.open_floor_half_width = reach;
+    Pathfinding::building_collisions().for_each_blocker_near(
+        company.x, company.z, reach + frame.visual_reach(), [&](const auto&) {
+          frame.open_floor_half_width = 0.0F;
+        });
+  }
 }
 
 void advance_squad_reform(Engine::Core::SquadReformComponent* reform,

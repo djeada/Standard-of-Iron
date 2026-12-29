@@ -29,9 +29,12 @@ auto horse_clip_contact_y(std::uint16_t clip_id,
   if (playback.next_global_frame >= contacts.size()) {
     return current;
   }
-  return std::lerp(current,
-                   contacts[playback.next_global_frame].foot_y,
-                   std::clamp(playback.frame_lerp, 0.0F, 1.0F));
+  // Both the baked frame and the interpolated pose can be drawn. Clear
+  // the lower of the two without pulling a rising hoof back to the floor.
+  float const blended = std::lerp(current,
+                                  contacts[playback.next_global_frame].foot_y,
+                                  std::clamp(playback.frame_lerp, 0.0F, 1.0F));
+  return std::min(current, blended);
 }
 
 } // namespace Render::Creature::Pipeline

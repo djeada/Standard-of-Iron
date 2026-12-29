@@ -592,8 +592,15 @@ auto ground_soldier(const SoldierScope& sc,
       auto const* actor = sc.unit.creature_presentation;
       bool const elevated = p.elevation > 0.0F || p.entity_ground_offset != 0.0F ||
                             (actor != nullptr && actor->jump_height_offset != 0.0F);
-      // A deck or floor has its own level, independent of the hillside below.
-      grounding.floor_normal = elevated ? QVector3D(0.0F, 1.0F, 0.0F) : sample.normal;
+      if (elevated) {
+        // A deck or floor has its own level, independent of the hillside below.
+        grounding.floor_normal = {0.0F, 1.0F, 0.0F};
+      } else if (sc.anim.simulation_owns_root_motion || sample.normal.x() != 0.0F ||
+                 sample.normal.z() != 0.0F) {
+        // On level ground ordinary strides and attacks already have baked
+        // contacts. Solving them again turns combat recoil into foot jitter.
+        grounding.floor_normal = sample.normal;
+      }
     }
   }
   return grounding;

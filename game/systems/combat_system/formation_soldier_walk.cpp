@@ -376,6 +376,9 @@ auto clears_solids(const SlotWalk& walk, PlanarPoint place) -> bool {
 
 [[nodiscard]] auto clear_of_walls(const SlotWalk& walk,
                                   PlanarPoint place) -> PlanarPoint {
+  if (walk.walls.empty()) {
+    return place;
+  }
   float const berth = berth_of(walk);
   auto const moved = clear_place(walk.walls, place, berth);
   if (!moved || clears_solids(walk, *moved)) {
@@ -405,7 +408,13 @@ auto step_clear_of_solids(const SlotWalk& walk,
                           PlanarPoint from,
                           PlanarPoint step) -> PlanarPoint {
   float const berth = berth_of(walk);
+  if (walk.obstacles.empty()) {
+    return walk.walls.empty() ? step : slide_disc(walk.walls, from, step, berth);
+  }
   auto const beside = slide_disc(walk.obstacles, from, step, berth);
+  if (walk.walls.empty()) {
+    return beside;
+  }
   auto const along = slide_disc(walk.walls, from, beside, berth);
   if (beside == along) {
     return along;
@@ -909,14 +918,15 @@ auto aim_at_slot(const SlotWalk& walk,
   // separate from terrain constraints, which must track narrow gaps exactly.
   SlotAim aim;
   aim.avoiding = beside != place;
-  aim.goal = steady_goal(
-      walk,
-      previous,
-      timing,
-      reserve_place(
-          walk, &previous, pathfinder, on_company_ground(walk, pathfinder, beside)));
-  // Carrying last tick's goal along with the company can undo its clearance.
-  aim.goal = clear_of_walls(walk, aim.goal);
+  auto const reserved = reserve_place(
+      walk, &previous, pathfinder, on_company_ground(walk, pathfinder, beside));
+  aim.goal = steady_goal(walk, previous, timing, reserved);
+  // Smoothing can carry the last goal inside a wall. Pushing it back onto
+  // the near face each tick strands the soldier there after the company
+  // crosses. Follow the clear reservation and walk around the wall instead.
+  if (aim.goal != reserved && !clears_solids(walk, aim.goal)) {
+    aim.goal = reserved;
+  }
   aim.slot_distance = planar_length(aim.goal - from);
   aim.obstructed = aim.goal != place || previous.relocation_blocked;
   aim.destination = aim.goal;
