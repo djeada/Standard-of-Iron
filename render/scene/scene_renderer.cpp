@@ -236,6 +236,7 @@ void Renderer::allow_bakes_after_preset_change() {
 }
 
 void Renderer::shutdown() {
+  m_completed_muster.reset();
   cancel_async_template_prewarm();
   set_forbids_runtime_bake(false);
   m_unit_cylinder_mesh = nullptr;

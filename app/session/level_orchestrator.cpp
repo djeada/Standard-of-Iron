@@ -76,8 +76,14 @@ void prewarm_match_render_templates(Engine::Core::World& world,
           break;
         }
 
-        progress_tracker->set_stage(
-            LoadingProgressTracker::LoadingStage::INITIALIZING_SYSTEMS, detail);
+        const float fraction = progress.total == 0 ? 0.0F :
+            static_cast<float>(progress.completed) / static_cast<float>(progress.total);
+        const float muster = progress.phase == Phase::CollectingProfiles
+                                 ? 0.15F * fraction
+                             : progress.phase == Phase::BuildingCoreTemplates
+                                 ? 0.15F + 0.85F * fraction
+                             : progress.phase == Phase::Cancelled ? 0.0F : 1.0F;
+        progress_tracker->report_muster(detail, muster);
         QCoreApplication::processEvents();
         return !progress_tracker->has_failed();
       });
