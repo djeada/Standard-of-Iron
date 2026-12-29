@@ -16,6 +16,25 @@ using Render::Creature::Pipeline::HumanoidTransitionMemory;
 constexpr Render::Creature::ArchetypeId k_archetype = 1U;
 constexpr float k_frame = 1.0F / 60.0F;
 
+TEST(ClipFade, ReversingAnAsymmetricFadeSwapsItsVisibleWeights) {
+  Animation::ClipFade fade;
+  EXPECT_FALSE(fade.active());
+  fade.start(0.4F);
+  fade.advance(0.1F);
+  float const before = fade.outgoing_weight();
+  EXPECT_NEAR(before, 0.84375F, 1.0e-6F);
+  fade.start(0.8F, true);
+  EXPECT_NEAR(before + fade.outgoing_weight(), 1.0F, 1.0e-6F);
+  fade.advance(0.1F);
+  EXPECT_NEAR(fade.outgoing_weight(), 0.04296875F, 1.0e-6F);
+  fade.advance(0.11F);
+  EXPECT_FALSE(fade.active());
+  fade.start(0.2F, true);
+  EXPECT_FLOAT_EQ(fade.outgoing_weight(), 1.0F);
+  fade.start(0.0F);
+  EXPECT_FLOAT_EQ(fade.outgoing_weight(), 0.0F);
+}
+
 auto single_clip(AnimationStateId state,
                  std::uint16_t clip,
                  float phase) -> HumanoidAnimationSelection {

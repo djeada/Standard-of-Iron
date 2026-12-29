@@ -4,9 +4,11 @@
 #include <cmath>
 #include <unordered_map>
 
+#include "animation/transition_manifest.h"
 #include "game/core/component_economy.h"
 #include "game/core/death_sequence.h"
 #include "game/core/entity.h"
+#include "render/creature/wildlife/wildlife_breed.h"
 #include "render/frame/entity_appearance.h"
 
 namespace Render::GL::Wildlife {
@@ -65,9 +67,10 @@ struct ClipCursor {
   Render::Creature::AnimationStateId outgoing{Render::Creature::AnimationStateId::Idle};
   float last_phase{0.0F};
   float outgoing_phase{0.0F};
-  float blend_remaining{0.0F};
-  float blend_duration{k_clip_blend_seconds};
+  Animation::ClipFade fade{};
   float stamp{0.0F};
+  bool gait{false};
+  bool outgoing_gait{false};
 };
 
 auto clip_cursors() -> std::unordered_map<std::uint32_t, ClipCursor>& {
@@ -183,24 +186,24 @@ auto gait_speed(const DrawState& state) -> float {
   auto& cursors = gait_cursors();
   auto [entry, inserted] = cursors.try_emplace(state.seed);
   GaitCursor& cursor = entry->second;
-  if (inserted) {
-    cursor.cycles = hash_unit_float(state.seed, 11U);
-    cursor.ambient = hash_unit_float(state.seed, 23U);
-    prune_gait_cursors(state.time);
+  if (inserted || state.distance < cursor.distance || state.time < cursor.stamp) {
+    // Give a new animal its timestamp before pruning old entries. A replay can
+    // also reuse a seed, so start its stride, lean and grazing timers afresh.
+    cursor = GaitCursor{.distance = state.distance,
+                        .cycles = hash_unit_float(state.seed, 11U),
+                        .stamp = state.time,
+                        .ambient = hash_unit_float(state.seed, 23U),
+                        .heading = state.heading};
+    clip_cursors().erase(state.seed);
+    if (inserted) {
+      prune_gait_cursors(state.time);
+    }
+    return 0.0F;
   }
 
-  bool const restarted =
-      inserted || state.distance < cursor.distance || state.time < cursor.stamp;
-  if (restarted) {
-    cursor.distance = state.distance;
-    cursor.stamp = state.time;
-    cursor.speed = 0.0F;
-    cursor.pending_distance = 0.0F;
-  }
+  float const elapsed = state.time - cursor.stamp;
 
-  float const elapsed = std::max(state.time - cursor.stamp, 0.0F);
-
-  if (!restarted && elapsed <= 1.0e-5F) {
+  if (elapsed <= 1.0e-5F) {
     cursor.elapsed = 0.0F;
     return cursor.speed;
   }
@@ -211,16 +214,12 @@ auto gait_speed(const DrawState& state) -> float {
   cursor.distance = state.distance;
   cursor.pending_distance += stepped;
 
-  if (elapsed > 1.0e-5F) {
-    float const measured = stepped / elapsed;
-    float const blend = std::clamp(
-        cursor.elapsed / (k_gait_speed_smoothing + cursor.elapsed), 0.0F, 1.0F);
-    cursor.speed += (measured - cursor.speed) * blend;
-    if (stepped <= 1.0e-6F &&
-        (state.bite_progress >= 0.0F || state.flinch_progress >= 0.0F)) {
-
-      cursor.speed = 0.0F;
-    }
+  float const measured = stepped / elapsed;
+  float const blend = cursor.elapsed / (k_gait_speed_smoothing + cursor.elapsed);
+  cursor.speed += (measured - cursor.speed) * blend;
+  if (stepped <= 1.0e-6F &&
+      (state.bite_progress >= 0.0F || state.flinch_progress >= 0.0F)) {
+    cursor.speed = 0.0F;
   }
   return cursor.speed;
 }
@@ -325,17 +324,17 @@ auto ambient_phase(const DrawState& state,
 }
 
 auto resolve_clip_transition(const DrawState& state,
-                             Render::Creature::AnimationStateId incoming,
+                             const Render::Wildlife::Clip& incoming,
                              float incoming_phase) -> ClipTransition {
   auto& cursors = clip_cursors();
   auto [entry, inserted] = cursors.try_emplace(state.seed);
   ClipCursor& cursor = entry->second;
   if (inserted || state.time < cursor.stamp) {
-    cursor.state = incoming;
-    cursor.outgoing = incoming;
+    cursor.state = incoming.state;
+    cursor.gait = incoming.gait != nullptr;
     cursor.last_phase = incoming_phase;
     cursor.stamp = state.time;
-    cursor.blend_remaining = 0.0F;
+    cursor.fade = {};
     if (cursors.size() >= k_cursor_prune_threshold) {
       std::erase_if(cursors, [now = state.time](const auto& item) {
         return now - item.second.stamp > k_cursor_max_age;
@@ -347,27 +346,37 @@ auto resolve_clip_transition(const DrawState& state,
   float const elapsed = std::clamp(state.time - cursor.stamp, 0.0F, k_cursor_max_age);
   cursor.stamp = state.time;
 
-  if (incoming != cursor.state) {
-    cursor.outgoing = cursor.state;
-    cursor.outgoing_phase = cursor.last_phase;
-
-    cursor.blend_duration = blend_seconds(cursor.state, incoming);
-    cursor.blend_remaining = cursor.blend_duration;
-    cursor.state = incoming;
-  } else {
-    cursor.blend_remaining = std::max(0.0F, cursor.blend_remaining - elapsed);
+  cursor.fade.advance(elapsed);
+  if (incoming.state != cursor.state) {
+    // A grazing animal can pass through walk on its way to trot in a few
+    // frames. Keep fading the standing pose while it is still dominant.
+    bool const accelerating = cursor.gait && incoming.gait != nullptr &&
+                              !cursor.outgoing_gait &&
+                              cursor.fade.outgoing_weight() > 0.5F;
+    if (!accelerating) {
+      bool const reverse =
+          cursor.outgoing_gait && cursor.gait && incoming.state == cursor.outgoing;
+      cursor.outgoing = cursor.state;
+      cursor.outgoing_gait = cursor.gait;
+      cursor.outgoing_phase = cursor.last_phase;
+      cursor.fade.start(blend_seconds(cursor.state, incoming.state), reverse);
+    }
+    cursor.state = incoming.state;
+    cursor.gait = incoming.gait != nullptr;
   }
   cursor.last_phase = incoming_phase;
 
-  if (cursor.blend_remaining <= 0.0F) {
+  if (!cursor.fade.active()) {
     return {};
   }
 
   ClipTransition transition;
   transition.outgoing = cursor.outgoing;
-  transition.phase = cursor.outgoing_phase;
-  float const weight = cursor.blend_remaining / cursor.blend_duration;
-  transition.weight = weight * weight * (3.0F - 2.0F * weight);
+  // Both gaits use the distance cursor, including a wolf's stalking clip.
+  // One-shot actions and standing loops have independent clocks.
+  transition.phase =
+      cursor.gait && cursor.outgoing_gait ? incoming_phase : cursor.outgoing_phase;
+  transition.weight = cursor.fade.outgoing_weight();
   return transition;
 }
 

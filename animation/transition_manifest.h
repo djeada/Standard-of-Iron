@@ -50,6 +50,20 @@ struct HumanoidTransitionTiming {
 [[nodiscard]] auto traversal_flows_on(TraversalMove from,
                                       TraversalMove to) noexcept -> bool;
 
+// Timing for a pair of poses. The caller chooses the clips and their clocks.
+class ClipFade {
+public:
+  void advance(float delta_seconds) noexcept;
+  void start(float duration_seconds, bool reverse = false) noexcept;
+
+  [[nodiscard]] auto active() const noexcept -> bool { return m_remaining > 0.0F; }
+  [[nodiscard]] auto outgoing_weight() const noexcept -> float;
+
+private:
+  float m_duration{0.0F};
+  float m_remaining{0.0F};
+};
+
 struct ClipMixEntry {
   std::uint16_t clip{k_unmapped_clip};
   float phase{0.0F};

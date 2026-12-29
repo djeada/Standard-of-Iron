@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "pose_interpolation.h"
+
 namespace Animation {
 
 namespace {
@@ -227,14 +229,28 @@ auto humanoid_transition_snap_threshold(float delta_seconds) noexcept -> float {
   return std::clamp(smooth_step, k_snap_floor, k_snap_ceiling);
 }
 
+void ClipFade::advance(float delta_seconds) noexcept {
+  m_remaining = std::max(0.0F, m_remaining - std::max(0.0F, delta_seconds));
+}
+
+void ClipFade::start(float duration_seconds, bool reverse) noexcept {
+  // Mirroring the fraction swaps the two smoothstep weights, even when
+  // the return takes a different amount of time.
+  float const fraction = reverse && active() ? 1.0F - m_remaining / m_duration : 1.0F;
+  m_duration = std::max(0.0F, duration_seconds);
+  m_remaining = m_duration * fraction;
+}
+
+auto ClipFade::outgoing_weight() const noexcept -> float {
+  return active() ? PoseInterpolation::smoothstep(m_remaining / m_duration) : 0.0F;
+}
+
 auto humanoid_transition_link_weight(float elapsed_seconds,
                                      float duration_seconds) noexcept -> float {
   if (duration_seconds <= 0.0F) {
     return 0.0F;
   }
-  float const remaining =
-      std::clamp(1.0F - elapsed_seconds / duration_seconds, 0.0F, 1.0F);
-  return remaining * remaining * (3.0F - 2.0F * remaining);
+  return PoseInterpolation::smoothstep(1.0F - elapsed_seconds / duration_seconds);
 }
 
 } // namespace Animation

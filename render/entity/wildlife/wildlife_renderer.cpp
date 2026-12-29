@@ -121,13 +121,12 @@ auto draw(const DrawContext& ctx,
   if (const auto* clip =
           Render::Wildlife::breed_assets(style.kind).breed->clip(inputs.state)) {
     inputs.phase = resolve_wildlife_phase(style.kind, state, *clip);
+    ClipTransition const transition =
+        resolve_clip_transition(state, *clip, inputs.phase);
+    inputs.outgoing_state = transition.outgoing;
+    inputs.outgoing_phase = transition.phase;
+    inputs.outgoing_weight = transition.weight;
   }
-
-  ClipTransition const transition =
-      resolve_clip_transition(state, inputs.state, inputs.phase);
-  inputs.outgoing_state = transition.outgoing;
-  inputs.outgoing_phase = transition.phase;
-  inputs.outgoing_weight = transition.weight;
 
   Render::Wildlife::submit_wildlife(placed(ctx, style, state), inputs, out);
   return inputs.variant;
@@ -161,9 +160,8 @@ auto resolve_wildlife_phase(CreatureKind kind,
                             const DrawState& state,
                             const Render::Wildlife::Clip& clip) -> float {
   if (clip.gait != nullptr) {
-    // Smaller macaques have shorter strides and take more steps to keep up.
-    float const scale =
-        kind == CreatureKind::Monkey ? size_scale(style_of(kind), state) : 1.0F;
+    // The stride covers the same ground as the scaled model's feet.
+    float const scale = size_scale(style_of(kind), state);
     return gait_phase(state, Render::Wildlife::gait_advance(*clip.gait) * scale);
   }
   if (!clip.desc.loops) {
