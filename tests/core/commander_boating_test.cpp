@@ -22,6 +22,7 @@
 #include "game/core/component.h"
 #include "game/core/vessel.h"
 #include "game/core/world.h"
+#include "game/map/bridge_geometry.h"
 #include "game/map/harbour.h"
 #include "game/map/map_definition.h"
 #include "game/map/map_loader.h"
@@ -43,20 +44,16 @@ using Frame = Game::Command::CommanderInputFrame;
 using Game::Visuals::Vessels::Kind;
 constexpr float k_dt = 1.0F / 60.0F;
 
-// A led commander among the quays of a city as the game builds it.
-class CommanderBoatingTest : public ::testing::TestWithParam<const char*> {
+class BoatingTest : public ::testing::Test {
 protected:
   void SetUp() override {
     Game::Systems::initialize_default_content(session.nations());
     auto units = std::make_shared<Game::Units::UnitFactoryRegistry>();
     Game::Units::register_built_in_units(*units);
     session.set_units(units);
-    QString error;
-    ASSERT_TRUE(Game::Map::MapLoader::load_from_json_file(
-        QDir(QStringLiteral("assets/maps")).filePath(QString::fromLatin1(GetParam())),
-        map,
-        &error))
-        << error.toStdString();
+  }
+
+  void build_world() {
     session.terrain().initialize(map);
     Game::Systems::NavGrid::initialize(map.grid.width, map.grid.height);
     Game::Map::MapTransformer::apply_to_world(map, world);
@@ -201,6 +198,60 @@ protected:
   Entity* hero = nullptr;
   TransformComponent* pose = nullptr;
   CommanderComponent* fighter = nullptr;
+};
+
+// Exercise the whole trip on a single quay without loading either city.
+TEST_F(BoatingTest, TheCommanderBoardsAndRowsAlongACanal) {
+  map.coordSystem = Game::Map::CoordSystem::World;
+  map.grid = {.width = 81, .height = 81, .tile_size = 1.0F};
+  Game::Map::RiverSegment canal;
+  canal.start = {-40.0F, -0.6F, 0.0F};
+  canal.end = {40.0F, -0.6F, 0.0F};
+  canal.width = 40.0F;
+  canal.elevation_mode = Game::Map::WaterElevationMode::Authored;
+  map.rivers = {canal};
+
+  // This lot on the near bank serves a rowing boat.
+  float const z = -Game::Map::cut_channel_quay_half_width(canal.width) - 2.25F;
+  Game::Map::StructureEntry dock;
+  dock.type = Game::Units::SpawnType::Marketplace;
+  dock.style = QStringLiteral("dock");
+  dock.geometry = Game::Map::PointStructureGeometry{{0.0F, 0.0F, z}};
+  map.structures.push_back(dock);
+  build_world();
+
+  auto const moored = boats();
+  ASSERT_EQ(moored.size(), 1U);
+  auto const boat = moored.front();
+  get_aboard(boat);
+  ASSERT_TRUE(mount());
+  auto const from = mount()->stands;
+  frames(Frame::Forward | Frame::Run, 120, mount()->yaw);
+  ASSERT_TRUE(mount());
+  auto const& vessel = *world.try_get<VesselComponent>(boat);
+  EXPECT_FALSE(vessel.moored);
+  EXPECT_GT(vessel.pace, 0.0F);
+  EXPECT_GT((mount()->stands - from).length(), 1.0F);
+  EXPECT_EQ(touches(boat), "");
+  frames(0, 330, mount()->yaw);
+  EXPECT_FLOAT_EQ(vessel.pace, 0.0F);
+  EXPECT_EQ(touches(boat), "");
+}
+
+// A led commander among the quays of a city as the game builds it.
+class CommanderBoatingTest : public BoatingTest,
+                             public ::testing::WithParamInterface<const char*> {
+protected:
+  void SetUp() override {
+    BoatingTest::SetUp();
+    QString error;
+    ASSERT_TRUE(Game::Map::MapLoader::load_from_json_file(
+        QDir(QStringLiteral("assets/maps")).filePath(QString::fromLatin1(GetParam())),
+        map,
+        &error))
+        << error.toStdString();
+    build_world();
+  }
 };
 
 TEST_P(CommanderBoatingTest, EveryMooringOfThePlanHasItsVesselAndTouchesNothing) {

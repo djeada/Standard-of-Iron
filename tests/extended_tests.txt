@@ -33,6 +33,9 @@ CitySoundscapeTest.*
 # Walk every errand route in Rome and Carthage and play through the rewards
 # on the full city maps. Each case takes 28 to 125 s on the PR runner.
 Cities/CityErrands.*
+# Load both cities and test every berth, rowing each boat for up to 1,800 ticks.
+# Each case took 25 to 192 s in PR CI. BoatingTest still rows a canal on every PR.
+Cities/CommanderBoatingTest.*
 
 # ---- headless battles, sieges and AI matches --------------------------------
 # Each of these runs a real world forward for thousands of ticks.
