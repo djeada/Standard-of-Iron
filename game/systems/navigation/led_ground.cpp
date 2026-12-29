@@ -473,8 +473,7 @@ auto ledge_height(float x, float z, float radius, float feet, float max_rise)
   // The ceiling seen from the street can lie below the proposed rooftop.
   // Check standing room up there. Traversal checks the path past the overhang.
   if (met.depth <= 0.0F && met.support <= reach && met.support >= met.ceiling) {
-    met = meet(
-        {.x = x, .z = z, .radius = radius, .feet = met.support, .reach = met.support});
+    met = meet({.x = x, .z = z, .radius = radius, .feet = met.support, .reach = reach});
   }
   if (met.depth > 0.0F || met.support > reach || !has_headroom(met, 0.0F)) {
     return std::nullopt;
