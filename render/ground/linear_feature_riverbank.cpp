@@ -127,6 +127,11 @@ auto build_riverbank_mesh(const std::vector<Game::Map::RiverSegment>& river_netw
   };
 
   auto bank_point_inside_other_channel = [&](const QVector3D& center) {
+    for (const auto& lake : height_map.get_lakes()) {
+      if (Game::Map::point_in_lake(lake, center.x(), center.z(), tile_size * 0.70F)) {
+        return true;
+      }
+    }
     for (std::size_t other_index = 0; other_index < river_network.size();
          ++other_index) {
       if (other_index == segment_index) {

@@ -11,13 +11,17 @@ uniform float u_water_calm;
 
 out vec2 tex_coord;
 out vec3 world_pos;
+out float calm;
 
 void main() {
   vec3 pos = a_pos;
 
   float lake = float(u_water_surface_kind == 1);
-  float speed = mix(1.0, 0.58, lake);
-  float amplitude = mix(1.0, 0.68, lake) * mix(1.0, 0.16, u_water_calm);
+  // On lakes the first coordinate fades shelter out towards open water.
+  calm = u_water_calm * mix(1.0, a_tex_coord.x, lake);
+  float still = max(lake, calm);
+  float speed = mix(1.0, 0.58, still);
+  float amplitude = mix(1.0, 0.68, still) * mix(1.0, 0.16, calm);
   float wave1 = sin(a_pos.z * 0.34 + time * 1.20 * speed) * 0.012;
   float wave2 = sin(a_pos.x * 0.47 - time * 0.92 * speed) * 0.009;
   float wave3 = sin((a_pos.x + a_pos.z) * 0.21 + time * 0.74 * speed) * 0.007;

@@ -32,7 +32,8 @@ auto ribbon_segment_of(const Game::Map::RiverSegment& river)
           .end = river.end,
           .width = river.width,
           .cut_channel =
-              river.elevation_mode == Game::Map::WaterElevationMode::Authored};
+              river.elevation_mode == Game::Map::WaterElevationMode::Authored,
+          .calm = river.calm};
 }
 
 auto make_river_ribbon_settings() -> LinearFeatureRibbonSettings {
@@ -129,6 +130,11 @@ auto build_linear_ribbon_mesh(const LinearFeatureRibbonSegment& segment,
         settings.follow_terrain_centerline) {
       centerline_height = sample_water_surface_height_clamped(
           *settings.height_map, center_pos.x(), center_pos.z());
+    }
+
+    if (segment.cut_channel && segment.calm && settings.height_map != nullptr &&
+        settings.use_segment_elevation_profile) {
+      centerline_height += channel_mouth_lift(*settings.height_map, center_pos);
     }
 
     float const normal[3] = {0.0F, 1.0F, 0.0F};
@@ -332,7 +338,6 @@ auto build_lake_surface_mesh(const Game::Map::Lake& lake,
   const float half_depth = std::max(lake.depth * 0.5F, tile_size * 0.5F);
 
   const float water_render_margin = std::max(tile_size * 0.70F, 0.10F);
-  const float joined_water_inset = tile_size * 0.75F;
 
   const int angular_segments =
       std::clamp(static_cast<int>(std::ceil(two_pi * std::max(half_width, half_depth) /
@@ -363,19 +368,7 @@ auto build_lake_surface_mesh(const Game::Map::Lake& lake,
                        lake.center.z() + rotated_z};
     vertex.normal = {0.0F, 1.0F, 0.0F};
 
-    if (shore_distance < 0.5F) {
-      for (const Game::Map::Lake& other : waters) {
-        if (&other != &lake &&
-            Game::Map::point_in_lake(
-                other, vertex.position[0], vertex.position[2], -joined_water_inset)) {
-          shore_distance = 0.5F;
-          break;
-        }
-      }
-    }
-
-    vertex.tex_coord = {0.5F + local_x / (half_width * 2.2F),
-                        std::clamp(shore_distance, 0.0F, 0.5F)};
+    vertex.tex_coord = {1.0F, std::clamp(shore_distance, 0.0F, 0.5F)};
     vertices.push_back(vertex);
   };
 
@@ -413,6 +406,8 @@ auto build_lake_surface_mesh(const Game::Map::Lake& lake,
       append_vertex(edge_x * radial_t, edge_z * radial_t, shore_distance);
     }
   }
+
+  blend_lake_joins(lake, waters, tile_size, angular_segments, vertices);
 
   for (int segment = 0; segment < angular_segments; ++segment) {
     const unsigned int current = 1U + static_cast<unsigned int>(segment);
@@ -986,8 +981,12 @@ auto build_lake_shore_mesh(const Game::Map::Lake& lake,
       const unsigned int b = outer + static_cast<unsigned int>(segment);
       const unsigned int c = outer + next;
       const unsigned int d = inner + next;
-      if (!(drowned[a] && drowned[b] && drowned[c] && drowned[d])) {
-        indices.insert(indices.end(), {a, d, b, d, c, b});
+      // Even one submerged corner can pull a high bank across open water.
+      if (!drowned[a] && !drowned[d] && !drowned[b]) {
+        indices.insert(indices.end(), {a, d, b});
+      }
+      if (!drowned[d] && !drowned[c] && !drowned[b]) {
+        indices.insert(indices.end(), {d, c, b});
       }
     }
   }

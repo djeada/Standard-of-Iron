@@ -598,6 +598,87 @@ TEST(LinearFeatureGeometryTest, ALakeHasNoShoreWhereAnotherWaterJoinsIt) {
   EXPECT_FALSE(lies_across_the_mouth(joined));
 }
 
+TEST(LinearFeatureGeometryTest, NoBankTriangleProjectsIntoCarthageHarbour) {
+  using namespace Game::Map;
+  const Lake sea{{700.0F, -0.60F, -20.0F},
+                 1000.0F,
+                 2400.0F,
+                 0.0F,
+                 WaterElevationMode::Authored};
+  const Lake basin{{187.51F, -0.59F, 196.0F},
+                   74.0F,
+                   44.0F,
+                   0.0F,
+                   WaterElevationMode::Authored,
+                   LakeShape::Basin,
+                   true};
+  TerrainHeightMap map(481, 481, 1.0F);
+  map.add_lakes({sea, basin});
+
+  // A single wet corner of a long shore triangle used to carry a wedge of
+  // dry land out past the lighthouse, even with the whole bed submerged.
+  const auto shore = Render::Ground::build_lake_shore_mesh(sea, map);
+  const auto& vertices = shore.mesh->get_vertices();
+  ASSERT_FALSE(shore.mesh->get_indices().empty());
+  for (const auto index : shore.mesh->get_indices()) {
+    const auto& at = vertices[index].position;
+    EXPECT_FALSE(point_in_lake(basin, at[0], at[2]));
+  }
+
+  const auto water =
+      Render::Ground::build_lake_surface_mesh(basin, 1.0F, 0.12F, map.get_lakes());
+  bool transition = false;
+  bool open_sea = false;
+  for (const auto& vertex : water->get_vertices()) {
+    const float shelter = vertex.tex_coord[0];
+    transition |= shelter > 0.0F && shelter < 1.0F;
+    if (vertex.position[0] > 223.0F && std::abs(vertex.position[2] - 196.0F) < 3.0F) {
+      open_sea = true;
+      EXPECT_FLOAT_EQ(shelter, 0.0F);
+      EXPECT_FLOAT_EQ(vertex.tex_coord[1], 0.5F);
+    }
+  }
+  EXPECT_TRUE(transition);
+  EXPECT_TRUE(open_sea);
+  EXPECT_FLOAT_EQ(water->get_vertices().front().tex_coord[0], 1.0F);
+}
+
+TEST(LinearFeatureGeometryTest, CanalBanksStopAtTheBasin) {
+  using namespace Game::Map;
+  const Lake basin{{16.0F, -0.59F, 0.0F},
+                   32.0F,
+                   24.0F,
+                   0.0F,
+                   WaterElevationMode::Authored,
+                   LakeShape::Basin,
+                   true};
+  const RiverSegment canal{{-16.0F, -0.59F, 0.0F},
+                           {6.0F, -0.59F, 0.0F},
+                           10.0F,
+                           WaterElevationMode::Authored,
+                           {},
+                           true};
+  TerrainHeightMap map(81, 81, 1.0F);
+  map.add_lakes({basin});
+  map.add_river_segments({canal});
+  const auto banks = Render::Ground::build_riverbank_mesh(canal, map);
+  ASSERT_FALSE(banks.mesh->get_indices().empty());
+  for (const auto index : banks.mesh->get_indices()) {
+    const auto& at = banks.mesh->get_vertices()[index].position;
+    EXPECT_FALSE(point_in_lake(basin, at[0], at[2]));
+  }
+
+  const auto settings = Render::Ground::make_water_surface_ribbon_settings(map);
+  const auto water = Render::Ground::build_linear_ribbon_mesh(
+      Render::Ground::ribbon_segment_of(canal), 1.0F, settings);
+  const float basin_y = basin.center.y() + 0.12F;
+  const float gap = basin_y - water->get_vertices().back().position[1];
+  EXPECT_GT(gap, 0.0F);
+  EXPECT_LT(gap, 0.03F);
+  EXPECT_FLOAT_EQ(water->get_vertices().front().position[1],
+                  canal.start.y() + settings.y_offset);
+}
+
 auto deep_share(const Render::GL::Mesh& water) -> float {
   std::size_t deep = 0;
   for (const auto& vertex : water.get_vertices()) {

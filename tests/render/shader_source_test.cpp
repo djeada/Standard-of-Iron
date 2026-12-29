@@ -4,6 +4,7 @@
 #include <QOpenGLFramebufferObject>
 #include <QOpenGLFunctions_3_3_Core>
 #include <QSurfaceFormat>
+#include <QVector4D>
 
 #include <algorithm>
 #include <array>
@@ -1894,6 +1895,32 @@ void main() {
   EXPECT_NEAR(moulding[1], 0.0F, 0.0001F);
   EXPECT_EQ(probe(0.0F, 0.0F, 0.0F)[2], 0.0F);
   gl.glDeleteTextures(1, &texture);
+}
+
+TEST_F(ShaderGeometry, CanalDepthContinuesAcrossTheBasinRim) {
+  Render::GL::Shader shader;
+  ASSERT_TRUE(load_probe(shader, "river.frag", R"(
+void main() {
+  frag_color = vec4(neighbor_shore_distance(vec2(0.0, 0.0)),
+                    neighbor_shore_distance(vec2(0.0, 3.0)),
+                    neighbor_shore_distance(vec2(0.0, 5.5)),
+                    neighbor_shore_distance(vec2(0.0, 7.0)));
+}
+)"));
+  QOpenGLFramebufferObjectFormat format;
+  format.setInternalTextureFormat(GL_RGBA32F);
+  QOpenGLFramebufferObject target(8, 8, format);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 8, 8);
+  shader.use();
+  shader.set_uniform("u_water_neighbor_count", 1);
+  shader.set_uniform("u_water_neighbor_segment[0]", QVector4D(-8.0F, 0.0F, 6.0F, 0.0F));
+  shader.set_uniform("u_water_neighbor_radius[0]", 6.75F);
+  const auto depth = sample();
+  EXPECT_FLOAT_EQ(depth[0], 0.5F);
+  EXPECT_NEAR(depth[1], 0.5F - 3.0F / 13.5F, 0.0001F);
+  EXPECT_NEAR(depth[2], 0.5F - 5.5F / 13.5F, 0.0001F);
+  EXPECT_FLOAT_EQ(depth[3], 0.0F);
 }
 
 TEST_F(ShaderGeometry, RiverCurrentCrossesItsLastCycleWithoutAFlash) {
