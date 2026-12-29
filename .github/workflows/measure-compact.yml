@@ -1,0 +1,19 @@
+---
+name: Measure compact Linux package
+
+on:
+  push:
+    branches: [verify/release-compact-linux]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: measure-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  measure:
+    uses: ./.github/workflows/build-linux.yml
+    with:
+      upload-artifacts: false
