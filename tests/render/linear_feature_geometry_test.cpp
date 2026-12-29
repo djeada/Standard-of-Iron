@@ -604,7 +604,9 @@ TEST(LinearFeatureGeometryTest, NoBankTriangleProjectsIntoCarthageHarbour) {
                  1000.0F,
                  2400.0F,
                  0.0F,
-                 WaterElevationMode::Authored};
+                 WaterElevationMode::Authored,
+                 LakeShape::Natural,
+                 false};
   const Lake basin{{187.51F, -0.59F, 196.0F},
                    74.0F,
                    44.0F,
