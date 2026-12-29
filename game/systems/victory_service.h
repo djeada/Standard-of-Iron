@@ -78,6 +78,7 @@ public:
 
   void configure(const Game::Map::VictoryConfig& config, int objective_owner);
   void configure(const VictoryRuleSet& rules, int objective_owner);
+  void use_commander_assassination();
   void set_undead_zone_query(const UndeadZoneQuery* query) {
     m_undead_zone_query = query;
     mark_world_dirty();
@@ -188,6 +189,7 @@ private:
   float m_startup_delay = 0.0F;
   bool m_only_commander_defeat_armed = false;
   bool m_eliminate_commanders_armed = false;
+  bool m_assassination = false;
   bool m_world_state_dirty = false;
   bool m_spectator_mode = false;
   bool m_shared_team_objectives = false;

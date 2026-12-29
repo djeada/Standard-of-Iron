@@ -4,6 +4,7 @@
 add_executable(
     ai_tests
     systems/ai_system_test.cpp
+    systems/skirmish_orders_test.cpp
     systems/ai_scouted_intel_test.cpp
     systems/ai_stall_recovery_test.cpp
     systems/ford_ai_crossing_test.cpp

@@ -36,7 +36,9 @@
 #include "game/core/startup_profiler.h"
 #include "game/core/world.h"
 #include "game/map/map_context.h"
+#include "game/map/skirmish_options.h"
 #include "game/mission/campaign_manager.h"
+#include "game/mission/skirmish_setup.h"
 #include "game/session/map_session.h"
 #include "game/session/selection_service.h"
 #include "game/session/session_context.h"
@@ -309,6 +311,10 @@ void GameEngine::configure_loaded_match(const App::Core::MatchLaunch& launch,
     const auto* header = m_replay->pending_header();
     m_mission->equip_commander(m_save_load_service, header ? &header->launch : nullptr);
   }
+  const auto options = launch.kind == QLatin1String("skirmish") && shared == nullptr
+                           ? Game::Map::SkirmishOptions::read(launch.player_configs)
+                           : Game::Map::SkirmishOptions{};
+  options.supplies.apply_to(m_level.starting_resources);
   int starting_gold = launch.starting_gold;
   if (const auto* header = m_replay->pending_header();
       header != nullptr && header->launch.contains("starting_gold")) {
@@ -322,6 +328,10 @@ void GameEngine::configure_loaded_match(const App::Core::MatchLaunch& launch,
        &difficulty,
        starting_gold});
   m_mission->configure_victory();
+  if (m_session->rules().mode == Game::Session::MatchMode::Skirmish &&
+      !m_level.is_spectator_mode && shared == nullptr) {
+    Game::Mission::activate_skirmish_rules(*m_world, options, m_victory_service.get());
+  }
 
   m_mission->runtime.publish_stages(m_mission->binding());
   m_mission->runtime.publish_wave_status(m_mission->binding());
@@ -534,6 +544,15 @@ void GameEngine::update_loading_overlay(quint64 rendered_load) {
 
   const auto release = m_loading_overlay.poll(rendered_load, [this]() {
     QStringList pending = mission_startup_pending_components();
+    if (m_loading_progress_tracker) {
+      const QString detail = pending.isEmpty()
+                                 ? tr("Preparing the first frames")
+                                 : tr("Waiting for %1").arg(pending.join(", "));
+      if (detail != m_loading_progress_tracker->current_detail()) {
+        m_loading_progress_tracker->set_stage(
+            LoadingProgressTracker::LoadingStage::FINALIZING, detail);
+      }
+    }
     for (const QString& component : pending) {
       Engine::Core::StartupProfiler::instance().note_waiting_for(
           component.toStdString());

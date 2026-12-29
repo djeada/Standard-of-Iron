@@ -8,10 +8,31 @@
 #include <gtest/gtest.h>
 
 #include "app/session/loading_overlay.h"
+#include "app/session/loading_progress_tracker.h"
 
 namespace {
 
 using App::Session::LoadingOverlay;
+
+TEST(LoadingOverlayTest, FormationWorkAdvancesWithoutFinishingTheLoad) {
+  LoadingProgressTracker tracker;
+  tracker.start_loading();
+  tracker.report_muster({}, 0.25F);
+  const float quarter = tracker.progress();
+  tracker.report_muster({}, 0.50F);
+  EXPECT_GT(tracker.progress(), quarter);
+  EXPECT_LT(tracker.progress(), 0.75F);
+  tracker.report_muster({}, 1.0F);
+  const float mustered = tracker.progress();
+  tracker.set_stage(LoadingProgressTracker::LoadingStage::FINALIZING);
+  EXPECT_GT(tracker.progress(), mustered);
+  EXPECT_LT(tracker.progress(), 1.0F);
+  tracker.set_stage(LoadingProgressTracker::LoadingStage::COMPLETED);
+  EXPECT_FLOAT_EQ(tracker.progress(), 1.0F);
+  tracker.start_loading();
+  tracker.report_muster({}, 0.25F);
+  EXPECT_FLOAT_EQ(tracker.progress(), quarter);
+}
 
 auto ready() -> QStringList {
   return {};

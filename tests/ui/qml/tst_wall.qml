@@ -198,6 +198,27 @@ TestCase {
         verify(wall.blocks_pointer(at.x, at.y), "an order lets clicks through to the field");
     }
 
+    function test_orders_and_map_stay_put_when_the_selection_changes() {
+        game.select(1, 18);
+        poll(orders(soldier_orders));
+        tryVerify(() => stone("order_guard") !== null);
+        waitForRendering(wall);
+        const first = stone("order_guard").mapToItem(wall, 0, 0);
+        const zone = wall.map_zone;
+        game.select(6, 12, "Craftsman");
+        poll(orders(builder_orders));
+        tryVerify(() => stone("order_collect") !== null);
+        waitForRendering(wall);
+        compare(stone("order_guard").mapToItem(wall, 0, 0), first);
+        compare(wall.map_zone, zone);
+        game.select(14, 18);
+        poll(orders(soldier_orders.concat(["formation", "aura", "rally"])));
+        tryVerify(() => stone("order_rally") !== null);
+        waitForRendering(wall);
+        compare(stone("order_guard").mapToItem(wall, 0, 0), first);
+        compare(wall.map_zone, zone);
+    }
+
     function test_nothing_runs_off_the_screen_data() {
         return [{
                 "tag": "a_few_squads",

@@ -49,8 +49,8 @@ void append_soldier_bodies(const SoldierScope& sc,
 
   case HumanoidLOD::Minimal:
     ++stats.lod_minimal;
-    // A seated rider has no ground pose of its own, even at a distance.
-    if (s.is_mounted_spawn) {
+    // The mounted renderer places the rider on the horse and submits both.
+    if (s.is_mounted_spawn && owner.uses_mounted_pipeline()) {
       append_companions();
       break;
     }
@@ -117,6 +117,8 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
       Render::Creature::is_moving_animation(soldier_render_anim.movement_state);
   HumanoidAnimationContext anim_ctx = build_soldier_animation_context(
       sc, placement, basis, persistent, render_has_locomotion, soldier_render_anim);
+  anim_ctx.idle_breath_phase = RCP::humanoid_idle_breath_phase(
+      anim.time, sc.layout.inst_seed, ctx.prewarming_via_runtime_path);
 
   // Sample the surface at the final foot position, including a lunge or recoil.
   QVector2D const trunk_give =
@@ -162,9 +164,6 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
     return;
   }
   auto const soldier_lod = static_cast<HumanoidLOD>(lod_decision.lod);
-
-  anim_ctx.idle_breath_phase = RCP::humanoid_idle_breath_phase_for_lod(
-      anim.time, sc.layout.inst_seed, soldier_lod, ctx.prewarming_via_runtime_path);
 
   ++stats.soldiers_rendered;
 

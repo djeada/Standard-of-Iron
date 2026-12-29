@@ -411,6 +411,30 @@ TEST_F(VictoryServiceTest, BarrackCaptureEventTriggersImmediateReevaluation) {
   EXPECT_EQ(m_service->get_victory_state(), QStringLiteral("victory"));
 }
 
+TEST_F(VictoryServiceTest, AssassinationIgnoresCampsAndSurvivesRestore) {
+  using Game::Units::SpawnType;
+  Engine::Core::World world;
+  ASSERT_NE(create_unit(world, 1, SpawnType::RomanFieldCommander), nullptr);
+  auto* enemy = create_unit(world, 2, SpawnType::CarthageSwordCommander);
+  ASSERT_NE(enemy, nullptr);
+  Game::Map::VictoryConfig config;
+  config.victory_type = QStringLiteral("elimination");
+  config.defeat_conditions = {QStringLiteral("no_key_structures")};
+  m_service->configure(config, 1);
+  m_service->use_commander_assassination();
+  advance_past_startup_delay(world);
+  ASSERT_FALSE(m_service->is_game_over());
+  const auto saved = m_service->serialize_state();
+  m_service->configure(config, 1);
+  m_service->restore_state(saved);
+  advance_past_startup_delay(world);
+  ASSERT_FALSE(m_service->is_game_over());
+  enemy->get_component<Engine::Core::UnitComponent>()->health = 0;
+  Engine::Core::EventManager::instance().publish(Engine::Core::UnitDiedEvent(
+      enemy->get_id(), 2, SpawnType::CarthageSwordCommander));
+  EXPECT_EQ(m_service->get_victory_state(), QStringLiteral("victory"));
+}
+
 TEST_F(VictoryServiceTest, CommanderDeathTriggersDefeatEvenWithArmyRemaining) {
   Engine::Core::World world;
   auto* commander = create_unit(world,

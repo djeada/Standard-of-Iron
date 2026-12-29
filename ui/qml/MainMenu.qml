@@ -12,6 +12,22 @@ Item {
     id: root
 
     property bool game_started: false
+    property string battleDuration: ""
+
+    Timer {
+        interval: 1000
+        repeat: true
+        triggeredOnStart: true
+        running: root.visible && root.game_started
+        onTriggered: {
+            if (typeof game === "undefined" || !game || !game.setup || !game.setup.elapsed_match_seconds)
+                return;
+            const elapsed = Math.floor(game.setup.elapsed_match_seconds());
+            if (elapsed < 0)
+                return;
+            root.battleDuration = qsTr("Time played %1:%2").arg(Math.floor(elapsed / 60)).arg(("0" + elapsed % 60).slice(-2));
+        }
+    }
     property bool networked: false
     property bool mods_active: false
     property string mods_error: ""
@@ -760,7 +776,7 @@ Item {
                                     Layout.fillWidth: true
                                     objectName: "menuCommandDescription"
                                     visible: commandItem.show_description
-                                    text: commandItem.blocked_by_mods ? root.mod_labels.blocked : commandItem.idStr === "continue" && root.continue_label !== "" ? root.continue_label : qsTr(commandItem.subtitle)
+                                    text: commandItem.idStr === "resume" && root.battleDuration ? root.battleDuration : commandItem.blocked_by_mods ? root.mod_labels.blocked : commandItem.idStr === "continue" && root.continue_label !== "" ? root.continue_label : qsTr(commandItem.subtitle)
                                     color: commandItem.selected ? Design.Theme.limewash : Design.Theme.limewashMuted
                                     font.family: Design.Typography.family
                                     font.italic: true

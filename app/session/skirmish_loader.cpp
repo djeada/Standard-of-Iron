@@ -40,6 +40,7 @@
 #include "game/map/map_context.h"
 #include "game/map/map_transformer.h"
 #include "game/map/skirmish_camp_start.h"
+#include "game/map/skirmish_options.h"
 #include "game/map/skirmish_roster.h"
 #include "game/map/terrain_service.h"
 #include "game/map/visibility_service.h"
@@ -229,7 +230,7 @@ void SkirmishLoader::reset_game_state() {
 
   m_world.shutdown_systems();
 
-  m_renderer.clear_entity_render_caches();
+  m_renderer.clear_entity_render_caches(/*keep_formation_assets=*/true);
 
   auto& session = Game::Session::session_for(m_world);
   session.building_collision().clear();
@@ -402,7 +403,8 @@ auto SkirmishLoader::start(const QString& map_path,
   Game::Systems::NavGrid::initialize(map_width, map_height);
   Game::Systems::WallNetworkService::refresh_world(m_world);
   if (m_camp_start && level_result.ok) {
-    m_camp_reports = Game::Map::apply_skirmish_camp_start(m_world);
+    const auto options = Game::Map::SkirmishOptions::read(player_configs);
+    m_camp_reports = Game::Map::apply_skirmish_camp_start(m_world, options.camp);
   }
 
   if (m_on_visibility_initialized) {

@@ -43,8 +43,7 @@ enum class Cargo {
 
 struct WagonAnimationState {
   SiegeTravelState travel;
-  Render::Creature::HorseAnimationStateComponent horse;
-  float horse_speed{0.0F};
+  DraughtHorseState horse;
 };
 
 struct WagonHistory {
@@ -104,16 +103,7 @@ void draw_wagon(const DrawContext& ctx,
   if (cube == nullptr) {
     return;
   }
-  const auto displacement = ctx.model.column(3).toVector3D() - state.travel.position;
-  const float dt = ctx.animation_time - state.travel.time;
-  if (!state.travel.initialized || dt < 0.0F || dt > 1.0F ||
-      displacement.lengthSquared() > 36.0F) {
-    state.horse = {};
-    state.horse_speed = 0.0F;
-  } else if (dt > 0.0F) {
-    const float speed = std::hypot(displacement.x(), displacement.z()) / dt;
-    state.horse_speed += (speed - state.horse_speed) * (1.0F - std::exp(-8.0F * dt));
-  }
+  const auto locomotion = state.horse.advance(ctx, state.travel);
   const auto motion = siege_motion(ctx, state.travel, k_wheel_radius, k_half_track);
   const auto wreck = resolve_siege_wreck(ctx, Animation::SiegeWreckKind::Ram);
   auto model = grounded_wagon_model(ctx);
@@ -286,14 +276,9 @@ void draw_wagon(const DrawContext& ctx,
   draft.model.scale(0.9F);
   auto profile = make_horse_profile(
       static_cast<std::uint32_t>(ctx.entity->get_id()), leather, team);
-  HumanoidAnimationContext locomotion;
-  locomotion.inputs.time = ctx.animation_time;
-  locomotion.gait.speed = state.horse_speed;
-  locomotion.gait.state =
-      state.horse_speed > 0.08F ? HumanoidMotionState::Walk : HumanoidMotionState::Idle;
   const float scale = draft.model.column(0).toVector3D().length();
   const auto gait = evaluate_horse_motion(
-      profile, locomotion.inputs, locomotion, &state.horse, scale);
+      profile, locomotion.inputs, locomotion, &state.horse.animation, scale);
   const auto lod = ctx.distance_sq < 36.0F * 36.0F
                        ? Render::Creature::CreatureLOD::Full
                        : Render::Creature::CreatureLOD::Minimal;
@@ -301,6 +286,40 @@ void draw_wagon(const DrawContext& ctx,
 }
 
 } // namespace
+
+auto DraughtHorseState::advance(const DrawContext& ctx,
+                                const SiegeTravelState& previous)
+    -> HumanoidAnimationContext {
+  constexpr float k_moves = 0.08F;
+  // The horse walks an arc even when the wagon turns in place. Sample the
+  // same point we draw, leaving repeated timestamps for the next step.
+  auto const at = ctx.model.map(QVector3D(0.0F, 0.0F, k_draught_horse_z));
+  auto const travel = ctx.model.column(3).toVector3D() - previous.position;
+  float const dt = ctx.animation_time - previous.time;
+  if (!previous.initialized || dt < 0.0F || dt > 1.0F ||
+      travel.lengthSquared() > 36.0F) {
+    *this = {};
+    position = at;
+  } else if (dt > 0.0F) {
+    auto const step = at - position;
+    position = at;
+    float const measured = std::hypot(step.x(), step.z()) / dt;
+    speed += (measured - speed) * (1.0F - std::exp(-8.0F * dt));
+    if (measured > k_moves) {
+      auto const ahead = ctx.model.column(2).toVector3D().normalized();
+      backing = travel.x() * ahead.x() + travel.z() * ahead.z() < -k_moves * dt;
+    }
+  }
+  HumanoidAnimationContext locomotion;
+  locomotion.inputs.time = ctx.animation_time;
+  locomotion.gait.speed = speed;
+  if (speed > k_moves) {
+    locomotion.gait.state = HumanoidMotionState::Walk;
+    locomotion.inputs.movement_state = Render::Creature::MovementAnimationState::Walk;
+    locomotion.gait.reverse_gait = backing;
+  }
+  return locomotion;
+}
 
 void register_supply_wagon_renderer(EntityRendererRegistry& registry) {
   const auto add = [&registry](const char* name, Cargo cargo) {

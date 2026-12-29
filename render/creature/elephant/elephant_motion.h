@@ -4,6 +4,7 @@
 
 #include <optional>
 
+#include "animation/clip_manifest.h"
 #include "animation/individuality_manifest.h"
 #include "render/creature/elephant/runtime/gait_state.h"
 #include "render/creature/elephant/runtime/motion_sample.h"
@@ -38,6 +39,22 @@ constexpr float k_shoulder_lag_factor = 0.08F;
 constexpr float k_hip_lag_factor = 0.06F;
 
 } // namespace GaitSystemConstants
+
+struct ElephantClipBlend {
+  Animation::StateId outgoing_state{Animation::StateId::Idle};
+  float outgoing_phase{0.0F};
+  float outgoing_weight{0.0F};
+};
+
+[[nodiscard]] auto
+resolve_elephant_clip_blend(Render::Creature::ElephantAnimationStateComponent* state,
+                            Animation::StateId incoming,
+                            float incoming_phase,
+                            float time) noexcept -> ElephantClipBlend;
+
+void blend_elephant_howdah(const ElephantProfile& profile,
+                           const ElephantClipBlend& blend,
+                           HowdahAttachmentFrame& frame) noexcept;
 
 auto compute_howdah_frame(const ElephantProfile& profile) -> HowdahAttachmentFrame;
 

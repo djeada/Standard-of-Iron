@@ -3,19 +3,13 @@
 #include <vector>
 
 #include "core/entity_id.h"
+#include "game/map/skirmish_options.h"
 
 namespace Engine::Core {
 class World;
 }
 
 namespace Game::Map {
-
-struct CampStart {
-  int homes = 2;
-  int farms = 1;
-  int builder_crews = 3;
-  int barracks_reserve = 200;
-};
 
 struct CampStartReport {
   int owner_id = 0;

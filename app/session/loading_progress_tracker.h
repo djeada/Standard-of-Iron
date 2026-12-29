@@ -36,6 +36,8 @@ public:
 
   void set_stage(LoadingStage stage, const QString& detail = QString());
 
+  void report_muster(const QString& detail, float fraction);
+
   void complete_stage(LoadingStage stage);
 
   void report_error(const QString& error_message);
@@ -66,6 +68,7 @@ private:
   LoadingStage m_current_stage;
   QString m_current_detail;
   bool m_failed;
+  float m_muster_fraction = 0.0F;
 
   float stage_to_progress(LoadingStage stage) const;
 };

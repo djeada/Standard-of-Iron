@@ -315,12 +315,15 @@ public:
   void resume() { m_paused = false; }
   auto is_paused() const -> bool { return m_paused; }
 
-  void clear_entity_render_caches() {
+  void clear_entity_render_caches(bool keep_formation_assets = false) {
+    clear_missing_body_warnings();
     m_unit_render_cache.clear();
     m_model_matrix_cache.clear();
-    m_rigged_mesh_cache.clear();
+    if (!keep_formation_assets || !m_completed_muster || !m_forbids_runtime_bake) {
+      m_rigged_mesh_cache.clear();
+      m_completed_muster.reset();
+    }
     m_animation_time_cache.clear();
-    clear_missing_body_warnings();
     if (m_backend) {
       m_backend->reset_local_lights();
     }
@@ -703,6 +706,16 @@ private:
   Engine::Core::World* m_cached_world{nullptr};
   std::optional<Engine::Core::PresentedCommanderPose> m_presented_commander;
 
+  // Only fully resident, unchanged assets can be reused across world resets.
+  struct CompletedMuster {
+    std::uint64_t epoch;
+    std::uint32_t graphics;
+    bool full_lod_only;
+    std::vector<int> owners;
+    std::vector<PrewarmProfile> profiles;
+    TemplatePrewarmAnimSelection animations;
+  };
+  std::optional<CompletedMuster> m_completed_muster;
   AsyncTemplatePrewarm m_async_prewarm;
   bool m_loading_overlay_active = false;
   bool m_forbids_runtime_bake = false;

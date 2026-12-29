@@ -169,12 +169,12 @@ is_locomotion_pose_intent(PoseIntent intent) noexcept -> bool {
   switch (intent) {
   case PoseIntent::Walk:
   case PoseIntent::Run:
-    return true;
-  case PoseIntent::Idle:
   case PoseIntent::WalkStrafeLeft:
   case PoseIntent::WalkStrafeRight:
   case PoseIntent::RunStrafeLeft:
   case PoseIntent::RunStrafeRight:
+    return true;
+  case PoseIntent::Idle:
   case PoseIntent::Hold:
   case PoseIntent::AttackMelee:
   case PoseIntent::AttackSpear:
@@ -193,6 +193,12 @@ is_locomotion_pose_intent(PoseIntent intent) noexcept -> bool {
     return false;
   }
   return false;
+}
+
+[[nodiscard]] constexpr auto is_stride_state(StateId state) noexcept -> bool {
+  return state == StateId::Walk || state == StateId::Run ||
+         state == StateId::WalkStrafeLeft || state == StateId::WalkStrafeRight ||
+         state == StateId::RunStrafeLeft || state == StateId::RunStrafeRight;
 }
 
 [[nodiscard]] constexpr auto is_attack_state(StateId state) noexcept -> bool {

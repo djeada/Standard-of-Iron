@@ -185,6 +185,15 @@ TEST_F(InputBindingsTest, CommandsInSeparateContextsMayShareAChord) {
           .isEmpty());
 }
 
+TEST_F(InputBindingsTest, SelectArmyHasItsOwnShortcut) {
+  auto* bindings = InputBindings::instance();
+  const auto rts = QStringLiteral("rts");
+  EXPECT_EQ(bindings->actions_for_key(Qt::Key_X, Qt::NoModifier, rts),
+            QStringList{QStringLiteral("rts.select_all_troops")});
+  EXPECT_EQ(bindings->actions_for_key(Qt::Key_X, Qt::ShiftModifier, rts),
+            QStringList{QStringLiteral("rts.select_army")});
+}
+
 TEST_F(InputBindingsTest, AGlobalCommandConflictsWithBothGameplayContexts) {
   auto* bindings = InputBindings::instance();
 

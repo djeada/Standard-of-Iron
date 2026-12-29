@@ -89,6 +89,13 @@ the rider. For an elephant it uses the floor of the howdah. The rider's
 `RiderSeatComponent` gives the animation code a moving frame of reference
 while the simulation keeps its own transforms.
 
+[Horse motion](../render/creature/horse/horse_motion.cpp) keeps a stride
+clock for each mount. The visible gait sets its cadence from the first
+step. A rider can attack or recover while the horse keeps walking,
+galloping or jumping. The headbutt clip is for a standing horse. At a
+distance the mounted renderer still submits both bodies and keeps the
+horse on the same pair of poses used to position the saddle.
+
 On the Senate steps and the raised floor of Byrsa Palace, the horse and
 rider share the same support height. The simulation samples the tread
 under the horse's centre. After fitting the animated hooves to terrain,
@@ -275,9 +282,34 @@ points as the pose changes.
 
 Walk and run timing follow the speed of the displayed soldier. This matters
 when a formation slows for a narrow gate and the order still says to run.
-Starting and stopping blend the idle, walking and running poses. When a hit
-interrupts a transition, the next blend starts from the mix already visible
-on screen.
+The [gait clock](../animation/locomotion_manifest.cpp) integrates cadence
+in cycles per second over each frame. Reading the same instant again leaves
+the stride in the same place. During a stop, the last stride keeps its
+direction and pace as it fades into idle.
+
+[Clip selection](../animation/selection_manifest.cpp) keeps the two strongest
+poses for a whole-body blend. An attack can leave the legs free to move.
+The [leg overlay](../render/creature/pipeline/creature_palette_blend.cpp)
+then blends forward and sideways steps at each pace before mixing walk and
+run. The feet and ground height use the same phase and weights throughout
+the turn. The weapon stays on the attack clock.
+
+When a hit interrupts a transition, the next blend starts from the mix
+already visible on screen. A looping stride can cross the end of its clip
+in either direction. A one-shot reaction that returns to the start begins
+a new gesture.
+
+Both detail levels read the same breathing clock. [Idle gestures](../animation/ambient_pose_manifest.cpp)
+use time left in the clip to fade out. A frame crossing the end of a
+gesture spends its remaining time on the next cooldown.
+
+Horses, elephants and wildlife share [ClipFade](../animation/transition_manifest.h).
+A change back to the previous gait swaps the two pose weights. Wildlife
+advances each stride by the ground covered, accounting for the animal's
+size. An [elephant's platform](../render/creature/elephant/elephant_motion.cpp)
+follows both back poses throughout a change of gait or a stomp. A distant
+elephant carrying a platform retains both clips so the rider, floor and
+body stay together.
 
 Weapon choice changes the attack clip. Its contact marker aligns the strike
 with the [combat system](COMBAT_SYSTEM.md). A killing blow chooses a fall

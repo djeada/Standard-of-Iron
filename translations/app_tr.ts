@@ -221,6 +221,69 @@
     </message>
 </context>
 <context>
+    <name>ActivityViewModel</name>
+    <message>
+        <source>Our commander has fallen</source>
+        <translation>Komutanımız düştü</translation>
+    </message>
+    <message>
+        <source>Enemy commander defeated</source>
+        <translation>Düşman komutanı yenildi</translation>
+    </message>
+    <message>
+        <source>FLEEING</source>
+        <translation>KAÇIYOR</translation>
+    </message>
+    <message>
+        <source>ROUTING</source>
+        <translation>BOZGUNDA</translation>
+    </message>
+    <message>
+        <source>SURROUNDED</source>
+        <translation>KUŞATILDI</translation>
+    </message>
+    <message>
+        <source>ENCIRCLED</source>
+        <translation>ÇEVRİLDİ</translation>
+    </message>
+    <message>
+        <source>FLANKS AT RISK</source>
+        <translation>KANATLAR TEHLİKEDE</translation>
+    </message>
+    <message>
+        <source>FLANKED</source>
+        <translation>KANATTAN VURULDU</translation>
+    </message>
+    <message>
+        <source>WAVERING</source>
+        <translation>SARSILIYOR</translation>
+    </message>
+    <message>
+        <source>Enemies on both sides. Pull back before the gap closes.</source>
+        <translation>Düşman iki kanadımızda. Geçit kapanmadan geri çekil.</translation>
+    </message>
+    <message>
+        <source>A formation is surrounded. Break through from outside.</source>
+        <translation>Bir birliğimiz kuşatıldı. Dışarıdan saldırıp çemberi yar.</translation>
+    </message>
+    <message>
+        <source>Our line is breaking. Rally the fleeing troops.</source>
+        <translation>Hattımız çözülüyor. Kaçan askerleri toparla.</translation>
+    </message>
+    <message>
+        <source>Flank attack landed</source>
+        <translation>Kanat saldırısı başarılı</translation>
+    </message>
+    <message>
+        <source>Enemy formation encircled</source>
+        <translation>Düşman birliği kuşatıldı</translation>
+    </message>
+    <message>
+        <source>Enemy formation routed</source>
+        <translation>Düşman birliği bozguna uğradı</translation>
+    </message>
+</context>
+<context>
     <name>AllyAppealPanel</name>
     <message>
         <source>Accept</source>
@@ -377,10 +440,6 @@
         <translation>İşçiler</translation>
     </message>
     <message>
-        <source>%1 enemy men cut down by his own hand</source>
-        <translation>Kendi eliyle %1 düşman askerini yere serdi</translation>
-    </message>
-    <message>
         <source>%1 damage dealt to troops</source>
         <translation>Birliklere %1 hasar</translation>
     </message>
@@ -397,10 +456,6 @@
         <translation>SINIFA GÖRE KAYIPLARIN</translation>
     </message>
     <message>
-        <source>YOUR COMMANDER, IN PERSON</source>
-        <translation>KOMUTANININ SAVAŞ PERFORMANSI</translation>
-    </message>
-    <message>
         <source>%1 felled, none lost</source>
         <translation>%1 düşman, kayıp yok</translation>
     </message>
@@ -411,6 +466,26 @@
     <message>
         <source>YOUR MOST EFFECTIVE ARMS</source>
         <translation>EN ETKİLİ BİRLİKLERİN</translation>
+    </message>
+    <message>
+        <source>%1 kills · %2% of army kills</source>
+        <translation>%1 düşman öldürüldü · Ordu toplamındaki payı %2%</translation>
+    </message>
+    <message>
+        <source>%1 enemy men cut down in direct control</source>
+        <translation>Doğrudan yönetirken %1 düşman askeri öldürdün</translation>
+    </message>
+    <message>
+        <source>GROUND TAKEN AND MAJOR CLASHES</source>
+        <translation>ELE GEÇİRİLEN MEVZİLER VE BÜYÜK ÇARPIŞMALAR</translation>
+    </message>
+    <message>
+        <source>Circles show combined losses. Squares mark barracks and diamonds mark veins. The rim shows the previous owner and the center shows the last captor. A number inside a position counts changes of control.</source>
+        <translation>Daireler iki tarafın toplam kayıplarını, kareler kışlaları, baklavalar altın damarlarını gösterir. Kenarlık önceki sahibin, merkez ise son ele geçirenin rengindedir. İçteki sayı, mevzinin kaç kez el değiştirdiğini gösterir.</translation>
+    </message>
+    <message>
+        <source>YOUR COMMANDER</source>
+        <translation>KOMUTANIN</translation>
     </message>
 </context>
 <context>
@@ -437,6 +512,29 @@
     <message>
         <source>Course of the battle</source>
         <translation>Savaşın seyri</translation>
+    </message>
+</context>
+<context>
+    <name>BattlefieldMarks</name>
+    <message>
+        <source>Cursed gold</source>
+        <translation>Lanetli altın</translation>
+    </message>
+    <message>
+        <source>+%1 gold in %2s · −%3 HP inside</source>
+        <translation>+%1 altın için %2 sn · İçeride −%3 can</translation>
+    </message>
+    <message>
+        <source>Gold in %1s</source>
+        <translation>Altına %1 sn</translation>
+    </message>
+    <message>
+        <source>Blocked %1%</source>
+        <translation>Engellendi %1%</translation>
+    </message>
+    <message>
+        <source>Capture %1%</source>
+        <translation>Ele geçirme %1%</translation>
     </message>
 </context>
 <context>
@@ -990,6 +1088,25 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>The velites run before they throw, and Scipio is carried from the field across his son&apos;s saddle. Rome falls back over the Po to Placentia. The Insubres see that Carthage can defeat Rome on Italian ground - but pale bowmen still haunt the abandoned ford.</source>
         <translation>Velitler cirit atmadan kaçıyor ve Scipio oğlunun eyerinin üstünde alandan taşınıyor. Roma, Po&apos;nun öte yakasına, Placentia&apos;ya çekiliyor. İnsubrlar, Kartaca&apos;nın Roma&apos;yı İtalya topraklarında yenebileceğini görüyor - ama solgun okçular hâlâ terk edilmiş geçidin başında dolaşıyor.</translation>
+    </message>
+</context>
+<context>
+    <name>CaptureSystem</name>
+    <message>
+        <source>Cursed gold vein lost</source>
+        <translation>Lanetli altın damarı kaybedildi</translation>
+    </message>
+    <message>
+        <source>Barracks lost</source>
+        <translation>Kışla kaybedildi</translation>
+    </message>
+    <message>
+        <source>Barracks taken · +%1 reserve</source>
+        <translation>Kışla ele geçirildi · +%1 yedek</translation>
+    </message>
+    <message>
+        <source>Barracks taken</source>
+        <translation>Kışla ele geçirildi</translation>
     </message>
 </context>
 <context>
@@ -2799,6 +2916,78 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>Your friend is at my camp. Fine. Now there are two of you to hit and I do not have to walk far.</source>
         <translation>Arkadaşın ordugâhımda. İyi. Artık vuracak iki kişi var ve uzağa yürümem gerekmiyor.</translation>
     </message>
+    <message>
+        <source>A snare around my own men. Loose a volley at one point and cut a path home.</source>
+        <translation>Adamlarımı tuzağa düşürdüler. Tek bir noktaya ok yağdırın, sonra da dönüş yolumuzu açın.</translation>
+    </message>
+    <message>
+        <source>An encirclement. I know that trick. All spears through the thinnest point!</source>
+        <translation>Çembere alıyorlar. Bu oyunu bilirim. Bütün mızraklar en zayıf noktaya!</translation>
+    </message>
+    <message>
+        <source>I paid for shields on that flank. I should have paid for eyes.</source>
+        <translation>O kanadı tutacak kalkanlara para verdim. Keşke gözcülere verseydim.</translation>
+    </message>
+    <message>
+        <source>I want the scattered men counted at the standard. Start with their officers.</source>
+        <translation>Dağılan adamları sancak dibinde sayın. Önce subaylarından başlayın.</translation>
+    </message>
+    <message>
+        <source>I watched the ridge and missed the men beneath it. Archers, turn!</source>
+        <translation>Sırtı gözlerken eteklerindeki adamları gözden kaçırdım. Okçular, dönün!</translation>
+    </message>
+    <message>
+        <source>Let the broken ranks pass through. Dress the line behind them and wait.</source>
+        <translation>Bozguna uğrayanlar geçsin. Arkalarında saf tutup bekleyin.</translation>
+    </message>
+    <message>
+        <source>Let them run. Keep the veterans in place and see who breaks ranks to follow.</source>
+        <translation>Bırakın kaçsınlar. Kıdemliler yerinde kalsın. Bakalım kim peşlerinden gitmek için safını bozacak.</translation>
+    </message>
+    <message>
+        <source>My hunters have scattered. Sound the horn twice and draw them back to cover.</source>
+        <translation>Avcılarım dağıldı. İki kez boru çalıp onları tekrar sipere çağırın.</translation>
+    </message>
+    <message>
+        <source>Our flank is open. Give ground by files. We have time to make a new line.</source>
+        <translation>Kanadımız açıkta. Kol kol geri çekilin. Yeniden hat kuracak vaktimiz var.</translation>
+    </message>
+    <message>
+        <source>Running from a fight you were paid for? Back to the standard before I count the silver.</source>
+        <translation>Parasını aldığınız savaştan mı kaçıyorsunuz? Gümüşleri saymadan sancağın başına dönün!</translation>
+    </message>
+    <message>
+        <source>Stop running! If you can hear me, you can still hold a shield.</source>
+        <translation>Kaçmayı bırakın! Sesimi duyabiliyorsanız hâlâ kalkan tutabilirsiniz.</translation>
+    </message>
+    <message>
+        <source>The ring is complete. Gather the standards and drive a wedge through one face.</source>
+        <translation>Çember kapandı. Sancakları toplayın, kama düzeninde bir yanını yarın.</translation>
+    </message>
+    <message>
+        <source>They are on our flank! Turn and hit them before the next rank arrives.</source>
+        <translation>Kanadımıza bindiler! Dönün ve ikinci saf yetişmeden vurun!</translation>
+    </message>
+    <message>
+        <source>They have closed the ring. Hold the centre and let the reserves cut a lane.</source>
+        <translation>Çemberi kapattılar. Merkezi tutun, yedekler yol açsın.</translation>
+    </message>
+    <message>
+        <source>We are hemmed in. Pick a side and put a road through it!</source>
+        <translation>Kuşatıldık. Bir yön seçin ve önünüze çıkanı yarıp geçin!</translation>
+    </message>
+    <message>
+        <source>We left an interval on the flank and you measured it well. Centurions, close it.</source>
+        <translation>Kanatta bir boşluk bıraktık, sen de iyi ölçüp biçtin. Yüzbaşılar, kapatın orayı.</translation>
+    </message>
+    <message>
+        <source>You found my flank. Turn the second line and give them a front to fight.</source>
+        <translation>Kanadımı buldun. İkinci hattı çevirin de karşılarında bir cephe bulsunlar.</translation>
+    </message>
+    <message>
+        <source>You have my men in a ring. Double pay for the first file through it!</source>
+        <translation>Adamlarımı çembere aldın. Çemberi yaran ilk kola iki kat ücret!</translation>
+    </message>
 </context>
 <context>
     <name>CommanderWall</name>
@@ -3938,8 +4127,8 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
 <context>
     <name>CursedGoldVeinSystem</name>
     <message>
-        <source>The cursed vein is yours. It bleeds gold - and the men who guard it.</source>
-        <translation>Lanetli damar senin. Altın akıtıyor - bir de onu bekleyen adamları.</translation>
+        <source>Cursed gold vein taken · Keep clear of the curse</source>
+        <translation>Lanetli altın damarı ele geçirildi · Lanetin menzilinden uzak dur</translation>
     </message>
 </context>
 <context>
@@ -5598,6 +5787,14 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>%1 withdraws the request: you have no marketplace to send supplies through.</source>
         <translation>%1 isteğini geri çekiyor: erzak gönderebileceğin bir pazar yerin yok.</translation>
     </message>
+    <message>
+        <source>Preparing the first frames</source>
+        <translation>İlk kareler hazırlanıyor</translation>
+    </message>
+    <message>
+        <source>Waiting for %1</source>
+        <translation>Bekleniyor (%1)</translation>
+    </message>
 </context>
 <context>
     <name>GameView</name>
@@ -5688,6 +5885,42 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Minimap</source>
         <translation>Mini harita</translation>
+    </message>
+    <message>
+        <source>Commander  %1 / %2</source>
+        <translation>Komutan  %1 / %2</translation>
+    </message>
+    <message>
+        <source>Defeat all enemy commanders. Keep an allied commander alive.</source>
+        <translation>Tüm düşman komutanlarını yen. Kendi tarafında en az bir komutanı hayatta tut.</translation>
+    </message>
+    <message>
+        <source>Hold all neutral camps for 90 seconds or eliminate the enemy.</source>
+        <translation>Tüm tarafsız kampları 90 saniye elinde tut veya düşmanı yok et.</translation>
+    </message>
+    <message>
+        <source>Defeat all enemy commanders or eliminate all enemy barracks. Protect your own.</source>
+        <translation>Tüm düşman komutanlarını yen veya bütün düşman kışlalarını yık. Kendi komutanlarını ve kışlalarını koru.</translation>
+    </message>
+    <message>
+        <source>Objectives (O)</source>
+        <translation>Hedefler (O)</translation>
+    </message>
+    <message>
+        <source> · Enemy hold %1/90 s</source>
+        <translation> · Düşman hâkimiyeti %1/90 sn</translation>
+    </message>
+    <message>
+        <source> · Hold %1/90 s</source>
+        <translation> · Hâkimiyet %1/90 sn</translation>
+    </message>
+    <message>
+        <source>Camps %1/%2</source>
+        <translation>Kamplar %1/%2</translation>
+    </message>
+    <message>
+        <source> · +25 gold per camp every 30 s</source>
+        <translation> · Kamp başına her 30 saniyede +25 altın</translation>
     </message>
 </context>
 <context>
@@ -5901,6 +6134,14 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>The roll call ends</source>
         <translation>Yoklama sona erdi</translation>
+    </message>
+    <message>
+        <source>March the Campaign</source>
+        <translation>Sefere Çık</translation>
+    </message>
+    <message>
+        <source>Swap camps</source>
+        <translation>Kampları değiştir</translation>
     </message>
 </context>
 <context>
@@ -6208,6 +6449,14 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>A barracks or temple starts with a reserve and spends it on every recruit; the slip over each one tells exactly what he costs. Homes refill it: each Home raises families over time, a civilian can be recruited there for food and sent to either building with Deliver, and that building&apos;s reserve grows. A squad then stands in the field for what it cost, which is what the wall counts against the map&apos;s manpower cap.</source>
         <translation>Bir kışla ya da tapınak bir yedekle başlar ve onu her devşirmeye harcar; her birinin üstündeki pusula bedelini tam olarak söyler. Evler onu doldurur: her Ev zamanla aileler yetiştirir, orada yiyecek karşılığı bir sivil toplanıp Teslim ile bu iki yapıdan birine gönderilir ve o yapının yedeği büyür. Bir manga sahada bedeli kadar sayılır; duvar da bunu haritanın insan gücü sınırına karşı sayar.</translation>
+    </message>
+    <message>
+        <source>Selecting an army</source>
+        <translation>Ordu seçimi</translation>
+    </message>
+    <message>
+        <source>Press %1 for all fighting troops. Press %2 to leave your commander out of the selection.</source>
+        <translation>Tüm savaşçı birlikleri seçmek için %1 tuşuna bas. Komutanını seçimin dışında bırakmak için %2 tuşuna bas.</translation>
     </message>
 </context>
 <context>
@@ -7542,6 +7791,10 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>Contributors</source>
         <translation>Katkıda bulunanlar</translation>
     </message>
+    <message>
+        <source>Time played %1:%2</source>
+        <translation>Oyun süresi %1:%2</translation>
+    </message>
 </context>
 <context>
     <name>MapBases</name>
@@ -7920,6 +8173,158 @@ bir harita seç</translation>
     <message>
         <source>Rival players</source>
         <translation>Rakip oyuncular</translation>
+    </message>
+    <message>
+        <source>Domination</source>
+        <translation>Hâkimiyet</translation>
+    </message>
+    <message>
+        <source>Assassination</source>
+        <translation>Suikast</translation>
+    </message>
+    <message>
+        <source>Elimination</source>
+        <translation>İmha</translation>
+    </message>
+    <message>
+        <source>Battle settings</source>
+        <translation>Savaş ayarları</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Bitti</translation>
+    </message>
+    <message>
+        <source>Reset rules</source>
+        <translation>Kuralları sıfırla</translation>
+    </message>
+    <message>
+        <source>Victory</source>
+        <translation>Zafer</translation>
+    </message>
+    <message>
+        <source>Click to cycle battle modes</source>
+        <translation>Savaş modları arasında geçiş yapmak için tıkla</translation>
+    </message>
+    <message>
+        <source>Add a rival to change the battle mode</source>
+        <translation>Savaş modunu değiştirmek için bir rakip ekle</translation>
+    </message>
+    <message>
+        <source>Starting army</source>
+        <translation>Başlangıç ordusu</translation>
+    </message>
+    <message>
+        <source>1 squad</source>
+        <translation>1 bölük</translation>
+    </message>
+    <message>
+        <source>%1 squads</source>
+        <translation>%1 bölük</translation>
+    </message>
+    <message>
+        <source>Combat squads at each camp before difficulty adjustments</source>
+        <translation>Zorluk ayarı uygulanmadan önce her kamptaki savaşçı bölük sayısı</translation>
+    </message>
+    <message>
+        <source>Camp income</source>
+        <translation>Kamp geliri</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Açık</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Kapalı</translation>
+    </message>
+    <message>
+        <source>Each checkpoint pays its owner 25 gold every 30 seconds</source>
+        <translation>Her kontrol noktası sahibine 30 saniyede bir 25 altın kazandırır</translation>
+    </message>
+    <message>
+        <source>Requires a rival and a vacant camp</source>
+        <translation>Bir rakip ve boş bir kamp gerekir</translation>
+    </message>
+    <message>
+        <source>Leave a camp vacant to enable domination and camp income.</source>
+        <translation>Hâkimiyet modunu ve kamp gelirini açmak için bir kampı boş bırak.</translation>
+    </message>
+    <message>
+        <source>Each camp that starts vacant pays its owner 25 gold every 30 seconds.</source>
+        <translation>Başlangıçta boş olan her kamp, sahibine 30 saniyede bir 25 altın kazandırır.</translation>
+    </message>
+    <message>
+        <source>Enable camp income to earn gold from captured checkpoints.</source>
+        <translation>Ele geçirdiğin kontrol noktalarından altın kazanmak için kamp gelirini aç.</translation>
+    </message>
+    <message>
+        <source>Starting supplies</source>
+        <translation>Başlangıç erzağı</translation>
+    </message>
+    <message>
+        <source>Food</source>
+        <translation>Yiyecek</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <translation>Odun</translation>
+    </message>
+    <message>
+        <source>Stone</source>
+        <translation>Taş</translation>
+    </message>
+    <message>
+        <source>Iron</source>
+        <translation>Demir</translation>
+    </message>
+    <message>
+        <source>Map</source>
+        <translation>Harita</translation>
+    </message>
+    <message>
+        <source>Click to cycle the starting amount for each player</source>
+        <translation>Her oyuncunun başlangıç miktarını değiştirmek için tıkla</translation>
+    </message>
+    <message>
+        <source>Change gold on the Treasury chip. Difficulty modifies each opponent’s starting army and supplies.</source>
+        <translation>Altın miktarını Hazine düğmesinden değiştir. Zorluk düzeyi her rakibin başlangıç ordusunu ve erzağını etkiler.</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Ayarlar</translation>
+    </message>
+    <message>
+        <source>Rules · %1</source>
+        <translation>Kurallar · %1</translation>
+    </message>
+    <message>
+        <source>Set the battle mode, starting troops and supplies for Play</source>
+        <translation>Oyna düğmesine basmadan önce savaş modunu, başlangıç birliklerini ve erzağı ayarla</translation>
+    </message>
+    <message>
+        <source>Cautious • Fortifies early</source>
+        <translation>Temkinli • Erkenden tahkimat kurar</translation>
+    </message>
+    <message>
+        <source>Aggressive • Hunts armies</source>
+        <translation>Saldırgan • Orduları avlar</translation>
+    </message>
+    <message>
+        <source>Bold • Rushes barracks</source>
+        <translation>Atılgan • Kışlalara hücum eder</translation>
+    </message>
+    <message>
+        <source>Patient • Builds wealth</source>
+        <translation>Sabırlı • Servet biriktirir</translation>
+    </message>
+    <message>
+        <source>Mobile • Raids workers</source>
+        <translation>Çevik • İşçilere baskın yapar</translation>
+    </message>
+    <message>
+        <source>Aggressive • Mass attacks</source>
+        <translation>Saldırgan • Toplu saldırır</translation>
     </message>
 </context>
 <context>
@@ -11607,6 +12012,14 @@ Görülmemiş: hiç gözetlenmedi.</translation>
         <source>A cohort of principes has seen enough battles to stand with the veterans.</source>
         <translation>Bir principes kohortu gazilerin yanında duracak kadar savaş gördü.</translation>
     </message>
+    <message>
+        <source>Your side controls every checkpoint. Hold the camps!</source>
+        <translation>Tüm kontrol noktaları bizde. Kampları savun!</translation>
+    </message>
+    <message>
+        <source>The enemy controls every checkpoint. Retake a camp!</source>
+        <translation>Tüm kontrol noktaları düşmanın elinde. Bir kampı geri al!</translation>
+    </message>
 </context>
 <context>
     <name>Nations</name>
@@ -11810,16 +12223,8 @@ Right-click to cancel.</source>
         <translation>Yedek %1 / %2</translation>
     </message>
     <message>
-        <source>Next levy</source>
-        <translation>Sonraki asker toplama</translation>
-    </message>
-    <message>
         <source>in %1 s</source>
         <translation>%1 sn sonra</translation>
-    </message>
-    <message>
-        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
-        <translation>Yedek tükendi: %1 adam elde, en ucuz asker %2 gerektirir. Bir Evde yetişen siviller daha fazla adam getirir.</translation>
     </message>
     <message>
         <source>Harvest</source>
@@ -12072,12 +12477,6 @@ Shift ile tıklama beşini sıraya koyar, Ctrl ile tıklama toplamaya devam eder
     <message>
         <source>Home</source>
         <translation>Ev</translation>
-    </message>
-    <message>
-        <source>Residential building
-Adds +50 reserve to the nearest barracks</source>
-        <translation>Konut yapısı
-En yakın kışlaya +50 yedek ekler</translation>
     </message>
     <message>
         <source>Build Home
@@ -12426,6 +12825,74 @@ Build time: %3s</source>
 %1
 Bedel: %2
 İnşa süresi: %3sn</translation>
+    </message>
+    <message>
+        <source>All Homes have raised their last civilian. Build a Home or research Housing.</source>
+        <translation>Tüm evler son sivillerini yetiştirdi. Yeni bir ev inşa et veya Konut araştırması yap.</translation>
+    </message>
+    <message>
+        <source>Select civilians and use Deliver on this temple to replenish its reserve.</source>
+        <translation>Tapınağın yedeklerini tamamlamak için sivilleri seç ve bu tapınakta Teslim komutunu kullan.</translation>
+    </message>
+    <message>
+        <source>A Home raises civilians for food. They walk to a barracks with room, or you can use Deliver to choose one. Each arrival adds %1 reserve.</source>
+        <translation>Evler yiyecek karşılığında sivil yetiştirir. Siviller boş yeri olan bir kışlaya yürür. İstersen Teslim komutuyla kışlayı seçebilirsin. Ulaşan her sivil %1 yedek kazandırır.</translation>
+    </message>
+    <message>
+        <source>Active Homes across your army · ~%1 reserve/min while raising civilians</source>
+        <translation>Ordu genelinde faal evler · Sivil yetiştirirken yaklaşık %1 yedek/dk</translation>
+    </message>
+    <message>
+        <source>Local levy · %1/min · +%2 in %3 s</source>
+        <translation>Yerel asker toplama · %1/dk · +%2 için %3 sn</translation>
+    </message>
+    <message>
+        <source>%1 en route · Next +%2 in ~%3 s by direct route</source>
+        <translation>%1 yolda · Sıradaki +%2, doğrudan gelirse yaklaşık %3 sn sonra</translation>
+    </message>
+    <message>
+        <source>East</source>
+        <translation>Doğu</translation>
+    </message>
+    <message>
+        <source>West</source>
+        <translation>Batı</translation>
+    </message>
+    <message>
+        <source>South</source>
+        <translation>Güney</translation>
+    </message>
+    <message>
+        <source>North</source>
+        <translation>Kuzey</translation>
+    </message>
+    <message>
+        <source>Send reserve · %1</source>
+        <translation>Yedek gönder · %1</translation>
+    </message>
+    <message>
+        <source>No room after incoming deliveries</source>
+        <translation>Yoldakiler ulaştığında yer kalmayacak</translation>
+    </message>
+    <message>
+        <source>Requires %1 reserve</source>
+        <translation>%1 yedek gerekir</translation>
+    </message>
+    <message>
+        <source>Send %1 reserve by wagon to the barracks %2 units away to the %3 (%4 held). Guard it on the road. A destroyed wagon loses its cargo.</source>
+        <translation>Arabayla %1 yedek askeri %2 birim uzaklıktaki kışlaya gönder (yön %3, mevcut yedek %4). Arabayı yolda koru. Yok edilirse yükü kaybolur.</translation>
+    </message>
+    <message>
+        <source>No households left. Build another Home or research Housing.</source>
+        <translation>Hane kalmadı. Yeni bir ev inşa et veya Konut araştırması yap.</translation>
+    </message>
+    <message>
+        <source>Replenishment</source>
+        <translation>Takviye</translation>
+    </message>
+    <message>
+        <source>Raises civilians for delivery to your barracks</source>
+        <translation>Kışlalarına göndermek için sivil yetiştirir</translation>
     </message>
 </context>
 <context>
@@ -13445,6 +13912,22 @@ Bedel: %2
         <source>Face direction</source>
         <translation>Yöne dön</translation>
     </message>
+    <message>
+        <source>Outside the battlefield. Choose ground inside the map.</source>
+        <translation>Savaş alanının dışındasın. Haritada bir yer seç.</translation>
+    </message>
+    <message>
+        <source>Deep water. Cross at a ford or bridge.</source>
+        <translation>Su derin. Bir sığlıktan veya köprüden geç.</translation>
+    </message>
+    <message>
+        <source>Blocked ground. Choose a clear spot nearby.</source>
+        <translation>Geçiş kapalı. Yakında açık bir yer seç.</translation>
+    </message>
+    <message>
+        <source>No room for this group here. Try open ground or fewer troops.</source>
+        <translation>Burada bu gruba yer yok. Açık arazi seç veya asker sayısını azalt.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -13474,6 +13957,13 @@ Bedel: %2
     <message>
         <source>Player %1</source>
         <translation>Oyuncu %1</translation>
+    </message>
+</context>
+<context>
+    <name>Production</name>
+    <message>
+        <source>A Home has raised its last civilian. Build another Home or research Housing.</source>
+        <translation>Bir ev son sivilini yetiştirdi. Yeni bir ev inşa et veya Konut araştırması yap.</translation>
     </message>
 </context>
 <context>
@@ -14221,6 +14711,10 @@ Bedel: %2
     <message>
         <source>Choose a building first</source>
         <translation>Önce bir yapı seç</translation>
+    </message>
+    <message>
+        <source>Select all troops except the commander</source>
+        <translation>Komutan dışındaki tüm birlikleri seç</translation>
     </message>
 </context>
 <context>
@@ -15173,6 +15667,18 @@ Bedel: %2
         <source>Staggered</source>
         <translation>Sendeledi</translation>
     </message>
+    <message>
+        <source>BLOCK</source>
+        <translation>BLOK</translation>
+    </message>
+    <message>
+        <source>PARRY</source>
+        <translation>SAVUŞTURMA</translation>
+    </message>
+    <message>
+        <source>CRITICAL</source>
+        <translation>KRİTİK</translation>
+    </message>
 </context>
 <context>
     <name>RpgOpponent</name>
@@ -15477,6 +15983,14 @@ Bedel: %2
     <message>
         <source>Quicksave</source>
         <translation>Hızlı kayıt</translation>
+    </message>
+    <message>
+        <source>Autosaving…</source>
+        <translation>Otomatik kaydediliyor…</translation>
+    </message>
+    <message>
+        <source>Autosaved</source>
+        <translation>Otomatik kaydedildi</translation>
     </message>
 </context>
 <context>
@@ -16329,6 +16843,14 @@ Bedel: %2
     <message>
         <source>Contributors, software and audio</source>
         <translation>Katkıda bulunanlar, yazılım ve ses</translation>
+    </message>
+    <message>
+        <source>Unit banners</source>
+        <translation>Birlik sancakları</translation>
+    </message>
+    <message>
+        <source>Show troop symbols in army view. At a distance, friendly and enemy troops also have different marker shapes.</source>
+        <translation>Ordu görünümünde birlik simgelerini göster. Uzaktan bakıldığında dost ve düşman birliklerin işaretleri şekilleriyle de ayırt edilir.</translation>
     </message>
 </context>
 <context>

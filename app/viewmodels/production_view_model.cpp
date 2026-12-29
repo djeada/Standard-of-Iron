@@ -560,6 +560,25 @@ void ProductionViewModel::start_research(const QString& key) {
   emit refused(tr("Select an idle philosopher and an unfinished project."));
 }
 
+void ProductionViewModel::send_reserve(qulonglong source, qulonglong destination) {
+  m_host.ensure_initialized();
+  const auto frame_lock = m_host.lock_frame();
+  if (!m_context.world || !m_context.selection || !source || !destination) {
+    return;
+  }
+  std::vector<Engine::Core::EntityID> selected;
+  m_context.selection->get_selected_unit_ids(selected);
+  if (std::find(selected.begin(), selected.end(), source) == selected.end()) {
+    return;
+  }
+  Game::Command::submit(
+      *m_context.world,
+      Game::Command::Source::LocalPlayer,
+      m_context.local_owner_id,
+      Game::Command::DeliverCivilians{.units = {source}, .barracks = destination});
+  emit player_state_stale();
+}
+
 void ProductionViewModel::set_home_reporting(bool active) {
   m_host.ensure_initialized();
   const auto frame_lock = m_host.lock_frame();

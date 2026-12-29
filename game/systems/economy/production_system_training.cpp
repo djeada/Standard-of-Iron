@@ -1,5 +1,6 @@
 #include "production_system_training.h"
 
+#include <QCoreApplication>
 #include <QVector3D>
 
 #include <algorithm>
@@ -212,10 +213,21 @@ void finish_training_job(Engine::Core::World& world,
       // reservation for a fielded unit.
       prod.in_progress = false;
     }
+    const bool household = u->spawn_type == Game::Units::SpawnType::Home;
+    const int recruiting_owner = u->owner_id;
     const auto recruit = spawn_recruit(world, building, prod, *t, *u, troop_nation);
     sign_contract(world, recruit, *u, prod.product_type, troop_nation);
     if (!reserved || recruit != 0) {
       prod.produced_count += capacity_increment;
+      if (household && prod.produced_count >= prod.max_units) {
+        Engine::Core::EventManager::instance().publish(
+            Engine::Core::MissionAnnouncementEvent::for_owner(
+                recruiting_owner,
+                QCoreApplication::translate(
+                    "Production",
+                    "A Home has raised its last civilian. Build another Home or "
+                    "research Housing.")));
+      }
     }
     prod.has_product_nation = false;
   }

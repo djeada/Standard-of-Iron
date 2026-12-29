@@ -5,8 +5,10 @@
 #include <array>
 #include <chrono>
 #include <cstddef>
+#include <map>
 #include <string_view>
 #include <unordered_map>
+#include <utility>
 
 #include "../core/event_manager.h"
 
@@ -49,6 +51,12 @@ struct PlayerStats {
   std::array<int, k_troop_class_count> losses_by_class{};
   // Enemy men cut down, by the kind of troop that struck the killing blow.
   std::array<int, k_troop_class_count> kills_by_class{};
+
+  // Casualties in 12-unit cells, plus the history of captured positions.
+  std::map<std::pair<int, int>, int> battlefield_losses;
+  QJsonArray captures;
+  int all_commander_damage = 0;
+  int all_commander_structure_damage = 0;
 
   // What the player's own commander did while they fought him in Direct
   // Commander mode: damage dealt, and enemy men and buildings it cost.

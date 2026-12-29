@@ -133,6 +133,10 @@ auto make_catalog() -> QVector<InputBindings::ActionSpec> {
       selection,
       "X",
       QObject::tr("Select all troops"));
+  add(QStringLiteral("rts.select_army"),
+      selection,
+      "Shift+X",
+      QObject::tr("Select all troops except the commander"));
   add(QStringLiteral("rts.center_on_selection"),
       selection,
       "Tab",

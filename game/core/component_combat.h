@@ -183,12 +183,20 @@ public:
   bool recent_hit_killed{false};
   bool recent_hit_blocked{false};
 
-  void confirm_contact(EntityID target, std::uint16_t slot, bool killed, bool blocked) {
+  // Presentation only, consumed on a new sequence just like the contact flash.
+  bool recent_hit_critical{false};
+
+  void confirm_contact(EntityID target,
+                       std::uint16_t slot,
+                       bool killed,
+                       bool blocked,
+                       bool critical = false) {
     recent_hit_target_id = target;
     recent_hit_soldier_slot = slot;
     recent_hit_timer = 0.28F;
     recent_hit_killed = killed;
     recent_hit_blocked = blocked;
+    recent_hit_critical = critical && !blocked;
     ++hit_confirm_sequence;
   }
 };

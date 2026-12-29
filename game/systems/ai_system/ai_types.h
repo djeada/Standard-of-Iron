@@ -357,6 +357,9 @@ struct AISnapshot {
   float game_time = 0.0F;
 
   float seconds_to_next_levy = -1.0F;
+
+  bool skirmish = false;
+  std::vector<CapturableBarracksSnapshot> checkpoints;
 };
 
 struct AIStrategyConfig {
@@ -632,6 +635,7 @@ struct AIContext {
     std::vector<Engine::Core::EntityID> withdrawing;
     float withdraw_until = -1000.0F;
 
+    float last_reinforcement = -1000.0F;
     int declined = 0;
     float last_strength = 0.0F;
     float last_defence = 0.0F;

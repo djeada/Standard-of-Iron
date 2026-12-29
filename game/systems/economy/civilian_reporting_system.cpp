@@ -14,6 +14,7 @@
 #include "core/component_structures.h"
 #include "core/ownership_constants.h"
 #include "core/world.h"
+#include "nation_recruitment.h"
 #include "recruitment_gate.h"
 #include "systems/economy/production_service.h"
 #include "systems/movement/command_service.h"
@@ -34,6 +35,7 @@ struct Barracks {
   int owner_id = 0;
   QVector3D position;
   QVector3D gate;
+  int free_reserve = 0;
   int free_households = 0;
 };
 
@@ -145,7 +147,7 @@ void CivilianReportingSystem::update(Engine::Core::World* world, float delta_tim
                           .owner_id = unit->owner_id,
                           .position = position_of(*transform),
                           .gate = barracks_gate(*transform).position,
-                          .free_households = room / k_civilian_delivery_reserve_grant});
+                          .free_reserve = room});
       break;
     }
     case Game::Units::SpawnType::Home: {
@@ -165,10 +167,18 @@ void CivilianReportingSystem::update(Engine::Core::World* world, float delta_tim
       }
       break;
     }
+    case Game::Units::SpawnType::SupplyWagon: {
+      if (const auto* delivery =
+              world->try_get<Engine::Core::CivilianDeliveryComponent>(id)) {
+        en_route[delivery->target_barracks_id] += delivery->reserve_cargo;
+      }
+      break;
+    }
     case Game::Units::SpawnType::Civilian: {
       if (const auto* delivery =
               world->try_get<Engine::Core::CivilianDeliveryComponent>(id)) {
-        ++en_route[delivery->target_barracks_id];
+        en_route[delivery->target_barracks_id] +=
+            civilian_reserve_grant(*world, unit->owner_id);
         break;
       }
       ++households_coming[unit->owner_id];
@@ -185,7 +195,8 @@ void CivilianReportingSystem::update(Engine::Core::World* world, float delta_tim
   }
 
   for (auto& hall : barracks) {
-    hall.free_households = std::max(0, hall.free_households - en_route[hall.id]);
+    const int room = std::max(0, hall.free_reserve - en_route[hall.id]);
+    hall.free_households = room / civilian_reserve_grant(*world, hall.owner_id);
   }
 
   const auto reporting_home_near = [&homes](const Civilian& civilian) -> bool {

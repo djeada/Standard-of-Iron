@@ -69,6 +69,7 @@ void add_quadruped(CreatureRenderBatch& batch, const PreparedHorseBodyState& sta
     return;
   }
   auto& req = batch.mutable_requests().back();
+  req.has_animated_attachment = state.shared_saddle;
   req.full_body_blend.archetype = req.archetype;
   req.full_body_blend.state = state.outgoing_state;
   req.full_body_blend.phase = state.outgoing_phase;

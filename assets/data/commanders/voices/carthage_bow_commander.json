@@ -617,6 +617,57 @@
         "{amount} {resource}. Received, and remembered. The next kill is yours.",
         "Your {resource} came through. My archers eat tonight because of you."
       ]
+    },
+    {
+      "id": "hasdrubal.enemy.flank",
+      "relationship": "enemy",
+      "pose": "cynical",
+      "priority": 40,
+      "once": false,
+      "trigger": {
+        "type": "tactical_setback",
+        "kind": "flank",
+        "subject": "self",
+        "actor": "player",
+        "cooldown": 65
+      },
+      "variants": [
+        "I watched the ridge and missed the men beneath it. Archers, turn!"
+      ]
+    },
+    {
+      "id": "hasdrubal.enemy.encirclement",
+      "relationship": "enemy",
+      "pose": "cynical",
+      "priority": 45,
+      "once": false,
+      "trigger": {
+        "type": "tactical_setback",
+        "kind": "encirclement",
+        "subject": "self",
+        "actor": "player",
+        "cooldown": 65
+      },
+      "variants": [
+        "A snare around my own men. Loose a volley at one point and cut a path home."
+      ]
+    },
+    {
+      "id": "hasdrubal.enemy.rout",
+      "relationship": "enemy",
+      "pose": "cynical",
+      "priority": 50,
+      "once": false,
+      "trigger": {
+        "type": "tactical_setback",
+        "kind": "rout",
+        "subject": "self",
+        "actor": "player",
+        "cooldown": 65
+      },
+      "variants": [
+        "My hunters have scattered. Sound the horn twice and draw them back to cover."
+      ]
     }
   ]
 }

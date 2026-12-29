@@ -18,6 +18,7 @@ Item {
     property var costs: []
     // The words are a sentence and may take two lines.
     property bool sentence: false
+    property bool compact_order: false
     // Words that would make the stone longer than this are set in two lines.
     property real most_width: 0
     readonly property string set_words: set_in_lines(words)
@@ -131,7 +132,7 @@ Item {
         id: ring
 
         x: (stone.width - width) / 2
-        y: WallStyle.feet * stone.unit - height / 2
+        y: (stone.compact_order ? 37 : WallStyle.feet) * stone.unit - height / 2
         width: Math.min(stone.width - 10 * stone.unit, 88 * stone.unit)
         height: 26 * stone.unit
         source: "qrc:/assets/ui/wall/ring.png"
@@ -180,7 +181,7 @@ Item {
         id: main_line
 
         // Two lines of a name stand on the same two lines in every script, however tall its letters.
-        y: stone.two_lines ? Math.round(61 * stone.unit - stone.two_line_step / 2 - baselineOffset) : Math.round((stone.sentence ? 55 : 59) * stone.unit - height / 2)
+        y: stone.compact_order ? Math.round(53 * stone.unit - height / 2) : stone.two_lines ? Math.round(61 * stone.unit - stone.two_line_step / 2 - baselineOffset) : Math.round((stone.sentence ? 55 : 59) * stone.unit - height / 2)
         width: stone.width - (stone.sentence ? 22 : 10) * stone.unit
         height: stone.sentence ? 42 * stone.unit : implicitHeight
         verticalAlignment: Text.AlignVCenter
@@ -190,7 +191,7 @@ Item {
         textFormat: Text.PlainText
         color: stone.pressing && stone.possible ? WallStyle.paint : stone.possible ? WallStyle.ink(stone.nation) : WallStyle.faded_ink(stone.nation)
         font.family: Design.Typography.family
-        font.pixelSize: stone.two_lines ? stone.two_line_size : Design.Typography.painted(WallStyle.letter_height, stone.unit)
+        font.pixelSize: stone.two_lines ? stone.two_line_size : Design.Typography.painted(stone.compact_order ? 20 : WallStyle.letter_height, stone.unit)
         fontSizeMode: stone.sentence ? Text.Fit : stone.two_lines ? Text.FixedSize : Text.HorizontalFit
         lineHeightMode: stone.two_lines ? Text.FixedHeight : Text.ProportionalHeight
         lineHeight: stone.two_lines ? stone.two_line_step : stone.sentence ? 0.84 : 1
@@ -198,7 +199,7 @@ Item {
         // A sentence may break as often as it likes: its height keeps it to two lines, and
         // only so does Qt make the letters smaller before it cuts the words off.
         maximumLineCount: stone.sentence ? 9 : stone.two_lines ? 2 : 1
-        minimumPixelSize: stone.sentence ? Math.max(12, Math.round(16 * stone.unit)) : Math.round(19 * stone.unit)
+        minimumPixelSize: stone.compact_order ? 10 : stone.sentence ? Math.max(12, Math.round(16 * stone.unit)) : Math.round(19 * stone.unit)
         font.bold: true
         elide: stone.two_lines ? Text.ElideNone : Text.ElideRight
     }
@@ -206,10 +207,10 @@ Item {
     Text {
         id: small_line
 
-        y: Math.round(85 * stone.unit - height / 2)
+        y: Math.round((stone.compact_order ? 16 : 85) * stone.unit - height / 2)
         width: stone.width - 8 * stone.unit
         anchors.horizontalCenter: parent.horizontalCenter
-        horizontalAlignment: Text.AlignHCenter
+        horizontalAlignment: stone.compact_order ? Text.AlignLeft : Text.AlignHCenter
         visible: !stone.priced && text !== ""
         text: stone.small_words
         textFormat: Text.PlainText

@@ -1,4 +1,5 @@
 #include <QJsonArray>
+#include <QJsonObject>
 
 #include <gtest/gtest.h>
 #include <memory>
@@ -7,7 +8,9 @@
 #include "game/core/event_manager.h"
 #include "game/core/ownership_constants.h"
 #include "game/core/world.h"
+#include "game/map/terrain_service.h"
 #include "game/session/session_context.h"
+#include "game/systems/cursed_gold_vein_system.h"
 #include "game/systems/default_content.h"
 #include "game/systems/global_stats_registry.h"
 #include "game/systems/nation_id.h"
@@ -89,6 +92,53 @@ protected:
   SessionContext session;
   std::unique_ptr<ScopedSession> scope;
 };
+
+TEST_F(BattleStatsTest, GoldClaimsAreTerritoryButNeverCountAsBarracks) {
+  auto& world = session.world();
+  using Veins = Game::Systems::CursedGoldVeinSystem;
+  auto system = std::make_unique<Veins>(
+      Veins::Services{session.terrain(), session.owners(), session.economy()});
+  Game::Map::MapDefinition map;
+  map.grid.width = map.grid.height = 40;
+  Game::Map::WorldProp vein;
+  vein.type = Game::Map::WorldProp::Type::CursedGoldVein;
+  vein.x = vein.z = 20.0F;
+  map.world_props.push_back(vein);
+  map.grid.tile_size = 1.0F;
+  session.terrain().initialize(map);
+  system->configure(map);
+  const auto anchor = squad(k_rome, SpawnType::Barracks);
+  world.emplace<Engine::Core::TransformComponent>(anchor);
+  auto state = system->serialize_state();
+  ASSERT_EQ(state.size(), 1);
+  auto record = state.at(0).toObject();
+  record["anchor_entity_id"] = static_cast<double>(anchor);
+  system->restore_state(QJsonArray{record});
+  world.add_system(std::move(system));
+  ASSERT_TRUE(Game::Systems::is_gold_vein_anchor(world, anchor));
+  session.stats().on_barrack_captured({anchor, Game::Core::NEUTRAL_OWNER_ID, k_rome});
+  EXPECT_EQ(stats(k_rome).barracks_owned, 0);
+  EXPECT_EQ(stats(k_rome).captures.size(), 1);
+  (void)squad(k_rome, SpawnType::Barracks);
+  session.stats().rebuild_from_world(world);
+  EXPECT_EQ(stats(k_rome).barracks_owned, 1);
+  die(anchor, k_rome, k_carthage, SpawnType::Barracks);
+  EXPECT_EQ(stats(k_rome).barracks_owned, 1);
+}
+
+TEST_F(BattleStatsTest, NearbyLossesShareAReportCellAcrossSaveAndLoad) {
+  const auto first = squad(k_rome);
+  const auto second = squad(k_rome);
+  session.world().emplace<Engine::Core::TransformComponent>(first, 1.0F, 0.0F, -2.0F);
+  session.world().emplace<Engine::Core::TransformComponent>(second, 2.0F, 0.0F, -3.0F);
+  die(first, k_rome, k_carthage);
+  die(second, k_rome, k_carthage);
+  const auto saved = session.stats().serialize_counters();
+  session.stats().clear();
+  session.stats().restore_counters(saved);
+  ASSERT_EQ(stats(k_rome).battlefield_losses.size(), 1U);
+  EXPECT_EQ(stats(k_rome).battlefield_losses.begin()->second, men(first) + men(second));
+}
 
 TEST_F(BattleStatsTest, EveryFigureCountsSoldiersNotSquads) {
   const auto legion = squad(k_rome);

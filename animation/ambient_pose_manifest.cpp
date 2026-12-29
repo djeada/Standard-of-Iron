@@ -109,85 +109,74 @@ auto roll_cooldown(const HumanoidAmbientTickInputs& inputs,
 
 [[nodiscard]] auto advance_ambient_state(
     const HumanoidAmbientTickInputs& inputs) noexcept -> HumanoidAmbientRuntimeState {
+  using Stage = HumanoidAmbientStage;
   HumanoidAmbientRuntimeState state = inputs.previous;
   if (inputs.sample_time < state.last_sample_time) {
     state = {};
   }
-  float const dt = state.initialized
-                       ? std::clamp(inputs.sample_time - state.last_sample_time,
-                                    0.0F,
-                                    k_ambient_max_step)
-                       : 0.0F;
+  float dt = state.initialized ? std::clamp(inputs.sample_time - state.last_sample_time,
+                                            0.0F,
+                                            k_ambient_max_step)
+                               : 0.0F;
   if (!state.initialized) {
     state.cooldown = roll_cooldown(inputs, 0U);
     state.initialized = true;
   }
   state.last_sample_time = inputs.sample_time;
 
-  if (!inputs.eligible && state.stage != HumanoidAmbientStage::Dormant) {
-    state.stage = HumanoidAmbientStage::Interrupted;
-  }
-
-  switch (state.stage) {
-  case HumanoidAmbientStage::Dormant: {
-    state.blend = 0.0F;
-    state.clip_phase = 0.0F;
-    state.type = HumanoidAmbientIdle::None;
+  if (state.stage == Stage::Dormant) {
     // A long march must not run down everyone's timer and start a whole
     // column together five seconds after it stops. Residents make shorter
     // stops, so give them time to look around even on a short errand.
     float const settle =
         inputs.role == Role::Civilian ? 0.9F : k_ambient_min_idle_duration;
     if (!inputs.eligible || inputs.idle_duration < settle) {
-      break;
+      return state;
     }
-    state.cooldown = std::max(0.0F, state.cooldown - dt);
-    if (state.cooldown <= 0.0F) {
-      state.type = pick_ambient_type(inputs, state);
-      state.stage = HumanoidAmbientStage::BlendIn;
-      state.play_count += 1U;
+    dt = std::min(dt, inputs.idle_duration - settle);
+    if (dt < state.cooldown) {
+      state.cooldown -= dt;
+      return state;
     }
-    break;
+    dt -= state.cooldown;
+    state.cooldown = 0.0F;
+    state.type = pick_ambient_type(inputs, state);
+    state.play_count += 1U;
   }
-  case HumanoidAmbientStage::BlendIn: {
-    state.blend = std::min(1.0F, state.blend + dt / k_ambient_blend_in_duration);
-    state.clip_phase = std::min(1.0F, state.clip_phase + dt / k_ambient_clip_duration);
-    if (state.blend >= 1.0F) {
-      state.stage = HumanoidAmbientStage::Hold;
-    }
-    break;
-  }
-  case HumanoidAmbientStage::Hold: {
-    state.blend = 1.0F;
-    state.clip_phase = std::min(1.0F, state.clip_phase + dt / k_ambient_clip_duration);
 
-    float const fade_start =
-        1.0F - (k_ambient_blend_out_duration / k_ambient_clip_duration);
-    if (state.clip_phase >= fade_start) {
-      state.stage = HumanoidAmbientStage::BlendOut;
-    }
-    break;
-  }
-  case HumanoidAmbientStage::Interrupted:
+  // Sample both fades on the clip clock. A frame crossing a boundary spends
+  // only its remaining time in the next stage.
+  float const elapsed = state.clip_phase * k_ambient_clip_duration + dt;
+  float const remaining = k_ambient_clip_duration - elapsed;
+  state.clip_phase = std::min(1.0F, elapsed / k_ambient_clip_duration);
+  if (!inputs.eligible || state.stage == Stage::Interrupted) {
     // A one-frame order can finish before the fade. Do not redisplay the
     // cancelled gesture on re-entering the rest pose.
-    if (inputs.eligible) {
-      state.blend = 0.0F;
+    state.stage = Stage::Interrupted;
+    state.blend =
+        inputs.eligible ? 0.0F : state.blend - dt / k_ambient_blend_out_duration;
+    if (state.blend > 0.0F) {
+      return state;
     }
-    [[fallthrough]];
-  case HumanoidAmbientStage::BlendOut: {
-    state.blend = std::max(0.0F, state.blend - dt / k_ambient_blend_out_duration);
-    state.clip_phase = std::min(1.0F, state.clip_phase + dt / k_ambient_clip_duration);
-    if (state.blend <= 0.0F) {
-      state.stage = HumanoidAmbientStage::Dormant;
-      state.type = HumanoidAmbientIdle::None;
-      state.clip_phase = 0.0F;
-      state.cooldown = roll_cooldown(inputs, state.play_count);
+  } else if (remaining > 0.0F) {
+    if (elapsed < k_ambient_blend_in_duration) {
+      state.stage = Stage::BlendIn;
+      state.blend = elapsed / k_ambient_blend_in_duration;
+    } else if (remaining <= k_ambient_blend_out_duration) {
+      state.stage = Stage::BlendOut;
+      state.blend = remaining / k_ambient_blend_out_duration;
+    } else {
+      state.stage = Stage::Hold;
+      state.blend = 1.0F;
     }
-    break;
+    return state;
   }
-  }
-
+  float const overshoot = state.stage == Stage::Interrupted ? 0.0F : -remaining;
+  state.cooldown = roll_cooldown(inputs, state.play_count) - overshoot;
+  state.stage = Stage::Dormant;
+  state.type = Idle::None;
+  state.blend = 0.0F;
+  state.clip_phase = 0.0F;
   return state;
 }
 

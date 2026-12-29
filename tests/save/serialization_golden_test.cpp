@@ -157,6 +157,28 @@ TEST(SerializationGoldenTest, EveryComponentKeepsItsExactSavedShape) {
   EXPECT_EQ(golden.readAll().toStdString(), actual.toStdString());
 }
 
+TEST(SerializationGoldenTest, LoadedWagonKeepsItsCargoAndReturnRoute) {
+  World world;
+  auto* wagon = world.create_entity();
+  auto* delivery = wagon->add_component<CivilianDeliveryComponent>();
+  delivery->target_barracks_id = 17;
+  delivery->return_barracks_id = 42;
+  delivery->reserve_cargo = 25;
+  delivery->stalled_seconds = 2.5F;
+
+  const auto saved = Serialization::serialize_entity(wagon);
+  World restored_world;
+  auto* restored = restored_world.create_entity();
+  Serialization::deserialize_entity(restored, saved);
+  const auto* order =
+      restored_world.try_get<CivilianDeliveryComponent>(restored->get_id());
+  ASSERT_NE(order, nullptr);
+  EXPECT_EQ(order->target_barracks_id, 17U);
+  EXPECT_EQ(order->return_barracks_id, 42U);
+  EXPECT_EQ(order->reserve_cargo, 25);
+  EXPECT_FLOAT_EQ(order->stalled_seconds, 2.5F);
+}
+
 TEST(SerializationGoldenTest, TheSaveDatabaseKeepsItsExactSchema) {
   QTemporaryDir directory;
   ASSERT_TRUE(directory.isValid());

@@ -138,6 +138,33 @@ TEST_F(MatchSetupDifficultyTest, FightingTheSameBattleAgainKeepsItsPreset) {
       << "fighting it again is no new choice of difficulty";
 }
 
+TEST_F(MatchSetupDifficultyTest, SwappedRematchPreservesSidesAndBattleSettings) {
+  const QVariantList seats{
+      QVariantMap{
+          {"player_id", 1}, {"team_id", 1}, {"isHuman", true}, {"baseKey", "a"}},
+      QVariantMap{
+          {"player_id", 2}, {"team_id", 1}, {"isHuman", false}, {"baseKey", "b"}},
+      QVariantMap{
+          {"player_id", 3}, {"team_id", 2}, {"isHuman", false}, {"baseKey", "c"}}};
+  const QVariantMap options{
+      {"mode", "domination"}, {"checkpointIncome", true}, {"wood", 600}, {"squads", 4}};
+  m_setup->start_skirmish("map.json", seats, {{"skirmishRules", options}});
+  EXPECT_EQ(m_setup->skirmish_mode(), QStringLiteral("domination"));
+  EXPECT_TRUE(m_setup->checkpoint_income());
+  ASSERT_TRUE(m_setup->can_swap_bases());
+  ASSERT_TRUE(m_setup->prepare_swapped_rematch());
+  const auto swapped = m_setup->current_launch()->player_configs;
+  ASSERT_EQ(swapped.size(), 3);
+  EXPECT_EQ(swapped[0].toMap().value("baseKey").toString(), QStringLiteral("c"));
+  EXPECT_EQ(swapped[1], seats[1]);
+  EXPECT_EQ(swapped[2].toMap().value("baseKey").toString(), QStringLiteral("a"));
+  EXPECT_EQ(swapped[0].toMap().value("skirmishRules").toMap(), options);
+  EXPECT_EQ(swapped[0].toMap().value("player_id").toInt(), 1);
+  m_setup->set_current_launch(std::nullopt);
+  EXPECT_FALSE(m_setup->can_swap_bases());
+  EXPECT_FALSE(m_setup->checkpoint_income());
+}
+
 TEST_F(MatchSetupDifficultyTest, ALoadedBattleIsTheOneThatIsFoughtAgain) {
   App::Core::MatchLaunch last;
   int availability_changes = 0;

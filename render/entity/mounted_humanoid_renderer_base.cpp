@@ -295,6 +295,8 @@ void MountedHumanoidRendererBase::append_companion_preparation(
     return;
   }
 
+  // A distant pair already passed the shared cull distance. Avoid spending
+  // a close-up horse slot when the rider has been reduced to minimal detail.
   auto const mount_lod = lod == CreatureLOD::Minimal && !ctx.force_quadruped_lod
                              ? CreatureLOD::Minimal
                              : resolve_mount_lod(ctx);

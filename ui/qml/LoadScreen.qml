@@ -72,14 +72,12 @@ Rectangle {
         running: is_loading
         repeat: true
         onTriggered: {
-            var target = target_progress;
-            if (use_real_progress && target < 0.98)
-                target = Math.min(0.98, Math.max(target, display_progress + 0.002));
+            const target = target_progress;
             var delta = target - display_progress;
             var step = delta * 0.15;
             if (step < 0.001 && delta > 0)
                 step = 0.001;
-            display_progress = Math.min(1, Math.max(0, display_progress + step));
+            display_progress = Math.min(target, Math.max(0, display_progress + step));
         }
     }
 

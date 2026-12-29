@@ -355,7 +355,7 @@ auto CreaturePipeline::submit_requests(
     }
 
     if (req.lod == CreatureLOD::Minimal && handle->far_shows_one_clip &&
-        layers.overlap()) {
+        !req.has_animated_attachment && layers.overlap()) {
       layers = PlaybackLayers{.primary = weightiest_playback(layers)};
       ++stats.far_blends_left_out;
     }

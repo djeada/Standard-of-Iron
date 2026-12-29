@@ -8,6 +8,7 @@
 
 #include "animation/rig/horse_attachment_frames.h"
 #include "animation/rig/horse_gait.h"
+#include "animation/transition_manifest.h"
 #include "render/creature/horse/dimensions.h"
 #include "render/creature/quadruped/turn_watch.h"
 
@@ -29,6 +30,7 @@ struct HorseAnimationStateComponent {
   Render::GL::HorseClipMoment outgoing_clip{};
   float clip_shown_at{-1.0F};
   float clip_changed_at{-1.0F};
+  Animation::ClipFade clip_fade{};
   Quadruped::TurnWatch turn;
 };
 

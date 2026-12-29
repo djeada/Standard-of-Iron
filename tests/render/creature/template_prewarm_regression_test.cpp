@@ -156,6 +156,18 @@ void add_test_unit(Engine::Core::Entity& entity,
   renderable->visible = true;
 }
 
+TEST(TemplatePrewarmRegression, ClearingMeshesInvalidatesTheCompletedMuster) {
+  Render::GL::Renderer renderer(Render::ShaderQuality::None);
+  auto& cache = renderer.rigged_mesh_cache();
+  const auto epoch = cache.invalidation_epoch();
+  renderer.clear_entity_render_caches();
+  EXPECT_GT(cache.invalidation_epoch(), epoch);
+  const auto cleared = cache.invalidation_epoch();
+  // A cancelled or incomplete preparation must take the cold path too.
+  renderer.clear_entity_render_caches(true);
+  EXPECT_GT(cache.invalidation_epoch(), cleared);
+}
+
 TEST(TemplatePrewarmRegression, PassIntentFromCtxDetectsPrewarm) {
   Render::GL::DrawContext normal_ctx{};
   normal_ctx.template_prewarm = false;

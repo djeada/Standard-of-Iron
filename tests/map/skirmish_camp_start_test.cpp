@@ -27,6 +27,7 @@
 #include "game/systems/cursed_gold_vein_system.h"
 #include "game/systems/default_content.h"
 #include "game/systems/economy/build_site.h"
+#include "game/systems/economy/nation_economy_system.h"
 #include "game/systems/economy/nation_recruitment.h"
 #include "game/systems/economy/production_service.h"
 #include "game/systems/economy/recruitment_gate.h"
@@ -164,6 +165,77 @@ TEST_P(SkirmishCampStartTest, EverySeatStartsWithAWorkingCamp) {
     }
   }
   EXPECT_GE(seats, 2) << path.toStdString() << ": no seats were raised";
+}
+
+TEST(SkirmishRulesTest, TwoFordsCheckpointsPayAndTheHoldResetsOnRecapture) {
+  using Game::Systems::NationEconomySystem;
+  using Game::Systems::ResourceType;
+  using Game::Units::SpawnType;
+  Game::Session::SessionContext session;
+  const Game::Session::ScopedSession active(session);
+  auto& world = session.world();
+  session.stats().initialize();
+  Game::Systems::register_runtime_systems(world);
+  Game::Systems::VictoryService victory{
+      {session.stats(), session.owners(), session.nations(), session.economy()}};
+
+  const QVariantMap rules{{"mode", "domination"},
+                          {"checkpointIncome", true},
+                          {"squads", 4},
+                          {"wood", 600},
+                          {"iron", 0}};
+  const QVariantMap local{{"player_id", 1},
+                          {"team_id", 1},
+                          {"isHuman", true},
+                          {"nationId", "roman_republic"},
+                          {"skirmishRules", rules}};
+  const QVariantMap rival{
+      {"player_id", 2}, {"team_id", 2}, {"isHuman", false}, {"nationId", "carthage"}};
+  const auto match = Game::Mission::set_up_skirmish(
+      session,
+      {.map_path = QStringLiteral("assets/maps/map_rivers.json"),
+       .player_configs = {local, rival}},
+      &victory);
+  ASSERT_TRUE(match.ok) << match.error.toStdString();
+  EXPECT_EQ(session.economy().get(1, ResourceType::Wood), 600);
+  EXPECT_EQ(session.economy().get(2, ResourceType::Iron), 0);
+  auto* economy = world.get_system<NationEconomySystem>();
+  ASSERT_NE(economy, nullptr);
+  EXPECT_EQ(economy->checkpoint_status(world, 1).total, 2);
+  std::vector<Engine::Core::EntityID> camps;
+  int squads = 0;
+  for (auto [id, unit] : world.view<Engine::Core::UnitComponent>()) {
+    if (unit.owner_id == 1 && (unit.spawn_type == SpawnType::Swordsman ||
+                               unit.spawn_type == SpawnType::Spearman ||
+                               unit.spawn_type == SpawnType::Velites)) {
+      ++squads;
+    }
+    if (economy->is_checkpoint(id)) {
+      camps.push_back(id);
+      unit.owner_id = 1;
+    }
+  }
+  EXPECT_EQ(squads, 4);
+  ASSERT_EQ(camps.size(), 2U);
+  const int gold = session.economy().get(1, ResourceType::Gold);
+  economy->update(&world, 29.0F);
+  EXPECT_EQ(session.economy().get(1, ResourceType::Gold), gold);
+  const auto saved = economy->serialize_state();
+  economy->restore_state(saved);
+  economy->update(&world, 1.0F);
+  EXPECT_EQ(session.economy().get(1, ResourceType::Gold), gold + 50);
+  auto* camp = world.try_get<Engine::Core::UnitComponent>(camps[0]);
+  ASSERT_NE(camp, nullptr);
+  camp->owner_id = 2;
+  economy->update(&world, 1.0F);
+  EXPECT_EQ(economy->checkpoint_status(world, 1).seconds_held, 0);
+  world.try_get<Engine::Core::UnitComponent>(camps[0])->owner_id = 1;
+  economy->update(&world, 89.0F);
+  victory.update(world, 1.0F);
+  EXPECT_FALSE(victory.is_game_over());
+  economy->update(&world, 1.0F);
+  victory.update(world, 1.0F);
+  EXPECT_EQ(victory.get_victory_state(), QStringLiteral("victory"));
 }
 
 TEST(EconomyOnlyTest, ACommanderOnlyMapStillStartsWithBuilders) {
