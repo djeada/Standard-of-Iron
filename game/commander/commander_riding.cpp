@@ -321,11 +321,11 @@ void set_down(Engine::Core::World& world, Engine::Core::Entity& commander) {
     place = Game::Systems::Walkability::nearest_standable(
         from, profile, k_search, std::nullopt, [&](const QVector3D& spot) {
           if (mount) {
-            auto const animal = Game::Systems::box_facing(
-                {mount->stands.x(), mount->stands.z()},
-                mount->yaw,
-                mount->half_width(),
-                mount->half_length());
+            auto const animal =
+                Game::Systems::box_facing({mount->stands.x(), mount->stands.z()},
+                                          mount->yaw,
+                                          mount->half_width(),
+                                          mount->half_length());
             if (animal.distance_to({spot.x(), spot.z()}) < Ground::k_body_radius) {
               return false;
             }

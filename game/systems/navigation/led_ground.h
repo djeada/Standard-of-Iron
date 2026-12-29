@@ -95,9 +95,10 @@ struct Footing {
   float grade{0.0F};
   float ceiling{k_open_sky};
 };
-[[nodiscard]] auto
-footing(const QVector3D& at, const QVector3D& way, float feet, float lift = 0.0F)
-    -> Footing;
+[[nodiscard]] auto footing(const QVector3D& at,
+                           const QVector3D& way,
+                           float feet,
+                           float lift = 0.0F) -> Footing;
 
 // True when a step goes up a face too steep to climb, or over an edge above
 // water that he could not climb back up.

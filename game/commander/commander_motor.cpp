@@ -108,9 +108,8 @@ auto step_out(const Game::Systems::BodyProfile& profile,
   float const budget =
       std::max(std::hypot(to.x() - from.x(), to.z() - from.z()), 0.02F);
   float const travel = std::min(budget, face.depth + k_face_skin);
-  QVector3D const next(from.x() + (face.out_x * travel),
-                       from.y(),
-                       from.z() + (face.out_z * travel));
+  QVector3D const next(
+      from.x() + (face.out_x * travel), from.y(), from.z() + (face.out_z * travel));
   if (!Game::Systems::Walkability::clears_buildings(from, next, profile)) {
     return std::nullopt;
   }
@@ -357,8 +356,8 @@ auto LongBody::clears_from(const LongBody& previous,
   float const angle = std::atan2(old.z() * nose.x() - old.x() * nose.z(),
                                  old.x() * nose.x() + old.z() * nose.z());
   constexpr float k_max_turn_radians = 0.1F;
-  int const steps = std::max(
-      1, static_cast<int>(std::ceil(std::abs(angle) / k_max_turn_radians)));
+  int const steps =
+      std::max(1, static_cast<int>(std::ceil(std::abs(angle) / k_max_turn_radians)));
   auto front = from + previous.nose;
   auto back = from + previous.croup;
   for (int i = 1; i <= steps; ++i) {
@@ -430,10 +429,9 @@ auto CommanderMotor::finds_room(const Engine::Core::Entity& commander,
   QVector3D const start(at.x(), profile.feet.value_or(at.y()), at.z());
   auto const room = with_room(profile, m_world, start, body);
   auto const mount = Engine::Core::mount_under(commander);
-  return room && (!mount || body.clears_from(LongBody::facing(*mount, mount->yaw),
-                                             start,
-                                             *room,
-                                             profile));
+  return room &&
+         (!mount || body.clears_from(
+                        LongBody::facing(*mount, mount->yaw), start, *room, profile));
 }
 
 auto CommanderMotor::advance(const Engine::Core::Entity& commander,

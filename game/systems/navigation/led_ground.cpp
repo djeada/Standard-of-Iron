@@ -463,8 +463,10 @@ auto grade_at(float x, float z) -> float {
   return rise_at(x, z).length();
 }
 
-auto footing(const QVector3D& at, const QVector3D& way, float feet, float lift)
-    -> Footing {
+auto footing(const QVector3D& at,
+             const QVector3D& way,
+             float feet,
+             float lift) -> Footing {
   // How steeply his feet rise to a step before him, and how often he looks at the
   // stride ahead.
   constexpr float k_lift = 0.9F;

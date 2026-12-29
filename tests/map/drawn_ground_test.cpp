@@ -384,10 +384,8 @@ TEST_F(DrawnGroundTest, AnArcadeIsWalkedUnderAndItsRoofWalkedOver) {
 TEST_F(DrawnGroundTest, ClearanceIncludesBothTheTreadAndTheRider) {
   auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
   Game::Systems::BuildingFootprint hall(0.0F, 0.0F, 3.0F, 3.0F, 1, 21U);
-  hall.roof = {.eave = 3.0F,
-               .arcade = 3.0F,
-               .arcade_floor = 0.2F,
-               .arcade_ceiling = 1.5F};
+  hall.roof = {
+      .eave = 3.0F, .arcade = 3.0F, .arcade_floor = 0.2F, .arcade_ceiling = 1.5F};
   registry.register_footprint(hall);
   auto const walk = LedGround::contact(0.0F, 0.0F, k_body, 0.2F);
   EXPECT_FLOAT_EQ(walk.depth, 0.0F);

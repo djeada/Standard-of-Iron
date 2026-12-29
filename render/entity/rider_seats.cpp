@@ -70,8 +70,8 @@ auto bring_under(TransformComponent& body,
   // The lift was measured at the rider. The ground at the horse's centre
   // can be sloping below the level floor they are both standing on.
   auto const& terrain = view.terrain_or_empty();
-  float const ground = terrain.resolve_surface_world_y(
-      stands.x(), stands.z(), 0.0F, rider.position.y());
+  float const ground =
+      terrain.resolve_surface_world_y(stands.x(), stands.z(), 0.0F, rider.position.y());
   float const support = lift > 0.0F
                             ? terrain.resolve_surface_world_y(
                                   rider.position.x(), rider.position.z(), lift, ground)

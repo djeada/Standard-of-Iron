@@ -21,12 +21,14 @@ using namespace Game::Systems;
 namespace {
 constexpr int k_grid_size = 32;
 
-auto contact_in(const BuildingFootprint& lot, float x, float z, float feet = 0.0F)
-    -> LedGround::Contact {
+auto contact_in(const BuildingFootprint& lot,
+                float x,
+                float z,
+                float feet = 0.0F) -> LedGround::Contact {
   auto const at = box_on(lot, {.x = x, .z = z});
   return LedGround::contact(at.center_x, at.center_z, LedGround::k_body_radius, feet);
 }
-}
+} // namespace
 
 class BuildingCollisionRegistryTest : public ::testing::Test {
 protected:

@@ -307,9 +307,10 @@ void prepare_elephant_render(
   elephant_ctx.model = ctx.model;
   elephant_ctx.model.translate(howdah.ground_offset);
   auto const& terrain = ctx.world_view.terrain_or_empty();
+  auto const* registry = ctx.entity != nullptr ? ctx.entity->registry() : nullptr;
   auto const* transform =
-      ctx.entity != nullptr
-          ? ctx.entity->get_component<Engine::Core::TransformComponent>()
+      registry != nullptr
+          ? registry->try_get<Engine::Core::TransformComponent>(ctx.entity->get_id())
           : nullptr;
   float const elevation = transform != nullptr ? transform->building_elevation : 0.0F;
   Render::Creature::Pipeline::ground_model_to_terrain(terrain, elephant_ctx.model);

@@ -80,9 +80,8 @@ auto palette_contact_y(CreatureKind kind,
     auto const bind = bind_palette_for_kind(kind);
     using HP = Render::GL::HumanProportions;
     constexpr std::array<QVector3D, 2> k_sole_points{
-        QVector3D{0.0F,
-                  -HP::FOOT_Y_OFFSET_DEFAULT,
-                  HP::SOLE_CENTER_Z - HP::SOLE_HALF_LENGTH},
+        QVector3D{
+            0.0F, -HP::FOOT_Y_OFFSET_DEFAULT, HP::SOLE_CENTER_Z - HP::SOLE_HALF_LENGTH},
         QVector3D{0.0F,
                   -HP::FOOT_Y_OFFSET_DEFAULT,
                   HP::SOLE_CENTER_Z + HP::SOLE_HALF_LENGTH}};

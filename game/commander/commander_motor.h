@@ -27,16 +27,16 @@ struct LongBody {
 
   [[nodiscard]] auto is_ridden() const -> bool { return !nose.isNull(); }
 
-  [[nodiscard]] static auto
-  facing(const Engine::Core::Mount& mount, float yaw) -> LongBody;
+  [[nodiscard]] static auto facing(const Engine::Core::Mount& mount,
+                                   float yaw) -> LongBody;
 
   // Sweep both ends from the previous heading and check the full length
   // between them. The simulation and frame prediction take the same path.
-  [[nodiscard]] auto clears_from(const LongBody& previous,
-                                 const QVector3D& from,
-                                 const QVector3D& to,
-                                 const Game::Systems::BodyProfile& profile) const
-      -> bool;
+  [[nodiscard]] auto
+  clears_from(const LongBody& previous,
+              const QVector3D& from,
+              const QVector3D& to,
+              const Game::Systems::BodyProfile& profile) const -> bool;
 };
 
 struct CommanderMotorRequest {

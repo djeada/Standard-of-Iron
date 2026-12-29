@@ -928,8 +928,8 @@ void stand_on_floor(const EntityFrame& frame, Soldier& directive) {
   PlanarPoint const feet{directive.world_x, directive.world_z};
   auto const floor = LedGround::building_floor(feet.x, feet.z, reach);
   // Rails are part of the terrain, outside the building registry.
-  directive.near_building = floor.near_building ||
-                            deepest_overlap(frame.walls, feet, reach) > 0.0F;
+  directive.near_building =
+      floor.near_building || deepest_overlap(frame.walls, feet, reach) > 0.0F;
   if (floor.elevation > 0.0F && directive.elevation <= floor.elevation) {
     directive.elevation = floor.elevation;
     directive.on_building_floor = true;

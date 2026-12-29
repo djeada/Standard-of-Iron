@@ -836,18 +836,17 @@ void publish_formation_presentation(Engine::Core::World& world, float delta_time
   auto const props = Game::Map::shared_world_prop_clearance_index();
   standing.build(standing_grounds(world), k_standing_cell);
   auto const* services = Game::Session::services_for_or_null(world);
-  Tick const tick{.layouts = layouts,
-                  .formations =
-                      services != nullptr ? services->army_formations : nullptr,
-                  .crowd = crowd,
-                  .surrounds = surrounds,
-                  .props = props->ground(),
-                  .walls = Pathfinding::building_collisions().solid_bodies(),
-                  .rails =
-                      bridge_rails(services != nullptr ? services->terrain : nullptr),
-                  .standing = standing,
-                  .rest_key = still_world_key(world, props.get(), delta_time),
-                  .delta_time = delta_time};
+  Tick const tick{
+      .layouts = layouts,
+      .formations = services != nullptr ? services->army_formations : nullptr,
+      .crowd = crowd,
+      .surrounds = surrounds,
+      .props = props->ground(),
+      .walls = Pathfinding::building_collisions().solid_bodies(),
+      .rails = bridge_rails(services != nullptr ? services->terrain : nullptr),
+      .standing = standing,
+      .rest_key = still_world_key(world, props.get(), delta_time),
+      .delta_time = delta_time};
   for (auto [entity_ref, entity_unit] :
        world.entity_view<Engine::Core::UnitComponent>()) {
     publish_entity(world, entity_ref, entity_unit, tick);

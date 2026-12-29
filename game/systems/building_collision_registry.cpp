@@ -546,21 +546,25 @@ auto market_square(BuildingRoof roof, bool punic) -> BuildingRoof {
   static constexpr auto scale = Game::Units::building_spawn_scale("marketplace");
   auto const booth = [](float side) {
     constexpr auto tent = Square::k_booth;
-    return crown_of({-tent.z, side * tent.x, tent.half_z + 0.05F,
-                     tent.half_x + 0.05F, tent.top, tent.rise},
+    return crown_of({-tent.z,
+                     side * tent.x,
+                     tent.half_z + 0.05F,
+                     tent.half_x + 0.05F,
+                     tent.top,
+                     tent.rise},
                     scale);
   };
   auto const pillar = [](float side) {
     constexpr auto post = Square::k_pillar;
-    return crown_of({-post.z, side * post.x, post.half_z, post.half_x,
-                     post.top + post.rise},
-                    scale);
+    return crown_of(
+        {-post.z, side * post.x, post.half_z, post.half_x, post.top + post.rise},
+        scale);
   };
   constexpr float rim = Town::RomanMarketLot::k_yard + Square::k_rim_height;
   constexpr float r = Square::k_well_radius;
-  auto const well = crown_of({-Square::k_well_z, 0.0F, r, r,
-                              punic ? Square::k_beam + 0.026F : rim + 0.30F},
-                             scale);
+  auto const well = crown_of(
+      {-Square::k_well_z, 0.0F, r, r, punic ? Square::k_beam + 0.026F : rim + 0.30F},
+      scale);
   roof.crowns = {booth(-1.0F), booth(1.0F), pillar(-1.0F), pillar(1.0F), well};
   return roof;
 }
@@ -611,20 +615,20 @@ auto roof_for(const BuildingFootprint& lot,
         .apron_low = true,
         .rim = Temple::k_ledge * h,
         .parapet = (Temple::k_podium - Temple::k_roof) * v,
-        .crowns = {
-            BuildingRoofCrown{
-                .x = (Temple::k_porch_front + Temple::k_shrine_front) * 0.5F * h,
-                .z = 0.0F,
-                .half_x = (Temple::k_shrine_front - Temple::k_porch_front) * 0.5F * h,
-                .half_z = Temple::k_porch_half_z * h,
-                .top = Temple::k_porch_top * v},
-            BuildingRoofCrown{.x = Temple::k_attic_x * h,
-                              .z = 0.0F,
-                              .half_x = Temple::k_attic_half_x * h,
-                              .half_z = Temple::k_attic_half_z * h,
-                              .top = Temple::k_attic_top * v},
-            beside_porch(-1.0F),
-            beside_porch(1.0F)},
+        .crowns = {BuildingRoofCrown{
+                       .x = (Temple::k_porch_front + Temple::k_shrine_front) * 0.5F * h,
+                       .z = 0.0F,
+                       .half_x =
+                           (Temple::k_shrine_front - Temple::k_porch_front) * 0.5F * h,
+                       .half_z = Temple::k_porch_half_z * h,
+                       .top = Temple::k_porch_top * v},
+                   BuildingRoofCrown{.x = Temple::k_attic_x * h,
+                                     .z = 0.0F,
+                                     .half_x = Temple::k_attic_half_x * h,
+                                     .half_z = Temple::k_attic_half_z * h,
+                                     .top = Temple::k_attic_top * v},
+                   beside_porch(-1.0F),
+                   beside_porch(1.0F)},
         .layout = BuildingLayout::PunicTemple};
   }
   if (type == "temple") {
@@ -754,15 +758,14 @@ auto roof_for(const BuildingFootprint& lot,
   if (style.empty() && terrace) {
     namespace Square = Town::PunicMarketLot;
     constexpr auto scale = Game::Units::building_spawn_scale("marketplace");
-    BuildingRoof square{
-        .eave = Square::k_range_roof * scale.vertical,
-        .ridge =
-            (Square::k_range_front + Square::k_range_back) * 0.5F * scale.horizontal,
-        .half_run = (Square::k_range_back - Square::k_range_front) * 0.5F *
-                    scale.horizontal,
-        .ridge_along_z = true,
-        .apron = Square::k_yard * scale.vertical,
-        .apron_low = true};
+    BuildingRoof square{.eave = Square::k_range_roof * scale.vertical,
+                        .ridge = (Square::k_range_front + Square::k_range_back) * 0.5F *
+                                 scale.horizontal,
+                        .half_run = (Square::k_range_back - Square::k_range_front) *
+                                    0.5F * scale.horizontal,
+                        .ridge_along_z = true,
+                        .apron = Square::k_yard * scale.vertical,
+                        .apron_low = true};
     return market_square(square, terrace);
   }
   if (style == "stalls") {
@@ -1025,10 +1028,14 @@ void BuildingCollisionRegistry::show_stockpile(
     return;
   }
   invalidate_fields();
-  auto const yard = box_on(lot, {Yard::k_center_x, Yard::k_center_z,
-                                 Yard::k_half_width, Yard::k_half_depth});
-  announce_region_dirty(*this, yard.center_x, yard.center_z,
-                         2.0F * yard.bounds_half_x(), 2.0F * yard.bounds_half_z());
+  auto const yard = box_on(
+      lot,
+      {Yard::k_center_x, Yard::k_center_z, Yard::k_half_width, Yard::k_half_depth});
+  announce_region_dirty(*this,
+                        yard.center_x,
+                        yard.center_z,
+                        2.0F * yard.bounds_half_x(),
+                        2.0F * yard.bounds_half_z());
   for (std::size_t i = 0; i < counts.size(); ++i) {
     if (counts.at(i) < before.at(i)) {
       announce_obstruction_released_at(*this, yard.center_x, yard.center_z);
@@ -1059,8 +1066,7 @@ void BuildingCollisionRegistry::set_barracks_guise(Engine::Core::EntityID entity
     hall.original_nation_id = footprint.roof.layout == BuildingLayout::PunicBarracks
                                   ? NationID::Carthage
                                   : NationID::RomanRepublic;
-    m_buildings[it->second].roof =
-        roof_for(m_buildings[it->second], "barracks", &hall);
+    m_buildings[it->second].roof = roof_for(m_buildings[it->second], "barracks", &hall);
   }
   announce_reach_dirty(*this, footprint);
   announce_reach_dirty(*this, m_buildings[it->second]);
@@ -1407,10 +1413,12 @@ auto read_footprints(const QJsonValue& value,
   for (const auto row : value.toArray()) {
     auto& footprint = footprints.emplace_back(0.0F, 0.0F, 0.0F, 0.0F, 0, 0);
     if (!Game::CheckpointValues::read_tuple(row, footprint_fields(footprint)) ||
-        std::ranges::any_of(Town::StockYardLot::k_stock_loads, [&](auto load) {
-          return footprint.stock.at(static_cast<std::size_t>(load)) >
-                 Town::StockYardLot::stock_pieces(load);
-        }) ||
+        std::ranges::any_of(Town::StockYardLot::k_stock_loads,
+                            [&](auto load) {
+                              return footprint.stock.at(
+                                         static_cast<std::size_t>(load)) >
+                                     Town::StockYardLot::stock_pieces(load);
+                            }) ||
         std::abs(footprint.center_x) > max_coordinate ||
         std::abs(footprint.center_z) > max_coordinate) {
       return false;

@@ -447,8 +447,8 @@ auto place_soldier(const SoldierScope& sc,
     // Single figures have no slot publisher to convert the absolute deck height.
     float const deck = sc.unit.raft_rider->deck_y;
     auto const& terrain = sc.unit.ctx->world_view.terrain_or_empty();
-    float const ground = terrain.resolve_surface_world_y(
-        p.world_pos.x(), p.world_pos.z(), 0.0F, deck);
+    float const ground =
+        terrain.resolve_surface_world_y(p.world_pos.x(), p.world_pos.z(), 0.0F, deck);
     p.elevation = std::max(0.0F, deck - ground);
     p.entity_ground_offset = 0.0F;
   }
@@ -465,9 +465,9 @@ auto evaluate_soldier_visibility(const SoldierScope& sc,
   constexpr float k_soldier_cull_center_y = 0.9F;
   constexpr float k_soldier_cull_radius = 1.4F;
   auto cull_center = p.model.map(QVector3D(0.0F, k_soldier_cull_center_y, 0.0F));
-  if (p.has_shared_footsteps && (p.elevation > 0.0F ||
-                                 (sc.unit.transform_comp != nullptr &&
-                                  sc.unit.transform_comp->building_elevation > 0.0F))) {
+  if (p.has_shared_footsteps &&
+      (p.elevation > 0.0F || (sc.unit.transform_comp != nullptr &&
+                              sc.unit.transform_comp->building_elevation > 0.0F))) {
     // The entity root may already stand on a different part of the floor.
     float const base = ctx.world_view.terrain_or_empty().resolve_surface_world_y(
         p.world_pos.x(), p.world_pos.z(), 0.0F, p.world_pos.y());

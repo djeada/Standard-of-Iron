@@ -315,7 +315,10 @@ private:
   void add_colonnade() {
     BuildingPartLabel const label(m_desc, "colonnade");
     for (const float x : k_columns) {
-      add_column(x, k_floor, k_column_height, MarketLot::k_column_radius,
+      add_column(x,
+                 k_floor,
+                 k_column_height,
+                 MarketLot::k_column_radius,
                  static_cast<int>(x * 10.0F));
     }
     add_beam(k_floor + k_column_height, k_first_top, m_two_storey);

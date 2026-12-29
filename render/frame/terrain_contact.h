@@ -14,11 +14,11 @@ namespace Render {
 
 // Measure the surface beneath a stance, including road crowns and bridge
 // decks. A tap off a deck must not pitch the figure towards the riverbed.
-[[nodiscard]] inline auto footing_normal(const Game::Map::TerrainService& terrain,
-                                         float x,
-                                         float z,
-                                         Game::Map::SurfaceHeightSample center)
-    -> QVector3D {
+[[nodiscard]] inline auto
+footing_normal(const Game::Map::TerrainService& terrain,
+               float x,
+               float z,
+               Game::Map::SurfaceHeightSample center) -> QVector3D {
   using Game::Map::SurfaceHeightKind;
   if (center.kind == SurfaceHeightKind::Fallback) {
     return {0.0F, 1.0F, 0.0F};

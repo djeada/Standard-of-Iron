@@ -533,7 +533,7 @@ auto ground_soldier(const SoldierScope& sc,
     }
     // A standing rider keeps his own heading while the boards pitch and roll.
     auto const up = QVector3D::crossProduct(seat.frame.column(2).toVector3D(),
-                                             seat.frame.column(0).toVector3D());
+                                            seat.frame.column(0).toVector3D());
     return {.floor_normal = up.y() > 1.0e-4F ? up / up.y() : QVector3D{}};
   }
   const DrawContext& ctx = *sc.unit.ctx;
@@ -593,8 +593,7 @@ auto ground_soldier(const SoldierScope& sc,
       bool const elevated = p.elevation > 0.0F || p.entity_ground_offset != 0.0F ||
                             (actor != nullptr && actor->jump_height_offset != 0.0F);
       // A deck or floor has its own level, independent of the hillside below.
-      grounding.floor_normal =
-          elevated ? QVector3D(0.0F, 1.0F, 0.0F) : sample.normal;
+      grounding.floor_normal = elevated ? QVector3D(0.0F, 1.0F, 0.0F) : sample.normal;
     }
   }
   return grounding;

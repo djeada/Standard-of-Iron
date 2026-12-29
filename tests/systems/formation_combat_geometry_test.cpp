@@ -1964,8 +1964,7 @@ TEST_F(FormationCombatGeometry, SoldiersBesideABuildingNeverStandInsideOrBeyondI
 }
 
 TEST_F(FormationCombatGeometry, ARejoiningRiderCannotRunThroughANewWall) {
-  std::vector<Game::Systems::TurnedBox> const wall{
-      {.half_x = 0.05F, .half_z = 2.0F}};
+  std::vector<Game::Systems::TurnedBox> const wall{{.half_x = 0.05F, .half_z = 2.0F}};
   std::vector<Game::Systems::Combat::Passerby> others;
   Engine::Core::TransformComponent root;
   root.position.x = 4.0F;
@@ -1999,11 +1998,11 @@ TEST_F(FormationCombatGeometry, ARejoiningRiderCannotRunThroughANewWall) {
                                                 .delta_time = 0.05F},
                                                &previous,
                                                next);
-    float const gap = Game::Systems::segment_box_gap(
-        {previous.world_x, previous.world_z},
-        {next.world_x, next.world_z},
-        wall.front().half_x,
-        wall.front().half_z);
+    float const gap =
+        Game::Systems::segment_box_gap({previous.world_x, previous.world_z},
+                                       {next.world_x, next.world_z},
+                                       wall.front().half_x,
+                                       wall.front().half_z);
     ASSERT_GE(gap, k_radius - 1.0e-3F) << "tick " << tick;
     previous = next;
   }
@@ -2024,16 +2023,14 @@ TEST_F(FormationCombatGeometry, AFormationCanCrossAnObliqueBridgeButNotItsRails)
     auto const entry = axis * (-12.0F * side);
     for (float const file : {-2.8F, 0.0F, 2.8F}) {
       auto const offset = across * file;
-      EXPECT_FLOAT_EQ(first_blockage(rails, offset + entry, offset - entry, k_radius)
-                          .open,
-                      1.0F);
+      EXPECT_FLOAT_EQ(
+          first_blockage(rails, offset + entry, offset - entry, k_radius).open, 1.0F);
     }
     for (float const along : {-10.5F, -9.0F, 0.0F, 9.0F, 10.5F}) {
       auto const at = axis * along;
       auto const hit = first_blockage(rails, at, at + across * (side * 6.0F), k_radius);
       auto const profile = Game::Map::bridge_profile_at(bridge, 1.0F, along + 10.0F);
-      float const limit =
-          profile.rail_centre - profile.rail_half_thickness - k_radius;
+      float const limit = profile.rail_centre - profile.rail_half_thickness - k_radius;
       EXPECT_LE(hit.open * 6.0F, limit + 1.0e-3F);
       EXPECT_GE(hit.open * 6.0F, limit - 0.25F);
     }

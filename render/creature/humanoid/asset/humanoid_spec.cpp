@@ -174,21 +174,19 @@ auto make_shoe(unsigned int radial, bool left) -> std::unique_ptr<Render::GL::Me
   // The foot bone pivots at the ankle. Keep the sole flat between the
   // heel and toe contacts used by the gait, then draw the instep back.
   constexpr float sole = -HP::FOOT_Y_OFFSET_DEFAULT;
-  auto shell = Render::GL::make_garment_shell({{sole,
-                                                HP::SOLE_HALF_WIDTH,
-                                                HP::SOLE_HALF_LENGTH,
-                                                HP::SOLE_CENTER_Z},
-                                               {sole + 0.013F, 0.058F, 0.114F, 0.0525F},
-                                               {sole + 0.018F, 0.054F, 0.109F, 0.0525F},
-                                               {0.016F, 0.052F, 0.102F, 0.047F},
-                                               {0.035F, 0.048F, 0.072F, 0.019F},
-                                               {0.060F, 0.046F, 0.053F, 0.004F},
-                                               {0.077F, 0.047F, 0.049F, 0.0F}},
-                                              radial,
-                                              1,
-                                              true,
-                                              0,
-                                              Render::GL::GarmentDetail::Shoe);
+  auto shell = Render::GL::make_garment_shell(
+      {{sole, HP::SOLE_HALF_WIDTH, HP::SOLE_HALF_LENGTH, HP::SOLE_CENTER_Z},
+       {sole + 0.013F, 0.058F, 0.114F, 0.0525F},
+       {sole + 0.018F, 0.054F, 0.109F, 0.0525F},
+       {0.016F, 0.052F, 0.102F, 0.047F},
+       {0.035F, 0.048F, 0.072F, 0.019F},
+       {0.060F, 0.046F, 0.053F, 0.004F},
+       {0.077F, 0.047F, 0.049F, 0.0F}},
+      radial,
+      1,
+      true,
+      0,
+      Render::GL::GarmentDetail::Shoe);
   // The foot is level in the bind pose, but the shin leans forward.
   // Fit the opening around that axis, and flex just the instep on toe-off.
   auto const foot = bone(left ? HumanoidBone::FootL : HumanoidBone::FootR);

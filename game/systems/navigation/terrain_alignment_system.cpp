@@ -114,14 +114,13 @@ void TerrainAlignmentSystem::align_transform_to_terrain(
 
 auto TerrainAlignmentSystem::access() const -> Engine::Core::SystemAccess {
   using namespace Engine::Core;
-  return SystemAccess::declare(
-      Reads<WallWalkerComponent,
-            RaftRiderComponent,
-            SaddleHorseComponent,
-            CommanderRideComponent,
-            CommanderComponent,
-            UnitComponent>{},
-      Writes<TransformComponent>{});
+  return SystemAccess::declare(Reads<WallWalkerComponent,
+                                     RaftRiderComponent,
+                                     SaddleHorseComponent,
+                                     CommanderRideComponent,
+                                     CommanderComponent,
+                                     UnitComponent>{},
+                               Writes<TransformComponent>{});
 }
 
 } // namespace Game::Systems

@@ -190,8 +190,8 @@ TEST_F(CommanderMotorTest, AnIdleCommanderStepsOutOfANewBuildingPart) {
   motor.bind_world(&world);
   for (int tick = 0; tick < 60; ++tick) {
     QVector3D const from(at.position.x, 0.0F, at.position.z);
-    auto const step = motor.advance(
-        *commander, at, {.from = from, .to = from, .dt = 1.0F / 60.0F});
+    auto const step =
+        motor.advance(*commander, at, {.from = from, .to = from, .dt = 1.0F / 60.0F});
     EXPECT_LE((step.position - from).length(), 0.021F);
     EXPECT_LT(at.position.x, 0.22F);
   }

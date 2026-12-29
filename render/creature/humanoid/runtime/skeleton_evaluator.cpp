@@ -201,16 +201,17 @@ auto humanoid_provider(void* user,
 
 // Project the entire elliptical sole onto the floor normal. With the normal
 // expressed in shoe space, the lowest rim point follows from the two radii.
-auto sole_clearance(QVector3D ankle, QQuaternion turn, QVector4D floor) noexcept
-    -> float {
+auto sole_clearance(QVector3D ankle,
+                    QQuaternion turn,
+                    QVector4D floor) noexcept -> float {
   using HP = Render::GL::HumanProportions;
   auto const normal = floor.toVector3D();
   auto const local = turn.conjugated().rotatedVector(normal);
   float const center = QVector3D::dotProduct(normal, ankle) + floor.w() -
                        HP::FOOT_Y_OFFSET_DEFAULT * local.y() +
                        HP::SOLE_CENTER_Z * local.z();
-  return center - std::hypot(HP::SOLE_HALF_WIDTH * local.x(),
-                             HP::SOLE_HALF_LENGTH * local.z());
+  return center -
+         std::hypot(HP::SOLE_HALF_WIDTH * local.x(), HP::SOLE_HALF_LENGTH * local.z());
 }
 
 void fit_legs(std::span<const Creature::Bpat::LocalBonePose> action,
@@ -260,8 +261,8 @@ void fit_legs(std::span<const Creature::Bpat::LocalBonePose> action,
         }
         auto const step = foot - hip;
         float const reach = a + b - 1.0e-4F;
-        float const drop = std::sqrt(std::max(
-            0.0F, reach * reach - step.x() * step.x() - step.z() * step.z()));
+        float const drop = std::sqrt(
+            std::max(0.0F, reach * reach - step.x() * step.x() - step.z() * step.z()));
         float const lowered = std::max(target, hip.y() - drop);
         if (lowered >= foot.y() - 1.0e-4F) {
           return;

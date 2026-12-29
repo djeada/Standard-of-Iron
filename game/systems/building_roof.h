@@ -8,7 +8,6 @@
 #include "building_collision_registry.h"
 #include "game/core/wall_walk_geometry.h"
 #include "game/units/building_body.h"
-#include "game/visuals/stock_yard.h"
 #include "game/visuals/town_layout.h"
 
 namespace Game::Systems {
@@ -71,8 +70,11 @@ void for_each_yard_obstacle(const BuildingFootprint& building, Visit&& visit) {
     auto const& stone = Yard::k_stones.at(i);
     // The tiny turn of each stone fits in its projection onto the yard axes.
     float const turn = std::abs(stone.yaw) * 0.017453293F;
-    stand(stone.x, stone.z, stone.half_x + stone.half_z * turn,
-          stone.half_z + stone.half_x * turn, stone.y + stone.half_y);
+    stand(stone.x,
+          stone.z,
+          stone.half_x + stone.half_z * turn,
+          stone.half_z + stone.half_x * turn,
+          stone.y + stone.half_y);
   }
   if (int const pieces = count(StockLoad::Iron); pieces > 0) {
     auto const heap = Yard::ore_heap(pieces);
@@ -99,7 +101,9 @@ void for_each_column(const BuildingFootprint& building, Visit&& visit) {
     namespace Hall = Walk::Senate;
     for (float side : {-1.0F, 1.0F}) {
       for (float x : Hall::k_column_x) {
-        column(side * x, Hall::k_column_z, Hall::k_column_half,
+        column(side * x,
+               Hall::k_column_z,
+               Hall::k_column_half,
                Hall::k_porch_ceiling * Walk::k_vertical);
       }
     }
@@ -107,7 +111,9 @@ void for_each_column(const BuildingFootprint& building, Visit&& visit) {
     namespace Hall = Walk::Palace;
     for (float side : {-1.0F, 1.0F}) {
       for (float z : Hall::k_column_z) {
-        column(side * Hall::k_column_x, z, Hall::k_column_half,
+        column(side * Hall::k_column_x,
+               z,
+               Hall::k_column_half,
                Hall::k_ceiling * Walk::k_vertical);
       }
     }
@@ -115,7 +121,9 @@ void for_each_column(const BuildingFootprint& building, Visit&& visit) {
     namespace Hall = Walk::Pantheon;
     for (float side : {-1.0F, 1.0F}) {
       for (auto const& pier : Hall::k_columns) {
-        column(side * pier.x, pier.z, Hall::k_column_half,
+        column(side * pier.x,
+               pier.z,
+               Hall::k_column_half,
                Hall::k_porch_ceiling * Walk::k_vertical);
       }
     }
@@ -129,7 +137,9 @@ void for_each_column(const BuildingFootprint& building, Visit&& visit) {
       }
     }
     for (float side : {-1.0F, 1.0F}) {
-      column(Temple::k_pole_x * h, side * Temple::k_pole_z * h, 0.024F * h,
+      column(Temple::k_pole_x * h,
+             side * Temple::k_pole_z * h,
+             0.024F * h,
              (Temple::k_podium + 0.88F) * scale.vertical * Temple::k_mesh_scale);
     }
   } else if (roof.layout == BuildingLayout::PunicTemple) {
@@ -138,14 +148,18 @@ void for_each_column(const BuildingFootprint& building, Visit&& visit) {
     constexpr float mesh = Game::Visuals::Town::TempleStair::k_mesh_scale;
     constexpr float h = scale.horizontal * mesh;
     for (float side : {-1.0F, 1.0F}) {
-      column(Temple::k_pillar_x * h, side * Temple::k_pillar_z * h, 0.135F * h,
+      column(Temple::k_pillar_x * h,
+             side * Temple::k_pillar_z * h,
+             0.135F * h,
              (Temple::k_podium + Temple::k_pillar_height * mesh) * scale.vertical);
     }
   } else if (roof.arcade > 0.0F) {
     namespace Market = Game::Visuals::Town::MarketLot;
     constexpr float h = Game::Units::building_spawn_scale("marketplace").horizontal;
     for (float x : Market::k_columns) {
-      column(x * h, Market::k_column_z * h, Market::k_column_radius * 1.42F * h,
+      column(x * h,
+             Market::k_column_z * h,
+             Market::k_column_radius * 1.42F * h,
              roof.arcade_ceiling);
     }
   }
@@ -171,8 +185,10 @@ void for_each_mass(const BuildingFootprint& building, Visit&& visit) {
     namespace Yard = Game::Visuals::Town::StockYardLot;
     for_each_yard_obstacle(building, visit);
     constexpr float end = Yard::k_open_x + 0.15F;
-    constexpr BuildingPlan floor{(Yard::k_rear_x + end) * 0.5F, Yard::k_center_z,
-                                 (end - Yard::k_rear_x) * 0.5F, Yard::k_side_z};
+    constexpr BuildingPlan floor{(Yard::k_rear_x + end) * 0.5F,
+                                 Yard::k_center_z,
+                                 (end - Yard::k_rear_x) * 0.5F,
+                                 Yard::k_side_z};
     visit(Mass{.ground = box_on(building, floor), .top = Yard::k_floor});
   }
   if (building.roof.dock && !building.roof.battered) {
@@ -180,9 +196,10 @@ void for_each_mass(const BuildingFootprint& building, Visit&& visit) {
     auto const stand = [&](const Game::Visuals::Town::Block& block) {
       constexpr auto scale = Game::Units::building_spawn_scale("marketplace");
       constexpr float h = scale.horizontal;
-      visit(Mass{.ground = box_on(building, {block.x * h, block.z * h,
-                                            block.half_x * h, block.half_z * h}),
-                 .top = block.top * scale.vertical});
+      visit(Mass{
+          .ground = box_on(
+              building, {block.x * h, block.z * h, block.half_x * h, block.half_z * h}),
+          .top = block.top * scale.vertical});
     };
     stand(Quay::k_mast);
     if (Quay::dock_visual_variant(building.center_x, building.center_z) ==
@@ -252,8 +269,8 @@ building_roof_height(const BuildingFootprint& lot, float x, float z) -> float {
         std::abs(local.z - crown.z) <= crown.half_z) {
       float const off = crown.ridge_along_z ? local.x - crown.x : local.z - crown.z;
       float const half = crown.ridge_along_z ? crown.half_x : crown.half_z;
-      highest = std::max(highest,
-                         crown.top + crown.rise * (1.0F - std::abs(off) / half));
+      highest =
+          std::max(highest, crown.top + crown.rise * (1.0F - std::abs(off) / half));
     }
   }
   if (highest > 0.0F) {
@@ -304,7 +321,9 @@ building_passage_at(const BuildingFootprint& lot,
     float const distance = local.x / h - start;
     float const half = roof.porch ? Stair::k_roman_half : Stair::k_punic_half;
     if (distance < Stair::k_count * Stair::k_run && std::abs(local.z) <= half * h) {
-      return {Walk::stair(distance, Stair::k_count * Stair::k_run, Stair::k_count,
+      return {Walk::stair(distance,
+                          Stair::k_count * Stair::k_run,
+                          Stair::k_count,
                           Stair::k_count * Stair::k_rise * v),
               Walk::k_sky};
     }

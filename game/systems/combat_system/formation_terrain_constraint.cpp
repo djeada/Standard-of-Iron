@@ -22,10 +22,8 @@ void append_bridge_rails(const Game::Map::Bridge& bridge,
   auto const add = [&](float from, float to, float centre, float half_width) {
     auto const middle = start + forward * ((from + to) * 0.5F);
     for (float const side : {-1.0F, 1.0F}) {
-      walls.push_back(box_facing(middle + across * (side * centre),
-                                 forward,
-                                 half_width,
-                                 (to - from) * 0.5F));
+      walls.push_back(box_facing(
+          middle + across * (side * centre), forward, half_width, (to - from) * 0.5F));
     }
   };
   // Each landing narrows monotonically towards the straight run. Cover
@@ -42,8 +40,8 @@ void append_bridge_rails(const Game::Map::Bridge& bridge,
     float const to = std::min(from + k_interval, length * 0.5F);
     auto const next = Game::Map::bridge_profile_at(bridge, tile_size, to);
     float const centre = (profile.rail_centre + next.rail_centre) * 0.5F;
-    float const half_width = profile.rail_half_thickness +
-                             std::abs(profile.rail_centre - centre);
+    float const half_width =
+        profile.rail_half_thickness + std::abs(profile.rail_centre - centre);
     add(from, to, centre, half_width);
     add(length - to, length - from, centre, half_width);
     from = to;

@@ -101,11 +101,10 @@ void add_blocks(BuildingArchetypeDesc& desc, int pieces) {
   BuildingPartMaterial const stone(desc, k_building_material_stone);
   for (int i = 0; i < pieces; ++i) {
     auto const& block = Yard::k_stones.at(static_cast<std::size_t>(i));
-    desc.add_palette_rotated_box(
-        {block.x, block.y, block.z},
-        {block.half_x, block.half_y, block.half_z},
-        {0.0F, block.yaw, 0.0F},
-        i % 3 == 1 ? k_stock_second_slot : k_stock_main_slot);
+    desc.add_palette_rotated_box({block.x, block.y, block.z},
+                                 {block.half_x, block.half_y, block.half_z},
+                                 {0.0F, block.yaw, 0.0F},
+                                 i % 3 == 1 ? k_stock_second_slot : k_stock_main_slot);
   }
 }
 
@@ -115,11 +114,8 @@ void add_ore(BuildingArchetypeDesc& desc, int pieces) {
   const float radius = heap.radius;
   const float height = heap.height;
   BuildingPartMaterial const stone(desc, k_building_material_stone);
-  desc.add_palette_axial_mesh(spoil,
-                              base,
-                              base + QVector3D(0.0F, height, 0.0F),
-                              radius,
-                              k_stock_main_slot);
+  desc.add_palette_axial_mesh(
+      spoil, base, base + QVector3D(0.0F, height, 0.0F), radius, k_stock_main_slot);
   const int lumps = 3 + pieces;
   for (int i = 0; i < lumps; ++i) {
     // They lie where they have rolled to, evenly round the heap.

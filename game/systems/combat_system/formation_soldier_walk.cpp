@@ -374,8 +374,8 @@ auto clears_solids(const SlotWalk& walk, PlanarPoint place) -> bool {
          deepest_overlap(walk.obstacles, place, berth) <= k_rounding;
 }
 
-[[nodiscard]] auto clear_of_walls(const SlotWalk& walk, PlanarPoint place)
-    -> PlanarPoint {
+[[nodiscard]] auto clear_of_walls(const SlotWalk& walk,
+                                  PlanarPoint place) -> PlanarPoint {
   float const berth = berth_of(walk);
   auto const moved = clear_place(walk.walls, place, berth);
   if (!moved || clears_solids(walk, *moved)) {
@@ -401,8 +401,9 @@ auto clears_solids(const SlotWalk& walk, PlanarPoint place) -> bool {
 
 // Marching, rejoining and reforming all sweep the same body. A wall
 // slide beside a prop must still clear the prop.
-auto step_clear_of_solids(const SlotWalk& walk, PlanarPoint from, PlanarPoint step)
-    -> PlanarPoint {
+auto step_clear_of_solids(const SlotWalk& walk,
+                          PlanarPoint from,
+                          PlanarPoint step) -> PlanarPoint {
   float const berth = berth_of(walk);
   auto const beside = slide_disc(walk.obstacles, from, step, berth);
   auto const along = slide_disc(walk.walls, from, beside, berth);

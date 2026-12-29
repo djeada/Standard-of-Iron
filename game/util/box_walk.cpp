@@ -162,8 +162,10 @@ auto open_disc_share(const TurnedBox& box,
   return std::min(1.0F, *entry + inside);
 }
 
-auto first_blockage(Boxes boxes, PlanarPoint from, PlanarPoint to, float radius)
-    -> Blockage {
+auto first_blockage(Boxes boxes,
+                    PlanarPoint from,
+                    PlanarPoint to,
+                    float radius) -> Blockage {
   Blockage first;
   for (auto const& box : boxes) {
     float const open = radius > 0.0F ? open_disc_share(box, from, to, radius)
@@ -175,8 +177,10 @@ auto first_blockage(Boxes boxes, PlanarPoint from, PlanarPoint to, float radius)
   return first;
 }
 
-auto slide_disc(Boxes boxes, PlanarPoint from, PlanarPoint step, float radius)
-    -> PlanarPoint {
+auto slide_disc(Boxes boxes,
+                PlanarPoint from,
+                PlanarPoint step,
+                float radius) -> PlanarPoint {
   auto const hit = first_blockage(boxes, from, from + step, radius);
   if (hit.box == nullptr) {
     return step;

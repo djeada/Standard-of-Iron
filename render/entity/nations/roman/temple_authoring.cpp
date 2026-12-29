@@ -71,8 +71,8 @@ void add_column(BuildingArchetypeDesc& desc,
   auto const at = [&](float y) {
     return QVector3D(x, base + y, z);
   };
-  desc.add_box(at(.024F), {Lot::k_column_half, .024F, Lot::k_column_half},
-               c.marble_shade);
+  desc.add_box(
+      at(.024F), {Lot::k_column_half, .024F, Lot::k_column_half}, c.marble_shade);
   desc.add_axial_mesh(Column::echinus, at(.132F), at(.048F), .103F, c.marble);
   float const neck = std::max(height - .16F, .17F);
   desc.add_axial_mesh(Column::shaft, at(.128F), at(neck), k_shaft_radius, c.marble);

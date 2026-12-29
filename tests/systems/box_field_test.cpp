@@ -162,8 +162,7 @@ TEST(BoxWalk, SweepsTheBodyAcrossThinTurnedWallsAndRoundTheirCorners) {
   for (float const yaw : {0.0F, 37.0F, 90.0F, 185.0F}) {
     auto const box = box_facing({.x = 5.0F, .z = -2.0F}, yaw, 0.1F, 1.0F);
     auto const open = [&](PlanarPoint from, PlanarPoint to) {
-      return Game::Systems::open_disc_share(
-          box, box.world(from), box.world(to), 0.5F);
+      return Game::Systems::open_disc_share(box, box.world(from), box.world(to), 0.5F);
     };
     EXPECT_NEAR(open({-2.0F, 0.0F}, {2.0F, 0.0F}), 0.35F, 1.0e-5F);
     // The corner is 0.3 m ahead and 0.4 m across at first contact.

@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <string>
 
-#include "game/visuals/stock_yard.h"
+#include "game/visuals/town_layout.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_state.h"
 #include "render/entity/town_dress.h"
@@ -16,8 +16,8 @@ namespace Render::GL {
                                          BuildingState state) -> BuildingArchetypeDesc;
 
 using Game::Visuals::Town::StockYardLot::k_stock_loads;
-using Game::Visuals::Town::StockYardLot::StockLoad;
 using Game::Visuals::Town::StockYardLot::stock_pieces;
+using Game::Visuals::Town::StockYardLot::StockLoad;
 
 [[nodiscard]] auto stock_load_name(StockLoad load, int pieces) -> std::string;
 

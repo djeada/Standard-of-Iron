@@ -347,10 +347,8 @@ TEST_F(CommanderModeResourcesTest, HandingBackALowFloorKeepsFeetOnIt) {
   auto& world = session.world();
   Game::Systems::BuildingFootprint hall(
       0.0F, 0.0F, 3.0F, 3.0F, 1, world.create_entity()->get_id());
-  hall.roof = {.eave = 3.0F,
-               .arcade = 3.0F,
-               .arcade_floor = 0.2F,
-               .arcade_ceiling = 2.0F};
+  hall.roof = {
+      .eave = 3.0F, .arcade = 3.0F, .arcade_floor = 0.2F, .arcade_ceiling = 2.0F};
   session.building_collision().register_footprint(hall);
   auto* data = commander->get_component<Engine::Core::CommanderComponent>();
   ASSERT_TRUE(coordinator.enter_commander_control_mode(context()).entered);

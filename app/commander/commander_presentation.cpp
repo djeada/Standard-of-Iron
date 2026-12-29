@@ -142,8 +142,7 @@ void constrain_presented_step(
   QVector3D const to(pose.position.x, pose.feet - lift, pose.position.z);
   auto const body = mount ? LongBody::facing(*mount, pose.mount_yaw) : LongBody{};
   auto const center = to + (body.nose + body.croup) * 0.5F;
-  auto const contact =
-      Ground::contact(center.x(), center.z(), radius, to.y(), lift);
+  auto const contact = Ground::contact(center.x(), center.z(), radius, to.y(), lift);
   auto const clear = [&] {
     if (!mount) {
       return !pose.extrapolated ||

@@ -526,12 +526,12 @@ TEST_F(CommanderTraversalTest, AReachedTreadIsAHardFloorEvenDuringALanding) {
         Game::Commander::begin_flight(*fighter, -1.0F);
       }
       Game::Commander::CommanderLocomotion::settle_feet(body,
-                                                       {.feet_before = 1.0F,
-                                                        .ground = 0.6F,
-                                                        .floor = 1.25F,
-                                                        .support = 1.35F,
-                                                        .travelled = 0.03F,
-                                                        .dt = dt});
+                                                        {.feet_before = 1.0F,
+                                                         .ground = 0.6F,
+                                                         .floor = 1.25F,
+                                                         .support = 1.35F,
+                                                         .travelled = 0.03F,
+                                                         .dt = dt});
       EXPECT_FALSE(fighter->jump_active);
       EXPECT_NEAR(fighter->jump_height_offset, 0.65F, 0.001F);
     }

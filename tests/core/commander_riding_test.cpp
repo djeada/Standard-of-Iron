@@ -283,8 +283,8 @@ TEST_F(CommanderRidingTest, TurningTheNoseCannotSweepAcrossAPost) {
   EXPECT_TRUE(initial.clears_from(initial, {}, {}, profile));
   EXPECT_TRUE(turned.clears_from(turned, {}, {}, profile));
   EXPECT_FALSE(turned.clears_from(initial, {}, {}, profile));
-  EXPECT_TRUE(turned.clears_from(initial, {3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F},
-                                profile));
+  EXPECT_TRUE(
+      turned.clears_from(initial, {3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F}, profile));
 }
 
 TEST_F(CommanderRidingTest, WithNothingToRideInReachTheKeyIsRefused) {

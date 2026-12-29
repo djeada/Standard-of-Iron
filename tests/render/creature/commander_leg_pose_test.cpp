@@ -146,8 +146,8 @@ TEST(HumanoidLegPose, SlopingFloorClearsTheWholeSoleWithoutMovingTheOtherLeg) {
   auto joint = [&](HumanoidBone bone) -> Pose& {
     return pose[static_cast<std::size_t>(bone)];
   };
-  joint(HumanoidBone::Root).translation =
-      {0.0F, HP::UPPER_LEG_LEN + HP::LOWER_LEG_LEN + HP::FOOT_Y_OFFSET_DEFAULT, 0.0F};
+  joint(HumanoidBone::Root).translation = {
+      0.0F, HP::UPPER_LEG_LEN + HP::LOWER_LEG_LEN + HP::FOOT_Y_OFFSET_DEFAULT, 0.0F};
   joint(HumanoidBone::HipL).translation = {-0.1F, 0.0F, 0.0F};
   joint(HumanoidBone::HipR).translation = {0.1F, 0.0F, 0.0F};
   for (auto knee : {HumanoidBone::KneeL, HumanoidBone::KneeR}) {
@@ -171,11 +171,11 @@ TEST(HumanoidLegPose, SlopingFloorClearsTheWholeSoleWithoutMovingTheOtherLeg) {
   float closest = 1.0F;
   for (int i = 0; i < 128; ++i) {
     float const angle = static_cast<float>(i) * 6.2831853F / 128.0F;
-    auto const point = foot * QVector4D(HP::SOLE_HALF_WIDTH * std::cos(angle),
-                                        -HP::FOOT_Y_OFFSET_DEFAULT,
-                                        HP::SOLE_CENTER_Z +
-                                            HP::SOLE_HALF_LENGTH * std::sin(angle),
-                                        1.0F);
+    auto const point =
+        foot * QVector4D(HP::SOLE_HALF_WIDTH * std::cos(angle),
+                         -HP::FOOT_Y_OFFSET_DEFAULT,
+                         HP::SOLE_CENTER_Z + HP::SOLE_HALF_LENGTH * std::sin(angle),
+                         1.0F);
     closest = std::min(closest, QVector4D::dotProduct(floor, point));
   }
   EXPECT_NEAR(closest, 0.0F, 1.0e-4F);
@@ -191,8 +191,8 @@ TEST(HumanoidLegPose, DownhillContactUsesKneeBendAndLeavesTheSwingAlone) {
     };
     float const upper = std::sqrt(HP::UPPER_LEG_LEN * HP::UPPER_LEG_LEN - 0.04F);
     float const lower = std::sqrt(HP::LOWER_LEG_LEN * HP::LOWER_LEG_LEN - 0.04F);
-    joint(HumanoidBone::Root).translation =
-        {0.0F, upper + lower + HP::FOOT_Y_OFFSET_DEFAULT + lift, 0.0F};
+    joint(HumanoidBone::Root).translation = {
+        0.0F, upper + lower + HP::FOOT_Y_OFFSET_DEFAULT + lift, 0.0F};
     joint(HumanoidBone::HipL).translation = {-0.12F, 0.0F, 0.0F};
     joint(HumanoidBone::HipR).translation = {0.12F, 0.0F, 0.0F};
     for (auto knee : {HumanoidBone::KneeL, HumanoidBone::KneeR}) {
@@ -203,12 +203,11 @@ TEST(HumanoidLegPose, DownhillContactUsesKneeBendAndLeavesTheSwingAlone) {
     }
 
     Render::Humanoid::fit_feet_to_floor(pose, {-0.4F, 1.0F, 0.0F, 0.0F});
-    auto const foot = joint(HumanoidBone::Root).matrix() *
-                      joint(HumanoidBone::HipL).matrix() *
-                      joint(HumanoidBone::KneeL).matrix() *
-                      joint(HumanoidBone::FootL).matrix();
-    auto const sole = foot.map(
-        {HP::SOLE_HALF_WIDTH, -HP::FOOT_Y_OFFSET_DEFAULT, HP::SOLE_CENTER_Z});
+    auto const foot =
+        joint(HumanoidBone::Root).matrix() * joint(HumanoidBone::HipL).matrix() *
+        joint(HumanoidBone::KneeL).matrix() * joint(HumanoidBone::FootL).matrix();
+    auto const sole =
+        foot.map({HP::SOLE_HALF_WIDTH, -HP::FOOT_Y_OFFSET_DEFAULT, HP::SOLE_CENTER_Z});
     EXPECT_NEAR(sole.x(), -0.12F + HP::SOLE_HALF_WIDTH, 1.0e-5F);
     EXPECT_NEAR(sole.y(), lift > 0.0F ? lift : 0.4F * sole.x(), 1.0e-5F);
   }
