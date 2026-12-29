@@ -36,6 +36,8 @@ Cities/CityErrands.*
 # Load both cities and test every berth, rowing each boat for up to 1,800 ticks.
 # Each case took 25 to 192 s in PR CI. BoatingTest still rows a canal on every PR.
 Cities/CommanderBoatingTest.*
+# The dock walk checks both directions on the full Carthage map (68 to 97 s in Debug).
+BoatingTest.CarthageQuayCarriesTheCommanderAboveTheBankBothWays
 
 # ---- headless battles, sieges and AI matches --------------------------------
 # Each of these runs a real world forward for thousands of ticks.
