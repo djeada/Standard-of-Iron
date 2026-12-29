@@ -33,6 +33,19 @@ TEST(VersionInfo, MissingDetailsAreLeftOut) {
   EXPECT_EQ(format_version_text(details), QStringLiteral("Standard of Iron 0.3.0\n"));
 }
 
+TEST(VersionInfo, EmptyCommitPreservesLaterDetails) {
+  VersionDetails details;
+  details.version = QStringLiteral("0.3.0");
+  details.commit = QStringLiteral("");
+  details.build_type = QStringLiteral("Release");
+  details.qt_version = QStringLiteral("6.8.2");
+
+  EXPECT_EQ(format_version_text(details),
+            QStringLiteral("Standard of Iron 0.3.0\n"
+                           "Build type: Release\n"
+                           "Qt: 6.8.2\n"));
+}
+
 TEST(VersionInfo, RecognisesBothVersionSpellings) {
   std::array<char*, 2> long_form{const_cast<char*>("standard_of_iron"),
                                  const_cast<char*>("--version")};
