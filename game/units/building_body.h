@@ -63,6 +63,16 @@ inline constexpr std::array<LandmarkPlan, 11> k_marketplace_landmark_plans{{
     {"colosseum_turn_right", 3.84F, 14.0F},
 }};
 
+[[nodiscard]] constexpr auto
+find_marketplace_landmark_plan(std::string_view style) -> const LandmarkPlan* {
+  for (const auto& plan : k_marketplace_landmark_plans) {
+    if (plan.style == style) {
+      return &plan;
+    }
+  }
+  return nullptr;
+}
+
 // Below this share of its health a building is drawn battered, and what it hung out
 // over the street is down.
 inline constexpr float k_whole_building = 0.70F;

@@ -50,11 +50,8 @@ auto body_of(const StructureEntry& structure) -> std::optional<TurnedBox> {
                                 structure.rotation,
                                 extent->width * 0.5F,
                                 extent->depth * 0.5F);
-  auto const* landmark =
-      std::ranges::find(Game::Units::k_marketplace_landmark_plans,
-                        structure.style.toStdString(),
-                        [](auto const& plan) { return std::string(plan.style); });
-  if (landmark != Game::Units::k_marketplace_landmark_plans.end()) {
+  if (auto const* landmark =
+          Game::Units::find_marketplace_landmark_plan(structure.style.toStdString())) {
     box.half_x = landmark->width * 0.5F;
     box.half_z = landmark->depth * 0.5F;
     return box;
