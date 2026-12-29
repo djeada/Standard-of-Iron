@@ -287,8 +287,9 @@ TEST_F(HumanoidPoseControllerTest, RidersOnlyDoTricksAfterLongRestAndSpaceThemOu
     float previous = -100.0F;
     int handstands = 0;
     for (int step = 0; step < 3000; ++step) {
+      auto const previous_count = sim.state.play_count;
       auto const sample = sim.step(0.25F, true);
-      if (!sample.active || sample.phase > 0.0F) {
+      if (!sample.active || sim.state.play_count == previous_count) {
         continue;
       }
       ASSERT_TRUE(sample.type == AmbientIdleType::RidingHandstand ||
@@ -314,8 +315,9 @@ TEST_F(HumanoidPoseControllerTest, CivilianStopsStayVariedAfterWalkingTogether) 
     }
     Idle previous = Idle::None;
     for (int i = 0; i < 1200; ++i) {
+      auto const previous_count = sim.state.play_count;
       auto const sample = sim.step(0.1F, true);
-      if (!sample.active || sample.phase > 0.0F) {
+      if (!sample.active || sim.state.play_count == previous_count) {
         continue;
       }
       if (previous == Idle::None) {

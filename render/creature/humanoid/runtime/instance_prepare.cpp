@@ -118,6 +118,8 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
       Render::Creature::is_moving_animation(soldier_render_anim.movement_state);
   HumanoidAnimationContext anim_ctx = build_soldier_animation_context(
       sc, placement, basis, persistent, render_has_locomotion, soldier_render_anim);
+  anim_ctx.idle_breath_phase = RCP::humanoid_idle_breath_phase(
+      anim.time, sc.layout.inst_seed, ctx.prewarming_via_runtime_path);
 
   SoldierGrounding const grounding =
       ground_soldier(sc, placement, basis, anim_ctx, inst_ctx);
@@ -162,9 +164,6 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
     return;
   }
   auto const soldier_lod = static_cast<HumanoidLOD>(lod_decision.lod);
-
-  anim_ctx.idle_breath_phase = RCP::humanoid_idle_breath_phase_for_lod(
-      anim.time, sc.layout.inst_seed, soldier_lod, ctx.prewarming_via_runtime_path);
 
   ++stats.soldiers_rendered;
 
