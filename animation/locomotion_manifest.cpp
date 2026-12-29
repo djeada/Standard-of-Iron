@@ -24,10 +24,8 @@ constexpr float k_run_locomotion_blend_floor = 0.92F;
 constexpr float k_run_blend_base = 0.80F;
 
 [[nodiscard]] auto smoothing_alpha(float dt, float tau) noexcept -> float {
-  if (dt <= 1.0e-4F) {
-    return 1.0F;
-  }
-  return 1.0F - std::exp(-dt / std::max(tau, 1.0e-4F));
+  // An initialized clock can be sampled by more than one pass in a frame.
+  return -std::expm1(-dt / std::max(tau, 1.0e-4F));
 }
 
 [[nodiscard]] auto
@@ -129,20 +127,34 @@ void set_moving_targets(HumanoidLocomotionSample& sample,
 void filter_motion(HumanoidLocomotionSample& sample,
                    const HumanoidLocomotionPersistentState& previous,
                    const HumanoidLocomotionTuning& tuning,
+                   bool moving,
                    float dt) {
   float const motion = smoothing_alpha(dt, tuning.locomotion_blend_tau);
   float const run = smoothing_alpha(dt, tuning.run_blend_tau);
-  float const turn = smoothing_alpha(dt, tuning.turn_blend_tau);
 
   sample.locomotion_presence =
       lerp(previous.locomotion_presence, sample.locomotion_presence, motion);
   sample.locomotion_blend =
       lerp(previous.locomotion_blend, sample.locomotion_blend, motion);
-  sample.run_presence = lerp(previous.run_presence, sample.run_presence, run);
   sample.run_blend = lerp(previous.run_blend, sample.run_blend, run);
-  sample.travel_alignment =
-      lerp(previous.filtered_travel_alignment, sample.travel_alignment, turn);
-  sample.turn_amount = lerp(previous.filtered_turn, sample.turn_amount, turn);
+
+  // Presence fades the stride as a whole. Start in the requested direction
+  // and keep the last stride on the way out, without passing through a
+  // forward walk. Only blend between gaits while the feet are moving.
+  if (dt == 0.0F ||
+      (!moving && sample.locomotion_presence > k_locomotion_residual_blend)) {
+    sample.run_presence = previous.run_presence;
+    sample.travel_alignment = previous.filtered_travel_alignment;
+    sample.turn_amount = previous.filtered_turn;
+  } else if (!moving) {
+    sample.locomotion_presence = 0.0F;
+  } else if (previous.locomotion_presence > k_locomotion_residual_blend) {
+    float const turn = smoothing_alpha(dt, tuning.turn_blend_tau);
+    sample.run_presence = lerp(previous.run_presence, sample.run_presence, run);
+    sample.travel_alignment =
+        lerp(previous.filtered_travel_alignment, sample.travel_alignment, turn);
+    sample.turn_amount = lerp(previous.filtered_turn, sample.turn_amount, turn);
+  }
   sample.normalized_speed =
       lerp(previous.filtered_speed, sample.normalized_speed, motion);
   float const acceleration =
@@ -183,11 +195,24 @@ void advance_gait(HumanoidLocomotionSample& sample,
   }
   float const prior =
       previous.cycle_time > 1.0e-4F ? previous.cycle_time : sample.cycle_time;
-  sample.cycle_time =
-      moving ? smooth_towards(prior, sample.cycle_time, dt, cadence_tau) : prior;
-  float const direction = sample.reverse_gait ? -1.0F : 1.0F;
-  sample.cycle_phase = wrap_locomotion_phase(
-      previous.phase + direction * dt / std::max(0.001F, sample.cycle_time));
+  float cycles = 0.0F;
+  if (!moving || dt == 0.0F) {
+    sample.cycle_time = prior;
+    cycles = dt / prior;
+  } else {
+    // Smooth cycles per second and integrate that exponential over the frame.
+    // Using just the final rate advances the feet too far on a long frame.
+    float const target = 1.0F / sample.cycle_time;
+    float const start = previous.locomotion_presence > k_locomotion_residual_blend
+                            ? 1.0F / prior
+                            : target;
+    float const tau = std::max(cadence_tau, 1.0e-4F);
+    float const change = (target - start) * smoothing_alpha(dt, tau);
+    sample.cycle_time = 1.0F / (start + change);
+    cycles = target * dt - tau * change;
+  }
+  sample.cycle_phase =
+      wrap_locomotion_phase(previous.phase + (sample.reverse_gait ? -cycles : cycles));
 }
 
 auto persistent_state(const HumanoidLocomotionSample& sample,
@@ -272,13 +297,11 @@ auto resolve_humanoid_locomotion_sample(const HumanoidLocomotionInputs& inputs) 
                        : 0.0F;
   float stance_rate = target_rate;
   if (previous.initialized) {
-    filter_motion(sample, previous, inputs.tuning, dt);
+    filter_motion(sample, previous, inputs.tuning, moving, dt);
     stance_rate = smooth_towards(
         previous.stance_rate, target_rate, dt, inputs.tuning.cadence_blend_tau);
   }
-  bool const gait_running =
-      moving || (previous.initialized &&
-                 sample.locomotion_presence > k_locomotion_residual_blend);
+  bool const gait_running = moving || sample.locomotion_presence > 0.0F;
   if (gait_running) {
     advance_gait(sample, previous, moving, dt, inputs.tuning.cadence_blend_tau);
     sample.stride_distance =
@@ -315,12 +338,13 @@ auto resolve_humanoid_locomotion_variation(
     sample.walk_speed_multiplier *= inputs.has_locomotion ? 1.05F : 1.0F;
     return sample;
   }
-  float const run =
-      inputs.blend_from_presence ? std::clamp(inputs.run_presence, 0.0F, 1.0F) : 1.0F;
-  float const walk =
-      inputs.blend_from_presence
-          ? std::clamp(inputs.locomotion_presence, 0.0F, 1.0F) * (1.0F - run)
-          : 0.0F;
+  float const presence = inputs.blend_from_presence
+                             ? std::clamp(inputs.locomotion_presence, 0.0F, 1.0F)
+                             : 1.0F;
+  float const run = inputs.blend_from_presence
+                        ? presence * std::clamp(inputs.run_presence, 0.0F, 1.0F)
+                        : 1.0F;
+  float const walk = presence - run;
   sample.walk_speed_multiplier *= 1.0F + (0.25F * run) + (0.05F * walk);
   sample.arm_swing_amplitude *= 1.0F + (0.12F * run);
   sample.stance_width *= 1.0F - (0.04F * run);

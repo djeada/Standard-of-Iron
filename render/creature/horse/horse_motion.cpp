@@ -308,25 +308,43 @@ void ease_clip(Render::Creature::HorseAnimationStateComponent& state,
   float const since = time - state.clip_shown_at;
   bool const seen_lately =
       state.clip_shown_at >= 0.0F && since >= 0.0F && since <= k_longest_gap_seconds;
-  bool const goes_on =
-      horse_state_of(now) == horse_state_of(shown) && now.leaping == shown.leaping;
+  auto const matches = [&](const HorseClipMoment& clip) {
+    return horse_state_of(now) == horse_state_of(clip) && now.leaping == clip.leaping;
+  };
+  float& remaining = state.clip_fade_remaining;
+  remaining = std::max(0.0F, remaining - since);
   if (!seen_lately) {
     state.clip_changed_at = -1.0F;
-  } else if (!goes_on) {
+    remaining = 0.0F;
+  } else if (!matches(shown)) {
+    // Reversing a smoothstep swaps the two weights. Keep the actual change
+    // time even when the mirrored fade would have started before time zero.
+    bool const grounded = !now.leaping && !shown.leaping;
+    bool const reverse = grounded && remaining > 0.0F && matches(state.outgoing_clip) &&
+                         (!now.fighting || now.gait == state.outgoing_clip.gait);
+    remaining = reverse ? k_ease_seconds - remaining : k_ease_seconds;
     state.outgoing_clip = shown;
+    // An attack and the stride underneath it share a clock. A leap has its own.
+    if (grounded && (shown.gait == GaitType::IDLE) == (now.gait == GaitType::IDLE)) {
+      state.outgoing_clip.phase = now.phase;
+    }
     state.clip_changed_at = time;
-  } else {
+  } else if (remaining > 0.0F) {
     // The old stride goes on with the new one, so no hoof drags through the change.
-    state.outgoing_clip.phase = Quadruped::wrap_phase(state.outgoing_clip.phase +
-                                                      now.phase - shown.phase + 1.0F);
+    state.outgoing_clip.phase =
+        Quadruped::wrap_phase(state.outgoing_clip.phase + (now.phase - shown.phase));
+    // A restart while the last step is visible must pick up that foot position.
+    if (!sample.is_moving && !state.outgoing_clip.leaping &&
+        state.outgoing_clip.gait != GaitType::IDLE) {
+      state.locomotion_phase = state.outgoing_clip.phase;
+    }
   }
   shown = now;
   state.clip_shown_at = time;
-  if (state.clip_changed_at < 0.0F) {
+  if (remaining <= 0.0F) {
     return;
   }
-  float const left =
-      1.0F - std::clamp((time - state.clip_changed_at) / k_ease_seconds, 0.0F, 1.0F);
+  float const left = remaining / k_ease_seconds;
   sample.outgoing = state.outgoing_clip;
   sample.outgoing_weight = left * left * (3.0F - (2.0F * left));
 }

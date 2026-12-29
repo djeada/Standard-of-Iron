@@ -59,13 +59,21 @@ struct ClipMixEntry {
 
 inline constexpr float k_transition_phase_rewind = 0.06F;
 
+[[nodiscard]] auto clip_phase_continues(float before,
+                                        float after,
+                                        bool loops,
+                                        float tolerance,
+                                        float delta_seconds = 0.0F) noexcept -> bool;
+
 [[nodiscard]] auto same_clip_instance(const ClipMixEntry& before,
-                                      const ClipMixEntry& after) noexcept -> bool;
+                                      const ClipMixEntry& after,
+                                      float delta_seconds = 0.0F) noexcept -> bool;
 
 using ClipMix = std::array<ClipMixEntry, 3>;
 
 [[nodiscard]] auto clip_mix_discontinuity(const ClipMix& before,
-                                          const ClipMix& after) noexcept -> float;
+                                          const ClipMix& after,
+                                          float delta_seconds = 0.0F) noexcept -> float;
 
 [[nodiscard]] auto
 humanoid_transition_snap_threshold(float delta_seconds) noexcept -> float;

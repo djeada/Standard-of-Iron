@@ -6,6 +6,7 @@
 #include "animation/attack_pose_manifest.h"
 #include "animation/locomotion_manifest.h"
 #include "animation/pose_curve.h"
+#include "animation/selection_manifest.h"
 #include "animation/traversal_manifest.h"
 
 namespace {
@@ -166,6 +167,125 @@ TEST(AnimationMotion, SameFrameAndReadOnlyRewindLeaveHistoryUntouched) {
   EXPECT_TRUE(rewind.write_persistent_state);
   EXPECT_FALSE(rewind.previous_seen_initialized);
   EXPECT_FLOAT_EQ(rewind.persistent.phase, 0.0F);
+}
+
+TEST(AnimationMotion, RepeatedDrawsPreserveTheFilteredStride) {
+  auto inputs = running();
+  inputs.movement_state = MovementState::Walk;
+  inputs.motion_state = HumanoidMotionState::Walk;
+  inputs.speed = 2.2F;
+  inputs.previous = resolve_humanoid_locomotion_sample(inputs).persistent;
+  inputs.movement_state = MovementState::Run;
+  inputs.motion_state = HumanoidMotionState::Run;
+  inputs.speed = 12.0F;
+  inputs.locomotion_direction_x = 1.0F;
+  inputs.sample_time += 1.0F / 60.0F;
+  auto const turning = resolve_humanoid_locomotion_sample(inputs);
+  ASSERT_GT(turning.run_presence, 0.0F);
+  ASSERT_LT(turning.run_presence, 1.0F);
+
+  inputs.previous = turning.persistent;
+  for (bool persist : {false, true}) {
+    inputs.allow_persistent_update = persist;
+    auto const repeat = resolve_humanoid_locomotion_sample(inputs);
+    EXPECT_FALSE(repeat.write_persistent_state);
+    EXPECT_FLOAT_EQ(repeat.run_presence, turning.run_presence);
+    EXPECT_FLOAT_EQ(repeat.turn_amount, turning.turn_amount);
+    EXPECT_FLOAT_EQ(repeat.cycle_time, turning.cycle_time);
+    EXPECT_FLOAT_EQ(repeat.cycle_phase, turning.cycle_phase);
+    EXPECT_FLOAT_EQ(repeat.acceleration, turning.acceleration);
+  }
+
+  inputs.sample_time += 0.00005F;
+  auto const next = resolve_humanoid_locomotion_sample(inputs);
+  EXPECT_GT(next.run_presence, turning.run_presence);
+  EXPECT_NEAR(next.run_presence, turning.run_presence, 0.001F);
+}
+
+TEST(AnimationMotion, TheSameAccelerationCoversTheSameStrideAcrossFrameRates) {
+  auto const advance = [](int frames) {
+    auto inputs = running();
+    inputs.previous = resolve_humanoid_locomotion_sample(
+                          {
+                              .movement_state = MovementState::Walk,
+                              .motion_state = HumanoidMotionState::Walk,
+                              .speed = 1.4F,
+                              .has_persistent_state = true,
+                              .allow_persistent_update = true,
+                          })
+                          .persistent;
+    HumanoidLocomotionSample sample{};
+    for (int i = 1; i <= frames; ++i) {
+      inputs.sample_time = 0.2F * static_cast<float>(i) / static_cast<float>(frames);
+      sample = resolve_humanoid_locomotion_sample(inputs);
+      inputs.previous = sample.persistent;
+    }
+    return sample;
+  };
+  auto const reference = advance(24);
+  for (int frames : {1, 6, 12}) {
+    auto const sample = advance(frames);
+    EXPECT_NEAR(sample.cycle_time, reference.cycle_time, 1.0e-5F);
+    EXPECT_NEAR(sample.cycle_phase, reference.cycle_phase, 1.0e-5F);
+    EXPECT_NEAR(sample.run_presence, reference.run_presence, 1.0e-5F);
+  }
+}
+
+TEST(AnimationMotion, StartsAndStopsFadeTheSameStrideAgainstIdle) {
+  for (auto const side : {-1.0F, 0.0F, 1.0F}) {
+    auto inputs = running();
+    inputs.previous =
+        resolve_humanoid_locomotion_sample(
+            {.has_persistent_state = true, .allow_persistent_update = true})
+            .persistent;
+    inputs.speed = 4.7F;
+    inputs.locomotion_direction_x = side;
+    inputs.locomotion_direction_z = side == 0.0F ? 1.0F : 0.0F;
+    auto const stride = side < 0.0F   ? StateId::RunStrafeLeft
+                        : side > 0.0F ? StateId::RunStrafeRight
+                                      : StateId::Run;
+    for (bool stopping : {false, true}) {
+      if (stopping) {
+        inputs.movement_state = MovementState::Idle;
+        inputs.motion_state = HumanoidMotionState::Idle;
+        inputs.speed = 0.0F;
+      }
+      for (int frame = 0; frame < 36; ++frame) {
+        SCOPED_TRACE(frame);
+        inputs.sample_time += 1.0F / 60.0F;
+        auto const sample = resolve_humanoid_locomotion_sample(inputs);
+        inputs.previous = sample.persistent;
+        auto const mix = resolve_locomotion_crossfade({
+            .resolved = state_for_movement(inputs.movement_state),
+            .locomotion_presence = sample.locomotion_presence,
+            .run_presence = sample.run_presence,
+            .lateral_share = sample.turn_amount,
+        });
+        if (sample.locomotion_presence > 0.02F && sample.locomotion_presence < 0.98F) {
+          ASSERT_TRUE(mix.active);
+          EXPECT_EQ(mix.primary, stopping ? StateId::Idle : stride);
+          EXPECT_EQ(mix.secondary, stopping ? stride : StateId::Idle);
+          EXPECT_NEAR(mix.secondary_weight,
+                      stopping ? sample.locomotion_presence
+                               : 1.0F - sample.locomotion_presence,
+                      1.0e-5F);
+        }
+      }
+    }
+    EXPECT_FLOAT_EQ(inputs.previous.run_presence, 0.0F);
+    EXPECT_FLOAT_EQ(inputs.previous.filtered_turn, 0.0F);
+  }
+}
+
+TEST(AnimationMotion, RunningPostureFadesWithTheStride) {
+  auto const sample = resolve_humanoid_locomotion_variation({
+      .blend_from_presence = true,
+      .locomotion_presence = 0.25F,
+      .run_presence = 1.0F,
+  });
+  EXPECT_NEAR(sample.walk_speed_multiplier, 1.0625F, 1.0e-5F);
+  EXPECT_NEAR(sample.arm_swing_amplitude, 1.03F, 1.0e-5F);
+  EXPECT_NEAR(sample.stance_width, 0.99F, 1.0e-5F);
 }
 
 TEST(AnimationMotion, BackpedalKeepsItsDirectionThroughTheDeadBandAndFade) {

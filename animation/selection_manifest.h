@@ -100,6 +100,8 @@ struct LocomotionCrossfadeInputs {
 };
 
 struct LocomotionCrossfade {
+  // A single dominant stride can replace the requested clip even without
+  // a second layer (for example a pure strafe).
   bool active{false};
   StateId primary{StateId::Idle};
   StateId secondary{StateId::Idle};

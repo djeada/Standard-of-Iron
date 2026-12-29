@@ -64,8 +64,7 @@ auto locomotion_pose_intent(Render::Creature::AnimationStateId state) noexcept
 
 auto is_locomotion_state(Render::Creature::AnimationStateId state) noexcept -> bool {
   return state == Render::Creature::AnimationStateId::Idle ||
-         state == Render::Creature::AnimationStateId::Walk ||
-         state == Render::Creature::AnimationStateId::Run;
+         Animation::is_stride_state(state);
 }
 
 // A kneeling soldier who steps up to a nearer enemy rises over the stride and
@@ -86,7 +85,7 @@ auto apply_hold_step_crossfade(HumanoidAnimationSelection& selection,
       Render::GL::hold_transition_amount(in) < 0.999F) {
     return false;
   }
-  bool const striding = selection.state == State::Walk || selection.state == State::Run;
+  bool const striding = Animation::is_stride_state(selection.state);
   if (!striding && selection.state != State::Hold) {
     return false;
   }
@@ -144,7 +143,7 @@ auto apply_locomotion_crossfade(HumanoidAnimationSelection& selection,
       .run_presence = anim.gait.run_presence,
       .lateral_share = lateral_clip_share(anim),
   });
-  if (!crossfade.active) {
+  if (!crossfade.active && crossfade.primary == selection.state) {
     return false;
   }
 
@@ -157,9 +156,15 @@ auto apply_locomotion_crossfade(HumanoidAnimationSelection& selection,
         variant);
   };
   auto const primary = build(crossfade.primary);
+  if (!primary.clip_id.has_value()) {
+    return false;
+  }
+  if (!crossfade.active) {
+    selection = primary;
+    return true;
+  }
   auto const secondary = build(crossfade.secondary);
-  if (!primary.clip_id.has_value() || !secondary.clip_id.has_value() ||
-      primary.clip_id == secondary.clip_id) {
+  if (!secondary.clip_id.has_value() || primary.clip_id == secondary.clip_id) {
     return false;
   }
 
@@ -339,8 +344,7 @@ namespace {
 void keep_weapon_ready_while_stepping(HumanoidAnimationSelection& selection,
                                       const Render::GL::HumanoidAnimationContext& anim,
                                       std::uint32_t seed) noexcept {
-  bool const strides = selection.state == Render::Creature::AnimationStateId::Walk ||
-                       selection.state == Render::Creature::AnimationStateId::Run;
+  bool const strides = Animation::is_stride_state(selection.state);
   bool const guarding = (anim.inputs.is_guarding || anim.inputs.is_exiting_guard) &&
                         !anim.inputs.is_attacking;
   if (!steps_over_ground(anim) || (!anim.inputs.keeps_weapon_ready() && !guarding) ||
@@ -371,48 +375,52 @@ void keep_weapon_ready_while_stepping(HumanoidAnimationSelection& selection,
 auto combat_stride(const HumanoidAnimationSelection& action,
                    const Render::GL::HumanoidAnimationContext& anim) noexcept
     -> HumanoidPlaybackLayerSelection {
-  using State = Render::Creature::AnimationStateId;
   auto const& in = anim.inputs;
   if (action.clip_id == Animation::k_humanoid_rpg_sword_spin_clip || in.is_mounted ||
       in.visual_movement.forced_displacement || in.is_in_hold_mode ||
       anim.gait.is_airborne || anim.gait.locomotion_presence <= 0.0F) {
     return {};
   }
-  bool const run = Render::Creature::is_running_animation(in.movement_state) ||
-                   anim.gait.run_presence > 0.5F;
-  auto state = run ? State::Run : State::Walk;
-  float const lateral = lateral_clip_share(anim);
-  if (std::abs(lateral) > 0.5F) {
-    bool const left = lateral < 0.0F;
-    state = run ? (left ? State::RunStrafeLeft : State::RunStrafeRight)
-                : (left ? State::WalkStrafeLeft : State::WalkStrafeRight);
-  }
-  auto const clip =
-      ArchetypeRegistry::instance().resolve_bpat_clip(action.resolved_archetype, state);
-  if (clip == Animation::k_unmapped_clip) {
+  // A diagonal step can change pace mid-swing. Resolve the same direction
+  // at both speeds before blending them, so neither foot changes tracks.
+  auto const direction_at = [&](bool running) {
+    return Animation::resolve_locomotion_crossfade({
+        .locomotion_presence = 1.0F,
+        .run_presence = running ? 1.0F : 0.0F,
+        .lateral_share = lateral_clip_share(anim),
+    });
+  };
+  auto const resolve = [&](AnimationStateId state) -> StrideClip {
+    return {state,
+            ArchetypeRegistry::instance().resolve_bpat_clip(action.resolved_archetype,
+                                                            state)};
+  };
+  float const run = std::clamp(anim.gait.run_presence, 0.0F, 1.0F);
+  bool const running = run > 0.5F;
+  auto const mix = direction_at(running);
+  auto const primary = resolve(mix.primary);
+  if (primary.clip_id == Animation::k_unmapped_clip) {
     return {};
   }
-  // Use the same directional mix as free locomotion. Locomotion presence
-  // is applied once to the finished stride, after fitting it to the hips.
   StrideBlend blend;
-  auto const mix = Animation::resolve_locomotion_crossfade({
-      .resolved = state,
-      .locomotion_presence = 1.0F,
-      .run_presence = anim.gait.run_presence,
-      .lateral_share = lateral,
-  });
   if (mix.active) {
-    auto const other = ArchetypeRegistry::instance().resolve_bpat_clip(
-        action.resolved_archetype, mix.secondary);
-    if (other != Animation::k_unmapped_clip && other != clip) {
-      blend = {mix.secondary, other, mix.secondary_weight};
+    blend.direction = resolve(mix.secondary);
+    blend.direction_weight = mix.secondary_weight;
+  }
+  float const pace = std::min(run, 1.0F - run);
+  if (pace > Animation::k_locomotion_crossfade_epsilon) {
+    auto const other = direction_at(!running);
+    blend.pace = resolve(other.primary);
+    blend.pace_weight = pace;
+    if (other.active) {
+      blend.pace_direction = resolve(other.secondary);
     }
   }
   return {.archetype = action.resolved_archetype,
-          .state = state,
+          .state = mix.primary,
           .phase = anim.gait.cycle_phase,
           .weight = anim.gait.locomotion_presence,
-          .clip_id = clip,
+          .clip_id = primary.clip_id,
           .mode = PlaybackLayerMode::LegsOverlay,
           .stride_blend = blend};
 }

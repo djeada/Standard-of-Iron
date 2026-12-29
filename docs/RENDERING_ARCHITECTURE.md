@@ -275,9 +275,24 @@ points as the pose changes.
 
 Walk and run timing follow the speed of the displayed soldier. This matters
 when a formation slows for a narrow gate and the order still says to run.
-Starting and stopping blend the idle, walking and running poses. When a hit
-interrupts a transition, the next blend starts from the mix already visible
-on screen.
+The [gait clock](../animation/locomotion_manifest.cpp) integrates cadence
+in cycles per second over each frame. Reading the same instant again leaves
+the stride in the same place. During a stop, the last stride keeps its
+direction and pace as it fades into idle.
+
+[Clip selection](../animation/selection_manifest.cpp) keeps the two strongest
+poses for a whole-body blend. An attack can leave the legs free to move.
+The [leg overlay](../render/creature/pipeline/creature_palette_blend.cpp)
+then blends forward and sideways steps at each pace before mixing walk and
+run. The feet and ground height use the same phase and weights throughout
+the turn. The weapon stays on the attack clock.
+
+When a hit interrupts a transition, the next blend starts from the mix
+already visible on screen. A looping stride can cross the end of its clip
+in either direction. A one-shot reaction that returns to the start begins
+a new gesture. A [horse](../render/creature/horse/horse_motion.cpp) that
+returns to its previous gait during a fade reverses the blend, keeping the
+saddle and hooves on the same pair of poses.
 
 Weapon choice changes the attack clip. Its contact marker aligns the strike
 with the [combat system](COMBAT_SYSTEM.md). A killing blow chooses a fall

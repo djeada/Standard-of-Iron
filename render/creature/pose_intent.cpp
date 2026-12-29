@@ -106,13 +106,12 @@ auto resolve_pose_for_intent(PoseIntent intent) noexcept -> ResolvedPose {
   switch (intent) {
   case PoseIntent::WalkStrafeLeft:
   case PoseIntent::WalkStrafeRight:
-  case PoseIntent::RunStrafeLeft:
-  case PoseIntent::RunStrafeRight:
-    break;
   case PoseIntent::Walk:
     resolved.motion_state = M::Walk;
     resolved.humanoid_state = H::Walk;
     break;
+  case PoseIntent::RunStrafeLeft:
+  case PoseIntent::RunStrafeRight:
   case PoseIntent::Run:
     resolved.motion_state = M::Run;
     resolved.humanoid_state = H::Run;

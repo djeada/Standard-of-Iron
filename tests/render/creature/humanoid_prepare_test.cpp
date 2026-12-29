@@ -6672,6 +6672,42 @@ TEST(HumanoidPrepare, MovingCombatSelectionProducesUpperBodyOverlay) {
   EXPECT_GT(selection.upper_body_overlay.weight, 0.7F);
 }
 
+TEST(HumanoidPrepare, SideStepsKeepTheirPhaseFromTheFirstStepThroughAChangeOfPace) {
+  using Animation::StateId;
+  using Render::Creature::Pipeline::resolve_humanoid_animation_selection;
+  Render::Creature::Pipeline::UnitVisualSpec spec{};
+  spec.archetype_id = Render::Creature::ArchetypeRegistry::k_humanoid_base;
+  Render::GL::HumanoidAnimationContext anim{};
+  anim.inputs.visual_movement.facing_independent_of_travel = true;
+  anim.inputs.movement_state = Render::Creature::MovementAnimationState::Walk;
+  anim.gait.turn_amount = -1.0F;
+  anim.gait.cycle_phase = 0.37F;
+  anim.idle_breath_phase = 0.81F;
+
+  for (float presence : {0.49F, 0.51F, 1.0F}) {
+    anim.gait.locomotion_presence = presence;
+    auto const step = resolve_humanoid_animation_selection(spec, anim, 29U);
+    EXPECT_EQ(step.clip_id, Animation::k_humanoid_walk_strafe_left_clip);
+    EXPECT_EQ(step.pose.motion_state, Animation::HumanoidMotionState::Walk);
+    EXPECT_FLOAT_EQ(step.phase, anim.gait.cycle_phase);
+    EXPECT_NEAR(step.full_body_blend.weight, 1.0F - presence, 1.0e-5F);
+    if (presence < 1.0F) {
+      EXPECT_EQ(step.full_body_blend.state, StateId::Idle);
+      EXPECT_FLOAT_EQ(step.full_body_blend.phase, anim.idle_breath_phase);
+    }
+  }
+
+  anim.inputs.movement_state = Render::Creature::MovementAnimationState::Run;
+  anim.gait.run_presence = 0.65F;
+  auto const faster = resolve_humanoid_animation_selection(spec, anim, 29U);
+  EXPECT_EQ(faster.state, StateId::RunStrafeLeft);
+  EXPECT_EQ(faster.pose.motion_state, Animation::HumanoidMotionState::Run);
+  EXPECT_EQ(faster.full_body_blend.state, StateId::WalkStrafeLeft);
+  EXPECT_FLOAT_EQ(faster.phase, anim.gait.cycle_phase);
+  EXPECT_FLOAT_EQ(faster.full_body_blend.phase, faster.phase);
+  EXPECT_NEAR(faster.full_body_blend.weight, 0.35F, 1.0e-5F);
+}
+
 TEST(HumanoidPrepare, TracedBlowKeepsItsHandPathWhileTheFeetStep) {
   using Render::Creature::CombatVisualTransactionPhase;
   using Render::Creature::MovementAnimationState;
@@ -6690,12 +6726,15 @@ TEST(HumanoidPrepare, TracedBlowKeepsItsHandPathWhileTheFeetStep) {
                          CombatVisualTransactionPhase phase,
                          bool direct = false,
                          bool reverse = false,
-                         float lateral = -0.85F) {
+                         float lateral = -0.85F,
+                         float run_share = 1.0F) {
     Render::GL::HumanoidAnimationContext anim{};
     anim.gait.reverse_gait = reverse;
     anim.inputs.movement_state = feet;
     anim.inputs.visual_movement.facing_independent_of_travel = direct;
     anim.gait.locomotion_presence = direct ? 1.0F : 0.0F;
+    anim.gait.run_presence =
+        Render::Creature::is_running_animation(feet) ? run_share : 0.0F;
     anim.gait.turn_amount = direct ? lateral : 0.0F;
     anim.inputs.is_attacking = true;
     anim.inputs.is_melee = true;
@@ -6744,12 +6783,30 @@ TEST(HumanoidPrepare, TracedBlowKeepsItsHandPathWhileTheFeetStep) {
       drawn_while(MovementAnimationState::Walk, strike, true, false, -0.51F);
   ASSERT_TRUE(diagonal.upper_body_overlay.active());
   ASSERT_TRUE(side.upper_body_overlay.active());
-  EXPECT_EQ(diagonal.upper_body_overlay.stride_blend.clip_id,
+  EXPECT_EQ(diagonal.upper_body_overlay.stride_blend.direction.clip_id,
             side.upper_body_overlay.clip_id);
-  EXPECT_EQ(side.upper_body_overlay.stride_blend.clip_id,
+  EXPECT_EQ(side.upper_body_overlay.stride_blend.direction.clip_id,
             diagonal.upper_body_overlay.clip_id);
-  EXPECT_NEAR(diagonal.upper_body_overlay.stride_blend.weight, 0.49F, 0.0001F);
-  EXPECT_NEAR(side.upper_body_overlay.stride_blend.weight, 0.49F, 0.0001F);
+  EXPECT_NEAR(
+      diagonal.upper_body_overlay.stride_blend.direction_weight, 0.49F, 0.0001F);
+  EXPECT_NEAR(side.upper_body_overlay.stride_blend.direction_weight, 0.49F, 0.0001F);
+
+  for (float run : {0.49F, 0.51F}) {
+    using State = Render::Creature::AnimationStateId;
+    auto const changing =
+        drawn_while(MovementAnimationState::Run, strike, true, false, -0.5F, run);
+    auto const& legs = changing.upper_body_overlay;
+    auto const& mix = legs.stride_blend;
+    EXPECT_EQ(legs.state, run < 0.5F ? State::Walk : State::Run);
+    EXPECT_EQ(mix.direction.state,
+              run < 0.5F ? State::WalkStrafeLeft : State::RunStrafeLeft);
+    EXPECT_EQ(mix.pace.state, run < 0.5F ? State::Run : State::Walk);
+    EXPECT_EQ(mix.pace_direction.state,
+              run < 0.5F ? State::RunStrafeLeft : State::WalkStrafeLeft);
+    EXPECT_FLOAT_EQ(mix.direction_weight, 0.5F);
+    EXPECT_NEAR(mix.pace_weight, 0.49F, 1.0e-5F);
+    EXPECT_FLOAT_EQ(changing.phase, standing.phase);
+  }
 
   ASSERT_TRUE(walking.clip_id.has_value());
   EXPECT_EQ(*walking.clip_id, Animation::k_humanoid_rpg_sword_slash_right_clip);
@@ -7397,7 +7454,8 @@ TEST(HumanoidMotionQuality, TurningIntoASidestepDuringASlashKeepsBothFeetContinu
         steps.state = mix > 0.5F ? side : State::Run;
         auto const other = mix > 0.5F ? State::Run : side;
         steps.clip_id = clip(steps.state);
-        steps.stride_blend = {other, clip(other), std::min(mix, 1.0F - mix)};
+        steps.stride_blend = {.direction = {other, clip(other)},
+                              .direction_weight = std::min(mix, 1.0F - mix)};
         MotionProbeSubmitter current;
         pipeline.submit_requests(std::span(&strike, 1), current);
         ASSERT_EQ(current.bones.size(), Render::Humanoid::k_bone_count);

@@ -29,6 +29,7 @@ struct HorseAnimationStateComponent {
   Render::GL::HorseClipMoment outgoing_clip{};
   float clip_shown_at{-1.0F};
   float clip_changed_at{-1.0F};
+  float clip_fade_remaining{0.0F};
   Quadruped::TurnWatch turn;
 };
 

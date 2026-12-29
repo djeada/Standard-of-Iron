@@ -446,6 +446,64 @@ TEST(HorsePrepare, AHorseGetsIntoItsGallopAndIntoALeapWithoutASnap) {
   EXPECT_GE(changes, 3) << "it never changed its clip, so this shows nothing";
 }
 
+TEST(HorsePrepare, CancelingAnAttackReversesOnlyTheElapsedPartOfTheFade) {
+  Render::Creature::HorseAnimationStateComponent state{};
+  Render::GL::AnimationInputs anim{};
+  auto const sample = [&](float time, bool attacking) {
+    anim.time = time;
+    anim.is_attacking = attacking;
+    return Render::GL::evaluate_horse_motion({}, anim, {}, &state);
+  };
+  (void)sample(0.0F, false);
+  (void)sample(0.01F, true);
+  auto const attacking = sample(0.065F, true);
+  ASSERT_GT(attacking.outgoing_weight, 0.5F);
+  ASSERT_LT(attacking.outgoing_weight, 1.0F);
+
+  auto const canceled = sample(0.065F, false);
+  EXPECT_TRUE(canceled.outgoing.fighting);
+  EXPECT_NEAR(canceled.outgoing_weight, 1.0F - attacking.outgoing_weight, 1.0e-5F);
+  EXPECT_NEAR(canceled.phase, attacking.outgoing.phase, 1.0e-5F);
+  EXPECT_NEAR(canceled.outgoing.phase, attacking.phase, 1.0e-5F);
+  auto const settling = sample(0.090F, false);
+  EXPECT_GT(settling.outgoing_weight, 0.0F);
+  EXPECT_LT(settling.outgoing_weight, canceled.outgoing_weight);
+  EXPECT_FLOAT_EQ(sample(0.121F, false).outgoing_weight, 0.0F);
+}
+
+TEST(HorsePrepare, RestartingPicksUpTheVisibleStepButALeapKeepsItsOwnClock) {
+  Render::Creature::HorseAnimationStateComponent state{};
+  state.current_gait = state.target_gait = Render::GL::GaitType::WALK;
+  Render::GL::HumanoidAnimationContext rider{};
+  Render::GL::AnimationInputs anim{};
+  auto const sample = [&](float time) {
+    anim.time = time;
+    return Render::GL::evaluate_horse_motion({}, anim, rider, &state);
+  };
+  (void)sample(0.0F);
+  (void)sample(0.31F);
+  auto const stopped = sample(0.40F);
+  ASSERT_FALSE(stopped.is_moving);
+  ASSERT_GT(stopped.outgoing_weight, 0.0F);
+
+  anim.movement_state = Render::Creature::MovementAnimationState::Walk;
+  auto const resumed = sample(0.40F);
+  EXPECT_TRUE(resumed.is_moving);
+  EXPECT_NEAR(resumed.phase, stopped.outgoing.phase, 1.0e-5F);
+  EXPECT_NEAR(resumed.outgoing.phase, stopped.phase, 1.0e-5F);
+  EXPECT_NEAR(resumed.outgoing_weight, 1.0F - stopped.outgoing_weight, 1.0e-5F);
+
+  rider.gait.is_airborne = true;
+  rider.gait.cycle_phase = 0.5F;
+  auto const leap = sample(0.41F);
+  EXPECT_NEAR(leap.phase, 0.725F, 1.0e-5F);
+  rider.gait.is_airborne = false;
+  auto const landing = sample(0.42F);
+  EXPECT_TRUE(landing.outgoing.leaping);
+  EXPECT_FLOAT_EQ(landing.outgoing_weight, 1.0F);
+  EXPECT_FLOAT_EQ(landing.outgoing.phase, leap.phase);
+}
+
 TEST(HorsePrepare, OneRiderOnTheMoveLeavesTheRestOfTheCompanyStanding) {
   Render::GL::HorseProfile const profile = Render::GL::make_horse_profile(
       17U, QVector3D(0.4F, 0.3F, 0.2F), QVector3D(0.6F, 0.1F, 0.1F));
