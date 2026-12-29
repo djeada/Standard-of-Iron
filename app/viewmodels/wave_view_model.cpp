@@ -22,6 +22,14 @@ void WaveViewModel::clear() {
   emit status_changed();
 }
 
+auto WaveViewModel::bridge() const -> QVariantMap {
+  return m_status.value("bridge").toBool() ? m_status : QVariantMap{};
+}
+
+auto WaveViewModel::evacuation_bonus() const -> int {
+  return m_status.value("evacuation_bonus").toInt();
+}
+
 auto WaveViewModel::active() const -> bool {
   return m_status.value("active", false).toBool();
 }

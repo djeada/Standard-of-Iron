@@ -502,6 +502,10 @@
         <source>Fight it again</source>
         <translation>Сразиться снова</translation>
     </message>
+    <message>
+        <source>%1 · Evacuation +%2</source>
+        <translation>%1 · Эвакуация +%2</translation>
+    </message>
 </context>
 <context>
     <name>BattleTimelineChart</name>
@@ -535,6 +539,57 @@
     <message>
         <source>Capture %1%</source>
         <translation>Захват %1%</translation>
+    </message>
+</context>
+<context>
+    <name>BridgeDefence</name>
+    <message>
+        <source>The gate is down! Hold the camp!</source>
+        <translation>Ворота пали! Защищайте лагерь!</translation>
+    </message>
+    <message>
+        <source>South road · safety</source>
+        <translation>Южная дорога · укрытие</translation>
+    </message>
+    <message>
+        <source>Prepare the bridge · %1 s</source>
+        <translation>Подготовьте мост · %1 с</translation>
+    </message>
+    <message>
+        <source>Start now</source>
+        <translation>Начать сейчас</translation>
+    </message>
+    <message>
+        <source>Start endless</source>
+        <translation>Бесконечный режим</translation>
+    </message>
+    <message>
+        <source>Cinder Warden · %1 / %2</source>
+        <translation>Страж Пепла · %1 / %2</translation>
+    </message>
+    <message>
+        <source>Breath in %1 s · Clear the marked ground!</source>
+        <translation>Огненное дыхание через %1 с · Покиньте отмеченную зону!</translation>
+    </message>
+    <message>
+        <source>III · Frenzy</source>
+        <translation>III · Ярость</translation>
+    </message>
+    <message>
+        <source>II · Lingering fire</source>
+        <translation>II · Затяжной пожар</translation>
+    </message>
+    <message>
+        <source>I · High passes</source>
+        <translation>I · Высокие пролёты</translation>
+    </message>
+    <message>
+        <source>South road · %1/%2 safe · +%3 pts</source>
+        <translation>Южная дорога · спасено %1/%2 · +%3 очк.</translation>
+    </message>
+    <message>
+        <source>Show evacuation destination</source>
+        <translation>Показать место эвакуации</translation>
     </message>
 </context>
 <context>
@@ -4598,6 +4653,46 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Select a barracks and recruit troops. Each one costs reserve and resources, both written on the slip over him. Shift-click him to queue five; Ctrl-click to keep recruiting until you click again.</source>
         <translation>Выделите казармы и нанимайте отряды. Каждый стоит резерва и ресурсов, и то и другое написано на листке над ним. Shift-щелчок ставит в очередь пятерых; Ctrl-щелчок нанимает, пока вы не щёлкнете снова.</translation>
     </message>
+    <message>
+        <source>Barricade</source>
+        <translation>Баррикада</translation>
+    </message>
+    <message>
+        <source>Burning Oil</source>
+        <translation>Горящее масло</translation>
+    </message>
+    <message>
+        <source>Snare Trap</source>
+        <translation>Силок</translation>
+    </message>
+    <message>
+        <source>Spikes</source>
+        <translation>Шипы</translation>
+    </message>
+    <message>
+        <source>Incendiary Barrel</source>
+        <translation>Зажигательная бочка</translation>
+    </message>
+    <message>
+        <source>Block a lane with timber. Both armies must go around until the barricade falls.</source>
+        <translation>Перегородите путь брёвнами. Пока баррикада стоит, обеим армиям придётся её обходить.</translation>
+    </message>
+    <message>
+        <source>Ignites the ground under the nearest enemy within 5 tiles for 6 seconds. Reloads in 18 seconds.</source>
+        <translation>На 6 секунд поджигает землю под ближайшим врагом в радиусе 5 клеток. Перезарядка занимает 18 секунд.</translation>
+    </message>
+    <message>
+        <source>Slows nearby enemies by 70% for 5 seconds. Triggers once.</source>
+        <translation>Замедляет ближайших врагов на 70% на 5 секунд. Срабатывает один раз.</translation>
+    </message>
+    <message>
+        <source>Hits enemies within 2 tiles for 32 damage every 1.5 seconds.</source>
+        <translation>Каждые 1,5 секунды наносят 32 ед. урона врагам в радиусе 2 клеток.</translation>
+    </message>
+    <message>
+        <source>Explodes once when an enemy comes within 2 tiles. Deals 95 damage and leaves a fire for 4 seconds.</source>
+        <translation>Взрывается один раз, когда враг подходит на 2 клетки. Наносит 95 ед. урона. Огонь горит 4 секунды.</translation>
+    </message>
 </context>
 <context>
     <name>EconomyHelpPanel</name>
@@ -4847,6 +4942,26 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Emporion</source>
         <translation>Эмпорий</translation>
+    </message>
+    <message>
+        <source>Barricade</source>
+        <translation>Баррикада</translation>
+    </message>
+    <message>
+        <source>Burning Oil</source>
+        <translation>Горящее масло</translation>
+    </message>
+    <message>
+        <source>Snare Trap</source>
+        <translation>Силок</translation>
+    </message>
+    <message>
+        <source>Spikes</source>
+        <translation>Шипы</translation>
+    </message>
+    <message>
+        <source>Incendiary Barrel</source>
+        <translation>Зажигательная бочка</translation>
     </message>
 </context>
 <context>
@@ -6146,6 +6261,14 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Swap camps</source>
         <translation>Поменяться лагерями</translation>
+    </message>
+    <message>
+        <source>Endless survival unlocked. Choose Start endless during preparation on your next visit.</source>
+        <translation>Открыто бесконечное выживание. В следующий раз при подготовке выберите «Бесконечный режим».</translation>
+    </message>
+    <message>
+        <source>Endless survival · %1 waves held</source>
+        <translation>Бесконечное выживание · отражено волн %1</translation>
     </message>
 </context>
 <context>
@@ -8781,6 +8904,21 @@ Unseen: never scouted.</source>
     </message>
 </context>
 <context>
+    <name>MissionEvacuation</name>
+    <message>
+        <source>The gate has fallen. Move all civilians to the south road for %1 bonus points.</source>
+        <translation>Ворота пали. Выведите всех мирных жителей на южную дорогу и получите %1 бонусных очков.</translation>
+    </message>
+    <message>
+        <source>The evacuation bonus is lost. Keep defending the camp.</source>
+        <translation>Бонус за эвакуацию потерян. Продолжайте защищать лагерь.</translation>
+    </message>
+    <message>
+        <source>All civilians are safe. +%1 points.</source>
+        <translation>Все мирные жители в безопасности. +%1 очков.</translation>
+    </message>
+</context>
+<context>
     <name>MissionSetupCoordinator</name>
     <message>
         <source>Player %1</source>
@@ -8865,6 +9003,13 @@ Unseen: never scouted.</source>
     <message>
         <source>All %1 waves broken. Nothing else is coming.</source>
         <translation>Все волны (%1) сломлены. Больше ничего не придёт.</translation>
+    </message>
+</context>
+<context>
+    <name>MissionWaveDirector</name>
+    <message>
+        <source>The Warden falls. More dead are rising.</source>
+        <translation>Страж пал. Поднимаются новые мертвецы.</translation>
     </message>
 </context>
 <context>
@@ -10450,16 +10595,8 @@ Unseen: never scouted.</source>
         <translation>Потеряете лагерь, и мост больше незачем будет удерживать.</translation>
     </message>
     <message>
-        <source>One bridge, two ridges and a gate. Bows on both ridges, spears behind the gate, and nobody stands on that bridge unless I am standing on it with him. The dead do not tire, so we do not stand where they can reach us for longer than we must.</source>
-        <translation>Один мост, две гряды холмов и ворота. Лучников — на обе гряды, копейщиков — за ворота. Никому не стоять на мосту, если я сам не стою рядом. Мёртвые не знают усталости, так что не остаёмся в пределах их досягаемости ни мгновением дольше, чем нужно.</translation>
-    </message>
-    <message>
         <source>One officer and no line. The dead do not slow down for one man.</source>
         <translation>Один офицер и ни одной шеренги. Мёртвые не замедлятся ради одного человека.</translation>
-    </message>
-    <message>
-        <source>Pull the broken files back behind the gate and put fresh men on the ridge. Nobody fights the dead on open ground.</source>
-        <translation>Отведите разбитые ряды за ворота и поставьте на гребень свежих людей. С мёртвыми никто не дерётся в открытом поле.</translation>
     </message>
     <message>
         <source>Hold the bridge over the Grey Water through four risings of the dead. Reinforce the gate between waves. Keep archers on both ridges for the Cinder Warden, the dragon buried beneath the road.</source>
@@ -11476,6 +11613,26 @@ Unseen: never scouted.</source>
     <message>
         <source>Wings above the tombs! If a ring of fire forms under you, run clear. Archers, aim between the ribs!</source>
         <translation>Крылья над гробницами! Если под ногами появится огненное кольцо, выбегайте за его пределы. Лучники, цельтесь между рёбер!</translation>
+    </message>
+    <message>
+        <source>Get the wounded clear. Close the gaps and keep the road to camp open.</source>
+        <translation>Уведите раненых в укрытие. Сомкните ряды и не перекрывайте дорогу к лагерю.</translation>
+    </message>
+    <message>
+        <source>If the gate falls, move every civilian to the south road for 1,000 bonus points.</source>
+        <translation>Если ворота падут, выведите всех мирных жителей на южную дорогу и получите 1000 бонусных очков.</translation>
+    </message>
+    <message>
+        <source>Rams on the road! Ballista crews, take the wheels off them before they reach our gate.</source>
+        <translation>Тараны на дороге! Расчёты баллист, разбейте им колёса, пока они не добрались до ворот!</translation>
+    </message>
+    <message>
+        <source>See the priest among them? He can raise the fallen. Archers, put him down first.</source>
+        <translation>Видите среди них жреца? Он может поднять павших. Лучники, убейте его первым.</translation>
+    </message>
+    <message>
+        <source>We have one minute. Builders, lay your traps on the approach and leave the gate clear. Bows on both ridges. Spears stay behind the gate.</source>
+        <translation>У нас минута. Строители, расставьте ловушки на подступах, но оставьте ворота свободными. Лучники на оба гребня. Копейщики за ворота.</translation>
     </message>
 </context>
 <context>
@@ -12898,6 +13055,56 @@ Build time: %3s</source>
         <source>Raises civilians for delivery to your barracks</source>
         <translation>Здесь растут жители, которых можно отправить в казармы</translation>
     </message>
+    <message>
+        <source>Build Barricade
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Построить баррикаду
+%1
+Цена: %2
+Время: %3 с</translation>
+    </message>
+    <message>
+        <source>Build Burning Oil
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Разместить горящее масло
+%1
+Цена: %2
+Время: %3 с</translation>
+    </message>
+    <message>
+        <source>Build Snare Trap
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Поставить силок
+%1
+Цена: %2
+Время: %3 с</translation>
+    </message>
+    <message>
+        <source>Build Spikes
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Установить шипы
+%1
+Цена: %2
+Время: %3 с</translation>
+    </message>
+    <message>
+        <source>Build Incendiary Barrel
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Установить зажигательную бочку
+%1
+Цена: %2
+Время: %3 с</translation>
+    </message>
 </context>
 <context>
     <name>OrderBook</name>
@@ -13660,6 +13867,18 @@ Build time: %3s</source>
     <message>
         <source>%1 of %2</source>
         <translation>%1 из %2</translation>
+    </message>
+    <message>
+        <source>Place across the approach to block both armies. Wheel or %1 turns it.</source>
+        <translation>Поставьте поперёк дороги, чтобы преградить путь обеим армиям. Поворот колёсиком мыши или клавишей %1.</translation>
+    </message>
+    <message>
+        <source>Place beside the lane. Oil fires automatically at passing enemies.</source>
+        <translation>Разместите у дороги. Масло загорается автоматически, когда мимо проходят враги.</translation>
+    </message>
+    <message>
+        <source>Place on the enemy route. Your troops pass safely. Hold Shift to place more.</source>
+        <translation>Разместите на пути врага. Ваши войска пройдут без вреда. Удерживайте Shift, чтобы поставить ещё.</translation>
     </message>
 </context>
 <context>
@@ -16930,6 +17149,10 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source> [You]</source>
         <translation> [Вы]</translation>
+    </message>
+    <message>
+        <source>Endless · wave %1</source>
+        <translation>Бесконечный режим · волна %1</translation>
     </message>
 </context>
 <context>

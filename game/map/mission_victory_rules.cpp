@@ -176,11 +176,20 @@ auto build_victory_rules(const MissionDefinition& mission)
 
   for (std::size_t source = 0; source < mission.optional_objectives.size(); ++source) {
     const auto& condition = mission.optional_objectives[source];
-    if (!is_trackable_objective_type(condition.type.trimmed().toLower())) {
-      continue;
-    }
+    const QString type = condition.type.trimmed().toLower();
     Game::Systems::VictoryRuleSet optional;
-    append_victory_condition(condition, optional);
+    // Both branches are strictly optional. Winning never requires a breach.
+    if (mission.evacuation && type == "evacuate_civilians") {
+      optional.victory_rules.emplace_back(
+          Game::Systems::EvacuateCiviliansVictoryRule{});
+    } else if (mission.evacuation && type == "control_structures" &&
+               condition.protect_original &&
+               normalize_structure_types(condition) ==
+                   std::vector<QString>{QStringLiteral("wall_gate")}) {
+      optional.victory_rules.emplace_back(Game::Systems::ProtectGateVictoryRule{});
+    } else if (is_trackable_objective_type(type)) {
+      append_victory_condition(condition, optional);
+    }
     for (auto& objective : optional.victory_rules) {
       objective.id = condition.zone_id.value_or(condition.type.trimmed().toLower());
       objective.description = condition.description;

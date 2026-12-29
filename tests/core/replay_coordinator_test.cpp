@@ -14,6 +14,7 @@
 #include "app/session/replay_coordinator.h"
 #include "app/session/replay_library.h"
 #include "game/command/command_queue.h"
+#include "game/command/log_format.h"
 #include "game/save/replay_checkpoint.h"
 #include "game/session/session_context.h"
 #include "game/session/simulation_clock.h"
@@ -407,3 +408,19 @@ TEST(ReplayCoordinatorTest,
 }
 
 } // namespace
+
+TEST(ReplayCoordinatorTest, RecordsBothEarlyAssaultChoicesOnTheMissionClock) {
+  using namespace Game::Command;
+  for (bool endless : {false, true}) {
+    ClockChange change;
+    change.start_assault_endless = endless;
+    const LogEntry entry{329, 1, 0, Source::LocalPlayer, change};
+    const auto restored = log_entry_from_json(to_json(entry));
+    ASSERT_TRUE(restored);
+    EXPECT_EQ(restored->tick, 329U);
+    const auto* clock = std::get_if<ClockChange>(&restored->payload);
+    ASSERT_NE(clock, nullptr);
+    ASSERT_TRUE(clock->start_assault_endless.has_value());
+    EXPECT_EQ(*clock->start_assault_endless, endless);
+  }
+}

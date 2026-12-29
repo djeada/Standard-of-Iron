@@ -32,6 +32,7 @@ public:
   Game::Systems::NationID original_nation_id{Game::Systems::NationID::RomanRepublic};
 
   std::string visual_style;
+  float defence_cooldown{0.0F};
 };
 
 class ProductionComponent {
@@ -110,6 +111,12 @@ public:
   float priest_damage_multiplier{1.4F};
   float cavalry_charge_damage_multiplier{1.25F};
   bool counts_for_economy{false};
+
+  // Only the Cinder Warden enters a breath phase. A skeleton can rise
+  // once, even when several priests reach it or a saved assault resumes.
+  int warden_phase{0};
+  bool raised_by_priest{false};
+  float next_raising_at{0.0F};
 };
 
 class CursedStatusComponent {
@@ -134,6 +141,7 @@ public:
   int damage_per_tick{2};
   EntityID attacker_id{0};
   float fire_bonus_multiplier{1.0F};
+  int fire_owner_id{0};
 };
 
 // Venom from an enchanted weapon: the wound goes on costing health on a timer

@@ -80,7 +80,14 @@ TEST_F(CampaignPlaythroughTest, BothBridgeArcherCompaniesCanManTheWallAtTheOpeni
   auto archers = mission.local_of_type({SpawnType::Archer});
   ASSERT_EQ(archers.size(), 2U);
   std::ranges::sort(archers, {}, [&](auto id) { return mission.position(id).x; });
-  // Click halfway along each of the two stretches beside the gate.
+  EXPECT_NEAR(mission.position(archers.front()).x, 31.0F, 0.5F);
+  EXPECT_NEAR(mission.position(archers.back()).x, 65.0F, 0.5F);
+  const auto spears = mission.local_of_type({SpawnType::Spearman});
+  ASSERT_EQ(spears.size(), 2U);
+  for (auto id : spears) {
+    EXPECT_GT(mission.position(id).z, 61.0F);
+  }
+  // Descend via the camp-side ramps to man the two stretches beside the gate.
   constexpr G west{39.0F, 62.0F};
   constexpr G east{57.0F, 62.0F};
   mission.run({{.label = "man both walls",
@@ -90,7 +97,7 @@ TEST_F(CampaignPlaythroughTest, BothBridgeArcherCompaniesCanManTheWallAtTheOpeni
                       EXPECT_TRUE(m.move({archers.back()}, east));
                     },
                 .next_due = 0.5F}},
-              8.0F);
+              30.0F);
   auto& world = mission.world();
   for (auto id : archers) {
     auto const post = id == archers.front() ? west : east;

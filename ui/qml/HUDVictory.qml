@@ -46,6 +46,13 @@ Design.IronOutcomeOverlay {
     outcomeReason: {
         if (!victoryOverlay.game_ready())
             return "";
+        var bridge = game.waves && game.waves.bridge;
+        if (bridge && bridge.bridge) {
+            if (victoryOverlay.victory_state() === "victory")
+                return qsTr("Endless survival unlocked. Choose Start endless during preparation on your next visit.");
+            if (bridge.endless)
+                return qsTr("Endless survival · %1 waves held").arg(bridge.cleared) + "  " + game.defeat_reason;
+        }
         var convoy = game.mission ? game.mission.convoy : null;
         if (victoryOverlay.victory_state() === "victory" && convoy && convoy.wagons) {
             var loads = [];

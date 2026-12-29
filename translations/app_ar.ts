@@ -502,6 +502,10 @@
         <source>Fight it again</source>
         <translation>قاتل مرة أخرى</translation>
     </message>
+    <message>
+        <source>%1 · Evacuation +%2</source>
+        <translation>%1 · الإجلاء +%2</translation>
+    </message>
 </context>
 <context>
     <name>BattleTimelineChart</name>
@@ -535,6 +539,57 @@
     <message>
         <source>Capture %1%</source>
         <translation>استيلاء %1%</translation>
+    </message>
+</context>
+<context>
+    <name>BridgeDefence</name>
+    <message>
+        <source>The gate is down! Hold the camp!</source>
+        <translation>سقطت البوابة! دافعوا عن المعسكر!</translation>
+    </message>
+    <message>
+        <source>South road · safety</source>
+        <translation>طريق الجنوب · ملاذ آمن</translation>
+    </message>
+    <message>
+        <source>Prepare the bridge · %1 s</source>
+        <translation>جهّز الجسر · %1 ث</translation>
+    </message>
+    <message>
+        <source>Start now</source>
+        <translation>ابدأ الآن</translation>
+    </message>
+    <message>
+        <source>Start endless</source>
+        <translation>ابدأ الوضع اللانهائي</translation>
+    </message>
+    <message>
+        <source>Cinder Warden · %1 / %2</source>
+        <translation>حارس الجمر · %1 / %2</translation>
+    </message>
+    <message>
+        <source>Breath in %1 s · Clear the marked ground!</source>
+        <translation>نفث النار بعد %1 ث · أخلِ المنطقة المحددة!</translation>
+    </message>
+    <message>
+        <source>III · Frenzy</source>
+        <translation>III · الهيجان</translation>
+    </message>
+    <message>
+        <source>II · Lingering fire</source>
+        <translation>II · نار مستمرة</translation>
+    </message>
+    <message>
+        <source>I · High passes</source>
+        <translation>I · تحليق عالٍ</translation>
+    </message>
+    <message>
+        <source>South road · %1/%2 safe · +%3 pts</source>
+        <translation>طريق الجنوب · نجا %1/%2 · +%3 نقطة</translation>
+    </message>
+    <message>
+        <source>Show evacuation destination</source>
+        <translation>أظهر وجهة الإجلاء</translation>
     </message>
 </context>
 <context>
@@ -4601,6 +4656,46 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Select a barracks and recruit troops. Each one costs reserve and resources, both written on the slip over him. Shift-click him to queue five; Ctrl-click to keep recruiting until you click again.</source>
         <translation>حدّد ثكنة وجنّد القوات. كل واحدة تكلف احتياطيًا وموارد، وكلاهما مكتوب على الورقة فوقها. النقر مع Shift يضع خمسة في الطابور؛ والنقر مع Ctrl يواصل التجنيد حتى تنقر مجددًا.</translation>
     </message>
+    <message>
+        <source>Barricade</source>
+        <translation>حاجز خشبي</translation>
+    </message>
+    <message>
+        <source>Burning Oil</source>
+        <translation>زيت مشتعل</translation>
+    </message>
+    <message>
+        <source>Snare Trap</source>
+        <translation>فخ الحبال</translation>
+    </message>
+    <message>
+        <source>Spikes</source>
+        <translation>أشواك</translation>
+    </message>
+    <message>
+        <source>Incendiary Barrel</source>
+        <translation>برميل حارق</translation>
+    </message>
+    <message>
+        <source>Block a lane with timber. Both armies must go around until the barricade falls.</source>
+        <translation>اسدد الممر بجذوع الشجر. يضطر الجيشان إلى الالتفاف حول الحاجز حتى يسقط.</translation>
+    </message>
+    <message>
+        <source>Ignites the ground under the nearest enemy within 5 tiles for 6 seconds. Reloads in 18 seconds.</source>
+        <translation>يشعل الأرض لمدة 6 ثوانٍ تحت أقرب عدو في نطاق 5 مربعات. يستغرق تجهيزه مجددًا 18 ثانية.</translation>
+    </message>
+    <message>
+        <source>Slows nearby enemies by 70% for 5 seconds. Triggers once.</source>
+        <translation>يبطئ الأعداء القريبين بنسبة 70٪ لمدة 5 ثوانٍ. يعمل مرة واحدة.</translation>
+    </message>
+    <message>
+        <source>Hits enemies within 2 tiles for 32 damage every 1.5 seconds.</source>
+        <translation>تلحق 32 نقطة ضرر بالأعداء في نطاق مربعين كل 1.5 ثانية.</translation>
+    </message>
+    <message>
+        <source>Explodes once when an enemy comes within 2 tiles. Deals 95 damage and leaves a fire for 4 seconds.</source>
+        <translation>ينفجر مرة واحدة حين يقترب عدو إلى مسافة مربعين. يلحق 95 نقطة ضرر ويترك نارًا تستمر 4 ثوانٍ.</translation>
+    </message>
 </context>
 <context>
     <name>EconomyHelpPanel</name>
@@ -4850,6 +4945,26 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Emporion</source>
         <translation>إمبوريون</translation>
+    </message>
+    <message>
+        <source>Barricade</source>
+        <translation>حاجز خشبي</translation>
+    </message>
+    <message>
+        <source>Burning Oil</source>
+        <translation>زيت مشتعل</translation>
+    </message>
+    <message>
+        <source>Snare Trap</source>
+        <translation>فخ الحبال</translation>
+    </message>
+    <message>
+        <source>Spikes</source>
+        <translation>أشواك</translation>
+    </message>
+    <message>
+        <source>Incendiary Barrel</source>
+        <translation>برميل حارق</translation>
     </message>
 </context>
 <context>
@@ -6152,6 +6267,14 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Swap camps</source>
         <translation>تبادل المعسكرات</translation>
+    </message>
+    <message>
+        <source>Endless survival unlocked. Choose Start endless during preparation on your next visit.</source>
+        <translation>فُتح وضع البقاء اللانهائي. في المرة المقبلة اختر «ابدأ الوضع اللانهائي» أثناء الاستعداد.</translation>
+    </message>
+    <message>
+        <source>Endless survival · %1 waves held</source>
+        <translation>البقاء اللانهائي · موجات صمدت أمامها %1</translation>
     </message>
 </context>
 <context>
@@ -8787,6 +8910,21 @@ Unseen: never scouted.</source>
     </message>
 </context>
 <context>
+    <name>MissionEvacuation</name>
+    <message>
+        <source>The gate has fallen. Move all civilians to the south road for %1 bonus points.</source>
+        <translation>سقطت البوابة. أوصل جميع المدنيين إلى طريق الجنوب لتحصل على %1 نقطة إضافية.</translation>
+    </message>
+    <message>
+        <source>The evacuation bonus is lost. Keep defending the camp.</source>
+        <translation>ضاعت مكافأة الإجلاء. واصل الدفاع عن المعسكر.</translation>
+    </message>
+    <message>
+        <source>All civilians are safe. +%1 points.</source>
+        <translation>جميع المدنيين بأمان. +%1 نقطة.</translation>
+    </message>
+</context>
+<context>
     <name>MissionSetupCoordinator</name>
     <message>
         <source>east</source>
@@ -8871,6 +9009,13 @@ Unseen: never scouted.</source>
     <message>
         <source>All %1 waves broken. Nothing else is coming.</source>
         <translation>انكسرت الموجات الـ%1 كلها. لن يأتي شيء آخر.</translation>
+    </message>
+</context>
+<context>
+    <name>MissionWaveDirector</name>
+    <message>
+        <source>The Warden falls. More dead are rising.</source>
+        <translation>سقط الحارس. ينهض المزيد من الموتى.</translation>
     </message>
 </context>
 <context>
@@ -10456,16 +10601,8 @@ Unseen: never scouted.</source>
         <translation>إن خسرت المعسكر فلن يبقى ما يستحق حماية الجسر من أجله.</translation>
     </message>
     <message>
-        <source>One bridge, two ridges and a gate. Bows on both ridges, spears behind the gate, and nobody stands on that bridge unless I am standing on it with him. The dead do not tire, so we do not stand where they can reach us for longer than we must.</source>
-        <translation>جسر واحد وسلسلتان من التلال وبوابة. الأقواس على التلّين، والرماح خلف البوابة، ولا يقف أحد على ذلك الجسر ما لم أكن واقفًا عليه معه. الموتى لا يتعبون، فلا نقف حيث يطالوننا أكثر مما يلزم.</translation>
-    </message>
-    <message>
         <source>One officer and no line. The dead do not slow down for one man.</source>
         <translation>ضابط واحد ولا صف. الموتى لا يتباطؤون من أجل رجل واحد.</translation>
-    </message>
-    <message>
-        <source>Pull the broken files back behind the gate and put fresh men on the ridge. Nobody fights the dead on open ground.</source>
-        <translation>اسحب الصفوف المكسورة خلف البوابة وضع رجالًا جددًا على التل. لا أحد يقاتل الموتى في أرض مكشوفة.</translation>
     </message>
     <message>
         <source>Hold the bridge over the Grey Water through four risings of the dead. Reinforce the gate between waves. Keep archers on both ridges for the Cinder Warden, the dragon buried beneath the road.</source>
@@ -11482,6 +11619,26 @@ Unseen: never scouted.</source>
     <message>
         <source>Wings above the tombs! If a ring of fire forms under you, run clear. Archers, aim between the ribs!</source>
         <translation>أجنحة فوق القبور! إن تشكّلت حلقة من النار تحت أقدامكم، اركضوا خارجها. أيها الرماة، سدّدوا بين أضلاعه!</translation>
+    </message>
+    <message>
+        <source>Get the wounded clear. Close the gaps and keep the road to camp open.</source>
+        <translation>أبعدوا الجرحى عن الخطر. سدّوا الثغرات وأبقوا الطريق إلى المعسكر مفتوحًا.</translation>
+    </message>
+    <message>
+        <source>If the gate falls, move every civilian to the south road for 1,000 bonus points.</source>
+        <translation>إذا سقطت البوابة، فأوصل جميع المدنيين إلى طريق الجنوب لتحصل على 1000 نقطة إضافية.</translation>
+    </message>
+    <message>
+        <source>Rams on the road! Ballista crews, take the wheels off them before they reach our gate.</source>
+        <translation>كباش الدك على الطريق! يا رجال المقاليع، حطموا عجلاتها قبل أن تصل إلى بوابتنا!</translation>
+    </message>
+    <message>
+        <source>See the priest among them? He can raise the fallen. Archers, put him down first.</source>
+        <translation>أترون الكاهن بينهم؟ يستطيع إحياء القتلى. أيها الرماة، اقتلوه أولًا.</translation>
+    </message>
+    <message>
+        <source>We have one minute. Builders, lay your traps on the approach and leave the gate clear. Bows on both ridges. Spears stay behind the gate.</source>
+        <translation>أمامنا دقيقة واحدة. أيها البناؤون، انصبوا الفخاخ على طريق الاقتراب واتركوا مدخل البوابة خاليًا. الرماة على التلتين وحملة الرماح خلف البوابة.</translation>
     </message>
 </context>
 <context>
@@ -12904,6 +13061,56 @@ Build time: %3s</source>
         <source>Raises civilians for delivery to your barracks</source>
         <translation>ينشّئ مدنيين لإرسالهم إلى ثكناتك</translation>
     </message>
+    <message>
+        <source>Build Barricade
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>ابنِ حاجزًا خشبيًا
+%1
+الكلفة: %2
+زمن البناء: %3 ث</translation>
+    </message>
+    <message>
+        <source>Build Burning Oil
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>ضع زيتًا مشتعلًا
+%1
+الكلفة: %2
+زمن البناء: %3 ث</translation>
+    </message>
+    <message>
+        <source>Build Snare Trap
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>انصب فخ الحبال
+%1
+الكلفة: %2
+زمن البناء: %3 ث</translation>
+    </message>
+    <message>
+        <source>Build Spikes
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>انصب الأشواك
+%1
+الكلفة: %2
+زمن البناء: %3 ث</translation>
+    </message>
+    <message>
+        <source>Build Incendiary Barrel
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>ضع برميلًا حارقًا
+%1
+الكلفة: %2
+زمن البناء: %3 ث</translation>
+    </message>
 </context>
 <context>
     <name>OrderBook</name>
@@ -13666,6 +13873,18 @@ Build time: %3s</source>
     <message>
         <source>%1 of %2</source>
         <translation>%1 من %2</translation>
+    </message>
+    <message>
+        <source>Place across the approach to block both armies. Wheel or %1 turns it.</source>
+        <translation>ضعه بعرض الطريق لمنع الجيشين من المرور. أدره بعجلة الفأرة أو بالمفتاح %1.</translation>
+    </message>
+    <message>
+        <source>Place beside the lane. Oil fires automatically at passing enemies.</source>
+        <translation>ضع الزيت بجانب الطريق. يشتعل تلقائيًا عند مرور الأعداء.</translation>
+    </message>
+    <message>
+        <source>Place on the enemy route. Your troops pass safely. Hold Shift to place more.</source>
+        <translation>ضع الفخ في طريق العدو. تمر قواتك بأمان. اضغط مطولًا على Shift لوضع المزيد.</translation>
     </message>
 </context>
 <context>
@@ -16942,6 +17161,10 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source> [You]</source>
         <translation> [أنت]</translation>
+    </message>
+    <message>
+        <source>Endless · wave %1</source>
+        <translation>الوضع اللانهائي · الموجة %1</translation>
     </message>
 </context>
 <context>

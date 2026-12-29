@@ -35,6 +35,7 @@
 #include "app/world/battle_stats.h"
 #include "app/world/minimap_events.h"
 #include "app/world/visibility_coordinator.h"
+#include "game/command/replay.h"
 #include "game/core/component_core.h"
 #include "game/core/ownership_constants.h"
 #include "game/core/render_phase.h"
@@ -491,6 +492,19 @@ void GameEngine::advance_match_tick(float dt) {
 void GameEngine::update_mission_waves(float dt) {
   if (!m_world || !m_mission || !m_runtime.victory_state.isEmpty()) {
     return;
+  }
+  auto& director = m_mission->runtime.waves().director();
+  if (const auto* replay = m_session->replay_player();
+      replay && director.preparing_bridge()) {
+    // Match the recorded start tick, independent of this profile's unlocks.
+    for (const auto& entry : replay->file().entries_at(m_session->clock().tick())) {
+      const auto* change = std::get_if<Game::Command::ClockChange>(&entry->payload);
+      if (change && change->start_assault_endless) {
+        director.unlock_endless();
+        director.start_bridge_assault(*change->start_assault_endless);
+        break;
+      }
+    }
   }
   const auto result = m_mission->runtime.advance_waves(
       m_mission->binding(), dt, m_mission->tutorial.holds_mission_clock(), [this]() {

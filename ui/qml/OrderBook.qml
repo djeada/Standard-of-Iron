@@ -94,6 +94,14 @@ Item {
     // How the chosen building is put on the ground.
     function placing_text(item) {
         switch (item) {
+        case "barricade":
+            return qsTr("Place across the approach to block both armies. Wheel or %1 turns it.").arg(book.turn_keys());
+        case "burning_oil":
+            return qsTr("Place beside the lane. Oil fires automatically at passing enemies.");
+        case "snare_trap":
+        case "spikes":
+        case "incendiary_barrel":
+            return qsTr("Place on the enemy route. Your troops pass safely. Hold Shift to place more.");
         case "wall_segment":
             return qsTr("Drag to draw the wall, turning to round a corner. Wheel or %1 swaps the corner. Hold Shift to keep drawing.").arg(book.turn_keys());
         case "wall_gate":

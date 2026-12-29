@@ -33,6 +33,11 @@ wave_incoming_announcement(const PendingMissionWave& wave) -> QString;
 [[nodiscard]] auto
 all_waves_cleared_announcement(const PendingMissionWave& wave) -> QString;
 
+// Check before resolving a clear. A raised company takes its old wave slot.
+void raise_fallen_undead(Engine::Core::World& world,
+                         PendingMissionWave& wave,
+                         float elapsed);
+
 class MissionWaves {
 public:
   [[nodiscard]] auto spawn(const MissionWaveContext& ctx,

@@ -9,6 +9,8 @@ namespace App::ViewModels {
 class WaveViewModel : public QObject {
   Q_OBJECT
 
+  Q_PROPERTY(QVariantMap bridge READ bridge NOTIFY status_changed)
+  Q_PROPERTY(int evacuation_bonus READ evacuation_bonus NOTIFY status_changed)
   Q_PROPERTY(bool active READ active NOTIFY status_changed)
   Q_PROPERTY(int total_phases READ total_phases NOTIFY status_changed)
   Q_PROPERTY(int cleared_phases READ cleared_phases NOTIFY status_changed)
@@ -22,6 +24,9 @@ class WaveViewModel : public QObject {
 public:
   explicit WaveViewModel(QObject* parent = nullptr);
 
+  Q_INVOKABLE void start_assault(bool endless) { emit assault_requested(endless); }
+  [[nodiscard]] auto bridge() const -> QVariantMap;
+  [[nodiscard]] auto evacuation_bonus() const -> int;
   void set_status(const QVariantMap& status);
   void clear();
 
@@ -36,6 +41,7 @@ public:
   [[nodiscard]] auto alerts() const -> QVariantList;
 
 signals:
+  void assault_requested(bool endless);
   void status_changed();
 
 private:

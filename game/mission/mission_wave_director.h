@@ -41,6 +41,11 @@ public:
   void bind(std::vector<PendingMissionWave>* waves, Engine::Core::World* world);
   void reset();
 
+  [[nodiscard]] auto preparing_bridge() const -> bool;
+  [[nodiscard]] auto endless() const -> bool override { return m_endless; }
+  void unlock_endless() { m_endless_unlocked = true; }
+  bool start_bridge_assault(bool endless);
+
   [[nodiscard]] auto elapsed() const -> float { return m_elapsed; }
   void set_elapsed(float elapsed) { m_elapsed = elapsed; }
 
@@ -64,6 +69,9 @@ private:
   [[nodiscard]] auto wave_is_cleared(const PendingMissionWave& wave) const -> bool;
   [[nodiscard]] auto deed_is_done(const PendingMissionWave& wave) const -> bool;
   [[nodiscard]] auto ready_time_for(std::size_t index) const -> float;
+  [[nodiscard]] auto is_bridge() const -> bool;
+  void publish_warden(QVariantMap& status) const;
+  void next_rising_cycle();
   void refresh_ready_times();
   void stand_down_leaderless_waves();
   void settle_cleared_phases(Effects& effects);
@@ -71,6 +79,9 @@ private:
   std::vector<PendingMissionWave>* m_waves = nullptr;
   Engine::Core::World* m_world = nullptr;
   float m_elapsed = 0.0F;
+  bool m_endless_unlocked = false;
+  bool m_endless = false;
+  int m_previous_risings = 0;
   std::set<int> m_settled_phases;
   std::set<int> m_commanded_owners;
   QVariantMap m_last_status;

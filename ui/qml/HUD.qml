@@ -209,7 +209,7 @@ Item {
             }
             return true;
         }
-        var floating = [cameraLegendDock, commanderMessage, questLog, convoyTracker, economyCoach, allyAppeals, skirmishCard, objectivesCard, hudVictory.strip];
+        var floating = [bridgeDefence.controls, cameraLegendDock, commanderMessage, questLog, convoyTracker, economyCoach, allyAppeals, skirmishCard, objectivesCard, hudVictory.strip];
         for (var i = 0; i < floating.length; ++i) {
             if (hud.item_covers_pointer(floating[i], x, y))
                 return true;
@@ -987,7 +987,19 @@ Item {
         camera: typeof game !== 'undefined' ? game.camera : null
         topInset: hud.top_reserved_height
         bottomInset: hud.bottom_reserved_height
-        active: fieldMarks.active || floatingNumbers.visible || rpgFpvOverlay.visible || tutorialFocusOverlay.visible || commanderMarks.visible || missionWaymark.tracking
+        active: bridgeDefence.tracking || fieldMarks.active || floatingNumbers.visible || rpgFpvOverlay.visible || tutorialFocusOverlay.visible || commanderMarks.visible || missionWaymark.tracking
+    }
+
+    BridgeDefence {
+        id: bridgeDefence
+
+        anchors.fill: parent
+        waves: typeof game !== "undefined" && game && !game.is_spectator_mode && game.victory_state === "" ? game.waves : null
+        projector: worldProjector
+        topMargin: Math.max(hud.top_reserved_height, hud.center_stack_bottom)
+        sideMargin: Math.max(hud.left_stack_right, hud.field_map_inset)
+        canPan: !hud.commander_rpg_mode && !hud.overlay_active
+        paused: hud.game_is_paused
     }
 
     MissionWaymark {

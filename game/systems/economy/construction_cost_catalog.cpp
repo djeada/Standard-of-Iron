@@ -195,6 +195,30 @@ namespace {
 auto builtin_cost_info(std::string_view item_type) -> ConstructionCostInfo {
   ConstructionCostInfo info;
 
+  if (item_type == "barricade") {
+    info.resource_costs.set(ResourceType::Wood, 15);
+    return info;
+  }
+  if (item_type == "burning_oil") {
+    info.resource_costs.set(ResourceType::Wood, 35);
+    info.resource_costs.set(ResourceType::Iron, 25);
+    return info;
+  }
+  if (item_type == "snare_trap") {
+    info.resource_costs.set(ResourceType::Wood, 10);
+    info.resource_costs.set(ResourceType::Iron, 5);
+    return info;
+  }
+  if (item_type == "spikes") {
+    info.resource_costs.set(ResourceType::Wood, 15);
+    info.resource_costs.set(ResourceType::Iron, 15);
+    return info;
+  }
+  if (item_type == "incendiary_barrel") {
+    info.resource_costs.set(ResourceType::Wood, 20);
+    info.resource_costs.set(ResourceType::Iron, 10);
+    return info;
+  }
   if (item_type == "catapult") {
     info.resource_costs.set(ResourceType::Wood, 60);
     info.resource_costs.set(ResourceType::Iron, 25);
@@ -286,6 +310,21 @@ auto builtin_cost_info(std::string_view item_type) -> ConstructionCostInfo {
 }
 
 auto builtin_build_time(std::string_view item_type) -> float {
+  if (item_type == "barricade") {
+    return 5.0F;
+  }
+  if (item_type == "burning_oil") {
+    return 14.0F;
+  }
+  if (item_type == "snare_trap") {
+    return 4.0F;
+  }
+  if (item_type == "spikes") {
+    return 6.0F;
+  }
+  if (item_type == "incendiary_barrel") {
+    return 7.0F;
+  }
   if (item_type == "temple") {
     return 36.0F;
   }

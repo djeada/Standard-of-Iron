@@ -162,10 +162,10 @@ auto building_archetype_set(std::string_view catalog_name)
 void request_nation_buildings(std::string_view nation_slug) {
   std::string prefix(nation_slug);
   prefix += '_';
-  // Upgrades and stores look the same in every nation.
+  // Field defences, upgrades and stores look the same in every nation.
   for (const auto& entry : building_archetype_catalog()) {
     if (entry.name.starts_with(prefix) || entry.name.starts_with("upgrade_") ||
-        entry.name.starts_with("stock_")) {
+        entry.name.starts_with("stock_") || entry.name.starts_with("field_")) {
       (void)building_archetype_set(entry.name);
     }
   }

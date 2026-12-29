@@ -45,6 +45,7 @@ struct CombatHitRequest {
   // Bodies already reached by this swing. Linked sweeps and dives carry
   // more of their force through the second and subsequent targets.
   std::uint8_t bodies_already_struck{0};
+  int effect_owner_id{0};
 };
 
 struct ProjectileAreaImpactRequest {

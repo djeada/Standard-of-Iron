@@ -6,12 +6,17 @@
 
 namespace Engine::Core {
 class Entity;
+class RpgCommanderActionComponent;
 class World;
 } // namespace Engine::Core
 
 namespace Game::Systems::Combat {
 
 struct CombatQueryContext;
+
+// Remaining time until the projectile leaves the jaws, in simulation seconds.
+[[nodiscard]] auto dragon_warning_seconds(
+    const Engine::Core::RpgCommanderActionComponent& action) -> float;
 
 // Choose once, when a breath is ready. A named target always takes precedence.
 [[nodiscard]] auto dragon_breath_target(const CombatQueryContext& query,

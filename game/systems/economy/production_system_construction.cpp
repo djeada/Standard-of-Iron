@@ -90,15 +90,14 @@ auto settle_on_clear_site(Engine::Core::World& world,
                           Engine::Core::BuilderProductionComponent& builder,
                           const Engine::Core::UnitComponent& unit,
                           std::span<const Engine::Core::EntityID> crews,
-                          bool free_standing_wall,
+                          bool fixed_position,
                           SitePose& pose) -> bool {
-  const auto clear_site =
-      find_clear_site(world,
-                      builder.product_type,
-                      pose.position,
-                      free_standing_wall ? 0.0F : k_finished_site_nudge,
-                      pose.rotation_y,
-                      crews);
+  const auto clear_site = find_clear_site(world,
+                                          builder.product_type,
+                                          pose.position,
+                                          fixed_position ? 0.0F : k_finished_site_nudge,
+                                          pose.rotation_y,
+                                          crews);
   if (!clear_site.has_value()) {
     grant_resources_at(unit.owner_id,
                        pose.position.x(),
@@ -192,10 +191,11 @@ auto raise_structure(Engine::Core::World& world,
     return StructureOutcome::Skipped;
   }
 
-  const bool free_standing_wall =
-      is_wall_network_product(builder.product_type) && pose.wall_site_entity == nullptr;
+  const bool fixed_position = Game::Units::is_field_defence(sp.spawn_type) ||
+                              (is_wall_network_product(builder.product_type) &&
+                               pose.wall_site_entity == nullptr);
   if (pose.wall_site_entity == nullptr &&
-      !settle_on_clear_site(world, builder, unit, crews, free_standing_wall, pose)) {
+      !settle_on_clear_site(world, builder, unit, crews, fixed_position, pose)) {
     return StructureOutcome::Skipped;
   }
   sp.position = pose.position;

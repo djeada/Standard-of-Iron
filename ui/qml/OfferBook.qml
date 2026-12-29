@@ -382,7 +382,7 @@ Item {
                     "slot": true,
                     "site": true,
                     "group": spec.engine ? "troops" : "buildings",
-                    "picture": type,
+                    "picture": spec.picture || type,
                     "nation": crew.nation_id,
                     "label": spec.short_label || spec.label,
                     "costs": book.priced(book.cost_entries(0, info.resource_costs || {}, false), 0),
@@ -768,6 +768,41 @@ Item {
     }
 
     readonly property var card_specs: [{
+            "item_type": "barricade",
+            "label": EconomyGuide.item_label("barricade"),
+            "picture": "wall_segment",
+            "description": EconomyGuide.item_purpose("barricade"),
+            "tooltip": qsTr("Build Barricade\n%1\nCost: %2\nBuild time: %3s"),
+            "default_build_time": 5
+        }, {
+            "item_type": "burning_oil",
+            "label": EconomyGuide.item_label("burning_oil"),
+            "picture": "defense_tower",
+            "description": EconomyGuide.item_purpose("burning_oil"),
+            "tooltip": qsTr("Build Burning Oil\n%1\nCost: %2\nBuild time: %3s"),
+            "default_build_time": 14
+        }, {
+            "item_type": "snare_trap",
+            "label": EconomyGuide.item_label("snare_trap"),
+            "picture": "wall_ladder",
+            "description": EconomyGuide.item_purpose("snare_trap"),
+            "tooltip": qsTr("Build Snare Trap\n%1\nCost: %2\nBuild time: %3s"),
+            "default_build_time": 4
+        }, {
+            "item_type": "spikes",
+            "label": EconomyGuide.item_label("spikes"),
+            "picture": "spearman",
+            "description": EconomyGuide.item_purpose("spikes"),
+            "tooltip": qsTr("Build Spikes\n%1\nCost: %2\nBuild time: %3s"),
+            "default_build_time": 6
+        }, {
+            "item_type": "incendiary_barrel",
+            "label": EconomyGuide.item_label("incendiary_barrel"),
+            "picture": "catapult",
+            "description": EconomyGuide.item_purpose("incendiary_barrel"),
+            "tooltip": qsTr("Build Incendiary Barrel\n%1\nCost: %2\nBuild time: %3s"),
+            "default_build_time": 7
+        }, {
             "item_type": "home",
             "label": qsTr("Home"),
             "description": qsTr("Raises civilians for delivery to your barracks"),

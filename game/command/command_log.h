@@ -20,6 +20,9 @@ namespace Game::Command {
 struct ClockChange {
   std::optional<bool> paused;
   std::optional<double> speed;
+  // Ending preparation changes the mission clock. An omitted value leaves
+  // preparation alone, false starts a standard assault and true an endless one.
+  std::optional<bool> start_assault_endless;
 };
 
 struct Checkpoint {

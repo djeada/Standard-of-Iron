@@ -17,6 +17,7 @@
 #include "game/commander/wagon_hail.h"
 #include "game/core/component.h"
 #include "game/core/component_commander.h"
+#include "game/core/component_economy.h"
 #include "game/core/component_gameplay.h"
 #include "game/map/map_context.h"
 #include "game/map/map_loader.h"
@@ -53,6 +54,7 @@ namespace {
 
 constexpr char k_mission_file[] = "assets/missions/hold_the_sallow_ford.json";
 constexpr char k_convoy_mission[] = "assets/missions/the_salt_road.json";
+constexpr char k_bridge_mission[] = "assets/missions/hold_the_sepulcher_bridge.json";
 constexpr int k_local_owner = 1;
 constexpr float k_tick = 1.0F / 60.0F;
 
@@ -68,7 +70,7 @@ protected:
     Game::Map::MapContextStore::reset_statistics();
   }
 
-  auto start_convoy(Game::Systems::VictoryService& victory)
+  auto bind_mission(Game::Systems::VictoryService& victory)
       -> Game::Mission::MissionWaveBinding {
     const Game::Mission::MissionWaveBinding binding{.world = &m_world,
                                                     .level = &m_level,
@@ -468,11 +470,148 @@ TEST_F(MissionStartupTest, StartingUnitsCanFieldCarthagesAllies) {
   EXPECT_GT(carthaginians, 0) << "the rest of the army keeps the owner's nation";
 }
 
+TEST_F(MissionStartupTest, ThirdRisingSendsUndeadRamsWithTheAssault) {
+  using namespace Engine::Core;
+  ASSERT_TRUE(prepare_mission(k_bridge_mission)) << m_error.toStdString();
+  ASSERT_EQ(m_pending_waves.size(), 4U);
+  const auto& third = m_pending_waves[2];
+  const auto result = Game::Mission::MissionWaves{}.spawn(
+      {.world = m_world, .level = m_level, .campaign_mission_elapsed = 160.0F}, third);
+  int rams = 0;
+  for (const auto id : result.spawned_entity_ids) {
+    const auto* unit = m_world.try_get<UnitComponent>(id);
+    if (unit && unit->spawn_type == Game::Units::SpawnType::Ram) {
+      ++rams;
+      EXPECT_EQ(unit->owner_id, third.owner_id);
+      EXPECT_TRUE(m_world.has<UndeadComponent>(id));
+      EXPECT_TRUE(m_world.has<AssaultWaveComponent>(id));
+    }
+  }
+  EXPECT_EQ(rams, 2);
+}
+
+TEST_F(MissionStartupTest, BridgeEvacuationNeedsEveryArrivalAndSurvivesSaving) {
+  using namespace Engine::Core;
+  ASSERT_TRUE(prepare_mission(k_bridge_mission)) << m_error.toStdString();
+  auto victory = victory_service();
+  const auto binding = bind_mission(victory);
+  victory.update(m_world, 0.4F);
+  ASSERT_EQ(victory.optional_objectives().size(), 2U);
+  EXPECT_FALSE(victory.optional_objectives().front().complete);
+  const auto opening = m_waves.status();
+  EXPECT_FALSE(opening.value("gate_breached").toBool());
+  EXPECT_EQ(opening.value("evacuation_total").toInt(), 0);
+
+  const auto state = m_waves.serialize().value("evacuation").toObject();
+  const EntityID gate = state.value("gate").toVariant().toULongLong();
+  ASSERT_NE(gate, NULL_ENTITY);
+  ASSERT_TRUE(m_world.has<GateComponent>(gate));
+  m_world.destroy_entity(gate);
+  (void)m_waves.advance(binding, k_tick, false);
+  const auto alarm = m_waves.status();
+  ASSERT_TRUE(alarm.value("gate_breached").toBool());
+  const int total = alarm.value("evacuation_total").toInt();
+  ASSERT_GE(total, 6);
+  ASSERT_EQ(alarm.value("evacuation_safe").toInt(), 0);
+  const auto waiting =
+      m_waves.serialize().value("evacuation").toObject().value("waiting").toArray();
+  ASSERT_EQ(waiting.size(), total);
+  const QVector3D road(alarm.value("evacuation_x").toFloat(),
+                       0.0F,
+                       alarm.value("evacuation_z").toFloat());
+  ASSERT_TRUE(Game::Systems::Walkability::can_stand(road, {}));
+
+  // All but one have reached the road. The last still needs a player move.
+  const EntityID last = waiting.last().toVariant().toULongLong();
+  for (const auto saved_id : waiting) {
+    const EntityID id = saved_id.toVariant().toULongLong();
+    const auto* resident = m_world.try_get<SettlementResidentComponent>(id);
+    ASSERT_NE(resident, nullptr);
+    EXPECT_TRUE(resident->released);
+    EXPECT_TRUE(resident->evacuating);
+    EXPECT_FALSE(m_world.has<CivilianDeliveryComponent>(id));
+    auto* at = m_world.try_get<TransformComponent>(id);
+    ASSERT_NE(at, nullptr);
+    at->position.x = road.x();
+    at->position.z = road.z() - (id == last ? 6.0F : 0.0F);
+  }
+  (void)m_waves.advance(binding, k_tick, false);
+  victory.update(m_world, k_tick);
+  EXPECT_EQ(victory.optional_objectives().back().progress, total - 1);
+  EXPECT_EQ(m_waves.status().value("evacuation_bonus").toInt(), 0);
+  EXPECT_FALSE(victory.is_game_over());
+
+  const auto partial = m_waves.serialize();
+  const auto world_state = Serialization::serialize_world(&m_world);
+  m_world.clear();
+  Serialization::deserialize_world(&m_world, world_state);
+  m_waves.restore(binding, partial);
+  const auto* resident = m_world.try_get<SettlementResidentComponent>(last);
+  ASSERT_NE(resident, nullptr);
+  ASSERT_TRUE(resident->evacuating);
+  EXPECT_EQ(m_waves.status().value("evacuation_safe").toInt(), total - 1);
+  EXPECT_EQ(m_waves.status().value("gate_z"), opening.value("gate_z"));
+
+  Game::Systems::CommandService::move_unit(m_world, last, road);
+  for (int i = 0; i < 60 * 8 && m_world.has<UnitComponent>(last); ++i) {
+    m_world.update(k_tick);
+    (void)m_waves.advance(binding, k_tick, false);
+  }
+  victory.update(m_world, k_tick);
+  EXPECT_EQ(m_waves.status().value("evacuation_safe").toInt(), total);
+  EXPECT_EQ(m_waves.status().value("evacuation_bonus").toInt(), 1000);
+  EXPECT_TRUE(victory.optional_objectives().back().complete);
+  EXPECT_FALSE(victory.optional_objectives().front().complete);
+  EXPECT_FALSE(victory.is_game_over());
+
+  m_waves.restore(binding, m_waves.serialize());
+  const auto next = m_waves.advance(binding, k_tick, false);
+  EXPECT_TRUE(next.announcements.isEmpty());
+  EXPECT_EQ(m_waves.status().value("evacuation_bonus").toInt(), 1000);
+  EXPECT_EQ(m_waves.status().value("evacuation_total").toInt(), total);
+}
+
+TEST_F(MissionStartupTest, LosingACivilianCostsOnlyTheBridgeBonus) {
+  using namespace Engine::Core;
+  ASSERT_TRUE(prepare_mission(k_bridge_mission)) << m_error.toStdString();
+  auto victory = victory_service();
+  const auto binding = bind_mission(victory);
+  const auto state = m_waves.serialize().value("evacuation").toObject();
+  const EntityID gate = state.value("gate").toVariant().toULongLong();
+  ASSERT_NE(gate, NULL_ENTITY);
+  m_world.destroy_entity(gate);
+  (void)m_waves.advance(binding, k_tick, false);
+  const auto alarm = m_waves.status();
+  const auto waiting =
+      m_waves.serialize().value("evacuation").toObject().value("waiting").toArray();
+  ASSERT_GE(waiting.size(), 2);
+  m_world.destroy_entity(waiting.first().toVariant().toULongLong());
+  (void)m_waves.advance(binding, k_tick, false);
+  const auto survivors = m_waves.status();
+  EXPECT_TRUE(survivors.value("evacuation_failed").toBool());
+  EXPECT_EQ(survivors.value("evacuation_waiting").toInt(), waiting.size() - 1);
+  for (qsizetype i = 1; i < waiting.size(); ++i) {
+    const EntityID id = waiting.at(i).toVariant().toULongLong();
+    auto* at = m_world.try_get<TransformComponent>(id);
+    ASSERT_NE(at, nullptr);
+    at->position.x = alarm.value("evacuation_x").toFloat();
+    at->position.z = alarm.value("evacuation_z").toFloat();
+  }
+  (void)m_waves.advance(binding, k_tick, false);
+  victory.update(m_world, 0.4F);
+  EXPECT_TRUE(m_waves.status().value("evacuation_failed").toBool());
+  EXPECT_EQ(m_waves.status().value("evacuation_waiting").toInt(), 0);
+  EXPECT_EQ(m_waves.status().value("evacuation_safe").toInt(), waiting.size() - 1);
+  EXPECT_EQ(m_waves.status().value("evacuation_bonus").toInt(), 0);
+  EXPECT_FALSE(victory.optional_objectives().back().complete);
+  EXPECT_FALSE(victory.is_game_over());
+}
+
 TEST_F(MissionStartupTest, SaltRoadWagonsStayOnTheRoadUnderRepeatedHits) {
   using namespace Engine::Core;
   ASSERT_TRUE(prepare_mission(k_convoy_mission)) << m_error.toStdString();
   auto victory = victory_service();
-  const auto binding = start_convoy(victory);
+  const auto binding = bind_mission(victory);
   advance_convoy(binding, 240);
   ASSERT_TRUE(m_waves.convoy_status().value("holding").toBool());
   const auto wagons = wagon_ids();
@@ -495,7 +634,7 @@ TEST_F(MissionStartupTest, SaltRoadCheckpointsAndReliefSurviveASaveRoundTrip) {
   using namespace Engine::Core;
   ASSERT_TRUE(prepare_mission(k_convoy_mission)) << m_error.toStdString();
   auto victory = victory_service();
-  const auto binding = start_convoy(victory);
+  const auto binding = bind_mission(victory);
   const auto& definition = *m_campaign.current_mission_definition();
   ASSERT_TRUE(definition.start_in_commander_mode);
   ASSERT_TRUE(definition.convoy.has_value());
@@ -621,7 +760,7 @@ TEST_F(MissionStartupTest, SaltRoadRepairsOnlyTheWorstDamageAfterAClear) {
   using namespace Engine::Core;
   ASSERT_TRUE(prepare_mission(k_convoy_mission)) << m_error.toStdString();
   auto victory = victory_service();
-  const auto binding = start_convoy(victory);
+  const auto binding = bind_mission(victory);
   advance_convoy(binding, 240);
   ASSERT_TRUE(m_waves.convoy_status().value("can_repair").toBool());
   const auto grain = cargo_id("grain");
@@ -655,7 +794,7 @@ TEST_F(MissionStartupTest, SaltRoadToolsCannotRepairAfterTheirWagonFalls) {
   using namespace Engine::Core;
   ASSERT_TRUE(prepare_mission(k_convoy_mission)) << m_error.toStdString();
   auto victory = victory_service();
-  const auto binding = start_convoy(victory);
+  const auto binding = bind_mission(victory);
   advance_convoy(binding, 240);
   const auto tools = cargo_id("tools");
   ASSERT_NE(tools, NULL_ENTITY);
@@ -680,7 +819,7 @@ TEST_F(MissionStartupTest, SaltRoadSignalMustBeHeldAndBypassedRaidersSurvive) {
   using namespace Engine::Core;
   ASSERT_TRUE(prepare_mission(k_convoy_mission)) << m_error.toStdString();
   auto victory = victory_service();
-  const auto binding = start_convoy(victory);
+  const auto binding = bind_mission(victory);
   const auto status = [&] {
     return m_waves.convoy_status();
   };
@@ -761,7 +900,7 @@ TEST_F(MissionStartupTest, SaltRoadDriversKeepThePaceTheyAreCalled) {
   using namespace Engine::Core;
   ASSERT_TRUE(prepare_mission(k_convoy_mission)) << m_error.toStdString();
   auto victory = victory_service();
-  const auto binding = start_convoy(victory);
+  const auto binding = bind_mission(victory);
   auto* commander = local_commander();
   ASSERT_NE(commander, nullptr);
   const auto rolled = [&](const char* call) {
@@ -804,7 +943,7 @@ TEST_F(MissionStartupTest, SaltRoadCampsCanBeFoundBeforeTheWagonsReachThem) {
   }
   ASSERT_EQ(camps.size(), 3U) << "every ambush waits somewhere";
   auto victory = victory_service();
-  const auto binding = start_convoy(victory);
+  const auto binding = bind_mission(victory);
   auto* commander = local_commander();
   ASSERT_NE(commander, nullptr);
   auto* place = commander->get_component<TransformComponent>();
@@ -855,7 +994,7 @@ TEST_F(MissionStartupTest, SaltRoadCampsCanBeFoundBeforeTheWagonsReachThem) {
 TEST_F(MissionStartupTest, SaltRoadIsLostWhenTheRaidersDestroyTwoWagons) {
   ASSERT_TRUE(prepare_mission(k_convoy_mission)) << m_error.toStdString();
   auto victory = victory_service();
-  const auto binding = start_convoy(victory);
+  const auto binding = bind_mission(victory);
   const auto wagons = wagon_ids();
   ASSERT_EQ(wagons.size(), 3U);
   m_world.destroy_entity(wagons.front());
@@ -873,7 +1012,7 @@ TEST_F(MissionStartupTest, SaltRoadRaidersCanDamageAnUnprotectedWagon) {
   using namespace Engine::Core;
   ASSERT_TRUE(prepare_mission(k_convoy_mission)) << m_error.toStdString();
   auto victory = victory_service();
-  const auto binding = start_convoy(victory);
+  const auto binding = bind_mission(victory);
   std::vector<EntityID> escort;
   for (auto [id, unit] : m_world.view<const UnitComponent>()) {
     if (unit.owner_id == k_local_owner &&

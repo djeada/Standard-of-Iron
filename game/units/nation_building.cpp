@@ -31,6 +31,15 @@ auto stats_for(SpawnType type) -> NationBuildingStats {
     return {1200, 16.0F};
   case SpawnType::Castra:
     return {1000, 22.0F};
+  case SpawnType::Barricade:
+    return {180, 0.0F};
+  case SpawnType::BurningOil:
+    return {280, 5.0F};
+  case SpawnType::Spikes:
+    return {90, 0.0F};
+  case SpawnType::SnareTrap:
+  case SpawnType::IncendiaryBarrel:
+    return {45, 0.0F};
   default:
     return {1000, 16.0F};
   }
@@ -95,6 +104,9 @@ void NationBuilding::init(const SpawnParams& params) {
     }
   }
 
+  if (is_field_defence(params.spawn_type) && m_r != nullptr) {
+    m_r->structure_foundation_visible = false;
+  }
   Game::Session::services_for(world).building_collision->register_building(
       m_id,
       m_type_string,

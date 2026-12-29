@@ -175,6 +175,11 @@ void CivilianReportingSystem::update(Engine::Core::World* world, float delta_tim
       break;
     }
     case Game::Units::SpawnType::Civilian: {
+      if (const auto* resident =
+              world->try_get<Engine::Core::SettlementResidentComponent>(id);
+          resident != nullptr && resident->evacuating) {
+        break;
+      }
       if (const auto* delivery =
               world->try_get<Engine::Core::CivilianDeliveryComponent>(id)) {
         en_route[delivery->target_barracks_id] +=

@@ -39,7 +39,8 @@ auto is_assault_unit(const EntitySnapshot& unit) -> bool {
 }
 
 auto is_barrier(const ContactSnapshot& contact) -> bool {
-  return contact.spawn_type == Game::Units::SpawnType::WallSegment ||
+  return contact.spawn_type == Game::Units::SpawnType::Barricade ||
+         contact.spawn_type == Game::Units::SpawnType::WallSegment ||
          contact.spawn_type == Game::Units::SpawnType::WallGate;
 }
 
@@ -74,6 +75,8 @@ auto select_breach_target(const AISnapshot& snapshot,
                           float reference_z,
                           float objective_x,
                           float objective_z) -> const ContactSnapshot* {
+  const ContactSnapshot* nearest_barricade = nullptr;
+  float barricade_distance_sq = std::numeric_limits<float>::infinity();
   const ContactSnapshot* best = nullptr;
   float best_distance_sq = std::numeric_limits<float>::infinity();
 
@@ -95,6 +98,14 @@ auto select_breach_target(const AISnapshot& snapshot,
       return;
     }
 
+    // Find timber separately so contact order cannot change which gate wins.
+    if (candidate.spawn_type == Game::Units::SpawnType::Barricade) {
+      if (distance_sq < barricade_distance_sq) {
+        nearest_barricade = &candidate;
+        barricade_distance_sq = distance_sq;
+      }
+      return;
+    }
     const bool candidate_is_gate =
         candidate.spawn_type == Game::Units::SpawnType::WallGate;
     const bool best_is_gate =
@@ -113,7 +124,7 @@ auto select_breach_target(const AISnapshot& snapshot,
     consider(candidate);
   }
 
-  return best;
+  return barricade_distance_sq < best_distance_sq ? nearest_barricade : best;
 }
 
 auto needs_breach(const EntitySnapshot& unit, const ContactSnapshot& barrier) -> bool {
@@ -135,7 +146,8 @@ auto needs_breach(const EntitySnapshot& unit, const ContactSnapshot& barrier) ->
 }
 
 auto is_wave_quarry(const ContactSnapshot& contact) -> bool {
-  return !Game::Core::is_neutral_owner(contact.owner_id) && contact.health > 0;
+  return !Game::Core::is_neutral_owner(contact.owner_id) && contact.health > 0 &&
+         !Game::Units::is_ground_trap(contact.spawn_type);
 }
 
 auto is_commander_contact(const ContactSnapshot& contact) -> bool {
@@ -407,11 +419,12 @@ void AssaultBehavior::execute(const AISnapshot& snapshot,
   const ContactSnapshot* target = objective;
   const auto* lane_barrier = select_breach_target(
       snapshot, center_x, center_z, advance_goal_x, advance_goal_z);
-  const bool hostile_gate_ahead =
+  const bool breach_on_sight =
       lane_barrier != nullptr &&
-      lane_barrier->spawn_type == Game::Units::SpawnType::WallGate;
+      (lane_barrier->spawn_type == Game::Units::SpawnType::WallGate ||
+       lane_barrier->spawn_type == Game::Units::SpawnType::Barricade);
   const bool breaching =
-      hostile_gate_ahead ||
+      breach_on_sight ||
       (lane_barrier != nullptr &&
        std::any_of(
            assault_units.begin(), assault_units.end(), [&](const EntitySnapshot* unit) {
@@ -476,7 +489,7 @@ void AssaultBehavior::execute(const AISnapshot& snapshot,
                     });
 
     if (target != nullptr && (distance_to_target_sq <= engage_radius_sq ||
-                              already_fighting_quarry || hostile_gate_ahead)) {
+                              already_fighting_quarry || breach_on_sight)) {
       engaging.push_back(unit);
       continue;
     }

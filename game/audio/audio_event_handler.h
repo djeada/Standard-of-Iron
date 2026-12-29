@@ -2,6 +2,7 @@
 
 #include <chrono>
 #include <memory>
+#include <optional>
 #include <string>
 #include <unordered_map>
 #include <vector>
@@ -39,6 +40,8 @@ public:
                               const std::vector<std::string>& sound_ids);
   void load_final_assault_music(const std::vector<std::string>& music_ids);
 
+  void set_wave_music(std::optional<Engine::Core::AmbientState> state,
+                      bool final_assault = false);
   auto rotate_ambient_music(Engine::Core::AmbientState state) -> bool;
   [[nodiscard]] auto current_music_id() const -> const std::string& {
     return m_current_music_id;
@@ -86,6 +89,7 @@ private:
   std::unordered_map<std::string, std::string> m_last_sound_group_id;
   std::vector<std::string> m_final_assault_music;
   bool m_final_assault{false};
+  std::optional<Engine::Core::AmbientState> m_wave_music;
 
   bool m_use_voice_category{true};
 

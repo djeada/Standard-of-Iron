@@ -156,6 +156,8 @@ public:
   bool hearth_assigned{false};
 
   bool released{false};
+  // Reserved for a mission rescue, even when waiting for orders.
+  bool evacuating{false};
 
   SettlementErrand errand{SettlementErrand::Settling};
   SettlementErrandRole role{SettlementErrandRole::Loiter};

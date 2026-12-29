@@ -30,6 +30,7 @@ void MissionWaveRuntime::reset() {
   m_director.reset();
   m_convoy.reset();
   m_errands.reset();
+  m_evacuation.reset();
   m_haunting.reset();
 }
 
@@ -37,6 +38,9 @@ auto MissionWaveRuntime::serialize() const -> QJsonObject {
   auto state = m_director.serialize();
   if (m_convoy.active()) {
     state.insert("convoy", m_convoy.serialize());
+  }
+  if (m_evacuation.active()) {
+    state.insert("evacuation", m_evacuation.serialize());
   }
   if (m_errands.active()) {
     state.insert("errands", m_errands.serialize());
@@ -51,6 +55,7 @@ void MissionWaveRuntime::bind_after_setup(
     const MissionWaveBinding& binding,
     std::vector<Game::Mission::PendingMissionWave> waves,
     std::vector<Game::Mission::PendingMissionEvent> events) {
+  m_evacuation.reset();
   m_waves = std::move(waves);
   m_events = std::move(events);
   if (binding.campaign != nullptr && binding.level != nullptr &&
@@ -63,6 +68,12 @@ void MissionWaveRuntime::bind_after_setup(
       m_convoy.update_wave_checkpoints(m_waves);
     }
     if (mission.has_value()) {
+      if (mission->evacuation) {
+        m_evacuation.bind(*mission->evacuation,
+                          *binding.world,
+                          *binding.level,
+                          binding.local_owner_id);
+      }
       m_errands.bind(mission->errands,
                      mission->id,
                      *binding.world,
@@ -76,8 +87,14 @@ void MissionWaveRuntime::bind_after_setup(
   }
   m_director.bind(&m_waves, binding.world);
   m_director.set_elapsed(static_cast<float>(m_elapsed));
+  if (m_director.preparing_bridge() && binding.campaign != nullptr &&
+      binding.campaign->current_mission_completed()) {
+    m_director.unlock_endless();
+  }
   if (binding.victory_service != nullptr) {
     binding.victory_service->set_mission_wave_query(&m_director);
+    binding.victory_service->set_evacuation_query(m_evacuation.active() ? &m_evacuation
+                                                                        : nullptr);
     binding.victory_service->set_convoy_query(m_convoy.active() ? &m_convoy : nullptr);
   }
 }
@@ -115,6 +132,11 @@ void MissionWaveRuntime::restore(const MissionWaveBinding& binding,
     m_convoy.restore(wave_state.value("convoy").toObject());
     m_convoy.update_wave_checkpoints(m_waves);
   }
+  if (mission.evacuation) {
+    m_evacuation.bind(
+        *mission.evacuation, *binding.world, *binding.level, binding.local_owner_id);
+    m_evacuation.restore(wave_state.value("evacuation").toObject());
+  }
   m_errands.bind(mission.errands,
                  mission.id,
                  *binding.world,
@@ -134,8 +156,14 @@ void MissionWaveRuntime::restore(const MissionWaveBinding& binding,
     event.fired = m_elapsed >= static_cast<double>(event.trigger_time);
   }
 
+  if (m_director.preparing_bridge() && binding.campaign != nullptr &&
+      binding.campaign->current_mission_completed()) {
+    m_director.unlock_endless();
+  }
   if (binding.victory_service != nullptr) {
     binding.victory_service->set_mission_wave_query(&m_director);
+    binding.victory_service->set_evacuation_query(m_evacuation.active() ? &m_evacuation
+                                                                        : nullptr);
     binding.victory_service->set_convoy_query(m_convoy.active() ? &m_convoy : nullptr);
   }
 }
@@ -190,6 +218,7 @@ auto MissionWaveRuntime::advance(const MissionWaveBinding& binding,
   effects.wave_status_changed =
       !convoy.departure.isEmpty() || !convoy.found_camp.isEmpty() ||
       !convoy.losses.isEmpty() || delivered != m_convoy.delivered_wagons();
+  effects.wave_status_changed |= m_evacuation.advance(effects.announcements);
   effects.errand = m_errands.advance(delta_seconds);
   if (!effects.errand.announcement.isEmpty()) {
     effects.announcements.append(effects.errand.announcement);

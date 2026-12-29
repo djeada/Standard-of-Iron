@@ -498,7 +498,31 @@ void AudioCoordinator::ensure_result_audio_ready(const QString& state,
   configure_audio_ambient_mappings(local_owner_id);
 }
 
+void AudioCoordinator::update_bridge_music(const QVariantMap& bridge) {
+  if (!m_event_handler) {
+    return;
+  }
+  if (bridge.isEmpty() || bridge.value("state") == QStringLiteral("complete")) {
+    m_event_handler->set_wave_music(std::nullopt);
+    return;
+  }
+  using Engine::Core::AmbientState;
+  const bool fighting = bridge.value("state") == QStringLiteral("engaged");
+  const bool warning = bridge.value("warning").toBool();
+  const bool warden = bridge.value("warden_health").toInt() > 0 ||
+                      (warning && bridge.value("current") == bridge.value("total"));
+  const bool exposed = bridge.value("gate_breached").toBool();
+  auto state = AmbientState::PEACEFUL;
+  if (warden || fighting) {
+    state = AmbientState::COMBAT;
+  } else if (exposed || warning) {
+    state = AmbientState::TENSE;
+  }
+  m_event_handler->set_wave_music(state, warden);
+}
+
 void AudioCoordinator::stop_mission_ambience() {
+  update_bridge_music({});
   Game::Audio::CitySoundscape::instance().stop();
   if (!m_current_ambient_sound_id.isEmpty()) {
     AudioSystem::get_instance().stop_sound(m_current_ambient_sound_id.toStdString());

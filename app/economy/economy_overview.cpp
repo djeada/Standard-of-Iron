@@ -191,7 +191,7 @@ auto building_items(const EconomyOverviewRequest& request) -> std::vector<Costed
   const auto rules = Game::Session::match_rules_for(request.world);
   items.reserve(Game::Systems::k_buildable_items.size());
   for (const auto type : Game::Systems::k_buildable_items) {
-    if (!Game::Systems::nation_may_build(nation, rules, type)) {
+    if (!Game::Systems::nation_may_build(nation, rules, type, request.world)) {
       continue;
     }
     const auto key = Game::Units::spawn_typeToQString(type);

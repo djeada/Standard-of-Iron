@@ -5,9 +5,14 @@
 #include <tuple>
 #include <vector>
 
+#include "core/component_core.h"
 #include "core/component_economy.h"
+#include "core/component_gameplay.h"
 #include "core/component_presentation.h"
+#include "core/component_structures.h"
+#include "core/event_manager.h"
 #include "core/world.h"
+#include "core/world_spatial_index.h"
 #include "game/command/command_dispatcher.h"
 #include "game/game_config.h"
 #include "game/map/map_definition.h"
@@ -16,8 +21,11 @@
 #include "game/session/session_context.h"
 #include "game/systems/builder_product_types.h"
 #include "game/systems/building_collision_registry.h"
+#include "game/systems/combat_system/combat_status_effect_processor.h"
+#include "game/systems/economy/build_site.h"
 #include "game/systems/economy/construction_cost_catalog.h"
 #include "game/systems/economy/marketplace_system.h"
+#include "game/systems/economy/nation_recruitment.h"
 #include "game/systems/economy/production_service.h"
 #include "game/systems/economy/production_system.h"
 #include "game/systems/economy/resource_delivery_system.h"
@@ -1362,6 +1370,193 @@ TEST_F(BuilderQueueTest, IdleGatheringIsOffUnlessTheMatchAsksForIt) {
   }
   EXPECT_FALSE(work->auto_gather)
       << "missions and the tutorial keep their builders where the script put them";
+}
+
+} // namespace
+
+namespace {
+
+class FieldDefenceTest : public ::testing::Test {
+protected:
+  using Type = Game::Units::SpawnType;
+  Game::Session::SessionContext session;
+  const Game::Session::ScopedSession scope{session};
+  Engine::Core::World& world = session.world();
+
+  void SetUp() override {
+    auto registry = std::make_shared<Game::Units::UnitFactoryRegistry>();
+    Game::Units::register_built_in_units(*registry);
+    session.set_units(std::move(registry));
+    Game::Map::MapDefinition map;
+    map.grid.width = 48;
+    map.grid.height = 48;
+    map.grid.tile_size = 1.0F;
+    map.field_defences = true;
+    map.rivers.push_back({.start = {-20, 0, 0}, .end = {20, 0, 0}, .width = 6.0F});
+    map.bridges.push_back({.start = {0, 0, -10}, .end = {0, 0, 10}, .width = 8.0F});
+    session.terrain().initialize(map);
+  }
+
+  auto build(Type type) -> Engine::Core::EntityID {
+    Game::Units::SpawnParams params;
+    params.spawn_type = type;
+    params.player_id = 1;
+    auto site = session.units()->create(type, world, params);
+    EXPECT_NE(site, nullptr);
+    return site ? site->id() : 0;
+  }
+
+  auto troop(Type type, int owner, float x = 1.0F) -> Engine::Core::EntityID {
+    const auto id = world.create_entity()->get_id();
+    world.emplace<Engine::Core::TransformComponent>(id, x, 0.0F, 0.0F);
+    auto* unit = world.emplace<Engine::Core::UnitComponent>(id, 500, 500);
+    unit->spawn_type = type;
+    unit->owner_id = owner;
+    return id;
+  }
+
+  void tick(float seconds = 0.1F) {
+    world.spatial_index().rebuild(world);
+    (void)Game::Systems::Combat::process_combat_status_effects(&world, seconds);
+  }
+};
+
+TEST_F(FieldDefenceTest, OnlyOptedInMissionsOfferTheFivePaidConstructionOrders) {
+  using namespace Game::Systems;
+  int choices = 0;
+  for (const auto type : k_buildable_items) {
+    if (!Game::Units::is_field_defence(type)) {
+      continue;
+    }
+    ++choices;
+    const auto item = Game::Units::spawn_type_name(type);
+    EXPECT_TRUE(nation_may_build(world, 1, item));
+    EXPECT_GT(construction_build_time(item), 0.0F);
+    EXPECT_GT(construction_cost_info(item).resource_costs.get(ResourceType::Wood), 0);
+    const auto id = build(type);
+    const auto* footprint = session.building_collision().find_building(id);
+    ASSERT_NE(footprint, nullptr);
+    EXPECT_EQ(footprint->blocks_navigation, !Game::Units::is_ground_trap(type));
+    world.destroy_entity(id);
+  }
+  EXPECT_EQ(choices, 5);
+  session.set_match_mode(Game::Session::MatchMode::Skirmish);
+  EXPECT_FALSE(nation_may_build(world, 1, "barricade"));
+  session.set_match_mode(Game::Session::MatchMode::Mission);
+  session.terrain().clear();
+  EXPECT_FALSE(nation_may_build(world, 1, "burning_oil"));
+}
+
+TEST_F(FieldDefenceTest, BuilderOrdersChargeOnlyWhenTheCrewCanStart) {
+  using namespace Engine::Core;
+  using Game::Systems::ResourceType;
+  const auto builder = troop(Type::Builder, 1, 0.0F);
+  world.emplace<MovementComponent>(builder);
+  auto* work = world.emplace<BuilderProductionComponent>(builder);
+  const Game::Command::Command order{
+      .source = Game::Command::Source::Script,
+      .owner_id = 1,
+      .payload = Game::Command::StartConstruction{
+          .units = {builder}, .construction_type = "spikes", .site = {0, 0, 0}}};
+  auto& stock = session.economy();
+  stock.set(1, ResourceType::Wood, 20);
+  stock.set(1, ResourceType::Iron, 14);
+  Game::Command::dispatch(world, order);
+  EXPECT_FALSE(work->has_construction_site);
+  EXPECT_EQ(stock.get(1, ResourceType::Wood), 20);
+  stock.set(1, ResourceType::Iron, 15);
+  Game::Command::dispatch(world, order);
+  EXPECT_TRUE(work->has_construction_site);
+  EXPECT_EQ(work->product_type, "spikes");
+  EXPECT_FLOAT_EQ(work->time_remaining, 6.0F);
+  EXPECT_EQ(stock.get(1, ResourceType::Wood), 5);
+  EXPECT_EQ(stock.get(1, ResourceType::Iron), 0);
+}
+
+TEST_F(FieldDefenceTest, BridgeSupportsTrapsButOpenWaterAndOccupiedSitesDoNot) {
+  using namespace Game::Systems;
+  EXPECT_EQ(assess_ground(world, "spikes", 0, 0), GroundVerdict::Clear);
+  EXPECT_EQ(assess_ground(world, "barricade", 12, 0), GroundVerdict::Water);
+  build(Type::Spikes);
+  EXPECT_EQ(assess_ground(world, "snare_trap", 0, 0), GroundVerdict::Occupied);
+}
+
+TEST_F(FieldDefenceTest, SnareWaitsForEnemyFeetThenSlowsOnceAndReleasesItsSite) {
+  using namespace Engine::Core;
+  const auto site = build(Type::SnareTrap);
+  const auto ally = troop(Type::Swordsman, 1);
+  const auto flyer = troop(Type::IronDragon, 2);
+  tick();
+  ASSERT_TRUE(world.is_alive(site));
+  const auto enemy = troop(Type::SkeletonSwordsman, 2);
+  tick();
+  EXPECT_FALSE(world.is_alive(site));
+  EXPECT_EQ(session.building_collision().find_building(site), nullptr);
+  EXPECT_FALSE(world.has<ChilledStatusComponent>(ally));
+  EXPECT_FALSE(world.has<ChilledStatusComponent>(flyer));
+  ASSERT_TRUE(world.has<ChilledStatusComponent>(enemy));
+  EXPECT_FLOAT_EQ(world.try_get<ChilledStatusComponent>(enemy)->slow, 0.70F);
+  tick(5.1F);
+  EXPECT_FALSE(world.has<ChilledStatusComponent>(enemy));
+}
+
+TEST_F(FieldDefenceTest, SpikesStrikeAgainOnlyAfterRearming) {
+  using namespace Engine::Core;
+  build(Type::Spikes);
+  const auto enemy = troop(Type::SkeletonSwordsman, 2);
+  tick();
+  EXPECT_EQ(world.try_get<UnitComponent>(enemy)->health, 468);
+  tick(1.0F);
+  EXPECT_EQ(world.try_get<UnitComponent>(enemy)->health, 468);
+  tick(0.6F);
+  EXPECT_EQ(world.try_get<UnitComponent>(enemy)->health, 436);
+}
+
+TEST_F(FieldDefenceTest, BarrelBlastsBeyondItsTriggerAndLeavesFire) {
+  using namespace Engine::Core;
+  const auto site = build(Type::IncendiaryBarrel);
+  const auto outer = troop(Type::SkeletonArcher, 2, 3.0F);
+  const auto ally = troop(Type::Spearman, 1);
+  tick();
+  ASSERT_TRUE(world.is_alive(site));
+  troop(Type::SkeletonSwordsman, 2);
+  tick();
+  EXPECT_FALSE(world.is_alive(site));
+  EXPECT_EQ(world.try_get<UnitComponent>(outer)->health, 405);
+  EXPECT_TRUE(world.has<BurningStatusComponent>(outer));
+  EXPECT_EQ(world.try_get<UnitComponent>(ally)->health, 500);
+  EXPECT_FALSE(world.has<BurningStatusComponent>(ally));
+}
+
+TEST_F(FieldDefenceTest, BarrelOwnerGetsCreditWhenAFleeingEnemyBurnsToDeath) {
+  using namespace Engine::Core;
+  const auto site = build(Type::IncendiaryBarrel);
+  const auto enemy = troop(Type::SkeletonSwordsman, 2);
+  world.try_get<UnitComponent>(enemy)->health = 100;
+  int killer = 0;
+  const ScopedEventSubscription<UnitDiedEvent> death([&](const UnitDiedEvent& event) {
+    if (event.unit_id == enemy) {
+      killer = event.killer_owner_id;
+    }
+  });
+  tick();
+  ASSERT_FALSE(world.is_alive(site));
+  ASSERT_EQ(world.try_get<UnitComponent>(enemy)->health, 5);
+  EXPECT_EQ(killer, 0);
+  world.try_get<TransformComponent>(enemy)->position.x = 10.0F;
+  tick(0.6F);
+  EXPECT_EQ(killer, 1);
+}
+
+TEST_F(FieldDefenceTest, OilTargetsWithinReachAndReloadsInsteadOfStackingFire) {
+  using namespace Engine::Core;
+  const auto site = build(Type::BurningOil);
+  const auto enemy = troop(Type::SkeletonSwordsman, 2, 4.5F);
+  tick();
+  EXPECT_TRUE(world.has<BurningStatusComponent>(enemy));
+  EXPECT_FLOAT_EQ(world.try_get<BuildingComponent>(site)->defence_cooldown, 18.0F);
+  tick();
+  EXPECT_EQ(world.entities_with<FirePatchComponent>().size(), 1U);
 }
 
 } // namespace

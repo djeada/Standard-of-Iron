@@ -502,6 +502,10 @@
         <source>Fight it again</source>
         <translation>Walcz jeszcze raz</translation>
     </message>
+    <message>
+        <source>%1 · Evacuation +%2</source>
+        <translation>%1 · Ewakuacja +%2</translation>
+    </message>
 </context>
 <context>
     <name>BattleTimelineChart</name>
@@ -535,6 +539,57 @@
     <message>
         <source>Capture %1%</source>
         <translation>Przejęcie %1%</translation>
+    </message>
+</context>
+<context>
+    <name>BridgeDefence</name>
+    <message>
+        <source>The gate is down! Hold the camp!</source>
+        <translation>Brama padła! Brońcie obozu!</translation>
+    </message>
+    <message>
+        <source>South road · safety</source>
+        <translation>Droga na południe · azyl</translation>
+    </message>
+    <message>
+        <source>Prepare the bridge · %1 s</source>
+        <translation>Przygotuj most · %1 s</translation>
+    </message>
+    <message>
+        <source>Start now</source>
+        <translation>Zacznij teraz</translation>
+    </message>
+    <message>
+        <source>Start endless</source>
+        <translation>Tryb bez końca</translation>
+    </message>
+    <message>
+        <source>Cinder Warden · %1 / %2</source>
+        <translation>Strażnik Żaru · %1 / %2</translation>
+    </message>
+    <message>
+        <source>Breath in %1 s · Clear the marked ground!</source>
+        <translation>Zionie ogniem za %1 s · Opuść oznaczony teren!</translation>
+    </message>
+    <message>
+        <source>III · Frenzy</source>
+        <translation>III · Szał</translation>
+    </message>
+    <message>
+        <source>II · Lingering fire</source>
+        <translation>II · Długotrwały ogień</translation>
+    </message>
+    <message>
+        <source>I · High passes</source>
+        <translation>I · Wysokie przeloty</translation>
+    </message>
+    <message>
+        <source>South road · %1/%2 safe · +%3 pts</source>
+        <translation>Droga na południe · ocaleni %1/%2 · +%3 pkt</translation>
+    </message>
+    <message>
+        <source>Show evacuation destination</source>
+        <translation>Pokaż cel ewakuacji</translation>
     </message>
 </context>
 <context>
@@ -4598,6 +4653,46 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <source>Select a barracks and recruit troops. Each one costs reserve and resources, both written on the slip over him. Shift-click him to queue five; Ctrl-click to keep recruiting until you click again.</source>
         <translation>Zaznacz koszary i werbuj oddziały. Każdy kosztuje rezerwę i surowce, jedno i drugie zapisano na kartce nad nim. Shift-klik ustawia pięciu w kolejce; Ctrl-klik werbuje dalej, aż klikniesz ponownie.</translation>
     </message>
+    <message>
+        <source>Barricade</source>
+        <translation>Barykada</translation>
+    </message>
+    <message>
+        <source>Burning Oil</source>
+        <translation>Płonący olej</translation>
+    </message>
+    <message>
+        <source>Snare Trap</source>
+        <translation>Sidła</translation>
+    </message>
+    <message>
+        <source>Spikes</source>
+        <translation>Kolce</translation>
+    </message>
+    <message>
+        <source>Incendiary Barrel</source>
+        <translation>Beczka zapalająca</translation>
+    </message>
+    <message>
+        <source>Block a lane with timber. Both armies must go around until the barricade falls.</source>
+        <translation>Zablokuj przejście belkami. Obie armie muszą omijać barykadę, dopóki ta nie runie.</translation>
+    </message>
+    <message>
+        <source>Ignites the ground under the nearest enemy within 5 tiles for 6 seconds. Reloads in 18 seconds.</source>
+        <translation>Podpala na 6 sekund ziemię pod najbliższym wrogiem w promieniu 5 pól. Ponownie gotowy po 18 sekundach.</translation>
+    </message>
+    <message>
+        <source>Slows nearby enemies by 70% for 5 seconds. Triggers once.</source>
+        <translation>Spowalniają pobliskich wrogów o 70% na 5 sekund. Działają tylko raz.</translation>
+    </message>
+    <message>
+        <source>Hits enemies within 2 tiles for 32 damage every 1.5 seconds.</source>
+        <translation>Co 1,5 sekundy zadają 32 obrażenia wrogom w promieniu 2 pól.</translation>
+    </message>
+    <message>
+        <source>Explodes once when an enemy comes within 2 tiles. Deals 95 damage and leaves a fire for 4 seconds.</source>
+        <translation>Wybucha raz, gdy wróg zbliży się na 2 pola. Zadaje 95 obrażeń i pozostawia ogień na 4 sekundy.</translation>
+    </message>
 </context>
 <context>
     <name>EconomyHelpPanel</name>
@@ -4847,6 +4942,26 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>Emporion</source>
         <translation>Emporion</translation>
+    </message>
+    <message>
+        <source>Barricade</source>
+        <translation>Barykada</translation>
+    </message>
+    <message>
+        <source>Burning Oil</source>
+        <translation>Płonący olej</translation>
+    </message>
+    <message>
+        <source>Snare Trap</source>
+        <translation>Sidła</translation>
+    </message>
+    <message>
+        <source>Spikes</source>
+        <translation>Kolce</translation>
+    </message>
+    <message>
+        <source>Incendiary Barrel</source>
+        <translation>Beczka zapalająca</translation>
     </message>
 </context>
 <context>
@@ -6146,6 +6261,14 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>Swap camps</source>
         <translation>Zamień obozy</translation>
+    </message>
+    <message>
+        <source>Endless survival unlocked. Choose Start endless during preparation on your next visit.</source>
+        <translation>Odblokowano przetrwanie bez końca. Przy następnym podejściu wybierz „Tryb bez końca” podczas przygotowań.</translation>
+    </message>
+    <message>
+        <source>Endless survival · %1 waves held</source>
+        <translation>Przetrwanie bez końca · odparte fale %1</translation>
     </message>
 </context>
 <context>
@@ -8781,6 +8904,21 @@ Nieznane: nigdy nie rozpoznane.</translation>
     </message>
 </context>
 <context>
+    <name>MissionEvacuation</name>
+    <message>
+        <source>The gate has fallen. Move all civilians to the south road for %1 bonus points.</source>
+        <translation>Brama padła. Wyprowadź wszystkich cywilów na drogę na południe, by zdobyć %1 punktów premii.</translation>
+    </message>
+    <message>
+        <source>The evacuation bonus is lost. Keep defending the camp.</source>
+        <translation>Premia za ewakuację przepadła. Nadal broń obozu.</translation>
+    </message>
+    <message>
+        <source>All civilians are safe. +%1 points.</source>
+        <translation>Wszyscy cywile są bezpieczni. +%1 pkt.</translation>
+    </message>
+</context>
+<context>
     <name>MissionSetupCoordinator</name>
     <message>
         <source>Player %1</source>
@@ -8865,6 +9003,13 @@ Nieznane: nigdy nie rozpoznane.</translation>
     <message>
         <source>All %1 waves broken. Nothing else is coming.</source>
         <translation>Wszystkie fale (%1) złamane. Nic więcej nie nadejdzie.</translation>
+    </message>
+</context>
+<context>
+    <name>MissionWaveDirector</name>
+    <message>
+        <source>The Warden falls. More dead are rising.</source>
+        <translation>Strażnik padł. Kolejni zmarli powstają.</translation>
     </message>
 </context>
 <context>
@@ -10450,16 +10595,8 @@ Nieznane: nigdy nie rozpoznane.</translation>
         <translation>Strać obóz, a nie zostanie nic, dla czego warto trzymać most.</translation>
     </message>
     <message>
-        <source>One bridge, two ridges and a gate. Bows on both ridges, spears behind the gate, and nobody stands on that bridge unless I am standing on it with him. The dead do not tire, so we do not stand where they can reach us for longer than we must.</source>
-        <translation>Jeden most, dwa grzbiety i brama. Łuki na obu grzbietach, włócznie za bramą, i nikt nie staje na tym moście, jeśli ja nie stoję na nim razem z nim. Umarli się nie męczą, więc nie stoimy w ich zasięgu dłużej, niż musimy.</translation>
-    </message>
-    <message>
         <source>One officer and no line. The dead do not slow down for one man.</source>
         <translation>Jeden oficer i żadnej linii. Umarli nie zwolnią dla jednego człowieka.</translation>
-    </message>
-    <message>
-        <source>Pull the broken files back behind the gate and put fresh men on the ridge. Nobody fights the dead on open ground.</source>
-        <translation>Wycofaj rozbite szeregi za bramę i postaw świeżych ludzi na grzbiecie. Nikt nie walczy z umarłymi w otwartym polu.</translation>
     </message>
     <message>
         <source>Hold the bridge over the Grey Water through four risings of the dead. Reinforce the gate between waves. Keep archers on both ridges for the Cinder Warden, the dragon buried beneath the road.</source>
@@ -11476,6 +11613,26 @@ Nieznane: nigdy nie rozpoznane.</translation>
     <message>
         <source>Wings above the tombs! If a ring of fire forms under you, run clear. Archers, aim between the ribs!</source>
         <translation>Skrzydła nad grobowcami! Jeśli pod nogami pojawi się krąg ognia, uciekajcie z niego. Łucznicy, celować między żebra!</translation>
+    </message>
+    <message>
+        <source>Get the wounded clear. Close the gaps and keep the road to camp open.</source>
+        <translation>Zabierzcie rannych. Zewrzyjcie szyki i utrzymajcie przejazd do obozu.</translation>
+    </message>
+    <message>
+        <source>If the gate falls, move every civilian to the south road for 1,000 bonus points.</source>
+        <translation>Jeśli brama padnie, wyprowadź wszystkich cywilów na drogę na południe, by zdobyć 1000 punktów premii.</translation>
+    </message>
+    <message>
+        <source>Rams on the road! Ballista crews, take the wheels off them before they reach our gate.</source>
+        <translation>Tarany na drodze! Obsługa balist, rozbijcie im koła, zanim dotrą do bramy!</translation>
+    </message>
+    <message>
+        <source>See the priest among them? He can raise the fallen. Archers, put him down first.</source>
+        <translation>Widzicie wśród nich kapłana? Potrafi wskrzesić poległych. Łucznicy, jego zabić najpierw.</translation>
+    </message>
+    <message>
+        <source>We have one minute. Builders, lay your traps on the approach and leave the gate clear. Bows on both ridges. Spears stay behind the gate.</source>
+        <translation>Mamy minutę. Budowniczowie, zastawcie pułapki na podejściu i zostawcie wolny przejazd przez bramę. Łucznicy na oba grzbiety. Włócznicy za bramę.</translation>
     </message>
 </context>
 <context>
@@ -12898,6 +13055,56 @@ Czas budowy: %3 s</translation>
         <source>Raises civilians for delivery to your barracks</source>
         <translation>Wychowuje cywilów, których można odesłać do koszar</translation>
     </message>
+    <message>
+        <source>Build Barricade
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Zbuduj barykadę
+%1
+Koszt: %2
+Czas budowy: %3 s</translation>
+    </message>
+    <message>
+        <source>Build Burning Oil
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Ustaw płonący olej
+%1
+Koszt: %2
+Czas budowy: %3 s</translation>
+    </message>
+    <message>
+        <source>Build Snare Trap
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Zastaw sidła
+%1
+Koszt: %2
+Czas budowy: %3 s</translation>
+    </message>
+    <message>
+        <source>Build Spikes
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Rozstaw kolce
+%1
+Koszt: %2
+Czas budowy: %3 s</translation>
+    </message>
+    <message>
+        <source>Build Incendiary Barrel
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Ustaw beczkę zapalającą
+%1
+Koszt: %2
+Czas budowy: %3 s</translation>
+    </message>
 </context>
 <context>
     <name>OrderBook</name>
@@ -13660,6 +13867,18 @@ Czas budowy: %3 s</translation>
     <message>
         <source>%1 of %2</source>
         <translation>%1 z %2</translation>
+    </message>
+    <message>
+        <source>Place across the approach to block both armies. Wheel or %1 turns it.</source>
+        <translation>Ustaw w poprzek drogi, by zablokować obie armie. Obróć kółkiem myszy lub klawiszem %1.</translation>
+    </message>
+    <message>
+        <source>Place beside the lane. Oil fires automatically at passing enemies.</source>
+        <translation>Ustaw przy drodze. Olej zapala się automatycznie, gdy wróg przechodzi obok.</translation>
+    </message>
+    <message>
+        <source>Place on the enemy route. Your troops pass safely. Hold Shift to place more.</source>
+        <translation>Ustaw na drodze wroga. Twoi żołnierze przejdą bezpiecznie. Przytrzymaj Shift, by ustawić więcej.</translation>
     </message>
 </context>
 <context>
@@ -16930,6 +17149,10 @@ Każdy rekrut kosztuje ludzi swojego oddziału; rezerwa w koszarach podnosi limi
     <message>
         <source> [You]</source>
         <translation> [Ty]</translation>
+    </message>
+    <message>
+        <source>Endless · wave %1</source>
+        <translation>Bez końca · fala %1</translation>
     </message>
 </context>
 <context>

@@ -527,6 +527,9 @@ DamageApplicationResult apply_unit_damage(Engine::Core::World* world,
                  .attacker_id = attacker_id,
                  .attacker = resolve_attacker(world, attacker_id),
                  .manner = manner};
+  if (manner.over_time && hit.attacker.entity == nullptr) {
+    hit.attacker.owner_id = manner.effect_owner_id;
+  }
   hit.structure = is_building(target);
   int const raw_damage =
       hit.structure ? resolve_structure_damage(hit.attacker.entity, damage) : damage;

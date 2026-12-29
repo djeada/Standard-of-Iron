@@ -917,6 +917,7 @@ add_library(
     mission/mission_convoy.cpp
     mission/led_commander.cpp
     mission/mission_errands.cpp
+    mission/mission_evacuation.cpp
     mission/mission_haunting.cpp
     mission/mission_setup_coordinator.cpp
     mission/mission_wave_director.cpp

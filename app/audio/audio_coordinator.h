@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QString>
+#include <QVariantMap>
 
 namespace Engine::Core {
 class World;
@@ -40,6 +41,7 @@ public:
                                const Engine::Core::World* world,
                                float darkness_amount,
                                bool paused = false);
+  void update_bridge_music(const QVariantMap& bridge);
   void stop_mission_ambience();
 
 private:

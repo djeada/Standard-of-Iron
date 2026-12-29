@@ -73,9 +73,20 @@ class StubMissionWaveQuery : public Game::Systems::MissionWaveQuery {
 public:
   int total = 0;
   int cleared = 0;
+  bool unlimited = false;
 
+  [[nodiscard]] auto endless() const -> bool override { return unlimited; }
   [[nodiscard]] auto total_wave_count() const -> int override { return total; }
   [[nodiscard]] auto cleared_wave_count() const -> int override { return cleared; }
+};
+
+class StubEvacuationQuery : public Game::Systems::EvacuationQuery {
+public:
+  bool standing = true;
+  [[nodiscard]] auto gate_stands() const -> bool override { return standing; }
+  [[nodiscard]] auto civilian_count() const -> int override { return standing ? 0 : 6; }
+  [[nodiscard]] auto safe_count() const -> int override { return 0; }
+  [[nodiscard]] auto bonus() const -> int override { return 0; }
 };
 
 class VictoryServiceTest : public ::testing::Test {
@@ -1037,6 +1048,75 @@ TEST_F(VictoryServiceTest, OptionalObjectivesReportProgressButNeverEndTheMatch) 
   EXPECT_TRUE(m_service->optional_objectives().front().complete);
 
   resources.clear();
+}
+
+TEST_F(VictoryServiceTest, OriginalGateIsJudgedOnlyAtVictory) {
+  using namespace Game::Systems;
+  Engine::Core::World world;
+  ASSERT_NE(create_unit(world, 1, Game::Units::SpawnType::WallGate), nullptr);
+  StubMissionWaveQuery waves;
+  StubEvacuationQuery evacuation;
+  waves.total = 4;
+  VictoryRuleSet rules;
+  rules.victory_rules.emplace_back(SurviveWavesVictoryRule{4});
+  rules.optional_rules.emplace_back(ProtectGateVictoryRule{});
+  rules.optional_rules.emplace_back(EvacuateCiviliansVictoryRule{});
+  m_service->set_mission_wave_query(&waves);
+  m_service->set_evacuation_query(&evacuation);
+
+  for (const bool kept : {true, false}) {
+    m_service->configure(rules, 1);
+    waves.cleared = 3;
+    evacuation.standing = true;
+    advance_past_startup_delay(world);
+    EXPECT_FALSE(m_service->optional_objectives().front().complete);
+
+    // Another gate in the world cannot replace the original one.
+    evacuation.standing = kept;
+    waves.cleared = waves.total;
+    m_service->update(world, 0.1F);
+    EXPECT_EQ(m_service->get_victory_state(), QStringLiteral("victory"));
+    EXPECT_EQ(m_service->optional_objectives().front().complete, kept);
+    EXPECT_FALSE(m_service->optional_objectives().back().complete);
+  }
+}
+
+TEST_F(VictoryServiceTest, EvacueesCannotPreventCommanderOnlyDefeat) {
+  using Game::Units::SpawnType;
+  Engine::Core::World world;
+  ASSERT_NE(create_unit(world, 1, SpawnType::RomanFieldCommander), nullptr);
+  ASSERT_NE(create_unit(world, 1, SpawnType::Civilian), nullptr);
+  auto* soldier = create_unit(world, 1, SpawnType::Spearman);
+  ASSERT_NE(soldier, nullptr);
+  Game::Systems::VictoryRuleSet rules;
+  rules.victory_rules.emplace_back(survive_for(999.0F));
+  rules.optional_rules.emplace_back(Game::Systems::EvacuateCiviliansVictoryRule{});
+  rules.defeat_rules.emplace_back(Game::Systems::OnlyCommanderRemainingDefeatRule{});
+  m_service->configure(rules, 1);
+  advance_past_startup_delay(world);
+  ASSERT_FALSE(m_service->is_game_over());
+  const auto id = soldier->get_id();
+  world.try_get<Engine::Core::UnitComponent>(id)->health = 0;
+  Engine::Core::EventManager::instance().publish(
+      Engine::Core::UnitDiedEvent(id, 1, SpawnType::Spearman));
+  EXPECT_EQ(m_service->get_victory_state(), QStringLiteral("defeat"));
+}
+
+TEST_F(VictoryServiceTest, EndlessWavesNeverFinishAtTheCampaignTarget) {
+  Engine::Core::World world;
+  StubMissionWaveQuery waves;
+  waves.total = 5;
+  waves.cleared = 4;
+  waves.unlimited = true;
+  Game::Systems::VictoryRuleSet rules;
+  rules.victory_rules.emplace_back(Game::Systems::SurviveWavesVictoryRule{4});
+  m_service->configure(rules, 1);
+  m_service->set_mission_wave_query(&waves);
+  advance_past_startup_delay(world);
+  EXPECT_FALSE(m_service->is_game_over());
+  waves.cleared = 8;
+  m_service->update(world, 0.1F);
+  EXPECT_FALSE(m_service->is_game_over());
 }
 
 TEST_F(VictoryServiceTest, SurviveWavesVictoryWaitsForEveryRequiredPhase) {

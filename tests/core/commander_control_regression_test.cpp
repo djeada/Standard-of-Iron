@@ -626,6 +626,7 @@ TEST(CommanderControlRegressionTest, WorldAnchoredOverlaysShareOneProjectionCloc
                                       "RpgFpvOverlay.qml",
                                       "TutorialFocusOverlay.qml",
                                       "MissionWaymark.qml",
+                                      "BridgeDefence.qml",
                                       "CommanderCombatMarks.qml"};
   EXPECT_EQ(std::size(overlays), occurrences(hud_source, "projector: worldProjector"))
       << "each world overlay must share the projector clock";

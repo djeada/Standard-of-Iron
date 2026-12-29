@@ -411,6 +411,7 @@ void AudioEventHandler::shutdown() {
   m_music_state_left_at.clear();
   m_final_assault_music.clear();
   m_final_assault = false;
+  m_wave_music.reset();
 
   m_initialized = false;
 }
@@ -650,13 +651,32 @@ void AudioEventHandler::on_wave_cleared(
   }
 }
 
+void AudioEventHandler::set_wave_music(std::optional<Engine::Core::AmbientState> state,
+                                       bool final_assault) {
+  if (m_wave_music == state && (!state || final_assault == m_final_assault)) {
+    return;
+  }
+  m_wave_music = state;
+  m_final_assault = final_assault;
+  if (state) {
+    rotate_ambient_music(*state);
+  }
+}
+
 auto AudioEventHandler::rotate_ambient_music(Engine::Core::AmbientState state) -> bool {
   const bool decided = state == Engine::Core::AmbientState::VICTORY ||
                        state == Engine::Core::AmbientState::DEFEAT;
   if (decided) {
+    m_wave_music.reset();
     m_final_assault = false;
   } else if (m_final_assault && play_final_assault_music()) {
     return false;
+  } else if (m_wave_music) {
+    // Nearby skirmishes should not swap out the wave's music on every hit.
+    state = *m_wave_music;
+    if (m_current_music_group == ambient_music_group_key(state)) {
+      return false;
+    }
   }
 
   auto it = m_ambient_music_map.find(state);

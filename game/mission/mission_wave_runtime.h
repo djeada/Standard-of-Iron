@@ -9,6 +9,7 @@
 
 #include "game/mission/mission_convoy.h"
 #include "game/mission/mission_errands.h"
+#include "game/mission/mission_evacuation.h"
 #include "game/mission/mission_haunting.h"
 #include "game/mission/mission_setup_coordinator.h"
 #include "game/mission/mission_wave_director.h"
@@ -58,7 +59,11 @@ public:
   [[nodiscard]] auto director() -> Game::Mission::MissionWaveDirector& {
     return m_director;
   }
-  [[nodiscard]] auto status() const -> QVariantMap { return m_director.status(); }
+  [[nodiscard]] auto status() const -> QVariantMap {
+    auto result = m_director.status();
+    m_evacuation.publish(result);
+    return result;
+  }
   [[nodiscard]] auto convoy_status() const -> QVariantMap {
     return m_convoy.status(elapsed(), m_waves);
   }
@@ -96,6 +101,7 @@ private:
   Game::Mission::MissionWaves m_spawner;
   Game::Mission::MissionConvoy m_convoy;
   Game::Mission::MissionErrands m_errands;
+  Game::Mission::MissionEvacuation m_evacuation;
   Game::Mission::MissionHaunting m_haunting;
 };
 
