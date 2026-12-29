@@ -2,7 +2,9 @@
 #include <memory>
 
 #include "game/core/component_gameplay.h"
+#include "game/core/ownership_constants.h"
 #include "game/core/world.h"
+#include "game/systems/recruitment_rules.h"
 #include "game/session/session_context.h"
 #include "game/systems/economy/capture_system.h"
 #include "game/systems/owner_registry.h"
@@ -59,6 +61,22 @@ protected:
   std::unique_ptr<Game::Session::SessionContext> m_session;
   Game::Systems::CaptureSystem m_system;
 };
+
+TEST_F(CaptureSystemTest, NeutralGarrisonIsIssuedOnlyOnFirstClaim) {
+  auto* camp = add_barracks(Game::Core::NEUTRAL_OWNER_ID, 0.0F, 0.0F);
+  camp->add_component<Engine::Core::RenderableComponent>();
+  auto* troop = add_troop(k_defender, 1.0F, 0.0F);
+  m_system.update(&world(), 120.0F);
+  auto* production = camp->get_component<Engine::Core::ProductionComponent>();
+  ASSERT_NE(production, nullptr);
+  EXPECT_EQ(production->manpower_available,
+            Game::Systems::k_civilian_delivery_reserve_grant);
+  production->manpower_available = 1;
+  troop->get_component<Engine::Core::UnitComponent>()->owner_id = k_attacker;
+  m_system.update(&world(), 120.0F);
+  EXPECT_EQ(camp->get_component<Engine::Core::UnitComponent>()->owner_id, k_attacker);
+  EXPECT_EQ(production->manpower_available, 1);
+}
 
 TEST_F(CaptureSystemTest, TheStrongestBesiegerIsTheOneCapturing) {
   auto* barracks = add_barracks(k_defender, 0.0F, 0.0F);

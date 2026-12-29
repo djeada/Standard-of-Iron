@@ -303,6 +303,15 @@ void apply_start_harvest(World& world, int owner_id, const StartHarvest& order) 
 void apply_deliver_civilians(World& world,
                              int owner_id,
                              const DeliverCivilians& order) {
+  // A single barracks as the subject of Deliver sends paid reserve by wagon.
+  if (order.units.size() == 1) {
+    const auto* unit = world.try_get<Engine::Core::UnitComponent>(order.units.front());
+    if (unit != nullptr && unit->spawn_type == Game::Units::SpawnType::Barracks) {
+      Game::Systems::CivilianDeliverySystem::dispatch_caravan(
+          world, owner_id, order.units.front(), order.barracks);
+      return;
+    }
+  }
   auto* barracks = world.get_entity(order.barracks);
   const auto* barracks_unit =
       barracks != nullptr ? barracks->get_component<Engine::Core::UnitComponent>()
