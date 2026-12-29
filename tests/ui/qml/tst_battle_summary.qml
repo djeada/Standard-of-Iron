@@ -72,14 +72,18 @@ TestCase {
 
     function test_evacuation_bonus_only_counts_once_for_the_local_army() {
         var engine = testCase.standardMatch("victory", "Hold the Sepulcher Bridge");
-        engine.waves = { "evacuation_bonus": 1000 };
+        engine.waves = {
+            "evacuation_bonus": 1000
+        };
         var host = testCase.makeSummary(engine);
         var base = 148 * 100 + 96 * 10 + 7 * 500;
         compare(host.summary.armies[0].score, base + 1000);
         compare(host.summary.armies[1].score, 62 * 100 + 71 * 10 + 2 * 500);
         host.summary.build_army_list();
         compare(host.summary.armies[0].score, base + 1000);
-        engine.waves = { "evacuation_bonus": 0 };
+        engine.waves = {
+            "evacuation_bonus": 0
+        };
         host.summary.build_army_list();
         compare(host.summary.armies[0].score, base);
         engine.destroy();

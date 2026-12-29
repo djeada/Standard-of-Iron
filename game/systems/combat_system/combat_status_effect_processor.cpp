@@ -13,8 +13,8 @@
 #include "../../core/world.h"
 #include "../../map/terrain_service.h"
 #include "../../units/spawn_type.h"
-#include "../owner_registry.h"
 #include "../combat_actions/combat_action_definition.h"
+#include "../owner_registry.h"
 #include "../projectile_kind.h"
 #include "combat_hit_resolver.h"
 #include "combat_utils.h"
@@ -48,7 +48,8 @@ void light_ground(World& world, EntityID source, int owner, QVector3D at, bool b
   fire.duration = barrel ? 4.0F : 6.0F;
   fire.remaining_duration = fire.duration;
   fire.burn_damage_per_tick = barrel ? 12 : 9;
-  auto cue = AudioCueEvent::for_owner(owner, Game::Audio::Cue::k_combat_fireball_impact);
+  auto cue =
+      AudioCueEvent::for_owner(owner, Game::Audio::Cue::k_combat_fireball_impact);
   cue.at(at.x(), at.y(), at.z());
   if (auto* events = Game::Session::services_for(world).events) {
     events->publish(cue);
@@ -66,9 +67,11 @@ void advance_field_defences(World& world, float delta_time) {
   }
 
   std::vector<EntityID> ready;
-  for (auto [id, building, unit] : world.view<BuildingComponent, const UnitComponent>()) {
+  for (auto [id, building, unit] :
+       world.view<BuildingComponent, const UnitComponent>()) {
     if (unit.health <= 0 || !Game::Units::is_field_defence(unit.spawn_type) ||
-        unit.spawn_type == SpawnType::Barricade || world.has<PendingRemovalComponent>(id)) {
+        unit.spawn_type == SpawnType::Barricade ||
+        world.has<PendingRemovalComponent>(id)) {
       continue;
     }
     building.defence_cooldown = std::max(0.0F, building.defence_cooldown - delta_time);
@@ -102,7 +105,8 @@ void advance_field_defences(World& world, float delta_time) {
     for (const auto id : nearby) {
       const auto* enemy = world.try_get<UnitComponent>(id);
       const auto* at = world.try_get<TransformComponent>(id);
-      if (!enemy || !at || enemy->health <= 0 || world.has<PendingRemovalComponent>(id) ||
+      if (!enemy || !at || enemy->health <= 0 ||
+          world.has<PendingRemovalComponent>(id) ||
           !Game::Units::is_troop_spawn(enemy->spawn_type) ||
           Game::Units::is_flying(enemy->spawn_type) ||
           !services->owners->are_enemies(owner, enemy->owner_id)) {
@@ -154,7 +158,6 @@ void advance_field_defences(World& world, float delta_time) {
     }
   }
 }
-
 
 [[nodiscard]] auto entity_position(const Engine::Core::Entity& entity) -> QVector3D {
   auto const* transform = entity.get_component<Engine::Core::TransformComponent>();

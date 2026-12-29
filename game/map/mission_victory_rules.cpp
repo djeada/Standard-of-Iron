@@ -180,7 +180,8 @@ auto build_victory_rules(const MissionDefinition& mission)
     Game::Systems::VictoryRuleSet optional;
     // Both branches are strictly optional. Winning never requires a breach.
     if (mission.evacuation && type == "evacuate_civilians") {
-      optional.victory_rules.emplace_back(Game::Systems::EvacuateCiviliansVictoryRule{});
+      optional.victory_rules.emplace_back(
+          Game::Systems::EvacuateCiviliansVictoryRule{});
     } else if (mission.evacuation && type == "control_structures" &&
                condition.protect_original &&
                normalize_structure_types(condition) ==

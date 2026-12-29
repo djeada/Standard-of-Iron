@@ -38,6 +38,7 @@
 #include "app/world/minimap_events.h"
 #include "app/world/minimap_manager.h"
 #include "app/world/visibility_coordinator.h"
+#include "game/command/command_log.h"
 #include "game/command/command_queue.h"
 #include "game/core/world.h"
 #include "game/mission/campaign_manager.h"
@@ -172,6 +173,7 @@ void GameEngine::create_feature_runtimes() {
                 m_lifecycle.frame_mutex());
             if (!replay_playing() && m_runtime.victory_state.isEmpty() &&
                 m_mission->runtime.waves().director().start_bridge_assault(endless)) {
+              m_session->submit_clock_change({.start_assault_endless = endless});
               m_mission->runtime.publish_wave_status(m_mission->binding());
             }
           });

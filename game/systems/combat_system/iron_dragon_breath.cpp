@@ -32,8 +32,9 @@ constexpr BreathProfile k_high_pass{4.8F, 5.3F, 3.0F, 2.3F, 4.0F};
 constexpr BreathProfile k_lingering_fire{5.2F, 5.7F, 3.8F, 3.4F, 8.0F};
 constexpr BreathProfile k_frenzy{4.0F, 4.3F, 3.0F, 2.8F, 5.0F};
 
-auto prepare_warden_pass(World& world, EntityID id, SpecialAttackComponent& fire)
-    -> float {
+auto prepare_warden_pass(World& world,
+                         EntityID id,
+                         SpecialAttackComponent& fire) -> float {
   auto* undead = world.try_get<UndeadComponent>(id);
   auto const* unit = world.try_get<UnitComponent>(id);
   auto* attack = world.try_get<AttackComponent>(id);

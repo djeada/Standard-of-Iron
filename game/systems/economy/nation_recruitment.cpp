@@ -34,7 +34,8 @@ auto nation_may_build(const Nation* nation,
     return false;
   }
   if (Game::Units::is_field_defence(type)) {
-    const auto* services = world ? Game::Session::services_for_or_null(*world) : nullptr;
+    const auto* services =
+        world ? Game::Session::services_for_or_null(*world) : nullptr;
     return !rules.is_skirmish() && services && services->terrain &&
            services->terrain->field_defences();
   }

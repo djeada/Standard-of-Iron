@@ -651,8 +651,8 @@ void AudioEventHandler::on_wave_cleared(
   }
 }
 
-void AudioEventHandler::set_wave_music(
-    std::optional<Engine::Core::AmbientState> state, bool final_assault) {
+void AudioEventHandler::set_wave_music(std::optional<Engine::Core::AmbientState> state,
+                                       bool final_assault) {
   if (m_wave_music == state && (!state || final_assault == m_final_assault)) {
     return;
   }

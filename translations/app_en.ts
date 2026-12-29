@@ -427,6 +427,10 @@
         <source>Fight it again</source>
         <translation>Fight it again</translation>
     </message>
+    <message>
+        <source>%1 · Evacuation +%2</source>
+        <translation>%1 · Evacuation +%2</translation>
+    </message>
 </context>
 <context>
     <name>BattleTimelineChart</name>
@@ -437,6 +441,57 @@
     <message>
         <source>Course of the battle</source>
         <translation>Course of the battle</translation>
+    </message>
+</context>
+<context>
+    <name>BridgeDefence</name>
+    <message>
+        <source>The gate is down! Hold the camp!</source>
+        <translation>The gate is down! Hold the camp!</translation>
+    </message>
+    <message>
+        <source>South road · safety</source>
+        <translation>South road · safety</translation>
+    </message>
+    <message>
+        <source>Prepare the bridge · %1 s</source>
+        <translation>Prepare the bridge · %1 s</translation>
+    </message>
+    <message>
+        <source>Start now</source>
+        <translation>Start now</translation>
+    </message>
+    <message>
+        <source>Start endless</source>
+        <translation>Start endless</translation>
+    </message>
+    <message>
+        <source>Cinder Warden · %1 / %2</source>
+        <translation>Cinder Warden · %1 / %2</translation>
+    </message>
+    <message>
+        <source>Breath in %1 s · Clear the marked ground!</source>
+        <translation>Breath in %1 s · Clear the marked ground!</translation>
+    </message>
+    <message>
+        <source>III · Frenzy</source>
+        <translation>III · Frenzy</translation>
+    </message>
+    <message>
+        <source>II · Lingering fire</source>
+        <translation>II · Lingering fire</translation>
+    </message>
+    <message>
+        <source>I · High passes</source>
+        <translation>I · High passes</translation>
+    </message>
+    <message>
+        <source>South road · %1/%2 safe · +%3 pts</source>
+        <translation>South road · %1/%2 safe · +%3 pts</translation>
+    </message>
+    <message>
+        <source>Show evacuation destination</source>
+        <translation>Show evacuation destination</translation>
     </message>
 </context>
 <context>
@@ -4408,6 +4463,46 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source>Select a barracks and recruit troops. Each one costs reserve and resources, both written on the slip over him. Shift-click him to queue five; Ctrl-click to keep recruiting until you click again.</source>
         <translation>Select a barracks and recruit troops. Each one costs reserve and resources, both written on the slip over him. Shift-click him to queue five; Ctrl-click to keep recruiting until you click again.</translation>
     </message>
+    <message>
+        <source>Barricade</source>
+        <translation>Barricade</translation>
+    </message>
+    <message>
+        <source>Burning Oil</source>
+        <translation>Burning Oil</translation>
+    </message>
+    <message>
+        <source>Snare Trap</source>
+        <translation>Snare Trap</translation>
+    </message>
+    <message>
+        <source>Spikes</source>
+        <translation>Spikes</translation>
+    </message>
+    <message>
+        <source>Incendiary Barrel</source>
+        <translation>Incendiary Barrel</translation>
+    </message>
+    <message>
+        <source>Block a lane with timber. Both armies must go around until the barricade falls.</source>
+        <translation>Block a lane with timber. Both armies must go around until the barricade falls.</translation>
+    </message>
+    <message>
+        <source>Ignites the ground under the nearest enemy within 5 tiles for 6 seconds. Reloads in 18 seconds.</source>
+        <translation>Ignites the ground under the nearest enemy within 5 tiles for 6 seconds. Reloads in 18 seconds.</translation>
+    </message>
+    <message>
+        <source>Slows nearby enemies by 70% for 5 seconds. Triggers once.</source>
+        <translation>Slows nearby enemies by 70% for 5 seconds. Triggers once.</translation>
+    </message>
+    <message>
+        <source>Hits enemies within 2 tiles for 32 damage every 1.5 seconds.</source>
+        <translation>Hits enemies within 2 tiles for 32 damage every 1.5 seconds.</translation>
+    </message>
+    <message>
+        <source>Explodes once when an enemy comes within 2 tiles. Deals 95 damage and leaves a fire for 4 seconds.</source>
+        <translation>Explodes once when an enemy comes within 2 tiles. Deals 95 damage and leaves a fire for 4 seconds.</translation>
+    </message>
 </context>
 <context>
     <name>EconomyHelpPanel</name>
@@ -4657,6 +4752,26 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>Emporion</source>
         <translation>Emporion</translation>
+    </message>
+    <message>
+        <source>Barricade</source>
+        <translation>Barricade</translation>
+    </message>
+    <message>
+        <source>Burning Oil</source>
+        <translation>Burning Oil</translation>
+    </message>
+    <message>
+        <source>Snare Trap</source>
+        <translation>Snare Trap</translation>
+    </message>
+    <message>
+        <source>Spikes</source>
+        <translation>Spikes</translation>
+    </message>
+    <message>
+        <source>Incendiary Barrel</source>
+        <translation>Incendiary Barrel</translation>
     </message>
 </context>
 <context>
@@ -5903,6 +6018,14 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>The roll call ends</source>
         <translation>The roll call ends</translation>
+    </message>
+    <message>
+        <source>Endless survival unlocked. Choose Start endless during preparation on your next visit.</source>
+        <translation>Endless survival unlocked. Choose Start endless during preparation on your next visit.</translation>
+    </message>
+    <message>
+        <source>Endless survival · %1 waves held</source>
+        <translation>Endless survival · %1 waves held</translation>
     </message>
 </context>
 <context>
@@ -8374,6 +8497,21 @@ Unseen: never scouted.</translation>
     </message>
 </context>
 <context>
+    <name>MissionEvacuation</name>
+    <message>
+        <source>The gate has fallen. Move all civilians to the south road for %1 bonus points.</source>
+        <translation>The gate has fallen. Move all civilians to the south road for %1 bonus points.</translation>
+    </message>
+    <message>
+        <source>The evacuation bonus is lost. Keep defending the camp.</source>
+        <translation>The evacuation bonus is lost. Keep defending the camp.</translation>
+    </message>
+    <message>
+        <source>All civilians are safe. +%1 points.</source>
+        <translation>All civilians are safe. +%1 points.</translation>
+    </message>
+</context>
+<context>
     <name>MissionSetupCoordinator</name>
     <message>
         <source>east</source>
@@ -8458,6 +8596,13 @@ Unseen: never scouted.</translation>
     <message>
         <source>All %1 waves broken. Nothing else is coming.</source>
         <translation>All %1 waves broken. Nothing else is coming.</translation>
+    </message>
+</context>
+<context>
+    <name>MissionWaveDirector</name>
+    <message>
+        <source>The Warden falls. More dead are rising.</source>
+        <translation>The Warden falls. More dead are rising.</translation>
     </message>
 </context>
 <context>
@@ -10043,16 +10188,8 @@ Unseen: never scouted.</translation>
         <translation>Lose the camp and there is nothing left to hold the bridge for.</translation>
     </message>
     <message>
-        <source>One bridge, two ridges and a gate. Bows on both ridges, spears behind the gate, and nobody stands on that bridge unless I am standing on it with him. The dead do not tire, so we do not stand where they can reach us for longer than we must.</source>
-        <translation>One bridge, two ridges and a gate. Bows on both ridges, spears behind the gate, and nobody stands on that bridge unless I am standing on it with him. The dead do not tire, so we do not stand where they can reach us for longer than we must.</translation>
-    </message>
-    <message>
         <source>One officer and no line. The dead do not slow down for one man.</source>
         <translation>One officer and no line. The dead do not slow down for one man.</translation>
-    </message>
-    <message>
-        <source>Pull the broken files back behind the gate and put fresh men on the ridge. Nobody fights the dead on open ground.</source>
-        <translation>Pull the broken files back behind the gate and put fresh men on the ridge. Nobody fights the dead on open ground.</translation>
     </message>
     <message>
         <source>Hold the bridge over the Grey Water through four risings of the dead. Reinforce the gate between waves. Keep archers on both ridges for the Cinder Warden, the dragon buried beneath the road.</source>
@@ -11069,6 +11206,26 @@ Unseen: never scouted.</translation>
     <message>
         <source>Wings above the tombs! If a ring of fire forms under you, run clear. Archers, aim between the ribs!</source>
         <translation>Wings above the tombs! If a ring of fire forms under you, run clear. Archers, aim between the ribs!</translation>
+    </message>
+    <message>
+        <source>Get the wounded clear. Close the gaps and keep the road to camp open.</source>
+        <translation>Get the wounded clear. Close the gaps and keep the road to camp open.</translation>
+    </message>
+    <message>
+        <source>If the gate falls, move every civilian to the south road for 1,000 bonus points.</source>
+        <translation>If the gate falls, move every civilian to the south road for 1,000 bonus points.</translation>
+    </message>
+    <message>
+        <source>Rams on the road! Ballista crews, take the wheels off them before they reach our gate.</source>
+        <translation>Rams on the road! Ballista crews, take the wheels off them before they reach our gate.</translation>
+    </message>
+    <message>
+        <source>See the priest among them? He can raise the fallen. Archers, put him down first.</source>
+        <translation>See the priest among them? He can raise the fallen. Archers, put him down first.</translation>
+    </message>
+    <message>
+        <source>We have one minute. Builders, lay your traps on the approach and leave the gate clear. Bows on both ridges. Spears stay behind the gate.</source>
+        <translation>We have one minute. Builders, lay your traps on the approach and leave the gate clear. Bows on both ridges. Spears stay behind the gate.</translation>
     </message>
 </context>
 <context>
@@ -12429,6 +12586,56 @@ Build time: %3s</source>
 Cost: %2
 Build time: %3s</translation>
     </message>
+    <message>
+        <source>Build Barricade
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Barricade
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+    <message>
+        <source>Build Burning Oil
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Burning Oil
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+    <message>
+        <source>Build Snare Trap
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Snare Trap
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+    <message>
+        <source>Build Spikes
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Spikes
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
+    <message>
+        <source>Build Incendiary Barrel
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Build Incendiary Barrel
+%1
+Cost: %2
+Build time: %3s</translation>
+    </message>
 </context>
 <context>
     <name>OrderBook</name>
@@ -13191,6 +13398,18 @@ Build time: %3s</translation>
     <message>
         <source>%1 of %2</source>
         <translation>%1 of %2</translation>
+    </message>
+    <message>
+        <source>Place across the approach to block both armies. Wheel or %1 turns it.</source>
+        <translation>Place across the approach to block both armies. Wheel or %1 turns it.</translation>
+    </message>
+    <message>
+        <source>Place beside the lane. Oil fires automatically at passing enemies.</source>
+        <translation>Place beside the lane. Oil fires automatically at passing enemies.</translation>
+    </message>
+    <message>
+        <source>Place on the enemy route. Your troops pass safely. Hold Shift to place more.</source>
+        <translation>Place on the enemy route. Your troops pass safely. Hold Shift to place more.</translation>
     </message>
 </context>
 <context>
@@ -16404,6 +16623,10 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source> [You]</source>
         <translation> [You]</translation>
+    </message>
+    <message>
+        <source>Endless · wave %1</source>
+        <translation>Endless · wave %1</translation>
     </message>
 </context>
 <context>

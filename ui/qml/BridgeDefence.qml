@@ -52,7 +52,7 @@ Item {
         color: Design.Theme.night
         opacity: root.gathering ? 0.13 : 0
 
-        Behavior on opacity {
+        Behavior on opacity  {
             NumberAnimation {
                 duration: root.motion ? 1800 : 0
             }
@@ -94,7 +94,7 @@ Item {
             ctx.fill();
         }
 
-        NumberAnimation on x {
+        NumberAnimation on x  {
             id: flyover
 
             running: false
@@ -146,7 +146,7 @@ Item {
                 color: lit ? Design.Theme.ochre : Design.Theme.night
                 opacity: lit ? 0.88 * (1 - drift) : 0.63
 
-                NumberAnimation on drift {
+                NumberAnimation on drift  {
                     running: root.motion && coal.lit
                     paused: root.paused
                     loops: Animation.Infinite

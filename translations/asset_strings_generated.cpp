@@ -13,8 +13,8 @@ namespace {
 
 // clang-format off
 [[maybe_unused]] const char* const k_asset_strings[] = {
-    // 1470 strings across 10 contexts.
-    // ---- Missions (652) ----
+    // 1473 strings across 10 contexts.
+    // ---- Missions (655) ----
     QT_TRANSLATE_NOOP("Missions", "202 BC, near Zama in Africa: Publius Cornelius Scipio - son of the consul of 218, soon to be called Africanus - drew up his maniples one behind another instead of in the usual chequer, leaving straight lanes held by velites through which Hannibal's eighty elephants could be driven or let pass. Masinissa's Numidian horse on the right and Laelius's Italian cavalry on the left drove Hannibal's cavalry off the field. Hannibal's three lines - Ligurian, Gallic, Balearic and Moorish mercenaries; Carthaginian and African levies; his veterans of Italy held back in the third - fought the legions to a standstill until the Roman and Numidian cavalry returned and struck the third line from behind. The Iron Sepulcher's intervention is the campaign's deliberate dark-fantasy break from history."),
     QT_TRANSLATE_NOOP("Missions", "203 BC: With Scipio at Tunis, the Carthaginian Senate recalled Hannibal from Italy. He landed at Hadrumetum. The seizure of Roman supplies helped bring an uneasy truce to an end. The decision came at Zama the next year. This mission keeps the war at the walls: Scipio comes to the isthmus and Hannibal has a city to hold."),
     QT_TRANSLATE_NOOP("Missions", "211 BC: to draw the legions off Capua, Hannibal marched on Rome and camped by the Anio, three miles out. Livy has him ride up to the Colline Gate with two thousand horse to look at the walls; twice the armies drew up and twice a hailstorm sent them back to camp; and the field he was camped on was sold in the Forum, at full price, while he sat on it. He withdrew. This mission lets him come in."),
@@ -159,6 +159,7 @@ namespace {
     QT_TRANSLATE_NOOP("Missions", "Gates open only for their owners. Keep the archers behind the engines to answer the men on the wall."),
     QT_TRANSLATE_NOOP("Missions", "Gauls across the Tiber, in Trastevere. He has found the one side of the city with a river for a wall. Somebody tell the river."),
     QT_TRANSLATE_NOOP("Missions", "Gauls across the river, then everything he has at every gate at once. Or go out of the Colline Gate while his army is under your walls, and burn the camp."),
+    QT_TRANSLATE_NOOP("Missions", "Get the wounded clear. Close the gaps and keep the road to camp open."),
     QT_TRANSLATE_NOOP("Missions", "Grain"),
     QT_TRANSLATE_NOOP("Missions", "Grain from the river fields, timber from the groves, stone from the quarries beyond the north wall. Every assault you break early is a window to work."),
     QT_TRANSLATE_NOOP("Missions", "Grave-lights move among the western orchards. The Iron Sepulcher is watching, but the legions remain the greater danger."),
@@ -235,6 +236,7 @@ namespace {
     QT_TRANSLATE_NOOP("Missions", "I'll call the roll myself. This time, you may answer."),
     QT_TRANSLATE_NOOP("Missions", "Iberian riders"),
     QT_TRANSLATE_NOOP("Missions", "If the central camp falls, the Campanian alliance dies with it."),
+    QT_TRANSLATE_NOOP("Missions", "If the gate falls, move every civilian to the south road for 1,000 bonus points."),
     QT_TRANSLATE_NOOP("Missions", "Intercept Scipio’s scouting horse before it can harry the crossing."),
     QT_TRANSLATE_NOOP("Missions", "Into the water. Yes, cold, and before breakfast. A consul's year ends in March, and I will have my battle before it does."),
     QT_TRANSLATE_NOOP("Missions", "Iron Sepulcher Watch"),
@@ -326,7 +328,6 @@ namespace {
     QT_TRANSLATE_NOOP("Missions", "Numidians in the gardens. Masinissa rides for Rome now. He knows these walls better than our own masons do; do not let him count them."),
     QT_TRANSLATE_NOOP("Missions", "Old news now. Another runner is on his way to the agora."),
     QT_TRANSLATE_NOOP("Missions", "Olive Terraces"),
-    QT_TRANSLATE_NOOP("Missions", "One bridge, two ridges and a gate. Bows on both ridges, spears behind the gate, and nobody stands on that bridge unless I am standing on it with him. The dead do not tire, so we do not stand where they can reach us for longer than we must."),
     QT_TRANSLATE_NOOP("Missions", "One consul and an empty city is not a garrison."),
     QT_TRANSLATE_NOOP("Missions", "One crossing broken. Nobody follows them into the water; the river is ours only while we stay out of it."),
     QT_TRANSLATE_NOOP("Missions", "One general and an empty city is not a defence."),
@@ -345,13 +346,13 @@ namespace {
     QT_TRANSLATE_NOOP("Missions", "Provision the capital"),
     QT_TRANSLATE_NOOP("Missions", "Provision the capital. The grain is across the river and the stone is past the quarry gate; neither will walk in by itself."),
     QT_TRANSLATE_NOOP("Missions", "Provision the column for the descent: harvest timber, stone and iron from the pass while Allobroges war bands and Roman-paid camps contest every switchback and roll stones from the heights."),
-    QT_TRANSLATE_NOOP("Missions", "Pull the broken files back behind the gate and put fresh men on the ridge. Nobody fights the dead on open ground."),
     QT_TRANSLATE_NOOP("Missions", "Purify the Old Graveyard to cut off the Sepulcher’s archers."),
     QT_TRANSLATE_NOOP("Missions", "Purify the Sunken Necropolis to cut off the Sepulcher’s priests."),
     QT_TRANSLATE_NOOP("Missions", "Pursuing riders"),
     QT_TRANSLATE_NOOP("Missions", "Quarry Fort"),
     QT_TRANSLATE_NOOP("Missions", "Raise our standard by the tombs. That will keep the priests out of the Sepulcher."),
     QT_TRANSLATE_NOOP("Missions", "Raise the siege engines"),
+    QT_TRANSLATE_NOOP("Missions", "Rams on the road! Ballista crews, take the wheels off them before they reach our gate."),
     QT_TRANSLATE_NOOP("Missions", "Reach the Rhône crossing"),
     QT_TRANSLATE_NOOP("Missions", "Relief is less than a minute away. Leave a guard on the approach from Placentia or commit everything to taking the citadel."),
     QT_TRANSLATE_NOOP("Missions", "Ride down the commanders once the crossings break."),
@@ -374,6 +375,7 @@ namespace {
     QT_TRANSLATE_NOOP("Missions", "Scipio's whole army"),
     QT_TRANSLATE_NOOP("Missions", "Scipio. He learned everything he knows by watching me. He should have kept watching."),
     QT_TRANSLATE_NOOP("Missions", "Scouts on the Placentia road report dust to the north. A relief column is coming down the flank roads."),
+    QT_TRANSLATE_NOOP("Missions", "See the priest among them? He can raise the fallen. Archers, put him down first."),
     QT_TRANSLATE_NOOP("Missions", "See those slingers? They want us up the hill. Watch the tail of the column for riders."),
     QT_TRANSLATE_NOOP("Missions", "Seize Masinissa's camp to finish the four. He rides for Rome now, with Syphax's kingdom as his price."),
     QT_TRANSLATE_NOOP("Missions", "Seize all four Roman camps — the consular line, Masinissa's Numidians, the rear guard, and the northern camp — before the cavalry closes your rear."),
@@ -635,6 +637,7 @@ namespace {
     QT_TRANSLATE_NOOP("Missions", "We are on your bank and at your works. A river only stops men who are not already freezing."),
     QT_TRANSLATE_NOOP("Missions", "We are spending the garrison faster than Rome makes it. Pull back off the wall walks into the streets; a street is a narrower gate."),
     QT_TRANSLATE_NOOP("Missions", "We are spending the garrison faster than the city makes it. Pull back inside the Republican wall. It is shorter, it is older, and it has four gates instead of nine."),
+    QT_TRANSLATE_NOOP("Missions", "We have one minute. Builders, lay your traps on the approach and leave the gate clear. Bows on both ridges. Spears stay behind the gate."),
     QT_TRANSLATE_NOOP("Missions", "We will either find a way or make one. Builders to the slopes - this road is cut before it is walked."),
     QT_TRANSLATE_NOOP("Missions", "We will not climb your wall, consul. We will stand on your fields and wait, and you will open the gate yourself to go and cut your own wheat."),
     QT_TRANSLATE_NOOP("Missions", "We're through! Anyone who can walk, come help us unload."),

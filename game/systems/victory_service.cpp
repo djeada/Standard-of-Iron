@@ -323,7 +323,8 @@ void VictoryService::evaluate_rules(const WorldSummary& summary) {
       any_satisfied = any_satisfied || satisfied;
     }
 
-    const bool won = m_rule_set.require_all_victory_rules ? all_satisfied : any_satisfied;
+    const bool won =
+        m_rule_set.require_all_victory_rules ? all_satisfied : any_satisfied;
     if (m_optional_complete.size() != m_rule_set.optional_rules.size()) {
       m_optional_complete.resize(m_rule_set.optional_rules.size(), false);
       objectives_changed = true;
@@ -332,10 +333,10 @@ void VictoryService::evaluate_rules(const WorldSummary& summary) {
       const auto& rule = m_rule_set.optional_rules[index].rule;
       // A survival condition is earned at the verdict, never at the opening.
       // Other optional goals (including an evacuation) stay earned.
-      const bool complete = std::holds_alternative<ProtectGateVictoryRule>(rule)
-                                ? won && check_victory_rule(rule, summary)
-                                : m_optional_complete[index] ||
-                                      check_victory_rule(rule, summary);
+      const bool complete =
+          std::holds_alternative<ProtectGateVictoryRule>(rule)
+              ? won && check_victory_rule(rule, summary)
+              : m_optional_complete[index] || check_victory_rule(rule, summary);
       if (m_optional_complete[index] != complete) {
         m_optional_complete[index] = complete;
         objectives_changed = true;
@@ -590,8 +591,8 @@ auto VictoryService::counted_progress(const VictoryRule& rule) const
                 endless ? cleared + 1 : std::max(1, wave_rule.required_wave_count);
             return CountedProgress{.progress = cleared, .required = required};
           },
-          [this](const EvacuateCiviliansVictoryRule&)
-              -> std::optional<CountedProgress> {
+          [this](
+              const EvacuateCiviliansVictoryRule&) -> std::optional<CountedProgress> {
             if (m_evacuation_query == nullptr ||
                 m_evacuation_query->civilian_count() == 0) {
               return std::nullopt;

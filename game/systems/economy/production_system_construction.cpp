@@ -92,13 +92,12 @@ auto settle_on_clear_site(Engine::Core::World& world,
                           std::span<const Engine::Core::EntityID> crews,
                           bool fixed_position,
                           SitePose& pose) -> bool {
-  const auto clear_site =
-      find_clear_site(world,
-                      builder.product_type,
-                      pose.position,
-                      fixed_position ? 0.0F : k_finished_site_nudge,
-                      pose.rotation_y,
-                      crews);
+  const auto clear_site = find_clear_site(world,
+                                          builder.product_type,
+                                          pose.position,
+                                          fixed_position ? 0.0F : k_finished_site_nudge,
+                                          pose.rotation_y,
+                                          crews);
   if (!clear_site.has_value()) {
     grant_resources_at(unit.owner_id,
                        pose.position.x(),

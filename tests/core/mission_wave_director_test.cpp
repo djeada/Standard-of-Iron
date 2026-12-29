@@ -297,6 +297,7 @@ TEST(MissionWaveDirectorTest, EndlessReusesFourSlotsAndRestoresTheNextCycle) {
   MissionWaveDirector restored;
   restored.bind(&fresh, &world);
   restored.restore(director.serialize());
+  restored.restore(director.serialize());
   EXPECT_TRUE(restored.endless());
   EXPECT_FALSE(restored.preparing_bridge());
   EXPECT_EQ(restored.cleared_wave_count(), 4);

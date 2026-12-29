@@ -255,9 +255,10 @@ reserved_footprint(const std::string& building_type,
   collision.for_each_building_in_region(
       x - reach, x + reach, z - reach, z + reach, [&](const BuildingFootprint& other) {
         // Spikes, snares and barrels reserve their own square but let units cross.
-        const auto* unit = other.blocks_navigation
-                               ? nullptr
-                               : world.try_get<Engine::Core::UnitComponent>(other.entity_id);
+        const auto* unit =
+            other.blocks_navigation
+                ? nullptr
+                : world.try_get<Engine::Core::UnitComponent>(other.entity_id);
         if (!occupied && (other.blocks_navigation ||
                           (unit && Game::Units::is_ground_trap(unit->spawn_type)))) {
           occupied = blocked_by(other);
@@ -301,8 +302,8 @@ constexpr int k_passage_open_area_cells = 1024;
   if (!type || !Game::Units::is_building_spawn(*type) ||
       *type == Game::Units::SpawnType::WallLadder ||
       *type == Game::Units::SpawnType::Farm ||
-      *type == Game::Units::SpawnType::Barricade || Game::Units::is_ground_trap(*type) ||
-      is_wall_link_building_type(building_type) ||
+      *type == Game::Units::SpawnType::Barricade ||
+      Game::Units::is_ground_trap(*type) || is_wall_link_building_type(building_type) ||
       is_wall_tower_building_type(building_type)) {
     return false;
   }

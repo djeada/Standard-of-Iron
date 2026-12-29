@@ -433,7 +433,8 @@ void MissionWaveDirector::publish_warden(QVariantMap& status) const {
     status["warden_health"] = unit->health;
     status["warden_max"] = unit->max_health;
     status["warden_phase"] = undead ? std::max(1, undead->warden_phase) : 1;
-    const auto* action = m_world->try_get<Engine::Core::RpgCommanderActionComponent>(id);
+    const auto* action =
+        m_world->try_get<Engine::Core::RpgCommanderActionComponent>(id);
     const float warning =
         action ? Game::Systems::Combat::dragon_warning_seconds(*action) : 0.0F;
     status["breath_tenths"] = static_cast<int>(std::ceil(warning * 10.0F));
@@ -607,15 +608,18 @@ void MissionWaveDirector::restore(const QJsonObject& state) {
     if (m_endless && previous > 0 && previous % 4 == 0 &&
         previous <= std::numeric_limits<int>::max() - 8) {
       m_previous_risings = previous;
+      int phase = previous;
       for (auto& wave : *m_waves) {
-        wave.phase_index += previous;
-        wave.phase_count += previous;
+        wave.phase_index = ++phase;
+        wave.phase_count = previous + 4;
       }
     }
     auto& first = m_waves->front();
     first.trigger_time =
-        static_cast<float>(waves.first().toObject().value("trigger_time").toDouble(
-            static_cast<double>(first.trigger_time)));
+        static_cast<float>(waves.first()
+                               .toObject()
+                               .value("trigger_time")
+                               .toDouble(static_cast<double>(first.trigger_time)));
   }
   const auto count = std::min(static_cast<std::size_t>(waves.size()), m_waves->size());
   for (std::size_t i = 0; i < count; ++i) {

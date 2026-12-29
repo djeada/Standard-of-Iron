@@ -40,6 +40,16 @@ QtObject {
 
     function item_label(key) {
         switch (key) {
+        case "barricade":
+            return qsTr("Barricade");
+        case "burning_oil":
+            return qsTr("Burning Oil");
+        case "snare_trap":
+            return qsTr("Snare Trap");
+        case "spikes":
+            return qsTr("Spikes");
+        case "incendiary_barrel":
+            return qsTr("Incendiary Barrel");
         case "home":
             return qsTr("Home");
         case "farm":
@@ -102,6 +112,16 @@ QtObject {
 
     function item_purpose(key) {
         switch (key) {
+        case "barricade":
+            return qsTr("Block a lane with timber. Both armies must go around until the barricade falls.");
+        case "burning_oil":
+            return qsTr("Ignites the ground under the nearest enemy within 5 tiles for 6 seconds. Reloads in 18 seconds.");
+        case "snare_trap":
+            return qsTr("Slows nearby enemies by 70% for 5 seconds. Triggers once.");
+        case "spikes":
+            return qsTr("Hits enemies within 2 tiles for 32 damage every 1.5 seconds.");
+        case "incendiary_barrel":
+            return qsTr("Explodes once when an enemy comes within 2 tiles. Deals 95 damage and leaves a fire for 4 seconds.");
         case "home":
             return qsTr("Raises civilians, who carry reserve to the nearest barracks. Each one costs food.");
         case "farm":

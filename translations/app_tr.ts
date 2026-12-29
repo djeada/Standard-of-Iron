@@ -427,6 +427,10 @@
         <source>Fight it again</source>
         <translation>Yeniden savaş</translation>
     </message>
+    <message>
+        <source>%1 · Evacuation +%2</source>
+        <translation>%1 · Tahliye +%2</translation>
+    </message>
 </context>
 <context>
     <name>BattleTimelineChart</name>
@@ -437,6 +441,57 @@
     <message>
         <source>Course of the battle</source>
         <translation>Savaşın seyri</translation>
+    </message>
+</context>
+<context>
+    <name>BridgeDefence</name>
+    <message>
+        <source>The gate is down! Hold the camp!</source>
+        <translation>Kapı düştü! Kampı savunun!</translation>
+    </message>
+    <message>
+        <source>South road · safety</source>
+        <translation>Güney yolu · güvenli bölge</translation>
+    </message>
+    <message>
+        <source>Prepare the bridge · %1 s</source>
+        <translation>Köprüyü hazırla · %1 sn</translation>
+    </message>
+    <message>
+        <source>Start now</source>
+        <translation>Hemen başlat</translation>
+    </message>
+    <message>
+        <source>Start endless</source>
+        <translation>Sonsuz modu başlat</translation>
+    </message>
+    <message>
+        <source>Cinder Warden · %1 / %2</source>
+        <translation>Köz Muhafızı · %1 / %2</translation>
+    </message>
+    <message>
+        <source>Breath in %1 s · Clear the marked ground!</source>
+        <translation>Alev nefesine %1 sn · İşaretli alandan çık!</translation>
+    </message>
+    <message>
+        <source>III · Frenzy</source>
+        <translation>III · Çılgınlık</translation>
+    </message>
+    <message>
+        <source>II · Lingering fire</source>
+        <translation>II · Kalıcı ateş</translation>
+    </message>
+    <message>
+        <source>I · High passes</source>
+        <translation>I · Yüksek uçuşlar</translation>
+    </message>
+    <message>
+        <source>South road · %1/%2 safe · +%3 pts</source>
+        <translation>Güney yolu · %1/%2 güvende · +%3 puan</translation>
+    </message>
+    <message>
+        <source>Show evacuation destination</source>
+        <translation>Tahliye noktasını göster</translation>
     </message>
 </context>
 <context>
@@ -4407,6 +4462,46 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>Select a barracks and recruit troops. Each one costs reserve and resources, both written on the slip over him. Shift-click him to queue five; Ctrl-click to keep recruiting until you click again.</source>
         <translation>Bir kışla seç ve birlik topla. Her biri yedek ve kaynak harcar, ikisi de üstündeki pusulada yazar. Shift-tık beşini sıraya koyar; Ctrl-tık yeniden tıklayana dek toplamayı sürdürür.</translation>
     </message>
+    <message>
+        <source>Barricade</source>
+        <translation>Barikat</translation>
+    </message>
+    <message>
+        <source>Burning Oil</source>
+        <translation>Kızgın yağ</translation>
+    </message>
+    <message>
+        <source>Snare Trap</source>
+        <translation>Kapan</translation>
+    </message>
+    <message>
+        <source>Spikes</source>
+        <translation>Kazıklar</translation>
+    </message>
+    <message>
+        <source>Incendiary Barrel</source>
+        <translation>Yangın fıçısı</translation>
+    </message>
+    <message>
+        <source>Block a lane with timber. Both armies must go around until the barricade falls.</source>
+        <translation>Geçidi kütüklerle kapat. Barikat yıkılana kadar iki ordu da etrafından dolaşmak zorunda kalır.</translation>
+    </message>
+    <message>
+        <source>Ignites the ground under the nearest enemy within 5 tiles for 6 seconds. Reloads in 18 seconds.</source>
+        <translation>5 kare içindeki en yakın düşmanın altındaki zemini 6 saniyeliğine ateşe verir. 18 saniyede yeniden hazır olur.</translation>
+    </message>
+    <message>
+        <source>Slows nearby enemies by 70% for 5 seconds. Triggers once.</source>
+        <translation>Yakındaki düşmanları 5 saniyeliğine yüzde 70 yavaşlatır. Bir kez tetiklenir.</translation>
+    </message>
+    <message>
+        <source>Hits enemies within 2 tiles for 32 damage every 1.5 seconds.</source>
+        <translation>2 kare içindeki düşmanlara 1,5 saniyede bir 32 hasar verir.</translation>
+    </message>
+    <message>
+        <source>Explodes once when an enemy comes within 2 tiles. Deals 95 damage and leaves a fire for 4 seconds.</source>
+        <translation>Düşman 2 kare yakına geldiğinde bir kez patlar. 95 hasar verir ve 4 saniye süren bir yangın çıkarır.</translation>
+    </message>
 </context>
 <context>
     <name>EconomyHelpPanel</name>
@@ -4656,6 +4751,26 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Emporion</source>
         <translation>Emporion</translation>
+    </message>
+    <message>
+        <source>Barricade</source>
+        <translation>Barikat</translation>
+    </message>
+    <message>
+        <source>Burning Oil</source>
+        <translation>Kızgın yağ</translation>
+    </message>
+    <message>
+        <source>Snare Trap</source>
+        <translation>Kapan</translation>
+    </message>
+    <message>
+        <source>Spikes</source>
+        <translation>Kazıklar</translation>
+    </message>
+    <message>
+        <source>Incendiary Barrel</source>
+        <translation>Yangın fıçısı</translation>
     </message>
 </context>
 <context>
@@ -5901,6 +6016,14 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>The roll call ends</source>
         <translation>Yoklama sona erdi</translation>
+    </message>
+    <message>
+        <source>Endless survival unlocked. Choose Start endless during preparation on your next visit.</source>
+        <translation>Sonsuz hayatta kalma modu açıldı. Bir sonraki oyunda hazırlık sırasında “Sonsuz modu başlat” seçeneğini seç.</translation>
+    </message>
+    <message>
+        <source>Endless survival · %1 waves held</source>
+        <translation>Sonsuz hayatta kalma · %1 dalga püskürtüldü</translation>
     </message>
 </context>
 <context>
@@ -8372,6 +8495,21 @@ Görülmemiş: hiç gözetlenmedi.</translation>
     </message>
 </context>
 <context>
+    <name>MissionEvacuation</name>
+    <message>
+        <source>The gate has fallen. Move all civilians to the south road for %1 bonus points.</source>
+        <translation>Kapı düştü. %1 ek puan kazanmak için tüm sivilleri güney yoluna götür.</translation>
+    </message>
+    <message>
+        <source>The evacuation bonus is lost. Keep defending the camp.</source>
+        <translation>Tahliye bonusunu kaybettin. Kampı savunmaya devam et.</translation>
+    </message>
+    <message>
+        <source>All civilians are safe. +%1 points.</source>
+        <translation>Tüm siviller güvende. +%1 puan.</translation>
+    </message>
+</context>
+<context>
     <name>MissionSetupCoordinator</name>
     <message>
         <source>Player %1</source>
@@ -8456,6 +8594,13 @@ Görülmemiş: hiç gözetlenmedi.</translation>
     <message>
         <source>All %1 waves broken. Nothing else is coming.</source>
         <translation>%1 dalganın hepsi kırıldı. Başka bir şey gelmiyor.</translation>
+    </message>
+</context>
+<context>
+    <name>MissionWaveDirector</name>
+    <message>
+        <source>The Warden falls. More dead are rising.</source>
+        <translation>Muhafız düştü. Daha fazla ölü ayağa kalkıyor.</translation>
     </message>
 </context>
 <context>
@@ -10041,16 +10186,8 @@ Görülmemiş: hiç gözetlenmedi.</translation>
         <translation>Kampı kaybedersen köprüyü uğruna tutacak hiçbir şey kalmaz.</translation>
     </message>
     <message>
-        <source>One bridge, two ridges and a gate. Bows on both ridges, spears behind the gate, and nobody stands on that bridge unless I am standing on it with him. The dead do not tire, so we do not stand where they can reach us for longer than we must.</source>
-        <translation>Bir köprü, iki sırt ve bir kapı. Yaylar iki sırtta, mızraklar kapının ardında; ben yanında durmadıkça kimse o köprüde durmaz. Ölüler yorulmaz, bu yüzden onların erişebileceği yerde gerekenden uzun kalmayız.</translation>
-    </message>
-    <message>
         <source>One officer and no line. The dead do not slow down for one man.</source>
         <translation>Bir subay ve hiç saf yok. Ölüler tek bir adam için yavaşlamaz.</translation>
-    </message>
-    <message>
-        <source>Pull the broken files back behind the gate and put fresh men on the ridge. Nobody fights the dead on open ground.</source>
-        <translation>Dağılan sıraları kapının arkasına çek ve sırta taze adamlar koy. Kimse ölülerle açık arazide savaşmaz.</translation>
     </message>
     <message>
         <source>Hold the bridge over the Grey Water through four risings of the dead. Reinforce the gate between waves. Keep archers on both ridges for the Cinder Warden, the dragon buried beneath the road.</source>
@@ -11067,6 +11204,26 @@ Görülmemiş: hiç gözetlenmedi.</translation>
     <message>
         <source>Wings above the tombs! If a ring of fire forms under you, run clear. Archers, aim between the ribs!</source>
         <translation>Mezarların üstünde kanatlar! Ayaklarınızın altında bir ateş çemberi belirirse koşup dışına çıkın. Okçular, kaburgalarının arasına nişan alın!</translation>
+    </message>
+    <message>
+        <source>Get the wounded clear. Close the gaps and keep the road to camp open.</source>
+        <translation>Yaralıları güvene alın. Safları sıklaştırın ve kampa giden yolu açık tutun.</translation>
+    </message>
+    <message>
+        <source>If the gate falls, move every civilian to the south road for 1,000 bonus points.</source>
+        <translation>Kapı düşerse 1.000 ek puan kazanmak için tüm sivilleri güney yoluna götür.</translation>
+    </message>
+    <message>
+        <source>Rams on the road! Ballista crews, take the wheels off them before they reach our gate.</source>
+        <translation>Yolda koçbaşları var! Balista ekipleri, kapıya varmadan tekerleklerini parçalayın!</translation>
+    </message>
+    <message>
+        <source>See the priest among them? He can raise the fallen. Archers, put him down first.</source>
+        <translation>Aralarındaki rahibi görüyor musunuz? Ölüleri diriltebilir. Okçular, önce onu vurun.</translation>
+    </message>
+    <message>
+        <source>We have one minute. Builders, lay your traps on the approach and leave the gate clear. Bows on both ridges. Spears stay behind the gate.</source>
+        <translation>Bir dakikamız var. Ustalar, yaklaşma yoluna tuzak kurun ama kapıyı açık bırakın. Okçular iki sırta da dağılsın. Mızraklılar kapının arkasında kalsın.</translation>
     </message>
 </context>
 <context>
@@ -12427,6 +12584,56 @@ Build time: %3s</source>
 Bedel: %2
 İnşa süresi: %3sn</translation>
     </message>
+    <message>
+        <source>Build Barricade
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Barikat İnşa Et
+%1
+Bedel: %2
+İnşa süresi: %3sn</translation>
+    </message>
+    <message>
+        <source>Build Burning Oil
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Kızgın Yağ Yerleştir
+%1
+Bedel: %2
+İnşa süresi: %3sn</translation>
+    </message>
+    <message>
+        <source>Build Snare Trap
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Kapan Kur
+%1
+Bedel: %2
+İnşa süresi: %3sn</translation>
+    </message>
+    <message>
+        <source>Build Spikes
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Kazık Dik
+%1
+Bedel: %2
+İnşa süresi: %3sn</translation>
+    </message>
+    <message>
+        <source>Build Incendiary Barrel
+%1
+Cost: %2
+Build time: %3s</source>
+        <translation>Yangın Fıçısı Yerleştir
+%1
+Bedel: %2
+İnşa süresi: %3sn</translation>
+    </message>
 </context>
 <context>
     <name>OrderBook</name>
@@ -13189,6 +13396,18 @@ Bedel: %2
     <message>
         <source>%1 of %2</source>
         <translation>%1 / %2</translation>
+    </message>
+    <message>
+        <source>Place across the approach to block both armies. Wheel or %1 turns it.</source>
+        <translation>İki orduyu da durdurmak için yolu enlemesine kapat. Fare tekerleği veya %1 ile döndür.</translation>
+    </message>
+    <message>
+        <source>Place beside the lane. Oil fires automatically at passing enemies.</source>
+        <translation>Yolun kenarına yerleştir. Düşman geçerken yağ kendiliğinden tutuşur.</translation>
+    </message>
+    <message>
+        <source>Place on the enemy route. Your troops pass safely. Hold Shift to place more.</source>
+        <translation>Düşmanın yoluna yerleştir. Birliklerin güvenle geçer. Daha fazla yerleştirmek için Shift tuşunu basılı tut.</translation>
     </message>
 </context>
 <context>
@@ -16400,6 +16619,10 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source> [You]</source>
         <translation> [Sen]</translation>
+    </message>
+    <message>
+        <source>Endless · wave %1</source>
+        <translation>Sonsuz · dalga %1</translation>
     </message>
 </context>
 <context>

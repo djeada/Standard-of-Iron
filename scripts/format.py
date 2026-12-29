@@ -36,7 +36,6 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
-import difflib
 import json
 import os
 import re
@@ -429,18 +428,6 @@ def _qmllint_check(exe: str, files: list[str]) -> list[str]:
     return []
 
 
-def _format_diff(rel: str, formatted: str) -> str:
-    before = (REPO_ROOT / rel).read_text(encoding="utf-8")
-    return "".join(
-        difflib.unified_diff(
-            before.splitlines(True),
-            formatted.splitlines(True),
-            fromfile=f"a/{rel}",
-            tofile=f"b/{rel}",
-        )
-    )
-
-
 def _qmlformat_check(exe: str, files: list[str]) -> list[str]:
     """qmlformat has no --check mode; compare formatted output to the file."""
     offenders: list[str] = []
@@ -457,7 +444,6 @@ def _qmlformat_check(exe: str, files: list[str]) -> list[str]:
             continue
         if proc.stdout != path.read_text(encoding="utf-8", errors="replace"):
             offenders.append(f"{rel}: needs formatting")
-            offenders.append(_format_diff(rel, proc.stdout))
     return offenders
 
 
@@ -816,13 +802,6 @@ def run_tool(
                 failures.append(output or f"{tool.name} exited with status {code}")
 
     if failures:
-        if tool.name == "clang-format" and not fix:
-            errors = "\n".join(failures)
-            for rel in files:
-                if f"{rel}:" in errors:
-                    code, formatted = _run([exe, "--style=file", rel])
-                    if code == 0:
-                        failures.append(_format_diff(rel, formatted + "\n"))
         return Outcome(
             tool.name, "failed", len(files), "\n".join(failures), tool.advisory
         )

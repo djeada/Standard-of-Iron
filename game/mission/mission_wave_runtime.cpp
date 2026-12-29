@@ -93,8 +93,8 @@ void MissionWaveRuntime::bind_after_setup(
   }
   if (binding.victory_service != nullptr) {
     binding.victory_service->set_mission_wave_query(&m_director);
-    binding.victory_service->set_evacuation_query(
-        m_evacuation.active() ? &m_evacuation : nullptr);
+    binding.victory_service->set_evacuation_query(m_evacuation.active() ? &m_evacuation
+                                                                        : nullptr);
     binding.victory_service->set_convoy_query(m_convoy.active() ? &m_convoy : nullptr);
   }
 }
@@ -162,8 +162,8 @@ void MissionWaveRuntime::restore(const MissionWaveBinding& binding,
   }
   if (binding.victory_service != nullptr) {
     binding.victory_service->set_mission_wave_query(&m_director);
-    binding.victory_service->set_evacuation_query(
-        m_evacuation.active() ? &m_evacuation : nullptr);
+    binding.victory_service->set_evacuation_query(m_evacuation.active() ? &m_evacuation
+                                                                        : nullptr);
     binding.victory_service->set_convoy_query(m_convoy.active() ? &m_convoy : nullptr);
   }
 }

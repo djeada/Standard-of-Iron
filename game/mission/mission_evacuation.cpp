@@ -127,10 +127,11 @@ auto MissionEvacuation::advance(QStringList& announcements) -> bool {
   const bool failed = m_failed;
   if (first) {
     call_out_civilians();
-    announcements.append(QCoreApplication::translate(
-        "MissionEvacuation",
-        "The gate has fallen. Move all civilians to the south road for %1 bonus points.")
-                             .arg(m_reward));
+    announcements.append(
+        QCoreApplication::translate("MissionEvacuation",
+                                    "The gate has fallen. Move all civilians to the "
+                                    "south road for %1 bonus points.")
+            .arg(m_reward));
   }
   const auto arrived = std::erase_if(m_waiting, [this](EntityID id) {
     const auto* unit = m_world->try_get<UnitComponent>(id);
@@ -153,7 +154,8 @@ auto MissionEvacuation::advance(QStringList& announcements) -> bool {
         "MissionEvacuation", "The evacuation bonus is lost. Keep defending the camp."));
   } else if (bonus() > 0) {
     announcements.append(QCoreApplication::translate(
-        "MissionEvacuation", "All civilians are safe. +%1 points.").arg(bonus()));
+                             "MissionEvacuation", "All civilians are safe. +%1 points.")
+                             .arg(bonus()));
   }
   return first || arrived != 0;
 }

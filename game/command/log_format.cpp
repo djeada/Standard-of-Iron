@@ -81,7 +81,14 @@ auto read_payload(const QString& kind,
       }
       change.speed = scale;
     }
-    if (change.paused || change.speed) {
+    const auto assault = body.value(QLatin1String("start_assault_endless"));
+    if (!assault.isUndefined()) {
+      if (!assault.isBool()) {
+        return std::nullopt;
+      }
+      change.start_assault_endless = assault.toBool();
+    }
+    if (change.paused || change.speed || change.start_assault_endless) {
       return change;
     }
   } else if (kind == QLatin1String("digest")) {
@@ -179,6 +186,9 @@ auto to_json(const LogEntry& entry) -> QJsonObject {
           }
           if (payload.speed) {
             clock["speed"] = *payload.speed;
+          }
+          if (payload.start_assault_endless) {
+            clock["start_assault_endless"] = *payload.start_assault_endless;
           }
           return {"clock", clock};
         } else if constexpr (std::is_same_v<T, Digests>) {
