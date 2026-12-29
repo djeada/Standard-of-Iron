@@ -81,6 +81,38 @@ void add_pier(LotParts& parts, float side, BuildingState state) {
   add_procession(desc, side);
 }
 
+// On each narrow return a captured cuirass hangs from a pair of crossed
+// lances. Keep the carving inside the projection of the cornice.
+void add_trophy(BuildingArchetypeDesc& desc, float side) {
+  BuildingPartLabel const label(desc, "trophy of arms");
+  auto const at = [side](float y, float z) {
+    return QVector3D(side * 4.91F, y, z);
+  };
+  desc.add_box({side * 4.85F, 5.86F, 0}, {0.034F, 1.28F, 1.09F}, Stone::k_marble_shade);
+  for (float end : {-1.0F, 1.0F}) {
+    desc.add_cylinder(
+        at(4.76F, -end * 0.77F), at(6.75F, end * 0.64F), 0.058F, Stone::k_limestone);
+    desc.add_cone(
+        at(6.66F, end * 0.58F), at(7.04F, end * 0.85F), 0.10F, Stone::k_marble);
+  }
+  desc.add_extrusion(
+      {{-0.57F, 6.35F},
+       {-0.20F, 6.45F},
+       {0.0F, 6.27F},
+       {0.20F, 6.45F},
+       {0.57F, 6.35F},
+       {0.39F, 6.10F},
+       {0.29F, 5.69F},
+       {0.46F, 5.27F},
+       {0.00F, 5.14F},
+       {-0.46F, 5.27F},
+       {-0.29F, 5.69F},
+       {-0.39F, 6.10F}},
+      {.axis = 0, .from = side * 4.92F - 0.06F, .to = side * 4.92F + 0.06F},
+      Stone::k_marble);
+  desc.add_box({side * 4.96F, 5.68F, 0}, {0.04F, 0.064F, 0.36F}, Stone::k_limestone);
+}
+
 void add_order(LotParts& parts, float side, float face, bool damaged) {
   auto& desc = parts.desc();
   BuildingPartLabel const label(desc, "engaged order");
@@ -226,6 +258,62 @@ void add_attic(LotParts& parts, bool damaged) {
   }
 }
 
+// The eagles look inwards. Cut the flight feathers into the silhouette so
+// the fan of each wing is legible even when the gold edges fall out of view.
+void add_eagle(BuildingArchetypeDesc& desc, float side) {
+  BuildingPartLabel const label(desc, "eagle on the attic");
+  float const x = side * 3.56F;
+  desc.add_tapered_box({x, 10.51F, 0},
+                       {0.72F, 0.11F, 0.64F},
+                       {.top_x = 0.74F, .top_z = 0.74F},
+                       Stone::k_marble_shade);
+  BuildingPartMaterial const bronze(desc, k_building_material_metal);
+  desc.add_cylinder({x, 10.62F, 0}, {x, 10.87F, 0}, 0.38F, Stone::k_bronze);
+  for (float sign : {-1.0F, 1.0F}) {
+    auto const wing = [x, sign](float span, float y) {
+      return QVector2D(x + sign * span, y);
+    };
+    desc.add_extrusion({wing(0.10F, 11.52F),
+                        wing(0.45F, 11.95F),
+                        wing(1.18F, 12.36F),
+                        wing(1.00F, 11.95F),
+                        wing(1.24F, 12.02F),
+                        wing(1.01F, 11.70F),
+                        wing(1.19F, 11.71F),
+                        wing(0.89F, 11.42F),
+                        wing(0.98F, 11.39F),
+                        wing(0.60F, 11.15F),
+                        wing(0.10F, 11.05F)},
+                       {.axis = 2, .from = -0.15F, .to = 0.095F},
+                       k_patina);
+    for (float face : {-1.0F, 1.0F}) {
+      float const z = face > 0 ? 0.10F : -0.16F;
+      desc.add_extrusion({wing(0.13F, 11.48F),
+                          wing(0.49F, 11.93F),
+                          wing(1.09F, 12.26F),
+                          wing(0.64F, 11.78F),
+                          wing(0.31F, 11.30F)},
+                         {.axis = 2, .from = z - 0.026F, .to = z + 0.026F},
+                         Stone::k_gold);
+    }
+  }
+  desc.add_tapered_box({x, 11.22F, 0},
+                       {0.26F, 0.37F, 0.27F},
+                       {.bottom_x = 0.51F, .bottom_z = 0.48F},
+                       Stone::k_bronze);
+  desc.add_extrusion({{x + side * 0.18F, 11.49F},
+                      {x + side * 0.13F, 11.79F},
+                      {x - side * 0.02F, 11.91F},
+                      {x - side * 0.22F, 11.85F},
+                      {x - side * 0.44F, 11.71F},
+                      {x - side * 0.39F, 11.58F},
+                      {x - side * 0.35F, 11.66F},
+                      {x - side * 0.15F, 11.61F},
+                      {x - side * 0.12F, 11.49F}},
+                     {.axis = 2, .from = -0.07F, .to = 0.23F},
+                     Stone::k_gold);
+}
+
 // Four bronze horses draw the victor's car. Separate the forelegs and
 // alternate their stride so the team also reads in silhouette from the side.
 void add_horse(BuildingArchetypeDesc& desc, float x, float stride) {
@@ -243,18 +331,49 @@ void add_horse(BuildingArchetypeDesc& desc, float x, float stride) {
                       {-0.31F, 11.27F}},
                      {.axis = 0, .from = x - 0.22F, .to = x + 0.22F},
                      Stone::k_bronze);
-  desc.add_cylinder({x, 11.69F, -0.39F}, {x, 10.99F, -0.83F}, 0.11F, k_patina);
+  desc.add_extrusion({{-0.35F, 11.77F},
+                      {-0.63F, 11.73F},
+                      {-0.91F, 11.33F},
+                      {-0.88F, 10.98F},
+                      {-0.70F, 11.30F},
+                      {-0.36F, 11.49F}},
+                     {.axis = 0, .from = x - 0.085F, .to = x + 0.085F},
+                     k_patina);
+  desc.add_extrusion({{0.20F, 11.79F},
+                      {0.66F, 12.36F},
+                      {0.94F, 12.49F},
+                      {0.85F, 12.30F},
+                      {0.51F, 11.76F}},
+                     {.axis = 0, .from = x - 0.11F, .to = x + 0.11F},
+                     k_patina);
   for (float const sign : {-1.0F, 1.0F}) {
     float const line = x + sign * 0.13F;
     float const step = sign * stride;
-    desc.add_cylinder({line, 11.44F, -0.24F},
-                      {line, 10.54F, -0.39F - 0.21F * step},
-                      0.088F,
-                      Stone::k_bronze);
-    QVector3D const knee{line, 10.99F, 0.94F + 0.24F * step};
-    desc.add_cylinder({line, 11.46F, 0.65F}, knee, 0.10F, Stone::k_bronze);
-    desc.add_cylinder(
-        knee, {line, 10.70F + 0.16F * step, 0.71F}, 0.074F, Stone::k_bronze);
+    ExtrusionRun const run{.axis = 0, .from = line - 0.074F, .to = line + 0.074F};
+    float const heel = -0.39F - 0.21F * step;
+    float const hock = heel - 0.11F;
+    desc.add_extrusion({{-0.42F, 11.46F},
+                        {hock - 0.07F, 11.03F},
+                        {heel - 0.08F, 10.54F},
+                        {heel + 0.12F, 10.54F},
+                        {hock + 0.10F, 11.01F},
+                        {-0.04F, 11.33F}},
+                       run,
+                       Stone::k_bronze);
+    float const knee = 0.94F + 0.22F * step;
+    float const hoof = 10.70F + 0.16F * step;
+    desc.add_extrusion({{0.49F, 11.37F},
+                        {knee - 0.08F, 10.99F},
+                        {0.57F, hoof},
+                        {0.78F, hoof},
+                        {knee + 0.10F, 11.02F},
+                        {0.79F, 11.46F}},
+                       run,
+                       Stone::k_bronze);
+    desc.add_cylinder({line, 12.02F, 1.41F},
+                      {x + sign * 0.225F, 11.57F, 0.20F},
+                      0.027F,
+                      Stone::k_gold);
     desc.add_cone({line, 12.37F, 1.0F}, {line, 12.63F, 0.93F}, 0.07F, Stone::k_bronze);
   }
   desc.add_cylinder(
@@ -262,6 +381,34 @@ void add_horse(BuildingArchetypeDesc& desc, float x, float stride) {
   desc.add_cylinder(
       {x - 0.25F, 12.02F, 1.41F}, {x + 0.25F, 12.02F, 1.41F}, 0.057F, Stone::k_gold);
   desc.add_cylinder({x, 11.41F, 0.84F}, {x, 11.73F, 0.97F}, 0.07F, Stone::k_gold);
+}
+
+void add_wheel(LotParts& parts, float side) {
+  auto& desc = parts.desc();
+  float const x = side * 0.79F;
+  for (float end : {-1.0F, 1.0F}) {
+    BuildingOutline rim;
+    for (float radius : {0.46F, 0.38F}) {
+      for (int i = 0; i <= 10; ++i) {
+        float const a = k_pi * static_cast<float>(radius > 0.4F ? i : 10 - i) / 10.F;
+        rim.emplace_back(-1.32F + radius * std::cos(a),
+                         11.0F + end * radius * std::sin(a));
+      }
+    }
+    desc.add_extrusion(
+        rim, {.axis = 0, .from = x - 0.065F, .to = x + 0.065F}, k_patina);
+  }
+  for (int i = 0; i < 4; ++i) {
+    float const a = k_pi * static_cast<float>(i) * 0.25F;
+    float const z = 0.42F * std::cos(a);
+    float const y = 0.42F * std::sin(a);
+    parts.cylinder(
+        {x, 11.0F + y, -1.32F + z}, {x, 11.0F - y, -1.32F - z}, 0.041F, Stone::k_gold);
+  }
+  parts.cylinder({side * 0.61F, 11.0F, -1.32F},
+                 {side * 0.94F, 11.0F, -1.32F},
+                 0.15F,
+                 Stone::k_gold);
 }
 
 void add_quadriga(LotParts& parts) {
@@ -272,12 +419,9 @@ void add_quadriga(LotParts& parts) {
   for (float const side : {-1.0F, 1.0F}) {
     add_horse(desc, side * 0.42F, side);
     add_horse(desc, side * 1.27F, -side);
+    add_wheel(parts, side);
     parts.cylinder(
-        {side * 0.58F, 11.0F, -1.32F}, {side * 0.82F, 11.0F, -1.32F}, 0.46F, k_patina);
-    parts.cylinder({side * 0.80F, 11.0F, -1.32F},
-                   {side * 0.93F, 11.0F, -1.32F},
-                   0.18F,
-                   Stone::k_gold);
+        {0.66F, 12.01F, -0.76F}, {side * 1.48F, 11.57F, 0.20F}, 0.028F, Stone::k_gold);
   }
   parts.box(-0.67F, 0.67F, 10.89F, 11.10F, -1.86F, -0.86F, Stone::k_bronze);
   parts.box(-0.67F, 0.67F, 11.10F, 11.62F, -1.02F, -0.86F, Stone::k_bronze);
@@ -286,10 +430,18 @@ void add_quadriga(LotParts& parts) {
   parts.cylinder({0, 11.49F, 0.04F}, {0, 11.20F, -0.94F}, 0.065F, Stone::k_bronze);
   desc.add_tapered_box(
       {0, 11.77F, -1.35F}, {0.32F, 0.67F, 0.23F}, {.top_x = 0.74F}, k_patina);
-  parts.post(0, -1.35F, 12.42F, 12.83F, 0.17F, Stone::k_bronze);
+  desc.add_extrusion({{-1.58F, 12.21F},
+                      {-1.18F, 12.24F},
+                      {-1.15F, 12.52F},
+                      {-1.07F, 12.58F},
+                      {-1.18F, 12.76F},
+                      {-1.32F, 12.84F},
+                      {-1.52F, 12.78F}},
+                     {.axis = 0, .from = -0.16F, .to = 0.16F},
+                     Stone::k_bronze);
   parts.post(0, -1.35F, 12.69F, 12.79F, 0.21F, Stone::k_gold);
   parts.cylinder(
-      {-0.18F, 12.32F, -1.35F}, {-0.70F, 12.95F, -1.15F}, 0.09F, Stone::k_bronze);
+      {-0.18F, 12.32F, -1.35F}, {-0.70F, 12.95F, -1.15F}, 0.13F, Stone::k_bronze);
   parts.cylinder(
       {0.18F, 12.32F, -1.35F}, {0.66F, 12.01F, -0.76F}, 0.09F, Stone::k_bronze);
 }
@@ -328,6 +480,12 @@ auto build_triumphal_arch_desc(BuildingState state) -> BuildingArchetypeDesc {
   for (float const side : {-1.0F, 1.0F}) {
     add_pier(parts, side, state);
     if (state != BuildingState::Destroyed) {
+      if (!damaged || side < 0) {
+        add_trophy(desc, side);
+      }
+      if (!damaged) {
+        add_eagle(desc, side);
+      }
       for (float const face : {-1.0F, 1.0F}) {
         add_order(parts, side, face, damaged);
         if (!damaged) {

@@ -3,6 +3,7 @@
 #include <QVector3D>
 
 #include <algorithm>
+#include <array>
 #include <string>
 #include <vector>
 
@@ -39,6 +40,7 @@ constexpr float k_window_height = 0.32F;
 constexpr float k_break_x = -0.22F;
 
 constexpr QVector3D k_charred{0.15F, 0.12F, 0.10F};
+constexpr QVector3D k_unlit{0.105F, 0.090F, 0.080F};
 
 using Openings = std::vector<Outline::Opening>;
 
@@ -134,7 +136,7 @@ private:
     return {{-0.76F, -0.36F, 0.78F}};
   }
 
-  // Where the windows of a storey lie in its wall: over one another, all the way up.
+  // The lights on a Punic facade stack directly above one another.
   [[nodiscard]] auto street_windows(int storey) const -> std::vector<float> {
     if (storey == m_traits.balcony_storey) {
       return {-0.76F, 0.76F};
@@ -353,6 +355,166 @@ private:
                        .shut = roll(salt) < 0.30F});
   }
 
+  // A recessed loggia. A single cut of brickwork leaves three arches standing
+  // over the dark of the gallery, with a white impost at each springing.
+  void add_loggia(float floor, bool balcony) {
+    BuildingPartLabel const label(m_desc, "brick loggia");
+    const float sill = floor + (balcony ? 0.010F : 0.15F);
+    const float head = floor + 0.51F;
+    const std::array openings{Outline::Opening{-1.01F, -0.43F, head},
+                              Outline::Opening{-0.29F, 0.29F, head},
+                              Outline::Opening{0.43F, 1.01F, head}};
+    m_parts.box(-1.08F, 1.08F, sill, head, k_front - 0.01F, k_front + 0.012F, k_unlit);
+    BuildingPartMaterial const stone(m_desc, k_building_material_stone);
+    m_desc.add_extrusion(
+        Outline::wall(-1.15F, 1.15F, sill, head + 0.06F, openings, m_dress.head),
+        {2, k_front, k_front + 0.078F},
+        m_dress.tile);
+    for (const float x : {-1.08F, -0.36F, 0.36F, 1.08F}) {
+      m_desc.add_box({x, head - (balcony ? 0.29F : 0.27F), k_front + 0.05F},
+                     {0.085F, 0.022F, 0.048F},
+                     m_dress.trim);
+    }
+    if (!balcony) {
+      m_parts.box(
+          -1.16F, 1.16F, sill - 0.05F, sill, k_front, k_front + 0.10F, m_dress.trim);
+    }
+  }
+
+  // Limewashed infill and cedar posts under a single lintel. Only the rail
+  // of a balcony extends past the depth of the folded shutters.
+  void add_timber_room(float floor, float x, float half, int bays) {
+    BuildingPartLabel const label(m_desc, "timber lodgings");
+    const float left = x - half;
+    const float right = x + half;
+    const float pitch = 2.F * half / static_cast<float>(bays);
+    const float sill = floor + 0.205F;
+    const float head = floor + 0.49F;
+    m_parts.box(left, right, sill, head, k_front - 0.01F, k_front + 0.022F, k_unlit);
+    m_parts.slot(left,
+                 right,
+                 floor + 0.09F,
+                 sill,
+                 k_front,
+                 k_front + 0.064F,
+                 k_lot_accent_slot,
+                 k_building_material_limewash);
+    BuildingPartMaterial const wood(m_desc, k_building_material_wood);
+    for (int i = 0; i <= bays; ++i) {
+      const float at = left + pitch * static_cast<float>(i);
+      m_parts.box(at - 0.026F,
+                  at + 0.026F,
+                  floor + 0.09F,
+                  head,
+                  k_front,
+                  k_front + 0.085F,
+                  m_dress.timber_dark);
+    }
+    // Board up one of the lights, leaving its neighbours open.
+    const float shut = left + pitch * static_cast<float>(m_variant % bays);
+    m_parts.box(shut + 0.026F,
+                shut + pitch - 0.026F,
+                sill,
+                head,
+                k_front + 0.02F,
+                k_front + 0.055F,
+                m_dress.timber_light);
+    for (const float y : {floor + 0.04F, head}) {
+      m_desc.add_box({x, y + 0.025F, k_front + 0.05F},
+                     {half + 0.05F, 0.025F, 0.05F},
+                     m_dress.timber_dark);
+    }
+  }
+
+  // The face of a small household shrine over a passage to the courtyard.
+  void add_aedicula(float floor) {
+    BuildingPartLabel const label(m_desc, "painted aedicula");
+    m_parts.slot(-0.19F,
+                 0.19F,
+                 floor + 0.12F,
+                 floor + 0.45F,
+                 k_front,
+                 k_front + 0.018F,
+                 k_lot_accent_slot,
+                 k_building_material_limewash);
+    BuildingPartMaterial const stone(m_desc, k_building_material_stone);
+    for (const float x : {-0.17F, 0.17F}) {
+      m_parts.post(
+          x, k_front + 0.05F, floor + 0.12F, floor + 0.45F, 0.036F, m_dress.trim);
+    }
+    for (const float y : {floor + 0.08F, floor + 0.45F}) {
+      m_desc.add_box(
+          {0.F, y + 0.02F, k_front + 0.047F}, {0.25F, 0.02F, 0.055F}, m_dress.trim);
+    }
+    m_desc.add_tapered_box({0.F, floor + 0.54F, k_front + 0.045F},
+                           {0.25F, 0.05F, 0.05F},
+                           {.top_x = 0.F},
+                           m_dress.tile);
+    BuildingPartMaterial const metal(m_desc, k_building_material_metal);
+    m_desc.add_cylinder({0.F, floor + 0.30F, k_front + 0.016F},
+                        {0.F, floor + 0.30F, k_front + 0.049F},
+                        0.085F,
+                        {0.93F, 0.66F, 0.23F});
+  }
+
+  void add_roman_front(int storey) {
+    const float floor = floor_of(storey);
+    const auto light = [&](float x, float half) {
+      Dress::add_window(m_desc,
+                        m_dress,
+                        {.at = x,
+                         .half = half,
+                         .sill = floor + 0.17F,
+                         .top = floor + 0.47F,
+                         .face = k_front,
+                         .shut = roll(storey * 17 + (x < 0.F ? 1 : 2)) < 0.25F});
+    };
+    if (storey == m_traits.balcony_storey) {
+      if (m_traits.roof == TenementRoof::Terrace) {
+        add_loggia(floor, true);
+      } else {
+        const float side = m_variant % 2 == 0 ? -1.F : 1.F;
+        add_timber_room(floor, -side * 0.38F, 0.64F, 3);
+        Dress::add_window(m_desc,
+                          m_dress,
+                          {.at = side * 0.61F,
+                           .half = 0.16F,
+                           .sill = floor + 0.010F,
+                           .top = floor + 0.55F,
+                           .face = k_front,
+                           .shut = true});
+      }
+    } else if (m_traits.balcony_storey == storey + 1) {
+      // Low heads leave room for the corbels of the gallery above.
+      if (m_traits.roof == TenementRoof::Terrace) {
+        light(-0.54F, 0.23F);
+        light(0.54F, 0.23F);
+      } else if (m_traits.storeys == 4) {
+        for (const float x : {-0.90F, -0.46F, 0.46F, 0.90F}) {
+          light(x, 0.13F);
+        }
+      } else {
+        light(-0.72F, 0.145F);
+        light(0.F, 0.22F);
+        light(0.72F, 0.145F);
+      }
+    } else if (storey < top_storey() ||
+               (m_traits.storeys == 2 && m_traits.ground == TenementGround::Shop)) {
+      add_loggia(floor, false);
+    } else if (m_traits.roof == TenementRoof::Terrace) {
+      add_aedicula(floor);
+      for (const float x : {-0.68F, 0.68F}) {
+        light(x, 0.19F);
+      }
+    } else if (m_traits.storeys > 2 && m_traits.ground != TenementGround::Shop) {
+      add_timber_room(floor, 0.F, 1.10F, m_traits.storeys + 1);
+    } else {
+      const float side = m_variant % 2 == 0 ? -1.F : 1.F;
+      add_timber_room(floor, -side * 0.47F, 0.59F, 2);
+      light(side * 0.64F, 0.20F);
+    }
+  }
+
   void add_windows() {
     BuildingPartLabel const label(m_desc, "windows");
     if (m_traits.ground != TenementGround::Shop) {
@@ -371,6 +533,22 @@ private:
           add_window(at, sill, face, out, axis, salt);
         }
       };
+      if (!m_dress.punic() && !broken) {
+        add_roman_front(storey);
+        // The small lights over a stair follow it up the party wall.
+        const float step = storey % 2 == 0 ? 0.43F : -0.43F;
+        for (const float side : {-1.F, 1.F}) {
+          add(k_mid_z + side * step, side * k_half_width, side, 0);
+        }
+        if ((m_variant + storey) % 3 == 0) {
+          add(step, k_rear, -1.F, 2);
+        } else {
+          for (const float x : {-0.55F, 0.55F}) {
+            add(x + step * 0.40F, k_rear, -1.F, 2);
+          }
+        }
+        continue;
+      }
       for (const float x : street_windows(storey)) {
         add(x, k_front, 1.0F, 2);
       }
@@ -440,7 +618,46 @@ private:
     }
   }
 
-  // The gallery of a Roman one: a slab on stone brackets behind a plastered parapet.
+  // Two ranks of thin cedar laths cross in the gaps between the uprights.
+  void add_wooden_rail(float slab, float rail) {
+    BuildingPartLabel const label(m_desc, "crossed cedar rails");
+    BuildingPartMaterial const wood(m_desc, k_building_material_wood);
+    constexpr auto balcony = Town::k_roman_balcony;
+    constexpr float front = k_front + balcony.reach;
+    constexpr float half = balcony.half_x - 0.03F;
+    constexpr float span = 2.F * half / 3.F;
+    const float top = rail - 0.04F;
+    m_desc.add_box({0.F, top + 0.02F, front - 0.03F},
+                   {balcony.half_x, 0.02F, 0.03F},
+                   m_dress.timber_dark);
+    for (const float x : {-half, half}) {
+      m_parts.box(
+          x - 0.03F, x + 0.03F, top, rail, k_front, front - 0.06F, m_dress.timber_dark);
+    }
+    for (int i = 0; i <= 3; ++i) {
+      const float x = -half + span * static_cast<float>(i);
+      m_desc.add_box({x, (top + slab) * 0.5F, front - 0.03F},
+                     {0.026F, (top - slab) * 0.5F, 0.026F},
+                     m_dress.timber);
+      if (i == 3) {
+        break;
+      }
+      const float left = x + 0.026F;
+      const float right = x + span - 0.026F;
+      for (const bool rising : {true, false}) {
+        const float a = rising ? slab : top - 0.036F;
+        const float b = rising ? top - 0.036F : slab;
+        const float z = front - (rising ? 0.05F : 0.03F);
+        m_desc.add_extrusion(
+            {{left, a}, {right, b}, {right, b + 0.036F}, {left, a + 0.036F}},
+            {2, z, z + 0.02F},
+            m_dress.timber_light);
+      }
+    }
+  }
+
+  // All four galleries sit on the same stone brackets, with either open
+  // woodwork or a plastered parapet along the street.
   void add_balcony() {
     BuildingPartLabel const label(m_desc, "balcony");
     constexpr auto balcony = Town::k_roman_balcony;
@@ -460,6 +677,11 @@ private:
             {0, x - 0.035F, x + 0.035F},
             m_dress.trim);
       }
+    }
+    if (m_traits.roof == TenementRoof::Gable &&
+        m_traits.ground == TenementGround::Shop) {
+      add_wooden_rail(slab, rail);
+      return;
     }
     constexpr float k_cap = 0.026F;
     constexpr float k_in = 0.018F;
@@ -492,16 +714,19 @@ private:
                   k_reach - k_wide,
                   m_dress.trim);
     }
-    // One goes out to it through a door.
-    Dress::add_window(m_desc,
-                      m_dress,
-                      {.half = 0.135F,
-                       .sill = slab,
-                       .top = floor + 0.58F,
-                       .face = k_front,
-                       .frame = 0.038F,
-                       .proud = 0.026F,
-                       .shut = true});
+    if (m_traits.ground == TenementGround::Passage) {
+      m_desc.add_palette_cloth({.back_from = {-0.68F, rail + 0.012F, k_reach - 0.06F},
+                                .back_to = {-0.09F, rail + 0.012F, k_reach - 0.06F},
+                                .front_from = {-0.68F, rail + 0.01F, k_reach + 0.018F},
+                                .front_to = {-0.09F, rail + 0.01F, k_reach + 0.018F},
+                                .sag = 0.003F,
+                                .droop = 0.003F,
+                                .fall = 0.17F,
+                                .ripple = 0.004F,
+                                .seed = m_variant,
+                                .dyed = true},
+                               k_lot_cloth_slot);
+    }
   }
 
   void add_terrace() {
@@ -591,6 +816,7 @@ private:
                           .flare = 0.055F,
                           .band = 0.04F});
     }
+    const float firing = 0.78F + 0.30F * roll(71);
     add_pantile_roof(m_desc,
                      PantileRoof{.x0 = -k_half_width,
                                  .x1 = right(),
@@ -598,8 +824,8 @@ private:
                                  .front_z = k_front + k_eaves,
                                  .rear_z = k_rear - k_eaves,
                                  .rise = rise,
-                                 .tile = m_dress.tile,
-                                 .tile_light = m_dress.tile_light,
+                                 .tile = m_dress.tile * firing,
+                                 .tile_light = m_dress.tile_light * firing,
                                  .tile_dark = m_dress.tile_dark});
     const auto gable = [&](float x0, float x1) {
       m_parts.gable(x0,

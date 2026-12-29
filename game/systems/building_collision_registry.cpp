@@ -356,38 +356,33 @@ auto roman_home_roof(int variant) -> BuildingRoof {
   using Shape = Town::RomanHomeTraits::Roof;
   auto const traits = Town::roman_home_traits(variant);
   auto const walls = plan_of({.half_x = Lot::k_eaves, .half_z = Lot::k_eaves});
-  float const eave = traits.wall_height + Lot::k_eave_line;
-  if (traits.roof != Shape::Compluvium) {
-    return {.eave = (eave + Lot::k_tiles) * k_home_scale.vertical,
-            .rise = traits.pitch * k_home_scale.vertical,
-            .half_run = walls.half_x,
-            .ridge_along_z = traits.roof == Shape::GableZ,
+  float const eave = (traits.wall_top + Lot::k_tiles) * k_home_scale.vertical;
+  if (traits.roof == Shape::GableX) {
+    return {.eave = eave,
+            .rise = traits.wings.front().roof.rise * k_home_scale.vertical,
+            .half_run = walls.half_z,
             .walls = walls};
   }
-  // Slats over the front, a court open down to its floor, and the three wings.
-  constexpr float back = -Lot::k_wing + Lot::k_wing_half_run;
-  Town::Block const court{.z = (back + Lot::k_slats_from) * 0.5F,
-                          .half_x = Lot::k_court_half_x,
-                          .half_z = (Lot::k_slats_from - back) * 0.5F,
-                          .top = Lot::k_floor};
-  auto const wing = [eave, &traits](const Town::Block& block, bool ridge_along_z) {
-    return crown_of(
-        {block.x, block.z, block.half_x, block.half_z, Lot::k_tiles, traits.pitch},
-        k_home_scale,
-        eave,
-        ridge_along_z);
-  };
-  Town::Block const side{.x = Lot::k_wing,
-                         .half_x = Lot::k_wing_half_run,
-                         .half_z = Lot::k_wing_half_length};
-  Town::Block const across{
-      .z = -Lot::k_wing, .half_x = Lot::k_court_half_x, .half_z = Lot::k_wing_half_run};
-  return {.eave = (eave + Lot::k_slats_top) * k_home_scale.vertical,
-          .crowns = {crown_of(court, k_home_scale),
-                     wing(side, true),
-                     wing({-side.x, side.z, side.half_x, side.half_z}, true),
-                     wing(across, false)},
-          .walls = walls};
+  if (traits.roof == Shape::Compluvium) {
+    return {.eave = eave + Lot::k_atrium_bed * k_home_scale.vertical,
+            .rise = Lot::k_atrium_fall * k_home_scale.vertical,
+            .half_run = (Lot::k_eaves - Lot::k_court) * k_home_scale.horizontal,
+            .walls = walls,
+            .layout = BuildingLayout::RomanAtrium};
+  }
+  BuildingRoof roof{
+      .eave = eave, .ridge_along_z = traits.roof == Shape::GableZ, .walls = walls};
+  auto next = roof.crowns.begin();
+  for (auto const& wing : traits.wings) {
+    if (wing.roof.top > 0.0F) {
+      float const tiles = wing.roof.rise > 0.0F ? Lot::k_tiles : 0.0F;
+      *next++ = crown_of(wing.roof, k_home_scale, tiles, wing.along_z);
+    }
+  }
+  if (traits.roof == Shape::Garden) {
+    *next = crown_of({0, 0, Lot::k_court, Lot::k_court, Lot::k_floor}, k_home_scale);
+  }
+  return roof;
 }
 
 auto home_roof(float x, float z, std::string_view style, bool punic) -> BuildingRoof {

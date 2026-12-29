@@ -55,57 +55,78 @@ inline constexpr int k_home_visual_variant_count = 6;
   return static_cast<int>(((mixed % k_per_parity) * 2U) + parity);
 }
 
+namespace RomanHomeLot {
+inline constexpr float k_eaves = 1.02F;
+inline constexpr float k_tiles = 0.03F;
+inline constexpr float k_floor = 0.16F;
+inline constexpr float k_court = 0.42F;
+inline constexpr float k_atrium_bed = 0.069F;
+inline constexpr float k_atrium_fall = 0.225F;
+inline constexpr float k_pergola = 1.135F;
+
+// Each wing has its own eaves and pitch. The block reaches to the edge of
+// the tiles, so a change of storey is in the same place for feet and eyes.
+struct Wing {
+  Block roof;
+  bool along_z{false};
+};
+} // namespace RomanHomeLot
+
 struct RomanHomeTraits {
   enum class Roof : std::uint8_t {
     GableZ,
     GableX,
-    Compluvium
+    Compluvium,
+    Loft,
+    Garden,
+    Gallery
   };
-  Roof roof{Roof::GableZ};
-  float pitch{0.40F};
-  float wall_height{1.0F};
-  bool porch_roof{false};
-  bool upper_windows{false};
+  Roof roof;
+  float wall_top;
+  std::array<RomanHomeLot::Wing, 4> wings{};
 };
 
 [[nodiscard]] constexpr auto roman_home_traits(int variant) -> RomanHomeTraits {
   using Roof = RomanHomeTraits::Roof;
+  using Wing = RomanHomeLot::Wing;
+  using RomanHomeLot::k_eaves;
   switch (variant) {
   case 1:
-    return {.roof = Roof::GableX, .pitch = 0.28F};
+    // A broad workshop with a single span over the house and its shop.
+    return {Roof::GableX, 1.20F, {Wing{{0, 0, k_eaves, k_eaves, 1.20F, 0.28F}}}};
   case 2:
-    return {.roof = Roof::Compluvium, .pitch = 0.22F};
+    // All four slopes drain inwards. The centre is open down to the pool.
+    return {Roof::Compluvium, 1.36F - RomanHomeLot::k_atrium_bed};
   case 3:
-    return {.roof = Roof::GableX,
-            .pitch = 0.24F,
-            .wall_height = 1.12F,
-            .porch_roof = true,
-            .upper_windows = true};
+    // An upper room on one side of the plot, a drying roof beside it.
+    return {Roof::Loft,
+            1.08F,
+            {Wing{{-0.64F, 0, 0.38F, k_eaves, 1.77F, 0.175F}, true},
+             Wing{{0.38F, -0.37F, 0.64F, 0.65F, 1.08F, 0.255F}},
+             Wing{{0.38F, 0.65F, 0.64F, 0.37F, 1.08F}}}};
   case 4:
-    return {.roof = Roof::GableZ, .pitch = 0.34F};
+    // The two ranges flank a planted court, with a pergola at its gate.
+    return {Roof::Garden,
+            1.05F,
+            {Wing{{-0.72F, 0, 0.30F, k_eaves, 1.05F, 0.15F}, true},
+             Wing{{0.72F, 0, 0.30F, k_eaves, 1.05F, 0.15F}, true},
+             Wing{{0, -0.72F, 0.42F, 0.30F, 1.26F, 0.155F}},
+             Wing{{0, 0.72F, 0.42F, 0.30F, RomanHomeLot::k_pergola}}}};
   case 5:
-    return {
-        .roof = Roof::GableX, .pitch = 0.33F, .wall_height = 1.05F, .porch_roof = true};
+    // The street gallery is a whole storey above the kitchen behind it.
+    return {Roof::Gallery,
+            1.12F,
+            {Wing{{0, 0.56F, k_eaves, 0.46F, 1.73F, 0.205F}},
+             Wing{{0, -0.46F, k_eaves, 0.56F, 1.12F, 0.245F}}}};
   default:
-    return {.roof = Roof::GableZ, .pitch = 0.40F};
+    // A tall central hall with light above the lower rooms on either side.
+    return {Roof::GableZ,
+            1.065F,
+            {Wing{{0, 0, 0.50F, k_eaves, 1.425F, 0.18F}, true},
+             Wing{{-0.76F, 0, 0.26F, k_eaves, 1.065F, 0.11F}, true},
+             Wing{{0.76F, 0, 0.26F, k_eaves, 1.065F, 0.11F}, true}}};
   }
 }
-
-// The roof of a Roman house in mesh units, from the middle of the house and up from
-// its eave. Round a compluvium three wings leave a court open to the sky and slats
-// shade the front of it.
-namespace RomanHomeLot {
-inline constexpr float k_eaves = 1.02F;
-inline constexpr float k_eave_line = 0.20F;
-inline constexpr float k_tiles = 0.03F;
-inline constexpr float k_floor = 0.16F;
-inline constexpr float k_wing = 0.73F;
-inline constexpr float k_wing_half_run = 0.31F;
-inline constexpr float k_wing_half_length = 1.05F;
-inline constexpr float k_court_half_x = k_wing - k_wing_half_run;
-inline constexpr float k_slats_from = 0.42F;
-inline constexpr float k_slats_top = 0.103F;
-} // namespace RomanHomeLot
 
 // The flat roof of a Punic house in mesh units, from the middle of the house and
 // up from its deck.

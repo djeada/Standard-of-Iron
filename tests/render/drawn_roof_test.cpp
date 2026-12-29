@@ -221,6 +221,51 @@ TEST(DrawnRoof, HousesAreSolidWhereTheyAreDrawn) {
   }
 }
 
+// Look down on the roofs from the map camera. A different dye, window or
+// chimney alone must not count as a different house.
+TEST(DrawnRoof, RomanHomesHaveDistinctProfilesAndOpenCourts) {
+  using Roof = Town::RomanHomeTraits::Roof;
+  std::vector<HeightMap> roofs;
+  for (int variant = 0; variant < Town::k_home_visual_variant_count; ++variant) {
+    SCOPED_TRACE(variant);
+    const auto desc =
+        Render::GL::Roman::build_home_desc(BuildingState::Normal, variant);
+    roofs.emplace_back(
+        Render::GL::build_building_archetype(desc, BuildingState::Normal));
+    const auto& drawn = roofs.back();
+    const auto shape = Town::roman_home_traits(variant).roof;
+    constexpr int mid = HeightMap::k_cells / 2;
+    if (shape == Roof::Compluvium || shape == Roof::Garden) {
+      EXPECT_LT(drawn.around(mid, mid), Town::RomanHomeLot::k_floor + 0.12F);
+    }
+    if (shape == Roof::Compluvium) {
+      // The four planes fall towards the pool, including at the mitres.
+      for (int side : {-1, 1}) {
+        int const lip = mid + side * 16;
+        int const edge = mid + side * 29;
+        EXPECT_LT(drawn.at(mid, lip), drawn.at(mid, edge));
+        EXPECT_LT(drawn.at(lip, mid), drawn.at(edge, mid));
+        EXPECT_LT(drawn.at(lip, lip), drawn.at(edge, edge));
+      }
+    }
+    for (int other = 0; other < variant; ++other) {
+      SCOPED_TRACE(other);
+      const auto& previous = roofs[static_cast<std::size_t>(other)];
+      int different = 0;
+      // Compare only the central two metres of the lot, excluding its yard.
+      constexpr int span = 64;
+      for (int row = mid - span / 2; row < mid + span / 2; ++row) {
+        for (int col = mid - span / 2; col < mid + span / 2; ++col) {
+          if (std::abs(drawn.at(col, row) - previous.at(col, row)) > 0.15F) {
+            ++different;
+          }
+        }
+      }
+      EXPECT_GT(different, span * span / 10);
+    }
+  }
+}
+
 // Whoever jumps up to an awning or climbs beside a balcony meets what the registry
 // says hangs there. Nothing bigger than a shutter may be drawn without it.
 TEST(DrawnRoof, WhatHangsOverTheStreetIsWhereItIsDrawn) {

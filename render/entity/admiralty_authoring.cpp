@@ -75,8 +75,20 @@ void add_prow(BuildingArchetypeDesc& desc, float z) {
                        Punic::k_bronze,
                        BuildingStateMask::All,
                        {0.F, 0.F, 90.F});
-  desc.add_rotated_box(
-      {-4.21F, 1.51F, z}, {0.08F, 0.45F, 0.08F}, {0.F, 0.F, 17.F}, k_gilt);
+  // The cutwater sweeps up and curls back over the eye of the ship.
+  desc.add_extrusion({{-4.03F, 1.43F},
+                      {-4.24F, 1.36F},
+                      {-4.43F, 1.74F},
+                      {-4.48F, 2.12F},
+                      {-4.37F, 2.38F},
+                      {-4.09F, 2.47F},
+                      {-4.03F, 2.26F},
+                      {-4.23F, 2.15F},
+                      {-4.20F, 1.89F}},
+                     {.axis = 2, .from = z - 0.10F, .to = z + 0.10F},
+                     Punic::k_bronze);
+  desc.add_cylinder(
+      {-4.07F, 2.35F, z - 0.15F}, {-4.07F, 2.35F, z + 0.15F}, 0.17F, k_gilt);
   for (const float side : {-1.F, 1.F}) {
     desc.add_cylinder({-3.94F, 1.36F, z + side * 0.26F},
                       {-3.94F, 1.36F, z + side * 0.36F},
@@ -117,8 +129,17 @@ void add_portico(BuildingArchetypeDesc& desc) {
     desc.add_box({-3.05F, 1.80F, side * 0.36F}, {0.06F, 0.96F, 0.34F}, Punic::k_wood);
     desc.add_cylinder(
         {-3.10F, 1.78F, side * 0.15F}, {-3.19F, 1.78F, side * 0.15F}, 0.10F, k_gilt);
+    // Break the terrace wall into a low rail with flared stone piers
+    // directly above the capitals of the harbour offices.
     desc.add_box(
-        {k_center, 3.81F, side * 2.83F}, {2.51F, 0.17F, 0.12F}, Punic::k_sandstone);
+        {k_center, 3.82F, side * 2.78F}, {2.28F, 0.18F, 0.10F}, Punic::k_sandstone);
+    desc.add_box({k_center, 4.05F, side * 2.78F}, {2.35F, 0.05F, 0.14F}, Punic::k_teal);
+    for (const float offset : {-2.25F, -0.75F, 0.75F, 2.25F}) {
+      desc.add_tapered_box({k_center + offset, 3.94F, side * 2.78F},
+                           {0.22F, 0.30F, 0.21F},
+                           {.top_x = 0.72F, .top_z = 0.72F},
+                           Punic::k_plaster);
+    }
   }
   desc.add_box({-2.55F, 1.95F, 0.F}, {0.47F, 1.11F, 1.F}, Punic::k_plaster);
   desc.add_box({-3.13F, 2.94F, 0.F}, {0.24F, 0.11F, 1.27F}, Punic::k_teal);
@@ -134,6 +155,39 @@ auto on_ring(float i, float y, float radius) -> QVector3D {
   return {k_center + radius * std::cos(angle), y, radius * std::sin(angle)};
 }
 
+// Eight sails stretch from a bronze mast collar to the lookout's posts.
+// The open bays face the water, with a clear line out over the rail.
+void add_lookout_shade(LotParts& parts) {
+  auto& desc = parts.desc();
+  BuildingPartLabel const label(desc, "sailcloth sunshade");
+  BuildingPartMaterial const metal(desc, k_building_material_metal);
+  parts.post(k_center, 0.F, 8.75F, 9.02F, 0.38F, Punic::k_bronze);
+  parts.post(k_center, 0.F, 9.02F, 9.11F, 0.27F, k_gilt);
+  for (int i = 0; i < 8; ++i) {
+    const float bay = static_cast<float>(i);
+    const auto peak = on_ring(bay + 0.5F, 8.92F, 0.34F);
+    const auto eave = on_ring(bay + 0.5F, 8.05F, 2.30F);
+    parts.cylinder(peak, eave, 0.070F, k_gilt);
+    parts.cylinder(on_ring(bay + 0.5F, 7.96F, 1.88F),
+                   on_ring(bay + 0.5F, 8.23F, 1.88F),
+                   0.18F,
+                   Punic::k_bronze);
+    BuildingPartMaterial const cloth(desc, k_building_material_cloth);
+    desc.add_cloth({.back_from = peak,
+                    .back_to = on_ring(bay - 0.5F, 8.92F, 0.34F),
+                    .front_from = eave,
+                    .front_to = on_ring(bay - 0.5F, 8.05F, 2.30F),
+                    .sag = 0.072F,
+                    .droop = 0.13F,
+                    .fall = 0.22F,
+                    .ripple = 0.024F,
+                    .folds = 2,
+                    .seed = i,
+                    .dyed = true},
+                   i % 2 == 0 ? Punic::k_teal : Punic::k_teal_dark);
+  }
+}
+
 void add_watch(LotParts& parts, bool intact) {
   auto& desc = parts.desc();
   BuildingPartLabel const label(desc, "admiral's lookout");
@@ -143,15 +197,23 @@ void add_watch(LotParts& parts, bool intact) {
   parts.post(k_center, 0.F, 5.99F, k_deck, 2.24F, Punic::k_sandstone);
   for (int i = 0; i < 8; ++i) {
     const float bay = static_cast<float>(i);
-    desc.add_rotated_box(on_ring(bay, 4.96F, 1.66F),
-                         {0.08F, 0.47F, 0.24F},
-                         {0.F, -45.F * bay, 0.F},
-                         k_opening);
+    const QVector3D angle{0.F, -45.F * bay, 0.F};
+    desc.add_rotated_box(
+        on_ring(bay, 4.96F, 1.66F), {0.08F, 0.47F, 0.24F}, angle, k_opening);
+    desc.add_rotated_box(
+        on_ring(bay, 4.42F, 1.74F), {0.17F, 0.07F, 0.33F}, angle, Punic::k_sandstone);
+    // Corbels project from the drum to carry the outer gallery.
+    const float post = bay + 0.5F;
+    desc.add_tapered_box(on_ring(post, 5.75F, 1.80F),
+                         {0.34F, 0.24F, 0.16F},
+                         {.bottom_x = 0.64F},
+                         Punic::k_sandstone,
+                         BuildingStateMask::All,
+                         {0.F, -45.F * post, 0.F});
     if (!intact && i > 4) {
       continue;
     }
     // Centre an opening over the entrance for the trumpet.
-    const float post = bay + 0.5F;
     parts.cylinder(on_ring(post, k_deck, 1.88F),
                    on_ring(post, 7.96F, 1.88F),
                    0.13F,
@@ -163,17 +225,8 @@ void add_watch(LotParts& parts, bool intact) {
                      Punic::k_wood);
     }
   }
-  if (!intact) {
-    return;
-  }
-  BuildingPartMaterial const metal(desc, k_building_material_metal);
-  parts.post(k_center, 0.F, 7.96F, 8.13F, 2.30F, Punic::k_bronze);
-  desc.add_cone({k_center, 8.13F, 0.F}, {k_center, 8.98F, 0.F}, 2.30F, Punic::k_teal);
-  for (int i = 0; i < 8; ++i) {
-    parts.cylinder(on_ring(static_cast<float>(i), 8.12F, 2.28F),
-                   {k_center, 8.99F, 0.F},
-                   0.045F,
-                   k_gilt);
+  if (intact) {
+    add_lookout_shade(parts);
   }
 }
 
@@ -194,6 +247,12 @@ void add_signals(LotParts& parts) {
     parts.post(k_center, 0.F, 8.72F, 10.44F, 0.095F, Punic::k_wood_dark);
     parts.cylinder(
         {k_center, 10.19F, -1.63F}, {k_center, 10.19F, 1.63F}, 0.085F, Punic::k_wood);
+    for (const float side : {-1.F, 1.F}) {
+      parts.cylinder({k_center, 10.19F, side * 0.64F},
+                     {k_center, 9.08F, side * 0.15F},
+                     0.032F,
+                     Punic::k_rope);
+    }
   }
   BuildingPartMaterial const cloth(desc, k_building_material_cloth);
   for (const float side : {-1.F, 1.F}) {

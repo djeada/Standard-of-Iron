@@ -30,7 +30,7 @@ building_drawn_reach(Game::Units::SpawnType type,
     return 8.5F;
   case SpawnType::Marketplace:
     if (renderer_id.starts_with("troops/roman/marketplace_colosseum")) {
-      return 21.0F;
+      return 21.5F;
     }
     if (renderer_id.ends_with("/marketplace_trajan_column")) {
       return 18.5F;
