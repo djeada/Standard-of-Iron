@@ -79,9 +79,11 @@ struct AssetWriter {
 
   [[nodiscard]] auto
   pack_at(const std::filesystem::path& path) const -> Render::MeshPack::Target {
-    constexpr int k_release_level = 6;
-    Render::MeshPack::Target target{
-        .file = path, .compression_level = release_compression ? k_release_level : 3};
+    Render::MeshPack::Target target{.file = path};
+    if (release_compression) {
+      target.compression_level = 6;
+      target.alternate_compression_level = bpat::k_asset_compression_level;
+    }
     if (!metadata_dir.empty()) {
       target.sidecar = metadata_dir / path.filename();
       target.sidecar += ".sha256";

@@ -691,6 +691,12 @@ void Renderer::terrain_feature(const TerrainFeatureCmd& cmd) {
   m_active_queue->submit(std::move(submitted));
 }
 
+void Renderer::vessel_wake(const VesselWake& wake) {
+  if (m_active_queue != nullptr) {
+    m_active_queue->submit_wake(wake);
+  }
+}
+
 void Renderer::local_light(const Render::LocalLight& light) {
   if (m_active_queue == nullptr || light.intensity <= 0.0F || light.radius <= 0.0F) {
     return;

@@ -68,23 +68,27 @@ private:
   float m_start_height{0.0F};
 };
 
+struct CommanderEntryShot {
+  QVector3D eye{};
+  QVector3D target{};
+  float fov{0.0F};
+};
+
 class CommanderEntryDive {
 public:
   static constexpr float k_duration_seconds = 0.55F;
 
-  void begin(const QVector3D& eye, const QVector3D& target);
+  void begin(const CommanderEntryShot& army_view);
   void advance(float real_seconds);
   void end() { m_elapsed = k_duration_seconds; }
 
   [[nodiscard]] auto active() const -> bool { return m_elapsed < k_duration_seconds; }
 
-  [[nodiscard]] auto
-  blend(const CommanderFinalePose& chase) const -> CommanderFinalePose;
+  [[nodiscard]] auto blend(const CommanderEntryShot& chase) const -> CommanderEntryShot;
 
 private:
   float m_elapsed{k_duration_seconds};
-  QVector3D m_eye{};
-  QVector3D m_target{};
+  CommanderEntryShot m_army_view{};
 };
 
 } // namespace App::Core

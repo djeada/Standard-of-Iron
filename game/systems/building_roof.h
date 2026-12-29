@@ -203,6 +203,11 @@ void for_each_mass(const BuildingFootprint& building, Visit&& visit) {
           .top = block.top * scale.vertical});
     };
     stand(Quay::k_mast);
+    stand(Quay::k_fire_stand);
+    stand(Quay::k_bollard);
+    auto other = Quay::k_bollard;
+    other.x = -other.x;
+    stand(other);
     if (Game::Visuals::Vessels::dock_trade(building.center_x, building.center_z) ==
         Game::Visuals::Vessels::k_fishing_dock) {
       stand(Quay::k_net_rack);

@@ -109,9 +109,12 @@ void CommanderViewModel::show_entry_dive() {
   if (camera == nullptr || !m_entry_dive.active()) {
     return;
   }
-  auto const shown = m_entry_dive.blend(
-      {.eye = camera->get_position(), .target = camera->get_target()});
+  auto const shown = m_entry_dive.blend({.eye = camera->get_position(),
+                                         .target = camera->get_target(),
+                                         .fov = camera->get_fov()});
   camera->look_at(shown.eye, shown.target, QVector3D(0.0F, 1.0F, 0.0F));
+  camera->set_perspective(
+      shown.fov, camera->get_aspect(), camera->get_near(), camera->get_far());
 }
 
 auto CommanderViewModel::finale() const -> QString {

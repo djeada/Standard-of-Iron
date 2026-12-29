@@ -49,6 +49,8 @@ struct Contact {
   float support{0.0F};
   // World height of the lowest thing that hangs over his head.
   float ceiling{k_open_sky};
+  // The quay carries him across the cut bank, up to its actual edge.
+  bool on_quay{false};
 };
 
 // The rider's head is higher than a walker's by the lift of the saddle.

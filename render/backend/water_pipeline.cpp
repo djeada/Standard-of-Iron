@@ -40,6 +40,7 @@ auto WaterPipeline::initialize() -> bool {
 }
 
 void WaterPipeline::shutdown() {
+  m_wakes = {};
   m_water_shader = nullptr;
   m_riverbank_shader = nullptr;
   m_bridge_shader = nullptr;
@@ -63,6 +64,8 @@ void WaterPipeline::cache_water_uniforms() {
     return;
   }
 
+  m_water_uniforms.wake_count = m_water_shader->uniform_handle("u_wake_count");
+  m_water_uniforms.wakes = m_water_shader->uniform_handle("u_wakes[0]");
   m_water_uniforms.soil_color = m_water_shader->optional_uniform_handle("u_soil_color");
   m_water_uniforms.moisture =
       m_water_shader->optional_uniform_handle("u_moisture_level");

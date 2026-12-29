@@ -13,6 +13,7 @@
 #include "render/frame/draw_cmd_traits.h"
 #include "render/frame/draw_commands.h"
 #include "render/frame/frame_budget.h"
+#include "render/frame/vessel_wake.h"
 
 namespace Render::GL {
 
@@ -64,6 +65,16 @@ public:
   }
 
   void submit_local_light(const LocalLight& light);
+
+  void submit_wake(const VesselWake& wake) {
+    if (m_wakes.size() < VesselWake::k_limit) {
+      m_wakes.push_back(wake);
+    }
+  }
+
+  [[nodiscard]] auto wakes() const noexcept -> const std::vector<VesselWake>& {
+    return m_wakes;
+  }
 
   void set_static_batch(const StaticBuildingBatch* batch) noexcept {
     m_static_batch = batch;
@@ -259,6 +270,7 @@ private:
   std::size_t m_submission_bucket_high_water = 0;
   std::size_t m_local_light_high_water = 0;
   std::vector<LocalLight> m_local_lights;
+  std::vector<VesselWake> m_wakes;
   TypeCounts m_type_counts{};
   const StaticBuildingBatch* m_static_batch = nullptr;
   LoadingDraws m_loading_draws;

@@ -137,6 +137,10 @@ void WaterPipeline::draw_water(const PreparedBatch& prepared,
     water_shader->set_uniform(uniforms.view, context.frame.view);
     water_shader->set_uniform(uniforms.projection, context.frame.projection);
     water_shader->set_uniform(uniforms.time, context.frame.animation_time);
+    auto const& wakes = context.queue.wakes();
+    auto const data = m_wakes.update(wakes, context.frame.animation_time);
+    water_shader->set_uniform(uniforms.wake_count, static_cast<int>(wakes.size()));
+    water_shader->set_uniform(uniforms.wakes, data);
     set_water_environment(water_shader, uniforms, context.frame);
     state.bound_shader = water_shader;
     state.bound_texture = nullptr;

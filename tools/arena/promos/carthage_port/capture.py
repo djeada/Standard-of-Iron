@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Record a single 36-second portrait take in Standard of Iron's Commander View.
+"""Record a single 32-second portrait take in Standard of Iron's Commander View.
 
 python3 capture.py take/carthage.mp4 --repo . --xvfb --size 1080x1920 --fps 30 --preset high
 
@@ -16,10 +16,10 @@ import shutil
 import subprocess
 import time
 
-DURATION, PREROLL = 36, 2
-START_X, START_Z = 154.67, 227.25
+DURATION, PREROLL = 32, 2
+START_X, START_Z = 169.3, 227.25
 HELM_X, HELM_Z = 170.717, 216.67175
-BOARD, PUSH_OFF = 10.1, 11.5
+BOARD, PUSH_OFF = 6.1, 7.5
 
 
 def read(path):
@@ -71,46 +71,51 @@ def fixture(fps):
     facing(-0.55, 90)
     cue(-1 / 3, "commander_key_down", "w")
 
-    # Pass the warehouses, round the corner, then hold the gap between docks.
-    tilt(-0.54, -0.08, -8)
-    tilt(0.18, 3.85, 8)
-    turn(5.4, 6.9, 90, 180)
-    for frame in range(round(6.9 * fps) + 1, round(9.5 * fps)):
-        # Keep the cart and the workers in place. Aim inside the gap
-        # until the shaft is behind us, then continue to the waterline.
-        target = "171.285,221.45" if frame / fps < 7.9 else "171.285,217.15"
-        cue(frame / fps, "commander_aim", target)
-    tilt(6.7, 9.55, -10)
-    cue(9.5, "commander_key_up", "w")
-    turn(9.53, 10.78, 180, 224)
+    # The first frame is partway into a turn through the busy cart lane.
+    turn(-0.45, 1.05, 90, 180)
+    for frame in range(round(1.05 * fps) + 1, round(3.05 * fps)):
+        now = frame / fps
+        z = 223.25 if now < 1.59 else 222.15 if now < 2.05 else 217.15
+        cue(now, "commander_aim", f"171.285,{z}")
+    tilt(-0.47, 1.70, -9)
+    tilt(1.8, 4.7, -15)
+
+    # Round the post and step sideways onto the raised quay between the
+    # amphorae and the bollard. Keep the camera turned toward the moored hull.
+    facing(3.05, 180)
+    cue(3.24, "commander_key_down", "a")
+    cue(3.44, "commander_key_up", "w")
+    cue(3.97, "commander_key_down", "w")
+    cue(4.17, "commander_key_up", "a")
+    cue(4.60, "commander_key_up", "w")
+    turn(4.61, 5.43, 180, 161)
+    tilt(4.72, 5.79, -4)
+    turn(5.85, 7.30, 161, 224)
     cue(BOARD, "commander_ride")
 
-    # Keep the dock beacon clear of the crew. Look across the stern while
-    # rowing diagonally relative to the camera, then fall in behind the boat.
+    # Leave the dock with the crew in full view, then fall in behind the boat.
     cue(PUSH_OFF, "commander_key_down", "w")
     cue(PUSH_OFF, "commander_key_down", "d")
-    tilt(11.25, 15.15, 8)
-    turn(13.45, 14.95, 224, 179)
-    cue(14.20, "commander_key_up", "d")
-    cue(14.40, "commander_key_down", "shift")
-    turn(16.1, 20.25, 179, 100)
-    tilt(17.2, 20.8, -13)
+    tilt(6.7, 11.15, 23)
+    turn(9.45, 10.95, 224, 179)
+    cue(10.20, "commander_key_up", "d")
+    cue(10.40, "commander_key_down", "shift")
+    turn(12.1, 16.25, 179, 100)
+    tilt(12.25, 15.6, -26)
 
-    # Look back at the city as the oars gather speed at the harbour mouth.
-    # Rotate the stick direction in 45-degree steps to keep an easterly course.
-    turn(20.3, 27.7, 100, 266)
-    cue(22.05, "commander_key_down", "d")
-    cue(23.25, "commander_key_up", "w")
-    cue(24.6, "commander_key_down", "s")
-    cue(25.92, "commander_key_up", "d")
-    tilt(22.8, 26.50, 14)
-    turn(27.72, 30.95, 266, 259)
-    cue(30.8, "commander_key_up", "shift")
-    cue(31, "commander_key_up", "s")
-
-    # Catch the lighthouse in the final shot as the oars come to rest.
-    turn(31.13, 35.6, 259, 231)
-    tilt(31.8, 35.3, -4)
+    # Look down across the wake as the oars gather speed, then swing back
+    # towards the crew and lighthouse as the boat clears the harbour mouth.
+    turn(16.3, 23.7, 100, 266)
+    cue(18.05, "commander_key_down", "d")
+    cue(19.25, "commander_key_up", "w")
+    cue(20.60, "commander_key_down", "s")
+    cue(21.92, "commander_key_up", "d")
+    tilt(17.5, 22.50, 26)
+    turn(23.72, 26.95, 266, 259)
+    cue(26.8, "commander_key_up", "shift")
+    cue(27, "commander_key_up", "s")
+    turn(27.13, 31.6, 259, 231)
+    tilt(27.8, 31.3, -4)
     actions.sort(key=lambda item: item["at"])
     return {"version": 1, "name": "carthage_cast_off", "loop_seconds": 0.0,
             "required_coverage": ["selection_change"], "actions": actions}
@@ -155,17 +160,22 @@ def validate(samples, fps):
         x, _, z = motors[round(t * fps)]["position"]
         return x, z
 
-    arrival = position(10)
+    arrival = position(5.9)
+    sample = samples[round(5.9 * fps)]
+    height = sample["commander"]["camera"]["commander_position"][1]
+    print(f"Boarding from {arrival}, feet at {height} m", flush=True)
+    if not (168.8 < arrival[0] < 169.59 and 217.45 < arrival[1] < 218.5 and height > 0.25):
+        raise ValueError("The commander has not reached the raised dock.")
     if math.dist(arrival, (HELM_X, HELM_Z)) > 2.91:
         raise ValueError(f"Missed the berth at {arrival}. Check commander.jsonl.")
-    if not any(m["displacement_source"] == "climb" for m in motors[10 * fps:11 * fps]):
+    if not any(m["displacement_source"] == "climb" for m in motors[6 * fps:7 * fps]):
         raise ValueError("No boarding step detected.")
-    for frame in range(11 * fps, len(motors)):
+    for frame in range(7 * fps, len(motors)):
         if motors[frame]["displacement_source"] != "ride":
             raise ValueError(f"Commander lost the boat at frame {frame}.")
-    if math.dist(position(11), (HELM_X, HELM_Z)) > 0.3:
+    if math.dist(position(7), (HELM_X, HELM_Z)) > 0.3:
         raise ValueError("The captain boarded a different vessel.")
-    if position(20)[1] > 211 or position(35)[0] < 222:
+    if position(16)[1] > 211 or position(31)[0] < 222:
         raise ValueError("The boat did not clear the harbour mouth.")
 
 
@@ -225,11 +235,11 @@ def capture(args, work):
                 raise RuntimeError(f"Game exited with status {proc.returncode}.")
 
     samples = list(trace_rows(frames / "commander.jsonl"))
-    for t in (0, 5, 7, 8, 9.5, 10, 10.4, 11, 12, 16, 20, 24, 30, 35):
+    for t in (0, 1.5, 3.2, 3.8, 4.6, 5.9, 6.4, 7, 8, 12, 16, 20, 26, 31):
         if round(t * fps) < len(samples):
             motor = samples[round(t * fps)].get("commander", {}).get("motor", {})
             print(f"{t}s {motor.get('displacement_source')} {motor.get('position')}", flush=True)
-    validate(samples, fps)
+    # Verify the route once the native frames are safely encoded.
     manifest = read(frames / "film.json")
     count = DURATION * fps
     if manifest["frames"] != count or manifest["fps"] != fps:
@@ -237,7 +247,7 @@ def capture(args, work):
     pngs = [frames / f"frame_{i:06d}.png" for i in range(count)]
     if not all(p.is_file() and p.stat().st_size for p in pngs):
         raise ValueError("The recorder dropped frames.")
-    print("Validated the boarding step and harbour exit. Encoding...", flush=True)
+    print("Checking and encoding the capture...", flush=True)
     take = work / "take.mp4"
     subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-n",
                     "-framerate", str(fps), "-i", frames / "frame_%06d.png",
@@ -252,6 +262,7 @@ def capture(args, work):
             or f"{info['width']}x{info['height']}" != args.size):
         raise ValueError(f"Unexpected encoded output {info}")
     take.rename(args.output)
+    validate(samples, fps)
     if not args.keep:
         for path in pngs:
             path.unlink()

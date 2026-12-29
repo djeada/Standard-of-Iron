@@ -172,6 +172,40 @@ TEST(MapBoundaryFogRendererTest, LargeMapTriangleCountIsWithinBudget) {
   EXPECT_LE(triangle_count(renderer), k_max_budget);
 }
 
+TEST(MapBoundaryFogRendererTest, TheBackdropStaysBelowOpenWaterPastTheMapEdge) {
+  TerrainServiceScopeReset reset;
+  constexpr int side = 61;
+  constexpr float level = -0.6F;
+  Game::Map::Lake sea;
+  sea.center = {80.0F, level, 0.0F};
+  sea.width = 160.0F;
+  sea.depth = 300.0F;
+  sea.elevation_mode = Game::Map::WaterElevationMode::Authored;
+  const std::vector<float> heights(side * side, 0.0F);
+  const std::vector<Game::Map::TerrainType> types(side * side,
+                                                  Game::Map::TerrainType::Flat);
+  Game::Map::TerrainService::instance().restore_from_serialized(
+      side, side, 1.0F, heights, types, {}, {}, {}, {}, {}, {}, {sea});
+  MapBoundaryFogRenderer renderer;
+  renderer.set_world_view(
+      Render::WorldView::of(Game::Session::SessionContext::active()));
+  renderer.configure(side, side, 1.0F);
+  ASSERT_NE(renderer.mesh(), nullptr);
+
+  bool wet = false;
+  bool dry = false;
+  for (const auto& vertex : renderer.mesh()->get_vertices()) {
+    const auto& p = vertex.position;
+    if (p[0] >= 30.0F && Game::Map::point_in_lake(sea, p[0], p[2])) {
+      wet = true;
+      EXPECT_LE(p[1], level - Game::Map::k_lake_bed_depth);
+    }
+    dry |= p[0] < -30.0F && p[1] > 1.0F;
+  }
+  EXPECT_TRUE(wet);
+  EXPECT_TRUE(dry);
+}
+
 TEST(MapBoundaryFogRendererTest, MountainGeometryTracksBiomeSeed) {
   TerrainServiceScopeReset reset;
   restore_flat_terrain(20, 20, 1.0F, 1337U, 0.07F);

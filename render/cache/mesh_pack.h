@@ -69,6 +69,8 @@ struct Target {
   // models costs nothing. May be left out.
   std::filesystem::path sidecar;
   int compression_level{3};
+  // When set, try both levels on each distinct model and keep the smaller frame.
+  std::optional<int> alternate_compression_level{};
 };
 
 namespace Detail {

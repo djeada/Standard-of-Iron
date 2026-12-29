@@ -22,6 +22,7 @@
 #include "game/core/component.h"
 #include "game/core/vessel.h"
 #include "game/core/world.h"
+#include "game/map/bridge_geometry.h"
 #include "game/map/harbour.h"
 #include "game/map/map_definition.h"
 #include "game/map/map_loader.h"
@@ -30,9 +31,11 @@
 #include "game/session/session_context.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/default_content.h"
+#include "game/systems/navigation/led_ground.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
 #include "game/systems/vessel_system.h"
+#include "game/units/building_body.h"
 #include "game/units/factory.h"
 #include "game/util/planar_math.h"
 #include "game/util/turned_box.h"
@@ -43,20 +46,16 @@ using Frame = Game::Command::CommanderInputFrame;
 using Game::Visuals::Vessels::Kind;
 constexpr float k_dt = 1.0F / 60.0F;
 
-// A led commander among the quays of a city as the game builds it.
-class CommanderBoatingTest : public ::testing::TestWithParam<const char*> {
+class BoatingTest : public ::testing::Test {
 protected:
   void SetUp() override {
     Game::Systems::initialize_default_content(session.nations());
     auto units = std::make_shared<Game::Units::UnitFactoryRegistry>();
     Game::Units::register_built_in_units(*units);
     session.set_units(units);
-    QString error;
-    ASSERT_TRUE(Game::Map::MapLoader::load_from_json_file(
-        QDir(QStringLiteral("assets/maps")).filePath(QString::fromLatin1(GetParam())),
-        map,
-        &error))
-        << error.toStdString();
+  }
+
+  void build_world() {
     session.terrain().initialize(map);
     Game::Systems::NavGrid::initialize(map.grid.width, map.grid.height);
     Game::Map::MapTransformer::apply_to_world(map, world);
@@ -201,6 +200,120 @@ protected:
   Entity* hero = nullptr;
   TransformComponent* pose = nullptr;
   CommanderComponent* fighter = nullptr;
+};
+
+// Exercise the whole trip on a single quay without loading either city.
+TEST_F(BoatingTest, TheCommanderBoardsAndRowsAlongACanal) {
+  map.coordSystem = Game::Map::CoordSystem::World;
+  map.grid = {.width = 81, .height = 81, .tile_size = 1.0F};
+  Game::Map::RiverSegment canal;
+  canal.start = {-40.0F, -0.6F, 0.0F};
+  canal.end = {40.0F, -0.6F, 0.0F};
+  canal.width = 40.0F;
+  canal.elevation_mode = Game::Map::WaterElevationMode::Authored;
+  map.rivers = {canal};
+
+  // This lot on the near bank serves a rowing boat.
+  float const z = -Game::Map::cut_channel_quay_half_width(canal.width) - 2.25F;
+  Game::Map::StructureEntry dock;
+  dock.type = Game::Units::SpawnType::Marketplace;
+  dock.style = QStringLiteral("dock");
+  dock.geometry = Game::Map::PointStructureGeometry{{0.0F, 0.0F, z}};
+  map.structures.push_back(dock);
+  build_world();
+
+  auto const moored = boats();
+  ASSERT_EQ(moored.size(), 1U);
+  auto const boat = moored.front();
+  get_aboard(boat);
+  ASSERT_TRUE(mount());
+  auto const from = mount()->stands;
+  frames(Frame::Forward | Frame::Run, 120, mount()->yaw);
+  ASSERT_TRUE(mount());
+  auto const& vessel = *world.try_get<VesselComponent>(boat);
+  EXPECT_FALSE(vessel.moored);
+  EXPECT_GT(vessel.pace, 0.0F);
+  EXPECT_GT((mount()->stands - from).length(), 1.0F);
+  EXPECT_EQ(touches(boat), "");
+  frames(0, 330, mount()->yaw);
+  EXPECT_FLOAT_EQ(vessel.pace, 0.0F);
+  EXPECT_EQ(touches(boat), "");
+}
+
+TEST_F(BoatingTest, CarthageQuayCarriesTheCommanderAboveTheBankBothWays) {
+  namespace Ground = Game::Systems::LedGround;
+  namespace Fleet = Game::Visuals::Vessels;
+  QString error;
+  ASSERT_TRUE(Game::Map::MapLoader::load_from_json_file(
+      QStringLiteral("assets/maps/map_carthage.json"), map, &error))
+      << error.toStdString();
+  build_world();
+  hero->get_component<UnitComponent>()->speed = 2.0F;
+
+  // Walk sideways from the cart lane onto merchant_s0_2, then forward to the
+  // coping. The lake bed falls by over half a metre under these last steps.
+  float const quay = Ground::surface_height(168.26F, 220.25F) +
+                     Game::Visuals::Town::MarketLot::k_quay *
+                         Game::Units::building_spawn_scale("marketplace").vertical;
+  pose->position = {171.28F, Ground::surface_height(171.28F, 219.15F), 219.15F};
+  frames(Frame::Left, 48, 180.0F);
+  for (int tick = 0; tick < 36; ++tick) {
+    frames(Frame::Forward, 1, 180.0F);
+    ASSERT_NEAR(feet(), quay, 0.02F) << tick;
+  }
+  frames(0, 15, 125.0F);
+  EXPECT_NEAR(pose->position.x, 169.24F, 0.06F);
+  EXPECT_NEAR(pose->position.z, 217.71F, 0.06F);
+  EXPECT_NEAR(feet(), quay, 0.01F);
+  EXPECT_FALSE(fighter->jump_active);
+  EXPECT_GT(feet() - pose->position.y, 0.5F);
+  EXPECT_GT(Ground::contact(169.24F, 217.30F, Ground::k_body_radius, feet()).depth,
+            0.0F);
+
+  auto const boat = Game::Commander::Riding::animal_in_reach(world, *hero);
+  ASSERT_TRUE(boat);
+  // The cut bank below the corner and the line through the lamp are both
+  // within the old distance check but neither is a clear step to the helm.
+  EXPECT_FALSE(Game::Commander::Riding::can_board(*boat, {171.28F, -0.17F, 218.60F}));
+  EXPECT_FALSE(Game::Commander::Riding::can_board(*boat, {170.68F, quay, 218.65F}));
+  press_ride();
+  for (int tick = 0; tick < 50; ++tick) {
+    frames(0, 1, 125.0F);
+    if (pose->position.z >= 217.51F) {
+      EXPECT_GE(feet(), quay - 0.01F);
+    }
+  }
+  ASSERT_TRUE(mount());
+  EXPECT_EQ(mount()->id, boat->id);
+  EXPECT_NEAR(pose->position.x, 170.717F, 0.01F);
+  EXPECT_NEAR(pose->position.z, 216.672F, 0.01F);
+  float const boards = Fleet::lines_of(Kind::Boat).deck(-0.5F) + Fleet::k_boards;
+  EXPECT_NEAR(feet(), boat->stands.y() + boards * boat->scale, 0.001F);
+
+  press_ride();
+  frames(0, 60);
+  ASSERT_FALSE(world.has<CommanderRideComponent>(hero->get_id()));
+  EXPECT_NEAR(feet(), quay, 0.01F);
+  auto const landed = Ground::contact(
+      pose->position.x, pose->position.z, Ground::k_body_radius, feet());
+  EXPECT_TRUE(landed.on_quay);
+  EXPECT_FALSE(fighter->jump_active);
+}
+
+// A led commander among the quays of a city as the game builds it.
+class CommanderBoatingTest : public BoatingTest,
+                             public ::testing::WithParamInterface<const char*> {
+protected:
+  void SetUp() override {
+    BoatingTest::SetUp();
+    QString error;
+    ASSERT_TRUE(Game::Map::MapLoader::load_from_json_file(
+        QDir(QStringLiteral("assets/maps")).filePath(QString::fromLatin1(GetParam())),
+        map,
+        &error))
+        << error.toStdString();
+    build_world();
+  }
 };
 
 TEST_P(CommanderBoatingTest, EveryMooringOfThePlanHasItsVesselAndTouchesNothing) {
