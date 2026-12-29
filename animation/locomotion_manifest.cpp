@@ -200,16 +200,14 @@ void advance_gait(HumanoidLocomotionSample& sample,
     sample.cycle_time = prior;
     cycles = dt / prior;
   } else {
-    // Smooth cycles per second and integrate that exponential over the frame.
-    // Using just the final rate advances the feet too far on a long frame.
-    float const target = 1.0F / sample.cycle_time;
-    float const start = previous.locomotion_presence > k_locomotion_residual_blend
-                            ? 1.0F / prior
-                            : target;
+    // Ease the period from the previous clock, including the first step
+    // out of idle. Integrating 1 / period(t) over the exponential gives
+    // (dt + tau * log(end_period / prior)) / target_period.
+    float const target = sample.cycle_time;
     float const tau = std::max(cadence_tau, 1.0e-4F);
-    float const change = (target - start) * smoothing_alpha(dt, tau);
-    sample.cycle_time = 1.0F / (start + change);
-    cycles = target * dt - tau * change;
+    float const change = (target - prior) * smoothing_alpha(dt, tau);
+    sample.cycle_time = prior + change;
+    cycles = (dt + tau * std::log1p(change / prior)) / target;
   }
   sample.cycle_phase =
       wrap_locomotion_phase(previous.phase + (sample.reverse_gait ? -cycles : cycles));

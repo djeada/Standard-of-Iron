@@ -137,6 +137,12 @@ auto apply_locomotion_crossfade(HumanoidAnimationSelection& selection,
     return false;
   }
 
+  // Batch callers can supply a walk or run phase without sampling a gait.
+  // A sampled stop has a cycle duration even when its stride weight is zero.
+  if (anim.gait.cycle_time <= 0.0F && anim.gait.locomotion_presence <= 0.0F) {
+    return false;
+  }
+
   auto const crossfade = Animation::resolve_locomotion_crossfade({
       .resolved = selection.state,
       .locomotion_presence = anim.gait.locomotion_presence,

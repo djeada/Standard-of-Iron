@@ -6726,6 +6726,28 @@ TEST(HumanoidPrepare, MovingCombatSelectionProducesUpperBodyOverlay) {
   EXPECT_GT(selection.upper_body_overlay.weight, 0.7F);
 }
 
+TEST(HumanoidPrepare, APhaseWithoutAGaitSamplePreservesTheRequestedStride) {
+  using Animation::StateId;
+  using Render::Creature::Pipeline::resolve_humanoid_animation_selection;
+  Render::Creature::Pipeline::UnitVisualSpec spec{};
+  spec.archetype_id = Render::Creature::ArchetypeRegistry::k_humanoid_base;
+  for (auto movement :
+       {Animation::MovementState::Walk, Animation::MovementState::Run}) {
+    Render::GL::HumanoidAnimationContext anim{};
+    anim.inputs.movement_state = movement;
+    anim.gait.cycle_phase = 0.42F;
+    anim.idle_breath_phase = 0.81F;
+    auto const requested = resolve_humanoid_animation_selection(spec, anim, 7U);
+    EXPECT_EQ(requested.state, Animation::state_for_movement(movement));
+    EXPECT_FLOAT_EQ(requested.phase, anim.gait.cycle_phase);
+
+    anim.gait.cycle_time = 1.3F;
+    auto const stopped = resolve_humanoid_animation_selection(spec, anim, 7U);
+    EXPECT_EQ(stopped.state, StateId::Idle);
+    EXPECT_FLOAT_EQ(stopped.phase, anim.idle_breath_phase);
+  }
+}
+
 TEST(HumanoidPrepare, SideStepsKeepTheirPhaseFromTheFirstStepThroughAChangeOfPace) {
   using Animation::StateId;
   using Render::Creature::Pipeline::resolve_humanoid_animation_selection;

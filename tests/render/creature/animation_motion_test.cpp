@@ -202,6 +202,23 @@ TEST(AnimationMotion, RepeatedDrawsPreserveTheFilteredStride) {
   EXPECT_NEAR(next.run_presence, turning.run_presence, 0.001F);
 }
 
+TEST(AnimationMotion, FirstStepOutOfIdleBuildsCadenceOverTheFrame) {
+  HumanoidLocomotionInputs inputs{.has_persistent_state = true,
+                                  .allow_persistent_update = true};
+  inputs.previous = resolve_humanoid_locomotion_sample(inputs).persistent;
+  inputs.movement_state = MovementState::Walk;
+  inputs.motion_state = HumanoidMotionState::Walk;
+  inputs.speed = 1.6F;
+  inputs.sample_time = 1.0F / 120.0F;
+  auto const step = resolve_humanoid_locomotion_sample(inputs);
+  float const target = humanoid_walk_cycle_time_for_speed(inputs.speed);
+  float const prior = inputs.previous.cycle_time;
+  EXPECT_LT(step.cycle_time, prior);
+  EXPECT_GT(step.cycle_time, target);
+  EXPECT_GT(step.cycle_phase, inputs.sample_time / prior);
+  EXPECT_LT(step.cycle_phase, inputs.sample_time / step.cycle_time);
+}
+
 TEST(AnimationMotion, TheSameAccelerationCoversTheSameStrideAcrossFrameRates) {
   auto const advance = [](int frames) {
     auto inputs = running();
