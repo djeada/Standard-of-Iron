@@ -48,7 +48,7 @@ jobs:
         run: |
           mkdir -p take
           python3 tools/arena/promos/carthage_port/capture.py take/carthage.mp4 \
-            --repo . --xvfb --size 720x1280 --fps 24
+            --repo . --xvfb --size 1080x1920 --fps 30 --preset high
           ffprobe -v error -show_streams take/carthage.mp4
       - name: Upload the unedited take and capture diagnostics
         if: always()

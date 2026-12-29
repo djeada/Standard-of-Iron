@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Record a single 36-second portrait take in Standard of Iron's Commander View.
 
-python3 capture.py take/carthage.mp4 --repo . --xvfb --size 720x1280 --fps 24
+python3 capture.py take/carthage.mp4 --repo . --xvfb --size 1080x1920 --fps 30 --preset high
 
 Use a fresh output directory for each run. --preview records the same inputs
 at 360x640 with the low preset. --prepare writes just the mission and inputs
@@ -72,6 +72,8 @@ def fixture(fps):
     cue(-1 / 3, "commander_key_down", "w")
 
     # Pass the warehouses, round the corner, then hold the gap between docks.
+    tilt(-0.54, -0.08, -8)
+    tilt(0.18, 3.85, 8)
     turn(5.4, 6.9, 90, 180)
     for frame in range(round(6.9 * fps) + 1, round(9.5 * fps)):
         # Keep the cart and the workers in place. Aim inside the gap
@@ -80,24 +82,35 @@ def fixture(fps):
         cue(frame / fps, "commander_aim", target)
     tilt(6.7, 9.55, -10)
     cue(9.5, "commander_key_up", "w")
-    turn(9.53, 10.22, 180, 203)
+    turn(9.53, 10.78, 180, 224)
     cue(BOARD, "commander_ride")
 
-    # Stay with the native chase camera. The crew cast off on boarding.
-    turn(10.47, 11.5, 203, 179)
-    tilt(10.8, 13.9, 9)
+    # Keep the dock beacon clear of the crew. Look across the stern while
+    # rowing diagonally relative to the camera, then fall in behind the boat.
     cue(PUSH_OFF, "commander_key_down", "w")
-    cue(14.4, "commander_key_down", "shift")
+    cue(PUSH_OFF, "commander_key_down", "d")
+    tilt(11.25, 15.15, 8)
+    turn(13.45, 14.95, 224, 179)
+    cue(14.20, "commander_key_up", "d")
+    cue(14.40, "commander_key_down", "shift")
     turn(16.1, 20.25, 179, 100)
-    tilt(17.2, 20.8, -5)
-    turn(22, 26, 100, 86)
-    tilt(24.2, 27.1, 8)
-    cue(30.8, "commander_key_up", "shift")
-    cue(31, "commander_key_up", "w")
+    tilt(17.2, 20.8, -13)
 
-    # Release the helm before looking back so the boat keeps coasting east.
-    turn(31.13, 35.6, 86, 249)
-    tilt(31.8, 35.3, -5)
+    # Look back at the city as the oars gather speed at the harbour mouth.
+    # Rotate the stick direction in 45-degree steps to keep an easterly course.
+    turn(20.3, 27.7, 100, 266)
+    cue(22.05, "commander_key_down", "d")
+    cue(23.25, "commander_key_up", "w")
+    cue(24.6, "commander_key_down", "s")
+    cue(25.92, "commander_key_up", "d")
+    tilt(22.8, 26.50, 14)
+    turn(27.72, 30.95, 266, 259)
+    cue(30.8, "commander_key_up", "shift")
+    cue(31, "commander_key_up", "s")
+
+    # Catch the lighthouse in the final shot as the oars come to rest.
+    turn(31.13, 35.6, 259, 231)
+    tilt(31.8, 35.3, -4)
     actions.sort(key=lambda item: item["at"])
     return {"version": 1, "name": "carthage_cast_off", "loop_seconds": 0.0,
             "required_coverage": ["selection_change"], "actions": actions}
@@ -228,8 +241,9 @@ def capture(args, work):
     take = work / "take.mp4"
     subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-xerror", "-n",
                     "-framerate", str(fps), "-i", frames / "frame_%06d.png",
-                    "-an", "-frames:v", str(count), "-c:v", "libx264", "-preset", "medium",
-                    "-crf", "16", "-pix_fmt", "yuv420p", "-movflags", "+faststart", take],
+                    "-an", "-frames:v", str(count), "-c:v", "libx264", "-preset", "slow",
+                    "-crf", "16", "-maxrate", "13M", "-bufsize", "26M",
+                    "-pix_fmt", "yuv420p", "-movflags", "+faststart", take],
                    check=True)
     info = json.loads(subprocess.check_output(
         ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
