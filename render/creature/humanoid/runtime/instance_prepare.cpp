@@ -21,7 +21,6 @@ void append_soldier_bodies(const SoldierScope& sc,
                            float lens_gap_visibility,
                            HumanoidPreparation& out) {
   const auto& s = sc.unit;
-  const DrawContext& ctx = *s.ctx;
   const HumanoidRendererBase& owner = *s.owner;
   const HumanoidVariant& variant = s.variant;
   auto& stats = *sc.animation.stats;
@@ -50,8 +49,8 @@ void append_soldier_bodies(const SoldierScope& sc,
 
   case HumanoidLOD::Minimal:
     ++stats.lod_minimal;
-    if (s.is_mounted_spawn && !ctx.allow_template_cache &&
-        ctx.suppress_animation_state_persistence) {
+    // The mounted renderer places the rider on the horse and submits both.
+    if (s.is_mounted_spawn && owner.uses_mounted_pipeline()) {
       append_companions();
       break;
     }

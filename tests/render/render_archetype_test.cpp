@@ -14,6 +14,7 @@
 #include "game/core/entity.h"
 #include "game/core/world.h"
 #include "render/creature/horse/dimensions.h"
+#include "render/creature/humanoid/humanoid_types.h"
 #include "render/entity/home_renderer_common.h"
 #include "render/entity/nations/carthage/ballista_renderer.h"
 #include "render/entity/nations/carthage/barracks_renderer.h"
@@ -29,6 +30,7 @@
 #include "render/entity/nations/roman/wall_renderer.h"
 #include "render/entity/registry.h"
 #include "render/entity/siege_renderer_common.h"
+#include "render/entity/supply_wagon_renderer.h"
 #include "render/equipment/equipment_submit.h"
 #include "render/equipment/horse/armor/scale_barding_renderer.h"
 #include "render/equipment/horse/decorations/saddle_bag_renderer.h"
@@ -458,6 +460,57 @@ TEST(RenderArchetypeSiege, NationVariantRenderersAreRegistered) {
     auto renderer = registry.get(renderer_key);
     ASSERT_TRUE(static_cast<bool>(renderer)) << renderer_key;
   }
+}
+
+TEST(SiegeMotion, DraughtHorseStepsAroundAPivotAndKeepsRepeatedFrames) {
+  using namespace Render::GL;
+  DrawContext ctx{.world_view = Render::WorldView(Render::WorldView::Content{})};
+  SiegeTravelState travel;
+  DraughtHorseState horse;
+  auto const step = [&]() {
+    auto motion = horse.advance(ctx, travel);
+    (void)siege_motion(ctx, travel, 0.2F, 0.4F);
+    return motion;
+  };
+  ctx.model.scale(0.75F);
+  EXPECT_FALSE(step().is_walking());
+  ctx.model.rotate(5.0F, 0, 1, 0);
+  EXPECT_FALSE(step().is_walking());
+  ctx.animation_time += 0.2F;
+  auto const pivot = step();
+  EXPECT_TRUE(pivot.is_walking());
+  EXPECT_EQ(pivot.inputs.movement_state,
+            Render::Creature::MovementAnimationState::Walk);
+  EXPECT_FALSE(pivot.gait.reverse_gait);
+  EXPECT_GT(pivot.gait.speed, 0.1F);
+  EXPECT_LT(pivot.gait.speed, 0.85F);
+  EXPECT_FLOAT_EQ(step().gait.speed, pivot.gait.speed);
+}
+
+TEST(SiegeMotion, DraughtHorseBacksWithTheWagonAndResetsAfterTeleport) {
+  using namespace Render::GL;
+  DrawContext ctx{.world_view = Render::WorldView(Render::WorldView::Content{})};
+  SiegeTravelState travel;
+  DraughtHorseState horse;
+  ctx.model.rotate(90.0F, 0, 1, 0);
+  (void)horse.advance(ctx, travel);
+  (void)siege_motion(ctx, travel, 0.2F, 0.4F);
+  ctx.animation_time = 0.25F;
+  ctx.model.translate(0, 0, -0.15F);
+  auto const backing = horse.advance(ctx, travel);
+  EXPECT_TRUE(backing.is_walking());
+  EXPECT_EQ(backing.inputs.movement_state,
+            Render::Creature::MovementAnimationState::Walk);
+  EXPECT_TRUE(backing.gait.reverse_gait);
+  (void)siege_motion(ctx, travel, 0.2F, 0.4F);
+  horse.animation.locomotion_phase_valid = true;
+  ctx.animation_time += 0.1F;
+  ctx.model.translate(0, 0, 20.0F);
+  auto const parked = horse.advance(ctx, travel);
+  EXPECT_EQ(parked.inputs.movement_state,
+            Render::Creature::MovementAnimationState::Idle);
+  EXPECT_FALSE(parked.gait.reverse_gait);
+  EXPECT_FALSE(horse.animation.locomotion_phase_valid);
 }
 
 TEST(SiegeMotion, WheelsFollowDistanceAndRemainStillWhenParked) {

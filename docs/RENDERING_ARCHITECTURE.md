@@ -89,6 +89,13 @@ the rider. For an elephant it uses the floor of the howdah. The rider's
 `RiderSeatComponent` gives the animation code a moving frame of reference
 while the simulation keeps its own transforms.
 
+[Horse motion](../render/creature/horse/horse_motion.cpp) keeps a stride
+clock for each mount. The visible gait sets its cadence from the first
+step. A rider can attack or recover while the horse keeps walking,
+galloping or jumping. The headbutt clip is for a standing horse. At a
+distance the mounted renderer still submits both bodies and keeps the
+horse on the same pair of poses used to position the saddle.
+
 On the Senate steps and the raised floor of Byrsa Palace, the horse and
 rider share the same support height. The simulation samples the tread
 under the horse's centre. After fitting the animated hooves to terrain,

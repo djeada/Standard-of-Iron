@@ -486,6 +486,52 @@ TEST(MountedPrepare, MountedHumanoidPreparationQueuesRiderAndHorseBodies) {
   EXPECT_EQ(prep.bodies.requests().size(), 2U);
 }
 
+TEST(MountedPrepare, MinimalDetailKeepsTheRiderAndMovingHorseTogether) {
+  using Render::Creature::CreatureLOD;
+  using Render::Creature::Pipeline::CreatureKind;
+  Render::GL::MountedSwordsmanRendererConfig cfg;
+  cfg.has_sword = false;
+  cfg.has_cavalry_shield = false;
+  Render::GL::MountedSwordsmanRendererBase const renderer(cfg);
+  Render::GL::DrawContext ctx{};
+  ctx.world_view = Render::WorldView::of(Game::Session::SessionContext::active());
+  ctx.force_single_soldier = true;
+  ctx.force_humanoid_lod = true;
+  ctx.forced_humanoid_lod = CreatureLOD::Minimal;
+  Render::GL::AnimationInputs anim{};
+  anim.movement_state = Render::Creature::MovementAnimationState::Walk;
+
+  auto const& registry = Render::Creature::ArchetypeRegistry::instance();
+  std::optional<float> previous_phase;
+  for (std::uint32_t frame = 0; frame < 3U; ++frame) {
+    ctx.force_quadruped_lod = frame != 0U;
+    ctx.forced_quadruped_lod = frame == 1U ? CreatureLOD::Minimal : CreatureLOD::Full;
+    ctx.animation_time = anim.time = 0.1F * static_cast<float>(frame);
+    Render::Humanoid::HumanoidPreparation prep;
+    Render::Humanoid::prepare_humanoid_instances(
+        renderer, ctx, anim, test_runtime(frame), prep);
+    auto const requests = prep.bodies.requests();
+    ASSERT_EQ(requests.size(), 2U);
+    auto const find_body = [&](CreatureKind kind) {
+      return std::find_if(requests.begin(), requests.end(), [&](auto const& req) {
+        return registry.species(req.archetype) == kind;
+      });
+    };
+    auto const horse = find_body(CreatureKind::Horse);
+    auto const rider = find_body(CreatureKind::Humanoid);
+    ASSERT_NE(horse, requests.end());
+    ASSERT_NE(rider, requests.end());
+    EXPECT_EQ(horse->world_key, rider->world_key);
+    EXPECT_EQ(rider->lod, CreatureLOD::Minimal);
+    EXPECT_EQ(horse->lod, frame == 2U ? CreatureLOD::Full : CreatureLOD::Minimal);
+    EXPECT_EQ(horse->state, Render::Creature::AnimationStateId::Walk);
+    if (previous_phase.has_value()) {
+      EXPECT_NE(horse->phase, *previous_phase);
+    }
+    previous_phase = horse->phase;
+  }
+}
+
 TEST(MountedPrepare, MountedSpearAttackPlaysTheMountedThrust) {
   Render::GL::HorseSpearmanRendererConfig cfg;
   cfg.has_spear = false;
@@ -548,6 +594,13 @@ TEST(MountedPrepare, MountedSwordAttackUsesMountedSwordStateWhileMoving) {
   ASSERT_NE(rider_req, requests.end());
   EXPECT_EQ(rider_req->state, Render::Creature::AnimationStateId::AttackSword);
   EXPECT_EQ(rider_req->clip_variant, 0U);
+  auto const horse_req =
+      std::find_if(requests.begin(), requests.end(), [](const auto& req) {
+        return Render::Creature::ArchetypeRegistry::instance().species(req.archetype) ==
+               Render::Creature::Pipeline::CreatureKind::Horse;
+      });
+  ASSERT_NE(horse_req, requests.end());
+  EXPECT_EQ(horse_req->state, Render::Creature::AnimationStateId::Run);
 }
 
 TEST(MountedPrepare, MountedSwordAttackRecoveryStaysOnOutgoingClipBeforeIdle) {
