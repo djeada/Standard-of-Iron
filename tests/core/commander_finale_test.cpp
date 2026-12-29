@@ -161,41 +161,51 @@ TEST(CommanderFinale, ALensStraightAboveTheCommanderStillGetsAnOrbit) {
 }
 
 using App::Core::CommanderEntryDive;
-using App::Core::CommanderFinalePose;
+using App::Core::CommanderEntryShot;
 
 TEST(CommanderEntryDive, TheDropStartsOnTheArmyViewAndEndsOnTheChaseCamera) {
   const QVector3D army_eye(40.0F, 55.0F, -30.0F);
   const QVector3D army_target(12.0F, 0.0F, 6.0F);
-  const CommanderFinalePose chase{.eye = k_eye, .target = k_target};
+  const CommanderEntryShot chase{.eye = k_eye, .target = k_target, .fov = 60.0F};
 
   CommanderEntryDive dive;
   EXPECT_LT((dive.blend(chase).eye - chase.eye).length(), 1.0e-4F)
       << "with no dive running the chase camera is shown as it is";
 
-  dive.begin(army_eye, army_target);
+  dive.begin({.eye = army_eye, .target = army_target, .fov = 45.0F});
   ASSERT_TRUE(dive.active());
   EXPECT_LT((dive.blend(chase).eye - army_eye).length(), 1.0e-3F)
       << "the first frame after taking control is the frame the player was on";
+  EXPECT_FLOAT_EQ(dive.blend(chase).fov, 45.0F)
+      << "a wider lens at once would make the whole army jump away";
 
   float previous = (dive.blend(chase).eye - chase.eye).length();
+  float previous_fov = dive.blend(chase).fov;
   for (int frame = 0; frame < 30 && dive.active(); ++frame) {
     dive.advance(1.0F / 60.0F);
     float const remaining = (dive.blend(chase).eye - chase.eye).length();
     EXPECT_LE(remaining, previous + 1.0e-3F) << "the lens never backs away again";
     previous = remaining;
+    float const fov = dive.blend(chase).fov;
+    EXPECT_GE(fov, previous_fov);
+    EXPECT_LT(fov - previous_fov, 2.0F)
+        << "the lens opens during the drop, not at once";
+    previous_fov = fov;
   }
   dive.advance(1.0F);
   EXPECT_FALSE(dive.active());
   EXPECT_LT((dive.blend(chase).eye - chase.eye).length(), 1.0e-4F);
   EXPECT_LT((dive.blend(chase).target - chase.target).length(), 1.0e-4F);
+  EXPECT_FLOAT_EQ(dive.blend(chase).fov, chase.fov);
 }
 
 TEST(CommanderEntryDive, MostOfTheDropIsOverInTheFirstHalf) {
   const QVector3D army_eye(0.0F, 60.0F, 0.0F);
-  const CommanderFinalePose chase{.eye = QVector3D(0.0F, 0.0F, 0.0F),
-                                  .target = QVector3D(0.0F, 0.0F, 5.0F)};
+  const CommanderEntryShot chase{.eye = QVector3D(0.0F, 0.0F, 0.0F),
+                                 .target = QVector3D(0.0F, 0.0F, 5.0F),
+                                 .fov = 60.0F};
   CommanderEntryDive dive;
-  dive.begin(army_eye, QVector3D(0.0F, 0.0F, 0.0F));
+  dive.begin({.eye = army_eye, .target = QVector3D(0.0F, 0.0F, 0.0F), .fov = 45.0F});
   dive.advance(CommanderEntryDive::k_duration_seconds * 0.5F);
   EXPECT_LT(dive.blend(chase).eye.y(), 60.0F * 0.2F)
       << "the lens must be close to the shoulder while the player is already "

@@ -115,10 +115,9 @@ auto CommanderFinale::pose() const -> CommanderFinalePose {
   return pose;
 }
 
-void CommanderEntryDive::begin(const QVector3D& eye, const QVector3D& target) {
+void CommanderEntryDive::begin(const CommanderEntryShot& army_view) {
   m_elapsed = 0.0F;
-  m_eye = eye;
-  m_target = target;
+  m_army_view = army_view;
 }
 
 void CommanderEntryDive::advance(float real_seconds) {
@@ -128,16 +127,17 @@ void CommanderEntryDive::advance(float real_seconds) {
   m_elapsed += std::max(real_seconds, 0.0F);
 }
 
-auto CommanderEntryDive::blend(const CommanderFinalePose& chase) const
-    -> CommanderFinalePose {
+auto CommanderEntryDive::blend(const CommanderEntryShot& chase) const
+    -> CommanderEntryShot {
   if (!active()) {
     return chase;
   }
 
   float const t = std::clamp(m_elapsed / k_duration_seconds, 0.0F, 1.0F);
   float const k = 1.0F - ((1.0F - t) * (1.0F - t) * (1.0F - t));
-  return {.eye = m_eye + ((chase.eye - m_eye) * k),
-          .target = m_target + ((chase.target - m_target) * k)};
+  return {.eye = m_army_view.eye + ((chase.eye - m_army_view.eye) * k),
+          .target = m_army_view.target + ((chase.target - m_army_view.target) * k),
+          .fov = std::lerp(m_army_view.fov, chase.fov, k)};
 }
 
 } // namespace App::Core

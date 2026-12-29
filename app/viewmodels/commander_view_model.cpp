@@ -243,8 +243,9 @@ void CommanderViewModel::enter_view(const QJsonObject& saved, bool animate_entry
   }
   if (animate_entry && m_context.rts_camera != nullptr && m_rts_camera_bookmark.valid &&
       !Game::Accessibility::MotionSettings::reduced_motion()) {
-    m_entry_dive.begin(m_context.rts_camera->get_position(),
-                       m_context.rts_camera->get_target());
+    m_entry_dive.begin({.eye = m_context.rts_camera->get_position(),
+                        .target = m_context.rts_camera->get_target(),
+                        .fov = m_context.rts_camera->get_fov()});
     show_entry_dive();
   } else {
     m_entry_dive.end();
