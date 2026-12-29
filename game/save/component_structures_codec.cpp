@@ -69,6 +69,9 @@ void structures_fields(Archive archive) {
       field.json["original_nation_id"] =
           Game::Systems::nation_id_to_qstring(building.original_nation_id);
     }
+    if (field.reading || building.defence_cooldown > 0.0F) {
+      field("defence_cooldown", building.defence_cooldown, 0.0F);
+    }
     if (field.reading || !building.visual_style.empty()) {
       field.text("visual_style", building.visual_style);
     }

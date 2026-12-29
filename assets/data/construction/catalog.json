@@ -81,6 +81,40 @@
         "allowed": false
       }
     },
+    "barricade": {
+      "costs": {
+        "wood": 15
+      },
+      "build_time": 5
+    },
+    "burning_oil": {
+      "costs": {
+        "wood": 35,
+        "iron": 25
+      },
+      "build_time": 14
+    },
+    "snare_trap": {
+      "costs": {
+        "wood": 10,
+        "iron": 5
+      },
+      "build_time": 4
+    },
+    "spikes": {
+      "costs": {
+        "wood": 15,
+        "iron": 15
+      },
+      "build_time": 6
+    },
+    "incendiary_barrel": {
+      "costs": {
+        "wood": 20,
+        "iron": 10
+      },
+      "build_time": 7
+    },
     "wall_segment": {
       "costs": {
         "wood": 6

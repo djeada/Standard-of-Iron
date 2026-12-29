@@ -222,7 +222,8 @@ reserved_footprint(const std::string& building_type,
   return sites;
 }
 
-[[nodiscard]] auto site_occupied(const BuildingCollisionRegistry& collision,
+[[nodiscard]] auto site_occupied(const Engine::Core::World& world,
+                                 const BuildingCollisionRegistry& collision,
                                  std::span<const BuildingFootprint> reserved,
                                  const std::string& building_type,
                                  float x,
@@ -253,7 +254,12 @@ reserved_footprint(const std::string& building_type,
   bool occupied = false;
   collision.for_each_building_in_region(
       x - reach, x + reach, z - reach, z + reach, [&](const BuildingFootprint& other) {
-        if (!occupied && other.blocks_navigation) {
+        // Spikes, snares and barrels reserve their own square but let units cross.
+        const auto* unit = other.blocks_navigation
+                               ? nullptr
+                               : world.try_get<Engine::Core::UnitComponent>(other.entity_id);
+        if (!occupied && (other.blocks_navigation ||
+                          (unit && Game::Units::is_ground_trap(unit->spawn_type)))) {
           occupied = blocked_by(other);
         }
       });
@@ -295,6 +301,7 @@ constexpr int k_passage_open_area_cells = 1024;
   if (!type || !Game::Units::is_building_spawn(*type) ||
       *type == Game::Units::SpawnType::WallLadder ||
       *type == Game::Units::SpawnType::Farm ||
+      *type == Game::Units::SpawnType::Barricade || Game::Units::is_ground_trap(*type) ||
       is_wall_link_building_type(building_type) ||
       is_wall_tower_building_type(building_type)) {
     return false;
@@ -415,7 +422,8 @@ auto assess_ground(const Engine::Core::World& world,
   const float half_depth = (size.depth * 0.5F) + k_site_margin;
 
   const auto& collision = *Game::Session::services_for(world).building_collision;
-  if (site_occupied(collision,
+  if (site_occupied(world,
+                    collision,
                     reserved,
                     building_type,
                     x,
@@ -429,7 +437,8 @@ auto assess_ground(const Engine::Core::World& world,
 
   const auto& terrain_service = *Game::Session::services_for(world).terrain;
   const auto* terrain = terrain_service.get_height_map();
-
+  const auto type = Game::Units::spawn_typeFromString(building_type);
+  const bool field_defence = type && Game::Units::is_field_defence(*type);
   const auto own = BuildingCollisionRegistry::get_building_size(building_type);
   constexpr float k_deg_to_rad = 3.14159265F / 180.0F;
   SiteFrame frame;
@@ -459,6 +468,16 @@ auto assess_ground(const Engine::Core::World& world,
         const float reach_z = terrain->get_height() * terrain->get_tile_size() * 0.5F;
         if (std::abs(sample_x) > reach_x || std::abs(sample_z) > reach_z) {
           return GroundVerdict::OffMap;
+        }
+        // Every corner must be supported. A bridge does not waive bank checks
+        // for regular buildings or for a device hanging off the deck.
+        if (field_defence && terrain->isOnBridge(sample_x, sample_z)) {
+          const auto deck = terrain->getBridgeDeckHeight(sample_x, sample_z);
+          if (deck) {
+            lowest = std::min(lowest, *deck);
+            highest = std::max(highest, *deck);
+            continue;
+          }
         }
         if (touches_water(*terrain, sample_x, sample_z)) {
           return GroundVerdict::Water;

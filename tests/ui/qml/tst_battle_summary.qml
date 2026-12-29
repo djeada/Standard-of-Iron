@@ -70,6 +70,22 @@ TestCase {
         return host;
     }
 
+    function test_evacuation_bonus_only_counts_once_for_the_local_army() {
+        var engine = testCase.standardMatch("victory", "Hold the Sepulcher Bridge");
+        engine.waves = { "evacuation_bonus": 1000 };
+        var host = testCase.makeSummary(engine);
+        var base = 148 * 100 + 96 * 10 + 7 * 500;
+        compare(host.summary.armies[0].score, base + 1000);
+        compare(host.summary.armies[1].score, 62 * 100 + 71 * 10 + 2 * 500);
+        host.summary.build_army_list();
+        compare(host.summary.armies[0].score, base + 1000);
+        engine.waves = { "evacuation_bonus": 0 };
+        host.summary.build_army_list();
+        compare(host.summary.armies[0].score, base);
+        engine.destroy();
+        host.destroy();
+    }
+
     function test_the_sepulcher_is_not_an_army_but_its_dead_are_told() {
         var owners = [testCase.owner(1, "Scipio", 0, "Player", true, "roman_republic", "#c9a227"), testCase.owner(2, "Hasdrubal", 1, "AI", false, "carthage", "#9b59b6"), testCase.owner(99, "Iron Sepulcher tomb_1", 9, "AI", false, "iron_sepulcher", "#4b3f6b")];
         owners[2].is_contender = false;
@@ -372,6 +388,7 @@ TestCase {
             property var owner_info: []
             property var stats_by_owner: ({})
             property string mission_title: ""
+            property var waves: null
             property int stats_reads: 0
             property QtObject setup: QtObject {
                 readonly property bool is_mission_match: mission_title !== ""

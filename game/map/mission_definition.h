@@ -149,6 +149,16 @@ struct ConvoyDefinition {
   QString delivery_report;
 };
 
+// The original gate releases the town's civilians when it falls. Everyone
+// already out in the streets joins those sheltering at the listed places.
+struct EvacuationDefinition {
+  Position gate;
+  Position destination;
+  float radius = 0.0F;
+  int bonus = 0;
+  std::vector<Position> civilians;
+};
+
 // A dead officer who hunts the commander through the night. While he walks he
 // calls the names of the fallen, and each one called rises unless the commander
 // reaches the body in time. He withdraws when he is worn down to each share in
@@ -229,6 +239,7 @@ struct Condition {
   std::optional<int> min_count;
   std::optional<int> wave_count;
   std::optional<Resources> resources;
+  bool protect_original = false;
 };
 
 struct MissionStage {
@@ -443,6 +454,7 @@ struct MissionDefinition {
   std::optional<QString> terrain_type;
   PlayerSetup player_setup;
   std::optional<ConvoyDefinition> convoy;
+  std::optional<EvacuationDefinition> evacuation;
   std::vector<ErrandDefinition> errands;
   std::optional<HauntingDefinition> haunting;
   bool start_in_commander_mode = false;

@@ -13,8 +13,8 @@
         "type": "spearman",
         "count": 1,
         "position": {
-          "x": 43.5,
-          "z": 53.5
+          "x": 45.5,
+          "z": 67.5
         },
         "behavior": "hold",
         "facing": 180.0
@@ -23,8 +23,8 @@
         "type": "spearman",
         "count": 1,
         "position": {
-          "x": 53.0,
-          "z": 53.5
+          "x": 50.5,
+          "z": 67.5
         },
         "behavior": "hold",
         "facing": 180.0
@@ -44,8 +44,8 @@
         "type": "archer",
         "count": 1,
         "position": {
-          "x": 38.0,
-          "z": 69.0
+          "x": 31.0,
+          "z": 61.0
         },
         "behavior": "hold",
         "facing": 180.0
@@ -54,8 +54,8 @@
         "type": "archer",
         "count": 1,
         "position": {
-          "x": 58.0,
-          "z": 69.0
+          "x": 65.0,
+          "z": 61.0
         },
         "behavior": "hold",
         "facing": 180.0
@@ -128,7 +128,7 @@
       "starting_buildings": [],
       "waves": [
         {
-          "timing": 45.0,
+          "timing": 60.0,
           "composition": [
             {
               "type": "skeleton_swordsman",
@@ -219,6 +219,11 @@
             {
               "type": "grave_priest",
               "count": 2
+            },
+            {
+              "type": "ram",
+              "count": 2,
+              "title": "Barrow rams"
             }
           ],
           "entry_point": {
@@ -332,7 +337,12 @@
         "wall_gate"
       ],
       "min_count": 1,
-      "description": "Keep the bridge gate standing. Once it falls, the camp is the only thing left between them and the road south."
+      "description": "Keep the bridge gate standing. Once it falls, the camp is the only thing left between them and the road south.",
+      "protect_original": true
+    },
+    {
+      "type": "evacuate_civilians",
+      "description": "If the gate falls, move every civilian to the south road for 1,000 bonus points."
     }
   ],
   "defeat_conditions": [
@@ -360,7 +370,7 @@
         "type": "mission_start",
         "delay": 2.0
       },
-      "text": "One bridge, two ridges and a gate. Bows on both ridges, spears behind the gate, and nobody stands on that bridge unless I am standing on it with him. The dead do not tire, so we do not stand where they can reach us for longer than we must.",
+      "text": "We have one minute. Builders, lay your traps on the approach and leave the gate clear. Bows on both ridges. Spears stay behind the gate.",
       "voice_cue": "alert.commander_message",
       "duration": 10.0,
       "priority": 100
@@ -373,9 +383,42 @@
         "type": "wave_incoming",
         "owner_id": 2,
         "delay": 0.5,
-        "final_wave": false
+        "final_wave": false,
+        "phase": 1
       },
       "text": "The barrows are opening. Let the first ranks come to the bridge. Seven paces wide, and we hold every one.",
+      "voice_cue": "alert.commander_message",
+      "duration": 8.0,
+      "priority": 60
+    },
+    {
+      "id": "sepulcher_bridge_priest",
+      "speaker": "roman_field_commander",
+      "pose": "cynical",
+      "trigger": {
+        "type": "wave_incoming",
+        "owner_id": 2,
+        "delay": 0.5,
+        "final_wave": false,
+        "phase": 2
+      },
+      "text": "See the priest among them? He can raise the fallen. Archers, put him down first.",
+      "voice_cue": "alert.commander_message",
+      "duration": 8.0,
+      "priority": 60
+    },
+    {
+      "id": "sepulcher_bridge_rams",
+      "speaker": "roman_field_commander",
+      "pose": "cynical",
+      "trigger": {
+        "type": "wave_incoming",
+        "owner_id": 2,
+        "delay": 0.5,
+        "final_wave": false,
+        "phase": 3
+      },
+      "text": "Rams on the road! Ballista crews, take the wheels off them before they reach our gate.",
       "voice_cue": "alert.commander_message",
       "duration": 8.0,
       "priority": 60
@@ -404,7 +447,7 @@
         "owner_id": "player",
         "cooldown": 120
       },
-      "text": "Pull the broken files back behind the gate and put fresh men on the ridge. Nobody fights the dead on open ground.",
+      "text": "Get the wounded clear. Close the gaps and keep the road to camp open.",
       "voice_cue": "alert.commander_message",
       "duration": 8.0,
       "priority": 40,
@@ -440,5 +483,43 @@
   "theme": "Seven paces of stone for the dead. The whole sky for their dragon.",
   "commander_voices": {
     "generic": false
+  },
+  "evacuation": {
+    "gate": {
+      "x": 48,
+      "z": 61
+    },
+    "destination": {
+      "x": 48,
+      "z": 120
+    },
+    "radius": 4.0,
+    "bonus": 1000,
+    "civilians": [
+      {
+        "x": 33,
+        "z": 88
+      },
+      {
+        "x": 43,
+        "z": 93
+      },
+      {
+        "x": 38,
+        "z": 98.5
+      },
+      {
+        "x": 59,
+        "z": 104
+      },
+      {
+        "x": 65,
+        "z": 104
+      },
+      {
+        "x": 72,
+        "z": 104
+      }
+    ]
   }
 }

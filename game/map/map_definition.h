@@ -1089,6 +1089,7 @@ struct MapDefinition {
   std::vector<FordCrossing> fords;
 
   bool hill_rockfall_caches = true;
+  bool field_defences = false;
   std::vector<Forest> forests;
   std::vector<Farmland> farmland;
   std::vector<Landmark> landmarks;

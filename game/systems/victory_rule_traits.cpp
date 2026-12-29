@@ -64,6 +64,12 @@ void collect_victory_traits(const VictoryRuleSet& rule_set, VictoryRuleTraits& t
             [&traits](const EscortConvoyVictoryRule&) {
               traits.has_convoy_rules = true;
             },
+            [&traits](const ProtectGateVictoryRule&) {
+              traits.has_evacuation_rules = true;
+            },
+            [&traits](const EvacuateCiviliansVictoryRule&) {
+              traits.has_evacuation_rules = true;
+            },
             [&traits](const AccumulateResourcesVictoryRule&) {
               traits.has_resource_victory = true;
             },

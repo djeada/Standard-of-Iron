@@ -68,6 +68,11 @@ enum class CombatRole : std::uint8_t {
   case SpawnType::ElephantStables:
   case SpawnType::Fabrica:
   case SpawnType::Castra:
+  case SpawnType::Barricade:
+  case SpawnType::BurningOil:
+  case SpawnType::SnareTrap:
+  case SpawnType::Spikes:
+  case SpawnType::IncendiaryBarrel:
     return CombatRole::Emplacement;
 
   case SpawnType::Sheep:

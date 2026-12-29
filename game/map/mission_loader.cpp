@@ -274,6 +274,7 @@ auto MissionLoader::parse_condition(const QJsonObject& obj) -> Condition {
   Condition cond;
   cond.type = obj["type"].toString();
   cond.description = obj["description"].toString();
+  cond.protect_original = obj["protect_original"].toBool(false);
 
   if (obj.contains("duration")) {
     cond.duration = static_cast<float>(obj["duration"].toDouble());
@@ -836,6 +837,37 @@ auto MissionLoader::load_from_json_file(const QString& file_path,
   }
 
   out_mission.start_in_commander_mode = root["start_in_commander_mode"].toBool();
+  if (root.contains("evacuation")) {
+    const auto authored = root["evacuation"].toObject();
+    const auto gate = authored["gate"].toObject();
+    const auto destination = authored["destination"].toObject();
+    const auto points = authored["civilians"].toArray();
+    const auto valid_place = [](const QJsonObject& point) {
+      return point["x"].isDouble() && point["z"].isDouble();
+    };
+    EvacuationDefinition evacuation;
+    evacuation.gate = parse_position(gate);
+    evacuation.destination = parse_position(destination);
+    evacuation.radius = static_cast<float>(authored["radius"].toDouble());
+    evacuation.bonus = authored["bonus"].toInt();
+    for (const auto point : points) {
+      if (valid_place(point.toObject())) {
+        evacuation.civilians.push_back(parse_position(point.toObject()));
+      }
+    }
+    if (!valid_place(gate) || !valid_place(destination) ||
+        !std::isfinite(evacuation.radius) || evacuation.radius <= 0.0F ||
+        evacuation.bonus <= 0 || points.isEmpty() ||
+        evacuation.civilians.size() != static_cast<std::size_t>(points.size())) {
+      if (error_msg != nullptr) {
+        *error_msg = QStringLiteral("Invalid evacuation gate, destination, radius, "
+                                    "bonus or civilian positions.");
+      }
+      return false;
+    }
+    out_mission.evacuation = std::move(evacuation);
+  }
+
   if (root.contains("convoy")) {
     out_mission.convoy =
         parse_convoy(root["convoy"].toObject(), out_mission, error_msg);

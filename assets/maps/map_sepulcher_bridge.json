@@ -2,6 +2,7 @@
   "name": "The Sepulcher Bridge",
   "description": "One stone bridge over the Grey Water, and nothing else for a day's march either way. The south bank rises in two ridges that close on a gated wall across the bridgehead, so whatever crosses the bridge has to cross it under the bows on both ridges and then break the gate. The north bank is barrows and dead wood, and that is where the dead come from.",
   "theme": "Whatever crosses has to cross here.",
+  "field_defences": true,
   "coord_system": "grid",
   "max_troops_per_player": 800,
   "grid": {"width": 96, "height": 124, "tile_size": 1.0},
@@ -283,6 +284,7 @@
     {"x": 72, "z": 18, "radius": 19}
   ],
   "fog_zones": [
+    {"x": 48, "z": 41, "width": 76, "height": 9, "density": 0.13},
     {"x": 22, "z": 23, "width": 43, "height": 26, "density": 0.31},
     {"x": 73, "z": 19, "width": 44, "height": 27, "density": 0.35},
     {"x": 48, "z": 28, "width": 32, "height": 16, "density": 0.16}

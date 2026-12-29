@@ -45,6 +45,11 @@ const std::map<std::string, BuildingCollisionRegistry::BuildingSize, std::less<>
         {"castra", {8.4F, 8.4F}},
         {"farm", {13.6F, 13.6F}},
         {"wall_segment", {2.0F, 2.0F}},
+        {"barricade", {3.8F, 1.0F}},
+        {"burning_oil", {1.6F, 1.6F}},
+        {"snare_trap", {1.6F, 1.6F}},
+        {"spikes", {2.4F, 1.2F}},
+        {"incendiary_barrel", {1.0F, 1.0F}},
         {"wall_ladder", {0.6F, 0.9F}},
         {"wall_gate",
          {WallWalk::k_gatehouse.half_span() * 2.0F,
@@ -873,6 +878,10 @@ auto BuildingCollisionRegistry::describe_building(
   BuildingSize const size = axis_aligned_size(nav, facing_degrees);
   BuildingFootprint lot(center_x, center_z, size.width, size.depth, 0, 0);
   lot.grid_padding = padding;
+  if (const auto type = Game::Units::spawn_typeFromString(building_type);
+      type && Game::Units::is_ground_trap(*type)) {
+    lot.blocks_navigation = false;
+  }
   lot.wall_link = is_wall_link_building_type(building_type);
   lot.wall_gate = building_type == "wall_gate";
   lot.wall_tower = is_wall_tower_building_type(building_type);

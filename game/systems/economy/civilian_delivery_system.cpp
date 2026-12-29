@@ -73,7 +73,10 @@ void CivilianDeliverySystem::update(Engine::Core::World* world, float) {
     const auto* civilian_transform =
         world->try_get<Engine::Core::TransformComponent>(civilian_id);
 
-    if ((civilian_unit == nullptr) || (civilian_transform == nullptr) ||
+    const auto* resident =
+        world->try_get<Engine::Core::SettlementResidentComponent>(civilian_id);
+    if ((resident != nullptr && resident->evacuating) ||
+        (civilian_unit == nullptr) || (civilian_transform == nullptr) ||
         (civilian_unit->spawn_type != Game::Units::SpawnType::Civilian) ||
         (delivery->target_barracks_id == 0)) {
       to_release.push_back(civilian_id);

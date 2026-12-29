@@ -225,6 +225,108 @@ TEST(MissionWaveDirectorTest, ClearingEarlyPullsTheNextWaveForward) {
   EXPECT_EQ(director.advance().waves_to_spawn.size(), 1U);
 }
 
+auto bridge_schedule() -> std::vector<PendingMissionWave> {
+  std::vector<PendingMissionWave> waves;
+  for (int phase = 1; phase <= 4; ++phase) {
+    using Game::Mission::WaveTriggerMode;
+    auto wave = make_wave("the_risen_barrows",
+                          phase,
+                          phase == 1 ? 60.0F : 0.0F,
+                          phase == 1 ? WaveTriggerMode::Time
+                                     : WaveTriggerMode::AfterPreviousCleared);
+    wave.phase_count = 4;
+    wave.final_wave = phase == 4;
+    wave.composition.front().type = QStringLiteral("skeleton_swordsman");
+    waves.push_back(wave);
+  }
+  return waves;
+}
+
+TEST(MissionWaveDirectorTest, EarlyStartSpendsOnlyTheBridgePreparation) {
+  Engine::Core::World world;
+  auto waves = bridge_schedule();
+  MissionWaveDirector director;
+  director.bind(&waves, &world);
+  EXPECT_EQ(director.status()["seconds_until_next"].toInt(), 60);
+  director.set_elapsed(12.0F);
+  EXPECT_TRUE(director.advance().waves_to_spawn.empty());
+  EXPECT_FALSE(director.start_bridge_assault(true));
+  EXPECT_TRUE(director.start_bridge_assault(false));
+  EXPECT_FALSE(director.start_bridge_assault(false));
+  EXPECT_FLOAT_EQ(director.elapsed(), 12.0F);
+
+  auto fresh = bridge_schedule();
+  MissionWaveDirector restored;
+  restored.bind(&fresh, &world);
+  restored.restore(director.serialize());
+  EXPECT_FALSE(restored.endless());
+  EXPECT_FALSE(restored.preparing_bridge());
+  ASSERT_EQ(restored.advance().waves_to_spawn.size(), 1U);
+  restored.note_spawned(0, {});
+  (void)restored.advance();
+  EXPECT_FLOAT_EQ(fresh[1].ready_at, 32.0F);
+
+  std::vector<PendingMissionWave> other{make_wave("roman", 1, 60.0F)};
+  restored.bind(&other, &world);
+  EXPECT_FALSE(restored.start_bridge_assault(false));
+}
+
+TEST(MissionWaveDirectorTest, EndlessReusesFourSlotsAndRestoresTheNextCycle) {
+  Engine::Core::World world;
+  auto waves = bridge_schedule();
+  MissionWaveDirector director;
+  director.bind(&waves, &world);
+  director.unlock_endless();
+  ASSERT_TRUE(director.start_bridge_assault(true));
+  for (int phase = 0; phase < 4; ++phase) {
+    director.set_elapsed(static_cast<float>(phase * 20));
+    const auto due = director.advance().waves_to_spawn;
+    ASSERT_EQ(due.size(), 1U);
+    EXPECT_EQ(due.front(), static_cast<std::size_t>(phase));
+    director.note_spawned(due.front(), {});
+    const auto effects = director.advance();
+    ASSERT_EQ(effects.cleared_waves.size(), 1U);
+  }
+  ASSERT_EQ(waves.size(), 4U);
+  EXPECT_EQ(waves.front().composition.front().count, 8);
+  EXPECT_EQ(director.cleared_wave_count(), 4);
+  EXPECT_EQ(director.status()["current"].toInt(), 5);
+  EXPECT_EQ(director.status()["seconds_until_next"].toInt(), 30);
+
+  auto fresh = bridge_schedule();
+  MissionWaveDirector restored;
+  restored.bind(&fresh, &world);
+  restored.restore(director.serialize());
+  EXPECT_TRUE(restored.endless());
+  EXPECT_FALSE(restored.preparing_bridge());
+  EXPECT_EQ(restored.cleared_wave_count(), 4);
+  EXPECT_EQ(fresh.front().composition.front().count, 8);
+  EXPECT_EQ(fresh.back().phase_index, 8);
+  EXPECT_TRUE(restored.advance().waves_to_spawn.empty());
+  restored.set_elapsed(90.0F);
+  EXPECT_EQ(restored.advance().waves_to_spawn.size(), 1U);
+}
+
+TEST(MissionWaveDirectorTest, WardenBarFollowsLivingBossOnly) {
+  Engine::Core::World world;
+  auto waves = bridge_schedule();
+  MissionWaveDirector director;
+  director.bind(&waves, &world);
+  EXPECT_FALSE(director.status().contains("warden_health"));
+  const auto id = spawn_unit(world);
+  auto* boss = world.try_get<Engine::Core::UnitComponent>(id);
+  boss->spawn_type = Game::Units::SpawnType::IronDragon;
+  boss->health = 47;
+  world.emplace<Engine::Core::UndeadComponent>(id)->warden_phase = 2;
+  director.note_spawned(3, {id});
+  const auto status = director.status();
+  EXPECT_EQ(status["warden_health"].toInt(), 47);
+  EXPECT_EQ(status["warden_max"].toInt(), 100);
+  EXPECT_EQ(status["warden_phase"].toInt(), 2);
+  kill(world, id);
+  EXPECT_FALSE(director.status().contains("warden_health"));
+}
+
 TEST(MissionWaveDirectorTest, LastRisingRequiresTheWardenToFall) {
   Engine::Core::World world;
   std::vector<PendingMissionWave> waves{make_wave("the_risen_barrows", 4, 0.0F)};

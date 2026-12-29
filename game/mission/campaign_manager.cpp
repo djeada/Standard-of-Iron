@@ -221,6 +221,14 @@ bool CampaignManager::start_mission_file(const QString& file_path,
   return true;
 }
 
+auto CampaignManager::current_mission_completed() const -> bool {
+  const auto* saves = save_service();
+  return saves != nullptr && !m_current_mission_id.isEmpty() &&
+         saves->get_mission_progress(m_current_mission_id)
+             .value(QStringLiteral("completed"))
+             .toBool();
+}
+
 void CampaignManager::mark_current_mission_completed() {
   if (m_current_mission_id.isEmpty() || !m_current_mission_context.has_mission()) {
     qWarning() << "No active mission to mark as completed";

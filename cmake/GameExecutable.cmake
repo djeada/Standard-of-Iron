@@ -95,6 +95,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/StyledButton.qml
             ui/qml/StyledComboBox.qml
             ui/qml/HUD.qml
+            ui/qml/BridgeDefence.qml
             ui/qml/MapStone.qml
             ui/qml/MinimapView.qml
             ui/qml/MinimapOverlay.qml

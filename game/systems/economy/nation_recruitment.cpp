@@ -7,6 +7,7 @@
 #include "core/ambient_session.h"
 #include "core/component_core.h"
 #include "core/world.h"
+#include "map/terrain_service.h"
 #include "systems/nation_registry.h"
 #include "systems/owner_queries.h"
 #include "systems/recruitment_rules.h"
@@ -27,9 +28,15 @@ auto owner_nation(const Engine::Core::World& world, int owner_id) -> const Natio
 
 auto nation_may_build(const Nation* nation,
                       Game::Session::MatchRules rules,
-                      Game::Units::SpawnType type) -> bool {
+                      Game::Units::SpawnType type,
+                      const Engine::Core::World* world) -> bool {
   if (!rules.allows(type)) {
     return false;
+  }
+  if (Game::Units::is_field_defence(type)) {
+    const auto* services = world ? Game::Session::services_for_or_null(*world) : nullptr;
+    return !rules.is_skirmish() && services && services->terrain &&
+           services->terrain->field_defences();
   }
   if (!Game::Units::is_nation_building_spawn(type)) {
     return true;
@@ -45,7 +52,8 @@ auto nation_may_build(const Engine::Core::World& world,
   const auto type = Game::Units::spawn_typeFromString(std::string(item_type));
   return !type || nation_may_build(owner_nation(world, owner_id),
                                    Game::Session::services_for(world).rules,
-                                   *type);
+                                   *type,
+                                   &world);
 }
 
 auto civilian_reserve_grant(const Engine::Core::World& world, int owner_id) -> int {

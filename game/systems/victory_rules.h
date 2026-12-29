@@ -53,6 +53,9 @@ struct EscortConvoyVictoryRule {
   int required_wagons = 1;
 };
 
+struct ProtectGateVictoryRule {};
+struct EvacuateCiviliansVictoryRule {};
+
 struct AccumulateResourcesVictoryRule {
   ResourceAmounts required;
 };
@@ -69,7 +72,9 @@ using VictoryRule = std::variant<EliminationVictoryRule,
                                  SurviveWavesVictoryRule,
                                  EscortConvoyVictoryRule,
                                  AccumulateResourcesVictoryRule,
-                                 EliminateCommandersVictoryRule>;
+                                 EliminateCommandersVictoryRule,
+                                 ProtectGateVictoryRule,
+                                 EvacuateCiviliansVictoryRule>;
 
 struct NoUnitsDefeatRule {};
 

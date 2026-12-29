@@ -56,11 +56,17 @@ inline constexpr std::array k_buildable_items = {
     Game::Units::SpawnType::MercenaryCamp,
     Game::Units::SpawnType::ElephantStables,
     Game::Units::SpawnType::Fabrica,
-    Game::Units::SpawnType::Castra};
+    Game::Units::SpawnType::Castra,
+    Game::Units::SpawnType::Barricade,
+    Game::Units::SpawnType::BurningOil,
+    Game::Units::SpawnType::SnareTrap,
+    Game::Units::SpawnType::Spikes,
+    Game::Units::SpawnType::IncendiaryBarrel};
 
 [[nodiscard]] auto nation_may_build(const Nation* nation,
                                     Game::Session::MatchRules rules,
-                                    Game::Units::SpawnType type) -> bool;
+                                    Game::Units::SpawnType type,
+                                    const Engine::Core::World* world = nullptr) -> bool;
 
 [[nodiscard]] auto nation_may_build(const Engine::Core::World& world,
                                     int owner_id,

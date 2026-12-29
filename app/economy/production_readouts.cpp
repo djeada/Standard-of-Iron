@@ -139,7 +139,7 @@ auto selected_builder_state(Engine::Core::World* world) -> QVariantMap {
         const auto rules = Game::Session::session_for(*world).rules();
         const auto* nation = Game::Systems::owner_nation(*world, unit->owner_id);
         for (const auto type : Game::Systems::k_buildable_items) {
-          if (Game::Systems::nation_may_build(nation, rules, type)) {
+          if (Game::Systems::nation_may_build(nation, rules, type, world)) {
             buildable_items.append(Game::Units::spawn_typeToQString(type));
           }
         }

@@ -43,6 +43,7 @@ auto TerrainService::clone() const -> std::unique_ptr<TerrainService> {
   copy->m_reserved_world_prop_ids = m_reserved_world_prop_ids;
   copy->m_next_world_prop_id = m_next_world_prop_id;
   copy->m_sealed = m_sealed;
+  copy->m_field_defences = m_field_defences;
   copy->m_authored_world_props_revision = m_authored_world_props_revision;
   copy->m_world_props_revision = m_world_props_revision;
   copy->m_navigation_topology_revision = m_navigation_topology_revision;
@@ -144,6 +145,7 @@ void TerrainService::initialize(const MapDefinition& map_def) {
   m_road_segments = map_def.roads;
   m_forests = map_def.forests;
   m_farmland = map_def.farmland;
+  m_field_defences = map_def.field_defences;
   ++m_farmland_revision;
   rebuild_road_spatial_index();
 
@@ -210,6 +212,7 @@ void TerrainService::clear() {
   m_road_segments.clear();
   m_forests.clear();
   m_farmland.clear();
+  m_field_defences = false;
   ++m_farmland_revision;
   m_road_index.clear();
   m_reserved_world_prop_ids.clear();
@@ -247,7 +250,9 @@ void TerrainService::restore_from_serialized(
     const std::vector<Lake>& lakes,
     const HillNavigation& hills,
     const std::vector<FordCrossing>& fords,
-    bool replay_checkpoint) {
+    bool replay_checkpoint,
+    bool field_defences) {
+  m_field_defences = field_defences;
   m_sealed = false;
   m_prop_surface_cache.clear();
   m_prop_surface_cache_valid = false;

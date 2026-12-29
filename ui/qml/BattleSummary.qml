@@ -17,6 +17,7 @@ Item {
     property string durationText: ""
     property var armies: []
     property int wildLosses: 0
+    readonly property int evacuationBonus: is_mission && !is_spectator && engine.waves ? (engine.waves.evacuation_bonus || 0) : 0
     property bool prepared: false
     property bool preparing: false
     property bool returning_to_menu: false
@@ -215,8 +216,10 @@ Item {
                 });
         }
         roster = summaryOverlay.merge_duplicate_armies(roster);
-        for (var m = 0; m < roster.length; ++m)
-            roster[m].score = roster[m].kills * 100 + roster[m].trained * 10 + roster[m].barracks * 500;
+        for (var m = 0; m < roster.length; ++m) {
+            var bonus = roster[m].isLocal ? summaryOverlay.evacuationBonus : 0;
+            roster[m].score = roster[m].kills * 100 + roster[m].trained * 10 + roster[m].barracks * 500 + bonus;
+        }
         var winnerNames = [];
         if (summaryOverlay.is_spectator) {
             var spectatorWinner = spectator_winning_team(roster);
@@ -269,7 +272,7 @@ Item {
         factionId: summaryOverlay.factionId
         headline: summaryOverlay.headline
         subtitle: summaryOverlay.is_spectator && summaryOverlay.spectatorWinners !== "" ? qsTr("Held the field: %1").arg(summaryOverlay.spectatorWinners) : summaryOverlay.subtitle
-        missionName: summaryOverlay.missionName
+        missionName: summaryOverlay.evacuationBonus > 0 ? qsTr("%1 · Evacuation +%2").arg(summaryOverlay.missionName).arg(summaryOverlay.evacuationBonus) : summaryOverlay.missionName
         durationText: summaryOverlay.durationText
         armies: summaryOverlay.armies
         wildLosses: summaryOverlay.wildLosses

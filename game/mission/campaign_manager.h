@@ -35,6 +35,7 @@ public:
                           int& selected_player_id,
                           QString* out_error = nullptr,
                           const QString& difficulty = QString());
+  [[nodiscard]] auto current_mission_completed() const -> bool;
   void mark_current_mission_completed();
   void set_skirmish_context(const QString& map_path);
 

@@ -92,7 +92,9 @@ auto StructurePlacementService::ruling(Engine::Core::World& world,
                                        const QVector3D& position,
                                        float rotation_y) -> PlacementRuling {
   const auto type = Game::Units::construction_spawn_type(building_type);
-  if (!type || !Game::Units::is_building_spawn(*type)) {
+  // These sites need a crew, even when instant placement is available.
+  if (!type || !Game::Units::is_building_spawn(*type) ||
+      Game::Units::is_field_defence(*type)) {
     return PlacementRuling::UnknownStructure;
   }
   if (const auto ground = ground_ruling(

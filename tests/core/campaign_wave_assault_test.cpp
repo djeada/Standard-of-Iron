@@ -8,6 +8,7 @@
 
 #include "app/session/skirmish_loader.h"
 #include "core/component_commander.h"
+#include "core/component_gameplay.h"
 #include "core/world.h"
 #include "game/audio/cue_ids.h"
 #include "game/map/campaign_definition.h"
@@ -20,12 +21,15 @@
 #include "game/mission/mission_wave_director.h"
 #include "game/mission/mission_waves.h"
 #include "game/session/session_context.h"
+#include "game/systems/combat_system/iron_dragon_breath.h"
 #include "game/systems/default_content.h"
 #include "game/systems/global_stats_registry.h"
 #include "game/systems/match_snapshot.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/owner_registry.h"
 #include "game/systems/runtime_system_registry.h"
+#include "game/units/factory.h"
+#include "game/units/iron_dragon_geometry.h"
 #include "game/units/spawn_type.h"
 #include "render/scene/scene_renderer.h"
 #include "scene/camera.h"
@@ -422,4 +426,123 @@ TEST_F(CampaignWaveAssaultTest, EveryCampaignForceLoadsWithExactlyOneCommander) 
     EXPECT_EQ(commanders.size(), forces)
         << "the world holds commanders for owners the mission never declared";
   }
+}
+
+TEST(SepulcherCombatTest, PriestRaisesNearbySkeletonsOnceAndKeepsTheWaveSize) {
+  using namespace Engine::Core;
+  using Game::Units::SpawnType;
+  Game::Session::SessionContext session;
+  Game::Session::ScopedSession scope(session);
+  Game::Systems::initialize_default_content(session.nations());
+  auto registry = std::make_shared<Game::Units::UnitFactoryRegistry>();
+  Game::Units::register_built_in_units(*registry);
+  session.set_units(registry);
+  auto& world = session.world();
+
+  Game::Mission::PendingMissionWave wave;
+  wave.ai_id = QStringLiteral("the_risen_barrows");
+  wave.owner_id = 2;
+  wave.phase_index = 2;
+  auto spawn = [&](SpawnType type, float x) {
+    auto const id = world.create_entity()->get_id();
+    auto* unit = world.emplace<UnitComponent>(id, 100, 100);
+    unit->spawn_type = type;
+    unit->owner_id = wave.owner_id;
+    unit->nation_id = Game::Systems::NationID::IronSepulcher;
+    world.emplace<TransformComponent>(id, x, 0.0F, 0.0F);
+    world.emplace<UndeadComponent>(id);
+    wave.spawned_entity_ids.push_back(id);
+    return id;
+  };
+  auto fall = [&](EntityID id) {
+    world.try_get<UnitComponent>(id)->health = 0;
+    world.emplace<DeathAnimationComponent>(id)->state = DeathSequenceState::DeadHold;
+  };
+
+  auto const priest = spawn(SpawnType::GravePriest, 0.0F);
+  world.emplace<HealerComponent>(priest)->healing_range = 9.0F;
+  auto const far = spawn(SpawnType::SkeletonArcher, 15.0F);
+  auto const dragon = spawn(SpawnType::IronDragon, 2.0F);
+  auto const nearby = spawn(SpawnType::SkeletonSwordsman, 3.0F);
+  auto const next = spawn(SpawnType::SkeletonArcher, 4.0F);
+  fall(far);
+  fall(dragon);
+  fall(nearby);
+  fall(next);
+
+  Game::Mission::raise_fallen_undead(world, wave, 10.0F);
+  auto const& ids = wave.spawned_entity_ids;
+  ASSERT_EQ(ids.size(), 5U);
+  EXPECT_EQ(ids[1], far);
+  EXPECT_EQ(ids[2], dragon);
+  ASSERT_NE(ids[3], nearby);
+  auto const raised = ids[3];
+  auto const* unit = world.try_get<UnitComponent>(raised);
+  ASSERT_NE(unit, nullptr);
+  EXPECT_EQ(unit->health, unit->max_health / 2);
+  EXPECT_EQ(unit->spawn_type, SpawnType::SkeletonSwordsman);
+  EXPECT_EQ(unit->owner_id, wave.owner_id);
+  EXPECT_EQ(world.try_get<AssaultWaveComponent>(raised)->wave_phase, wave.phase_index);
+  EXPECT_TRUE(world.has<PendingRemovalComponent>(nearby));
+  fall(raised);
+  Game::Mission::raise_fallen_undead(world, wave, 18.0F);
+  EXPECT_EQ(ids[4], next);
+  Game::Mission::raise_fallen_undead(world, wave, 19.0F);
+  EXPECT_EQ(ids[3], raised);
+  EXPECT_NE(ids[4], next);
+
+  fall(priest);
+  world.try_get<TransformComponent>(far)->position.x = 2.0F;
+  Game::Mission::raise_fallen_undead(world, wave, 29.0F);
+  EXPECT_EQ(ids[1], far);
+}
+
+TEST(SepulcherCombatTest, WardenMarksOnePointAndChangesPhaseOnlyOnInhale) {
+  using namespace Engine::Core;
+  using Game::Systems::Combat::commit_dragon_breath;
+  using Game::Systems::Combat::dragon_warning_seconds;
+  World world;
+  auto* dragon = world.create_entity();
+  auto* target = world.create_entity();
+  auto const id = dragon->get_id();
+  auto* unit = world.emplace<UnitComponent>(id, 900, 900);
+  unit->spawn_type = Game::Units::SpawnType::IronDragon;
+  auto* attack = world.emplace<AttackComponent>(id);
+  auto* action = world.emplace<RpgCommanderActionComponent>(id);
+  auto* undead = world.emplace<UndeadComponent>(id);
+  auto* fire = world.emplace<SpecialAttackComponent>(id);
+  auto* at = world.emplace<TransformComponent>(target->get_id(), 3.0F, 0.0F, 1.0F);
+  action->action_running = true;
+  commit_dragon_breath(world, *dragon, *target);
+  EXPECT_FLOAT_EQ(action->action_duration, 2.4F); // A regular dragon.
+
+  undead->warden_phase = 1;
+  commit_dragon_breath(world, *dragon, *target);
+  ASSERT_TRUE(fire->breath_target);
+  float const opening_radius = fire->splash_radius;
+  float const opening_fire = fire->fire_patch_duration;
+  EXPECT_GE(dragon_warning_seconds(*action), 2.0F);
+  at->position.x = 12.0F;
+  unit->health = 600;
+  EXPECT_FLOAT_EQ(fire->breath_target->x(), 3.0F);
+  EXPECT_EQ(undead->warden_phase, 1);
+  action->normalized_action_time = Game::Units::IronDragonGeometry::k_breath_release;
+  EXPECT_FLOAT_EQ(dragon_warning_seconds(*action), 0.0F);
+
+  action->normalized_action_time = 0.0F;
+  commit_dragon_breath(world, *dragon, *target);
+  EXPECT_EQ(undead->warden_phase, 2);
+  EXPECT_GT(fire->splash_radius, opening_radius);
+  EXPECT_GT(fire->fire_patch_duration, opening_fire);
+  float const lingering_cooldown = attack->cooldown;
+  unit->health = 300;
+  commit_dragon_breath(world, *dragon, *target);
+  EXPECT_EQ(undead->warden_phase, 3);
+  EXPECT_LT(attack->cooldown, lingering_cooldown);
+  EXPECT_GE(dragon_warning_seconds(*action), 1.8F);
+  unit->health = 900;
+  commit_dragon_breath(world, *dragon, *target);
+  EXPECT_EQ(undead->warden_phase, 3);
+  action->action_running = false;
+  EXPECT_FLOAT_EQ(dragon_warning_seconds(*action), 0.0F);
 }

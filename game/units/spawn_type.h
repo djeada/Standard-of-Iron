@@ -59,7 +59,12 @@ enum class SpawnType : std::uint8_t {
   SupplyWagon,
   Philosopher,
   Monkey,
-  IronDragon
+  IronDragon,
+  Barricade,
+  BurningOil,
+  SnareTrap,
+  Spikes,
+  IncendiaryBarrel
 };
 
 namespace Detail {
@@ -126,6 +131,11 @@ inline constexpr auto k_spawns = std::to_array<SpawnEntry>({
     {SpawnType::Philosopher, TroopType::Philosopher},
     {SpawnType::Monkey, TroopType::Monkey},
     {SpawnType::IronDragon, TroopType::IronDragon},
+    {SpawnType::Barricade, "barricade"},
+    {SpawnType::BurningOil, "burning_oil"},
+    {SpawnType::SnareTrap, "snare_trap"},
+    {SpawnType::Spikes, "spikes"},
+    {SpawnType::IncendiaryBarrel, "incendiary_barrel"},
 });
 
 consteval auto index_troops() {
@@ -179,7 +189,7 @@ constexpr auto spawn_by_name(std::string_view name) -> std::optional<SpawnType> 
 
 inline constexpr std::size_t k_spawn_type_count = Detail::k_spawns.size();
 static_assert(k_spawn_type_count ==
-              static_cast<std::size_t>(SpawnType::IronDragon) + 1U);
+              static_cast<std::size_t>(SpawnType::IncendiaryBarrel) + 1U);
 
 constexpr auto spawn_type_name(SpawnType type) -> std::string_view {
   const auto index = static_cast<std::size_t>(type);
@@ -239,12 +249,23 @@ inline auto spawn_typeFromString(const std::string& str) -> std::optional<SpawnT
   return type == SpawnType::MercenaryCamp || type == SpawnType::ElephantStables;
 }
 
+[[nodiscard]] constexpr auto is_ground_trap(SpawnType type) noexcept -> bool {
+  return type == SpawnType::SnareTrap || type == SpawnType::Spikes ||
+         type == SpawnType::IncendiaryBarrel;
+}
+
+[[nodiscard]] constexpr auto is_field_defence(SpawnType type) noexcept -> bool {
+  return type == SpawnType::Barricade || type == SpawnType::BurningOil ||
+         is_ground_trap(type);
+}
+
 inline auto is_building_spawn(SpawnType type) -> bool {
   return type == SpawnType::Barracks || type == SpawnType::DefenseTower ||
          type == SpawnType::Home || type == SpawnType::WallSegment ||
          type == SpawnType::Marketplace || type == SpawnType::WallGate ||
          type == SpawnType::Temple || type == SpawnType::Farm ||
-         type == SpawnType::WallLadder || is_nation_building_spawn(type);
+         type == SpawnType::WallLadder || is_nation_building_spawn(type) ||
+         is_field_defence(type);
 }
 
 [[nodiscard]] inline auto is_mended_by_builders(SpawnType type) -> bool {
@@ -480,6 +501,11 @@ inline auto can_use_patrol_mode(SpawnType type) -> bool {
   case SpawnType::ElephantStables:
   case SpawnType::Fabrica:
   case SpawnType::Castra:
+  case SpawnType::Barricade:
+  case SpawnType::BurningOil:
+  case SpawnType::SnareTrap:
+  case SpawnType::Spikes:
+  case SpawnType::IncendiaryBarrel:
     return false;
   }
   return false;

@@ -269,6 +269,11 @@ auto structure_attack_profile(const Engine::Core::Entity* attacker)
   case SpawnType::ElephantStables:
   case SpawnType::Fabrica:
   case SpawnType::Castra:
+  case SpawnType::Barricade:
+  case SpawnType::BurningOil:
+  case SpawnType::SnareTrap:
+  case SpawnType::Spikes:
+  case SpawnType::IncendiaryBarrel:
   case SpawnType::Sheep:
   case SpawnType::Wolf:
   case SpawnType::Monkey:

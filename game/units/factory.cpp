@@ -343,7 +343,12 @@ void register_built_in_units(UnitFactoryRegistry& reg) {
   for (const auto type : {SpawnType::MercenaryCamp,
                           SpawnType::ElephantStables,
                           SpawnType::Fabrica,
-                          SpawnType::Castra}) {
+                          SpawnType::Castra,
+                          SpawnType::Barricade,
+                          SpawnType::BurningOil,
+                          SpawnType::SnareTrap,
+                          SpawnType::Spikes,
+                          SpawnType::IncendiaryBarrel}) {
     reg.register_factory(type,
                          [](Engine::Core::World& world, const SpawnParams& params) {
                            return NationBuilding::Create(world, params);

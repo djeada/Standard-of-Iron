@@ -64,7 +64,7 @@ Item {
     readonly property var waves: game_ready() && game.waves && game.waves.active && game.waves.total_phases > 0 && !book.convoyEscort && !(game.tutorial && game.tutorial.holds_mission_clock) ? game.waves : null
     readonly property bool wave_near: waves !== null && (waves.state === "incoming" || waves.state === "engaged")
     readonly property string wave_words: !waves ? "" : waves.state === "complete" ? qsTr("Broken") : waves.state === "engaged" ? qsTr("%1 left").arg(waves.live_enemies) : waves.seconds_until_next >= 0 ? countdown(waves.seconds_until_next) : qsTr("Incoming")
-    readonly property string wave_number: !waves ? "" : qsTr("wave %1 of %2").arg(Math.max(1, waves.current_phase)).arg(waves.total_phases)
+    readonly property string wave_number: !waves ? "" : waves.bridge && waves.bridge.endless ? qsTr("Endless · wave %1").arg(waves.current_phase) : qsTr("wave %1 of %2").arg(Math.max(1, waves.current_phase)).arg(waves.total_phases)
 
     readonly property var economy: game_ready() && game.economy ? game.economy : null
 

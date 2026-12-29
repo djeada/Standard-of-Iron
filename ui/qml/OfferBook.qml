@@ -344,7 +344,7 @@ Item {
                     "slot": true,
                     "site": true,
                     "group": spec.engine ? "troops" : "buildings",
-                    "picture": type,
+                    "picture": spec.picture || type,
                     "nation": crew.nation_id,
                     "label": spec.short_label || spec.label,
                     "costs": book.priced(book.cost_entries(0, info.resource_costs || {}, false), 0),
@@ -730,6 +730,41 @@ Item {
     }
 
     readonly property var card_specs: [{
+            "item_type": "barricade",
+            "label": qsTr("Barricade"),
+            "picture": "wall_segment",
+            "description": qsTr("Block a lane with timber. Both armies must go around until the barricade falls."),
+            "tooltip": qsTr("Build Barricade\n%1\nCost: %2\nBuild time: %3s"),
+            "default_build_time": 5
+        }, {
+            "item_type": "burning_oil",
+            "label": qsTr("Burning Oil"),
+            "picture": "defense_tower",
+            "description": qsTr("Ignites the ground under the nearest enemy within 5 tiles for 6 seconds. Reloads in 18 seconds."),
+            "tooltip": qsTr("Build Burning Oil\n%1\nCost: %2\nBuild time: %3s"),
+            "default_build_time": 14
+        }, {
+            "item_type": "snare_trap",
+            "label": qsTr("Snare Trap"),
+            "picture": "wall_ladder",
+            "description": qsTr("Slows nearby enemies by 70% for 5 seconds. Triggers once."),
+            "tooltip": qsTr("Build Snare Trap\n%1\nCost: %2\nBuild time: %3s"),
+            "default_build_time": 4
+        }, {
+            "item_type": "spikes",
+            "label": qsTr("Spikes"),
+            "picture": "spearman",
+            "description": qsTr("Hits enemies within 2 tiles for 32 damage every 1.5 seconds."),
+            "tooltip": qsTr("Build Spikes\n%1\nCost: %2\nBuild time: %3s"),
+            "default_build_time": 6
+        }, {
+            "item_type": "incendiary_barrel",
+            "label": qsTr("Incendiary Barrel"),
+            "picture": "catapult",
+            "description": qsTr("Explodes once when an enemy comes within 2 tiles. Deals 95 damage and leaves a fire for 4 seconds."),
+            "tooltip": qsTr("Build Incendiary Barrel\n%1\nCost: %2\nBuild time: %3s"),
+            "default_build_time": 7
+        }, {
             "item_type": "home",
             "label": qsTr("Home"),
             "description": qsTr("Residential building\nAdds +50 reserve to the nearest barracks"),

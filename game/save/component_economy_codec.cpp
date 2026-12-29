@@ -206,6 +206,9 @@ void economy_fields(Archive archive) {
         field("roam_radius", resident.roam_radius, 16.0F);
         field("hearth_assigned", resident.hearth_assigned, false);
         field("released", resident.released, false);
+        if (field.reading || resident.evacuating) {
+          field("evacuating", resident.evacuating, false);
+        }
         field("errand", resident.errand, 0);
         field("role", resident.role, 0);
         field.legacy_id("focus_id", resident.focus_id);

@@ -1,3 +1,5 @@
+#include <mutex>
+
 #include "app/audio/audio_coordinator.h"
 #include "app/core/audio_services.h"
 #include "app/core/game_engine.h"
@@ -162,6 +164,25 @@ void GameEngine::create_feature_runtimes() {
       m_wave_view_model.get(),
       m_commander_message_view_model.get(),
       this);
+  connect(m_wave_view_model.get(),
+          &App::ViewModels::WaveViewModel::assault_requested,
+          this,
+          [this](bool endless) {
+            const std::lock_guard<std::recursive_mutex> frame_lock(
+                m_lifecycle.frame_mutex());
+            if (!replay_playing() && m_runtime.victory_state.isEmpty() &&
+                m_mission->runtime.waves().director().start_bridge_assault(endless)) {
+              m_mission->runtime.publish_wave_status(m_mission->binding());
+            }
+          });
+  connect(m_wave_view_model.get(),
+          &App::ViewModels::WaveViewModel::status_changed,
+          this,
+          [this]() {
+            if (m_audio) {
+              m_audio->coordinator().update_bridge_music(m_wave_view_model->bridge());
+            }
+          });
   m_mission->tutorial.director()->set_command_mutex(&m_lifecycle.frame_mutex());
   m_battle_stats = std::make_unique<App::World::BattleStats>();
   m_replay = std::make_unique<App::Session::ReplayCoordinator>();

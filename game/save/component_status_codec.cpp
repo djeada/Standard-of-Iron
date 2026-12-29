@@ -104,6 +104,15 @@ void status_fields(Archive archive) {
     field("priest_damage_multiplier", undead.priest_damage_multiplier);
     field("cavalry_charge_damage_multiplier", undead.cavalry_charge_damage_multiplier);
     field("counts_for_economy", undead.counts_for_economy);
+    if (field.reading || undead.warden_phase != 0) {
+      field.bounded("warden_phase", undead.warden_phase, 3);
+    }
+    if (field.reading || undead.raised_by_priest) {
+      field("raised_by_priest", undead.raised_by_priest, false);
+    }
+    if (field.reading || undead.next_raising_at > 0.0F) {
+      field("next_raising_at", undead.next_raising_at, 0.0F);
+    }
   });
 
   component<CursedStatusComponent>(

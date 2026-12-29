@@ -16,6 +16,7 @@
 #include <utility>
 #include <vector>
 
+#include "game/audio/cue_ids.h"
 #include "game/command/command_queue.h"
 #include "game/core/component_commander.h"
 #include "game/core/component_gameplay.h"
@@ -34,6 +35,7 @@
 #include "game/session/session_context.h"
 #include "game/systems/ai_system.h"
 #include "game/systems/ai_system/ai_strategy.h"
+#include "game/systems/healing_beam_system.h"
 #include "game/systems/movement/command_service.h"
 #include "game/systems/movement/dark_portal_system.h"
 #include "game/systems/nation_registry.h"
@@ -312,6 +314,85 @@ auto is_of_the_dead(Game::Systems::NationID nation) -> bool {
   return nation == Game::Systems::NationID::IronSepulcher;
 }
 
+auto is_barrows_assault(const PendingMissionWave& wave) -> bool {
+  return wave.ai_id == QStringLiteral("the_risen_barrows");
+}
+
+void assign_assault(Engine::Core::World& world,
+                    Engine::Core::EntityID id,
+                    const PendingMissionWave& wave) {
+  auto* assault = world.emplace<Engine::Core::AssaultWaveComponent>(id);
+  assault->wave_phase = wave.phase_index;
+  assault->has_march_target = true;
+  assault->march_target_x = wave.defense_reference_world_position.x();
+  assault->march_target_z = wave.defense_reference_world_position.z();
+}
+
+// The original company has already paid out its casualties and released
+// its locks. Give the raised skeletons fresh combat and formation state.
+auto raise_company(Engine::Core::World& world,
+                   const PendingMissionWave& wave,
+                   Engine::Core::EntityID& id,
+                   const QVector3D& priest,
+                   float range) -> bool {
+  using namespace Engine::Core;
+  using Game::Units::SpawnType;
+  auto const* unit = world.try_get<UnitComponent>(id);
+  if (!unit || unit->health > 0 || unit->owner_id != wave.owner_id ||
+      (unit->spawn_type != SpawnType::SkeletonSwordsman &&
+       unit->spawn_type != SpawnType::SkeletonArcher)) {
+    return false;
+  }
+  auto const* undead = world.try_get<UndeadComponent>(id);
+  auto const* death = world.try_get<DeathAnimationComponent>(id);
+  auto const* at = world.try_get<TransformComponent>(id);
+  if (!undead || undead->raised_by_priest || !at || !death ||
+      death->state != DeathSequenceState::DeadHold ||
+      world.has<PendingRemovalComponent>(id)) {
+    return false;
+  }
+  QVector3D const point(at->position.x, at->position.y, at->position.z);
+  if ((priest - point).lengthSquared() > range * range) {
+    return false;
+  }
+  auto registry = Game::Map::MapTransformer::get_factory_registry();
+  if (!registry) {
+    return false;
+  }
+  Game::Units::SpawnParams params;
+  params.position = point;
+  params.player_id = wave.owner_id;
+  params.spawn_type = unit->spawn_type;
+  params.ai_controlled = true;
+  params.nation_id = unit->nation_id;
+  auto company = registry->create(params.spawn_type, world, params);
+  if (!company) {
+    return false;
+  }
+  auto* raised = world.try_get<UnitComponent>(company->id());
+  auto* state = world.try_get<UndeadComponent>(company->id());
+  if (!raised || !state) {
+    world.destroy_entity(company->id());
+    return false;
+  }
+  raised->health = std::max(1, raised->max_health / 2);
+  state->raised_by_priest = true;
+  assign_assault(world, company->id(), wave);
+  world.emplace<PendingRemovalComponent>(id);
+  id = company->id();
+
+  if (auto* beams = world.get_system<Game::Systems::HealingBeamSystem>()) {
+    beams->spawn_beam(priest + QVector3D(0, 1.2F, 0),
+                      point + QVector3D(0, 0.6F, 0),
+                      QVector3D(0.5F, 0.9F, 0.85F),
+                      0.9F);
+  }
+  AudioCueEvent cue(Game::Audio::Cue::k_alert_undead_awakening);
+  cue.at(point.x(), point.y(), point.z());
+  EventManager::instance().publish(cue);
+  return true;
+}
+
 // Deals the companies out over the entries, so that the horde comes from every side.
 void open_portals(Engine::Core::World& world,
                   const std::vector<QVector3D>& entries,
@@ -333,6 +414,42 @@ void open_portals(Engine::Core::World& world,
 }
 
 } // namespace
+
+void raise_fallen_undead(Engine::Core::World& world,
+                         PendingMissionWave& wave,
+                         float elapsed) {
+  using namespace Engine::Core;
+  if (!is_barrows_assault(wave)) {
+    return;
+  }
+  // Resolve simultaneous casts in spawn order. Replacing the slot prevents
+  // a second priest from claiming the same body or inflating the wave total.
+  constexpr float k_raising_cooldown = 9.0F;
+  for (auto const id : wave.spawned_entity_ids) {
+    auto const* unit = world.try_get<UnitComponent>(id);
+    if (!unit || unit->owner_id != wave.owner_id || unit->health <= 0 ||
+        unit->spawn_type != Game::Units::SpawnType::GravePriest ||
+        world.has<PortalArrivalComponent>(id) ||
+        world.has<PendingRemovalComponent>(id)) {
+      continue;
+    }
+    auto const* priest = world.try_get<UndeadComponent>(id);
+    auto const* healer = world.try_get<HealerComponent>(id);
+    auto const* at = world.try_get<TransformComponent>(id);
+    if (!priest || !healer || !at || priest->next_raising_at > elapsed) {
+      continue;
+    }
+    QVector3D const origin(at->position.x, at->position.y, at->position.z);
+    const float range = healer->healing_range;
+    for (auto& fallen : wave.spawned_entity_ids) {
+      if (raise_company(world, wave, fallen, origin, range)) {
+        world.try_get<UndeadComponent>(id)->next_raising_at =
+            elapsed + k_raising_cooldown;
+        break;
+      }
+    }
+  }
+}
 
 auto MissionWaves::spawn(const MissionWaveContext& ctx,
                          const PendingMissionWave& wave) const -> MissionWaveEffects {
@@ -467,14 +584,18 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
       auto* entity = ctx.world.get_entity(unit->id());
       if (entity != nullptr) {
         if (ai_controlled) {
-          auto* assault = entity->add_component<Engine::Core::AssaultWaveComponent>();
-          assault->wave_phase = wave.phase_index;
-          assault->has_march_target = true;
-          assault->march_target_x = wave.defense_reference_world_position.x();
-          assault->march_target_z = wave.defense_reference_world_position.z();
+          assign_assault(ctx.world, unit->id(), wave);
         }
         if (comp.elite) {
-          auto* unit_component = entity->get_component<Engine::Core::UnitComponent>();
+          if (is_barrows_assault(wave) &&
+              sp.spawn_type == Game::Units::SpawnType::IronDragon) {
+            if (auto* warden =
+                    ctx.world.try_get<Engine::Core::UndeadComponent>(unit->id())) {
+              warden->warden_phase = 1;
+            }
+          }
+          auto* unit_component =
+              ctx.world.try_get<Engine::Core::UnitComponent>(unit->id());
           if (unit_component != nullptr) {
             unit_component->max_health = static_cast<int>(
                 std::lround(unit_component->max_health * k_elite_health_multiplier));

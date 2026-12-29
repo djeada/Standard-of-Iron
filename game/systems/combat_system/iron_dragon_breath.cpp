@@ -5,6 +5,7 @@
 
 #include "../../core/component_gameplay.h"
 #include "../../core/world.h"
+#include "../../units/iron_dragon_geometry.h"
 #include "combat_utils.h"
 #include "target_rules.h"
 
@@ -13,10 +14,47 @@ namespace {
 
 using namespace Engine::Core;
 
-// The ranged release at phase .46 gives infantry 1.1 seconds to react before
-// the fireball leaves the mouth. The bank shares the ordinary attack cooldown.
+// Ordinary dragons retain their shorter attack and bank.
 constexpr float k_breath_seconds = 2.40F;
 constexpr float k_bank_phase = .74F;
+
+struct BreathProfile {
+  float duration;
+  float cooldown;
+  float blast_radius;
+  float fire_radius;
+  float fire_duration;
+};
+
+// Release occurs at 46% of each pass. Even the shortest warning leaves
+// infantry 1.84 seconds to move out of a three-metre circle.
+constexpr BreathProfile k_high_pass{4.8F, 5.3F, 3.0F, 2.3F, 4.0F};
+constexpr BreathProfile k_lingering_fire{5.2F, 5.7F, 3.8F, 3.4F, 8.0F};
+constexpr BreathProfile k_frenzy{4.0F, 4.3F, 3.0F, 2.8F, 5.0F};
+
+auto prepare_warden_pass(World& world, EntityID id, SpecialAttackComponent& fire)
+    -> float {
+  auto* undead = world.try_get<UndeadComponent>(id);
+  auto const* unit = world.try_get<UnitComponent>(id);
+  auto* attack = world.try_get<AttackComponent>(id);
+  if (!undead || !undead->warden_phase || !unit || !attack || unit->max_health <= 0) {
+    return k_breath_seconds;
+  }
+  // Latch the new phase only on an inhale. A priest cannot undo a phase
+  // and a hit during the warning cannot widen the already marked circle.
+  int const phase = unit->health <= unit->max_health / 3       ? 3
+                    : unit->health <= unit->max_health * 2 / 3 ? 2
+                                                               : 1;
+  undead->warden_phase = std::max(undead->warden_phase, phase);
+  auto const& pass = undead->warden_phase == 3   ? k_frenzy
+                     : undead->warden_phase == 2 ? k_lingering_fire
+                                                 : k_high_pass;
+  attack->cooldown = pass.cooldown;
+  fire.splash_radius = pass.blast_radius;
+  fire.fire_patch_radius = pass.fire_radius;
+  fire.fire_patch_duration = pass.fire_duration;
+  return pass.duration;
+}
 
 struct Mark {
   Entity* enemy;
@@ -36,6 +74,11 @@ auto mark_on_ground(const TransformComponent& at) -> QVector3D {
 
 auto free_to_wheel(const World& world, Entity& dragon) -> bool {
   auto const id = dragon.get_id();
+  // The Warden holds position while laying down its wider pools of fire.
+  auto const* undead = world.try_get<UndeadComponent>(id);
+  if (undead && undead->warden_phase == 2) {
+    return false;
+  }
   auto const* ai = world.try_get<AIControlledComponent>(id);
   auto const* formation = world.try_get<FormationModeComponent>(id);
   auto const* patrol = world.try_get<PatrolComponent>(id);
@@ -65,6 +108,15 @@ auto next_firing_position(const TransformComponent& at,
 }
 
 } // namespace
+
+auto dragon_warning_seconds(const RpgCommanderActionComponent& action) -> float {
+  if (!action.action_running) {
+    return 0.0F;
+  }
+  constexpr float release = Game::Units::IronDragonGeometry::k_breath_release;
+  const float remaining = release - action.normalized_action_time;
+  return std::max(0.0F, remaining * action.action_duration);
+}
 
 auto dragon_breath_target(const CombatQueryContext& query,
                           Entity& dragon,
@@ -136,7 +188,7 @@ void commit_dragon_breath(World& world, Entity& dragon, Entity& target) {
   if (!fire || !action || !action->action_running || !at) {
     return;
   }
-  action->action_duration = k_breath_seconds;
+  action->action_duration = prepare_warden_pass(world, id, *fire);
   fire->breath_target.reset();
   fire->banking = false;
   if (!is_building(&target) && !is_airborne(&target)) {

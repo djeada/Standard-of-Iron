@@ -217,7 +217,8 @@ void VictoryService::update(Engine::Core::World& world, float delta_time) {
 
   if (m_traits.has_time_based_victory || m_traits.has_undead_zone_rules ||
       m_traits.has_resource_victory || m_traits.has_wave_victory ||
-      m_traits.has_time_limit_defeat || m_traits.has_convoy_rules) {
+      m_traits.has_time_limit_defeat || m_traits.has_convoy_rules ||
+      m_traits.has_evacuation_rules) {
     evaluate_polled_rules();
   }
 }
@@ -322,14 +323,21 @@ void VictoryService::evaluate_rules(const WorldSummary& summary) {
       any_satisfied = any_satisfied || satisfied;
     }
 
+    const bool won = m_rule_set.require_all_victory_rules ? all_satisfied : any_satisfied;
     if (m_optional_complete.size() != m_rule_set.optional_rules.size()) {
       m_optional_complete.resize(m_rule_set.optional_rules.size(), false);
       objectives_changed = true;
     }
     for (std::size_t index = 0; index < m_rule_set.optional_rules.size(); ++index) {
-      if (!m_optional_complete[index] &&
-          check_victory_rule(m_rule_set.optional_rules[index].rule, summary)) {
-        m_optional_complete[index] = true;
+      const auto& rule = m_rule_set.optional_rules[index].rule;
+      // A survival condition is earned at the verdict, never at the opening.
+      // Other optional goals (including an evacuation) stay earned.
+      const bool complete = std::holds_alternative<ProtectGateVictoryRule>(rule)
+                                ? won && check_victory_rule(rule, summary)
+                                : m_optional_complete[index] ||
+                                      check_victory_rule(rule, summary);
+      if (m_optional_complete[index] != complete) {
+        m_optional_complete[index] = complete;
         objectives_changed = true;
       }
     }
@@ -344,7 +352,7 @@ void VictoryService::evaluate_rules(const WorldSummary& summary) {
       m_objectives_changed_callback();
     }
 
-    if (m_rule_set.require_all_victory_rules ? all_satisfied : any_satisfied) {
+    if (won) {
       finalize_game(QStringLiteral("victory"));
       return;
     }
@@ -493,6 +501,11 @@ auto VictoryService::summarize_world(Engine::Core::World& world) const -> WorldS
         (m_shared_team_objectives &&
          m_owner_registry.are_allies(m_objective_owner, unit->owner_id));
     if (is_local_unit) {
+      // Refugees are never defenders, including during their spawn events.
+      if (m_traits.has_evacuation_rules &&
+          unit->spawn_type == Game::Units::SpawnType::Civilian) {
+        continue;
+      }
       summary.local_has_units = true;
       if (is_commander) {
         summary.local_commander_count += 1;
@@ -568,11 +581,23 @@ auto VictoryService::counted_progress(const VictoryRule& rule) const
           },
           [this](const SurviveWavesVictoryRule& wave_rule)
               -> std::optional<CountedProgress> {
-            return CountedProgress{
-                .progress = m_mission_wave_query != nullptr
-                                ? m_mission_wave_query->cleared_wave_count()
-                                : 0,
-                .required = std::max(1, wave_rule.required_wave_count)};
+            const int cleared = m_mission_wave_query != nullptr
+                                    ? m_mission_wave_query->cleared_wave_count()
+                                    : 0;
+            const bool endless =
+                m_mission_wave_query != nullptr && m_mission_wave_query->endless();
+            const int required =
+                endless ? cleared + 1 : std::max(1, wave_rule.required_wave_count);
+            return CountedProgress{.progress = cleared, .required = required};
+          },
+          [this](const EvacuateCiviliansVictoryRule&)
+              -> std::optional<CountedProgress> {
+            if (m_evacuation_query == nullptr ||
+                m_evacuation_query->civilian_count() == 0) {
+              return std::nullopt;
+            }
+            return CountedProgress{.progress = m_evacuation_query->safe_count(),
+                                   .required = m_evacuation_query->civilian_count()};
           },
           [this](const EscortConvoyVictoryRule& convoy_rule)
               -> std::optional<CountedProgress> {
@@ -713,9 +738,17 @@ auto VictoryService::check_victory_rule(const VictoryRule& rule,
                        std::max(1, zone_rule.required_wave_count);
           },
           [this](const SurviveWavesVictoryRule& wave_rule) {
-            return m_mission_wave_query != nullptr &&
-                   m_mission_wave_query->cleared_wave_count() >=
-                       std::max(1, wave_rule.required_wave_count);
+            if (m_mission_wave_query == nullptr || m_mission_wave_query->endless()) {
+              return false;
+            }
+            return m_mission_wave_query->cleared_wave_count() >=
+                   std::max(1, wave_rule.required_wave_count);
+          },
+          [this](const ProtectGateVictoryRule&) {
+            return m_evacuation_query != nullptr && m_evacuation_query->gate_stands();
+          },
+          [this](const EvacuateCiviliansVictoryRule&) {
+            return m_evacuation_query != nullptr && m_evacuation_query->bonus() > 0;
           },
           [this, &summary](const EscortConvoyVictoryRule& convoy_rule) {
             if (m_convoy_query == nullptr || summary.local_commander_count == 0) {
