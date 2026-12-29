@@ -221,6 +221,69 @@
     </message>
 </context>
 <context>
+    <name>ActivityViewModel</name>
+    <message>
+        <source>Our commander has fallen</source>
+        <translation>Our commander has fallen</translation>
+    </message>
+    <message>
+        <source>Enemy commander defeated</source>
+        <translation>Enemy commander defeated</translation>
+    </message>
+    <message>
+        <source>FLEEING</source>
+        <translation>FLEEING</translation>
+    </message>
+    <message>
+        <source>ROUTING</source>
+        <translation>ROUTING</translation>
+    </message>
+    <message>
+        <source>SURROUNDED</source>
+        <translation>SURROUNDED</translation>
+    </message>
+    <message>
+        <source>ENCIRCLED</source>
+        <translation>ENCIRCLED</translation>
+    </message>
+    <message>
+        <source>FLANKS AT RISK</source>
+        <translation>FLANKS AT RISK</translation>
+    </message>
+    <message>
+        <source>FLANKED</source>
+        <translation>FLANKED</translation>
+    </message>
+    <message>
+        <source>WAVERING</source>
+        <translation>WAVERING</translation>
+    </message>
+    <message>
+        <source>Enemies on both sides. Pull back before the gap closes.</source>
+        <translation>Enemies on both sides. Pull back before the gap closes.</translation>
+    </message>
+    <message>
+        <source>A formation is surrounded. Break through from outside.</source>
+        <translation>A formation is surrounded. Break through from outside.</translation>
+    </message>
+    <message>
+        <source>Our line is breaking. Rally the fleeing troops.</source>
+        <translation>Our line is breaking. Rally the fleeing troops.</translation>
+    </message>
+    <message>
+        <source>Flank attack landed</source>
+        <translation>Flank attack landed</translation>
+    </message>
+    <message>
+        <source>Enemy formation encircled</source>
+        <translation>Enemy formation encircled</translation>
+    </message>
+    <message>
+        <source>Enemy formation routed</source>
+        <translation>Enemy formation routed</translation>
+    </message>
+</context>
+<context>
     <name>AllyAppealPanel</name>
     <message>
         <source>Accept</source>
@@ -377,10 +440,6 @@
         <translation>Workers</translation>
     </message>
     <message>
-        <source>%1 enemy men cut down by his own hand</source>
-        <translation>%1 enemy men cut down by his own hand</translation>
-    </message>
-    <message>
         <source>%1 damage dealt to troops</source>
         <translation>%1 damage dealt to troops</translation>
     </message>
@@ -397,10 +456,6 @@
         <translation>YOUR LOSSES BY ARM</translation>
     </message>
     <message>
-        <source>YOUR COMMANDER, IN PERSON</source>
-        <translation>YOUR COMMANDER, IN PERSON</translation>
-    </message>
-    <message>
         <source>%1 felled, none lost</source>
         <translation>%1 felled, none lost</translation>
     </message>
@@ -411,6 +466,26 @@
     <message>
         <source>YOUR MOST EFFECTIVE ARMS</source>
         <translation>YOUR MOST EFFECTIVE ARMS</translation>
+    </message>
+    <message>
+        <source>%1 kills · %2% of army kills</source>
+        <translation>%1 kills · %2% of army kills</translation>
+    </message>
+    <message>
+        <source>%1 enemy men cut down in direct control</source>
+        <translation>%1 enemy men cut down in direct control</translation>
+    </message>
+    <message>
+        <source>GROUND TAKEN AND MAJOR CLASHES</source>
+        <translation>GROUND TAKEN AND MAJOR CLASHES</translation>
+    </message>
+    <message>
+        <source>Circles show combined losses. Squares mark barracks and diamonds mark veins. The rim shows the previous owner and the center shows the last captor. A number inside a position counts changes of control.</source>
+        <translation>Circles show combined losses. Squares mark barracks and diamonds mark veins. The rim shows the previous owner and the center shows the last captor. A number inside a position counts changes of control.</translation>
+    </message>
+    <message>
+        <source>YOUR COMMANDER</source>
+        <translation>YOUR COMMANDER</translation>
     </message>
 </context>
 <context>
@@ -437,6 +512,29 @@
     <message>
         <source>Course of the battle</source>
         <translation>Course of the battle</translation>
+    </message>
+</context>
+<context>
+    <name>BattlefieldMarks</name>
+    <message>
+        <source>Cursed gold</source>
+        <translation>Cursed gold</translation>
+    </message>
+    <message>
+        <source>+%1 gold in %2s · −%3 HP inside</source>
+        <translation>+%1 gold in %2s · −%3 HP inside</translation>
+    </message>
+    <message>
+        <source>Gold in %1s</source>
+        <translation>Gold in %1s</translation>
+    </message>
+    <message>
+        <source>Blocked %1%</source>
+        <translation>Blocked %1%</translation>
+    </message>
+    <message>
+        <source>Capture %1%</source>
+        <translation>Capture %1%</translation>
     </message>
 </context>
 <context>
@@ -990,6 +1088,25 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>The velites run before they throw, and Scipio is carried from the field across his son&apos;s saddle. Rome falls back over the Po to Placentia. The Insubres see that Carthage can defeat Rome on Italian ground - but pale bowmen still haunt the abandoned ford.</source>
         <translation>The velites run before they throw, and Scipio is carried from the field across his son&apos;s saddle. Rome falls back over the Po to Placentia. The Insubres see that Carthage can defeat Rome on Italian ground - but pale bowmen still haunt the abandoned ford.</translation>
+    </message>
+</context>
+<context>
+    <name>CaptureSystem</name>
+    <message>
+        <source>Cursed gold vein lost</source>
+        <translation>Cursed gold vein lost</translation>
+    </message>
+    <message>
+        <source>Barracks lost</source>
+        <translation>Barracks lost</translation>
+    </message>
+    <message>
+        <source>Barracks taken · +%1 reserve</source>
+        <translation>Barracks taken · +%1 reserve</translation>
+    </message>
+    <message>
+        <source>Barracks taken</source>
+        <translation>Barracks taken</translation>
     </message>
 </context>
 <context>
@@ -2799,6 +2916,78 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source>Your friend is at my camp. Fine. Now there are two of you to hit and I do not have to walk far.</source>
         <translation>Your friend is at my camp. Fine. Now there are two of you to hit and I do not have to walk far.</translation>
     </message>
+    <message>
+        <source>A snare around my own men. Loose a volley at one point and cut a path home.</source>
+        <translation>A snare around my own men. Loose a volley at one point and cut a path home.</translation>
+    </message>
+    <message>
+        <source>An encirclement. I know that trick. All spears through the thinnest point!</source>
+        <translation>An encirclement. I know that trick. All spears through the thinnest point!</translation>
+    </message>
+    <message>
+        <source>I paid for shields on that flank. I should have paid for eyes.</source>
+        <translation>I paid for shields on that flank. I should have paid for eyes.</translation>
+    </message>
+    <message>
+        <source>I want the scattered men counted at the standard. Start with their officers.</source>
+        <translation>I want the scattered men counted at the standard. Start with their officers.</translation>
+    </message>
+    <message>
+        <source>I watched the ridge and missed the men beneath it. Archers, turn!</source>
+        <translation>I watched the ridge and missed the men beneath it. Archers, turn!</translation>
+    </message>
+    <message>
+        <source>Let the broken ranks pass through. Dress the line behind them and wait.</source>
+        <translation>Let the broken ranks pass through. Dress the line behind them and wait.</translation>
+    </message>
+    <message>
+        <source>Let them run. Keep the veterans in place and see who breaks ranks to follow.</source>
+        <translation>Let them run. Keep the veterans in place and see who breaks ranks to follow.</translation>
+    </message>
+    <message>
+        <source>My hunters have scattered. Sound the horn twice and draw them back to cover.</source>
+        <translation>My hunters have scattered. Sound the horn twice and draw them back to cover.</translation>
+    </message>
+    <message>
+        <source>Our flank is open. Give ground by files. We have time to make a new line.</source>
+        <translation>Our flank is open. Give ground by files. We have time to make a new line.</translation>
+    </message>
+    <message>
+        <source>Running from a fight you were paid for? Back to the standard before I count the silver.</source>
+        <translation>Running from a fight you were paid for? Back to the standard before I count the silver.</translation>
+    </message>
+    <message>
+        <source>Stop running! If you can hear me, you can still hold a shield.</source>
+        <translation>Stop running! If you can hear me, you can still hold a shield.</translation>
+    </message>
+    <message>
+        <source>The ring is complete. Gather the standards and drive a wedge through one face.</source>
+        <translation>The ring is complete. Gather the standards and drive a wedge through one face.</translation>
+    </message>
+    <message>
+        <source>They are on our flank! Turn and hit them before the next rank arrives.</source>
+        <translation>They are on our flank! Turn and hit them before the next rank arrives.</translation>
+    </message>
+    <message>
+        <source>They have closed the ring. Hold the centre and let the reserves cut a lane.</source>
+        <translation>They have closed the ring. Hold the centre and let the reserves cut a lane.</translation>
+    </message>
+    <message>
+        <source>We are hemmed in. Pick a side and put a road through it!</source>
+        <translation>We are hemmed in. Pick a side and put a road through it!</translation>
+    </message>
+    <message>
+        <source>We left an interval on the flank and you measured it well. Centurions, close it.</source>
+        <translation>We left an interval on the flank and you measured it well. Centurions, close it.</translation>
+    </message>
+    <message>
+        <source>You found my flank. Turn the second line and give them a front to fight.</source>
+        <translation>You found my flank. Turn the second line and give them a front to fight.</translation>
+    </message>
+    <message>
+        <source>You have my men in a ring. Double pay for the first file through it!</source>
+        <translation>You have my men in a ring. Double pay for the first file through it!</translation>
+    </message>
 </context>
 <context>
     <name>CommanderWall</name>
@@ -3939,8 +4128,8 @@ This may be a skirmish, or objectives have not been configured.</translation>
 <context>
     <name>CursedGoldVeinSystem</name>
     <message>
-        <source>The cursed vein is yours. It bleeds gold - and the men who guard it.</source>
-        <translation>The cursed vein is yours. It bleeds gold - and the men who guard it.</translation>
+        <source>Cursed gold vein taken · Keep clear of the curse</source>
+        <translation>Cursed gold vein taken · Keep clear of the curse</translation>
     </message>
 </context>
 <context>
@@ -5599,6 +5788,14 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source>%1 withdraws the request: you have no marketplace to send supplies through.</source>
         <translation>%1 withdraws the request: you have no marketplace to send supplies through.</translation>
     </message>
+    <message>
+        <source>Preparing the first frames</source>
+        <translation>Preparing the first frames</translation>
+    </message>
+    <message>
+        <source>Waiting for %1</source>
+        <translation>Waiting for %1</translation>
+    </message>
 </context>
 <context>
     <name>GameView</name>
@@ -5690,6 +5887,42 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>Minimap</source>
         <translation>Minimap</translation>
+    </message>
+    <message>
+        <source>Commander  %1 / %2</source>
+        <translation>Commander  %1 / %2</translation>
+    </message>
+    <message>
+        <source>Defeat all enemy commanders. Keep an allied commander alive.</source>
+        <translation>Defeat all enemy commanders. Keep an allied commander alive.</translation>
+    </message>
+    <message>
+        <source>Hold all neutral camps for 90 seconds or eliminate the enemy.</source>
+        <translation>Hold all neutral camps for 90 seconds or eliminate the enemy.</translation>
+    </message>
+    <message>
+        <source>Defeat all enemy commanders or eliminate all enemy barracks. Protect your own.</source>
+        <translation>Defeat all enemy commanders or eliminate all enemy barracks. Protect your own.</translation>
+    </message>
+    <message>
+        <source>Objectives (O)</source>
+        <translation>Objectives (O)</translation>
+    </message>
+    <message>
+        <source> · Enemy hold %1/90 s</source>
+        <translation> · Enemy hold %1/90 s</translation>
+    </message>
+    <message>
+        <source> · Hold %1/90 s</source>
+        <translation> · Hold %1/90 s</translation>
+    </message>
+    <message>
+        <source>Camps %1/%2</source>
+        <translation>Camps %1/%2</translation>
+    </message>
+    <message>
+        <source> · +25 gold per camp every 30 s</source>
+        <translation> · +25 gold per camp every 30 s</translation>
     </message>
 </context>
 <context>
@@ -5903,6 +6136,14 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>The roll call ends</source>
         <translation>The roll call ends</translation>
+    </message>
+    <message>
+        <source>March the Campaign</source>
+        <translation>March the Campaign</translation>
+    </message>
+    <message>
+        <source>Swap camps</source>
+        <translation>Swap camps</translation>
     </message>
 </context>
 <context>
@@ -6210,6 +6451,14 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>A barracks or temple starts with a reserve and spends it on every recruit; the slip over each one tells exactly what he costs. Homes refill it: each Home raises families over time, a civilian can be recruited there for food and sent to either building with Deliver, and that building&apos;s reserve grows. A squad then stands in the field for what it cost, which is what the wall counts against the map&apos;s manpower cap.</source>
         <translation>A barracks or temple starts with a reserve and spends it on every recruit; the slip over each one tells exactly what he costs. Homes refill it: each Home raises families over time, a civilian can be recruited there for food and sent to either building with Deliver, and that building&apos;s reserve grows. A squad then stands in the field for what it cost, which is what the wall counts against the map&apos;s manpower cap.</translation>
+    </message>
+    <message>
+        <source>Selecting an army</source>
+        <translation>Selecting an army</translation>
+    </message>
+    <message>
+        <source>Press %1 for all fighting troops. Press %2 to leave your commander out of the selection.</source>
+        <translation>Press %1 for all fighting troops. Press %2 to leave your commander out of the selection.</translation>
     </message>
 </context>
 <context>
@@ -7544,6 +7793,10 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source>Contributors</source>
         <translation>Contributors</translation>
     </message>
+    <message>
+        <source>Time played %1:%2</source>
+        <translation>Time played %1:%2</translation>
+    </message>
 </context>
 <context>
     <name>MapBases</name>
@@ -7922,6 +8175,158 @@ to see preview</translation>
     <message>
         <source>Rival players</source>
         <translation>Rival players</translation>
+    </message>
+    <message>
+        <source>Domination</source>
+        <translation>Domination</translation>
+    </message>
+    <message>
+        <source>Assassination</source>
+        <translation>Assassination</translation>
+    </message>
+    <message>
+        <source>Elimination</source>
+        <translation>Elimination</translation>
+    </message>
+    <message>
+        <source>Battle settings</source>
+        <translation>Battle settings</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Done</translation>
+    </message>
+    <message>
+        <source>Reset rules</source>
+        <translation>Reset rules</translation>
+    </message>
+    <message>
+        <source>Victory</source>
+        <translation>Victory</translation>
+    </message>
+    <message>
+        <source>Click to cycle battle modes</source>
+        <translation>Click to cycle battle modes</translation>
+    </message>
+    <message>
+        <source>Add a rival to change the battle mode</source>
+        <translation>Add a rival to change the battle mode</translation>
+    </message>
+    <message>
+        <source>Starting army</source>
+        <translation>Starting army</translation>
+    </message>
+    <message>
+        <source>1 squad</source>
+        <translation>1 squad</translation>
+    </message>
+    <message>
+        <source>%1 squads</source>
+        <translation>%1 squads</translation>
+    </message>
+    <message>
+        <source>Combat squads at each camp before difficulty adjustments</source>
+        <translation>Combat squads at each camp before difficulty adjustments</translation>
+    </message>
+    <message>
+        <source>Camp income</source>
+        <translation>Camp income</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>On</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Off</translation>
+    </message>
+    <message>
+        <source>Each checkpoint pays its owner 25 gold every 30 seconds</source>
+        <translation>Each checkpoint pays its owner 25 gold every 30 seconds</translation>
+    </message>
+    <message>
+        <source>Requires a rival and a vacant camp</source>
+        <translation>Requires a rival and a vacant camp</translation>
+    </message>
+    <message>
+        <source>Leave a camp vacant to enable domination and camp income.</source>
+        <translation>Leave a camp vacant to enable domination and camp income.</translation>
+    </message>
+    <message>
+        <source>Each camp that starts vacant pays its owner 25 gold every 30 seconds.</source>
+        <translation>Each camp that starts vacant pays its owner 25 gold every 30 seconds.</translation>
+    </message>
+    <message>
+        <source>Enable camp income to earn gold from captured checkpoints.</source>
+        <translation>Enable camp income to earn gold from captured checkpoints.</translation>
+    </message>
+    <message>
+        <source>Starting supplies</source>
+        <translation>Starting supplies</translation>
+    </message>
+    <message>
+        <source>Food</source>
+        <translation>Food</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <translation>Wood</translation>
+    </message>
+    <message>
+        <source>Stone</source>
+        <translation>Stone</translation>
+    </message>
+    <message>
+        <source>Iron</source>
+        <translation>Iron</translation>
+    </message>
+    <message>
+        <source>Map</source>
+        <translation>Map</translation>
+    </message>
+    <message>
+        <source>Click to cycle the starting amount for each player</source>
+        <translation>Click to cycle the starting amount for each player</translation>
+    </message>
+    <message>
+        <source>Change gold on the Treasury chip. Difficulty modifies each opponent’s starting army and supplies.</source>
+        <translation>Change gold on the Treasury chip. Difficulty modifies each opponent’s starting army and supplies.</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Settings</translation>
+    </message>
+    <message>
+        <source>Rules · %1</source>
+        <translation>Rules · %1</translation>
+    </message>
+    <message>
+        <source>Set the battle mode, starting troops and supplies for Play</source>
+        <translation>Set the battle mode, starting troops and supplies for Play</translation>
+    </message>
+    <message>
+        <source>Cautious • Fortifies early</source>
+        <translation>Cautious • Fortifies early</translation>
+    </message>
+    <message>
+        <source>Aggressive • Hunts armies</source>
+        <translation>Aggressive • Hunts armies</translation>
+    </message>
+    <message>
+        <source>Bold • Rushes barracks</source>
+        <translation>Bold • Rushes barracks</translation>
+    </message>
+    <message>
+        <source>Patient • Builds wealth</source>
+        <translation>Patient • Builds wealth</translation>
+    </message>
+    <message>
+        <source>Mobile • Raids workers</source>
+        <translation>Mobile • Raids workers</translation>
+    </message>
+    <message>
+        <source>Aggressive • Mass attacks</source>
+        <translation>Aggressive • Mass attacks</translation>
     </message>
 </context>
 <context>
@@ -11609,6 +12014,14 @@ Unseen: never scouted.</translation>
         <source>A cohort of principes has seen enough battles to stand with the veterans.</source>
         <translation>A cohort of principes has seen enough battles to stand with the veterans.</translation>
     </message>
+    <message>
+        <source>Your side controls every checkpoint. Hold the camps!</source>
+        <translation>Your side controls every checkpoint. Hold the camps!</translation>
+    </message>
+    <message>
+        <source>The enemy controls every checkpoint. Retake a camp!</source>
+        <translation>The enemy controls every checkpoint. Retake a camp!</translation>
+    </message>
 </context>
 <context>
     <name>Nations</name>
@@ -11812,16 +12225,8 @@ Right-click to cancel.</translation>
         <translation>Reserve %1 / %2</translation>
     </message>
     <message>
-        <source>Next levy</source>
-        <translation>Next levy</translation>
-    </message>
-    <message>
         <source>in %1 s</source>
         <translation>in %1 s</translation>
-    </message>
-    <message>
-        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
-        <translation>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</translation>
     </message>
     <message>
         <source>Harvest</source>
@@ -12074,12 +12479,6 @@ Shift-click queues five, Ctrl-click keeps recruiting</translation>
     <message>
         <source>Home</source>
         <translation>Home</translation>
-    </message>
-    <message>
-        <source>Residential building
-Adds +50 reserve to the nearest barracks</source>
-        <translation>Residential building
-Adds +50 reserve to the nearest barracks</translation>
     </message>
     <message>
         <source>Build Home
@@ -12428,6 +12827,74 @@ Build time: %3s</source>
 %1
 Cost: %2
 Build time: %3s</translation>
+    </message>
+    <message>
+        <source>All Homes have raised their last civilian. Build a Home or research Housing.</source>
+        <translation>All Homes have raised their last civilian. Build a Home or research Housing.</translation>
+    </message>
+    <message>
+        <source>Select civilians and use Deliver on this temple to replenish its reserve.</source>
+        <translation>Select civilians and use Deliver on this temple to replenish its reserve.</translation>
+    </message>
+    <message>
+        <source>A Home raises civilians for food. They walk to a barracks with room, or you can use Deliver to choose one. Each arrival adds %1 reserve.</source>
+        <translation>A Home raises civilians for food. They walk to a barracks with room, or you can use Deliver to choose one. Each arrival adds %1 reserve.</translation>
+    </message>
+    <message>
+        <source>Active Homes across your army · ~%1 reserve/min while raising civilians</source>
+        <translation>Active Homes across your army · ~%1 reserve/min while raising civilians</translation>
+    </message>
+    <message>
+        <source>Local levy · %1/min · +%2 in %3 s</source>
+        <translation>Local levy · %1/min · +%2 in %3 s</translation>
+    </message>
+    <message>
+        <source>%1 en route · Next +%2 in ~%3 s by direct route</source>
+        <translation>%1 en route · Next +%2 in ~%3 s by direct route</translation>
+    </message>
+    <message>
+        <source>East</source>
+        <translation>East</translation>
+    </message>
+    <message>
+        <source>West</source>
+        <translation>West</translation>
+    </message>
+    <message>
+        <source>South</source>
+        <translation>South</translation>
+    </message>
+    <message>
+        <source>North</source>
+        <translation>North</translation>
+    </message>
+    <message>
+        <source>Send reserve · %1</source>
+        <translation>Send reserve · %1</translation>
+    </message>
+    <message>
+        <source>No room after incoming deliveries</source>
+        <translation>No room after incoming deliveries</translation>
+    </message>
+    <message>
+        <source>Requires %1 reserve</source>
+        <translation>Requires %1 reserve</translation>
+    </message>
+    <message>
+        <source>Send %1 reserve by wagon to the barracks %2 units away to the %3 (%4 held). Guard it on the road. A destroyed wagon loses its cargo.</source>
+        <translation>Send %1 reserve by wagon to the barracks %2 units away to the %3 (%4 held). Guard it on the road. A destroyed wagon loses its cargo.</translation>
+    </message>
+    <message>
+        <source>No households left. Build another Home or research Housing.</source>
+        <translation>No households left. Build another Home or research Housing.</translation>
+    </message>
+    <message>
+        <source>Replenishment</source>
+        <translation>Replenishment</translation>
+    </message>
+    <message>
+        <source>Raises civilians for delivery to your barracks</source>
+        <translation>Raises civilians for delivery to your barracks</translation>
     </message>
 </context>
 <context>
@@ -13447,6 +13914,22 @@ Build time: %3s</translation>
         <source>Face direction</source>
         <translation>Face direction</translation>
     </message>
+    <message>
+        <source>Outside the battlefield. Choose ground inside the map.</source>
+        <translation>Outside the battlefield. Choose ground inside the map.</translation>
+    </message>
+    <message>
+        <source>Deep water. Cross at a ford or bridge.</source>
+        <translation>Deep water. Cross at a ford or bridge.</translation>
+    </message>
+    <message>
+        <source>Blocked ground. Choose a clear spot nearby.</source>
+        <translation>Blocked ground. Choose a clear spot nearby.</translation>
+    </message>
+    <message>
+        <source>No room for this group here. Try open ground or fewer troops.</source>
+        <translation>No room for this group here. Try open ground or fewer troops.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -13476,6 +13959,13 @@ Build time: %3s</translation>
     <message>
         <source>Player %1</source>
         <translation>Player %1</translation>
+    </message>
+</context>
+<context>
+    <name>Production</name>
+    <message>
+        <source>A Home has raised its last civilian. Build another Home or research Housing.</source>
+        <translation>A Home has raised its last civilian. Build another Home or research Housing.</translation>
     </message>
 </context>
 <context>
@@ -14224,6 +14714,10 @@ Build time: %3s</translation>
     <message>
         <source>Choose a building first</source>
         <translation>Choose a building first</translation>
+    </message>
+    <message>
+        <source>Select all troops except the commander</source>
+        <translation>Select all troops except the commander</translation>
     </message>
 </context>
 <context>
@@ -15176,6 +15670,18 @@ Build time: %3s</translation>
         <source>Staggered</source>
         <translation>Staggered</translation>
     </message>
+    <message>
+        <source>BLOCK</source>
+        <translation>BLOCK</translation>
+    </message>
+    <message>
+        <source>PARRY</source>
+        <translation>PARRY</translation>
+    </message>
+    <message>
+        <source>CRITICAL</source>
+        <translation>CRITICAL</translation>
+    </message>
 </context>
 <context>
     <name>RpgOpponent</name>
@@ -15481,6 +15987,14 @@ Build time: %3s</translation>
     <message>
         <source>Quicksave</source>
         <translation>Quicksave</translation>
+    </message>
+    <message>
+        <source>Autosaving…</source>
+        <translation>Autosaving…</translation>
+    </message>
+    <message>
+        <source>Autosaved</source>
+        <translation>Autosaved</translation>
     </message>
 </context>
 <context>
@@ -16333,6 +16847,14 @@ Build time: %3s</translation>
     <message>
         <source>Contributors, software and audio</source>
         <translation>Contributors, software and audio</translation>
+    </message>
+    <message>
+        <source>Unit banners</source>
+        <translation>Unit banners</translation>
+    </message>
+    <message>
+        <source>Show troop symbols in army view. At a distance, friendly and enemy troops also have different marker shapes.</source>
+        <translation>Show troop symbols in army view. At a distance, friendly and enemy troops also have different marker shapes.</translation>
     </message>
 </context>
 <context>
