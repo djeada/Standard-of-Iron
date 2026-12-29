@@ -349,6 +349,7 @@ void evaluate_phase_and_bob(Render::Creature::HorseAnimationStateComponent& stat
                             const AnimationInputs& anim,
                             const HumanoidAnimationContext& rider_ctx,
                             const HorseGait& resolved,
+                            float starting_period,
                             float rider_intensity,
                             float& out_phase,
                             float& out_bob) {
@@ -363,7 +364,7 @@ void evaluate_phase_and_bob(Render::Creature::HorseAnimationStateComponent& stat
       out_phase = Quadruped::wrap_phase(
           state.locomotion_phase + (rider_ctx.gait.reverse_gait ? -cycles : cycles));
     } else {
-      out_phase = Quadruped::wrap_phase(anim.time / cycle_time + phase_offset);
+      out_phase = Quadruped::wrap_phase(anim.time / starting_period + phase_offset);
     }
     state.locomotion_phase = out_phase;
     state.locomotion_phase_time = anim.time;
@@ -500,6 +501,7 @@ auto evaluate_horse_motion(const HorseProfile& profile,
   auto const playback = Animation::horse_playback_gait_for_transition(
       transition.current, transition.target, sample.is_moving);
   sample.playback_gait_type = to_render_gait_type(playback);
+  float starting_period = resolved.cycle_time;
   if (sample.is_moving) {
     // Match the visible clip from the first step. Blending the idle breathing
     // period into a gallop nearly stalls the legs before they catch up.
@@ -507,25 +509,35 @@ auto evaluate_horse_motion(const HorseProfile& profile,
         gait_for_type(sample.playback_gait_type, profile.gait).cycle_time;
     float const scale = std::max(model_scale, 0.05F);
     constexpr float k_horse_stride_to_local = 0.56F;
-    auto const cadence = Animation::resolve_quadruped_cadence({
+    Animation::QuadrupedCadenceInputs const inputs{
         .ground_speed = speed / scale,
         .reference_speed = Animation::horse_reference_speed_for_gait(playback) / scale,
         .authored_cycle_time = period,
         .authored_stride_swing = resolved.stride_swing,
         .stance_fraction = Animation::horse_stance_fraction_for_cycle(period),
         .stride_to_local = k_horse_stride_to_local,
-    });
+    };
+    auto const cadence = Animation::resolve_quadruped_cadence(inputs);
+    // A horse leaving idle picks its lead foot independently of the new
+    // speed. Only seed from idle once. Stateless draws need the live period
+    // because they reconstruct the whole stride from absolute time.
+    starting_period =
+        io_state != nullptr && transition.current == Animation::HorseGaitType::Idle
+            ? resolved.cycle_time * inputs.min_cycle_scale
+            : cadence.cycle_time;
     resolved.cycle_time = cadence.cycle_time;
     resolved.stride_swing = cadence.stride_swing;
   }
 
-  resolved.cycle_time /= std::clamp(individuality.cadence_scale, 0.80F, 1.25F);
+  float const cadence_scale = std::clamp(individuality.cadence_scale, 0.80F, 1.25F);
+  resolved.cycle_time /= cadence_scale;
 
   evaluate_phase_and_bob(state,
                          profile,
                          anim,
                          rider_ctx,
                          resolved,
+                         starting_period / cadence_scale,
                          sample.rider_intensity,
                          sample.phase,
                          sample.bob);

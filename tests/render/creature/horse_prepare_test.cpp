@@ -516,6 +516,30 @@ TEST(HorsePrepare, RiderStrikesAndRecoveryKeepTheLegsAndSaddleInStride) {
   }
 }
 
+TEST(HorsePrepare, FirstStrideKeepsItsLeadFootAtDifferentSpeeds) {
+  auto const first_two_steps = [](float speed) {
+    Render::Creature::HorseAnimationStateComponent state{};
+    Render::GL::HumanoidAnimationContext rider{};
+    rider.gait.speed = speed;
+    Render::GL::AnimationInputs anim{};
+    anim.movement_state = speed > 3.0F ? Render::Creature::MovementAnimationState::Run
+                                       : Render::Creature::MovementAnimationState::Walk;
+    anim.time = 2.0F;
+    auto const first = Render::GL::evaluate_horse_motion({}, anim, rider, &state);
+    auto const repeated = Render::GL::evaluate_horse_motion({}, anim, rider, &state);
+    EXPECT_FLOAT_EQ(first.phase, repeated.phase);
+    anim.time += 0.05F;
+    auto const next = Render::GL::evaluate_horse_motion({}, anim, rider, &state);
+    return std::array{first.phase, phase_distance(first.phase, next.phase)};
+  };
+  auto const walk = first_two_steps(1.4F);
+  auto const gallop = first_two_steps(8.4F);
+  EXPECT_NEAR(walk[0], gallop[0], 1.0e-5F);
+  EXPECT_NEAR(walk[1], 0.05F / Animation::horse_cycle_seconds_for_speed(1.4F), 1.0e-5F);
+  EXPECT_NEAR(
+      gallop[1], 0.05F / Animation::horse_cycle_seconds_for_speed(8.4F), 1.0e-5F);
+}
+
 TEST(HorsePrepare, FirstGallopUsesTheSameStrideClockAsCruising) {
   constexpr float k_speed = 9.0F;
   float const step = 1.0F / (60.0F * Animation::horse_cycle_seconds_for_speed(k_speed));
