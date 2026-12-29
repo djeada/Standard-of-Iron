@@ -72,6 +72,84 @@ auto has_siege_in_force(const std::vector<const EntitySnapshot*>& units) -> bool
   });
 }
 
+// While a column fights underneath a tower, do not send the whole escort
+// to hit masonry. Keep the line on the closest threat, concentrate missiles
+// on exposed enemy troops and let the engines continue their siege.
+auto coordinate_escort(const AISnapshot& snapshot,
+                       const std::vector<const EntitySnapshot*>& units,
+                       const std::vector<const ContactSnapshot*>& enemies,
+                       const std::vector<Engine::Core::EntityID>& claimed,
+                       float centre_x,
+                       float centre_z,
+                       std::vector<AICommand>& commands) -> bool {
+  using Game::Units::SpawnType;
+  const ContactSnapshot* siege_target = nullptr;
+  const ContactSnapshot* screen_target = nullptr;
+  const ContactSnapshot* missile_target = nullptr;
+  float closest = 16.0F * 16.0F;
+  float structure_score = std::numeric_limits<float>::max();
+  float exposed = std::numeric_limits<float>::max();
+  for (const auto* enemy : enemies) {
+    const float gap = distance_squared(centre_x, 0.0F, centre_z,
+                                       enemy->pos_x, 0.0F, enemy->pos_z);
+    if (enemy->is_building) {
+      if (gap > 20.0F * 20.0F ||
+          std::any_of(snapshot.checkpoints.begin(), snapshot.checkpoints.end(),
+                      [&](const auto& site) { return site.id == enemy->id; })) {
+        continue;
+      }
+      const float score = enemy->spawn_type == SpawnType::DefenseTower
+                              ? gap * 0.2F : gap;
+      if (score < structure_score) {
+        siege_target = enemy;
+        structure_score = score;
+      }
+    } else if (Game::Units::is_combatant_spawn(enemy->spawn_type)) {
+      if (gap <= closest) {
+        screen_target = enemy;
+        closest = gap;
+      }
+      const float score = gap + 45.0F * static_cast<float>(enemy->health) /
+                                    static_cast<float>(std::max(1, enemy->max_health));
+      if (gap <= 12.0F * 12.0F && score < exposed) {
+        missile_target = enemy;
+        exposed = score;
+      }
+    }
+  }
+  if (screen_target == nullptr || siege_target == nullptr) {
+    return false;
+  }
+  AICommand siege;
+  AICommand line;
+  AICommand missiles;
+  siege.type = line.type = missiles.type = AICommandType::AttackTarget;
+  siege.target_id = siege_target->id;
+  line.target_id = screen_target->id;
+  missiles.target_id = missile_target != nullptr ? missile_target->id : line.target_id;
+  line.should_chase = true;
+  missiles.should_chase = false;
+  for (const auto* unit : units) {
+    if (std::find(claimed.begin(), claimed.end(), unit->id) == claimed.end()) {
+      continue;
+    }
+    const auto type = unit->spawn_type;
+    const bool ranged = type == SpawnType::Archer || type == SpawnType::Slinger ||
+                        type == SpawnType::Velites || type == SpawnType::HorseArcher;
+    auto& order = Game::Units::is_siege_engine_spawn(type) ? siege
+                  : ranged ? missiles : line;
+    if (unit->attack_target_id != order.target_id) {
+      order.units.push_back(unit->id);
+    }
+  }
+  for (auto* order : {&siege, &line, &missiles}) {
+    if (!order->units.empty()) {
+      commands.push_back(std::move(*order));
+    }
+  }
+  return true;
+}
+
 auto has_war_contact_in_view(const AISnapshot& snapshot) -> bool {
   return std::any_of(snapshot.visible_enemies.begin(),
                      snapshot.visible_enemies.end(),
@@ -426,6 +504,12 @@ void AttackBehavior::execute(const AISnapshot& snapshot,
 
   auto claimed_units = claim_units(
       unit_ids, get_priority(), "attacking", context, snapshot.game_time, 2.5F);
+
+  if (snapshot.skirmish && escorting_siege && !claimed_units.empty() &&
+      coordinate_escort(snapshot, ready_units, nearby_enemies, claimed_units,
+                        group_center_x, group_center_z, out_commands)) {
+    return;
+  }
 
   if (target_snapshot->is_building) {
     std::erase_if(claimed_units, [&](Engine::Core::EntityID id) {

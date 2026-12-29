@@ -20,6 +20,7 @@
 #include "core/world.h"
 #include "nation_recruitment.h"
 #include "systems/nation_registry.h"
+#include "systems/owner_registry.h"
 #include "systems/player_feedback.h"
 #include "systems/player_resource_registry.h"
 #include "systems/spawn_flare.h"
@@ -466,9 +467,104 @@ void NationEconomySystem::track_veterans(Engine::Core::World& world, float secon
   }
 }
 
+void NationEconomySystem::configure_checkpoints(
+    const std::vector<Engine::Core::EntityID>& camps, bool income, bool domination) {
+  m_checkpoints.clear();
+  m_holder = -1;
+  m_hold_seconds = 0.0;
+  m_checkpoint_income = income;
+  m_domination = domination;
+  for (const auto id : camps) {
+    m_checkpoints.try_emplace(id);
+  }
+}
+
+auto NationEconomySystem::checkpoint_status(const Engine::Core::World& world,
+                                              int local_owner) const
+    -> CheckpointStatus {
+  CheckpointStatus status;
+  const auto* owners = Game::Session::services_for(world).owners;
+  for (const auto& [id, point] : m_checkpoints) {
+    const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
+    if (unit == nullptr || unit->health <= 0) {
+      continue;
+    }
+    ++status.total;
+    if (are_friends(owners, local_owner, unit->owner_id)) {
+      ++status.held;
+    }
+  }
+  status.enemy_controls_all = m_holder >= 0 && !are_friends(owners, local_owner, m_holder);
+  status.seconds_held = static_cast<int>(std::min(m_hold_seconds, k_domination_seconds));
+  return status;
+}
+
+void NationEconomySystem::update_checkpoints(Engine::Core::World& world,
+                                             float seconds) {
+  const auto* owners = Game::Session::services_for(world).owners;
+  if (owners == nullptr || m_checkpoints.empty()) {
+    return;
+  }
+
+  int holder = -1;
+  bool united = true;
+  for (auto& [id, point] : m_checkpoints) {
+    const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
+    const int owner = unit != nullptr && unit->health > 0 &&
+                              unit->nation_id != NationID::IronSepulcher
+                          ? unit->owner_id
+                          : -1;
+    if (point.owner != owner) {
+      point.owner = owner;
+      point.income_seconds = 0.0;
+    }
+    if (Game::Core::is_neutral_owner(owner) ||
+        !(owners->is_player(owner) || owners->is_ai(owner))) {
+      united = false;
+      continue;
+    }
+    if (m_checkpoint_income) {
+      point.income_seconds += seconds;
+      while (point.income_seconds >= k_checkpoint_payday) {
+        point.income_seconds -= k_checkpoint_payday;
+        grant_resource(owner, id, ResourceType::Gold, k_checkpoint_gold);
+      }
+    }
+    if (holder < 0) {
+      holder = owner;
+    } else if (!are_friends(owners, holder, owner)) {
+      united = false;
+    }
+  }
+
+  if (!m_domination) {
+    return;
+  }
+  if (!united || holder < 0) {
+    m_holder = -1;
+    m_hold_seconds = 0.0;
+    return;
+  }
+  if (m_holder < 0 || !are_friends(owners, m_holder, holder)) {
+    m_holder = holder;
+    m_hold_seconds = 0.0;
+    const auto local = owners->get_local_player_id();
+    const auto text = are_friends(owners, local, holder)
+        ? QCoreApplication::translate("NationEconomy",
+                                     "Your side controls every checkpoint. Hold the camps!")
+        : QCoreApplication::translate("NationEconomy",
+                                     "The enemy controls every checkpoint. Retake a camp!");
+    announce(local, text, nullptr);
+  }
+  m_hold_seconds += seconds;
+}
+
 void NationEconomySystem::update(Engine::Core::World* world, float delta_time) {
   if (world == nullptr || delta_time <= 0.0F) {
     return;
+  }
+  if ((m_domination || m_checkpoint_income) && !m_checkpoints.empty()) {
+    update_checkpoints(*world, delta_time);
   }
   const float before = m_elapsed;
   m_elapsed += delta_time;
@@ -503,6 +599,19 @@ void NationEconomySystem::update(Engine::Core::World* world, float delta_time) {
 auto NationEconomySystem::serialize_state() const -> QJsonObject {
   QJsonObject state;
   state["elapsed"] = static_cast<double>(m_elapsed);
+  if (!m_checkpoints.empty()) {
+    QJsonArray checkpoints;
+    for (const auto& [id, point] : m_checkpoints) {
+      checkpoints.append(QJsonObject{{"id", QString::number(id)},
+                                     {"owner", point.owner},
+                                     {"seconds", point.income_seconds}});
+    }
+    state["checkpoints"] = checkpoints;
+    state["checkpoint_income"] = m_checkpoint_income;
+    state["domination"] = m_domination;
+    state["holder"] = m_holder;
+    state["hold_seconds"] = m_hold_seconds;
+  }
   const auto projects = m_research.serialize();
   if (!projects.isEmpty()) {
     state["research"] = projects;
@@ -529,6 +638,21 @@ auto NationEconomySystem::serialize_state() const -> QJsonObject {
 
 void NationEconomySystem::restore_state(const QJsonObject& state) {
   m_elapsed = static_cast<float>(state.value("elapsed").toDouble(0.0));
+  m_checkpoints.clear();
+  m_checkpoint_income = state.value("checkpoint_income").toBool();
+  m_domination = state.value("domination").toBool();
+  m_holder = state.value("holder").toInt(-1);
+  m_hold_seconds = std::clamp(state.value("hold_seconds").toDouble(),
+                              0.0, k_domination_seconds);
+  for (const auto entry : state.value("checkpoints").toArray()) {
+    const auto obj = entry.toObject();
+    const auto id = obj.value("id").toString().toULongLong();
+    if (id != 0) {
+      m_checkpoints[id] = {obj.value("owner").toInt(-1),
+                           std::clamp(obj.value("seconds").toDouble(),
+                                      0.0, k_checkpoint_payday)};
+    }
+  }
   m_research.restore(state.value("research").toArray());
   m_battles.clear();
   for (const auto entry : state.value("battles").toArray()) {

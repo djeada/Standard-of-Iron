@@ -7,6 +7,7 @@
 #include <array>
 #include <cmath>
 #include <limits>
+#include <string_view>
 #include <unordered_set>
 #include <utility>
 
@@ -222,6 +223,17 @@ auto committable_units(const AISnapshot& snapshot,
       continue;
     }
 
+    if (snapshot.skirmish) {
+      const auto task = context.assigned_units.find(entity.id);
+      if ((task != context.assigned_units.end() &&
+           std::string_view(task->second.assigned_task) == "checkpoint") ||
+          (entity.max_health > 0 &&
+           entity.health < entity.max_health * context.strategy_config.retreat_threshold) ||
+          std::find(context.wave.withdrawing.begin(), context.wave.withdrawing.end(),
+                    entity.id) != context.wave.withdrawing.end()) {
+        continue;
+      }
+    }
     if (is_stood_down(entity.id, context, snapshot.game_time)) {
       continue;
     }
@@ -742,6 +754,11 @@ void step_committed_wave(const AISnapshot& snapshot,
       static_cast<int>(std::ceil(spent_fraction_for(context) *
                                  static_cast<float>(std::max(1, wave.initial_size)))));
   if (remaining <= spent_threshold) {
+    if (snapshot.skirmish && remaining > 0 && context.has_base_anchor &&
+        !context.barracks_under_threat && remaining < wave.initial_size) {
+      withdraw_wave(context, snapshot.game_time);
+      return;
+    }
     wave.committed = false;
     wave.members.clear();
     wave.target_id = 0;
@@ -805,7 +822,12 @@ void step_committed_wave(const AISnapshot& snapshot,
       towers_covering(snapshot, centre_x, centre_z) > 0.0F ||
       (current_objective != nullptr && current_objective->is_building &&
        gap <= k_target_battle_metres);
-  if (at_their_works && theirs > 0.0F &&
+  const bool losing_in_open_ground =
+      snapshot.skirmish && engaged && context.has_base_anchor &&
+      !context.barracks_under_threat && losses >= k_bleeding_losses &&
+      distance_squared(centre_x, 0.0F, centre_z, context.base_pos_x, 0.0F,
+                       context.base_pos_z) > 24.0F * 24.0F;
+  if ((at_their_works || losing_in_open_ground) && theirs > 0.0F &&
       (ours < base_withdraw * theirs ||
        (losses >= k_bleeding_losses && ours < bleeding_withdraw * theirs))) {
     withdraw_wave(context, snapshot.game_time);

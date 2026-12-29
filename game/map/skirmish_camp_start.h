@@ -15,6 +15,7 @@ struct CampStart {
   int farms = 1;
   int builder_crews = 3;
   int barracks_reserve = 200;
+  int squads = 2;
 };
 
 struct CampStartReport {

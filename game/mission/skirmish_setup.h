@@ -8,6 +8,14 @@
 
 #include "game/mission/difficulty_profile.h"
 
+namespace Engine::Core {
+class World;
+}
+
+namespace Game::Map {
+struct SkirmishOptions;
+}
+
 namespace Game::Session {
 class SessionContext;
 }
@@ -17,6 +25,10 @@ class VictoryService;
 }
 
 namespace Game::Mission {
+
+void activate_skirmish_rules(Engine::Core::World& world,
+                             const Game::Map::SkirmishOptions& options,
+                             Game::Systems::VictoryService* victory);
 
 struct SkirmishSetupRequest {
   QString map_path;

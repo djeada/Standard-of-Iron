@@ -26,6 +26,10 @@ class MatchSetupViewModel : public QObject {
   Q_PROPERTY(bool campaign_completed READ campaign_completed NOTIFY campaigns_changed)
   Q_PROPERTY(bool is_mission_match READ is_mission_match NOTIFY current_mission_changed)
   Q_PROPERTY(bool can_restart READ can_restart NOTIFY can_restart_changed)
+  Q_PROPERTY(bool battle_skirmish READ battle_skirmish NOTIFY skirmish_rules_changed)
+  Q_PROPERTY(QString skirmish_mode READ skirmish_mode NOTIFY skirmish_rules_changed)
+  Q_PROPERTY(bool checkpoint_income READ checkpoint_income NOTIFY skirmish_rules_changed)
+  Q_PROPERTY(bool can_swap_bases READ can_swap_bases NOTIFY skirmish_rules_changed)
   Q_PROPERTY(int starting_gold READ starting_gold WRITE set_starting_gold NOTIFY
                  starting_gold_changed)
   Q_PROPERTY(QVariantList difficulty_presets READ difficulty_presets CONSTANT)
@@ -84,6 +88,7 @@ public:
   [[nodiscard]] auto campaign_completed() const -> bool;
 
   [[nodiscard]] auto is_mission_match() const -> bool;
+  Q_INVOKABLE [[nodiscard]] double elapsed_match_seconds() const;
   Q_INVOKABLE void mark_current_mission_completed();
   Q_INVOKABLE [[nodiscard]] QVariantMap current_mission_objectives() const;
   Q_INVOKABLE [[nodiscard]] QVariantMap
@@ -125,6 +130,15 @@ public:
   [[nodiscard]] auto can_restart() const -> bool {
     return m_current_launch.has_value();
   }
+  [[nodiscard]] auto battle_skirmish() const -> bool {
+    return m_current_launch && m_current_launch->kind == QStringLiteral("skirmish") &&
+           !m_current_launch->economy_only;
+  }
+  [[nodiscard]] auto skirmish_mode() const -> QString;
+  [[nodiscard]] auto checkpoint_income() const -> bool;
+  Q_INVOKABLE [[nodiscard]] QVariantMap checkpoint_status() const;
+  [[nodiscard]] auto can_swap_bases() const -> bool;
+  Q_INVOKABLE bool prepare_swapped_rematch();
   Q_INVOKABLE bool restart_current_match();
   Q_INVOKABLE void abandon_current_match() { emit abandon_requested(); }
 
@@ -139,6 +153,7 @@ signals:
   void current_mission_changed();
   void starting_gold_changed();
   void can_restart_changed();
+  void skirmish_rules_changed();
   void preferred_difficulty_changed();
 
   void launch_requested(const App::Core::MatchLaunch& launch);

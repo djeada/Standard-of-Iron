@@ -22,6 +22,7 @@
 #include "../../session/session_context.h"
 #include "../../units/squad.h"
 #include "../combat_system/target_rules.h"
+#include "../economy/nation_economy_system.h"
 #include "../nation_registry.h"
 #include "../navigation/gate_service.h"
 #include "../navigation/nav_grid.h"
@@ -357,6 +358,7 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
   auto& session = Game::Session::session_for(world);
   AISnapshot snapshot;
   snapshot.player_id = ai_owner_id;
+  snapshot.skirmish = session.rules().mode == Game::Session::MatchMode::Skirmish;
   snapshot.resources = session.economy().get_all(ai_owner_id);
   snapshot.has_resource_snapshot = true;
 
@@ -913,6 +915,40 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
               snapshot.capturable_barracks.end(),
               [](const CapturableBarracksSnapshot& a,
                  const CapturableBarracksSnapshot& b) { return a.id < b.id; });
+  }
+
+  // Checkpoint locations and allegiance are public map objectives. Only
+  // count defenders seen by this seat, never troops hidden by fog.
+  if (const auto* economy = world.get_system<NationEconomySystem>();
+      snapshot.skirmish && economy != nullptr && economy->has_checkpoints() &&
+      !collect_defense_anchors) {
+    for (auto [id, unit, position] :
+         world.view<const Engine::Core::UnitComponent,
+                    const Engine::Core::TransformComponent>()) {
+      if (unit.spawn_type != Game::Units::SpawnType::Barracks ||
+          unit.health <= 0 || !economy->is_checkpoint(id) ||
+          are_friends(&session.owners(), ai_owner_id, unit.owner_id)) {
+        continue;
+      }
+      const auto* cap = world.try_get<Engine::Core::CaptureComponent>(id);
+      if (cap != nullptr && cap->capture_blocked) {
+        continue;
+      }
+      CapturableBarracksSnapshot site;
+      site.id = id;
+      site.owner_id = unit.owner_id;
+      site.is_neutral = Game::Core::is_neutral_owner(unit.owner_id);
+      site.pos_x = position.position.x;
+      site.pos_z = position.position.z;
+      for (const auto& enemy : snapshot.visible_enemies) {
+        if (enemy.health > 0 && !enemy.is_building && is_war_contact(enemy) &&
+            distance_squared(enemy.pos_x, 0.0F, enemy.pos_z,
+                             site.pos_x, 0.0F, site.pos_z) <= 144.0F) {
+          ++site.nearby_hostile_defenders;
+        }
+      }
+      snapshot.checkpoints.push_back(site);
+    }
   }
 
   collect_ally_calls(world, allied_units, snapshot);
