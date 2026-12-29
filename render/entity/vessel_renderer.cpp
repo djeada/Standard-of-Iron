@@ -263,6 +263,7 @@ auto rowing_oar(const QMatrix4x4& boat,
   // A rower at rest still holds both handles. The sweep stays within arm's reach
   // even where the boat is broadest. Lift the spoon clear on the return.
   constexpr float k_rest = -8.0F;
+  constexpr float k_clear_of_quay = -2.0F;
   constexpr float k_catch = 15.0F;
   constexpr float k_finish = -24.0F;
   constexpr float k_in_the_water = 31.0F;
@@ -276,7 +277,8 @@ auto rowing_oar(const QMatrix4x4& boat,
   float const dipped =
       pulls ? smoothstep(std::min(phase, finish - phase) / k_dips_within) : 0.0F;
   float const forward = std::lerp(k_rest, std::lerp(k_catch, k_finish, share), effort);
-  float const down = std::lerp(k_over_it, k_in_the_water, dipped * effort);
+  float const down =
+      std::lerp(k_clear_of_quay, std::lerp(k_over_it, k_in_the_water, dipped), effort);
 
   auto const lines = Vessels::lines_of(Kind::Boat);
   float const x = bench - Vessels::k_reach;
