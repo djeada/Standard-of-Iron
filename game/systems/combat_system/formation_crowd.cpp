@@ -175,7 +175,8 @@ void CrowdBoard::enlist(const Engine::Core::World& world,
     auto const room =
         soldier_room(ranks->spacing, Game::Units::is_cavalry(unit->spawn_type));
     for (auto const& man : ranks->soldiers) {
-      if (man.alive && man.world_motion_valid && man.elevation < k_overhead) {
+      if (man.alive && man.world_motion_valid &&
+          man.height_above_ground() < k_overhead) {
         Velocity const velocity{man.world_velocity_x, man.world_velocity_z};
         add(body_at(man.world_x, man.world_z, velocity, man.world_yaw, room),
             room.half_length,

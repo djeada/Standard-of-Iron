@@ -180,3 +180,36 @@ TEST(HumanoidLegPose, SlopingFloorClearsTheWholeSoleWithoutMovingTheOtherLeg) {
   }
   EXPECT_NEAR(closest, 0.0F, 1.0e-4F);
 }
+
+TEST(HumanoidLegPose, DownhillContactUsesKneeBendAndLeavesTheSwingAlone) {
+  using HP = Render::GL::HumanProportions;
+  using Pose = Render::Creature::Bpat::LocalBonePose;
+  for (float lift : {0.0F, 0.08F}) {
+    std::array<Pose, Render::Humanoid::k_bone_count> pose{};
+    auto joint = [&](HumanoidBone bone) -> Pose& {
+      return pose[static_cast<std::size_t>(bone)];
+    };
+    float const upper = std::sqrt(HP::UPPER_LEG_LEN * HP::UPPER_LEG_LEN - 0.04F);
+    float const lower = std::sqrt(HP::LOWER_LEG_LEN * HP::LOWER_LEG_LEN - 0.04F);
+    joint(HumanoidBone::Root).translation =
+        {0.0F, upper + lower + HP::FOOT_Y_OFFSET_DEFAULT + lift, 0.0F};
+    joint(HumanoidBone::HipL).translation = {-0.12F, 0.0F, 0.0F};
+    joint(HumanoidBone::HipR).translation = {0.12F, 0.0F, 0.0F};
+    for (auto knee : {HumanoidBone::KneeL, HumanoidBone::KneeR}) {
+      joint(knee).translation = {0.0F, -upper, 0.2F};
+    }
+    for (auto ankle : {HumanoidBone::FootL, HumanoidBone::FootR}) {
+      joint(ankle).translation = {0.0F, -lower, -0.2F};
+    }
+
+    Render::Humanoid::fit_feet_to_floor(pose, {-0.4F, 1.0F, 0.0F, 0.0F});
+    auto const foot = joint(HumanoidBone::Root).matrix() *
+                      joint(HumanoidBone::HipL).matrix() *
+                      joint(HumanoidBone::KneeL).matrix() *
+                      joint(HumanoidBone::FootL).matrix();
+    auto const sole = foot.map(
+        {HP::SOLE_HALF_WIDTH, -HP::FOOT_Y_OFFSET_DEFAULT, HP::SOLE_CENTER_Z});
+    EXPECT_NEAR(sole.x(), -0.12F + HP::SOLE_HALF_WIDTH, 1.0e-5F);
+    EXPECT_NEAR(sole.y(), lift > 0.0F ? lift : 0.4F * sole.x(), 1.0e-5F);
+  }
+}

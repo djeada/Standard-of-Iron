@@ -23,6 +23,7 @@ class QJsonObject;
 
 namespace Engine::Core {
 class BuildingComponent;
+class StockpileComponent;
 using EntityID = std::uint64_t;
 } // namespace Engine::Core
 
@@ -160,6 +161,7 @@ struct BuildingFootprint {
   // How a piece of wall goes on, and what leads along it and up to its walk.
   WallWalk::WallPiece wall;
   BuildingRoof roof;
+  std::array<std::uint8_t, 4> stock{};
 
   float body_center_x{0.0F};
   float body_center_z{0.0F};
@@ -378,6 +380,9 @@ public:
 
   // Whoever changes the health of a building in play says how much is left of it.
   void show_wear(Engine::Core::EntityID entity_id, int health, int max_health);
+
+  void show_stockpile(Engine::Core::EntityID entity_id,
+                      const Engine::Core::StockpileComponent& stores);
 
   // A barracks changes what stands on its ground when the Iron Sepulcher takes
   // it or loses it; the solid body follows what is drawn.

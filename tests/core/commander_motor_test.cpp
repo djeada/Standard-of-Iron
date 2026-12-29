@@ -178,6 +178,26 @@ TEST_F(CommanderMotorTest, DiagonalTravelMatchesStraightTravel) {
                           << " m/s straight ahead";
 }
 
+TEST_F(CommanderMotorTest, AnIdleCommanderStepsOutOfANewBuildingPart) {
+  Engine::Core::World world;
+  auto* commander = create_commander(world, 0.0F, 0.0F);
+  ASSERT_NE(commander, nullptr);
+  auto& at = *commander->get_component<Engine::Core::TransformComponent>();
+  auto& buildings = Game::Systems::BuildingCollisionRegistry::instance();
+  buildings.register_footprint({0.0F, 0.0F, 0.18F, 0.42F, 1, 900U});
+  buildings.register_footprint({0.5F, 0.0F, 0.1F, 4.0F, 1, 901U});
+  Game::Commander::CommanderMotor motor;
+  motor.bind_world(&world);
+  for (int tick = 0; tick < 60; ++tick) {
+    QVector3D const from(at.position.x, 0.0F, at.position.z);
+    auto const step = motor.advance(
+        *commander, at, {.from = from, .to = from, .dt = 1.0F / 60.0F});
+    EXPECT_LE((step.position - from).length(), 0.021F);
+    EXPECT_LT(at.position.x, 0.22F);
+  }
+  EXPECT_TRUE(motor.is_walkable_at(*commander, at.position.x, at.position.z));
+}
+
 TEST_F(CommanderMotorTest, ARigidUnitBodyBlocksTheCommanderAndLiftsTheCamera) {
   using namespace Engine::Core;
   World world;

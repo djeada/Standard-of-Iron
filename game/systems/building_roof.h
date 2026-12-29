@@ -8,6 +8,7 @@
 #include "building_collision_registry.h"
 #include "game/core/wall_walk_geometry.h"
 #include "game/units/building_body.h"
+#include "game/visuals/stock_yard.h"
 #include "game/visuals/town_layout.h"
 
 namespace Game::Systems {
@@ -36,7 +37,7 @@ road_through(const BuildingFootprint& gate) noexcept -> PlanarPoint {
 // The stock yard extends beyond the barracks. Keep its entrance and the
 // lanes between its dividers open, including for soldiers moving under orders.
 template <typename Visit>
-void for_each_yard_wall(const BuildingFootprint& building, Visit&& visit) {
+void for_each_yard_obstacle(const BuildingFootprint& building, Visit&& visit) {
   namespace Yard = Game::Visuals::Town::StockYardLot;
   Yard::for_each_boundary(
       [&](int axis, float across, float from, float to, float half, float top) {
@@ -51,6 +52,38 @@ void for_each_yard_wall(const BuildingFootprint& building, Visit&& visit) {
         visit(Mass{.ground = box_on(building, {x, z, half, half}),
                    .top = top + half * 0.80F});
       });
+
+  auto const stand = [&](float x, float z, float hx, float hz, float top) {
+    visit(Mass{.ground = box_on(building, {x, z, hx, hz}), .top = top});
+  };
+  using Yard::StockLoad;
+  auto const count = [&](StockLoad load) {
+    return building.stock.at(static_cast<std::size_t>(load));
+  };
+  for (auto const& jar : Yard::k_jars) {
+    stand(jar.x, jar.z, jar.radius, jar.radius, jar.base + jar.height);
+  }
+  for (std::size_t i = 0; i < count(StockLoad::Wood); ++i) {
+    auto const& log = Yard::k_logs.at(i);
+    stand(log.x, log.z, log.half_x, log.half_z * 1.012F, log.y + log.half_y);
+  }
+  for (std::size_t i = 0; i < count(StockLoad::Stone); ++i) {
+    auto const& stone = Yard::k_stones.at(i);
+    // The tiny turn of each stone fits in its projection onto the yard axes.
+    float const turn = std::abs(stone.yaw) * 0.017453293F;
+    stand(stone.x, stone.z, stone.half_x + stone.half_z * turn,
+          stone.half_z + stone.half_x * turn, stone.y + stone.half_y);
+  }
+  if (int const pieces = count(StockLoad::Iron); pieces > 0) {
+    auto const heap = Yard::ore_heap(pieces);
+    // Allow for loose lumps projecting beyond the slope of the heap.
+    float const radius = heap.radius + 0.10F;
+    stand(heap.x, heap.z, radius, radius, heap.base + heap.height + 0.09F);
+  }
+  for (std::size_t i = 0; i < count(StockLoad::Food); ++i) {
+    auto const& sack = Yard::k_sacks.at(i);
+    stand(sack.x, sack.z, sack.radius, sack.radius, sack.base + sack.height * 1.09F);
+  }
 }
 
 // Individual piers need a circle against the whole shaft. Point samples
@@ -136,7 +169,7 @@ void for_each_mass(const BuildingFootprint& building, Visit&& visit) {
   }
   if (building.roof.has_stock_yard()) {
     namespace Yard = Game::Visuals::Town::StockYardLot;
-    for_each_yard_wall(building, visit);
+    for_each_yard_obstacle(building, visit);
     constexpr float end = Yard::k_open_x + 0.15F;
     constexpr BuildingPlan floor{(Yard::k_rear_x + end) * 0.5F, Yard::k_center_z,
                                  (end - Yard::k_rear_x) * 0.5F, Yard::k_side_z};
@@ -189,7 +222,7 @@ void for_each_solid_ground(const BuildingFootprint& building,
   if (!building.wall_link) {
     visit(house);
     if (building.roof.has_stock_yard()) {
-      for_each_yard_wall(building, [&](const Mass& wall) { visit(wall.ground); });
+      for_each_yard_obstacle(building, [&](const Mass& wall) { visit(wall.ground); });
     }
     return;
   }

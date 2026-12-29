@@ -290,11 +290,17 @@ void MountedHumanoidRendererBase::append_companion_preparation(
     const Render::Creature::Pipeline::HumanoidAnimationSelection* resolved_selection,
     Render::Creature::Pipeline::CreaturePreparationResult& out) const {
   (void)pose;
-  if (!is_runtime_prewarm(ctx) && (lod == Render::Creature::CreatureLOD::Minimal ||
-                                   lod == Render::Creature::CreatureLOD::Culled)) {
+  using Render::Creature::CreatureLOD;
+  if (lod == CreatureLOD::Culled) {
     return;
   }
 
+  auto const mount_lod = lod == CreatureLOD::Minimal && !ctx.force_quadruped_lod
+                             ? CreatureLOD::Minimal
+                             : resolve_mount_lod(ctx);
+  if (mount_lod == CreatureLOD::Culled) {
+    return;
+  }
   HorseProfile profile{};
   HorseDimensions dims{};
   MountedAttachmentFrame mount{};
@@ -310,7 +316,7 @@ void MountedHumanoidRendererBase::append_companion_preparation(
                                       anim_ctx,
                                       profile,
                                       &motion,
-                                      resolve_mount_lod(ctx),
+                                      mount_lod,
                                       out,
                                       seed,
                                       &grounded_horse_world);

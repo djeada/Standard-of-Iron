@@ -10,6 +10,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <optional>
+#include <utility>
 #include <vector>
 
 #include "../../core/ambient_session.h"
@@ -30,6 +31,7 @@
 #include "formation_slot_directive.h"
 #include "formation_structure_facade.h"
 #include "formation_surround.h"
+#include "formation_terrain_constraint.h"
 #include "game/util/planar_math.h"
 #include "soldier_exchange.h"
 #include "target_rules.h"
@@ -87,12 +89,32 @@ struct Tick {
   const SurroundBoard& surrounds;
   const BoxField& props;
   const BoxField& walls;
+  const BoxField& rails;
   // Wagons and stairs, which come and go without a prop or a house changing.
   const BoxField& standing;
   // The tick, the props and the houses, as one number.
   std::uint64_t rest_key{0U};
   float delta_time{0.0F};
 };
+
+// Navigation revisions change whenever the terrain or its bridges change.
+auto bridge_rails(const Game::Map::TerrainService* terrain) -> const BoxField& {
+  thread_local std::uint64_t revision = 0U;
+  thread_local BoxField rails;
+  auto const current =
+      terrain != nullptr ? terrain->navigation_topology_revision() : 0U;
+  if (revision != current) {
+    std::vector<TurnedBox> boxes;
+    if (auto const* map = terrain != nullptr ? terrain->get_height_map() : nullptr) {
+      for (auto const& bridge : map->get_bridges()) {
+        append_bridge_rails(bridge, map->get_tile_size(), boxes);
+      }
+    }
+    rails.build(std::move(boxes), 8.0F);
+    revision = current;
+  }
+  return rails;
+}
 
 // What stands round one company while it is published.
 struct Surroundings {
@@ -107,18 +129,38 @@ auto place_of(const Engine::Core::TransformComponent& transform) -> PlanarPoint 
 // From the middle of the company to the furthest side of its furthest man.
 auto soldier_reach(const EntityFrame& frame) -> float {
   float reach_sq = 0.0F;
-  for (auto const& slot : frame.layout.all_slots) {
-    reach_sq =
-        std::max(reach_sq, slot.local_x * slot.local_x + slot.local_z * slot.local_z);
+  auto const include = [&](float x, float z) {
+    reach_sq = std::max(reach_sq, x * x + z * z);
+  };
+  // The first tick has no previous positions to reveal a displaced post.
+  // Include all sources of the actual slots, even on a split or a reform.
+  for (auto const& slot : frame.layout.live_slots) {
+    include(slot.local_x, slot.local_z);
+  }
+  if (frame.traversal != nullptr) {
+    for (auto const& slot : frame.traversal->slot_states) {
+      include(slot.current_local_x, slot.current_local_z);
+    }
+  }
+  if (frame.surround != nullptr) {
+    for (auto const& spot : *frame.surround) {
+      if (spot.active) {
+        include(spot.local_x, spot.local_z);
+      }
+    }
+  }
+  auto const company = place_of(*frame.actor);
+  if (frame.reform != nullptr) {
+    for (auto const& walker : frame.reform->soldiers) {
+      include(walker.world_x - company.x, walker.world_z - company.z);
+    }
   }
   for (auto const& soldier : frame.presentation.soldiers) {
     if (soldier.alive && soldier.world_motion_valid) {
-      float const dx = soldier.world_x - frame.actor->position.x;
-      float const dz = soldier.world_z - frame.actor->position.z;
-      reach_sq = std::max(reach_sq, dx * dx + dz * dz);
+      include(soldier.world_x - company.x, soldier.world_z - company.z);
     }
   }
-  return std::sqrt(reach_sq) + frame.layout.body_radius;
+  return std::sqrt(reach_sq) + frame.layout.body_radius + frame.structure.render_shift;
 }
 
 // The wagons and stairs his men could walk into. A company does not rest through a
@@ -144,7 +186,9 @@ void look_round(EntityFrame& frame, const Tick& tick, Surroundings& around) {
   tick.props.gather_near(company, reach + k_obstacle_awareness, around.obstacles);
   around.walls.clear();
   // Work and melee change the desired post, never which buildings are solid.
-  tick.walls.gather_near(company, reach * 2.0F + k_wall_awareness, around.walls);
+  float const wall_reach = reach * 2.0F + k_wall_awareness;
+  tick.walls.gather_near(company, wall_reach, around.walls);
+  tick.rails.gather_near(company, wall_reach, around.walls);
   frame.obstacles = around.obstacles;
   frame.walls = around.walls;
 }
@@ -699,9 +743,10 @@ void publish_entity(Engine::Core::World& world,
   frame.passability = passability_of(world, id);
   frame.mounted = Game::Units::is_cavalry(unit.spawn_type);
   thread_local Surroundings around;
-  look_for_standing(frame, tick.standing, around);
-
   auto const unrest = rest_obstacle(frame, facts);
+  if (!unrest) {
+    look_for_standing(frame, tick.standing, around);
+  }
   std::uint64_t const rest_key =
       unrest.has_value() ? 0U : resting_key(frame, attack, tick.rest_key);
   bool const would_rest = rest_key != 0U && presentation->rest_key == rest_key;
@@ -725,7 +770,6 @@ void publish_entity(Engine::Core::World& world,
   }
   frame.damage_carriers = collect_damage_carriers(entity, contact);
   advance_squad_reform(frame.reform, frame.actor, delta_time);
-  look_round(frame, tick, around);
   frame.frame_sign = FormationCombat::layout_frame_sign(
       layout, traversal != nullptr && traversal->about_faced);
   thread_local std::vector<SurroundSpot> surround_spots;
@@ -750,6 +794,10 @@ void publish_entity(Engine::Core::World& world,
     frame.surround = &surround_spots;
   }
 
+  if (unrest) {
+    look_for_standing(frame, tick.standing, around);
+  }
+  look_round(frame, tick, around);
   bool const soldiers_changed = publish_soldiers(frame);
   finish_squad_reform(world, entity, frame.reform, layout);
   commit_presentation(frame, soldiers_changed);
@@ -795,6 +843,8 @@ void publish_formation_presentation(Engine::Core::World& world, float delta_time
                   .surrounds = surrounds,
                   .props = props->ground(),
                   .walls = Pathfinding::building_collisions().solid_bodies(),
+                  .rails =
+                      bridge_rails(services != nullptr ? services->terrain : nullptr),
                   .standing = standing,
                   .rest_key = still_world_key(world, props.get(), delta_time),
                   .delta_time = delta_time};

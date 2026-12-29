@@ -18,6 +18,8 @@
 #include "game/systems/movement/command_service.h"
 #include "game/systems/movement/movement_pipeline.h"
 #include "game/systems/movement/movement_system.h"
+#include "game/systems/navigation/gate_service.h"
+#include "game/systems/navigation/led_ground.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
 #include "game/systems/navigation/walkability.h"
@@ -143,6 +145,31 @@ TEST_F(CommanderSharedTraversalTest, AShortStepCannotCutTheCornerOfAPost) {
       EXPECT_FALSE(Walkability::can_traverse(from, to, profile));
     }
   }
+}
+
+TEST_F(CommanderSharedTraversalTest, TheGrateStopsAnEntireSweepAtStreetLevel) {
+  using namespace Game::Systems;
+  Engine::Core::World world;
+  auto* gate = world.create_entity();
+  gate->add_component<Engine::Core::TransformComponent>();
+  gate->add_component<Engine::Core::UnitComponent>(700, 700, 0.0F, 0.0F);
+  auto* door = gate->add_component<Engine::Core::GateComponent>();
+  door->open_amount = 0.0F;
+  GateService::refresh_blockers(world);
+  QVector3D const from(0.0F, 0.0F, -2.0F);
+  QVector3D const to(0.0F, 0.0F, 2.0F);
+  BodyProfile led{.radius = LedGround::k_body_radius, .feet = 0.0F};
+  BodyProfile const soldier{.radius = k_person_body_radius};
+  EXPECT_FALSE(Walkability::clears_buildings(from, to, led));
+  EXPECT_FALSE(Walkability::clears_buildings(from, to, soldier));
+  led.feet = WallWalk::k_gatehouse.bridge_top;
+  EXPECT_TRUE(Walkability::clears_buildings(from, to, led));
+  door->open_amount = 1.0F;
+  GateService::refresh_blockers(world);
+  led.feet = 0.0F;
+  EXPECT_TRUE(Walkability::clears_buildings(from, to, led));
+  EXPECT_TRUE(Walkability::clears_buildings(from, to, soldier));
+  GateService::clear_blockers();
 }
 
 TEST_F(CommanderSharedTraversalTest, AnOpenGatePassageIsOpenToTheCommanderBody) {

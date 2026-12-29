@@ -35,6 +35,8 @@ private:
     float x{0.0F};
     float z{0.0F};
     float y{0.0F};
+    float building_elevation{0.0F};
+    std::uint64_t building_revision{0U};
   };
   std::vector<Footing> m_footings;
   std::uint64_t m_terrain_revision{0};

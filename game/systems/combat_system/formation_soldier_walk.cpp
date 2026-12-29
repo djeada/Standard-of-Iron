@@ -340,9 +340,63 @@ void step_aside(const SlotWalk& walk,
   return std::max(walk.body_radius, k_min_berth);
 }
 
+// Search in rings, preferring the side he comes from when two places
+// are equally near. Recovery and ordinary reservations use the same search.
+template <typename Accept>
+auto nearest_place(PlanarPoint goal, PlanarPoint from, float taken, Accept&& accepts)
+    -> std::optional<PlanarPoint> {
+  constexpr int k_rings = 8;
+  constexpr int k_bearings = 12;
+  auto const from_him = [from](PlanarPoint place) {
+    return planar_dot(place - from, place - from);
+  };
+  std::optional<PlanarPoint> best;
+  for (int ring = 1; ring <= k_rings && !best.has_value(); ++ring) {
+    for (int bearing = 0; bearing < k_bearings; ++bearing) {
+      float const angle = static_cast<float>(bearing) * 2.0F *
+                          std::numbers::pi_v<float> / static_cast<float>(k_bearings);
+      PlanarPoint const place =
+          goal + PlanarPoint{.x = std::cos(angle), .z = std::sin(angle)} *
+                     (static_cast<float>(ring) * taken * 1.02F);
+      bool const nearer = !best.has_value() || from_him(place) < from_him(*best);
+      if (nearer && accepts(place)) {
+        best = place;
+      }
+    }
+  }
+  return best;
+}
+
+auto clears_solids(const SlotWalk& walk, PlanarPoint place) -> bool {
+  constexpr float k_rounding = 1.0e-3F;
+  float const berth = berth_of(walk);
+  return deepest_overlap(walk.walls, place, berth) <= k_rounding &&
+         deepest_overlap(walk.obstacles, place, berth) <= k_rounding;
+}
+
 [[nodiscard]] auto clear_of_walls(const SlotWalk& walk, PlanarPoint place)
     -> PlanarPoint {
-  return clear_place(walk.walls, place, berth_of(walk)).value_or(place);
+  float const berth = berth_of(walk);
+  auto const moved = clear_place(walk.walls, place, berth);
+  if (!moved || clears_solids(walk, *moved)) {
+    return moved.value_or(place);
+  }
+  // Opposing faces can keep pushing him into one another. Find a place
+  // outside the whole cluster, even for workers and riders without a
+  // reservation list. Only a failed push-out pays for the search.
+  auto const* grid = NavGrid::get_pathfinder();
+  auto const open = [&](PlanarPoint at) {
+    return clears_solids(walk, at) &&
+           (grid == nullptr || soldier_may_stand(*grid, walk.footing, at.x, at.z));
+  };
+  auto const company = company_place(walk);
+  if (auto const nearby = nearest_place(place, company, berth, open)) {
+    return *nearby;
+  }
+  if (auto const outside = nearest_place(*moved, company, 2.0F * berth, open)) {
+    return *outside;
+  }
+  return open(company) ? company : *moved;
 }
 
 // Marching, rejoining and reforming all sweep the same body. A wall
@@ -472,8 +526,8 @@ auto may_take(const SlotWalk& walk,
   float const gap = soldier_place_gap(walk.spacing, walk.body_radius);
   bool const footing = pathfinder == nullptr || walk.on_open_terrain(place) ||
                        soldier_may_stand(*pathfinder, walk.footing, place.x, place.z);
-  return footing && !clear_place(walk.obstacles, place, berth_of(walk)).has_value() &&
-         deepest_overlap(walk.walls, place, berth_of(walk)) <= 1.0e-3F &&
+  return footing && clears_solids(walk, place) &&
+         (walk.closed_with_target || open_to_him(walk, company_place(walk), place)) &&
          std::ranges::none_of(*walk.reserved_places, [&](PlanarPoint other) {
            PlanarPoint const apart = other - place;
            return planar_dot(apart, apart) < gap * gap;
@@ -506,32 +560,15 @@ auto free_place(const SlotWalk& walk,
                 const Soldier* previous,
                 const Pathfinding* pathfinder,
                 PlanarPoint goal) -> std::optional<PlanarPoint> {
-  constexpr int k_rings = 8;
-  constexpr int k_bearings = 12;
   float const taken = soldier_place_gap(walk.spacing, walk.body_radius);
   PlanarPoint const from = previous != nullptr && previous->world_motion_valid
                                ? place_of(*previous)
                                : company_place(walk);
-  auto const from_him = [from](PlanarPoint place) {
-    return planar_dot(place - from, place - from);
-  };
-  std::optional<PlanarPoint> best;
-  for (int ring = 1; ring <= k_rings && !best.has_value(); ++ring) {
-    for (int bearing = 0; bearing < k_bearings; ++bearing) {
-      float const angle = static_cast<float>(bearing) * 2.0F *
-                          std::numbers::pi_v<float> / static_cast<float>(k_bearings);
-      PlanarPoint const place =
-          goal + PlanarPoint{.x = std::cos(angle), .z = std::sin(angle)} *
-                     (static_cast<float>(ring) * taken * 1.02F);
-      bool const nearer = !best.has_value() || from_him(place) < from_him(*best);
-      if (nearer && may_take(walk, pathfinder, place) &&
-          (pathfinder == nullptr || pathfinder->is_world_position_walkable(
-                                        on_his_level(walk, place), walk.passability))) {
-        best = place;
-      }
-    }
-  }
-  return best;
+  return nearest_place(goal, from, taken, [&](PlanarPoint place) {
+    return may_take(walk, pathfinder, place) &&
+           (pathfinder == nullptr || pathfinder->is_world_position_walkable(
+                                         on_his_level(walk, place), walk.passability));
+  });
 }
 
 auto reserve_place(const SlotWalk& walk,

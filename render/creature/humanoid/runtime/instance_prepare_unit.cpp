@@ -288,6 +288,10 @@ auto snapshot_humanoid_unit(const HumanoidRendererBase& owner,
   snapshot.transform_comp = transform_comp;
   snapshot.formation_presentation = formation_presentation;
   snapshot.creature_presentation = creature_presentation;
+  snapshot.raft_rider =
+      ctx.entity != nullptr
+          ? ctx.entity->get_component<Engine::Core::RaftRiderComponent>()
+          : nullptr;
   snapshot.seat = Render::Creature::rider_seat_of(ctx.entity);
   snapshot.formation_hit = formation_hit;
   snapshot.portal_arrival =

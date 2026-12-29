@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "core/component_economy.h"
+#include "core/component_structures.h"
 #include "core/event_manager.h"
 #include "core/movement_facts.h"
 #include "core/world.h"
@@ -20,7 +21,9 @@
 #include "game/systems/navigation/pathfinding.h"
 #include "game/systems/player_resource_registry.h"
 #include "game/systems/resource_stockpile.h"
+#include "game/systems/world_restore.h"
 #include "game/units/spawn_type.h"
+#include "save/serialization.h"
 #include "tests/support/movement_test_access.h"
 
 namespace {
@@ -284,9 +287,40 @@ TEST_F(ResourceDeliverySystemTest,
          "spot that never cleared";
 }
 
+TEST_F(ResourceDeliverySystemTest, LoadingRestoresPilesBeforeTheFirstDeliveryTick) {
+  Engine::Core::World world;
+  auto* barracks = add_barracks(world, 1, 2.0F, 4.0F, 37.0F);
+  barracks->add_component<Engine::Core::BuildingComponent>();
+  auto* stores = barracks->add_component<Engine::Core::StockpileComponent>();
+  stores->wood_fill = 0.25F;
+  stores->stone_fill = 0.40F;
+  stores->iron_fill = 0.60F;
+  stores->food_fill = 1.0F;
+  stores->deposit_flash = 0.2F;
+
+  auto const saved = Engine::Core::Serialization::serialize_entity(barracks);
+  Engine::Core::World restored;
+  auto* loaded = restored.create_entity();
+  Engine::Core::Serialization::deserialize_entity(loaded, saved);
+  Game::Persistence::rebuild_building_collisions(&restored);
+  auto const* piles = loaded->get_component<Engine::Core::StockpileComponent>();
+  ASSERT_NE(piles, nullptr);
+  EXPECT_FLOAT_EQ(piles->wood_fill, 0.25F);
+  EXPECT_FLOAT_EQ(piles->deposit_flash, 0.0F);
+  auto const& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  auto const* hall = registry.find_building(loaded->get_id());
+  ASSERT_NE(hall, nullptr);
+  EXPECT_EQ(hall->stock[0], 2);
+  EXPECT_EQ(hall->stock[1], 4);
+  EXPECT_EQ(hall->stock[2], 5);
+  EXPECT_EQ(hall->stock[3], 6);
+}
+
 TEST_F(ResourceDeliverySystemTest, PileHeightsFollowTheOwnersStores) {
   Engine::Core::World world;
   auto* barracks = add_barracks(world, 1, 0.0F, 0.0F);
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  registry.register_building(barracks->get_id(), "barracks", 0.0F, 0.0F, 1);
   Game::Systems::PlayerResourceRegistry::instance().set(
       1, ResourceType::Wood, Game::Systems::k_stockpile_wood_display_cap * 2);
   Game::Systems::PlayerResourceRegistry::instance().set(
@@ -303,6 +337,15 @@ TEST_F(ResourceDeliverySystemTest, PileHeightsFollowTheOwnersStores) {
   EXPECT_FLOAT_EQ(stockpile->stone_fill, 0.0F);
   EXPECT_NEAR(stockpile->iron_fill, 0.25F, 0.01F);
   EXPECT_FLOAT_EQ(stockpile->deposit_flash, 0.0F);
+  auto const* hall = registry.find_building(barracks->get_id());
+  ASSERT_NE(hall, nullptr);
+  EXPECT_EQ(hall->stock[0], 9);
+  EXPECT_EQ(hall->stock[1], 0);
+  EXPECT_EQ(hall->stock[2], 2);
+
+  Game::Systems::PlayerResourceRegistry::instance().set(1, ResourceType::Wood, 0);
+  system.update(&world, 1.0F);
+  EXPECT_EQ(hall->stock[0], 0);
 }
 
 TEST_F(ResourceDeliverySystemTest, EachResourceKeepsItsOwnDisplayScale) {

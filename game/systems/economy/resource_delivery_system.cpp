@@ -14,6 +14,7 @@
 #include "core/movement_facts.h"
 #include "core/ownership_constants.h"
 #include "core/world.h"
+#include "systems/building_collision_registry.h"
 #include "systems/movement/command_service.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/player_feedback.h"
@@ -124,8 +125,9 @@ void approach_fill(float& current, float target, float delta_time) {
   }
 }
 
-void sync_stockpile_displays(Engine::Core::World* world, float delta_time) {
-  auto& resources = *Game::Session::services_for(*world).economy;
+void sync_stockpiles(Engine::Core::World* world, float delta_time) {
+  auto const& services = Game::Session::services_for(*world);
+  auto& resources = *services.economy;
 
   for (auto [entity_id, unit_ref] : world->view<const Engine::Core::UnitComponent>()) {
     const auto* unit = &unit_ref;
@@ -156,6 +158,9 @@ void sync_stockpile_displays(Engine::Core::World* world, float delta_time) {
     approach_fill(stockpile->iron_fill, iron_target, delta_time);
     approach_fill(stockpile->food_fill, food_target, delta_time);
 
+    if (services.building_collision != nullptr) {
+      services.building_collision->show_stockpile(entity_id, *stockpile);
+    }
     if (stockpile->deposit_flash > 0.0F) {
       stockpile->deposit_flash = std::max(0.0F, stockpile->deposit_flash - delta_time);
     }
@@ -223,7 +228,7 @@ void ResourceDeliverySystem::update(Engine::Core::World* world, float delta_time
     return;
   }
 
-  sync_stockpile_displays(world, delta_time);
+  sync_stockpiles(world, delta_time);
 
   std::vector<Engine::Core::EntityID> unloaded;
 

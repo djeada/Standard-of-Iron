@@ -107,8 +107,10 @@ void keep_walk_off_facade(const EntityFrame& frame, Soldier& directive) {
   // through an adjoining building just to make room at the attacked face.
   PlanarPoint const at{.x = directive.world_x, .z = directive.world_z};
   auto const push = PlanarPoint{.x = normal.x(), .z = normal.z()} * (body_gap - gap);
+  float const radius = frame.layout.body_radius;
   auto const correction =
-      push * first_blockage(frame.walls, at, at + push, frame.layout.body_radius).open;
+      push * std::min(first_blockage(frame.walls, at, at + push, radius).open,
+                      first_blockage(frame.obstacles, at, at + push, radius).open);
   directive.world_x += correction.x;
   directive.world_z += correction.z;
   auto const [local_x, local_z] =
@@ -915,14 +917,21 @@ void go_as_led(const EntityFrame& frame, const SlotContext& slot, Soldier& direc
 auto is_falling(const EntityFrame& frame, const SlotContext& slot) -> bool {
   return frame.actor != nullptr && frame.raft_rider == nullptr && !is_led(slot) &&
          slot.previous != nullptr && slot.previous->world_motion_valid &&
-         !slot.previous->on_building_floor && slot.previous->elevation > 0.0F;
+         slot.previous->height_above_ground() > 0.0F;
 }
 
-void stand_on_floor(Soldier& directive) {
-  float const floor =
-      LedGround::building_elevation(directive.world_x, directive.world_z);
-  if (floor > 0.0F && directive.elevation <= floor) {
-    directive.elevation = floor;
+void stand_on_floor(const EntityFrame& frame, Soldier& directive) {
+  // Melee easing and making room for the focused soldier can move him by
+  // 0.75 m and 0.62 m respectively after his slot was checked.
+  constexpr float k_visual_reach = 1.4F;
+  float const reach = frame.layout.body_radius + k_visual_reach;
+  PlanarPoint const feet{directive.world_x, directive.world_z};
+  auto const floor = LedGround::building_floor(feet.x, feet.z, reach);
+  // Rails are part of the terrain, outside the building registry.
+  directive.near_building = floor.near_building ||
+                            deepest_overlap(frame.walls, feet, reach) > 0.0F;
+  if (floor.elevation > 0.0F && directive.elevation <= floor.elevation) {
+    directive.elevation = floor.elevation;
     directive.on_building_floor = true;
   }
 }
@@ -937,7 +946,7 @@ void fall(const EntityFrame& frame, const Soldier& previous, Soldier& directive)
   directive.elevation = std::max(
       0.0F,
       previous.elevation - (k_metres_per_second * std::max(0.0F, frame.delta_time)));
-  stand_on_floor(directive);
+  stand_on_floor(frame, directive);
 }
 
 void pin_to_raft(const EntityFrame& frame,
@@ -1051,7 +1060,7 @@ auto build_slot_directive(const EntityFrame& frame,
   if (frame.raft_rider != nullptr) {
     pin_to_raft(frame, slot, directive);
   } else if (directive.alive && directive.world_motion_valid) {
-    stand_on_floor(directive);
+    stand_on_floor(frame, directive);
   }
   return directive;
 }

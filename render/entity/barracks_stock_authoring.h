@@ -1,9 +1,9 @@
 #pragma once
 
-#include <array>
 #include <cstdint>
 #include <string>
 
+#include "game/visuals/stock_yard.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_state.h"
 #include "render/entity/town_dress.h"
@@ -15,28 +15,10 @@ namespace Render::GL {
 [[nodiscard]] auto build_stock_yard_desc(const Dress::Style& style,
                                          BuildingState state) -> BuildingArchetypeDesc;
 
-enum class StockLoad : std::uint8_t {
-  Wood,
-  Stone,
-  Iron,
-  Food
-};
-inline constexpr std::array k_stock_loads{
-    StockLoad::Wood, StockLoad::Stone, StockLoad::Iron, StockLoad::Food};
+using Game::Visuals::Town::StockYardLot::k_stock_loads;
+using Game::Visuals::Town::StockYardLot::StockLoad;
+using Game::Visuals::Town::StockYardLot::stock_pieces;
 
-// So many pieces of it lie there when the stores are full.
-[[nodiscard]] constexpr auto stock_pieces(StockLoad load) -> int {
-  switch (load) {
-  case StockLoad::Wood:
-  case StockLoad::Iron:
-    return 9;
-  case StockLoad::Stone:
-    return 10;
-  case StockLoad::Food:
-    return 6;
-  }
-  return 0;
-}
 [[nodiscard]] auto stock_load_name(StockLoad load, int pieces) -> std::string;
 
 // What a load is painted with, from the palette of its instance.

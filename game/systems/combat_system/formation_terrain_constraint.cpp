@@ -3,9 +3,53 @@
 #include <algorithm>
 #include <cmath>
 
+#include "game/map/bridge_geometry.h"
 #include "game/util/planar_math.h"
 
 namespace Game::Systems::Combat {
+
+void append_bridge_rails(const Game::Map::Bridge& bridge,
+                         float tile_size,
+                         std::vector<TurnedBox>& walls) {
+  PlanarPoint const start{bridge.start.x(), bridge.start.z()};
+  PlanarPoint const run{bridge.end.x() - start.x, bridge.end.z() - start.z};
+  float const length = planar_length(run);
+  if (length < 0.01F) {
+    return;
+  }
+  auto const forward = run * (1.0F / length);
+  PlanarPoint const across{forward.z, -forward.x};
+  auto const add = [&](float from, float to, float centre, float half_width) {
+    auto const middle = start + forward * ((from + to) * 0.5F);
+    for (float const side : {-1.0F, 1.0F}) {
+      walls.push_back(box_facing(middle + across * (side * centre),
+                                 forward,
+                                 half_width,
+                                 (to - from) * 0.5F));
+    }
+  };
+  // Each landing narrows monotonically towards the straight run. Cover
+  // both ends of each short interval, and keep the straight run one box.
+  constexpr float k_interval = 0.5F;
+  float const width = std::max(bridge.width, Game::Map::k_min_bridge_width);
+  float from = -Game::Map::bridge_visual_landing_run(width);
+  auto profile = Game::Map::bridge_profile_at(bridge, tile_size, from);
+  while (from < length * 0.5F) {
+    if (profile.blend >= 1.0F) {
+      add(from, length - from, profile.rail_centre, profile.rail_half_thickness);
+      break;
+    }
+    float const to = std::min(from + k_interval, length * 0.5F);
+    auto const next = Game::Map::bridge_profile_at(bridge, tile_size, to);
+    float const centre = (profile.rail_centre + next.rail_centre) * 0.5F;
+    float const half_width = profile.rail_half_thickness +
+                             std::abs(profile.rail_centre - centre);
+    add(from, to, centre, half_width);
+    add(length - to, length - from, centre, half_width);
+    from = to;
+    profile = next;
+  }
+}
 
 auto terrain_walkable_at(const Pathfinding& pathfinder, float x, float z) -> bool {
   auto const cell = pathfinder.world_to_grid(x, z);

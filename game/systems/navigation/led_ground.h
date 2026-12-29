@@ -27,10 +27,20 @@ inline constexpr float k_mountain_climb_grade = 1.0F;
 
 [[nodiscard]] auto surface_height(float x, float z) -> float;
 
-// Ground-level paving and field surfaces for troops moving under orders.
-// Elevation is relative to the terrain at the soldier, not the foundation.
-[[nodiscard]] auto building_elevation(float x, float z, float offset = 0.0F)
-    -> float;
+struct BuildingFloor {
+  float elevation{0.0F};
+  bool near_building{false};
+};
+
+// Elevation is relative to terrain under the soldier. Reach only expands
+// the proximity check, never the portion of his foot that touches a floor.
+[[nodiscard]] auto
+building_floor(float x, float z, float reach, float offset = 0.0F) -> BuildingFloor;
+
+[[nodiscard]] inline auto
+building_elevation(float x, float z, float offset = 0.0F) -> float {
+  return building_floor(x, z, 0.0F, offset).elevation;
+}
 
 struct Contact {
   // How deep the body stands in something that blocks it.

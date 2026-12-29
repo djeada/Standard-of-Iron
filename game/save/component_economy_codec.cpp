@@ -166,6 +166,13 @@ void economy_fields(Archive archive) {
         field("unpaid", contract.unpaid, false);
       });
 
+  component<StockpileComponent>(archive, "stockpile", [](auto field, auto& stores) {
+    field("wood_fill", stores.wood_fill, 0.0F);
+    field("stone_fill", stores.stone_fill, 0.0F);
+    field("iron_fill", stores.iron_fill, 0.0F);
+    field("food_fill", stores.food_fill, 0.0F);
+  });
+
   component<FarmComponent>(archive, "farm", [](auto field, auto& farm) {
     field("growth", farm.growth, 0.0F);
     field("cycle_seconds", farm.cycle_seconds, 60.0F);

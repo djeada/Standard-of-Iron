@@ -632,7 +632,11 @@ void CommanderLocomotion::travel(const CommanderHandles& body,
     }
     (void)motor.advance(body.entity,
                         body.transform,
-                        {.from = from, .to = from, .dt = input.dt, .body = input.body});
+                        {.from = from,
+                         .to = from,
+                         .airborne = input.airborne,
+                         .dt = input.dt,
+                         .body = input.body});
     return;
   }
   auto const step = motor.advance(body.entity,

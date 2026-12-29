@@ -203,6 +203,11 @@ auto clears_buildings(const QVector3D& from,
                                                            end,
                                                            profile.radius) >= 1.0F;
                         });
+  for (auto const& gate : GateService::blockers()) {
+    if (open_disc_share(gate.grates.ground, start, end, profile.radius) < 1.0F) {
+      return false;
+    }
+  }
   return clear;
 }
 

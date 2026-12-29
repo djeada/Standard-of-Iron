@@ -300,13 +300,14 @@ auto surface_height(float x, float z) -> float {
   return service != nullptr ? service->resolve_surface_world_y(x, z, 0.0F, 0.0F) : 0.0F;
 }
 
-auto building_elevation(float x, float z, float offset) -> float {
-  float elevation = 0.0F;
-  Pathfinding::building_collisions().for_each_building_in_region(
-      x, x, z, z, [&](const BuildingFootprint& lot) {
+auto building_floor(float x, float z, float reach, float offset) -> BuildingFloor {
+  BuildingFloor result;
+  Pathfinding::building_collisions().for_each_blocker_near(
+      x, z, std::max(k_foothold, reach), [&](const BuildingFootprint& lot) {
+        result.near_building = true;
         // Wall walkers have their own route and height. Ordinary troops can
         // stand on a low surface, or keep a higher one across a handoff.
-        if (!lot.blocks_navigation || lot.wall_link || lot.roof.eave <= 0.0F) {
+        if (lot.wall_link || lot.roof.eave <= 0.0F) {
           return;
         }
         float const ground = surface_height(x, z);
@@ -316,9 +317,9 @@ auto building_elevation(float x, float z, float offset) -> float {
         Contact met{.support = ground};
         meet_house(lot, base, body, met);
         for_each_mass(lot, [&](const Mass& mass) { meet_mass(mass, base, body, met); });
-        elevation = std::max(elevation, met.support - ground);
+        result.elevation = std::max(result.elevation, met.support - ground);
       });
-  return elevation;
+  return result;
 }
 
 auto contact(float x, float z, float radius, float feet, float lift) -> Contact {
@@ -379,6 +380,13 @@ auto clears_buildings(const QVector3D& from,
           sweep(walls_of(lot));
         }
       });
+  // Gate leaves move independently of the gatehouse. Use the same height
+  // interval as point contact even when both ends of a step miss the grate.
+  for (auto const& gate : GateService::blockers()) {
+    if (blocks(gate.grates, 0.0F, body)) {
+      sweep(gate.grates.ground);
+    }
+  }
   return clear;
 }
 

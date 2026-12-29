@@ -5,6 +5,7 @@
 
 #include "app/commander/commander_control_controller.h"
 #include "app/commander/commander_presentation.h"
+#include "game/core/commander_ride.h"
 #include "game/core/component.h"
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
@@ -308,6 +309,39 @@ TEST_F(CommanderPresentationPoseTest, ExtrapolationStopsBeforeAWall) {
       presentation.advance_pose(*commander, *transform, k_simulation_tick_seconds);
   EXPECT_FALSE(pose.extrapolated);
   EXPECT_FLOAT_EQ(pose.position.x, transform->position.x);
+}
+
+TEST_F(CommanderPresentationPoseTest, PredictionStopsAtTheNoseBeforeTheSaddle) {
+  using namespace Engine::Core;
+  World world;
+  auto* commander = create_commander(world);
+  ASSERT_NE(commander, nullptr);
+  auto* horse = world.create_entity();
+  auto* at = horse->add_component<TransformComponent>();
+  float const scale = SaddleHorseComponent::k_scale;
+  at->scale = {scale, scale, scale};
+  horse->add_component<SaddleHorseComponent>();
+  auto* ride = commander->add_component<CommanderRideComponent>();
+  ride->stage = CommanderRideComponent::Stage::Riding;
+  ride->mount = horse->get_id();
+  auto const mount = mount_under(*commander);
+  ASSERT_TRUE(mount);
+  auto& transform = *commander->get_component<TransformComponent>();
+  transform.scale = {0.62F, 0.62F, 0.62F};
+  commander->get_component<CommanderComponent>()->jump_height_offset =
+      mount->lift(transform.scale.y);
+  Game::Systems::BuildingCollisionRegistry::instance().register_footprint(
+      {0.0F, 0.0F, 1.0F, 1.0F, 2, 900U});
+  App::Core::CommanderPresentation presentation;
+  transform.position.z = -1.7F;
+  presentation.publish_sample(*commander, transform, k_simulation_tick_seconds);
+  transform.position.z = -1.3F;
+  presentation.publish_sample(*commander, transform, k_simulation_tick_seconds);
+  (void)presentation.advance_pose(*commander, transform, k_simulation_tick_seconds);
+  auto const pose =
+      presentation.advance_pose(*commander, transform, k_simulation_tick_seconds);
+  EXPECT_FALSE(pose.extrapolated);
+  EXPECT_FLOAT_EQ(pose.position.z, transform.position.z);
 }
 
 TEST_F(CommanderPresentationPoseTest, LandingNeverDrawsBelowTheFloor) {

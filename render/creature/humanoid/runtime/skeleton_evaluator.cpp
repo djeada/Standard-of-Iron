@@ -241,29 +241,57 @@ void fit_legs(std::span<const Creature::Bpat::LocalBonePose> action,
     auto const thigh_axis = upper.rotatedVector(stride[k].translation);
     auto const shin_axis = lower.rotatedVector(stride[f].translation);
     auto foot = walk.map(stride[h].translation) + thigh_axis + shin_axis;
-    if (fitting_floor) {
-      // Only a penetrating leg needs solving. Keep the swinging foot, pelvis,
-      // weapon path and the other leg where the animation put them.
-      float const gap = sole_clearance(foot, lower * stride[f].rotation, floor);
-      if (gap >= -1.0e-4F) {
-        return;
-      }
-      foot.setY(foot.y() - gap);
-    } else {
-      foot.setY(foot.y() + ground_delta);
-    }
-
-    // Keep the stride's ankle height through a lunge. Shorten an unreachable
-    // step along the ground instead of stretching the shin or lifting a toe.
     float const a = stride[k].translation.length();
     float const b = stride[f].translation.length();
-    float const reach = 0.995F * (a + b);
-    auto const offset = foot - hip;
-    if (offset.lengthSquared() > reach * reach) {
-      float const height = std::clamp(offset.y(), -reach, reach);
-      float const radius = std::sqrt(std::max(0.0F, reach * reach - height * height));
-      foot = hip + QVector3D(offset.x(), 0.0F, offset.z()).normalized() * radius;
-      foot.setY(hip.y() + height);
+    if (a < 1.0e-5F || b < 1.0e-5F) {
+      return;
+    }
+    if (fitting_floor) {
+      auto const turn = lower * stride[f].rotation;
+      float const gap = sole_clearance(foot, turn, floor);
+      float const target = foot.y() - gap;
+      // Preserve the stride and use only the bend already available to
+      // reach downhill. Never pull a swinging foot down to meet the floor.
+      if (gap >= -1.0e-4F) {
+        constexpr float planted = 0.004F;
+        QVector4D const level(0.0F, 1.0F, 0.0F, floor.w());
+        if (gap <= 1.0e-4F || sole_clearance(foot, turn, level) > planted) {
+          return;
+        }
+        auto const step = foot - hip;
+        float const reach = a + b - 1.0e-4F;
+        float const drop = std::sqrt(std::max(
+            0.0F, reach * reach - step.x() * step.x() - step.z() * step.z()));
+        float const lowered = std::max(target, hip.y() - drop);
+        if (lowered >= foot.y() - 1.0e-4F) {
+          return;
+        }
+        foot.setY(lowered);
+      } else {
+        // A steep uphill stride can put the toe above its hip. Shorten it
+        // along the same line until the leg can bend without inverting.
+        float const highest = hip.y() - (std::abs(a - b) + 1.0e-3F);
+        if (target > highest) {
+          auto const step = foot - hip;
+          float const rise = -(floor.x() * step.x() + floor.z() * step.z());
+          if (rise > 0.0F) {
+            foot = hip + step * std::max(0.0F, 1.0F - (target - highest) / rise);
+          }
+        }
+        foot.setY(std::min(target, highest));
+      }
+    } else {
+      foot.setY(foot.y() + ground_delta);
+      // A lunge moves the pelvis. Shorten an unreachable step along the
+      // ground instead of stretching the shin or lifting a toe.
+      float const reach = 0.995F * (a + b);
+      auto const offset = foot - hip;
+      if (offset.lengthSquared() > reach * reach) {
+        float const height = std::clamp(offset.y(), -reach, reach);
+        float const radius = std::sqrt(std::max(0.0F, reach * reach - height * height));
+        foot = hip + QVector3D(offset.x(), 0.0F, offset.z()).normalized() * radius;
+        foot.setY(hip.y() + height);
+      }
     }
     // A knee bends the way its toes point.
     auto const right =

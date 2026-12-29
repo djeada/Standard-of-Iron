@@ -1,6 +1,7 @@
 #include "world_restore.h"
 
 #include "../core/ambient_session.h"
+#include "../core/component_economy.h"
 #include "../core/component_gameplay.h"
 #include "../core/world.h"
 #include "../map/terrain_service.h"
@@ -90,6 +91,10 @@ void rebuild_building_collisions(Engine::Core::World* world) {
                                transform.rotation.y,
                                &building);
     registry.show_wear(entity_id, unit.health, unit.max_health);
+    if (auto const* stores =
+            world->try_get<Engine::Core::StockpileComponent>(entity_id)) {
+      registry.show_stockpile(entity_id, *stores);
+    }
     if (unit.spawn_type == Game::Units::SpawnType::Barracks &&
         unit.nation_id == Game::Systems::NationID::IronSepulcher) {
       registry.set_barracks_guise(entity_id, true, transform.rotation.y);

@@ -8,6 +8,7 @@
 #include "core/world.h"
 #include "formation/army_formation_planner.h"
 #include "formation/army_formation_registry.h"
+#include "map/bridge_geometry.h"
 #include "map/map_definition.h"
 #include "map/scatter/world_prop_clearance_index.h"
 #include "map/terrain_service.h"
@@ -22,6 +23,7 @@
 #include "systems/combat_system/formation_contact_processor.h"
 #include "systems/combat_system/formation_presentation_publisher.h"
 #include "systems/combat_system/formation_soldier_walk.h"
+#include "systems/combat_system/formation_terrain_constraint.h"
 #include "systems/default_content.h"
 #include "systems/formation_combat_geometry.h"
 #include "systems/movement/movement_pipeline.h"
@@ -2008,6 +2010,80 @@ TEST_F(FormationCombatGeometry, ARejoiningRiderCannotRunThroughANewWall) {
   EXPECT_GT(previous.world_x, 3.0F) << "a clear detour brings him back to his unit";
 }
 
+TEST_F(FormationCombatGeometry, AFormationCanCrossAnObliqueBridgeButNotItsRails) {
+  using namespace Game::Systems;
+  Game::Map::Bridge const bridge{
+      .start = {-6.0F, 0.0F, -8.0F}, .end = {6.0F, 0.0F, 8.0F}, .width = 8.0F};
+  std::vector<TurnedBox> rails;
+  Combat::append_bridge_rails(bridge, 1.0F, rails);
+  ASSERT_FALSE(rails.empty());
+  constexpr float k_radius = 0.5F;
+  PlanarPoint const axis{0.6F, 0.8F};
+  PlanarPoint const across{0.8F, -0.6F};
+  for (float const side : {-1.0F, 1.0F}) {
+    auto const entry = axis * (-12.0F * side);
+    for (float const file : {-2.8F, 0.0F, 2.8F}) {
+      auto const offset = across * file;
+      EXPECT_FLOAT_EQ(first_blockage(rails, offset + entry, offset - entry, k_radius)
+                          .open,
+                      1.0F);
+    }
+    for (float const along : {-10.5F, -9.0F, 0.0F, 9.0F, 10.5F}) {
+      auto const at = axis * along;
+      auto const hit = first_blockage(rails, at, at + across * (side * 6.0F), k_radius);
+      auto const profile = Game::Map::bridge_profile_at(bridge, 1.0F, along + 10.0F);
+      float const limit =
+          profile.rail_centre - profile.rail_half_thickness - k_radius;
+      EXPECT_LE(hit.open * 6.0F, limit + 1.0e-3F);
+      EXPECT_GE(hit.open * 6.0F, limit - 0.25F);
+    }
+  }
+}
+
+TEST_F(FormationCombatGeometry, AWorkerEscapesACrowdedPostBetweenTwoFaces) {
+  using namespace Game::Systems;
+  std::vector<TurnedBox> const both{
+      {.center_x = -0.5F, .half_x = 0.45F, .half_z = 0.65F},
+      {.center_x = 0.5F, .half_x = 0.45F, .half_z = 0.65F}};
+  std::vector<Combat::Passerby> others;
+  Engine::Core::TransformComponent root;
+  root.position.z = 3.0F;
+  Engine::Core::FormationPresentationComponent formation;
+  formation.motion_root_valid = true;
+  formation.motion_root_z = root.position.z;
+  // A pair of new wings, or one wing and a parked cart. Resolving each
+  // separately just alternates between the two occupied faces.
+  for (bool const cart : {false, true}) {
+    Combat::SlotWalk walk{.actor = root,
+                          .formation = formation,
+                          .in_the_way = others,
+                          .walls = both,
+                          .march_speed = 2.0F,
+                          .spacing = 0.65F,
+                          .body_radius = 0.3F,
+                          .walking_to_work_posts = true,
+                          .worker = true,
+                          .delta_time = 0.05F};
+    if (cart) {
+      walk.walls = Boxes(both).first(1);
+      walk.obstacles = Boxes(both).last(1);
+    }
+    Engine::Core::FormationSoldierPresentation previous;
+    previous.alive = true;
+    previous.world_motion_valid = true;
+    for (int tick = 0; tick < 30; ++tick) {
+      Engine::Core::FormationSoldierPresentation next;
+      next.alive = true;
+      next.local_z = -root.position.z;
+      Combat::walk_formation_slot(walk, &previous, next);
+      PlanarPoint const at{next.world_x, next.world_z};
+      ASSERT_GE(1.0e-3F, deepest_overlap(both, at, walk.body_radius));
+      EXPECT_LT(planar_length(at), 1.5F);
+      previous = next;
+    }
+  }
+}
+
 TEST_F(FormationCombatGeometry, AChargingFileKeepsPaceAlongAWallItsSlotsLieBehind) {
   std::vector<Game::Systems::TurnedBox> const wall{
       {.center_x = 2.0F, .center_z = 0.0F, .half_x = 1.0F, .half_z = 20.0F}};
@@ -2104,6 +2180,30 @@ TEST_F(FormationCombatGeometry, RestingCompanyPublishesEnteringAndLeavingAnArmy)
   EXPECT_GT(pose->revision, grouped_revision);
 }
 
+TEST_F(FormationCombatGeometry, FirstPublicationChecksADistantTraversalSlot) {
+  Engine::Core::World world;
+  auto* company = add_spearmen(world, 1, 0.0F, 0.0F);
+  auto const layout = Game::Systems::FormationCombat::resolve_layout(*company);
+  ASSERT_FALSE(layout.live_slots.empty());
+  auto const index = layout.live_slots.front().index;
+  auto* traversal =
+      company->add_component<Engine::Core::UnitTraversalLayoutStateComponent>();
+  traversal->slot_states.push_back(
+      {.slot_index = index, .current_local_x = 16.0F, .alive = true});
+  auto& buildings = Game::Systems::BuildingCollisionRegistry::instance();
+  Game::Systems::BuildingFootprint const wall(16.0F, 0.0F, 1.0F, 3.0F, 1, 987657);
+  buildings.register_footprint(wall);
+  Game::Systems::Combat::publish_formation_presentation(world, 0.05F);
+  buildings.unregister_building(wall.entity_id);
+  auto const* pose =
+      company->get_component<Engine::Core::FormationPresentationComponent>();
+  ASSERT_NE(pose, nullptr);
+  ASSERT_LT(index, pose->soldiers.size());
+  auto const& man = pose->soldiers[index];
+  ASSERT_TRUE(man.world_motion_valid);
+  EXPECT_LE(man.world_x, 15.5F - layout.body_radius);
+}
+
 TEST_F(FormationCombatGeometry, ANewBuildingMovesBuildersOutOfItsFootprint) {
   Engine::Core::World world;
   auto* crew = add_spearmen(world, 1, 0.0F, 0.0F);
@@ -2122,6 +2222,7 @@ TEST_F(FormationCombatGeometry, ANewBuildingMovesBuildersOutOfItsFootprint) {
   buildings.register_footprint(post);
   Game::Systems::Combat::publish_formation_presentation(world, 0.05F);
   buildings.unregister_building(post.entity_id);
+  EXPECT_TRUE(pose->soldiers.front().near_building);
   for (auto const& worker : pose->soldiers) {
     if (worker.alive) {
       EXPECT_GE(Game::Systems::body_box_of(post).distance_to(
@@ -2153,6 +2254,8 @@ TEST_F(FormationCombatGeometry, SoldiersOnAFarmKeepTheirFootingWithoutFalling) {
       if (man.alive && man.world_motion_valid && man.on_building_floor) {
         ++supported;
         EXPECT_GT(man.elevation, 0.0F);
+        EXPECT_FLOAT_EQ(man.height_above_ground(), 0.0F);
+        EXPECT_TRUE(man.near_building);
       }
     }
     EXPECT_GT(supported, 0) << "tick " << tick;
@@ -2164,6 +2267,7 @@ TEST_F(FormationCombatGeometry, SoldiersOnAFarmKeepTheirFootingWithoutFalling) {
   ASSERT_NE(pose, nullptr);
   for (auto const& man : pose->soldiers) {
     EXPECT_FALSE(man.on_building_floor);
+    EXPECT_FALSE(man.near_building);
     EXPECT_FLOAT_EQ(man.elevation, 0.0F);
   }
 }

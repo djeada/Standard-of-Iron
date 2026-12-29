@@ -526,8 +526,15 @@ auto ground_soldier(const SoldierScope& sc,
                     const HumanoidAnimationContext& anim_ctx,
                     DrawContext& inst_ctx) -> SoldierGrounding {
   if (sc.unit.seat != nullptr) {
-    seat_model(*sc.unit.seat, inst_ctx.model);
-    return {.world_already_grounded = sc.unit.seat->astride};
+    auto const& seat = *sc.unit.seat;
+    seat_model(seat, inst_ctx.model);
+    if (seat.astride) {
+      return {.world_already_grounded = true};
+    }
+    // A standing rider keeps his own heading while the boards pitch and roll.
+    auto const up = QVector3D::crossProduct(seat.frame.column(2).toVector3D(),
+                                             seat.frame.column(0).toVector3D());
+    return {.floor_normal = up.y() > 1.0e-4F ? up / up.y() : QVector3D{}};
   }
   const DrawContext& ctx = *sc.unit.ctx;
   const auto& visual_spec = sc.unit.visual_spec;
@@ -698,7 +705,8 @@ void apply_casualty_settle(const SoldierScope& sc,
                            RCP::model_world_origin(inst_ctx.model).y() +
                                casualty_offset_y + corpse_sink);
   }
-  if (p.casualty_body && !sc.unit.ctx->skip_ground_offset) {
+  if (p.casualty_body && !sc.unit.ctx->skip_ground_offset && p.elevation == 0.0F &&
+      p.entity_ground_offset == 0.0F) {
 
     float const fall = a.is_dead ? 1.0F : std::clamp(a.death_progress, 0.0F, 1.0F);
     Render::tilt_model_to_ground(inst_ctx.model,
@@ -752,7 +760,7 @@ auto wanted_combat_root(const SoldierScope& sc,
     return pose;
   }
   pose.pitch_degrees = motion.pitch_degrees;
-  if (!a.simulation_owns_root_motion && !sc.unit.has_shared_formation_layout) {
+  if (!p.lock_footing && !sc.unit.has_shared_formation_layout) {
     pose.offset = QVector2D(motion.world_offset_x, motion.world_offset_z) +
                   forward * motion.forward_offset;
   }
@@ -775,6 +783,9 @@ auto apply_soldier_combat_root(const SoldierScope& sc,
     if (sc.formation.allow_animation_persistence) {
       last = now;
     }
+  }
+  if (p.lock_footing) {
+    pose.offset = {};
   }
   if (pose.offset.lengthSquared() > 1.0e-8F || std::abs(pose.pitch_degrees) > 0.01F) {
     QVector3D const feet = RCP::model_world_origin(inst_ctx.model);

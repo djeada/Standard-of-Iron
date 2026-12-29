@@ -4,6 +4,7 @@
 #include <array>
 #include <cmath>
 
+#include "game/core/commander_ride.h"
 #include "game/core/component_core.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/entity.h"
@@ -17,6 +18,7 @@
 #include "game/systems/navigation/pathfinding.h"
 #include "game/systems/navigation/walkability.h"
 #include "game/systems/rigid_bodies.h"
+#include "game/util/planar_math.h"
 
 namespace Game::Commander {
 
@@ -96,7 +98,8 @@ auto step_out(const Game::Systems::BodyProfile& profile,
     return std::nullopt;
   }
   if (Game::Systems::Walkability::penetration({to.x(), 0.0F, to.z()}, profile) <
-      face.depth - 1.0e-4F) {
+          face.depth - 1.0e-4F &&
+      Game::Systems::Walkability::clears_buildings(from, to, profile)) {
     return GroundMove{.x = to.x(), .z = to.z(), .moved = true};
   }
   if (face.grade <= 0.0F) {
@@ -105,9 +108,13 @@ auto step_out(const Game::Systems::BodyProfile& profile,
   float const budget =
       std::max(std::hypot(to.x() - from.x(), to.z() - from.z()), 0.02F);
   float const travel = std::min(budget, face.depth + k_face_skin);
-  return GroundMove{.x = from.x() + (face.out_x * travel),
-                    .z = from.z() + (face.out_z * travel),
-                    .moved = true};
+  QVector3D const next(from.x() + (face.out_x * travel),
+                       from.y(),
+                       from.z() + (face.out_z * travel));
+  if (!Game::Systems::Walkability::clears_buildings(from, next, profile)) {
+    return std::nullopt;
+  }
+  return GroundMove{.x = next.x(), .z = next.z(), .moved = true};
 }
 
 // Nobody walks into the middle of a boulder and stays there. Met nearly head
@@ -306,7 +313,9 @@ auto resolve_ground_step(const Game::Systems::BodyProfile& profile,
   }
   constexpr float k_escape_search_radius = 6.0F;
   auto const escape = Game::Systems::Walkability::nearest_standable(
-      here, profile, k_escape_search_radius);
+      here, profile, k_escape_search_radius, std::nullopt, [&](const QVector3D& spot) {
+        return Game::Systems::Walkability::clears_buildings(from, spot, profile);
+      });
   if (!escape.has_value()) {
     return {.x = from_x, .z = from_z, .moved = false};
   }
@@ -325,6 +334,57 @@ auto resolve_ground_step(const Game::Systems::BodyProfile& profile,
 }
 
 } // namespace
+
+auto LongBody::facing(const Engine::Core::Mount& mount, float yaw) -> LongBody {
+  auto const way = Game::Systems::direction_from_yaw_degrees(yaw);
+  QVector3D const ahead(way.x, 0.0F, way.z);
+  float const reach = mount.half_length() - mount.half_width();
+  float const behind = mount.build().saddle_behind * mount.scale;
+  return {.nose = ahead * (reach + behind), .croup = ahead * (behind - reach)};
+}
+
+auto LongBody::clears_from(const LongBody& previous,
+                           const QVector3D& from,
+                           const QVector3D& to,
+                           const Game::Systems::BodyProfile& profile) const -> bool {
+  using Game::Systems::Walkability::clears_buildings;
+  if (!clears_buildings(from, to, profile)) {
+    return false;
+  }
+  // With a long frame or an abrupt change of heading the nose follows an
+  // arc. A single chord cuts inside that arc and can miss the corner of a post.
+  auto const& old = previous.nose;
+  float const angle = std::atan2(old.z() * nose.x() - old.x() * nose.z(),
+                                 old.x() * nose.x() + old.z() * nose.z());
+  constexpr float k_max_turn_radians = 0.1F;
+  int const steps = std::max(
+      1, static_cast<int>(std::ceil(std::abs(angle) / k_max_turn_radians)));
+  auto front = from + previous.nose;
+  auto back = from + previous.croup;
+  for (int i = 1; i <= steps; ++i) {
+    auto next_front = to + nose;
+    auto next_back = to + croup;
+    if (i < steps) {
+      float const t = static_cast<float>(i) / steps;
+      float const c = std::cos(angle * t);
+      float const s = std::sin(angle * t);
+      auto const turn = [&](const QVector3D& end) {
+        return from + (to - from) * t +
+               QVector3D(c * end.x() + s * end.z(), 0.0F, c * end.z() - s * end.x());
+      };
+      next_front = turn(previous.nose);
+      next_back = turn(previous.croup);
+    }
+    if (!clears_buildings(front, next_front, profile) ||
+        !clears_buildings(back, next_back, profile) ||
+        !clears_buildings(next_back, next_front, profile)) {
+      return false;
+    }
+    front = next_front;
+    back = next_back;
+  }
+  return true;
+}
 
 auto CommanderMotor::body_radius() -> float {
   return Game::Systems::k_person_body_radius;
@@ -367,9 +427,13 @@ auto CommanderMotor::finds_room(const Engine::Core::Entity& commander,
                                 const QVector3D& at,
                                 const LongBody& body) const -> bool {
   auto const profile = Game::Systems::motor_profile_for(commander);
-  return with_room(
-             profile, m_world, {at.x(), profile.feet.value_or(at.y()), at.z()}, body)
-      .has_value();
+  QVector3D const start(at.x(), profile.feet.value_or(at.y()), at.z());
+  auto const room = with_room(profile, m_world, start, body);
+  auto const mount = Engine::Core::mount_under(commander);
+  return room && (!mount || body.clears_from(LongBody::facing(*mount, mount->yaw),
+                                             start,
+                                             *room,
+                                             profile));
 }
 
 auto CommanderMotor::advance(const Engine::Core::Entity& commander,
@@ -409,32 +473,38 @@ auto CommanderMotor::advance(const Engine::Core::Entity& commander,
     if (separated != from && walkable_point(profile, separated.x(), separated.z()) &&
         Game::Systems::Walkability::clears_buildings(from, separated, profile)) {
       step = {.x = separated.x(), .z = separated.z(), .moved = true};
+    } else if (profile.feet && !request.airborne && !request.body.is_ridden() &&
+               !walkable_point(profile, from.x(), from.z())) {
+      // A new wall or a delivery can cover an idle commander. Use the same
+      // bounded escape step as a walker without waiting for keyboard input.
+      step = resolve_ground_step(profile, m_world, from, from, false);
     }
   }
+  bool turn_blocked = false;
   if (request.body.is_ridden()) {
+    auto const mount = Engine::Core::mount_under(commander);
+    auto const original = mount ? LongBody::facing(*mount, mount->yaw) : request.body;
     QVector3D const at =
         step.moved ? QVector3D(step.x, from.y(), step.z) : QVector3D(from);
     if (auto const room = with_room(profile, m_world, at, request.body)) {
-      // Correcting one end of the animal can move the other through a pier
-      // even when all three final positions are clear.
-      auto const passes = [&](const QVector3D& offset) {
-        return Game::Systems::Walkability::clears_buildings(
-            from + offset, *room + offset, profile);
-      };
-      if (passes({}) && passes(request.body.nose) && passes(request.body.croup)) {
+      if (request.body.clears_from(original, from, *room, profile)) {
         step = {.x = room->x(), .z = room->z(), .moved = *room != from};
       } else {
         step = {};
+        turn_blocked = true;
       }
     } else if (crowding(profile, m_world, at, request.body) >=
-               crowding(profile, m_world, from, request.body)) {
+                   crowding(profile, m_world, from, original) ||
+               !request.body.clears_from(original, from, at, profile)) {
       step = {};
+      turn_blocked = true;
     }
   }
 
   CommanderMotorResult result;
   result.source = request.source;
   result.moved = step.moved;
+  result.turn_blocked = turn_blocked;
   result.blocked = moving && !step.moved;
   result.slid = step.moved && (std::abs(step.x - request.to.x()) > 1.0e-5F ||
                                std::abs(step.z - request.to.z()) > 1.0e-5F);

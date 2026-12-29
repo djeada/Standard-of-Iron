@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "../core/ambient_session.h"
+#include "../core/component_economy.h"
 #include "../core/component_gameplay.h"
 #include "../core/component_structures.h"
 #include "../core/wall_walk_geometry.h"
@@ -1006,6 +1007,36 @@ void BuildingCollisionRegistry::show_wear(Engine::Core::EntityID entity_id,
   invalidate_fields();
 }
 
+void BuildingCollisionRegistry::show_stockpile(
+    Engine::Core::EntityID entity_id, const Engine::Core::StockpileComponent& stores) {
+  namespace Yard = Game::Visuals::Town::StockYardLot;
+  auto const it = m_entity_to_index.find(entity_id);
+  if (it == m_entity_to_index.end()) {
+    return;
+  }
+  auto& lot = m_buildings[it->second];
+  auto const counts = Yard::counts_of(stores);
+  if (lot.stock == counts) {
+    return;
+  }
+  auto const before = std::exchange(lot.stock, counts);
+  if (!lot.roof.has_stock_yard()) {
+    // A shrine hides the stores until the hall is recaptured.
+    return;
+  }
+  invalidate_fields();
+  auto const yard = box_on(lot, {Yard::k_center_x, Yard::k_center_z,
+                                 Yard::k_half_width, Yard::k_half_depth});
+  announce_region_dirty(*this, yard.center_x, yard.center_z,
+                         2.0F * yard.bounds_half_x(), 2.0F * yard.bounds_half_z());
+  for (std::size_t i = 0; i < counts.size(); ++i) {
+    if (counts.at(i) < before.at(i)) {
+      announce_obstruction_released_at(*this, yard.center_x, yard.center_z);
+      break;
+    }
+  }
+}
+
 void BuildingCollisionRegistry::set_barracks_guise(Engine::Core::EntityID entity_id,
                                                    bool sepulcher_shrine,
                                                    float facing_degrees) {
@@ -1351,7 +1382,11 @@ auto footprint_fields(Footprint& footprint) {
                                  footprint.body_half_x,
                                  footprint.body_half_z,
                                  footprint.body_cosine,
-                                 footprint.body_sine),
+                                 footprint.body_sine,
+                                 footprint.stock[0],
+                                 footprint.stock[1],
+                                 footprint.stock[2],
+                                 footprint.stock[3]),
                         roof_fields(footprint.roof));
 }
 
@@ -1372,6 +1407,10 @@ auto read_footprints(const QJsonValue& value,
   for (const auto row : value.toArray()) {
     auto& footprint = footprints.emplace_back(0.0F, 0.0F, 0.0F, 0.0F, 0, 0);
     if (!Game::CheckpointValues::read_tuple(row, footprint_fields(footprint)) ||
+        std::ranges::any_of(Town::StockYardLot::k_stock_loads, [&](auto load) {
+          return footprint.stock.at(static_cast<std::size_t>(load)) >
+                 Town::StockYardLot::stock_pieces(load);
+        }) ||
         std::abs(footprint.center_x) > max_coordinate ||
         std::abs(footprint.center_z) > max_coordinate) {
       return false;

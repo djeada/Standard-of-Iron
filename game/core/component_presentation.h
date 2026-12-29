@@ -178,6 +178,9 @@ struct FormationSoldierPresentation {
   // wall walk or a deck implies a fall once the way or the raft is gone.
   bool on_building_floor{false};
   bool climbing{false};
+  // Keep the published horizontal position when visual corrections could
+  // put him through a nearby wall or off the floor beneath his feet.
+  bool near_building{false};
 
   // How long he has been short of his place and making no way towards it.
   float held_seconds{0.0F};
@@ -205,6 +208,10 @@ struct FormationSoldierPresentation {
   std::uint8_t strike_variant{0};
   float incoming_dir_x{0.0F};
   float incoming_dir_z{0.0F};
+
+  [[nodiscard]] auto height_above_ground() const noexcept -> float {
+    return on_building_floor ? 0.0F : elevation;
+  }
 
   auto operator==(const FormationSoldierPresentation&) const -> bool = default;
 };

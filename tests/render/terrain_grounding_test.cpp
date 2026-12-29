@@ -17,6 +17,7 @@
 #include "game/map/terrain_surface.h"
 #include "game/session/session_context.h"
 #include "render/creature/humanoid/runtime/humanoid_renderer.h"
+#include "render/creature/humanoid/runtime/instance_prepare_stages.h"
 #include "render/creature/humanoid/runtime/prepare.h"
 #include "render/entity/structure_foundation.h"
 #include "render/frame/terrain_contact.h"
@@ -386,13 +387,72 @@ TEST(TerrainGroundingTest, StationarySoldierFollowsChangingWorldHeight) {
   ctx.entity = &entity.entity();
   ctx.force_single_soldier = true;
   Render::Humanoid::HumanoidRuntimeContext runtime{};
-  for (float elevation : {0.0F, 3.6F, 1.2F, 0.0F}) {
-    entity->get_component<Engine::Core::WallWalkerComponent>()->elevation = elevation;
+  auto const expect_support = [&](float level) {
     ++runtime.frame_index;
     Render::Humanoid::HumanoidPreparation prep;
     Render::Humanoid::prepare_humanoid_instances(owner, ctx, {}, runtime, prep);
     auto const requests = prep.bodies.requests();
     ASSERT_EQ(requests.size(), 1U);
-    EXPECT_NEAR(requests.front().world(1, 3), elevation, k_eps);
+    EXPECT_NEAR(requests.front().world(1, 3), level, k_eps);
+  };
+  for (float elevation : {0.0F, 3.6F, 1.2F, 0.0F}) {
+    entity->get_component<Engine::Core::WallWalkerComponent>()->elevation = elevation;
+    expect_support(elevation);
   }
+  entity->remove_component<Engine::Core::WallWalkerComponent>();
+  for (float level : {0.15F, 0.3F, 0.0F}) {
+    auto* transform = entity->get_component<Engine::Core::TransformComponent>();
+    transform->building_elevation = level;
+    transform->position.y = level;
+    expect_support(level);
+  }
+  auto* raft = entity->add_component<Engine::Core::RaftRiderComponent>();
+  for (float deck : {0.5F, 0.9F}) {
+    raft->deck_y = deck;
+    expect_support(deck);
+  }
+}
+
+TEST(TerrainGroundingTest, MeleeAndCameraCannotDisplaceCheckedFeet) {
+  using namespace Render::Humanoid::instance_prepare_detail;
+  Render::GL::SubmissionVisibilityPolicy camera;
+  camera.set_lens_gap({.enabled = true, .axis_x = 1.0F});
+  Render::GL::DrawContext ctx{};
+  ctx.submission_visibility = &camera;
+  Engine::Core::TransformComponent transform{};
+  HumanoidUnitSnapshot unit{.ctx = &ctx, .transform_comp = &transform};
+  HumanoidFormationRuntime formation{};
+  HumanoidUnitAnimationRuntime animation{};
+  animation.turn_smoothing_active = true;
+  animation.turn_smoothing_dt = 0.01F;
+  Render::GL::AnimationInputs anim{};
+  Render::Entity::FormationInstance layout{};
+  Engine::Core::FormationSoldierPresentation soldier{};
+  soldier.world_motion_valid = true;
+  soldier.opponent_id = 1;
+  Render::Humanoid::HumanoidInstanceStateComponent cache{};
+  cache.turn_states.resize(1);
+  SoldierScope scope{.unit = unit,
+                     .formation = formation,
+                     .animation = animation,
+                     .anim = anim,
+                     .layout = layout,
+                     .presented = &soldier,
+                     .cache = &cache};
+  for (float elevation : {0.0F, 0.25F, 2.4F}) {
+    cache.turn_states.front().valid = true;
+    cache.turn_states.front().world_x = -0.3F;
+    soldier.near_building = elevation == 0.0F;
+    soldier.elevation = elevation;
+    auto const placed = place_soldier(scope, {}, anim);
+    EXPECT_NEAR(placed.world_pos.x(), soldier.world_x, k_eps);
+    EXPECT_NEAR(placed.world_pos.z(), soldier.world_z, k_eps);
+    EXPECT_NEAR(cache.turn_states.front().world_x, soldier.world_x, k_eps);
+    EXPECT_NEAR(placed.elevation, elevation, k_eps);
+  }
+  unit.total_layout_count = 1;
+  scope.presented = nullptr;
+  auto const alone = place_soldier(scope, {}, anim);
+  EXPECT_NEAR(alone.world_pos.x(), 0.0F, k_eps);
+  EXPECT_NEAR(alone.world_pos.z(), 0.0F, k_eps);
 }

@@ -328,7 +328,7 @@ inline constexpr StreetBalcony k_punic_bay{
 inline constexpr StreetBalcony k_roman_balcony{
     .half_x = 0.93F, .below = -0.058F, .above = 0.31F, .reach = 0.29F};
 
-[[nodiscard]] inline auto mix_lot(std::uint32_t value) -> std::uint32_t {
+[[nodiscard]] constexpr auto mix_lot(std::uint32_t value) -> std::uint32_t {
   value ^= value >> 16U;
   value *= 0x7FEB352DU;
   value ^= value >> 15U;
@@ -343,7 +343,7 @@ cell_hash(std::int32_t x, std::int32_t z, std::uint32_t salt) -> std::uint32_t {
                  (static_cast<std::uint32_t>(z) * 0x85EBCA77U) ^ salt);
 }
 
-[[nodiscard]] inline auto lot_fraction(std::uint32_t hash) -> float {
+[[nodiscard]] constexpr auto lot_fraction(std::uint32_t hash) -> float {
   return static_cast<float>(hash & 0xFFFFU) / 65535.0F;
 }
 

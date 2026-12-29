@@ -462,28 +462,32 @@ TEST(MountedPrepare, MountedHumanoidPreparationQueuesRiderAndHorseBodies) {
   ctx.force_single_soldier = true;
   Render::GL::AnimationInputs const anim{};
 
-  Render::Humanoid::HumanoidPreparation prep;
-  Render::Humanoid::prepare_humanoid_instances(
-      renderer, ctx, anim, test_runtime(0U), prep);
+  for (auto lod : {Render::GL::HumanoidLOD::Full, Render::GL::HumanoidLOD::Minimal}) {
+    ctx.force_humanoid_lod = true;
+    ctx.forced_humanoid_lod = lod;
+    Render::Humanoid::HumanoidPreparation prep;
+    Render::Humanoid::prepare_humanoid_instances(
+        renderer, ctx, anim, test_runtime(0U), prep);
 
-  ASSERT_EQ(prep.bodies.size(), 2U);
-  int rider_requests = 0;
-  int horse_requests = 0;
-  for (const auto& req : prep.bodies.requests()) {
-    auto const species =
-        Render::Creature::ArchetypeRegistry::instance().species(req.archetype);
-    if (species == CreatureKind::Humanoid) {
-      ++rider_requests;
-      EXPECT_TRUE(req.world_already_grounded);
+    ASSERT_EQ(prep.bodies.size(), 2U);
+    int rider_requests = 0;
+    int horse_requests = 0;
+    for (const auto& req : prep.bodies.requests()) {
+      auto const species =
+          Render::Creature::ArchetypeRegistry::instance().species(req.archetype);
+      if (species == CreatureKind::Humanoid) {
+        ++rider_requests;
+        EXPECT_TRUE(req.world_already_grounded);
+      }
+      if (species == CreatureKind::Horse) {
+        ++horse_requests;
+      }
     }
-    if (species == CreatureKind::Horse) {
-      ++horse_requests;
-    }
+
+    EXPECT_EQ(rider_requests, 1);
+    EXPECT_EQ(horse_requests, 1);
+    EXPECT_EQ(prep.bodies.requests().size(), 2U);
   }
-
-  EXPECT_EQ(rider_requests, 1);
-  EXPECT_EQ(horse_requests, 1);
-  EXPECT_EQ(prep.bodies.requests().size(), 2U);
 }
 
 TEST(MountedPrepare, MountedSpearAttackPlaysTheMountedThrust) {
