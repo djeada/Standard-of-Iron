@@ -211,17 +211,20 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                       c.sandstone,
                       c.sandstone_light);
 
-  for (int step = 0; step < 6; ++step) {
+  namespace Stair = Game::Visuals::Town::TempleStair;
+  static_assert(k_temple_mesh_scale == Stair::k_mesh_scale);
+  for (int step = 0; step < Stair::k_count; ++step) {
     float const step_index = static_cast<float>(step);
 
-    float const top = 0.082F * (step_index + 1.0F);
+    float const top = Stair::k_rise * (step_index + 1.0F);
+    float const x = Stair::k_first + (Stair::k_run * step_index);
     float const riser_top = top - 0.012F;
-    desc.add_box(QVector3D(-1.700F + (0.078F * step_index), riser_top * 0.5F, 0.0F),
+    desc.add_box(QVector3D(x, riser_top * 0.5F, 0.0F),
                  QVector3D(0.041F, riser_top * 0.5F, 0.66F),
                  c.sandstone,
                  k_building_state_mask_intact);
-    desc.add_box(QVector3D(-1.700F + (0.078F * step_index), top - 0.006F, 0.0F),
-                 QVector3D(0.043F, 0.006F, 0.665F),
+    desc.add_box(QVector3D(x, top - 0.006F, 0.0F),
+                 QVector3D(Stair::k_nosing, 0.006F, Stair::k_punic_half),
                  c.sandstone_light,
                  k_building_state_mask_intact);
   }
@@ -409,9 +412,10 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                                   k_building_state_mask_intact);
   const float crown_y = roof_y + k_cella_rise + 0.13F;
 
-  float const pillar_height = 1.86F * height_multiplier;
-  add_votive_pillar(desc, c, -1.16F, 0.62F, podium_y, pillar_height);
-  add_votive_pillar(desc, c, -1.16F, -0.62F, podium_y, pillar_height);
+  float const pillar_height = Lot::k_pillar_height * height_multiplier;
+  add_votive_pillar(desc, c, Lot::k_pillar_x, Lot::k_pillar_z, podium_y, pillar_height);
+  add_votive_pillar(
+      desc, c, Lot::k_pillar_x, -Lot::k_pillar_z, podium_y, pillar_height);
 
   desc.add_box(QVector3D(-1.02F, podium_y + 0.024F, 0.0F),
                QVector3D(0.30F, 0.024F, 0.56F),

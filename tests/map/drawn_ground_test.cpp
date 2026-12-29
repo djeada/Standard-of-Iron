@@ -292,6 +292,11 @@ TEST_F(DrawnGroundTest, TheCourtOfARomanHouseIsOpenToTheSky) {
   auto const court = LedGround::contact(house.x(), 0.0F, k_body, 2.4F);
   EXPECT_FLOAT_EQ(court.depth, 0.0F);
   EXPECT_NEAR(court.support, 0.32F, 0.02F);
+  EXPECT_TRUE(LedGround::clears_buildings({house.x() + 0.1F, 0.0F, 0.0F},
+                                          {house.x() - 0.1F, 0.0F, 0.0F},
+                                          k_body,
+                                          court.support,
+                                          0.0F));
   EXPECT_GT(LedGround::contact(house.x(), -1.3F, k_body, court.support).depth, 0.0F);
   auto const wing =
       LedGround::ledge_height(house.x(), -1.3F, k_body, court.support, 4.0F);
@@ -374,6 +379,38 @@ TEST_F(DrawnGroundTest, AnArcadeIsWalkedUnderAndItsRoofWalkedOver) {
   EXPECT_TRUE(LedGround::under_roof(0.0F, 1.6F, 0.0F))
       << "a loaded save walled the arcade up";
   EXPECT_FALSE(LedGround::under_roof(0.0F, 1.6F, 2.0F));
+}
+
+TEST_F(DrawnGroundTest, ClearanceIncludesBothTheTreadAndTheRider) {
+  auto& registry = Game::Systems::BuildingCollisionRegistry::instance();
+  Game::Systems::BuildingFootprint hall(0.0F, 0.0F, 3.0F, 3.0F, 1, 21U);
+  hall.roof = {
+      .eave = 3.0F, .arcade = 3.0F, .arcade_floor = 0.2F, .arcade_ceiling = 1.5F};
+  registry.register_footprint(hall);
+  auto const walk = LedGround::contact(0.0F, 0.0F, k_body, 0.2F);
+  EXPECT_FLOAT_EQ(walk.depth, 0.0F);
+  EXPECT_FLOAT_EQ(walk.support, 0.2F);
+  EXPECT_GT(LedGround::contact(0.0F, 0.0F, k_body, 0.2F, 0.3F).depth, 0.0F);
+  EXPECT_GT(LedGround::contact(0.0F, 1.66F, k_body, 0.61F).depth, 0.0F)
+      << "a jumping shoulder passed through the lip";
+  EXPECT_FLOAT_EQ(LedGround::contact(0.0F, 0.0F, k_body, 3.0F).support, 3.0F);
+
+  registry.clear();
+  hall.roof.arcade_ceiling = 1.25F;
+  registry.register_footprint(hall);
+  EXPECT_GT(LedGround::contact(0.0F, 0.0F, k_body, 0.0F).depth, 0.0F)
+      << "the floor and ceiling leave less than a body's height";
+}
+
+TEST_F(DrawnGroundTest, ASweepUnderAnOverhangDependsOnFeetAndRiderHeight) {
+  Game::Systems::BuildingFootprint lot(0.0F, 0.0F, 1.0F, 1.0F, 1, 22U);
+  lot.roof.hangings[0] = {{2.0F, 0.0F, 0.02F, 0.02F}, 1.6F, 2.0F};
+  Game::Systems::BuildingCollisionRegistry::instance().register_footprint(lot);
+  QVector3D const from(1.0F, 0.0F, 0.0F);
+  QVector3D const to(3.0F, 0.0F, 0.0F);
+  EXPECT_TRUE(LedGround::clears_buildings(from, to, k_body, 0.0F, 0.0F));
+  EXPECT_FALSE(LedGround::clears_buildings(from, to, k_body, 0.0F, 0.6F));
+  EXPECT_TRUE(LedGround::clears_buildings(from, to, k_body, 2.0F, 0.6F));
 }
 
 TEST_F(DrawnGroundTest, ThePantheonOpensToTheSkyUnderTheOculus) {
@@ -547,7 +584,7 @@ TEST_F(DrawnGroundTest, ARomanTempleHasAPorchToStandInAndAGableToClimb) {
   Engine::Core::BuildingComponent lot;
   lot.original_nation_id = Game::Systems::NationID::RomanRepublic;
   registry.register_building(90U, "temple", 0.0F, 0.0F, 1, 0.0F, &lot);
-  auto const podium = LedGround::ledge_height(-4.3F, 0.0F, k_body, 0.0F, 3.0F);
+  auto const podium = LedGround::ledge_height(-3.4F, 0.0F, k_body, 0.0F, 3.0F);
   ASSERT_TRUE(podium);
   EXPECT_NEAR(*podium, 1.62F, 0.03F);
 

@@ -47,7 +47,8 @@ auto body_profile_for(const Engine::Core::Entity& entity) -> BodyProfile {
       // Up there it is the flanks and the feet of the animal that meet the street.
       if (auto const mount = Engine::Core::mount_under(entity)) {
         profile.radius = std::max(profile.radius, mount->half_width());
-        *profile.feet -= mount->lift(transform->scale.y);
+        profile.rider_lift = mount->lift(transform->scale.y);
+        *profile.feet -= profile.rider_lift;
       }
     }
   }
@@ -56,9 +57,7 @@ auto body_profile_for(const Engine::Core::Entity& entity) -> BodyProfile {
 
 auto motor_profile_for(const Engine::Core::Entity& entity) -> BodyProfile {
   BodyProfile profile = body_profile_for(entity);
-  if (!profile.stops_at_building_facade) {
-    profile.radius = 0.0F;
-  }
+  profile.center_cell_only = true;
   return profile;
 }
 

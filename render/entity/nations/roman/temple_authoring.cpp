@@ -71,7 +71,8 @@ void add_column(BuildingArchetypeDesc& desc,
   auto const at = [&](float y) {
     return QVector3D(x, base + y, z);
   };
-  desc.add_box(at(.024F), {.128F, .024F, .128F}, c.marble_shade);
+  desc.add_box(
+      at(.024F), {Lot::k_column_half, .024F, Lot::k_column_half}, c.marble_shade);
   desc.add_axial_mesh(Column::echinus, at(.132F), at(.048F), .103F, c.marble);
   float const neck = std::max(height - .16F, .17F);
   desc.add_axial_mesh(Column::shaft, at(.128F), at(neck), k_shaft_radius, c.marble);
@@ -521,17 +522,20 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
     }
   }
 
-  for (int step = 0; step < 6; ++step) {
+  namespace Stair = Game::Visuals::Town::TempleStair;
+  static_assert(k_temple_mesh_scale == Stair::k_mesh_scale);
+  for (int step = 0; step < Stair::k_count; ++step) {
     float const step_index = static_cast<float>(step);
 
-    float const top = 0.082F * (step_index + 1.0F);
+    float const top = Stair::k_rise * (step_index + 1.0F);
+    float const x = Stair::k_first + (Stair::k_run * step_index);
     float const riser_top = top - 0.012F;
-    desc.add_box(QVector3D(-1.700F + (0.078F * step_index), riser_top * 0.5F, 0.0F),
+    desc.add_box(QVector3D(x, riser_top * 0.5F, 0.0F),
                  QVector3D(0.041F, riser_top * 0.5F, 0.80F),
                  (step % 2 == 0) ? c.marble_shade : c.limestone,
                  k_building_state_mask_intact);
-    desc.add_box(QVector3D(-1.700F + (0.078F * step_index), top - 0.006F, 0.0F),
-                 QVector3D(0.043F, 0.006F, 0.805F),
+    desc.add_box(QVector3D(x, top - 0.006F, 0.0F),
+                 QVector3D(Stair::k_nosing, 0.006F, Stair::k_roman_half),
                  c.marble,
                  k_building_state_mask_intact);
   }
@@ -567,9 +571,10 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
     return column_height * k_breaks[static_cast<std::size_t>(index) % k_breaks.size()];
   };
 
-  for (float const cz : {-0.76F, -0.26F, 0.26F, 0.76F}) {
-    add_column(desc, c, -1.10F, cz, podium_y, snapped_height(column_index++));
-    add_column(desc, c, -0.56F, cz, podium_y, snapped_height(column_index++));
+  for (float const cz : Lot::k_porch_z) {
+    for (float const cx : Lot::k_porch_x) {
+      add_column(desc, c, cx, cz, podium_y, snapped_height(column_index++));
+    }
   }
   for (float const cx : {-0.02F, 0.52F, 1.06F}) {
     for (float const cz : {-0.76F, 0.76F}) {
@@ -590,7 +595,6 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
                         .strap = c.gold,
                         .material = k_building_material_metal});
 
-  static_assert(k_temple_mesh_scale == Lot::k_mesh_scale);
   float const entablature_y = podium_y + column_height + 0.014F;
   add_entablature(desc, c, entablature_y);
 
@@ -604,9 +608,9 @@ auto build_temple_desc_impl(BuildingState state) -> BuildingArchetypeDesc {
   // The owner's cloths hang from two poles before the steps and between the pilasters.
   for (float side : {-1.F, 1.F}) {
     constexpr auto intact = k_building_state_mask_intact;
-    constexpr float k_pole_x = -1.33F;
+    constexpr float k_pole_x = Lot::k_pole_x;
     constexpr float k_pole = 0.024F;
-    const float across = side * .60F;
+    const float across = side * Lot::k_pole_z;
     const float head = podium_y + (.76F * height_multiplier);
     {
       BuildingPartMaterial const wood(desc, k_building_material_wood);

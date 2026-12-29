@@ -142,17 +142,6 @@ TEST_P(IronSepulcherWatchDefenceTest, NoGuardianStandsIdleWhileItsZoneIsStormed)
       QVector3D(anchor.x() + along_x * 2.0F, 0.0F, anchor.z() + along_z * 2.0F));
   Game::Systems::CommandService::move_units(world, column, targets, options);
 
-  auto living = [&world](int owner) {
-    std::vector<EntityID> ids;
-    for (auto* entity : world.collect_entities_with<Engine::Core::UnitComponent>()) {
-      const auto* unit = entity->get_component<Engine::Core::UnitComponent>();
-      if (unit->owner_id == owner && unit->health > 0 &&
-          Game::Units::is_troop_spawn(unit->spawn_type)) {
-        ids.push_back(entity->get_id());
-      }
-    }
-    return ids;
-  };
   auto distance = [&world](EntityID a, EntityID b) {
     const auto* from = world.try_get<Engine::Core::TransformComponent>(a);
     const auto* to = world.try_get<Engine::Core::TransformComponent>(b);
@@ -166,13 +155,24 @@ TEST_P(IronSepulcherWatchDefenceTest, NoGuardianStandsIdleWhileItsZoneIsStormed)
            (attack != nullptr && attack->in_melee_lock);
   };
 
+  // This scenario reads combat state directly. Keep every simulation tick
+  // but skip publishing animation frames for the headless observer.
+  world.set_presentation_enabled(false);
+  std::vector<EntityID> guardians;
+  std::vector<EntityID> standing_raiders;
   std::map<EntityID, double> idle_since;
   double longest_idle = 0.0;
   std::string worst;
   for (double elapsed = 0.0; elapsed < 60.0; elapsed += k_tick) {
     world.update(k_tick);
-    const auto guardians = living(zone_owner);
-    std::vector<EntityID> standing_raiders;
+    guardians.clear();
+    for (auto [id, unit] : world.view<const Engine::Core::UnitComponent>()) {
+      if (unit.owner_id == zone_owner && unit.health > 0 &&
+          Game::Units::is_troop_spawn(unit.spawn_type)) {
+        guardians.push_back(id);
+      }
+    }
+    standing_raiders.clear();
     for (const auto id : raiders) {
       const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
       if (unit != nullptr && unit->health > 0) {
@@ -183,20 +183,23 @@ TEST_P(IronSepulcherWatchDefenceTest, NoGuardianStandsIdleWhileItsZoneIsStormed)
       break;
     }
     for (const auto guardian : guardians) {
+      // Only a guardian who could be idle needs the distance and sight checks.
+      if (fighting(guardian) ||
+          world.has<Engine::Core::PortalArrivalComponent>(guardian)) {
+        idle_since.erase(guardian);
+        continue;
+      }
       const auto* unit = world.try_get<Engine::Core::UnitComponent>(guardian);
       float nearest = std::numeric_limits<float>::max();
       for (const auto raider : standing_raiders) {
         nearest = std::min(nearest, distance(guardian, raider));
       }
-      const bool ally_fighting_in_sight =
-          std::any_of(guardians.begin(), guardians.end(), [&](EntityID ally) {
-            return ally != guardian && fighting(ally) &&
-                   distance(ally, guardian) <= unit->vision_range;
-          });
-      // Whoever is still on the way through a portal is not standing about.
-      if (!(nearest <= unit->vision_range || ally_fighting_in_sight) ||
-          fighting(guardian) ||
-          world.has<Engine::Core::PortalArrivalComponent>(guardian)) {
+      const auto fighting_in_sight = [&](EntityID ally) {
+        return ally != guardian && fighting(ally) &&
+               distance(ally, guardian) <= unit->vision_range;
+      };
+      if (nearest > unit->vision_range &&
+          std::none_of(guardians.begin(), guardians.end(), fighting_in_sight)) {
         idle_since.erase(guardian);
         continue;
       }

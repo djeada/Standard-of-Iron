@@ -230,7 +230,6 @@ void apply_guard_shield_pose(const SoldierScope& sc, AnimationInputs& a) {
 
 auto resolve_soldier_footing(const SoldierScope& sc,
                              float applied_yaw_offset,
-                             const AnimationInputs& a,
                              SoldierPlacement& p) -> bool {
   const auto& s = sc.unit;
   const auto& u = sc.animation;
@@ -251,12 +250,13 @@ auto resolve_soldier_footing(const SoldierScope& sc,
             : footing.world_yaw;
     p.turn_smoothing.relocating = footing.reforming;
     if (u.turn_smoothing_active && sc.slot < cache->turn_states.size()) {
-      auto const eased = ease_melee_footing(cache->turn_states[sc.slot],
-                                            footing.world_x,
-                                            footing.world_z,
-                                            u.turn_smoothing_dt,
-                                            footing.opponent_id != 0U,
-                                            sc.frame_index + 1U);
+      auto const eased =
+          ease_melee_footing(cache->turn_states[sc.slot],
+                             footing.world_x,
+                             footing.world_z,
+                             u.turn_smoothing_dt,
+                             !p.lock_footing && footing.opponent_id != 0U,
+                             sc.frame_index + 1U);
       p.turn_smoothing.x = eased.x;
       p.turn_smoothing.z = eased.z;
     }
@@ -265,7 +265,7 @@ auto resolve_soldier_footing(const SoldierScope& sc,
     return true;
   }
 
-  if (!u.turn_smoothing_active || p.casualty_body || a.simulation_owns_root_motion ||
+  if (!u.turn_smoothing_active || p.casualty_body || p.lock_footing ||
       sc.slot >= cache->turn_states.size()) {
     return false;
   }
@@ -345,7 +345,7 @@ void build_soldier_model(const SoldierScope& sc,
     p.model.rotate(p.yaw_degrees, 0.0F, 1.0F, 0.0F);
   }
 
-  if (ctx.submission_visibility != nullptr) {
+  if (!p.lock_footing && ctx.submission_visibility != nullptr) {
     QVector3D const push = ctx.submission_visibility->focus_body_push(
         p.model.map(QVector3D(0.0F, 0.0F, 0.0F)), u.ctx_entity_id);
     if (!push.isNull()) {
@@ -418,16 +418,40 @@ auto place_soldier(const SoldierScope& sc,
   float const applied_yaw_offset = sc.layout.yaw_offset + casualty.yaw;
   p.entity_ground_offset = sc.unit.entity_ground_offset;
   p.casualty_body = a.is_dying || a.is_dead;
-  if (sc.presented != nullptr) {
+  if (sc.presented != nullptr && !a.simulation_owns_root_motion) {
     p.elevation = sc.presented->elevation;
+    p.entity_ground_offset = 0.0F;
+  } else if (sc.unit.transform_comp != nullptr &&
+             sc.unit.transform_comp->building_elevation > 0.0F) {
+    p.elevation = sc.unit.transform_comp->building_elevation;
     p.entity_ground_offset = 0.0F;
   }
   p.has_shared_footsteps = sc.presented != nullptr &&
                            sc.presented->world_motion_valid && !p.casualty_body &&
                            !a.simulation_owns_root_motion;
+  // The simulation tested this exact footing. Camera clearance and melee
+  // smoothing must not slide a body through a wall or off its support.
+  bool const standalone = sc.presented == nullptr &&
+                          sc.unit.transform_comp != nullptr &&
+                          sc.unit.total_layout_count == 1;
+  p.lock_footing =
+      a.simulation_owns_root_motion || standalone || sc.unit.raft_rider != nullptr ||
+      p.elevation > 0.0F ||
+      (!sc.unit.is_mounted_spawn && p.entity_ground_offset != 0.0F) ||
+      (sc.presented != nullptr && (sc.presented->near_building ||
+                                   sc.presented->carried || sc.presented->climbing));
 
-  bool const turn_smoothed = resolve_soldier_footing(sc, applied_yaw_offset, a, p);
+  bool const turn_smoothed = resolve_soldier_footing(sc, applied_yaw_offset, p);
   build_soldier_model(sc, casualty, applied_yaw_offset, turn_smoothed, p);
+  if (sc.presented == nullptr && sc.unit.raft_rider != nullptr) {
+    // Single figures have no slot publisher to convert the absolute deck height.
+    float const deck = sc.unit.raft_rider->deck_y;
+    auto const& terrain = sc.unit.ctx->world_view.terrain_or_empty();
+    float const ground =
+        terrain.resolve_surface_world_y(p.world_pos.x(), p.world_pos.z(), 0.0F, deck);
+    p.elevation = std::max(0.0F, deck - ground);
+    p.entity_ground_offset = 0.0F;
+  }
   observe_soldier_steps(sc, turn_smoothed, p, a);
   return p;
 }
@@ -440,11 +464,18 @@ auto evaluate_soldier_visibility(const SoldierScope& sc,
 
   constexpr float k_soldier_cull_center_y = 0.9F;
   constexpr float k_soldier_cull_radius = 1.4F;
-  auto cull_center = p.model.map(QVector3D(0.0F, k_soldier_cull_center_y, 0.0F)) +
-                     QVector3D(0.0F, p.elevation, 0.0F);
+  auto cull_center = p.model.map(QVector3D(0.0F, k_soldier_cull_center_y, 0.0F));
+  if (p.has_shared_footsteps &&
+      (p.elevation > 0.0F || (sc.unit.transform_comp != nullptr &&
+                              sc.unit.transform_comp->building_elevation > 0.0F))) {
+    // The entity root may already stand on a different part of the floor.
+    float const base = ctx.world_view.terrain_or_empty().resolve_surface_world_y(
+        p.world_pos.x(), p.world_pos.z(), 0.0F, p.world_pos.y());
+    cull_center.setY(cull_center.y() + base + p.elevation - p.world_pos.y());
+  }
   // The airborne pose raises the model after culling, including while
   // standing on a roof. Test the figure at its drawn height.
-  if (sc.anim.simulation_owns_root_motion) {
+  if (sc.anim.simulation_owns_root_motion && sc.unit.creature_presentation != nullptr) {
     cull_center.setY(cull_center.y() +
                      sc.unit.creature_presentation->jump_height_offset);
   }

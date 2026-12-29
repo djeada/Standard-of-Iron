@@ -39,7 +39,7 @@ constexpr float k_aisle_roof_rise = 0.20F;
 constexpr float k_wall = 0.09F;
 constexpr float k_socle_top = k_floor + 0.13F;
 constexpr float k_front_face = k_column_z + 0.085F;
-constexpr std::array k_columns{-0.94F, 0.0F, 0.94F};
+using MarketLot::k_columns;
 constexpr QVector3D k_charred{0.15F, 0.12F, 0.10F};
 constexpr QVector3D k_dark{0.13F, 0.105F, 0.085F};
 
@@ -315,7 +315,11 @@ private:
   void add_colonnade() {
     BuildingPartLabel const label(m_desc, "colonnade");
     for (const float x : k_columns) {
-      add_column(x, k_floor, k_column_height, 0.056F, static_cast<int>(x * 10.0F));
+      add_column(x,
+                 k_floor,
+                 k_column_height,
+                 MarketLot::k_column_radius,
+                 static_cast<int>(x * 10.0F));
     }
     add_beam(k_floor + k_column_height, k_first_top, m_two_storey);
   }

@@ -170,6 +170,23 @@ TEST_F(RiderSeatsTest, TheBoardsOfAHowdahAreWhereTheSimulationStandsHim) {
   EXPECT_NEAR(boards.y(), mount.lift(k_man), 0.08F);
   EXPECT_NEAR(boards.x(), 5.0F, 0.08F);
   EXPECT_NEAR(boards.z(), -3.0F, 0.08F);
+
+  Game::Map::MapDefinition map;
+  map.grid.width = map.grid.height = 32;
+  map.grid.tile_size = 1.0F;
+  map.biome.ground_irregularity_enabled = false;
+  map.biome.height_noise_amplitude = 0.0F;
+  session.terrain().initialize(map);
+  auto* pose = world.emplace<CreaturePresentationComponent>(man);
+  for (float height : {0.4F, 1.15F, 0.0F}) {
+    pose->jump_height_offset = height + mount.lift(k_man);
+    auto const* raised = seat();
+    ASSERT_NE(raised, nullptr);
+    EXPECT_NEAR(raised->frame.column(3).y(), boards.y() + height, 0.01F);
+    EXPECT_NEAR(world.try_get<TransformComponent>(elephant)->building_elevation,
+                height,
+                1.0e-4F);
+  }
 }
 
 TEST_F(RiderSeatsTest, OffTheHorseNothingHoldsHim) {

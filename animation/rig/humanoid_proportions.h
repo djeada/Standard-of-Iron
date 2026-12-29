@@ -42,6 +42,9 @@ struct HumanProportions {
   static constexpr float HIP_LATERAL_OFFSET = 0.10F;
   static constexpr float HIP_VERTICAL_OFFSET = -0.02F;
   static constexpr float FOOT_Y_OFFSET_DEFAULT = 0.022F;
+  static constexpr float SOLE_HALF_WIDTH = 0.054F;
+  static constexpr float SOLE_HALF_LENGTH = 0.1125F;
+  static constexpr float SOLE_CENTER_Z = 0.0525F;
 
   static constexpr float TORSO_DEPTH_FACTOR_BASE = 0.55F;
   static constexpr float TORSO_DEPTH_FACTOR_MIN = 0.40F;

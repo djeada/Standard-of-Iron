@@ -197,6 +197,12 @@ void slide_along_travel(const ContactBody& body, float& dx, float& dz) {
   dz = perpendicular_z * lateral;
 }
 
+auto can_push_to(const ContactBody& body, const QVector3D& to) -> bool {
+  auto const& at = body.transform->position;
+  return Walkability::can_stand(to, body.profile) &&
+         Walkability::clears_buildings({at.x, 0.0F, at.z}, to, body.profile);
+}
+
 auto try_push(ContactBody& body, float dx, float dz) -> bool {
   slide_along_travel(body, dx, dz);
   float const distance = Game::Systems::planar_length(dx, dz);
@@ -208,7 +214,7 @@ auto try_push(ContactBody& body, float dx, float dz) -> bool {
   dz *= step / distance;
   QVector3D const destination(
       body.transform->position.x + dx, 0.0F, body.transform->position.z + dz);
-  if (!Walkability::can_stand(destination, body.profile)) {
+  if (!can_push_to(body, destination)) {
     return false;
   }
   body.transform->position.x = destination.x();
@@ -373,7 +379,7 @@ void keep_led_commander_outside_frames(
               man.transform->position.x + (out_side * cosine) + (out_along * sine),
               0.0F,
               man.transform->position.z - (out_side * sine) + (out_along * cosine));
-          if (Walkability::can_stand(clear, man.profile)) {
+          if (can_push_to(man, clear)) {
             man.transform->position.x = clear.x();
             man.transform->position.z = clear.z();
           }

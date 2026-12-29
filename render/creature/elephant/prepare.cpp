@@ -239,12 +239,23 @@ void prepare_elephant_render(
   Render::GL::DrawContext elephant_ctx = ctx;
   elephant_ctx.model = ctx.model;
   elephant_ctx.model.translate(howdah.ground_offset);
-  const float elephant_surface_world_y =
-      Render::Creature::Pipeline::ground_model_to_terrain(
-          ctx.world_view.terrain_or_empty(), elephant_ctx.model);
-  Render::pitch_model_to_ground(elephant_ctx.model,
-                                ctx.world_view.terrain_or_empty(),
-                                k_elephant_max_ground_pitch_degrees);
+  auto const& terrain = ctx.world_view.terrain_or_empty();
+  auto const* registry = ctx.entity != nullptr ? ctx.entity->registry() : nullptr;
+  auto const* transform =
+      registry != nullptr
+          ? registry->try_get<Engine::Core::TransformComponent>(ctx.entity->get_id())
+          : nullptr;
+  float const elevation = transform != nullptr ? transform->building_elevation : 0.0F;
+  Render::Creature::Pipeline::ground_model_to_terrain(terrain, elephant_ctx.model);
+  if (elevation > 0.0F && terrain.is_initialized()) {
+    // Raise the body and howdah together. The floor is level even over a hill.
+    elephant_ctx.model(1, 3) += elevation;
+  } else {
+    Render::pitch_model_to_ground(
+        elephant_ctx.model, terrain, k_elephant_max_ground_pitch_degrees);
+  }
+
+  float const elephant_surface_world_y = elephant_ctx.model(1, 3);
 
   if (anim.death_sink_progress > 0.0F) {
     QMatrix4x4 sink;

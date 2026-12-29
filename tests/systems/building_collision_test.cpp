@@ -1,3 +1,5 @@
+#include <QJsonObject>
+
 #include <algorithm>
 #include <cmath>
 #include <cstdint>
@@ -5,16 +7,28 @@
 #include <utility>
 #include <vector>
 
+#include "core/component_economy.h"
 #include "core/component_structures.h"
 #include "systems/building_collision_registry.h"
+#include "systems/building_roof.h"
+#include "systems/navigation/led_ground.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
+#include "visuals/town_layout.h"
 
 using namespace Game::Systems;
 
 namespace {
 constexpr int k_grid_size = 32;
+
+auto contact_in(const BuildingFootprint& lot,
+                float x,
+                float z,
+                float feet = 0.0F) -> LedGround::Contact {
+  auto const at = box_on(lot, {.x = x, .z = z});
+  return LedGround::contact(at.center_x, at.center_z, LedGround::k_body_radius, feet);
 }
+} // namespace
 
 class BuildingCollisionRegistryTest : public ::testing::Test {
 protected:
@@ -406,4 +420,180 @@ TEST_F(BuildingCollisionRegistryTest, ASepulcherShrineIsSolidOnlyAtItsAltar) {
 
   registry.set_barracks_guise(7, false, 0.0F);
   EXPECT_FLOAT_EQ(registry.find_building(7)->body_width, hall);
+}
+
+TEST_F(BuildingCollisionRegistryTest, TempleStairsLeadBetweenTheColumns) {
+  auto& registry = BuildingCollisionRegistry::instance();
+  for (auto nation : {NationID::RomanRepublic, NationID::Carthage}) {
+    registry.clear();
+    Engine::Core::BuildingComponent building;
+    building.original_nation_id = nation;
+    registry.register_building(1, "temple", 1.0F, -2.0F, 1, 37.0F, &building);
+    auto const& lot = *registry.find_building(1);
+    float feet = 0.0F;
+    for (float x = -4.95F; x < -2.60F; x += 0.02F) {
+      auto const at = contact_in(lot, x, 0.0F, feet);
+      ASSERT_FLOAT_EQ(at.depth, 0.0F) << x;
+      ASSERT_LE(at.support, feet + LedGround::k_step_height);
+      feet = at.support;
+    }
+    EXPECT_NEAR(feet, 1.62F, 0.01F);
+    for (float side : {-1.0F, 1.0F}) {
+      if (nation == NationID::RomanRepublic) {
+        EXPECT_GT(contact_in(lot, -2.86F, side * 0.676F, feet).depth, 0.0F);
+        EXPECT_GT(contact_in(lot, -3.458F, side * 1.56F, feet).depth, 0.0F);
+      } else {
+        EXPECT_GT(contact_in(lot, -3.016F, side * 1.612F, feet).depth, 0.0F);
+      }
+    }
+  }
+}
+
+TEST_F(BuildingCollisionRegistryTest, ArcadePostsLeaveRoomBetweenThem) {
+  auto& registry = BuildingCollisionRegistry::instance();
+  for (auto const* style : {"portico", "basilica"}) {
+    registry.clear();
+    Engine::Core::BuildingComponent building;
+    building.visual_style = style;
+    registry.register_building(1, "marketplace", 2.0F, -1.0F, 1, 73.0F, &building);
+    auto const& lot = *registry.find_building(1);
+    for (float x : {-1.833F, 0.0F, 1.833F}) {
+      EXPECT_GT(contact_in(lot, x, 2.223F).depth, 0.0F);
+    }
+    EXPECT_FLOAT_EQ(contact_in(lot, 0.91F, 2.223F).depth, 0.0F);
+    EXPECT_FLOAT_EQ(contact_in(lot, 0.0F, 1.60F).depth, 0.0F);
+  }
+}
+
+TEST_F(BuildingCollisionRegistryTest, TheMarketIsOpenAroundItsWellAndBooths) {
+  auto& registry = BuildingCollisionRegistry::instance();
+  for (auto nation : {NationID::RomanRepublic, NationID::Carthage}) {
+    registry.clear();
+    Engine::Core::BuildingComponent building;
+    building.original_nation_id = nation;
+    registry.register_building(1, "marketplace", 1.0F, 2.0F, 1, 57.0F, &building);
+    auto const& lot = *registry.find_building(1);
+    auto const entrance = contact_in(lot, -2.223F, 0.0F);
+    EXPECT_FLOAT_EQ(entrance.depth, 0.0F);
+    EXPECT_GT(contact_in(lot, -0.585F, 0.0F, entrance.support).depth, 0.0F);
+    for (float side : {-1.0F, 1.0F}) {
+      EXPECT_GT(contact_in(lot, -2.223F, side * 0.975F).depth, 0.0F);
+      EXPECT_GT(contact_in(lot, -0.819F, side * 1.677F).depth, 0.0F);
+    }
+  }
+}
+
+TEST_F(BuildingCollisionRegistryTest, StockYardWallsFollowTheirHallAndLeaveAGate) {
+  auto& registry = BuildingCollisionRegistry::instance();
+  Engine::Core::BuildingComponent building;
+  building.original_nation_id = NationID::Carthage;
+  registry.register_building(1, "barracks", 1.0F, 2.0F, 1, 90.0F, &building);
+  auto const state = registry.capture_checkpoint();
+  registry.clear();
+  ASSERT_TRUE(registry.restore_checkpoint(state));
+  auto const& hall = *registry.find_building(1);
+  auto const gate = contact_in(hall, 5.95F, 0.0F);
+  EXPECT_FLOAT_EQ(gate.depth, 0.0F);
+  EXPECT_FLOAT_EQ(gate.support, Game::Visuals::Town::StockYardLot::k_floor);
+  EXPECT_GT(contact_in(hall, 5.95F, 1.97F).depth, 0.0F);
+  auto const wall = box_on(hall, {.x = 5.95F, .z = 1.97F});
+  auto const blocked = [&] {
+    return std::ranges::any_of(registry.solid_bodies().boxes(), [&](auto const& box) {
+      return box.holds({wall.center_x, wall.center_z});
+    });
+  };
+  EXPECT_TRUE(blocked());
+  registry.set_barracks_guise(1, true, 90.0F);
+  EXPECT_FALSE(blocked());
+  registry.set_barracks_guise(1, false, 90.0F);
+  EXPECT_TRUE(blocked());
+  EXPECT_NEAR(contact_in(hall, 0.0F, -2.0F, 5.56F).support, 5.56F, 0.01F);
+}
+
+TEST_F(BuildingCollisionRegistryTest, StockYardCollisionTracksTheDrawnLoads) {
+  namespace Yard = Game::Visuals::Town::StockYardLot;
+  auto& registry = BuildingCollisionRegistry::instance();
+  registry.register_building(1, "barracks", 1.0F, -2.0F, 1, 37.0F);
+  auto const& hall = *registry.find_building(1);
+  auto const last = box_on(hall, {.x = 6.25F, .z = -1.24F});
+  auto const blocked = [&] {
+    return std::ranges::any_of(registry.solid_bodies().boxes(), [&](auto const& box) {
+      return box.holds({last.center_x, last.center_z});
+    });
+  };
+  EXPECT_FALSE(blocked());
+  EXPECT_GT(contact_in(hall, 5.98F, 1.62F, Yard::k_floor).depth, 0.0F); // jars
+  EXPECT_FLOAT_EQ(contact_in(hall, 5.88F, -1.44F).support, Yard::k_floor);
+
+  Engine::Core::StockpileComponent stores;
+  stores.food_fill = 0.1F;
+  registry.show_stockpile(1, stores);
+  EXPECT_GT(contact_in(hall, 5.68F, -1.58F, Yard::k_floor).support, 0.36F);
+  EXPECT_FALSE(blocked());
+
+  stores.wood_fill = stores.stone_fill = stores.iron_fill = stores.food_fill = 1.0F;
+  auto const partial = registry.blocker_revision();
+  registry.show_stockpile(1, stores);
+  auto const full = registry.blocker_revision();
+  EXPECT_NE(partial, full);
+  EXPECT_TRUE(blocked());
+  for (float z : {-1.30F, 0.0F, 1.30F}) {
+    EXPECT_GT(contact_in(hall, 4.78F, z, Yard::k_floor).depth, 0.0F);
+  }
+  EXPECT_GT(contact_in(hall, 5.88F, -1.44F, Yard::k_floor).depth, 0.0F);
+  EXPECT_FLOAT_EQ(contact_in(hall, 5.95F, 0.0F).depth, 0.0F); // drop point
+
+  stores.food_fill = 0.99F;
+  registry.show_stockpile(1, stores);
+  EXPECT_EQ(registry.blocker_revision(), full);
+  auto const saved = registry.capture_checkpoint();
+  registry.show_stockpile(1, {});
+  EXPECT_FALSE(blocked());
+  EXPECT_FLOAT_EQ(contact_in(hall, 5.88F, -1.44F).support, Yard::k_floor);
+  ASSERT_TRUE(registry.restore_checkpoint(saved));
+  EXPECT_TRUE(blocked());
+  EXPECT_GT(contact_in(*registry.find_building(1), 5.88F, -1.44F, Yard::k_floor).depth,
+            0.0F);
+}
+
+TEST_F(BuildingCollisionRegistryTest, TheFarmStoreIsSolidAndCropsAreOpen) {
+  auto& registry = BuildingCollisionRegistry::instance();
+  registry.register_building(1, "farm", 2.0F, -1.0F, 1, 45.0F);
+  auto const& lot = *registry.find_building(1);
+  auto const store = box_on(lot, {.x = 3.57F, .z = 5.0F});
+  auto const& boxes = registry.solid_bodies().boxes();
+  ASSERT_EQ(boxes.size(), 1U);
+  EXPECT_TRUE(boxes.front().holds({store.center_x, store.center_z}));
+  EXPECT_FALSE(boxes.front().holds({lot.center_x, lot.center_z}));
+}
+
+TEST_F(BuildingCollisionRegistryTest, ALoftStandsAboveTheHallBeneathIt) {
+  auto const lot = BuildingCollisionRegistry::describe_building(
+      "elephant_stables", 0.0F, 0.0F, 0.0F);
+  EXPECT_FLOAT_EQ(building_roof_height(lot, 0.0F, -4.05F), 4.86F);
+  EXPECT_FLOAT_EQ(building_roof_height(lot, 2.0F, -4.05F), 3.30F);
+}
+
+TEST_F(BuildingCollisionRegistryTest, DockEquipmentFollowsTheQuayAndItsCondition) {
+  namespace Quay = Game::Visuals::Town::DockLot;
+  Engine::Core::BuildingComponent dock;
+  dock.visual_style = "dock";
+  auto& registry = BuildingCollisionRegistry::instance();
+  bool rack_seen = false;
+  bool clear_seen = false;
+  for (int i = -10; i <= 10; ++i) {
+    registry.clear();
+    float const x = 5.5F * static_cast<float>(i);
+    registry.register_building(1, "marketplace", x, 0.0F, 1, 23.0F, &dock);
+    auto const& lot = *registry.find_building(1);
+    bool const rack = Quay::dock_visual_variant(x, 0.0F) == Quay::k_net_rack_variant;
+    rack_seen |= rack;
+    clear_seen |= !rack;
+    EXPECT_GT(contact_in(lot, 2.067F, 1.677F, 0.2F).depth, 0.0F);
+    EXPECT_EQ(contact_in(lot, 0.156F, 2.145F, 0.2F).depth > 0.0F, rack);
+    EXPECT_FLOAT_EQ(contact_in(lot, 0.0F, 1.0F).support, 0.2F);
+    registry.show_wear(1, 50, 100);
+    EXPECT_FLOAT_EQ(contact_in(lot, 2.067F, 1.677F, 0.2F).depth, 0.0F);
+  }
+  EXPECT_TRUE(rack_seen && clear_seen);
 }

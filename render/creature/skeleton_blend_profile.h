@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QVector2D>
+#include <QVector4D>
 
 #include <cstddef>
 #include <cstdint>
@@ -51,6 +52,8 @@ struct SkeletonBlendProfile {
   void (*fit_stride)(std::span<const Bpat::LocalBonePose> action,
                      std::span<Bpat::LocalBonePose> stride,
                      float ground_delta) noexcept {};
+  // The floor in the composed pose's coordinates, with the Y coefficient one.
+  void (*fit_feet)(std::span<Bpat::LocalBonePose> pose, QVector4D floor) noexcept {};
   // Bends the trunk over the hips, x to the side and y ahead. Whatever the
   // trunk carries goes with it; the hips and the legs stay.
   void (*bend_trunk)(std::span<Bpat::LocalBonePose> pose,

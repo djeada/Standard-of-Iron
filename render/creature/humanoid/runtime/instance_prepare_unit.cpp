@@ -285,13 +285,15 @@ auto snapshot_humanoid_unit(const HumanoidRendererBase& owner,
   snapshot.transform_comp = transform_comp;
   snapshot.formation_presentation = formation_presentation;
   snapshot.creature_presentation = creature_presentation;
+  auto const* registry = ctx.entity != nullptr ? ctx.entity->registry() : nullptr;
+  if (registry != nullptr) {
+    auto const id = ctx.entity->get_id();
+    snapshot.raft_rider = registry->try_get<Engine::Core::RaftRiderComponent>(id);
+    snapshot.portal_arrival =
+        registry->try_get<Engine::Core::PortalArrivalComponent>(id);
+  }
   snapshot.seat = Render::Creature::rider_seat_of(ctx.entity);
   snapshot.formation_hit = formation_hit;
-  snapshot.portal_arrival =
-      ctx.entity != nullptr
-          ? ctx.entity->registry()->try_get<Engine::Core::PortalArrivalComponent>(
-                ctx.entity->get_id())
-          : nullptr;
   snapshot.casualties_comp = casualties_comp;
   snapshot.formation = formation;
   snapshot.seed = seed;

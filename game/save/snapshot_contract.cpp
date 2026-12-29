@@ -290,9 +290,9 @@ constexpr std::array k_fields = std::to_array<FieldSpec>({
      "the systems that spawn those units re-attach, so a restored match simply "
      "shows no glow rather than a stale one."},
     {"StockpileComponent",
-     PresentationOnly,
-     "Pile heights drawn on the barracks stone yard, resampled each tick from "
-     "the owner's resources."},
+     AuthoritativeSerialized,
+     "Smoothed fills set the number of solid pieces on each barracks yard. "
+     "Only the brief deposit flash is transient."},
     {"PersonalFoeComponent",
      AuthoritativeSerialized,
      "Whom a hunter came for. Everybody else's blows barely mark him, so a save "

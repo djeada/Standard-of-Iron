@@ -199,11 +199,25 @@ auto humanoid_provider(void* user,
   return r;
 }
 
-} // namespace
+// Project the entire elliptical sole onto the floor normal. With the normal
+// expressed in shoe space, the lowest rim point follows from the two radii.
+auto sole_clearance(QVector3D ankle,
+                    QQuaternion turn,
+                    QVector4D floor) noexcept -> float {
+  using HP = Render::GL::HumanProportions;
+  auto const normal = floor.toVector3D();
+  auto const local = turn.conjugated().rotatedVector(normal);
+  float const center = QVector3D::dotProduct(normal, ankle) + floor.w() -
+                       HP::FOOT_Y_OFFSET_DEFAULT * local.y() +
+                       HP::SOLE_CENTER_Z * local.z();
+  return center -
+         std::hypot(HP::SOLE_HALF_WIDTH * local.x(), HP::SOLE_HALF_LENGTH * local.z());
+}
 
-void fit_stride_to_pelvis(std::span<const Creature::Bpat::LocalBonePose> action,
-                          std::span<Creature::Bpat::LocalBonePose> stride,
-                          float ground_delta) noexcept {
+void fit_legs(std::span<const Creature::Bpat::LocalBonePose> action,
+              std::span<Creature::Bpat::LocalBonePose> stride,
+              float ground_delta,
+              QVector4D floor) noexcept {
   if (action.size() < k_bone_count || stride.size() < k_bone_count) {
     return;
   }
@@ -211,9 +225,12 @@ void fit_stride_to_pelvis(std::span<const Creature::Bpat::LocalBonePose> action,
   constexpr auto root = static_cast<std::size_t>(Bone::Root);
   constexpr auto pelvis = static_cast<std::size_t>(Bone::Pelvis);
   auto const body = action[root].matrix() * action[pelvis].matrix();
-  auto const walk = stride[root].matrix() * stride[pelvis].matrix();
+  bool const fitting_floor = floor.y() > 0.0F;
+  auto const walk =
+      fitting_floor ? body : stride[root].matrix() * stride[pelvis].matrix();
   auto const body_turn = action[root].rotation * action[pelvis].rotation;
-  auto const walk_turn = stride[root].rotation * stride[pelvis].rotation;
+  auto const walk_turn =
+      fitting_floor ? body_turn : stride[root].rotation * stride[pelvis].rotation;
 
   auto fit = [&](Bone thigh, Bone shin, Bone ankle, float side) {
     auto const h = static_cast<std::size_t>(thigh);
@@ -225,19 +242,57 @@ void fit_stride_to_pelvis(std::span<const Creature::Bpat::LocalBonePose> action,
     auto const thigh_axis = upper.rotatedVector(stride[k].translation);
     auto const shin_axis = lower.rotatedVector(stride[f].translation);
     auto foot = walk.map(stride[h].translation) + thigh_axis + shin_axis;
-    foot.setY(foot.y() + ground_delta);
-
-    // Keep the stride's ankle height through a lunge. Shorten an unreachable
-    // step along the ground instead of stretching the shin or lifting a toe.
     float const a = stride[k].translation.length();
     float const b = stride[f].translation.length();
-    float const reach = 0.995F * (a + b);
-    auto const offset = foot - hip;
-    if (offset.lengthSquared() > reach * reach) {
-      float const height = std::clamp(offset.y(), -reach, reach);
-      float const radius = std::sqrt(std::max(0.0F, reach * reach - height * height));
-      foot = hip + QVector3D(offset.x(), 0.0F, offset.z()).normalized() * radius;
-      foot.setY(hip.y() + height);
+    if (a < 1.0e-5F || b < 1.0e-5F) {
+      return;
+    }
+    if (fitting_floor) {
+      auto const turn = lower * stride[f].rotation;
+      float const gap = sole_clearance(foot, turn, floor);
+      float const target = foot.y() - gap;
+      // Preserve the stride and use only the bend already available to
+      // reach downhill. Never pull a swinging foot down to meet the floor.
+      if (gap >= -1.0e-4F) {
+        constexpr float planted = 0.004F;
+        QVector4D const level(0.0F, 1.0F, 0.0F, floor.w());
+        if (gap <= 1.0e-4F || sole_clearance(foot, turn, level) > planted) {
+          return;
+        }
+        auto const step = foot - hip;
+        float const reach = a + b - 1.0e-4F;
+        float const drop = std::sqrt(
+            std::max(0.0F, reach * reach - step.x() * step.x() - step.z() * step.z()));
+        float const lowered = std::max(target, hip.y() - drop);
+        if (lowered >= foot.y() - 1.0e-4F) {
+          return;
+        }
+        foot.setY(lowered);
+      } else {
+        // A steep uphill stride can put the toe above its hip. Shorten it
+        // along the same line until the leg can bend without inverting.
+        float const highest = hip.y() - (std::abs(a - b) + 1.0e-3F);
+        if (target > highest) {
+          auto const step = foot - hip;
+          float const rise = -(floor.x() * step.x() + floor.z() * step.z());
+          if (rise > 0.0F) {
+            foot = hip + step * std::max(0.0F, 1.0F - (target - highest) / rise);
+          }
+        }
+        foot.setY(std::min(target, highest));
+      }
+    } else {
+      foot.setY(foot.y() + ground_delta);
+      // A lunge moves the pelvis. Shorten an unreachable step along the
+      // ground instead of stretching the shin or lifting a toe.
+      float const reach = 0.995F * (a + b);
+      auto const offset = foot - hip;
+      if (offset.lengthSquared() > reach * reach) {
+        float const height = std::clamp(offset.y(), -reach, reach);
+        float const radius = std::sqrt(std::max(0.0F, reach * reach - height * height));
+        foot = hip + QVector3D(offset.x(), 0.0F, offset.z()).normalized() * radius;
+        foot.setY(hip.y() + height);
+      }
     }
     // A knee bends the way its toes point.
     auto const right =
@@ -260,6 +315,19 @@ void fit_stride_to_pelvis(std::span<const Creature::Bpat::LocalBonePose> action,
   };
   fit(Bone::HipL, Bone::KneeL, Bone::FootL, -1.0F);
   fit(Bone::HipR, Bone::KneeR, Bone::FootR, 1.0F);
+}
+
+} // namespace
+
+void fit_stride_to_pelvis(std::span<const Creature::Bpat::LocalBonePose> action,
+                          std::span<Creature::Bpat::LocalBonePose> stride,
+                          float ground_delta) noexcept {
+  fit_legs(action, stride, ground_delta, {});
+}
+
+void fit_feet_to_floor(std::span<Creature::Bpat::LocalBonePose> pose,
+                       QVector4D floor) noexcept {
+  fit_legs(pose, pose, 0.0F, floor);
 }
 
 namespace {

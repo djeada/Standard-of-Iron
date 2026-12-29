@@ -15,9 +15,7 @@
 
 namespace Game::Systems {
 
-namespace {
-
-auto depth_in_houses(float x, float z, float radius) -> float {
+auto StandingRoom::depth_in_houses(float x, float z, float radius) -> float {
   auto const& bodies = Pathfinding::building_collisions().solid_bodies();
   float deepest = 0.0F;
   bodies.for_each_near({.x = x, .z = z}, radius, [&](std::uint32_t index) {
@@ -25,6 +23,8 @@ auto depth_in_houses(float x, float z, float radius) -> float {
   });
   return deepest;
 }
+
+namespace {
 
 auto depth_in_bridge_rails(const Game::Map::TerrainHeightMap& ground,
                            float x,

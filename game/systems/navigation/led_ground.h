@@ -27,6 +27,21 @@ inline constexpr float k_mountain_climb_grade = 1.0F;
 
 [[nodiscard]] auto surface_height(float x, float z) -> float;
 
+struct BuildingFloor {
+  float elevation{0.0F};
+  bool near_building{false};
+};
+
+// Elevation is relative to terrain under the soldier. Reach only expands
+// the proximity check, never the portion of his foot that touches a floor.
+[[nodiscard]] auto
+building_floor(float x, float z, float reach, float offset = 0.0F) -> BuildingFloor;
+
+[[nodiscard]] inline auto
+building_elevation(float x, float z, float offset = 0.0F) -> float {
+  return building_floor(x, z, 0.0F, offset).elevation;
+}
+
 struct Contact {
   // How deep the body stands in something that blocks it.
   float depth{0.0F};
@@ -36,7 +51,16 @@ struct Contact {
   float ceiling{k_open_sky};
 };
 
-[[nodiscard]] auto contact(float x, float z, float radius, float feet) -> Contact;
+// The rider's head is higher than a walker's by the lift of the saddle.
+[[nodiscard]] auto
+contact(float x, float z, float radius, float feet, float lift = 0.0F) -> Contact;
+
+// A continuous check of the solid parts between two ground samples.
+[[nodiscard]] auto clears_buildings(const QVector3D& from,
+                                    const QVector3D& to,
+                                    float radius,
+                                    float feet,
+                                    float lift) -> bool;
 
 // True where a building hangs something over the street between these two heights.
 [[nodiscard]] auto
@@ -66,11 +90,15 @@ struct Slope {
 // on their way up to a step before he is there, as a stride would take them.
 struct Footing {
   float height{0.0F};
+  // The actual floor here, before anticipating the next step.
+  float support{0.0F};
   float grade{0.0F};
   float ceiling{k_open_sky};
 };
-[[nodiscard]] auto
-footing(const QVector3D& at, const QVector3D& way, float feet) -> Footing;
+[[nodiscard]] auto footing(const QVector3D& at,
+                           const QVector3D& way,
+                           float feet,
+                           float lift = 0.0F) -> Footing;
 
 // True when a step goes up a face too steep to climb, or over an edge above
 // water that he could not climb back up.

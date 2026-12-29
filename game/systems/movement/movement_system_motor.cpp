@@ -7,10 +7,12 @@
 #include <numbers>
 
 #include "core/ambient_session.h"
+#include "core/component_commander.h"
 #include "core/event_manager.h"
 #include "movement_system_heading.h"
 #include "route_follow_system_gate.h"
 #include "systems/navigation/gate_service.h"
+#include "systems/navigation/led_ground.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
 #include "systems/navigation/walkability.h"
@@ -43,16 +45,42 @@ auto ground_exit(const Mover& mover,
   float const extent =
       static_cast<float>(std::max(grid->grid_width(), grid->grid_height())) *
       grid->grid_cell_size();
-  return Walkability::nearest_standable(
-      here,
-      body_profile_for(mover.entity),
-      extent,
-      std::nullopt,
-      [&](const QVector3D& point) {
-        return !GateService::blocks_move(here, point) &&
-               !GateService::blocks_line(here, point) &&
-               (!on_land || grid->is_terrain_segment_walkable(here, point));
+  auto const profile = body_profile_for(mover.entity);
+  auto const reachable = [&](const QVector3D& point) {
+    return !GateService::blocks_move(here, point) &&
+           !GateService::blocks_line(here, point) &&
+           (!on_land || grid->is_terrain_segment_walkable(here, point));
+  };
+  auto const nearest =
+      Walkability::nearest_standable(here, profile, extent, std::nullopt, reachable);
+  if (!nearest) {
+    return std::nullopt;
+  }
+
+  // The closest valid cell may be behind a shop wall. On handoff the
+  // destination needs an RTS route, but the way out starts on the actual
+  // floor, possibly under an arcade or above the street.
+  auto crossing = profile;
+  if (auto const* commander =
+          mover.entity.get_component<Engine::Core::CommanderComponent>()) {
+    crossing.radius = LedGround::k_body_radius;
+    crossing.feet =
+        LedGround::surface_height(here.x(), here.z()) + commander->jump_height_offset;
+  }
+  auto const clear = [&](const QVector3D& point) {
+    return crossing.feet ? Walkability::can_traverse(here, point, crossing)
+                         : Walkability::clears_buildings(here, point, crossing);
+  };
+  if (clear(*nearest)) {
+    return nearest;
+  }
+  float const reach = (*nearest - here).length() + k_max_ejection_metres;
+  auto const exit = Walkability::nearest_standable(
+      here, profile, reach, std::nullopt, [&](const QVector3D& point) {
+        return reachable(point) && clear(point);
       });
+  // Keep the last-resort ejection for a unit sealed into solid geometry.
+  return exit ? exit : nearest;
 }
 
 auto safe_to_eject(Mover& mover, const QVector3D& here, const QVector3D& exit) -> bool {

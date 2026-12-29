@@ -14,6 +14,7 @@
 #include "game/session/session_context.h"
 #include "game/systems/navigation/gate_service.h"
 #include "game/systems/navigation/led_ground.h"
+#include "game/systems/navigation/walkability.h"
 #include "game/systems/rpg_combat_system/rpg_targeting.h"
 
 namespace App::Core {
@@ -116,6 +117,56 @@ auto yaw_of_his_animal(const Engine::Core::Entity& commander) -> std::optional<f
   return mount ? std::optional(mount->yaw) : std::nullopt;
 }
 
+// A rendered frame can be up to a tick ahead of the motor. Never predict
+// through a wall, or below the surface reached during a landing.
+void constrain_presented_step(
+    const Engine::Core::Entity& commander,
+    const Engine::Core::CommanderPresentationSampleComponent& sample,
+    float scale,
+    Engine::Core::PresentationPose& pose) {
+  namespace Ground = Game::Systems::LedGround;
+  using Ride = Engine::Core::CommanderRideComponent;
+  using Game::Commander::LongBody;
+  auto const* ride = commander.get_component<Ride>();
+  if (sample.snap || pose.alpha == 1.0F ||
+      commander.get_component<Engine::Core::CommanderClimbComponent>() != nullptr ||
+      (ride && (ride->stage == Ride::Stage::GettingOn ||
+                ride->stage == Ride::Stage::GettingOff))) {
+    return;
+  }
+  auto const mount = Engine::Core::mount_under(commander);
+  float const lift = mount ? mount->lift(scale) : 0.0F;
+  float const radius = mount ? std::max(Ground::k_body_radius, mount->half_width())
+                             : Ground::k_body_radius;
+  QVector3D const from(sample.position.x, sample.feet - lift, sample.position.z);
+  QVector3D const to(pose.position.x, pose.feet - lift, pose.position.z);
+  auto const body = mount ? LongBody::facing(*mount, pose.mount_yaw) : LongBody{};
+  auto const center = to + (body.nose + body.croup) * 0.5F;
+  auto const contact = Ground::contact(center.x(), center.z(), radius, to.y(), lift);
+  auto const clear = [&] {
+    if (!mount) {
+      return !pose.extrapolated ||
+             Ground::clears_buildings(from, to, radius, from.y(), lift);
+    }
+    for (auto const& end : {to + body.nose, to + body.croup}) {
+      if (Ground::contact(end.x(), end.z(), radius, to.y(), lift).depth >
+          Game::Commander::k_contact_skin) {
+        return false;
+      }
+    }
+    return body.clears_from(LongBody::facing(*mount, sample.mount_yaw),
+                            from,
+                            to,
+                            {.radius = radius, .feet = from.y(), .rider_lift = lift});
+  };
+  if (contact.depth > Game::Commander::k_contact_skin ||
+      contact.support > to.y() + Ground::k_step_height || !clear()) {
+    pose = Engine::Core::resolve_presentation_pose(sample, sample.tick_seconds);
+    return;
+  }
+  pose.feet = std::max(pose.feet, contact.support + lift);
+}
+
 } // namespace
 
 void CommanderPresentation::publish_sample(
@@ -166,8 +217,9 @@ auto CommanderPresentation::advance_pose(
     m_pose.position = transform.position;
     m_pose.yaw = transform.rotation.y;
     m_pose.mount_yaw = transform.rotation.y;
-    m_pose.feet = transform.position.y;
-    m_pose.lift = 0.0F;
+    auto const* data = commander.get_component<Engine::Core::CommanderComponent>();
+    m_pose.lift = data != nullptr ? data->jump_height_offset : 0.0F;
+    m_pose.feet = transform.position.y + m_pose.lift;
     m_pose.alpha = 1.0F;
     m_pose.extrapolated = false;
     m_pose_valid = true;
@@ -176,10 +228,13 @@ auto CommanderPresentation::advance_pose(
 
   float const age = m_clock.advance(*sample, dt);
   m_pose = Engine::Core::resolve_presentation_pose(*sample, age);
+  constrain_presented_step(commander, *sample, transform.scale.y, m_pose);
   // The body is drawn on the ground it stands over. Between two ticks that
   // ground is not halfway between theirs, so the lift is measured from it here.
-  m_pose.lift = m_pose.feet - Game::Systems::LedGround::surface_height(
-                                  m_pose.position.x, m_pose.position.z);
+  float const ground =
+      Game::Systems::LedGround::surface_height(m_pose.position.x, m_pose.position.z);
+  m_pose.feet = std::max(m_pose.feet, ground);
+  m_pose.lift = m_pose.feet - ground;
   m_pose_valid = true;
   sample->presented_position = m_pose.position;
   sample->presented_yaw = m_pose.yaw;

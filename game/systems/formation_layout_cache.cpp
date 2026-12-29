@@ -129,7 +129,7 @@ void stand_where_they_are_led(const Engine::Core::FormationPresentationComponent
   for (auto* places : {&layout.all_slots, &layout.live_slots, &layout.occupied_slots}) {
     for (auto& slot : *places) {
       if (slot.index >= rows.soldiers.size() ||
-          rows.soldiers[slot.index].elevation <= 0.0F) {
+          rows.soldiers[slot.index].height_above_ground() <= 0.0F) {
         continue;
       }
       auto const& man = rows.soldiers[slot.index];

@@ -8,6 +8,7 @@
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
 #include "systems/navigation/walkability.h"
+#include "units/spawn_type.h"
 
 namespace Game::Systems::MovementCollision {
 
@@ -24,8 +25,11 @@ MotorCollision::MotorCollision(const Engine::Core::Entity& entity,
                                bool respect_body_radius,
                                bool escaping)
     : m_entity(&entity)
+    , m_body(body_profile(entity))
     , m_respect_body_radius(respect_body_radius)
     , m_escaping(escaping) {
+  auto const* unit = entity.get_component<Engine::Core::UnitComponent>();
+  m_flying = unit != nullptr && Game::Units::is_flying(unit->spawn_type);
   QVector3D const origin(origin_x, 0.0F, origin_z);
   if (auto const* pathfinder = NavGrid::get_pathfinder(); pathfinder != nullptr) {
     Point const cell = NavGrid::world_to_grid(origin_x, origin_z);
@@ -33,7 +37,7 @@ MotorCollision::MotorCollision(const Engine::Core::Entity& entity,
   }
   m_valid_tile = allowed_here(origin);
   if (!m_valid_tile) {
-    m_trapped_depth = Walkability::penetration(origin, body_profile(entity));
+    m_trapped_depth = Walkability::penetration(origin, m_body);
   }
 }
 
@@ -46,7 +50,7 @@ auto MotorCollision::point_allowed(float wx, float wz) const -> bool {
     return allowed_here(point);
   }
   if (m_trapped_depth > 0.0F) {
-    return Walkability::penetration(point, body_profile(*m_entity)) < m_trapped_depth;
+    return Walkability::penetration(point, m_body) < m_trapped_depth;
   }
   return allowed_here(point);
 }
@@ -56,6 +60,13 @@ auto MotorCollision::step_allowed(float from_x,
                                   float to_x,
                                   float to_z) const -> bool {
   if (!point_allowed(to_x, to_z)) {
+    return false;
+  }
+  // Only an explicit breakout from a sealed pocket can cross a footprint.
+  // Normal steps, axis slides and melee displacements sweep the same body.
+  if (!m_flying && !m_escaping &&
+      !Walkability::clears_buildings(
+          {from_x, 0.0F, from_z}, {to_x, 0.0F, to_z}, m_body)) {
     return false;
   }
   Point const from_cell = NavGrid::world_to_grid(from_x, from_z);
@@ -80,7 +91,7 @@ auto MotorCollision::terrain_allows(float wx, float wz) const -> bool {
 
 auto MotorCollision::allowed_here(const QVector3D& point) const -> bool {
   if (m_respect_body_radius) {
-    return Walkability::can_stand(point, body_profile(*m_entity));
+    return Walkability::can_stand(point, m_body);
   }
   return is_movement_point_allowed(point, *m_entity);
 }

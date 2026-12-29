@@ -517,6 +517,27 @@ TEST_F(CommanderTraversalTest, AFallOntoAWallStairLandsOnItsSteps) {
   EXPECT_FALSE(fighter->jump_active);
 }
 
+TEST_F(CommanderTraversalTest, AReachedTreadIsAHardFloorEvenDuringALanding) {
+  Game::Commander::CommanderHandles const body{
+      *hero, *pose, *hero->get_component<UnitComponent>(), fighter, nullptr};
+  for (float dt : {1.0F / 30.0F, 1.0F / 120.0F}) {
+    for (bool landing : {false, true}) {
+      if (landing) {
+        Game::Commander::begin_flight(*fighter, -1.0F);
+      }
+      Game::Commander::CommanderLocomotion::settle_feet(body,
+                                                        {.feet_before = 1.0F,
+                                                         .ground = 0.6F,
+                                                         .floor = 1.25F,
+                                                         .support = 1.35F,
+                                                         .travelled = 0.03F,
+                                                         .dt = dt});
+      EXPECT_FALSE(fighter->jump_active);
+      EXPECT_NEAR(fighter->jump_height_offset, 0.65F, 0.001F);
+    }
+  }
+}
+
 TEST_F(CommanderTraversalTest, ALeapRisesPastALedgeAndStepsUpWhenItComesDownOnOne) {
   Game::Commander::CommanderHandles const body{
       *hero, *pose, *hero->get_component<UnitComponent>(), fighter, nullptr};

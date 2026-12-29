@@ -47,12 +47,60 @@ auto is_free(const Engine::Core::Entity& commander) -> bool {
          !registry.has<Engine::Core::RaftRiderComponent>(id);
 }
 
+// Both the rider and the length of the animal must fit beneath the roof
+// before committing to an animation that bypasses the walking motor.
+auto room_to_ride(const Mount& mount, float scale) -> bool {
+  float const lift = mount.lift(scale);
+  float const radius = std::max(Ground::k_body_radius, mount.half_width());
+  auto const body = LongBody::facing(mount, mount.yaw);
+  auto const seat = mount.under_saddle();
+  for (auto const& at : {seat, seat + body.nose, seat + body.croup}) {
+    if (Ground::contact(at.x(), at.z(), radius, seat.y(), lift).depth > 0.0F) {
+      return false;
+    }
+  }
+  return Ground::clears_buildings(
+      seat + body.croup, seat + body.nose, radius, seat.y(), lift);
+}
+
+// A landing may be clear even when a post separates it from the saddle.
+// Follow the same swing the animation takes, including its initial step.
+auto clear_swing(const Mount& mount,
+                 const QVector3D& place,
+                 float scale,
+                 bool getting_off) -> bool {
+  auto const seat = mount.under_saddle();
+  if (!mount.build().astride) {
+    return Ground::clears_buildings(place, seat, Ground::k_body_radius, seat.y(), 0.0F);
+  }
+  Ride ride{.mount = mount.id,
+            .stage = getting_off ? Ride::Stage::GettingOff : Ride::Stage::GettingOn,
+            .ground = place};
+  float const seconds = Engine::Core::swing_moment(ride, mount).seconds_left;
+  auto before = in_the_swing(ride, mount, scale);
+  constexpr int k_samples = 12;
+  for (int i = 1; i <= k_samples; ++i) {
+    ride.elapsed = seconds * static_cast<float>(i) / k_samples;
+    auto const at = in_the_swing(ride, mount, scale);
+    auto const hit = Ground::contact(at.x(), at.z(), Ground::k_body_radius, at.y());
+    if (hit.depth > 0.0F || hit.support > at.y() + Ground::k_step_height ||
+        !Ground::clears_buildings(before, at, Ground::k_body_radius, at.y(), 0.0F)) {
+      return false;
+    }
+    before = at;
+  }
+  return true;
+}
+
 } // namespace
 
 auto place_beside(Engine::Core::World& world,
                   const Engine::Core::Entity& commander,
                   const Mount& mount) -> std::optional<QVector3D> {
-  auto const& at = commander.get_component<TransformComponent>()->position;
+  auto const& transform = *commander.get_component<TransformComponent>();
+  auto const& at = transform.position;
+  auto const* ride = commander.get_component<Ride>();
+  bool const getting_off = ride != nullptr && ride->stage == Ride::Stage::Riding;
   float const near = mount.flank_of({at.x, at.y, at.z});
   for (float const flank : {near, -near}) {
     auto const spot = mount.under_saddle() +
@@ -61,7 +109,8 @@ auto place_beside(Engine::Core::World& world,
         Traversal::footing_at(commander, spot, mount.stands.y(), Ground::k_step_height);
     if (place && std::abs(place->y() - mount.stands.y()) <= Ground::k_step_height &&
         Game::Systems::depenetrate_rigid_bodies(
-            &world, *place, Ground::k_body_radius) == *place) {
+            &world, *place, Ground::k_body_radius) == *place &&
+        clear_swing(mount, *place, transform.scale.y, getting_off)) {
       return place;
     }
   }
@@ -94,7 +143,8 @@ auto animal_in_reach(Engine::Core::World& world,
                                                 mount->half_width(),
                                                 mount->half_length())
                           .distance_to({here.x, here.z});
-    if (gap < reach && place_beside(world, commander, *mount)) {
+    if (gap < reach && room_to_ride(*mount, at->scale.y) &&
+        place_beside(world, commander, *mount)) {
       reach = gap;
       nearest = mount;
     }
@@ -250,6 +300,8 @@ void set_down(Engine::Core::World& world, Engine::Core::Entity& commander) {
   bool const dead = commander.get_component<Engine::Core::UnitComponent>()->health <= 0;
   auto const mount = Engine::Core::mount_at(world.registry(), ride->mount);
   auto& data = *commander.get_component<Engine::Core::CommanderComponent>();
+  auto place =
+      mount && !on_foot ? place_beside(world, commander, *mount) : std::nullopt;
   let_go(world,
          id,
          std::max(dead ? k_bolts : 0.0F,
@@ -259,10 +311,32 @@ void set_down(Engine::Core::World& world, Engine::Core::Entity& commander) {
   }
   auto& at = commander.get_component<TransformComponent>()->position;
   float const feet = at.y + data.jump_height_offset;
-  auto place = mount ? place_beside(world, commander, *mount) : std::nullopt;
   if (!place) {
+    // A forced handoff in a narrow lane must not choose the saddle itself
+    // or a point beyond a nearby wall. Search from ground level.
+    auto profile = Game::Systems::motor_profile_for(commander);
+    profile.feet = mount ? mount->stands.y() : feet;
+    profile.radius = Ground::k_body_radius;
+    QVector3D const from(at.x, *profile.feet, at.z);
     place = Game::Systems::Walkability::nearest_standable(
-        {at.x, 0.0F, at.z}, Game::Systems::body_profile_for(commander), k_search);
+        from, profile, k_search, std::nullopt, [&](const QVector3D& spot) {
+          if (mount) {
+            auto const animal =
+                Game::Systems::box_facing({mount->stands.x(), mount->stands.z()},
+                                          mount->yaw,
+                                          mount->half_width(),
+                                          mount->half_length());
+            if (animal.distance_to({spot.x(), spot.z()}) < Ground::k_body_radius) {
+              return false;
+            }
+          }
+          auto const ground = Traversal::footing_at(
+              commander, spot, *profile.feet, Ground::k_step_height);
+          return ground &&
+                 Game::Systems::Walkability::can_traverse(from, *ground, profile) &&
+                 Game::Systems::depenetrate_rigid_bodies(
+                     &world, *ground, Ground::k_body_radius) == *ground;
+        });
   }
   if (place) {
     at.x = place->x();
@@ -289,14 +363,6 @@ namespace LedGround = Game::Systems::LedGround;
 auto facing(float yaw) -> QVector3D {
   auto const way = Game::Systems::direction_from_yaw_degrees(yaw);
   return {way.x, 0.0F, way.z};
-}
-
-// The nose and the croup of an animal that faces this way, seen from the saddle.
-auto long_body(const Mount& mount, float yaw) -> LongBody {
-  float const reach = mount.half_length() - mount.half_width();
-  float const behind = mount.build().saddle_behind * mount.scale;
-  return {.nose = facing(yaw) * (reach + behind),
-          .croup = facing(yaw) * (behind - reach)};
 }
 
 } // namespace
@@ -350,8 +416,11 @@ auto CommanderRuntime::get_off(Engine::Core::World& world,
     return false;
   }
   auto const place = Riding::place_beside(world, body.entity, *mount);
-  if (!place || !mount->build().astride || m_locomotion.planar_speed() > k_steps_down) {
-    leap_off(world, body, *mount, place ? mount->flank_of(*place) : -1.0F);
+  if (!place) {
+    return false;
+  }
+  if (!mount->build().astride || m_locomotion.planar_speed() > k_steps_down) {
+    leap_off(world, body, *mount, mount->flank_of(*place));
     return true;
   }
   begin_flight(*body.commander_data, 0.0F);
@@ -465,6 +534,11 @@ auto CommanderRuntime::walk_up(const CommanderHandles& body,
     basis.move = way;
     return true;
   }
+  // The horse or the surroundings can change while he approaches.
+  if (!Riding::room_to_ride(mount, body.transform.scale.y) ||
+      !Riding::clear_swing(mount, here, body.transform.scale.y, false)) {
+    return false;
+  }
   basis.move = {};
   ride.stage = Ride::Stage::GettingOn;
   ride.ground = here;
@@ -495,8 +569,10 @@ auto CommanderRuntime::swing(const CommanderHandles& body,
   }
   auto const feet = Riding::in_the_swing(ride, mount, body.transform.scale.y);
   float const ground = LedGround::surface_height(feet.x(), feet.z());
+  auto const hit =
+      LedGround::contact(feet.x(), feet.z(), LedGround::k_body_radius, feet.y());
   body.transform.position = {feet.x(), ground, feet.z()};
-  data.jump_height_offset = std::max(0.0F, feet.y() - ground);
+  data.jump_height_offset = std::max(hit.support, feet.y()) - ground;
 
   m_abilities.reset();
   m_input_port.clear_jump_edge();
@@ -557,7 +633,7 @@ auto CommanderRuntime::take_the_reins(Engine::Core::World& world,
   Riding::Reins reins{.spurs = rushes ? k_rush_spurs : 1.0F, .dt = dt};
   if (!wish.isNull()) {
     auto const slope = LedGround::slope_at(from.x(), from.z());
-    float const at_hand = long_body(mount, gait.yaw).nose.length() + k_at_hand;
+    float const at_hand = LongBody::facing(mount, gait.yaw).nose.length() + k_at_hand;
     float const ahead = std::abs(gait.speed) * k_foresight_seconds;
     reins.way = clear_way(body, wish, gait.yaw, at_hand + ahead);
     reins.pace = rushes                    ? build.full_pace * k_rush_pace
@@ -574,7 +650,7 @@ auto CommanderRuntime::take_the_reins(Engine::Core::World& world,
   }
   auto const next = Riding::obey(build, gait, reins);
   auto const fits = [&](float yaw) {
-    return m_motor.finds_room(body.entity, from, long_body(mount, yaw));
+    return m_motor.finds_room(body.entity, from, LongBody::facing(mount, yaw));
   };
   if (next.yaw == gait.yaw || fits(next.yaw) || !fits(gait.yaw)) {
     return next;
@@ -642,7 +718,7 @@ void CommanderRuntime::ride_on(Engine::Core::World& world,
     gait = take_the_reins(
         world, body, mount, gait, rushes && wish.isNull() ? mount.ahead() : wish, dt);
   }
-  auto const ahead = facing(gait.yaw);
+  auto ahead = facing(gait.yaw);
   velocity = ahead * gait.speed;
   auto& report = motion.report;
   report.move = ahead;
@@ -652,8 +728,15 @@ void CommanderRuntime::ride_on(Engine::Core::World& world,
                       {.source = CommanderDisplacementSource::Ride,
                        .airborne = in_the_air,
                        .dt = dt,
-                       .body = long_body(mount, gait.yaw)},
+                       .body = LongBody::facing(mount, gait.yaw)},
                       report);
+  if (m_motor.last_result().turn_blocked) {
+    // Translation and heading are one move. A rejected turn cannot be
+    // applied to the animal later by carry().
+    gait.yaw = mount.yaw;
+    ahead = mount.ahead();
+    report.move = ahead;
+  }
   report.source = CommanderDisplacementSource::Ride;
   // However it slides along what it meets, it runs the way it faces.
   float const pace = QVector3D::dotProduct(velocity, ahead);

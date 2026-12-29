@@ -8,6 +8,7 @@
 
 #include "game/command/command_handlers.h"
 #include "game/commander/commander_handoff.h"
+#include "game/commander/commander_riding.h"
 #include "game/commander/commander_runtime.h"
 #include "game/core/commander_flight.h"
 #include "game/core/commander_ride.h"
@@ -19,9 +20,11 @@
 #include "game/session/session_context.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/building_roof.h"
+#include "game/systems/navigation/led_ground.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
 #include "game/systems/navigation/terrain_alignment_system.h"
+#include "game/systems/navigation/walkability.h"
 #include "game/systems/saddle_horse_system.h"
 #include "game/units/saddle_horses.h"
 #include "game/util/planar_math.h"
@@ -234,6 +237,54 @@ TEST_F(CommanderRidingTest, HeWalksUpToAHorseAndSwingsIntoItsSaddle) {
   EXPECT_LT((place() - mount()->under_saddle()).length(), 0.02F);
   EXPECT_FALSE(fighter->jump_active);
   EXPECT_FLOAT_EQ(world.try_get<TransformComponent>(horse)->position.x, 0.0F);
+}
+
+TEST_F(CommanderRidingTest, ABeamOverTheSeatPreventsMounting) {
+  horse_at(0.0F, 0.0F);
+  pose->position = {-0.9F, 0.0F, 0.0F};
+  Game::Systems::BuildingFootprint lot(3.0F, 0.0F, 1.0F, 1.0F, 1, 900U);
+  lot.roof.hangings[0] = {{-3.0F, 0.0F, 0.4F, 0.4F}, 1.35F, 1.8F};
+  buildings.register_footprint(lot);
+  press_ride();
+  EXPECT_EQ(on(), nullptr);
+  EXPECT_EQ(refused(), "commander.ride");
+  EXPECT_FALSE(fighter->jump_active);
+}
+
+TEST_F(CommanderRidingTest, APostBetweenTheSaddleAndTheLandingRulesOutThatFlank) {
+  auto const horse = horse_at(0.0F, 0.0F);
+  pose->position = {-0.9F, 0.0F, 0.0F};
+  get_on(horse);
+  ASSERT_TRUE(mount());
+  buildings.register_footprint({-0.31F, 0.0F, 0.04F, 0.08F, 1, 900U});
+  auto const spot = Game::Commander::Riding::place_beside(world, *hero, *mount());
+  ASSERT_TRUE(spot);
+  EXPECT_GT(spot->x(), 0.0F);
+  buildings.register_footprint({0.31F, 0.0F, 0.04F, 0.08F, 1, 901U});
+  press_ride();
+  EXPECT_TRUE(mount());
+  EXPECT_FALSE(fighter->jump_active);
+  Game::Commander::end_control(&world, hero->get_id());
+  EXPECT_EQ(on(), nullptr);
+  EXPECT_GT(std::abs(pose->position.z), 0.85F);
+}
+
+TEST_F(CommanderRidingTest, TurningTheNoseCannotSweepAcrossAPost) {
+  using Game::Commander::LongBody;
+  auto const animal = mount_at(world.registry(), horse_at(0.0F, 0.0F));
+  ASSERT_TRUE(animal);
+  auto const initial = LongBody::facing(*animal, 0.0F);
+  auto const turned = LongBody::facing(*animal, 90.0F);
+  // Outside the straight chord between headings but inside the nose's arc.
+  float const diagonal = initial.nose.length() * 1.35F * 0.70710678F;
+  buildings.register_footprint({diagonal, diagonal, 0.04F, 0.04F, 1, 900U});
+  Game::Systems::BodyProfile const profile{
+      .radius = Game::Systems::LedGround::k_body_radius, .feet = 0.0F};
+  EXPECT_TRUE(initial.clears_from(initial, {}, {}, profile));
+  EXPECT_TRUE(turned.clears_from(turned, {}, {}, profile));
+  EXPECT_FALSE(turned.clears_from(initial, {}, {}, profile));
+  EXPECT_TRUE(
+      turned.clears_from(initial, {3.0F, 0.0F, 0.0F}, {3.0F, 0.0F, 0.0F}, profile));
 }
 
 TEST_F(CommanderRidingTest, WithNothingToRideInReachTheKeyIsRefused) {
@@ -467,6 +518,58 @@ TEST_F(CommanderRidingTest, HeClimbsIntoTheHowdahOfAnElephantOfHisOwn) {
   frames(0, 150);
   EXPECT_NEAR(feet(), 0.0F, 0.01F);
   EXPECT_EQ(world.try_get<UnitComponent>(elephant)->owner_id, 1);
+}
+
+TEST_F(CommanderRidingTest, StationaryTroopsUseTheCurrentFloorAboveCachedTerrain) {
+  Game::Map::MapDefinition map;
+  map.grid.width = map.grid.height = 32;
+  map.grid.tile_size = 1.0F;
+  map.biome.ground_irregularity_enabled = false;
+  map.biome.height_noise_amplitude = 0.0F;
+  session.terrain().initialize(map);
+  auto* soldier = troop(Game::Units::SpawnType::Swordsman, 1, 0.62F, {});
+  auto& at = *soldier->get_component<TransformComponent>();
+  Game::Systems::TerrainAlignmentSystem alignment;
+  SystemContext context(world, k_dt);
+  alignment.run(context);
+  float const ground = at.position.y;
+  Game::Systems::BuildingFootprint floor(0.0F, 0.0F, 2.0F, 2.0F, 1, 900U);
+  floor.roof.eave = 0.2F;
+  buildings.register_footprint(floor);
+  for (int tick = 0; tick < 3; ++tick) {
+    alignment.run(context);
+    EXPECT_NEAR(at.position.y, ground + 0.2F, 1.0e-5F);
+    EXPECT_NEAR(at.building_elevation, 0.2F, 1.0e-5F);
+    EXPECT_FLOAT_EQ(pose->building_elevation, 0.0F);
+  }
+  buildings.unregister_building(900U);
+  alignment.run(context);
+  EXPECT_FLOAT_EQ(at.position.y, ground);
+  EXPECT_FLOAT_EQ(at.building_elevation, 0.0F);
+}
+
+TEST_F(CommanderRidingTest, TerrainAlignmentPreservesARiddenElephantsFloor) {
+  Game::Map::MapDefinition map;
+  map.grid.width = map.grid.height = 32;
+  map.grid.tile_size = 1.0F;
+  map.biome.ground_irregularity_enabled = false;
+  map.biome.height_noise_amplitude = 0.0F;
+  session.terrain().initialize(map);
+  auto const id = elephant_at(0.0F, 0.0F);
+  Game::Systems::TerrainAlignmentSystem alignment;
+  SystemContext context(world, k_dt);
+  alignment.run(context);
+  auto& y = world.try_get<TransformComponent>(id)->position.y;
+  float const ground = y;
+  auto* ride = world.emplace<Ride>(hero->get_id());
+  ride->mount = id;
+  ride->stage = Ride::Stage::Riding;
+  y = ground + 1.25F;
+  alignment.run(context);
+  EXPECT_FLOAT_EQ(y, ground + 1.25F);
+  world.remove<Ride>(hero->get_id());
+  alignment.run(context);
+  EXPECT_FLOAT_EQ(y, ground);
 }
 
 TEST_F(CommanderRidingTest, NobodyLetsHimUpOnAnElephantOfTheEnemy) {

@@ -69,9 +69,15 @@ auto bring_under(TransformComponent& body,
   auto const stands = mount.stands_under(rider.position);
   // The lift was measured at the rider. The ground at the horse's centre
   // can be sloping below the level floor they are both standing on.
-  float const ground = view.terrain_or_empty().resolve_surface_world_y(
-      rider.position.x(), rider.position.z(), 0.0F, rider.position.y());
-  body.position = {stands.x(), ground + lift, stands.z()};
+  auto const& terrain = view.terrain_or_empty();
+  float const ground =
+      terrain.resolve_surface_world_y(stands.x(), stands.z(), 0.0F, rider.position.y());
+  float const support = lift > 0.0F
+                            ? terrain.resolve_surface_world_y(
+                                  rider.position.x(), rider.position.z(), lift, ground)
+                            : ground;
+  body.building_elevation = std::max(0.0F, support - ground);
+  body.position = {stands.x(), ground + body.building_elevation, stands.z()};
   body.rotation.y = mount.yaw;
 
   QMatrix4x4 model;

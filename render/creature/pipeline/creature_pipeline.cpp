@@ -343,6 +343,23 @@ auto CreaturePipeline::submit_requests(
       }
     }
 
+    // Ground the clip that survives distance culling.
+    if (layers.full_body_weight > 0.0F) {
+      ++stats.full_body_blend_requests;
+    }
+    if (layers.overlay_weight > 0.0F) {
+      ++stats.upper_body_overlay_requests;
+    }
+    if (transition.active()) {
+      ++stats.transition_blend_requests;
+    }
+
+    if (req.lod == CreatureLOD::Minimal && handle->far_shows_one_clip &&
+        !req.has_animated_attachment && layers.overlap()) {
+      layers = PlaybackLayers{.primary = weightiest_playback(layers)};
+      ++stats.far_blends_left_out;
+    }
+
     QMatrix4x4 draw_world = req.world;
     if (!req.world_already_grounded) {
       float contact_y = contact_y_for_playback(primary);
@@ -377,6 +394,23 @@ auto CreaturePipeline::submit_requests(
         adjusted.setColumn(3, QVector4D(origin, 1.0F));
         draw_world = adjusted;
       }
+      if (!req.floor_normal.isNull() && !layers.seated() &&
+          primary.blob->clip_supplies_ground_contact(primary.clip_id)) {
+        // Transform the floor through the complete draw matrix, including
+        // nonuniform scale, traversal lean and recoil. A point p is clear
+        // when dot(floor, (p, 1)) >= 0 in the local skeleton.
+        auto const projection = [&](int axis) {
+          return QVector3D::dotProduct(req.floor_normal,
+                                       draw_world.column(axis).toVector3D());
+        };
+        float const up = projection(1);
+        if (up > 1.0e-4F) {
+          layers.floor = QVector4D(projection(0) / up,
+                                   1.0F,
+                                   projection(2) / up,
+                                   (draw_world(1, 3) - req.world(1, 3)) / up);
+        }
+      }
     }
     resolve_bone_probe(req, draw_world, primary);
     if (auto const watched =
@@ -397,22 +431,6 @@ auto CreaturePipeline::submit_requests(
     std::optional<RuntimeBakeAllowScope> first_use_bake;
     if (bakes_on_first_use(primary.archetype)) {
       first_use_bake.emplace();
-    }
-
-    if (layers.full_body_weight > 0.0F) {
-      ++stats.full_body_blend_requests;
-    }
-    if (layers.overlay_weight > 0.0F) {
-      ++stats.upper_body_overlay_requests;
-    }
-    if (transition.active()) {
-      ++stats.transition_blend_requests;
-    }
-
-    if (req.lod == CreatureLOD::Minimal && handle->far_shows_one_clip &&
-        !req.has_animated_attachment && layers.overlap()) {
-      layers = PlaybackLayers{.primary = weightiest_playback(layers)};
-      ++stats.far_blends_left_out;
     }
 
     auto& asset_cache = rigged_cache_for(submission);

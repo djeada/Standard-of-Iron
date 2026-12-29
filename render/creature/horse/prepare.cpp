@@ -111,14 +111,18 @@ void ground_horse_model(const Game::Map::TerrainService& terrain,
 
 auto grounded_horse_world(const Render::GL::DrawContext& ctx,
                           const Render::GL::AnimationInputs& anim,
-                          const Render::GL::HorseMotionSample& motion) noexcept
-    -> QMatrix4x4 {
+                          const Render::GL::HorseMotionSample& motion,
+                          float support_elevation) noexcept -> QMatrix4x4 {
   QMatrix4x4 world = ctx.model;
   ground_horse_model(
       ctx.world_view.terrain_or_empty(), world, horse_contact_y(anim, motion));
 
-  Render::pitch_model_to_ground(
-      world, ctx.world_view.terrain_or_empty(), k_horse_max_ground_pitch_degrees);
+  world(1, 3) += support_elevation;
+  // A horse on a raised floor must not pitch into it following the hill below.
+  if (std::abs(support_elevation) <= k_ground_clearance_epsilon) {
+    Render::pitch_model_to_ground(
+        world, ctx.world_view.terrain_or_empty(), k_horse_max_ground_pitch_degrees);
+  }
   return world;
 }
 
@@ -243,9 +247,10 @@ void prepare_horse_render(const Render::Creature::Pipeline::UnitVisualSpec& spec
                     Render::Creature::HorseAnimationStateComponent>(ctx.entity),
                 Render::Creature::Quadruped::mount_model_scale(ctx.world, ctx.entity));
   Render::GL::DrawContext horse_ctx = ctx;
-  horse_ctx.model = (shared_grounded_world != nullptr)
-                        ? *shared_grounded_world
-                        : grounded_horse_world(ctx, anim, motion);
+  horse_ctx.model =
+      shared_grounded_world != nullptr
+          ? *shared_grounded_world
+          : grounded_horse_world(ctx, anim, motion, rider_ctx.support_elevation);
 
   namespace RCP = Render::Creature::Pipeline;
   namespace RCQ = Render::Creature::Quadruped;

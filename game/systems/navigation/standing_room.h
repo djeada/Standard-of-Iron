@@ -17,6 +17,8 @@ class StandingRoom {
 public:
   explicit StandingRoom(const Game::Map::TerrainService* terrain);
 
+  [[nodiscard]] static auto depth_in_houses(float x, float z, float radius) -> float;
+
   // How deep a body of `radius` would stand in one of them.
   [[nodiscard]] auto depth(float x, float z, float radius) const -> float;
 

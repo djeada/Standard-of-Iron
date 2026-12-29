@@ -62,6 +62,7 @@ struct CreatureGraphOutput {
 
   QMatrix4x4 world_matrix{};
   bool world_already_grounded{true};
+  QVector3D floor_normal{};
   QVector2D trunk_give_degrees{};
   float trunk_turn_degrees{0.0F};
 

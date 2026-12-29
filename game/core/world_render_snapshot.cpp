@@ -76,6 +76,7 @@ void copy_authoritative_snapshot_components(const Entity& source, Entity& destin
   copy_snapshot_component<SpecialAttackComponent>(source, destination);
   copy_snapshot_component<SiegeTowerComponent>(source, destination);
   copy_snapshot_component<WallWalkerComponent>(source, destination);
+  copy_snapshot_component<RaftRiderComponent>(source, destination);
   copy_snapshot_component<WallSegmentComponent>(source, destination);
   copy_snapshot_component<AttackTargetComponent>(source, destination);
   copy_snapshot_component<ForestCoverComponent>(source, destination);
@@ -128,6 +129,7 @@ void copy_authoritative_snapshot_components(const Entity& source, Entity& destin
   copy_snapshot_component<CatapultLoadingComponent>(source, destination);
   copy_snapshot_component<GateComponent>(source, destination);
   copy_snapshot_component<ResourceCarryComponent>(source, destination);
+  copy_snapshot_component<StockpileComponent>(source, destination);
   copy_snapshot_component<FarmComponent>(source, destination);
 }
 
@@ -157,7 +159,6 @@ auto copy_presentation_snapshot_components(const Entity& source,
   copy_snapshot_component<RpgContactPresentationComponent>(source, destination);
   copy_snapshot_component<CommanderSignaturePresentationComponent>(source, destination);
   copy_snapshot_component<BloodStainComponent>(source, destination);
-  copy_snapshot_component<StockpileComponent>(source, destination);
   copy_snapshot_component<ProductionCompletionComponent>(source, destination);
   return skipped;
 }
@@ -384,6 +385,7 @@ void compute_render_signatures(const World& world,
         render_hash_float(signature, transform.position.x);
         render_hash_float(signature, transform.position.y);
         render_hash_float(signature, transform.position.z);
+        render_hash_float(signature, transform.building_elevation);
         render_hash_float(signature, transform.rotation.x);
         render_hash_float(signature, transform.rotation.y);
         render_hash_float(signature, transform.rotation.z);

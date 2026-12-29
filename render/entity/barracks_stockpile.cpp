@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <cstddef>
 
 #include "game/core/component_economy.h"
@@ -23,30 +22,19 @@ namespace {
 using Game::Systems::k_stockpile_deposit_flash_seconds;
 
 struct LoadLook {
-  float Engine::Core::StockpileComponent::*fill;
   QVector3D main;
   QVector3D second;
 };
 
 auto look_of(StockLoad load) -> const LoadLook& {
-  using Stores = Engine::Core::StockpileComponent;
   // In the order of the loads.
   static const std::array<LoadLook, k_stock_loads.size()> k_looks{{
-      {&Stores::wood_fill, {0.35F, 0.24F, 0.15F}, {0.76F, 0.57F, 0.35F}},
-      {&Stores::stone_fill, {0.77F, 0.73F, 0.64F}, {0.68F, 0.64F, 0.55F}},
-      {&Stores::iron_fill, {0.29F, 0.27F, 0.28F}, {0.47F, 0.29F, 0.18F}},
-      {&Stores::food_fill, {0.74F, 0.63F, 0.44F}, {0.42F, 0.31F, 0.19F}},
+      {{0.35F, 0.24F, 0.15F}, {0.76F, 0.57F, 0.35F}},
+      {{0.77F, 0.73F, 0.64F}, {0.68F, 0.64F, 0.55F}},
+      {{0.29F, 0.27F, 0.28F}, {0.47F, 0.29F, 0.18F}},
+      {{0.74F, 0.63F, 0.44F}, {0.42F, 0.31F, 0.19F}},
   }};
   return k_looks.at(static_cast<std::size_t>(load));
-}
-
-auto pieces_lying(StockLoad load, float fill) -> int {
-  if (fill <= 0.01F) {
-    return 0;
-  }
-  const int full = stock_pieces(load);
-  return std::clamp(
-      static_cast<int>(std::lround(fill * static_cast<float>(full))), 1, full);
 }
 
 auto load_archetypes(StockLoad load, int pieces) -> const BuildingArchetypeSet& {
@@ -93,9 +81,10 @@ void draw_barracks_stockpile(const DrawContext& ctx,
     const QVector3D worn = decayed_color(color, state, seed);
     return worn + ((QVector3D(1.0F, 1.0F, 1.0F) - worn) * (flash * 0.30F));
   };
+  auto const counts = Game::Visuals::Town::StockYardLot::counts_of(*stores);
   for (const StockLoad load : k_stock_loads) {
     const LoadLook& look = look_of(load);
-    const int pieces = pieces_lying(load, stores->*look.fill);
+    const int pieces = counts.at(static_cast<std::size_t>(load));
     if (pieces == 0) {
       continue;
     }

@@ -9,12 +9,17 @@
 
 #include "core/ambient_session.h"
 #include "core/commander_ride.h"
+#include "core/component_commander.h"
 #include "core/component_core.h"
 #include "core/component_gameplay.h"
 #include "core/entity.h"
 #include "core/system_context.h"
 #include "core/world.h"
+#include "led_ground.h"
 #include "map/terrain_service.h"
+#include "pathfinding.h"
+#include "systems/building_collision_registry.h"
+#include "units/spawn_type.h"
 
 namespace Game::Systems {
 
@@ -31,10 +36,26 @@ void TerrainAlignmentSystem::run(Engine::Core::SystemContext& context) {
     m_terrain_revision = revision;
   }
 
+  auto const building_revision = Pathfinding::building_collisions().blocker_revision();
+  // The riding motor places both horses and elephants at their actual feet.
+  // Reapplying cached terrain here puts a mount below its rider on a floor.
+  using Ride = Engine::Core::CommanderRideComponent;
+  std::vector<Engine::Core::EntityID> ridden;
+  for (auto const id : context.entities_with<Ride>()) {
+    auto const* ride = context.try_get<Ride>(id);
+    if (ride->stage == Ride::Stage::Riding) {
+      ridden.push_back(ride->mount);
+    }
+  }
   for (auto [entity_id, transform] : context.view<Engine::Core::TransformComponent>()) {
-    // A saddle horse already stands on its actual support, including floors
-    // above terrain. The riding motor and the loose horse system own its Y.
+    transform.building_elevation = 0.0F;
     if (context.has<Engine::Core::SaddleHorseComponent>(entity_id)) {
+      continue;
+    }
+    if (std::ranges::find(ridden, entity_id) != ridden.end()) {
+      auto const& at = transform.position;
+      transform.building_elevation =
+          std::max(0.0F, at.y - LedGround::surface_height(at.x, at.z));
       continue;
     }
     std::size_t const slot = Engine::Core::Handle::index_of(entity_id);
@@ -54,14 +75,31 @@ void TerrainAlignmentSystem::run(Engine::Core::SystemContext& context) {
       footing.z = transform.position.z;
       align_transform_to_terrain(transform, terrain_service);
       footing.y = transform.position.y;
+      footing.building_revision = 0U;
+      footing.building_elevation = 0.0F;
     }
-    if (const auto* walker =
-            context.try_get<Engine::Core::WallWalkerComponent>(entity_id)) {
+    auto const* walker = context.try_get<Engine::Core::WallWalkerComponent>(entity_id);
+    auto const* rider = context.try_get<Engine::Core::RaftRiderComponent>(entity_id);
+    if (walker) {
       transform.position.y += walker->elevation;
     }
-    if (const auto* rider =
-            context.try_get<Engine::Core::RaftRiderComponent>(entity_id)) {
+    if (rider) {
       transform.position.y = std::max(transform.position.y, rider->deck_y);
+    }
+    if (walker || rider || context.has<Engine::Core::CommanderComponent>(entity_id)) {
+      continue;
+    }
+    auto const* unit = context.try_get<Engine::Core::UnitComponent>(entity_id);
+    if (unit && Game::Units::is_troop_spawn(unit->spawn_type) &&
+        !Game::Units::is_flying(unit->spawn_type)) {
+      // The base terrain can stay cached while a floor appears or disappears.
+      if (footing.building_revision != building_revision) {
+        footing.building_elevation =
+            LedGround::building_elevation(footing.x, footing.z);
+        footing.building_revision = building_revision;
+      }
+      transform.building_elevation = footing.building_elevation;
+      transform.position.y += footing.building_elevation;
     }
   }
 }
@@ -76,9 +114,13 @@ void TerrainAlignmentSystem::align_transform_to_terrain(
 
 auto TerrainAlignmentSystem::access() const -> Engine::Core::SystemAccess {
   using namespace Engine::Core;
-  return SystemAccess::declare(
-      Reads<WallWalkerComponent, RaftRiderComponent, SaddleHorseComponent>{},
-      Writes<TransformComponent>{});
+  return SystemAccess::declare(Reads<WallWalkerComponent,
+                                     RaftRiderComponent,
+                                     SaddleHorseComponent,
+                                     CommanderRideComponent,
+                                     CommanderComponent,
+                                     UnitComponent>{},
+                               Writes<TransformComponent>{});
 }
 
 } // namespace Game::Systems

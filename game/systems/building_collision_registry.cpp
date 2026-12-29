@@ -15,6 +15,7 @@
 #include <vector>
 
 #include "../core/ambient_session.h"
+#include "../core/component_economy.h"
 #include "../core/component_gameplay.h"
 #include "../core/component_structures.h"
 #include "../core/wall_walk_geometry.h"
@@ -411,7 +412,8 @@ auto roman_temple_roof(const BuildingFootprint& lot) -> BuildingRoof {
           .arcade = cella_front - body_front,
           .arcade_floor = Temple::k_podium * v,
           .arcade_ceiling = Temple::k_ceiling * v,
-          .porch = true};
+          .porch = true,
+          .layout = BuildingLayout::RomanTemple};
 }
 
 auto roman_barracks_roof() -> BuildingRoof {
@@ -457,7 +459,8 @@ auto roman_barracks_roof() -> BuildingRoof {
                            Fort::k_tower_eave_y),
                      quarters,
                      range,
-                     veranda}};
+                     veranda},
+          .layout = BuildingLayout::RomanBarracks};
 }
 
 auto yard_roof(const BuildingFootprint& lot, std::string_view type) -> BuildingRoof {
@@ -536,6 +539,36 @@ auto watchtower_roof(bool punic) -> BuildingRoof {
   return roof;
 }
 
+// The two markets share a square. The renderer turns it towards -X once
+// the stalls, pillars and well have been placed in its original frame.
+auto market_square(BuildingRoof roof, bool punic) -> BuildingRoof {
+  namespace Square = Town::MarketSquareLot;
+  static constexpr auto scale = Game::Units::building_spawn_scale("marketplace");
+  auto const booth = [](float side) {
+    constexpr auto tent = Square::k_booth;
+    return crown_of({-tent.z,
+                     side * tent.x,
+                     tent.half_z + 0.05F,
+                     tent.half_x + 0.05F,
+                     tent.top,
+                     tent.rise},
+                    scale);
+  };
+  auto const pillar = [](float side) {
+    constexpr auto post = Square::k_pillar;
+    return crown_of(
+        {-post.z, side * post.x, post.half_z, post.half_x, post.top + post.rise},
+        scale);
+  };
+  constexpr float rim = Town::RomanMarketLot::k_yard + Square::k_rim_height;
+  constexpr float r = Square::k_well_radius;
+  auto const well = crown_of(
+      {-Square::k_well_z, 0.0F, r, r, punic ? Square::k_beam + 0.026F : rim + 0.30F},
+      scale);
+  roof.crowns = {booth(-1.0F), booth(1.0F), pillar(-1.0F), pillar(1.0F), well};
+  return roof;
+}
+
 auto roof_for(const BuildingFootprint& lot,
               std::string_view type,
               const Engine::Core::BuildingComponent* building) -> BuildingRoof {
@@ -582,20 +615,21 @@ auto roof_for(const BuildingFootprint& lot,
         .apron_low = true,
         .rim = Temple::k_ledge * h,
         .parapet = (Temple::k_podium - Temple::k_roof) * v,
-        .crowns = {
-            BuildingRoofCrown{
-                .x = (Temple::k_porch_front + Temple::k_shrine_front) * 0.5F * h,
-                .z = 0.0F,
-                .half_x = (Temple::k_shrine_front - Temple::k_porch_front) * 0.5F * h,
-                .half_z = Temple::k_porch_half_z * h,
-                .top = Temple::k_porch_top * v},
-            BuildingRoofCrown{.x = Temple::k_attic_x * h,
-                              .z = 0.0F,
-                              .half_x = Temple::k_attic_half_x * h,
-                              .half_z = Temple::k_attic_half_z * h,
-                              .top = Temple::k_attic_top * v},
-            beside_porch(-1.0F),
-            beside_porch(1.0F)}};
+        .crowns = {BuildingRoofCrown{
+                       .x = (Temple::k_porch_front + Temple::k_shrine_front) * 0.5F * h,
+                       .z = 0.0F,
+                       .half_x =
+                           (Temple::k_shrine_front - Temple::k_porch_front) * 0.5F * h,
+                       .half_z = Temple::k_porch_half_z * h,
+                       .top = Temple::k_porch_top * v},
+                   BuildingRoofCrown{.x = Temple::k_attic_x * h,
+                                     .z = 0.0F,
+                                     .half_x = Temple::k_attic_half_x * h,
+                                     .half_z = Temple::k_attic_half_z * h,
+                                     .top = Temple::k_attic_top * v},
+                   beside_porch(-1.0F),
+                   beside_porch(1.0F)},
+        .layout = BuildingLayout::PunicTemple};
   }
   if (type == "temple") {
     return roman_temple_roof(lot);
@@ -628,7 +662,8 @@ auto roof_for(const BuildingFootprint& lot,
                        block(Keep::k_gate_half_x,
                              Keep::k_keep_front,
                              Keep::k_gate_front,
-                             Keep::k_gate_top)}};
+                             Keep::k_gate_top)},
+            .layout = BuildingLayout::PunicBarracks};
   }
   if (type == "farm") {
     namespace Farm = Town::FarmLot;
@@ -641,7 +676,8 @@ auto roof_for(const BuildingFootprint& lot,
                                          .z = store.z * scale.horizontal,
                                          .half_x = store.half_x * scale.horizontal,
                                          .half_z = store.half_z * scale.horizontal,
-                                         .top = store.top * scale.vertical}}};
+                                         .top = store.top * scale.vertical}},
+            .layout = BuildingLayout::Farm};
   }
   if (type != "marketplace") {
     return yard_roof(lot, type);
@@ -709,26 +745,28 @@ auto roof_for(const BuildingFootprint& lot,
   if (style.empty() && !terrace) {
     namespace Square = Town::RomanMarketLot;
     constexpr auto scale = Game::Units::building_spawn_scale("marketplace");
-    return {.eave = Square::k_roof_low * scale.vertical,
-            .rise = (Square::k_roof_high - Square::k_roof_low) * scale.vertical,
-            .ridge = Square::k_range_back * scale.horizontal,
-            .half_run =
-                (Square::k_range_back - Square::k_range_front) * scale.horizontal,
-            .ridge_along_z = true,
-            .apron = Square::k_yard * scale.vertical,
-            .apron_low = true};
+    BuildingRoof square{
+        .eave = Square::k_roof_low * scale.vertical,
+        .rise = (Square::k_roof_high - Square::k_roof_low) * scale.vertical,
+        .ridge = Square::k_range_back * scale.horizontal,
+        .half_run = (Square::k_range_back - Square::k_range_front) * scale.horizontal,
+        .ridge_along_z = true,
+        .apron = Square::k_yard * scale.vertical,
+        .apron_low = true};
+    return market_square(square, terrace);
   }
   if (style.empty() && terrace) {
     namespace Square = Town::PunicMarketLot;
     constexpr auto scale = Game::Units::building_spawn_scale("marketplace");
-    return {.eave = Square::k_range_roof * scale.vertical,
-            .ridge = (Square::k_range_front + Square::k_range_back) * 0.5F *
-                     scale.horizontal,
-            .half_run = (Square::k_range_back - Square::k_range_front) * 0.5F *
-                        scale.horizontal,
-            .ridge_along_z = true,
-            .apron = Square::k_yard * scale.vertical,
-            .apron_low = true};
+    BuildingRoof square{.eave = Square::k_range_roof * scale.vertical,
+                        .ridge = (Square::k_range_front + Square::k_range_back) * 0.5F *
+                                 scale.horizontal,
+                        .half_run = (Square::k_range_back - Square::k_range_front) *
+                                    0.5F * scale.horizontal,
+                        .ridge_along_z = true,
+                        .apron = Square::k_yard * scale.vertical,
+                        .apron_low = true};
+    return market_square(square, terrace);
   }
   if (style == "stalls") {
     // Booths under ridge tents on an open pitch: he walks between them, and
@@ -972,6 +1010,40 @@ void BuildingCollisionRegistry::show_wear(Engine::Core::EntityID entity_id,
   invalidate_fields();
 }
 
+void BuildingCollisionRegistry::show_stockpile(
+    Engine::Core::EntityID entity_id, const Engine::Core::StockpileComponent& stores) {
+  namespace Yard = Game::Visuals::Town::StockYardLot;
+  auto const it = m_entity_to_index.find(entity_id);
+  if (it == m_entity_to_index.end()) {
+    return;
+  }
+  auto& lot = m_buildings[it->second];
+  auto const counts = Yard::counts_of(stores);
+  if (lot.stock == counts) {
+    return;
+  }
+  auto const before = std::exchange(lot.stock, counts);
+  if (!lot.roof.has_stock_yard()) {
+    // A shrine hides the stores until the hall is recaptured.
+    return;
+  }
+  invalidate_fields();
+  auto const yard = box_on(
+      lot,
+      {Yard::k_center_x, Yard::k_center_z, Yard::k_half_width, Yard::k_half_depth});
+  announce_region_dirty(*this,
+                        yard.center_x,
+                        yard.center_z,
+                        2.0F * yard.bounds_half_x(),
+                        2.0F * yard.bounds_half_z());
+  for (std::size_t i = 0; i < counts.size(); ++i) {
+    if (counts.at(i) < before.at(i)) {
+      announce_obstruction_released_at(*this, yard.center_x, yard.center_z);
+      break;
+    }
+  }
+}
+
 void BuildingCollisionRegistry::set_barracks_guise(Engine::Core::EntityID entity_id,
                                                    bool sepulcher_shrine,
                                                    float facing_degrees) {
@@ -988,12 +1060,16 @@ void BuildingCollisionRegistry::set_barracks_guise(Engine::Core::EntityID entity
       entity_id, sepulcher_shrine ? "sepulcher_shrine" : "barracks", facing_degrees);
   if (sepulcher_shrine) {
     // The hall is gone, and its roof with it. The shrine is a solid stone.
-    m_buildings[it->second].roof = {};
+    m_buildings[it->second].roof = {.layout = footprint.roof.layout};
+  } else if (footprint.roof.eave <= 0.0F) {
+    Engine::Core::BuildingComponent hall;
+    hall.original_nation_id = footprint.roof.layout == BuildingLayout::PunicBarracks
+                                  ? NationID::Carthage
+                                  : NationID::RomanRepublic;
+    m_buildings[it->second].roof = roof_for(m_buildings[it->second], "barracks", &hall);
   }
-  float const reach_width = std::max(footprint.body_width, footprint.width);
-  float const reach_depth = std::max(footprint.body_depth, footprint.depth);
-  announce_region_dirty(
-      *this, footprint.center_x, footprint.center_z, reach_width, reach_depth);
+  announce_reach_dirty(*this, footprint);
+  announce_reach_dirty(*this, m_buildings[it->second]);
 }
 
 void BuildingCollisionRegistry::unregister_building(Engine::Core::EntityID entity_id) {
@@ -1048,8 +1124,7 @@ void BuildingCollisionRegistry::update_building_position(
 
   float const old_x = m_buildings[index].center_x;
   float const old_z = m_buildings[index].center_z;
-  float const width = m_buildings[index].width;
-  float const depth = m_buildings[index].depth;
+  auto const before = m_buildings[index];
 
   float const body_offset_x = m_buildings[index].body_center_x - old_x;
   float const body_offset_z = m_buildings[index].body_center_z - old_z;
@@ -1060,8 +1135,8 @@ void BuildingCollisionRegistry::update_building_position(
   m_buildings[index].body_center_z = center_z + body_offset_z;
   invalidate_fields();
 
-  announce_region_dirty(*this, old_x, old_z, width, depth);
-  announce_region_dirty(*this, center_x, center_z, width, depth);
+  announce_reach_dirty(*this, before);
+  announce_reach_dirty(*this, m_buildings[index]);
 }
 
 void BuildingCollisionRegistry::update_building_owner(Engine::Core::EntityID entity_id,
@@ -1089,8 +1164,7 @@ void BuildingCollisionRegistry::set_building_navigation_blocking(
   footprint.blocks_navigation = blocks_navigation;
   invalidate_fields();
 
-  announce_region_dirty(
-      *this, footprint.center_x, footprint.center_z, footprint.width, footprint.depth);
+  announce_reach_dirty(*this, footprint);
 }
 
 auto BuildingCollisionRegistry::find_building(Engine::Core::EntityID entity_id) const
@@ -1279,7 +1353,8 @@ auto roof_fields(Roof& roof) {
                                  roof.arcade_ceiling,
                                  roof.porch,
                                  roof.hall,
-                                 roof.battered),
+                                 roof.battered,
+                                 roof.layout),
                         plan_fields(roof.walls),
                         crowns,
                         hangings);
@@ -1313,7 +1388,11 @@ auto footprint_fields(Footprint& footprint) {
                                  footprint.body_half_x,
                                  footprint.body_half_z,
                                  footprint.body_cosine,
-                                 footprint.body_sine),
+                                 footprint.body_sine,
+                                 footprint.stock[0],
+                                 footprint.stock[1],
+                                 footprint.stock[2],
+                                 footprint.stock[3]),
                         roof_fields(footprint.roof));
 }
 
@@ -1334,6 +1413,12 @@ auto read_footprints(const QJsonValue& value,
   for (const auto row : value.toArray()) {
     auto& footprint = footprints.emplace_back(0.0F, 0.0F, 0.0F, 0.0F, 0, 0);
     if (!Game::CheckpointValues::read_tuple(row, footprint_fields(footprint)) ||
+        std::ranges::any_of(Town::StockYardLot::k_stock_loads,
+                            [&](auto load) {
+                              return footprint.stock.at(
+                                         static_cast<std::size_t>(load)) >
+                                     Town::StockYardLot::stock_pieces(load);
+                            }) ||
         std::abs(footprint.center_x) > max_coordinate ||
         std::abs(footprint.center_z) > max_coordinate) {
       return false;

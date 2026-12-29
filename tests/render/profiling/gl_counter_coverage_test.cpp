@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <array>
+#include <cctype>
 #include <filesystem>
 #include <fstream>
 #include <gtest/gtest.h>
@@ -63,19 +64,6 @@ auto is_identifier_character(char value) -> bool {
   return (std::isalnum(static_cast<unsigned char>(value)) != 0) || value == '_';
 }
 
-auto call_at(const std::string& line,
-             std::size_t position,
-             std::string_view name) -> bool {
-  if (line.compare(position, name.size(), name) != 0) {
-    return false;
-  }
-  if (position > 0 && is_identifier_character(line[position - 1])) {
-    return false;
-  }
-  const std::size_t after = position + name.size();
-  return after < line.size() && line[after] == '(';
-}
-
 struct Site {
   std::string file;
   std::size_t line;
@@ -115,11 +103,14 @@ auto collect_sites(const std::filesystem::path& root,
       }
       const auto lines = read_lines(entry.path());
       for (std::size_t index = 0; index < lines.size(); ++index) {
+        const auto& line = lines[index];
         for (const auto* name : k_tracked_calls) {
           const std::string_view call{name};
-          for (std::size_t position = 0; position + call.size() < lines[index].size();
-               ++position) {
-            if (!call_at(lines[index], position, call)) {
+          for (auto position = line.find(call); position != std::string::npos;
+               position = line.find(call, position + 1U)) {
+            const auto after = position + call.size();
+            if ((position > 0 && is_identifier_character(line[position - 1])) ||
+                after == line.size() || line[after] != '(') {
               continue;
             }
             ++total;

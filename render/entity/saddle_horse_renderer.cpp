@@ -223,10 +223,7 @@ auto pose_saddle_horse(const DrawContext& ctx) -> SaddleHorsePose {
       pose.going,
       &state,
       Render::Creature::Quadruped::mount_model_scale(ctx.world, ctx.entity));
-  pose.world = Render::Horse::grounded_horse_world(ctx, inputs, pose.motion);
-  // Hoof contact is fitted to terrain. Restore the entire elevation, including
-  // the steps and floor under a walking horse, before seating the rider.
-  pose.world(1, 3) += height;
+  pose.world = Render::Horse::grounded_horse_world(ctx, inputs, pose.motion, height);
   if (gait.is_airborne) {
     tilt_in_the_air(pose.world, going.clearance, going.climb);
   }

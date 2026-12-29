@@ -120,14 +120,15 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
   anim_ctx.idle_breath_phase = RCP::humanoid_idle_breath_phase(
       anim.time, sc.layout.inst_seed, ctx.prewarming_via_runtime_path);
 
+  // Sample the surface at the final foot position, including a lunge or recoil.
+  QVector2D const trunk_give =
+      apply_soldier_combat_root(sc, placement, basis, persistent, reaction, inst_ctx);
   SoldierGrounding const grounding =
       ground_soldier(sc, placement, basis, anim_ctx, inst_ctx);
   apply_soldier_wading(sc, inst_ctx, anim_ctx);
   bool const dodging = apply_commander_airborne_pose(sc, basis, persistent, inst_ctx);
   apply_casualty_settle(
       sc, placement, casualty.offset_y, soldier_render_anim, inst_ctx);
-  QVector2D const trunk_give =
-      apply_soldier_combat_root(sc, placement, basis, persistent, reaction, inst_ctx);
   anim_ctx.instance_position = inst_ctx.model.map(QVector3D(0.0F, 0.0F, 0.0F));
 
   QVector3D const soldier_world_pos = anim_ctx.instance_position;
@@ -173,6 +174,9 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
                                                grounding.world_already_grounded,
                                                lod_decision,
                                                anim_ctx);
+  if (!dodging) {
+    graph_output.floor_normal = grounding.floor_normal;
+  }
   graph_output.trunk_give_degrees = trunk_give;
   graph_output.trunk_turn_degrees =
       soldier_render_anim.astride ? s.seat->turn_degrees : 0.0F;

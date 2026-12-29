@@ -9,6 +9,9 @@ void fit_stride_to_pelvis(std::span<const Render::Creature::Bpat::LocalBonePose>
                           std::span<Render::Creature::Bpat::LocalBonePose> stride,
                           float ground_delta) noexcept;
 
+void fit_feet_to_floor(std::span<Render::Creature::Bpat::LocalBonePose> pose,
+                       QVector4D floor) noexcept;
+
 void bend_trunk(std::span<Render::Creature::Bpat::LocalBonePose> pose,
                 QVector2D degrees) noexcept;
 
@@ -55,6 +58,7 @@ inline constexpr Render::Creature::SkeletonBlendProfile k_humanoid_blend_profile
         static_cast<std::size_t>(HumanoidBone::FootR),
     }),
     .fit_stride = fit_stride_to_pelvis,
+    .fit_feet = fit_feet_to_floor,
     .bend_trunk = bend_trunk,
     .turn_trunk = turn_trunk};
 

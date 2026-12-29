@@ -300,14 +300,17 @@ void MountedHumanoidRendererBase::append_companion_preparation(
   auto const mount_lod = lod == CreatureLOD::Minimal && !ctx.force_quadruped_lod
                              ? CreatureLOD::Minimal
                              : resolve_mount_lod(ctx);
+  if (mount_lod == CreatureLOD::Culled) {
+    return;
+  }
   HorseProfile profile{};
   HorseDimensions dims{};
   MountedAttachmentFrame mount{};
   HorseMotionSample motion{};
   resolve_mount_render_state(
       ctx, seed, variant, anim_ctx, true, profile, dims, mount, motion);
-  QMatrix4x4 const grounded_horse_world =
-      Render::Horse::grounded_horse_world(ctx, anim_ctx.inputs, motion);
+  QMatrix4x4 const grounded_horse_world = Render::Horse::grounded_horse_world(
+      ctx, anim_ctx.inputs, motion, anim_ctx.support_elevation);
 
   Render::Horse::prepare_horse_render(mounted_visual_spec().mount,
                                       ctx,
