@@ -62,8 +62,6 @@ auto right_click_cancels_mode(CursorMode mode) -> bool {
   return false;
 }
 
-constexpr float k_max_click_nudge = 3.0F;
-
 auto has_non_building_selected(const Engine::Core::World* world,
                                const std::vector<Engine::Core::EntityID>& selected)
     -> bool {
@@ -284,10 +282,7 @@ auto InputCommandHandler::on_right_press(qreal sx,
   if (selected_use_wall_walk(local_owner_id, clicked)) {
     return false;
   }
-  hit = App::Utils::snap_to_walkable_ground(hit);
-  if (!Game::Systems::NavGrid::is_world_position_walkable(clicked) &&
-      (!Game::Systems::NavGrid::is_world_position_walkable(hit) ||
-       (hit - clicked).length() > k_max_click_nudge)) {
+  if (!App::Utils::ground_click_allowed(clicked)) {
     (void)m_command_controller->refuse_unreachable_move(clicked);
     return true;
   }
@@ -529,12 +524,12 @@ void InputCommandHandler::on_area_selected(qreal x1,
   }
 }
 
-void InputCommandHandler::select_all_troops(int local_owner_id) {
+void InputCommandHandler::select_all_troops(int local_owner_id, bool include_commander) {
   if (m_is_spectator_mode) {
     return;
   }
   if (m_selection_controller != nullptr) {
-    m_selection_controller->select_all_player_troops(local_owner_id);
+    m_selection_controller->select_all_player_troops(local_owner_id, include_commander);
   }
 }
 

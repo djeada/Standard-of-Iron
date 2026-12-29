@@ -26,6 +26,24 @@ TestCase {
         return overlay;
     }
 
+    function test_autosave_notices_are_compact_and_cannot_hide_errors() {
+        var overlay = createTemporaryObject(overlayComponent, testCase);
+        var card = findChild(overlay, "saveProgressCard");
+        overlay.finished("autosave_1", true, "");
+        verify(overlay.notice_shown && overlay.compact);
+        verify(card.width < 320);
+        tryCompare(overlay, "notice_shown", false, 2000);
+        overlay.finished("autosave_2", true, "");
+        verify(!overlay.notice_shown);
+        overlay.finished("autosave_2", false, "Disk full");
+        verify(overlay.notice_is_bad && !overlay.compact);
+        compare(card.width, 320);
+        overlay.finished("autosave_3", true, "");
+        compare(overlay.notice_text, "Disk full");
+        overlay.finished("quicksave_1", true, "");
+        verify(!overlay.notice_is_bad && !overlay.compact);
+    }
+
     function test_the_notice_stays_a_corner_card_after_commander_mode() {
         var overlay = make_overlay();
         var card = findChild(overlay, "saveProgressCard");

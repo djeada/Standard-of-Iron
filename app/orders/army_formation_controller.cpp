@@ -10,6 +10,7 @@
 #include "app/orders/command_result.h"
 #include "app/orders/formation_readout.h"
 #include "app/orders/local_command.h"
+#include "app/orders/movement_utils.h"
 #include "app/orders/queue_modifier.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/world.h"
@@ -231,7 +232,9 @@ auto ArmyFormationController::deployment_blocked(
   if (!deploy.units.empty() &&
       preview.blocked_count >= static_cast<int>(deploy.units.size())) {
     reject_deployment(
-        deploy.anchor, App::Core::unreachable_reason(), App::Core::OrderKind::Move);
+        deploy.anchor,
+        App::Utils::blocked_ground_reason(deploy.anchor),
+        App::Core::OrderKind::Move);
     return true;
   }
   return false;
@@ -245,7 +248,7 @@ void ArmyFormationController::confirm_formation_placement() {
 
   if (!anchor_is_reachable(m_placement.position())) {
     reject_deployment(m_placement.position(),
-                      App::Core::unreachable_reason(),
+                      App::Utils::blocked_ground_reason(m_placement.position()),
                       App::Core::OrderKind::Move);
     return;
   }

@@ -42,6 +42,8 @@ class UiPreferences : public QObject {
   Q_PROPERTY(QStringList commanderChatterModes READ commander_chatter_modes CONSTANT)
   Q_PROPERTY(bool economyNumbers READ economy_numbers WRITE set_economy_numbers NOTIFY
                  economy_numbers_changed)
+  Q_PROPERTY(bool unitBanners READ unit_banners WRITE set_unit_banners NOTIFY
+                 unit_banners_changed)
   Q_PROPERTY(bool tutorialCompleted READ tutorial_completed WRITE set_tutorial_completed
                  NOTIFY tutorial_completed_changed)
   Q_PROPERTY(qreal screenEffectIntensity READ screen_effect_intensity WRITE
@@ -117,6 +119,7 @@ public:
   }
   [[nodiscard]] auto damage_numbers() const -> bool { return m_damage_numbers; }
   [[nodiscard]] auto economy_numbers() const -> bool { return m_economy_numbers; }
+  [[nodiscard]] auto unit_banners() const -> bool { return m_unit_banners; }
   [[nodiscard]] auto damage_number_mode() const -> QString {
     return m_damage_number_mode;
   }
@@ -204,6 +207,7 @@ public:
   void set_camera_motion_scale(qreal scale);
   void set_damage_numbers(bool enabled);
   void set_economy_numbers(bool enabled);
+  void set_unit_banners(bool enabled);
   void set_damage_number_mode(const QString& mode);
   void set_commander_chatter(const QString& mode);
   void set_tutorial_completed(bool completed);
@@ -237,6 +241,7 @@ signals:
   void camera_motion_scale_changed();
   void damage_numbers_changed();
   void economy_numbers_changed();
+  void unit_banners_changed();
   void damage_number_mode_changed();
   void commander_chatter_changed();
   void tutorial_completed_changed();
@@ -274,6 +279,7 @@ private:
   qreal m_commander_camera_distance;
   bool m_damage_numbers;
   bool m_economy_numbers;
+  bool m_unit_banners;
   QString m_damage_number_mode;
   QString m_commander_chatter;
   bool m_tutorial_completed;

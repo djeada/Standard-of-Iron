@@ -55,9 +55,10 @@ UiPreferences::UiPreferences(QObject* parent)
     , m_commander_guard_is_toggle(UserSettings::load_commander_guard_is_toggle())
     , m_commander_camera_distance(UserSettings::load_commander_camera_distance())
     , m_damage_numbers(UserSettings::load_ui_damage_numbers())
+    , m_economy_numbers(UserSettings::load_ui_economy_numbers())
+    , m_unit_banners(UserSettings::load_ui_unit_banners())
     , m_damage_number_mode(UserSettings::load_ui_damage_number_mode())
     , m_commander_chatter(UserSettings::load_ui_commander_chatter())
-    , m_economy_numbers(UserSettings::load_ui_economy_numbers())
     , m_tutorial_completed(UserSettings::load_ui_tutorial_completed())
     , m_screen_effect_intensity(UserSettings::load_ui_screen_effect_intensity())
     , m_display_window_mode(UserSettings::load_display_window_mode())
@@ -527,6 +528,15 @@ void UiPreferences::set_damage_number_mode(const QString& mode) {
   }
 }
 
+void UiPreferences::set_unit_banners(bool enabled) {
+  if (enabled == m_unit_banners) {
+    return;
+  }
+  m_unit_banners = enabled;
+  UserSettings::save_ui_unit_banners(enabled);
+  emit unit_banners_changed();
+}
+
 void UiPreferences::set_economy_numbers(bool enabled) {
   if (enabled == m_economy_numbers) {
     return;
@@ -564,6 +574,7 @@ void UiPreferences::reset_to_defaults() {
   set_damage_number_mode(QStringLiteral("all"));
   set_commander_chatter(QStringLiteral("all"));
   set_economy_numbers(true);
+  set_unit_banners(false);
   UiHints::instance()->restore_all();
   set_screen_effect_intensity(UserSettings::kDefaultScreenEffectIntensity);
   set_commander_look_sensitivity_x(UserSettings::kDefaultCommanderLookSensitivity);

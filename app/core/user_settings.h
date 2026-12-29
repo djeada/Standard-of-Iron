@@ -53,6 +53,7 @@ inline constexpr char kUiDamageNumbersKey[] = "ui/damage_numbers";
 inline constexpr char kUiDamageNumberModeKey[] = "ui/damage_number_mode";
 inline constexpr char kUiCommanderChatterKey[] = "ui/commander_chatter";
 inline constexpr char kUiEconomyNumbersKey[] = "ui/economy_numbers";
+inline constexpr char kUiUnitBannersKey[] = "ui/unit_banners";
 inline constexpr char kUiScreenEffectsKey[] = "ui/screen_effect_intensity";
 inline constexpr char kUiEconomyCoachKey[] = "ui/economy_coach";
 inline constexpr char kUiFormationHintsKey[] = "ui/formation_hints";
@@ -773,6 +774,14 @@ inline void save_ui_commander_chatter(const QString& mode) {
   if (is_commander_chatter_mode(mode)) {
     Detail::save_string(kUiCommanderChatterKey, mode);
   }
+}
+
+inline auto load_ui_unit_banners() -> bool {
+  return Detail::load_bool(kUiUnitBannersKey, false);
+}
+
+inline void save_ui_unit_banners(bool enabled) {
+  Detail::save_bool(kUiUnitBannersKey, enabled);
 }
 
 inline auto load_ui_economy_numbers() -> bool {

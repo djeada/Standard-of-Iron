@@ -35,7 +35,10 @@ Item {
     readonly property bool ready: typeof game !== 'undefined' && game !== null
     readonly property string nation: ready && game.local_player_nation ? game.local_player_nation : ""
     readonly property real natural_unit: WallStyle.unit_for(Window.height > 0 ? Window.height : 1080)
-    // A crowded wall is built of smaller stones in the end.
+    // The map and command targets never inherit the selection's fit factor.
+    readonly property real dock_unit: Math.min(natural_unit, Math.max(0.45, width / 1520))
+    readonly property real dock_width: map_stone.width + (order_grid.visible ? order_grid.width : 0)
+    // Only the remaining stones fold and shrink.
     property real shrink: 1
     readonly property real unit: natural_unit * shrink
 
@@ -80,7 +83,7 @@ Item {
     // The stores matter to whoever builds, recruits or trades; soldiers can do without.
     readonly property bool stores_needed: !has_movable_units || crew_selected
 
-    readonly property real standing_height: Math.round((WallStyle.stone_height + WallStyle.rise) * unit)
+    readonly property real standing_height: Math.round((WallStyle.stone_height + WallStyle.rise) * natural_unit)
     readonly property rect map_zone: Qt.rect(map_stone.map_zone.x, row.y + map_stone.map_zone.y, map_stone.map_zone.width, map_stone.map_zone.height)
     readonly property bool map_drag_active: map_stone.map_drag_active
 
@@ -116,7 +119,7 @@ Item {
             if (stone.rise === undefined || !stone.visible)
                 continue;
             const at = stone.mapFromItem(wall, px, py);
-            if (at.x >= 0 && at.x < stone.width && at.y >= -stone.rise * wall.unit)
+            if (at.x >= 0 && at.x < stone.width && at.y >= -stone.rise * stone.unit)
                 return true;
         }
         return false;
@@ -133,7 +136,7 @@ Item {
     }
 
     function lay_stones() {
-        const room = wall.width / wall.natural_unit - 90;
+        const room = (wall.width - wall.dock_width) / wall.natural_unit - 90;
         if (room <= 0)
             return;
         let offered = 0;
@@ -202,6 +205,7 @@ Item {
     }
 
     onWidthChanged: relay()
+    onDock_widthChanged: relay()
     onNatural_unitChanged: relay()
     onChoosing_siteChanged: follow_orders()
     onHas_movable_unitsChanged: follow_orders()
@@ -291,6 +295,7 @@ Item {
         }
 
         unit: wall.unit
+        y: row.height - height
         nation: wall.nation
         visible: shown_at(wall.fold)
         onImplicitWidthChanged: wall.relay()
@@ -324,6 +329,7 @@ Item {
 
         unit: wall.unit
         nation: wall.nation
+        y: row.height - height
         most_width: 170
         most_men: wall.men_at[wall.fold]
         visible: shown_at(wall.fold)
@@ -339,19 +345,15 @@ Item {
 
         anchors.left: parent.left
         anchors.bottom: parent.bottom
-        height: Math.round(WallStyle.stone_height * wall.unit)
+        height: Math.round(WallStyle.stone_height * wall.dock_unit)
 
         MapStone {
             id: map_stone
 
             readonly property bool has_target: wall.facts.missionStaged && game.mission.active_has_target
 
-            function width_at(level) {
-                return implicitWidth / unit;
-            }
-
             objectName: "mapStone"
-            unit: wall.unit
+            unit: wall.dock_unit
             nation: wall.nation
             facts: wall.facts
             game_is_paused: wall.game_is_paused
@@ -383,6 +385,85 @@ Item {
             Design.IronSpotlight {
                 parent: map_stone
                 active: ["speed", "camera", "objective"].includes(book.tutorialFocusRegion)
+            }
+        }
+
+        // Stable coordinates for every order. The visible set may change while a
+        // pointer is travelling to a command, so never pack a new order into a gap.
+        Item {
+            id: order_grid
+            readonly property real unit: wall.dock_unit
+            readonly property int columns: 7
+            readonly property var slots: [
+                "attack", "guard", "patrol", "hold", "stop", "formation", "lead_commander",
+                "build", "collect", "auto_gather", "repair", "dismantle", "deliver", "heal",
+                "divide", "join", "rally", "aura", "gate", "roll_stones", "cross_raft"
+            ]
+            readonly property int cell_width: Math.round(112 * unit)
+            readonly property int cell_height: Math.round(68 * unit)
+            readonly property int occupied_columns: wall.order_ids.reduce((n, id) => Math.max(n, slots.indexOf(id) % columns + 1), 0)
+            readonly property int occupied_rows: wall.order_ids.reduce((n, id) => Math.max(n, Math.floor(slots.indexOf(id) / columns) + 1), 0)
+            readonly property real rise: 0
+
+            visible: !wall.more_open && wall.order_ids.length > 0
+            width: cell_width * occupied_columns
+            height: cell_height * occupied_rows
+            y: row.height - height
+
+            Repeater {
+                model: wall.order_ids
+
+                delegate: WallStone {
+                    id: order
+
+                    required property string modelData
+                    readonly property int slot: order_grid.slots.indexOf(modelData)
+                    readonly property var entry: book.command_by_id(modelData)
+                    readonly property var face: (book.action_states, book.current_command_mode, book.face_of(entry))
+                    readonly property string status: face.placing ? (modelData === "build" ? qsTr("Choose one") : qsTr("Pick a target")) : face.status || face.coverage || ""
+
+                    objectName: "order_" + modelData
+                    unit: order_grid.unit
+                    nation: wall.nation
+                    width: order_grid.cell_width
+                    height: order_grid.cell_height
+                    x: (slot % order_grid.columns) * width
+                    y: parent.height - (1 + Math.floor(slot / order_grid.columns)) * height
+                    pattern: slot + 2
+                    rise: 0
+                    compact_order: true
+                    called: face.label
+                    words: face.short_label
+                    small_words: face.hotkey
+                    possible: !face.blocked
+                    chosen: face.active || face.placing
+                    pointed_out: book.tutorial_spotlights(modelData)
+                    about: possible ? entry.hint || "" : face.reason
+                    tooltip.title: face.label
+                    tooltip.hotkey: face.hotkey
+                    tooltip.summary: entry.hint || ""
+                    tooltip.details: tooltip.visible ? face.details : []
+                    tooltip.status: status
+                    tooltip.warning: possible ? "" : face.reason
+                    onTaken: {
+                        Design.UiSound.activate();
+                        book.invoke_command(entry);
+                    }
+                    onRefused: {
+                        Design.UiSound.warning();
+                        book.refuse(face.reason);
+                    }
+
+                    Miniature {
+                        x: -width / 2
+                        y: 22 * order.unit + below_feet - height
+                        unit: order.unit * 0.34
+                        picture: "orders/" + order.modelData
+                        nation: wall.nation
+                        painted: order.face.cooldown > 0 ? 1 - order.face.cooldown : order.possible || order.face.passive ? 1 : 0
+                        otherwise: Design.Icons.command(order.modelData)
+                    }
+                }
             }
         }
 
@@ -644,68 +725,6 @@ Item {
             }
         }
 
-        // --- The orders: each is a man who does it
-        Repeater {
-            model: wall.order_ids
-
-            delegate: Stone {
-                id: order
-
-                required property string modelData
-                required property int index
-                readonly property var entry: book.command_by_id(modelData)
-
-                function width_at(level) {
-                    if (!shown_at(level))
-                        return 0;
-                    return wall.nameless_at(level) ? bare_width : Math.max(100, length_with(wall.short_words_at(level) ? face.short_label : face.label));
-                }
-
-                readonly property real bare_width: 62
-                readonly property bool nameless: wall.nameless_at(wall.fold)
-
-                implicitWidth: Math.round((nameless ? bare_width : length_with(words)) * unit)
-
-                readonly property var face: (book.action_states, book.current_command_mode, book.face_of(entry))
-
-                objectName: "order_" + modelData
-                most_width: 150
-                pattern: index + 2
-                least_width: nameless ? bare_width : 100
-                shown: !wall.more_open
-                called: face.label
-                words: nameless ? "" : wall.short_words_at(wall.fold) ? face.short_label : face.label
-                small_words: nameless ? face.hotkey : face.placing ? (modelData === "build" ? qsTr("Choose one") : qsTr("Pick a target")) : face.status !== "" ? face.status : face.coverage !== "" ? face.coverage : face.hotkey
-                possible: !face.blocked
-                chosen: face.active || face.placing
-                pointed_out: book.tutorial_spotlights(modelData)
-                about: possible ? entry.hint || "" : face.reason
-                tooltip.title: face.label
-                tooltip.hotkey: face.hotkey
-                tooltip.summary: entry.hint || ""
-                tooltip.details: tooltip.visible ? face.details : []
-                tooltip.warning: possible ? "" : face.reason
-                onTaken: {
-                    Design.UiSound.activate();
-                    book.invoke_command(entry);
-                }
-                onRefused: {
-                    Design.UiSound.warning();
-                    book.refuse(face.reason);
-                }
-
-                Miniature {
-                    x: -width / 2
-                    y: below_feet - height
-                    unit: wall.unit
-                    picture: "orders/" + order.modelData
-                    nation: wall.nation
-                    painted: order.face.cooldown > 0 ? 1 - order.face.cooldown : order.possible || order.face.passive ? 1 : 0
-                    otherwise: Design.Icons.command(order.modelData)
-                }
-            }
-        }
-
         // --- The one thing that is looked at, or whom the selected men fight
         Stone {
             id: looked_at
@@ -920,7 +939,7 @@ Item {
 
         x: Math.max(map_stone.map_right + 24 * wall.unit, Math.min(row.width - width, wall.width - width - 24 * wall.unit))
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: Math.round((WallStyle.stone_height + (wall.offers_open && wall.crew_selected ? WallStyle.building_rise : WallStyle.rise - 14)) * wall.unit)
+        anchors.bottomMargin: Math.max(order_grid.visible ? order_grid.height + Design.Metrics.space4 : 0, Math.round((WallStyle.stone_height + (wall.offers_open && wall.crew_selected ? WallStyle.building_rise : WallStyle.rise - 14)) * wall.unit))
         visible: text !== ""
         text: book.recent_order_text !== "" ? book.recent_order_text : asks !== "" ? asks.replace(/\.$/, "") + "  ·  " + qsTr("Right-click to cancel") : ""
         refused: book.recent_order_text !== "" && !book.recent_order_accepted

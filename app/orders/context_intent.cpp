@@ -67,11 +67,13 @@ auto ground_move(const ContextIntentRequest& request) -> ContextIntentResolution
   if (!request.has_ground) {
     return invalid(QObject::tr("No ground under the cursor"));
   }
-  if (!request.wall_refusal.isEmpty()) {
-    return invalid(request.wall_refusal);
-  }
-  if (!request.ground_is_walkable) {
-    return invalid(QObject::tr("Cannot reach"));
+  if (!request.wall_refusal.isEmpty() || !request.ground_is_walkable) {
+    auto result = invalid(!request.wall_refusal.isEmpty() ? request.wall_refusal
+                           : !request.ground_refusal.isEmpty() ? request.ground_refusal
+                                                               : QObject::tr("Cannot reach"));
+    result.position = request.ground;
+    result.has_position = true;
+    return result;
   }
   if (every_selected_unit_is_hauling(request)) {
     return invalid(QObject::tr("Hauling a load - cannot be interrupted"));

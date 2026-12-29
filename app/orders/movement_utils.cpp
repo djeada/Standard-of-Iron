@@ -18,6 +18,8 @@
 #include "game/core/world.h"
 #include "game/formation/army_formation_registry.h"
 #include "game/formation/army_formation_service.h"
+#include "game/map/ground_type.h"
+#include "game/map/terrain_service.h"
 #include "game/render_bridge/picking_service.h"
 #include "game/systems/combat_system/target_rules.h"
 #include "game/systems/economy/civilian_delivery_system.h"
@@ -33,6 +35,44 @@ namespace App::Utils {
 
 auto snap_to_walkable_ground(const QVector3D& world_position) -> QVector3D {
   return Game::Systems::NavGrid::snap_to_walkable_ground(world_position);
+}
+
+auto ground_click_allowed(const QVector3D& clicked) -> bool {
+  using Game::Systems::NavGrid;
+  if (NavGrid::is_world_position_walkable(clicked)) {
+    return true;
+  }
+  constexpr float max_nudge = 3.0F;
+  const auto settled = snap_to_walkable_ground(clicked);
+  return NavGrid::is_world_position_walkable(settled) &&
+         (settled - clicked).length() <= max_nudge;
+}
+
+auto blocked_ground_reason(const QVector3D& at) -> App::Core::OrderRefusal {
+  using Game::Systems::NavGrid;
+  const auto* grid = NavGrid::get_pathfinder();
+  auto reason = App::Core::unreachable_reason();
+  if (grid == nullptr) {
+    return reason;
+  }
+  const auto cell = grid->world_to_grid(at.x(), at.z());
+  if (cell.x < 0 || cell.y < 0 || cell.x >= grid->grid_width() ||
+      cell.y >= grid->grid_height()) {
+    reason.text = QCoreApplication::translate(
+        "OrderFeedback", "Outside the battlefield. Choose ground inside the map.");
+  } else if (const auto* terrain = grid->terrain_service();
+             terrain && !grid->is_terrain_walkable(cell.x, cell.y) &&
+             Game::Map::is_water_terrain(terrain->get_terrain_type(cell.x, cell.y))) {
+    reason.text = QCoreApplication::translate(
+        "OrderFeedback", "Deep water. Cross at a ford or bridge.");
+  } else if (!grid->is_walkable(cell.x, cell.y)) {
+    reason.text = QCoreApplication::translate(
+        "OrderFeedback", "Blocked ground. Choose a clear spot nearby.");
+  } else {
+    reason.text = QCoreApplication::translate(
+        "OrderFeedback", "No room for this group here. Try open ground or fewer troops.");
+  }
+  return reason;
 }
 
 auto issue_civilian_delivery_command(
@@ -320,7 +360,9 @@ auto standing_army_order(Engine::Core::World& world,
                          const QVector3D& destination,
                          int owner_id,
                          Game::Systems::MoveOrderKind kind,
-                         bool queue) -> std::optional<Game::Command::DeployFormation> {
+                         bool queue,
+                         std::vector<Game::Systems::CommandService::GroupSlot>* preview = nullptr)
+    -> std::optional<Game::Command::DeployFormation> {
   if (units.size() < 2U) {
     return std::nullopt;
   }
@@ -346,6 +388,17 @@ auto standing_army_order(Engine::Core::World& world,
   if (!plan.valid || plan.blocked_count >= static_cast<int>(units.size())) {
     return std::nullopt;
   }
+  if (preview != nullptr) {
+    for (const auto& slot : plan.slot_list) {
+      if (slot.is_occupied()) {
+        preview->push_back({.member = slot.occupant,
+                            .position = slot.world_position,
+                            .stable_slot_id = slot.id,
+                            .facing_angle = slot.facing,
+                            .placement = slot.status});
+      }
+    }
+  }
   return Game::Command::DeployFormation{
       .units = order.members,
       .anchor = order.anchor,
@@ -362,6 +415,30 @@ auto standing_army_order(Engine::Core::World& world,
 }
 
 } // namespace
+
+auto preview_ground_move(Engine::Core::World& world,
+                         const std::vector<Engine::Core::EntityID>& selected,
+                         const QVector3D& destination,
+                         int owner_id) -> std::vector<Game::Systems::CommandService::GroupSlot> {
+  using Game::Systems::CommandService;
+  constexpr auto kind = Game::Systems::MoveOrderKind::PlayerMove;
+  std::vector<Engine::Core::EntityID> movable;
+  for (const auto id : selected) {
+    const auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
+    if (unit && unit->health > 0 && unit->owner_id == owner_id &&
+        !world.has<Engine::Core::BuildingComponent>(id) && !is_hauling_a_load(world, id)) {
+      movable.push_back(id);
+    }
+  }
+  std::vector<CommandService::GroupSlot> preview;
+  if (movable.empty() ||
+      standing_army_order(world, movable, destination, owner_id, kind, false, &preview)) {
+    return preview;
+  }
+  return CommandService::plan_ground_move(
+             world, movable, destination, CommandService::standing_after(kind))
+      .member_slots;
+}
 
 auto submit_ground_move(Engine::Core::World& world,
                         const std::vector<Engine::Core::EntityID>& units,
@@ -418,7 +495,7 @@ auto submit_ground_move(Engine::Core::World& world,
         Game::Systems::NavGrid::snap_to_walkable_ground(destination);
     if (!Game::Systems::NavGrid::is_world_position_walkable(snapped)) {
       return App::Core::rejected_order_at(
-          OrderKind::Move, App::Core::unreachable_reason(), destination);
+          OrderKind::Move, blocked_ground_reason(destination), destination);
     }
   }
 
@@ -441,7 +518,7 @@ auto submit_ground_move(Engine::Core::World& world,
       world, orderable, destination, CommandService::standing_after(kind));
   if (!plan.fully_placeable_for(orderable)) {
     return App::Core::rejected_order_at(
-        OrderKind::Move, App::Core::unreachable_reason(), destination);
+        OrderKind::Move, blocked_ground_reason(destination), destination);
   }
 
   // The company is sent to the spot and finds its places when it gets there. Only

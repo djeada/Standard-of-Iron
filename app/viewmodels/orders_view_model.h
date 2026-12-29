@@ -39,8 +39,10 @@ public:
   Q_INVOKABLE void on_click_select(qreal sx, qreal sy, bool additive = false);
   Q_INVOKABLE void
   on_area_selected(qreal x1, qreal y1, qreal x2, qreal y2, bool additive = false);
-  Q_INVOKABLE void select_all_troops();
+  Q_INVOKABLE void select_all_troops(bool include_commander = true);
   Q_INVOKABLE int select_idle_builders();
+  Q_INVOKABLE [[nodiscard]] QVariantMap battlefield_marks(bool banners) const;
+  Q_INVOKABLE [[nodiscard]] QVariantMap movement_preview() const;
   Q_INVOKABLE void select_unit_by_id(qulonglong unit_id);
   Q_INVOKABLE void select_by_type(const QString& unit_type);
   Q_INVOKABLE int assign_control_group(int group);

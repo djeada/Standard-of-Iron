@@ -373,10 +373,12 @@ Item {
                 return false;
             game.commander.start_flag_rally();
             return true;
+        case "rts.select_army":
         case "rts.select_all_troops":
             if (!game.orders.select_all_troops)
                 return false;
-            game.orders.select_all_troops();
+            if (!event.isAutoRepeat)
+                game.orders.select_all_troops(actionId === "rts.select_all_troops");
             return true;
         case "rts.select_idle_builders":
             if (event.isAutoRepeat || !game.orders.select_idle_builders)

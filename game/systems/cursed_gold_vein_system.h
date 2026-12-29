@@ -58,6 +58,7 @@ public:
     QVector3D world_position;
     int owner_id = Game::Core::NEUTRAL_OWNER_ID;
     bool destroyed = false;
+    float seconds_to_payout = 0.0F;
   };
 
   [[nodiscard]] auto vein_count() const -> std::size_t { return m_veins.size(); }

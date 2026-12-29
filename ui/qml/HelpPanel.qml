@@ -24,6 +24,9 @@ Item {
             "heading": qsTr("Selecting"),
             "body": qsTr("Left-click a unit to select it, or hold the left button and drag a box around several. Hold Shift to add to the selection. Selected units show a ring at their feet, and the panel at the bottom lists them by type - click a type to keep only those.")
         }, {
+            "heading": qsTr("Selecting an army"),
+            "body": qsTr("Press %1 for all fighting troops. Press %2 to leave your commander out of the selection.").arg(InputBindings.display_shortcut_for("rts.select_all_troops")).arg(InputBindings.display_shortcut_for("rts.select_army"))
+        }, {
             "heading": qsTr("Control groups"),
             "body": qsTr("Hold Ctrl and press a number from 1 to 9 to store the selected troops as that group. Press the number alone to select the group again, or hold Shift to add it to what is already selected; press it twice quickly to swing the camera onto the group. Fallen soldiers drop out of their group, and groups last until the battle ends. Tab centres the camera on whatever is selected. All of these keys can be rebound under Settings › Controls.")
         }, {

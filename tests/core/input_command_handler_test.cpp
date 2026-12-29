@@ -10,10 +10,12 @@
 #include "app/input/hover_tracker.h"
 #include "app/input/input_command_handler.h"
 #include "app/orders/command_controller.h"
+#include "app/orders/movement_utils.h"
 #include "app/orders/order_feedback.h"
 #include "game/command/command_queue.h"
 #include "game/command/command_validator.h"
 #include "game/core/ambient_session.h"
+#include "game/core/component_commander.h"
 #include "game/core/component_economy.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/component_structures.h"
@@ -183,6 +185,38 @@ TEST_F(InputCommandHandlerTest, MoveOrderLiftsGuardWhileTroopsWalkBackToTheirPos
   const auto* after = unit->get_component<Engine::Core::GuardModeComponent>();
   ASSERT_NE(after, nullptr);
   EXPECT_FALSE(after->active);
+}
+
+TEST_F(InputCommandHandlerTest, SelectArmyCanLeaveTheCommanderAtHome) {
+  auto* commander = create_unit(1, 1, 1, Game::Units::SpawnType::Spearman);
+  ASSERT_NE(commander, nullptr);
+  commander->add_component<Engine::Core::CommanderComponent>();
+  auto* archer = create_unit(2, 1, 1, Game::Units::SpawnType::Archer);
+  ASSERT_NE(archer, nullptr);
+  create_unit(3, 1, 2, Game::Units::SpawnType::Archer);
+  create_unit(4, 1, 1, Game::Units::SpawnType::Builder);
+
+  input_handler->select_all_troops(1);
+  ASSERT_EQ(selection_system->get_selected_units().size(), 2U);
+  input_handler->select_all_troops(1, false);
+  const auto& selected = selection_system->get_selected_units();
+  ASSERT_EQ(selected.size(), 1U);
+  EXPECT_EQ(selected.front(), archer->get_id());
+}
+
+TEST_F(InputCommandHandlerTest, PreviewingACompanyDoesNotSendItAnywhere) {
+  auto* archer = create_unit(-3, 0, 1, Game::Units::SpawnType::Archer);
+  auto* spear = create_unit(-1, 0, 1, Game::Units::SpawnType::Spearman);
+  ASSERT_NE(archer, nullptr);
+  ASSERT_NE(spear, nullptr);
+  const auto preview = App::Utils::preview_ground_move(
+      world, {archer->get_id(), spear->get_id()}, QVector3D(4, 0, 4), 1);
+  ASSERT_EQ(preview.size(), 2U);
+  EXPECT_NE(preview[0].position, preview[1].position);
+  for (auto* unit : {archer, spear}) {
+    EXPECT_FALSE(unit->get_component<Engine::Core::MovementComponent>()->get_has_target());
+  }
+  EXPECT_TRUE(selection_system->get_selected_units().empty());
 }
 
 TEST_F(InputCommandHandlerTest, HudGroupClickKeepsOnlySelectedUnitsOfThatType) {

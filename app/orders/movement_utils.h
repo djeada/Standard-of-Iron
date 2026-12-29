@@ -8,6 +8,7 @@
 
 #include "app/orders/order_feedback.h"
 #include "game/core/entity.h"
+#include "game/systems/movement/command_service.h"
 #include "game/systems/movement/order_service.h"
 
 namespace Engine::Core {
@@ -23,6 +24,16 @@ class Camera;
 namespace App::Utils {
 
 auto snap_to_walkable_ground(const QVector3D& world_position) -> QVector3D;
+
+// The hover cursor and the button press must allow the same small correction.
+[[nodiscard]] auto ground_click_allowed(const QVector3D& clicked) -> bool;
+[[nodiscard]] auto blocked_ground_reason(const QVector3D& at) -> App::Core::OrderRefusal;
+
+[[nodiscard]] auto preview_ground_move(
+    Engine::Core::World& world,
+    const std::vector<Engine::Core::EntityID>& selected,
+    const QVector3D& destination,
+    int owner_id) -> std::vector<Game::Systems::CommandService::GroupSlot>;
 
 auto issue_civilian_delivery_command(
     Engine::Core::World* world,
