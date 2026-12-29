@@ -344,12 +344,12 @@ void fit_rower(RiggedCreatureCmd& rower, const BenchOars& oars) {
     auto const shaft = local * oars[i];
     auto const grip = shaft.map(QVector3D(0.0F, 0.0F, k_rowing_grip));
     auto const shoulder = skin[arm].map(bind[arm].column(3).toVector3D());
-    auto const elbow = Ik::solve_arm_ik(
-        shoulder,
-        grip,
-        {.upper_arm_len = HP::UPPER_ARM_LEN,
-         .fore_arm_len = HP::FORE_ARM_LEN,
-         .bend_preference = {left ? -0.5F : 0.5F, -1.0F, -0.4F}});
+    auto const elbow =
+        Ik::solve_arm_ik(shoulder,
+                         grip,
+                         {.upper_arm_len = HP::UPPER_ARM_LEN,
+                          .fore_arm_len = HP::FORE_ARM_LEN,
+                          .bend_preference = {left ? -0.5F : 0.5F, -1.0F, -0.4F}});
     auto const upper = Creature::make_bone_basis(shoulder, elbow, {1.0F, 0.0F, 0.0F});
     auto const lower =
         Creature::make_bone_basis(elbow, grip, upper.column(0).toVector3D());
