@@ -2,6 +2,7 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include <limits>
+#include <ranges>
 
 #include "game/map/terrain.h"
 #include "render/geom/mesh.h"

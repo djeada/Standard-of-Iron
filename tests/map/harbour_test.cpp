@@ -5,6 +5,7 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include <optional>
+#include <ranges>
 #include <string>
 #include <vector>
 

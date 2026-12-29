@@ -12,6 +12,7 @@
 #include <cstddef>
 #include <limits>
 #include <memory>
+#include <ranges>
 #include <vector>
 
 #include "game/map/bridge_geometry.h"
