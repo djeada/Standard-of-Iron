@@ -77,6 +77,12 @@ struct EntityFrame {
   bool mounted{false};
   Boxes obstacles;
   Boxes walls;
+  // Half-width of the square around the company known to have neither
+  // building floors nor walls within reach of a soldier's rendered pose.
+  float open_floor_half_width{0.0F};
+  // Melee easing and making room for the focused soldier can move him by
+  // 0.75 m and 0.62 m respectively after his slot was checked.
+  [[nodiscard]] auto visual_reach() const -> float { return layout.body_radius + 1.4F; }
   float frame_sign{1.0F};
   float delta_time{0.0F};
   const std::vector<SurroundSpot>* surround{nullptr};

@@ -428,6 +428,9 @@ void GameEngine::simulate(float dt) {
         !replay->divergence() && m_session->clock().tick() < replay->file().last_tick();
   } else {
     pace.commander_scale = m_commander_view_model->time_effect_scale();
+    if (!m_commander_view_model->active()) {
+      pace.commander_scale = m_activity_view_model->death_time_scale();
+    }
   }
   const float pacing_scale = pace.scale();
   const float simulation_time_scale = game_speed * pacing_scale;
@@ -532,6 +535,24 @@ void GameEngine::update_presentation(float dt) {
                                          ? Game::Core::NEUTRAL_OWNER_ID
                                          : m_client.local_owner_id);
   m_activity_view_model->advance_feedback(dt);
+  if (!m_runtime.paused && m_runtime.victory_state.isEmpty()) {
+    auto const notice =
+        m_activity_view_model->advance_tactics(dt, m_commander_view_model->active());
+    using App::Core::Tactics::Signal;
+    if (notice.opponent >= 0 &&
+        (notice.signal == Signal::Flanked || notice.signal == Signal::Encircled ||
+         notice.signal == Signal::Routed)) {
+      QString const kind = notice.signal == Signal::Routed ? QStringLiteral("rout")
+                           : notice.signal == Signal::Encircled
+                               ? QStringLiteral("encirclement")
+                               : QStringLiteral("flank");
+      m_mission->messages.director().notify_fact(
+          {.trigger = Game::Mission::CommanderMessageTrigger::TacticalSetback,
+           .subject_owner_id = notice.opponent,
+           .actor_owner_id = m_client.local_owner_id,
+           .subject_type = kind});
+    }
+  }
 
   m_camera_view_model->steer();
   advance_frame_orchestrator(dt);

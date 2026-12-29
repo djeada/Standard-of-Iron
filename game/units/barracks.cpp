@@ -4,6 +4,7 @@
 #include <memory>
 
 #include "../core/component_gameplay.h"
+#include "../core/component_structures.h"
 #include "../core/event_manager.h"
 #include "../core/ownership_constants.h"
 #include "../core/world.h"
@@ -83,7 +84,8 @@ void Barracks::init(const SpawnParams& params) {
                               m_t->position.x,
                               m_t->position.z,
                               m_u->owner_id,
-                              m_t->rotation.y);
+                              m_t->rotation.y,
+                              m_world->try_get<Engine::Core::BuildingComponent>(m_id));
   if (nation_id == Game::Systems::NationID::IronSepulcher) {
     collision.set_barracks_guise(m_id, true, m_t->rotation.y);
   }

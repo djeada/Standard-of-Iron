@@ -21,7 +21,6 @@ void append_soldier_bodies(const SoldierScope& sc,
                            float lens_gap_visibility,
                            HumanoidPreparation& out) {
   const auto& s = sc.unit;
-  const DrawContext& ctx = *s.ctx;
   const HumanoidRendererBase& owner = *s.owner;
   const HumanoidVariant& variant = s.variant;
   auto& stats = *sc.animation.stats;
@@ -50,8 +49,8 @@ void append_soldier_bodies(const SoldierScope& sc,
 
   case HumanoidLOD::Minimal:
     ++stats.lod_minimal;
-    if (s.is_mounted_spawn && !ctx.allow_template_cache &&
-        ctx.suppress_animation_state_persistence) {
+    // The mounted renderer places the rider on the horse and submits both.
+    if (s.is_mounted_spawn && owner.uses_mounted_pipeline()) {
       append_companions();
       break;
     }
@@ -118,15 +117,18 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
       Render::Creature::is_moving_animation(soldier_render_anim.movement_state);
   HumanoidAnimationContext anim_ctx = build_soldier_animation_context(
       sc, placement, basis, persistent, render_has_locomotion, soldier_render_anim);
+  anim_ctx.idle_breath_phase = RCP::humanoid_idle_breath_phase(
+      anim.time, sc.layout.inst_seed, ctx.prewarming_via_runtime_path);
 
+  // Sample the surface at the final foot position, including a lunge or recoil.
+  QVector2D const trunk_give =
+      apply_soldier_combat_root(sc, placement, basis, persistent, reaction, inst_ctx);
   SoldierGrounding const grounding =
       ground_soldier(sc, placement, basis, anim_ctx, inst_ctx);
   apply_soldier_wading(sc, inst_ctx, anim_ctx);
   bool const dodging = apply_commander_airborne_pose(sc, basis, persistent, inst_ctx);
   apply_casualty_settle(
       sc, placement, casualty.offset_y, soldier_render_anim, inst_ctx);
-  QVector2D const trunk_give =
-      apply_soldier_combat_root(sc, placement, basis, persistent, reaction, inst_ctx);
   anim_ctx.instance_position = inst_ctx.model.map(QVector3D(0.0F, 0.0F, 0.0F));
 
   QVector3D const soldier_world_pos = anim_ctx.instance_position;
@@ -163,9 +165,6 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
   }
   auto const soldier_lod = static_cast<HumanoidLOD>(lod_decision.lod);
 
-  anim_ctx.idle_breath_phase = RCP::humanoid_idle_breath_phase_for_lod(
-      anim.time, sc.layout.inst_seed, soldier_lod, ctx.prewarming_via_runtime_path);
-
   ++stats.soldiers_rendered;
 
   inst_ctx.soldier_index = static_cast<std::uint16_t>(idx);
@@ -175,6 +174,9 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
                                                grounding.world_already_grounded,
                                                lod_decision,
                                                anim_ctx);
+  if (!dodging) {
+    graph_output.floor_normal = grounding.floor_normal;
+  }
   graph_output.trunk_give_degrees = trunk_give;
   graph_output.trunk_turn_degrees =
       soldier_render_anim.astride ? s.seat->turn_degrees : 0.0F;

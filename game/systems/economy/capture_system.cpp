@@ -1,5 +1,6 @@
 #include "capture_system.h"
 
+#include <QCoreApplication>
 #include <qvectornd.h>
 
 #include <algorithm>
@@ -10,6 +11,7 @@
 #include "core/component_gameplay.h"
 #include "core/component_structures.h"
 #include "core/event_manager.h"
+#include "core/gold_vein_query.h"
 #include "core/ownership_constants.h"
 #include "core/world.h"
 #include "production_system_training.h"
@@ -101,11 +103,19 @@ void CaptureSystem::transfer_barrack_ownership(Engine::Core::World* world,
                               ? unit->nation_id
                               : resolve_owner_nation(new_owner_id);
   const bool was_sepulcher = unit->nation_id == Game::Systems::NationID::IronSepulcher;
+  const bool shrine =
+      was_sepulcher && unit->spawn_type == Game::Units::SpawnType::Barracks;
   const bool now_sepulcher = !Game::Core::is_neutral_owner(new_owner_id) &&
                              new_nation == Game::Systems::NationID::IronSepulcher;
   const auto* building = world->try_get<Engine::Core::BuildingComponent>(barrack_id);
 
-  if (now_sepulcher) {
+  const bool vein = is_gold_vein_anchor(*world, barrack_id);
+  if (vein) {
+    // The invisible capture anchor never trains troops or changes guise.
+    if (prod != nullptr) {
+      (void)world->remove<Engine::Core::ProductionComponent>(barrack_id);
+    }
+  } else if (now_sepulcher) {
     unit->nation_id = Game::Systems::NationID::IronSepulcher;
     renderable->renderer_id = Game::Visuals::building_asset_key(
         Game::Systems::NationID::IronSepulcher, "barracks");
@@ -222,6 +232,38 @@ void CaptureSystem::transfer_barrack_ownership(Engine::Core::World* world,
     prod->villager_cost = profile.production.cost;
   }
 
+  const bool first_claim = Game::Core::is_neutral_owner(previous_owner_id) &&
+                           !Game::Core::is_neutral_owner(new_owner_id);
+  int garrison = 0;
+  if (first_claim && !vein && !shrine && !now_sepulcher) {
+    if (auto* camp = world->try_get<Engine::Core::ProductionComponent>(barrack_id)) {
+      garrison =
+          std::min(k_civilian_delivery_reserve_grant,
+                   std::max(0, camp->manpower_limit() - camp->manpower_available));
+      camp->manpower_available += garrison;
+    }
+  }
+
+  auto announce = [](int owner, const QString& text) {
+    auto message = Engine::Core::MissionAnnouncementEvent::for_owner(owner, text);
+    message.headline = true;
+    Engine::Core::EventManager::instance().publish(message);
+  };
+  if (!shrine && !Game::Core::is_neutral_owner(previous_owner_id)) {
+    announce(previous_owner_id,
+             vein
+                 ? QCoreApplication::translate("CaptureSystem", "Cursed gold vein lost")
+                 : QCoreApplication::translate("CaptureSystem", "Barracks lost"));
+  }
+  // CursedGoldVeinSystem announces its own claim when the payout clock starts.
+  if (!vein && !shrine && !Game::Core::is_neutral_owner(new_owner_id)) {
+    announce(new_owner_id,
+             garrison > 0
+                 ? QCoreApplication::translate("CaptureSystem",
+                                               "Barracks taken · +%1 reserve")
+                       .arg(garrison)
+                 : QCoreApplication::translate("CaptureSystem", "Barracks taken"));
+  }
   Engine::Core::EventManager::instance().publish(Engine::Core::BarrackCapturedEvent(
       barrack->get_id(), previous_owner_id, new_owner_id));
 }

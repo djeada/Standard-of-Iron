@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include "pose_interpolation.h"
+
 namespace Animation {
 
 namespace {
@@ -30,13 +32,9 @@ constexpr float k_traversal_exit_seconds = 0.18F;
 constexpr float k_midair_seconds = 0.20F;
 
 constexpr float k_snap_floor = 0.15F;
+constexpr float k_snap_ceiling = 0.95F;
 constexpr float k_smooth_source_tau = 0.12F;
 constexpr float k_smooth_source_margin = 1.25F;
-
-auto wrapped_phase_distance(float a, float b) noexcept -> float {
-  float delta = std::fmod(std::abs(a - b), 1.0F);
-  return std::min(delta, 1.0F - delta);
-}
 
 } // namespace
 
@@ -165,22 +163,38 @@ auto humanoid_transition_timing(const HumanoidTransitionInputs& inputs) noexcept
           .lower_body_seconds = bounded(lower > 0.0F ? lower : upper)};
 }
 
+auto clip_phase_continues(float before,
+                          float after,
+                          bool loops,
+                          float tolerance,
+                          float delta_seconds) noexcept -> bool {
+  // A sprint can turn over nearly five cycles per second during stance.
+  // Allow the distance covered in a long frame, including reverse strides.
+  constexpr float k_max_phase_rate = 5.0F;
+  float const limit = std::max(tolerance, delta_seconds * k_max_phase_rate);
+  if (!loops) {
+    // A one-shot can advance during a hitch, but it cannot wrap or run backwards.
+    return after - before <= limit && before - after <= tolerance;
+  }
+  float const delta = std::fmod(std::abs(after - before), 1.0F);
+  return std::min(delta, 1.0F - delta) <= limit;
+}
+
 auto same_clip_instance(const ClipMixEntry& before,
-                        const ClipMixEntry& after) noexcept -> bool {
-  if (before.clip != after.clip ||
-      wrapped_phase_distance(before.phase, after.phase) > k_transition_phase_break) {
-    return false;
-  }
-  if (after.loops) {
-    return true;
-  }
-  float const rewind = before.phase - after.phase;
-  bool const wrapped_to_start = rewind > 1.0F - k_transition_phase_break;
-  return rewind <= k_transition_phase_rewind || wrapped_to_start;
+                        const ClipMixEntry& after,
+                        float delta_seconds) noexcept -> bool {
+  return before.clip == after.clip &&
+         (after.loops || before.phase - after.phase <= k_transition_phase_rewind) &&
+         clip_phase_continues(before.phase,
+                              after.phase,
+                              after.loops,
+                              k_transition_phase_break,
+                              delta_seconds);
 }
 
 auto clip_mix_discontinuity(const ClipMix& before,
-                            const ClipMix& after) noexcept -> float {
+                            const ClipMix& after,
+                            float delta_seconds) noexcept -> float {
   float total = 0.0F;
   std::array<bool, 3> before_matched{false, false, false};
   for (auto const& now : after) {
@@ -191,7 +205,7 @@ auto clip_mix_discontinuity(const ClipMix& before,
     for (std::size_t index = 0; index < before.size(); ++index) {
       auto const& then = before[index];
       if (before_matched[index] || then.weight <= 0.0F ||
-          !same_clip_instance(then, now)) {
+          !same_clip_instance(then, now, delta_seconds)) {
         continue;
       }
       before_matched[index] = true;
@@ -211,7 +225,24 @@ auto clip_mix_discontinuity(const ClipMix& before,
 auto humanoid_transition_snap_threshold(float delta_seconds) noexcept -> float {
   float const smooth_step =
       k_smooth_source_margin * std::max(0.0F, delta_seconds) / k_smooth_source_tau;
-  return std::max(k_snap_floor, smooth_step);
+  // Even on a long frame a complete replacement must start a transition.
+  return std::clamp(smooth_step, k_snap_floor, k_snap_ceiling);
+}
+
+void ClipFade::advance(float delta_seconds) noexcept {
+  m_remaining = std::max(0.0F, m_remaining - std::max(0.0F, delta_seconds));
+}
+
+void ClipFade::start(float duration_seconds, bool reverse) noexcept {
+  // Mirroring the fraction swaps the two smoothstep weights, even when
+  // the return takes a different amount of time.
+  float const fraction = reverse && active() ? 1.0F - m_remaining / m_duration : 1.0F;
+  m_duration = std::max(0.0F, duration_seconds);
+  m_remaining = m_duration * fraction;
+}
+
+auto ClipFade::outgoing_weight() const noexcept -> float {
+  return active() ? PoseInterpolation::smoothstep(m_remaining / m_duration) : 0.0F;
 }
 
 auto humanoid_transition_link_weight(float elapsed_seconds,
@@ -219,9 +250,7 @@ auto humanoid_transition_link_weight(float elapsed_seconds,
   if (duration_seconds <= 0.0F) {
     return 0.0F;
   }
-  float const remaining =
-      std::clamp(1.0F - elapsed_seconds / duration_seconds, 0.0F, 1.0F);
-  return remaining * remaining * (3.0F - 2.0F * remaining);
+  return PoseInterpolation::smoothstep(1.0F - elapsed_seconds / duration_seconds);
 }
 
 } // namespace Animation

@@ -156,12 +156,13 @@ TEST(SceneWalkEntityHandleTest, MissingBodyWarningsAreOwnedByTheRendererNotThePr
   const auto header = read_text(root / "render" / "scene" / "scene_renderer.h");
   ASSERT_FALSE(header.empty());
   EXPECT_NE(header.find("clear_missing_body_warnings"), std::string::npos);
-  const auto clear_at = header.find("void clear_entity_render_caches()");
+  const auto clear_at = header.find(
+      "void clear_entity_render_caches(bool keep_formation_assets = false)");
   ASSERT_NE(clear_at, std::string::npos);
-  const auto clear_end = header.find('}', clear_at);
-  ASSERT_NE(clear_end, std::string::npos);
-  EXPECT_LT(header.find("clear_missing_body_warnings();", clear_at), clear_end)
-      << "a map change must drop the warnings the last match accumulated";
+  const auto mesh_policy = header.find("if (!keep_formation_assets", clear_at);
+  ASSERT_NE(mesh_policy, std::string::npos);
+  EXPECT_LT(header.find("clear_missing_body_warnings();", clear_at), mesh_policy)
+      << "a map change must drop warnings even when reusing formation assets";
 }
 
 TEST(SceneWalkEntityHandleTest, CreatureSeedsDeriveFromTheUnitNotItsAddress) {

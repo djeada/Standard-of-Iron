@@ -76,7 +76,13 @@ void run_on(Engine::Core::World& world, const Mount& horse, float& pace, float d
   float const needs = k_room + (pace * pace / (2.0F * k_pulls_up));
   bool const open = way_is_open(world, horse, needs);
   pace = std::max(0.0F, pace - ((open ? k_slows_down : k_pulls_up) * dt));
-  auto const at = horse.stands + (horse.ahead() * (pace * dt));
+  float const travel = pace * dt;
+  // Braking distance can exceed the remaining gap after a dismount.
+  if ((!open || travel > needs) && !way_is_open(world, horse, travel)) {
+    pace = 0.0F;
+    return;
+  }
+  auto const at = horse.stands + (horse.ahead() * travel);
   auto& body = world.try_get<Engine::Core::TransformComponent>(horse.id)->position;
   body.x = at.x();
   body.z = at.z();

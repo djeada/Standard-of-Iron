@@ -15,7 +15,7 @@ struct TriggerName {
   const char* name;
 };
 
-constexpr std::array<TriggerName, 22> k_trigger_names{{
+constexpr std::array<TriggerName, 23> k_trigger_names{{
     {CommanderMessageTrigger::MissionStart, "mission_start"},
     {CommanderMessageTrigger::MissionVictory, "mission_victory"},
     {CommanderMessageTrigger::MissionDefeat, "mission_defeat"},
@@ -38,6 +38,7 @@ constexpr std::array<TriggerName, 22> k_trigger_names{{
     {CommanderMessageTrigger::UndeadAwakened, "undead_awakened"},
     {CommanderMessageTrigger::UndeadStirring, "undead_stirring"},
     {CommanderMessageTrigger::UndeadCleared, "undead_cleared"},
+    {CommanderMessageTrigger::TacticalSetback, "tactical_setback"},
 }};
 
 auto parse_position(const QJsonObject& obj) -> Position {

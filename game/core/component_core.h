@@ -85,6 +85,9 @@ public:
   Vec3 rotation;
   Vec3 scale;
 
+  // Derived each alignment pass. Single troops need the floor in addition
+  // to the terrain resampled at render time. Never accumulate it in the cache.
+  float building_elevation{0.0F};
   float desired_yaw = 0.0F;
   bool has_desired_yaw = false;
 };

@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "../core/component_commander.h"
 #include "../core/component_gameplay.h"
 #include "../core/component_structures.h"
 #include "../core/event_manager.h"
@@ -222,7 +223,8 @@ void SelectionController::select_all_player_units_of_type(const QString& unit_ty
   emit selection_changed();
 }
 
-void SelectionController::select_all_player_troops(int local_owner_id) {
+void SelectionController::select_all_player_troops(int local_owner_id,
+                                                   bool include_commander) {
   if ((m_selection_system == nullptr) || (m_world == nullptr)) {
     return;
   }
@@ -241,6 +243,11 @@ void SelectionController::select_all_player_troops(int local_owner_id) {
     }
 
     if (unit->health <= 0) {
+      continue;
+    }
+
+    if (!include_commander &&
+        m_world->has<Engine::Core::CommanderComponent>(e->get_id())) {
       continue;
     }
 

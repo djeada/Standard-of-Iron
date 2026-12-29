@@ -52,6 +52,10 @@ public:
   CivilianDeliveryComponent() = default;
 
   EntityID target_barracks_id{0};
+  // Ordinary civilian deliveries have no cargo. A wagon carries paid reserve.
+  EntityID return_barracks_id{0};
+  int reserve_cargo{0};
+  float stalled_seconds{0.0F};
 };
 
 enum class CarriedFoodForm : std::uint8_t {

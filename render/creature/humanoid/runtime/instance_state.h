@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QMatrix4x4>
+#include <QVector3D>
 
 #include <cstdint>
 #include <vector>
@@ -20,7 +21,8 @@ namespace Render::Humanoid {
 struct SoldierGroundSample {
   float x{0.0F};
   float z{0.0F};
-  float model_y{0.0F};
+  std::uint64_t terrain_revision{0U};
+  QVector3D normal{0.0F, 1.0F, 0.0F};
   float surface_y{0.0F};
   bool valid{false};
 };

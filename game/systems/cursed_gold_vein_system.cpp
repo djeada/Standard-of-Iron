@@ -156,12 +156,12 @@ void CursedGoldVeinSystem::refresh_anchor(Engine::Core::World& world,
 }
 
 void CursedGoldVeinSystem::announce_claim(const RuntimeVein& vein) const {
-  Engine::Core::EventManager::instance().publish(
-      Engine::Core::MissionAnnouncementEvent::for_owner(
-          vein.owner_id,
-          QCoreApplication::translate(
-              "CursedGoldVeinSystem",
-              "The cursed vein is yours. It bleeds gold - and the men who guard it.")));
+  auto message = Engine::Core::MissionAnnouncementEvent::for_owner(
+      vein.owner_id,
+      QCoreApplication::translate("CursedGoldVeinSystem",
+                                  "Cursed gold vein taken · Keep clear of the curse"));
+  message.headline = true;
+  Engine::Core::EventManager::instance().publish(message);
   Engine::Core::EventManager::instance().publish(Engine::Core::AudioCueEvent::for_owner(
       vein.owner_id, Game::Audio::Cue::k_alert_objective_complete));
 }
@@ -239,12 +239,6 @@ auto CursedGoldVeinSystem::is_anchor(Engine::Core::EntityID entity_id) const -> 
                                        });
 }
 
-auto is_gold_vein_anchor(Engine::Core::World& world,
-                         Engine::Core::EntityID entity_id) -> bool {
-  const auto* veins = world.get_system<CursedGoldVeinSystem>();
-  return veins != nullptr && veins->is_anchor(entity_id);
-}
-
 auto CursedGoldVeinSystem::vein_world_position(std::size_t index) const -> QVector3D {
   return index < m_veins.size() ? m_veins[index].world_position : QVector3D{};
 }
@@ -258,7 +252,12 @@ auto CursedGoldVeinSystem::vein_markers() const -> std::vector<VeinMarker> {
   std::vector<VeinMarker> markers;
   markers.reserve(m_veins.size());
   for (const auto& vein : m_veins) {
-    markers.push_back({vein.world_position, vein.owner_id, vein.destroyed});
+    const bool active = !vein.destroyed && !Game::Core::is_neutral_owner(vein.owner_id);
+    markers.push_back(
+        {vein.world_position,
+         vein.owner_id,
+         vein.destroyed,
+         active ? k_cursed_gold_vein_tick_seconds - vein.tick_elapsed : 0.0F});
   }
   return markers;
 }

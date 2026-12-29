@@ -491,11 +491,13 @@ auto CommanderRuntime::settle_feet(const CommanderHandles& body,
   auto const footing =
       LedGround::footing(QVector3D(at.x, at.y, at.z) + foot_offset,
                          data.jump_active ? QVector3D() : step.normalized(),
-                         feet);
+                         feet,
+                         lift);
   float const impact = CommanderLocomotion::settle_feet(
       body,
       {.feet_before = feet,
        .ground = at.y,
+       .floor = footing.support,
        .support = footing.height,
        .grade = footing.grade,
        .highest = footing.ceiling - LedGround::k_body_height - lift,

@@ -84,73 +84,6 @@ auto elephant_state_for_motion(const Render::GL::ElephantMotionSample& motion,
   return Render::Creature::animation_state_for_movement(motion.movement_state);
 }
 
-auto elephant_blend_seconds(Render::Creature::AnimationStateId from,
-                            Render::Creature::AnimationStateId to) noexcept -> float {
-  using Render::Creature::AnimationStateId;
-  if (to == AnimationStateId::Die || to == AnimationStateId::Dead) {
-    return from == AnimationStateId::Die ? 0.0F : 0.18F;
-  }
-  if (to == AnimationStateId::AttackMelee || from == AnimationStateId::AttackMelee) {
-    return 0.20F;
-  }
-  if (to == AnimationStateId::Idle || from == AnimationStateId::Idle) {
-    return 0.35F;
-  }
-  return 0.28F;
-}
-
-struct ElephantClipBlend {
-  Render::Creature::AnimationStateId outgoing_state{
-      Render::Creature::AnimationStateId::Idle};
-  float outgoing_phase{0.0F};
-  float outgoing_weight{0.0F};
-};
-
-auto resolve_elephant_clip_blend(
-    Render::Creature::ElephantAnimationStateComponent* state,
-    Render::Creature::AnimationStateId incoming,
-    float incoming_phase,
-    float time) noexcept -> ElephantClipBlend {
-  if (state == nullptr) {
-    return {};
-  }
-  bool const continuous =
-      state->clip_valid && time >= state->clip_time && time - state->clip_time <= 0.5F;
-  if (!continuous) {
-    state->clip_valid = true;
-    state->clip_state = incoming;
-    state->clip_phase = incoming_phase;
-    state->clip_time = time;
-    state->blend_started_at = -1.0F;
-    return {};
-  }
-  if (incoming != state->clip_state) {
-    float const duration = elephant_blend_seconds(state->clip_state, incoming);
-    if (duration > 0.0F) {
-      state->outgoing_state = state->clip_state;
-      state->outgoing_phase = state->clip_phase;
-      state->blend_started_at = time;
-      state->blend_duration = duration;
-    }
-    state->clip_state = incoming;
-  }
-  state->clip_phase = incoming_phase;
-  state->clip_time = time;
-  if (state->blend_started_at < 0.0F || state->blend_duration <= 0.0F) {
-    return {};
-  }
-  float const remaining =
-      1.0F -
-      std::clamp((time - state->blend_started_at) / state->blend_duration, 0.0F, 1.0F);
-  if (remaining <= 0.0F) {
-    state->blend_started_at = -1.0F;
-    return {};
-  }
-  return {.outgoing_state = state->outgoing_state,
-          .outgoing_phase = state->outgoing_phase,
-          .outgoing_weight = remaining * remaining * (3.0F - 2.0F * remaining)};
-}
-
 } // namespace
 
 } // namespace Render::Elephant
@@ -306,12 +239,23 @@ void prepare_elephant_render(
   Render::GL::DrawContext elephant_ctx = ctx;
   elephant_ctx.model = ctx.model;
   elephant_ctx.model.translate(howdah.ground_offset);
-  const float elephant_surface_world_y =
-      Render::Creature::Pipeline::ground_model_to_terrain(
-          ctx.world_view.terrain_or_empty(), elephant_ctx.model);
-  Render::pitch_model_to_ground(elephant_ctx.model,
-                                ctx.world_view.terrain_or_empty(),
-                                k_elephant_max_ground_pitch_degrees);
+  auto const& terrain = ctx.world_view.terrain_or_empty();
+  auto const* registry = ctx.entity != nullptr ? ctx.entity->registry() : nullptr;
+  auto const* transform =
+      registry != nullptr
+          ? registry->try_get<Engine::Core::TransformComponent>(ctx.entity->get_id())
+          : nullptr;
+  float const elevation = transform != nullptr ? transform->building_elevation : 0.0F;
+  Render::Creature::Pipeline::ground_model_to_terrain(terrain, elephant_ctx.model);
+  if (elevation > 0.0F && terrain.is_initialized()) {
+    // Raise the body and howdah together. The floor is level even over a hill.
+    elephant_ctx.model(1, 3) += elevation;
+  } else {
+    Render::pitch_model_to_ground(
+        elephant_ctx.model, terrain, k_elephant_max_ground_pitch_degrees);
+  }
+
+  float const elephant_surface_world_y = elephant_ctx.model(1, 3);
 
   if (anim.death_sink_progress > 0.0F) {
     QMatrix4x4 sink;
@@ -321,10 +265,6 @@ void prepare_elephant_render(
                        anim.death_sink_progress),
                    0.0F);
     elephant_ctx.model = sink * elephant_ctx.model;
-  }
-
-  if (out_howdah_world != nullptr) {
-    *out_howdah_world = howdah_world(elephant_ctx.model, howdah, anim);
   }
 
   namespace RCP = Render::Creature::Pipeline;
@@ -355,12 +295,21 @@ void prepare_elephant_render(
   body_state.variant = v;
   body_state.animation_state = input.animation;
   body_state.phase = input.phase;
-  auto const blend = resolve_elephant_clip_blend(
+  auto const blend = Render::GL::resolve_elephant_clip_blend(
       animation_state, input.animation, input.phase, anim.time);
   body_state.outgoing_state = blend.outgoing_state;
   body_state.outgoing_phase = blend.outgoing_phase;
   body_state.outgoing_weight = blend.outgoing_weight;
+  body_state.has_howdah = out_howdah_world != nullptr && shared_howdah == nullptr;
   add_quadruped(out.bodies, body_state);
+
+  if (out_howdah_world != nullptr) {
+    auto frame = howdah;
+    if (shared_howdah == nullptr && blend.outgoing_weight > 0.0F) {
+      Render::GL::blend_elephant_howdah(profile, blend, frame);
+    }
+    *out_howdah_world = howdah_world(elephant_ctx.model, frame, anim);
+  }
 
   RCQ::add_quadruped_shadow(input, body, out);
 }

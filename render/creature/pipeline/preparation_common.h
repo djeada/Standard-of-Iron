@@ -56,8 +56,8 @@ sample_terrain_height_or_fallback(const Game::Map::TerrainService& terrain,
 [[nodiscard]] auto make_runtime_prewarm_ctx(const Render::GL::DrawContext& ctx) noexcept
     -> Render::GL::DrawContext;
 
-// `elevation` is how high above the ground he stands, in metres of the world: his own
-// size does not change it.
+// Only the clip contact is in skeleton units. The entity offset and the
+// elevation of the soldier's support are already in world metres.
 auto ground_model_contact_to_surface(const Game::Map::TerrainService& terrain,
                                      QMatrix4x4& model,
                                      float local_contact_y,

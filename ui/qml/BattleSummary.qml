@@ -151,6 +151,7 @@ Item {
             into.trained += entry.trained;
             into.barracks += entry.barracks;
             into.score += entry.score;
+            into.fieldMarks = (into.fieldMarks || []).concat(entry.fieldMarks || []);
             into.timeline = summaryOverlay.merge_timelines(into.timeline, entry.timeline);
             var classes = Object.assign({}, into.lossesByClass);
             for (var cls in entry.lossesByClass)
@@ -209,6 +210,14 @@ Item {
                     "timeline": stats.timeline || [],
                     "lossesByClass": stats.lossesByClass || {},
                     "killsByClass": stats.killsByClass || {},
+                    "fieldImage": stats.fieldImage || "",
+                    "fieldAspect": stats.fieldAspect || 1,
+                    "fieldMarks": (stats.fieldMarks || []).map(mark => Object.assign({}, mark, {
+                                    "owner": owner.id,
+                                    "ink": owner.color
+                                })),
+                    "allCommanderDamage": stats.allCommanderDamage || 0,
+                    "allCommanderStructureDamage": stats.allCommanderStructureDamage || 0,
                     "commanderDamage": stats.commanderDamage || 0,
                     "commanderMenFelled": stats.commanderMenFelled || 0,
                     "commanderStructureDamage": stats.commanderStructureDamage || 0,

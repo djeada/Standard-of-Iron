@@ -96,6 +96,32 @@ TEST_F(RiderSeatsTest, TheSaddleIsAsHighAsTheSimulationHasHim) {
       1.0F);
 }
 
+TEST_F(RiderSeatsTest, SaddleHorseStepsDuringASidewaysSlideAndBacksInReverse) {
+  auto const horse = animal(SaddleHorseComponent::k_scale);
+  world.emplace<SaddleHorseComponent>(horse);
+  rides(horse);
+  auto* commander = world.try_get<CommanderComponent>(man);
+  Render::GL::DrawContext ctx{.entity = world.get_entity(horse),
+                              .world = &world,
+                              .world_view = Render::WorldView::of(session)};
+  ctx.model.scale(SaddleHorseComponent::k_scale);
+  commander->fpv_motion_vx = 0.6F;
+  auto const first = Render::GL::pose_saddle_horse(ctx);
+  EXPECT_TRUE(first.motion.is_moving);
+  EXPECT_FALSE(first.going.gait.reverse_gait);
+  EXPECT_NEAR(first.going.gait.speed, 0.6F, 1.0e-5F);
+  ctx.animation_time = 0.05F;
+  auto const slide = Render::GL::pose_saddle_horse(ctx);
+  EXPECT_GT(std::remainder(slide.motion.phase - first.motion.phase, 1.0F), 0.0F);
+  EXPECT_FLOAT_EQ(Render::GL::pose_saddle_horse(ctx).motion.phase, slide.motion.phase);
+  commander->fpv_motion_vx = 0.0F;
+  commander->fpv_motion_vz = -0.6F;
+  ctx.animation_time += 0.05F;
+  auto const backing = Render::GL::pose_saddle_horse(ctx);
+  EXPECT_TRUE(backing.going.gait.reverse_gait);
+  EXPECT_LT(std::remainder(backing.motion.phase - slide.motion.phase, 1.0F), 0.0F);
+}
+
 TEST_F(RiderSeatsTest, AnIdleHorseAndItsRiderStandOnTheSameRaisedFloor) {
   Game::Map::MapDefinition map;
   map.grid.width = map.grid.height = 32;
@@ -144,6 +170,23 @@ TEST_F(RiderSeatsTest, TheBoardsOfAHowdahAreWhereTheSimulationStandsHim) {
   EXPECT_NEAR(boards.y(), mount.lift(k_man), 0.08F);
   EXPECT_NEAR(boards.x(), 5.0F, 0.08F);
   EXPECT_NEAR(boards.z(), -3.0F, 0.08F);
+
+  Game::Map::MapDefinition map;
+  map.grid.width = map.grid.height = 32;
+  map.grid.tile_size = 1.0F;
+  map.biome.ground_irregularity_enabled = false;
+  map.biome.height_noise_amplitude = 0.0F;
+  session.terrain().initialize(map);
+  auto* pose = world.emplace<CreaturePresentationComponent>(man);
+  for (float height : {0.4F, 1.15F, 0.0F}) {
+    pose->jump_height_offset = height + mount.lift(k_man);
+    auto const* raised = seat();
+    ASSERT_NE(raised, nullptr);
+    EXPECT_NEAR(raised->frame.column(3).y(), boards.y() + height, 0.01F);
+    EXPECT_NEAR(world.try_get<TransformComponent>(elephant)->building_elevation,
+                height,
+                1.0e-4F);
+  }
 }
 
 TEST_F(RiderSeatsTest, OffTheHorseNothingHoldsHim) {

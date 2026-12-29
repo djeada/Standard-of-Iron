@@ -121,14 +121,44 @@ auto elephant_source_pose_howdah(std::string_view source_clip,
                                  float normalized_phase,
                                  Render::GL::HowdahAttachmentFrame& frame) noexcept
     -> bool {
-  std::array<QMatrix4x4, k_elephant_source_bone_count> pose{};
-  if (!elephant_source_sample_clip(source_clip, normalized_phase, pose)) {
+  constexpr auto back_slot = static_cast<std::size_t>(ElephantBone::MountBack);
+  static_assert(back_slot == ElephantRig::k_body);
+  constexpr std::array<std::size_t, 1> back_only{back_slot};
+  auto const& asset = elephant_asset();
+  auto const& bind = asset.bind_palette;
+  if (!asset.status.loaded || back_slot >= bind.size()) {
     return false;
   }
-  namespace RCQ = Render::Creature::Quadruped;
-  auto const back = RCQ::bone_delta(pose,
-                                    elephant_source_bind_palette(),
-                                    static_cast<std::size_t>(ElephantBone::MountBack));
+  // Looping clips only need the back and its ancestors. A stomp pivots the
+  // whole animal around the hind feet and still needs the complete pose.
+  thread_local std::array<QMatrix4x4, k_elephant_source_bone_count> pose{};
+  if (source_clip == "Idle" || source_clip == "Walk" || source_clip == "Run") {
+    bool const authored = sample_source_slots(
+        asset, k_elephant_config, source_clip, normalized_phase, back_only, pose);
+    bool const idle = source_clip == "Idle";
+    if (!authored && idle) {
+      return false;
+    }
+    if (!authored) {
+      pose[back_slot] = bind[back_slot];
+    }
+    if (idle || !authored) {
+      auto const motion =
+          idle ? Animation::elephant_idle_secondary(normalized_phase)
+               : Animation::elephant_locomotion_secondary(
+                     source_clip == "Run" ? Animation::elephant_run_shape()
+                                          : Animation::elephant_walk_shape(),
+                     normalized_phase);
+      apply_elephant_body_motion(std::span(pose).subspan(back_slot, 1U),
+                                 pose[back_slot].column(3).toVector3D(),
+                                 motion);
+    }
+  } else if (!elephant_source_sample_clip(source_clip, normalized_phase, pose)) {
+    return false;
+  }
+  static const QMatrix4x4 inverse_bind = bind[back_slot].inverted();
+  auto const back =
+      Render::Creature::Quadruped::BoneDelta{pose[back_slot] * inverse_bind};
   frame.howdah_center = back.point(frame.howdah_center);
   frame.seat_position = back.point(frame.seat_position);
   frame.seat_forward = back.axis(frame.seat_forward);

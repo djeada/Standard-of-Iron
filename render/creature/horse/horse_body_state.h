@@ -19,6 +19,7 @@ struct PreparedHorseBodyState {
       Render::Creature::AnimationStateId::Idle};
   float outgoing_phase{0.0F};
   float outgoing_weight{0.0F};
+  bool shared_saddle{false};
 };
 
 } // namespace Render::Creature::Pipeline

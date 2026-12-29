@@ -24,6 +24,7 @@ namespace Render::GL {
 namespace {
 
 using MarketLot::k_half;
+namespace Quay = Game::Visuals::Town::DockLot;
 
 using Dock::k_keel;
 using Dock::k_quay;
@@ -75,7 +76,7 @@ public:
     case 1:
       add_dock_vessel(m_desc, m_look, m_state, DockVessel::Boat);
       break;
-    default:
+    case Quay::k_net_rack_variant:
       add_net_rack();
       break;
     }
@@ -406,10 +407,11 @@ private:
     }
     BuildingPartLabel const label(m_desc, "crane");
     BuildingPartMaterial const timber(m_desc, k_building_material_wood);
-    const QVector3D foot(1.06F, k_quay, 0.86F);
-    const QVector3D head(1.06F, k_quay + 1.36F, 0.86F);
+    constexpr auto mast = Quay::k_mast;
+    const QVector3D foot(mast.x, k_quay, mast.z);
+    const QVector3D head(mast.x, mast.top, mast.z);
     const QVector3D tip(0.74F, k_quay + 1.10F, k_half + 0.50F);
-    m_parts.cylinder(foot, head, 0.035F, m_dress.timber_dark);
+    m_parts.cylinder(foot, head, mast.half_x, m_dress.timber_dark);
     m_parts.cylinder(foot + QVector3D(-0.26F, 0.0F, -0.20F),
                      foot + QVector3D(0.0F, 0.62F, 0.0F),
                      0.022F,
@@ -453,8 +455,9 @@ private:
     BuildingPartLabel const label(m_desc, "net_rack");
     {
       BuildingPartMaterial const timber(m_desc, k_building_material_wood);
-      for (const float x : {-0.30F, 0.46F}) {
-        m_parts.post(x, 1.10F, k_quay, k_quay + 0.50F, 0.016F, m_dress.timber_dark);
+      constexpr auto rack = Quay::k_net_rack;
+      for (const float x : {rack.x - rack.half_x, rack.x + rack.half_x}) {
+        m_parts.post(x, rack.z, k_quay, rack.top, rack.half_z, m_dress.timber_dark);
       }
       m_parts.cylinder(QVector3D(-0.34F, k_quay + 0.49F, 1.10F),
                        QVector3D(0.50F, k_quay + 0.49F, 1.10F),

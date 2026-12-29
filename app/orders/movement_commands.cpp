@@ -230,8 +230,9 @@ auto MovementCommands::on_minimap_move(const QVector3D& world_target,
 
 auto MovementCommands::refuse_unreachable_move(const QVector3D& destination)
     -> App::Core::OrderOutcome {
-  return m_orders.reject_at(
-      App::Core::OrderKind::Move, App::Core::unreachable_reason(), destination);
+  return m_orders.reject_at(App::Core::OrderKind::Move,
+                            App::Utils::blocked_ground_reason(destination),
+                            destination);
 }
 
 } // namespace App::Controllers

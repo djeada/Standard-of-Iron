@@ -103,11 +103,18 @@ void keep_walk_off_facade(const EntityFrame& frame, Soldier& directive) {
   if (gap >= body_gap) {
     return;
   }
-  QVector3D const correction = normal * (body_gap - gap);
-  directive.world_x += correction.x();
-  directive.world_z += correction.z();
+  // This last adjustment is made after walking. Do not push an attacker
+  // through an adjoining building just to make room at the attacked face.
+  PlanarPoint const at{.x = directive.world_x, .z = directive.world_z};
+  auto const push = PlanarPoint{.x = normal.x(), .z = normal.z()} * (body_gap - gap);
+  float const radius = frame.layout.body_radius;
+  auto const correction =
+      push * std::min(first_blockage(frame.walls, at, at + push, radius).open,
+                      first_blockage(frame.obstacles, at, at + push, radius).open);
+  directive.world_x += correction.x;
+  directive.world_z += correction.z;
   auto const [local_x, local_z] =
-      world_vector_to_local(*frame.actor, correction.x(), correction.z());
+      world_vector_to_local(*frame.actor, correction.x, correction.z);
   directive.local_x += local_x;
   directive.local_z += local_z;
   float const inward =
@@ -910,7 +917,25 @@ void go_as_led(const EntityFrame& frame, const SlotContext& slot, Soldier& direc
 auto is_falling(const EntityFrame& frame, const SlotContext& slot) -> bool {
   return frame.actor != nullptr && frame.raft_rider == nullptr && !is_led(slot) &&
          slot.previous != nullptr && slot.previous->world_motion_valid &&
-         slot.previous->elevation > 0.0F;
+         slot.previous->height_above_ground() > 0.0F;
+}
+
+void stand_on_floor(const EntityFrame& frame, Soldier& directive) {
+  PlanarPoint const feet{directive.world_x, directive.world_z};
+  if (frame.open_floor_half_width > 0.0F &&
+      std::abs(feet.x - frame.actor->position.x) < frame.open_floor_half_width &&
+      std::abs(feet.z - frame.actor->position.z) < frame.open_floor_half_width) {
+    return;
+  }
+  float const reach = frame.visual_reach();
+  auto const floor = LedGround::building_floor(feet.x, feet.z, reach);
+  // Rails are part of the terrain, outside the building registry.
+  directive.near_building =
+      floor.near_building || deepest_overlap(frame.walls, feet, reach) > 0.0F;
+  if (floor.elevation > 0.0F && directive.elevation <= floor.elevation) {
+    directive.elevation = floor.elevation;
+    directive.on_building_floor = true;
+  }
 }
 
 void fall(const EntityFrame& frame, const Soldier& previous, Soldier& directive) {
@@ -923,6 +948,7 @@ void fall(const EntityFrame& frame, const Soldier& previous, Soldier& directive)
   directive.elevation = std::max(
       0.0F,
       previous.elevation - (k_metres_per_second * std::max(0.0F, frame.delta_time)));
+  stand_on_floor(frame, directive);
 }
 
 void pin_to_raft(const EntityFrame& frame,
@@ -1033,7 +1059,11 @@ auto build_slot_directive(const EntityFrame& frame,
   keep_directive_off_facade(frame, directive);
   walk_slot(frame, slot, walk, others, directive);
   keep_walk_off_facade(frame, directive);
-  pin_to_raft(frame, slot, directive);
+  if (frame.raft_rider != nullptr) {
+    pin_to_raft(frame, slot, directive);
+  } else if (directive.alive && directive.world_motion_valid) {
+    stand_on_floor(frame, directive);
+  }
   return directive;
 }
 

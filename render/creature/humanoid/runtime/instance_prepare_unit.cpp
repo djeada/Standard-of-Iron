@@ -49,30 +49,27 @@ auto humanoid_selection_is_steady(
   auto const& in = anim_ctx.inputs;
   // The commander can hold a specific weapon frame between actions. The
   // steady cache advances an idle clock and would play the draw on a loop.
-  if (in.simulation_owns_root_motion || in.astride || in.is_attacking ||
-      in.keeps_weapon_ready() || in.is_casting || in.is_mounted || in.has_body_clip() ||
-      in.has_authored_action_clip || in.is_in_hold_mode || in.is_exiting_hold ||
-      in.is_guarding || in.is_exiting_guard || in.is_hit_reacting || in.is_healing ||
-      in.is_routing || in.is_constructing || in.is_carrying_load || in.is_wading ||
-      in.is_dying || in.is_dead || Render::GL::in_defensive_shell(in) ||
+  if (in.simulation_owns_root_motion ||
+      in.visual_movement.facing_independent_of_travel || in.astride ||
+      in.is_attacking || in.keeps_weapon_ready() || in.is_casting || in.is_mounted ||
+      in.has_body_clip() || in.has_authored_action_clip || in.is_in_hold_mode ||
+      in.is_exiting_hold || in.is_guarding || in.is_exiting_guard ||
+      in.is_hit_reacting || in.is_healing || in.is_routing || in.is_constructing ||
+      in.is_carrying_load || in.is_wading || in.is_dying || in.is_dead ||
+      Render::GL::in_defensive_shell(in) ||
       in.shield_formation_pose != Render::GL::ShieldFormationPose::None ||
       in.combat_visual.authoritative ||
       anim_ctx.ambient_idle_type != Render::GL::AmbientIdleType::None) {
     return false;
   }
 
-  auto const resolved = Render::Creature::is_running_animation(in.movement_state)
-                            ? Render::Creature::AnimationStateId::Run
-                            : (Render::Creature::is_moving_animation(in.movement_state)
-                                   ? Render::Creature::AnimationStateId::Walk
-                                   : Render::Creature::AnimationStateId::Idle);
-  return !Animation::resolve_locomotion_crossfade(
-              {
-                  .resolved = resolved,
-                  .locomotion_presence = anim_ctx.gait.locomotion_presence,
-                  .run_presence = anim_ctx.gait.run_presence,
-              })
-              .active;
+  auto const resolved = Animation::state_for_movement(in.movement_state);
+  auto const mix = Animation::resolve_locomotion_crossfade({
+      .resolved = resolved,
+      .locomotion_presence = anim_ctx.gait.locomotion_presence,
+      .run_presence = anim_ctx.gait.run_presence,
+  });
+  return !mix.active && mix.primary == resolved;
 }
 
 auto snapshot_humanoid_unit(const HumanoidRendererBase& owner,
@@ -288,13 +285,15 @@ auto snapshot_humanoid_unit(const HumanoidRendererBase& owner,
   snapshot.transform_comp = transform_comp;
   snapshot.formation_presentation = formation_presentation;
   snapshot.creature_presentation = creature_presentation;
+  auto const* registry = ctx.entity != nullptr ? ctx.entity->registry() : nullptr;
+  if (registry != nullptr) {
+    auto const id = ctx.entity->get_id();
+    snapshot.raft_rider = registry->try_get<Engine::Core::RaftRiderComponent>(id);
+    snapshot.portal_arrival =
+        registry->try_get<Engine::Core::PortalArrivalComponent>(id);
+  }
   snapshot.seat = Render::Creature::rider_seat_of(ctx.entity);
   snapshot.formation_hit = formation_hit;
-  snapshot.portal_arrival =
-      ctx.entity != nullptr
-          ? ctx.entity->registry()->try_get<Engine::Core::PortalArrivalComponent>(
-                ctx.entity->get_id())
-          : nullptr;
   snapshot.casualties_comp = casualties_comp;
   snapshot.formation = formation;
   snapshot.seed = seed;

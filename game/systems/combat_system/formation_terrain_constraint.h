@@ -2,10 +2,22 @@
 
 #include <QVector3D>
 
+#include <vector>
+
+#include "../../util/turned_box.h"
 #include "../hill_footing.h"
 #include "../navigation/pathfinding.h"
 
+namespace Game::Map {
+struct Bridge;
+}
+
 namespace Game::Systems::Combat {
+
+// Parapets follow the deck flare but leave both landings open.
+void append_bridge_rails(const Game::Map::Bridge& bridge,
+                         float tile_size,
+                         std::vector<TurnedBox>& walls);
 
 auto terrain_walkable_at(const Pathfinding& pathfinder, float x, float z) -> bool;
 

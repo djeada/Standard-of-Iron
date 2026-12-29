@@ -82,6 +82,18 @@ TEST_F(ContextIntentTest, UnwalkableGroundReadsAsInvalidWithAReason) {
   EXPECT_FALSE(resolution.reason.isEmpty());
 }
 
+TEST_F(ContextIntentTest, BlockedGroundKeepsItsLocationAndExplanation) {
+  add_selected_unit();
+  auto request = base_request();
+  request.ground_is_walkable = false;
+  request.ground_refusal = QStringLiteral("Use a ford.");
+  const auto resolution = resolve_context_intent(request);
+  EXPECT_EQ(resolution.intent, ContextIntent::Invalid);
+  EXPECT_TRUE(resolution.has_position);
+  EXPECT_EQ(resolution.position, request.ground);
+  EXPECT_EQ(resolution.reason, request.ground_refusal);
+}
+
 TEST_F(ContextIntentTest, NoGroundUnderTheCursorReadsAsInvalid) {
   add_selected_unit();
   auto request = base_request();

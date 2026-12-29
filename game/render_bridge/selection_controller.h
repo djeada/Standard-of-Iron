@@ -44,7 +44,7 @@ public:
                         void* camera,
                         int local_owner_id);
   void on_right_click_clear_selection();
-  void select_all_player_troops(int local_owner_id);
+  void select_all_player_troops(int local_owner_id, bool include_commander = true);
   auto select_idle_builders(int local_owner_id) -> std::size_t;
 
   void select_all_player_units_of_type(const QString& unit_type, int local_owner_id);

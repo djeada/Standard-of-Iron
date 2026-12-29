@@ -308,27 +308,40 @@ void ease_clip(Render::Creature::HorseAnimationStateComponent& state,
   float const since = time - state.clip_shown_at;
   bool const seen_lately =
       state.clip_shown_at >= 0.0F && since >= 0.0F && since <= k_longest_gap_seconds;
-  bool const goes_on =
-      horse_state_of(now) == horse_state_of(shown) && now.leaping == shown.leaping;
+  auto const matches = [&](const HorseClipMoment& clip) {
+    return horse_state_of(now) == horse_state_of(clip) && now.leaping == clip.leaping;
+  };
+  auto& fade = state.clip_fade;
+  fade.advance(since);
   if (!seen_lately) {
     state.clip_changed_at = -1.0F;
-  } else if (!goes_on) {
+    fade = {};
+  } else if (!matches(shown)) {
+    bool const grounded = !now.leaping && !shown.leaping;
+    bool const reverse = grounded && matches(state.outgoing_clip);
+    fade.start(k_ease_seconds, reverse);
     state.outgoing_clip = shown;
+    // Standing actions share the idle clock. Walk and gallop share the stride clock.
+    if (grounded && (shown.gait == GaitType::IDLE) == (now.gait == GaitType::IDLE)) {
+      state.outgoing_clip.phase = now.phase;
+    }
     state.clip_changed_at = time;
-  } else {
+  } else if (fade.active()) {
     // The old stride goes on with the new one, so no hoof drags through the change.
-    state.outgoing_clip.phase = Quadruped::wrap_phase(state.outgoing_clip.phase +
-                                                      now.phase - shown.phase + 1.0F);
+    state.outgoing_clip.phase =
+        Quadruped::wrap_phase(state.outgoing_clip.phase + (now.phase - shown.phase));
+    // A restart while the last step is visible must pick up that foot position.
+    if (!sample.is_moving && !state.outgoing_clip.leaping &&
+        state.outgoing_clip.gait != GaitType::IDLE) {
+      state.locomotion_phase = state.outgoing_clip.phase;
+    }
   }
   shown = now;
   state.clip_shown_at = time;
-  if (state.clip_changed_at < 0.0F) {
-    return;
+  if (fade.active()) {
+    sample.outgoing = state.outgoing_clip;
+    sample.outgoing_weight = fade.outgoing_weight();
   }
-  float const left =
-      1.0F - std::clamp((time - state.clip_changed_at) / k_ease_seconds, 0.0F, 1.0F);
-  sample.outgoing = state.outgoing_clip;
-  sample.outgoing_weight = left * left * (3.0F - (2.0F * left));
 }
 
 void evaluate_phase_and_bob(Render::Creature::HorseAnimationStateComponent& state,
@@ -336,6 +349,7 @@ void evaluate_phase_and_bob(Render::Creature::HorseAnimationStateComponent& stat
                             const AnimationInputs& anim,
                             const HumanoidAnimationContext& rider_ctx,
                             const HorseGait& resolved,
+                            float starting_period,
                             float rider_intensity,
                             float& out_phase,
                             float& out_bob) {
@@ -350,7 +364,7 @@ void evaluate_phase_and_bob(Render::Creature::HorseAnimationStateComponent& stat
       out_phase = Quadruped::wrap_phase(
           state.locomotion_phase + (rider_ctx.gait.reverse_gait ? -cycles : cycles));
     } else {
-      out_phase = Quadruped::wrap_phase(anim.time / cycle_time + phase_offset);
+      out_phase = Quadruped::wrap_phase(anim.time / starting_period + phase_offset);
     }
     state.locomotion_phase = out_phase;
     state.locomotion_phase_time = anim.time;
@@ -478,43 +492,57 @@ auto evaluate_horse_motion(const HorseProfile& profile,
                             individuality.idle_phase_offset);
 
   sample.is_moving = gait_has_motion(state);
+  sample.is_leaping = rider_ctx.gait.is_airborne;
+  // The headbutt plants the hooves. A rider can strike and recover while the
+  // horse keeps its own stride, including during takeoff and landing.
+  sample.is_fighting =
+      !sample.is_moving && !sample.is_leaping &&
+      (anim.is_attacking || anim.combat_phase != CombatAnimPhase::Idle);
+  auto const playback = Animation::horse_playback_gait_for_transition(
+      transition.current, transition.target, sample.is_moving);
+  sample.playback_gait_type = to_render_gait_type(playback);
+  float starting_period = resolved.cycle_time;
   if (sample.is_moving) {
-
+    // Match the visible clip from the first step. Blending the idle breathing
+    // period into a gallop nearly stalls the legs before they catch up.
+    float const period =
+        gait_for_type(sample.playback_gait_type, profile.gait).cycle_time;
+    float const scale = std::max(model_scale, 0.05F);
     constexpr float k_horse_stride_to_local = 0.56F;
-    auto const cadence = Animation::resolve_quadruped_cadence({
-        .ground_speed = speed / std::max(model_scale, 0.05F),
-        .reference_speed = Animation::horse_reference_speed_for_gait(
-                               to_animation_gait_type(state.current_gait)) /
-                           std::max(model_scale, 0.05F),
-        .authored_cycle_time = resolved.cycle_time,
+    Animation::QuadrupedCadenceInputs const inputs{
+        .ground_speed = speed / scale,
+        .reference_speed = Animation::horse_reference_speed_for_gait(playback) / scale,
+        .authored_cycle_time = period,
         .authored_stride_swing = resolved.stride_swing,
-        .stance_fraction =
-            Animation::horse_stance_fraction_for_cycle(resolved.cycle_time),
+        .stance_fraction = Animation::horse_stance_fraction_for_cycle(period),
         .stride_to_local = k_horse_stride_to_local,
-    });
+    };
+    auto const cadence = Animation::resolve_quadruped_cadence(inputs);
+    // A horse leaving idle picks its lead foot independently of the new
+    // speed. Only seed from idle once. Stateless draws need the live period
+    // because they reconstruct the whole stride from absolute time.
+    starting_period =
+        io_state != nullptr && transition.current == Animation::HorseGaitType::Idle
+            ? resolved.cycle_time * inputs.min_cycle_scale
+            : cadence.cycle_time;
     resolved.cycle_time = cadence.cycle_time;
     resolved.stride_swing = cadence.stride_swing;
   }
 
-  resolved.cycle_time /= std::clamp(individuality.cadence_scale, 0.80F, 1.25F);
+  float const cadence_scale = std::clamp(individuality.cadence_scale, 0.80F, 1.25F);
+  resolved.cycle_time /= cadence_scale;
 
   evaluate_phase_and_bob(state,
                          profile,
                          anim,
                          rider_ctx,
                          resolved,
+                         starting_period / cadence_scale,
                          sample.rider_intensity,
                          sample.phase,
                          sample.bob);
-  sample.is_fighting =
-      anim.is_attacking || (anim.combat_phase != CombatAnimPhase::Idle);
   sample.gait = resolved;
   sample.gait_type = state.current_gait;
-  sample.playback_gait_type =
-      to_render_gait_type(Animation::horse_playback_gait_for_transition(
-          to_animation_gait_type(state.current_gait),
-          to_animation_gait_type(state.target_gait),
-          sample.is_moving));
   sample.turn_amount = resolve_turn_amount(rider_ctx, sample.rider_intensity);
   sample.stop_intent = resolve_stop_intent(speed, has_locomotion_input, rider_ctx);
 
@@ -575,7 +603,6 @@ auto evaluate_horse_motion(const HorseProfile& profile,
     sample.body_pitch += 0.002F;
   }
 
-  sample.is_leaping = rider_ctx.gait.is_airborne;
   if (sample.is_leaping) {
     // In that part of the gallop it pushes off with its hind legs, stretches out and
     // comes down on its forelegs. The stride goes on from there.

@@ -16,6 +16,25 @@ using Render::Creature::Pipeline::HumanoidTransitionMemory;
 constexpr Render::Creature::ArchetypeId k_archetype = 1U;
 constexpr float k_frame = 1.0F / 60.0F;
 
+TEST(ClipFade, ReversingAnAsymmetricFadeSwapsItsVisibleWeights) {
+  Animation::ClipFade fade;
+  EXPECT_FALSE(fade.active());
+  fade.start(0.4F);
+  fade.advance(0.1F);
+  float const before = fade.outgoing_weight();
+  EXPECT_NEAR(before, 0.84375F, 1.0e-6F);
+  fade.start(0.8F, true);
+  EXPECT_NEAR(before + fade.outgoing_weight(), 1.0F, 1.0e-6F);
+  fade.advance(0.1F);
+  EXPECT_NEAR(fade.outgoing_weight(), 0.04296875F, 1.0e-6F);
+  fade.advance(0.11F);
+  EXPECT_FALSE(fade.active());
+  fade.start(0.2F, true);
+  EXPECT_FLOAT_EQ(fade.outgoing_weight(), 1.0F);
+  fade.start(0.0F);
+  EXPECT_FLOAT_EQ(fade.outgoing_weight(), 0.0F);
+}
+
 auto single_clip(AnimationStateId state,
                  std::uint16_t clip,
                  float phase) -> HumanoidAnimationSelection {
@@ -122,6 +141,62 @@ TEST(TransitionManifest, AClipSwapAndAOneShotRewindAreSnaps) {
   EXPECT_LT(Animation::clip_mix_discontinuity(walking_back, stepped_back),
             Animation::humanoid_transition_snap_threshold(dt))
       << "a reverse gait plays its loop backwards every frame";
+}
+
+TEST(TransitionManifest, OnlyLoopsJoinTheirEndpoints) {
+  Animation::ClipMixEntry start{.clip = 69U, .phase = 0.01F, .loops = false};
+  Animation::ClipMixEntry end{.clip = 69U, .phase = 0.99F, .loops = false};
+  EXPECT_FALSE(Animation::same_clip_instance(end, start));
+  EXPECT_FALSE(Animation::same_clip_instance(start, end));
+  EXPECT_FALSE(Animation::same_clip_instance(end, start, 0.25F));
+  EXPECT_TRUE(Animation::same_clip_instance(start, end, 0.25F));
+  auto jitter = end;
+  jitter.phase -= 0.02F;
+  EXPECT_TRUE(Animation::same_clip_instance(end, jitter));
+
+  start.loops = end.loops = true;
+  EXPECT_TRUE(Animation::same_clip_instance(end, start));
+  EXPECT_TRUE(Animation::same_clip_instance(start, end));
+}
+
+TEST(HumanoidTransitionContinuity, ALongFrameStillBlendsACutButKeepsAStrideMoving) {
+  for (float dt : {0.08F, 0.10F, 0.125F, 0.25F}) {
+    SCOPED_TRACE(dt);
+    for (float direction : {-1.0F, 1.0F}) {
+      HumanoidTransitionMemory memory{};
+      auto run =
+          single_clip(AnimationStateId::Run, Animation::k_humanoid_run_clip, 0.8F);
+      (void)step(run, memory, 0.0F);
+      run.phase += direction * dt * 4.0F;
+      run.phase -= std::floor(run.phase);
+      EXPECT_FALSE(step(run, memory, dt).transition.active());
+
+      auto const guard =
+          single_clip(AnimationStateId::Hold, Animation::k_humanoid_hold_clip, 0.0F);
+      auto const shown = step(guard, memory, 2.0F * dt);
+      ASSERT_TRUE(shown.transition.active());
+      EXPECT_EQ(shown.transition.sources[0].clip_id, Animation::k_humanoid_run_clip);
+      EXPECT_FLOAT_EQ(shown.transition.sources[0].phase, run.phase);
+    }
+  }
+}
+
+TEST(HumanoidTransitionContinuity, ALongFrameLeavesAnEasedStopAlone) {
+  for (float dt : {0.08F, 0.10F, 0.125F, 0.25F}) {
+    SCOPED_TRACE(dt);
+    HumanoidTransitionMemory memory{};
+    (void)step(single_clip(AnimationStateId::Run, Animation::k_humanoid_run_clip, 0.1F),
+               memory,
+               0.0F);
+    auto stop =
+        single_clip(AnimationStateId::Idle, Animation::k_humanoid_idle_clip, 0.2F);
+    blend_onto(stop,
+               AnimationStateId::Run,
+               Animation::k_humanoid_run_clip,
+               0.1F + dt * 4.0F,
+               std::exp(-dt / 0.12F));
+    EXPECT_FALSE(step(stop, memory, dt).transition.active());
+  }
 }
 
 TEST(HumanoidTransitionContinuity, ACutBetweenClipsStartsFromWhatWasOnScreen) {
@@ -328,6 +403,16 @@ TEST(HumanoidOverlayContinuity, WaterCycleWrapDoesNotDropTheArms) {
   EXPECT_FLOAT_EQ(next.weight, 1.0F);
   EXPECT_FLOAT_EQ(next.phase, 0.01F);
   EXPECT_EQ(next.clip_id, Animation::k_humanoid_wade_clip);
+}
+
+TEST(HumanoidOverlayContinuity, ALongFrameDoesNotFreezeACyclingOverlay) {
+  using namespace Render::Creature::Pipeline;
+  HumanoidOverlayMemory memory{};
+  (void)advance_humanoid_overlay(water_overlay(0.90F), memory, {.time = 0.0F});
+  auto const next =
+      advance_humanoid_overlay(water_overlay(0.15F), memory, {.time = 0.20F});
+  EXPECT_FLOAT_EQ(next.weight, 1.0F);
+  EXPECT_FLOAT_EQ(next.phase, 0.15F);
 }
 
 TEST(HumanoidOverlayContinuity, FormationGesturesBecomeVisibleWithinTheirBeat) {

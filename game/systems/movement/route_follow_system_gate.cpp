@@ -13,6 +13,7 @@
 #include "systems/duel_spacing.h"
 #include "systems/navigation/nav_grid.h"
 #include "systems/navigation/pathfinding.h"
+#include "systems/navigation/standing_room.h"
 #include "systems/navigation/walkability.h"
 #include "units/spawn_type.h"
 
@@ -75,6 +76,11 @@ auto is_movement_point_allowed(const QVector3D& pos,
       builder_prod != nullptr &&
       (builder_prod->has_construction_site || builder_prod->in_progress) &&
       is_gather_builder_product(builder_prod->product_type)) {
+    // A work order can open a padded resource cell, never a building in it.
+    float const radius = body_profile_for(entity).radius;
+    if (StandingRoom::depth_in_houses(pos.x(), pos.z(), radius) > 0.0F) {
+      return false;
+    }
     auto const stands_at = [&pos](float x, float z) {
       float const dx = pos.x() - x;
       float const dz = pos.z() - z;
@@ -139,6 +145,9 @@ auto bypass_line_is_clear(const Engine::Core::Entity& entity,
                  to.z() - builder_prod->task_target_z) <= k_work_anchor_reach;
   if (ground != nullptr && !is_gather_work_approach &&
       !ground->is_terrain_segment_walkable(from, to)) {
+    return false;
+  }
+  if (!Walkability::clears_buildings(from, to, body_profile_for(entity))) {
     return false;
   }
   QVector3D const span = to - from;

@@ -617,6 +617,57 @@
         "{amount} {resource}. It goes into the stores, and it will be there when we need it.",
         "Your {resource} arrived. Thank you. I shall make it last longer than you expect."
       ]
+    },
+    {
+      "id": "fabius.enemy.flank",
+      "relationship": "enemy",
+      "pose": "cynical",
+      "priority": 40,
+      "once": false,
+      "trigger": {
+        "type": "tactical_setback",
+        "kind": "flank",
+        "subject": "self",
+        "actor": "player",
+        "cooldown": 65
+      },
+      "variants": [
+        "Our flank is open. Give ground by files. We have time to make a new line."
+      ]
+    },
+    {
+      "id": "fabius.enemy.encirclement",
+      "relationship": "enemy",
+      "pose": "cynical",
+      "priority": 45,
+      "once": false,
+      "trigger": {
+        "type": "tactical_setback",
+        "kind": "encirclement",
+        "subject": "self",
+        "actor": "player",
+        "cooldown": 65
+      },
+      "variants": [
+        "They have closed the ring. Hold the centre and let the reserves cut a lane."
+      ]
+    },
+    {
+      "id": "fabius.enemy.rout",
+      "relationship": "enemy",
+      "pose": "cynical",
+      "priority": 50,
+      "once": false,
+      "trigger": {
+        "type": "tactical_setback",
+        "kind": "rout",
+        "subject": "self",
+        "actor": "player",
+        "cooldown": 65
+      },
+      "variants": [
+        "Let the broken ranks pass through. Dress the line behind them and wait."
+      ]
     }
   ]
 }

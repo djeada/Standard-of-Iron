@@ -158,6 +158,31 @@ TEST(BoxWalk, AManWithoutRoomIsSentToTheNearestPlaceThatHasIt) {
       << "where there is no room for him he is not thrown to and fro";
 }
 
+TEST(BoxWalk, SweepsTheBodyAcrossThinTurnedWallsAndRoundTheirCorners) {
+  for (float const yaw : {0.0F, 37.0F, 90.0F, 185.0F}) {
+    auto const box = box_facing({.x = 5.0F, .z = -2.0F}, yaw, 0.1F, 1.0F);
+    auto const open = [&](PlanarPoint from, PlanarPoint to) {
+      return Game::Systems::open_disc_share(box, box.world(from), box.world(to), 0.5F);
+    };
+    EXPECT_NEAR(open({-2.0F, 0.0F}, {2.0F, 0.0F}), 0.35F, 1.0e-5F);
+    // The corner is 0.3 m ahead and 0.4 m across at first contact.
+    EXPECT_NEAR(open({-2.0F, 1.3F}, {2.0F, 1.3F}), 0.375F, 1.0e-5F);
+    EXPECT_FLOAT_EQ(open({-0.8F, 1.25F}, {-0.3F, 1.75F}), 1.0F);
+    EXPECT_FLOAT_EQ(open({-0.5F, 0.0F}, {-1.0F, 0.0F}), 1.0F);
+    EXPECT_FLOAT_EQ(open({-0.5F, 0.0F}, {1.0F, 0.0F}), 0.0F);
+    EXPECT_FLOAT_EQ(open({0.6F, -0.5F}, {0.6F, 0.5F}), 1.0F);
+  }
+}
+
+TEST(BoxWalk, SlidingAlongOneFaceStopsAtTheNext) {
+  std::vector<TurnedBox> const walls{
+      {.center_x = 1.0F, .half_x = 0.25F, .half_z = 4.0F},
+      {.center_z = 2.0F, .half_x = 4.0F, .half_z = 0.25F}};
+  auto const step = Game::Systems::slide_disc(walls, {}, {2.0F, 3.0F}, k_berth);
+  EXPECT_GE(step.z, 1.49F);
+  EXPECT_LE(deepest_overlap(walls, step, k_berth), 1.0e-4F);
+}
+
 TEST(BoxWalk, GoesRoundTheFirstBoxInHisWayByACornerHeMayUse) {
   std::vector<TurnedBox> const boxes{
       box_facing({.x = 0.0F, .z = 6.0F}, 0.0F, 2.0F, 0.5F),

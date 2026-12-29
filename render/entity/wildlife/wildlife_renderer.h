@@ -4,10 +4,6 @@
 #include "render/creature/species/animation_state_components.h"
 #include "render/entity/wildlife/wildlife_draw_state.h"
 
-namespace Render::Wildlife {
-struct Clip;
-}
-
 namespace Render::GL {
 class EntityRendererRegistry;
 }

@@ -402,6 +402,7 @@ auto RiggedMeshCache::evict_unused_over_budget() -> std::uint64_t {
       break;
     }
     m_entries.erase(key);
+    ++m_invalidation_epoch;
     ++m_frame_stats.evictions;
     std::erase_if(m_geometry,
                   [](const auto& item) { return item.second.mesh.use_count() == 1; });

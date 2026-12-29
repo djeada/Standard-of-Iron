@@ -43,6 +43,8 @@ namespace RCP = Render::Creature::Pipeline;
 using Engine::Core::CommanderRideComponent;
 using Engine::Core::SaddleHorseComponent;
 
+constexpr float k_moves = 0.10F;
+
 // What a nation puts on its horses.
 struct Tack {
   RCP::UnitVisualSpec spec;
@@ -72,8 +74,7 @@ auto tack_of(Game::Systems::NationID nation) -> const Tack& {
   return nation == Game::Systems::NationID::Carthage ? k_punic : k_roman;
 }
 
-// How fast it goes the way it faces, less than nothing when it backs, whether it is in
-// the middle of a leap, and how fast it rises there.
+// Pace is measured over the ground and negative when backing up.
 struct Going {
   float pace{0.0F};
   bool leaps{false};
@@ -81,22 +82,25 @@ struct Going {
   float clearance{0.0F};
 };
 
-auto going_of(const Engine::Core::World& world,
+auto going_of(const Engine::Core::Registry& registry,
               const Engine::Core::Mount& horse) -> Going {
   constexpr float k_off_the_ground = 0.03F;
   constexpr float k_drops = -1.0F;
-  auto const rider = Engine::Core::rider_of(world.registry(), horse.id);
-  auto const* ride = world.try_get<CommanderRideComponent>(rider);
-  auto const* man = world.try_get<Engine::Core::CommanderComponent>(rider);
+  auto const rider = Engine::Core::rider_of(registry, horse.id);
+  auto const* ride = registry.try_get<CommanderRideComponent>(rider);
+  auto const* man = registry.try_get<Engine::Core::CommanderComponent>(rider);
   if (man == nullptr || ride->stage != CommanderRideComponent::Stage::Riding) {
-    auto const& loose = *world.try_get<SaddleHorseComponent>(horse.id);
+    auto const& loose = *registry.try_get<SaddleHorseComponent>(horse.id);
     return {.pace = loose.pace,
             .leaps = loose.air_clearance > k_off_the_ground,
             .climb = k_drops,
             .clearance = loose.air_clearance};
   }
-  return {.pace = QVector3D::dotProduct({man->fpv_motion_vx, 0.0F, man->fpv_motion_vz},
-                                        horse.ahead()),
+  // A collision can carry the horse sideways along a wall. Only the direction
+  // of the stride depends on which way it faces.
+  QVector3D const velocity{man->fpv_motion_vx, 0.0F, man->fpv_motion_vz};
+  bool const backing = QVector3D::dotProduct(velocity, horse.ahead()) < -k_moves;
+  return {.pace = backing ? -velocity.length() : velocity.length(),
           .leaps = man->jump_active,
           .climb = man->airborne_velocity,
           .clearance = man->air_clearance};
@@ -170,7 +174,6 @@ auto pose_saddle_horse(const DrawContext& ctx) -> SaddleHorsePose {
   // Its feet are this far from the middle it turns about.
   constexpr float k_turns_about = 0.8F;
   constexpr float k_degrees = 57.2958F;
-  constexpr float k_moves = 0.10F;
   auto const id = ctx.entity->get_id();
   auto const nation = ctx.world->try_get<SaddleHorseComponent>(id)->nation;
   auto const& tack = tack_of(nation);
@@ -186,8 +189,9 @@ auto pose_saddle_horse(const DrawContext& ctx) -> SaddleHorsePose {
   float const height =
       at.y() - ctx.world_view.terrain_or_empty().resolve_surface_world_y(
                    at.x(), at.z(), 0.0F, at.y());
-  auto const horse = Engine::Core::mount_at(ctx.world->registry(), id);
-  auto const going = horse ? going_of(*ctx.world, *horse) : Going{};
+  auto const& registry = ctx.world->registry();
+  auto const horse = Engine::Core::mount_at(registry, id);
+  auto const going = horse ? going_of(registry, *horse) : Going{};
 
   auto& state = *Engine::Core::get_or_add_component<
       Render::Creature::HorseAnimationStateComponent>(ctx.entity);
@@ -219,10 +223,7 @@ auto pose_saddle_horse(const DrawContext& ctx) -> SaddleHorsePose {
       pose.going,
       &state,
       Render::Creature::Quadruped::mount_model_scale(ctx.world, ctx.entity));
-  pose.world = Render::Horse::grounded_horse_world(ctx, inputs, pose.motion);
-  // Hoof contact is fitted to terrain. Restore the entire elevation, including
-  // the steps and floor under a walking horse, before seating the rider.
-  pose.world(1, 3) += height;
+  pose.world = Render::Horse::grounded_horse_world(ctx, inputs, pose.motion, height);
   if (gait.is_airborne) {
     tilt_in_the_air(pose.world, going.clearance, going.climb);
   }

@@ -221,6 +221,69 @@
     </message>
 </context>
 <context>
+    <name>ActivityViewModel</name>
+    <message>
+        <source>Our commander has fallen</source>
+        <translation>Notre commandant est tombé</translation>
+    </message>
+    <message>
+        <source>Enemy commander defeated</source>
+        <translation>Commandant ennemi vaincu</translation>
+    </message>
+    <message>
+        <source>FLEEING</source>
+        <translation>EN FUITE</translation>
+    </message>
+    <message>
+        <source>ROUTING</source>
+        <translation>EN DÉROUTE</translation>
+    </message>
+    <message>
+        <source>SURROUNDED</source>
+        <translation>CERNÉS</translation>
+    </message>
+    <message>
+        <source>ENCIRCLED</source>
+        <translation>ENCERCLÉS</translation>
+    </message>
+    <message>
+        <source>FLANKS AT RISK</source>
+        <translation>FLANCS MENACÉS</translation>
+    </message>
+    <message>
+        <source>FLANKED</source>
+        <translation>DÉBORDÉS</translation>
+    </message>
+    <message>
+        <source>WAVERING</source>
+        <translation>HÉSITANTS</translation>
+    </message>
+    <message>
+        <source>Enemies on both sides. Pull back before the gap closes.</source>
+        <translation>L’ennemi est sur nos deux flancs. Reculez avant que le passage se referme.</translation>
+    </message>
+    <message>
+        <source>A formation is surrounded. Break through from outside.</source>
+        <translation>Une de nos formations est encerclée. Ouvrez une brèche de l’extérieur.</translation>
+    </message>
+    <message>
+        <source>Our line is breaking. Rally the fleeing troops.</source>
+        <translation>Notre ligne cède. Ralliez les troupes en fuite.</translation>
+    </message>
+    <message>
+        <source>Flank attack landed</source>
+        <translation>Attaque de flanc réussie</translation>
+    </message>
+    <message>
+        <source>Enemy formation encircled</source>
+        <translation>Formation ennemie encerclée</translation>
+    </message>
+    <message>
+        <source>Enemy formation routed</source>
+        <translation>Formation ennemie mise en déroute</translation>
+    </message>
+</context>
+<context>
     <name>AllyAppealPanel</name>
     <message>
         <source>Accept</source>
@@ -377,10 +440,6 @@
         <translation>Ouvriers</translation>
     </message>
     <message>
-        <source>%1 enemy men cut down by his own hand</source>
-        <translation>%1 ennemis abattus de sa main</translation>
-    </message>
-    <message>
         <source>%1 damage dealt to troops</source>
         <translation>%1 dégâts infligés aux troupes</translation>
     </message>
@@ -397,10 +456,6 @@
         <translation>VOS PERTES PAR ARME</translation>
     </message>
     <message>
-        <source>YOUR COMMANDER, IN PERSON</source>
-        <translation>VOTRE COMMANDANT EN PERSONNE</translation>
-    </message>
-    <message>
         <source>%1 felled, none lost</source>
         <translation>%1 ennemis abattus, aucune perte</translation>
     </message>
@@ -411,6 +466,26 @@
     <message>
         <source>YOUR MOST EFFECTIVE ARMS</source>
         <translation>VOS ARMES LES PLUS EFFICACES</translation>
+    </message>
+    <message>
+        <source>%1 kills · %2% of army kills</source>
+        <translation>%1 ennemis tués · %2% des éliminations de l’armée</translation>
+    </message>
+    <message>
+        <source>%1 enemy men cut down in direct control</source>
+        <translation>%1 ennemis abattus en contrôle direct</translation>
+    </message>
+    <message>
+        <source>GROUND TAKEN AND MAJOR CLASHES</source>
+        <translation>TERRAIN CONQUIS ET PRINCIPAUX AFFRONTEMENTS</translation>
+    </message>
+    <message>
+        <source>Circles show combined losses. Squares mark barracks and diamonds mark veins. The rim shows the previous owner and the center shows the last captor. A number inside a position counts changes of control.</source>
+        <translation>Les cercles indiquent les pertes des deux camps, les carrés les casernes et les losanges les filons. La bordure indique l’ancien propriétaire et le centre le dernier conquérant. Le nombre inscrit dans un site indique combien de fois il a changé de mains.</translation>
+    </message>
+    <message>
+        <source>YOUR COMMANDER</source>
+        <translation>VOTRE COMMANDANT</translation>
     </message>
 </context>
 <context>
@@ -441,6 +516,29 @@
     <message>
         <source>Course of the battle</source>
         <translation>Déroulement de la bataille</translation>
+    </message>
+</context>
+<context>
+    <name>BattlefieldMarks</name>
+    <message>
+        <source>Cursed gold</source>
+        <translation>Or maudit</translation>
+    </message>
+    <message>
+        <source>+%1 gold in %2s · −%3 HP inside</source>
+        <translation>+%1 or dans %2&#xa0;s · −%3&#xa0;PV dans la zone</translation>
+    </message>
+    <message>
+        <source>Gold in %1s</source>
+        <translation>Or dans %1&#xa0;s</translation>
+    </message>
+    <message>
+        <source>Blocked %1%</source>
+        <translation>Bloqué %1%</translation>
+    </message>
+    <message>
+        <source>Capture %1%</source>
+        <translation>Capture %1%</translation>
     </message>
 </context>
 <context>
@@ -1045,6 +1143,25 @@ Il s’agit peut-être d’une escarmouche ou les objectifs n’ont pas été d�
     <message>
         <source>The velites run before they throw, and Scipio is carried from the field across his son&apos;s saddle. Rome falls back over the Po to Placentia. The Insubres see that Carthage can defeat Rome on Italian ground - but pale bowmen still haunt the abandoned ford.</source>
         <translation>Les vélites fuient avant même de lancer leurs javelots. Scipion quitte le champ de bataille en travers de la selle de son fils. Rome repasse le Pô et se replie sur Plaisance. Les Insubres savent désormais que Carthage peut vaincre Rome en terre italienne. Mais de pâles archers hantent encore le gué abandonné.</translation>
+    </message>
+</context>
+<context>
+    <name>CaptureSystem</name>
+    <message>
+        <source>Cursed gold vein lost</source>
+        <translation>Filon d’or maudit perdu</translation>
+    </message>
+    <message>
+        <source>Barracks lost</source>
+        <translation>Caserne perdue</translation>
+    </message>
+    <message>
+        <source>Barracks taken · +%1 reserve</source>
+        <translation>Caserne prise · +%1 en réserve</translation>
+    </message>
+    <message>
+        <source>Barracks taken</source>
+        <translation>Caserne prise</translation>
     </message>
 </context>
 <context>
@@ -2854,6 +2971,78 @@ Il s’agit peut-être d’une escarmouche ou les objectifs n’ont pas été d�
         <source>Your friend is at my camp. Fine. Now there are two of you to hit and I do not have to walk far.</source>
         <translation>Votre ami est à mon camp. Parfait. J’ai maintenant deux cibles et pas loin à aller.</translation>
     </message>
+    <message>
+        <source>A snare around my own men. Loose a volley at one point and cut a path home.</source>
+        <translation>Mes hommes sont pris au piège. Une volée de flèches au même endroit, puis frayez-vous un chemin vers le camp.</translation>
+    </message>
+    <message>
+        <source>An encirclement. I know that trick. All spears through the thinnest point!</source>
+        <translation>Un encerclement. Je connais ce tour. Toutes les lances sur leur point faible&#xa0;!</translation>
+    </message>
+    <message>
+        <source>I paid for shields on that flank. I should have paid for eyes.</source>
+        <translation>J’ai payé des boucliers pour tenir ce flanc. J’aurais dû payer des guetteurs.</translation>
+    </message>
+    <message>
+        <source>I want the scattered men counted at the standard. Start with their officers.</source>
+        <translation>Comptez les hommes dispersés qui reviennent à l’étendard. Commencez par leurs officiers.</translation>
+    </message>
+    <message>
+        <source>I watched the ridge and missed the men beneath it. Archers, turn!</source>
+        <translation>Je surveillais la crête et je n’ai pas vu les hommes à ses pieds. Archers, faites volte-face&#xa0;!</translation>
+    </message>
+    <message>
+        <source>Let the broken ranks pass through. Dress the line behind them and wait.</source>
+        <translation>Laissez passer les fuyards. Reformez la ligne derrière eux et attendez.</translation>
+    </message>
+    <message>
+        <source>Let them run. Keep the veterans in place and see who breaks ranks to follow.</source>
+        <translation>Laissez-les courir. Que les vétérans restent en place. Voyons qui rompt les rangs pour les suivre.</translation>
+    </message>
+    <message>
+        <source>My hunters have scattered. Sound the horn twice and draw them back to cover.</source>
+        <translation>Mes chasseurs se sont dispersés. Sonnez deux fois du cor et ramenez-les à couvert.</translation>
+    </message>
+    <message>
+        <source>Our flank is open. Give ground by files. We have time to make a new line.</source>
+        <translation>Notre flanc est à découvert. Reculez file par file. Nous avons le temps de reformer la ligne.</translation>
+    </message>
+    <message>
+        <source>Running from a fight you were paid for? Back to the standard before I count the silver.</source>
+        <translation>Vous fuyez le combat pour lequel on vous paie&#xa0;? À l’étendard avant que je compte les pièces&#xa0;!</translation>
+    </message>
+    <message>
+        <source>Stop running! If you can hear me, you can still hold a shield.</source>
+        <translation>Cessez de fuir&#xa0;! Qui peut encore m’entendre peut encore tenir un bouclier.</translation>
+    </message>
+    <message>
+        <source>The ring is complete. Gather the standards and drive a wedge through one face.</source>
+        <translation>Le cercle est fermé. Rassemblez les étendards, formez un coin et percez de ce côté.</translation>
+    </message>
+    <message>
+        <source>They are on our flank! Turn and hit them before the next rank arrives.</source>
+        <translation>Ils sont sur notre flanc&#xa0;! Faites volte-face et frappez avant l’arrivée du rang suivant.</translation>
+    </message>
+    <message>
+        <source>They have closed the ring. Hold the centre and let the reserves cut a lane.</source>
+        <translation>Ils ont refermé le cercle. Tenez le centre et laissez les réserves ouvrir un passage.</translation>
+    </message>
+    <message>
+        <source>We are hemmed in. Pick a side and put a road through it!</source>
+        <translation>Nous sommes cernés. Choisissez un côté et frayez-vous un chemin&#xa0;!</translation>
+    </message>
+    <message>
+        <source>We left an interval on the flank and you measured it well. Centurions, close it.</source>
+        <translation>Nous avons laissé une brèche sur le flanc et tu as su en prendre la mesure. Centurions, fermez-la.</translation>
+    </message>
+    <message>
+        <source>You found my flank. Turn the second line and give them a front to fight.</source>
+        <translation>Tu as trouvé mon flanc. Faites pivoter la deuxième ligne pour qu’ils nous affrontent de face.</translation>
+    </message>
+    <message>
+        <source>You have my men in a ring. Double pay for the first file through it!</source>
+        <translation>Tu as encerclé mes hommes. Double solde à la première file qui perce&#xa0;!</translation>
+    </message>
 </context>
 <context>
     <name>CommanderWall</name>
@@ -3994,8 +4183,8 @@ Il s’agit peut-être d’une escarmouche ou les objectifs n’ont pas été d�
 <context>
     <name>CursedGoldVeinSystem</name>
     <message>
-        <source>The cursed vein is yours. It bleeds gold - and the men who guard it.</source>
-        <translation>Le filon maudit est à vous. Il fait couler l’or et le sang de ses gardiens.</translation>
+        <source>Cursed gold vein taken · Keep clear of the curse</source>
+        <translation>Filon d’or maudit pris · Restez hors de portée de la malédiction</translation>
     </message>
 </context>
 <context>
@@ -5714,6 +5903,14 @@ Il s’agit peut-être d’une escarmouche ou les objectifs n’ont pas été d�
         <source>%1 withdraws the request: you have no marketplace to send supplies through.</source>
         <translation>%1 retire sa demande. Vous n’avez aucun marché pour envoyer des provisions.</translation>
     </message>
+    <message>
+        <source>Preparing the first frames</source>
+        <translation>Préparation des premières images</translation>
+    </message>
+    <message>
+        <source>Waiting for %1</source>
+        <translation>En attente de %1</translation>
+    </message>
 </context>
 <context>
     <name>GameView</name>
@@ -5805,6 +6002,42 @@ Il s’agit peut-être d’une escarmouche ou les objectifs n’ont pas été d�
     <message>
         <source>Minimap</source>
         <translation>Minicarte</translation>
+    </message>
+    <message>
+        <source>Commander  %1 / %2</source>
+        <translation>Commandant  %1 / %2</translation>
+    </message>
+    <message>
+        <source>Defeat all enemy commanders. Keep an allied commander alive.</source>
+        <translation>Battez tous les commandants ennemis. Gardez au moins un commandant allié en vie.</translation>
+    </message>
+    <message>
+        <source>Hold all neutral camps for 90 seconds or eliminate the enemy.</source>
+        <translation>Tenez tous les camps neutres pendant 90&#xa0;secondes ou éliminez l’ennemi.</translation>
+    </message>
+    <message>
+        <source>Defeat all enemy commanders or eliminate all enemy barracks. Protect your own.</source>
+        <translation>Battez tous les commandants ennemis ou détruisez toutes leurs casernes. Protégez les vôtres.</translation>
+    </message>
+    <message>
+        <source>Objectives (O)</source>
+        <translation>Objectifs (O)</translation>
+    </message>
+    <message>
+        <source> · Enemy hold %1/90 s</source>
+        <translation> · Contrôle ennemi %1/90&#xa0;s</translation>
+    </message>
+    <message>
+        <source> · Hold %1/90 s</source>
+        <translation> · Contrôle %1/90&#xa0;s</translation>
+    </message>
+    <message>
+        <source>Camps %1/%2</source>
+        <translation>Camps %1/%2</translation>
+    </message>
+    <message>
+        <source> · +25 gold per camp every 30 s</source>
+        <translation> · +25 or par camp toutes les 30&#xa0;s</translation>
     </message>
 </context>
 <context>
@@ -6018,6 +6251,14 @@ Il s’agit peut-être d’une escarmouche ou les objectifs n’ont pas été d�
     <message>
         <source>The roll call ends</source>
         <translation>Fin de l’appel</translation>
+    </message>
+    <message>
+        <source>March the Campaign</source>
+        <translation>Partir en campagne</translation>
+    </message>
+    <message>
+        <source>Swap camps</source>
+        <translation>Échanger les camps</translation>
     </message>
     <message>
         <source>Endless survival unlocked. Choose Start endless during preparation on your next visit.</source>
@@ -6333,6 +6574,14 @@ Il s’agit peut-être d’une escarmouche ou les objectifs n’ont pas été d�
     <message>
         <source>A barracks or temple starts with a reserve and spends it on every recruit; the slip over each one tells exactly what he costs. Homes refill it: each Home raises families over time, a civilian can be recruited there for food and sent to either building with Deliver, and that building&apos;s reserve grows. A squad then stands in the field for what it cost, which is what the wall counts against the map&apos;s manpower cap.</source>
         <translation>Chaque caserne ou temple dispose d’une réserve initiale dans laquelle puise chaque recrutement. L’étiquette au-dessus de chaque recrue en indique le coût exact. Pour reconstituer la réserve, construisez des maisons. Des familles s’y installent au fil du temps. Recrutez-y un civil contre de la nourriture et envoyez-le à une caserne ou à un temple avec Livrer. Une fois déployée, l’escouade compte pour ce qu’elle a coûté, et le muret compare ce total à la limite d’effectifs de la carte.</translation>
+    </message>
+    <message>
+        <source>Selecting an army</source>
+        <translation>Sélectionner une armée</translation>
+    </message>
+    <message>
+        <source>Press %1 for all fighting troops. Press %2 to leave your commander out of the selection.</source>
+        <translation>Appuyez sur %1 pour sélectionner toutes les troupes combattantes ou sur %2 pour exclure votre commandant de la sélection.</translation>
     </message>
 </context>
 <context>
@@ -7667,6 +7916,10 @@ Il s’agit peut-être d’une escarmouche ou les objectifs n’ont pas été d�
         <source>Contributors</source>
         <translation>Contributeurs</translation>
     </message>
+    <message>
+        <source>Time played %1:%2</source>
+        <translation>Temps de jeu %1:%2</translation>
+    </message>
 </context>
 <context>
     <name>MapBases</name>
@@ -8045,6 +8298,158 @@ pour voir l’aperçu</translation>
     <message>
         <source>Rival players</source>
         <translation>Joueurs adverses</translation>
+    </message>
+    <message>
+        <source>Domination</source>
+        <translation>Domination</translation>
+    </message>
+    <message>
+        <source>Assassination</source>
+        <translation>Assassinat</translation>
+    </message>
+    <message>
+        <source>Elimination</source>
+        <translation>Élimination</translation>
+    </message>
+    <message>
+        <source>Battle settings</source>
+        <translation>Paramètres de bataille</translation>
+    </message>
+    <message>
+        <source>Done</source>
+        <translation>Terminé</translation>
+    </message>
+    <message>
+        <source>Reset rules</source>
+        <translation>Réinitialiser les règles</translation>
+    </message>
+    <message>
+        <source>Victory</source>
+        <translation>Victoire</translation>
+    </message>
+    <message>
+        <source>Click to cycle battle modes</source>
+        <translation>Cliquez pour faire défiler les modes de bataille</translation>
+    </message>
+    <message>
+        <source>Add a rival to change the battle mode</source>
+        <translation>Ajoutez un adversaire pour changer de mode de bataille</translation>
+    </message>
+    <message>
+        <source>Starting army</source>
+        <translation>Armée de départ</translation>
+    </message>
+    <message>
+        <source>1 squad</source>
+        <translation>1 escouade</translation>
+    </message>
+    <message>
+        <source>%1 squads</source>
+        <translation>%1 escouades</translation>
+    </message>
+    <message>
+        <source>Combat squads at each camp before difficulty adjustments</source>
+        <translation>Escouades de combat par camp avant ajustement selon la difficulté</translation>
+    </message>
+    <message>
+        <source>Camp income</source>
+        <translation>Revenus des camps</translation>
+    </message>
+    <message>
+        <source>On</source>
+        <translation>Activé</translation>
+    </message>
+    <message>
+        <source>Off</source>
+        <translation>Désactivé</translation>
+    </message>
+    <message>
+        <source>Each checkpoint pays its owner 25 gold every 30 seconds</source>
+        <translation>Chaque point de contrôle rapporte à son propriétaire 25&#xa0;pièces d’or toutes les 30&#xa0;secondes</translation>
+    </message>
+    <message>
+        <source>Requires a rival and a vacant camp</source>
+        <translation>Nécessite un adversaire et un camp vacant</translation>
+    </message>
+    <message>
+        <source>Leave a camp vacant to enable domination and camp income.</source>
+        <translation>Laissez un camp vacant pour activer la domination et les revenus des camps.</translation>
+    </message>
+    <message>
+        <source>Each camp that starts vacant pays its owner 25 gold every 30 seconds.</source>
+        <translation>Chaque camp vacant au départ rapporte à son propriétaire 25&#xa0;pièces d’or toutes les 30&#xa0;secondes.</translation>
+    </message>
+    <message>
+        <source>Enable camp income to earn gold from captured checkpoints.</source>
+        <translation>Activez les revenus des camps pour gagner de l’or grâce aux points de contrôle capturés.</translation>
+    </message>
+    <message>
+        <source>Starting supplies</source>
+        <translation>Provisions de départ</translation>
+    </message>
+    <message>
+        <source>Food</source>
+        <translation>Nourriture</translation>
+    </message>
+    <message>
+        <source>Wood</source>
+        <translation>Bois</translation>
+    </message>
+    <message>
+        <source>Stone</source>
+        <translation>Pierre</translation>
+    </message>
+    <message>
+        <source>Iron</source>
+        <translation>Fer</translation>
+    </message>
+    <message>
+        <source>Map</source>
+        <translation>Carte</translation>
+    </message>
+    <message>
+        <source>Click to cycle the starting amount for each player</source>
+        <translation>Cliquez pour faire varier la quantité de départ de chaque joueur</translation>
+    </message>
+    <message>
+        <source>Change gold on the Treasury chip. Difficulty modifies each opponent’s starting army and supplies.</source>
+        <translation>Réglez la quantité d’or avec le bouton Trésor. La difficulté modifie l’armée et les provisions de départ de chaque adversaire.</translation>
+    </message>
+    <message>
+        <source>Settings</source>
+        <translation>Paramètres</translation>
+    </message>
+    <message>
+        <source>Rules · %1</source>
+        <translation>Règles · %1</translation>
+    </message>
+    <message>
+        <source>Set the battle mode, starting troops and supplies for Play</source>
+        <translation>Réglez le mode de bataille, les troupes et les provisions de départ avant de cliquer sur Jouer</translation>
+    </message>
+    <message>
+        <source>Cautious • Fortifies early</source>
+        <translation>Prudent • Se fortifie tôt</translation>
+    </message>
+    <message>
+        <source>Aggressive • Hunts armies</source>
+        <translation>Agressif • Traque les armées</translation>
+    </message>
+    <message>
+        <source>Bold • Rushes barracks</source>
+        <translation>Audacieux • Fonce sur les casernes</translation>
+    </message>
+    <message>
+        <source>Patient • Builds wealth</source>
+        <translation>Patient • Accumule des richesses</translation>
+    </message>
+    <message>
+        <source>Mobile • Raids workers</source>
+        <translation>Mobile • Harcèle les ouvriers</translation>
+    </message>
+    <message>
+        <source>Aggressive • Mass attacks</source>
+        <translation>Agressif • Attaque en masse</translation>
     </message>
 </context>
 <context>
@@ -11766,6 +12171,14 @@ Inconnu&#xa0;: zone jamais explorée.</translation>
         <source>A cohort of principes has seen enough battles to stand with the veterans.</source>
         <translation>Une cohorte de principes a livré assez de batailles pour rejoindre les vétérans.</translation>
     </message>
+    <message>
+        <source>Your side controls every checkpoint. Hold the camps!</source>
+        <translation>Votre armée et ses alliés tiennent tous les points de contrôle. Défendez les camps&#xa0;!</translation>
+    </message>
+    <message>
+        <source>The enemy controls every checkpoint. Retake a camp!</source>
+        <translation>L’ennemi tient tous les points de contrôle. Reprenez un camp&#xa0;!</translation>
+    </message>
 </context>
 <context>
     <name>Nations</name>
@@ -11969,16 +12382,8 @@ Clic droit pour annuler.</translation>
         <translation>Réserve %1 / %2</translation>
     </message>
     <message>
-        <source>Next levy</source>
-        <translation>Prochaine levée</translation>
-    </message>
-    <message>
         <source>in %1 s</source>
         <translation>dans %1 s</translation>
-    </message>
-    <message>
-        <source>Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.</source>
-        <translation>Réserve épuisée&#xa0;: il reste %1 hommes, il en faut au moins %2 pour recruter. Envoyez des civils depuis une maison.</translation>
     </message>
     <message>
         <source>Harvest</source>
@@ -12231,12 +12636,6 @@ Maj+clic pour en ajouter cinq, Ctrl+clic pour recruter en continu</translation>
     <message>
         <source>Home</source>
         <translation>Maison</translation>
-    </message>
-    <message>
-        <source>Residential building
-Adds +50 reserve to the nearest barracks</source>
-        <translation>Habitation
-Ajoute 50 hommes à la réserve de la caserne la plus proche</translation>
     </message>
     <message>
         <source>Build Home
@@ -12585,6 +12984,74 @@ Build time: %3s</source>
 %1
 Coût&#xa0;: %2
 Durée&#xa0;: %3&#xa0;s</translation>
+    </message>
+    <message>
+        <source>All Homes have raised their last civilian. Build a Home or research Housing.</source>
+        <translation>Toutes les maisons ont formé leur dernier civil. Construisez une maison ou lancez la recherche Habitat.</translation>
+    </message>
+    <message>
+        <source>Select civilians and use Deliver on this temple to replenish its reserve.</source>
+        <translation>Sélectionnez des civils et utilisez Livrer sur ce temple pour reconstituer sa réserve.</translation>
+    </message>
+    <message>
+        <source>A Home raises civilians for food. They walk to a barracks with room, or you can use Deliver to choose one. Each arrival adds %1 reserve.</source>
+        <translation>Une maison consomme de la nourriture pour former des civils. Ils rejoignent une caserne où il reste de la place. Utilisez Livrer pour choisir la caserne. Chaque arrivée ajoute %1 à la réserve.</translation>
+    </message>
+    <message>
+        <source>Active Homes across your army · ~%1 reserve/min while raising civilians</source>
+        <translation>Maisons actives de votre armée · Environ %1 en réserve par minute pendant la formation de civils</translation>
+    </message>
+    <message>
+        <source>Local levy · %1/min · +%2 in %3 s</source>
+        <translation>Levée locale · %1/min · +%2 dans %3&#xa0;s</translation>
+    </message>
+    <message>
+        <source>%1 en route · Next +%2 in ~%3 s by direct route</source>
+        <translation>%1 en route · Prochaine arrivée +%2 dans environ %3&#xa0;s par trajet direct</translation>
+    </message>
+    <message>
+        <source>East</source>
+        <translation>Est</translation>
+    </message>
+    <message>
+        <source>West</source>
+        <translation>Ouest</translation>
+    </message>
+    <message>
+        <source>South</source>
+        <translation>Sud</translation>
+    </message>
+    <message>
+        <source>North</source>
+        <translation>Nord</translation>
+    </message>
+    <message>
+        <source>Send reserve · %1</source>
+        <translation>Envoyer des réservistes · %1</translation>
+    </message>
+    <message>
+        <source>No room after incoming deliveries</source>
+        <translation>Plus de place une fois les renforts arrivés</translation>
+    </message>
+    <message>
+        <source>Requires %1 reserve</source>
+        <translation>Nécessite %1 en réserve</translation>
+    </message>
+    <message>
+        <source>Send %1 reserve by wagon to the barracks %2 units away to the %3 (%4 held). Guard it on the road. A destroyed wagon loses its cargo.</source>
+        <translation>Envoyez %1 réservistes en chariot à la caserne située à %2 unités, direction %3 (%4 en réserve). Escortez le chariot en chemin. S’il est détruit, son chargement est perdu.</translation>
+    </message>
+    <message>
+        <source>No households left. Build another Home or research Housing.</source>
+        <translation>Plus aucun foyer disponible. Construisez une autre maison ou lancez la recherche Habitat.</translation>
+    </message>
+    <message>
+        <source>Replenishment</source>
+        <translation>Renforts</translation>
+    </message>
+    <message>
+        <source>Raises civilians for delivery to your barracks</source>
+        <translation>Forme des civils à envoyer dans vos casernes</translation>
     </message>
     <message>
         <source>Build Barricade
@@ -13666,6 +14133,22 @@ Durée&#xa0;: %3&#xa0;s</translation>
         <source>Face direction</source>
         <translation>S’orienter</translation>
     </message>
+    <message>
+        <source>Outside the battlefield. Choose ground inside the map.</source>
+        <translation>Hors du champ de bataille. Choisissez un point sur la carte.</translation>
+    </message>
+    <message>
+        <source>Deep water. Cross at a ford or bridge.</source>
+        <translation>Eau profonde. Traversez à gué ou sur un pont.</translation>
+    </message>
+    <message>
+        <source>Blocked ground. Choose a clear spot nearby.</source>
+        <translation>Terrain bloqué. Choisissez un emplacement dégagé à proximité.</translation>
+    </message>
+    <message>
+        <source>No room for this group here. Try open ground or fewer troops.</source>
+        <translation>Pas assez de place pour ce groupe. Choisissez un terrain dégagé ou réduisez les effectifs.</translation>
+    </message>
 </context>
 <context>
     <name>OutcomeLayout</name>
@@ -13695,6 +14178,13 @@ Durée&#xa0;: %3&#xa0;s</translation>
     <message>
         <source>Player %1</source>
         <translation>Joueur %1</translation>
+    </message>
+</context>
+<context>
+    <name>Production</name>
+    <message>
+        <source>A Home has raised its last civilian. Build another Home or research Housing.</source>
+        <translation>Une maison a formé son dernier civil. Construisez une autre maison ou lancez la recherche Habitat.</translation>
     </message>
 </context>
 <context>
@@ -14443,6 +14933,10 @@ Durée&#xa0;: %3&#xa0;s</translation>
     <message>
         <source>Choose a building first</source>
         <translation>Choisissez d’abord un bâtiment</translation>
+    </message>
+    <message>
+        <source>Select all troops except the commander</source>
+        <translation>Sélectionner toutes les troupes sauf le commandant</translation>
     </message>
 </context>
 <context>
@@ -15395,6 +15889,18 @@ Durée&#xa0;: %3&#xa0;s</translation>
         <source>Staggered</source>
         <translation>Chancelant</translation>
     </message>
+    <message>
+        <source>BLOCK</source>
+        <translation>BLOCAGE</translation>
+    </message>
+    <message>
+        <source>PARRY</source>
+        <translation>PARADE</translation>
+    </message>
+    <message>
+        <source>CRITICAL</source>
+        <translation>COUP CRITIQUE</translation>
+    </message>
 </context>
 <context>
     <name>RpgOpponent</name>
@@ -15700,6 +16206,14 @@ Durée&#xa0;: %3&#xa0;s</translation>
     <message>
         <source>Quicksave</source>
         <translation>Sauvegarde rapide</translation>
+    </message>
+    <message>
+        <source>Autosaving…</source>
+        <translation>Sauvegarde auto en cours…</translation>
+    </message>
+    <message>
+        <source>Autosaved</source>
+        <translation>Sauvegarde auto effectuée</translation>
     </message>
 </context>
 <context>
@@ -16552,6 +17066,14 @@ Durée&#xa0;: %3&#xa0;s</translation>
     <message>
         <source>Contributors, software and audio</source>
         <translation>Contributions, logiciels et son</translation>
+    </message>
+    <message>
+        <source>Unit banners</source>
+        <translation>Bannières des unités</translation>
+    </message>
+    <message>
+        <source>Show troop symbols in army view. At a distance, friendly and enemy troops also have different marker shapes.</source>
+        <translation>Affiche les symboles des troupes en vue d’armée. De loin, la forme des marqueurs distingue aussi les troupes alliées des ennemies.</translation>
     </message>
 </context>
 <context>

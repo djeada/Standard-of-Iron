@@ -78,11 +78,19 @@ Design.IronOutcomeOverlay {
     campaignCompleted: victoryOverlay.game_ready() && game.setup.campaign_completed === true
     factionId: victoryOverlay.game_ready() ? game.local_player_nation : ""
     retryAction: victoryOverlay.can_retry ? (victoryOverlay.isCampaignMission ? qsTr("Retry mission") : qsTr("Fight it again")) : ""
+    secondaryAction: victoryOverlay.outcomeKind === "training" ? qsTr("March the Campaign") : victoryOverlay.can_retry && game.setup.can_swap_bases === true ? qsTr("Swap camps") : ""
     menuAction: qsTr("Return to Menu")
     stripTopMargin: victoryOverlay.strip_top_margin
 
     onReportRequested: battleSummary.show()
     onSecondaryRequested: {
+        if (victoryOverlay.outcomeKind !== "training") {
+            if (game.setup.prepare_swapped_rematch()) {
+                victoryOverlay.reset();
+                victoryOverlay.retry_requested();
+            }
+            return;
+        }
         victoryOverlay.reset();
         victoryOverlay.campaign_requested();
     }

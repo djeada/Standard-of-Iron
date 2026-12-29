@@ -377,6 +377,18 @@ auto CommanderCameraRig::choose_framing(const CommanderCameraInputs& inputs)
 
   const auto state = framing_for(inputs, m_trace.framing_state);
   Style style = style_of(state);
+  if (state == CommanderFramingState::DuelLock) {
+    // At sword reach the near shoulder can hide both weapons. Lift and
+    // offset the boom before damping and clearance, keeping the manual yaw.
+    auto const offset = *inputs.lock_target_position - inputs.commander_position;
+    float const distance =
+        std::hypot(offset.x(), offset.z()) / std::max(0.01F, inputs.commander_scale);
+    float const close = std::clamp((3.8F - distance) / 2.4F, 0.0F, 1.0F);
+    float const share = close * close * (3.0F - 2.0F * close) * lock_weight();
+    style.framing.side += 0.70F * share;
+    style.framing.up += 0.46F * share;
+    style.framing.look_down += 3.0F * share;
+  }
   if (state == CommanderFramingState::BowAim && !inputs.aiming_bow) {
     // Keep the eye on the same line before, during and after a draw.
     // Pull straight back along it for a wider view between arrows.

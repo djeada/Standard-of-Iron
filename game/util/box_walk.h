@@ -33,14 +33,29 @@ clear_place(Boxes boxes, PlanarPoint at, float berth) -> std::optional<PlanarPoi
                               PlanarPoint to,
                               float berth = 0.0F) -> float;
 
+// Fraction of a disc's step before it enters the box. A tangent step is clear,
+// as is moving out of an overlap left by a newly placed building.
+[[nodiscard]] auto open_disc_share(const TurnedBox& box,
+                                   PlanarPoint from,
+                                   PlanarPoint to,
+                                   float radius) -> float;
+
 struct Blockage {
   const TurnedBox* box{nullptr};
   float open{1.0F};
 };
 
 // The first of them in his way.
-[[nodiscard]] auto
-first_blockage(Boxes boxes, PlanarPoint from, PlanarPoint to) -> Blockage;
+[[nodiscard]] auto first_blockage(Boxes boxes,
+                                  PlanarPoint from,
+                                  PlanarPoint to,
+                                  float radius = 0.0F) -> Blockage;
+
+// Keep the part of a step along the first face or rounded corner it meets.
+[[nodiscard]] auto slide_disc(Boxes boxes,
+                              PlanarPoint from,
+                              PlanarPoint step,
+                              float radius) -> PlanarPoint;
 
 // The corner by which he gets round the first box in his way: `berth` from its faces
 // and `margin` more. Only corners he `may_use` count. A box that holds his goal within

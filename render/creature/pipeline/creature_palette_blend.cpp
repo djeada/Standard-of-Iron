@@ -466,38 +466,73 @@ auto sample_transition_pose(LocalPose& outgoing,
 
 namespace {
 
-// Gait clips are baked on a common looping frame grid. Sample both before
-// solving the legs so the new direction has the same knee and heel phase.
-auto blend_stride(LocalPose& stride,
-                  const ResolvedRequestPlayback& primary,
-                  std::uint32_t bone_count,
-                  float weight) -> float {
-  float const ground = contact_y_for_playback(primary);
-  auto const& other = primary.stride_blend;
-  if (weight <= 0.0F || other.clip_id >= primary.blob->clip_count()) {
-    return ground;
+// Gait clips share a looping frame grid. Sample every contributing direction
+// and pace at the same instant, including the floor under the planted foot.
+auto sample_stride_clip(const ResolvedRequestPlayback& primary,
+                        StrideClip other,
+                        std::uint32_t bone_count,
+                        LocalPose& pose,
+                        float& ground) -> bool {
+  if (other.clip_id >= primary.blob->clip_count()) {
+    return false;
   }
   auto const clip = primary.blob->clip(other.clip_id);
   if (!clip.loops ||
       clip.frame_count != primary.blob->clip(primary.clip_id).frame_count) {
-    return ground;
+    return false;
   }
   auto alternate = primary;
   alternate.state = other.state;
   alternate.clip_id = other.clip_id;
   alternate.global_frame = clip.frame_offset + primary.frame_in_clip;
   alternate.next_global_frame = clip.frame_offset + primary.next_frame_in_clip;
-  LocalPose second{};
-  if (!sample_local_pose(*primary.blob, alternate, bone_count, second)) {
+  if (!sample_local_pose(*primary.blob, alternate, bone_count, pose)) {
+    return false;
+  }
+  ground = contact_y_for_playback(alternate);
+  return true;
+}
+
+auto blend_stride(LocalPose& stride,
+                  const ResolvedRequestPlayback& primary,
+                  std::uint32_t bone_count) -> float {
+  auto const& mix = primary.stride_blend;
+  float const turn = std::clamp(mix.direction_weight, 0.0F, 1.0F);
+  float const pace = std::clamp(mix.pace_weight, 0.0F, 1.0F);
+  auto const blend =
+      [bone_count](LocalPose& into, const LocalPose& from, float weight) {
+        lerp_local_pose(into,
+                        from,
+                        bone_count,
+                        weight,
+                        nullptr,
+                        shortest_path_flips(into, from, bone_count));
+      };
+  auto const turn_stride = [&](LocalPose& pose, float ground, StrideClip other) {
+    if (turn <= 0.0F) {
+      return ground;
+    }
+    LocalPose side{};
+    float side_ground{};
+    if (!sample_stride_clip(primary, other, bone_count, side, side_ground)) {
+      return ground;
+    }
+    blend(pose, side, turn);
+    return std::lerp(ground, side_ground, turn);
+  };
+  float const ground =
+      turn_stride(stride, contact_y_for_playback(primary), mix.direction);
+  if (pace <= 0.0F) {
     return ground;
   }
-  lerp_local_pose(stride,
-                  second,
-                  bone_count,
-                  weight,
-                  nullptr,
-                  shortest_path_flips(stride, second, bone_count));
-  return std::lerp(ground, contact_y_for_playback(alternate), weight);
+  LocalPose other{};
+  float other_ground{};
+  if (!sample_stride_clip(primary, mix.pace, bone_count, other, other_ground)) {
+    return ground;
+  }
+  other_ground = turn_stride(other, other_ground, mix.pace_direction);
+  blend(stride, other, pace);
+  return std::lerp(ground, other_ground, pace);
 }
 
 enum class LayerSlot : std::uint8_t {
@@ -582,11 +617,7 @@ void blend_overlay(const LayeredPose& request, LocalPose& pose) {
       profile->fit_stride != nullptr) {
     // The draw transform is grounded for the action. Express the feet
     // relative to the same floor without moving the traced weapon.
-    float const floor =
-        blend_stride(layer,
-                     overlay,
-                     bone_count,
-                     std::clamp(overlay.stride_blend.weight, 0.0F, 1.0F));
+    float const floor = blend_stride(layer, overlay, bone_count);
     profile->fit_stride(std::span(pose).first(bone_count),
                         std::span(layer).first(bone_count),
                         contact_y_for_playback(request.layers.primary) - floor);
@@ -651,6 +682,11 @@ void compose_palette(const LayeredPose& request) {
       request.blend_profile->bend_trunk != nullptr) {
     request.blend_profile->bend_trunk(std::span(pose).first(request.bone_count),
                                       layers.trunk_give_degrees);
+  }
+  if (layers.floor.y() > 0.0F && request.blend_profile != nullptr &&
+      request.blend_profile->fit_feet != nullptr) {
+    request.blend_profile->fit_feet(std::span(pose).first(request.bone_count),
+                                    layers.floor);
   }
   skin_palette_from_local_pose(
       *request.blob, pose, request.bone_count, *request.palette);

@@ -7,6 +7,7 @@
 
 #include "animation/bpat/bpat_format.h"
 #include "animation/bpat/bpat_playback.h"
+#include "animation/pose_manifest.h"
 
 namespace Render::Creature::Pipeline {
 
@@ -61,8 +62,9 @@ auto requested_state(const HumanoidAnimationSelection& selection) noexcept
 auto same_source(const Render::Creature::TransitionSource& lhs,
                  const Render::Creature::TransitionSource& rhs) noexcept -> bool {
   constexpr float k_same_phase = 0.02F;
-  float const delta = std::fmod(std::abs(lhs.phase - rhs.phase), 1.0F);
-  return lhs.clip_id == rhs.clip_id && std::min(delta, 1.0F - delta) <= k_same_phase;
+  return lhs.clip_id == rhs.clip_id &&
+         Animation::clip_phase_continues(
+             lhs.phase, rhs.phase, humanoid_clip_loops(lhs.clip_id), k_same_phase);
 }
 
 } // namespace
@@ -114,12 +116,6 @@ auto advance_humanoid_overlay(const Render::Creature::PlaybackLayerRequest& requ
                            next.clip_id == target.clip_id &&
                            next.archetype == target.archetype &&
                            next.clip_variant == target.clip_variant && same_mode;
-    float phase_delta = std::abs(target.phase - next.phase);
-    if (same_clip && humanoid_clip_loops(target.clip_id)) {
-
-      phase_delta = std::fmod(phase_delta, 1.0F);
-      phase_delta = std::min(phase_delta, 1.0F - phase_delta);
-    }
     if (frame.timed_melee_gesture) {
       // This weight is already eased on the strike's clock. A second
       // spring can hold a previous clip through the next point of impact.
@@ -145,7 +141,12 @@ auto advance_humanoid_overlay(const Render::Creature::PlaybackLayerRequest& requ
         next.weight = std::min(target.weight, max_step);
         velocity = std::min(rate, k_weight_spring * (target.weight - next.weight));
       }
-    } else if (same_clip && phase_delta <= k_phase_jump) {
+    } else if (same_clip &&
+               Animation::clip_phase_continues(next.phase,
+                                               target.phase,
+                                               humanoid_clip_loops(target.clip_id),
+                                               k_phase_jump,
+                                               elapsed)) {
       float const weight = next.weight;
       next = target;
       // Exact critically damped step. Euler integration can alternate between
@@ -350,17 +351,15 @@ auto apply_humanoid_transition_continuity(HumanoidAnimationSelection& selection,
   auto const to_move = Animation::humanoid_traversal_move(*selection.clip_id);
   if (continuous_history && memory.shown[0].clip_id != Animation::k_unmapped_clip &&
       !Animation::traversal_flows_on(from_move, to_move) &&
-      Animation::clip_mix_discontinuity(memory.requested, requested) >
+      Animation::clip_mix_discontinuity(memory.requested, requested, delta) >
           Animation::humanoid_transition_snap_threshold(delta)) {
     link.outgoing = memory.shown;
     link.started_at = frame.time;
     // An attack and the walk it returns to can already share a stride.
     // Carry the footwork through the torso blend instead of planting both
     // feet in the outgoing strike's baked stance.
-    using State = Render::Creature::AnimationStateId;
-    bool const walking =
-        selection.state == State::Walk || selection.state == State::Run;
-    link.stride_weight = walking ? memory.stride_weight : 0.0F;
+    link.stride_weight =
+        Animation::is_stride_state(selection.state) ? memory.stride_weight : 0.0F;
     link.timing = Animation::humanoid_transition_timing({
         .from_state = memory.shown[0].state,
         .to_state = requested_state(selection),

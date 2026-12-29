@@ -42,6 +42,8 @@ private:
   [[nodiscard]] auto allowed_here(const QVector3D& point) const -> bool;
 
   const Engine::Core::Entity* m_entity;
+  BodyProfile m_body;
+  bool m_flying{false};
   bool m_respect_body_radius{false};
   bool m_escaping{false};
   bool m_origin_on_terrain{true};

@@ -43,7 +43,7 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
   if (skin_atlas == nullptr) {
     return;
   }
-  const bool layered = layers.overlap();
+  const bool layered = layers.overlap() || layers.needs_foot_fit();
   const bool frame_resident = skin_atlas->palette_block != nullptr &&
                               primary.global_frame < skin_atlas->frame_total;
   const bool use_resident_frames =

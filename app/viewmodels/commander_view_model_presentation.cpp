@@ -216,7 +216,7 @@ void CommanderViewModel::finish_finale() {
 
 auto CommanderViewModel::time_effect_scale() const -> float {
   if (finale_active()) {
-    return App::Core::CommanderFinale::k_time_scale;
+    return m_finale.time_scale();
   }
   if (!active()) {
     return 1.0F;

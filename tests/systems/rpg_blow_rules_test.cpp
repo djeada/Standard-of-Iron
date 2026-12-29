@@ -454,6 +454,8 @@ TEST_F(RpgBlowRulesTest, AShieldTurnsAnOrdinaryBlowFromTheFront) {
         striker->get_component<Engine::Core::RpgCommanderTargetComponent>();
     ASSERT_NE(feedback, nullptr);
     EXPECT_EQ(feedback->recent_hit_blocked, scenario.expect_turned) << scenario.name;
+    EXPECT_EQ(result.critical, scenario.target_open) << scenario.name;
+    EXPECT_EQ(feedback->recent_hit_critical, scenario.target_open) << scenario.name;
     if (scenario.expect_turned) {
       EXPECT_EQ(result.effective_damage, 40) << scenario.name;
     } else {

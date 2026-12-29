@@ -18,6 +18,8 @@
 #include "game/systems/movement/command_service.h"
 #include "game/systems/movement/movement_pipeline.h"
 #include "game/systems/movement/movement_system.h"
+#include "game/systems/navigation/gate_service.h"
+#include "game/systems/navigation/led_ground.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
 #include "game/systems/navigation/walkability.h"
@@ -118,6 +120,56 @@ TEST_F(CommanderSharedTraversalTest, TheCommanderMotorAsksTheSharedWalkabilityLa
     }
   }
   EXPECT_GT(sampled, 0);
+}
+
+TEST_F(CommanderSharedTraversalTest, AShortStepCannotCutTheCornerOfAPost) {
+  using namespace Game::Systems;
+  Engine::Core::World world;
+  auto* commander = spawn_commander(world, 0.0F, 0.0F);
+  auto* soldier = spawn_body(world, 0.0F, 0.0F, 1);
+  BuildingCollisionRegistry::instance().register_footprint(
+      {0.0F, 0.0F, 0.04F, 0.04F, 1, 91U, 0.0F});
+  for (auto const* entity : {commander, soldier}) {
+    auto const profile = motor_profile_for(*entity);
+    ASSERT_GT(profile.radius, 0.0F);
+    // Both endpoints clear the rounded corners, but the middle hits the face.
+    float const z = profile.radius + 0.019F;
+    QVector3D const from(-0.049F, 0.0F, z);
+    QVector3D const to(0.049F, 0.0F, z);
+    EXPECT_FALSE(Walkability::clears_buildings(from, to, profile));
+    EXPECT_TRUE(Walkability::clears_buildings(
+        from, from + QVector3D(0.0F, 0.0F, 0.1F), profile));
+    if (entity == commander) {
+      ASSERT_TRUE(Walkability::can_stand(from, profile));
+      ASSERT_TRUE(Walkability::can_stand(to, profile));
+      EXPECT_FALSE(Walkability::can_traverse(from, to, profile));
+    }
+  }
+}
+
+TEST_F(CommanderSharedTraversalTest, TheGrateStopsAnEntireSweepAtStreetLevel) {
+  using namespace Game::Systems;
+  Engine::Core::World world;
+  auto* gate = world.create_entity();
+  gate->add_component<Engine::Core::TransformComponent>();
+  gate->add_component<Engine::Core::UnitComponent>(700, 700, 0.0F, 0.0F);
+  auto* door = gate->add_component<Engine::Core::GateComponent>();
+  door->open_amount = 0.0F;
+  GateService::refresh_blockers(world);
+  QVector3D const from(0.0F, 0.0F, -2.0F);
+  QVector3D const to(0.0F, 0.0F, 2.0F);
+  BodyProfile led{.radius = LedGround::k_body_radius, .feet = 0.0F};
+  BodyProfile const soldier{.radius = k_person_body_radius};
+  EXPECT_FALSE(Walkability::clears_buildings(from, to, led));
+  EXPECT_FALSE(Walkability::clears_buildings(from, to, soldier));
+  led.feet = WallWalk::k_gatehouse.bridge_top;
+  EXPECT_TRUE(Walkability::clears_buildings(from, to, led));
+  door->open_amount = 1.0F;
+  GateService::refresh_blockers(world);
+  led.feet = 0.0F;
+  EXPECT_TRUE(Walkability::clears_buildings(from, to, led));
+  EXPECT_TRUE(Walkability::clears_buildings(from, to, soldier));
+  GateService::clear_blockers();
 }
 
 TEST_F(CommanderSharedTraversalTest, AnOpenGatePassageIsOpenToTheCommanderBody) {

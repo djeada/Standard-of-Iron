@@ -4,6 +4,7 @@
 
 #include <map>
 #include <set>
+#include <vector>
 
 #include "building_research.h"
 #include "core/entity_id.h"
@@ -27,6 +28,31 @@ public:
   static constexpr float k_battle_over_seconds = 20.0F;
 
   void update(Engine::Core::World* world, float delta_time) override;
+
+  // Take the initial set once, before the first capture. A field camp built
+  // later, a shrine or a gold vein can never become a control point.
+  void configure_checkpoints(const std::vector<Engine::Core::EntityID>& camps,
+                             bool income,
+                             bool domination);
+  [[nodiscard]] auto has_checkpoints() const -> bool { return !m_checkpoints.empty(); }
+  [[nodiscard]] auto is_checkpoint(Engine::Core::EntityID id) const -> bool {
+    return m_checkpoints.contains(id);
+  }
+  [[nodiscard]] auto domination_winner() const -> int {
+    return m_hold_seconds >= k_domination_seconds ? m_holder : -1;
+  }
+  struct CheckpointStatus {
+    int held = 0;
+    int total = 0;
+    bool enemy_controls_all = false;
+    int seconds_held = 0;
+  };
+  [[nodiscard]] auto checkpoint_status(const Engine::Core::World& world,
+                                       int local_owner) const -> CheckpointStatus;
+
+  static constexpr double k_domination_seconds = 90.0;
+  static constexpr double k_checkpoint_payday = 30.0;
+  static constexpr int k_checkpoint_gold = 25;
 
   [[nodiscard]] auto phase() const -> Engine::Core::SystemPhase override {
     return Engine::Core::SystemPhase::Economy;
@@ -63,6 +89,17 @@ public:
   static auto promote(Engine::Core::UnitComponent& unit, int rank) -> bool;
 
 private:
+  struct Checkpoint {
+    int owner = -1;
+    double income_seconds = 0.0;
+  };
+  std::map<Engine::Core::EntityID, Checkpoint> m_checkpoints;
+  bool m_checkpoint_income = false;
+  bool m_domination = false;
+  double m_hold_seconds = 0.0;
+  int m_holder = -1;
+  void update_checkpoints(Engine::Core::World& world, float seconds);
+
   void refund_fallen_squads(Engine::Core::World& world);
   void heal_in_camps(Engine::Core::World& world, float seconds);
   void track_veterans(Engine::Core::World& world, float seconds);

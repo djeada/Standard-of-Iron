@@ -9,6 +9,10 @@
 #include "render/creature/species/animation_state_components.h"
 #include "render/entity/registry.h"
 
+namespace Render::Wildlife {
+struct Clip;
+}
+
 namespace Render::GL::Wildlife {
 
 struct DrawState {
@@ -77,7 +81,7 @@ struct ClipTransition {
                                  float period_seconds) -> float;
 
 [[nodiscard]] auto resolve_clip_transition(const DrawState& state,
-                                           Render::Creature::AnimationStateId incoming,
+                                           const Render::Wildlife::Clip& incoming,
                                            float incoming_phase) -> ClipTransition;
 
 [[nodiscard]] auto tinted(const QVector3D& color, float factor) -> QVector3D;

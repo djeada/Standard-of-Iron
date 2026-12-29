@@ -25,6 +25,25 @@ Rectangle {
         return String(emblem);
     }
 
+    readonly property string scouting: {
+        switch (root.model.commanderTroop) {
+        case "roman_legion_organizer":
+            return qsTranslate("MapSelect", "Cautious • Fortifies early");
+        case "roman_veteran_consul":
+            return qsTranslate("MapSelect", "Aggressive • Hunts armies");
+        case "roman_field_commander":
+            return qsTranslate("MapSelect", "Bold • Rushes barracks");
+        case "carthage_spear_commander":
+            return qsTranslate("MapSelect", "Patient • Builds wealth");
+        case "carthage_bow_commander":
+            return qsTranslate("MapSelect", "Mobile • Raids workers");
+        case "carthage_sword_commander":
+            return qsTranslate("MapSelect", "Aggressive • Mass attacks");
+        default:
+            return root.model.commanderRole || "";
+        }
+    }
+
     readonly property bool seated: root.roster.in_play(model)
     readonly property bool reserve_cpu_controls: !root.model.isHuman || (!root.roster.economy_only && !root.stack_seat_controls)
     readonly property bool focused: root.roster.focused_player_index === index && seated
@@ -99,7 +118,7 @@ Rectangle {
                 readonly property string said: root.model.isHuman ? qsTranslate("MapSelect", "Slot %1 • click to move seat").arg(Design.Numerals.roman(root.model.player_id)) : qsTranslate("MapSelect", "Slot %1 • AI").arg(Design.Numerals.roman(root.model.player_id))
 
                 // Where two lines are not enough, the tooltip says the rest.
-                text: slot_metrics.advanceWidth < width * 1.8 ? said : said.split(" • ")[0]
+                text: !root.model.isHuman && root.scouting !== "" ? root.scouting : slot_metrics.advanceWidth < width * 1.8 ? said : said.split(" • ")[0]
                 color: Design.Theme.inkMuted
                 font.pixelSize: Design.Typography.caption
                 fontSizeMode: Text.HorizontalFit
@@ -190,7 +209,7 @@ Rectangle {
                 caption: qsTranslate("MapSelect", "Commander")
                 value: root.model.commanderName || qsTranslate("MapSelect", "Commander")
                 interactive: true
-                tooltip_text: root.model.commanderRole !== "" ? qsTranslate("MapSelect", "%1 — click to change commander").arg(root.model.commanderRole) : qsTranslate("MapSelect", "Commander — click to change")
+                tooltip_text: (!root.model.isHuman && root.scouting ? root.scouting + "\n" : "") + (root.model.commanderRole !== "" ? qsTranslate("MapSelect", "%1 — click to change commander").arg(root.model.commanderRole) : qsTranslate("MapSelect", "Commander — click to change"))
                 onActivated: root.roster.cycle_player_commander(index)
             }
 

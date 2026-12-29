@@ -364,6 +364,12 @@ struct PlaybackLayers {
   ResolvedTransition transition{};
   QVector2D trunk_give_degrees{};
   float trunk_turn_degrees{0.0F};
+  QVector4D floor{};
+
+  // Level, unblended strides use the resident clip and its baked sole height.
+  [[nodiscard]] auto needs_foot_fit() const noexcept -> bool {
+    return std::abs(floor.x()) + std::abs(floor.z()) > 0.01F;
+  }
 
   // Something carries this body, and its hips and legs are the seat's.
   [[nodiscard]] auto seated() const noexcept -> bool {

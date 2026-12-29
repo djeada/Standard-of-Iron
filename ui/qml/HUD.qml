@@ -53,6 +53,8 @@ Item {
     property bool overlay_active: false
 
     property bool objectives_visible: false
+    readonly property bool skirmish: typeof game !== "undefined" && !!game && !!game.setup && game.setup.battle_skirmish === true && !game.is_spectator_mode && !hud.tutorial_active && !hud.speed_locked
+    property bool skirmish_expanded: true
 
     readonly property bool tutorial_active: typeof game !== 'undefined' && !!game.tutorial && game.tutorial.active
     readonly property var convoy: (typeof game !== 'undefined' && game && game.mission && game.mission.convoy) ? game.mission.convoy : ({})
@@ -113,8 +115,11 @@ Item {
     }
 
     function toggle_objectives() {
-        hud.objectives_visible = !hud.objectives_visible;
-        if (hud.objectives_visible)
+        if (hud.skirmish)
+            hud.skirmish_expanded = !hud.skirmish_expanded;
+        else
+            hud.objectives_visible = !hud.objectives_visible;
+        if (hud.skirmish ? hud.skirmish_expanded : hud.objectives_visible)
             Design.UiSound.panelOpen();
         else
             Design.UiSound.panelClose();
@@ -204,7 +209,7 @@ Item {
             }
             return true;
         }
-        var floating = [bridgeDefence.controls, cameraLegendDock, commanderMessage, questLog, convoyTracker, economyCoach, allyAppeals, objectivesCard, hudVictory.strip];
+        var floating = [bridgeDefence.controls, cameraLegendDock, commanderMessage, questLog, convoyTracker, economyCoach, allyAppeals, skirmishCard, objectivesCard, hudVictory.strip];
         for (var i = 0; i < floating.length; ++i) {
             if (hud.item_covers_pointer(floating[i], x, y))
                 return true;
@@ -242,6 +247,11 @@ Item {
     }
 
     Connections {
+        ignoreUnknownSignals: true
+        function onMatch_load_completed() {
+            hud.skirmish_expanded = true;
+        }
+
         function onSelected_units_changed() {
             hud.on_selection_changed();
         }
@@ -284,6 +294,16 @@ Item {
         running: typeof game !== 'undefined' && game.commander.mode_state === "active" && !!game.commander.status
         triggeredOnStart: true
         onTriggered: hud.commander_status = game.commander.status()
+    }
+
+    BattlefieldMarks {
+        id: fieldMarks
+        anchors.fill: parent
+        anchors.bottomMargin: hud.bottom_reserved_height
+        visible: !hud.commander_rpg_mode && !hud.overlay_active && typeof game !== "undefined" && !game.is_loading && !game.is_spectator_mode && !game.victory_state
+        orders: typeof game !== "undefined" ? game.orders : null
+        projector: worldProjector
+        planning: hud.has_movable_units && !!orders && ((hud.current_command_mode === "normal" && orders.context_intent && ["move", "invalid"].includes(orders.context_intent.intent)) || (typeof game !== "undefined" && !!game.placement && game.placement.is_placing_formation))
     }
 
     // Only an item knows its window, so the timer and the connection below ask the HUD.
@@ -450,6 +470,47 @@ Item {
         spacing: Design.Metrics.space8
 
         Design.IronPanel {
+            id: commanderHealth
+            objectName: "commanderHealth"
+            contentPadding: 0
+            shieldsBackground: false
+            readonly property int health: fieldMarks.commander.health || 0
+            readonly property int maximum: fieldMarks.commander.maximum || 0
+            readonly property real fraction: maximum > 0 ? Math.min(1, health / maximum) : 0
+            visible: fieldMarks.active && maximum > 0
+            width: Math.max(Design.A11y.scaled(174), commanderLife.implicitWidth + Design.Metrics.space24)
+            height: commanderLife.implicitHeight + Design.Metrics.space24
+            still: true
+            Accessible.role: Accessible.StaticText
+            accessibleName: commanderLife.text
+
+            Text {
+                id: commanderLife
+                anchors.top: parent.top
+                anchors.topMargin: Design.Metrics.space4
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: qsTr("Commander  %1 / %2").arg(commanderHealth.health).arg(commanderHealth.maximum)
+                color: commanderHealth.fraction < 0.3 ? Design.Theme.danger : Design.Theme.ink
+                font.pixelSize: Design.Typography.body
+                font.bold: true
+                font.family: Design.Typography.family
+            }
+            Rectangle {
+                anchors.top: commanderLife.bottom
+                anchors.topMargin: Design.Metrics.space4
+                anchors.horizontalCenter: parent.horizontalCenter
+                height: Design.A11y.scaled(6)
+                width: parent.width - Design.Metrics.space16
+                color: Design.Theme.line
+                Rectangle {
+                    height: parent.height
+                    width: parent.width * commanderHealth.fraction
+                    color: commanderHealth.fraction < 0.3 ? Design.Theme.danger : Design.Theme.success
+                }
+            }
+        }
+
+        Design.IronPanel {
             id: activeObjectiveCard
 
             readonly property bool canFocusTarget: match_facts.missionStaged && game.mission.active_has_target
@@ -562,6 +623,76 @@ Item {
             visible: active && hud.commander_rpg_mode && !hud.commander_finale && (typeof game === 'undefined' || game.victory_state === "")
         }
 
+        Design.IronPanel {
+            id: skirmishCard
+
+            property var status: ({})
+            readonly property string mode: hud.skirmish ? game.setup.skirmish_mode || "elimination" : ""
+            readonly property bool checkpoints: hud.skirmish && (mode === "domination" || game.setup.checkpoint_income === true)
+            readonly property string task: mode === "assassination" ? qsTr("Defeat all enemy commanders. Keep an allied commander alive.") : mode === "domination" ? qsTr("Hold all neutral camps for 90 seconds or eliminate the enemy.") : qsTr("Defeat all enemy commanders or eliminate all enemy barracks. Protect your own.")
+            objectName: "skirmishObjectives"
+            visible: hud.skirmish && !hud.commander_rpg_mode && !formationPanel.placing && !game.is_loading && game.victory_state === ""
+            width: Math.min(Design.A11y.scaled(hud.skirmish_expanded ? 295 : 170), hud.width * 0.34)
+            implicitHeight: skirmishText.implicitHeight + Design.Metrics.space16
+            still: true
+            accessibleName: skirmishCard.task
+
+            Timer {
+                interval: 500
+                repeat: true
+                triggeredOnStart: true
+                running: skirmishCard.visible && skirmishCard.checkpoints && hud.skirmish_expanded
+                onTriggered: {
+                    const snapshot = game.setup.checkpoint_status();
+                    if (!snapshot.busy)
+                        skirmishCard.status = snapshot;
+                }
+            }
+
+            Column {
+                id: skirmishText
+                anchors.centerIn: parent
+                width: parent.width - Design.Metrics.space24
+                spacing: Design.Metrics.space4
+                Text {
+                    width: parent.width
+                    text: (hud.skirmish_expanded ? "− " : "+ ") + qsTr("Objectives (O)")
+                    color: Design.Theme.rubric
+                    font.family: Design.Typography.family
+                    font.pixelSize: Design.Typography.label
+                    font.weight: Design.Typography.bold
+                    elide: Text.ElideRight
+                }
+                Text {
+                    width: parent.width
+                    visible: hud.skirmish_expanded
+                    text: skirmishCard.task
+                    wrapMode: Text.WordWrap
+                    color: Design.Theme.ink
+                    font.family: Design.Typography.family
+                    font.pixelSize: Design.Typography.label
+                }
+                Text {
+                    width: parent.width
+                    visible: hud.skirmish_expanded && skirmishCard.checkpoints && skirmishCard.status.total > 0
+                    text: {
+                        const s = skirmishCard.status;
+                        const progress = skirmishCard.mode === "domination" && (s.enemyControlsAll || s.held === s.total) ? (s.enemyControlsAll ? qsTr(" · Enemy hold %1/90 s") : qsTr(" · Hold %1/90 s")).arg(s.secondsHeld || 0) : "";
+                        return qsTr("Camps %1/%2").arg(s.held || 0).arg(s.total || 0) + progress + (hud.skirmish && game.setup.checkpoint_income ? qsTr(" · +25 gold per camp every 30 s") : "");
+                    }
+                    wrapMode: Text.WordWrap
+                    color: skirmishCard.status.enemyControlsAll ? Design.Theme.danger : Design.Theme.ink
+                    font.family: Design.Typography.family
+                    font.pixelSize: Design.Typography.caption
+                }
+            }
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: hud.toggle_objectives()
+            }
+        }
+
         EconomyCoach {
             id: economyCoach
 
@@ -630,7 +761,7 @@ Item {
 
             width: Math.max(Design.Metrics.space24 * 10, Math.min(Design.A11y.scaled(380), Math.round(hud.width * 0.36)))
             height: Math.min(objectivesCard.max_height, objectivesCard.natural_height)
-            visible: hud.objectives_visible && !hud.commander_rpg_mode && !formationPanel.placing && !hud.tutorial_active && !(typeof game !== 'undefined' && game.is_spectator_mode)
+            visible: !hud.skirmish && hud.objectives_visible && !hud.commander_rpg_mode && !formationPanel.placing && !hud.tutorial_active && !(typeof game !== 'undefined' && game.is_spectator_mode)
             accessibleName: qsTr("Objectives")
 
             onVisibleChanged: {
@@ -856,7 +987,7 @@ Item {
         camera: typeof game !== 'undefined' ? game.camera : null
         topInset: hud.top_reserved_height
         bottomInset: hud.bottom_reserved_height
-        active: bridgeDefence.tracking || floatingNumbers.visible || rpgFpvOverlay.visible || tutorialFocusOverlay.visible || commanderMarks.visible || missionWaymark.tracking
+        active: bridgeDefence.tracking || fieldMarks.active || floatingNumbers.visible || rpgFpvOverlay.visible || tutorialFocusOverlay.visible || commanderMarks.visible || missionWaymark.tracking
     }
 
     BridgeDefence {
@@ -935,6 +1066,7 @@ Item {
         source: typeof game !== 'undefined' ? game.activity : null
         projector: worldProjector
         combatEnabled: Design.A11y.damageNumbers
+        tacticsEnabled: !hud.commander_rpg_mode && !hud.commander_finale && !hud.overlay_active && (typeof game === "undefined" || game.victory_state === "")
         economyEnabled: Design.A11y.economyNumbers
         visible: !hud.commander_rally_overlay_blocked
     }

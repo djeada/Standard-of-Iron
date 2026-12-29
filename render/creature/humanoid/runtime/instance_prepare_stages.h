@@ -93,6 +93,7 @@ struct HumanoidUnitSnapshot {
   Engine::Core::TransformComponent* transform_comp{nullptr};
   const Engine::Core::FormationPresentationComponent* formation_presentation{nullptr};
   const Engine::Core::CreaturePresentationComponent* creature_presentation{nullptr};
+  const Engine::Core::RaftRiderComponent* raft_rider{nullptr};
   const Engine::Core::FormationHitPresentationComponent* formation_hit{nullptr};
   const Engine::Core::PortalArrivalComponent* portal_arrival{nullptr};
   Engine::Core::SoldierCasualtyAnimationComponent* casualties_comp{nullptr};
@@ -265,6 +266,7 @@ struct SoldierPlacement {
   SoldierGroundMotion ground_motion{};
   // How high above the ground he stands, in metres of the world.
   float elevation{0.0F};
+  bool lock_footing{false};
   bool has_shared_footsteps{false};
   bool casualty_body{false};
 };
@@ -316,8 +318,7 @@ struct SoldierConstruction {
 
 struct SoldierGrounding {
   bool world_already_grounded{false};
-  bool surface_height_valid{false};
-  float surface_world_y{0.0F};
+  QVector3D floor_normal{};
 };
 
 auto resolve_casualty_launch(
@@ -378,7 +379,6 @@ void apply_guard_shield_pose(const SoldierScope& sc, AnimationInputs& a);
 
 auto resolve_soldier_footing(const SoldierScope& sc,
                              float applied_yaw_offset,
-                             const AnimationInputs& a,
                              SoldierPlacement& p) -> bool;
 
 void build_soldier_model(const SoldierScope& sc,

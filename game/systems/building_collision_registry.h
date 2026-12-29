@@ -23,6 +23,7 @@ class QJsonObject;
 
 namespace Engine::Core {
 class BuildingComponent;
+class StockpileComponent;
 using EntityID = std::uint64_t;
 } // namespace Engine::Core
 
@@ -79,6 +80,17 @@ struct BuildingHanging {
   float top{0.0F};
 };
 
+// Fixed parts with their own ground plan, beyond the roof profile. Keep the
+// layout in the footprint so a replay needs neither a renderer nor an entity.
+enum class BuildingLayout : std::uint8_t {
+  Plain,
+  RomanTemple,
+  PunicTemple,
+  RomanBarracks,
+  PunicBarracks,
+  Farm
+};
+
 // Height above the foundation and pitch in the building's own frame.
 // A zero eave leaves the body solid at every height.
 struct BuildingRoof {
@@ -114,13 +126,20 @@ struct BuildingRoof {
   Game::Units::LandmarkWalk::Hall hall{Game::Units::LandmarkWalk::Hall::None};
 
   [[nodiscard]] auto has_walk() const noexcept -> bool {
-    return arcade > 0.0F || hall != Game::Units::LandmarkWalk::Hall::None;
+    return arcade > 0.0F || hall != Game::Units::LandmarkWalk::Hall::None ||
+           layout == BuildingLayout::PunicTemple;
+  }
+
+  [[nodiscard]] auto has_stock_yard() const noexcept -> bool {
+    return eave > 0.0F && (layout == BuildingLayout::RomanBarracks ||
+                           layout == BuildingLayout::PunicBarracks);
   }
 
   // Empty ones come last.
   std::array<BuildingHanging, 3> hangings{};
   // A battered building is drawn without them, until it is repaired.
   bool battered{false};
+  BuildingLayout layout{BuildingLayout::Plain};
 };
 
 struct BuildingFootprint {
@@ -142,6 +161,7 @@ struct BuildingFootprint {
   // How a piece of wall goes on, and what leads along it and up to its walk.
   WallWalk::WallPiece wall;
   BuildingRoof roof;
+  std::array<std::uint8_t, 4> stock{};
 
   float body_center_x{0.0F};
   float body_center_z{0.0F};
@@ -361,6 +381,9 @@ public:
   // Whoever changes the health of a building in play says how much is left of it.
   void show_wear(Engine::Core::EntityID entity_id, int health, int max_health);
 
+  void show_stockpile(Engine::Core::EntityID entity_id,
+                      const Engine::Core::StockpileComponent& stores);
+
   // A barracks changes what stands on its ground when the Iron Sepulcher takes
   // it or loses it; the solid body follows what is drawn.
   void set_barracks_guise(Engine::Core::EntityID entity_id,
@@ -402,11 +425,19 @@ public:
 
   // The same for all that lies so close to a place, authored obstacles included.
   template <typename Fn>
-  void for_each_footprint_near(float x, float z, float reach, Fn&& fn) const {
-    grounds().for_each_within({.x = x, .z = z}, reach, reach, [&](std::size_t index) {
+  void for_each_footprint_with_bounds(float x, float z, float reach, Fn&& fn) const {
+    auto const& field = grounds();
+    field.for_each_within({.x = x, .z = z}, reach, reach, [&](std::size_t index) {
       fn(index < m_buildings.size() ? m_buildings[index]
-                                    : m_authored_obstacles[index - m_buildings.size()]);
+                                    : m_authored_obstacles[index - m_buildings.size()],
+         field.boxes()[index]);
     });
+  }
+
+  template <typename Fn>
+  void for_each_footprint_near(float x, float z, float reach, Fn&& fn) const {
+    for_each_footprint_with_bounds(
+        x, z, reach, [&](const BuildingFootprint& lot, const TurnedBox&) { fn(lot); });
   }
 
   // And for what stands in the way there.

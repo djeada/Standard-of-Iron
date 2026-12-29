@@ -622,6 +622,7 @@ TEST(CommanderControlRegressionTest, WorldAnchoredOverlaysShareOneProjectionCloc
 
   EXPECT_TRUE(contains(hud_source, "id: worldProjector"));
   constexpr const char* overlays[] = {"FloatingNumbers.qml",
+                                      "BattlefieldMarks.qml",
                                       "RpgFpvOverlay.qml",
                                       "TutorialFocusOverlay.qml",
                                       "MissionWaymark.qml",
@@ -895,8 +896,10 @@ TEST(CommanderControlRegressionTest, CommanderJumpAddsVisualLiftToRenderAndCamer
   EXPECT_FALSE(contains(controller_source, "m_jump_timer"))
       << "whether he is in the air is the commander component's to say";
 
-  EXPECT_TRUE(
-      contains(commander_mode_source, "settle_body_on_handoff(*commander_data);"));
+  EXPECT_TRUE(contains(commander_mode_source,
+                       "settle_body_on_handoff(commander, *commander_data);"));
+  EXPECT_TRUE(contains(commander_mode_source,
+                       "settle_body_on_handoff(*commander, *commander_data);"));
 
   EXPECT_TRUE(contains(prepare_submission_source, "RCP::set_model_world_y("));
   EXPECT_TRUE(contains(prepare_submission_source,

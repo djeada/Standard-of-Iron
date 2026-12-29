@@ -8,9 +8,14 @@
 
 namespace Engine::Core {
 class Entity;
+struct Mount;
 class TransformComponent;
 class World;
 } // namespace Engine::Core
+
+namespace Game::Systems {
+struct BodyProfile;
+} // namespace Game::Systems
 
 namespace Game::Commander {
 
@@ -21,6 +26,17 @@ struct LongBody {
   QVector3D croup{};
 
   [[nodiscard]] auto is_ridden() const -> bool { return !nose.isNull(); }
+
+  [[nodiscard]] static auto facing(const Engine::Core::Mount& mount,
+                                   float yaw) -> LongBody;
+
+  // Sweep both ends from the previous heading and check the full length
+  // between them. The simulation and frame prediction take the same path.
+  [[nodiscard]] auto
+  clears_from(const LongBody& previous,
+              const QVector3D& from,
+              const QVector3D& to,
+              const Game::Systems::BodyProfile& profile) const -> bool;
 };
 
 struct CommanderMotorRequest {
@@ -41,6 +57,7 @@ struct CommanderMotorResult {
   bool moved{false};
   bool blocked{false};
   bool slid{false};
+  bool turn_blocked{false};
   CommanderDisplacementSource source{CommanderDisplacementSource::None};
 };
 

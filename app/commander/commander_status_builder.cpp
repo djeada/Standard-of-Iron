@@ -263,6 +263,7 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
   result["hit_confirm_sequence"] = 0;
   result["recent_hit_killed"] = false;
   result["recent_hit_blocked"] = false;
+  result["recent_hit_critical"] = false;
   result["blow_sequence"] = 0;
   result["blow_outcome"] = 0;
   result["blow_region"] = 1;
@@ -616,6 +617,7 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
         static_cast<int>(rpg_targets->hit_confirm_sequence);
     result["recent_hit_killed"] = rpg_targets->recent_hit_killed;
     result["recent_hit_blocked"] = rpg_targets->recent_hit_blocked;
+    result["recent_hit_critical"] = rpg_targets->recent_hit_critical;
     locked_id = rpg_targets->explicit_lock_target_id;
     locked_slot = rpg_targets->explicit_lock_soldier_slot;
     result["aim_candidate_in_range"] =

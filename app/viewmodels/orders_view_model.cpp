@@ -31,11 +31,6 @@
 
 namespace App::ViewModels {
 
-namespace {
-
-constexpr int k_cursor_ground_snap_cells = 8;
-} // namespace
-
 OrdersViewModel::OrdersViewModel(const App::Core::ClientContext& context,
                                  App::Core::ClientHost& host,
                                  PlacementViewModel& placement,
@@ -88,12 +83,12 @@ void OrdersViewModel::on_area_selected(
   }
 }
 
-void OrdersViewModel::select_all_troops() {
+void OrdersViewModel::select_all_troops(bool include_commander) {
   Engine::Core::note_coverage(Engine::Core::CoverageEvent::SelectionChange);
   m_host.ensure_initialized();
   const auto frame_lock = m_host.lock_frame();
   if (m_context.input != nullptr) {
-    m_context.input->select_all_troops(m_context.local_owner_id);
+    m_context.input->select_all_troops(m_context.local_owner_id, include_commander);
   }
 }
 
@@ -405,16 +400,16 @@ void OrdersViewModel::refresh_context_intent(qreal sx, qreal sy) {
     request.has_ground = true;
     request.ground = ground;
 
-    QVector3D const settled = Game::Systems::NavGrid::snap_to_walkable_ground(
-        ground, k_cursor_ground_snap_cells);
     auto const wall = App::Utils::wall_walk_hover(
         *world, selection, m_context.local_owner_id, ground);
     request.wall_refusal = wall.refusal;
     request.wall_hint = wall.hint;
     request.forest_hint = App::Utils::forest_entry_hint(*world, selection, ground);
     request.ground_is_walkable =
-        Game::Systems::NavGrid::is_world_position_walkable(settled) ||
-        !wall.hint.isEmpty();
+        !wall.hint.isEmpty() || App::Utils::ground_click_allowed(ground);
+    if (!request.ground_is_walkable) {
+      request.ground_refusal = App::Utils::blocked_ground_reason(ground).text;
+    }
   }
 
   const auto resolution = App::Core::resolve_context_intent(request);

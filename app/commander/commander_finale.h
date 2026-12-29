@@ -28,6 +28,10 @@ public:
 
   static constexpr float k_time_scale = 0.35F;
 
+  // The frame clock owns this curve, independent of the slowed simulation.
+  [[nodiscard]] static auto fallen_time_scale(float progress) -> float;
+  [[nodiscard]] auto time_scale() const -> float;
+
   // The shot is laid out in his own metres: `scale` is how large he is drawn.
   void begin(Kind kind,
              const QVector3D& ground,

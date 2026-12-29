@@ -178,6 +178,7 @@ add_library(
     app/viewmodels/minimap_view_model.cpp
     app/viewmodels/multiplayer_view_model.cpp
     app/viewmodels/mission_view_model.cpp
+    app/viewmodels/battlefield_marks.cpp
     app/viewmodels/orders_view_model.cpp
     app/viewmodels/placement_view_model.cpp
     app/viewmodels/production_view_model.cpp

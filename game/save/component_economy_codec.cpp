@@ -166,6 +166,13 @@ void economy_fields(Archive archive) {
         field("unpaid", contract.unpaid, false);
       });
 
+  component<StockpileComponent>(archive, "stockpile", [](auto field, auto& stores) {
+    field("wood_fill", stores.wood_fill, 0.0F);
+    field("stone_fill", stores.stone_fill, 0.0F);
+    field("iron_fill", stores.iron_fill, 0.0F);
+    field("food_fill", stores.food_fill, 0.0F);
+  });
+
   component<FarmComponent>(archive, "farm", [](auto field, auto& farm) {
     field("growth", farm.growth, 0.0F);
     field("cycle_seconds", farm.cycle_seconds, 60.0F);
@@ -175,6 +182,12 @@ void economy_fields(Archive archive) {
   component<CivilianDeliveryComponent>(
       archive, "civilian_delivery", [](auto field, auto& delivery) {
         field.legacy_id("target_barracks_id", delivery.target_barracks_id);
+        // Only a wagon has cargo. Ordinary deliveries keep their original save shape.
+        if (field.reading || delivery.reserve_cargo > 0) {
+          field.legacy_id("return_barracks_id", delivery.return_barracks_id);
+          field("reserve_cargo", delivery.reserve_cargo, 0);
+          field("stalled_seconds", delivery.stalled_seconds, 0.0F);
+        }
       });
 
   component<ResourceCarryComponent>(

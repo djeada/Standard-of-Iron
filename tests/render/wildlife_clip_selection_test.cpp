@@ -109,6 +109,48 @@ TEST(WildlifeLocomotion, LongFrameDoesNotInventRunningSpeed) {
   EXPECT_LE(gait_speed(state), 1.0F);
 }
 
+TEST(WildlifeLocomotion, PruningKeepsTheNewestAnimalInALargeHerd) {
+  using namespace Render::GL::Wildlife;
+  DrawState state;
+  state.time = 100.0F;
+  for (std::uint32_t i = 0; i < 513U; ++i) {
+    state.seed = 0xA18000U + i;
+    (void)gait_speed(state);
+  }
+  auto const start = gait_phase(state, 1.0F);
+  state.time += 0.1F;
+  state.distance = 0.25F;
+  EXPECT_GT(gait_speed(state), 0.0F);
+  EXPECT_NEAR(gait_phase(state, 1.0F), std::fmod(start + 0.25F, 1.0F), 1.0e-5F);
+}
+
+TEST(WildlifeLocomotion, ReplayingResetsTheStrideLeanAndGrazingTimers) {
+  using namespace Render::GL::Wildlife;
+  DrawState state;
+  state.seed = 0xA17004U;
+  state.time = 10.0F;
+  (void)gait_speed(state);
+  (void)turn_lean(state);
+  auto const start = gait_phase(state, 1.0F);
+  state.time += 0.1F;
+  state.distance = 0.4F;
+  state.heading = 45.0F;
+  (void)gait_speed(state);
+  ASSERT_NE(gait_phase(state, 1.0F), start);
+  ASSERT_NE(turn_lean(state), 0.0F);
+  state.grazing = true;
+  ASSERT_TRUE(grazing_latched(state, false));
+
+  state.time = 0.0F;
+  state.distance = 0.0F;
+  state.heading = 0.0F;
+  state.grazing = false;
+  EXPECT_FLOAT_EQ(gait_speed(state), 0.0F);
+  EXPECT_FLOAT_EQ(gait_phase(state, 1.0F), start);
+  EXPECT_FLOAT_EQ(turn_lean(state), 0.0F);
+  EXPECT_FALSE(grazing_latched(state, false));
+}
+
 TEST(WildlifeLocomotion, AStoppedWolfShowsItsBiteWindupImmediately) {
   using namespace Render::GL::Wildlife;
   DrawState state;
@@ -181,29 +223,34 @@ TEST(WildlifeClipSelection, MonkeysSettlingTogetherKeepDifferentRhythms) {
   EXPECT_GE(starts.size(), 7U);
 }
 
-TEST(WildlifeLocomotion, SmallerMonkeysNeedMoreStepsToCoverTheSameGround) {
+TEST(WildlifeLocomotion, SmallerAnimalsNeedMoreStepsToCoverTheSameGround) {
   using namespace Render::GL::Wildlife;
-  auto const* walk = Render::Wildlife::k_monkey_breed.clip(AnimationStateId::Walk);
-  ASSERT_NE(walk, nullptr);
-  ASSERT_NE(walk->gait, nullptr);
-  float shortest = 1.0F;
-  float longest = 0.0F;
-  for (std::uint32_t i = 0; i < 10; ++i) {
-    DrawState state;
-    state.seed = 0xA17800U + i;
-    (void)gait_speed(state);
-    float const start = resolve_wildlife_phase(k_monkey, state, *walk);
-    state.time += 0.1F;
-    state.distance = 0.25F * Render::Wildlife::gait_advance(*walk->gait);
-    (void)gait_speed(state);
-    float const finish = resolve_wildlife_phase(k_monkey, state, *walk);
-    float const progress = finish - start + (finish < start ? 1.0F : 0.0F);
-    float const size = 1.0F + 0.26F * (hash_unit_float(state.seed, 5U) - 0.5F);
-    EXPECT_NEAR(progress * size, 0.25F, 1.0e-5F);
-    shortest = std::min(shortest, progress);
-    longest = std::max(longest, progress);
-  }
-  EXPECT_GT(longest - shortest, 0.02F);
+  auto const check = [](const Render::Wildlife::Breed& breed, float size_spread) {
+    auto const* walk = breed.clip(AnimationStateId::Walk);
+    ASSERT_NE(walk, nullptr);
+    ASSERT_NE(walk->gait, nullptr);
+    float shortest = 1.0F;
+    float longest = 0.0F;
+    for (std::uint32_t i = 0; i < 10; ++i) {
+      DrawState state;
+      state.seed = 0xA17800U + i;
+      (void)gait_speed(state);
+      float const start = resolve_wildlife_phase(breed.kind, state, *walk);
+      state.time += 0.1F;
+      state.distance = 0.25F * Render::Wildlife::gait_advance(*walk->gait);
+      (void)gait_speed(state);
+      float const finish = resolve_wildlife_phase(breed.kind, state, *walk);
+      float const progress = finish - start + (finish < start ? 1.0F : 0.0F);
+      float const size = 1.0F + size_spread * (hash_unit_float(state.seed, 5U) - 0.5F);
+      EXPECT_NEAR(progress * size, 0.25F, 1.0e-5F);
+      shortest = std::min(shortest, progress);
+      longest = std::max(longest, progress);
+    }
+    EXPECT_GT(longest - shortest, 0.1F * size_spread);
+  };
+  check(Render::Wildlife::k_monkey_breed, 0.26F);
+  check(Render::Wildlife::k_sheep_breed, 0.10F);
+  check(Render::Wildlife::k_wolf_breed, 0.08F);
 }
 
 TEST(WildlifeClipSelection, AMonkeyBoundsWhereASheepTrots) {
@@ -238,29 +285,93 @@ TEST(WildlifeLocomotion, ARunningAnimalLeansIntoItsTurn) {
       << "nothing to balance against when it pivots on the spot";
 }
 
+TEST(WildlifeLocomotion, ChangingGaitsKeepsBothStridesInStepAcrossWrapAndReversal) {
+  using namespace Render::GL::Wildlife;
+  auto const& wolf = Render::Wildlife::k_wolf_breed;
+  auto const* stalk = wolf.clip(AnimationStateId::Hold);
+  auto const* trot = wolf.clip(AnimationStateId::WildlifeTrot);
+  ASSERT_NE(stalk, nullptr);
+  ASSERT_NE(trot, nullptr);
+  DrawState state;
+  state.seed = 0xA17007U;
+  (void)resolve_clip_transition(state, *stalk, 0.9F);
+  state.time = 0.01F;
+  auto const first = resolve_clip_transition(state, *trot, 0.95F);
+  EXPECT_EQ(first.outgoing, AnimationStateId::Hold);
+  EXPECT_FLOAT_EQ(first.phase, 0.95F);
+  EXPECT_FLOAT_EQ(first.weight, 1.0F);
+  state.time += 0.06F;
+  auto const fading = resolve_clip_transition(state, *trot, 0.1F);
+  EXPECT_FLOAT_EQ(fading.phase, 0.1F);
+  EXPECT_GT(fading.weight, 0.5F);
+  EXPECT_LT(fading.weight, 1.0F);
+  auto const back = resolve_clip_transition(state, *stalk, 0.1F);
+  EXPECT_EQ(back.outgoing, AnimationStateId::WildlifeTrot);
+  EXPECT_FLOAT_EQ(back.phase, 0.1F);
+  EXPECT_NEAR(back.weight + fading.weight, 1.0F, 1.0e-5F);
+  state.time += 0.07F;
+  EXPECT_FLOAT_EQ(resolve_clip_transition(state, *stalk, 0.2F).weight, 0.0F);
+}
+
+TEST(WildlifeLocomotion, SheepGrazeDoesNotFollowTheStrideClock) {
+  using namespace Render::GL::Wildlife;
+  auto const& sheep = Render::Wildlife::k_sheep_breed;
+  auto const* graze = sheep.clip(AnimationStateId::Hold);
+  auto const* walk = sheep.clip(AnimationStateId::Walk);
+  ASSERT_NE(graze, nullptr);
+  ASSERT_NE(walk, nullptr);
+  DrawState state;
+  state.seed = 0xA17008U;
+  (void)resolve_clip_transition(state, *graze, 0.35F);
+  state.time += 0.05F;
+  auto const transition = resolve_clip_transition(state, *walk, 0.8F);
+  EXPECT_EQ(transition.outgoing, AnimationStateId::Hold);
+  EXPECT_FLOAT_EQ(transition.phase, 0.35F);
+
+  auto const* trot = sheep.clip(AnimationStateId::WildlifeTrot);
+  ASSERT_NE(trot, nullptr);
+  state.time += 0.05F;
+  auto const before = resolve_clip_transition(state, *walk, 0.9F);
+  auto const faster = resolve_clip_transition(state, *trot, 0.9F);
+  EXPECT_EQ(faster.outgoing, AnimationStateId::Hold);
+  EXPECT_FLOAT_EQ(faster.phase, 0.35F);
+  EXPECT_FLOAT_EQ(faster.weight, before.weight);
+  state.time += 0.18F;
+  EXPECT_FLOAT_EQ(resolve_clip_transition(state, *trot, 0.2F).weight, 0.0F);
+}
+
 TEST(WildlifeClipSelection, FlinchIsFullyVisibleBeforeItsPeak) {
   using namespace Render::GL::Wildlife;
+  auto const& sheep = Render::Wildlife::k_sheep_breed;
+  auto const* run = sheep.clip(AnimationStateId::Run);
+  auto const* flinch = sheep.clip(AnimationStateId::WildlifeStartle);
+  ASSERT_NE(run, nullptr);
+  ASSERT_NE(flinch, nullptr);
   DrawState state;
   state.seed = 0xA17005U;
-  (void)resolve_clip_transition(state, AnimationStateId::Run, 0.4F);
+  (void)resolve_clip_transition(state, *run, 0.4F);
   state.time = 1.0F;
-  auto transition =
-      resolve_clip_transition(state, AnimationStateId::WildlifeStartle, 0.0F);
+  auto transition = resolve_clip_transition(state, *flinch, 0.0F);
   EXPECT_FLOAT_EQ(transition.weight, 1.0F);
+  EXPECT_FLOAT_EQ(transition.phase, 0.4F);
   state.time += 0.075F;
-  transition = resolve_clip_transition(state, AnimationStateId::WildlifeStartle, 0.14F);
+  transition = resolve_clip_transition(state, *flinch, 0.14F);
   EXPECT_FLOAT_EQ(transition.weight, 0.0F);
 }
 
 TEST(WildlifeClipSelection, ReplayingAScenarioDoesNotBlendFromItsPreviousDeath) {
   using namespace Render::GL::Wildlife;
+  auto const& wolf = Render::Wildlife::k_wolf_breed;
+  auto const* dead = wolf.clip(AnimationStateId::Dead);
+  auto const* run = wolf.clip(AnimationStateId::Run);
+  ASSERT_NE(dead, nullptr);
+  ASSERT_NE(run, nullptr);
   DrawState state;
   state.seed = 0xA17006U;
   state.time = 10.0F;
-  (void)resolve_clip_transition(state, AnimationStateId::Dead, 1.0F);
+  (void)resolve_clip_transition(state, *dead, 1.0F);
   state.time = 0.0F;
-  EXPECT_FLOAT_EQ(resolve_clip_transition(state, AnimationStateId::Run, 0.0F).weight,
-                  0.0F);
+  EXPECT_FLOAT_EQ(resolve_clip_transition(state, *run, 0.0F).weight, 0.0F);
 }
 
 } // namespace

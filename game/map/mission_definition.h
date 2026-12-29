@@ -282,7 +282,8 @@ enum class CommanderMessageTrigger {
   GiftReceived,
   UndeadAwakened,
   UndeadStirring,
-  UndeadCleared
+  UndeadCleared,
+  TacticalSetback
 };
 
 [[nodiscard]] inline constexpr auto

@@ -49,12 +49,15 @@ auto clear_crossing(Engine::Core::World& world, const Climb& climb) -> bool {
     return false;
   }
   int const steps = static_cast<int>(std::ceil((end - start).length() / k_probe));
+  auto previous = start;
   for (int i = 1; i <= steps; ++i) {
     auto const at = start + (end - start) * (static_cast<float>(i) / steps);
     auto const hit = Ground::contact(at.x(), at.z(), Ground::k_body_radius, at.y());
-    if (hit.depth > 0.0F || hit.support > at.y() + Ground::k_step_height) {
+    if (hit.depth > 0.0F || hit.support > at.y() + Ground::k_step_height ||
+        !Ground::clears_buildings(previous, at, Ground::k_body_radius, at.y(), 0.0F)) {
       return false;
     }
+    previous = at;
   }
   return true;
 }
@@ -382,6 +385,9 @@ auto footing_at(const Engine::Core::Entity& man,
     return std::nullopt;
   }
   auto profile = Game::Systems::motor_profile_for(man);
+  // The destination is for the man on foot, including when dismounting.
+  profile.radius = Ground::k_body_radius;
+  profile.rider_lift = 0.0F;
   profile.feet = *height;
   QVector3D const spot(at.x(), *height, at.z());
   return Game::Systems::Walkability::can_stand(spot, profile) ? std::optional(spot)

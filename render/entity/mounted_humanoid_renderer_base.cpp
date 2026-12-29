@@ -290,19 +290,27 @@ void MountedHumanoidRendererBase::append_companion_preparation(
     const Render::Creature::Pipeline::HumanoidAnimationSelection* resolved_selection,
     Render::Creature::Pipeline::CreaturePreparationResult& out) const {
   (void)pose;
-  if (!is_runtime_prewarm(ctx) && (lod == Render::Creature::CreatureLOD::Minimal ||
-                                   lod == Render::Creature::CreatureLOD::Culled)) {
+  using Render::Creature::CreatureLOD;
+  if (lod == CreatureLOD::Culled) {
     return;
   }
 
+  // A distant pair already passed the shared cull distance. Avoid spending
+  // a close-up horse slot when the rider has been reduced to minimal detail.
+  auto const mount_lod = lod == CreatureLOD::Minimal && !ctx.force_quadruped_lod
+                             ? CreatureLOD::Minimal
+                             : resolve_mount_lod(ctx);
+  if (mount_lod == CreatureLOD::Culled) {
+    return;
+  }
   HorseProfile profile{};
   HorseDimensions dims{};
   MountedAttachmentFrame mount{};
   HorseMotionSample motion{};
   resolve_mount_render_state(
       ctx, seed, variant, anim_ctx, true, profile, dims, mount, motion);
-  QMatrix4x4 const grounded_horse_world =
-      Render::Horse::grounded_horse_world(ctx, anim_ctx.inputs, motion);
+  QMatrix4x4 const grounded_horse_world = Render::Horse::grounded_horse_world(
+      ctx, anim_ctx.inputs, motion, anim_ctx.support_elevation);
 
   Render::Horse::prepare_horse_render(mounted_visual_spec().mount,
                                       ctx,
@@ -310,7 +318,7 @@ void MountedHumanoidRendererBase::append_companion_preparation(
                                       anim_ctx,
                                       profile,
                                       &motion,
-                                      resolve_mount_lod(ctx),
+                                      mount_lod,
                                       out,
                                       seed,
                                       &grounded_horse_world);

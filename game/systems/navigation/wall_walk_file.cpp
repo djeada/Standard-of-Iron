@@ -105,7 +105,7 @@ auto file_man(const Engine::Core::FormationSoldierPresentation& soldier) -> File
                .y = LedGround::surface_height(soldier.world_x, soldier.world_z) +
                     soldier.elevation,
                .z = soldier.world_z},
-      .elevation = soldier.elevation,
+      .elevation = soldier.height_above_ground(),
       .yaw = soldier.world_yaw,
       .fights = soldier.opponent_id != 0U,
   };

@@ -96,6 +96,27 @@ Item {
                     }));
     }
 
+    function reserve_advice(prod) {
+        if (!prod.has_barracks && !prod.has_temple)
+            return "";
+        if (prod.homes_exhausted)
+            return qsTr("All Homes have raised their last civilian. Build a Home or research Housing.");
+        if (prod.has_temple)
+            return qsTr("Select civilians and use Deliver on this temple to replenish its reserve.");
+        return qsTr("A Home raises civilians for food. They walk to a barracks with room, or you can use Deliver to choose one. Each arrival adds %1 reserve.").arg(prod.delivery_grant || 18);
+    }
+
+    function reserve_forecast(prod) {
+        const lines = [];
+        if (prod.active_home_rate !== undefined)
+            lines.push(qsTr("Active Homes across your army · ~%1 reserve/min while raising civilians").arg(prod.active_home_rate));
+        if (prod.levy_amount > 0)
+            lines.push(qsTr("Local levy · %1/min · +%2 in %3 s").arg(prod.levy_rate).arg(prod.levy_amount).arg(Math.ceil(prod.levy_seconds)));
+        if (prod.incoming > 0)
+            lines.push(qsTr("%1 en route · Next +%2 in ~%3 s by direct route").arg(prod.incoming).arg(prod.next_amount).arg(prod.delivery_eta));
+        return lines.join("\n");
+    }
+
     function recruit_offer(prod, card, tooltip) {
         const type = card.unit_type;
         const info = book.get_unit_production_info(type, prod.nation_id);
@@ -112,7 +133,7 @@ Item {
             "costs": book.priced(book.cost_entries(book.reserve_cost(info), (info && info.resource_costs) || {}, true), prod.manpower_available),
             "enabled": state.enabled,
             "reason": state.reason,
-            "tooltip": tooltip || book.recruit_tooltip(info, card.fallback_name, card.build_time, card.carthage_only === true),
+            "tooltip": [tooltip || book.recruit_tooltip(info, card.fallback_name, card.build_time, card.carthage_only === true), book.reserve_cost(info) > 0 ? book.reserve_advice(prod) : "", book.reserve_forecast(prod)].filter(Boolean).join("\n"),
             "making": training ? book.progress_of(prod) : -1,
             "waiting": waiting.filter(entry => entry === type).length,
             "repeating": prod.repeat_product === type,
@@ -146,6 +167,19 @@ Item {
                 return !(info && (info.recruitable === false || (info.recruited_at && info.recruited_at !== "barracks")));
             }).map(card => book.recruit_offer(prod, card, ""));
         list.push(book.rally_offer(prod.nation_id));
+        for (const target of (prod.destinations || [])) {
+            const direction = Math.abs(target.dx) > Math.abs(target.dz) ? (target.dx > 0 ? qsTr("East") : qsTr("West")) : (target.dz > 0 ? qsTr("South") : qsTr("North"));
+            list.push({
+                    "key": "caravan_" + target.id,
+                    "group": "orders",
+                    "picture": "deliver",
+                    "label": qsTr("Send reserve · %1").arg(direction),
+                    "enabled": prod.manpower_available >= prod.caravan_size && target.room >= prod.caravan_size,
+                    "reason": target.room < prod.caravan_size ? qsTr("No room after incoming deliveries") : qsTr("Requires %1 reserve").arg(prod.caravan_size),
+                    "tooltip": qsTr("Send %1 reserve by wagon to the barracks %2 units away to the %3 (%4 held). Guard it on the road. A destroyed wagon loses its cargo.").arg(prod.caravan_size).arg(Math.round(Math.sqrt(target.dx * target.dx + target.dz * target.dz))).arg(direction).arg(target.reserve),
+                    "run": () => book.production.send_reserve(prod.source_id, target.id)
+                });
+        }
         if (book.ally_call.kind === "defend" && book.ally_call.allies > 0)
             list.push({
                     "key": "call_allies",
@@ -253,6 +287,8 @@ Item {
             }, "");
         const raised = (prod.produced_count || 0) + (prod.in_progress ? 1 : 0) + (prod.queue_size || 0);
         offer.enabled = offer.enabled && prod.has_home === true && raised < (prod.max_units || 0);
+        if (prod.max_units > 0 && raised >= prod.max_units)
+            offer.reason = qsTr("No households left. Build another Home or research Housing.");
         return [offer, book.sending_offer(prod)];
     }
 
@@ -282,7 +318,9 @@ Item {
             return book.troop_house(book.temple);
         if (book.home.has_home === true)
             return {
-                "line": qsTr("%1 of %2 raised").arg(book.home.produced_count || 0).arg(book.home.max_units || 0)
+                "line": qsTr("%1 of %2 raised").arg(book.home.produced_count || 0).arg(book.home.max_units || 0),
+                "short": book.home.max_units > 0 && book.home.produced_count >= book.home.max_units,
+                "advice": book.home.max_units > 0 && book.home.produced_count >= book.home.max_units ? qsTr("No households left. Build another Home or research Housing.") : ""
             };
         if (book.farm.has_farm === true)
             return book.farm_house(book.farm);
@@ -302,8 +340,8 @@ Item {
         return {
             "line": qsTr("Reserve %1 / %2").arg(prod.manpower_available || 0).arg(prod.max_units || 0),
             "short": prod.reserve_short === true,
-            "facts": prod.levy_seconds >= 0 ? [book.fact(qsTr("Next levy"), qsTr("in %1 s").arg(Math.ceil(prod.levy_seconds)))] : [],
-            "advice": prod.reserve_short === true ? qsTr("Reserve exhausted: %1 men held, the cheapest recruit needs %2. Civilians raised at a Home deliver more men.").arg(prod.manpower_available || 0).arg(prod.cheapest_recruit_cost || 0) : ""
+            "facts": book.reserve_forecast(prod) ? [book.fact(qsTr("Replenishment"), book.reserve_forecast(prod))] : [],
+            "advice": prod.reserve_short || prod.homes_exhausted ? book.reserve_advice(prod) : ""
         };
     }
 
@@ -767,7 +805,7 @@ Item {
         }, {
             "item_type": "home",
             "label": qsTr("Home"),
-            "description": qsTr("Residential building\nAdds +50 reserve to the nearest barracks"),
+            "description": qsTr("Raises civilians for delivery to your barracks"),
             "tooltip": qsTr("Build Home\n%1\nCost: %2\nBuild time: %3s"),
             "default_build_time": 10
         }, {

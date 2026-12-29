@@ -6,6 +6,7 @@
 #include <array>
 #include <cmath>
 #include <gtest/gtest.h>
+#include <optional>
 #include <set>
 #include <vector>
 
@@ -23,6 +24,7 @@
 #include "render/creature/horse/horse_clip_contact.h"
 #include "render/creature/horse/horse_motion.h"
 #include "render/creature/horse/horse_renderer_base.h"
+#include "render/creature/horse/horse_source_asset.h"
 #include "render/creature/horse/horse_spec.h"
 #include "render/creature/horse/prepare.h"
 #include "render/creature/humanoid/humanoid_types.h"
@@ -300,6 +302,58 @@ TEST(HorsePrepare, MinimalPreparationSnapsHorseHoofContactToTerrainHeight) {
       requests[0].world.map(QVector3D(0.0F, hoof_contact_y, 0.0F)).y(), 1.9F, 0.01F);
 }
 
+TEST(HorsePrepare, RaisedSupportIsInWorldMetresAndDoesNotPitchWithTheHillBelow) {
+  ScopedFlatTerrain const terrain(0.0F);
+  auto& map = Game::Map::TerrainService::instance();
+  std::vector<float> const heights{0, 0, 0, 0.5F, 0.5F, 0.5F, 1, 1, 1};
+  std::vector<Game::Map::TerrainType> const types(9, Game::Map::TerrainType::Hill);
+  map.restore_from_serialized(
+      3, 3, 1.0F, heights, types, {}, {}, {}, Game::Map::BiomeSettings{});
+
+  Render::GL::DrawContext ctx{};
+  ctx.world_view = Render::WorldView::of(Game::Session::SessionContext::active());
+  ctx.model.scale(0.8F);
+  Render::GL::HorseMotionSample const motion{};
+  Render::GL::AnimationInputs const anim{};
+  auto const grounded = Render::Horse::grounded_horse_world(ctx, anim, motion);
+  auto const raised = Render::Horse::grounded_horse_world(ctx, anim, motion, 1.2F);
+  ASSERT_GT(std::abs(grounded(1, 2)), 0.05F);
+  EXPECT_NEAR(raised(1, 2), 0.0F, 1.0e-5F);
+  EXPECT_NEAR(raised(1, 3) - grounded(1, 3), 1.2F, 1.0e-5F);
+}
+
+TEST(HorsePrepare, DistantHorseKeepsTheSameBlendAsItsSaddle) {
+  using Render::Creature::AnimationStateId;
+  Render::GL::HorseRendererBase const owner;
+  Render::GL::DrawContext ctx{};
+  ctx.world_view = Render::WorldView::of(Game::Session::SessionContext::active());
+  auto profile = Render::GL::make_horse_profile(17U, {}, {});
+  Render::GL::HorseMotionSample motion{};
+  motion.playback_gait_type = Render::GL::GaitType::GALLOP;
+  motion.phase = 0.6F;
+  motion.outgoing = {.gait = Render::GL::GaitType::WALK, .phase = 0.45F};
+  motion.outgoing_weight = 0.4F;
+  Render::Horse::HorsePreparation prep;
+  Render::Horse::prepare_horse_render(owner.visual_spec(),
+                                      ctx,
+                                      {},
+                                      {},
+                                      profile,
+                                      &motion,
+                                      Render::Creature::CreatureLOD::Minimal,
+                                      prep,
+                                      std::nullopt,
+                                      &ctx.model);
+  ASSERT_EQ(prep.bodies.requests().size(), 1U);
+  auto const& request = prep.bodies.requests().front();
+  EXPECT_TRUE(request.has_animated_attachment);
+  EXPECT_EQ(request.state, AnimationStateId::Run);
+  EXPECT_FLOAT_EQ(request.phase, motion.phase);
+  EXPECT_EQ(request.full_body_blend.state, AnimationStateId::Walk);
+  EXPECT_FLOAT_EQ(request.full_body_blend.phase, motion.outgoing.phase);
+  EXPECT_FLOAT_EQ(request.full_body_blend.weight, motion.outgoing_weight);
+}
+
 TEST(AnimationCoreHorseGaitManifest, SelectionUsesHysteresisAroundGaitBands) {
   using Animation::HorseGaitType;
 
@@ -444,6 +498,149 @@ TEST(HorsePrepare, AHorseGetsIntoItsGallopAndIntoALeapWithoutASnap) {
     last = now;
   }
   EXPECT_GE(changes, 3) << "it never changed its clip, so this shows nothing";
+}
+
+TEST(HorsePrepare, RiderStrikesAndRecoveryKeepTheLegsAndSaddleInStride) {
+  using Render::Creature::AnimationStateId;
+  using Render::Creature::MovementAnimationState;
+  using Render::GL::CombatAnimPhase;
+  auto const profile = Render::GL::make_horse_profile(17U, {}, {});
+  for (bool const gallop : {false, true}) {
+    Render::Creature::HorseAnimationStateComponent state{};
+    Render::GL::HumanoidAnimationContext rider{};
+    rider.gait.speed = gallop ? 9.0F : 2.0F;
+    Render::GL::AnimationInputs anim{};
+    anim.movement_state =
+        gallop ? MovementAnimationState::Run : MovementAnimationState::Walk;
+    float phase = Render::GL::evaluate_horse_motion(profile, anim, rider, &state).phase;
+    for (int i = 1; i <= 60; ++i) {
+      anim.time = static_cast<float>(i) / 60.0F;
+      anim.is_attacking = i <= 20;
+      anim.combat_phase = i <= 20   ? CombatAnimPhase::Strike
+                          : i <= 40 ? CombatAnimPhase::Recover
+                                    : CombatAnimPhase::Idle;
+      auto const motion =
+          Render::GL::evaluate_horse_motion(profile, anim, rider, &state);
+      ASSERT_EQ(Render::GL::horse_state_of(motion.clip()),
+                gallop ? AnimationStateId::Run : AnimationStateId::Walk);
+      EXPECT_FLOAT_EQ(motion.outgoing_weight, 0.0F);
+      EXPECT_GT(phase_distance(phase, motion.phase), 0.001F);
+      phase = motion.phase;
+      auto seat = Render::GL::compute_mount_frame(profile);
+      auto expected = seat;
+      ASSERT_TRUE(Render::GL::apply_authored_horse_mount_pose(motion, seat));
+      ASSERT_TRUE(Render::Horse::horse_source_pose_mount_frame(
+          gallop ? "Gallop" : "Walk", phase, expected));
+      EXPECT_LT((seat.seat_position - expected.seat_position).length(), 1.0e-5F);
+    }
+  }
+}
+
+TEST(HorsePrepare, FirstStrideKeepsItsLeadFootAtDifferentSpeeds) {
+  auto const first_two_steps = [](float speed) {
+    Render::Creature::HorseAnimationStateComponent state{};
+    Render::GL::HumanoidAnimationContext rider{};
+    rider.gait.speed = speed;
+    Render::GL::AnimationInputs anim{};
+    anim.movement_state = speed > 3.0F ? Render::Creature::MovementAnimationState::Run
+                                       : Render::Creature::MovementAnimationState::Walk;
+    anim.time = 2.0F;
+    auto const first = Render::GL::evaluate_horse_motion({}, anim, rider, &state);
+    auto const repeated = Render::GL::evaluate_horse_motion({}, anim, rider, &state);
+    EXPECT_FLOAT_EQ(first.phase, repeated.phase);
+    anim.time += 0.05F;
+    auto const next = Render::GL::evaluate_horse_motion({}, anim, rider, &state);
+    return std::array{first.phase, phase_distance(first.phase, next.phase)};
+  };
+  auto const walk = first_two_steps(1.4F);
+  auto const gallop = first_two_steps(8.4F);
+  EXPECT_NEAR(walk[0], gallop[0], 1.0e-5F);
+  EXPECT_NEAR(walk[1], 0.05F / Animation::horse_cycle_seconds_for_speed(1.4F), 1.0e-5F);
+  EXPECT_NEAR(
+      gallop[1], 0.05F / Animation::horse_cycle_seconds_for_speed(8.4F), 1.0e-5F);
+}
+
+TEST(HorsePrepare, FirstGallopUsesTheSameStrideClockAsCruising) {
+  constexpr float k_speed = 9.0F;
+  float const step = 1.0F / (60.0F * Animation::horse_cycle_seconds_for_speed(k_speed));
+  for (bool const reverse : {false, true}) {
+    Render::Creature::HorseAnimationStateComponent state{};
+    Render::GL::HumanoidAnimationContext rider{};
+    Render::GL::AnimationInputs anim{};
+    (void)Render::GL::evaluate_horse_motion({}, anim, rider, &state);
+    rider.gait.speed = k_speed;
+    rider.gait.reverse_gait = reverse;
+    anim.movement_state = Render::Creature::MovementAnimationState::Run;
+    float phase = Render::GL::evaluate_horse_motion({}, anim, rider, &state).phase;
+    for (int i = 1; i <= 30; ++i) {
+      anim.time = static_cast<float>(i) / 60.0F;
+      auto const motion = Render::GL::evaluate_horse_motion({}, anim, rider, &state);
+      float const expected = phase + (reverse ? -step : step);
+      ASSERT_LT(phase_distance(motion.phase, expected), 1.0e-5F) << "frame " << i;
+      phase = motion.phase;
+    }
+  }
+}
+
+TEST(HorsePrepare, CancelingAnAttackReversesOnlyTheElapsedPartOfTheFade) {
+  Render::Creature::HorseAnimationStateComponent state{};
+  Render::GL::AnimationInputs anim{};
+  auto const sample = [&](float time, bool attacking) {
+    anim.time = time;
+    anim.is_attacking = attacking;
+    return Render::GL::evaluate_horse_motion({}, anim, {}, &state);
+  };
+  (void)sample(0.0F, false);
+  (void)sample(0.01F, true);
+  auto const attacking = sample(0.065F, true);
+  ASSERT_GT(attacking.outgoing_weight, 0.5F);
+  ASSERT_LT(attacking.outgoing_weight, 1.0F);
+
+  auto const canceled = sample(0.065F, false);
+  EXPECT_TRUE(canceled.outgoing.fighting);
+  EXPECT_NEAR(canceled.outgoing_weight, 1.0F - attacking.outgoing_weight, 1.0e-5F);
+  EXPECT_NEAR(canceled.phase, attacking.outgoing.phase, 1.0e-5F);
+  EXPECT_NEAR(canceled.outgoing.phase, attacking.phase, 1.0e-5F);
+  auto const settling = sample(0.090F, false);
+  EXPECT_GT(settling.outgoing_weight, 0.0F);
+  EXPECT_LT(settling.outgoing_weight, canceled.outgoing_weight);
+  EXPECT_FLOAT_EQ(sample(0.121F, false).outgoing_weight, 0.0F);
+}
+
+TEST(HorsePrepare, RestartingPicksUpTheVisibleStepButALeapKeepsItsOwnClock) {
+  Render::Creature::HorseAnimationStateComponent state{};
+  state.current_gait = state.target_gait = Render::GL::GaitType::WALK;
+  Render::GL::HumanoidAnimationContext rider{};
+  Render::GL::AnimationInputs anim{};
+  auto const sample = [&](float time) {
+    anim.time = time;
+    return Render::GL::evaluate_horse_motion({}, anim, rider, &state);
+  };
+  (void)sample(0.0F);
+  (void)sample(0.31F);
+  auto const stopped = sample(0.40F);
+  ASSERT_FALSE(stopped.is_moving);
+  ASSERT_GT(stopped.outgoing_weight, 0.0F);
+
+  anim.movement_state = Render::Creature::MovementAnimationState::Walk;
+  auto const resumed = sample(0.40F);
+  EXPECT_TRUE(resumed.is_moving);
+  EXPECT_NEAR(resumed.phase, stopped.outgoing.phase, 1.0e-5F);
+  EXPECT_NEAR(resumed.outgoing.phase, stopped.phase, 1.0e-5F);
+  EXPECT_NEAR(resumed.outgoing_weight, 1.0F - stopped.outgoing_weight, 1.0e-5F);
+
+  rider.gait.is_airborne = true;
+  rider.gait.cycle_phase = 0.5F;
+  anim.is_attacking = true;
+  auto const leap = sample(0.41F);
+  EXPECT_EQ(Render::GL::horse_state_of(leap.clip()),
+            Render::Creature::AnimationStateId::Run);
+  EXPECT_NEAR(leap.phase, 0.725F, 1.0e-5F);
+  rider.gait.is_airborne = false;
+  auto const landing = sample(0.42F);
+  EXPECT_TRUE(landing.outgoing.leaping);
+  EXPECT_FLOAT_EQ(landing.outgoing_weight, 1.0F);
+  EXPECT_FLOAT_EQ(landing.outgoing.phase, leap.phase);
 }
 
 TEST(HorsePrepare, OneRiderOnTheMoveLeavesTheRestOfTheCompanyStanding) {

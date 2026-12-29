@@ -102,6 +102,8 @@ void Renderer::prewarm_unit_templates(
                         << "profiles";
     }
   } prewarm_timer;
+  auto previous = std::exchange(m_completed_muster, std::nullopt);
+  const bool ready = m_forbids_runtime_bake && !has_pending_template_prewarm();
   cancel_async_template_prewarm();
   m_prewarmed_graphics_generation = Render::GraphicsSettings::instance().generation();
   m_forbids_runtime_bake = false;
@@ -472,6 +474,54 @@ void Renderer::prewarm_unit_templates(
     request_nation_buildings(Game::Visuals::nation_asset_slug(nation_id));
   }
 
+  const std::size_t lod_domain_count = full_lod_only ? 1U : 3U;
+  const std::size_t domain_count =
+      profiles.size() * owner_ids.size() * lod_domain_count;
+  const auto animation_budget = [&]() {
+    return select_template_prewarm_anim_budget(
+        domain_count,
+        choose_template_budget_by_quality(),
+        build_template_prewarm_anim_catalog(
+            Render::Creature::ArchetypeRegistry::instance()));
+  };
+  const auto animations_resident = [&]() {
+    const auto plan = animation_budget();
+    return previous->animations.variant_values == plan.variant_values &&
+           previous->animations.selected_core_keys == plan.selected_core_keys &&
+           previous->animations.selected_extra_keys == plan.selected_extra_keys;
+  };
+
+  // Profile order is part of the synthetic entity ID used by the baker.
+  // Compare before sorting, using exactly the order saved on the last load.
+  auto same_profile = [](const PrewarmProfile& a, const PrewarmProfile& b) {
+    return a.renderer_id == b.renderer_id && a.spawn_type == b.spawn_type &&
+           a.nation_id == b.nation_id && a.max_health == b.max_health;
+  };
+  if (ready && previous &&
+      previous->epoch == m_rigged_mesh_cache.invalidation_epoch() &&
+      previous->graphics == m_prewarmed_graphics_generation &&
+      previous->full_lod_only == full_lod_only && previous->owners == owner_ids &&
+      animations_resident() &&
+      std::equal(profiles.begin(),
+                 profiles.end(),
+                 previous->profiles.begin(),
+                 previous->profiles.end(),
+                 same_profile)) {
+    reset_humanoid_runtime_context();
+    m_completed_muster = std::move(previous);
+    set_forbids_runtime_bake(true);
+    report_progress(TemplatePrewarmProgress::Phase::Completed, 0, 0);
+    return;
+  }
+  if (previous) {
+    m_rigged_mesh_cache.clear();
+  }
+  CompletedMuster muster{m_rigged_mesh_cache.invalidation_epoch(),
+                         m_prewarmed_graphics_generation,
+                         full_lod_only,
+                         owner_ids,
+                         profiles,
+                         {}};
   prewarm_timer.profiles = profiles.size();
   {
     auto const started = std::chrono::steady_clock::now();
@@ -591,21 +641,9 @@ void Renderer::prewarm_unit_templates(
     return;
   }
 
-  const std::size_t lod_domain_count = full_lod_only ? 1U : 3U;
-  const std::size_t domain_count =
-      profiles.size() * owner_ids.size() * lod_domain_count;
-  if (domain_count == 0) {
-    set_forbids_runtime_bake(true);
-    report_progress(TemplatePrewarmProgress::Phase::Completed, 0, 0);
-    return;
-  }
-
-  const std::size_t target_template_count = choose_template_budget_by_quality();
-  auto const anim_catalog = build_template_prewarm_anim_catalog(
-      Render::Creature::ArchetypeRegistry::instance());
-  auto const anim_selection = select_template_prewarm_anim_budget(
-      domain_count, target_template_count, anim_catalog);
-
+  // On a cold load, build the animation catalog after registering archetypes.
+  muster.animations = animation_budget();
+  const auto& anim_selection = muster.animations;
   if (anim_selection.selected_core_keys.empty() ||
       anim_selection.variant_values.empty()) {
     set_forbids_runtime_bake(true);
@@ -767,6 +805,7 @@ void Renderer::prewarm_unit_templates(
     set_forbids_runtime_bake(true);
   }
 
+  m_completed_muster = std::move(muster);
   report_progress(
       TemplatePrewarmProgress::Phase::Completed, core_done, total_work_count);
 }

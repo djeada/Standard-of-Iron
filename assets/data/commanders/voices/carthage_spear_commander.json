@@ -617,6 +617,57 @@
         "{amount} {resource}. Received and entered in the ledger, on the credit side, for once.",
         "Your {resource} has arrived. Generous. I shall pretend to be surprised when the Council asks."
       ]
+    },
+    {
+      "id": "hanno.enemy.flank",
+      "relationship": "enemy",
+      "pose": "dismissive",
+      "priority": 40,
+      "once": false,
+      "trigger": {
+        "type": "tactical_setback",
+        "kind": "flank",
+        "subject": "self",
+        "actor": "player",
+        "cooldown": 65
+      },
+      "variants": [
+        "I paid for shields on that flank. I should have paid for eyes."
+      ]
+    },
+    {
+      "id": "hanno.enemy.encirclement",
+      "relationship": "enemy",
+      "pose": "dismissive",
+      "priority": 45,
+      "once": false,
+      "trigger": {
+        "type": "tactical_setback",
+        "kind": "encirclement",
+        "subject": "self",
+        "actor": "player",
+        "cooldown": 65
+      },
+      "variants": [
+        "You have my men in a ring. Double pay for the first file through it!"
+      ]
+    },
+    {
+      "id": "hanno.enemy.rout",
+      "relationship": "enemy",
+      "pose": "dismissive",
+      "priority": 50,
+      "once": false,
+      "trigger": {
+        "type": "tactical_setback",
+        "kind": "rout",
+        "subject": "self",
+        "actor": "player",
+        "cooldown": 65
+      },
+      "variants": [
+        "Running from a fight you were paid for? Back to the standard before I count the silver."
+      ]
     }
   ]
 }

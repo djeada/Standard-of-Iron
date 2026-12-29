@@ -51,12 +51,19 @@ enum class PlaybackLayerMode : std::uint8_t {
   SeatOverlay,
 };
 
-// The other direction or speed of a stride. Both clips share the leg
-// layer's clock, so a change of heading keeps the planted foot in phase.
-struct StrideBlend {
+struct StrideClip {
   AnimationStateId state{AnimationStateId::Idle};
   std::uint16_t clip_id{Animation::k_unmapped_clip};
-  float weight{0.0F};
+};
+
+// All four corners use the primary stride's phase. A straight walk or
+// run needs no extra samples, a change on one axis needs just one.
+struct StrideBlend {
+  StrideClip direction{};
+  StrideClip pace{};
+  StrideClip pace_direction{};
+  float direction_weight{0.0F};
+  float pace_weight{0.0F};
 };
 
 struct PlaybackLayerRequest {
@@ -122,6 +129,10 @@ struct CreatureRenderRequest {
   Render::Creature::Pipeline::RenderPassIntent pass{
       Render::Creature::Pipeline::RenderPassIntent::Main};
   bool world_already_grounded{false};
+  // World-space normal at the feet. Zero leaves contact to the authored pose.
+  QVector3D floor_normal{};
+  // A separately drawn attachment follows both clips, even on a distant model.
+  bool has_animated_attachment{false};
 
   std::shared_ptr<const Render::RoleColorPalette> role_colors{};
   std::uint8_t clip_variant{0};

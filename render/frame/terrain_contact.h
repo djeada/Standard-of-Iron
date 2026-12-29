@@ -12,6 +12,27 @@
 
 namespace Render {
 
+// Measure the surface beneath a stance, including road crowns and bridge
+// decks. A tap off a deck must not pitch the figure towards the riverbed.
+[[nodiscard]] inline auto
+footing_normal(const Game::Map::TerrainService& terrain,
+               float x,
+               float z,
+               Game::Map::SurfaceHeightSample center) -> QVector3D {
+  using Game::Map::SurfaceHeightKind;
+  if (center.kind == SurfaceHeightKind::Fallback) {
+    return {0.0F, 1.0F, 0.0F};
+  }
+  constexpr float reach = 0.25F;
+  auto const height = [&](float dx, float dz) {
+    auto const tap = terrain.sample_surface_height(x + dx, z + dz);
+    return tap.kind == center.kind ? tap.world_y : center.world_y;
+  };
+  return {(height(-reach, 0.0F) - height(reach, 0.0F)) / (2.0F * reach),
+          1.0F,
+          (height(0.0F, -reach) - height(0.0F, reach)) / (2.0F * reach)};
+}
+
 [[nodiscard]] inline auto ground_tilt_rotation(const QVector3D& ground_normal,
                                                float max_degrees,
                                                float weight = 1.0F) -> QQuaternion {
@@ -63,7 +84,11 @@ inline void pitch_model_to_ground(QMatrix4x4& model,
     return;
   }
   forward.normalize();
-  QVector3D const normal = terrain.sample_ground_normal(origin.x(), origin.z());
+  auto const surface = terrain.sample_surface_height(origin.x(), origin.z());
+  QVector3D const normal =
+      surface.kind == Game::Map::SurfaceHeightKind::Terrain
+          ? terrain.sample_ground_normal(origin.x(), origin.z())
+          : footing_normal(terrain, origin.x(), origin.z(), surface);
   if (normal.y() <= 1.0e-3F) {
     return;
   }
