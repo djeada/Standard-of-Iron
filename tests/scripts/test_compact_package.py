@@ -7,7 +7,8 @@ import unittest
 from pathlib import Path
 
 SPEC = importlib.util.spec_from_file_location(
-    "compact_package", Path(__file__).resolve().parents[2] / "scripts/compact_package.py"
+    "compact_package",
+    Path(__file__).resolve().parents[2] / "scripts/compact_package.py",
 )
 package = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(package)

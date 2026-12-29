@@ -21,8 +21,8 @@ on:
         default: linux-appimage
       debug-symbols:
         description: >-
-          Build with debug information, ship a stripped binary, and upload the
-          split .debug file as a private symbols-linux artifact.
+          Ship stripped game and editor binaries and keep both sets of debug
+          information in the private symbols-linux artifact.
         type: boolean
         default: false
     outputs:
@@ -111,22 +111,27 @@ jobs:
             -DBUILD_TESTING=OFF
           python scripts/ci-run.py build cmake --build build --config "${BUILD_TYPE}" --target standard_of_iron map_editor
 
-      # The debug information leaves the binary before linuxdeploy copies it
-      # into the AppDir. The GNU debuglink and the build ID are what let a
-      # debugger find the private .debug file again for a crash report.
+      # Both executables inherit the release debug flags. Keep the existing
+      # game BUILD_ID path for crash reports and identify the editor separately.
       - name: Split debug symbols
         if: inputs.debug-symbols
         run: |
           set -euo pipefail
-          binary="${APP_DIR}/${APP_NAME}"
           mkdir -p symbols-linux
-          objcopy --only-keep-debug "${binary}" "symbols-linux/${APP_NAME}.debug"
-          objcopy --strip-debug --strip-unneeded \
-            --add-gnu-debuglink="symbols-linux/${APP_NAME}.debug" "${binary}"
-          build_id="$(readelf -n "${binary}" | awk '/Build ID/ {print $3}')"
-          test -n "${build_id}"
-          echo "${build_id}" > symbols-linux/BUILD_ID
-          echo "GNU build ID ${build_id}"
+          for name in "${APP_NAME}" map_editor; do
+            binary="${APP_DIR}/${name}"
+            symbols="symbols-linux/${name}.debug"
+            objcopy --only-keep-debug "${binary}" "${symbols}"
+            objcopy --strip-debug --strip-unneeded --add-gnu-debuglink="${symbols}" "${binary}"
+            build_id="$(readelf -n "${binary}" | awk '/Build ID/ {print $3}')"
+            test -n "${build_id}"
+            id_file="symbols-linux/${name}.BUILD_ID"
+            if [[ "${name}" == "${APP_NAME}" ]]; then
+              id_file=symbols-linux/BUILD_ID
+            fi
+            echo "${build_id}" > "${id_file}"
+            echo "${name} GNU build ID ${build_id}"
+          done
 
       - name: Validate OpenGL requirements
         run: python3 scripts/validate_opengl_requirements.py
@@ -149,6 +154,18 @@ jobs:
           versioned="standard_of_iron-${SOI_VERSION}-linux-x86_64.AppImage"
           mv "${images[0]}" "${versioned}"
           echo "name=${versioned}" >> "$GITHUB_OUTPUT"
+
+      - name: Check both packaged binaries for leftover debug data
+        if: inputs.debug-symbols
+        run: |
+          set -euo pipefail
+          for binary in "AppDir/usr/bin/${APP_NAME}" AppDir/usr/bin/map_editor; do
+            sections="$(readelf -SW "${binary}")"
+            if grep -Eq '[[:space:]]\.z?debug_info[[:space:]]' <<< "${sections}"; then
+              echo "::error::${binary} still contains debugging information"
+              exit 1
+            fi
+          done
 
       - name: Verify packaged gameplay renderer (Mesa software OpenGL)
         env:
@@ -265,7 +282,7 @@ jobs:
           if-no-files-found: error
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: inputs.debug-symbols
+        if: inputs.debug-symbols && inputs.upload-artifacts
         with:
           name: symbols-linux
           path: symbols-linux/

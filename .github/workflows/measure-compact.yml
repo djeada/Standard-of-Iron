@@ -16,4 +16,5 @@ jobs:
   measure:
     uses: ./.github/workflows/build-linux.yml
     with:
+      debug-symbols: true
       upload-artifacts: false
