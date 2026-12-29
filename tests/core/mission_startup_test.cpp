@@ -470,6 +470,26 @@ TEST_F(MissionStartupTest, StartingUnitsCanFieldCarthagesAllies) {
   EXPECT_GT(carthaginians, 0) << "the rest of the army keeps the owner's nation";
 }
 
+TEST_F(MissionStartupTest, ThirdRisingSendsUndeadRamsWithTheAssault) {
+  using namespace Engine::Core;
+  ASSERT_TRUE(prepare_mission(k_bridge_mission)) << m_error.toStdString();
+  ASSERT_EQ(m_pending_waves.size(), 4U);
+  const auto& third = m_pending_waves[2];
+  const auto result = Game::Mission::MissionWaves{}.spawn(
+      {.world = m_world, .level = m_level, .campaign_mission_elapsed = 160.0F}, third);
+  int rams = 0;
+  for (const auto id : result.spawned_entity_ids) {
+    const auto* unit = m_world.try_get<UnitComponent>(id);
+    if (unit && unit->spawn_type == Game::Units::SpawnType::Ram) {
+      ++rams;
+      EXPECT_EQ(unit->owner_id, third.owner_id);
+      EXPECT_TRUE(m_world.has<UndeadComponent>(id));
+      EXPECT_TRUE(m_world.has<AssaultWaveComponent>(id));
+    }
+  }
+  EXPECT_EQ(rams, 2);
+}
+
 TEST_F(MissionStartupTest, BridgeEvacuationNeedsEveryArrivalAndSurvivesSaving) {
   using namespace Engine::Core;
   ASSERT_TRUE(prepare_mission(k_bridge_mission)) << m_error.toStdString();

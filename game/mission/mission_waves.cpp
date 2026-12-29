@@ -578,6 +578,11 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
 
       effects.spawned_entity_ids.push_back(unit->id());
       if (is_of_the_dead(sp.nation_id)) {
+        // The barrow crews share the horde's fire vulnerability and immunity
+        // to panic. A normal ram elsewhere keeps its living crew.
+        if (is_barrows_assault(wave) && sp.spawn_type == Game::Units::SpawnType::Ram) {
+          ctx.world.emplace<Engine::Core::UndeadComponent>(unit->id());
+        }
         the_dead.push_back(unit->id());
       }
 
