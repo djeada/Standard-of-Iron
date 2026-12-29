@@ -42,7 +42,9 @@ void light_ground(World& world, EntityID source, int owner, QVector3D at, bool b
   world.emplace<TransformComponent>(patch->get_id(), at.x(), at.y(), at.z());
   auto& fire = *world.emplace<FirePatchComponent>(patch->get_id());
   fire.attacker_owner_id = owner;
-  fire.attacker_id = source;
+  // The barrel is consumed by the blast. Its fire belongs to the player
+  // even when a victim leaves the patch and dies on a later tick.
+  fire.attacker_id = barrel ? NULL_ENTITY : source;
   fire.friendly_fire = false;
   fire.radius = barrel ? k_barrel_blast_radius : 2.5F;
   fire.duration = barrel ? 4.0F : 6.0F;
@@ -170,7 +172,8 @@ void advance_field_defences(World& world, float delta_time) {
 auto apply_burning_tick_damage(Engine::Core::World* world,
                                Engine::Core::Entity& target,
                                int damage,
-                               Engine::Core::EntityID attacker_id) -> bool {
+                               Engine::Core::EntityID attacker_id,
+                               int effect_owner_id = 0) -> bool {
   if (world == nullptr || damage <= 0) {
     return false;
   }
@@ -186,7 +189,8 @@ auto apply_burning_tick_damage(Engine::Core::World* world,
                    .from_projectile = true,
                    .projectile_kind = Game::Systems::ProjectileKind::Arrow,
                    .unaimed = true},
-       .explicit_raw_damage = damage});
+       .explicit_raw_damage = damage,
+       .effect_owner_id = effect_owner_id});
   return result.applied();
 }
 
@@ -246,8 +250,11 @@ auto process_burning_statuses(Engine::Core::World* world,
                        burning.fire_bonus_multiplier));
       }
 
-      if (apply_burning_tick_damage(
-              world, entity, std::max(1, damage), burning.attacker_id)) {
+      if (apply_burning_tick_damage(world,
+                                    entity,
+                                    std::max(1, damage),
+                                    burning.attacker_id,
+                                    burning.fire_owner_id)) {
         ++result.burning_ticks;
       }
 

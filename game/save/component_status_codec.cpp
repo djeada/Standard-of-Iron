@@ -127,6 +127,9 @@ void status_fields(Archive archive) {
         damage_fields(field, burn);
         field("ignition_elapsed", burn.ignition_elapsed);
         field("fire_bonus_multiplier", burn.fire_bonus_multiplier);
+        if (decltype(field)::reading || burn.fire_owner_id != 0) {
+          field("fire_owner_id", burn.fire_owner_id, 0);
+        }
       });
 
   component<PoisonedStatusComponent>(

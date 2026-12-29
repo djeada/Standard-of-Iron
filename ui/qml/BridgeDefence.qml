@@ -14,7 +14,7 @@ Item {
     readonly property alias controls: panel
     readonly property var facts: waves && waves.bridge ? waves.bridge : ({})
     readonly property bool breached: !!facts.gate_breached
-    readonly property bool rescuing: breached && !facts.evacuation_failed && !facts.evacuation_bonus
+    readonly property bool rescuing: breached && facts.evacuation_waiting > 0
     readonly property bool warden: facts.warden_health > 0
     readonly property bool gathering: !!facts.warning && facts.current === facts.total
     readonly property bool motion: !Design.A11y.reducedMotion
@@ -313,9 +313,10 @@ Item {
             }
 
             Design.IronButton {
+                objectName: "showSouthRoad"
                 Layout.fillWidth: true
                 visible: root.rescuing
-                text: qsTr("South road · %1/%2 safe · +%3 pts").arg(root.facts.evacuation_safe || 0).arg(root.facts.evacuation_total || 0).arg(root.facts.evacuation_reward || 0)
+                text: root.facts.evacuation_failed ? qsTr("South road · safety") : qsTr("South road · %1/%2 safe · +%3 pts").arg(root.facts.evacuation_safe || 0).arg(root.facts.evacuation_total || 0).arg(root.facts.evacuation_reward || 0)
                 accessibleName: qsTr("Show evacuation destination")
                 compact: true
                 onClicked: root.projector.camera.look_at_world(root.facts.evacuation_x, root.facts.evacuation_z)

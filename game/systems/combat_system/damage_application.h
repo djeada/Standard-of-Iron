@@ -43,6 +43,8 @@ struct HitManner {
   bool over_time{false};
   // The weight of the animal he rides and no weapon.
   bool trampled{false};
+  // A lingering effect can outlive the device that caused it.
+  int effect_owner_id{0};
 
   [[nodiscard]] auto on_shield() const -> bool {
     return reaction == Engine::Core::HitReactionKind::Block;

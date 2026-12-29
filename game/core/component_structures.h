@@ -141,6 +141,7 @@ public:
   int damage_per_tick{2};
   EntityID attacker_id{0};
   float fire_bonus_multiplier{1.0F};
+  int fire_owner_id{0};
 };
 
 // Venom from an enchanted weapon: the wound goes on costing health on a timer

@@ -169,6 +169,7 @@ void MissionEvacuation::publish(QVariantMap& status) const {
   status["gate_z"] = m_gate_position.z();
   status["evacuation_total"] = m_total;
   status["evacuation_safe"] = m_safe;
+  status["evacuation_waiting"] = static_cast<int>(m_waiting.size());
   status["evacuation_failed"] = m_failed;
   status["evacuation_bonus"] = bonus();
   status["evacuation_reward"] = m_reward;

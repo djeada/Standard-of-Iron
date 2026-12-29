@@ -422,6 +422,7 @@ struct BurnProfile {
   int damage_per_tick{0};
   Engine::Core::EntityID attacker_id{0};
   float fire_bonus_multiplier{1.0F};
+  int fire_owner_id{0};
 };
 
 [[nodiscard]] auto ignite_unit(Engine::Core::Entity& target,
@@ -457,6 +458,7 @@ struct BurnProfile {
   burning->damage_per_tick =
       std::max(burning->damage_per_tick, profile.damage_per_tick);
   burning->attacker_id = profile.attacker_id;
+  burning->fire_owner_id = profile.fire_owner_id;
   burning->fire_bonus_multiplier =
       std::max(burning->fire_bonus_multiplier, profile.fire_bonus_multiplier);
   return true;
@@ -584,12 +586,14 @@ void apply_projectile_impact_effects_if_needed(
 [[nodiscard]] auto refresh_burning_status_from_fire_patch(
     Engine::Core::Entity& target,
     const Engine::Core::FirePatchComponent& fire_patch) -> bool {
+  const int owner = fire_patch.attacker_id == 0 ? fire_patch.attacker_owner_id : 0;
   return ignite_unit(target,
                      {.duration = fire_patch.burn_duration,
                       .tick_interval = fire_patch.burn_tick_interval,
                       .damage_per_tick = fire_patch.burn_damage_per_tick,
                       .attacker_id = fire_patch.attacker_id,
-                      .fire_bonus_multiplier = fire_patch.fire_bonus_multiplier});
+                      .fire_bonus_multiplier = fire_patch.fire_bonus_multiplier,
+                      .fire_owner_id = owner});
 }
 
 [[nodiscard]] auto spawn_fire_patch_for_projectile_impact(
@@ -933,7 +937,8 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
                          .reaction = blocked ? Engine::Core::HitReactionKind::Block
                                              : Engine::Core::HitReactionKind::Flinch,
                          .direct_attack = aimed_shot,
-                         .over_time = request.contact.unaimed});
+                         .over_time = request.contact.unaimed,
+                         .effect_owner_id = request.effect_owner_id});
   if (hit_slot) {
     result.contact.target_soldier_slot = *hit_slot;
   }

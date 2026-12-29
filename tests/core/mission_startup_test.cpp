@@ -586,6 +586,10 @@ TEST_F(MissionStartupTest, LosingACivilianCostsOnlyTheBridgeBonus) {
       m_waves.serialize().value("evacuation").toObject().value("waiting").toArray();
   ASSERT_GE(waiting.size(), 2);
   m_world.destroy_entity(waiting.first().toVariant().toULongLong());
+  (void)m_waves.advance(binding, k_tick, false);
+  const auto survivors = m_waves.status();
+  EXPECT_TRUE(survivors.value("evacuation_failed").toBool());
+  EXPECT_EQ(survivors.value("evacuation_waiting").toInt(), waiting.size() - 1);
   for (qsizetype i = 1; i < waiting.size(); ++i) {
     const EntityID id = waiting.at(i).toVariant().toULongLong();
     auto* at = m_world.try_get<TransformComponent>(id);
@@ -596,6 +600,7 @@ TEST_F(MissionStartupTest, LosingACivilianCostsOnlyTheBridgeBonus) {
   (void)m_waves.advance(binding, k_tick, false);
   victory.update(m_world, 0.4F);
   EXPECT_TRUE(m_waves.status().value("evacuation_failed").toBool());
+  EXPECT_EQ(m_waves.status().value("evacuation_waiting").toInt(), 0);
   EXPECT_EQ(m_waves.status().value("evacuation_safe").toInt(), waiting.size() - 1);
   EXPECT_EQ(m_waves.status().value("evacuation_bonus").toInt(), 0);
   EXPECT_FALSE(victory.optional_objectives().back().complete);

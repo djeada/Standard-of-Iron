@@ -10,6 +10,7 @@
 #include "core/component_gameplay.h"
 #include "core/component_presentation.h"
 #include "core/component_structures.h"
+#include "core/event_manager.h"
 #include "core/world.h"
 #include "core/world_spatial_index.h"
 #include "game/command/command_dispatcher.h"
@@ -1525,6 +1526,26 @@ TEST_F(FieldDefenceTest, BarrelBlastsBeyondItsTriggerAndLeavesFire) {
   EXPECT_TRUE(world.has<BurningStatusComponent>(outer));
   EXPECT_EQ(world.try_get<UnitComponent>(ally)->health, 500);
   EXPECT_FALSE(world.has<BurningStatusComponent>(ally));
+}
+
+TEST_F(FieldDefenceTest, BarrelOwnerGetsCreditWhenAFleeingEnemyBurnsToDeath) {
+  using namespace Engine::Core;
+  const auto site = build(Type::IncendiaryBarrel);
+  const auto enemy = troop(Type::SkeletonSwordsman, 2);
+  world.try_get<UnitComponent>(enemy)->health = 100;
+  int killer = 0;
+  const ScopedEventSubscription<UnitDiedEvent> death([&](const UnitDiedEvent& event) {
+    if (event.unit_id == enemy) {
+      killer = event.killer_owner_id;
+    }
+  });
+  tick();
+  ASSERT_FALSE(world.is_alive(site));
+  ASSERT_EQ(world.try_get<UnitComponent>(enemy)->health, 5);
+  EXPECT_EQ(killer, 0);
+  world.try_get<TransformComponent>(enemy)->position.x = 10.0F;
+  tick(0.6F);
+  EXPECT_EQ(killer, 1);
 }
 
 TEST_F(FieldDefenceTest, OilTargetsWithinReachAndReloadsInsteadOfStackingFire) {

@@ -85,13 +85,28 @@ TestCase {
             "gate_breached": true,
             "gate_x": 0,
             "gate_z": 0,
-            "evacuation_total": 6
+            "evacuation_total": 6,
+            "evacuation_waiting": 6,
+            "evacuation_reward": 1000
         };
         verify(hud.rescuing && !hud.warden);
+        var road = findChild(hud, "showSouthRoad");
+        verify(road.visible && road.text.indexOf("1000") >= 0);
         hud.waves.bridge = Object.assign({}, hud.waves.bridge, {
+                "evacuation_waiting": 0,
                 "evacuation_bonus": 1000
             });
         verify(!hud.rescuing && !hud.controls.visible);
+        hud.waves.bridge = Object.assign({}, hud.waves.bridge, {
+                "evacuation_waiting": 5,
+                "evacuation_bonus": 0,
+                "evacuation_failed": true
+            });
+        verify(road.visible && road.text.indexOf("1000") < 0);
+        hud.waves.bridge = Object.assign({}, hud.waves.bridge, {
+                "evacuation_waiting": 0
+            });
+        verify(!hud.rescuing && !road.visible);
     }
 
     function test_the_errand_in_hand_is_shown_before_the_ones_on_offer() {
