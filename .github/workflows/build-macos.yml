@@ -230,8 +230,10 @@ jobs:
       - name: Copy assets into .app bundle
         run: |
           # Place assets in Contents/Resources/assets/ (standard bundle location)
-          mkdir -p "${APP_DIR}/${APP_NAME}.app/Contents/Resources/assets"
-          rsync -a assets/ "${APP_DIR}/${APP_NAME}.app/Contents/Resources/assets/"
+          dest="${APP_DIR}/${APP_NAME}.app/Contents/Resources/assets"
+          mkdir -p "$dest"
+          rsync -a assets/ "$dest/"
+          python scripts/compact_package.py build/embedded-assets.txt "$dest"
 
       # Qt is LGPL v3, so its notice has to travel with the binary rather than
       # living only in the source repository, and the per-asset provenance

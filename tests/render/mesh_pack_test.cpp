@@ -77,6 +77,37 @@ TEST_F(MeshPackTest, EveryModelComesBackAsItWas) {
   }
 }
 
+TEST_F(MeshPackTest, TwoLevelsKeepTheSmallerFrameForEachModel) {
+  Render::MeshPack::Target target{
+      .file = file, .sidecar = file.string() + ".sha256", .compression_level = 19};
+  const auto write = [&] {
+    return Render::MeshPack::write<Corner>(target, k_family, models, error);
+  };
+  ASSERT_TRUE(write()) << error;
+  const auto high = open();
+  ASSERT_TRUE(high.has_value()) << error;
+  target.compression_level = 6;
+  ASSERT_TRUE(write()) << error;
+  const auto low = open();
+  ASSERT_TRUE(low.has_value()) << error;
+
+  // Use the same sidecar. Adding the second level must invalidate the old pack.
+  target.alternate_compression_level = 19;
+  ASSERT_TRUE(write()) << error;
+  const auto best = open();
+  ASSERT_TRUE(best.has_value()) << error;
+  for (const auto& model : models) {
+    const auto& entry = best->table().at(model.name);
+    EXPECT_EQ(entry.packed_bytes,
+              std::min(low->table().at(model.name).packed_bytes,
+                       high->table().at(model.name).packed_bytes));
+    const auto shape = best->unpack<Corner>(entry, error);
+    ASSERT_TRUE(shape.has_value()) << error;
+    EXPECT_EQ(shape->corners, model.shape.corners);
+    EXPECT_EQ(shape->indices, model.shape.indices);
+  }
+}
+
 TEST_F(MeshPackTest, TheSameModelUnderSeveralNamesIsStoredOnce) {
   const auto before = std::filesystem::file_size(file);
   models.push_back(models.front());
