@@ -148,6 +148,7 @@ auto civilian_actor_prewarm_targets() -> std::vector<HumanoidPrewarmTarget> {
     for (auto const archetype : {civilian.idle,
                                  civilian.working,
                                  civilian.armed,
+                                 civilian.rowing,
                                  farm.hatted_tending,
                                  farm.hatted_reaping,
                                  farm.hatted_gathering,

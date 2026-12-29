@@ -184,7 +184,7 @@ void draw_rowers(const DrawContext& ctx,
     begin_civilian_actors();
     add_civilian_actor(ctx,
                        rig,
-                       {.archetype = rig.idle,
+                       {.archetype = rig.rowing,
                         .clip = Animation::k_humanoid_row_clip,
                         .phase = vessel.stroke(),
                         .world = rower_seat(boat, bench),
@@ -353,8 +353,11 @@ void fit_rower(RiggedCreatureCmd& rower, const BenchOars& oars) {
     auto const upper = Creature::make_bone_basis(shoulder, elbow, {1.0F, 0.0F, 0.0F});
     auto const lower =
         Creature::make_bone_basis(elbow, grip, upper.column(0).toVector3D());
-    auto const palm = Creature::make_bone_basis(
-        grip, shaft.column(3).toVector3D(), {0.0F, 1.0F, 0.0F});
+    // The hand mesh curls around +Y, with the index finger at that end.
+    // Thumbs point inboard and the mirrored knuckles face up on both hands.
+    auto const end = shaft.map(QVector3D(0.0F, 0.0F, -Vessels::k_oar_loom));
+    auto const palm =
+        Creature::make_bone_basis(grip, end, {0.0F, left ? -1.0F : 1.0F, 0.0F});
     skin[arm] = upper * bind[arm].inverted();
     skin[fore] = lower * bind[fore].inverted();
     skin[hand] = palm * bind[hand].inverted();
