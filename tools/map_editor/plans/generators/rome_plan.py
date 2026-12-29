@@ -1441,7 +1441,7 @@ p.move("temple_of_aesculapius", -117.51, 48)
 p.move("emporium_quay_0", -135.69, 111.68)
 p.move("emporium_quay_1", -135.69, 117.18)
 p.move("emporium_quay_2", -135.69, 122.68)
-p.move("emporium_quay_5", -149.3, 135.75)
+p.move("emporium_quay_5", -149.2, 135.75)
 # The street runs between these three and the river: storehouses, not berths for ships.
 for op in p.ops:
     if op.get("json", {}).get("id") in {f"emporium_quay_{i}" for i in range(3)}:

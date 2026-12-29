@@ -5939,7 +5939,7 @@
     {"id": "emporium_quay_2", "nation": "roman_republic", "player_id": 1, "rotation": 270, "style": "portico", "type": "marketplace", "x": -135.69, "z": 122.68},
     {"id": "emporium_quay_3", "nation": "roman_republic", "player_id": 1, "rotation": 270, "style": "dock", "type": "marketplace", "x": -147.24, "z": 124.75},
     {"id": "emporium_quay_4", "nation": "roman_republic", "player_id": 1, "rotation": 270, "style": "dock", "type": "marketplace", "x": -148.24, "z": 130.25},
-    {"id": "emporium_quay_5", "nation": "roman_republic", "player_id": 1, "rotation": 270, "style": "dock", "type": "marketplace", "x": -149.3, "z": 135.75},
+    {"id": "emporium_quay_5", "nation": "roman_republic", "player_id": 1, "rotation": 270, "style": "dock", "type": "marketplace", "x": -149.2, "z": 135.75},
     {"id": "porticus_aemilia_0", "nation": "roman_republic", "player_id": 1, "rotation": 270, "style": "portico", "type": "marketplace", "x": -120.5, "z": 108.25},
     {"id": "porticus_aemilia_1", "nation": "roman_republic", "player_id": 1, "rotation": 270, "style": "portico", "type": "marketplace", "x": -120.5, "z": 113.75},
     {"id": "porticus_aemilia_2", "nation": "roman_republic", "player_id": 1, "rotation": 270, "style": "portico", "type": "marketplace", "x": -120.5, "z": 119.25},
