@@ -899,18 +899,14 @@ auto BuildingCollisionRegistry::describe_building(
   if (building != nullptr && building_type == "marketplace") {
     std::string_view const style = building->visual_style;
     auto const nation = Game::Visuals::nation_asset_slug(building->original_nation_id);
-    for (auto const& plan : Game::Units::k_marketplace_landmark_plans) {
-      if (plan.style != style ||
-          nation != (style == "byrsa_palace" ? "carthage" : "roman")) {
-        continue;
-      }
-      nav = {plan.width, plan.depth};
-      body = {plan.width, plan.depth, 0, 0};
+    auto const* plan = Game::Units::find_marketplace_landmark_plan(style);
+    if (plan != nullptr && nation == (style == "byrsa_palace" ? "carthage" : "roman")) {
+      nav = {plan->width, plan->depth};
+      body = {plan->width, plan->depth, 0, 0};
       if (style.starts_with("colosseum")) {
         // The axis-aligned cells of two tilted bays approach the gate axis.
         padding = 0.1F;
       }
-      break;
     }
   }
   BuildingSize const size = axis_aligned_size(nav, facing_degrees);

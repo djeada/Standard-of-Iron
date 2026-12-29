@@ -6,12 +6,12 @@
 out vec4 frag_color;
 in vec2 tex_coord;
 in vec3 world_pos;
+in float calm;
 
 uniform float time;
 uniform float u_segment_visibility;
 uniform int u_water_surface_kind;
 
-uniform float u_water_calm;
 uniform vec3 u_camera_pos;
 uniform vec3 u_soil_color;
 uniform float u_moisture_level;
@@ -66,8 +66,10 @@ vec3 ford_amount(vec2 point) {
   return result;
 }
 
-float inside_neighbor_water(vec2 point) {
-  float inside = 0.0;
+// A ribbon goes from zero at either bank to 0.5 on its axis. Keep the
+// deeper profile where two surfaces meet, whichever one wins the depth test.
+float neighbor_shore_distance(vec2 point) {
+  float depth = 0.0;
   for (int index = 0; index < 8; ++index) {
     if (index >= u_water_neighbor_count) {
       break;
@@ -77,11 +79,10 @@ float inside_neighbor_water(vec2 point) {
     vec2 ab = b - a;
     float t = clamp(dot(point - a, ab) / max(dot(ab, ab), 1e-4), 0.0, 1.0);
     float distance_to_core = length(point - (a + ab * t));
-    float radius = u_water_neighbor_radius[index];
-    inside =
-        max(inside, 1.0 - smoothstep(radius - 1.0, radius + 0.5, distance_to_core));
+    float radius = max(u_water_neighbor_radius[index], 1e-4);
+    depth = max(depth, 0.5 * (1.0 - distance_to_core / radius));
   }
-  return inside;
+  return depth;
 }
 
 vec2 river_flow_direction() {
@@ -109,10 +110,10 @@ void main() {
   vec2 ribbon_flow = river_flow_direction();
   // A harbour basin or a pond has no current: only the wind stirs it, the same way in
   // every piece it is drawn in.
-  float still = max(lake, u_water_calm);
+  float still = max(lake, calm);
   vec2 world_flow = still < 0.5 ? ribbon_flow : k_wind_direction;
   vec2 uv_flow = water_turn(0.31) * world_flow;
-  float drift = time * mix(0.105, 0.055, lake) * mix(1.0, 0.38, u_water_calm);
+  float drift = time * mix(0.105, 0.055, still);
 
   float height;
   float laplacian;
@@ -122,7 +123,7 @@ void main() {
   // Fade subpixel normal detail as the projected water footprint grows.
   float unresolved = water_unresolved(water_uv);
   float normal_strength =
-      mix(0.42, 0.27, lake) * mix(1.0, 0.23, u_water_calm) * mix(1.0, 0.42, unresolved);
+      mix(0.42, 0.27, still) * mix(1.0, 0.23, calm) * mix(1.0, 0.42, unresolved);
   // Sampled slopes live in the water grid. Bring them back to the same
   // world axes as the reflected sky and the channel's flow direction.
   gradient = water_turn(-0.31) * gradient;
@@ -166,9 +167,9 @@ void main() {
 
   float ribbon_shore_distance =
       u_water_surface_kind == 1 ? tex_coord.y : min(tex_coord.x, 1.0 - tex_coord.x);
-  float shore_aa = max(fwidth(ribbon_shore_distance), 1e-4);
   float shore_distance =
-      mix(ribbon_shore_distance, 0.5, inside_neighbor_water(world_pos.xz));
+      max(ribbon_shore_distance, neighbor_shore_distance(world_pos.xz));
+  float shore_aa = max(fwidth(shore_distance), 1e-4);
   // One moving contour drives the wet gravel, the shallows and the lip
   // of foam. Anchor the stones to the ground as water moves over them.
   vec3 ford = ford_amount(world_pos.xz);
@@ -182,17 +183,16 @@ void main() {
   float edge_field = mix(shore_noise, gravel, 0.56) + (grain - 0.5) * 0.16;
   float wash = sin(dot(world_pos.xz, k_wind_direction) * 0.72 - time * 1.65 +
                    shore_noise * 5.0 + height * 2.0);
-  float surge = (0.5 + 0.5 * wash) * (1.0 - 0.8 * u_water_calm);
+  float surge = (0.5 + 0.5 * wash) * (1.0 - 0.8 * calm);
   float exposed_reach =
       k_exposed_edge_base + k_exposed_edge_noise * smoothstep(0.30, 0.75, edge_field);
-  exposed_reach *= mix(1.0, 0.50, lake) * (1.0 - ford_mix) * (1.0 - 0.64 * surge);
+  exposed_reach *= mix(1.0, 0.50, still) * (1.0 - ford_mix) * (1.0 - 0.64 * surge);
   // Bars of shingle reach out from the bank here and there, so that a river dug as a
   // straight ditch still has a wandering edge.
   float bar_field =
       water_noise(world_pos.xz * 0.085 + vec2(23.0, -41.0)) * 0.78 + shore_noise * 0.22;
   exposed_reach += k_exposed_bar_reach * smoothstep(0.42, 0.78, bar_field) *
-                   (0.72 + 0.28 * gravel) * (1.0 - lake) * (1.0 - ford_mix) *
-                   (1.0 - u_water_calm);
+                   (0.72 + 0.28 * gravel) * (1.0 - still) * (1.0 - ford_mix);
   float waterline = shore_distance - exposed_reach;
   float edge_aa = max(shore_aa, 0.008);
   float exposed = 1.0 - smoothstep(-edge_aa, edge_aa, waterline);
@@ -243,7 +243,7 @@ void main() {
 
   vec3 daylight = water_lighting(normal);
   vec3 color = water_surface_color(
-      body_color, normal, view_dir, length(gradient), unresolved, u_water_calm);
+      body_color, normal, view_dir, length(gradient), unresolved, calm);
 
   float river_energy = 1.0 - still;
   float shore_band = 1.0 - smoothstep(0.006, 0.060, waterline);
@@ -293,7 +293,7 @@ void main() {
   float lace =
       smoothstep(0.36, 0.68, gravel * 0.32 + grain * 0.48 + broken_edge * 0.20);
   float froth = lap_line * (0.014 + lace * (0.38 + 0.42 * surge)) * (1.0 - ford_mix) *
-                (1.0 - 0.6 * u_water_calm) * mix(0.56, 1.0, river_energy);
+                (1.0 - 0.6 * calm) * mix(0.56, 1.0, river_energy);
   color = mix(color, k_water_foam * daylight, froth);
 
   vec3 sediment_soil = max(u_soil_color, vec3(0.025));
