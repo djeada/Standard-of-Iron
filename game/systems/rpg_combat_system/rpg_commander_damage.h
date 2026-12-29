@@ -23,6 +23,7 @@ struct CommanderDamageResult {
   Contact contact{Contact::Damage};
   bool poise_broken{false};
   bool killed{false};
+  bool critical{false};
 
   [[nodiscard]] auto blocked() const noexcept -> bool {
     return contact == Contact::Block || contact == Contact::PerfectGuard;

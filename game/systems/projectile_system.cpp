@@ -115,7 +115,8 @@ void confirm_commander_hit(Engine::Core::World& world,
     targets->confirm_contact(hit.contact.target_id,
                              hit.contact.target_soldier_slot,
                              hit.damage.killed_body(),
-                             hit.damage.blocked());
+                             hit.damage.blocked(),
+                             hit.damage.critical);
   }
 }
 

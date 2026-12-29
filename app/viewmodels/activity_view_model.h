@@ -5,6 +5,9 @@
 #include <QVariantList>
 #include <QVariantMap>
 
+#include <map>
+
+#include "app/world/tactical_feedback.h"
 #include "app/world/world_feedback.h"
 
 namespace Engine::Core {
@@ -55,6 +58,7 @@ public:
 
   Q_INVOKABLE void clear_inspect_target();
   Q_INVOKABLE [[nodiscard]] QVariantList pop_feedback_ticks();
+  Q_INVOKABLE [[nodiscard]] QVariantMap tactical_frame() const;
   Q_INVOKABLE [[nodiscard]] QVariantList pop_player_feedback_events();
 
   [[nodiscard]] auto inspect_target() const -> QVariantMap { return m_inspect_target; }
@@ -76,7 +80,10 @@ public:
                   App::Core::FeedbackStyle style);
   void record_world_feedback(const Engine::Core::WorldFeedbackEvent& event);
   void advance_feedback(float dt) { m_feedback.update(dt); }
-  void clear_feedback() { m_feedback.clear(); }
+  void clear_feedback();
+  [[nodiscard]] auto advance_tactics(float dt, bool commander_mode)
+      -> App::Core::Tactics::Notice;
+  [[nodiscard]] auto death_time_scale() const -> float;
 
 signals:
   void attack_target_hint_changed();
@@ -90,6 +97,18 @@ private:
   App::Core::ClientHost& m_host;
 
   App::Core::WorldFeedbackStore m_feedback;
+
+  struct RecentStrike {
+    float hit = 0.0F;
+    float flank = 0.0F;
+  };
+  std::map<Engine::Core::EntityID, RecentStrike> m_strikes;
+  App::Core::Tactics::Announcer m_announcer;
+  QVariantList m_marks;
+  QString m_notice;
+  float m_notice_left = 0.0F;
+  float m_sample_time = 0.0F;
+  float m_death_time_left = 0.0F;
   QVariantMap m_attack_target_hint;
   QVariantMap m_interaction_target_hint;
   QVariantMap m_inspect_target;

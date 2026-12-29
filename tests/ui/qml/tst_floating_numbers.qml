@@ -13,6 +13,7 @@ TestCase {
     visible: true
 
     property var pendingBatches: []
+    property var tactics: ({})
 
     QtObject {
         id: stubCamera
@@ -28,6 +29,10 @@ TestCase {
 
     QtObject {
         id: stubSource
+
+        function tactical_frame() {
+            return testCase.tactics;
+        }
 
         function pop_feedback_ticks() {
             if (testCase.pendingBatches.length === 0)
@@ -55,6 +60,19 @@ TestCase {
 
     function init() {
         testCase.pendingBatches = [];
+        testCase.tactics = {};
+    }
+
+    function test_tactical_warnings_clear_and_cull_overlapping_labels() {
+        var mark = { "label": "ROUTING", "routing": true, "own": true, "x": 0, "y": 2, "z": 0 };
+        testCase.tactics = { "marks": [mark, mark], "notice": "Rally the line" };
+        numbers.sample_tactics();
+        compare(numbers.tacticalMarks.length, 1);
+        verify(findChild(numbers, "tacticalAnnouncement").visible);
+        testCase.tactics = {};
+        numbers.sample_tactics();
+        compare(numbers.tacticalMarks.length, 0);
+        verify(!findChild(numbers, "tacticalAnnouncement").visible);
     }
 
     function tick(overrides) {

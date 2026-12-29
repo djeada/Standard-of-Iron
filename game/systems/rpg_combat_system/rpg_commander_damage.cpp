@@ -390,6 +390,11 @@ deal_commander_attack_damage(Engine::Core::World* world,
 
   auto const confirm_contact = [&]() {
     bool const blocked = result.blocked();
+    // Mark an actual damage bonus. A heavy animation, a kill or shield
+    // chip damage alone cannot turn an ordinary strike into a critical.
+    result.critical = !blocked && result.effective_damage > 0 &&
+                      (result.critical || punish_opening || finisher_hit ||
+                       power_strike_hit);
     if (commander != nullptr && (result.effective_damage > 0 || blocked)) {
       using Targets = Engine::Core::RpgCommanderTargetComponent;
       if (auto* targets =
@@ -398,7 +403,8 @@ deal_commander_attack_damage(Engine::Core::World* world,
             target->get_id(),
             target_soldier_slot.value_or(Targets::k_no_soldier_slot),
             result.killed_body(),
-            blocked);
+            blocked,
+            result.critical);
       }
     }
     if (result.effective_damage > 0 && !blocked && commander != nullptr) {
@@ -467,6 +473,7 @@ deal_commander_attack_damage(Engine::Core::World* world,
   result.effective_damage = application.applied_damage;
   result.queued_soldier_casualties = application.queued_soldier_casualties;
   result.killed = application.killed;
+  result.critical = struck == Engine::Core::BodyRegion::Head;
 
   confirm_contact();
   if (application.applied_damage <= 0 || result.blocked()) {
@@ -594,6 +601,8 @@ deal_damage_to_rpg_commander(Engine::Core::World* world,
        .direct_attack = profile.direct_attack});
   result.effective_damage = rpg_result.effective_damage;
   result.killed = rpg_result.killed;
+  result.critical = !result.blocked() && result.effective_damage > 0 &&
+                    struck == Engine::Core::BodyRegion::Head;
   if (auto const outcome = result.outcome()) {
     record_blow(*commander, direction, *outcome, struck, result.effective_damage);
   }

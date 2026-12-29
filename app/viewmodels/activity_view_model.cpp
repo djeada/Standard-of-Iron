@@ -1,10 +1,12 @@
 #include "app/viewmodels/activity_view_model.h"
 
 #include <algorithm>
+#include <cmath>
 #include <map>
 #include <utility>
 #include <vector>
 
+#include "app/commander/commander_finale.h"
 #include "app/core/client_context.h"
 #include "app/core/player_feedback.h"
 #include "app/economy/unit_profile.h"
@@ -14,8 +16,11 @@
 #include "app/world/unit_queries.h"
 #include "app/world/visibility_coordinator.h"
 #include "app/world/world_feedback_events.h"
+#include "game/accessibility/motion_settings.h"
+#include "game/core/component_combat.h"
 #include "game/core/component_commander.h"
 #include "game/core/component_core.h"
+#include "game/core/component_structures.h"
 #include "game/core/event_manager.h"
 #include "game/core/world.h"
 #include "game/map/render_visibility_rules.h"
@@ -23,9 +28,15 @@
 #include "game/session/selection_service.h"
 #include "game/session/session_context.h"
 #include "game/systems/match_snapshot.h"
+#include "game/systems/owner_registry.h"
+#include "game/units/spawn_type.h"
 
 namespace App::ViewModels {
 namespace {
+
+namespace Tactics = App::Core::Tactics;
+using Tactics::Signal;
+constexpr float k_death_seconds = 1.45F;
 
 auto activity_to_variant(const Game::Systems::UnitActivity& activity) -> QVariantMap {
   const auto kind = Game::Systems::activity_kind_id(activity.kind);
@@ -280,7 +291,229 @@ void ActivityViewModel::record_hit(const Engine::Core::CombatHitEvent& event,
                       selected.end() ||
                   App::Core::primary_attack_target(world, selected) == event.target_id;
   }
+  if (style == App::Core::FeedbackStyle::Tick && event.is_killing_blow &&
+      target->has_component<Engine::Core::CommanderComponent>()) {
+    if (!m_context.networked && !Game::Accessibility::MotionSettings::reduced_motion()) {
+      m_death_time_left = k_death_seconds;
+    }
+    m_notice = hit.incoming ? tr("Our commander has fallen")
+                            : tr("Enemy commander defeated");
+    m_notice_left = 3.6F;
+  }
+
+  // A formation gets credit for actually landing a blow outside the front
+  // arc. An arrow, a burn, or merely issuing an order does not earn one.
+  if (style == App::Core::FeedbackStyle::Tick && hit.outgoing &&
+      !event.target_is_structure && !event.over_time && event.damage > 0) {
+    auto& strike = m_strikes[event.target_id];
+    strike.hit = 3.0F;
+    auto const* attack =
+        world->try_get<Engine::Core::AttackComponent>(event.attacker_id);
+    auto const* from =
+        world->try_get<Engine::Core::TransformComponent>(event.attacker_id);
+    if (attack && from && !event.on_shield &&
+        (attack->melee_locked_on(event.target_id) || attack->attacks_in_melee())) {
+      float const dx = from->position.x - transform->position.x;
+      float const dz = from->position.z - transform->position.z;
+      float const distance = std::hypot(dx, dz);
+      if (distance > 0.1F && distance <= 7.0F &&
+          Tactics::flank(Tactics::bearing(dx, dz), transform->rotation.y)) {
+        strike.flank = 2.4F;
+      }
+    }
+  }
   m_feedback.push(hit);
+}
+
+void ActivityViewModel::clear_feedback() {
+  m_feedback.clear();
+  m_strikes.clear();
+  m_announcer = {};
+  m_marks.clear();
+  m_notice.clear();
+  m_notice_left = m_sample_time = m_death_time_left = 0.0F;
+}
+
+auto ActivityViewModel::death_time_scale() const -> float {
+  return m_death_time_left > 0.0F
+             ? App::Core::CommanderFinale::fallen_time_scale(
+                   1.0F - m_death_time_left / k_death_seconds)
+             : 1.0F;
+}
+
+auto ActivityViewModel::tactical_frame() const -> QVariantMap {
+  const auto frame_lock = m_host.lock_frame();
+  return {{QStringLiteral("marks"), m_marks}, {QStringLiteral("notice"), m_notice}};
+}
+
+auto ActivityViewModel::advance_tactics(float dt, bool commander_mode)
+    -> Tactics::Notice {
+  using namespace Engine::Core;
+  if (commander_mode) {
+    // A view change must not replay old announcements or resume a slowed
+    // world after the player has already fought elsewhere in person.
+    m_marks.clear();
+    m_strikes.clear();
+    m_notice.clear();
+    m_notice_left = m_sample_time = m_death_time_left = 0.0F;
+    return {};
+  }
+  auto* world = m_context.world;
+  if (!world || !m_context.session || dt <= 0.0F ||
+      (m_context.level && m_context.level->is_spectator_mode)) {
+    return {};
+  }
+  m_death_time_left = std::max(0.0F, m_death_time_left - dt);
+  m_sample_time += dt;
+  if (m_sample_time < 0.20F) {
+    return {};
+  }
+  float const elapsed = std::exchange(m_sample_time, 0.0F);
+  m_announcer.advance(elapsed);
+  m_marks.clear();
+  m_notice_left -= elapsed;
+  if (m_notice_left <= 0.0F) {
+    m_notice.clear();
+  }
+  for (auto& entry : m_strikes) {
+    entry.second.hit -= elapsed;
+    entry.second.flank -= elapsed;
+  }
+  std::erase_if(m_strikes, [](const auto& pair) { return pair.second.hit <= 0.0F; });
+
+  int const local = m_context.local_owner_id;
+  auto const snapshot =
+      m_context.visibility ? m_context.visibility->current_snapshot() : nullptr;
+  auto const visible = [&](const UnitComponent& unit, const TransformComponent& at) {
+    return unit.health > 0 && Game::Units::is_combatant_spawn(unit.spawn_type) &&
+           (unit.owner_id == local ||
+            (!snapshot || !snapshot->initialized ||
+             Game::Map::should_render_non_local_unit(
+                 *snapshot, at.position.x, at.position.z)));
+  };
+
+  struct Engagement {
+    std::vector<float> approaches;
+    int opponent = -1;
+  };
+  std::map<EntityID, Engagement> contacts;
+  // Follow actual melee locks. Counting every nearby enemy would include
+  // neutral passers-by, bowmen and enemies behind walls in the same ring.
+  for (auto [id, attack] : world->view<const AttackComponent>()) {
+    if (!attack.in_melee_lock || attack.melee_lock_separation_time > 0.5F) {
+      continue;
+    }
+    auto const target = attack.melee_lock_target_id;
+    auto const* attacker = world->try_get<UnitComponent>(id);
+    auto const* defender = world->try_get<UnitComponent>(target);
+    auto const* from = world->try_get<TransformComponent>(id);
+    auto const* to = world->try_get<TransformComponent>(target);
+    const auto hidden = [&](EntityID member) {
+      const auto* cover = world->try_get<ForestCoverComponent>(member);
+      return cover && cover->hidden_from(local);
+    };
+    if (!attacker || !defender || !from || !to || hidden(id) || hidden(target) ||
+        (attacker->owner_id != local && defender->owner_id != local) ||
+        !m_context.session->owners().are_enemies(attacker->owner_id,
+                                                 defender->owner_id) ||
+        !visible(*attacker, *from) || !visible(*defender, *to)) {
+      continue;
+    }
+    float const dx = from->position.x - to->position.x;
+    float const dz = from->position.z - to->position.z;
+    float const distance = std::hypot(dx, dz);
+    if (distance <= 0.1F || distance > 7.0F) {
+      continue;
+    }
+    auto& group = contacts[target];
+    group.approaches.push_back(Tactics::bearing(dx, dz));
+    group.opponent =
+        defender->owner_id == local ? attacker->owner_id : defender->owner_id;
+  }
+
+  for (auto [id, unit] : world->view<const UnitComponent>()) {
+    auto const* morale = world->try_get<MoraleComponent>(id);
+    auto const contact = contacts.find(id);
+    auto const strike = m_strikes.find(id);
+    if ((!morale || (!morale->routing && !morale->wavering)) &&
+        contact == contacts.end() && strike == m_strikes.end()) {
+      continue;
+    }
+    auto const* at = world->try_get<TransformComponent>(id);
+    bool const own = unit.owner_id == local;
+    const auto* cover = world->try_get<ForestCoverComponent>(id);
+    if (!at || !visible(unit, *at) || (!own && cover && cover->hidden_from(local)) ||
+        (!own && !m_context.session->owners().are_enemies(local, unit.owner_id))) {
+      continue;
+    }
+    auto const pressure = contact != contacts.end()
+                              ? Tactics::pressure(contact->second.approaches)
+                              : Tactics::Pressure::Front;
+    Signal signal = Signal::None;
+    QString caption;
+    if (morale && morale->routing) {
+      signal = own ? Signal::Routing : Signal::Routed;
+      auto const* motion = world->try_get<MotionPresentationComponent>(id);
+      caption = motion && motion->has_velocity ? tr("FLEEING") : tr("ROUTING");
+    } else if (pressure == Tactics::Pressure::Surrounded) {
+      signal = own ? Signal::Trapped : Signal::Encircled;
+      caption = own ? tr("SURROUNDED") : tr("ENCIRCLED");
+    } else if (own && pressure == Tactics::Pressure::Pincer) {
+      signal = Signal::Closing;
+      caption = tr("FLANKS AT RISK");
+    } else if (!own && strike != m_strikes.end() && strike->second.flank > 0.0F) {
+      signal = Signal::Flanked;
+      caption = tr("FLANKED");
+    } else if (morale && morale->wavering) {
+      signal = Signal::Wavering;
+      caption = tr("WAVERING");
+    } else {
+      continue;
+    }
+    if (own || strike != m_strikes.end() || signal == Signal::Encircled) {
+      int const opponent = !own ? unit.owner_id
+                                : (contact == contacts.end() ? -1
+                                                             : contact->second.opponent);
+      m_announcer.observe(id, signal, opponent);
+    }
+    QVariantMap const mark{{QStringLiteral("x"), at->position.x},
+                           {QStringLiteral("y"), at->position.y + 2.2F},
+                           {QStringLiteral("z"), at->position.z},
+                           {QStringLiteral("label"), caption},
+                           {QStringLiteral("own"), own},
+                           {QStringLiteral("routing"), morale && morale->routing}};
+    if (own && signal >= Signal::Closing) {
+      m_marks.prepend(mark);
+    } else {
+      m_marks.append(mark);
+    }
+  }
+
+  auto const notice = m_announcer.finish();
+  switch (notice.signal) {
+  case Signal::Closing:
+    m_notice = tr("Enemies on both sides. Pull back before the gap closes.");
+    break;
+  case Signal::Trapped:
+    m_notice = tr("A formation is surrounded. Break through from outside.");
+    break;
+  case Signal::Routing:
+    m_notice = tr("Our line is breaking. Rally the fleeing troops.");
+    break;
+  case Signal::Flanked:
+    m_notice = tr("Flank attack landed");
+    break;
+  case Signal::Encircled:
+    m_notice = tr("Enemy formation encircled");
+    break;
+  case Signal::Routed:
+    m_notice = tr("Enemy formation routed");
+    break;
+  default:
+    return {};
+  }
+  m_notice_left = 3.6F;
+  return notice;
 }
 
 void ActivityViewModel::record_world_feedback(

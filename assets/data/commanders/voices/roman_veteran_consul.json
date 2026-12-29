@@ -617,6 +617,57 @@
         "{amount} {resource}. Received. I shall mention you favourably to the Senate, if it comes up.",
         "Your {resource} has arrived. Rome thanks you. So, grudgingly, do I."
       ]
+    },
+    {
+      "id": "scipio.enemy.flank",
+      "relationship": "enemy",
+      "pose": "dismissive",
+      "priority": 40,
+      "once": false,
+      "trigger": {
+        "type": "tactical_setback",
+        "kind": "flank",
+        "subject": "self",
+        "actor": "player",
+        "cooldown": 65
+      },
+      "variants": [
+        "We left an interval on the flank and you measured it well. Centurions, close it."
+      ]
+    },
+    {
+      "id": "scipio.enemy.encirclement",
+      "relationship": "enemy",
+      "pose": "dismissive",
+      "priority": 45,
+      "once": false,
+      "trigger": {
+        "type": "tactical_setback",
+        "kind": "encirclement",
+        "subject": "self",
+        "actor": "player",
+        "cooldown": 65
+      },
+      "variants": [
+        "The ring is complete. Gather the standards and drive a wedge through one face."
+      ]
+    },
+    {
+      "id": "scipio.enemy.rout",
+      "relationship": "enemy",
+      "pose": "dismissive",
+      "priority": 50,
+      "once": false,
+      "trigger": {
+        "type": "tactical_setback",
+        "kind": "rout",
+        "subject": "self",
+        "actor": "player",
+        "cooldown": 65
+      },
+      "variants": [
+        "I want the scattered men counted at the standard. Start with their officers."
+      ]
     }
   ]
 }

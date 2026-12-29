@@ -10,6 +10,9 @@ Item {
     property var projector: null
     property bool combatEnabled: true
     property bool economyEnabled: true
+    property bool tacticsEnabled: true
+    property var tacticalMarks: []
+    property string tacticalNotice: ""
 
     readonly property bool reducedMotion: Design.A11y.reducedMotion
     readonly property int maxTicks: reducedMotion ? 12 : 18
@@ -327,6 +330,47 @@ Item {
         }
     }
 
+    // Keep urgent formation labels independent of the damage-number setting.
+    // Cull offscreen and overlapping labels before allocating any delegates.
+    function sample_tactics() {
+        if (!root.source || !root.projector || typeof root.source.tactical_frame !== "function")
+            return;
+        const frame = root.source.tactical_frame();
+        const marks = frame.marks || [];
+        const visibleMarks = [];
+        const placed = [];
+        const gap = Design.Typography.label * 10;
+        for (let i = 0; i < marks.length && visibleMarks.length < 16; ++i) {
+            const m = marks[i];
+            const pt = root.projector.project(m.x, m.y, m.z);
+            if (!pt || pt.x < 0 || pt.x > root.width || pt.y < root.playfieldTop || pt.y > root.playfieldBottom)
+                continue;
+            const busy = placed.some(function (other) {
+                return Math.abs(pt.x - other.x) < gap && Math.abs(pt.y - other.y) < gap * 0.22;
+            });
+            if (busy)
+                continue;
+            placed.push(pt);
+            visibleMarks.push(m);
+        }
+        root.tacticalMarks = visibleMarks;
+        root.tacticalNotice = frame.notice || "";
+    }
+
+    Timer {
+        interval: 200
+        running: root.tacticsEnabled && root.visible && root.source !== null && root.projector !== null
+        repeat: true
+        triggeredOnStart: true
+        onTriggered: root.sample_tactics()
+        onRunningChanged: {
+            if (!running) {
+                root.tacticalMarks = [];
+                root.tacticalNotice = "";
+            }
+        }
+    }
+
     Item {
         id: playfield
 
@@ -343,6 +387,57 @@ Item {
             y: -playfield.y
             width: root.width
             height: root.height
+        }
+
+        Repeater {
+            model: root.tacticalMarks.length
+
+            delegate: Text {
+                required property int index
+
+                objectName: "formationTacticalMark"
+                readonly property var mark: root.tacticalMarks[index] || ({})
+                readonly property var point: {
+                    if (!root.projector || !mark.label)
+                        return null;
+                    root.projector.tick;
+                    return root.projector.project(mark.x, mark.y, mark.z);
+                }
+
+                visible: point !== null && point.x >= 0 && point.x <= root.width
+                x: point ? root.view_x(point.x - width / 2, width) : 0
+                y: point ? point.y - playfield.y - height - 14 : 0
+                text: mark.label ? (mark.routing ? "⇊  " : "") + mark.label : ""
+                color: mark.own ? (mark.routing ? "#ff8c76" : "#ffd083") : "#a8efc6"
+                font.pixelSize: Design.Typography.label
+                font.bold: true
+                style: Text.Outline
+                styleColor: "#e6100d09"
+            }
+        }
+
+        Rectangle {
+            objectName: "tacticalAnnouncement"
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: Design.Metrics.space8
+            width: Math.min(parent.width - 16, notice.implicitWidth + 32)
+            height: notice.height + 12
+            visible: root.tacticalNotice.length > 0
+            radius: 3
+            color: "#e21c1914"
+            border.color: "#bfa970"
+
+            Text {
+                id: notice
+                anchors.centerIn: parent
+                width: parent.width - 24
+                horizontalAlignment: Text.AlignHCenter
+                wrapMode: Text.WordWrap
+                text: root.tacticalNotice
+                color: "#fff2cc"
+                font.pixelSize: Design.Typography.label
+                font.bold: true
+            }
         }
     }
 

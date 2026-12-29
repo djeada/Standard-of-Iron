@@ -364,6 +364,31 @@ Item {
         }
     }
 
+    FeedbackPulse {
+        id: contactWord
+
+        objectName: "rpgContactWord"
+        anchors.horizontalCenter: parent.horizontalCenter
+        anchors.top: parent.verticalCenter
+        anchors.topMargin: root.scaled(44)
+        duration: 680
+        width: contactLabel.implicitWidth
+        height: contactLabel.implicitHeight
+        property alias text: contactLabel.text
+
+        function show(message, ink) {
+            contactLabel.text = message;
+            contactLabel.color = ink;
+            play();
+        }
+
+        Word {
+            id: contactLabel
+            anchors.centerIn: parent
+            font.pixelSize: root.fontSize(Design.Typography.subheading)
+        }
+    }
+
     GuardPulse {
         id: perfectGuardFlash
         anchors.centerIn: parent
@@ -440,9 +465,10 @@ Item {
 
         property bool killed: false
         property bool blocked: false
-        readonly property color ink: killed ? root.ochre : (blocked ? root.steel : root.lime)
-        duration: killed ? 420 : 225
-        width: root.scaled(killed ? 48 : 36)
+        property bool critical: false
+        readonly property color ink: critical || killed ? root.ochre : (blocked ? root.steel : root.lime)
+        duration: critical ? 480 : (killed ? 420 : 225)
+        width: root.scaled(critical ? 62 : (killed ? 48 : 36))
         height: width
 
         Repeater {
@@ -937,6 +963,7 @@ Item {
         hitMarker.clear();
         crosshair.clear();
         dodgeTrail.clear();
+        contactWord.clear();
         perfectGuardFlash.clear();
         guardBreakShock.clear();
         combatEntryFlash.clear();
@@ -953,8 +980,12 @@ Item {
         // evasion have been decided. A missed roll has no evasion signal.
         var outcome = Number(status_value("blow_outcome", 0));
         controlsStrip.end_intro();
-        if (outcome === 2)
+        if (outcome === 1)
+            contactWord.show(qsTr("BLOCK"), steel);
+        if (outcome === 2) {
+            contactWord.show(qsTr("PARRY"), ochre);
             return perfectGuardFlash.play();
+        }
         if (outcome === 3)
             return dodgeTrail.play();
         const hurt = outcome !== 1;
@@ -974,6 +1005,9 @@ Item {
         if (now.hit !== before.hit) {
             hitMarker.killed = status_value("recent_hit_killed", false) === true;
             hitMarker.blocked = !hitMarker.killed && status_value("recent_hit_blocked", false) === true;
+            hitMarker.critical = !hitMarker.blocked && status_value("recent_hit_critical", false) === true;
+            if (hitMarker.critical)
+                contactWord.show(qsTr("CRITICAL"), ochre);
             hitMarker.play();
         }
         if (now.locked && !before.locked)

@@ -339,6 +339,29 @@ TestCase {
         host.destroy();
     }
 
+    function test_contact_words_follow_resolved_hits() {
+        var host = makeOverlay(1280, 720, quietStatus());
+        var overlay = host.overlay;
+        var word = findChild(overlay, "rpgContactWord");
+        var marker = findChild(overlay, "rpgHitMarker");
+        verify(!word.visible);
+        overlay.status = struckStatus(1, 1, 0, 1);
+        verify(word.visible);
+        compare(word.text, "BLOCK");
+        overlay.status = struckStatus(2, 2, 0, 1);
+        compare(word.text, "PARRY");
+        overlay.status = Object.assign(struckStatus(2, 2, 0, 1), {
+                "hit_confirm_sequence": 1,
+                "recent_hit_critical": true
+            });
+        verify(marker.critical);
+        compare(word.text, "CRITICAL");
+        tryVerify(function () {
+                return !word.visible;
+            }, 1200);
+        host.destroy();
+    }
+
     function test_feedback_starts_fresh_when_control_changes() {
         var initial = struckStatus(8, 2, 0, 1);
         initial.id = 42;

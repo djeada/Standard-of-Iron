@@ -617,6 +617,57 @@
         "{amount} {resource}. Good. That buys another attack.",
         "Got your {resource}. Thanks. Back to work."
       ]
+    },
+    {
+      "id": "marcellus.enemy.flank",
+      "relationship": "enemy",
+      "pose": "dismissive",
+      "priority": 40,
+      "once": false,
+      "trigger": {
+        "type": "tactical_setback",
+        "kind": "flank",
+        "subject": "self",
+        "actor": "player",
+        "cooldown": 65
+      },
+      "variants": [
+        "They are on our flank! Turn and hit them before the next rank arrives."
+      ]
+    },
+    {
+      "id": "marcellus.enemy.encirclement",
+      "relationship": "enemy",
+      "pose": "dismissive",
+      "priority": 45,
+      "once": false,
+      "trigger": {
+        "type": "tactical_setback",
+        "kind": "encirclement",
+        "subject": "self",
+        "actor": "player",
+        "cooldown": 65
+      },
+      "variants": [
+        "We are hemmed in. Pick a side and put a road through it!"
+      ]
+    },
+    {
+      "id": "marcellus.enemy.rout",
+      "relationship": "enemy",
+      "pose": "dismissive",
+      "priority": 50,
+      "once": false,
+      "trigger": {
+        "type": "tactical_setback",
+        "kind": "rout",
+        "subject": "self",
+        "actor": "player",
+        "cooldown": 65
+      },
+      "variants": [
+        "Stop running! If you can hear me, you can still hold a shield."
+      ]
     }
   ]
 }
