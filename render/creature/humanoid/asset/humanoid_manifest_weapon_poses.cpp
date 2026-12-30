@@ -478,6 +478,15 @@ void apply_authored_rpg_sword_pose(Render::GL::HumanoidPoseController& ctrl,
                                    Render::GL::HumanoidPose& pose) {
   auto sample =
       sample_authored_sword_pose_key(rpg_sword_pose_keys(clip.attack_variant), phase);
+  // The spin continues the backhand's torso turn. Take its hip lead from
+  // the authored cut before switching the pivot foot, or the hips unwind
+  // against the whole-body turn as the right foot lands.
+  float const hip_yaw =
+      std::clamp(0.55F * (sample.shoulder_r_delta.z() - sample.shoulder_l_delta.z()) +
+                     0.35F * (sample.foot_r_delta.z() - sample.foot_l_delta.z()),
+                 -0.55F,
+                 0.55F);
+
   float pivot_drop = 0.0F;
   if (std::string_view{clip.name} == "rpg_sword_spin") {
     float const pivot = smooth01(phase / 0.52F);
@@ -502,11 +511,6 @@ void apply_authored_rpg_sword_pose(Render::GL::HumanoidPoseController& ctrl,
   pose.foot_l += sample.foot_l_delta;
   pose.knee_l += sample.knee_l_delta;
 
-  float const hip_yaw =
-      std::clamp(0.55F * (sample.shoulder_r_delta.z() - sample.shoulder_l_delta.z()) +
-                     0.35F * (sample.foot_r_delta.z() - sample.foot_l_delta.z()),
-                 -0.55F,
-                 0.55F);
   float const half_hip = Render::GL::HumanProportions::HIP_LATERAL_OFFSET;
   pose.hip_r_delta += QVector3D(
       half_hip * (std::cos(hip_yaw) - 1.0F), 0.0F, half_hip * std::sin(hip_yaw));
