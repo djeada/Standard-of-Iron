@@ -36,6 +36,7 @@ from __future__ import annotations
 
 import argparse
 import concurrent.futures
+import difflib
 import json
 import os
 import re
@@ -442,8 +443,16 @@ def _qmlformat_check(exe: str, files: list[str]) -> list[str]:
         if proc.returncode != 0:
             offenders.append(f"{rel}: qmlformat failed: {proc.stderr.strip()}")
             continue
-        if proc.stdout != path.read_text(encoding="utf-8", errors="replace"):
-            offenders.append(f"{rel}: needs formatting")
+        source = path.read_text(encoding="utf-8", errors="replace")
+        if proc.stdout != source:
+            diff = difflib.unified_diff(
+                source.splitlines(keepends=True),
+                proc.stdout.splitlines(keepends=True),
+                fromfile=f"a/{rel}",
+                tofile=f"b/{rel}",
+                n=2,
+            )
+            offenders.append(f"{rel}: needs formatting\n{''.join(diff).rstrip()}")
     return offenders
 
 

@@ -32,8 +32,9 @@ auto point(const QVector3D& at) -> QVariantMap {
 
 // The waystation's swordsmen carry Titus's shield. Never transfer his name
 // to the nearest surviving swordsmen if his own company is lost.
-auto son(World& world, int owner, const std::vector<PendingMissionWave>& waves)
-    -> QVariantMap {
+auto son(World& world,
+         int owner,
+         const std::vector<PendingMissionWave>& waves) -> QVariantMap {
   for (const auto& wave : waves) {
     if (!wave.spawned || !wave.reinforcement || !wave.capture_site ||
         wave.label != QStringLiteral("Waystation") || wave.owner_id != owner) {
@@ -114,10 +115,7 @@ auto SepulcherWatch::status(World& world,
   return snapshot;
 }
 
-void SepulcherWatch::advance(World& world,
-                             int owner,
-                             float dt,
-                             QStringList& audio) {
+void SepulcherWatch::advance(World& world, int owner, float dt, QStringList& audio) {
   if (!m_active) {
     return;
   }
@@ -163,8 +161,8 @@ void SepulcherWatch::advance(World& world,
       auto& at = m_stones[i];
       at.setY(terrain.resolve_surface_world_y(at.x(), at.z()));
       bool working = false;
-      for (auto [id, unit, tr] : world.view<const UnitComponent,
-                                            const TransformComponent>()) {
+      for (auto [id, unit, tr] :
+           world.view<const UnitComponent, const TransformComponent>()) {
         if (unit.owner_id == owner && unit.health > 0 &&
             !world.has<PendingRemovalComponent>(id) &&
             (world.has<CommanderComponent>(id) ||
@@ -191,8 +189,8 @@ void SepulcherWatch::advance(World& world,
   if (gathering) {
     m_muster.setY(terrain.resolve_surface_world_y(m_muster.x(), m_muster.z()));
     std::vector<EntityID> arrivals;
-    for (auto [id, unit, tr] : world.view<const UnitComponent,
-                                          const TransformComponent>()) {
+    for (auto [id, unit, tr] :
+         world.view<const UnitComponent, const TransformComponent>()) {
       if (unit.owner_id != owner || unit.health <= 0 ||
           world.has<PendingRemovalComponent>(id)) {
         continue;

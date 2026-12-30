@@ -18,6 +18,7 @@
 #include "core/entity.h"
 #include "core/world.h"
 #include "game/mods/mod_registry.h"
+#include "game/session/session_context.h"
 #include "save/serialization.h"
 #include "systems/persistence/save_format.h"
 #include "systems/persistence/save_load_service.h"
@@ -478,10 +479,12 @@ TEST_F(SaveLoadServiceTest, ARefusedLoadReportsThatTheWorldWasNotTouched) {
 }
 
 TEST_F(SaveLoadServiceTest, APayloadWithoutABattlefieldIsRefusedBeforeTheClear) {
-  SaveRequest request = make_request(QStringLiteral("no_entities"));
-  request.world = QJsonDocument(QJsonObject{{"players", QJsonArray{}}});
-  ASSERT_NE(service->begin_save(request), 0U);
-  wait_for_saves(*service);
+  SaveStorage storage(SaveLoadService::database_path());
+  Save::Record record;
+  record.slot_name = "no_entities";
+  record.world = Save::pack(R"({"players":[]})");
+  QString error;
+  ASSERT_TRUE(storage.write_slot(record, &error)) << error.toStdString();
 
   Engine::Core::World world;
   ASSERT_NE(world.create_entity(), nullptr);
@@ -498,7 +501,7 @@ TEST_F(SaveLoadServiceTest, APayloadWithoutABattlefieldIsRefusedBeforeTheClear) 
 TEST_F(SaveLoadServiceTest, ASaveThatRestoresNoUnitsIsRefusedWithTheMatchIntact) {
   SaveRequest request = make_request(QStringLiteral("hollow"));
   QJsonObject hollow;
-  hollow["entities"] = QJsonArray{1, 2, 3};
+  hollow["entities"] = QJsonArray{QJsonObject{{"id", 1}}};
   hollow["nextEntityId"] = 4;
   request.world = QJsonDocument(hollow);
   ASSERT_NE(service->begin_save(request), 0U);
@@ -510,14 +513,106 @@ TEST_F(SaveLoadServiceTest, ASaveThatRestoresNoUnitsIsRefusedWithTheMatchIntact)
   ASSERT_GT(before, 0U);
 
   bool discarded = false;
-  EXPECT_FALSE(
-      service->load_game_from_slot(world, QStringLiteral("hollow"), &discarded));
+  int resets = 0;
+  EXPECT_FALSE(service->load_game_from_slot(
+      world, QStringLiteral("hollow"), &discarded, [&]() { ++resets; }));
+  EXPECT_EQ(resets, 0);
   EXPECT_FALSE(discarded)
       << "an unusable save must be found out about before the live match is cleared";
   EXPECT_EQ(world.entity_count(), before)
       << "the battle that was running was thrown away for a save that had no units";
   EXPECT_TRUE(service->get_last_error().contains("restored no units"))
       << service->get_last_error().toStdString();
+}
+
+TEST_F(SaveLoadServiceTest, AcceptedLoadResetsTheOldMatchOnceAfterStaging) {
+  SaveRequest request = make_request("accepted");
+  request.world = QJsonDocument::fromJson(
+      R"({"entities":[{"id":7,"unit":{"unit_type":"archer"}}]})");
+  ASSERT_NE(service->begin_save(request), 0U);
+  wait_for_saves(*service);
+
+  Game::Session::SessionContext live;
+  auto& world = live.world();
+  const auto original = world.create_entity()->get_id();
+  int resets = 0;
+  bool discarded = false;
+  const auto before_replace = [&]() {
+    ++resets;
+    EXPECT_NE(world.get_entity(original), nullptr);
+    EXPECT_EQ(world.get_entity(7), nullptr);
+  };
+  ASSERT_TRUE(
+      service->load_game_from_slot(world, "accepted", &discarded, before_replace))
+      << service->get_last_error().toStdString();
+  EXPECT_TRUE(discarded);
+  EXPECT_EQ(resets, 1);
+  EXPECT_EQ(world.get_entity(original), nullptr);
+  EXPECT_NE(world.try_get<Engine::Core::UnitComponent>(7), nullptr);
+}
+
+TEST_F(SaveLoadServiceTest, InconsistentCaptureCannotReplaceThePreviousSlot) {
+  auto request = make_request("safe");
+  ASSERT_NE(service->begin_save(request), 0U);
+  wait_for_saves(*service);
+  request.title = "Broken";
+  request.world =
+      QJsonDocument::fromJson(R"({"entities":[{"id":42},{"id":4294967338}]})");
+  ASSERT_NE(service->begin_save(request), 0U);
+  wait_for_saves(*service);
+
+  SaveStorage storage(SaveLoadService::database_path());
+  Save::Record saved;
+  QString error;
+  ASSERT_TRUE(storage.read_slot("safe", saved, &error)) << error.toStdString();
+  EXPECT_EQ(saved.title, "safe");
+  EXPECT_TRUE(storage.verify_slot("safe", &error)) << error.toStdString();
+}
+
+TEST_F(SaveLoadServiceTest, DamagedWorldCannotBeImportedOrReplaceAnActiveGame) {
+  Save::Record record;
+  record.slot_name = "invalid";
+  record.world = Save::pack(R"({"entities":[{"id":1,"unit":null}]})");
+  QTemporaryDir directory;
+  ASSERT_TRUE(directory.isValid());
+  QFile file(directory.filePath("invalid.soisave"));
+  ASSERT_TRUE(file.open(QIODevice::WriteOnly));
+  ASSERT_GT(file.write(Save::encode_package(record)), 0);
+  file.close();
+  QString imported;
+  QString error;
+  EXPECT_FALSE(service->import_package(file.fileName(), imported, &error));
+  EXPECT_FALSE(service->slot_exists(record.slot_name));
+
+  SaveStorage storage(SaveLoadService::database_path());
+  ASSERT_TRUE(storage.write_slot(record, &error)) << error.toStdString();
+  EXPECT_FALSE(service->verify_save_slot(record.slot_name, &error));
+  Engine::Core::World world;
+  const auto original = world.create_entity()->get_id();
+  bool discarded = true;
+  int resets = 0;
+  EXPECT_FALSE(service->load_game_from_slot(
+      world, record.slot_name, &discarded, [&]() { ++resets; }));
+  EXPECT_FALSE(discarded);
+  EXPECT_EQ(resets, 0);
+  EXPECT_NE(world.get_entity(original), nullptr);
+}
+
+TEST_F(SaveLoadServiceTest, RepeatedImportReservesSpaceForTheSuffix) {
+  const QString name(Save::k_max_slot_name_length, QLatin1Char('a'));
+  ASSERT_NE(service->begin_save(make_request(name)), 0U);
+  wait_for_saves(*service);
+  QTemporaryDir directory;
+  ASSERT_TRUE(directory.isValid());
+  const QString path = directory.filePath("long.soisave");
+  QString error;
+  ASSERT_TRUE(service->export_slot(name, path, &error)) << error.toStdString();
+  QString imported;
+  for (const auto* suffix : {"_2", "_3"}) {
+    ASSERT_TRUE(service->import_package(path, imported, &error)) << error.toStdString();
+    EXPECT_EQ(imported, name.left(name.size() - 2) + suffix);
+    EXPECT_TRUE(service->verify_save_slot(imported, &error)) << error.toStdString();
+  }
 }
 
 TEST_F(SaveLoadServiceTest, ShutdownLeavesEverySaveInTheMainDatabaseFile) {

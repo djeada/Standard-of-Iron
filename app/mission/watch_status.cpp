@@ -226,21 +226,20 @@ void MissionRuntime::publish_watch(const MissionBinding& binding) {
     float ny = 0.0F;
     if (binding.minimap->world_to_normalized(
             muster.value("x").toFloat(), muster.value("z").toFloat(), nx, ny)) {
-      pins.append(QVariantMap{
-          {"nx", std::clamp(nx, 0.0F, 1.0F)},
-          {"ny", std::clamp(ny, 0.0F, 1.0F)},
-          {"id", QStringLiteral("iron_way")},
-          {"title", QCoreApplication::translate("WatchField", "Iron Way")},
-          {"optional", true}});
+      pins.append(
+          QVariantMap{{"nx", std::clamp(nx, 0.0F, 1.0F)},
+                      {"ny", std::clamp(ny, 0.0F, 1.0F)},
+                      {"id", QStringLiteral("iron_way")},
+                      {"title", QCoreApplication::translate("WatchField", "Iron Way")},
+                      {"optional", true}});
     }
   }
-  m_mission_view_model->set_watch(
-      {{"sites", sites},
-       {"tale", tale},
-       {"focus", focus},
-       {"pins", pins},
-       {"rescued", rescued},
-       {"elapsed", static_cast<int>(m_waves.elapsed())}});
+  m_mission_view_model->set_watch({{"sites", sites},
+                                   {"tale", tale},
+                                   {"focus", focus},
+                                   {"pins", pins},
+                                   {"rescued", rescued},
+                                   {"elapsed", static_cast<int>(m_waves.elapsed())}});
 }
 
 } // namespace App::Mission

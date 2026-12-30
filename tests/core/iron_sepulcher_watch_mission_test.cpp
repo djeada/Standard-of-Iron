@@ -422,7 +422,8 @@ TEST_F(IronSepulcherWatchMissionTest, BurialStonesOnlySealSwordsmenBetweenRising
   ASSERT_EQ(stones.size(), 2);
   const auto west = stones.first().toMap();
   for (auto [id, commander, unit, at] :
-       world.view<const Engine::Core::CommanderComponent, const UnitComponent,
+       world.view<const Engine::Core::CommanderComponent,
+                  const UnitComponent,
                   Engine::Core::TransformComponent>()) {
     (void)id;
     (void)commander;

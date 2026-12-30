@@ -821,6 +821,7 @@ add_library(
     save/terrain_codec.cpp
     save/terrain_biome_codec.cpp
     systems/persistence/save_format.cpp
+    systems/persistence/save_validation.cpp
     systems/persistence/save_load_service.cpp
     systems/persistence/save_storage.cpp
     systems/persistence/save_schema.cpp

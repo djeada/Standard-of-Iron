@@ -89,6 +89,7 @@ signals:
   void autosave_requested();
   void cancel_save_requested();
   void load_requested(const QString& slot_name);
+  void load_succeeded();
   void save_progress_changed();
   void save_completed(QString slot_name, bool success, QString error);
 

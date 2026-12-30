@@ -311,8 +311,8 @@ auto MissionWaveRuntime::advance(const MissionWaveBinding& binding,
   if (!effects.haunting.announcement.isEmpty()) {
     effects.announcements.append(effects.haunting.announcement);
   }
-  m_watch.advance(*binding.world, binding.local_owner_id, delta_seconds,
-                  effects.audio_cues);
+  m_watch.advance(
+      *binding.world, binding.local_owner_id, delta_seconds, effects.audio_cues);
   if (m_waves.empty()) {
     return effects;
   }

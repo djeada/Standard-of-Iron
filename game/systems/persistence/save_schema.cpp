@@ -5,11 +5,12 @@
 #include <QJsonDocument>
 #include <QSqlError>
 #include <QSqlQuery>
-#include <QSqlRecord>
 #include <QString>
 #include <QStringList>
+#include <QTemporaryDir>
 #include <QVariant>
 
+#include <optional>
 #include <utility>
 #include <vector>
 
@@ -27,6 +28,7 @@ using SaveSql::TransactionGuard;
 struct TableShape {
   const char* table;
   std::vector<const char*> columns;
+  int since_version = 1;
 };
 
 auto required_shape() -> const std::vector<TableShape>& {
@@ -45,7 +47,6 @@ auto required_shape() -> const std::vector<TableShape>& {
         "created_at",
         "updated_at",
         "format_version",
-        "snapshot_version",
         "compression",
         "world_raw_size",
         "world_raw_checksum",
@@ -60,8 +61,7 @@ auto required_shape() -> const std::vector<TableShape>& {
         "order_index",
         "unlocked",
         "completed",
-        "completed_at",
-        "best_difficulty_rank"}},
+        "completed_at"}},
       {"mission_results",
        {"mission_id",
         "mode",
@@ -72,16 +72,19 @@ auto required_shape() -> const std::vector<TableShape>& {
         "result",
         "completed_at",
         "created_at",
-        "updated_at",
-        "best_difficulty_rank"}},
+        "updated_at"}},
+      {"saves", {"snapshot_version"}, 3},
+      {"campaign_missions", {"best_difficulty_rank"}, 4},
       {"campaign_armoury",
        {"campaign_id",
         "item_key",
         "item_id",
         "mission_id",
         "equipped_slot",
-        "acquired_order"}},
-      {"campaign_training", {"campaign_id", "experience", "learned_mask"}}};
+        "acquired_order"},
+       5},
+      {"mission_results", {"best_difficulty_rank"}, 6},
+      {"campaign_training", {"campaign_id", "experience", "learned_mask"}, 7}};
   return shape;
 }
 // The weapons a campaign has won, one row per weapon. The key names where a
@@ -163,53 +166,71 @@ auto schema_statements() -> QStringList {
 
 } // namespace
 
-auto SaveStorage::passes_integrity_check(QString* out_reason) const -> bool {
+auto SaveStorage::passes_integrity_check(QString* out_reason) const
+    -> std::optional<bool> {
   QSqlQuery check(m_database);
-  if (!check.exec(QStringLiteral("PRAGMA quick_check(4)"))) {
-    if (out_reason != nullptr) {
-      *out_reason = check.lastError().text();
+  if (!check.exec(QStringLiteral("PRAGMA quick_check(4)")) || !check.next()) {
+    const QSqlError error = check.lastError();
+    fail(out_reason,
+         QCoreApplication::translate("SaveStorage", "Failed to check save database"),
+         error);
+    // Only SQLITE_CORRUPT or SQLITE_NOTADB justify moving an unreadable file.
+    // The low byte holds the primary result code even for extended errors.
+    constexpr int k_sqlite_corrupt = 11;
+    constexpr int k_sqlite_notadb = 26;
+    const int code = error.nativeErrorCode().toInt() & 0xff;
+    if (code == k_sqlite_corrupt || code == k_sqlite_notadb) {
+      return false;
     }
-    return false;
+    return std::nullopt;
   }
 
-  QStringList problems;
-  while (check.next()) {
-    const QString line = check.value(0).toString();
-    if (line.compare(QStringLiteral("ok"), Qt::CaseInsensitive) != 0) {
-      problems.append(line);
-    }
-  }
-
-  if (problems.isEmpty()) {
+  const QString result = check.value(0).toString();
+  if (result.compare(QStringLiteral("ok"), Qt::CaseInsensitive) == 0) {
     return true;
   }
   if (out_reason != nullptr) {
-    *out_reason = problems.join(QStringLiteral("; "));
+    *out_reason = result;
   }
   return false;
 }
 
-auto SaveStorage::database_is_empty() const -> bool {
+auto SaveStorage::database_is_empty(QString* out_error) const -> std::optional<bool> {
   QSqlQuery query(m_database);
   if (!query.exec(QStringLiteral(
           "SELECT COUNT(*) FROM sqlite_master WHERE type IN ('table', 'view') "
           "AND name NOT LIKE 'sqlite_%'")) ||
       !query.next()) {
-    return false;
+    fail(out_error,
+         QCoreApplication::translate("SaveStorage", "Failed to inspect save database"),
+         query.lastError());
+    return std::nullopt;
   }
   return query.value(0).toInt() == 0;
 }
 
-auto SaveStorage::schema_shape_is_current() const -> bool {
-  for (const auto& [table, columns] : required_shape()) {
-    QSqlQuery query(m_database);
-    query.prepare(QStringLiteral("SELECT * FROM %1 LIMIT 0").arg(table));
-    if (!query.exec()) {
-      return false;
+auto SaveStorage::schema_shape_matches(int version, QString* out_error) const
+    -> std::optional<bool> {
+  for (const auto& [table, columns, since_version] : required_shape()) {
+    if (version < since_version) {
+      continue;
     }
-    const QSqlRecord record = query.record();
+    // A missing table returns no columns. SQL errors are handled separately.
+    QSqlQuery query(m_database);
+    QStringList names;
+    const bool executed =
+        query.exec(QStringLiteral("PRAGMA table_info(%1)").arg(table));
+    while (executed && query.next()) {
+      names.append(query.value(1).toString());
+    }
+    if (!executed || query.lastError().isValid()) {
+      fail(out_error,
+           QCoreApplication::translate("SaveStorage", "Failed to inspect save schema"),
+           query.lastError());
+      return std::nullopt;
+    }
     for (const auto* column : columns) {
-      if (record.indexOf(QLatin1String(column)) < 0) {
+      if (!names.contains(QLatin1String(column), Qt::CaseInsensitive)) {
         return false;
       }
     }
@@ -217,20 +238,48 @@ auto SaveStorage::schema_shape_is_current() const -> bool {
   return true;
 }
 
-void SaveStorage::backup_before_migration(int from_version) const {
-  if (is_memory_database() || !QFile::exists(m_database_path)) {
-    return;
+auto SaveStorage::backup_before_migration(int from_version,
+                                          QString* out_error) const -> bool {
+  if (is_memory_database()) {
+    return true;
   }
 
-  const QString backup_path =
-      QStringLiteral("%1.v%2-backup").arg(m_database_path).arg(from_version);
-  QFile::remove(backup_path);
-  if (QFile::copy(m_database_path, backup_path)) {
-    qInfo() << "SaveStorage: copied the pre-migration database to" << backup_path;
-  } else {
-    qWarning() << "SaveStorage: could not back up" << m_database_path << "before "
-               << "migrating from version" << from_version;
+  const QString base =
+      m_database_path + QStringLiteral(".v%1-backup").arg(from_version);
+  QString backup_path = base;
+  for (int attempt = 2; QFile::exists(backup_path); ++attempt) {
+    backup_path = base + QStringLiteral("-%1").arg(attempt);
   }
+
+  // Snapshot through SQLite so committed rows still in the WAL are included.
+  // Publish only the finished snapshot, without overwriting an earlier backup.
+  const QString context = QCoreApplication::translate(
+      "SaveStorage", "Failed to back up saves before upgrade");
+  QTemporaryDir staging(m_database_path + QStringLiteral(".backup-XXXXXX"));
+  if (!staging.isValid()) {
+    if (out_error != nullptr) {
+      *out_error = QStringLiteral("%1: %2").arg(context, staging.errorString());
+    }
+    return false;
+  }
+  QFile snapshot(staging.filePath(QStringLiteral("saves.sqlite")));
+  QSqlQuery backup(m_database);
+  if (!backup.prepare(QStringLiteral("VACUUM INTO :path"))) {
+    return fail(out_error, context, backup.lastError());
+  }
+  backup.bindValue(QStringLiteral(":path"), snapshot.fileName());
+  if (!backup.exec()) {
+    return fail(out_error, context, backup.lastError());
+  }
+  backup.finish();
+  if (!snapshot.rename(backup_path)) {
+    if (out_error != nullptr) {
+      *out_error = QStringLiteral("%1: %2").arg(context, snapshot.errorString());
+    }
+    return false;
+  }
+  qInfo() << "SaveStorage: backed up the pre-migration database to" << backup_path;
+  return true;
 }
 
 auto SaveStorage::quarantine_and_recreate(const QString& reason,
@@ -263,7 +312,27 @@ auto SaveStorage::move_database_aside(const QString& reason,
         QStringLiteral("%1.unreadable-%2-%3").arg(m_database_path, stamp).arg(attempt);
   }
 
-  if (!QFile::rename(m_database_path, quarantine)) {
+  // Move the main file last. Keep every sidecar, including an uncheckpointed WAL,
+  // and undo earlier moves if any part of the quarantine fails.
+  QStringList moved;
+  for (const QString& suffix : {QStringLiteral("-wal"),
+                                QStringLiteral("-shm"),
+                                QStringLiteral("-journal"),
+                                QString()}) {
+    const QString source = m_database_path + suffix;
+    if (!suffix.isEmpty() && !QFile::exists(source)) {
+      continue;
+    }
+    if (QFile::rename(source, quarantine + suffix)) {
+      moved.append(suffix);
+      continue;
+    }
+    while (!moved.isEmpty()) {
+      const QString previous = moved.takeLast();
+      if (!QFile::rename(quarantine + previous, m_database_path + previous)) {
+        qWarning() << "SaveStorage: could not restore" << quarantine + previous;
+      }
+    }
     if (out_error != nullptr) {
       *out_error = QCoreApplication::translate(
                        "SaveStorage",
@@ -272,14 +341,6 @@ auto SaveStorage::move_database_aside(const QString& reason,
                        .arg(reason);
     }
     return false;
-  }
-
-  for (const QString& sidecar :
-       {QStringLiteral("-wal"), QStringLiteral("-shm"), QStringLiteral("-journal")}) {
-    const QString source = m_database_path + sidecar;
-    if (QFile::exists(source) && !QFile::rename(source, quarantine + sidecar)) {
-      QFile::remove(source);
-    }
   }
 
   m_quarantined_path = quarantine;
@@ -329,7 +390,14 @@ auto SaveStorage::read_schema_version(int& version, QString* out_error) const ->
 
 auto SaveStorage::ensure_schema(QString* out_error) const -> bool {
   QString integrity_reason;
-  if (!passes_integrity_check(&integrity_reason)) {
+  const auto integrity = passes_integrity_check(&integrity_reason);
+  if (!integrity.has_value()) {
+    if (out_error != nullptr) {
+      *out_error = integrity_reason;
+    }
+    return false;
+  }
+  if (!*integrity) {
     return quarantine_and_recreate(
         QCoreApplication::translate("SaveStorage", "integrity check failed: %1")
             .arg(integrity_reason),
@@ -341,8 +409,14 @@ auto SaveStorage::ensure_schema(QString* out_error) const -> bool {
     return false;
   }
 
-  if (version == 0 && database_is_empty()) {
-    return create_fresh_schema(out_error);
+  if (version == 0) {
+    const auto empty = database_is_empty(out_error);
+    if (!empty.has_value()) {
+      return false;
+    }
+    if (*empty) {
+      return create_fresh_schema(out_error);
+    }
   }
 
   if (version > Save::k_database_schema_version || version <= 0) {
@@ -357,26 +431,21 @@ auto SaveStorage::ensure_schema(QString* out_error) const -> bool {
         out_error);
   }
 
-  if (version < Save::k_database_schema_version) {
-    backup_before_migration(version);
-    if (!migrate_schema(version, out_error)) {
-      return quarantine_and_recreate(
-          QCoreApplication::translate("SaveStorage",
-                                      "it could not be upgraded from schema %1: %2")
-              .arg(version)
-              .arg(out_error != nullptr ? *out_error : QString()),
-          out_error);
-    }
+  const auto matches = schema_shape_matches(version, out_error);
+  if (!matches.has_value()) {
+    return false;
   }
-
-  if (!schema_shape_is_current()) {
+  if (!*matches) {
     return quarantine_and_recreate(
         QCoreApplication::translate("SaveStorage", "its tables do not match schema %1")
-            .arg(Save::k_database_schema_version),
+            .arg(version),
         out_error);
   }
 
-  return true;
+  // An upgrade failure leaves the old schema in place for a later retry.
+  return version == Save::k_database_schema_version ||
+         (backup_before_migration(version, out_error) &&
+          migrate_schema(version, out_error));
 }
 
 auto SaveStorage::migrate_schema(int from_version, QString* out_error) const -> bool {

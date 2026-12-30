@@ -20,15 +20,12 @@ public:
   void bind(const QString& mission_id,
             const Game::Systems::LevelSnapshot& level,
             const QJsonObject& saved = {});
-  void advance(Engine::Core::World& world,
-               int owner,
-               float dt,
-               QStringList& audio);
+  void advance(Engine::Core::World& world, int owner, float dt, QStringList& audio);
   [[nodiscard]] auto active() const -> bool { return m_active; }
-  [[nodiscard]] auto status(Engine::Core::World& world,
-                            int owner,
-                            const std::vector<PendingMissionWave>& waves) const
-      -> QVariantMap;
+  [[nodiscard]] auto
+  status(Engine::Core::World& world,
+         int owner,
+         const std::vector<PendingMissionWave>& waves) const -> QVariantMap;
   [[nodiscard]] auto serialize() const -> QJsonObject;
 
 private:

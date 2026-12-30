@@ -45,7 +45,7 @@ protected:
         slot_model.get(),
         &world,
         SaveSlotHooks{
-            .simulation_running = []() { return false; },
+            .simulation_running = [this]() { return running; },
             .capture =
                 [this](const QString& slot, Game::Systems::Save::SlotKind kind, int) {
                   ++captures;
@@ -60,7 +60,10 @@ protected:
             .lock_frame = [this]() { return std::unique_lock(frame_mutex); },
             .report_error = [this](const QString& message) { errors << message; },
             .autosave_allowed = [this]() { return allowed; },
-            .checkpoint_ready = [this]() { return barrow_clear; }},
+            .checkpoint_ready =
+                [this]() {
+                  return barrow_clear;
+                }},
         &context);
     controller->connect_view_model();
     controller->connect_service_signals();
@@ -80,6 +83,7 @@ protected:
   std::unique_ptr<SaveLoadService> service;
   std::unique_ptr<App::ViewModels::SaveSlotsViewModel> slot_model;
   std::unique_ptr<SaveSlotController> controller;
+  bool running = false;
   int captures = 0;
   bool allowed = true;
   bool barrow_clear = false;
@@ -146,4 +150,62 @@ TEST_F(SaveSlotControllerTest, QuicksaveUsesTheSameCapturePath) {
   controller->quicksave();
   EXPECT_EQ(captures, 1);
   EXPECT_FALSE(slot_model->save_in_progress());
+}
+
+TEST_F(SaveSlotControllerTest, RefusedCaptureSignalsCompletionAndAllowsRetry) {
+  int failures = 0;
+  QObject::connect(slot_model.get(),
+                   &App::ViewModels::SaveSlotsViewModel::save_completed,
+                   &context,
+                   [&](const QString& slot, bool success, const QString& error) {
+                     EXPECT_EQ(slot, "manual");
+                     EXPECT_FALSE(success);
+                     EXPECT_FALSE(error.isEmpty());
+                     ++failures;
+                   });
+  controller->save_game_to_slot("manual");
+  controller->save_game_to_slot("manual");
+  EXPECT_EQ(failures, 2);
+  EXPECT_EQ(captures, 2);
+  EXPECT_FALSE(slot_model->save_in_progress());
+  EXPECT_FALSE(controller->consume_screenshot_request());
+}
+
+TEST_F(SaveSlotControllerTest, DrainedCaptureStaysBusyUntilTheGuiReceivesIt) {
+  running = true;
+  controller->quicksave();
+  controller->drain_pending_capture();
+  EXPECT_TRUE(slot_model->save_in_progress());
+  controller->autosave();
+  controller->drain_pending_capture();
+  EXPECT_EQ(captures, 1);
+  QCoreApplication::processEvents();
+  EXPECT_FALSE(slot_model->save_in_progress());
+  EXPECT_FALSE(controller->consume_screenshot_request());
+}
+
+TEST_F(SaveSlotControllerTest, CompletedJobCannotBeReopenedByLateCaptureDelivery) {
+  running = true;
+  controller->quicksave();
+  const QString slot = QStringLiteral("quicksave");
+  emit service->save_finished(42, slot, true, {});
+  controller->finish_request(slot, {.queued = true, .job_id = 42});
+  EXPECT_FALSE(slot_model->save_in_progress());
+  EXPECT_TRUE(controller->consume_screenshot_request());
+  EXPECT_FALSE(controller->consume_screenshot_request());
+}
+
+TEST_F(SaveSlotControllerTest, CheckpointCompletionDoesNotFinishAPendingQuicksave) {
+  running = true;
+  controller->quicksave();
+  barrow_clear = true;
+  controller->drain_pending_capture();
+  ASSERT_FALSE(captured_slot.isEmpty());
+  emit service->save_finished(17, captured_slot, true, {});
+  EXPECT_EQ(slot_model->checkpoint_slot(), captured_slot);
+  EXPECT_TRUE(slot_model->save_in_progress());
+  EXPECT_FALSE(controller->consume_screenshot_request());
+  QCoreApplication::processEvents();
+  EXPECT_FALSE(slot_model->save_in_progress());
+  EXPECT_EQ(errors.size(), 1);
 }

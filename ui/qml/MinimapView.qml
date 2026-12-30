@@ -103,6 +103,7 @@ Item {
     readonly property var prison: (taskPins || []).find(function (pin) {
             return pin.id === "shrine_sentinels";
         })
+
     Repeater {
         model: view.prison ? ["old_graveyard", "sunken_necropolis"] : []
 
@@ -115,6 +116,7 @@ Item {
                 })
             readonly property real dx: view.prison ? view.prison.nx * view.width - x : 0
             readonly property real dy: view.prison ? view.prison.ny * view.height - y - height / 2 : 0
+
             visible: view.ready && !!start && !!view.prison
             x: start ? start.nx * view.width : 0
             y: start ? start.ny * view.height - height / 2 : 0
@@ -131,11 +133,19 @@ Item {
                 height: Math.max(1, view.unit)
                 color: "#bafff8"
 
-                SequentialAnimation on opacity {
+                SequentialAnimation on opacity  {
                     running: thread.visible && !Design.A11y.reducedMotion
                     loops: Animation.Infinite
-                    NumberAnimation { to: 0.3; duration: 900 }
-                    NumberAnimation { to: 1; duration: 900 }
+
+                    NumberAnimation {
+                        to: 0.3
+                        duration: 900
+                    }
+
+                    NumberAnimation {
+                        to: 1
+                        duration: 900
+                    }
                 }
             }
         }

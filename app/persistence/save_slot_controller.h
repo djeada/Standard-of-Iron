@@ -78,6 +78,8 @@ private:
                   Game::Systems::Save::SlotKind kind,
                   int autosave_retention);
   void clear_progress();
+  void
+  save_finished(quint64 job, const QString& slot, bool success, const QString& error);
   void finish_checkpoint(quint64 job_id, const QString& slot, bool success);
   [[nodiscard]] auto queue_capture(const QString& slot_name,
                                    Game::Systems::Save::SlotKind kind,
@@ -90,6 +92,7 @@ private:
   QObject* m_context;
   SaveOrchestrator m_orchestrator;
   quint64 m_active_job = 0;
+  quint64 m_last_finished_job = 0;
   // Access under the same frame lock as the match, including on reset/load.
   bool m_checkpoint_taken = false;
   quint64 m_checkpoint_job = 0;

@@ -5,7 +5,6 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
-#include <QJsonParseError>
 #include <QSqlError>
 #include <QSqlQuery>
 #include <QSqlRecord>
@@ -71,9 +70,6 @@ auto prepare_upsert(QSqlQuery& query, QString* out_error) -> bool {
 }
 
 void bind_record(QSqlQuery& query, const Save::Record& record) {
-  const QString timestamp = record.updated_at.isEmpty() ? now_iso() : record.updated_at;
-  const QString created = record.created_at.isEmpty() ? timestamp : record.created_at;
-
   query.bindValue(QStringLiteral(":slot_name"), record.slot_name);
   query.bindValue(QStringLiteral(":title"), text(record.title));
   query.bindValue(QStringLiteral(":map_name"), text(record.map_name));
@@ -84,8 +80,8 @@ void bind_record(QSqlQuery& query, const Save::Record& record) {
   query.bindValue(QStringLiteral(":difficulty"), text(record.difficulty));
   query.bindValue(QStringLiteral(":kind"), Save::slot_kind_to_string(record.kind));
   query.bindValue(QStringLiteral(":play_time_seconds"), record.play_time_seconds);
-  query.bindValue(QStringLiteral(":created_at"), created);
-  query.bindValue(QStringLiteral(":updated_at"), timestamp);
+  query.bindValue(QStringLiteral(":created_at"), record.created_at);
+  query.bindValue(QStringLiteral(":updated_at"), record.updated_at);
   query.bindValue(QStringLiteral(":format_version"), Save::k_format_version);
   query.bindValue(QStringLiteral(":snapshot_version"), record.snapshot_version);
   query.bindValue(QStringLiteral(":compression"),
@@ -213,7 +209,16 @@ auto decode_record(const QSqlQuery& query,
   record.world.raw_size = query.value(12).toLongLong();
   record.world.raw_checksum = query.value(13).toString();
   record.world.blob_checksum = query.value(14).toString();
-  record.metadata = QJsonDocument::fromJson(query.value(15).toByteArray()).object();
+  const auto metadata = QJsonDocument::fromJson(query.value(15).toByteArray());
+  if (!metadata.isObject()) {
+    if (out_error != nullptr) {
+      const auto message =
+          QCoreApplication::translate("SaveStorage", "Invalid metadata in '%1'.");
+      *out_error = message.arg(slot_name);
+    }
+    return false;
+  }
+  record.metadata = metadata.object();
   record.world.blob = query.value(16).toByteArray();
   record.screenshot = query.value(17).toByteArray();
 
@@ -255,8 +260,8 @@ auto slot_summary(const QSqlQuery& query) -> QVariantMap {
 
 } // namespace
 
-auto SaveStorage::check_slot_writable(const Save::Record& record,
-                                      QString* out_error) const -> bool {
+auto SaveStorage::prepare_slot_write(Save::Record& record,
+                                     QString* out_error) const -> bool {
   if (const QString rejection = Save::slot_name_rejection(record.slot_name);
       !rejection.isEmpty() && record.kind == Save::SlotKind::Manual) {
     if (out_error != nullptr) {
@@ -272,20 +277,39 @@ auto SaveStorage::check_slot_writable(const Save::Record& record,
     return false;
   }
 
-  if (record.kind != Save::SlotKind::Manual) {
-    Save::SlotKind existing = Save::SlotKind::Manual;
-    if (slot_kind(record.slot_name, existing) && existing != record.kind) {
-      if (out_error != nullptr) {
-        *out_error = QCoreApplication::translate(
-                         "SaveStorage",
-                         "'%1' holds a save that was not written by this "
-                         "rotation, so it will not be overwritten automatically. "
-                         "Delete it from the Load menu to free the slot.")
-                         .arg(record.slot_name);
-      }
-      return false;
-    }
+  if (record.updated_at.isEmpty()) {
+    record.updated_at = now_iso();
   }
+  QSqlQuery current(m_database);
+  current.prepare(QStringLiteral(
+      "SELECT kind, created_at FROM saves WHERE slot_name = :slot_name"));
+  current.bindValue(QStringLiteral(":slot_name"), record.slot_name);
+  if (!current.exec() || (!current.next() && current.lastError().isValid())) {
+    return fail(
+        out_error,
+        QCoreApplication::translate("SaveStorage", "Cannot check the save slot"),
+        current.lastError());
+  }
+  if (!current.isValid()) {
+    if (record.created_at.isEmpty()) {
+      record.created_at = record.updated_at;
+    }
+    return true;
+  }
+
+  if (record.kind != Save::SlotKind::Manual &&
+      current.value(0).toString() != Save::slot_kind_to_string(record.kind)) {
+    if (out_error != nullptr) {
+      *out_error = QCoreApplication::translate(
+                       "SaveStorage",
+                       "'%1' holds a save that was not written by this "
+                       "rotation, so it will not be overwritten automatically. "
+                       "Delete it from the Load menu to free the slot.")
+                       .arg(record.slot_name);
+    }
+    return false;
+  }
+  record.created_at = current.value(1).toString();
   return true;
 }
 
@@ -294,61 +318,47 @@ auto SaveStorage::write_slot(const Save::Record& record, QString* out_error) -> 
     return false;
   }
 
-  if (!check_slot_writable(record, out_error)) {
-    return false;
-  }
-
+  // Check ownership and verify the replacement in the same transaction. An
+  // error at any point must leave the previous save and its preview intact.
   TransactionGuard transaction(m_database);
-  if (!transaction.begin(out_error)) {
+  Save::Record pending = record;
+  if (!transaction.begin(out_error) || !prepare_slot_write(pending, out_error) ||
+      !upsert_slot(m_database, pending, out_error) ||
+      !read_back_matches(pending, out_error)) {
     return false;
   }
-
-  if (!upsert_slot(m_database, record, out_error)) {
-    transaction.rollback();
-    return false;
-  }
-
-  if (!transaction.commit(out_error)) {
-    return false;
-  }
-
-  if (!read_back_matches(record, out_error)) {
-    return false;
-  }
-
-  return true;
+  return transaction.commit(out_error);
 }
 
 auto SaveStorage::read_back_matches(const Save::Record& record,
                                     QString* out_error) const -> bool {
+  // Compare the exact values bound for the write. IS also matches a NULL
+  // screenshot while a preview is still being captured.
   QSqlQuery query(m_database);
-  query.prepare(QStringLiteral("SELECT world_state, world_raw_checksum, "
-                               "snapshot_version FROM saves WHERE "
-                               "slot_name = :slot_name"));
-  query.bindValue(QStringLiteral(":slot_name"), record.slot_name);
-
-  if (!query.exec() || !query.next()) {
-    return fail(out_error,
-                QCoreApplication::translate(
-                    "SaveStorage", "The save was written but could not be read back"),
-                query.lastError());
+  query.prepare(QStringLiteral(
+      "SELECT 1 FROM saves WHERE slot_name = :slot_name AND title = :title "
+      "AND map_name = :map_name AND map_path = :map_path AND mode = :mode "
+      "AND campaign_id = :campaign_id AND mission_id = :mission_id "
+      "AND difficulty = :difficulty AND kind = :kind "
+      "AND play_time_seconds = :play_time_seconds AND created_at = :created_at "
+      "AND updated_at = :updated_at AND format_version = :format_version "
+      "AND snapshot_version = :snapshot_version AND compression = :compression "
+      "AND world_raw_size = :world_raw_size "
+      "AND world_raw_checksum = :world_raw_checksum "
+      "AND world_blob_checksum = :world_blob_checksum AND metadata = :metadata "
+      "AND world_state = :world_state AND screenshot IS :screenshot"));
+  bind_record(query, record);
+  if (!query.exec() || (!query.next() && query.lastError().isValid())) {
+    return fail(
+        out_error,
+        QCoreApplication::translate("SaveStorage", "Cannot verify the new save"),
+        query.lastError());
   }
-
-  const QByteArray stored = query.value(0).toByteArray();
-  if (stored != record.world.blob) {
+  if (!query.isValid()) {
     if (out_error != nullptr) {
       *out_error = QCoreApplication::translate(
           "SaveStorage",
-          "The save did not survive being written to disk. Nothing was lost in "
-          "the match; try saving again.");
-    }
-    return false;
-  }
-  if (query.value(1).toString() != record.world.raw_checksum ||
-      query.value(2).toInt() != record.snapshot_version) {
-    if (out_error != nullptr) {
-      *out_error = QCoreApplication::translate(
-          "SaveStorage", "The save was written with the wrong header; try again.");
+          "The new save failed verification. The previous save was kept.");
     }
     return false;
   }
@@ -379,30 +389,8 @@ auto SaveStorage::verify_slot(const QString& slot_name,
     return false;
   }
 
-  QByteArray world_bytes;
-  if (!Save::unpack(record.world, world_bytes, out_error)) {
-    return false;
-  }
-
-  QJsonParseError parse_error{};
-  const QJsonDocument document = QJsonDocument::fromJson(world_bytes, &parse_error);
-  if (parse_error.error != QJsonParseError::NoError || !document.isObject()) {
-    if (out_error != nullptr) {
-      *out_error = QCoreApplication::translate(
-                       "SaveStorage", "'%1' does not contain a readable world: %2")
-                       .arg(slot_name, parse_error.errorString());
-    }
-    return false;
-  }
-  if (!document.object().contains(QStringLiteral("entities"))) {
-    if (out_error != nullptr) {
-      *out_error = QCoreApplication::translate(
-                       "SaveStorage", "'%1' is missing the units it should contain")
-                       .arg(slot_name);
-    }
-    return false;
-  }
-  return true;
+  QJsonDocument document;
+  return Save::decode_world(record, document, out_error);
 }
 
 auto SaveStorage::slot_kind(const QString& slot_name,
@@ -438,7 +426,7 @@ auto SaveStorage::list_slots(QString* out_error) const -> QVariantList {
           "difficulty, kind, play_time_seconds, updated_at, world_raw_size, "
           "length(world_state), metadata, screenshot, snapshot_version, "
           "mission_id, created_at "
-          "FROM saves ORDER BY datetime(updated_at) DESC"))) {
+          "FROM saves ORDER BY updated_at DESC, rowid DESC"))) {
     fail(out_error,
          QCoreApplication::translate("SaveStorage", "Failed to enumerate save slots"),
          query.lastError());
@@ -461,7 +449,7 @@ auto SaveStorage::slot_names_by_kind(Save::SlotKind kind,
 
   QSqlQuery query(m_database);
   query.prepare(QStringLiteral("SELECT slot_name FROM saves WHERE kind = :kind "
-                               "ORDER BY datetime(updated_at) ASC"));
+                               "ORDER BY updated_at ASC, rowid ASC"));
   query.bindValue(QStringLiteral(":kind"), Save::slot_kind_to_string(kind));
 
   if (!query.exec()) {

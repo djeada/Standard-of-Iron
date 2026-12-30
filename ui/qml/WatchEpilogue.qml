@@ -11,21 +11,8 @@ FocusScope {
     property bool finished: false
     readonly property bool pending: won && !finished
     readonly property bool still: Design.A11y.reducedMotion
-    readonly property string title: [
-        qsTr("Under the altar"),
-        qsTr("The first watch"),
-        qsTr("The Roll-Caller"),
-        qsTr("Relief"),
-        qsTr("The living")
-    ][page]
-    readonly property string account: [
-        qsTr("The shrine splits along an old seam. Fabius draws out a Roman standard wrapped in a legion’s muster roll. The last sheet is iron."),
-        qsTr("Centuries ago, a Roman legion chained the Iron Dragon beneath this valley. They built the Iron Sepulcher over its heart. The iron bears the same order as the stone at Barrow Field. “Hold until relieved.”"),
-        qsTr("Rome sent no relief. The legion’s commander bound his men to the standard beyond death. His signature matches the writing in the Roll-Caller’s book. The first commander is still recruiting his relief."),
-        qsTr("Fabius raises the ancient standard. “First watch, you are relieved.”\n\nThousands of legionaries salute in silence. One rank at a time, they fade."),
-        qsTr("Fabius turns to the survivors.\n“I’ll call the roll myself. This time, you may answer.”") + "\n\n" +
-            (sonAlive ? qsTr("Titus answers first. “Present, sir.”") : qsTr("From the ranks, a living voice answers. “Present, sir.”"))
-    ][page]
+    readonly property string title: [qsTr("Under the altar"), qsTr("The first watch"), qsTr("The Roll-Caller"), qsTr("Relief"), qsTr("The living")][page]
+    readonly property string account: [qsTr("The shrine splits along an old seam. Fabius draws out a Roman standard wrapped in a legion’s muster roll. The last sheet is iron."), qsTr("Centuries ago, a Roman legion chained the Iron Dragon beneath this valley. They built the Iron Sepulcher over its heart. The iron bears the same order as the stone at Barrow Field. “Hold until relieved.”"), qsTr("Rome sent no relief. The legion’s commander bound his men to the standard beyond death. His signature matches the writing in the Roll-Caller’s book. The first commander is still recruiting his relief."), qsTr("Fabius raises the ancient standard. “First watch, you are relieved.”\n\nThousands of legionaries salute in silence. One rank at a time, they fade."), qsTr("Fabius turns to the survivors.\n“I’ll call the roll myself. This time, you may answer.”") + "\n\n" + (sonAlive ? qsTr("Titus answers first. “Present, sir.”") : qsTr("From the ranks, a living voice answers. “Present, sir.”"))][page]
 
     function advance() {
         if (page === 4)
@@ -50,8 +37,7 @@ FocusScope {
         }
     }
     Keys.onPressed: function (event) {
-        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter ||
-                event.key === Qt.Key_Space || event.key === Qt.Key_Right) {
+        if (event.key === Qt.Key_Return || event.key === Qt.Key_Enter || event.key === Qt.Key_Space || event.key === Qt.Key_Right) {
             if (!event.isAutoRepeat)
                 story.advance();
             event.accepted = true;
@@ -63,16 +49,35 @@ FocusScope {
 
     Rectangle {
         anchors.fill: parent
+
         gradient: Gradient {
-            GradientStop { position: 0; color: "#09141b" }
-            GradientStop { position: 0.39; color: story.page === 4 ? "#b97746" : "#274649" }
-            GradientStop { position: 0.62; color: "#111e22" }
-            GradientStop { position: 1; color: "#080f14" }
+            GradientStop {
+                position: 0
+                color: "#09141b"
+            }
+
+            GradientStop {
+                position: 0.39
+                color: story.page === 4 ? "#b97746" : "#274649"
+            }
+
+            GradientStop {
+                position: 0.62
+                color: "#111e22"
+            }
+
+            GradientStop {
+                position: 1
+                color: "#080f14"
+            }
         }
+
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.AllButtons
-            onWheel: function (wheel) { wheel.accepted = true; }
+            onWheel: function (wheel) {
+                wheel.accepted = true;
+            }
         }
     }
 
@@ -96,7 +101,12 @@ FocusScope {
             onWidthChanged: requestPaint()
             onHeightChanged: requestPaint()
             opacity: story.page === 2 || story.page === 3 ? 1 : 0
-            Behavior on opacity { NumberAnimation { duration: story.still ? 0 : 650 } }
+
+            Behavior on opacity  {
+                NumberAnimation {
+                    duration: story.still ? 0 : 650
+                }
+            }
 
             onPaint: {
                 var ctx = getContext("2d");
@@ -139,17 +149,36 @@ FocusScope {
         Rectangle {
             anchors.fill: parent
             visible: story.page === 3
+
             gradient: Gradient {
-                GradientStop { position: 0; color: "#09141b" }
-                GradientStop { position: 0.9; color: "#274649" }
-                GradientStop { position: 1; color: "#00274649" }
+                GradientStop {
+                    position: 0
+                    color: "#09141b"
+                }
+
+                GradientStop {
+                    position: 0.9
+                    color: "#274649"
+                }
+
+                GradientStop {
+                    position: 1
+                    color: "#00274649"
+                }
             }
+
             transform: Translate {
                 y: story.page === 3 && !story.still ? scene.height * 0.14 : -scene.height
-                Behavior on y {
+
+                Behavior on y  {
                     SequentialAnimation {
-                        PauseAnimation { duration: story.page === 3 ? 1550 : 0 }
-                        NumberAnimation { duration: story.page === 3 ? 2800 : 0 }
+                        PauseAnimation {
+                            duration: story.page === 3 ? 1550 : 0
+                        }
+
+                        NumberAnimation {
+                            duration: story.page === 3 ? 2800 : 0
+                        }
                     }
                 }
             }
@@ -162,7 +191,13 @@ FocusScope {
             y: scene.height * (story.page >= 3 ? 0.08 : 0.21)
             cloth: "#9d3e2d"
             device: "#e5bf74"
-            Behavior on y { NumberAnimation { duration: story.still ? 0 : 830; easing.type: Easing.OutCubic } }
+
+            Behavior on y  {
+                NumberAnimation {
+                    duration: story.still ? 0 : 830
+                    easing.type: Easing.OutCubic
+                }
+            }
         }
 
         Rectangle {
@@ -176,6 +211,7 @@ FocusScope {
 
             Text {
                 id: inscription
+
                 anchors.centerIn: parent
                 text: qsTr("HOLD UNTIL RELIEVED")
                 font.family: Design.Typography.displayFamily
@@ -187,8 +223,10 @@ FocusScope {
 
         Repeater {
             model: 2
+
             delegate: Rectangle {
                 required property int index
+
                 width: scene.width / 2
                 height: scene.height
                 color: "#1d292d"
@@ -196,7 +234,8 @@ FocusScope {
                 visible: !story.still && story.page === 0
                 x: index * width + (index ? 1 : -1) * width * opening
                 property real opening: 0
-                NumberAnimation on opening {
+
+                NumberAnimation on opening  {
                     running: story.visible && !story.still && story.page === 0
                     from: 0
                     to: 1
@@ -223,6 +262,7 @@ FocusScope {
             font.family: Design.Typography.displayFamily
             font.pixelSize: Design.Typography.heading
         }
+
         Text {
             width: parent.width
             text: story.account
@@ -248,6 +288,7 @@ FocusScope {
             text: qsTr("Skip")
             onClicked: story.finished = true
         }
+
         Design.IronButton {
             tone: "primary"
             text: story.page < 4 ? qsTr("Continue") : qsTr("Battle report")

@@ -127,8 +127,11 @@ auto SaveLoadCoordinator::to_runtime_snapshot(const SaveRuntimeContext& context)
   snapshot.harvested_by_owner = session.economy().harvested_snapshot();
 
   snapshot.simulation_tick = session.clock().tick();
-  snapshot.rng_seed = session.rng().seed();
-  snapshot.rng_draw_count = session.rng().draw_count();
+  snapshot.world_tick = session.world().tick_id();
+  const auto rng = session.rng().state();
+  snapshot.rng_seed = rng.seed;
+  snapshot.rng_draw_count = rng.draws;
+  snapshot.rng_words = rng.words;
   return snapshot;
 }
 
@@ -145,13 +148,23 @@ void SaveLoadCoordinator::apply_runtime_snapshot(
   session.economy().restore(snapshot.resources_by_owner);
   session.economy().restore_harvested(snapshot.harvested_by_owner);
 
+  // Patrols and siege towers schedule work on the world's own update count.
+  session.world().restore_tick_id(snapshot.world_tick);
   session.clock().restore(snapshot.simulation_tick);
   session.clock().set_paused(false);
   session.clock().set_time_scale(snapshot.time_scale);
   session.set_replay_recorder(nullptr);
   session.set_replay_player(nullptr);
   session.commands().clear(snapshot.simulation_tick);
-  session.rng().restore(snapshot.rng_seed, snapshot.rng_draw_count);
+  if (snapshot.rng_words) {
+    Game::Session::DeterministicRng::State rng;
+    rng.seed = snapshot.rng_seed;
+    rng.draws = snapshot.rng_draw_count;
+    rng.words = *snapshot.rng_words;
+    session.rng().restore(rng);
+  } else {
+    session.rng().restore(snapshot.rng_seed, snapshot.rng_draw_count);
+  }
 
   context.cursor_mode = static_cast<CursorMode>(snapshot.cursor_mode);
 }
@@ -235,17 +248,21 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context)
     -> LoadFromSlotEffects {
   QString partial_restore_warning;
 
-  if (context.scene.renderer != nullptr) {
-    context.scene.renderer->clear_entity_render_caches();
-  }
-
-  if (auto* ai_system = context.world.get_system<Game::Systems::AISystem>()) {
-    ai_system->wait_for_decisions();
-  }
+  const auto before_world_replace = [&context]() {
+    if (auto* ai_system = context.world.get_system<Game::Systems::AISystem>()) {
+      ai_system->wait_for_decisions();
+    }
+    if (context.before_world_replace) {
+      context.before_world_replace();
+    }
+    if (context.scene.renderer != nullptr) {
+      context.scene.renderer->clear_entity_render_caches();
+    }
+  };
 
   bool world_discarded = false;
   if (!context.save_load_service.load_game_from_slot(
-          context.world, context.slot, &world_discarded)) {
+          context.world, context.slot, &world_discarded, before_world_replace)) {
     return {.error = context.save_load_service.get_last_error(),
             .world_discarded = world_discarded};
   }
@@ -264,6 +281,9 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context)
 
   Game::Systems::GameStateSerializer::restore_player_nations_from_metadata(
       session.nations(), metadata);
+  context.level = Game::Systems::LevelSnapshot{};
+  context.level.map_path = record.map_path;
+  context.level.map_name = record.map_name;
   Game::Systems::GameStateSerializer::restore_level_from_metadata(metadata,
                                                                   context.level);
   // The save service already matched the content profile. A mission's local
@@ -310,7 +330,6 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context)
   const auto restored = Game::Persistence::rebuild_registries_after_load(
       &context.world, context.runtime_snapshot.local_owner_id);
   context.level.player_unit_id = restored.player_unit_id;
-  context.selected_player_id = context.runtime_snapshot.local_owner_id;
   GameStateRestorer::rebuild_entity_cache(
       &context.world, context.entity_cache, context.runtime_snapshot.local_owner_id);
   Game::Map::MapContext map_context;
