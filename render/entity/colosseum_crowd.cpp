@@ -8,7 +8,9 @@
 #include <cstddef>
 #include <numbers>
 #include <optional>
+#include <ranges>
 #include <span>
+#include <utility>
 
 #include "animation/clip_manifest.h"
 #include "animation/showcase_pose_manifest.h"
