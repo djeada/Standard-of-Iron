@@ -26,6 +26,8 @@ public:
   [[nodiscard]] auto step_aside(const QVector3D& place) const -> QVector3D;
   // How far somebody here ducks from a swung blade, 0..1.
   [[nodiscard]] auto flinch(const QVector3D& place) const -> float;
+  // The crowd reacts to contact on the sand, even in the upper galleries.
+  [[nodiscard]] auto arena_cheer(const QVector3D& arena) const -> float;
   // The general, for those close enough to turn their heads, and how much.
   [[nodiscard]] auto notice(const QVector3D& place) const -> float;
   [[nodiscard]] auto general() const -> const std::optional<QVector3D>& {
@@ -43,6 +45,7 @@ private:
 
   std::optional<QVector3D> m_general;
   float m_swing{0.0F};
+  float m_cheer{0.0F};
   std::vector<Soldier> m_soldiers;
   WorldView::EnemyPairs m_enemies;
 };

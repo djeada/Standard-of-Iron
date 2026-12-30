@@ -9,6 +9,7 @@
 #include <string_view>
 
 #include "animation/clip_manifest.h"
+#include "animation/showcase_pose_manifest.h"
 #include "game/core/component_core.h"
 #include "game/core/ownership_constants.h"
 #include "game/core/world.h"
@@ -70,6 +71,7 @@ struct Pose {
   float blend_weight{0.0F};
   std::uint16_t overlay_clip{0xFFFFU};
   float overlay_phase{0.0F};
+  float overlay_weight{1.0F};
 };
 
 constexpr float k_idle_cycle_seconds = 8.0F;
@@ -321,8 +323,15 @@ void submit_ambient_people(const DrawContext& ctx,
   }
   const QVector3D centre = ctx.model.column(3).toVector3D();
   const auto* fog = ctx.submission_visibility->snapshot();
+  // Spectators are part of the grandstand. They stay when combatants enter
+  // the bowl, and reveal nothing about the whereabouts of enemy troops.
+  const bool audience = std::ranges::all_of(people, [](const AmbientPerson& person) {
+    return person.role == AmbientRole::Spectator;
+  });
   if (ctx.submission_fog_mode != SubmissionFogMode::Ignore && fog != nullptr &&
-      fog->initialized && !fog->is_visible_world(centre.x(), centre.z())) {
+      fog->initialized && !fog->is_visible_world(centre.x(), centre.z()) &&
+      !(audience && ctx.submission_fog_mode == SubmissionFogMode::Revealed &&
+        fog->is_explored_world(centre.x(), centre.z()))) {
     return;
   }
   const auto& civilian_rig = nation_civilian_rig(carthage);
@@ -336,7 +345,7 @@ void submit_ambient_people(const DrawContext& ctx,
                activity->people.share(ctx.distance_sq, static_cast<int>(present)));
   // A fallen house keeps its dead where they lie; a standing one takes its people in.
   const float outside =
-      fallen ? 1.0F : activity->mood.out_of_doors(centre, owner_of(ctx));
+      fallen || audience ? 1.0F : activity->mood.out_of_doors(centre, owner_of(ctx));
   if (visibility * outside <= 0.0F) {
     return;
   }
@@ -390,6 +399,28 @@ void submit_ambient_people(const DrawContext& ctx,
         pose.yaw = yaw_of(facing - pose.position);
       }
       switch (stance) {
+      case AmbientRole::Spectator: {
+        const bool waving = seed % 3U == 0U;
+        if (waving) {
+          pose.clip = Animation::k_humanoid_idle_weave_clip;
+        }
+        pose.phase = fract(stance_time / (waving ? 2.8F : k_idle_cycle_seconds) +
+                           roll(seed, 1U));
+        pose.yaw += 0.4F * linger_turn;
+        const float cheer = activity->mood.arena_cheer(facing);
+        if (cheer > 0.0F) {
+          // Keep the feet on the narrow tier. Stagger the gestures across
+          // the benches instead of lifting every arm on the same frame.
+          using Move = Animation::HumanoidShowcaseMove;
+          auto const gesture =
+              (seed & 1U) != 0U ? Move::GesturePoint : Move::GestureOpen;
+          pose.overlay_clip =
+              Animation::humanoid_showcase_clip(static_cast<std::uint8_t>(gesture));
+          pose.overlay_phase = 0.40F + 0.20F * roll(seed, 11U);
+          pose.overlay_weight = smooth(cheer - 0.38F * roll(seed, 12U));
+        }
+        break;
+      }
       case AmbientRole::Weave:
         pose.clip = Animation::k_humanoid_idle_weave_clip;
         pose.phase = fract(stance_time / 2.8F + roll(seed, 1U));
@@ -489,6 +520,7 @@ void submit_ambient_people(const DrawContext& ctx,
                            .blend_weight = pose.blend_weight,
                            .overlay_clip = pose.overlay_clip,
                            .overlay_phase = pose.overlay_phase,
+                           .overlay_weight = pose.overlay_weight,
                        });
   }
   submit_civilian_actors(out, visibility * outside);

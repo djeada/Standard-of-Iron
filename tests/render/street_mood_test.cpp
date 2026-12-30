@@ -77,6 +77,30 @@ TEST_F(StreetMoodTest, PeopleDuckASwungBladeAndStraightenAfterIt) {
   EXPECT_EQ(mood.flinch({8.0F, 0.0F, 0.0F}), 0.0F);
 }
 
+TEST_F(StreetMoodTest, CrowdCheersContactOnTheSandAndSettlesDuringRecovery) {
+  auto* action = led_general()->add_component<RpgCommanderActionComponent>();
+  action->action_running = true;
+  action->action_duration = 0.8F;
+  action->action_elapsed_time = 0.5F;
+  mood.begin_frame(&world, &owners);
+  EXPECT_FLOAT_EQ(mood.arena_cheer({}), 0.0F) << "a miss";
+  action->contact_normalized_time = 0.375F;
+  action->action_elapsed_time = 0.3F;
+  mood.begin_frame(&world, &owners);
+  EXPECT_NEAR(mood.arena_cheer({}), 0.0F, 1.0e-5F);
+  action->action_elapsed_time = 0.5F;
+  mood.begin_frame(&world, &owners);
+  EXPECT_FLOAT_EQ(mood.arena_cheer({}), 1.0F);
+  EXPECT_FLOAT_EQ(mood.arena_cheer({19.0F, 0.0F, 0.0F}), 0.5F);
+  EXPECT_FLOAT_EQ(mood.arena_cheer({40.0F, 0.0F, 0.0F}), 0.0F);
+  action->action_elapsed_time = 0.75F;
+  mood.begin_frame(&world, &owners);
+  EXPECT_LT(mood.arena_cheer({}), 0.2F);
+  action->action_running = false;
+  mood.begin_frame(&world, &owners);
+  EXPECT_FLOAT_EQ(mood.arena_cheer({}), 0.0F);
+}
+
 TEST_F(StreetMoodTest, OnlyAnEnemyAtTheDoorEmptiesTheStreet) {
   led_general();
   auto* raider = soldier(2, 60.0F);

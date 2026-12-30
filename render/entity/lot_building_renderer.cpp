@@ -140,12 +140,12 @@ const std::array<QVector3D, 6> k_stands{terrace(-0.96F, 2),
                                         terrace(1.46F, 13)};
 const QVector3D k_arena = place(0.F, 0.F, -20.F);
 const std::array<AmbientPerson, 6> k_spectators{
-    visitor(k_stands[0], k_arena),
-    visitor(k_stands[1], k_arena, AmbientRole::Weave),
-    visitor(k_stands[2], k_arena),
-    visitor(k_stands[3], k_arena),
-    visitor(k_stands[4], k_arena, AmbientRole::Weave),
-    visitor(k_stands[5], k_arena)};
+    visitor(k_stands[0], k_arena, AmbientRole::Spectator),
+    visitor(k_stands[1], k_arena, AmbientRole::Spectator),
+    visitor(k_stands[2], k_arena, AmbientRole::Spectator),
+    visitor(k_stands[3], k_arena, AmbientRole::Spectator),
+    visitor(k_stands[4], k_arena, AmbientRole::Spectator),
+    visitor(k_stands[5], k_arena, AmbientRole::Spectator)};
 
 auto landmark_people(std::string_view style,
                      std::uint32_t seed) -> std::span<const AmbientPerson> {

@@ -40,6 +40,17 @@ auto swing_of(const Engine::Core::RpgCommanderActionComponent* action) -> float 
          smooth(left / k_rise_seconds);
 }
 
+auto cheer_of(const Engine::Core::RpgCommanderActionComponent* action) -> float {
+  if (action == nullptr || !action->action_running ||
+      action->contact_normalized_time <= 0.0F) {
+    return 0.0F;
+  }
+  float const since = action->action_elapsed_time -
+                      action->contact_normalized_time * action->action_duration;
+  float const left = action->action_duration - action->action_elapsed_time;
+  return smooth(since / 0.14F) * smooth(left / 0.22F);
+}
+
 } // namespace
 
 void StreetMood::begin_frame(const Engine::Core::World* snapshot,
@@ -47,6 +58,7 @@ void StreetMood::begin_frame(const Engine::Core::World* snapshot,
   using namespace Engine::Core;
   m_general.reset();
   m_swing = 0.0F;
+  m_cheer = 0.0F;
   m_soldiers.clear();
   WorldView::snapshot_enemies(owners, m_enemies);
   if (snapshot == nullptr) {
@@ -63,7 +75,9 @@ void StreetMood::begin_frame(const Engine::Core::World* snapshot,
     auto const* commander = snapshot->try_get<CommanderComponent>(id);
     if (commander != nullptr && commander->fpv_controlled) {
       m_general = place + QVector3D(0.0F, commander->jump_height_offset, 0.0F);
-      m_swing = swing_of(snapshot->try_get<RpgCommanderActionComponent>(id));
+      auto const* action = snapshot->try_get<RpgCommanderActionComponent>(id);
+      m_swing = swing_of(action);
+      m_cheer = cheer_of(action);
     }
   }
 }
@@ -92,6 +106,14 @@ auto StreetMood::notice(const QVector3D& place) const -> float {
   return m_general.has_value()
              ? smooth(2.0F *
                       (1.0F - (flat_distance(place, *m_general) / k_notice_metres)))
+             : 0.0F;
+}
+
+auto StreetMood::arena_cheer(const QVector3D& arena) const -> float {
+  // Each sector looks into the bowl. Fade towards the tunnels so fighting
+  // in the streets beyond the Colosseum cannot rouse the whole crowd.
+  return m_general.has_value()
+             ? m_cheer * smooth((24.0F - flat_distance(arena, *m_general)) / 10.0F)
              : 0.0F;
 }
 
