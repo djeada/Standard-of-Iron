@@ -1028,11 +1028,30 @@ This may be a skirmish, or objectives have not been configured.</translation>
     </message>
 </context>
 <context>
-    <name>CampaignScreen</name>
+    <name>CampaignRoad</name>
     <message>
-        <source>%1, won on %2</source>
-        <translation>%1, won on %2</translation>
+        <source>Battle %1, %2, %3</source>
+        <translation>Battle %1, %2, %3</translation>
     </message>
+    <message>
+        <source>Battle %1  ·  %2</source>
+        <translation>Battle %1  ·  %2</translation>
+    </message>
+    <message>
+        <source>Battle %1</source>
+        <translation>Battle %1</translation>
+    </message>
+    <message>
+        <source>PgUp / PgDn to browse battles</source>
+        <translation>PgUp / PgDn to browse battles</translation>
+    </message>
+    <message>
+        <source>Drag to move the map, scroll to zoom</source>
+        <translation>Drag to move the map, scroll to zoom</translation>
+    </message>
+</context>
+<context>
+    <name>CampaignScreen</name>
     <message>
         <source>Orders</source>
         <translation>Orders</translation>
@@ -1072,6 +1091,66 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>Save the camera, selections and pointer in a separate file beside the match.</source>
         <translation>Save the camera, selections and pointer in a separate file beside the match.</translation>
+    </message>
+    <message>
+        <source>Won</source>
+        <translation>Won</translation>
+    </message>
+    <message>
+        <source>Current</source>
+        <translation>Current</translation>
+    </message>
+    <message>
+        <source>Available</source>
+        <translation>Available</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Next</translation>
+    </message>
+    <message>
+        <source>Locked</source>
+        <translation>Locked</translation>
+    </message>
+    <message>
+        <source>Campaign complete</source>
+        <translation>Campaign complete</translation>
+    </message>
+    <message>
+        <source>%1 of %2 won</source>
+        <translation>%1 of %2 won</translation>
+    </message>
+    <message>
+        <source>Locked until you win %1.</source>
+        <translation>Locked until you win %1.</translation>
+    </message>
+    <message>
+        <source>Won on %1</source>
+        <translation>Won on %1</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>Zoom out</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>Zoom in</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>Overview</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>Home</translation>
+    </message>
+    <message>
+        <source>Show the whole route</source>
+        <translation>Show the whole route</translation>
+    </message>
+    <message>
+        <source>Close orders</source>
+        <translation>Close orders</translation>
     </message>
 </context>
 <context>
@@ -8853,6 +8932,14 @@ Unseen: never scouted.</translation>
     <message>
         <source>Nobody&apos;s land</source>
         <translation>Nobody&apos;s land</translation>
+    </message>
+    <message>
+        <source>Current</source>
+        <translation>Current</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Next</translation>
     </message>
 </context>
 <context>
