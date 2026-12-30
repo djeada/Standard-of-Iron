@@ -43,6 +43,30 @@ TEST_F(WidgetThemeTest, CoversTheWidgetVocabularyTheToolsUse) {
   }
 }
 
+TEST_F(WidgetThemeTest, UsesTheGamePaperInkAndPaint) {
+  const QString sheet = Theme::widgetStyleSheet();
+  for (const auto& color : {Theme::parchment(),
+                            Theme::ink(),
+                            Theme::inkMuted(),
+                            Theme::rubric(),
+                            Theme::selection(),
+                            Theme::limewash()}) {
+    EXPECT_TRUE(sheet.contains(color.name()));
+  }
+  EXPECT_TRUE(sheet.contains(QStringLiteral("Alegreya")));
+}
+
+TEST_F(WidgetThemeTest, ColourVisionModesChangeStatusAndSelectionInk) {
+  const auto base = Theme::toolPalette();
+  auto* prefs = UiPreferences::instance();
+  prefs->set_color_vision_mode(QStringLiteral("deuteranopia"));
+  EXPECT_NE(base.good, Theme::toolPalette().good);
+  EXPECT_NE(base.danger, Theme::toolPalette().danger);
+  prefs->set_color_vision_mode(QStringLiteral("tritanopia"));
+  EXPECT_NE(base.pigment, Theme::toolPalette().pigment);
+  EXPECT_NE(base.warning, Theme::toolPalette().warning);
+}
+
 TEST_F(WidgetThemeTest, EveryPlaceholderIsSubstituted) {
   const QString sheet = Theme::widgetStyleSheet();
 
@@ -60,13 +84,13 @@ TEST_F(WidgetThemeTest, FocusRingsAreDeclaredForKeyboardNavigation) {
 
 TEST_F(WidgetThemeTest, UiScaleGrowsTheToolChrome) {
   const QString base = Theme::widgetStyleSheet();
-  EXPECT_TRUE(base.contains(QStringLiteral("font-size: 12px")));
+  EXPECT_TRUE(base.contains(QStringLiteral("font-size: 14px")));
 
   UiPreferences::instance()->set_ui_scale(2.0);
   const QString scaled = Theme::widgetStyleSheet();
 
   EXPECT_NE(base, scaled) << "the tools ignored the shared UI scale";
-  EXPECT_TRUE(scaled.contains(QStringLiteral("font-size: 24px")));
+  EXPECT_TRUE(scaled.contains(QStringLiteral("font-size: 28px")));
 }
 
 TEST_F(WidgetThemeTest, HighContrastRepaintsTheToolSurfaces) {
@@ -76,8 +100,9 @@ TEST_F(WidgetThemeTest, HighContrastRepaintsTheToolSurfaces) {
   const QString contrast = Theme::widgetStyleSheet();
 
   EXPECT_NE(base, contrast) << "the tools ignored the shared high contrast setting";
-  EXPECT_TRUE(contrast.contains(QStringLiteral("#050505")))
-      << "high contrast did not reach the tool surface colour";
+  EXPECT_TRUE(contrast.contains(QStringLiteral("#fff3cf")));
+  EXPECT_TRUE(contrast.contains(QStringLiteral("#000000")));
+  EXPECT_TRUE(contrast.contains(QStringLiteral("#5a0000")));
 }
 
 TEST_F(WidgetThemeTest, DefaultsAreRestoredWhenPreferencesReset) {
