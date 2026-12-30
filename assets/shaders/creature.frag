@@ -130,6 +130,8 @@ vec4 shade_creature() {
                                      zoom,
                                      metal,
                                      variance);
+  // Told by a flat number, never by v_shadow: just outside a small triangle a blended
+  // one can be anything, and one pixel that takes the long way holds up all beside it.
   float shadow = v_shadow;
   if (v_shadow_blend < 1.0) {
     shadow =

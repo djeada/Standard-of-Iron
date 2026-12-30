@@ -2152,7 +2152,7 @@ terrain's rivers and lakes into water mist and fog zones / undead zones into
 miasma; `weather.water_mist: false` turns it off for a scenario. Fog banks are
 authored on top as capsules (`from`/`to`, or a round `center`) with `radius`,
 `height` (the mist ceiling above the ground, per volume -- the shader's
-`u_mist_ceiling`) and `density`, animated by time-ordered `keys` and by
+`u_mist_rim`) and `density`, animated by time-ordered `keys` and by
 weather changes. `ArenaWeatherScript` holds banks, changes and their timed
 schedule; `evaluate_weather` (arena_weather.cpp) is a pure function of
 scenario time, so every promo pass sees the same fog. Per-shot promo

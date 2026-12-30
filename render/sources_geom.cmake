@@ -26,7 +26,6 @@ set(RENDER_GEOM_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/waterbird_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/props/weapon_rack_mesh.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/rigged_mesh.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/geom/selection_disc.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/shared_geometry_cache.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/stone.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/geom/texture_image.cpp

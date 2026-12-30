@@ -222,7 +222,6 @@ void register_lot_building_renderer(EntityRendererRegistry& registry,
                               people,
                               {},
                               config.building_type);
-        draw_building_selection_overlay(out, ctx, config.selection);
       });
 }
 
@@ -230,14 +229,13 @@ void register_market_lot_renderers(EntityRendererRegistry& registry) {
   for (const auto& landmark : k_city_landmarks) {
     register_lot_building_renderer(
         registry,
-        LotBuildingConfig{
-            .nation_slug = landmark.nation,
-            .building_type = landmark.type,
-            .style = landmark.style,
-            .archetype_prefix = landmark.prefix,
-            .palette = landmark.nation == "roman" ? &roman_town_palette
-                                                  : &carthage_town_palette,
-            .selection = {landmark.selection_radius, landmark.selection_radius}});
+        LotBuildingConfig{.nation_slug = landmark.nation,
+                          .building_type = landmark.type,
+                          .style = landmark.style,
+                          .archetype_prefix = landmark.prefix,
+                          .palette = landmark.nation == "roman"
+                                         ? &roman_town_palette
+                                         : &carthage_town_palette});
   }
   for (const auto& bay : k_colosseum_bays) {
     register_lot_building_renderer(registry,
@@ -245,8 +243,7 @@ void register_market_lot_renderers(EntityRendererRegistry& registry) {
                                                      .building_type = "marketplace",
                                                      .style = bay.style,
                                                      .archetype_prefix = bay.prefix,
-                                                     .palette = &roman_town_palette,
-                                                     .selection = {7.4F, 7.4F}});
+                                                     .palette = &roman_town_palette});
   }
 
   struct Nation {
@@ -269,8 +266,7 @@ void register_market_lot_renderers(EntityRendererRegistry& registry) {
                           .variant_count = k_portico_variant_count,
                           .run_variant = &portico_run_variant,
                           .palette = nation.palette,
-                          .people = k_shopkeeper,
-                          .selection = BuildingSelectionStyle{3.1F, 3.1F}});
+                          .people = k_shopkeeper});
     register_lot_building_renderer(
         registry,
         LotBuildingConfig{
@@ -281,8 +277,7 @@ void register_market_lot_renderers(EntityRendererRegistry& registry) {
             .variant_count = k_portico_variant_count,
             .run_variant = [](std::uint32_t) { return k_portico_basilica_variant; },
             .palette = nation.palette,
-            .people = k_shopkeeper,
-            .selection = BuildingSelectionStyle{3.1F, 3.1F}});
+            .people = k_shopkeeper});
     register_lot_building_renderer(
         registry,
         LotBuildingConfig{.nation_slug = nation.slug,
@@ -291,8 +286,7 @@ void register_market_lot_renderers(EntityRendererRegistry& registry) {
                           .archetype_prefix = roman ? k_roman_dock : k_punic_dock,
                           .variant_count = Game::Visuals::Vessels::k_dock_trades,
                           .variant = &Game::Visuals::Vessels::dock_trade,
-                          .palette = nation.palette,
-                          .selection = BuildingSelectionStyle{3.1F, 3.1F}});
+                          .palette = nation.palette});
     const PlazaLook& plaza = roman ? roman_plaza_look() : carthage_plaza_look();
     register_lot_building_renderer(
         registry,
@@ -303,16 +297,14 @@ void register_market_lot_renderers(EntityRendererRegistry& registry) {
                           .variant_count =
                               Game::Visuals::Town::StallsLot::k_variant_count,
                           .variant = &Game::Visuals::Town::StallsLot::visual_variant,
-                          .palette = nation.palette,
-                          .selection = BuildingSelectionStyle{3.1F, 3.1F}});
+                          .palette = nation.palette});
     register_lot_building_renderer(
         registry,
         LotBuildingConfig{.nation_slug = nation.slug,
                           .building_type = "marketplace",
                           .style = "fountain",
                           .archetype_prefix = plaza.fountain_prefix,
-                          .palette = nation.palette,
-                          .selection = BuildingSelectionStyle{2.6F, 2.6F}});
+                          .palette = nation.palette});
     register_lot_building_renderer(
         registry,
         LotBuildingConfig{
@@ -322,8 +314,7 @@ void register_market_lot_renderers(EntityRendererRegistry& registry) {
             .archetype_prefix =
                 (roman ? roman_stable_look() : carthage_stable_look()).name_prefix,
             .palette = nation.palette,
-            .people = k_groom,
-            .selection = BuildingSelectionStyle{3.1F, 3.1F}});
+            .people = k_groom});
   }
 }
 

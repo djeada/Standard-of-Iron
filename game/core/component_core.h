@@ -132,7 +132,6 @@ public:
   int squad_strength{0};
   bool render_rider{true};
   bool building_upgraded{false};
-  std::uint8_t death_sequence_override{0xFF};
 
   std::uint8_t battles_survived{0};
   std::uint8_t rank{0};

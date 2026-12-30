@@ -124,6 +124,11 @@ public:
   auto get_mission_progress(const QString& mission_id,
                             QString* out_error = nullptr) const -> QVariantMap;
 
+  auto record_endless_run(const QString& mission_id,
+                          int waves_held,
+                          QString* out_error = nullptr) -> bool;
+  [[nodiscard]] auto best_endless_run(const QString& mission_id) const -> int;
+
   auto
   get_campaign_mission_progress(const QString& campaign_id,
                                 QString* out_error = nullptr) const -> QVariantList;

@@ -591,6 +591,10 @@
         <source>Show evacuation destination</source>
         <translation>Pokaż cel ewakuacji</translation>
     </message>
+    <message>
+        <source>Longest stand: %1 waves</source>
+        <translation>Najdłuższa obrona · fale: %1</translation>
+    </message>
 </context>
 <context>
     <name>BriefingLayout</name>
@@ -6041,6 +6045,10 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <source> · +25 gold per camp every 30 s</source>
         <translation> · +25 złota za każdy obóz co 30 s</translation>
     </message>
+    <message>
+        <source>Protect your commander and barracks.</source>
+        <translation>Chroń dowódcę i koszary.</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottom</name>
@@ -6169,10 +6177,6 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Werbunek w pętli. Ctrl+klik, aby przerwać.</translation>
     </message>
     <message>
-        <source>%1 more</source>
-        <translation>jeszcze %1</translation>
-    </message>
-    <message>
         <source>Click for your next production building (%1). Right-click to go there as well.</source>
         <translation>Kliknij: następny budynek produkcyjny (%1). Prawy przycisk: przenieś tam także widok.</translation>
     </message>
@@ -6269,6 +6273,14 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>Endless survival · %1 waves held</source>
         <translation>Przetrwanie bez końca · odparte fale %1</translation>
+    </message>
+    <message>
+        <source>Your longest stand yet</source>
+        <translation>Twoja najdłuższa obrona jak dotąd</translation>
+    </message>
+    <message>
+        <source>Longest stand: %1</source>
+        <translation>Najdłuższa obrona: %1</translation>
     </message>
 </context>
 <context>
@@ -13105,6 +13117,10 @@ Build time: %3s</source>
 Koszt: %2
 Czas budowy: %3 s</translation>
     </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 m</translation>
+    </message>
 </context>
 <context>
     <name>OrderBook</name>
@@ -15919,6 +15935,10 @@ Czas budowy: %3 s</translation>
     <message>
         <source>NO SHORE IN REACH</source>
         <translation>BRZEG JEST ZA DALEKO</translation>
+    </message>
+    <message>
+        <source>NO ROOM TO GET DOWN</source>
+        <translation>BRAK MIEJSCA, BY ZSIĄŚĆ</translation>
     </message>
 </context>
 <context>
@@ -18757,6 +18777,17 @@ Każdy rekrut kosztuje ludzi swojego oddziału; rezerwa w koszarach podnosi limi
     <message>
         <source>Winged tomb guardian</source>
         <translation>Skrzydlaty strażnik grobowców</translation>
+    </message>
+</context>
+<context>
+    <name>VictoryService</name>
+    <message>
+        <source>Your side held every camp for 90 seconds.</source>
+        <translation>Twoja strona utrzymała wszystkie obozy przez 90 sekund.</translation>
+    </message>
+    <message>
+        <source>The enemy held every camp for 90 seconds.</source>
+        <translation>Wróg utrzymał wszystkie obozy przez 90 sekund.</translation>
     </message>
 </context>
 <context>

@@ -591,6 +591,10 @@
         <source>Show evacuation destination</source>
         <translation>Показать место эвакуации</translation>
     </message>
+    <message>
+        <source>Longest stand: %1 waves</source>
+        <translation>Самая долгая оборона · волн: %1</translation>
+    </message>
 </context>
 <context>
     <name>BriefingLayout</name>
@@ -6041,6 +6045,10 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source> · +25 gold per camp every 30 s</source>
         <translation> · +25 золота за каждый лагерь каждые 30 с</translation>
     </message>
+    <message>
+        <source>Protect your commander and barracks.</source>
+        <translation>Берегите полководца и казармы.</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottom</name>
@@ -6169,10 +6177,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Набор по кругу. Ctrl+щелчок, чтобы остановить.</translation>
     </message>
     <message>
-        <source>%1 more</source>
-        <translation>ещё %1</translation>
-    </message>
-    <message>
         <source>Click for your next production building (%1). Right-click to go there as well.</source>
         <translation>Щелчок: следующее производственное здание (%1). Правый щелчок: ещё и перейти к нему.</translation>
     </message>
@@ -6269,6 +6273,14 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Endless survival · %1 waves held</source>
         <translation>Бесконечное выживание · отражено волн %1</translation>
+    </message>
+    <message>
+        <source>Your longest stand yet</source>
+        <translation>Ваша самая долгая оборона</translation>
+    </message>
+    <message>
+        <source>Longest stand: %1</source>
+        <translation>Самая долгая оборона: %1</translation>
     </message>
 </context>
 <context>
@@ -13105,6 +13117,10 @@ Build time: %3s</source>
 Цена: %2
 Время: %3 с</translation>
     </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 м</translation>
+    </message>
 </context>
 <context>
     <name>OrderBook</name>
@@ -15919,6 +15935,10 @@ Build time: %3s</source>
     <message>
         <source>NO SHORE IN REACH</source>
         <translation>БЕРЕГ СЛИШКОМ ДАЛЕКО</translation>
+    </message>
+    <message>
+        <source>NO ROOM TO GET DOWN</source>
+        <translation>НЕКУДА СОЙТИ</translation>
     </message>
 </context>
 <context>
@@ -18757,6 +18777,17 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Winged tomb guardian</source>
         <translation>Крылатый страж гробниц</translation>
+    </message>
+</context>
+<context>
+    <name>VictoryService</name>
+    <message>
+        <source>Your side held every camp for 90 seconds.</source>
+        <translation>Ваша сторона удерживала все лагеря 90 секунд.</translation>
+    </message>
+    <message>
+        <source>The enemy held every camp for 90 seconds.</source>
+        <translation>Враг удерживал все лагеря 90 секунд.</translation>
     </message>
 </context>
 <context>

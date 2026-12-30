@@ -15,6 +15,25 @@ may change in any release — see [Save compatibility](#save-compatibility).
   of Rome and Carthage, as you would mount a horse or an elephant. You steer, two men row,
   and you can fight and shoot from the deck. Press J beside the stern to get in, and near a
   quay or bank to step ashore.
+- **Hold the Sepulcher Bridge is a longer fight.**
+    - You have time to prepare before the dead come, or start at once when you are ready.
+    - Builders put up works for the field: barricades, sharpened stakes, snares, burning oil
+      and incendiary barrels. Each has its own model and picture, burns or breaks when it is
+      spent, and leaves its mark on the ground.
+    - Grave priests raise the fallen once, rams from the barrows come for the gate, and the
+      Warden shows how much strength is left in each of its phases.
+    - If the gate falls, you can still bring the villagers to safety for extra points.
+    - A victory unlocks an endless siege for your next visit, and the game remembers your
+      longest stand.
+- **New ways to win a skirmish.** Hold the camps in Domination or kill the enemy commander
+  in Assassination. You choose the starting army and supplies and whether vacant camps pay
+  their owner, and you can look at each opponent before the battle. A rematch swaps the
+  camps.
+- **Reserves travel by wagon.** A barracks can send part of its reserve to another one, and
+  whoever catches the wagon on the road destroys the load. You see what is on its way and
+  how many people your houses can hold.
+- **A fuller battle report** shows what your commander did, how the land changed hands and
+  what each side lost.
 
 ### Changed
 
@@ -45,6 +64,22 @@ may change in any release — see [Save compatibility](#save-compatibility).
 - **Undergrowth you can recognise.** Flowering shrubs, acanthus, ferns and tall reeds
   replace flat pictures of leaves. Ferns like damp ground, shrubs dry ground, and reeds
   stand in beds along the rivers.
+- **Orders leave the ground clean.** The path that was drawn in front of marching troops is
+  gone. A click is answered by a short mark where they are going.
+- **One outline for buildings.** A thin lime line on the ground shows the true plot of a
+  building you select or are about to place, and breaks into dashes where it cannot stand.
+  It replaces the green slab. The ring under your commander is a fine double line.
+- **Everything builders can build is in one place.** The menu shows all of it at once, on
+  stones of one size and with pictures drawn to one scale, where it used to turn pages.
+- **Smoother battles and streets**, above all on Ultra. Soldiers, their shadows, paved
+  streets, the sky and the light under eaves and trees ask less of both the processor and
+  the graphics card, and look the same.
+- **Building sites sit in the land.** The ground is trodden down little by little as the
+  work goes on.
+- Opponents take back lost camps and vacant ones, and bring their columns together before
+  an assault.
+- Shift+X selects your troops without their commander. Banners over the troops can be
+  switched off, and the card with your objectives folds away.
 
 ### Fixed
 
@@ -59,6 +94,9 @@ may change in any release — see [Save compatibility](#save-compatibility).
   told which docks have no room for either.
 - The harbours of Rome and Carthage are filled with water right up to their quays, and
   strips of shore no longer lie across their mouths.
+- Marks and names over the troops stay with them while the camera moves, instead of trailing
+  behind the picture.
+- Rings on the ground are round. The large ones used to show their corners.
 
 ## [0.5.0] — 2026-12-28
 

@@ -818,6 +818,9 @@ void AudioEventHandler::note_distant_impact(const Game::Audio::WorldPoint& where
 
 void AudioEventHandler::on_barrack_captured(
     const Engine::Core::BarrackCapturedEvent& event) {
+  if (event.gold_vein) {
+    return;
+  }
   if (m_audience.is_spectating() || event.new_owner_id == m_audience.local_owner_id()) {
     play_cue(Cue::k_alert_reinforcements);
     return;

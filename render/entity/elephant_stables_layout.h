@@ -50,6 +50,4 @@ inline constexpr QVector3D k_walk_centre{-1.5F, 0.0F, 2.65F};
 inline constexpr float k_walk_radius_x = 1.75F;
 inline constexpr float k_walk_radius_z = 1.55F;
 
-inline constexpr QVector3D k_selection_scale{6.0F, 0.0F, 5.5F};
-
 } // namespace Render::GL::ElephantStables

@@ -17,7 +17,6 @@
 #include "render/entity/building_torches.h"
 #include "render/entity/building_upgrade.h"
 #include "render/frame/draw_resources.h"
-#include "render/frame/terrain_contact.h"
 #include "render/geom/primitives.h"
 #include "render/geom/transforms.h"
 
@@ -83,6 +82,26 @@ auto lot_surface(const Engine::Core::UnitComponent& unit,
     body.center_z = at.z;
   }
   return {lot, body};
+}
+
+auto building_plot(Game::Units::SpawnType type,
+                   const Engine::Core::TransformComponent& transform,
+                   const Engine::Core::BuildingComponent* building)
+    -> Game::Systems::TurnedBox {
+  using Registry = Game::Systems::BuildingCollisionRegistry;
+  auto const& at = transform.position;
+  auto const name = std::string(Game::Units::spawn_type_name(type));
+  auto plot = Game::Systems::body_box_of(
+      Registry::describe_building(name, at.x, at.z, transform.rotation.y, building));
+  auto const paved = Game::Units::find_building_foundation_world_extent(name);
+  if (paved && paved->width * paved->depth > 4.0F * plot.half_x * plot.half_z) {
+    auto const middle = plot.out_of_body(paved->offset_x, paved->offset_z);
+    plot.center_x = at.x + middle.x;
+    plot.center_z = at.z + middle.z;
+    plot.half_x = paved->width * 0.5F;
+    plot.half_z = paved->depth * 0.5F;
+  }
+  return plot;
 }
 
 auto resolve_building_health_ratio(const DrawContext& ctx) -> float {
@@ -211,28 +230,6 @@ void submit_building_cylinder(ISubmitter& out,
            color,
            texture,
            alpha);
-}
-
-void draw_building_selection_overlay(ISubmitter& out,
-                                     const DrawContext& ctx,
-                                     const BuildingSelectionStyle& style) {
-  if (!ctx.selected && !ctx.hovered) {
-    return;
-  }
-
-  // It lies on the ground the building stands on, uphill and down.
-  constexpr float k_steepest_ground_degrees = 90.0F;
-  QMatrix4x4 model;
-  model.translate(ctx.model.column(3).toVector3D());
-  Render::tilt_model_to_ground(
-      model, ctx.world_view.terrain_or_empty(), k_steepest_ground_degrees);
-  model.scale(style.scale_x, 1.0F, style.scale_z);
-
-  if (ctx.selected) {
-    out.selection_smoke(model, QVector3D(0.2F, 0.85F, 0.2F), 0.35F);
-  } else {
-    out.selection_smoke(model, QVector3D(0.95F, 0.92F, 0.25F), 0.22F);
-  }
 }
 
 auto select_nation_variant_renderer_key(std::string_view roman_key,

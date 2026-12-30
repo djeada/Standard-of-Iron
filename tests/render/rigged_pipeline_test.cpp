@@ -18,7 +18,7 @@ TEST(RiggedPipeline, VariantIndexMatchesEnum) {
   EXPECT_EQ(v.index(), Render::GL::RiggedCreatureCmdIndex);
   EXPECT_EQ(static_cast<std::size_t>(Render::GL::DrawCmdType::RiggedCreature),
             Render::GL::RiggedCreatureCmdIndex);
-  EXPECT_EQ(std::variant_size_v<Render::GL::DrawCmd>, 15U);
+  EXPECT_EQ(std::variant_size_v<Render::GL::DrawCmd>, 14U);
 }
 
 TEST(RiggedPipeline, DefaultsAreSane) {

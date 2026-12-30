@@ -11,6 +11,7 @@
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
 #include "game/systems/combat_rules.h"
+#include "game/systems/combat_system/field_defences.h"
 #include "game/systems/combat_system/structure_combat.h"
 #include "game/systems/combat_system/structure_fire.h"
 #include "game/systems/formation_combat_geometry.h"
@@ -54,6 +55,45 @@ struct StrikeSparks {
   float radius;
   float energy;
 };
+
+// From the lip of the pot to the ground it will burn on, thick in front and thin
+// behind.
+void draw_thrown_oil(FrameSubmitter& renderer,
+                     Engine::Core::World& world,
+                     const Engine::Core::FirePatchComponent& fire,
+                     const Engine::Core::TransformComponent& landing,
+                     float time) {
+  constexpr int k_gouts = 7;
+  constexpr float k_gap_seconds = 0.045F;
+  constexpr float k_pot_lip = 0.95F;
+  auto const* pot = world.try_get<Engine::Core::TransformComponent>(fire.attacker_id);
+  if (pot == nullptr) {
+    return;
+  }
+  QVector3D const from(pot->position.x, pot->position.y + k_pot_lip, pot->position.z);
+  QVector3D const to(landing.position.x, landing.position.y, landing.position.z);
+  float const ground = std::hypot(to.x() - from.x(), to.z() - from.z());
+  float const flight =
+      std::max(ground / Game::Systems::Combat::k_thrown_oil_speed, fire.in_the_air());
+  float const arc = 0.6F + (0.22F * ground);
+  for (int gout = 0; gout < k_gouts; ++gout) {
+    float const behind = static_cast<float>(gout) / static_cast<float>(k_gouts);
+    float const t =
+        1.0F -
+        ((fire.in_the_air() + (k_gap_seconds * static_cast<float>(gout))) / flight);
+    if (t < 0.0F) {
+      return;
+    }
+    QVector3D at = from + ((to - from) * t);
+    at.setY(at.y() + (4.0F * arc * t * (1.0F - t)));
+    renderer.fireball(
+        at,
+        QVector3D(1.0F, 0.62F - (0.34F * behind), 0.16F - (0.12F * behind)),
+        0.24F - (0.14F * behind),
+        1.25F - (0.65F * behind),
+        time + (1.7F * static_cast<float>(gout)));
+  }
+}
 
 auto strike_sparks(Engine::Core::RpgContactOutcome outcome) -> StrikeSparks {
   using Outcome = Engine::Core::RpgContactOutcome;
@@ -663,6 +703,10 @@ void render_combat_dust(FrameSubmitter* renderer,
 
     if (!sight.reaches(
             transform->position.x, transform->position.z, fire_patch->radius)) {
+      continue;
+    }
+    if (fire_patch->in_the_air() > 0.0F) {
+      draw_thrown_oil(*renderer, *world, *fire_patch, *transform, animation_time);
       continue;
     }
 

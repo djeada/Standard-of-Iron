@@ -80,9 +80,6 @@ public:
   void grid(const QMatrix4x4&, const QVector3D&, float, float, float) override {
     ++total_calls;
   }
-  void selection_smoke(const QMatrix4x4&, const QVector3D&, float) override {
-    ++total_calls;
-  }
   void healing_beam(const QVector3D&,
                     const QVector3D&,
                     const QVector3D&,

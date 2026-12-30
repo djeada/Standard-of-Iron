@@ -591,6 +591,10 @@
         <source>Show evacuation destination</source>
         <translation>Evakuierungsziel anzeigen</translation>
     </message>
+    <message>
+        <source>Longest stand: %1 waves</source>
+        <translation>Längster Widerstand: %1 Wellen</translation>
+    </message>
 </context>
 <context>
     <name>BriefingLayout</name>
@@ -6039,6 +6043,10 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <source> · +25 gold per camp every 30 s</source>
         <translation> · +25 Gold pro Lager alle 30 s</translation>
     </message>
+    <message>
+        <source>Protect your commander and barracks.</source>
+        <translation>Schütze deinen Befehlshaber und deine Kaserne.</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottom</name>
@@ -6167,10 +6175,6 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
         <translation>Wiederholte Rekrutierung. Strg-Klick zum Beenden.</translation>
     </message>
     <message>
-        <source>%1 more</source>
-        <translation>%1 weitere</translation>
-    </message>
-    <message>
         <source>Click for your next production building (%1). Right-click to go there as well.</source>
         <translation>Klicken: nächstes Produktionsgebäude (%1). Rechtsklick: auch dorthin springen.</translation>
     </message>
@@ -6267,6 +6271,14 @@ Dies ist vielleicht ein Scharmützel, oder es wurden keine Ziele festgelegt.</tr
     <message>
         <source>Endless survival · %1 waves held</source>
         <translation>Endlosmodus · abgewehrte Wellen %1</translation>
+    </message>
+    <message>
+        <source>Your longest stand yet</source>
+        <translation>Dein bisher längster Widerstand</translation>
+    </message>
+    <message>
+        <source>Longest stand: %1</source>
+        <translation>Längster Widerstand: %1</translation>
     </message>
 </context>
 <context>
@@ -13103,6 +13115,10 @@ Build time: %3s</source>
 Kosten: %2
 Bauzeit: %3 s</translation>
     </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 m</translation>
+    </message>
 </context>
 <context>
     <name>OrderBook</name>
@@ -15916,6 +15932,10 @@ Bauzeit: %3 s</translation>
     <message>
         <source>NO SHORE IN REACH</source>
         <translation>KEIN UFER IN REICHWEITE</translation>
+    </message>
+    <message>
+        <source>NO ROOM TO GET DOWN</source>
+        <translation>KEIN PLATZ ZUM ABSTEIGEN</translation>
     </message>
 </context>
 <context>
@@ -18749,6 +18769,17 @@ Jede Rekrutierung kostet die Männer ihrer Einheit; die Reserve einer Kaserne he
     <message>
         <source>Winged tomb guardian</source>
         <translation>Geflügelter Grabwächter</translation>
+    </message>
+</context>
+<context>
+    <name>VictoryService</name>
+    <message>
+        <source>Your side held every camp for 90 seconds.</source>
+        <translation>Deine Seite hielt 90 Sekunden lang alle Lager.</translation>
+    </message>
+    <message>
+        <source>The enemy held every camp for 90 seconds.</source>
+        <translation>Der Feind hielt 90 Sekunden lang alle Lager.</translation>
     </message>
 </context>
 <context>

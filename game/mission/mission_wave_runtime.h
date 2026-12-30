@@ -93,6 +93,7 @@ public:
 
 private:
   [[nodiscard]] auto fire_due_events(Engine::Core::World& world) -> QStringList;
+  void offer_endless(const MissionWaveBinding& binding);
 
   double m_elapsed = 0.0;
   std::vector<Game::Mission::PendingMissionWave> m_waves;

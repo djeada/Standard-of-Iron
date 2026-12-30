@@ -591,6 +591,10 @@
         <source>Show evacuation destination</source>
         <translation>Tahliye noktasını göster</translation>
     </message>
+    <message>
+        <source>Longest stand: %1 waves</source>
+        <translation>En uzun direniş: %1 dalga</translation>
+    </message>
 </context>
 <context>
     <name>BriefingLayout</name>
@@ -6037,6 +6041,10 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source> · +25 gold per camp every 30 s</source>
         <translation> · Kamp başına her 30 saniyede +25 altın</translation>
     </message>
+    <message>
+        <source>Protect your commander and barracks.</source>
+        <translation>Komutanını ve kışlanı koru.</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottom</name>
@@ -6165,10 +6173,6 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <translation>Tekrarlı toplama. Durdurmak için Ctrl ile tıkla.</translation>
     </message>
     <message>
-        <source>%1 more</source>
-        <translation>%1 tane daha</translation>
-    </message>
-    <message>
         <source>Click for your next production building (%1). Right-click to go there as well.</source>
         <translation>Tıkla: sıradaki üretim binası (%1). Sağ tıkla: oraya da git.</translation>
     </message>
@@ -6265,6 +6269,14 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Endless survival · %1 waves held</source>
         <translation>Sonsuz hayatta kalma · %1 dalga püskürtüldü</translation>
+    </message>
+    <message>
+        <source>Your longest stand yet</source>
+        <translation>Şimdiye kadarki en uzun direnişin</translation>
+    </message>
+    <message>
+        <source>Longest stand: %1</source>
+        <translation>En uzun direniş: %1</translation>
     </message>
 </context>
 <context>
@@ -13101,6 +13113,10 @@ Build time: %3s</source>
 Bedel: %2
 İnşa süresi: %3sn</translation>
     </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 m</translation>
+    </message>
 </context>
 <context>
     <name>OrderBook</name>
@@ -15913,6 +15929,10 @@ Bedel: %2
     <message>
         <source>NO SHORE IN REACH</source>
         <translation>YAKINDA KIYI YOK</translation>
+    </message>
+    <message>
+        <source>NO ROOM TO GET DOWN</source>
+        <translation>İNECEK YER YOK</translation>
     </message>
 </context>
 <context>
@@ -18741,6 +18761,17 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
     <message>
         <source>Winged tomb guardian</source>
         <translation>Kanatlı mezar muhafızı</translation>
+    </message>
+</context>
+<context>
+    <name>VictoryService</name>
+    <message>
+        <source>Your side held every camp for 90 seconds.</source>
+        <translation>Tarafın bütün kampları 90 saniye elinde tuttu.</translation>
+    </message>
+    <message>
+        <source>The enemy held every camp for 90 seconds.</source>
+        <translation>Düşman bütün kampları 90 saniye elinde tuttu.</translation>
     </message>
 </context>
 <context>

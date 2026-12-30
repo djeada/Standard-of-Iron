@@ -31,7 +31,6 @@ struct RiggedSkinAtlas {
   std::uint32_t bone_count{0};
 
   std::shared_ptr<InstanceBlock> palette_block;
-  PoseRange palette_range{};
   std::size_t frame_stride_bytes{0};
 
   std::vector<std::shared_ptr<InstanceBlock>> retired_palette_blocks;
@@ -111,9 +110,6 @@ public:
   [[nodiscard]] auto frame_stats() const noexcept -> const FrameStats& {
     return m_frame_stats;
   }
-  void reserve_for_frame(std::size_t expected_entries) {
-    m_entries.reserve(m_entries.size() + expected_entries);
-  }
 
   void record_skin_atlas_build() noexcept { ++m_frame_stats.skin_atlas_builds; }
   void record_skin_ubo_upload(std::uint64_t bytes) noexcept {
@@ -174,9 +170,6 @@ public:
 
   [[nodiscard]] auto
   find_rigged_asset(const Key& key) const noexcept -> const RiggedMeshEntry*;
-
-  [[nodiscard]] auto
-  require_rigged_asset(const Key& key) const -> const RiggedMeshEntry*;
 
   [[nodiscard]] auto invalidation_epoch() const noexcept -> std::uint64_t {
     return m_invalidation_epoch;

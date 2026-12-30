@@ -91,7 +91,7 @@ TEST(HumanoidAssetPrewarm, PrewarmedAssetSatisfiesTheStrictRuntimeLookup) {
   EXPECT_TRUE(found_any) << "the humanoid archetype has no baked clips to prewarm";
 }
 
-TEST(HumanoidAssetPrewarm, StrictLookupReportsAMissInsteadOfBaking) {
+TEST(HumanoidAssetPrewarm, ALookupNeverBakes) {
   Render::GL::RiggedMeshCache cache;
   const auto request = humanoid_request(Render::Creature::CreatureLOD::Full);
   const auto* handle = resolve_handle(request);
@@ -101,8 +101,8 @@ TEST(HumanoidAssetPrewarm, StrictLookupReportsAMissInsteadOfBaking) {
   const Render::GL::RiggedMeshCache::Key key =
       Render::Creature::Pipeline::rigged_asset_key(*handle, request.lod, 0U);
 
-  EXPECT_EQ(cache.require_rigged_asset(key), nullptr);
-  EXPECT_EQ(cache.size(), 0U) << "a strict lookup must never construct an asset";
+  EXPECT_EQ(cache.find_rigged_asset(key), nullptr);
+  EXPECT_EQ(cache.size(), 0U) << "a lookup must never construct an asset";
 }
 
 TEST(CreatureAssetPrewarm, QuadrupedAssetsPrewarmFromAKeyAlone) {

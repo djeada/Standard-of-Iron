@@ -347,7 +347,6 @@ void MountedHumanoidRendererBase::append_companion_preparation(
     rider_lod.lod = lod;
   }
   auto rider_output = RCP::build_base_graph_output(rider_inputs, rider_lod);
-  rider_output.instance_index = ctx.soldier_index;
   rider_output.spec =
       RCP::resolve_unit_visual_spec(mounted_visual_spec().rider, variant);
   rider_output.seed = seed;

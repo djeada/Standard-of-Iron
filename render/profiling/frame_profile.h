@@ -75,7 +75,6 @@ struct FrameProfile {
   std::atomic<std::uint64_t> simulation_tick{0};
   std::atomic<std::uint64_t> animation_input_sampling_us{0};
   std::atomic<std::uint64_t> humanoid_preparation_us{0};
-  std::atomic<std::uint64_t> bpat_playback_us{0};
   std::atomic<std::uint64_t> render_asset_cache_lookup_us{0};
   std::atomic<std::uint64_t> soldier_layout_generation_us{0};
 
@@ -153,7 +152,6 @@ struct FrameProfile {
     view_model_sync_us = 0;
     animation_input_sampling_us = 0;
     humanoid_preparation_us = 0;
-    bpat_playback_us = 0;
     render_asset_cache_lookup_us = 0;
     soldier_layout_generation_us = 0;
     visible_soldiers = 0;

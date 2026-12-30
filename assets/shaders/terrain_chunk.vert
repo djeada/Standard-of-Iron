@@ -12,6 +12,9 @@ uniform vec2 u_noise_offset;
 uniform float u_height_noise_strength;
 uniform float u_height_noise_frequency;
 
+// Drawn once for its depth and once more in color, which has to be in the same place.
+invariant gl_Position;
+
 out vec3 v_world_pos;
 out vec3 v_normal;
 out vec2 v_uv;

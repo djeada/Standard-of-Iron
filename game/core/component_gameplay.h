@@ -438,6 +438,12 @@ public:
   bool friendly_fire{false};
   bool centre_only{false};
   float fire_bonus_multiplier{1.0F};
+
+  // Fire that was thrown has longer left than it burns. This is how long until it
+  // lands.
+  [[nodiscard]] auto in_the_air() const -> float {
+    return remaining_duration - duration;
+  }
 };
 
 class StructureFireComponent {

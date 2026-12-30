@@ -24,7 +24,6 @@ struct MarketplaceRendererConfig {
   MarketplaceArchetypeResolver archetype;
 
   TownPaletteResolver palette{nullptr};
-  BuildingSelectionStyle selection;
   std::span<const AmbientPerson> people{};
   std::span<const WalkSurface> walk_surfaces{};
 };

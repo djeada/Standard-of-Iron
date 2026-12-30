@@ -58,6 +58,7 @@ void FrameStream::begin_frame() {
   if (!m_initialized) {
     return;
   }
+  ++m_frame;
   m_turn = (m_turn + 1U) % k_turns;
   Turn& turn = m_turns[m_turn];
   if (turn.drawn) {
@@ -101,12 +102,24 @@ auto FrameStream::write(const void* data, std::size_t bytes) -> Place {
   Block& block = turn.blocks[turn.open_block];
   const Place place{.buffer = block.buffer.id(), .offset = block.used};
   glBindBuffer(GL_ARRAY_BUFFER, place.buffer);
-  // Nothing reads this part of the memory yet, so the driver need not wait for anything
-  // or keep the old contents. Any other way of writing between two draws makes the card
-  // finish the first before it may start the second.
-  void* const room = glMapBufferRange(GL_ARRAY_BUFFER,
-                                      static_cast<GLintptr>(place.offset),
-                                      static_cast<GLsizeiptr>(bytes),
+  fill(GL_ARRAY_BUFFER, place.offset, data, bytes);
+  block.used = std::min(
+      block.capacity, (place.offset + bytes + k_alignment - 1U) & ~(k_alignment - 1U));
+  return place;
+}
+
+void FrameStream::fill(GLenum target,
+                       std::size_t offset,
+                       const void* data,
+                       std::size_t bytes) {
+  const auto start = static_cast<GLintptr>(offset);
+  const auto size = static_cast<GLsizeiptr>(bytes);
+  // The driver need not wait for anything or keep the old contents. Any other way of
+  // writing between two draws makes the card finish the first before it may start the
+  // second.
+  void* const room = glMapBufferRange(target,
+                                      start,
+                                      size,
                                       GL_MAP_WRITE_BIT | GL_MAP_INVALIDATE_RANGE_BIT |
                                           GL_MAP_UNSYNCHRONIZED_BIT);
   note_mapped_buffer_range(room != nullptr ? bytes : 0U);
@@ -114,16 +127,10 @@ auto FrameStream::write(const void* data, std::size_t bytes) -> Place {
     std::memcpy(room, data, bytes);
   }
   // False when the memory was lost meanwhile, for instance to a change of resolution.
-  if (room == nullptr || glUnmapBuffer(GL_ARRAY_BUFFER) != GL_TRUE) {
-    glBufferSubData(GL_ARRAY_BUFFER,
-                    static_cast<GLintptr>(place.offset),
-                    static_cast<GLsizeiptr>(bytes),
-                    data);
+  if (room == nullptr || glUnmapBuffer(target) != GL_TRUE) {
+    glBufferSubData(target, start, size, data);
   }
   note_buffer_transfer(bytes);
-  block.used = std::min(
-      block.capacity, (place.offset + bytes + k_alignment - 1U) & ~(k_alignment - 1U));
-  return place;
 }
 
 auto FrameStream::write_texels(const void* data, std::size_t bytes) -> Texels {
@@ -139,11 +146,15 @@ auto FrameStream::write_texels(const void* data, std::size_t bytes) -> Texels {
     reserve_texels(block, bytes);
   }
   // Unlike in write(), the data goes to the card's own memory, because every vertex of
-  // every pass reads it again.
-  glBindBuffer(GL_TEXTURE_BUFFER, block.buffer.id());
-  glBufferSubData(GL_TEXTURE_BUFFER, 0, static_cast<GLsizeiptr>(bytes), data);
-  note_buffer_transfer(bytes);
-  glBindBuffer(GL_TEXTURE_BUFFER, 0);
+  // every pass reads it again. Letting the card fetch it takes a third less of its time
+  // than handing it over.
+  glBindBuffer(GL_COPY_READ_BUFFER, block.waiting.id());
+  glBindBuffer(GL_COPY_WRITE_BUFFER, block.buffer.id());
+  fill(GL_COPY_READ_BUFFER, 0U, data, bytes);
+  glCopyBufferSubData(
+      GL_COPY_READ_BUFFER, GL_COPY_WRITE_BUFFER, 0, 0, static_cast<GLsizeiptr>(bytes));
+  glBindBuffer(GL_COPY_READ_BUFFER, 0);
+  glBindBuffer(GL_COPY_WRITE_BUFFER, 0);
   return {.floats = block.floats.id(), .shares = block.shares.id()};
 }
 
@@ -162,6 +173,7 @@ void FrameStream::add_block(Turn& turn, std::size_t bytes) {
 
 void FrameStream::add_texel_block(Turn& turn) {
   TexelBlock& block = turn.texel_blocks.emplace_back();
+  block.waiting = BufferHandle::create();
   block.buffer = BufferHandle::create();
   block.floats = TextureHandle::create();
   block.shares = TextureHandle::create();
@@ -170,12 +182,14 @@ void FrameStream::add_texel_block(Turn& turn) {
 
 void FrameStream::reserve_texels(TexelBlock& block, std::size_t bytes) {
   block.capacity = std::bit_ceil(bytes);
+  const auto size = static_cast<GLsizeiptr>(block.capacity);
+  // The first lies in the computer's memory, the second in the card's.
+  glBindBuffer(GL_COPY_READ_BUFFER, block.waiting.id());
+  glBufferData(GL_COPY_READ_BUFFER, size, nullptr, GL_STREAM_READ);
+  glBindBuffer(GL_COPY_READ_BUFFER, 0);
   glBindBuffer(GL_TEXTURE_BUFFER, block.buffer.id());
-  glBufferData(GL_TEXTURE_BUFFER,
-               static_cast<GLsizeiptr>(block.capacity),
-               nullptr,
-               GL_STREAM_DRAW);
-  note_buffer_storage(block.capacity, false);
+  glBufferData(GL_TEXTURE_BUFFER, size, nullptr, GL_STATIC_COPY);
+  note_buffer_storage(2U * block.capacity, false);
   glBindTexture(GL_TEXTURE_BUFFER, block.floats.id());
   glTexBuffer(GL_TEXTURE_BUFFER, GL_RGBA32F, block.buffer.id());
   glBindTexture(GL_TEXTURE_BUFFER, block.shares.id());

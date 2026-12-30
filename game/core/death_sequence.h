@@ -105,18 +105,14 @@ resolve_death_profile(const UnitComponent* unit,
   if (Game::Units::is_building_spawn(unit->spawn_type)) {
     return DeathSequenceProfile::Structure;
   }
-  if (unit->death_sequence_override != 0xFFU &&
-      unit->death_sequence_override <=
-          static_cast<std::uint8_t>(DeathSequenceProfile::Elephant)) {
-    return static_cast<DeathSequenceProfile>(unit->death_sequence_override);
-  }
   if (unit->spawn_type == SpawnType::IronDragon) {
     return DeathSequenceProfile::IronDragon;
   }
   if (unit->spawn_type == SpawnType::Elephant) {
     return DeathSequenceProfile::Elephant;
   }
-  if (Game::Units::is_siege_engine_spawn(unit->spawn_type)) {
+  if (Game::Units::is_siege_engine_spawn(unit->spawn_type) ||
+      unit->spawn_type == SpawnType::SupplyWagon) {
     return DeathSequenceProfile::SiegeEngine;
   }
   if (unit->spawn_type == SpawnType::MountedSwordsman ||

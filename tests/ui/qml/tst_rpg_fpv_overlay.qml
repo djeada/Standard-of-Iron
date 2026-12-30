@@ -394,7 +394,7 @@ TestCase {
 
         QtObject {
             property bool ready: true
-            property int tick: 0
+            property int beat: 0
 
             function project(x, y, z) {
                 if (y > 100)
@@ -415,7 +415,7 @@ TestCase {
         var marker = findChild(overlay, "rpgFocusMarker");
         var projector = testProjector.createObject(host);
         overlay.projector = projector;
-        projector.tick++;
+        projector.beat++;
         tryVerify(function () {
                 return marker.visible;
             }, 500);
@@ -424,7 +424,7 @@ TestCase {
         overlay.status = Object.assign({}, status, {
                 "focus_marker_height": 120
             });
-        projector.tick++;
+        projector.beat++;
         tryCompare(marker, "visible", false, 500);
         host.destroy();
     }

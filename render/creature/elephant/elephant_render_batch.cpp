@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <utility>
 
 #include "render/creature/elephant/dimensions.h"
 #include "render/creature/elephant/elephant_body_state.h"
@@ -57,7 +58,7 @@ void add_quadruped(CreatureRenderBatch& batch,
   }
   BatchSupport::populate_role_colors(
       elephant_role_color_cache(), req, &variant, variant_hash(variant));
-  batch.add_request(req);
+  batch.add_request(std::move(req));
 }
 
 void add_quadruped(CreatureRenderBatch& batch, const PreparedElephantBodyState& state) {

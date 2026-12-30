@@ -23,6 +23,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_collapse.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_decay.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_cloth.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/field_defence_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_extrusion.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_outlines.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/building_geometry_audit.cpp

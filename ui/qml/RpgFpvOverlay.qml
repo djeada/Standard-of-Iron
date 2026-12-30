@@ -228,7 +228,7 @@ Item {
     Connections {
         target: root.visible ? root.projector : null
 
-        function onTickChanged() {
+        function onBeatChanged() {
             focusMarker.projection = root.project_focus();
         }
     }
@@ -914,6 +914,8 @@ Item {
                 modeToast.show(qsTr("NOTHING TO RIDE IN REACH"));
             else if (root.mount === "boat")
                 modeToast.show(qsTr("NO SHORE IN REACH"));
+            else
+                modeToast.show(qsTr("NO ROOM TO GET DOWN"));
             return;
         }
         if (action === "commander.jump" || action === "commander.dodge") {

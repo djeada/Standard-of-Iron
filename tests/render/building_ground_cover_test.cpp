@@ -1,7 +1,9 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <functional>
 #include <gtest/gtest.h>
+#include <ranges>
 #include <vector>
 
 #include "render/ground/building_ground_cover.h"
@@ -185,6 +187,52 @@ TEST(BuildingGroundCover, AWholeTownAppearingIsOneFullBake) {
   const auto changed = Render::Ground::changed_building_cover(city, {}, town);
   ASSERT_EQ(changed.size(), 1U);
   EXPECT_EQ(changed.front().count(), city.all_cells().count());
+}
+
+TEST(BuildingGroundCover, StakesAndTrapsTreadTheGroundDownAtTheirFootOnly) {
+  Town field;
+  std::fill(field.base.begin(), field.base.end(), 0.0F);
+  field.gardens.clear();
+  std::vector<BuildingGroundFootprint> works;
+  for (int i = 0; i < 40; ++i) {
+    works.push_back({.x = -40.0F + (2.0F * static_cast<float>(i)),
+                     .z = 30.0F,
+                     .half_width = 1.9F,
+                     .half_depth = 0.75F,
+                     .dwelling = false});
+  }
+  const auto cover = field.full_bake(works);
+  const auto verge = [&](float x, float z) {
+    const auto cell = [&](float at) {
+      return static_cast<std::size_t>(at) + static_cast<std::size_t>(field.size / 2);
+    };
+    return cover[((cell(z) * static_cast<std::size_t>(field.size)) + cell(x)) *
+                     k_cover_channels +
+                 1U];
+  };
+  EXPECT_FLOAT_EQ(verge(0.0F, 30.0F), 2.0F) << "a row of stakes is no town";
+  EXPECT_FLOAT_EQ(verge(0.0F, 33.0F), 0.0F);
+  EXPECT_FLOAT_EQ(verge(0.0F, 15.0F), 0.0F) << "nobody wears a path to them";
+}
+
+TEST(BuildingGroundCover, TheGroundGivesWayAsTheWorkGoesOn) {
+  const Town town;
+  auto houses = town.footprints;
+  auto& rising = houses.emplace_back(
+      BuildingGroundFootprint{.x = 70.0F, .z = 70.0F, .settled = 0.0F});
+  auto before = town.full_bake(town.footprints);
+  EXPECT_EQ(first_difference(town.full_bake(houses), before), -1);
+  for (const float settled : {0.25F, 0.5F, 1.0F}) {
+    const auto previous = houses;
+    rising.settled = settled;
+    const auto after = town.full_bake(houses);
+    EXPECT_NE(first_difference(after, before), -1);
+    EXPECT_TRUE(std::ranges::equal(before, after, std::less_equal<>{}));
+    EXPECT_EQ(
+        Render::Ground::changed_building_cover(town.map(), previous, houses).size(),
+        1U);
+    before = after;
+  }
 }
 
 TEST(BuildingGroundCover, ABlockOffTheMapStampsNothing) {

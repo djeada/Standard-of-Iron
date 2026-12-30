@@ -332,6 +332,35 @@ TEST(ShadowCascadeFrame, SnapsToNearestTexelOnBothSidesOfTheOrigin) {
   }
 }
 
+TEST(ShadowCascadeFrame, AMapSuitsTheNextViewsUntilTheyLookPastIt) {
+  const auto light =
+      Render::GL::shadow_light_basis(QVector3D(0.4F, 0.8F, 0.3F).normalized());
+  const auto rays = rts_rays(50.0F);
+  const auto seen_from = [&](const QVector3D& camera, float far_distance) {
+    return fit_shadow_cascade_sphere(camera,
+                                     std::span<const QVector3D, 4>(rays.data(), 4),
+                                     rays[4],
+                                     40.0F,
+                                     far_distance);
+  };
+  const QVector3D camera(0.0F, 40.0F, 0.0F);
+  const auto sphere = seen_from(camera, 60.0F);
+  const auto drawn = Render::GL::fit_shadow_cascade_frame(sphere, light, 1024);
+  const float leeway = Render::GL::shadow_frame_leeway(drawn.radius);
+  EXPECT_GT(leeway, 0.3F) << "a camera covers that much in a frame";
+
+  EXPECT_TRUE(Render::GL::shadow_frame_suits(drawn, sphere));
+  const QVector3D aside(1.0F, 0.0F, 0.0F);
+  EXPECT_TRUE(Render::GL::shadow_frame_suits(
+      drawn, seen_from(camera + aside * (0.5F * leeway), 60.0F)));
+  EXPECT_FALSE(Render::GL::shadow_frame_suits(
+      drawn, seen_from(camera + aside * (2.0F * leeway), 60.0F)));
+  EXPECT_FALSE(Render::GL::shadow_frame_suits(drawn, seen_from(camera, 70.0F)))
+      << "it does not show what is further away";
+  EXPECT_FALSE(Render::GL::shadow_frame_suits(drawn, seen_from(camera, 50.0F)))
+      << "a new one would be much finer";
+}
+
 TEST(ShadowCascadeCull, AcceptsCastersInsideAndRejectsThoseBesideTheCascade) {
   const auto light = Render::GL::shadow_light_basis(low_sun());
   const Render::GL::ShadowCascadeCull cull{

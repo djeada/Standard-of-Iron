@@ -38,7 +38,6 @@
 #include "render/frame/rain_gpu.h"
 #include "render/geom/mesh.h"
 #include "render/geom/mode_indicator.h"
-#include "render/geom/selection_disc.h"
 #include "render/gl/buffer.h"
 #include "render/gl/render_constants.h"
 #include "render/gl/resources.h"

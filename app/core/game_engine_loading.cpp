@@ -142,7 +142,7 @@ void GameEngine::preload_mission_audio() {
 void GameEngine::clear_verdict() {
   if (!m_runtime.victory_state.isEmpty()) {
     m_runtime.victory_state = "";
-    m_runtime.defeat_reason.clear();
+    m_runtime.outcome_reason.clear();
     emit victory_state_changed();
   }
 }

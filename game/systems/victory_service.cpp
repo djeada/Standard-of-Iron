@@ -89,7 +89,7 @@ void VictoryService::reset() {
   m_published_progress.clear();
   m_objective_owner = 1;
   m_victory_state.clear();
-  m_defeat_description.clear();
+  m_outcome_reason.clear();
   m_world_ptr = nullptr;
 }
 
@@ -151,7 +151,7 @@ auto VictoryService::serialize_state() const -> QJsonObject {
   state["eliminate_commanders_armed"] = m_eliminate_commanders_armed;
   state["spectator_saw_rivals"] = m_spectator_saw_rivals;
   state["victory_state"] = m_victory_state;
-  state["defeat_description"] = m_defeat_description;
+  state["defeat_description"] = m_outcome_reason;
   QJsonArray complete;
   for (const bool done : m_objective_complete) {
     complete.append(done);
@@ -182,7 +182,7 @@ void VictoryService::restore_state(const QJsonObject& state) {
       state.value("eliminate_commanders_armed").toBool(false);
   m_spectator_saw_rivals = state.value("spectator_saw_rivals").toBool(false);
   m_victory_state = state.value("victory_state").toString();
-  m_defeat_description = state.value("defeat_description").toString();
+  m_outcome_reason = state.value("defeat_description").toString();
   m_objective_complete.clear();
   m_published_progress.clear();
   for (const auto value : state.value("objective_complete").toArray()) {
@@ -233,7 +233,17 @@ void VictoryService::update(Engine::Core::World& world, float delta_time) {
         economy != nullptr && economy->domination_winner() >= 0) {
       const bool won = are_friends(
           &m_owner_registry, m_objective_owner, economy->domination_winner());
-      finalize_game(won ? QStringLiteral("victory") : QStringLiteral("defeat"));
+      if (won) {
+        finalize_game(
+            QStringLiteral("victory"),
+            QCoreApplication::translate("VictoryService",
+                                        "Your side held every camp for 90 seconds."));
+      } else {
+        finalize_game(
+            QStringLiteral("defeat"),
+            QCoreApplication::translate("VictoryService",
+                                        "The enemy held every camp for 90 seconds."));
+      }
       return;
     }
   }
@@ -389,8 +399,7 @@ void VictoryService::evaluate_rules(const WorldSummary& summary) {
 
   for (const auto& condition : m_rule_set.defeat_rules) {
     if (check_defeat_rule(condition.rule, summary)) {
-      m_defeat_description = condition.description;
-      finalize_game(QStringLiteral("defeat"));
+      finalize_game(QStringLiteral("defeat"), condition.description);
       return;
     }
   }
@@ -468,8 +477,9 @@ void VictoryService::evaluate_spectator_state() {
   finalize_game(QStringLiteral("spectator"));
 }
 
-void VictoryService::finalize_game(const QString& state) {
+void VictoryService::finalize_game(const QString& state, const QString& reason) {
   m_victory_state = state;
+  m_outcome_reason = reason;
   if (state == QLatin1String("victory")) {
     qInfo() << "VICTORY! Conditions met.";
   } else if (state == QLatin1String("spectator")) {

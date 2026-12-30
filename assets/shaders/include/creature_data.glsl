@@ -7,23 +7,25 @@
 //   3    color and opacity
 //   4    scale of the body, material
 //   5    wear
-//   6    role count + nock depth, texel of the first in u_poses, motion, eyelids
-//   7    its pose, which lies in this buffer:  0, first texel in u_poses, and the
-//                                              largest axis and move in it
+//   6    role count + nock depth, texel of the first in u_colors, motion, eyelids
+//   7    its pose, which came with the frame:  0, first texel in u_poses
 //        or is ready-made:                     1, first bone, first bone of the pose it
 //                                              turns into, how far it has got
+//        or is the one it had last:            2, first texel in u_last_poses
 uniform samplerBuffer u_creatures;
-// The same buffer again, but in the 16-bit texels of a pose (packed_pose.h). The role
-// colors are kept in them too.
+// The same buffer again, but in the 16-bit texels of a pose (packed_pose.h), and the
+// one of the frame before.
 uniform samplerBuffer u_poses;
-// The frames of ready-made animation, which the loading screen uploads, and the
-// largest axis and move in them.
+uniform samplerBuffer u_last_poses;
+// The role colors of everybody, which stay from frame to frame (kept_colors.h).
+uniform samplerBuffer u_colors;
+// The frames of ready-made animation, which the loading screen uploads.
 uniform sampler2D u_baked_poses;
-uniform vec2 u_baked_range;
 uniform int u_last_bone;
 
-const int k_bone_texels = 3;
+const int k_bone_texels = 2;
 const int k_baked_bones_per_row = 512;
+const float k_longest_move = 64.0;
 
 // Matrices are kept as their first three rows. The fourth is always 0 0 0 1.
 vec3 transform_point(mat3x4 rows, vec3 point) {
@@ -38,10 +40,13 @@ vec3 matrix_origin(mat3x4 rows) {
   return vec3(rows[0].w, rows[1].w, rows[2].w);
 }
 
-// Kept as a share of the brightest one there can be.
-vec3 creature_color(int texel) {
+// Kept as a share of the brightest one there can be. Colors that found no room in
+// u_colors came with the frame, and are counted backwards from -1.
+vec3 creature_color(int first, int index) {
   const float k_brightest_color = 4.0;
-  return texelFetch(u_poses, texel).rgb * k_brightest_color;
+  vec4 shares = first >= 0 ? texelFetch(u_colors, first + index)
+                           : texelFetch(u_poses, index - 1 - first);
+  return shares.rgb * k_brightest_color;
 }
 
 mat3x4 creature_world(int creature) {
@@ -50,59 +55,59 @@ mat3x4 creature_world(int creature) {
                 texelFetch(u_creatures, creature + 2));
 }
 
-mat3x4 baked_bone_shares(int bone) {
+// A bone is stored as the turn and the move its matrix stands for.
+mat3x4 bone_matrix(vec4 turn_shares, vec4 move_shares) {
+  vec4 turn = turn_shares * 2.0 - 1.0;
+  vec3 move = (move_shares.xyz * 2.0 - 1.0) * (move_shares.w * k_longest_move);
+  vec3 twice = 2.0 * turn.xyz;
+  vec3 squares = twice * turn.xyz;
+  vec3 pairs = twice * turn.yzx;
+  vec3 spins = twice * turn.w;
+  return mat3x4(
+      vec4(1.0 - squares.y - squares.z, pairs.x - spins.z, pairs.z + spins.y, move.x),
+      vec4(pairs.x + spins.z, 1.0 - squares.x - squares.z, pairs.y - spins.x, move.y),
+      vec4(pairs.z - spins.y, pairs.y + spins.x, 1.0 - squares.x - squares.y, move.z));
+}
+
+mat3x4 baked_bone(int bone) {
   ivec2 at =
       ivec2(bone % k_baked_bones_per_row * k_bone_texels, bone / k_baked_bones_per_row);
-  return mat3x4(texelFetch(u_baked_poses, at, 0),
-                texelFetch(u_baked_poses, at + ivec2(1, 0), 0),
-                texelFetch(u_baked_poses, at + ivec2(2, 0), 0));
-}
-
-// The matrix of a bone as it is stored: every number as a share of the largest one,
-// from 0 to 1.
-mat3x4 bone_shares(vec4 pose, int bone) {
-  bone = min(bone, u_last_bone);
-  if (pose.x == 0.0) {
-    int at = int(pose.y) + bone * k_bone_texels;
-    return mat3x4(texelFetch(u_poses, at),
-                  texelFetch(u_poses, at + 1),
-                  texelFetch(u_poses, at + 2));
-  }
-  mat3x4 now = baked_bone_shares(int(pose.y) + bone);
-  if (pose.w <= 0.0001) {
-    return now;
-  }
-  mat3x4 next = baked_bone_shares(int(pose.z) + bone);
-  return now + (next - now) * pose.w;
-}
-
-mat3x4 matrix_from_shares(mat3x4 shares, vec4 pose) {
-  vec2 largest = pose.x == 0.0 ? pose.zw : u_baked_range;
-  vec4 range = vec4(largest.xxx, largest.y);
-  return mat3x4((shares[0] * 2.0 - 1.0) * range,
-                (shares[1] * 2.0 - 1.0) * range,
-                (shares[2] * 2.0 - 1.0) * range);
+  return bone_matrix(texelFetch(u_baked_poses, at, 0),
+                     texelFetch(u_baked_poses, at + ivec2(1, 0), 0));
 }
 
 mat3x4 creature_bone(vec4 pose, int bone) {
-  return matrix_from_shares(bone_shares(pose, bone), pose);
+  bone = min(bone, u_last_bone);
+  int at = int(pose.y) + bone * k_bone_texels;
+  if (pose.x == 0.0) {
+    return bone_matrix(texelFetch(u_poses, at), texelFetch(u_poses, at + 1));
+  }
+  if (pose.x == 2.0) {
+    return bone_matrix(texelFetch(u_last_poses, at), texelFetch(u_last_poses, at + 1));
+  }
+  mat3x4 now = baked_bone(int(pose.y) + bone);
+  if (pose.w <= 0.0001) {
+    return now;
+  }
+  mat3x4 next = baked_bone(int(pose.z) + bone);
+  return now + (next - now) * pose.w;
 }
 
 // `pull` is how much the first three bones pull at a corner, in shares of 255. The
 // fourth one has what is left (render/geom/rigged_corner.h).
 mat3x4 creature_skin(vec4 pose, uvec4 bones, uvec3 pull) {
   vec4 weights = vec4(pull, 255u - pull.x - pull.y - pull.z) / 255.0;
-  mat3x4 shares = weights.x * bone_shares(pose, int(bones.x));
+  mat3x4 skin = weights.x * creature_bone(pose, int(bones.x));
   if (weights.y != 0.0) {
-    shares += weights.y * bone_shares(pose, int(bones.y));
+    skin += weights.y * creature_bone(pose, int(bones.y));
   }
   if (weights.z != 0.0) {
-    shares += weights.z * bone_shares(pose, int(bones.z));
+    skin += weights.z * creature_bone(pose, int(bones.z));
   }
   if (weights.w != 0.0) {
-    shares += weights.w * bone_shares(pose, int(bones.w));
+    skin += weights.w * creature_bone(pose, int(bones.w));
   }
-  return matrix_from_shares(shares, pose);
+  return skin;
 }
 
 // Bow vertices carry the brace distance in U and signed limb height in V.

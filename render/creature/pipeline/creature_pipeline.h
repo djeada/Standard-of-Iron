@@ -2,14 +2,17 @@
 
 #include <cstdint>
 #include <span>
+#include <vector>
 
 #include "render/creature/pipeline/creature_render_state.h"
+#include "render/creature/pipeline/playback_layers.h"
 #include "render/creature/pipeline/unit_visual_spec.h"
 #include "render/creature/render_request.h"
 
 namespace Render::GL {
 class ISubmitter;
-}
+class DetailView;
+} // namespace Render::GL
 
 namespace Render::Creature::Pipeline {
 
@@ -51,9 +54,32 @@ struct SubmitStats {
   }
 };
 
+// What place_requests() found out, one for each request.
+struct PlacedRequests {
+  std::vector<PlacedRequest> each;
+  SubmitStats stats;
+
+  void clear() noexcept {
+    each.clear();
+    stats.reset();
+  }
+};
+
 class CreaturePipeline {
 public:
   CreaturePipeline() = default;
+
+  // The first half of submit_requests(). It asks for nothing but the request itself, so
+  // the men of an army can be placed on many threads.
+  static void
+  place_requests(std::span<const Render::Creature::CreatureRenderRequest> requests,
+                 const Render::GL::DetailView& detail,
+                 PlacedRequests& placed);
+
+  // The second half. It shares meshes and poses among creatures: one thread only.
+  auto submit_placed(std::span<const Render::Creature::CreatureRenderRequest> requests,
+                     const PlacedRequests& placed,
+                     Render::GL::ISubmitter& out) const -> SubmitStats;
 
   auto
   submit_requests(std::span<const Render::Creature::CreatureRenderRequest> requests,

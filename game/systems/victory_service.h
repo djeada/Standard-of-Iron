@@ -110,9 +110,8 @@ public:
 
   [[nodiscard]] auto get_victory_state() const -> QString { return m_victory_state; }
 
-  [[nodiscard]] auto get_defeat_description() const -> QString {
-    return m_defeat_description;
-  }
+  // In words, when the rule that ended the match has any.
+  [[nodiscard]] auto get_outcome_reason() const -> QString { return m_outcome_reason; }
 
   [[nodiscard]] auto seconds_until_deadline() const -> float;
 
@@ -177,7 +176,7 @@ private:
   statuses_for(const std::vector<VictoryObjective>& rules,
                const std::vector<bool>& complete) const -> std::vector<ObjectiveStatus>;
   void evaluate_spectator_state();
-  void finalize_game(const QString& state);
+  void finalize_game(const QString& state, const QString& reason = {});
 
   [[nodiscard]] auto can_evaluate() const -> bool;
   void refresh_tracked_spawn_types();
@@ -204,7 +203,7 @@ private:
 
   int m_objective_owner = 1;
   QString m_victory_state;
-  QString m_defeat_description;
+  QString m_outcome_reason;
 
   VictoryCallback m_victory_callback;
   ObjectivesChangedCallback m_objectives_changed_callback;

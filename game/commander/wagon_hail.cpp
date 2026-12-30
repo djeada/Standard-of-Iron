@@ -5,6 +5,7 @@
 
 #include "game/core/component_commander.h"
 #include "game/core/component_core.h"
+#include "game/core/component_economy.h"
 #include "game/core/world.h"
 
 namespace Game::Commander {
@@ -22,7 +23,10 @@ auto drivers_can_hear(Engine::Core::World& world,
   for (auto [id, unit, transform] :
        world.view<const Engine::Core::UnitComponent,
                   const Engine::Core::TransformComponent>()) {
-    (void)id;
+    // A cart with reserves for a barracks goes at its own pace.
+    if (world.has<Engine::Core::CivilianDeliveryComponent>(id)) {
+      continue;
+    }
     const float dx = transform.position.x - at->position.x;
     const float dz = transform.position.z - at->position.z;
     if (unit.spawn_type == Game::Units::SpawnType::SupplyWagon &&

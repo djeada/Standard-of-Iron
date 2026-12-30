@@ -7,8 +7,12 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
+#include <cstddef>
 #include <filesystem>
 #include <gtest/gtest.h>
+#include <iterator>
+#include <ranges>
 #include <vector>
 
 #include "render/frame/draw_queue.h"
@@ -136,8 +140,7 @@ TEST(LocalLightingTest, LowTierFadesInTheNextLightAsTheCameraMoves) {
   for (int frame = 2; frame <= 24; ++frame) {
     const auto visible = fader.update(
         lights, lights.back().position, static_cast<float>(frame) * 0.05F, budget);
-    const auto packed = Render::pack_local_lights_std140(visible);
-    EXPECT_LE(packed[Render::LocalLightingBlock::k_meta_offset],
+    EXPECT_LE(Render::pack_local_lights(visible).squares[3],
               static_cast<float>(budget));
     float incoming = 0.0F;
     for (const auto& light : visible) {
@@ -244,7 +247,7 @@ TEST(LocalLightingTest, EqualScoresKeepInputOrderSoLightsDoNotSwap) {
   }
 }
 
-TEST(LocalLightingTest, Std140PackingMatchesTheUniformBlockSlots) {
+TEST(LocalLightingTest, TheBlockHoldsWhatTheShadersReadOfALight) {
   std::array<Render::LocalLight, Render::k_max_local_lights> lights{};
   for (auto& light : lights) {
     light.radius = 0.0F;
@@ -259,21 +262,67 @@ TEST(LocalLightingTest, Std140PackingMatchesTheUniformBlockSlots) {
   lights[1].radius = 3.0F;
   lights[1].intensity = 0.5F;
 
-  const auto packed = Render::pack_local_lights_std140(lights);
-  using Block = Render::LocalLightingBlock;
-
-  EXPECT_FLOAT_EQ(packed[Block::k_position_radius_offset + 0], 1.0F);
-  EXPECT_FLOAT_EQ(packed[Block::k_position_radius_offset + 1], 2.0F);
-  EXPECT_FLOAT_EQ(packed[Block::k_position_radius_offset + 2], 3.0F);
-  EXPECT_FLOAT_EQ(packed[Block::k_position_radius_offset + 3], 7.0F);
-  EXPECT_FLOAT_EQ(packed[Block::k_color_intensity_offset + 0], 0.25F);
-  EXPECT_FLOAT_EQ(packed[Block::k_color_intensity_offset + 3], 1.5F);
-  EXPECT_FLOAT_EQ(packed[Block::k_position_radius_offset + 4], -4.0F);
-  EXPECT_FLOAT_EQ(packed[Block::k_color_intensity_offset + 7], 0.5F);
-  EXPECT_FLOAT_EQ(packed[Block::k_meta_offset], 2.0F);
+  const auto block = Render::pack_local_lights(lights);
+  using Texel = Render::LocalLightingBlock::Texel;
+  EXPECT_EQ(block.position_radius[0], (Texel{1.0F, 2.0F, 3.0F, 7.0F}));
+  EXPECT_EQ(block.color_intensity[0], (Texel{0.25F, 0.5F, 0.75F, 1.5F}));
+  EXPECT_EQ(block.position_radius[1], (Texel{-4.0F, 0.0F, 8.0F, 3.0F}));
+  EXPECT_EQ(block.color_intensity[1], (Texel{1.0F, 0.0F, 0.0F, 0.5F}));
+  EXPECT_FLOAT_EQ(block.squares[3], 2.0F);
 }
 
-TEST(LocalLightingTest, Std140PackingSkipsDarkLightsSoSlotsStayContiguous) {
+TEST(LocalLightingTest, EverySquareKnowsTheLightsThatReachIntoIt) {
+  std::array<Render::LocalLight, Render::k_max_local_lights> lights{};
+  for (std::size_t i = 0; i < lights.size(); ++i) {
+    const auto at = static_cast<float>(i);
+    lights[i].position = {-90.0F + 13.0F * at, 1.0F, 40.0F - 4.0F * at * at / 9.0F};
+    lights[i].radius = 3.0F + 0.5F * at;
+    lights[i].intensity = i % 5U == 4U ? 0.0F : 1.0F;
+  }
+  const auto block = Render::pack_local_lights(lights);
+  const auto count = static_cast<std::size_t>(block.squares[3]);
+  ASSERT_EQ(count, 13U);
+  std::size_t left_out = 0;
+  std::size_t lit = 0;
+  for (float x = -120.0F; x < 140.0F; x += 0.73F) {
+    for (float z = -90.0F; z < 70.0F; z += 0.73F) {
+      const float column = (x - block.squares[0]) * block.squares[2];
+      const float row = (z - block.squares[1]) * block.squares[2];
+      constexpr auto k_squares =
+          static_cast<float>(Render::LocalLightingBlock::k_squares);
+      const bool inside =
+          column >= 0.0F && row >= 0.0F && column < k_squares && row < k_squares;
+      const unsigned reaching =
+          inside ? block.lights_near[static_cast<std::size_t>(row)]
+                                    [static_cast<std::size_t>(column)]
+                 : 0U;
+      for (std::size_t i = 0; i < count; ++i) {
+        const auto& at = block.position_radius[i];
+        const bool reaches = std::hypot(at[0] - x, at[2] - z) < at[3] - 1e-3F;
+        const bool known = ((reaching >> i) & 1U) != 0U;
+        EXPECT_TRUE(known || !reaches) << "light " << i << " at " << x << ", " << z;
+        lit += reaches ? 1U : 0U;
+        left_out += known ? 0U : 1U;
+      }
+    }
+  }
+  EXPECT_GT(lit, 0U);
+  EXPECT_GT(left_out, 50U * lit) << "that is what it is for";
+}
+
+TEST(LocalLightingTest, WithoutLightsNoSquareHasOne) {
+  std::array<Render::LocalLight, Render::k_max_local_lights> dark{};
+  for (auto& light : dark) {
+    light.intensity = 0.0F;
+  }
+  const auto block = Render::pack_local_lights(dark);
+  EXPECT_FLOAT_EQ(block.squares[3], 0.0F);
+  for (const auto& row : block.lights_near) {
+    EXPECT_EQ(std::ranges::count(row, 0), std::ssize(row));
+  }
+}
+
+TEST(LocalLightingTest, DarkLightsTakeNoPlaceInTheBlock) {
   std::array<Render::LocalLight, Render::k_max_local_lights> lights{};
   for (auto& light : lights) {
     light.radius = 0.0F;
@@ -285,12 +334,10 @@ TEST(LocalLightingTest, Std140PackingSkipsDarkLightsSoSlotsStayContiguous) {
   lights[1].radius = 4.0F;
   lights[1].intensity = 2.0F;
 
-  const auto packed = Render::pack_local_lights_std140(lights);
-  using Block = Render::LocalLightingBlock;
-
-  EXPECT_FLOAT_EQ(packed[Block::k_position_radius_offset + 0], 5.0F)
+  const auto block = Render::pack_local_lights(lights);
+  EXPECT_FLOAT_EQ(block.position_radius[0][0], 5.0F)
       << "the surviving light must land in the first slot";
-  EXPECT_FLOAT_EQ(packed[Block::k_meta_offset], 1.0F);
+  EXPECT_FLOAT_EQ(block.squares[3], 1.0F);
 }
 
 namespace {
@@ -368,12 +415,12 @@ void main() {
   fire.position = QVector3D(0.0F, shape.height_above_ground, 0.0F);
   fire.radius = shape.reach;
   fire.color = QVector3D(1.0F, 0.52F, 0.19F);
-  const auto packed = Render::pack_local_lights_std140(
-      Render::select_local_lights({fire}, QVector3D()));
+  const auto block =
+      Render::pack_local_lights(Render::select_local_lights({fire}, QVector3D()));
   GLuint buffer = 0;
   gl.glGenBuffers(1, &buffer);
   gl.glBindBuffer(GL_UNIFORM_BUFFER, buffer);
-  gl.glBufferData(GL_UNIFORM_BUFFER, sizeof(packed), packed.data(), GL_STATIC_DRAW);
+  gl.glBufferData(GL_UNIFORM_BUFFER, sizeof(block), &block, GL_STATIC_DRAW);
   gl.glBindBufferBase(
       GL_UNIFORM_BUFFER, Render::GL::k_local_lighting_binding_point, buffer);
   GLuint vao = 0;

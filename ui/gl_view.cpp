@@ -1019,7 +1019,7 @@ auto GLView::GLRenderer::createFramebufferObject(const QSize& requested)
   }
 
   QOpenGLFramebufferObjectFormat fmt;
-  fmt.setAttachment(QOpenGLFramebufferObject::Depth);
+  fmt.setAttachment(QOpenGLFramebufferObject::CombinedDepthStencil);
   auto framebuffer = std::make_unique<QOpenGLFramebufferObject>(size, fmt);
   if (framebuffer->isValid()) {
     return framebuffer.release();

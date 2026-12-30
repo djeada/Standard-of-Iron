@@ -59,6 +59,12 @@ public:
                    std::optional<QVector3D> target_origin_at_launch = std::nullopt,
                    ProjectileKind kind = ProjectileKind::Stone);
 
+  // A burst no missile brought, where something went off by itself.
+  void add_burst(ProjectileKind look,
+                 const QVector3D& at,
+                 float scale,
+                 bool on_a_man = false);
+
   [[nodiscard]] auto projectiles() const -> const std::vector<ProjectilePtr>& {
     return m_projectiles;
   }

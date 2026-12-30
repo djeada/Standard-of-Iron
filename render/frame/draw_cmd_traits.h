@@ -41,7 +41,6 @@ inline constexpr std::size_t k_draw_cmd_type_count = std::variant_size_v<DrawCmd
 enum class DrawCmdType : std::uint8_t {
   Grid = static_cast<std::uint8_t>(cmd_index_of<GridCmd>),
   GroundMarker = static_cast<std::uint8_t>(cmd_index_of<GroundMarkerCmd>),
-  SelectionSmoke = static_cast<std::uint8_t>(cmd_index_of<SelectionSmokeCmd>),
   Cylinder = static_cast<std::uint8_t>(cmd_index_of<CylinderCmd>),
   Mesh = static_cast<std::uint8_t>(cmd_index_of<MeshCmd>),
   FogBatch = static_cast<std::uint8_t>(cmd_index_of<FogBatchCmd>),
@@ -59,7 +58,6 @@ enum class DrawCmdType : std::uint8_t {
 constexpr std::size_t MeshCmdIndex = cmd_index_of<MeshCmd>;
 constexpr std::size_t GridCmdIndex = cmd_index_of<GridCmd>;
 constexpr std::size_t GroundMarkerCmdIndex = cmd_index_of<GroundMarkerCmd>;
-constexpr std::size_t SelectionSmokeCmdIndex = cmd_index_of<SelectionSmokeCmd>;
 constexpr std::size_t CylinderCmdIndex = cmd_index_of<CylinderCmd>;
 constexpr std::size_t FogBatchCmdIndex = cmd_index_of<FogBatchCmd>;
 constexpr std::size_t TerrainScatterCmdIndex = cmd_index_of<TerrainScatterCmd>;
@@ -79,8 +77,6 @@ draw_cmd_type_name(std::size_t index) noexcept -> const char* {
     return "grid";
   case GroundMarkerCmdIndex:
     return "ground_marker";
-  case SelectionSmokeCmdIndex:
-    return "selection_smoke";
   case CylinderCmdIndex:
     return "cylinder";
   case MeshCmdIndex:
@@ -119,7 +115,6 @@ enum class RenderPassOrder : std::uint8_t {
   Mesh = 5,
   Cylinder = 6,
   FogBatch = 7,
-  SelectionSmoke = 8,
   Grid = 9,
   EffectBatch = 10,
   GroundMarker = 16,
@@ -136,10 +131,6 @@ struct DrawCmdTraits<GridCmd> {
 template <>
 struct DrawCmdTraits<GroundMarkerCmd> {
   static constexpr RenderPassOrder pass = RenderPassOrder::GroundMarker;
-};
-template <>
-struct DrawCmdTraits<SelectionSmokeCmd> {
-  static constexpr RenderPassOrder pass = RenderPassOrder::SelectionSmoke;
 };
 template <>
 struct DrawCmdTraits<CylinderCmd> {

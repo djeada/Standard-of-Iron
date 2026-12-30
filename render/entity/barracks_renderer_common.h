@@ -21,7 +21,6 @@ struct BarracksRendererConfig {
   std::string_view nation_slug;
   const Dress::Style* dress{nullptr};
   TownPaletteResolver palette{nullptr};
-  BuildingSelectionStyle selection;
   BarracksFlagRenderer::HangingBannerStyle standard{};
   std::span<const TorchMount> torches{};
   std::span<const AmbientPerson> people{};

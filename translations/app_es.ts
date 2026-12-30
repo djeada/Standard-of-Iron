@@ -591,6 +591,10 @@
         <source>Show evacuation destination</source>
         <translation>Mostrar destino de evacuación</translation>
     </message>
+    <message>
+        <source>Longest stand: %1 waves</source>
+        <translation>Mejor resistencia: %1 oleadas</translation>
+    </message>
 </context>
 <context>
     <name>BriefingLayout</name>
@@ -6039,6 +6043,10 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <source> · +25 gold per camp every 30 s</source>
         <translation> · +25 de oro por campamento cada 30 s</translation>
     </message>
+    <message>
+        <source>Protect your commander and barracks.</source>
+        <translation>Protege a tu comandante y tu cuartel.</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottom</name>
@@ -6167,10 +6175,6 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <translation>Reclutando en bucle. Ctrl-clic para parar.</translation>
     </message>
     <message>
-        <source>%1 more</source>
-        <translation>%1 más</translation>
-    </message>
-    <message>
         <source>Click for your next production building (%1). Right-click to go there as well.</source>
         <translation>Clic: siguiente edificio de producción (%1). Clic derecho: ir también allí.</translation>
     </message>
@@ -6267,6 +6271,14 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
     <message>
         <source>Endless survival · %1 waves held</source>
         <translation>Supervivencia infinita · %1 oleadas resistidas</translation>
+    </message>
+    <message>
+        <source>Your longest stand yet</source>
+        <translation>Tu mejor resistencia hasta ahora</translation>
+    </message>
+    <message>
+        <source>Longest stand: %1</source>
+        <translation>Mejor resistencia: %1</translation>
     </message>
 </context>
 <context>
@@ -13103,6 +13115,10 @@ Build time: %3s</source>
 Coste: %2
 Tiempo de construcción: %3 s</translation>
     </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 m</translation>
+    </message>
 </context>
 <context>
     <name>OrderBook</name>
@@ -15916,6 +15932,10 @@ Tiempo de construcción: %3 s</translation>
     <message>
         <source>NO SHORE IN REACH</source>
         <translation>NO HAY ORILLA AL ALCANCE</translation>
+    </message>
+    <message>
+        <source>NO ROOM TO GET DOWN</source>
+        <translation>NO HAY SITIO PARA BAJAR</translation>
     </message>
 </context>
 <context>
@@ -18749,6 +18769,17 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
     <message>
         <source>Winged tomb guardian</source>
         <translation>Guardián alado de las tumbas</translation>
+    </message>
+</context>
+<context>
+    <name>VictoryService</name>
+    <message>
+        <source>Your side held every camp for 90 seconds.</source>
+        <translation>Tu bando mantuvo todos los campamentos durante 90 segundos.</translation>
+    </message>
+    <message>
+        <source>The enemy held every camp for 90 seconds.</source>
+        <translation>El enemigo mantuvo todos los campamentos durante 90 segundos.</translation>
     </message>
 </context>
 <context>

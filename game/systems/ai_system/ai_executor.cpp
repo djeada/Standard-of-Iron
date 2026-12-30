@@ -8,12 +8,26 @@
 
 #include "systems/ai_system/ai_behavior.h"
 #include "systems/ai_system/ai_behavior_registry.h"
+#include "systems/ai_system/ai_expansion_planner.h"
 #include "systems/ai_system/ai_types.h"
 #include "systems/ai_system/ai_utils.h"
 
 namespace Game::Systems::AI {
 
 namespace {
+
+// Held back for the town, for the reserve, for a raid, or already on the march.
+[[nodiscard]] auto
+is_spoken_for(const EntitySnapshot& unit, const AIContext& context, float now) -> bool {
+  const auto listed = [&](const std::vector<Engine::Core::EntityID>& ids) {
+    return std::find(ids.begin(), ids.end(), unit.id) != ids.end();
+  };
+  return marches_with_the_wave(unit.id, context) ||
+         is_stood_down(unit.id, context, now) ||
+         is_under_recovery(unit.id, context, now) ||
+         is_reserved_unit(unit.id, context) || is_harass_unit(unit.id, context) ||
+         listed(context.garrison_unit_ids) || listed(context.wave.withdrawing);
+}
 
 // Do not count replacements in the front's strength while they are still
 // marching from home. The existing wave planner admits them inside 30 m.
@@ -56,15 +70,7 @@ void reinforce_wave(const AISnapshot& snapshot,
         !Game::Units::pursues_targets(unit.spawn_type) ||
         Game::Units::is_siege_engine_spawn(unit.spawn_type) ||
         unit.health < 0.75F * unit.max_health ||
-        marches_with_the_wave(unit.id, context) ||
-        is_stood_down(unit.id, context, snapshot.game_time) ||
-        is_under_recovery(unit.id, context, snapshot.game_time) ||
-        is_reserved_unit(unit.id, context) || is_harass_unit(unit.id, context) ||
-        std::find(context.garrison_unit_ids.begin(),
-                  context.garrison_unit_ids.end(),
-                  unit.id) != context.garrison_unit_ids.end() ||
-        std::find(wave.withdrawing.begin(), wave.withdrawing.end(), unit.id) !=
-            wave.withdrawing.end() ||
+        is_spoken_for(unit, context, snapshot.game_time) ||
         distance_squared(unit.pos_x, 0.0F, unit.pos_z, x, 0.0F, z) <= 900.0F ||
         claim_units(
             {unit.id}, move.owner, "reinforcing", context, snapshot.game_time, 1.0F)
@@ -100,7 +106,8 @@ void contest_checkpoints(const AISnapshot& snapshot,
   const CapturableBarracksSnapshot* target = nullptr;
   float best = std::numeric_limits<float>::max();
   for (const auto& site : snapshot.checkpoints) {
-    if (site.capture_blocked || !site.reachable) {
+    if (site.capture_blocked || !site.reachable ||
+        (site.is_neutral && !snapshot.domination && !takes_neutral_camps(context))) {
       continue;
     }
     const float score =
@@ -120,13 +127,8 @@ void contest_checkpoints(const AISnapshot& snapshot,
     if (!stands_in_the_muster(unit) || unit.engaged ||
         !Game::Units::pursues_targets(unit.spawn_type) ||
         Game::Units::is_siege_engine_spawn(unit.spawn_type) ||
-        marches_with_the_wave(unit.id, context) ||
-        is_stood_down(unit.id, context, snapshot.game_time) ||
-        is_under_recovery(unit.id, context, snapshot.game_time) ||
         unit.health < 0.55F * unit.max_health ||
-        std::find(context.wave.withdrawing.begin(),
-                  context.wave.withdrawing.end(),
-                  unit.id) != context.wave.withdrawing.end()) {
+        is_spoken_for(unit, context, snapshot.game_time)) {
       continue;
     }
     column.push_back(&unit);

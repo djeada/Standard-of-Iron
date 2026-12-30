@@ -214,9 +214,6 @@ void add_humanoid(CreatureRenderBatch& batch,
       reuse.handle != Render::Creature::k_invalid_creature_render_asset_handle;
   if (cached_asset) {
     req.render_asset_handle = reuse.handle;
-    if (output.pass_intent == RenderPassIntent::Main) {
-      ++Render::Profiling::global_profile().render_asset_cache_hits;
-    }
   } else {
     bool created_handle = false;
     auto& profile = Render::Profiling::global_profile();
@@ -272,7 +269,7 @@ void add_humanoid(CreatureRenderBatch& batch,
   req.upper_body_overlay.mode = selection.upper_body_overlay.mode;
   req.upper_body_overlay.stride_blend = selection.upper_body_overlay.stride_blend;
   req.transition = selection.transition;
-  batch.add_request(req);
+  batch.add_request(std::move(req));
 }
 
 void add_humanoid(CreatureRenderBatch& batch, const PreparedHumanoidBodyState& state) {

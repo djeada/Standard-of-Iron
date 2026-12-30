@@ -51,7 +51,7 @@ Design.IronOutcomeOverlay {
             if (victoryOverlay.victory_state() === "victory")
                 return qsTr("Endless survival unlocked. Choose Start endless during preparation on your next visit.");
             if (bridge.endless)
-                return qsTr("Endless survival · %1 waves held").arg(bridge.cleared) + "  " + game.defeat_reason;
+                return qsTr("Endless survival · %1 waves held").arg(bridge.cleared) + " · " + (bridge.cleared > bridge.best_run ? qsTr("Your longest stand yet") : qsTr("Longest stand: %1").arg(bridge.best_run)) + "\n" + game.outcome_reason;
         }
         var convoy = game.mission ? game.mission.convoy : null;
         if (victoryOverlay.victory_state() === "victory" && convoy && convoy.wagons) {
@@ -71,7 +71,7 @@ Design.IronOutcomeOverlay {
             }
             return qsTr("Posts rescued · %1    Side shrines purified · %2").arg(watch.rescued).arg(silenced);
         }
-        return game.defeat_reason;
+        return game.outcome_reason;
     }
     isTutorial: victoryOverlay.game_ready() && !!game.tutorial && game.tutorial.finished
     isCampaignMission: victoryOverlay.game_ready() && game.setup.is_mission_match

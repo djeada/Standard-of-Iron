@@ -18,10 +18,21 @@ TestCase {
     QtObject {
         id: stubCamera
 
+        property int view: 1
+        property real pan: 0
+
+        function shown_view() {
+            return view;
+        }
+
+        function shown_world() {
+            return 0;
+        }
+
         function project_world(wx, wy, wz) {
             return {
                 "valid": true,
-                "x": 400 + wx,
+                "x": 400 + wx + pan,
                 "y": 300 - wy
             };
         }
@@ -107,6 +118,31 @@ TestCase {
         for (var key in overrides)
             base[key] = overrides[key];
         return base;
+    }
+
+    function test_a_mark_stays_on_its_place_when_the_camera_moves() {
+        testCase.tactics = {
+            "marks": [{
+                    "label": "ROUTING",
+                    "own": true,
+                    "x": 0,
+                    "y": 0,
+                    "z": 0
+                }]
+        };
+        numbers.sample_tactics();
+        var mark = findChild(numbers, "formationTacticalMark");
+        verify(mark !== null);
+        var before = mark.x;
+        stubCamera.pan = 60;
+        stubCamera.view++;
+        tryCompare(projector, "tick", stubCamera.view);
+        compare(Math.round(mark.x - before), 60);
+        stubCamera.pan = 0;
+        stubCamera.view++;
+        tryCompare(projector, "tick", stubCamera.view);
+        testCase.tactics = {};
+        numbers.sample_tactics();
     }
 
     function test_the_projector_only_reports_ready_with_a_camera() {

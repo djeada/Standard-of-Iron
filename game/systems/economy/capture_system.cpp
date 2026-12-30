@@ -265,7 +265,7 @@ void CaptureSystem::transfer_barrack_ownership(Engine::Core::World* world,
                  : QCoreApplication::translate("CaptureSystem", "Barracks taken"));
   }
   Engine::Core::EventManager::instance().publish(Engine::Core::BarrackCapturedEvent(
-      barrack->get_id(), previous_owner_id, new_owner_id));
+      barrack->get_id(), previous_owner_id, new_owner_id, vein));
 }
 
 void CaptureSystem::process_barrack_capture(Engine::Core::World* world,

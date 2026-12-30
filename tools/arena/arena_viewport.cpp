@@ -598,8 +598,6 @@ void ArenaViewport::record_render_profile(
       static_cast<double>(render_profile.humanoid_preparation_us) / 1000.0;
   timings.animation_sampling_ms =
       static_cast<double>(render_profile.animation_input_sampling_us) / 1000.0;
-  timings.bpat_playback_ms =
-      static_cast<double>(render_profile.bpat_playback_us) / 1000.0;
   timings.layout_generation_ms =
       static_cast<double>(render_profile.soldier_layout_generation_us) / 1000.0;
   // The humanoid runtime counter includes template baking and persists

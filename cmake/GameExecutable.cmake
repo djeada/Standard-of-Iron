@@ -126,6 +126,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/RpgOpponent.qml
             ui/qml/WallEnd.qml
             ui/qml/WallStone.qml
+            ui/qml/WallTile.qml
             ui/qml/SquadStone.qml
             ui/qml/HUDBottomSpectator.qml
             ui/qml/UnitInspectPanel.qml

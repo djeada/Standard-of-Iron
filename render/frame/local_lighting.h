@@ -6,6 +6,8 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <cstdint>
+#include <limits>
 #include <span>
 #include <vector>
 
@@ -76,48 +78,76 @@ struct LocalLight {
   return result;
 }
 
+// What the shaders are told, laid out as local_lighting.glsl declares it.
 struct LocalLightingBlock {
-  static constexpr std::size_t k_vec4_floats = 4;
-  static constexpr std::size_t k_float_count =
-      (k_max_local_lights * k_vec4_floats * 2) + k_vec4_floats;
+  static constexpr std::size_t k_squares = 32;
+  using Texel = std::array<float, 4>;
 
-  using Packed = std::array<float, k_float_count>;
-
-  static constexpr std::size_t k_position_radius_offset = 0;
-  static constexpr std::size_t k_color_intensity_offset =
-      k_max_local_lights * k_vec4_floats;
-  static constexpr std::size_t k_meta_offset = k_max_local_lights * k_vec4_floats * 2;
+  std::array<Texel, k_max_local_lights> position_radius{};
+  std::array<Texel, k_max_local_lights> color_intensity{};
+  // Where the squares begin in x and z, how many there are to a metre, and how many
+  // lights there are.
+  Texel squares{};
+  // Which of the lights reach into each square of the ground, a bit for each. Rows lie
+  // along x and follow one another in z.
+  std::array<std::array<std::uint16_t, k_squares>, k_squares> lights_near{};
 };
+static_assert(k_max_local_lights <= 16U, "a square has a bit for every light");
 
-[[nodiscard]] inline auto
-pack_local_lights_std140(const std::array<LocalLight, k_max_local_lights>& lights)
-    -> LocalLightingBlock::Packed {
-  LocalLightingBlock::Packed packed{};
-  std::size_t active_count = 0;
-
-  for (const auto& light : lights) {
-    if (light.intensity <= 0.0F || light.radius <= 0.0F) {
-      continue;
+[[nodiscard]] inline auto pack_local_lights(
+    const std::array<LocalLight, k_max_local_lights>& lights) -> LocalLightingBlock {
+  LocalLightingBlock block{};
+  std::size_t count = 0;
+  float low_x = std::numeric_limits<float>::max();
+  float low_z = low_x;
+  float side = 0.0F;
+  const auto for_each_lit = [&](const auto& visit) {
+    for (const LocalLight& light : lights) {
+      if (light.intensity > 0.0F && light.radius > 0.0F) {
+        visit(light);
+      }
     }
-    const std::size_t slot = active_count * LocalLightingBlock::k_vec4_floats;
-    const std::size_t position_offset =
-        LocalLightingBlock::k_position_radius_offset + slot;
-    packed[position_offset + 0] = light.position.x();
-    packed[position_offset + 1] = light.position.y();
-    packed[position_offset + 2] = light.position.z();
-    packed[position_offset + 3] = light.radius;
+  };
 
-    const std::size_t color_offset =
-        LocalLightingBlock::k_color_intensity_offset + slot;
-    packed[color_offset + 0] = light.color.x();
-    packed[color_offset + 1] = light.color.y();
-    packed[color_offset + 2] = light.color.z();
-    packed[color_offset + 3] = light.intensity;
-    ++active_count;
+  for_each_lit([&](const LocalLight& light) {
+    block.position_radius[count] = {
+        light.position.x(), light.position.y(), light.position.z(), light.radius};
+    block.color_intensity[count] = {
+        light.color.x(), light.color.y(), light.color.z(), light.intensity};
+    ++count;
+    low_x = std::min(low_x, light.position.x() - light.radius);
+    low_z = std::min(low_z, light.position.z() - light.radius);
+  });
+  if (count == 0U) {
+    return block;
   }
+  for_each_lit([&](const LocalLight& light) {
+    side = std::max({side,
+                     light.position.x() + light.radius - low_x,
+                     light.position.z() + light.radius - low_z});
+  });
 
-  packed[LocalLightingBlock::k_meta_offset] = static_cast<float>(active_count);
-  return packed;
+  constexpr auto k_squares = static_cast<int>(LocalLightingBlock::k_squares);
+  const float per_metre = static_cast<float>(k_squares) / side;
+  block.squares = {low_x, low_z, per_metre, static_cast<float>(count)};
+  const auto square_of = [&](float metres) {
+    return std::clamp(
+        static_cast<int>(std::floor(metres * per_metre)), 0, k_squares - 1);
+  };
+  for (std::size_t i = 0; i < count; ++i) {
+    const auto& [x, y, z, radius] = block.position_radius[i];
+    const int first_x = square_of(x - radius - low_x);
+    const int last_x = square_of(x + radius - low_x);
+    const int last_z = square_of(z + radius - low_z);
+    for (int row = square_of(z - radius - low_z); row <= last_z; ++row) {
+      for (int column = first_x; column <= last_x; ++column) {
+        block.lights_near[static_cast<std::size_t>(row)]
+                         [static_cast<std::size_t>(column)] |=
+            static_cast<std::uint16_t>(1U << i);
+      }
+    }
+  }
+  return block;
 }
 
 inline constexpr float k_local_light_fade_seconds = 0.35F;

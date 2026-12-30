@@ -591,6 +591,10 @@
         <source>Show evacuation destination</source>
         <translation>أظهر وجهة الإجلاء</translation>
     </message>
+    <message>
+        <source>Longest stand: %1 waves</source>
+        <translation>أطول صمود · الموجات: %1</translation>
+    </message>
 </context>
 <context>
     <name>BriefingLayout</name>
@@ -6047,6 +6051,10 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source> · +25 gold per camp every 30 s</source>
         <translation> · +25 ذهبًا لكل معسكر كل 30 ث</translation>
     </message>
+    <message>
+        <source>Protect your commander and barracks.</source>
+        <translation>احمِ قائدك وثكنتك.</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottom</name>
@@ -6175,10 +6183,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>التجنيد متكرر. انقر مع Ctrl للإيقاف.</translation>
     </message>
     <message>
-        <source>%1 more</source>
-        <translation>%1 أخرى</translation>
-    </message>
-    <message>
         <source>Click for your next production building (%1). Right-click to go there as well.</source>
         <translation>انقر للانتقال إلى مبنى الإنتاج التالي (%1). انقر بالزر الأيمن للذهاب إليه أيضًا.</translation>
     </message>
@@ -6275,6 +6279,14 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Endless survival · %1 waves held</source>
         <translation>البقاء اللانهائي · موجات صمدت أمامها %1</translation>
+    </message>
+    <message>
+        <source>Your longest stand yet</source>
+        <translation>أطول صمود لك حتى الآن</translation>
+    </message>
+    <message>
+        <source>Longest stand: %1</source>
+        <translation>أطول صمود: %1</translation>
     </message>
 </context>
 <context>
@@ -13111,6 +13123,10 @@ Build time: %3s</source>
 الكلفة: %2
 زمن البناء: %3 ث</translation>
     </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 م</translation>
+    </message>
 </context>
 <context>
     <name>OrderBook</name>
@@ -15928,6 +15944,10 @@ Build time: %3s</source>
     <message>
         <source>NO SHORE IN REACH</source>
         <translation>لا شاطئ في المتناول</translation>
+    </message>
+    <message>
+        <source>NO ROOM TO GET DOWN</source>
+        <translation>لا مكان للنزول</translation>
     </message>
 </context>
 <context>
@@ -18781,6 +18801,17 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Winged tomb guardian</source>
         <translation>حارس القبور المجنّح</translation>
+    </message>
+</context>
+<context>
+    <name>VictoryService</name>
+    <message>
+        <source>Your side held every camp for 90 seconds.</source>
+        <translation>سيطر جانبك على جميع المعسكرات لمدة 90 ثانية.</translation>
+    </message>
+    <message>
+        <source>The enemy held every camp for 90 seconds.</source>
+        <translation>سيطر العدو على جميع المعسكرات لمدة 90 ثانية.</translation>
     </message>
 </context>
 <context>

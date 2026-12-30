@@ -36,6 +36,8 @@ public:
                           QString* out_error = nullptr,
                           const QString& difficulty = QString());
   [[nodiscard]] auto current_mission_completed() const -> bool;
+  [[nodiscard]] auto best_endless_run() const -> int;
+  void record_endless_run(int waves_held);
   void mark_current_mission_completed();
   void set_skirmish_context(const QString& map_path);
 

@@ -382,6 +382,7 @@ void CameraViewModel::publish_frame() {
                         .distance = m_context.camera_controller != nullptr
                                         ? m_context.camera_controller->distance()
                                         : camera->get_distance()});
+  ++m_published;
 }
 
 auto CameraViewModel::shown_view_projection(
@@ -390,11 +391,26 @@ auto CameraViewModel::shown_view_projection(
   constexpr std::chrono::milliseconds k_same_picture{2};
   const auto now = Clock::now();
   if (projection != m_shown_projection || now - m_shown_at > k_same_picture) {
+    const bool resized =
+        !m_shown_projection ||
+        m_shown_projection->viewport_width != projection->viewport_width ||
+        m_shown_projection->viewport_height != projection->viewport_height;
     m_shown_projection = projection;
     m_shown_at = now;
-    m_shown_view_projection = projection->view_projection_at(now);
+    if (const auto shown = projection->view_projection_at(now);
+        resized || !qFuzzyCompare(shown, m_shown_view_projection)) {
+      m_shown_view_projection = shown;
+      ++m_shown_view;
+    }
   }
   return m_shown_view_projection;
+}
+
+auto CameraViewModel::shown_view() const -> int {
+  if (const auto projection = m_projection.read()) {
+    (void)shown_view_projection(projection);
+  }
+  return m_shown_view;
 }
 
 auto CameraViewModel::project_world(float x, float y, float z) const -> QVariantMap {

@@ -76,6 +76,7 @@ WallStone {
                 picture: WallStyle.figure(root.kind)
                 nation: root.group.nation || ""
                 unit: root.unit * (root.alone ? 1 : 0.56)
+                room: root.alone ? WallStyle.alone : Qt.size(0, 0)
                 painted: root.counted || root.group.count > 1 ? 1 : root.group.health || 0
                 otherwise: Design.Icons.unit(root.kind, root.group.nation || "")
             }

@@ -57,19 +57,17 @@ void rigged_entry_ensure_skin_ubo(const RiggedMeshEntry& entry) {
   const std::size_t stride = atlas.bone_count * k_bone_bytes;
   const std::size_t bones = std::size_t{atlas.frame_total} * atlas.bone_count;
   const auto baked = atlas.palettes.first(std::min(bones, atlas.palettes.size()));
-  atlas.palette_range = pose_range(baked);
-  atlas.palette_range.axes = std::max(atlas.palette_range.axes, 1.0F);
 
-  auto writer = [storage = atlas.palette_storage, baked, range = atlas.palette_range](
-                    std::span<std::byte> destination) {
+  auto writer = [storage = atlas.palette_storage,
+                 baked](std::span<std::byte> destination) {
     (void)storage;
     auto* const out = reinterpret_cast<PoseTexel*>(destination.data());
-    pack_pose(baked, range, out);
+    pack_pose(baked, out);
     // Frames the atlas lacks show the bind pose.
     const std::array<QMatrix4x4, 1> bind{};
     const std::size_t bones = destination.size() / k_bone_bytes;
     for (std::size_t bone = baked.size(); bone < bones; ++bone) {
-      pack_pose(bind, range, out + (bone * k_bone_texels));
+      pack_pose(bind, out + (bone * k_bone_texels));
     }
   };
   auto block = std::make_shared<InstanceBlock>();
@@ -129,16 +127,6 @@ auto RiggedMeshCache::find_rigged_asset(const Key& key) const noexcept
   it->second.last_used_frame = m_frame_index;
   ++m_frame_stats.hits;
   return &it->second;
-}
-
-auto RiggedMeshCache::require_rigged_asset(const Key& key) const
-    -> const RiggedMeshEntry* {
-  const auto* entry = find_rigged_asset(key);
-  if (entry == nullptr) {
-    ++m_frame_stats.misses;
-    Render::Creature::report_missing_preloaded_asset(describe_rigged_key(key));
-  }
-  return entry;
 }
 
 auto RiggedMeshCache::create_rigged_asset(

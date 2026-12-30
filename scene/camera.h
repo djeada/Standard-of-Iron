@@ -48,6 +48,19 @@ private:
   qreal m_screen_h;
 };
 
+// The six edges of what a camera sees, facing inwards. A plain value, so whoever tests
+// many things in one frame, on any thread, takes one copy and asks that.
+struct Frustum {
+  struct Plane {
+    QVector3D normal;
+    float distance{0.0F};
+  };
+
+  std::array<Plane, 6> planes{};
+
+  [[nodiscard]] auto shows(const QVector3D& center, float radius) const -> bool;
+};
+
 class Camera {
   friend void solve_constraints(Render::GL::Camera* self, bool allow_target_shift);
 
@@ -196,14 +209,10 @@ public:
   [[nodiscard]] auto get_near() const -> float { return m_near_plane; }
   [[nodiscard]] auto get_far() const -> float { return m_far_plane; }
 
+  [[nodiscard]] auto get_frustum() const -> Frustum;
   [[nodiscard]] auto is_in_frustum(const QVector3D& center, float radius) const -> bool;
 
 private:
-  struct FrustumPlane {
-    QVector3D normal;
-    float distance{0.0F};
-  };
-
   class CacheLock {
   public:
     CacheLock() = default;
@@ -277,7 +286,7 @@ private:
   mutable QMatrix4x4 m_cached_view;
   mutable QMatrix4x4 m_cached_projection;
   mutable QMatrix4x4 m_cached_view_projection;
-  mutable std::array<FrustumPlane, 6> m_cached_frustum{};
+  mutable Frustum m_cached_frustum;
   mutable bool m_cached_geometry_dirty{true};
 
   void update_vectors();

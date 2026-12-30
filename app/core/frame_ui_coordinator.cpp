@@ -319,8 +319,8 @@ void render_command_marks(
       context.renderer, res, *context.snapshot, context.patrol_preview_waypoint);
 
   if (context.selected_ids != nullptr) {
-    Render::GL::render_queued_marches(
-        context.renderer, res, *context.snapshot, *context.selected_ids);
+    Render::GL::render_queued_stops(
+        context.renderer, *context.snapshot, *context.selected_ids);
   }
 
   Render::GL::render_commander_rally_flags(context.renderer,

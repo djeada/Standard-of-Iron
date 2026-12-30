@@ -121,10 +121,15 @@ inline constexpr float k_path_margin = 1.0F;
                                 0x2C1B3C6DU));
 }
 
+[[nodiscard]] inline auto yard_reach(const BuildingGroundFootprint& footprint,
+                                     float parcel) -> float {
+  return footprint.dwelling ? 1.5F + 1.7F * parcel : 0.55F;
+}
+
 [[nodiscard]] inline auto yard_radius(const BuildingGroundFootprint& footprint,
                                       float parcel) -> float {
-  const float reach = 1.5F + 1.7F * parcel;
-  const float outer = std::max(reach / k_verge_scale, k_town_reach);
+  const float outer = std::max(yard_reach(footprint, parcel) / k_verge_scale,
+                               footprint.dwelling ? k_town_reach : k_wall_foot);
   return std::sqrt(footprint.half_width * footprint.half_width +
                    footprint.half_depth * footprint.half_depth) +
          outer;
@@ -149,7 +154,7 @@ inline constexpr float k_path_margin = 1.0F;
                                                float widest_road) -> CoverCells {
   namespace detail = building_cover_detail;
   float margin = detail::yard_radius(footprint, detail::parcel_of(footprint));
-  if (!map.roads.empty()) {
+  if (footprint.dwelling && !map.roads.empty()) {
     margin =
         std::max(margin,
                  detail::k_path_reach + widest_road * 0.5F + detail::k_path_half_base +
@@ -212,16 +217,20 @@ inline void stamp_building_cover(const BuildingCoverMap& map,
       continue;
     }
     float const parcel = detail::parcel_of(footprint);
-    float const reach = 1.5F + 1.7F * parcel;
+    float const reach = detail::yard_reach(footprint, parcel);
     float const yaw = footprint.yaw_degrees * detail::k_deg_to_rad;
     float const c = std::cos(yaw);
     float const s = std::sin(yaw);
     float const radius = detail::yard_radius(footprint, parcel);
 
-    float const lot_weight = std::clamp(
-        (4.0F * footprint.half_width * footprint.half_depth) / detail::k_town_full_lot,
-        0.08F,
-        1.25F);
+    float const lot_weight =
+        footprint.dwelling
+            ? footprint.settled *
+                  std::clamp((4.0F * footprint.half_width * footprint.half_depth) /
+                                 detail::k_town_full_lot,
+                             0.08F,
+                             1.25F)
+            : 0.0F;
     for_cells(
         footprint.x - radius,
         footprint.x + radius,
@@ -238,17 +247,18 @@ inline void stamp_building_cover(const BuildingCoverMap& map,
           float const trodden =
               std::clamp(1.0F - detail::k_verge_scale * distance / reach, 0.0F, 1.0F);
           float& verge = texel(x, z, 1U);
-          verge = std::max(verge, trodden * detail::k_yard_encoding);
+          verge =
+              std::max(verge, footprint.settled * trodden * detail::k_yard_encoding);
           float const foot = 1.0F - step_between(0.0F, detail::k_wall_foot, distance);
           if (foot > 0.0F) {
             float& apron = texel(x, z, 3U);
-            apron = std::max(apron, 1.0F + foot);
+            apron = std::max(apron, footprint.settled * (1.0F + foot));
           }
           town_density[local_cell(x, z)] +=
               lot_weight * std::max(1.0F - distance / detail::k_town_reach, 0.0F);
         });
 
-    if (map.roads.empty()) {
+    if (map.roads.empty() || !footprint.dwelling) {
       continue;
     }
     float best = detail::k_path_reach;
@@ -295,7 +305,7 @@ inline void stamp_building_cover(const BuildingCoverMap& map,
                     ((wx - sx) * ex + (wz - sz) * ez) / path_length_sq, 0.0F, 1.0F);
                 float const off = std::hypot(sx + ex * t - wx, sz + ez * t - wz);
                 float const value =
-                    detail::k_path_value *
+                    footprint.settled * detail::k_path_value *
                     (1.0F - step_between(path_half * 0.5F, path_half, off));
                 float& verge = texel(x, z, 1U);
                 verge = std::max(verge, value);
@@ -348,7 +358,8 @@ inline void stamp_building_cover(const BuildingCoverMap& map,
     std::span<const BuildingGroundFootprint> before,
     std::span<const BuildingGroundFootprint> after) -> std::vector<CoverCells> {
   auto key = [](const BuildingGroundFootprint& f) {
-    return std::tie(f.x, f.z, f.half_width, f.half_depth, f.yaw_degrees);
+    return std::tie(
+        f.x, f.z, f.half_width, f.half_depth, f.yaw_degrees, f.settled, f.dwelling);
   };
   auto less = [&key](const BuildingGroundFootprint& a,
                      const BuildingGroundFootprint& b) {

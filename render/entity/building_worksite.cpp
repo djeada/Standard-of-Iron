@@ -109,6 +109,11 @@ auto building_worksite_for(const Engine::Core::World& world,
   return site;
 }
 
+auto rises_in_courses(const BuildingWorksite& site) noexcept -> bool {
+  constexpr float k_arm_reach = 1.3F;
+  return site.footprint.height > k_arm_reach;
+}
+
 auto construction_built_fraction(float progress) noexcept -> float {
 
   return std::max(0.04F, smooth(0.08F, 0.90F, progress));
@@ -336,7 +341,9 @@ void submit_structure_work_dressing(ISubmitter& out,
   BuildingWorksite const site = building_worksite_for(world, entity_id);
 
   if (repair != nullptr && dismantle == nullptr) {
-    submit_scaffolding(out, site, smooth(0.0F, 1.0F, repair->scaffold));
+    if (rises_in_courses(site)) {
+      submit_scaffolding(out, site, smooth(0.0F, 1.0F, repair->scaffold));
+    }
     float const knock = 1.0F - smooth(0.0F, 0.7F, repair->since_restore);
     submit_worksite_dust(out, site, knock, animation_time);
   }

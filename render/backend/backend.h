@@ -120,7 +120,6 @@ public:
   void frame_handed_over() override { m_frames_in_flight.frame_submitted(); }
   void set_mist_volumes(const std::vector<Render::MistVolume>& volumes) override {
     m_mist_volumes = volumes;
-    m_mist_volumes_dirty = true;
   }
   void set_ground_fog(const Render::GroundFogSettings& fog) noexcept override {
     m_ground_fog = fog;
@@ -216,8 +215,7 @@ private:
   void draw_scatter(ScatterRun run, PipelineDrawContext& context);
   void execute_scatter_commands(const PreparedBatch& prepared,
                                 PipelineDrawContext& context);
-  void execute_terrain_commands(const PreparedBatch& prepared,
-                                PipelineDrawContext& context);
+  void draw_ground(PipelineDrawContext& context);
   void execute_water_linear_commands(const PreparedBatch& prepared,
                                      PipelineDrawContext& context);
   void execute_mesh_commands(const PreparedBatch& prepared,
@@ -302,6 +300,8 @@ private:
     ShadowCascadeFrame frame;
     ShadowCascadeCull cull;
     DetailView detail;
+    // Its map is still good from the last frame and is left as it is.
+    bool rests{false};
   };
   struct FrameGpuTiming;
   struct ShadowPlan {
@@ -317,6 +317,9 @@ private:
                                   FrameGpuTiming& timing);
   void upload_directional_shadow_block(const DirectionalShadowBlock& block);
   void publish_directional_shadow_block(const Camera& cam, const ShadowPlan& plan);
+  [[nodiscard]] auto
+  shadow_map_is_still_good(std::size_t slot,
+                           const ShadowCascadeSphere& sphere) const -> bool;
   auto measure_shadow_receiver_slab(const DrawQueue& queue) -> ShadowReceiverSlab;
   void collect_shadow_static_casters(const DrawQueue& queue);
   void park_directional_shadow_textures();
@@ -330,9 +333,10 @@ private:
   auto draw_shadow_ground(ShadowDepthBinding& binding) -> bool;
   void draw_shadow_casters(const std::vector<const ShadowStaticCaster*>& casters,
                            ShadowDepthBinding& binding);
-  void render_shadow_cascade_static(const ShadowCascade& cascade,
+  // False if something could not be drawn.
+  auto render_shadow_cascade_static(const ShadowCascade& cascade,
                                     const StaticBuildingBatch* static_batch,
-                                    ShadowDepthBinding& binding);
+                                    ShadowDepthBinding& binding) -> bool;
   void render_shadow_cascade_scatter(const DrawQueue& queue,
                                      const Camera& cam,
                                      const ShadowCascade& cascade);
@@ -439,6 +443,14 @@ private:
   };
   std::array<ShadowStaticLayer, k_max_shadow_cascades> m_shadow_static_layers{};
   QVector3D m_shadow_light_direction;
+  // What the map of a cascade shows, and since when.
+  struct DrawnShadowCascade {
+    ShadowCascadeFrame frame;
+    float time{0.0F};
+    // In the last frame it was left as it was. True as well if there is no map yet.
+    bool rested{true};
+  };
+  std::array<DrawnShadowCascade, k_max_shadow_cascades> m_drawn_shadow_cascades{};
   std::uint32_t m_graphics_generation{0U};
   bool m_graphics_profile_applied{false};
   Render::ShaderTier m_shader_tier{Render::ShaderTier::High};
@@ -482,7 +494,6 @@ private:
   EnvironmentLightingState m_environment_lighting{};
   std::vector<Render::MistVolume> m_mist_volumes;
   Render::GroundFogSettings m_ground_fog{};
-  bool m_mist_volumes_dirty{false};
 
   Render::FrameBudgetConfig m_frame_budget_config;
   Render::FrameTimeTracker m_frame_tracker;

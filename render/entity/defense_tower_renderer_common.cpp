@@ -66,7 +66,6 @@ void register_defense_tower_renderer_variant(EntityRendererRegistry& registry,
         config.draw_banner(ctx, out, team, state);
         submit_building_torches(ctx, out, config.torches);
         draw_lookout(ctx, out, config, state);
-        draw_building_selection_overlay(out, ctx, config.selection);
       });
 }
 

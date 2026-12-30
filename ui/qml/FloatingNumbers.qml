@@ -19,6 +19,8 @@ Item {
     readonly property int maxTicksPerAnchor: 2
     readonly property int maxStruckPerAnchor: 4
     readonly property int activeTicks: tickLayer.children.length
+    // Something stands over the field and has to follow the camera.
+    readonly property bool tracking: visible && activeTicks + tacticalMarks.length > 0
     readonly property var resourceKeys: ["gold", "food", "wood", "stone", "iron"]
     property var activeByAnchor: new Map()
 
@@ -336,6 +338,8 @@ Item {
         if (!root.source || !root.projector || typeof root.source.tactical_frame !== "function")
             return;
         const frame = root.source.tactical_frame();
+        if (frame.busy)
+            return;
         const marks = frame.marks || [];
         const visibleMarks = [];
         const placed = [];
@@ -392,7 +396,7 @@ Item {
         Repeater {
             model: root.tacticalMarks.length
 
-            delegate: Text {
+            delegate: Lime {
                 required property int index
 
                 objectName: "formationTacticalMark"
@@ -408,36 +412,20 @@ Item {
                 x: point ? root.view_x(point.x - width / 2, width) : 0
                 y: point ? point.y - playfield.y - height - 14 : 0
                 text: mark.label ? (mark.routing ? "⇊  " : "") + mark.label : ""
-                color: mark.own ? (mark.routing ? "#ff8c76" : "#ffd083") : "#a8efc6"
-                font.pixelSize: Design.Typography.label
-                font.bold: true
-                style: Text.Outline
-                styleColor: "#e6100d09"
+                color: !mark.own ? Design.Theme.limewashGood : mark.routing ? Design.Theme.limewashBad : Design.Theme.ochre
             }
         }
 
-        Rectangle {
+        Lime {
             objectName: "tacticalAnnouncement"
             anchors.horizontalCenter: parent.horizontalCenter
             y: Design.Metrics.space8
-            width: Math.min(parent.width - 16, notice.implicitWidth + 32)
-            height: notice.height + 12
-            visible: root.tacticalNotice.length > 0
-            radius: 3
-            color: "#e21c1914"
-            border.color: "#bfa970"
-
-            Text {
-                id: notice
-                anchors.centerIn: parent
-                width: parent.width - 24
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
-                text: root.tacticalNotice
-                color: "#fff2cc"
-                font.pixelSize: Design.Typography.label
-                font.bold: true
-            }
+            width: Math.min(parent.width - Design.Metrics.space16, implicitWidth)
+            horizontalAlignment: Text.AlignHCenter
+            wrapMode: Text.WordWrap
+            visible: text.length > 0
+            text: root.tacticalNotice
+            font.pixelSize: Design.Typography.subheading
         }
     }
 

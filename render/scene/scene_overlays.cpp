@@ -34,6 +34,7 @@
 #include "game/units/spawn_type.h"
 #include "game/units/troop_catalog.h"
 #include "game/units/troop_config.h"
+#include "game/visuals/tactical_palette.h"
 #include "game/visuals/team_colors.h"
 #include "render/creature/archetype_registry.h"
 #include "render/creature/combat_animation_diagnostics.h"
@@ -96,13 +97,17 @@ constexpr float k_selected_marker_alpha = 0.64F;
 constexpr float k_hovered_marker_alpha = 0.55F;
 const QVector3D k_selected_marker_color(1.0F, 0.80F, 0.42F);
 const QVector3D k_hovered_marker_color(0.96F, 0.93F, 0.80F);
+constexpr QVector3D k_lime = Game::Visuals::overlay_color(Game::Visuals::k_lime);
+constexpr float k_lime_alpha = 0.95F;
+constexpr float k_hovered_lime_alpha = 0.50F;
 // The friendly "hidden in the woods" ring: leaf green and dotted, so it reads
 // apart from the warm selection ring by pattern as well as by colour.
 constexpr float k_sheltered_marker_alpha = 0.50F;
 const QVector3D k_sheltered_marker_color(0.46F, 0.86F, 0.38F);
-constexpr float k_commander_marker_radius = 1.25F;
-constexpr float k_commander_marker_alpha = 0.92F;
-const QVector3D k_commander_marker_color(1.0F, 0.74F, 0.16F);
+constexpr float k_commander_marker_radius = 1.15F;
+constexpr float k_commander_marker_thickness = 0.045F;
+constexpr float k_commander_marker_alpha = 0.95F;
+const QVector3D k_commander_marker_color(0.86F, 0.55F, 0.13F);
 
 auto formed_layout_indicator(const Engine::Core::Entity& entity,
                              const Game::Formation::UnitLayoutLibrary& layouts)
@@ -194,17 +199,61 @@ void Renderer::enqueue_commander_marker(Engine::Core::Entity* entity,
   QVector3D const center =
       world_view().terrain_or_empty().resolve_surface_world_position(
           root.position.x(), root.position.z(), 0.0F, root.position.y());
-  for (float const radius :
-       {k_commander_marker_radius, k_commander_marker_radius * 0.72F}) {
-    GroundMarkerCmd ring;
-    ring.center = center + QVector3D(0.0F, 0.07F, 0.0F);
-    ring.outer_radius = radius;
-    ring.thickness = radius * 0.1F;
-    ring.color = k_commander_marker_color;
-    ring.alpha = k_commander_marker_alpha;
-    ground_marker(ring);
-  }
+  GroundMarkerCmd ring;
+  ring.center = center + QVector3D(0.0F, 0.07F, 0.0F);
+  ring.outer_radius = k_commander_marker_radius;
+  ring.thickness = k_commander_marker_thickness;
+  ring.pattern = Game::Accessibility::TeamPattern::DoubleRing;
+  ring.color = k_commander_marker_color;
+  ring.alpha = k_commander_marker_alpha;
+  ground_marker(ring);
 }
+
+namespace {
+
+// Lime poured around the ground a building takes.
+auto plot_outline(const Game::Systems::TurnedBox& plot,
+                  const Engine::Core::TransformComponent& transform)
+    -> GroundMarkerCmd {
+  constexpr float k_margin = 0.35F;
+  constexpr float k_lift = 0.06F;
+  GroundMarkerCmd outline;
+  outline.center = {plot.center_x, transform.position.y + k_lift, plot.center_z};
+  outline.outer_radius = plot.half_x + k_margin;
+  outline.half_depth = plot.half_z + k_margin;
+  outline.facing_degrees = transform.rotation.y;
+  outline.shape = GroundMarkerShape::Plot;
+  outline.color = k_lime;
+  outline.alpha = k_lime_alpha;
+  return outline;
+}
+
+// A shrine and the pit of a gold vein are held like a barracks but have no hall. They
+// are round places in the open and get a ring.
+auto building_outline(const Engine::Core::Entity& entity,
+                      const Engine::Core::UnitComponent& unit,
+                      const Engine::Core::TransformComponent& transform)
+    -> GroundMarkerCmd {
+  const auto& registry = *entity.registry();
+  const auto id = entity.get_id();
+  GroundMarkerCmd outline =
+      plot_outline(building_plot(unit.spawn_type,
+                                 transform,
+                                 registry.try_get<Engine::Core::BuildingComponent>(id)),
+                   transform);
+  const auto* look = registry.try_get<Engine::Core::RenderableComponent>(id);
+  if (unit.spawn_type == Game::Units::SpawnType::Barracks && look != nullptr &&
+      !look->structure_foundation_visible) {
+    constexpr float k_open_place_radius = 2.4F;
+    outline.shape = GroundMarkerShape::Ring;
+    outline.center.setX(transform.position.x);
+    outline.center.setZ(transform.position.z);
+    outline.outer_radius = k_open_place_radius;
+  }
+  return outline;
+}
+
+} // namespace
 
 void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
                                       Engine::Core::TransformComponent* transform,
@@ -221,6 +270,16 @@ void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
   if (m_view.world_render_mode() == WorldRenderMode::Rpg && entity != nullptr &&
       entity->get_id() == m_view.rpg_camera_focus()) {
 
+    return;
+  }
+
+  if (entity != nullptr && unit_comp != nullptr &&
+      Game::Units::is_building_spawn(unit_comp->spawn_type)) {
+    GroundMarkerCmd outline = building_outline(*entity, *unit_comp, *transform);
+    if (!selected) {
+      outline.alpha = k_hovered_lime_alpha;
+    }
+    ground_marker(outline);
     return;
   }
 
@@ -309,7 +368,6 @@ void Renderer::enqueue_selection_ring(Engine::Core::Entity* entity,
   // than that: a ring under one standing in the fog would give him away.
   const bool hide_in_fog = unit_comp != nullptr &&
                            unit_comp->owner_id != m_view.local_owner_id() &&
-                           !Game::Units::is_building_spawn(unit_comp->spawn_type) &&
                            non_local_unit_visibility_filter_enabled();
   const auto& terrain_service = world_view().terrain_or_empty();
   const auto count =
@@ -452,12 +510,26 @@ void Renderer::enqueue_activity_indicator(Engine::Core::EntityID entity_id,
       entity_id);
 }
 
-namespace {
-
-constexpr QVector3D k_lime(0.96F, 0.94F, 0.88F);
-constexpr float k_plot_margin = 0.35F;
-
-} // namespace
+// A strip over the site, turned to the camera: lime for what is done.
+void Renderer::show_work_done(const QVector3D& at, float progress) {
+  constexpr float k_half_length = 0.65F;
+  constexpr float k_half_width = 0.05F;
+  auto const strip = [&](float from, float to, const QVector3D& color, float alpha) {
+    QMatrix4x4 model;
+    model.setColumn(0,
+                    QVector4D(m_billboard_right * (k_half_length * (to - from)), 0.0F));
+    model.setColumn(1, QVector4D(m_billboard_up * k_half_width, 0.0F));
+    model.setColumn(2, QVector4D(m_billboard_forward, 0.0F));
+    model.setColumn(
+        3,
+        QVector4D(at + (m_billboard_right * (k_half_length * (from + to - 1.0F))),
+                  1.0F));
+    mesh(resources()->quad(), model, color, resources()->white(), alpha);
+  };
+  float const done = std::clamp(progress, 0.0F, 1.0F);
+  strip(0.0F, done, k_lime, 0.95F);
+  strip(done, 1.0F, k_lime * 0.16F, 0.55F);
+}
 
 void Renderer::render_construction_previews(Engine::Core::World* world,
                                             const Game::Map::VisibilityService* vis,
@@ -524,8 +596,9 @@ void Renderer::render_construction_previews(Engine::Core::World* world,
     model_matrix.scale(transform->scale.x, transform->scale.y, transform->scale.z);
 
     const auto ghost_type = preview_structure_spawn_type(*world, entity->get_id());
-    if (under_construction && ghost_type.has_value()) {
-      auto const site = Render::GL::building_worksite_for(*world, entity->get_id());
+    auto const site = Render::GL::building_worksite_for(*world, entity->get_id());
+    if (under_construction && ghost_type.has_value() &&
+        Render::GL::rises_in_courses(site)) {
       Render::GL::submit_foundation_curb(*this, site);
       Render::GL::submit_scaffolding(
           *this, site, Render::GL::construction_scaffold_fraction(progress));
@@ -562,60 +635,33 @@ void Renderer::render_construction_previews(Engine::Core::World* world,
     if (ghost_type.has_value()) {
       auto const foundation = Render::GL::resolve_structure_foundation(
           world_view().terrain_or_empty(), *ghost_type, model_matrix);
-      Render::GL::submit_structure_foundation(
-          foundation,
-          model_matrix,
-          *this,
-          nullptr,
-          (resources() != nullptr) ? resources()->white() : nullptr);
+      // Stakes and traps stand on the bare ground.
+      if (!Game::Units::is_field_defence(*ghost_type)) {
+        Render::GL::submit_structure_foundation(
+            foundation,
+            model_matrix,
+            *this,
+            nullptr,
+            (resources() != nullptr) ? resources()->white() : nullptr);
+      }
       // A run of wall shows its own course, so only the pieces that cannot stand are
       // marked in it.
-      if (!under_construction && foundation.half_width > 0.0F &&
+      if (!under_construction &&
           !(allowed && Game::Units::is_wall_network_spawn(*ghost_type))) {
-        QVector3D const centre =
-            model_matrix.map(QVector3D(foundation.center_x, 0.0F, foundation.center_z));
-        GroundMarkerCmd outline;
-        outline.center =
-            QVector3D(centre.x(), transform->position.y + 0.06F, centre.z());
-        outline.outer_radius =
-            foundation.half_width * std::abs(transform->scale.x) + k_plot_margin;
-        outline.half_depth =
-            foundation.half_depth * std::abs(transform->scale.z) + k_plot_margin;
-        outline.facing_degrees = transform->rotation.y;
-        outline.shape =
-            allowed ? GroundMarkerShape::Plot : GroundMarkerShape::RefusedPlot;
-        outline.color = k_lime;
-        outline.alpha = 0.95F;
+        GroundMarkerCmd outline =
+            plot_outline(building_plot(*ghost_type, *transform, nullptr), *transform);
+        if (!allowed) {
+          outline.shape = GroundMarkerShape::RefusedPlot;
+        }
         ground_marker(outline);
       }
     }
     m_ghost_coverage = 0.0F;
 
-    if (progress > 0.0F) {
-      if (auto* quad = (resources() != nullptr) ? resources()->quad() : nullptr;
-          quad != nullptr) {
-        QMatrix4x4 bar_bg;
-        bar_bg.translate(transform->position.x,
-                         transform->position.y + 1.45F,
-                         transform->position.z);
-        bar_bg.scale(1.25F, 0.08F, 1.0F);
-        mesh(quad,
-             bar_bg,
-             QVector3D(0.08F, 0.08F, 0.08F),
-             (resources() != nullptr) ? resources()->white() : nullptr,
-             0.70F);
-
-        QMatrix4x4 bar_fill;
-        bar_fill.translate(transform->position.x - 0.625F + 0.625F * progress,
-                           transform->position.y + 1.46F,
-                           transform->position.z);
-        bar_fill.scale(1.25F * progress, 0.05F, 1.0F);
-        mesh(quad,
-             bar_fill,
-             QVector3D(0.90F, 0.72F, 0.24F),
-             (resources() != nullptr) ? resources()->white() : nullptr,
-             0.92F);
-      }
+    if (progress > 0.0F && resources() != nullptr) {
+      show_work_done(preview_position +
+                         QVector3D(0.0F, site.footprint.height + 0.5F, 0.0F),
+                     progress);
     }
   };
 

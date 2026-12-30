@@ -305,6 +305,22 @@ fit_shadow_cascade_frame(const ShadowCascadeSphere& sphere,
   return frame;
 }
 
+// How far the camera may get before a map no longer shows all it looks at.
+[[nodiscard]] inline auto shadow_frame_leeway(float radius) noexcept -> float {
+  return radius * (1.0F - 1.0F / k_shadow_sphere_padding);
+}
+
+// Whether a map that was drawn for one view will do for another: it shows all of it,
+// and is not much coarser than a new one would be.
+[[nodiscard]] inline auto
+shadow_frame_suits(const ShadowCascadeFrame& drawn,
+                   const ShadowCascadeSphere& needed) noexcept -> bool {
+  constexpr float k_much_wider = 1.05F;
+  const float all_of_it = needed.radius - shadow_frame_leeway(needed.radius);
+  return (needed.center - drawn.center).length() + all_of_it <= drawn.radius &&
+         drawn.radius <= needed.radius * k_much_wider;
+}
+
 struct ShadowCascadeCull {
   QVector3D center;
   float radius = 0.0F;

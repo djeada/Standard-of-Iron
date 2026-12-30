@@ -883,6 +883,81 @@
       "tall": 300
     },
     {
+      "name": "buildings/barricade",
+      "cast": [
+        {
+          "unit": "barricade",
+          "pose": "stand",
+          "moment": 0.0,
+          "turn": -36,
+          "at": [0, 0]
+        }
+      ],
+      "only": "rome",
+      "wide": 300,
+      "tall": 300
+    },
+    {
+      "name": "buildings/spikes",
+      "cast": [
+        {
+          "unit": "spikes",
+          "pose": "stand",
+          "moment": 0.0,
+          "turn": -36,
+          "at": [0, 0]
+        }
+      ],
+      "only": "rome",
+      "wide": 300,
+      "tall": 300
+    },
+    {
+      "name": "buildings/snare_trap",
+      "cast": [
+        {
+          "unit": "snare_trap",
+          "pose": "stand",
+          "moment": 0.0,
+          "turn": -36,
+          "at": [0, 0]
+        }
+      ],
+      "only": "rome",
+      "wide": 300,
+      "tall": 300
+    },
+    {
+      "name": "buildings/burning_oil",
+      "cast": [
+        {
+          "unit": "burning_oil",
+          "pose": "stand",
+          "moment": 0.0,
+          "turn": -36,
+          "at": [0, 0]
+        }
+      ],
+      "only": "rome",
+      "wide": 300,
+      "tall": 300
+    },
+    {
+      "name": "buildings/incendiary_barrel",
+      "cast": [
+        {
+          "unit": "incendiary_barrel",
+          "pose": "stand",
+          "moment": 0.0,
+          "turn": -36,
+          "at": [0, 0]
+        }
+      ],
+      "only": "rome",
+      "wide": 300,
+      "tall": 300
+    },
+    {
       "name": "skills/special",
       "cast": [
         {

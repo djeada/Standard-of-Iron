@@ -25,7 +25,6 @@ struct LotBuildingConfig {
   int (*run_variant)(std::uint32_t run_seed){nullptr};
   TownPaletteResolver palette{nullptr};
   std::span<const AmbientPerson> people{};
-  BuildingSelectionStyle selection{3.0F, 3.0F};
 };
 
 void register_lot_building_renderer(EntityRendererRegistry& registry,

@@ -87,7 +87,6 @@ void submit_wall_ladder(ISubmitter& out,
                         const DrawContext& ctx,
                         const BuildingArchetypeSet& archetype) {
   submit_building_instance(out, ctx, archetype.for_state(resolve_building_state(ctx)));
-  draw_building_selection_overlay(out, ctx, BuildingSelectionStyle{0.7F, 1.1F});
 }
 
 auto wall_archetype_set(std::string_view name_prefix) -> WallArchetypeSet {
@@ -116,7 +115,6 @@ void submit_wall_segment_variant(ISubmitter& out,
       archetypes.variants[wall_archetype_index(variant)]->for_state(
           resolve_building_state(ctx)));
   submit_wall_walk(out, ctx, archetypes, standing_piece(ctx));
-  draw_building_selection_overlay(out, ctx, BuildingSelectionStyle{2.0F, 2.0F});
 }
 
 } // namespace Render::GL

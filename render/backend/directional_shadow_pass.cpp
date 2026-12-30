@@ -39,6 +39,10 @@ namespace {
 
 constexpr float k_shadow_min_caster_texels = 0.75F;
 constexpr double k_shadow_cache_triangles_per_texel = 0.1;
+// The steps of 16 bits are well under the bias a receiver is given, and a soft shadow
+// reads dozens of texels for every pixel.
+constexpr GLint k_shadow_depth_format = GL_DEPTH_COMPONENT16;
+constexpr std::size_t k_shadow_texel_bytes = 2U;
 // A larger map never holds enough triangles for a copy of it to pay, and a copy at
 // that size takes 64 MB.
 constexpr int k_shadow_cache_max_resolution = 2048;
@@ -48,6 +52,9 @@ constexpr float k_shadow_receiver_margin_texels = 16.0F;
 // How far off its finest version a model may be while it throws its shadow. The edge of
 // a shadow is softened over several texels, so half of one is lost in it.
 constexpr float k_shadow_detail_texels = 0.5F;
+// How old a distant map may get. A galloping horse covers a tenth of a metre meanwhile,
+// about a texel of such a map.
+constexpr float k_shadow_longest_rest_s = 1.0F / 80.0F;
 
 [[nodiscard]] auto shadow_content_mix(std::uint64_t seed,
                                       std::uint64_t value) -> std::uint64_t {
@@ -69,7 +76,7 @@ auto allocate_shadow_array(QOpenGLFunctions_3_3_Core& gl,
   gl.glBindTexture(GL_TEXTURE_2D_ARRAY, texture.id());
   gl.glTexImage3D(GL_TEXTURE_2D_ARRAY,
                   0,
-                  GL_DEPTH_COMPONENT24,
+                  k_shadow_depth_format,
                   resolution,
                   resolution,
                   layers,
@@ -77,10 +84,11 @@ auto allocate_shadow_array(QOpenGLFunctions_3_3_Core& gl,
                   GL_DEPTH_COMPONENT,
                   GL_FLOAT,
                   nullptr);
-  note_texture_storage(texture_transfer_bytes(static_cast<std::size_t>(resolution),
-                                              static_cast<std::size_t>(resolution),
-                                              static_cast<std::size_t>(layers) * 4U),
-                       false);
+  note_texture_storage(
+      texture_transfer_bytes(static_cast<std::size_t>(resolution),
+                             static_cast<std::size_t>(resolution),
+                             static_cast<std::size_t>(layers) * k_shadow_texel_bytes),
+      false);
   gl.glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
   gl.glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
   gl.glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
@@ -107,6 +115,7 @@ void Backend::release_directional_shadow_resources() {
   m_directional_shadow_static_far_texture.reset();
   m_directional_shadow_cache_fbo.reset();
   m_shadow_static_layers.fill(ShadowStaticLayer{});
+  m_drawn_shadow_cascades.fill(DrawnShadowCascade{});
   m_directional_shadow_compare_sampler.reset();
   m_directional_shadow_depth_sampler.reset();
   m_directional_shadow_fallback_texture.reset();
@@ -125,7 +134,7 @@ auto Backend::directional_shadow_fallback_texture() -> GLuint {
   const GLfloat lit_depth = 1.0F;
   glTexImage3D(GL_TEXTURE_2D_ARRAY,
                0,
-               GL_DEPTH_COMPONENT24,
+               k_shadow_depth_format,
                1,
                1,
                1,
@@ -133,7 +142,7 @@ auto Backend::directional_shadow_fallback_texture() -> GLuint {
                GL_DEPTH_COMPONENT,
                GL_FLOAT,
                &lit_depth);
-  note_texture_storage(texture_transfer_bytes(1U, 1U, 4U), false);
+  note_texture_storage(texture_transfer_bytes(1U, 1U, k_shadow_texel_bytes), false);
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
   glTexParameteri(
@@ -381,7 +390,7 @@ auto Backend::begin_directional_shadow_pass() -> ShadowPassRestore {
   render_state().enable(GL_CULL_FACE);
   render_state().set_cull_face(GL_FRONT);
   render_state().enable(GL_POLYGON_OFFSET_FILL);
-  render_state().set_polygon_offset(2.0F, 4.0F);
+  render_state().set_polygon_offset(2.0F, 0.0F);
   return restore;
 }
 
@@ -499,9 +508,9 @@ void Backend::draw_shadow_casters(const std::vector<const ShadowStaticCaster*>& 
   }
 }
 
-void Backend::render_shadow_cascade_static(const ShadowCascade& cascade,
+auto Backend::render_shadow_cascade_static(const ShadowCascade& cascade,
                                            const StaticBuildingBatch* static_batch,
-                                           ShadowDepthBinding& binding) {
+                                           ShadowDepthBinding& binding) -> bool {
   const ShadowCascadeTarget& target = cascade.target;
   std::size_t static_triangles = 0;
   for (const ShadowGround& ground : m_shadow_ground) {
@@ -545,9 +554,9 @@ void Backend::render_shadow_cascade_static(const ShadowCascade& cascade,
     glFramebufferTextureLayer(
         GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, target.texture, 0, target.layer);
     glClear(GL_DEPTH_BUFFER_BIT);
-    draw_static_casters();
+    const bool complete = draw_static_casters();
     ++m_last_playback_stats.shadow_static_cache_bypasses;
-    return;
+    return complete;
   }
 
   std::uint64_t static_content = 0;
@@ -601,6 +610,7 @@ void Backend::render_shadow_cascade_static(const ShadowCascade& cascade,
                     GL_DEPTH_BUFFER_BIT,
                     GL_NEAREST);
   glBindFramebuffer(GL_READ_FRAMEBUFFER, m_directional_shadow_fbo.id());
+  return static_layer.valid;
 }
 
 void Backend::render_shadow_cascade_scatter(const DrawQueue& queue,
@@ -660,7 +670,10 @@ void Backend::render_shadow_cascade(const DrawQueue& queue,
   ShadowDepthBinding binding{.bound = nullptr,
                              .light_view_projection = light_view_projection,
                              .detail = cascade.detail};
-  render_shadow_cascade_static(cascade, static_batch, binding);
+  if (!render_shadow_cascade_static(cascade, static_batch, binding)) {
+    // A map with gaps is as good as none: the next frame has to draw it again.
+    m_drawn_shadow_cascades[index].rested = true;
+  }
   draw_shadow_casters(m_shadow_cascade_casters, binding);
 
   m_last_playback_stats.shadow_rigged_instanced_draws +=
@@ -670,6 +683,14 @@ void Backend::render_shadow_cascade(const DrawQueue& queue,
     m_last_playback_stats.shadow_rigged_instanced_instances += batch.count;
   }
   render_shadow_cascade_scatter(queue, cam, cascade);
+}
+
+auto Backend::shadow_map_is_still_good(
+    std::size_t slot, const ShadowCascadeSphere& sphere) const -> bool {
+  const DrawnShadowCascade& drawn = m_drawn_shadow_cascades[slot];
+  return !drawn.rested &&
+         std::abs(m_animation_time - drawn.time) <= k_shadow_longest_rest_s &&
+         shadow_frame_suits(drawn.frame, sphere);
 }
 
 // Works out what each cascade covers and which creatures it takes, so that the list
@@ -713,11 +734,15 @@ auto Backend::plan_directional_shadows(const DrawQueue& queue,
   m_directional_shadow_splits = compute_shadow_cascade_splits(
       range.near_distance, range.far_distance, cascade_count);
 
+  const QVector3D light_of_last_frame = m_shadow_light_direction;
   m_shadow_light_direction = follow_shadow_light_direction(
       m_shadow_light_direction, m_environment_lighting.primary_direction.normalized());
   const ShadowLightBasis light = shadow_light_basis(m_shadow_light_direction);
   const ShadowSunThrow sun = shadow_sun_throw(light.direction);
 
+  // At a high frame rate the distant maps take turns, so that each is drawn in every
+  // other frame.
+  bool one_may_rest = light_of_last_frame == m_shadow_light_direction;
   for (int index = 0; index < cascade_count; ++index) {
     const auto slot = static_cast<std::size_t>(index);
     const float cascade_near =
@@ -733,8 +758,24 @@ auto Backend::plan_directional_shadows(const DrawQueue& queue,
                                   view_rays[4],
                                   cascade_near,
                                   cascade_far);
-    cascade.frame = fit_shadow_cascade_frame(sphere, light, cascade.target.resolution);
+    DrawnShadowCascade& drawn = m_drawn_shadow_cascades[slot];
+    cascade.rests = one_may_rest && cascade.target.distant &&
+                    shadow_map_is_still_good(slot, sphere);
+    if (!cascade.rests) {
+      drawn.frame = fit_shadow_cascade_frame(sphere, light, cascade.target.resolution);
+      drawn.time = m_animation_time;
+    }
+    drawn.rested = cascade.rests;
+    cascade.frame = drawn.frame;
     m_directional_shadow_matrices[slot] = cascade.frame.light_view_projection;
+    if (cascade.rests) {
+      one_may_rest = false;
+      m_creatures.skip_shadow_cascade();
+      continue;
+    }
+    // A distant map has to do for the next view as well.
+    const float leeway =
+        cascade.target.distant ? shadow_frame_leeway(cascade.frame.radius) : 0.0F;
     cascade.cull = {
         .center = cascade.frame.center,
         .radius = cascade.frame.radius,
@@ -743,7 +784,8 @@ auto Backend::plan_directional_shadows(const DrawQueue& queue,
         .camera_position = cam.get_position(),
         .receiver_near = index == 0 ? 0.0F : cascade_near,
         .receiver_far = cascade_far,
-        .receiver_margin = cascade.frame.world_texel * k_shadow_receiver_margin_texels,
+        .receiver_margin =
+            cascade.frame.world_texel * k_shadow_receiver_margin_texels + leeway,
         .ground_height = slab.min_y,
         .shadow_throw = sun.throw_scale,
         .min_caster_radius = cascade.frame.world_texel * k_shadow_min_caster_texels,
@@ -754,7 +796,7 @@ auto Backend::plan_directional_shadows(const DrawQueue& queue,
         m_creatures.add_shadow_cascade(
             {.near_distance = cascade_near,
              .far_distance = cascade_far,
-             .slack = sun.rigged_slack,
+             .slack = sun.rigged_slack + leeway,
              .most = static_cast<std::size_t>(
                  std::max(settings.max_rigged_casters_per_cascade, 0)),
              .detail = cascade.detail});
@@ -779,7 +821,9 @@ void Backend::render_directional_shadows(const DrawQueue& queue,
   park_directional_shadow_textures();
   for (int index = 0; index < plan.cascade_count; ++index) {
     const auto slot = static_cast<std::size_t>(index);
-    render_shadow_cascade(queue, cam, slot, plan.cascades[slot]);
+    if (!plan.cascades[slot].rests) {
+      render_shadow_cascade(queue, cam, slot, plan.cascades[slot]);
+    }
     gpu_breakdown_mark(
         timing,
         static_cast<std::uint8_t>(static_cast<std::size_t>(GpuStage::Shadows) + slot));

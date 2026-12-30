@@ -31,8 +31,6 @@ inline constexpr std::array<QVector3D, 8> k_tents{{
     {2.50F, 0.0F, 2.05F},
 }};
 
-inline constexpr QVector3D k_selection_scale{4.3F, 0.0F, 4.3F};
-
 // What the commander walks round is what stands here.
 namespace Lot = Game::Visuals::Town::CastraLot;
 static_assert(Lot::k_half == k_half &&
@@ -71,7 +69,5 @@ inline constexpr std::array<QVector3D, 2> k_anvils{{
 inline constexpr QVector3D k_grindstone{-2.55F, 0.0F, 1.75F};
 inline constexpr QVector3D k_charcoal{2.65F, 0.0F, 2.05F};
 inline constexpr QVector3D k_quench{0.0F, 0.0F, 0.55F};
-
-inline constexpr QVector3D k_selection_scale{3.9F, 0.0F, 3.4F};
 
 } // namespace Render::GL::RomanFabrica

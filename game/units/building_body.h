@@ -125,8 +125,9 @@ find_building_body_extent(std::string_view type) -> std::optional<BuildingBodyEx
   return std::nullopt;
 }
 
+// The hall with its drill ground, forge and stock yard.
 inline constexpr std::array<BuildingBodyExtent, 1> k_building_foundation_extents{{
-    {"barracks", 8.65F, 4.20F, 2.325F, 0.0F},
+    {"barracks", 6.70F, 4.78F, -0.49F, -0.48F},
 }};
 
 [[nodiscard]] constexpr auto find_building_foundation_extent(std::string_view type)
@@ -139,18 +140,26 @@ inline constexpr std::array<BuildingBodyExtent, 1> k_building_foundation_extents
   return find_building_body_extent(type);
 }
 
+[[nodiscard]] constexpr auto as_built(std::optional<BuildingBodyExtent> extent)
+    -> std::optional<BuildingBodyExtent> {
+  if (extent.has_value()) {
+    float const scale = building_spawn_scale(extent->type).horizontal;
+    extent->width *= scale;
+    extent->depth *= scale;
+    extent->offset_x *= scale;
+    extent->offset_z *= scale;
+  }
+  return extent;
+}
+
 [[nodiscard]] constexpr auto find_building_body_world_extent(std::string_view type)
     -> std::optional<BuildingBodyExtent> {
-  auto extent = find_building_body_extent(type);
-  if (!extent.has_value()) {
-    return std::nullopt;
-  }
-  float const scale = building_spawn_scale(type).horizontal;
-  extent->width *= scale;
-  extent->depth *= scale;
-  extent->offset_x *= scale;
-  extent->offset_z *= scale;
-  return extent;
+  return as_built(find_building_body_extent(type));
+}
+
+[[nodiscard]] constexpr auto find_building_foundation_world_extent(
+    std::string_view type) -> std::optional<BuildingBodyExtent> {
+  return as_built(find_building_foundation_extent(type));
 }
 
 } // namespace Game::Units

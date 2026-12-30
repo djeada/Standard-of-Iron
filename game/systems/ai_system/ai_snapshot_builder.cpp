@@ -922,6 +922,7 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
   if (const auto* economy = world.get_system<NationEconomySystem>();
       snapshot.skirmish && economy != nullptr && economy->has_checkpoints() &&
       !collect_defense_anchors) {
+    snapshot.domination = economy->is_domination();
     for (auto [id, unit, position] :
          world.view<const Engine::Core::UnitComponent,
                     const Engine::Core::TransformComponent>()) {

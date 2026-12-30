@@ -29,6 +29,13 @@ public:
   void draw_terrain_features(const PreparedBatch& prepared,
                              PipelineDrawContext& context);
 
+  // Whether these are roads, with any part of them in view.
+  [[nodiscard]] static auto shows_road(const PreparedBatch& prepared,
+                                       const PipelineDrawContext& context) -> bool;
+  // The part of these roads that nothing of the ground can be seen through, where the
+  // roads themselves will be drawn. Of anything else it draws nothing.
+  void draw_solid_roads(const PreparedBatch& prepared, PipelineDrawContext& context);
+
 private:
   struct WaterUniforms {
     GL::Shader::UniformHandle wake_count{GL::Shader::InvalidUniform};
@@ -117,7 +124,6 @@ private:
     GL::Shader::UniformHandle color{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle light_direction{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle camera_position{GL::Shader::InvalidUniform};
-    GL::Shader::UniformHandle alpha{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle surface_kind{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle visibility_texture{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle visibility_size{GL::Shader::InvalidUniform};
@@ -134,6 +140,11 @@ private:
     GL::Shader::UniformHandle corruption_texture{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle corruption_uv_scale{GL::Shader::InvalidUniform};
     GL::Shader::UniformHandle corruption_uv_offset{GL::Shader::InvalidUniform};
+  };
+
+  struct SolidRoadUniforms {
+    GL::Shader::UniformHandle mvp{GL::Shader::InvalidUniform};
+    GL::Shader::UniformHandle surface_kind{GL::Shader::InvalidUniform};
   };
 
   void draw_water(const PreparedBatch& prepared,
@@ -156,19 +167,20 @@ private:
       GL::Shader::UniformHandle model_uniform,
       GL::Shader::UniformHandle mvp_uniform,
       GL::Shader::UniformHandle color_uniform,
-      GL::Shader::UniformHandle alpha_uniform = GL::Shader::InvalidUniform,
       GL::Shader::UniformHandle road_surface_uniform = GL::Shader::InvalidUniform);
 
   GL::Shader* m_water_shader = nullptr;
   GL::Shader* m_riverbank_shader = nullptr;
   GL::Shader* m_bridge_shader = nullptr;
   GL::Shader* m_road_shader = nullptr;
+  GL::Shader* m_solid_road_shader = nullptr;
 
   WaterWakes m_wakes;
   WaterUniforms m_water_uniforms;
   RiverbankUniforms m_riverbank_uniforms;
   BridgeUniforms m_bridge_uniforms;
   RoadUniforms m_road_uniforms;
+  SolidRoadUniforms m_solid_road_uniforms;
 
   GL::ShaderCache* m_shader_cache = nullptr;
 
