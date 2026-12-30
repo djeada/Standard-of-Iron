@@ -22,6 +22,7 @@ jobs:
     env:
       LIBGL_ALWAYS_SOFTWARE: "1"
       QT_SCALE_FACTOR: "1"
+      SOI_PROMO_ALLOW_LOW_QUALITY: "1"
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
@@ -61,14 +62,17 @@ jobs:
           export SOI_DRAMA_STAGES="$PWD/tools/arena/promos/roll_call"
           root="$PWD/takes"
           cd build/bin
-          xvfb-run -a -s '-screen 0 1080x1920x24' ./arena_app --promo-spec "$root/rushes.json" --promo-out "$root"
+          xvfb-run -a -s '-screen 0 1080x1920x24' ./arena_app --promo-spec "$root/rushes.json" --promo-out "$root" 2>&1 | tee "$root/check.log"
+          exit ${PIPESTATUS[0]}
       - name: Save framing check
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: framing
           retention-days: 1
-          path: takes/rushes/*.mp4
+          path: |
+            takes/rushes/*.mp4
+            takes/check.log
       - name: Film the camp with both actors
         if: ${{ !cancelled() }}
         run: |
