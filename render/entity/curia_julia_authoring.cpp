@@ -2,10 +2,12 @@
 
 #include "game/units/building_body.h"
 #include "game/units/landmark_walk.h"
+#include "render/entity/building_outlines.h"
 #include "render/entity/city_landmark_authoring.h"
 #include "render/entity/classical_column.h"
 #include "render/entity/lot_parts.h"
 #include "render/entity/nations/roman/building_palette.h"
+#include "render/entity/town_roof.h"
 
 namespace Render::GL {
 namespace {
@@ -154,6 +156,28 @@ void add_porch(LotParts& parts, bool damaged) {
   parts.box(-8.60F, end, Plan::k_porch_ceiling, 6.80F, k_front, 7.12F, Stone::k_marble);
   parts.box(-8.50F, end - 0.10F, 6.80F, 7.22F, k_front, 7.02F, Stone::k_blue_accent);
   parts.box(-8.75F, end + 0.15F, 7.22F, k_frieze, k_front, 7.20F, Stone::k_marble);
+  // Tuck the high edge under the clerestory sills. The two raking returns
+  // close the gap between the courses of tiles and the flat marble cornice.
+  constexpr float rise = 0.45F;
+  for (const float x : {-8.48F, end - 0.12F}) {
+    desc.add_extrusion(
+        {{k_front, k_frieze}, {7.12F, k_frieze}, {k_front, k_frieze + rise}},
+        {.axis = 0, .from = x - 0.12F, .to = x + 0.12F},
+        Stone::k_limestone);
+  }
+  add_pantile_roof(desc,
+                   {.x0 = -8.70F,
+                    .x1 = end + 0.10F,
+                    .eave_y = k_frieze,
+                    .front_z = 7.22F,
+                    .rear_z = k_front,
+                    .rise = rise,
+                    .tile = Stone::k_terracotta,
+                    .tile_light = Stone::k_terracotta_light,
+                    .tile_dark = Stone::k_terracotta_dark,
+                    .cover_pitch = 0.60F,
+                    .scale = 2.5F,
+                    .lean_to = true});
   const BuildingPartMaterial bronze(desc, k_building_material_metal);
   for (int i = -9; i <= (damaged ? 7 : 9); ++i) {
     const float x = 0.88F * static_cast<float>(i);
@@ -215,6 +239,38 @@ void add_clerestory(LotParts& parts, bool along_z, float wall, bool damaged) {
   }
 }
 
+// Portraits of magistrates between the outer pilasters, inside the edge of
+// the podium. Each corbel carries a marble bust against a dark arched field.
+void add_portrait(LotParts& parts, float side, float z, bool broken) {
+  auto& desc = parts.desc();
+  const BuildingPartLabel label(desc, "magistrate portrait");
+  const Outline::Opening niche{z - 0.88F, z + 0.88F, 6.34F};
+  desc.add_extrusion(Outline::leaf(niche, 2.30F, Outline::Head::Arch),
+                     {.axis = 0, .from = side * 7.90F, .to = side * 7.98F},
+                     Stone::k_terracotta_dark);
+  desc.add_extrusion(Outline::surround(niche, 2.30F, 0.15F, Outline::Head::Arch),
+                     {.axis = 0, .from = side * 7.91F, .to = side * 8.14F},
+                     Stone::k_marble);
+  desc.add_extrusion(Outline::corbel(side * 7.90F, side * 0.62F, 1.80F, 2.30F),
+                     {.axis = 2, .from = z - 0.50F, .to = z + 0.50F},
+                     Stone::k_limestone);
+  const float x = side * 8.24F;
+  desc.add_box({x, 2.41F, z}, {0.37F, 0.11F, 1.09F}, Stone::k_marble);
+  desc.add_tapered_box({x, 3.12F, z},
+                       {0.26F, 0.60F, 0.43F},
+                       {.top_x = 0.70F, .top_z = 0.54F},
+                       Stone::k_limestone);
+  if (broken) {
+    return;
+  }
+  desc.add_tapered_box(
+      {x, 4.03F, z}, {0.30F, 0.31F, 0.70F}, {.bottom_z = 0.36F}, Stone::k_marble);
+  desc.add_tapered_box(
+      {x, 4.50F, z}, {0.30F, 0.16F, 0.70F}, {.top_z = 0.32F}, Stone::k_marble);
+  parts.post(x, z, 4.66F, 5.38F, 0.31F, Stone::k_marble);
+  parts.post(x - side * 0.03F, z, 5.29F, 5.48F, 0.35F, Stone::k_marble_shade);
+}
+
 void add_chamber(LotParts& parts, bool damaged) {
   auto& desc = parts.desc();
   const BuildingPartLabel label(desc, "curia walls");
@@ -243,6 +299,7 @@ void add_chamber(LotParts& parts, bool damaged) {
       const float z = k_middle + offset;
       desc.add_box(
           {side * 7.86F, 4.11F, z}, {0.06F, 2.98F, 1.06F}, Stone::k_marble_shade);
+      add_portrait(parts, side, z, damaged && offset > 0);
       desc.add_box(
           {side * 7.25F, 4.65F, z}, {0.05F, 2.35F, 1.26F}, Stone::k_blue_accent);
       desc.add_box(
@@ -377,18 +434,36 @@ void add_roof_statues(LotParts& parts) {
   parts.cylinder({0, 17.09F, z}, {0.56F, 17.55F, z + 0.55F}, 0.09F, Stone::k_gold);
   parts.cylinder({0, 17.09F, z}, {-0.42F, 16.65F, z + 0.54F}, 0.09F, Stone::k_gold);
   for (const float side : {-1.0F, 1.0F}) {
-    desc.add_tapered_box({side * 0.74F, 17.27F, z - 0.16F},
-                         {0.30F, 1.06F, 0.10F},
-                         {.bottom_x = 0.26F},
-                         Stone::k_gold,
-                         BuildingStateMask::All,
-                         {0, 0, -side * 46.0F});
+    // The primaries spread out behind the shoulders, clear of the arms.
+    desc.add_extrusion({{side * 0.13F, 16.74F},
+                        {side * 0.54F, 17.58F},
+                        {side * 1.02F, 17.72F},
+                        {side * 1.78F, 18.18F},
+                        {side * 1.58F, 17.72F},
+                        {side * 1.17F, 17.45F},
+                        {side * 1.64F, 17.58F},
+                        {side * 1.33F, 17.19F},
+                        {side * 0.95F, 17.06F},
+                        {side * 1.40F, 17.09F},
+                        {side * 1.06F, 16.80F},
+                        {side * 0.17F, 16.48F}},
+                       {.axis = 2, .from = z - 0.32F, .to = z - 0.10F},
+                       Stone::k_gold);
     const float x = side * 8.04F;
     desc.add_box({x, 13.20F, z}, {0.45F, 0.25F, 0.38F}, Stone::k_bronze);
     desc.add_tapered_box(
         {x, 14.06F, z}, {0.30F, 0.61F, 0.25F}, {.top_x = 0.62F}, Stone::k_gold);
     parts.post(x, z, 14.67F, 15.01F, 0.17F, Stone::k_gold);
     parts.post(x + 0.40F * side, z, 13.45F, 15.54F, 0.05F, Stone::k_gold);
+    desc.add_cone({x + 0.40F * side, 15.54F, z},
+                  {x + 0.40F * side, 15.93F, z},
+                  0.11F,
+                  Stone::k_gold);
+    const float shield = x - side * 0.23F;
+    parts.cylinder(
+        {shield, 14.14F, z + 0.10F}, {shield, 14.14F, z + 0.24F}, 0.42F, k_patina);
+    desc.add_cone(
+        {shield, 14.14F, z + 0.24F}, {shield, 14.14F, z + 0.39F}, 0.29F, Stone::k_gold);
     parts.cylinder(
         {x, 14.45F, z}, {x + 0.40F * side, 14.55F, z}, 0.085F, Stone::k_gold);
   }
@@ -434,14 +509,34 @@ void add_roof(LotParts& parts, bool damaged) {
           {x, 14.0F, z}, {4.61F, 0.19F, 0.12F}, pitch, Stone::k_marble);
     }
     const BuildingPartMaterial tiles(desc, k_building_material_ceramic);
-    desc.add_rotated_box(
-        {x, 13.99F, k_middle}, {4.61F, 0.11F, 6.22F}, pitch, Stone::k_terracotta);
+    // Each course laps over the next. The caps span their joints, ending
+    // at a row of moulded antefixes just clear of the marble drip.
+    constexpr int courses = 8;
+    for (int i = 0; i < courses; ++i) {
+      const float t = (static_cast<float>(i) + 0.5F) / courses;
+      desc.add_rotated_box({side * Plan::k_roof_half * t,
+                            Plan::k_eave + Plan::k_rise * (1.0F - t) - 0.07F,
+                            k_middle},
+                           {0.61F, 0.08F, 6.22F},
+                           {0, 0, -side * 12.6F},
+                           weathered(Stone::k_terracotta, i + 17, 0.08F));
+    }
     for (int i = 0; i < 25; ++i) {
       const float z = k_middle - 6.0F + 0.50F * static_cast<float>(i);
       parts.cylinder({side * Plan::k_roof_half, Plan::k_eave, z},
                      {0.0F, Plan::k_eave + Plan::k_rise, z},
                      0.065F,
-                     Stone::k_terracotta_light);
+                     weathered(Stone::k_terracotta_light, i + 35, 0.065F));
+      if (i % 3 == 0) {
+        parts.cylinder({side * 8.80F, 12.99F, z},
+                       {side * 8.94F, 12.99F, z},
+                       0.21F,
+                       Stone::k_terracotta_dark);
+        desc.add_cone({side * 8.94F, 12.99F, z},
+                      {side * 9.00F, 12.99F, z},
+                      0.15F,
+                      Stone::k_terracotta_light);
+      }
     }
   }
   const BuildingPartMaterial tiles(desc, k_building_material_ceramic);

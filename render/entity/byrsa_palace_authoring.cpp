@@ -1,8 +1,10 @@
+#include <QVector2D>
 #include <QVector3D>
 
 #include "game/units/building_body.h"
 #include "game/units/landmark_walk.h"
 #include "render/entity/city_landmark_authoring.h"
+#include "render/entity/classical_column.h"
 #include "render/entity/lot_parts.h"
 #include "render/entity/market_lot.h"
 #include "render/entity/nations/carthage/building_palette.h"
@@ -95,12 +97,12 @@ void add_podium(LotParts& parts) {
 }
 
 // The projecting lip shades a blue glazed frieze below each roof terrace.
-void add_cornice(BuildingArchetypeDesc& desc,
-                 float x,
-                 float top,
-                 float z,
-                 float half_x,
-                 float half_z) {
+void add_cornice_base(BuildingArchetypeDesc& desc,
+                      float x,
+                      float top,
+                      float z,
+                      float half_x,
+                      float half_z) {
   desc.add_box(
       {x, top - 0.49F, z}, {half_x - 0.14F, 0.11F, half_z - 0.14F}, Stone::k_teal_dark);
   desc.add_tapered_box(
@@ -108,7 +110,58 @@ void add_cornice(BuildingArchetypeDesc& desc,
       {half_x, 0.12F, half_z},
       {.bottom_x = 1.F - 0.14F / half_x, .bottom_z = 1.F - 0.14F / half_z},
       Stone::k_sandstone);
+}
+
+void add_cornice(BuildingArchetypeDesc& desc,
+                 float x,
+                 float top,
+                 float z,
+                 float half_x,
+                 float half_z) {
+  add_cornice_base(desc, x, top, z, half_x, half_z);
   desc.add_box({x, top - 0.07F, z}, {half_x, 0.07F, half_z}, Stone::k_plaster);
+}
+
+// Set the rosette into the paving itself. The centre, petals, ground and
+// border all finish at the same height as the walkable roof of the nave.
+void add_sun_terrace(BuildingArchetypeDesc& desc) {
+  BuildingPartLabel const label(desc, "glazed sun terrace");
+  constexpr float top = Plan::k_pavilion_top;
+  constexpr float z = -2.F;
+  constexpr float half = 4.65F;
+  constexpr ExtrusionRun course{.axis = 1, .from = top - 0.14F, .to = top};
+  add_cornice_base(desc, 0.F, top, z, 6.25F, 7.85F);
+  for (const float side : {-1.F, 1.F}) {
+    desc.add_box(
+        {side * 5.45F, top - 0.07F, z}, {0.80F, 0.07F, 7.85F}, Stone::k_plaster);
+    desc.add_box(
+        {0.F, top - 0.07F, z + side * 6.25F}, {half, 0.07F, 1.60F}, Stone::k_plaster);
+  }
+  BuildingPartMaterial const tiles(desc, k_building_material_ceramic);
+  // Mirror a single eighth of the pattern along its diagonal and the axes.
+  for (const float sx : {-1.F, 1.F}) {
+    for (const float sz : {-1.F, 1.F}) {
+      for (const bool turn : {false, true}) {
+        const auto at = [&](float u, float v) -> QVector2D {
+          return {sx * (turn ? v : u), z + sz * (turn ? u : v)};
+        };
+        const auto a = at(1.F, 0.F);
+        const auto b = at(0.71F, 0.71F);
+        const auto c = at(1.40F, 0.F);
+        const auto d = at(0.99F, 0.99F);
+        const auto notch = at(1.92F, 0.80F);
+        const auto tip = at(4.10F, 0.F);
+        const auto diagonal = at(2.90F, 2.90F);
+        desc.add_extrusion({{0.F, z}, a, b}, course, Stone::k_saffron);
+        desc.add_extrusion({a, b, d, c}, course, Stone::k_oxblood);
+        desc.add_extrusion({c, tip, notch, d}, course, Stone::k_plaster);
+        desc.add_extrusion({d, notch, diagonal}, course, Stone::k_sandstone);
+        desc.add_extrusion({tip, notch, diagonal, at(half, half), at(half, 0.F)},
+                           course,
+                           Stone::k_teal_dark);
+      }
+    }
+  }
 }
 
 // Teal collars below flared capitals carry the roof around the central nave.
@@ -116,8 +169,10 @@ void add_column(LotParts& parts, float x, float z, float y, float top) {
   constexpr float half = Plan::k_column_half;
   parts.desc().add_box({x, y + 0.16F, z}, {half, 0.16F, half}, Stone::k_sandstone);
   parts.post(x, z, y + 0.32F, y + 0.55F, 0.42F, Stone::k_teal_dark);
-  parts.post(x, z, y + 0.55F, top - 0.58F, 0.34F, Stone::k_plaster);
-  parts.post(x, z, top - 0.58F, top - 0.36F, 0.38F, Stone::k_teal);
+  parts.desc().add_axial_mesh(
+      Column::shaft, {x, y + 0.55F, z}, {x, top - 0.81F, z}, 0.36F, Stone::k_plaster);
+  parts.desc().add_axial_mesh(
+      Column::echinus, {x, top - 0.81F, z}, {x, top - 0.36F, z}, 0.46F, Stone::k_teal);
   parts.desc().add_tapered_box({x, top - 0.18F, z},
                                {half, 0.18F, half},
                                {.bottom_x = 0.66F, .bottom_z = 0.66F},
@@ -140,6 +195,41 @@ void add_banner(BuildingArchetypeDesc& desc, float x, float y, float z) {
   desc.add_box({x, y + 0.42F, z + 0.09F}, {0.78F, 0.09F, 0.06F}, k_gold);
   desc.add_cylinder(
       {x, y + 0.96F, z + 0.05F}, {x, y + 0.96F, z + 0.16F}, 0.38F, k_gold);
+}
+
+// The watchtowers have stepped merlons, with a glazed coping between them.
+void add_battlements(BuildingArchetypeDesc& desc, float x) {
+  BuildingPartLabel const label(desc, "stepped battlements");
+  constexpr float z = Plan::k_tower_z;
+  constexpr float top = Plan::k_tower_top;
+  const auto merlon = [&](int axis, float at, float depth) {
+    desc.add_extrusion({{at - 0.52F, top},
+                        {at + 0.52F, top},
+                        {at + 0.52F, top + 0.42F},
+                        {at + 0.34F, top + 0.42F},
+                        {at + 0.34F, top + 0.68F},
+                        {at + 0.18F, top + 0.68F},
+                        {at + 0.18F, top + 0.95F},
+                        {at - 0.18F, top + 0.95F},
+                        {at - 0.18F, top + 0.68F},
+                        {at - 0.34F, top + 0.68F},
+                        {at - 0.34F, top + 0.42F},
+                        {at - 0.52F, top + 0.42F}},
+                       {axis, depth - 0.38F, depth + 0.38F},
+                       Stone::k_sandstone);
+  };
+  for (const float face : {-1.F, 1.F}) {
+    const float end = z + face * 2.89F;
+    const float side = x + face * 2.12F;
+    desc.add_box({x, top + 0.12F, end}, {2.54F, 0.12F, 0.30F}, Stone::k_teal);
+    desc.add_box({side, top + 0.12F, z}, {0.30F, 0.12F, 2.59F}, Stone::k_teal);
+    for (const float offset : {-2.12F, -0.71F, 0.71F, 2.12F}) {
+      merlon(2, x + offset, end);
+    }
+    for (const float offset : {-1.45F, 0.F, 1.45F}) {
+      merlon(0, z + offset, side);
+    }
+  }
 }
 
 // Broad pylons at the head of the hill flank the recessed entrance.
@@ -168,40 +258,47 @@ void add_tower(LotParts& parts, float side, bool breached) {
     return;
   }
   add_banner(desc, x, 4.04F, 9.63F);
+  // Leave three open bays on every face. The four deep corner piers carry
+  // both lintels, so there is a sightline through the tower from the stair.
+  constexpr float sill = 8.62F;
+  constexpr float lintel = 10.66F;
+  constexpr float mid = (sill + lintel) * 0.5F;
+  constexpr float rise = (lintel - sill) * 0.5F;
   parts.box(x - 2.40F,
             x + 2.40F,
             Plan::k_roof,
+            sill - 0.16F,
+            z - 3.10F,
+            z + 3.10F,
+            Stone::k_sandstone);
+  desc.add_box({x, sill - 0.08F, z}, {2.53F, 0.08F, 3.23F}, Stone::k_teal);
+  parts.box(x - 2.40F,
+            x + 2.40F,
+            lintel,
             top - 0.60F,
             z - 3.10F,
             z + 3.10F,
             Stone::k_sandstone);
-  for (const float offset : {-1.38F, 0.F, 1.38F}) {
-    for (const float face : {-1.F, 1.F}) {
+  for (const float sz : {-1.F, 1.F}) {
+    for (const float sx : {-1.F, 1.F}) {
+      desc.add_box({x + sx * 2.08F, mid, z + sz * 2.66F},
+                   {0.32F, rise, 0.44F},
+                   Stone::k_sandstone);
+      desc.add_box({x + sx * 0.69F, mid, z + sz * 2.83F},
+                   {0.31F, rise, 0.27F},
+                   Stone::k_plaster);
+      desc.add_box({x + sx * 2.13F, mid, z + sz * 0.90F},
+                   {0.27F, rise, 0.37F},
+                   Stone::k_plaster);
+    }
+    BuildingPartMaterial const bronze(desc, k_building_material_metal);
+    for (const float offset : {-1.38F, 0.F, 1.38F}) {
       desc.add_box(
-          {x + offset, 9.64F, z + face * 3.12F}, {0.38F, 1.02F, 0.055F}, k_shadow);
-      desc.add_box({x + offset, 9.64F, z + face * 3.20F},
-                   {0.045F, 1.02F, 0.035F},
-                   Stone::k_bronze);
-      desc.add_box({x + face * 2.43F, 9.64F, z + 1.30F * offset},
-                   {0.055F, 1.02F, 0.43F},
-                   k_shadow);
+          {x + offset, mid, z + sz * 2.88F}, {0.055F, rise, 0.055F}, Stone::k_bronze);
     }
   }
   add_cornice(desc, x, top, z, 2.70F, 3.40F);
-  for (const float face : {-1.F, 1.F}) {
-    for (const float offset : {-2.12F, -0.71F, 0.71F, 2.12F}) {
-      desc.add_tapered_box({x + offset, top + 0.39F, z + face * 2.89F},
-                           {0.48F, 0.39F, 0.46F},
-                           {.top_x = 0.55F, .top_z = 0.55F},
-                           Stone::k_sandstone);
-    }
-    for (const float offset : {-1.45F, 0.F, 1.45F}) {
-      desc.add_tapered_box({x + face * 2.12F, top + 0.39F, z + offset},
-                           {0.48F, 0.39F, 0.46F},
-                           {.top_x = 0.55F, .top_z = 0.55F},
-                           Stone::k_sandstone);
-    }
-  }
+  add_battlements(desc, x);
 }
 
 void add_wing(LotParts& parts, float side, bool breached) {
@@ -409,7 +506,7 @@ void add_pavilion(LotParts& parts, bool intact) {
   for (const float x : {-5.50F, -3.30F, -1.10F, 1.10F, 3.30F, 5.50F}) {
     add_column(parts, x, 5.10F, low, high);
   }
-  add_cornice(desc, 0.F, Plan::k_pavilion_top, -2.F, 6.25F, 7.85F);
+  add_sun_terrace(desc);
   // Sunlit roof terrace with a low rim, a blue coping and corner finials.
   for (const float side : {-1.F, 1.F}) {
     desc.add_box(

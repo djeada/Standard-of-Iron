@@ -262,6 +262,15 @@ building_roof_height(const BuildingFootprint& lot, float x, float z) -> float {
   if (roof.hall == Game::Units::LandmarkWalk::Hall::Pantheon) {
     return Game::Units::LandmarkWalk::Pantheon::roof_at(local.x, local.z);
   }
+  if (roof.layout == BuildingLayout::RomanAtrium) {
+    // The mitred slopes meet on the diagonals. Inside the lip there is sky.
+    float const edge = std::max(std::abs(local.x), std::abs(local.z));
+    float const inset = std::max(0.0F, roof.walls.half_x - edge);
+    if (inset > roof.half_run) {
+      return roof.crowns.front().top;
+    }
+    return roof.eave - roof.rise * inset / roof.half_run;
+  }
   float const across = roof.ridge_along_z ? local.x : local.z;
   // A loft on a hall or a tower over a veranda wins wherever they overlap.
   float highest = 0.0F;

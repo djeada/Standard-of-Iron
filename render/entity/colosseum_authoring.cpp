@@ -17,6 +17,9 @@ namespace Stone = Roman::BuildingPalette;
 constexpr float k_radians = std::numbers::pi_v<float> / 180.0F;
 constexpr float k_half = 2.60F;
 constexpr float k_storey = 4.10F;
+constexpr float k_mast_x = 2.15F;
+constexpr float k_mast_z = 0.34F;
+constexpr float k_mast_top = 18.74F;
 constexpr QVector3D k_vault{0.16F, 0.115F, 0.09F};
 
 using Colosseum::k_front;
@@ -209,7 +212,38 @@ struct Arcade {
     desc.add_cone(point(x, 7.60F, 0.38F), point(x, 7.60F, 0.53F), 0.17F, Stone::k_gold);
   }
 
-  void attic() const {
+  // The gates interrupt the rigging. Twin gilded eagles, one on either
+  // half of the bridge, mark the entrances from inside the arena as well.
+  void gate_finial(float side) const {
+    BuildingPartLabel const label(desc, "gate eagles");
+    float const x = -side * 0.70F;
+    block(x, 15.98F, -0.62F, {0.92F, 0.18F, 0.72F}, Stone::k_marble);
+    block(x, 16.51F, -0.62F, {0.73F, 0.35F, 0.54F}, Stone::k_terracotta_dark);
+    block(x, 16.96F, -0.62F, {0.84F, 0.10F, 0.64F}, Stone::k_marble);
+    BuildingPartMaterial const metal(desc, k_building_material_metal);
+    desc.add_tapered_box(point(x, 17.62F, -0.62F),
+                         {0.36F, 0.56F, 0.29F},
+                         {.bottom_x = 0.58F, .bottom_z = 0.72F},
+                         Stone::k_bronze,
+                         BuildingStateMask::All,
+                         {0, yaw, 0});
+    for (float const wing : {-1.0F, 1.0F}) {
+      // Lean about the local depth axis before turning with the facade.
+      desc.add_tapered_box(point(x + wing * 0.85F, 18.24F, -0.70F),
+                           {0.14F, 0.92F, 0.38F},
+                           {.bottom_z = 0.34F},
+                           Stone::k_gold,
+                           BuildingStateMask::All,
+                           {-wing * 57.0F, yaw - 90.0F, 0});
+    }
+    block(x, 18.27F, -0.57F, {0.23F, 0.18F, 0.21F}, Stone::k_gold);
+    desc.add_cone(point(x, 18.28F, -0.39F),
+                  point(x + side * 0.26F, 18.18F, -0.10F),
+                  0.13F,
+                  Stone::k_gold);
+  }
+
+  void attic(float gate_side = 0.0F) const {
     BuildingPartLabel const label(desc, "attic and velarium sockets");
     // Alternate shields with open windows into the upper portico.
     block(0, 12.75F, -0.74F, {2.61F, 0.45F, 0.75F}, Stone::k_limestone);
@@ -234,27 +268,33 @@ struct Arcade {
                     0.40F,
                     Stone::k_gold);
     }
-    for (float const x : {-2.15F, 2.15F}) {
+    if (gate_side != 0.0F) {
+      gate_finial(gate_side);
+      return;
+    }
+    for (float const x : {-k_mast_x, k_mast_x}) {
       block(x, 14.95F, 0.24F, {0.14F, 0.15F, 0.27F}, Stone::k_marble);
       BuildingPartMaterial const wood(desc, k_building_material_wood);
-      desc.add_cylinder(point(x, 15.10F, 0.34F),
-                        point(x, 17.28F, 0.34F),
+      desc.add_cylinder(point(x, 15.10F, k_mast_z),
+                        point(x, k_mast_top, k_mast_z),
                         0.079F,
                         Stone::k_cedar_dark);
     }
   }
 };
 
-// The rigging follows the narrowing wedge. Leave the gate arches open to
-// the sky, with a shorter dyed sail to either side of each approach.
+// The rigging follows the narrowing wedge. Shorter red sails flank the
+// gates and a second bank of red shades the steeper turns of the oval.
 void add_velarium(BuildingArchetypeDesc& desc, const ColosseumBay& bay) {
   BuildingPartLabel const label(desc, "velarium");
   bool const at_gate = bay.gate_side != 0;
-  float const z = at_gate ? 0.25F : -2.80F;
-  float const height = at_gate ? 15.30F : 14.72F;
+  bool const turn = bay.turn > k_colosseum_bays.front().turn;
+  float const z = at_gate ? 0.25F : (turn ? -1.65F : -2.80F);
+  float const height = at_gate ? 15.30F : (turn ? 14.98F : 14.72F);
   float const hem = 2.52F - (k_front - z) * std::tan(0.5F * bay.turn * k_radians);
-  BuildingSheet const sail{.back_from = {-2.52F, 17.22F, 7.34F},
-                           .back_to = {2.52F, 17.22F, 7.34F},
+  float constexpr rail = k_front + k_mast_z;
+  BuildingSheet const sail{.back_from = {-2.52F, 17.22F, rail},
+                           .back_to = {2.52F, 17.22F, rail},
                            .front_from = {-hem, height, z},
                            .front_to = {hem, height, z},
                            .sag = 0.48F,
@@ -262,13 +302,21 @@ void add_velarium(BuildingArchetypeDesc& desc, const ColosseumBay& bay) {
                            .fall = 0.30F,
                            .ripple = 0.09F,
                            .folds = 5,
-                           .dyed = at_gate};
+                           .seed = at_gate ? bay.gate_side + 2 : (turn ? 4 : 0),
+                           .dyed = at_gate || turn};
   desc.add_cloth(sail, Stone::k_blue_accent);
   BuildingPartMaterial const rope(desc, k_building_material_wood);
   desc.add_cylinder(sail.back_from, sail.back_to, 0.075F, Stone::k_cedar_dark);
   desc.add_cylinder(sail.back_from, sail.front_from, 0.046F, Stone::k_rope);
   desc.add_cylinder(sail.back_to, sail.front_to, 0.046F, Stone::k_rope);
   desc.add_cylinder(sail.front_from, sail.front_to, 0.08F, Stone::k_cedar);
+  // Carry the inner spar from the mastheads above the belly of the cloth.
+  for (float const side : {-1.0F, 1.0F}) {
+    desc.add_cylinder({side * k_mast_x, k_mast_top - 0.12F, rail},
+                      {side * hem, height, z},
+                      0.055F,
+                      Stone::k_rope);
+  }
 }
 
 // Each bench is two treads high. Draw the flight as one continuous section
@@ -433,7 +481,7 @@ auto build_colosseum_desc(BuildingState state,
       bridge.portal(side);
       bridge.storey(2);
       if (state == BuildingState::Normal) {
-        bridge.attic();
+        bridge.attic(side);
       }
     }
   }

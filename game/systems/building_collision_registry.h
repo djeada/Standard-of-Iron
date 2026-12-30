@@ -88,7 +88,8 @@ enum class BuildingLayout : std::uint8_t {
   PunicTemple,
   RomanBarracks,
   PunicBarracks,
-  Farm
+  Farm,
+  RomanAtrium
 };
 
 // Height above the foundation and pitch in the building's own frame.

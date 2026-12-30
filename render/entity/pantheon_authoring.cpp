@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <memory>
 #include <numbers>
+#include <span>
 
 #include "game/units/building_body.h"
 #include "game/units/landmark_walk.h"
@@ -259,22 +260,71 @@ auto dome() -> Mesh* {
   return mesh;
 }
 
+// The plates and their raised seams share the same break points. There is
+// one seam to every second coffer, narrowing as it approaches the eye.
+constexpr auto k_plates = std::to_array<ProfileRing>({
+    {10.10F, 5.30F},
+    {10.10F, 5.34F},
+    {10.26F, 5.34F},
+    {11.10F, 4.57F},
+    {11.80F, 3.56F},
+    {12.30F, 2.47F},
+    {12.58F, 1.44F},
+    {12.70F, 1.44F},
+    {12.72F, 1.38F},
+});
+
 auto dome_cover() -> Mesh* {
+  static auto* mesh = SharedGeometryCache::instance().get_or_build(
+      geometry_key("pantheon/roof"), [] { return turn_dome(k_plates); });
+  return mesh;
+}
+
+auto eye_ring() -> Mesh* {
   static auto* mesh =
-      SharedGeometryCache::instance().get_or_build(geometry_key("pantheon/roof"), [] {
+      SharedGeometryCache::instance().get_or_build(geometry_key("pantheon/rim"), [] {
         return turn_dome(std::to_array<ProfileRing>({
-            {10.10F, 5.30F},
-            {10.10F, 5.34F},
-            {10.26F, 5.34F},
-            {11.10F, 4.57F},
-            {11.80F, 3.56F},
-            {12.30F, 2.47F},
-            {12.58F, 1.44F},
-            {12.70F, 1.44F},
-            {12.72F, 1.38F},
+            {12.58F, 1.38F},
+            {12.64F, 1.57F},
+            {12.79F, 1.57F},
+            {12.92F, 1.46F},
+            {12.92F, Plan::k_oculus},
+            {k_crown, Plan::k_oculus},
         }));
       });
   return mesh;
+}
+
+void add_roof_plates(BuildingArchetypeDesc& desc, bool damaged) {
+  const BuildingPartLabel label(desc, "bronze roof plates");
+  const BuildingPartMaterial metal(desc, k_building_material_metal);
+  const QVector3D base(0, k_spring, k_center_z);
+  const QVector3D top(0, k_crown, k_center_z);
+  desc.add_axial_mesh(dome_cover, base, top, Plan::k_drum, k_patina);
+  desc.add_axial_mesh(eye_ring, base, top, Plan::k_drum, Stone::k_bronze);
+  constexpr QVector3D seam{0.42F, 0.53F, 0.43F};
+  // Only the sloping plates have seams. Both turned hems run continuously.
+  constexpr auto slope = std::span(k_plates).subspan<2, 5>();
+  for (std::size_t i = 1; i < slope.size(); ++i) {
+    const auto [low, outer] = slope[i - 1];
+    const auto [high, inner] = slope[i];
+    const float run = outer - inner;
+    const float rise = high - low;
+    const float tilt = -std::atan2(run, rise) / k_radians;
+    const QVector3D half(0.025F * outer, 0.5F * std::hypot(run, rise), 0.075F);
+    for (int sector = 0; sector < k_sectors; sector += 2) {
+      if (damaged && sector == 4 && i < 4) {
+        continue;
+      }
+      const Bay bay{desc, static_cast<float>(sector) * (360.0F / k_sectors)};
+      desc.add_tapered_box(bay.point(0, (high + low) * 0.5F, (inner + outer) * 0.5F),
+                           half,
+                           {.top_x = inner / outer},
+                           seam,
+                           BuildingStateMask::All,
+                           {tilt, bay.yaw, 0});
+    }
+  }
 }
 
 void add_vault(BuildingArchetypeDesc& desc, bool damaged) {
@@ -301,8 +351,7 @@ void add_vault(BuildingArchetypeDesc& desc, bool damaged) {
           {-angle, bay.yaw, 0});
     }
   }
-  const BuildingPartMaterial metal(desc, k_building_material_metal);
-  desc.add_axial_mesh(dome_cover, base, top, Plan::k_drum, k_patina);
+  add_roof_plates(desc, damaged);
 }
 
 void add_entry(LotParts& parts) {
@@ -374,6 +423,39 @@ void add_portico_columns(LotParts& parts, BuildingState state) {
   }
 }
 
+// The feathers are cut to the rake of the tympanum. Each wing is one
+// casting, with a second layer over the root where it meets the shield.
+void add_winged_shield(LotParts& parts) {
+  auto& desc = parts.desc();
+  const BuildingPartLabel label(desc, "winged shield");
+  const BuildingPartMaterial metal(desc, k_building_material_metal);
+  for (const float side : {-1.0F, 1.0F}) {
+    desc.add_extrusion({{side * 0.30F, 7.07F},
+                        {side * 0.75F, 7.25F},
+                        {side * 4.46F, 6.32F},
+                        {side * 3.32F, 6.32F},
+                        {side * 2.45F, 6.54F},
+                        {side * 2.86F, 6.33F},
+                        {side * 2.05F, 6.33F},
+                        {side * 1.44F, 6.55F},
+                        {side * 1.73F, 6.34F},
+                        {side * 1.09F, 6.34F},
+                        {side * 0.30F, 6.65F}},
+                       {.axis = 2, .from = 7.60F, .to = 7.71F},
+                       Stone::k_bronze);
+    desc.add_extrusion({{side * 0.28F, 6.86F},
+                        {side * 0.76F, 7.18F},
+                        {side * 3.10F, 6.55F},
+                        {side * 1.28F, 6.79F},
+                        {side * 0.82F, 6.70F}},
+                       {.axis = 2, .from = 7.68F, .to = 7.76F},
+                       Stone::k_gold);
+  }
+  parts.cylinder({0, 6.86F, 7.62F}, {0, 6.86F, 7.78F}, 0.55F, Stone::k_gold);
+  parts.cylinder({0, 6.86F, 7.78F}, {0, 6.86F, 7.83F}, 0.46F, k_patina);
+  desc.add_cone({0, 6.86F, 7.83F}, {0, 6.86F, 8.04F}, 0.34F, Stone::k_gold);
+}
+
 void add_pediment(LotParts& parts, bool damaged) {
   auto& desc = parts.desc();
   const BuildingPartLabel label(desc, "portico pediment");
@@ -403,20 +485,14 @@ void add_pediment(LotParts& parts, bool damaged) {
       parts.cylinder(
           {side * x, 5.75F, 7.68F}, {side * x, 5.75F, 7.72F}, 0.08F, Stone::k_bronze);
     }
-    if (!damaged) {
-      for (int i = 0; i < 4; ++i) {
-        const float span = 1.08F - static_cast<float>(i) * 0.20F;
-        desc.add_rotated_box(
-            {side * (span + 0.32F), 6.89F - static_cast<float>(i) * 0.12F, 7.66F},
-            {span, 0.06F, 0.06F},
-            lean,
-            Stone::k_bronze);
-      }
+    // Standing seams running down the porch continue the dome's metalwork.
+    for (const float z : {5.14F, 5.94F, 6.74F, 7.54F}) {
+      desc.add_rotated_box(
+          {side * 2.76F, 7.12F, z}, {2.86F, 0.04F, 0.045F}, lean, Stone::k_bronze);
     }
   }
   if (!damaged) {
-    const BuildingPartMaterial metal(desc, k_building_material_metal);
-    parts.cylinder({0, 6.86F, 7.62F}, {0, 6.86F, 7.80F}, 0.38F, Stone::k_gold);
+    add_winged_shield(parts);
   }
 }
 
