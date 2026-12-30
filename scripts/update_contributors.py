@@ -30,6 +30,7 @@ PROFILES = {
     "iswastik3k": "iswastik3k",
     "Jamal": "JamalLyons",
     "Jay": "jay23606",
+    "jinshanshan1237": "jinshanshan1237",
     "Jose Toledo": "jtoledo3970",
     "Kesh.": "4onv",
     "Messing777": "Messing777",

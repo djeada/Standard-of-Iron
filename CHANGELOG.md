@@ -9,6 +9,8 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ## [Unreleased]
 
+## [0.6.0] — 2026-12-30
+
 ### Added
 
 - **Take a boat out.** In direct control you can step into the rowing boats at the docks
@@ -74,6 +76,11 @@ may change in any release — see [Save compatibility](#save-compatibility).
 - **Smoother battles and streets**, above all on Ultra. Soldiers, their shadows, paved
   streets, the sky and the light under eaves and trees ask less of both the processor and
   the graphics card, and look the same.
+- **Grander landmarks and new Roman homes.** The Senate in Rome and the palace on the Byrsa
+  are far larger, with tiered benches in the one and a high audience hall in the other.
+  Roman houses come in six distinct shapes, with open courts, shops and upper galleries.
+- **Smaller downloads,** above all on Linux.
+- Drawing the commander's bow is quieter: leather and cord, and a soft tap at full draw.
 - **Building sites sit in the land.** The ground is trodden down little by little as the
   work goes on.
 - Opponents take back lost camps and vacant ones, and bring their columns together before
@@ -96,7 +103,29 @@ may change in any release — see [Save compatibility](#save-compatibility).
   strips of shore no longer lie across their mouths.
 - Marks and names over the troops stay with them while the camera moves, instead of trailing
   behind the picture.
+- **Troops keep out of walls.** Commanders, riders and soldiers no longer pass through
+  columns, stairs, market stalls and stockpiles, and their feet stay on raised floors.
+- **Cavalry stays in stride.** A horse keeps galloping while its rider strikes, and soldiers
+  start and stop walking without a jerk.
+- Walls, doorways and paving no longer flicker where buildings meet the ground.
+- Harbours and canals join without straight seams in the water.
+- The view widens smoothly as you take over a commander, where it used to jump.
 - Rings on the ground are round. The large ones used to show their corners.
+
+### Contributors
+
+Thank you to everyone who worked on 0.6.0. Follow the links to see their changes on GitHub.
+
+- Adam Djellouli brought the [strong colours and the boats](https://github.com/djeada/Standard-of-Iron/pull/1869),
+  the [new skirmish modes](https://github.com/djeada/Standard-of-Iron/pull/1868) and the
+  [longer defence of the Sepulcher Bridge](https://github.com/djeada/Standard-of-Iron/pull/1866) to the game.
+- jinshanshan1237 added a [test for version reporting](https://github.com/djeada/Standard-of-Iron/pull/1864).
+- Messing777 explained how to [record and follow the camera in replays](https://github.com/djeada/Standard-of-Iron/pull/1876)
+  and when [translations are compiled](https://github.com/djeada/Standard-of-Iron/pull/1877).
+- surya57596 made the [checks in the pull request template safe to copy](https://github.com/djeada/Standard-of-Iron/pull/1863).
+
+[All contributors and their commits](https://github.com/djeada/Standard-of-Iron/blob/v0.6.0/CONTRIBUTORS.md)
+· [All changes since 0.5.0](https://github.com/djeada/Standard-of-Iron/compare/v0.5.0...v0.6.0)
 
 ## [0.5.0] — 2026-12-28
 
@@ -2304,7 +2333,8 @@ While the project is at 0.x this is the intended behaviour, and any release may
 trigger it. Before 1.0 the policy needs to become one of: migrate forward, or
 warn the player before the wipe rather than only writing to the log.
 
-[unreleased]: https://github.com/djeada/Standard-of-Iron/compare/v0.5.0...HEAD
+[unreleased]: https://github.com/djeada/Standard-of-Iron/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/djeada/Standard-of-Iron/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/djeada/Standard-of-Iron/compare/v0.4.2...v0.5.0
 [0.4.2]: https://github.com/djeada/Standard-of-Iron/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/djeada/Standard-of-Iron/compare/v0.3.0...v0.4.1

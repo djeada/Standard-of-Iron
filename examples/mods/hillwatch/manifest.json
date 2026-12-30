@@ -3,7 +3,7 @@
   "id": "hillwatch",
   "name": "Hillwatch",
   "version": "1.0.0",
-  "engine": "0.5",
+  "engine": "0.6",
   "description": "Lead the Hill Guard in The Last Watch, a two-wave defense of Sallow Ford.",
   "dependencies": [],
   "load_after": [],
