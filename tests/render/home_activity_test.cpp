@@ -17,6 +17,7 @@
 #include "render/entity/ambient_people.h"
 #include "render/entity/city_landmark_authoring.h"
 #include "render/entity/civilian_actor.h"
+#include "render/entity/colosseum_crowd.h"
 #include "render/entity/home_activity.h"
 #include "render/entity/home_activity_submit.h"
 #include "render/entity/registry.h"
@@ -384,27 +385,29 @@ TEST_F(HomeActivityTest, SpectatorsStayOnTheirTierAndLeaveWhenItFalls) {
   EXPECT_TRUE(recorder.actors.empty());
 }
 
+// Everybody in the stands is one of the game's own people, drawn by the renderer that
+// draws the armies, with his feet on a tier and nobody in his lap.
 TEST_F(HomeActivityTest, GamesFillStableSeatsClearOfTheAislesAtEveryQuality) {
   ctx.model.setToIdentity();
   ctx.model.scale(Game::Units::LandmarkWalk::k_scale.horizontal);
+  const auto& bay = k_colosseum_bays.front();
+  const auto places = Colosseum::places(bay);
   const auto seats = [&](Render::GraphicsQuality quality, float time) {
     Render::GraphicsSettings::instance().set_quality(quality);
     ctx.animation_time = time;
     activity.begin_frame(&world, time);
     recorder.clear();
-    submit_arena_spectators(ctx, recorder, 31U);
-    std::set<int> occupied;
+    activity.crowd.submit(ctx, bay, recorder);
+    std::set<std::size_t> occupied;
     for (const auto& actor : recorder.actors) {
-      const auto p = actor.column(3).toVector3D();
-      const int row = static_cast<int>(
-          std::floor((p.z() + Colosseum::k_front) / Colosseum::k_row_depth));
-      EXPECT_GE(row, 1);
-      EXPECT_LE(row, 14);
-      EXPECT_NEAR(p.y(), Colosseum::row_top(row), 1.0e-4F);
-      EXPECT_GT(std::abs(p.x()), row >= 6 && row <= 9 ? 1.05F : 0.75F);
-      occupied.insert(p.x() < 0.0F ? -row : row);
+      const auto feet = actor.column(3).toVector3D();
+      const auto place = std::ranges::find_if(places, [&](const auto& candidate) {
+        return (candidate.feet - feet).length() < 1.0e-3F;
+      });
+      EXPECT_NE(place, places.end());
+      occupied.insert(static_cast<std::size_t>(place - places.begin()));
     }
-    EXPECT_EQ(occupied.size(), static_cast<std::size_t>(activity.spectators_per_bay));
+    EXPECT_EQ(occupied.size(), recorder.actors.size()) << "two on one seat";
     return occupied;
   };
   using Render::GraphicsQuality;
@@ -412,16 +415,34 @@ TEST_F(HomeActivityTest, GamesFillStableSeatsClearOfTheAislesAtEveryQuality) {
   const auto medium = seats(GraphicsQuality::Medium, 1.5F);
   const auto high = seats(GraphicsQuality::High, 2.0F);
   const auto ultra = seats(GraphicsQuality::Ultra, 2.5F);
-  EXPECT_FALSE(low.empty());
-  EXPECT_GE(high.size() * 32U, 200U);
-  EXPECT_GE(ultra.size() * 32U, 350U);
+  EXPECT_GT(low.size(), 30U);
+  EXPECT_EQ(ultra.size(), places.size());
   EXPECT_TRUE(std::ranges::includes(medium, low));
   EXPECT_TRUE(std::ranges::includes(high, medium));
   EXPECT_TRUE(std::ranges::includes(ultra, high));
   EXPECT_EQ(ultra, seats(GraphicsQuality::Ultra, 20.0F));
-  // HomeRecorder uses the thread's detached submitter. Release the minimal
-  // spectator meshes so it cannot pin a shared body in a later cache test.
+  // HomeRecorder uses the thread's detached submitter. Release the spectators' meshes
+  // so it cannot pin a shared body in a later cache test.
   Render::Creature::Pipeline::detached_rigged_mesh_cache().clear();
+}
+
+TEST(ColosseumCrowd, NobodySitsInAnAisleOrOnHisNeighbour) {
+  for (const auto& bay : k_colosseum_bays) {
+    const auto places = Colosseum::places(bay);
+    EXPECT_GT(places.size(), 90U) << bay.style;
+    for (std::size_t i = 0; i < places.size(); ++i) {
+      const auto& [feet, row] = places[i];
+      if (row != Colosseum::k_gallery && feet.y() >= Colosseum::row_top(row)) {
+        EXPECT_FLOAT_EQ(feet.y(), Colosseum::row_top(row));
+        EXPECT_GT(std::abs(feet.x()), Colosseum::aisle_half_width(row));
+        EXPECT_LT(std::abs(feet.x()), Colosseum::bench_half_width(row, bay.turn));
+        EXPECT_LT(feet.z(), Colosseum::row_front(row) + Colosseum::k_bench_front);
+      }
+      for (std::size_t j = i + 1; j < places.size(); ++j) {
+        EXPECT_GT((places[j].feet - feet).length(), 0.28F) << bay.style;
+      }
+    }
+  }
 }
 
 TEST_F(HomeActivityTest, DenseStreetsStayInsideThePlumeBudget) {

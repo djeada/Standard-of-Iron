@@ -8,6 +8,7 @@
 
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <gtest/gtest.h>
 #include <utility>
 #include <vector>
@@ -20,6 +21,7 @@
 #include "game/core/component_commander.h"
 #include "game/core/component_economy.h"
 #include "game/core/component_gameplay.h"
+#include "game/core/duellist.h"
 #include "game/map/map_context.h"
 #include "game/map/map_loader.h"
 #include "game/map/mission_victory_rules.h"
@@ -238,11 +240,18 @@ TEST_F(MissionStartupTest, ColosseumCallsOneChallengerAtATimeEvenAfterReload) {
     ASSERT_TRUE(m_world.has<CommanderComponent>(rival));
     ASSERT_TRUE(m_world.has<AssaultWaveComponent>(rival));
     EXPECT_EQ(m_world.try_get<UnitComponent>(rival)->spawn_type, opponents[round]);
+    // He waits behind his gate and walks from there to the place he was sent to.
+    const auto* champion = m_world.try_get<DuellistComponent>(rival);
+    ASSERT_NE(champion, nullptr);
+    EXPECT_EQ(champion->stance, DuelStance::Entrance);
+    EXPECT_FLOAT_EQ(champion->mark_x, bout.entry_world_position.x());
+    EXPECT_FLOAT_EQ(champion->mark_z, bout.entry_world_position.z());
     const auto position = m_world.try_get<TransformComponent>(rival)->position;
-    EXPECT_NEAR(position.x, bout.entry_world_position.x(), 1.0F);
-    EXPECT_NEAR(position.z, bout.entry_world_position.z(), 1.0F);
+    EXPECT_GT(std::hypot(position.x, position.z),
+              std::hypot(champion->mark_x, champion->mark_z) + 8.0F);
     EXPECT_TRUE(
         Game::Systems::Walkability::can_stand({position.x, 0.0F, position.z}, {}));
+    EXPECT_FALSE(m_waves.status().value("challenger").toString().isEmpty());
 
     // Let the fight run well past the interval. Time alone cannot win a bout.
     EXPECT_TRUE(m_waves.advance(binding, 60.0F, false).audio_cues.isEmpty());

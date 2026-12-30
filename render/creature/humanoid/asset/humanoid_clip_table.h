@@ -132,6 +132,13 @@ enum class BakerShowcaseType : std::uint8_t {
   GestureRecoil,
   Row,
   RowRest,
+  SpectateWatch,
+  SpectateTalk,
+  SpectateClap,
+  SpectateJeer,
+  SpectateRise,
+  SpectateCheer,
+  SpectateFist,
 };
 
 using BakerAmbientIdleType = Animation::HumanoidAmbientIdle;
@@ -221,6 +228,20 @@ constexpr auto astride_gallop_clip(const char* name,
           .cycle_time = 1.0F,
           .loops = true,
           .hips_as_standing = true};
+}
+
+constexpr auto spectator_clip(const char* name,
+                              BakerShowcaseType move,
+                              std::uint32_t frames,
+                              bool loops = true) -> HumanoidClipSpec {
+  constexpr float k_fps = 30.0F;
+  return {.name = name,
+          .state = Render::GL::HumanoidMotionState::Idle,
+          .showcase_type = move,
+          .frames = frames,
+          .fps = k_fps,
+          .cycle_time = static_cast<float>(frames) / k_fps,
+          .loops = loops};
 }
 
 constexpr auto k_humanoid_baker_clip_count = Animation::k_humanoid_clip_count;
@@ -1800,6 +1821,14 @@ constexpr std::array<HumanoidClipSpec, k_humanoid_baker_clip_count> k_humanoid_c
      .fps = 30.0F,
      .cycle_time = 5.0F,
      .loops = true},
+    spectator_clip("showcase_spectate_watch", BakerShowcaseType::SpectateWatch, 192U),
+    spectator_clip("showcase_spectate_talk", BakerShowcaseType::SpectateTalk, 138U),
+    spectator_clip("showcase_spectate_clap", BakerShowcaseType::SpectateClap, 42U),
+    spectator_clip("showcase_spectate_jeer", BakerShowcaseType::SpectateJeer, 96U),
+    spectator_clip(
+        "showcase_spectate_rise", BakerShowcaseType::SpectateRise, 24U, false),
+    spectator_clip("showcase_spectate_cheer", BakerShowcaseType::SpectateCheer, 30U),
+    spectator_clip("showcase_spectate_fist", BakerShowcaseType::SpectateFist, 39U),
 }};
 
 } // namespace Render::Humanoid::humanoid_manifest_detail

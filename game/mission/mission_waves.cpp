@@ -35,6 +35,7 @@
 #include "game/session/session_context.h"
 #include "game/systems/ai_system.h"
 #include "game/systems/ai_system/ai_strategy.h"
+#include "game/systems/duel/duellist_system.h"
 #include "game/systems/healing_beam_system.h"
 #include "game/systems/movement/command_service.h"
 #include "game/systems/movement/dark_portal_system.h"
@@ -192,18 +193,6 @@ auto wave_soldier_total(const PendingMissionWave& wave) -> int {
 
 namespace {
 
-auto wave_display_name(const PendingMissionWave& wave) -> QString {
-  if (!wave.label.isEmpty()) {
-    return Game::Util::tr_asset(Game::Util::k_missions_context, wave.label);
-  }
-  QString name = wave.ai_id;
-  name.replace('_', ' ');
-  if (name.isEmpty()) {
-    return QCoreApplication::translate("MissionSetupCoordinator", "Enemy");
-  }
-  return name;
-}
-
 auto wave_direction(const PendingMissionWave& wave) -> QString {
   static constexpr Game::Util::CompassNames k_names{
       QT_TRANSLATE_NOOP("MissionSetupCoordinator", "east"),
@@ -283,6 +272,18 @@ auto phase_total(const PendingMissionWave& wave) -> QString {
 }
 
 } // namespace
+
+auto wave_display_name(const PendingMissionWave& wave) -> QString {
+  if (!wave.label.isEmpty()) {
+    return Game::Util::tr_asset(Game::Util::k_missions_context, wave.label);
+  }
+  QString name = wave.ai_id;
+  name.replace('_', ' ');
+  if (name.isEmpty()) {
+    return QCoreApplication::translate("MissionSetupCoordinator", "Enemy");
+  }
+  return name;
+}
 
 auto wave_incoming_announcement(const PendingMissionWave& wave) -> QString {
   if (wave.trigger == WaveTriggerMode::Duel) {
@@ -508,8 +509,8 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
   std::vector<QVector3D> entry_positions = wave.entry_positions();
   for (auto& entry : entry_positions) {
     if (duel || wave.joins_commander || is_of_the_dead(wave.nation_id)) {
-      // Champions enter at their announced gate, survivors at the place just
-      // made safe for them and the dead at their portals.
+      // Champions come in through their gate, survivors at the place just made
+      // safe for them and the dead at their portals.
       break;
     }
     const QVector3D authored = entry;
@@ -603,12 +604,9 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
       }
 
       effects.spawned_entity_ids.push_back(unit->id());
-      if (duel) {
-        auto* transform =
-            ctx.world.try_get<Engine::Core::TransformComponent>(unit->id());
-        const auto& target = wave.defense_reference_world_position;
-        transform->rotation.y = Game::Systems::yaw_degrees_from_direction(
-            target.x() - transform->position.x, target.z() - transform->position.z);
+      if (auto* champion = duel ? ctx.world.get_entity(unit->id()) : nullptr) {
+        Game::Systems::enter_the_arena(
+            ctx.world, *champion, {.x = entry.x(), .z = entry.z()});
       }
       if (is_of_the_dead(sp.nation_id)) {
         // The barrow crews share the horde's fire vulnerability and immunity
@@ -679,7 +677,9 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
     qInfo() << "Mission wave spawned for AI" << wave.ai_id << "(" << wave.owner_id
             << "):" << spawned_units << "units at t=" << ctx.campaign_mission_elapsed;
 
-    order_wave_advance(ctx.world, wave, effects.spawned_entity_ids);
+    if (!duel) {
+      order_wave_advance(ctx.world, wave, effects.spawned_entity_ids);
+    }
   }
   return effects;
 }

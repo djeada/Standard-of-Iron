@@ -19,6 +19,7 @@
 #include "commander_system.h"
 #include "cursed_gold_vein_system.h"
 #include "dismantle_system.h"
+#include "duel/duellist_system.h"
 #include "engagement_slot_system.h"
 #include "ford_system.h"
 #include "forest_cover_system.h"
@@ -160,6 +161,8 @@ void register_runtime_systems(Engine::Core::World& world) {
   world.add_system(std::make_unique<LocalAvoidanceSystem>(),
                    Engine::Core::SystemPhase::Movement);
   world.add_system(std::make_unique<MovementSystem>(),
+                   Engine::Core::SystemPhase::Movement);
+  world.add_system(std::make_unique<DuellistSystem>(),
                    Engine::Core::SystemPhase::Movement);
   world.add_system(std::make_unique<SaddleHorseSystem>(),
                    Engine::Core::SystemPhase::Movement);

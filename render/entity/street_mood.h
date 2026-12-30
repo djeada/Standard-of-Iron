@@ -34,7 +34,17 @@ public:
   [[nodiscard]] auto flinch(const QVector3D& place) const -> float;
   // The crowd reacts to contact on the sand, even in the upper galleries.
   [[nodiscard]] auto arena_cheer(const QVector3D& arena) const -> float;
-  [[nodiscard]] auto arena_surge(const QVector3D& seat, float time) const -> float;
+  // One of the public: where he is, how much it takes to rouse him, from 0 to 1, and
+  // how many seconds he needs to catch on.
+  struct Spectator {
+    QVector3D seat;
+    float calm{};
+    float lag{};
+  };
+  // 0 while he keeps his seat, 1 once he is on his feet.
+  [[nodiscard]] auto on_his_feet(const Spectator& who, float time) const -> float;
+  // How many clap where they sit, from nobody at 0 to everybody at 1.
+  [[nodiscard]] auto applause(const QVector3D& seat, float time) const -> float;
   [[nodiscard]] auto arena_focus() const -> const std::optional<QVector3D>& {
     return m_focus;
   }
@@ -55,6 +65,7 @@ private:
     Engine::Core::EntityID id{};
     QVector3D position;
     int health{};
+    int max_health{};
     bool challenger{};
   };
   struct Cheer {
@@ -65,10 +76,12 @@ private:
   };
   using Fighters = std::array<Fighter, 2>;
   void watch_bout(const Fighters& now, float time);
+  // How warm the stands are after the blows up to then.
+  [[nodiscard]] auto heat(float at) const -> float;
   const Engine::Core::World* m_games_world{};
   float m_last_time{};
   Fighters m_fighters{};
-  std::array<Cheer, 4> m_cheers{};
+  std::array<Cheer, 12> m_cheers{};
   std::optional<float> m_victory;
   std::optional<QVector3D> m_focus;
 

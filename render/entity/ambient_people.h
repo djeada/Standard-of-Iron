@@ -87,8 +87,4 @@ void submit_ambient_people(const DrawContext& ctx,
                            std::span<const WalkSurface> surfaces = {},
                            std::string_view building_type = {});
 
-void submit_arena_spectators(const DrawContext& ctx,
-                             ISubmitter& out,
-                             std::uint32_t bay_seed);
-
 } // namespace Render::GL

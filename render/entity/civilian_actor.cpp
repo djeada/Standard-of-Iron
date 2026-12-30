@@ -279,6 +279,10 @@ void add_civilian_actor(const DrawContext& ctx,
   output.spec = rig.spec;
   HumanoidVariant variant{};
   rig.fill_variant(ctx, actor.seed, variant);
+  if (actor.dress) {
+    variant.palette.cloth = actor.dress->tunic;
+    variant.palette.team_cloth = actor.dress->mantle;
+  }
   auto const resolved =
       Render::Humanoid::resolve_facial_hair_archetype(actor.archetype, variant);
   Pipeline::HumanoidAnimationSelection selection{};
@@ -317,15 +321,23 @@ void add_civilian_actor(const DrawContext& ctx,
 }
 
 void submit_civilian_actors(ISubmitter& out, float visibility) {
-  static thread_local Render::Creature::Pipeline::CreaturePipeline pipeline;
   if (batch().empty()) {
     return;
   }
   if (visibility > 0.0F) {
     batch().fade_requests_from(0, visibility);
-    (void)pipeline.submit_requests(batch().requests(), out);
+    (void)Render::Creature::Pipeline::CreaturePipeline::submit_requests(
+        batch().requests(), out);
   }
   batch().clear();
+}
+
+auto take_civilian_requests() -> std::vector<Render::Creature::CreatureRenderRequest> {
+  const auto requests = batch().requests();
+  std::vector<Render::Creature::CreatureRenderRequest> taken(requests.begin(),
+                                                             requests.end());
+  batch().clear();
+  return taken;
 }
 
 } // namespace Render::GL

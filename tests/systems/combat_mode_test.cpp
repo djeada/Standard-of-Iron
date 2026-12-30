@@ -10,6 +10,7 @@
 #include "animation/clip_manifest.h"
 #include "animation/death_pose_manifest.h"
 #include "core/component.h"
+#include "core/duellist.h"
 #include "core/entity.h"
 #include "core/event_manager.h"
 #include "core/ownership_constants.h"
@@ -6508,6 +6509,68 @@ TEST_F(CombatModeTest, GuardUsesTheShotDirectionEvenIfTheArcherHasMoved) {
   ASSERT_NE(feedback, nullptr);
   EXPECT_EQ(feedback->hit_confirm_sequence, 1U);
   EXPECT_TRUE(feedback->recent_hit_blocked);
+}
+
+TEST_F(CombatModeTest, AShieldStopsAnArrowThoughTheManHasTakenAStep) {
+  auto* archer = make_enemy_soldier(*world, 0.0F, 9.0F);
+  for (float const step : {-0.5F, 0.0F, 0.5F}) {
+    SCOPED_TRACE(step);
+    world->add_system(std::make_unique<Game::Systems::ProjectileSystem>());
+    auto* man = make_fpv_commander(*world, 0.0F, 0.0F);
+    auto* health = man->add_component<RpgHealthComponent>();
+    health->active = true;
+    auto* guard = man->add_component<CommanderGuardComponent>();
+    guard->active = true;
+    guard->damage_multiplier = 0.0F;
+    auto* projectiles = world->get_system<Game::Systems::ProjectileSystem>();
+    Game::Systems::Combat::spawn_rts_arrow_volley(archer, man, projectiles, 78);
+    ASSERT_FALSE(projectiles->projectiles().empty());
+
+    man->get_component<TransformComponent>()->position.x += step;
+    man->get_component<TransformComponent>()->position.z += 0.3F;
+    advance_projectiles(*world, 1.5F, 0.05F);
+
+    EXPECT_EQ(man->get_component<UnitComponent>()->health, 100)
+        << "the arrow came down where he had stood, past the shield he held up";
+    EXPECT_EQ(health->last_blow.outcome, RpgContactOutcome::Block);
+    EXPECT_TRUE(guard->active) << "one arrow beat a fresh guard down";
+    EXPECT_LT(man->get_component<CommanderComponent>()->posture, 25.0F);
+    man->get_component<UnitComponent>()->health = 0;
+  }
+}
+
+TEST_F(CombatModeTest, AChampionsArrowFindsAManOnHisWayAndMissesOneWhoChangesIt) {
+  auto* champion = make_enemy_soldier(*world, 0.0F, 9.0F);
+  champion->add_component<DuellistComponent>();
+  for (bool const keeps_his_step : {true, false}) {
+    SCOPED_TRACE(keeps_his_step);
+    world->add_system(std::make_unique<Game::Systems::ProjectileSystem>());
+    auto* man = make_fpv_commander(*world, 0.0F, 0.0F);
+    man->add_component<RpgHealthComponent>()->active = true;
+    man->add_component<MovementComponent>()->set_manual_velocity(2.0F, 0.0F);
+    auto* projectiles = world->get_system<Game::Systems::ProjectileSystem>();
+    Game::Systems::Combat::spawn_rts_arrow_volley(champion, man, projectiles, 40);
+
+    auto* body = man->get_component<TransformComponent>();
+    for (int tick = 0; tick < 30; ++tick) {
+      body->position.x += 0.05F * (keeps_his_step ? 2.0F : -2.0F);
+      projectiles->update(world.get(), 0.05F);
+    }
+    int const health = man->get_component<UnitComponent>()->health;
+    EXPECT_EQ(health < 100, keeps_his_step);
+    man->get_component<UnitComponent>()->health = 0;
+  }
+}
+
+TEST_F(CombatModeTest, AnArcherAimsAtTheNearSideOfAManFromHisOwnBowHand) {
+  auto* archer = make_enemy_soldier(*world, 0.0F, 6.0F);
+  auto* man = make_fpv_commander(*world, 0.0F, 0.0F);
+  auto const aim = Game::Systems::Combat::aim_at_a_man(*archer, *man, 14.0F);
+  EXPECT_GT(aim.contact.z(), 0.2F) << "a shaft that ends behind him passes his shield";
+  EXPECT_LT(aim.contact.z(), 0.6F);
+  EXPECT_LT(aim.loosed_from.z(), 6.0F);
+  EXPECT_LT(aim.loosed_from.y(), 1.4F) << "it left the bow above the archer's head";
+  EXPECT_EQ(aim.stands_at, QVector3D(0.0F, 0.0F, 0.0F));
 }
 
 TEST_F(CombatModeTest, AnOngoingBurnCannotBeParriedOrReplaceAnImpactCue) {

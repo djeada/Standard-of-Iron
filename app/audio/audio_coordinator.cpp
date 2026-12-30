@@ -149,6 +149,7 @@ auto biome_to_ambience_biome(const Game::Map::MapDefinition& map_def) -> QString
     return QStringLiteral("mountain");
   case Game::Map::GroundType::GrassDry:
   case Game::Map::GroundType::SoilFertile:
+  case Game::Map::GroundType::ArenaSand:
     return QStringLiteral("plains");
   case Game::Map::GroundType::SoilRocky:
     return QStringLiteral("battlefield");

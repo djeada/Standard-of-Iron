@@ -213,6 +213,9 @@ auto build_catalog() -> std::vector<BuildingArchetypeCatalogEntry> {
          {kind_of("roman",
                   Game::Visuals::styled_building_type("marketplace", bay.style))}});
   }
+  out.push_back({std::string(k_colosseum_carcer),
+                 &build_colosseum_carcer_desc,
+                 {kind_of(std::string(roman_masonry_wall().slug), "wall_gate")}});
 
   struct MarketLook {
     const char* nation;

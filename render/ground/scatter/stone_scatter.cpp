@@ -133,7 +133,8 @@ auto generate_stones(const ScatterRequest& request) -> std::vector<StoneInstance
     return true;
   };
 
-  const float stone_density = 0.08F;
+  const float stone_density =
+      Game::Map::make_scatter_rules(scatter_profile.ground_type).pebble_density;
 
   float const area_scale =
       std::sqrt(static_cast<float>(std::max(grid_width, 1) * std::max(grid_height, 1)) /

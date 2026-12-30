@@ -370,7 +370,18 @@ inline constexpr std::uint8_t k_humanoid_row_clip_count = 2U;
 // From here on the blades are out of the water.
 inline constexpr float k_humanoid_row_finish = 0.45F;
 
-inline constexpr std::uint16_t k_humanoid_clip_count = 143U;
+// In the stands of the Colosseum, on a bench or on his feet before it.
+inline constexpr std::uint16_t k_humanoid_spectate_first_clip = 143U;
+inline constexpr std::uint16_t k_humanoid_spectate_watch_clip = 143U;
+inline constexpr std::uint16_t k_humanoid_spectate_talk_clip = 144U;
+inline constexpr std::uint16_t k_humanoid_spectate_clap_clip = 145U;
+inline constexpr std::uint16_t k_humanoid_spectate_jeer_clip = 146U;
+inline constexpr std::uint16_t k_humanoid_spectate_rise_clip = 147U;
+inline constexpr std::uint16_t k_humanoid_spectate_cheer_clip = 148U;
+inline constexpr std::uint16_t k_humanoid_spectate_fist_clip = 149U;
+inline constexpr std::uint8_t k_humanoid_spectate_clip_count = 7U;
+
+inline constexpr std::uint16_t k_humanoid_clip_count = 150U;
 
 [[nodiscard]] auto
 humanoid_ambient_clip(HumanoidAmbientIdle idle,

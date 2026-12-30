@@ -40,7 +40,7 @@ struct DodgeLeap {
 };
 constexpr DodgeLeap k_standing_leap{
     .seconds = Game::Systems::CombatActions::k_commander_dodge_timeline.roll_seconds,
-    .reach = 2.5F,
+    .reach = Game::Systems::CombatActions::k_standing_leap_metres,
     .stamina = Engine::Core::CombatStateComponent::k_stamina_cost_dodge};
 constexpr DodgeLeap k_running_leap{
     .seconds = 0.62F,
@@ -52,14 +52,6 @@ constexpr DodgeLeap k_running_leap{
 constexpr float k_tumble_impact = 6.0F;
 constexpr float k_tumble_pace = 2.0F;
 constexpr float k_tumble_seconds = 0.56F;
-
-// He leaves the ground faster than he comes down on it.
-constexpr float k_dodge_front_load = 0.25F;
-
-auto dodge_travel_fraction(float phase) -> float {
-  float const p = std::clamp(phase, 0.0F, 1.0F);
-  return p * (1.0F + k_dodge_front_load * (1.0F - p));
-}
 
 constexpr float k_fpv_walk_speed_scale = 1.25F;
 constexpr float k_fpv_backpedal_speed_scale = 0.72F;
@@ -472,10 +464,10 @@ void CommanderLocomotion::roll(const CommanderHandles& body,
       1.0F - std::clamp(m_dodge_timer / roll_seconds, 0.0F, 1.0F);
   m_dodge_timer -= dt;
   float const phase = 1.0F - std::clamp(m_dodge_timer / roll_seconds, 0.0F, 1.0F);
-  float const travelled = dodge_travel_fraction(phase);
-  float const travel = m_dodge_reach *
-                       Game::Systems::FordRules::speed_multiplier(input.wading) *
-                       (travelled - dodge_travel_fraction(phase_before));
+  float const travelled = Game::Systems::CombatActions::leap_travelled(phase);
+  float const travel =
+      m_dodge_reach * Game::Systems::FordRules::speed_multiplier(input.wading) *
+      (travelled - Game::Systems::CombatActions::leap_travelled(phase_before));
   report.dodge_pose_active = m_dodge_state == DodgeState::Rolling;
   // On the ground his hands and back stay where he puts them down.
   report.dodge_pose_phase = report.dodge_pose_active ? phase : travelled;

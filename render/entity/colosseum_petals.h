@@ -63,7 +63,8 @@ inline void submit_colosseum_petals(const DrawContext& ctx, ISubmitter& out) {
   const auto seed = household_seed(ctx.entity->get_id());
   auto frame = ctx.model;
   frame.scale(1.0F / Game::Units::building_spawn_scale("marketplace").horizontal);
-  const int count = std::min(9, ctx.home_activity->spectators_per_bay);
+  const int count =
+      static_cast<int>(std::ceil(9.0F * ctx.home_activity->stands_filled));
   for (int i = 0; i < count; ++i) {
     const auto key = ambient_hash(seed * 747796405U + static_cast<std::uint32_t>(i));
     const auto petal = sample_arena_petal(key, age);

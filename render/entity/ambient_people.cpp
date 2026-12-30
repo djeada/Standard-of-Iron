@@ -258,41 +258,6 @@ auto group_visible(const DrawContext& ctx,
           fog->is_explored_world(centre.x(), centre.z()));
 }
 
-// Each quality adds people to the same seats. Leave row zero for the fires,
-// the central flight for the stairs and a wider aisle at the tunnel mouths.
-struct Bench {
-  int row;
-  float x;
-};
-constexpr std::array<Bench, 16> k_benches{{
-    {1, 0.96F},
-    {3, -1.02F},
-    {6, 1.26F},
-    {10, -1.15F},
-    {1, -0.96F},
-    {3, 1.08F},
-    {6, -1.26F},
-    {12, 1.43F},
-    {8, -1.43F},
-    {10, 1.28F},
-    {8, 1.43F},
-    {12, -1.36F},
-    {5, 1.08F},
-    {5, -1.12F},
-    {14, -1.55F},
-    {14, 1.44F},
-}};
-
-auto terrace_place(Bench bench, bool mirror, std::uint32_t seed) -> QVector3D {
-  // Stagger the pairs across neighbouring rows without sharing a seat.
-  const int row = bench.row + (bench.row != 5 && bench.row != 14 && (seed & 1U));
-  const float x = (mirror ? -bench.x : bench.x) + 0.20F * (roll(seed, 1U) - 0.5F);
-  return QVector3D(x,
-                   Colosseum::row_top(row),
-                   Colosseum::row_front(row) + 0.5F * Colosseum::k_row_depth) /
-         Game::Units::LandmarkWalk::k_scale.horizontal;
-}
-
 } // namespace
 
 auto AmbientFooting::contains(const QVector3D& local) const -> bool {
@@ -323,90 +288,6 @@ auto doorstep_ground_height(const Game::Map::TerrainService* terrain,
   constexpr float k_step_run = 0.32F;
   const float above = std::max(0.0F, point.y() - street);
   return street + above * (1.0F - smooth(distance_out / k_step_run));
-}
-
-void submit_arena_spectators(const DrawContext& ctx,
-                             ISubmitter& out,
-                             std::uint32_t bay_seed) {
-  const auto* activity = ctx.home_activity;
-  if (activity == nullptr || activity->spectators_per_bay <= 0 ||
-      ctx.entity == nullptr || ctx.template_prewarm ||
-      ctx.submission_visibility == nullptr) {
-    return;
-  }
-  const QVector3D centre = ctx.model.column(3).toVector3D();
-  if (!group_visible(ctx, centre, true)) {
-    return;
-  }
-  const float pixels = ctx.screen_metrics.projected_radius_px_from_distance_sq(
-      ctx.distance_sq, ctx.model.column(0).toVector3D().length());
-  const float visibility =
-      ambient_visibility(ctx.distance_sq, k_far_metres, pixels, 9.0F);
-  const auto& rig = nation_civilian_rig(false);
-  if (visibility <= 0.0F || !rig.valid()) {
-    return;
-  }
-  const auto owner = static_cast<std::uint32_t>(ctx.entity->get_id());
-  const auto& mood = activity->mood;
-  const float time = ctx.animation_time;
-  const QVector3D focus = mood.arena_focus().value_or(QVector3D{});
-  const float contact = mood.arena_cheer(focus);
-  // Two sections start a chant that travels around the oval between blows.
-  // Their neighbours keep the same beat, with a little delay up the tiers.
-  const float angle = std::atan2(centre.x(), centre.z());
-  const float chant = 1.40F * time - 2.0F * angle;
-  const int count =
-      std::min(activity->spectators_per_bay, static_cast<int>(k_benches.size()));
-  begin_civilian_actors();
-  for (int i = 0; i < count; ++i) {
-    const auto seed = ambient_hash(bay_seed + static_cast<std::uint32_t>(i));
-    const auto seat = terrace_place(
-        k_benches[static_cast<std::size_t>(i)], (bay_seed & 1U) != 0U, seed);
-    const QVector3D spot = ctx.model.map(seat);
-    if (!ctx.submission_visibility->sphere_in_frustum(spot, 1.6F)) {
-      continue;
-    }
-
-    const float offset = roll(seed, 2U);
-    const float beat = std::sin(chant - 0.18F * seat.y() - 0.70F * offset);
-    const float pump = std::sin(8.4F * time - 2.0F * angle - 2.0F * offset);
-    const float wave = smooth((beat - 0.42F) / 0.58F) * (0.65F + 0.20F * pump);
-    const float surge = mood.arena_surge(spot, time);
-    const float weight = std::max({wave, 0.35F * contact, surge});
-
-    // Sample just the shoulders, arms and trunk of the jump's upward reach.
-    // The feet keep their idle pose on the stone as hands go overhead.
-    const bool reach = seed % 5U < 3U;
-    const bool sway = seed % 3U != 0U;
-    using Move = Animation::HumanoidShowcaseMove;
-    const auto gesture = (seed & 2U) != 0U ? Move::GesturePoint : Move::GestureOpen;
-    QMatrix4x4 world;
-    world.translate(spot);
-    world.rotate(yaw_of(focus - spot) + 6.0F * std::sin(0.82F * time + 6.0F * offset),
-                 0.0F,
-                 1.0F,
-                 0.0F);
-    add_civilian_actor(
-        ctx,
-        rig,
-        CivilianActor{
-            .archetype = rig.idle,
-            .clip = sway ? Animation::k_humanoid_idle_weave_clip
-                         : Animation::k_humanoid_idle_clip,
-            .phase = fract(time / ((sway ? 2.4F : 5.0F) + offset) + roll(seed, 3U)),
-            .world = world,
-            .owner_id = owner,
-            .instance = static_cast<std::uint16_t>(40 + i),
-            .seed = seed,
-            .distant = true,
-            .overlay_clip = reach ? Animation::k_humanoid_showcase_jump_clip
-                                  : Animation::humanoid_showcase_clip(
-                                        static_cast<std::uint8_t>(gesture)),
-            .overlay_phase = reach ? 0.36F + 0.07F * pump : 0.45F + 0.16F * pump,
-            .overlay_weight = smooth(weight - 0.18F * roll(seed, 4U)),
-        });
-  }
-  submit_civilian_actors(out, visibility);
 }
 
 void submit_ambient_people(const DrawContext& ctx,

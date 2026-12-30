@@ -255,17 +255,24 @@ change the camera distance and G near a fallen weapon to pick it up.
 See [guarding and countering](COMBAT_SYSTEM.md#guard-dodge-and-stamina).
 
 On the [arena map](../assets/maps/map_colosseum.json), `"arena_games": true`
-fills the stands and flies the pennants. Watch the section closest to a
-strike react first. The crowd roars at the first wound and again when a
-fighter drops to a quarter of his health. When a challenger falls, the
-spectators shower the sand with petals. The city of Rome keeps its usual
-smaller audience outside the games.
+fills the stands and flies the pennants. [The audience](../render/entity/colosseum_crowd.cpp)
+is drawn with the same civilian models as the people in the streets, and
+the graphics preset decides how many seats are taken. Watch the section
+closest to a strike react first. The crowd roars at the first wound and
+again when a fighter drops to a quarter of his health. When a challenger
+falls, the spectators shower the sand with petals. The city of Rome keeps
+its usual smaller audience outside the games.
+
+The biome's `ground_type` of `arena_sand` lays raked sand and keeps grass,
+stones and puddles off it. Use it for any other yard where people fight.
 
 The `duel` trigger calls one commander at the marked entrance, even in
 plain sight. Give each bout a distinct `phase` and use the same opponent
 for the series. The first uses `timing`. Each later challenger waits
 `grace_seconds` after the previous fighter falls. Difficulty cannot add
-extra fighters, and a retreating champion still has to be beaten.
+extra fighters, and a retreating champion still has to be beaten. A gate
+at the entrance opens for him and closes once he is on the sand. How he
+then fights is described under [champions](COMBAT_SYSTEM.md#champions).
 
 A wave can list troops directly or name a [built-in archetype](../game/map/wave_archetype_catalog.cpp).
 For example, `probe` supplies four swordsman units and two archer units.

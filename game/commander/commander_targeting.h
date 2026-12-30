@@ -98,6 +98,7 @@ private:
     float dx{0.0F};
     float dz{0.0F};
     float yaw_error{0.0F};
+    float let_go_at{0.0F};
     bool visible{false};
   };
 
@@ -106,6 +107,8 @@ private:
                                   int owner,
                                   float view_yaw) -> std::optional<LockGeometry>;
 
+  void face_a_saluting_champion(Engine::Core::World& world,
+                                Engine::Core::Entity& commander);
   void drop_lock();
   void adopt_lock(Engine::Core::Entity& commander,
                   Engine::Core::EntityID target_id,

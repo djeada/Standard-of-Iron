@@ -62,6 +62,10 @@ auto WaveViewModel::state() const -> QString {
   return m_status.value("state", QStringLiteral("idle")).toString();
 }
 
+auto WaveViewModel::challenger() const -> QString {
+  return m_status.value("challenger").toString();
+}
+
 auto WaveViewModel::alerts() const -> QVariantList {
   return m_status.value("alerts").toList();
 }

@@ -214,11 +214,14 @@ void register_lot_building_renderer(EntityRendererRegistry& registry,
             submit_settlement_birds(ctx, out, BirdHabitat::Market, seed);
           }
         }
-        const bool grandstand =
-            state == BuildingState::Normal && config.style.starts_with("colosseum");
-        if (grandstand && ctx.world_view.terrain_or_empty().arena_games()) {
+        const auto* const bay =
+            std::ranges::find(k_colosseum_bays, config.style, &ColosseumBay::style);
+        if (bay != k_colosseum_bays.end() && state == BuildingState::Normal &&
+            ctx.world_view.terrain_or_empty().arena_games()) {
           submit_colosseum_banners(ctx, out, config.style);
-          submit_arena_spectators(ctx, out, seed);
+          if (ctx.home_activity != nullptr) {
+            ctx.home_activity->crowd.submit(ctx, *bay, out);
+          }
         } else {
           auto people = config.people;
           if (people.empty() && state == BuildingState::Normal) {

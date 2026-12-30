@@ -54,6 +54,20 @@ auto to_showcase_move(BakerShowcaseType t) noexcept -> Animation::HumanoidShowca
     return Animation::HumanoidShowcaseMove::Row;
   case BakerShowcaseType::RowRest:
     return Animation::HumanoidShowcaseMove::RowRest;
+  case BakerShowcaseType::SpectateWatch:
+    return Animation::HumanoidShowcaseMove::SpectateWatch;
+  case BakerShowcaseType::SpectateTalk:
+    return Animation::HumanoidShowcaseMove::SpectateTalk;
+  case BakerShowcaseType::SpectateClap:
+    return Animation::HumanoidShowcaseMove::SpectateClap;
+  case BakerShowcaseType::SpectateJeer:
+    return Animation::HumanoidShowcaseMove::SpectateJeer;
+  case BakerShowcaseType::SpectateRise:
+    return Animation::HumanoidShowcaseMove::SpectateRise;
+  case BakerShowcaseType::SpectateCheer:
+    return Animation::HumanoidShowcaseMove::SpectateCheer;
+  case BakerShowcaseType::SpectateFist:
+    return Animation::HumanoidShowcaseMove::SpectateFist;
   case BakerShowcaseType::RestSit:
     return Animation::HumanoidShowcaseMove::RestSit;
   case BakerShowcaseType::RestSitKnees:

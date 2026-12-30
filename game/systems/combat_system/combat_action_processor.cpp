@@ -6,6 +6,7 @@
 #include "../../audio/cue_ids.h"
 #include "../../core/commander_ride.h"
 #include "../../core/component_gameplay.h"
+#include "../../core/duellist.h"
 #include "../../core/entity.h"
 #include "../../core/fighter_cue.h"
 #include "../../core/world.h"
@@ -14,6 +15,7 @@
 #include "../combat_actions/combat_action_events.h"
 #include "../combat_actions/projectile_release.h"
 #include "../combat_rules.h"
+#include "../duel/duel_tactics.h"
 #include "../rpg_combat_system/rpg_bow_draw.h"
 #include "../rpg_combat_system/rpg_bow_shot.h"
 #include "action_contact_damage.h"
@@ -321,6 +323,13 @@ void process_authored_combat_action(
       return;
     }
     action_delta = draw.allowed_delta;
+  }
+  if (world->has<Engine::Core::DuellistComponent>(entity.get_id())) {
+    auto const* champion =
+        world->try_get<Engine::Core::CommanderComponent>(entity.get_id());
+    action_delta *= Duel::windup_pace(*definition,
+                                      action->normalized_action_time,
+                                      champion != nullptr ? champion->combo_step : 0);
   }
 
   auto const events =

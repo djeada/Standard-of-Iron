@@ -5,6 +5,7 @@ const int k_grass_dry = 1;
 const int k_soil_rocky = 2;
 const int k_alpine_mix = 3;
 const int k_soil_fertile = 4;
+const int k_arena_sand = 5;
 
 struct BiomeGrassPalette {
   vec3 fresh;

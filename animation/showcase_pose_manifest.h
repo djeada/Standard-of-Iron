@@ -37,6 +37,13 @@ enum class HumanoidShowcaseMove : std::uint8_t {
   GestureRecoil,
   Row,
   RowRest,
+  SpectateWatch,
+  SpectateTalk,
+  SpectateClap,
+  SpectateJeer,
+  SpectateRise,
+  SpectateCheer,
+  SpectateFist,
   Count
 };
 
@@ -55,6 +62,14 @@ humanoid_showcase_move_is_gesture(HumanoidShowcaseMove move) noexcept -> bool {
 [[nodiscard]] constexpr auto
 humanoid_showcase_move_is_rowing(HumanoidShowcaseMove move) noexcept -> bool {
   return move == HumanoidShowcaseMove::Row || move == HumanoidShowcaseMove::RowRest;
+}
+
+// Everything a spectator goes on doing, which leaves out getting up from his seat.
+[[nodiscard]] constexpr auto
+humanoid_showcase_move_is_spectating(HumanoidShowcaseMove move) noexcept -> bool {
+  return move >= HumanoidShowcaseMove::SpectateWatch &&
+         move <= HumanoidShowcaseMove::SpectateFist &&
+         move != HumanoidShowcaseMove::SpectateRise;
 }
 
 [[nodiscard]] constexpr auto

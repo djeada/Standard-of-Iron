@@ -8,6 +8,7 @@
 #include "../core/component_combat.h"
 #include "../core/component_commander.h"
 #include "../core/component_gameplay.h"
+#include "../core/duellist.h"
 #include "../core/entity.h"
 #include "../core/event_manager.h"
 #include "../core/wall_walk_geometry.h"
@@ -198,6 +199,10 @@ void GateSystem::update(Engine::Core::World* world, float delta_time) {
 
     bool const goes_over_a_wall =
         world->has<Engine::Core::WallWalkerComponent>(entity_id);
+    // The arena opens its gates to a champion on his way in, whoever holds them.
+    auto const* duellist = world->try_get<Engine::Core::DuellistComponent>(entity_id);
+    bool const makes_his_entrance =
+        duellist != nullptr && duellist->stance == Engine::Core::DuelStance::Entrance;
 
     for (auto& record : gates) {
       if (record.ordered_through && record.occupied && record.enemy_at_gate) {
@@ -207,6 +212,7 @@ void GateSystem::update(Engine::Core::World* world, float delta_time) {
       const float dx = transform->position.x - record.center_x;
       const float dz = transform->position.z - record.center_z;
       const bool served =
+          makes_his_entrance ||
           GateService::serves_owner(*world, record.owner_id, unit->owner_id);
       if (wagon) {
         // The convoy follows a fixed road. Its transform is the cart axle,
@@ -240,8 +246,8 @@ void GateSystem::update(Engine::Core::World* world, float delta_time) {
           world->try_get<Engine::Core::CommanderComponent>(entity_id);
       const bool player_walking = commander != nullptr && commander->fpv_controlled &&
                                   commander->fpv_motion_requested;
-      const bool loitering =
-          !player_walking && movement != nullptr && !movement->is_under_way();
+      const bool loitering = !player_walking && !makes_his_entrance &&
+                             movement != nullptr && !movement->is_under_way();
       const float radius = record.gate->trigger_radius;
       if (!loitering && (dx * dx) + (dz * dz) <= radius * radius) {
         record.wants_open = true;
@@ -337,6 +343,7 @@ auto GateSystem::access() const -> Engine::Core::SystemAccess {
                                      PlayerOrderIntentComponent,
                                      AttackTargetComponent,
                                      WallWalkerComponent,
+                                     DuellistComponent,
                                      PendingRemovalComponent>{},
                                Writes<GateComponent>{});
 }

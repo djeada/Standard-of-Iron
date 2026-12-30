@@ -209,6 +209,46 @@ auto running_commander_move(const Engine::Core::RpgCommanderActionComponent& act
   return move != nullptr && move->commander_only ? move : nullptr;
 }
 
+[[nodiscard]] auto
+follows_a_hit(const Engine::Core::CommanderComponent* commander,
+              const Engine::Core::RpgCommanderActionComponent& action) -> bool {
+  return commander != nullptr && CA::combo_source(*commander, &action) != nullptr;
+}
+
+// Sets a blow going. The link of a combo comes in where its own wind-up starts.
+void launch_melee_blow(Engine::Core::EntityID target,
+                       Engine::Core::CommanderComponent* commander,
+                       Engine::Core::RpgCommanderActionComponent& action,
+                       const CA::CommanderBlow& blow,
+                       Id id,
+                       int damage) {
+  auto const* definition = CA::find_combat_action_definition(id);
+  bool const links = definition != nullptr && definition->commander_only &&
+                     running_commander_move(action) != nullptr &&
+                     follows_a_hit(commander, action);
+  action.phase = Engine::Core::RpgCommanderActionPhase::Strike;
+  action.combat_action_id = static_cast<std::uint8_t>(id);
+  action.active_target_id = target;
+  action.active_target_soldier_slot =
+      Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot;
+  action.requested_damage = damage;
+  action.action_duration =
+      definition != nullptr ? std::max(0.001F, definition->duration_seconds) : 1.0F;
+  action.melee_attack_sequence =
+      static_cast<std::uint8_t>((action.melee_attack_sequence + 1U) % 250U);
+  if (commander != nullptr && definition != nullptr) {
+    CA::commit_commander_blow(*commander, blow, *definition);
+    if (definition->role == Role::Aerial && !commander->jump_active) {
+      Game::Commander::begin_flight(*commander);
+    }
+  }
+  CA::reset_combat_action_event_runtime(
+      action,
+      links ? CA::action_event_normalized_time(
+                  *definition, CA::CombatActionEventType::WindupStart, 0.0F)
+            : 0.0F);
+}
+
 } // namespace
 
 auto commander_link_still_swinging(Engine::Core::Entity* attacker) -> bool {
@@ -241,37 +281,17 @@ void begin_rts_melee_action(Engine::Core::World& world,
   }
   auto const family = Engine::Core::attack_family_of(
       *attacker, unit->spawn_type, Engine::Core::AttackComponent::CombatMode::Melee);
-  auto* commander = attacker->get_component<Engine::Core::CommanderComponent>();
-  bool const continuing =
-      commander != nullptr && CA::combo_source(*commander, action) != nullptr;
-  bool const chaining_from_link =
-      continuing && running_commander_move(*action) != nullptr;
+  auto* commander = world.try_get<Engine::Core::CommanderComponent>(attacker->get_id());
   // A signature may open an exchange. Never replace a live follow-up or
   // start jump motion while a different attack is being played.
-  auto const signature =
-      continuing ? std::nullopt : claim_commander_signature(attacker, damage);
+  auto const signature = follows_a_hit(commander, *action)
+                             ? std::nullopt
+                             : claim_commander_signature(attacker, damage);
   auto const blow = signature ? CA::CommanderBlow{.id = *signature}
                               : rts_commander_blow(world, *attacker, *target, family);
   auto const id =
       blow.id == Id::None ? routine_melee_action(attacker, target, family) : blow.id;
-  action->phase = Engine::Core::RpgCommanderActionPhase::Strike;
-  action->combat_action_id = static_cast<std::uint8_t>(id);
-  action->active_target_id = target->get_id();
-  action->active_target_soldier_slot =
-      Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot;
-  action->requested_damage = damage;
-  auto const* definition =
-      Game::Systems::CombatActions::find_combat_action_definition(id);
-  action->action_duration =
-      definition != nullptr ? std::max(0.001F, definition->duration_seconds) : 1.0F;
-  action->melee_attack_sequence =
-      static_cast<std::uint8_t>((action->melee_attack_sequence + 1U) % 250U);
-  if (commander != nullptr && definition != nullptr) {
-    CA::commit_commander_blow(*commander, blow, *definition);
-    if (definition->role == Role::Aerial && !commander->jump_active) {
-      Game::Commander::begin_flight(*commander);
-    }
-  }
+  launch_melee_blow(target->get_id(), commander, *action, blow, id, damage);
 
   bool const exchange_applies =
       blow.id == Id::None &&
@@ -284,14 +304,6 @@ void begin_rts_melee_action(Engine::Core::World& world,
                                         melee_target_can_defend(attacker, target))
           : MeleeExchangeBeat{};
   action->exchange_outcome = beat.outcome;
-  float entry_time = 0.0F;
-  if (chaining_from_link && definition != nullptr && definition->commander_only) {
-    entry_time = Game::Systems::CombatActions::action_event_normalized_time(
-        *definition,
-        Game::Systems::CombatActions::CombatActionEventType::WindupStart,
-        0.0F);
-  }
-  Game::Systems::CombatActions::reset_combat_action_event_runtime(*action, entry_time);
 }
 
 auto resolve_melee_swing_cadence(Engine::Core::Entity* attacker,
@@ -377,4 +389,46 @@ void begin_rts_bow_action(Engine::Core::World& world,
   }
   Game::Systems::CombatActions::reset_combat_action_event_runtime(*action);
 }
+
+void begin_duel_blow(Engine::Core::World& world,
+                     Engine::Core::Entity& attacker,
+                     Engine::Core::Entity& target,
+                     Intent intent,
+                     bool outside_reach) {
+  auto const id = attacker.get_id();
+  auto const* unit = world.try_get<Engine::Core::UnitComponent>(id);
+  auto const* attack = world.try_get<Engine::Core::AttackComponent>(id);
+  auto* commander = world.try_get<Engine::Core::CommanderComponent>(id);
+  auto* action =
+      Engine::Core::get_or_add_component<Engine::Core::RpgCommanderActionComponent>(
+          &attacker);
+  if (unit == nullptr || attack == nullptr || commander == nullptr ||
+      action == nullptr) {
+    return;
+  }
+  begin_attack_animation(&attacker);
+  int damage = attack->get_current_damage();
+  if (!attack->attacks_in_melee()) {
+    begin_rts_bow_action(
+        world, &attacker, &target, damage, attack->get_current_cooldown());
+    return;
+  }
+  auto const signature = outside_reach || follows_a_hit(commander, *action)
+                             ? std::nullopt
+                             : claim_commander_signature(&attacker, damage);
+  auto const blow = signature
+                        ? CA::CommanderBlow{.id = *signature}
+                        : CA::plan_commander_blow(
+                              *commander,
+                              action,
+                              CA::weapon_family_of(Engine::Core::attack_family_of(
+                                  attacker, unit->spawn_type, attack->current_mode)),
+                              intent,
+                              outside_reach);
+  if (blow.id != Id::None) {
+    launch_melee_blow(target.get_id(), commander, *action, blow, blow.id, damage);
+    action->exchange_outcome = MeleeExchangeBeat{}.outcome;
+  }
+}
+
 } // namespace Game::Systems::Combat

@@ -10,6 +10,7 @@
 #include "../../audio/cue_ids.h"
 #include "../../core/commander_ride.h"
 #include "../../core/component_commander.h"
+#include "../../core/duellist.h"
 #include "../../core/fighter_cue.h"
 #include "../../core/world.h"
 #include "../../formation/troop_role_registry.h"
@@ -41,6 +42,9 @@ struct GuardResolution {
 // How much poise a blow costs a fighter caught mid-swing, per point of raw
 // damage. Two ordinary blows can be traded through; the third breaks the swing.
 constexpr float k_swing_poise_cost_per_damage = 4.0F;
+// A champion takes the weight of the blow and not its damage. A heavy one knocks him
+// out of his swing, a light one only when he is shaken already.
+constexpr float k_duel_swing_poise_share = 2.0F;
 
 constexpr float k_degrees_to_radians = 0.017453292519943295F;
 
@@ -168,10 +172,27 @@ auto has_punish_opening(const Engine::Core::Entity& target) -> bool {
          (guard != nullptr && guard->guard_break_remaining > 0.0F);
 }
 
-void play_guard_cue(const Engine::Core::Entity& target, const char* cue) {
+void play_guard_cue(const Engine::Core::World& world,
+                    const Engine::Core::Entity& target,
+                    const Engine::Core::Entity* attacker,
+                    const char* cue) {
   if (CombatRules::is_player_driven(&target)) {
     Engine::Core::publish_cue(target, cue);
+  } else if (attacker != nullptr &&
+             world.has<Engine::Core::DuellistComponent>(target.get_id())) {
+    Engine::Core::publish_cue(*attacker, cue);
   }
+}
+
+// What a blow costs a commander's poise. One caught with his guard down pays more.
+[[nodiscard]] auto
+poise_cost(bool champion, float raw_damage, float posture_damage, bool open) -> float {
+  if (!open) {
+    return posture_damage;
+  }
+  return champion
+             ? posture_damage * k_duel_swing_poise_share
+             : std::max(raw_damage, posture_damage) * k_swing_poise_cost_per_damage;
 }
 
 auto resolve_perfect_guard(Engine::Core::World* world,
@@ -573,7 +594,8 @@ deal_damage_to_rpg_commander(Engine::Core::World* world,
   if (covered && !profile.unblockable &&
       resolve_perfect_guard(world, commander, attacker, *shield, contact_point)) {
     result.contact = RpgContactOutcome::PerfectGuard;
-    play_guard_cue(*commander, Game::Audio::Cue::k_combat_perfect_guard);
+    play_guard_cue(
+        *world, *commander, attacker, Game::Audio::Cue::k_combat_perfect_guard);
     record_blow(*commander, direction, result.contact, struck, 0);
     return result;
   }
@@ -583,9 +605,10 @@ deal_damage_to_rpg_commander(Engine::Core::World* world,
               : GuardResolution{.damage = raw_damage};
   result.contact = guard.contact;
   if (result.guard_broken()) {
-    play_guard_cue(*commander, Game::Audio::Cue::k_combat_guard_break);
+    play_guard_cue(
+        *world, *commander, attacker, Game::Audio::Cue::k_combat_guard_break);
   } else if (result.blocked()) {
-    play_guard_cue(*commander, Game::Audio::Cue::k_combat_block);
+    play_guard_cue(*world, *commander, attacker, Game::Audio::Cue::k_combat_block);
   }
 
   auto const rpg_result = resolve_rpg_damage(
@@ -622,8 +645,10 @@ deal_damage_to_rpg_commander(Engine::Core::World* world,
                       !commander->has_component<Engine::Core::StaggerComponent>();
     float const base = static_cast<float>(raw_damage);
     float const cost =
-        open ? std::max(base, profile.posture_damage) * k_swing_poise_cost_per_damage
-             : profile.posture_damage;
+        poise_cost(world->has<Engine::Core::DuellistComponent>(commander->get_id()),
+                   base,
+                   profile.posture_damage,
+                   open);
     result.poise_broken = cost > 0.0F && Combat::spend_poise(*commander, cost);
     if (open && result.poise_broken) {
       Combat::add_or_extend_stagger(commander,

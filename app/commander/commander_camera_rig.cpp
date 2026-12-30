@@ -322,8 +322,9 @@ auto CommanderCameraRig::style_of(CommanderFramingState state) -> Style {
   switch (state) {
   case CommanderFramingState::BowAim:
     return {{2.10F, 0.58F, 0.70F, 48.0F, 0.0F, k_leash_on_foot, 0.0F}, 12.0F};
+  // Low enough to see over the other man's head to what lies behind him.
   case CommanderFramingState::DuelLock:
-    return {{3.30F, 0.95F, 1.90F, 54.0F, 10.0F, k_leash_on_foot, 0.0F}, 6.0F};
+    return {{3.40F, 0.62F, 1.90F, 56.0F, 5.0F, k_leash_on_foot, 0.0F}, 6.0F};
   case CommanderFramingState::Melee:
     return {{4.20F, 1.75F, 1.50F, 60.0F, 16.5F, k_leash_on_foot, 0.0F}, 5.0F};
   // Low and further off, to see the wall above him.

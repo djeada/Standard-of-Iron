@@ -368,7 +368,8 @@
       "paths": [
         "game/systems/combat_system/",
         "game/systems/combat_actions/",
-        "game/systems/rpg_combat_system/"
+        "game/systems/rpg_combat_system/",
+        "game/systems/duel/"
       ],
       "files": [
         "game/systems/combat_system",

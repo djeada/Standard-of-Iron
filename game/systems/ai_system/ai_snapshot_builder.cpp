@@ -16,6 +16,7 @@
 #include "../../core/component_combat.h"
 #include "../../core/component_commander.h"
 #include "../../core/component_economy.h"
+#include "../../core/duellist.h"
 #include "../../core/world.h"
 #include "../../game_config.h"
 #include "../../map/terrain_service.h"
@@ -466,7 +467,9 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
         world.try_get<Engine::Core::AssaultWaveComponent>(entity->get_id());
     const bool is_assault = (assault_wave != nullptr) && assault_wave->active;
 
-    if (unit->health <= 0) {
+    // A champion in the arena fights his own fight. He is no part of an army.
+    if (unit->health <= 0 ||
+        world.has<Engine::Core::DuellistComponent>(entity->get_id())) {
       continue;
     }
 

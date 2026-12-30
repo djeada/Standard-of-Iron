@@ -552,6 +552,11 @@ auto MissionWaveDirector::status() const -> QVariantMap {
   }
 
   map["current"] = current_phase;
+  for (const auto& wave : *m_waves) {
+    if (wave.trigger == WaveTriggerMode::Duel && wave.phase_index == current_phase) {
+      map["challenger"] = wave_display_name(wave);
+    }
+  }
   map["seconds_until_next"] = seconds_until_next < 0.0F
                                   ? -1.0
                                   : static_cast<double>(std::ceil(seconds_until_next));

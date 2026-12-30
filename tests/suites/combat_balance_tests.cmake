@@ -52,6 +52,7 @@ add_executable(
     systems/rpg_engagement_system_test.cpp
     systems/commander_system_test.cpp
     systems/commander_duel_test.cpp
+    systems/duel_tactics_test.cpp
     systems/blow_step_test.cpp
     systems/commander_combo_test.cpp
     systems/combat_action_catalog_test.cpp

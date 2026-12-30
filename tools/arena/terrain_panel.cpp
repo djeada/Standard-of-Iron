@@ -108,6 +108,7 @@ TerrainPanel::TerrainPanel(QWidget* parent)
   ground_type_box->addItem(QStringLiteral("Alpine Mix"), QStringLiteral("alpine_mix"));
   ground_type_box->addItem(QStringLiteral("Soil Fertile"),
                            QStringLiteral("soil_fertile"));
+  ground_type_box->addItem(QStringLiteral("Arena Sand"), QStringLiteral("arena_sand"));
   ground_type_box->setCurrentIndex(ground_type_box->findData("soil_rocky"));
   form->addRow("Ground Type", ground_type_box);
   noise_layout->addLayout(form);

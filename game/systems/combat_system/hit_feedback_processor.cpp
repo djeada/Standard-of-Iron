@@ -5,12 +5,12 @@
 #include <numbers>
 
 #include "../../core/component_gameplay.h"
+#include "../../core/duellist.h"
 #include "../../core/event_manager.h"
 #include "../../core/world.h"
 #include "../combat_rules.h"
 #include "../formation_combat_geometry.h"
-#include "../navigation/nav_grid.h"
-#include "../navigation/pathfinding.h"
+#include "../movement/movement_system_collision.h"
 #include "damage_application.h"
 #include "target_rules.h"
 
@@ -40,6 +40,11 @@ locked_commander_holds_ground(const Engine::Core::Entity& unit) -> bool {
        registry->has<Engine::Core::WildlifeComponent>(unit.get_id()))) {
 
     return false;
+  }
+  // Nobody holds a champion's feet to the ground. A blow drives him back.
+  if (registry != nullptr &&
+      registry->has<Engine::Core::DuellistComponent>(unit.get_id())) {
+    return true;
   }
   if (Game::Systems::CombatRules::uses_rpg_combat_rules(&unit)) {
     return false;
@@ -110,21 +115,13 @@ void apply_knockback_step(Engine::Core::Entity& unit,
   if (step <= 0.0F) {
     return;
   }
-  float const next_x = transform->position.x + total_x / total * step;
-  float const next_z = transform->position.z + total_z / total * step;
-  if (auto const* pathfinder = Game::Systems::NavGrid::get_pathfinder()) {
-
-    auto const here = Game::Systems::NavGrid::world_to_grid(transform->position.x,
-                                                            transform->position.z);
-    auto const there = Game::Systems::NavGrid::world_to_grid(next_x, next_z);
-    if (pathfinder->is_terrain_walkable(here.x, here.y) &&
-        !pathfinder->is_terrain_walkable(there.x, there.y)) {
-      feedback.knockback_applied = std::max(feedback.knockback_applied, desired);
-      return;
-    }
-  }
-  transform->position.x = next_x;
-  transform->position.z = next_z;
+  // What stops his own steps stops this one. Driven into a wall he would never come
+  // out of it again.
+  MovementCollision::slide_body_to(unit,
+                                   *transform,
+                                   transform->position.x + (total_x / total * step),
+                                   transform->position.z + (total_z / total * step),
+                                   true);
   feedback.knockback_applied = desired;
 }
 

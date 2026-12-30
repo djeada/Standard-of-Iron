@@ -106,29 +106,60 @@ TEST_F(StreetMoodTest, TheNearbyTierLeadsTheCheerAndTheFarSideAnswers) {
   led_general();
   auto* rival = soldier(2, 15.0F);
   rival->add_component<CommanderComponent>();
-  const QVector3D near_seat{20.0F, 4.0F, 0.0F};
-  const QVector3D far_seat{-20.0F, 4.0F, 0.0F};
+  // They get up for every blow and catch on at once, but the chants leave them cold.
+  constexpr float k_unmoved_by_chants = 0.75F;
+  const Render::GL::StreetMood::Spectator near_seat{{20.0F, 4.0F, 0.0F},
+                                                    k_unmoved_by_chants};
+  const Render::GL::StreetMood::Spectator far_seat{{-20.0F, 4.0F, 0.0F},
+                                                   k_unmoved_by_chants};
   mood.begin_frame(&world, &owners, {&world, 1, 1.0F});
   ASSERT_TRUE(mood.arena_focus().has_value());
   EXPECT_FLOAT_EQ(mood.arena_focus()->x(), 7.5F);
-  EXPECT_GT(mood.arena_surge(near_seat, 1.45F), 0.9F);
-  EXPECT_FLOAT_EQ(mood.arena_surge(far_seat, 1.45F), 0.0F);
-  EXPECT_GT(mood.arena_surge(far_seat, 2.3F), 0.9F);
+  EXPECT_FLOAT_EQ(mood.on_his_feet(near_seat, 1.0F), 0.0F);
+  EXPECT_GT(mood.on_his_feet(near_seat, 1.45F), 0.5F);
+  EXPECT_FLOAT_EQ(mood.on_his_feet(far_seat, 1.45F), 0.0F);
+  EXPECT_GT(mood.on_his_feet(far_seat, 2.3F), 0.9F);
   mood.begin_frame(&world, &owners, {&world, 1, 5.0F});
-  EXPECT_FLOAT_EQ(mood.arena_surge(near_seat, 5.0F), 0.0F);
+  EXPECT_FLOAT_EQ(mood.on_his_feet(near_seat, 5.0F), 0.0F);
   rival->get_component<UnitComponent>()->health = 65;
   mood.begin_frame(&world, &owners, {&world, 1, 6.0F});
-  EXPECT_GT(mood.arena_surge(near_seat, 6.5F), 0.8F);
+  EXPECT_GT(mood.on_his_feet(near_seat, 6.9F), 0.8F);
   EXPECT_LT(mood.celebration_age(6.5F), 0.0F);
   rival->get_component<UnitComponent>()->health = 0;
   mood.begin_frame(&world, &owners, {&world, 1, 7.0F});
   mood.begin_frame(&world, &owners, {&world, 1, 9.0F});
-  EXPECT_GT(mood.arena_surge(far_seat, 9.0F), 0.9F);
+  EXPECT_GT(mood.on_his_feet(far_seat, 9.0F), 0.9F);
   EXPECT_FLOAT_EQ(mood.celebration_age(9.0F), 2.0F);
   mood.begin_frame(&world, &owners);
   EXPECT_FALSE(mood.arena_focus());
-  EXPECT_FLOAT_EQ(mood.arena_surge(near_seat, 9.0F), 0.0F);
+  EXPECT_FLOAT_EQ(mood.on_his_feet(near_seat, 9.0F), 0.0F);
   EXPECT_LT(mood.celebration_age(9.0F), 0.0F);
+}
+
+TEST_F(StreetMoodTest, AScratchRousesAFewAndAGreatBlowNearlyEverybody) {
+  led_general();
+  auto* rival = soldier(2, 15.0F);
+  rival->add_component<CommanderComponent>();
+  auto* life = rival->get_component<UnitComponent>();
+  life->max_health = 1000;
+  life->health = 1000;
+  const auto risen = [&](float time) {
+    int count = 0;
+    for (int i = 0; i < 100; ++i) {
+      const float calm = 0.01F * static_cast<float>(i);
+      count += mood.on_his_feet({{0.0F, 4.0F, 20.0F}, calm}, time) > 0.9F ? 1 : 0;
+    }
+    return count;
+  };
+  mood.begin_frame(&world, &owners, {&world, 1, 1.0F});
+  life->health -= 15;
+  mood.begin_frame(&world, &owners, {&world, 1, 30.0F});
+  const int scratch = risen(30.0F + 1.2F);
+  EXPECT_GT(scratch, 30);
+  EXPECT_LT(scratch, 60);
+  life->health -= 80;
+  mood.begin_frame(&world, &owners, {&world, 1, 60.0F});
+  EXPECT_GT(risen(60.0F + 1.2F), 90);
 }
 
 TEST_F(StreetMoodTest, PetalsSettleInsideTheRailAndClearBeforeTheNextBout) {

@@ -20,6 +20,7 @@
 #include "component.h"
 #include "core/entity.h"
 #include "death_sequence.h"
+#include "duellist.h"
 #include "world.h"
 
 namespace Engine::Core {
@@ -438,8 +439,10 @@ void apply_guard_and_layout(CreaturePresentationComponent& next,
           static_cast<std::uint8_t>(Game::Formation::UnitLayoutState::Defensive) &&
       unit_layout->is_formed();
   next.defensive_layout_amount = defensive_shell_amount(unit_layout);
+  bool const covers_himself =
+      next.fpv_controlled || entity.has_component<DuellistComponent>();
   next.guard_requested =
-      (next.fpv_controlled && commander_guard != nullptr && commander_guard->active) ||
+      (covers_himself && commander_guard != nullptr && commander_guard->active) ||
       (unit != nullptr && unit->spawn_type == Game::Units::SpawnType::Swordsman &&
        next.formation_guard_active) ||
       (brace != nullptr && (brace->requested || brace->active));

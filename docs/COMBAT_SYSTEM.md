@@ -380,6 +380,25 @@ Within 17 m of an enemy commander, grave priest, war elephant or named foe,
 the top bar shows their name, health and balance. Land the killing blow in
 person and the camera closes in briefly as the bar changes to _Slain_.
 
+### Champions
+
+A commander called out by a `duel` wave fights you alone. He walks in through
+his gate, salutes, and then looks for his moment just outside your reach. He
+circles, steps in for a short attack and backs off to recover his breath.
+
+What he does with your blows depends on his weapon. A swordsman parries and
+guards, a spearman keeps you at the end of his shaft, and an archer leaps
+clear and shoots from a distance. Every blow in the same rush makes him more
+likely to cover himself. After two he stands behind his guard and strikes
+over the first of yours that is spent, so vary your timing. A spent heavy
+attack, a broken guard or a missed dodge brings him in at once.
+
+Heavy blows wear down his balance faster than light ones. When it breaks he
+stumbles back and lies open for a moment. As he loses blood he waits less
+between attacks. [The tactics](../game/systems/duel/duel_tactics.cpp) hold a
+style for each weapon, and [the duellist](../game/systems/duel/duellist_system.cpp)
+turns them into the same commands a player gives.
+
 ### Crossing a city
 
 On foot you can slip between trees, pass between columns and scramble up

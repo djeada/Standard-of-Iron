@@ -49,6 +49,7 @@ constexpr Pigment GRASS_DRY{158, 164, 82};
 constexpr Pigment GRASS_FERTILE{142, 160, 91};
 constexpr Pigment GRASS_ALPINE{147, 161, 118};
 constexpr Pigment GROUND_ROCKY{175, 150, 109};
+constexpr Pigment ARENA_SAND{214, 184, 128};
 
 constexpr Pigment FIELD{205, 181, 108};
 constexpr Pigment ROCK{168, 156, 140};

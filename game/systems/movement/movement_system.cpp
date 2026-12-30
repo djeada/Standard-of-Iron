@@ -9,6 +9,7 @@
 #include <utility>
 #include <vector>
 
+#include "game/core/duellist.h"
 #include "game/core/nav_profile.h"
 #include "game/util/checkpoint_values.h"
 #include "movement_orders_assignment.h"
@@ -201,6 +202,7 @@ auto MovementSystem::access() const -> Engine::Core::SystemAccess {
                                      WallWalkerComponent,
                                      RaftRiderComponent,
                                      PortalArrivalComponent,
+                                     DuellistComponent,
                                      RenderableComponent,
                                      PendingRemovalComponent>{},
                                Writes<MovementComponent,

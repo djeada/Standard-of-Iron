@@ -1194,6 +1194,92 @@ vec3 plain_ground() {
   return lit;
 }
 
+// The floor of the Colosseum: an oval of raked sand within the podium wall, and a strip
+// of the same sand through each of the four gates.
+const vec2 k_arena_radii = vec2(21.0, 16.0);
+const float k_arena_gate_half_width = 3.1;
+const float k_rake_pitch = 0.235;
+const float k_rake_width = 7.0 * k_rake_pitch;
+
+// 1 on the sand of the arena, 0 out in the street.
+float arena_floor_amount(vec2 p) {
+  float within = length(p / k_arena_radii);
+  float strip = min(abs(p.x), abs(p.y));
+  return max(1.0 - smoothstep(1.10, 1.16, within),
+             1.0 - smoothstep(k_arena_gate_half_width - 0.5,
+                              k_arena_gate_half_width + 0.5,
+                              strip));
+}
+
+// Slaves draw the rake along the wall, ring inside ring, and each turn leaves a low
+// ridge beside the last. That lasts until the first fight: only near the wall are the
+// lines still whole, the middle is trodden soft.
+vec3 arena_sand() {
+  vec2 p = v_world_pos.xz;
+  vec2 broad = micro_sample(p * 0.17 + vec2(5.0, -9.0)).rg;
+  float churned = micro_sample(p * 0.62 + vec2(-3.0, 14.0)).g;
+  float grain = micro_sample(p * 9.0).r - 0.5;
+
+  vec2 scaled = p / k_arena_radii;
+  float within = length(scaled);
+  // Metres from the middle along the short axis. No hand keeps a perfect ring.
+  float ring = within * k_arena_radii.y + 0.34 * broad.y + 0.07 * churned;
+  float pixel = max(fwidth(ring), 1e-4);
+  vec2 outward = normalize(scaled / k_arena_radii + vec2(1e-6));
+
+  float gate_way = 1.0 - smoothstep(0.6, 2.7, min(abs(p.x), abs(p.y)));
+  float trodden = smoothstep(0.45,
+                             1.05,
+                             1.30 * (1.0 - smoothstep(0.34, 0.96, within)) +
+                                 0.85 * churned + 0.30 * gate_way + 0.35 * broad.y);
+  trodden = mix(trodden, 1.0, 0.75 * smoothstep(1.0, 1.06, within));
+
+  float lines = 1.0 - smoothstep(0.22, 0.62, pixel / k_rake_pitch);
+  float phase = 6.2831853 * ring / k_rake_pitch;
+  // He leans on the rake more here and less there.
+  float raked = lines * (1.0 - trodden) * (0.35 + 0.65 * broad.x);
+  float turn = ring / k_rake_width;
+  float seam = abs(fract(turn) - 0.5) * k_rake_width;
+  float seams = (1.0 - smoothstep(0.10, 0.40, pixel)) * (1.0 - trodden * 0.85);
+  float ridge = (1.0 - smoothstep(0.03, 0.11 + pixel, seam)) * seams;
+  // Every other ring was drawn the other way round and takes the light differently.
+  float swath = (step(0.5, fract(turn * 0.5 + 0.25)) - 0.5) *
+                (1.0 - smoothstep(0.25, 0.9, pixel)) * (1.0 - 0.8 * trodden);
+
+  vec2 slope =
+      outward * (0.27 * sin(phase) * raked + 0.24 * sign(fract(turn) - 0.5) * ridge);
+#if SOI_SURFACE_DETAIL
+  // Heels and shields leave soft hollows with a little wall of sand round each.
+  SoiPlace place = ground_place(v_world_pos);
+  vec4 heaps = painted_ground(
+      place, vec3(0.8, 0.0, 0.6), vec3(-0.6, 0.0, 0.8), k_surface_sand, 2.2);
+  vec4 steps = painted_ground(
+      place, vec3(0.6, 0.0, -0.8), vec3(0.8, 0.0, 0.6), k_surface_earth, 1.7);
+  slope += trodden * (0.55 * heaps.xy + 0.42 * steps.xy);
+  float relief = trodden * (0.40 * heaps.z + 0.28 * steps.z);
+#else
+  float relief = trodden * (churned - 0.5) * 0.10;
+#endif
+  vec3 normal = normalize(vec3(-slope.x, 1.0, -slope.y));
+
+  float damp = 0.20 + 0.16 * broad.x + 0.15 * trodden +
+               0.10 * raked * (0.5 - 0.5 * cos(phase)) - 0.07 * ridge;
+  vec3 sand = mix(u_grass_dry, u_soil_color, clamp(damp, 0.0, 1.0)) * u_tint;
+  sand *= 1.0 + 0.035 * swath + relief + 0.10 * grain;
+  // The foot of the wall sees half the sky, and the broom never quite reaches it.
+  float foot = smoothstep(0.90, 0.995, within) * (1.0 - smoothstep(1.0, 1.05, within));
+  sand *= 1.0 - 0.30 * foot;
+
+  vec3 lit = sand * soi_surface_lighting_scaled(normal, 0.86) * u_ambient_boost;
+#if SOI_QUALITY_TIER > SOI_TIER_LOW
+  lit = mix(lit,
+            lit * environment_shadow_tint(),
+            directional_shadow_amount(v_world_pos, vec3(0.0, 1.0, 0.0)));
+  lit *= ground_daylight_gain(ground_open_light());
+#endif
+  return lit + sand * local_lighting(v_world_pos, normal);
+}
+
 void main() {
   VisibilityMask visibility = visibility_mask_fetch(v_world_pos.xz);
   if (u_horizon_dressing > 0.5) {
@@ -1202,6 +1288,15 @@ void main() {
     // the purely scenic slopes as the mesh recedes from the battlefield.
     visibility.seen_now = mix(1.0, visibility.seen_now, v_feature_foot);
     visibility.known = mix(1.0, visibility.known, v_feature_foot);
+  }
+  if (u_ground_type == k_arena_sand && u_horizon_dressing < 0.5) {
+    float floor_amount = arena_floor_amount(v_world_pos.xz);
+    vec3 floor_color = floor_amount > 0.0 ? arena_sand() : vec3(0.0);
+    vec3 street = floor_amount < 1.0 ? plain_ground() : vec3(0.0);
+    frag_color = vec4(apply_visibility_world_shading(
+                          mix(street, floor_color, floor_amount), visibility),
+                      1.0);
+    return;
   }
 
 #if SOI_QUALITY_TIER == SOI_TIER_LOW

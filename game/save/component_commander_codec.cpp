@@ -8,6 +8,7 @@
 #include "../core/commander_climb.h"
 #include "../core/commander_ride.h"
 #include "../core/component.h"
+#include "../core/duellist.h"
 #include "../core/entity.h"
 #include "../util/checkpoint_values.h"
 #include "component_fields.h"
@@ -259,6 +260,17 @@ void commander_fields(Archive archive, bool replay_checkpoint = false) {
         field("frontal_arc_dot", commander_guard.frontal_arc_dot, 0.15F);
         field("damage_multiplier", commander_guard.damage_multiplier, 0.45F);
       });
+
+  component<DuellistComponent>(archive, "duellist", [](auto field, auto& duellist) {
+    field.bounded("stance", duellist.stance, static_cast<int>(DuelStance::Triumph));
+    field("stance_left", duellist.stance_left);
+    field("beat", duellist.beat);
+    field("mark_x", duellist.mark_x);
+    field("mark_z", duellist.mark_z);
+    field("stroke_seen", duellist.stroke_seen);
+    field.bounded("answer", duellist.answer, static_cast<int>(DuelAnswer::Leap));
+    field("pressed", duellist.pressed);
+  });
 
   // Omit absent equipment so the equipment system can supply starting weapons.
   component<CommanderEquipmentComponent>(

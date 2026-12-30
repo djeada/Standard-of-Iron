@@ -112,6 +112,9 @@ void HomeActivity::begin_frame(Engine::Core::World* snapshot,
       time - gag_started >= Spill::k_sequence_end) {
     gag_home = 0;
   }
+  if (world != next_world) {
+    crowd.leave();
+  }
   previous_time = world == next_world && time >= frame_time ? frame_time : time;
   frame_time = time;
   world = next_world;
@@ -125,12 +128,11 @@ void HomeActivity::begin_frame(Engine::Core::World* snapshot,
 
   actors_allowed =
       quality != GraphicsQuality::Low && quality != GraphicsQuality::Medium;
-  // The games have 32 bays and no town to draw. Give every sector a stable
-  // share so the far side of the oval stays occupied as the camera turns.
-  spectators_per_bay = quality == GraphicsQuality::Low      ? 2
-                       : quality == GraphicsQuality::Medium ? 5
-                       : quality == GraphicsQuality::High   ? 10
-                                                            : 16;
+  // The games have no town to draw, so nearly everybody is here.
+  stands_filled = quality == GraphicsQuality::Low      ? 0.35F
+                  : quality == GraphicsQuality::Medium ? 0.60F
+                  : quality == GraphicsQuality::High   ? 0.90F
+                                                       : 1.0F;
   const float seconds = frame_time - previous_time;
   smoke.begin_frame(max_plumes, seconds);
   people.begin_frame(quality == GraphicsQuality::Ultra  ? 58

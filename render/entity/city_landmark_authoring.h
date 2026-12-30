@@ -60,6 +60,24 @@ constexpr auto row_front(int row) -> float {
 constexpr auto row_top(int row) -> float {
   return 1.50F + k_row_rise * static_cast<float>(row);
 }
+
+// Every tier has a bench along its back, half as high as the tier. Whoever sits there
+// has his feet before it, this far from the edge.
+inline constexpr float k_bench_front = 0.5F * k_row_depth;
+inline constexpr float k_foothold = 0.24F;
+inline constexpr float k_gallery_floor = 10.92F;
+
+// The four tiers around the tunnel mouth have an open aisle, all others a stair.
+constexpr auto has_stair(int row) -> bool {
+  return row >= 0 && row < 16 && (row < 6 || row > 9);
+}
+
+constexpr auto aisle_half_width(int row) -> float {
+  return has_stair(row) ? 0.48F : 0.94F;
+}
+
+// Half as wide as the tier is, up to the next section.
+[[nodiscard]] auto bench_half_width(int row, float turn) -> float;
 } // namespace Colosseum
 
 // Two pitches make the oval. At each end of a run the upper gallery continues
@@ -101,5 +119,10 @@ constexpr auto standard_bar(int gate_side) -> QVector3D {
 auto build_colosseum_desc(BuildingState state,
                           const ColosseumBay& bay = k_colosseum_bays.front())
     -> BuildingArchetypeDesc;
+
+// The chamber behind a gate of the arena, where a champion waits for his turn. It is
+// authored in the frame of the gate, with the street on the far side.
+inline constexpr std::string_view k_colosseum_carcer = "roman_colosseum_carcer";
+auto build_colosseum_carcer_desc(BuildingState state) -> BuildingArchetypeDesc;
 
 } // namespace Render::GL

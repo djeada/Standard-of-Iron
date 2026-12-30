@@ -446,7 +446,7 @@ void Renderer::render_world(Engine::Core::World* world) {
   m_home_activity.begin_frame(world, m_accumulated_time, simulation_world);
   const auto* owners = world_view().owners();
   const bool games = owners && world_view().terrain_or_empty().arena_games() &&
-                     m_home_activity.spectators_per_bay > 0;
+                     m_home_activity.stands_filled > 0.0F;
   m_home_activity.mood.begin_frame(m_home_activity.actors_allowed || games ? world
                                                                            : nullptr,
                                    owners,

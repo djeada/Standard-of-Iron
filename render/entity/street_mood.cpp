@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <numbers>
 #include <ranges>
 
 #include "game/core/component_combat.h"
@@ -21,6 +22,11 @@ constexpr float k_rise_seconds = 0.45F;
 constexpr float k_notice_metres = 5.0F;
 constexpr float k_raid_near = 24.0F;
 constexpr float k_raid_far = 34.0F;
+// Metres a second that a cheer travels, and radians a second that a chant does.
+constexpr float k_cheer_speed = 42.0F;
+constexpr float k_chant_speed = 1.40F;
+constexpr float k_triumph_seconds = 12.0F;
+constexpr float k_tau = 2.0F * std::numbers::pi_v<float>;
 
 auto smooth(float t) -> float {
   t = std::clamp(t, 0.0F, 1.0F);
@@ -50,6 +56,18 @@ auto cheer_of(const Engine::Core::RpgCommanderActionComponent* action) -> float 
                       action->contact_normalized_time * action->action_duration;
   float const left = action->action_duration - action->action_elapsed_time;
   return smooth(since / 0.14F) * smooth(left / 0.22F);
+}
+
+// Up from his seat, on his feet for so long and down again.
+auto stands_up(float age, float seconds) -> float {
+  constexpr float k_up = 0.55F;
+  constexpr float k_down = 0.80F;
+  return smooth(age / k_up) * smooth((seconds + k_down - age) / k_down);
+}
+
+// Two chants chase each other round the oval.
+auto bearing_of(const QVector3D& seat) -> float {
+  return 2.0F * std::atan2(seat.x(), seat.z());
 }
 
 } // namespace
@@ -87,7 +105,8 @@ void StreetMood::begin_frame(const Engine::Core::World* snapshot,
     m_soldiers.push_back({place, unit.owner_id});
     auto const* commander = snapshot->try_get<CommanderComponent>(id);
     if (games.world && commander && count < fighters.size()) {
-      fighters[count++] = {id, place, unit.health, unit.owner_id != games.player};
+      fighters[count++] = {
+          id, place, unit.health, unit.max_health, unit.owner_id != games.player};
     }
     if (commander != nullptr && commander->fpv_controlled) {
       m_general = place + QVector3D(0.0F, commander->jump_height_offset, 0.0F);
@@ -119,7 +138,10 @@ void StreetMood::watch_bout(const Fighters& now, float time) {
     if (previous == m_fighters.end()) {
       cheer(fighter, 1.0F, 2.4F);
     } else if (fighter.health < previous->health) {
-      cheer(fighter, 0.88F, 1.15F);
+      // A scratch brings a few to their feet, a great blow nearly everybody.
+      const float share = static_cast<float>(previous->health - fighter.health) /
+                          static_cast<float>(std::max(fighter.max_health, 1));
+      cheer(fighter, std::min(0.30F + 9.0F * share, 0.95F), 0.7F + 10.0F * share);
     }
   }
   if (count > 0) {
@@ -138,19 +160,45 @@ void StreetMood::watch_bout(const Fighters& now, float time) {
   m_fighters = now;
 }
 
-auto StreetMood::arena_surge(const QVector3D& seat, float time) const -> float {
-  float response = 0.0F;
+auto StreetMood::heat(float at) const -> float {
+  float warm = 0.0F;
   for (const auto& cheer : m_cheers) {
-    if (cheer.duration <= 0.0F || time - cheer.time > cheer.duration + 1.6F) {
+    if (cheer.duration > 0.0F && cheer.time <= at) {
+      warm += cheer.strength * std::exp((cheer.time - at) / 7.0F);
+    }
+  }
+  return std::min(warm, 1.0F);
+}
+
+auto StreetMood::on_his_feet(const Spectator& who, float time) const -> float {
+  float up = stands_up(celebration_age(time) - who.lag, k_triumph_seconds);
+  for (const auto& cheer : m_cheers) {
+    if (cheer.strength <= who.calm) {
       continue;
     }
     // Let the nearest section lead. The upper tiers and the far side follow.
-    const float age = time - cheer.time - (seat - cheer.origin).length() / 42.0F;
-    response = std::max(response,
-                        cheer.strength * smooth(age / 0.28F) *
-                            smooth((cheer.duration - age) / 0.68F));
+    const float way = (who.seat - cheer.origin).length();
+    const float age = time - cheer.time - who.lag - way / k_cheer_speed;
+    up = std::max(up, stands_up(age, cheer.duration));
   }
-  return response;
+  // Those who are in the mood get up as a chant comes by. It breaks off now and then,
+  // and the people sit down again and clap. Ask how warm they were before it came, for
+  // nobody changes his mind halfway up.
+  const float since =
+      std::remainder(k_chant_speed * time - bearing_of(who.seat), k_tau) /
+      k_chant_speed;
+  const float crest = time - since;
+  const float warm = heat(crest - 1.6F);
+  const float keen = smooth(0.45F + 0.75F * warm + 0.9F * std::sin(0.23F * crest)) *
+                     (0.40F + 0.30F * warm);
+  return keen > who.calm ? std::max(up, stands_up(since + 0.7F - who.lag, 0.6F)) : up;
+}
+
+auto StreetMood::applause(const QVector3D& seat, float time) const -> float {
+  return std::clamp(0.75F * heat(time) +
+                        0.35F * std::sin(0.31F * time + bearing_of(seat)) - 0.15F,
+                    0.0F,
+                    1.0F);
 }
 
 auto StreetMood::step_aside(const QVector3D& place) const -> QVector3D {

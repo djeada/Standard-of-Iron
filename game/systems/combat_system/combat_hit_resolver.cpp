@@ -179,6 +179,22 @@ void launch_casualties_along(
       target, {.is_missile = true, .attack_origin = *contact.projectile_origin});
 }
 
+// A shield takes an arrow as it takes a cut. However deep the shaft would have gone
+// into the man, it weighs next to nothing.
+[[nodiscard]] auto pressure_on_a_shield(const CombatHitContact& contact,
+                                        const CombatActions::DamageProfile& authored,
+                                        int raw_damage) -> float {
+  constexpr float k_lightest = 10.0F;
+  constexpr float k_heaviest = 20.0F;
+  constexpr float k_share_of_damage = 0.85F;
+  if (authored.guard_pressure > 0.0F ||
+      !is_shieldable_missile(contact.projectile_kind)) {
+    return authored.guard_pressure;
+  }
+  return std::clamp(
+      static_cast<float>(raw_damage) * k_share_of_damage, k_lightest, k_heaviest);
+}
+
 [[nodiscard]] auto unit_damage_result(const DamageApplicationResult& application)
     -> RpgCombat::CommanderDamageResult {
   return {.effective_damage = application.applied_damage,
@@ -888,6 +904,8 @@ auto resolve_projectile_impact_hit(Engine::Core::World* world,
     auto profile = commander_damage_profile(request.damage_profile,
                                             Engine::Core::AttackDirection::Thrust);
     profile.projectile_origin = request.contact.projectile_origin;
+    profile.guard_pressure = pressure_on_a_shield(
+        request.contact, request.damage_profile, result.raw_damage);
     profile.direct_attack = aimed_shot;
     result.damage = Game::Systems::RpgCombat::deal_damage_to_rpg_commander(
         world,

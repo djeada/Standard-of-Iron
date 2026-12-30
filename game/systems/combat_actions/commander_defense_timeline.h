@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+
 namespace Game::Systems::CombatActions {
 
 struct GuardTimeline {
@@ -24,5 +26,16 @@ struct DodgeTimeline {
 
 inline constexpr GuardTimeline k_commander_guard_timeline{};
 inline constexpr DodgeTimeline k_commander_dodge_timeline{};
+
+// A dodge is a leap. This far it takes him from a standing start.
+inline constexpr float k_standing_leap_metres = 2.5F;
+
+// The share of the way he has behind him. He leaves the ground faster than he comes
+// down on it.
+[[nodiscard]] constexpr auto leap_travelled(float phase) noexcept -> float {
+  constexpr float k_front_load = 0.25F;
+  float const p = std::clamp(phase, 0.0F, 1.0F);
+  return p * (1.0F + (k_front_load * (1.0F - p)));
+}
 
 } // namespace Game::Systems::CombatActions

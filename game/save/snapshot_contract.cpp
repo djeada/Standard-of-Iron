@@ -153,6 +153,10 @@ constexpr std::array k_fields = std::to_array<FieldSpec>({
     {"CommanderEquipmentComponent",
      AuthoritativeSerialized,
      "The weapons a commander holds and whether he has dropped them."},
+    {"DuellistComponent",
+     AuthoritativeSerialized,
+     "A champion of the arena and what he is about: on his way in, saluting, "
+     "circling or striking. Without it he would fight on as an ordinary commander."},
     {"GuardModeComponent", AuthoritativeSerialized, "Guard anchor and toggle."},
     {"HoldModeComponent", AuthoritativeSerialized, "Hold toggle and exit cooldown."},
     {"FormationModeComponent", AuthoritativeSerialized, "Formation stance."},
@@ -308,7 +312,8 @@ constexpr std::array k_fields = std::to_array<FieldSpec>({
     {"ShowcaseRoutineComponent",
      PresentationOnly,
      "Scripted animation routine the arena showcase attaches to a posed "
-     "creature. No mission ever creates one."},
+     "creature. A champion salutes with one, and DuellistSystem hands it to him "
+     "again after a load."},
     {"ConstructionPreviewComponent",
      PresentationOnly,
      "Placement ghost, both the one under the cursor and the one left standing "

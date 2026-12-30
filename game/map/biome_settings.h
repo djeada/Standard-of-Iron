@@ -161,6 +161,8 @@ struct TreeScatterRule {
 
 struct TerrainScatterRules {
   std::array<TreeScatterRule, k_tree_species_count> trees{};
+  // The loose stones on open ground. Nobody leaves any where men fight barefoot.
+  float pebble_density = 0.08F;
 
   [[nodiscard]] constexpr auto
   tree(TreeSpecies species) const -> const TreeScatterRule& {
@@ -288,6 +290,13 @@ inline auto make_scatter_rules(GroundType ground_type) -> TerrainScatterRules {
   case GroundType::AlpineMix:
     pine = {true, 0.10F, 0.20F, 1.7F, 3.0F};
     cypress = {true, 0.042F, 0.350F, 2.4F, 4.0F};
+    break;
+  case GroundType::ArenaSand:
+    pine.allowed = false;
+    olive.allowed = false;
+    cypress.allowed = false;
+    palm.allowed = false;
+    rules.pebble_density = 0.0F;
     break;
   }
   return rules;
@@ -505,6 +514,43 @@ inline void apply_ground_type_defaults(BiomeSettings& settings,
     settings.grass_saturation = 1.10F;
     settings.soil_roughness = 0.42F;
     settings.snow_color = QVector3D(0.92F, 0.94F, 0.98F);
+    break;
+
+  case GroundType::ArenaSand:
+
+    // Bare sand on a level floor. The two last colours are the sand in the sun and
+    // the damp sand the rake turns up.
+    settings.grass_primary = QVector3D(0.69F, 0.50F, 0.28F);
+    settings.grass_secondary = QVector3D(0.78F, 0.62F, 0.39F);
+    settings.grass_dry = QVector3D(0.87F, 0.71F, 0.47F);
+    settings.soil_color = QVector3D(0.66F, 0.47F, 0.27F);
+    settings.rock_low = QVector3D(0.56F, 0.42F, 0.29F);
+    settings.rock_high = QVector3D(0.84F, 0.72F, 0.54F);
+    settings.terrain_ambient_boost = 1.0F;
+    settings.terrain_rock_detail_strength = 0.0F;
+
+    settings.patch_density = 0.0F;
+    settings.patch_jitter = 0.0F;
+    settings.background_blade_density = 0.0F;
+    settings.plant_density = 0.0F;
+    settings.forest_density = 0.0F;
+    settings.procedural_trees_enabled = false;
+    settings.procedural_boulders_enabled = false;
+    settings.procedural_iron_ore_enabled = false;
+
+    settings.terrain_macro_noise_scale = 0.09F;
+    settings.terrain_detail_noise_scale = 0.44F;
+
+    settings.ground_irregularity_enabled = false;
+    settings.height_noise_amplitude = 0.0F;
+    settings.height_noise_frequency = 0.0F;
+
+    settings.snow_coverage = 0.0F;
+    settings.moisture_level = 0.02F;
+    settings.crack_intensity = 0.0F;
+    settings.rock_exposure = 0.0F;
+    settings.grass_saturation = 1.0F;
+    settings.soil_roughness = 0.93F;
     break;
   }
 }

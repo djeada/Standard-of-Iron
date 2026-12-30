@@ -10,6 +10,7 @@
 #include "../core/commander_ability.h"
 #include "../core/commander_flight.h"
 #include "../core/component_gameplay.h"
+#include "../core/duellist.h"
 #include "../core/event_manager.h"
 #include "../core/world.h"
 #include "combat_actions/commander_combo.h"
@@ -329,6 +330,9 @@ void apply_commander_death_shock(Engine::Core::World* world,
 
 constexpr float k_posture_recovery_per_second = 18.0F;
 constexpr float k_guarded_posture_recovery_per_second = 8.0F;
+// The guard of a champion does not mend between two blows. Whoever keeps at it breaks
+// it.
+constexpr float k_champion_posture_share = 0.4F;
 
 void CommanderSystem::update(Engine::Core::World* world, float delta_time) {
   if (world == nullptr) {
@@ -383,6 +387,9 @@ void CommanderSystem::update(Engine::Core::World* world, float delta_time) {
     float const posture_recovery =
         ((guard != nullptr && guard->active) ? k_guarded_posture_recovery_per_second
                                              : k_posture_recovery_per_second) *
+        (world->has<Engine::Core::DuellistComponent>(commander_entity->get_id())
+             ? k_champion_posture_share
+             : 1.0F) *
         Game::Systems::RpgCombat::wound_penalty(*commander_entity,
                                                 Engine::Core::BodyRegion::Head);
     commander->posture =

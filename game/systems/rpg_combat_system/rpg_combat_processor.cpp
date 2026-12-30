@@ -10,6 +10,7 @@
 
 #include "../../core/ambient_session.h"
 #include "../../core/component_commander.h"
+#include "../../core/duellist.h"
 #include "../../core/world.h"
 #include "../../units/combat_role.h"
 #include "../../units/spawn_type.h"
@@ -121,6 +122,14 @@ struct EngagedFighter {
           !Game::Units::is_siege_engine_spawn(type));
 }
 
+// A champion on his guard is in the fight from wherever he stands. He goes in when he
+// sees fit and waits for no turn.
+[[nodiscard]] auto fights_a_duel(const Engine::Core::World& world,
+                                 Engine::Core::EntityID fighter) -> bool {
+  auto const* duellist = world.try_get<Engine::Core::DuellistComponent>(fighter);
+  return duellist != nullptr && duellist->on_guard();
+}
+
 } // namespace
 
 auto ideal_engage_distance(const Engine::Core::Entity& attacker,
@@ -195,17 +204,19 @@ void refresh_commander_engagement(Engine::Core::World* world,
     bool const was_in = before.slot_of(candidate->get_id()) != nullptr;
     float const reach = k_ring_radius + (was_in ? k_ring_edge : 0.0F);
     float const dist_sq = (dx * dx) + (dz * dz);
-    if (dist_sq <= 0.0001F || dist_sq > reach * reach) {
+    bool const duels = fights_a_duel(*world, candidate->get_id());
+    if (dist_sq <= 0.0001F || (!duels && dist_sq > reach * reach)) {
       continue;
     }
 
     Engine::Core::RpgEngagementComponent::Slot slot;
     slot.entity_id = candidate->get_id();
+    slot.pressing = duels;
     slot.distance = std::sqrt(dist_sq);
     slot.signed_angle_degrees = signed_angle_degrees(forward_x, forward_z, dx, dz);
     engagement->engagement_slots.push_back(slot);
     fighters.push_back({.x = transform->position.x, .z = transform->position.z});
-    waits_to_press.push_back(closes_in_on_him(unit_ref.spawn_type));
+    waits_to_press.push_back(!duels && closes_in_on_him(unit_ref.spawn_type));
 
     if (!has_formation_opponent && FormationCombat::has_formation_slots(*candidate)) {
       has_formation_opponent = true;
@@ -381,6 +392,7 @@ void tick_rpg_combat(Engine::Core::World* world,
     }
 
     if (FormationCombat::has_formation_slots(*enemy) ||
+        world->has<Engine::Core::DuellistComponent>(enemy->get_id()) ||
         !closes_in_on_him(enemy_unit->spawn_type)) {
       continue;
     }

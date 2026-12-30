@@ -499,6 +499,8 @@ add_library(
     systems/arrow_projectile.cpp
     systems/stone_projectile.cpp
     systems/commander_system.cpp
+    systems/duel/duel_tactics.cpp
+    systems/duel/duellist_system.cpp
     systems/commander_equipment.cpp
     systems/healing_rules.cpp
     systems/healing_system.cpp

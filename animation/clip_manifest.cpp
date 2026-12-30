@@ -517,6 +517,13 @@ auto authored_humanoid_clip_markers(
   case k_humanoid_showcase_rest_sit_knees_down_clip:
   case k_humanoid_row_clip:
   case k_humanoid_row_rest_clip:
+  case k_humanoid_spectate_watch_clip:
+  case k_humanoid_spectate_talk_clip:
+  case k_humanoid_spectate_clap_clip:
+  case k_humanoid_spectate_jeer_clip:
+  case k_humanoid_spectate_rise_clip:
+  case k_humanoid_spectate_cheer_clip:
+  case k_humanoid_spectate_fist_clip:
     return locomotion_markers();
   default:
     return {};
@@ -546,6 +553,12 @@ auto humanoid_showcase_clip(std::uint8_t showcase_move) noexcept -> std::uint16_
       static_cast<std::uint8_t>(gesture_ordinal - k_humanoid_gesture_clip_count);
   if (row_ordinal < k_humanoid_row_clip_count) {
     return static_cast<std::uint16_t>(k_humanoid_row_first_clip + row_ordinal);
+  }
+  const std::uint8_t spectate_ordinal =
+      static_cast<std::uint8_t>(row_ordinal - k_humanoid_row_clip_count);
+  if (spectate_ordinal < k_humanoid_spectate_clip_count) {
+    return static_cast<std::uint16_t>(k_humanoid_spectate_first_clip +
+                                      spectate_ordinal);
   }
   return k_unmapped_clip;
 }

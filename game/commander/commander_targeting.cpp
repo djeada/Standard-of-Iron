@@ -14,11 +14,13 @@
 #include "game/commander/commander_heading.h"
 #include "game/commander/commander_primary_scan.h"
 #include "game/core/component.h"
+#include "game/core/duellist.h"
 #include "game/core/fighter_cue.h"
 #include "game/core/simulation_timing.h"
 #include "game/core/world.h"
 #include "game/session/session_context.h"
 #include "game/systems/combat_system/target_rules.h"
+#include "game/systems/duel/duel_tactics.h"
 #include "game/systems/rpg_combat_system/commander_sight.h"
 #include "game/systems/rpg_combat_system/rpg_bow_aim.h"
 #include "game/systems/rpg_combat_system/rpg_bow_draw.h"
@@ -31,9 +33,7 @@ namespace Game::Commander {
 namespace {
 
 constexpr float k_lock_range = 20.0F;
-constexpr float k_lock_range_sq = k_lock_range * k_lock_range;
 constexpr float k_lock_max_angle_degrees = 70.0F;
-constexpr float k_lock_drop_sq = 26.0F * 26.0F;
 constexpr float k_lock_lost_seconds = 0.35F;
 // At a sword's reach a sidestep changes the bearing by almost 180° a second.
 constexpr float k_lock_full_authority_distance = 0.88F;
@@ -55,17 +55,32 @@ auto better_soldier(const LockCandidate& resolved, const LockCandidate& best) ->
           resolved.distance_sq < best.distance_sq);
 }
 
+// From how far off he can be locked on to, and beyond what he is let go again.
+struct LockReach {
+  float range;
+  float drop;
+};
+
+// A champion in the arena has come for one man, who can face him from wherever he is.
+auto lock_reach(const Engine::Core::World& world,
+                Engine::Core::EntityID foe) -> LockReach {
+  return world.has<Engine::Core::DuellistComponent>(foe)
+             ? LockReach{.range = 48.0F, .drop = 54.0F}
+             : LockReach{.range = k_lock_range, .drop = 26.0F};
+}
+
 auto best_soldier_in_reach(Engine::Core::World& world,
                            Engine::Core::Entity& candidate,
                            const QVector3D& origin,
                            float view_yaw) -> std::optional<LockCandidate> {
   std::optional<LockCandidate> best_soldier;
+  float const range = lock_reach(world, candidate.get_id()).range;
   for (auto const& soldier :
        Game::Systems::RpgCombat::live_soldier_targets(candidate)) {
     const float dx = soldier.position.x() - origin.x();
     const float dz = soldier.position.z() - origin.z();
     const float distance_sq = dx * dx + dz * dz;
-    if (distance_sq > k_lock_range_sq) {
+    if (distance_sq > range * range) {
       continue;
     }
     const float angle_diff = Game::Systems::signed_yaw_delta(
@@ -104,6 +119,11 @@ void for_each_lockable_unit(Engine::Core::World& world,
           nearby.push_back(entry.id);
         }
       });
+  for (auto [champion, duellist] : world.view<Engine::Core::DuellistComponent>()) {
+    if (std::find(nearby.begin(), nearby.end(), champion) == nearby.end()) {
+      nearby.push_back(champion);
+    }
+  }
   for (Engine::Core::EntityID const candidate_id : nearby) {
     auto* candidate = world.get_entity(candidate_id);
     if (candidate == nullptr ||
@@ -321,6 +341,7 @@ auto CommanderTargeting::switch_lock(Engine::Core::World& world,
   for_each_lockable_unit(
       world, commander_id, local_owner_id, origin, [&](Engine::Core::Entity& unit) {
         auto* candidate = &unit;
+        float const range = lock_reach(world, unit.get_id()).range;
         for (auto const& soldier :
              Game::Systems::RpgCombat::live_soldier_targets(*candidate)) {
           if (candidate->get_id() == m_locked_target_id &&
@@ -330,7 +351,7 @@ auto CommanderTargeting::switch_lock(Engine::Core::World& world,
           float const dx = soldier.position.x() - origin.x();
           float const dz = soldier.position.z() - origin.z();
           float const distance_sq = (dx * dx) + (dz * dz);
-          if (distance_sq > k_lock_range_sq) {
+          if (distance_sq > range * range) {
             continue;
           }
           float const offset = Game::Systems::signed_yaw_delta(
@@ -390,6 +411,7 @@ auto CommanderTargeting::measure_lock(Engine::Core::World& world,
   LockGeometry geometry;
   geometry.dx = target_sample->position.x() - body.position.x;
   geometry.dz = target_sample->position.z() - body.position.z;
+  geometry.let_go_at = lock_reach(world, m_locked_target_id).drop;
   const QVector3D origin(body.position.x, 0.0F, body.position.z);
   geometry.visible =
       has_clear_sight(world, origin, target_sample->position, m_locked_target_id);
@@ -414,7 +436,7 @@ void CommanderTargeting::release_lock() {
 }
 
 auto CommanderTargeting::lock_expired(const LockGeometry& geometry, float dt) -> bool {
-  if (geometry.dx * geometry.dx + geometry.dz * geometry.dz > k_lock_drop_sq) {
+  if (std::hypot(geometry.dx, geometry.dz) > geometry.let_go_at) {
     m_lock_lost_timer += dt * 2.0F;
   } else if (!geometry.visible) {
     m_lock_lost_timer += dt;
@@ -483,9 +505,30 @@ auto CommanderTargeting::spring_view(const LockGeometry& geometry,
   return view_yaw;
 }
 
+// The two men face each other as the challenger raises his weapon to him. Only then: a
+// player who looks away afterwards is left alone.
+void CommanderTargeting::face_a_saluting_champion(Engine::Core::World& world,
+                                                  Engine::Core::Entity& commander) {
+  for (auto [champion, duellist] :
+       world.entity_view<const Engine::Core::DuellistComponent>()) {
+    if (duellist.stance != Engine::Core::DuelStance::Salute ||
+        duellist.stance_left < Game::Systems::Duel::k_salute_seconds - 0.1F) {
+      continue;
+    }
+    if (auto const he =
+            Game::Systems::RpgCombat::resolve_soldier_target(champion, k_no_slot)) {
+      adopt_lock(commander, champion.get_id(), he->soldier_slot);
+      return;
+    }
+  }
+}
+
 auto CommanderTargeting::steer_view_toward_lock(Engine::Core::World& world,
                                                 Engine::Core::Entity& commander,
                                                 const LockSteerInput& input) -> float {
+  if (m_locked_target_id == 0) {
+    face_a_saluting_champion(world, commander);
+  }
   if (m_locked_target_id == 0) {
     return input.view_yaw;
   }

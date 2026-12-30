@@ -152,10 +152,12 @@ auto load_eligible_attacker(Engine::Core::Entity* entity,
       attacker.unit->health <= 0) {
     return std::nullopt;
   }
-  // Under a rider it strikes nobody but whom he has it stamp on.
+  // Under a rider it strikes nobody but whom he has it stamp on. And a champion
+  // picks his own moment.
   bool const ridden =
       Engine::Core::rider_of(ctx.world->registry(), entity->get_id()) != 0;
   if (ridden || entity->has_component<Engine::Core::WildlifeComponent>() ||
+      ctx.world->has<Engine::Core::DuellistComponent>(entity->get_id()) ||
       ctx.ranks.is_reserve(entity)) {
     Game::Systems::CombatRules::clear_rts_combat_tracking(entity);
     return std::nullopt;
