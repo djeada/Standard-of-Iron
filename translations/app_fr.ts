@@ -17492,6 +17492,14 @@ Chaque recrutement mobilise l’effectif de l’escouade. La réserve des casern
         <source>Endless · wave %1</source>
         <translation>Sans fin · vague %1</translation>
     </message>
+    <message>
+        <source>Victory</source>
+        <translation>Victoire</translation>
+    </message>
+    <message>
+        <source>bout %1 of %2</source>
+        <translation>combat %1 sur %2</translation>
+    </message>
 </context>
 <context>
     <name>SystemVoice</name>

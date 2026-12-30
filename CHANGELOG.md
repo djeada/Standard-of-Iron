@@ -9,7 +9,7 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ## [Unreleased]
 
-## [0.6.0] — 2026-12-30
+## [0.6.0] — 2026-12-31
 
 ### Added
 
@@ -28,9 +28,14 @@ may change in any release — see [Save compatibility](#save-compatibility).
     - A victory unlocks an endless siege for your next visit, and the game remembers your
       longest stand.
 - **Three duels in the Colosseum.** A mission of its own: you fight as Scipio against Hanno's
-  spear, Hasdrubal's bow and Hannibal's sword, one after the other. Between the bouts you
-  have a moment to recover and to pick up a fallen champion's weapon. The crowd follows the
-  fight, and petals fall on the sand for the winner.
+  spear, Hasdrubal's bow and Hannibal's sword, one after the other.
+    - Each champion walks in through his gate, salutes and fights in his own way. He circles
+      you, guards, parries and leaps clear, and you can lock on to him from right across the
+      arena.
+    - Between the bouts you have a moment to recover and to pick up a fallen champion's
+      weapon.
+    - The stands are full of people who watch, clap and jump up to cheer, and petals fall on
+      the sand for the winner.
 - **Who built the Iron Sepulcher.** The Watch mission tells the story of Titus from the
   Waystation to the last roll call, with an epilogue that depends on whether he lives.
   You can break the burial stones between risings, stop the Roll-Caller before he raises

@@ -17492,6 +17492,14 @@ Jede Rekrutierung kostet die Männer ihrer Einheit; die Reserve einer Kaserne he
         <source>Endless · wave %1</source>
         <translation>Endlos · Welle %1</translation>
     </message>
+    <message>
+        <source>Victory</source>
+        <translation>Sieg</translation>
+    </message>
+    <message>
+        <source>bout %1 of %2</source>
+        <translation>Kampf %1 von %2</translation>
+    </message>
 </context>
 <context>
     <name>SystemVoice</name>

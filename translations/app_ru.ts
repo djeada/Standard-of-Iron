@@ -17496,6 +17496,14 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
         <source>Endless · wave %1</source>
         <translation>Бесконечный режим · волна %1</translation>
     </message>
+    <message>
+        <source>Victory</source>
+        <translation>Победа</translation>
+    </message>
+    <message>
+        <source>bout %1 of %2</source>
+        <translation>бой %1 из %2</translation>
+    </message>
 </context>
 <context>
     <name>SystemVoice</name>

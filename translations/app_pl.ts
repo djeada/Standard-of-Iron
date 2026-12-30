@@ -17496,6 +17496,14 @@ Każdy rekrut kosztuje ludzi swojego oddziału; rezerwa w koszarach podnosi limi
         <source>Endless · wave %1</source>
         <translation>Bez końca · fala %1</translation>
     </message>
+    <message>
+        <source>Victory</source>
+        <translation>Zwycięstwo</translation>
+    </message>
+    <message>
+        <source>bout %1 of %2</source>
+        <translation>walka %1 z %2</translation>
+    </message>
 </context>
 <context>
     <name>SystemVoice</name>

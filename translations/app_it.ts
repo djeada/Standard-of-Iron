@@ -17492,6 +17492,14 @@ Ogni recluta richiede gli uomini della sua squadra. La riserva in caserma aument
         <source>Endless · wave %1</source>
         <translation>Infinita · ondata %1</translation>
     </message>
+    <message>
+        <source>Victory</source>
+        <translation>Vittoria</translation>
+    </message>
+    <message>
+        <source>bout %1 of %2</source>
+        <translation>duello %1 di %2</translation>
+    </message>
 </context>
 <context>
     <name>SystemVoice</name>

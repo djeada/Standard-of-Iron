@@ -17488,6 +17488,14 @@ Her asker mangasındaki adamlara mal olur; kışladaki yedek üst sınırı yük
         <source>Endless · wave %1</source>
         <translation>Sonsuz · dalga %1</translation>
     </message>
+    <message>
+        <source>Victory</source>
+        <translation>Zafer</translation>
+    </message>
+    <message>
+        <source>bout %1 of %2</source>
+        <translation>dövüş %1 / %2</translation>
+    </message>
 </context>
 <context>
     <name>SystemVoice</name>

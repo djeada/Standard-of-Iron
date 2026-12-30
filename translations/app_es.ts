@@ -17492,6 +17492,14 @@ Cada recluta cuesta los hombres de su escuadra; la reserva de un cuartel eleva e
         <source>Endless · wave %1</source>
         <translation>Infinito · oleada %1</translation>
     </message>
+    <message>
+        <source>Victory</source>
+        <translation>Victoria</translation>
+    </message>
+    <message>
+        <source>bout %1 of %2</source>
+        <translation>combate %1 de %2</translation>
+    </message>
 </context>
 <context>
     <name>SystemVoice</name>
