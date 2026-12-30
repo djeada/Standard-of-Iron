@@ -236,12 +236,18 @@ TestCase {
             });
         wait(800);
         var keys = ["hannibal", "scipio"];
+        var names = ["Hannibal Barca, March the campaign", "Scipio Africanus, Fight a skirmish"];
         for (var k = 0; k < keys.length; ++k) {
             var plaque = find_named(menu, "mainMenuCaptain_" + keys[k]);
             verify(plaque !== null, "plaque " + keys[k] + " not found");
+            compare(plaque.Accessible.role, Accessible.Button);
+            compare(plaque.Accessible.name, names[k]);
+            plaque.Accessible.pressAction();
+            compare(spy.count, 2 * k + 1, "accessible press should open " + keys[k] + " exactly once");
+            compare(spy.signalArguments[2 * k][0], keys[k]);
             mouseClick(plaque, plaque.width / 2, plaque.height / 2);
-            compare(spy.count, k + 1, "clicking the " + keys[k] + " plaque did nothing");
-            compare(spy.signalArguments[k][0], keys[k]);
+            compare(spy.count, 2 * k + 2, "clicking the " + keys[k] + " plaque should open it exactly once");
+            compare(spy.signalArguments[2 * k + 1][0], keys[k]);
         }
         spy.destroy();
         host.destroy();
