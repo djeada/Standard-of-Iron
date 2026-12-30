@@ -924,8 +924,10 @@ def check_glsl(require):
 
 POINTER_FROM_SEARCH = re.compile(
     r"\bauto(?:\s+const)?\s*\*\s*(?:const\s+)?\w+\s*=\s*"
-    r"(std::(?:find\w*|lower_bound|upper_bound|min_element|max_element|"
-    r"adjacent_find|search|partition_point|next|prev)\(\s*[\w.>-]+?\.c?begin\(\))"
+    r"(std::(?:(?:find\w*|lower_bound|upper_bound|min_element|max_element|"
+    r"adjacent_find|search|partition_point|next|prev)\(\s*[\w.>-]+?\.c?begin\(\)|"
+    r"ranges::(?:find\w*|lower_bound|upper_bound|min_element|max_element|"
+    r"adjacent_find|partition_point)\())"
 )
 CLASS_DEFINED = re.compile(
     r"(?<!enum )\b(class|struct)\s+(?:\[\[\w+\]\]\s+)?([\w:]+)\s*(?:final\s*)?"

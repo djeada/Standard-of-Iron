@@ -214,7 +214,7 @@ void register_lot_building_renderer(EntityRendererRegistry& registry,
             submit_settlement_birds(ctx, out, BirdHabitat::Market, seed);
           }
         }
-        const auto* const bay =
+        const auto bay =
             std::ranges::find(k_colosseum_bays, config.style, &ColosseumBay::style);
         if (bay != k_colosseum_bays.end() && state == BuildingState::Normal &&
             ctx.world_view.terrain_or_empty().arena_games()) {
