@@ -82,6 +82,7 @@ BuildingPanel::BuildingPanel(Game::Systems::NationRegistry& nations, QWidget* pa
   auto* spawn_button = new QPushButton("Spawn", spawn_group);
   spawn_button->setProperty("primary", true);
   auto* clear_button = new QPushButton("Clear", spawn_group);
+  clear_button->setProperty("destructive", true);
   spawn_button->setToolTip("Spawn buildings with selected settings");
   clear_button->setToolTip("Remove all buildings from the arena");
   spawn_buttons_layout->addWidget(spawn_button, 1);

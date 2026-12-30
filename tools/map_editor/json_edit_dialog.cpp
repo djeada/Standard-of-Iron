@@ -19,8 +19,18 @@
 #include "map_json_keys.h"
 #include "mountain_projection_widget.h"
 #include "terrain_projection_widget.h"
+#include "ui/theme.h"
 
 namespace MapEditor {
+
+namespace {
+
+auto status_text(const QColor& color, const QString& text) -> QString {
+  return QStringLiteral("<span style='color:%1'>%2</span>")
+      .arg(color.name(), text.toHtmlEscaped());
+}
+
+} // namespace
 
 JsonEditDialog::JsonEditDialog(const QString& title,
                                const QJsonObject& json,
@@ -405,10 +415,10 @@ void JsonEditDialog::update_schema_state() {
     m_insert_missing_button->setEnabled(m_is_valid && has_schema);
   }
 
+  const auto colors = Theme::toolPalette();
   if (!m_is_valid) {
-    m_schema_status_label->setText(
-        QStringLiteral("<span style='color:#e06060;'>Invalid JSON — fix the syntax "
-                       "before the keys can be checked.</span>"));
+    m_schema_status_label->setText(status_text(
+        colors.danger, tr("Fix the JSON syntax before checking the keys.")));
     return;
   }
 
@@ -435,27 +445,20 @@ void JsonEditDialog::update_schema_state() {
 
   QStringList lines;
   if (!missing.isEmpty()) {
-    lines << QStringLiteral("<span style='color:#e0a860;'>Missing required: %1</span>")
-                 .arg(missing.join(QStringLiteral(", ")));
+    lines << status_text(colors.warning,
+                         tr("Missing required: %1").arg(missing.join(", ")));
   }
   if (requires_entrance() && entrance_count() < HillProjection::k_min_entrances) {
-    lines << QStringLiteral("<span style='color:#e0a860;'>Add an entrance on the map "
-                            "to save this hill.</span>");
+    lines << status_text(colors.warning, tr("Add an entrance to save this hill."));
   }
   if (!unknown.isEmpty()) {
-
-    lines << QStringLiteral(
-                 "<span style='color:#9aa0a6;'>Not read by the loader (kept as-is): "
-                 "%1</span>")
-                 .arg(unknown.join(QStringLiteral(", ")));
+    const auto ignored = tr("Not read by the loader (kept as-is): %1");
+    lines << status_text(colors.muted, ignored.arg(unknown.join(", ")));
   }
   if (lines.isEmpty()) {
-    lines
-        << (has_required
-                ? QStringLiteral(
-                      "<span style='color:#7ec27e;'>All required keys present.</span>")
-                : QStringLiteral("<span style='color:#7ec27e;'>Every key here is "
-                                 "optional; each one overrides a default.</span>"));
+    lines << status_text(colors.good,
+                         has_required ? tr("All required keys present.")
+                                      : tr("Each optional key overrides a default."));
   }
 
   m_schema_status_label->setText(lines.join(QStringLiteral("<br/>")));
@@ -473,7 +476,8 @@ void JsonEditDialog::validate_json() {
   m_is_valid = (error.error == QJsonParseError::NoError && doc.isObject());
 
   if (!m_is_valid) {
-    m_editor->setStyleSheet("QPlainTextEdit { border: 2px solid red; }");
+    m_editor->setStyleSheet(QStringLiteral("QPlainTextEdit { border: 2px solid %1; }")
+                                .arg(Theme::toolPalette().danger.name()));
   } else {
     m_editor->setStyleSheet("");
     m_model_json = doc.object();
@@ -651,21 +655,20 @@ void JsonEditDialog::refresh_projection_hint() {
     const int count = entrance_count();
     lines << (count == 1 ? QStringLiteral("1 entrance ramp")
                          : QStringLiteral("%1 entrance ramps").arg(count));
+    const auto colors = Theme::toolPalette();
     if (count < HillProjection::k_min_entrances) {
-      lines << QStringLiteral(
-          "<span style='color:#e0a860;'>Paint an entrance on the outlined edge or add "
-          "the default entrance to save this hill.</span>");
+      lines << status_text(colors.warning,
+                           tr("Paint an entrance on the outlined edge or add the "
+                              "default entrance to save this hill."));
     } else {
       const QStringList issues = m_projection->issues();
       if (!issues.isEmpty()) {
-        lines << QStringLiteral("<span style='color:#e0a860;'>%1</span>")
-                     .arg(issues.join(QLatin1Char(' ')));
+        lines << status_text(colors.warning, issues.join(QLatin1Char(' ')));
       }
     }
   }
   if (!m_projection_warning.isEmpty()) {
-    lines << QStringLiteral("<span style='color:#e06060;'>%1</span>")
-                 .arg(m_projection_warning);
+    lines << status_text(Theme::toolPalette().danger, m_projection_warning);
   }
 
   m_projection_hint_label->setTextFormat(Qt::RichText);

@@ -50,6 +50,7 @@ signals:
   void attack_scrub_phase_changed(float phase);
 
 private:
+  auto create_scenario_panel() -> QWidget*;
   void apply_special_unit_defaults(const QString& unit_id);
   void populate_nation_options();
   void populate_unit_options(const QString& nation_id,
@@ -60,7 +61,6 @@ private:
   QComboBox* m_owner_box = nullptr;
   QComboBox* m_nation_box = nullptr;
   QComboBox* m_unit_box = nullptr;
-  QComboBox* m_scenario_box = nullptr;
   QSpinBox* m_spawn_count_box = nullptr;
   QSpinBox* m_individuals_per_unit_box = nullptr;
   QCheckBox* m_render_rider_checkbox = nullptr;
@@ -68,7 +68,6 @@ private:
   QCheckBox* m_attack_scrub_checkbox = nullptr;
   QSlider* m_attack_scrub_slider = nullptr;
   QDoubleSpinBox* m_attack_scrub_spin = nullptr;
-  QLabel* m_scenario_description_label = nullptr;
   QLabel* m_selection_summary_label = nullptr;
   bool m_special_unit_option_active = false;
   int m_saved_manual_individuals_per_unit = 0;

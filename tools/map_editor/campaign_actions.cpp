@@ -36,9 +36,7 @@ void CampaignWorkspace::build_toolbar() {
     action->setCheckable(true);
     action->setShortcut(QKeySequence(key));
     action->setShortcutContext(Qt::WidgetWithChildrenShortcut);
-    action->setToolTip(
-        QStringLiteral("<b>%1</b> <span style='color:#9C8158'>%2</span><br>%3")
-            .arg(text, key, tip));
+    action->setToolTip(QStringLiteral("<b>%1</b> (%2)<br>%3").arg(text, key, tip));
     m_tools->addAction(action);
     addAction(action);
     connect(action, &QAction::triggered, this, [this, tool]() {

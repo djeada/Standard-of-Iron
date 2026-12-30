@@ -85,14 +85,6 @@ ToolPanel::ToolPanel(QWidget* parent)
 
 void ToolPanel::setup_ui() {
   setObjectName(QStringLiteral("battlefieldTools"));
-  setStyleSheet(
-      QStringLiteral(
-          "#battlefieldTools QToolButton{min-height:24px;padding:3px 8px;}"
-          "#battlefieldTools QLineEdit,#battlefieldTools QComboBox{min-height:22px;}"
-          "#battlefieldTools QLabel#toolSection{font-weight:700;color:%1;}"
-          "#battlefieldTools QFrame#placementOwner{border-top:1px solid %2;}")
-          .arg(Theme::accentBright().name(), Theme::borderSubtle().name()));
-
   auto* layout = new QVBoxLayout(this);
   const int margin = Theme::spacingMedium();
   const int spacing = Theme::spacingSmall();
@@ -125,7 +117,7 @@ void ToolPanel::setup_ui() {
 
   m_tool_scroll = new QScrollArea(this);
   m_tool_scroll->setWidgetResizable(true);
-  m_tool_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+  m_tool_scroll->setHorizontalScrollBarPolicy(Qt::ScrollBarAsNeeded);
   auto* contents = new QWidget(m_tool_scroll);
   auto* sections = new QVBoxLayout(contents);
   sections->setContentsMargins(0, 0, 0, 0);

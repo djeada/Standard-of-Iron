@@ -1,15 +1,22 @@
+#include <QAbstractButton>
 #include <QAction>
+#include <QApplication>
 #include <QComboBox>
 #include <QDir>
 #include <QDockWidget>
 #include <QDoubleSpinBox>
 #include <QFile>
+#include <QFileInfo>
+#include <QKeyEvent>
 #include <QKeySequence>
 #include <QLineEdit>
 #include <QListWidget>
+#include <QMessageBox>
 #include <QTemporaryDir>
 #include <QTextBrowser>
+#include <QTimer>
 #include <QToolBar>
+#include <QToolButton>
 #include <QTreeWidget>
 
 #include <gtest/gtest.h>
@@ -103,6 +110,64 @@ TEST(EditorWorkspace, MissionPalettePopulatesOnceWithItsInitialQuery) {
   EXPECT_TRUE(results->item(0)->text().contains(QStringLiteral("Mission A")));
 }
 
+TEST(EditorWorkspace, DismissingTheMissionPickerKeepsTheActiveWorkspaceChecked) {
+  EditorWindow window;
+  QToolButton* mission = nullptr;
+  QToolButton* battlefield = nullptr;
+  for (auto* tab : window.findChildren<QToolButton*>()) {
+    if (tab->property("workspace").toBool()) {
+      if (tab->text().startsWith(QStringLiteral("Mission"))) {
+        mission = tab;
+      } else if (tab->text() == QStringLiteral("Battlefield")) {
+        battlefield = tab;
+      }
+    }
+  }
+  ASSERT_NE(mission, nullptr);
+  ASSERT_NE(battlefield, nullptr);
+  mission->click();
+  auto* palette = window.findChild<CommandPalette*>();
+  ASSERT_NE(palette, nullptr);
+  palette->reject();
+  EXPECT_EQ(window.workspace(), EditorWindow::Workspace::Battlefield);
+  EXPECT_TRUE(battlefield->isChecked());
+  EXPECT_FALSE(mission->isChecked());
+}
+
+TEST(EditorWorkspace, SavePromptFromCampaignWritesTheDirtyBattlefieldOnly) {
+  QTemporaryDir directory;
+  ASSERT_TRUE(directory.isValid());
+  const QString map_path = directory.filePath(QStringLiteral("map.json"));
+  const QString world_path = directory.filePath(QStringLiteral("world.json"));
+  MapData fixture;
+  ASSERT_TRUE(fixture.save_to_json(map_path));
+  EditorWindow window;
+  ASSERT_TRUE(window.load_file(map_path));
+  auto* map = window.findChild<MapData*>();
+  auto* world = window.findChild<CampaignWorkspace*>();
+  ASSERT_NE(map, nullptr);
+  ASSERT_NE(world, nullptr);
+  map->execute_command(std::make_unique<AddWorldPropCmd>(map, WorldPropElement{}));
+  ASSERT_TRUE(map->is_modified());
+  world->document()->adopt(StrategicTest::micro_world(), nullptr, {}, world_path);
+  window.set_workspace(EditorWindow::Workspace::Campaign);
+
+  QTimer::singleShot(0, &window, [&window]() {
+    auto* prompt = window.findChild<QMessageBox*>();
+    ASSERT_NE(prompt, nullptr);
+    if (auto* save = prompt->button(QMessageBox::Save)) {
+      save->click();
+    } else {
+      prompt->reject();
+      FAIL() << "Expected a save prompt";
+    }
+  });
+  EXPECT_TRUE(window.close());
+  EXPECT_FALSE(QFileInfo::exists(world_path));
+  ASSERT_TRUE(fixture.load_from_json(map_path));
+  EXPECT_EQ(fixture.world_props().size(), 1);
+}
+
 TEST(EditorWorkspace, TimeEditsWriteOnceAndExternalChangesDoNotEcho) {
   MapData map;
   int changes = 0;
@@ -161,7 +226,9 @@ TEST(EditorWorkspace, ShortcutsAndUndoFollowTheActiveDocument) {
   ASSERT_TRUE(window.load_file(path));
   EXPECT_FALSE(canvas->preview_pending());
   auto* preview = action_for(window, QKeySequence(Qt::Key_F6));
+  auto* select_all = action_for(window, QKeySequence::SelectAll);
   ASSERT_NE(preview, nullptr);
+  ASSERT_NE(select_all, nullptr);
   preview->trigger();
   EXPECT_TRUE(canvas->world_view());
   preview->trigger();
@@ -178,6 +245,8 @@ TEST(EditorWorkspace, ShortcutsAndUndoFollowTheActiveDocument) {
   EXPECT_EQ(rewrites, 0);
   campaign->trigger();
   ASSERT_EQ(window.workspace(), Workspace::Campaign);
+  EXPECT_FALSE(preview->isEnabled());
+  EXPECT_FALSE(select_all->isEnabled());
   auto* world = window.findChild<CampaignWorkspace*>();
   ASSERT_NE(world, nullptr);
   auto* document = world->document();
@@ -185,6 +254,16 @@ TEST(EditorWorkspace, ShortcutsAndUndoFollowTheActiveDocument) {
   ASSERT_FALSE(undo->isEnabled());
   ASSERT_TRUE(document->remove(QStringLiteral("saddle")));
   ASSERT_TRUE(undo->isEnabled());
+  window.open_command_palette();
+  auto* palette = window.findChild<CommandPalette*>();
+  ASSERT_NE(palette, nullptr);
+  auto* query = palette->findChild<QLineEdit*>();
+  ASSERT_NE(query, nullptr);
+  query->setText(QStringLiteral("Validate Campaign"));
+  QKeyEvent enter(QEvent::KeyPress, Qt::Key_Return, Qt::NoModifier);
+  QApplication::sendEvent(query, &enter);
+  EXPECT_TRUE(document->is_modified());
+  EXPECT_TRUE(document->can_undo());
   undo->trigger();
   EXPECT_NE(document->definition().site(QStringLiteral("saddle")), nullptr);
   EXPECT_EQ(map->world_props().size(), 1);
@@ -192,6 +271,8 @@ TEST(EditorWorkspace, ShortcutsAndUndoFollowTheActiveDocument) {
 
   battlefield->trigger();
   EXPECT_EQ(window.workspace(), Workspace::Battlefield);
+  EXPECT_TRUE(preview->isEnabled());
+  EXPECT_TRUE(select_all->isEnabled());
   ASSERT_TRUE(undo->isEnabled());
   undo->trigger();
   EXPECT_TRUE(map->world_props().isEmpty());

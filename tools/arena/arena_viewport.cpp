@@ -62,6 +62,7 @@
 #include "scene/camera.h"
 #include "terrain_alignment.h"
 #include "ui/icon_art.h"
+#include "ui/preferences.h"
 
 using namespace arena_viewport_internal;
 
@@ -158,6 +159,15 @@ ArenaViewport::ArenaViewport(Game::Session::SessionContext& session, QWidget* pa
       update();
     }
   });
+  const auto refresh_hud = [this]() {
+    m_controls_overlay_image = {};
+    m_stats_overlay_image = {};
+    update();
+  };
+  auto* prefs = UiPreferences::instance();
+  connect(prefs, &UiPreferences::ui_scale_changed, this, refresh_hud);
+  connect(prefs, &UiPreferences::high_contrast_changed, this, refresh_hud);
+  connect(prefs, &UiPreferences::color_vision_mode_changed, this, refresh_hud);
   m_frame_timer.start();
 }
 
@@ -647,7 +657,7 @@ void ArenaViewport::paint_ui_overlays(bool show_debug_overlays) {
     painter.restore();
   }
   painter.setRenderHint(QPainter::Antialiasing, false);
-  if (show_debug_overlays) {
+  if (show_debug_overlays && !m_controls_overlay_visible) {
     draw_stats_overlay(painter);
   }
   if (!hide_gameplay_overlays()) {

@@ -118,6 +118,8 @@ PropPanel::PropPanel(QWidget* parent)
   place_button->setProperty("primary", true);
   auto* clear_selected_button = new QPushButton("Clear Selected Type", actions_group);
   auto* clear_all_button = new QPushButton("Clear All Props", actions_group);
+  clear_selected_button->setProperty("destructive", true);
+  clear_all_button->setProperty("destructive", true);
   actions_layout->addWidget(place_button);
   actions_layout->addWidget(clear_selected_button);
   actions_layout->addWidget(clear_all_button);
