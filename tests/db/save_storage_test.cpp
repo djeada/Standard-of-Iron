@@ -189,11 +189,10 @@ TEST_F(SaveStorageTest, FailedVerificationRollsBackTheWholeOverwrite) {
                               QStringLiteral("screenshot = NULL")};
   for (const QString& change : damage) {
     SCOPED_TRACE(change.toStdString());
-    ASSERT_TRUE(query.exec(QStringLiteral(
-                               "CREATE TRIGGER damage_save AFTER UPDATE ON saves "
-                               "BEGIN UPDATE saves SET %1 "
-                               "WHERE slot_name = NEW.slot_name; END")
-                               .arg(change)))
+    const auto trigger = QStringLiteral(
+        "CREATE TRIGGER damage_save AFTER UPDATE ON saves "
+        "BEGIN UPDATE saves SET %1 WHERE slot_name = NEW.slot_name; END");
+    ASSERT_TRUE(query.exec(trigger.arg(change)))
         << query.lastError().text().toStdString();
 
     QString error;
@@ -291,9 +290,8 @@ TEST_F(SaveStorageTest, ListingAndRotationSortMillisecondsAndBreakTiesConsistent
   record.updated_at = QStringLiteral("2026-03-01T12:00:00.950Z");
   ASSERT_TRUE(storage->write_slot(record));
 
-  const QStringList expected = {QStringLiteral("oldest"),
-                                QStringLiteral("first"),
-                                QStringLiteral("second")};
+  const QStringList expected = {
+      QStringLiteral("oldest"), QStringLiteral("first"), QStringLiteral("second")};
   EXPECT_EQ(storage->slot_names_by_kind(record.kind), expected);
   const QVariantList listing = storage->list_slots();
   ASSERT_EQ(listing.size(), expected.size());
@@ -651,9 +649,10 @@ TEST(SaveStorageSafetyTest, FailedMigrationLeavesTheOriginalDatabaseReadyToRetry
     db.setDatabaseName(path);
     ASSERT_TRUE(db.open());
     QSqlQuery query(db);
-    ASSERT_TRUE(query.exec(QStringLiteral(
+    const auto trigger = QStringLiteral(
         "CREATE TRIGGER fail_upgrade BEFORE UPDATE ON campaign_missions "
-        "BEGIN SELECT RAISE(ABORT, 'upgrade failed'); END")));
+        "BEGIN SELECT RAISE(ABORT, 'upgrade failed'); END");
+    ASSERT_TRUE(query.exec(trigger));
 
     SaveStorage storage(path);
     QString error;

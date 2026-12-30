@@ -1,5 +1,3 @@
-#include "save_format.h"
-
 #include <QCoreApplication>
 #include <QJsonArray>
 #include <QJsonParseError>
@@ -8,6 +6,7 @@
 #include <cmath>
 
 #include "game/core/entity_id.h"
+#include "save_format.h"
 
 namespace Game::Systems::Save {
 namespace {

@@ -238,8 +238,8 @@ auto SaveStorage::schema_shape_matches(int version, QString* out_error) const
   return true;
 }
 
-auto SaveStorage::backup_before_migration(int from_version, QString* out_error) const
-    -> bool {
+auto SaveStorage::backup_before_migration(int from_version,
+                                          QString* out_error) const -> bool {
   if (is_memory_database()) {
     return true;
   }

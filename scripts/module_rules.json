@@ -564,6 +564,7 @@
       "paths": ["game/save/"],
       "files": [
         "game/systems/persistence/save_format",
+        "game/systems/persistence/save_validation",
         "game/systems/persistence/save_load_service",
         "game/systems/persistence/save_storage",
         "game/systems/persistence/save_schema",

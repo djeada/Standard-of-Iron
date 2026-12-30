@@ -79,8 +79,8 @@ void SaveSlotController::save_finished(quint64 job,
   // A fast worker can finish before the simulation thread's queued callback
   // has delivered its job ID to the GUI thread.
   m_last_finished_job = job;
-  const bool awaiting_id = m_active_job == 0 && m_slots->save_in_progress() &&
-                           m_progress_slot == slot;
+  const bool awaiting_id =
+      m_active_job == 0 && m_slots->save_in_progress() && m_progress_slot == slot;
   if (job == m_active_job || awaiting_id) {
     m_active_job = 0;
     m_slots->set_save_progress(false, success ? 100 : 0, QString(), slot);

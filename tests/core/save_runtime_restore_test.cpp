@@ -206,9 +206,8 @@ TEST(SaveRuntimeRestoreTest, AbsentLegacyFieldsCannotInheritThePreviousMatch) {
 }
 
 TEST(SaveRuntimeRestoreTest, NegativeCountersNeverWrapIntoUnsignedReplayCounts) {
-  const QJsonObject saved{{"simulation_tick", -1},
-                          {"rng_seed", 0},
-                          {"rng_draw_count", -1}};
+  const QJsonObject saved{
+      {"simulation_tick", -1}, {"rng_seed", 0}, {"rng_draw_count", -1}};
   Game::Systems::RuntimeSnapshot loaded;
   GameStateSerializer::restore_runtime_from_metadata({{"runtime", saved}}, loaded);
   EXPECT_EQ(loaded.rng_seed, 0U);

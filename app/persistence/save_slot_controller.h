@@ -75,10 +75,8 @@ private:
                   Game::Systems::Save::SlotKind kind,
                   int autosave_retention);
   void clear_progress();
-  void save_finished(quint64 job,
-                     const QString& slot,
-                     bool success,
-                     const QString& error);
+  void
+  save_finished(quint64 job, const QString& slot, bool success, const QString& error);
   [[nodiscard]] auto queue_capture(const QString& slot_name,
                                    Game::Systems::Save::SlotKind kind,
                                    int autosave_retention) -> bool;

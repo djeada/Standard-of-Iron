@@ -164,11 +164,11 @@ private:
   auto stamp_schema_version(QString* out_error) const -> bool;
   auto migrate_schema(int from_version, QString* out_error) const -> bool;
   // An unavailable check (nullopt) must never be treated as evidence of corruption.
-  [[nodiscard]] auto schema_shape_matches(int version, QString* out_error) const
-      -> std::optional<bool>;
+  [[nodiscard]] auto
+  schema_shape_matches(int version, QString* out_error) const -> std::optional<bool>;
   [[nodiscard]] auto database_is_empty(QString* out_error) const -> std::optional<bool>;
-  [[nodiscard]] auto passes_integrity_check(QString* out_reason) const
-      -> std::optional<bool>;
+  [[nodiscard]] auto
+  passes_integrity_check(QString* out_reason) const -> std::optional<bool>;
   [[nodiscard]] auto is_memory_database() const -> bool;
   auto quarantine_and_recreate(const QString& reason, QString* out_error) const -> bool;
   auto backup_before_migration(int from_version, QString* out_error) const -> bool;

@@ -67,11 +67,11 @@ public:
 
   // The callback runs synchronously once staging has succeeded and before
   // clearing the old world. Rejected saves must leave the entire session alone.
-  auto load_game_from_slot(
-      Engine::Core::World& world,
-      const QString& slot_name,
-      bool* out_world_discarded = nullptr,
-      const std::function<void()>& before_world_replace = {}) -> bool;
+  auto
+  load_game_from_slot(Engine::Core::World& world,
+                      const QString& slot_name,
+                      bool* out_world_discarded = nullptr,
+                      const std::function<void()>& before_world_replace = {}) -> bool;
 
   [[nodiscard]] auto verify_save_slot(const QString& slot_name,
                                       QString* out_error = nullptr) const -> bool;

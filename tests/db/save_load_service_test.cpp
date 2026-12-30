@@ -537,8 +537,8 @@ TEST_F(SaveLoadServiceTest, InconsistentCaptureCannotReplaceThePreviousSlot) {
   ASSERT_NE(service->begin_save(request), 0U);
   wait_for_saves(*service);
   request.title = "Broken";
-  request.world = QJsonDocument::fromJson(
-      R"({"entities":[{"id":42},{"id":4294967338}]})");
+  request.world =
+      QJsonDocument::fromJson(R"({"entities":[{"id":42},{"id":4294967338}]})");
   ASSERT_NE(service->begin_save(request), 0U);
   wait_for_saves(*service);
 

@@ -212,9 +212,9 @@ auto decode_record(const QSqlQuery& query,
   const auto metadata = QJsonDocument::fromJson(query.value(15).toByteArray());
   if (!metadata.isObject()) {
     if (out_error != nullptr) {
-      *out_error = QCoreApplication::translate(
-                       "SaveStorage", "Save '%1' has unreadable metadata.")
-                       .arg(slot_name);
+      const auto message =
+          QCoreApplication::translate("SaveStorage", "Invalid metadata in '%1'.");
+      *out_error = message.arg(slot_name);
     }
     return false;
   }

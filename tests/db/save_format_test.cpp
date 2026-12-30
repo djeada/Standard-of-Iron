@@ -228,8 +228,8 @@ TEST(SaveFormatTest, WorldValidationRunsBeforeRegistryOrTerrainAllocation) {
 
 TEST(SaveFormatTest, CaptureStampsMustMatchBothSimulationCountersWhenPresent) {
   QString error;
-  const auto stamped = QJsonDocument::fromJson(
-      R"({"entities":[],"captureTick":7,"captureRngDraws":3})");
+  const auto stamped =
+      QJsonDocument::fromJson(R"({"entities":[],"captureTick":7,"captureRngDraws":3})");
   const auto legacy = QJsonDocument::fromJson(R"({"entities":[]})");
   QJsonObject runtime{{"simulation_tick", 7}, {"rng_seed", -1}, {"rng_draw_count", 3}};
   const auto check = [&](const QJsonDocument& document) {
