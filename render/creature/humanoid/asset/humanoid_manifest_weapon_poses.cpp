@@ -121,7 +121,6 @@ auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
        .shoulder_l_delta = {-0.06F, -0.01F, 0.08F},
        .neck_delta = {0.02F, 0.00F, -0.05F},
        .head_delta = {0.02F, 0.00F, -0.04F},
-       .foot_r_delta = {0.00F, 0.00F, -0.06F},
        .knee_r_delta = {0.00F, 0.00F, -0.04F}},
 
       {.phase = 0.37F,
@@ -133,7 +132,6 @@ auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
        .shoulder_l_delta = {-0.08F, -0.02F, 0.10F},
        .neck_delta = {0.02F, -0.01F, -0.03F},
        .head_delta = {0.02F, -0.01F, -0.02F},
-       .foot_r_delta = {0.00F, 0.06F, 0.10F},
        .knee_r_delta = {0.00F, 0.05F, 0.10F}},
       {.phase = 0.525F,
        .right_hand = {-0.30F, 0.80F, 1.10F},
@@ -146,7 +144,6 @@ auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
        .head_delta = {-0.02F, -0.08F, 0.18F},
        .foot_r_delta = {0.00F, 0.00F, 0.44F},
        .knee_r_delta = {0.00F, 0.02F, 0.28F},
-       .foot_l_delta = {0.00F, 0.00F, 0.02F},
        .knee_l_delta = {0.00F, -0.02F, 0.06F}},
       {.phase = 0.76F,
        .right_hand = {-0.44F, 0.68F, 0.92F},
@@ -157,7 +154,6 @@ auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
        .shoulder_l_delta = {-0.08F, 0.00F, 0.02F},
        .neck_delta = {-0.03F, -0.07F, 0.16F},
        .head_delta = {-0.03F, -0.05F, 0.12F},
-       .foot_r_delta = {0.00F, 0.00F, 0.44F},
        .knee_r_delta = {0.00F, 0.02F, 0.28F},
        .knee_l_delta = {0.00F, -0.02F, 0.04F}},
       rpg_sword_guard_key(1.00F),
@@ -165,7 +161,7 @@ auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
   static const AuthoredSwordPoseKeys slash_right{{
       rpg_sword_guard_key(0.00F),
       {.phase = 0.16F,
-       .right_hand = {-0.32F, 1.44F, -0.36F},
+       .right_hand = {-0.26F, 1.44F, 0.28F},
        .left_hand = {-0.37F, 0.915F, 0.22F},
        .blade_dir = {-0.46F, 0.74F, -0.49F},
        .pelvis_delta = {-0.03F, -0.02F, -0.08F},
@@ -173,10 +169,9 @@ auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
        .shoulder_l_delta = {0.10F, -0.02F, -0.16F},
        .neck_delta = {-0.02F, 0.00F, -0.05F},
        .head_delta = {-0.02F, 0.00F, -0.04F},
-       .foot_l_delta = {0.00F, 0.00F, -0.06F},
        .knee_l_delta = {0.00F, 0.00F, -0.04F}},
       {.phase = 0.37F,
-       .right_hand = {-0.26F, 1.52F, -0.12F},
+       .right_hand = {-0.26F, 1.52F, 0.26F},
        .left_hand = {-0.39F, 0.90F, 0.195F},
        .blade_dir = {-0.32F, 0.90F, -0.30F},
        .pelvis_delta = {-0.03F, -0.04F, 0.00F},
@@ -184,7 +179,6 @@ auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
        .shoulder_l_delta = {0.14F, -0.02F, -0.18F},
        .neck_delta = {-0.02F, -0.01F, -0.03F},
        .head_delta = {-0.02F, -0.01F, -0.02F},
-       .foot_l_delta = {0.00F, 0.06F, 0.10F},
        .knee_l_delta = {0.00F, 0.05F, 0.10F}},
       {.phase = 0.525F,
        .right_hand = {0.66F, 0.82F, 1.08F},
@@ -195,7 +189,6 @@ auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
        .shoulder_l_delta = {0.14F, 0.02F, 0.12F},
        .neck_delta = {0.02F, -0.10F, 0.24F},
        .head_delta = {0.02F, -0.08F, 0.18F},
-       .foot_r_delta = {0.00F, 0.00F, 0.02F},
        .knee_r_delta = {0.00F, -0.02F, 0.06F},
        .foot_l_delta = {0.00F, 0.00F, 0.44F},
        .knee_l_delta = {0.00F, 0.02F, 0.28F}},
@@ -209,7 +202,6 @@ auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
        .neck_delta = {0.03F, -0.07F, 0.16F},
        .head_delta = {0.03F, -0.05F, 0.12F},
        .knee_r_delta = {0.00F, -0.02F, 0.04F},
-       .foot_l_delta = {0.00F, 0.00F, 0.44F},
        .knee_l_delta = {0.00F, 0.02F, 0.28F}},
       rpg_sword_guard_key(1.00F),
   }};
@@ -224,10 +216,9 @@ auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
        .shoulder_l_delta = {-0.04F, 0.015F, -0.035F},
        .neck_delta = {0.00F, 0.02F, -0.08F},
        .head_delta = {0.00F, 0.02F, -0.06F},
-       .foot_r_delta = {0.00F, 0.00F, -0.06F},
        .knee_r_delta = {0.00F, 0.00F, -0.04F}},
       {.phase = 0.42F,
-       .right_hand = {0.10F, 1.80F, -0.16F},
+       .right_hand = {0.23F, 1.80F, -0.16F},
        .left_hand = {-0.31F, 0.90F, 0.26F},
        .blade_dir = {0.04F, 0.99F, -0.10F},
        .pelvis_delta = {0.00F, -0.03F, -0.02F},
@@ -235,7 +226,6 @@ auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
        .shoulder_l_delta = {-0.04F, 0.015F, -0.035F},
        .neck_delta = {0.00F, 0.04F, -0.06F},
        .head_delta = {0.00F, 0.04F, -0.04F},
-       .foot_r_delta = {0.00F, 0.08F, 0.12F},
        .knee_r_delta = {0.00F, 0.06F, 0.12F}},
       {.phase = 0.60F,
        .right_hand = {0.02F, 0.70F, 1.46F},
@@ -258,7 +248,6 @@ auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
        .shoulder_l_delta = {-0.02F, -0.12F, 0.20F},
        .neck_delta = {0.00F, -0.14F, 0.22F},
        .head_delta = {0.00F, -0.10F, 0.16F},
-       .foot_r_delta = {0.00F, 0.00F, 0.50F},
        .knee_r_delta = {0.00F, 0.02F, 0.32F},
        .knee_l_delta = {0.00F, -0.02F, 0.04F}},
       rpg_sword_guard_key(1.00F),
@@ -274,7 +263,6 @@ auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
        .shoulder_l_delta = {-0.04F, 0.00F, 0.02F},
        .neck_delta = {0.00F, 0.00F, -0.06F},
        .head_delta = {0.00F, 0.00F, -0.04F},
-       .foot_r_delta = {0.00F, 0.00F, -0.06F},
        .knee_r_delta = {0.00F, 0.00F, -0.04F}},
       {.phase = 0.34F,
        .right_hand = {0.20F, 1.10F, 0.14F},
@@ -282,7 +270,6 @@ auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
        .blade_dir = {0.10F, 0.32F, 0.94F},
        .pelvis_delta = {0.02F, -0.04F, 0.02F},
        .shoulder_r_delta = {0.04F, -0.02F, -0.04F},
-       .foot_r_delta = {0.00F, 0.06F, 0.12F},
        .knee_r_delta = {0.00F, 0.05F, 0.12F}},
       {.phase = 0.48F,
        .right_hand = {0.06F, 1.12F, 1.84F},
@@ -295,7 +282,6 @@ auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
        .head_delta = {0.00F, -0.06F, 0.18F},
        .foot_r_delta = {0.00F, 0.00F, 0.54F},
        .knee_r_delta = {0.00F, 0.02F, 0.34F},
-       .foot_l_delta = {0.00F, 0.00F, -0.04F},
        .knee_l_delta = {0.00F, -0.03F, 0.04F}},
       {.phase = 0.72F,
        .right_hand = {0.08F, 1.00F, 1.16F},
@@ -306,7 +292,6 @@ auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
        .shoulder_l_delta = {0.00F, -0.02F, 0.12F},
        .neck_delta = {0.00F, -0.05F, 0.18F},
        .head_delta = {0.00F, -0.04F, 0.12F},
-       .foot_r_delta = {0.00F, 0.00F, 0.54F},
        .knee_r_delta = {0.00F, 0.02F, 0.34F},
        .knee_l_delta = {0.00F, -0.02F, 0.03F}},
       rpg_sword_guard_key(1.00F),
@@ -322,10 +307,9 @@ auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
        .shoulder_l_delta = {-0.04F, 0.015F, -0.035F},
        .neck_delta = {0.00F, 0.02F, -0.10F},
        .head_delta = {0.00F, 0.02F, -0.08F},
-       .foot_r_delta = {0.00F, 0.00F, -0.08F},
        .knee_r_delta = {0.00F, 0.00F, -0.05F}},
       {.phase = 0.50F,
-       .right_hand = {0.14F, 1.92F, -0.28F},
+       .right_hand = {0.25F, 1.92F, -0.28F},
        .left_hand = {-0.315F, 0.905F, 0.25F},
        .blade_dir = {0.06F, 0.99F, -0.12F},
        .pelvis_delta = {0.02F, -0.05F, -0.04F},
@@ -333,7 +317,6 @@ auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
        .shoulder_l_delta = {-0.04F, 0.015F, -0.035F},
        .neck_delta = {0.00F, 0.06F, -0.08F},
        .head_delta = {0.00F, 0.06F, -0.06F},
-       .foot_r_delta = {0.00F, 0.10F, 0.14F},
        .knee_r_delta = {0.00F, 0.08F, 0.14F}},
       {.phase = 0.66F,
        .right_hand = {-0.10F, 0.48F, 1.66F},
@@ -356,7 +339,6 @@ auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
        .shoulder_l_delta = {-0.04F, -0.16F, 0.24F},
        .neck_delta = {0.00F, -0.20F, 0.28F},
        .head_delta = {0.00F, -0.14F, 0.20F},
-       .foot_r_delta = {0.00F, 0.00F, 0.60F},
        .knee_r_delta = {0.00F, 0.02F, 0.38F},
        .knee_l_delta = {0.00F, -0.03F, 0.06F}},
       rpg_sword_guard_key(1.00F),
@@ -429,52 +411,37 @@ auto sample_authored_sword_pose_key(const AuthoredSwordPoseKeys& keys,
   float const h10 = t3 - (2.0F * t2) + t;
   float const h01 = (-2.0F * t3) + (3.0F * t2);
   float const h11 = t3 - t2;
-  auto hermite = [&](Channel channel) -> QVector3D {
-    if (channel == &AuthoredSwordPoseKey::foot_r_delta ||
-        channel == &AuthoredSwordPoseKey::foot_l_delta) {
-
-      return {Animation::sample_pose_channel(
-                  keys, clamped, [&](auto const& k) { return (k.*channel).x(); }),
-              Animation::sample_pose_channel(
-                  keys, clamped, [&](auto const& k) { return (k.*channel).y(); }),
-              Animation::sample_pose_channel(
-                  keys, clamped, [&](auto const& k) { return (k.*channel).z(); })};
-    }
-    return (from.*channel * h00) + (tangent(segment - 1U, channel) * span * h10) +
-           (to.*channel * h01) + (tangent(segment, channel) * span * h11);
+  auto slopes = [&](Channel channel) {
+    return (tangent(segment - 1U, channel) * span * h10) +
+           (tangent(segment, channel) * span * h11);
+  };
+  auto hermite = [&](Channel channel) {
+    return (from.*channel * h00) + (to.*channel * h01) + slopes(channel);
   };
 
-  QVector3D blade = hermite(&AuthoredSwordPoseKey::blade_dir);
-  blade = blade.lengthSquared() > 1.0e-6F ? blade.normalized()
-                                          : slerp_dir(from.blade_dir, to.blade_dir, t);
+  // Interpolate the direction along the arc. A chord between opposing keys
+  // passes near zero and makes the edge flip in a single frame. Keep the
+  // tangent terms so the wrist carries the cut into the follow-through.
+  auto const arc = slerp_dir(from.blade_dir, to.blade_dir, h01);
+  auto const blade = normalized_or(arc + slopes(&AuthoredSwordPoseKey::blade_dir), arc);
 
-  auto step_lift = [&](Channel channel) -> float {
-    constexpr float epsilon = 0.0001F;
-    auto speed_on_axis = [&](int axis) {
-      auto value = [&](auto const& k) {
-        return (k.*channel)[axis];
-      };
-      return (Animation::sample_pose_channel(keys, clamped + epsilon, value) -
-              Animation::sample_pose_channel(keys, clamped - epsilon, value)) /
-             (2.0F * epsilon);
-    };
-
-    constexpr float k_full_lift_speed = 0.95F;
-    constexpr float k_max_lift = 0.115F;
-    float const speed = std::hypot(speed_on_axis(0), speed_on_axis(2));
-    return std::clamp(speed / k_full_lift_speed, 0.0F, 1.0F) * k_max_lift;
+  // The strike key sets the stride. Lead with the foot, brace through the
+  // cut, then step back into guard. The supporting ankle stays grounded.
+  auto const& strike = keys[3];
+  float const land = std::lerp(keys[2].phase, strike.phase, 0.70F);
+  float const advance = smooth01((clamped - keys[1].phase) / (land - keys[1].phase));
+  float const recover = smooth01((clamped - keys[4].phase) / (1.0F - keys[4].phase));
+  auto const step = Animation::plant_step(advance - recover);
+  auto foot = [&](const QVector3D& stride) {
+    float const lift = 0.34F * stride.z() * step.lift;
+    return stride * step.travel + QVector3D(0.0F, lift, 0.0F);
   };
-
-  QVector3D foot_r = hermite(&AuthoredSwordPoseKey::foot_r_delta);
-  QVector3D foot_l = hermite(&AuthoredSwordPoseKey::foot_l_delta);
+  auto const foot_r = foot(strike.foot_r_delta);
+  auto const foot_l = foot(strike.foot_l_delta);
   QVector3D knee_r = hermite(&AuthoredSwordPoseKey::knee_r_delta);
   QVector3D knee_l = hermite(&AuthoredSwordPoseKey::knee_l_delta);
-  float const lift_r = step_lift(&AuthoredSwordPoseKey::foot_r_delta);
-  float const lift_l = step_lift(&AuthoredSwordPoseKey::foot_l_delta);
-  foot_r.setY(foot_r.y() + lift_r);
-  foot_l.setY(foot_l.y() + lift_l);
-  knee_r.setY(knee_r.y() + lift_r * 0.55F);
-  knee_l.setY(knee_l.y() + lift_l * 0.55F);
+  knee_r.setY(knee_r.y() + foot_r.y() * 0.55F);
+  knee_l.setY(knee_l.y() + foot_l.y() * 0.55F);
 
   return {
       .phase = clamped,
@@ -509,18 +476,21 @@ void apply_authored_rpg_sword_pose(Render::GL::HumanoidPoseController& ctrl,
                                    const HumanoidClipSpec& clip,
                                    float phase,
                                    Render::GL::HumanoidPose& pose) {
+  auto sample =
+      sample_authored_sword_pose_key(rpg_sword_pose_keys(clip.attack_variant), phase);
   float pivot_drop = 0.0F;
   if (std::string_view{clip.name} == "rpg_sword_spin") {
     float const pivot = smooth01(phase / 0.52F);
     float const lift = 4.0F * pivot * (1.0F - pivot);
     pivot_drop = 0.085F * lift;
     ctrl.crouch(pivot_drop);
-    pose.foot_r += QVector3D(-0.09F, 0.16F, -0.13F) * lift;
-    pose.knee_r += QVector3D(-0.06F, 0.15F, 0.10F) * lift;
+    // The full-body turn is baked around the left ankle. Plant it for
+    // the whole spin, tuck the right foot in and land on that side.
+    std::swap(sample.foot_l_delta, sample.foot_r_delta);
+    std::swap(sample.knee_l_delta, sample.knee_r_delta);
+    pose.foot_r += QVector3D(-0.09F, 0.08F, -0.13F) * lift;
+    pose.knee_r += QVector3D(-0.06F, 0.08F, 0.10F) * lift;
   }
-
-  auto const sample =
-      sample_authored_sword_pose_key(rpg_sword_pose_keys(clip.attack_variant), phase);
 
   pose.pelvis_pos += sample.pelvis_delta;
   pose.shoulder_r += sample.shoulder_r_delta;
