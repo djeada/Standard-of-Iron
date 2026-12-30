@@ -6,12 +6,14 @@
 #include <QFont>
 #include <QFontMetrics>
 #include <QImage>
+#include <QLabel>
 #include <QMainWindow>
 #include <QMenuBar>
 #include <QPainter>
 #include <QPalette>
 #include <QPixmap>
 #include <QStatusBar>
+#include <QStyle>
 #include <QTimer>
 #include <QWidget>
 
@@ -46,6 +48,17 @@ auto parchment_brush() -> QBrush {
     return QBrush(tile);
   }();
   return paper;
+}
+
+void set_status(QLabel& label, const QString& text, const QString& status) {
+  label.setText(text);
+  label.setToolTip(text);
+  if (label.property("status").toString() != status) {
+    label.setProperty("status", status);
+    label.style()->unpolish(&label);
+    label.style()->polish(&label);
+    label.update();
+  }
 }
 
 void draw_selection_box(QPainter& painter, const QRect& box) {

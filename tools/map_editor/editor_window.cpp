@@ -14,7 +14,6 @@
 #include <QSplitter>
 #include <QStackedWidget>
 #include <QStatusBar>
-#include <QStyle>
 #include <QTabBar>
 #include <QTabWidget>
 #include <QTemporaryDir>
@@ -38,6 +37,7 @@
 #include "resize_dialog.h"
 #include "tool_catalog.h"
 #include "ui/theme.h"
+#include "ui/widget_shell.h"
 #include "world_document.h"
 
 namespace MapEditor {
@@ -718,14 +718,7 @@ void EditorWindow::show_action_feedback(const QString& message, bool success) {
     return;
   }
 
-  m_feedback_label->setText(message);
-  const auto status = success ? QStringLiteral("success") : QStringLiteral("error");
-  if (m_feedback_label->property("status").toString() != status) {
-    m_feedback_label->setProperty("status", status);
-    m_feedback_label->style()->unpolish(m_feedback_label);
-    m_feedback_label->style()->polish(m_feedback_label);
-  }
-  m_feedback_label->setToolTip(message);
+  UiShell::set_status(*m_feedback_label, message, success ? "success" : "error");
 }
 
 void EditorWindow::on_selection_changed(int element_type, int index) {

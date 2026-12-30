@@ -1,3 +1,5 @@
+#include <QImage>
+#include <QPainter>
 #include <QSettings>
 #include <QString>
 #include <QTemporaryDir>
@@ -7,6 +9,7 @@
 #include "app/core/user_settings.h"
 #include "ui/preferences.h"
 #include "ui/theme.h"
+#include "ui/widget_shell.h"
 
 namespace {
 
@@ -65,6 +68,23 @@ TEST_F(WidgetThemeTest, ColourVisionModesChangeStatusAndSelectionInk) {
   prefs->set_color_vision_mode(QStringLiteral("tritanopia"));
   EXPECT_NE(base.pigment, Theme::toolPalette().pigment);
   EXPECT_NE(base.warning, Theme::toolPalette().warning);
+}
+
+TEST_F(WidgetThemeTest, SelectionPaintIsBoundedAndRestoresPainterState) {
+  QImage canvas(80, 60, QImage::Format_ARGB32_Premultiplied);
+  canvas.fill(Qt::transparent);
+  QPainter painter(&canvas);
+  const auto original_pen = painter.pen();
+  const auto original_brush = painter.brush();
+  UiShell::draw_selection_box(painter, QRect(10, 10, 60, 40));
+  EXPECT_EQ(painter.pen(), original_pen);
+  EXPECT_EQ(painter.brush(), original_brush);
+  painter.end();
+  EXPECT_EQ(canvas.pixelColor(0, 0).alpha(), 0);
+  const int tint = canvas.pixelColor(40, 30).alpha();
+  EXPECT_GT(tint, 0);
+  EXPECT_LT(tint, 255);
+  EXPECT_GT(canvas.pixelColor(10, 30).alpha(), tint);
 }
 
 TEST_F(WidgetThemeTest, EveryPlaceholderIsSubstituted) {

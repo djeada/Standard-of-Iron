@@ -3,6 +3,7 @@
 
 class QApplication;
 class QBrush;
+class QLabel;
 class QMainWindow;
 class QPainter;
 class QPoint;
@@ -15,6 +16,7 @@ namespace UiShell {
 void apply(QApplication& app);
 
 [[nodiscard]] auto parchment_brush() -> QBrush;
+void set_status(QLabel& label, const QString& text, const QString& status);
 void draw_selection_box(QPainter& painter, const QRect& box);
 void draw_field_label(QPainter& painter,
                       const QRect& viewport,

@@ -27,6 +27,7 @@
 
 #include "generation_preview_dialog.h"
 #include "map_data.h"
+#include "ui/widget_shell.h"
 
 namespace MapEditor {
 
@@ -98,7 +99,7 @@ GeneratorPanel::GeneratorPanel(MapData* map_data, QWidget* parent)
       QStringLiteral("panelIntro"),
       this));
 
-  m_message = create_label(QString(), QStringLiteral("panelHint"), this);
+  m_message = create_label(QString(), QStringLiteral("generatorMessage"), this);
   m_message->setVisible(false);
   m_layout->addWidget(m_message);
 
@@ -167,7 +168,7 @@ void GeneratorPanel::load_schema() {
     return;
   }
 
-  m_message->setText(QStringLiteral("Loading generator presets…"));
+  UiShell::set_status(*m_message, tr("Loading generator presets…"), "muted");
   m_message->setVisible(true);
   m_describe_process = new QProcess(this);
   m_describe_process->setWorkingDirectory(m_repository_root);
@@ -235,8 +236,7 @@ auto GeneratorPanel::apply_schema(const QByteArray& describe_json,
 }
 
 void GeneratorPanel::show_error(const QString& message) {
-  m_message->setText(message);
-  m_message->setProperty("status", "error");
+  UiShell::set_status(*m_message, message, "error");
   m_message->setVisible(true);
 }
 

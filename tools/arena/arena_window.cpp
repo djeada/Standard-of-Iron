@@ -10,7 +10,6 @@
 #include <QSizePolicy>
 #include <QSplitter>
 #include <QStatusBar>
-#include <QStyle>
 #include <QTabWidget>
 #include <QTimer>
 #include <QToolBar>
@@ -23,6 +22,7 @@
 #include "game/session/session_context.h"
 #include "prop_panel.h"
 #include "terrain_panel.h"
+#include "ui/widget_shell.h"
 #include "unit_panel.h"
 
 ArenaWindow::ArenaWindow(Game::Session::SessionContext& session, QWidget* parent)
@@ -435,9 +435,5 @@ ArenaWindow::ArenaWindow(Game::Session::SessionContext& session, QWidget* parent
 }
 
 void ArenaWindow::set_status(const QString& text, const QString& status) {
-  m_status_label->setText(text);
-  m_status_label->setToolTip(text);
-  m_status_label->setProperty("status", status);
-  m_status_label->style()->unpolish(m_status_label);
-  m_status_label->style()->polish(m_status_label);
+  UiShell::set_status(*m_status_label, text, status);
 }
