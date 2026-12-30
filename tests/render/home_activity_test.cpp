@@ -3,6 +3,7 @@
 #include <cmath>
 #include <cstddef>
 #include <gtest/gtest.h>
+#include <ranges>
 #include <set>
 #include <vector>
 

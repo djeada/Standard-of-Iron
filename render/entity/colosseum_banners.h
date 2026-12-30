@@ -4,6 +4,7 @@
 #include <QVector3D>
 
 #include <algorithm>
+#include <ranges>
 #include <string_view>
 
 #include "game/units/building_body.h"

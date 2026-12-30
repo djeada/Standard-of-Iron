@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <ranges>
 
 #include "game/core/component_combat.h"
 #include "game/core/component_commander.h"
