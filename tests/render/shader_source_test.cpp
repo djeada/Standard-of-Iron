@@ -3,6 +3,7 @@
 #include <QOffscreenSurface>
 #include <QOpenGLContext>
 #include <QOpenGLFramebufferObject>
+#include <QOpenGLFunctions>
 #include <QOpenGLFunctions_3_3_Core>
 #include <QSurfaceFormat>
 #include <QVector2D>
@@ -1867,9 +1868,11 @@ void main() { frag_color = vec4(u_marker, 0.0, 0.0, 1.0); }
   gl.glBufferData(GL_ARRAY_BUFFER, sizeof(points), points.data(), GL_STATIC_DRAW);
   gl.glEnableVertexAttribArray(0);
   gl.glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
-  gl.glVertexAttrib4f(3, 1, 0, 0, 160.0F);
-  gl.glVertexAttrib4f(4, 0, 1, 0, 0);
-  gl.glVertexAttrib4f(5, 0, 0, 1, 177.5F);
+  // Qt exposes constant vertex attributes through its common GL functions.
+  auto* functions = context.functions();
+  functions->glVertexAttrib4f(3, 1, 0, 0, 160.0F);
+  functions->glVertexAttrib4f(4, 0, 1, 0, 0);
+  functions->glVertexAttrib4f(5, 0, 0, 1, 177.5F);
   const QVector3D eye(160.5F, 1.65F, 167.5F);
   QMatrix4x4 projection;
   projection.perspective(75.0F, 16.0F / 9.0F, 0.05F, 2000.0F);
