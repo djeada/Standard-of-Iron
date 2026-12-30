@@ -21,6 +21,10 @@ uniform vec4 u_ford_a[2];
 uniform vec4 u_ford_b[2];
 uniform int u_ford_count;
 
+// WaterWakes packs up to four hulls, each followed by four blade contacts.
+uniform vec4 u_wakes[24];
+uniform int u_wake_count;
+
 uniform vec4 u_water_neighbor_segment[8];
 uniform float u_water_neighbor_radius[8];
 uniform int u_water_neighbor_count;
@@ -104,6 +108,97 @@ vec2 river_flow_direction() {
   return along / along_length;
 }
 
+// A soft ridge and its sloping face. When viewed from far enough away the
+// highlight spreads out and loses strength instead of skipping between pixels.
+vec2 wake_ridge(float distance_to_crest, float width, float pixel) {
+  float span = width + pixel * 0.6;
+  float t = distance_to_crest / span;
+  float crest = max(0.0, 1.0 - t * t);
+  return vec2(crest * crest, -t * crest * 2.5) * (width / span);
+}
+
+// Slopes in world XZ and the amount of air in the water. Use the same lighting,
+// reflection mask and shoreline as the undisturbed surface.
+vec3 boat_wash(vec2 point, float pixel) {
+  vec3 wash = vec3(0.0);
+  for (int i = 0; i < u_wake_count; ++i) {
+    int base = i * 6;
+    vec4 hull = u_wakes[base];
+    vec4 shape = u_wakes[base + 1];
+    vec2 delta = point - hull.xy;
+    float reach = shape.x * 5.0;
+    if (dot(delta, delta) > reach * reach) {
+      continue;
+    }
+
+    vec2 ahead = hull.zw;
+    vec2 across = vec2(ahead.y, -ahead.x);
+    float along = dot(delta, ahead);
+    float side = dot(delta, across);
+    float outboard = abs(side);
+    vec2 outward = across * sign(side);
+    float aft = shape.x - along;
+    float astern = aft - 2.0 * shape.x;
+    float narrow = 1.0 - smoothstep(0.04, 0.22, pixel);
+    vec2 grid = water_turn(0.47) * point;
+    float swell = soi_noise2(grid * 2.3 + vec2(time * 0.52, -time * 0.41));
+    float churn = soi_noise2(water_turn(1.05) * grid * 8.2 + swell + time * 0.77);
+    float spray = soi_noise2(grid * 27.0 + vec2(churn, swell) * 2.1 - time * 1.2);
+    spray = mix(spray, 0.5, smoothstep(0.012, 0.045, pixel));
+    float bubbles = mix(0.5, 0.29 * swell + 0.42 * churn + 0.29 * spray, narrow);
+    float foam = 0.08 + 0.52 * smoothstep(0.27, 0.77, bubbles);
+    float chop = (swell + 0.5 * churn - 0.75) * 0.16 * narrow;
+
+    // Water piles up against the bow and peels away from the planking.
+    float beam = shape.y * sqrt(max(0.0, 1.0 - along * along / (shape.x * shape.x)));
+    float contact = 1.0 - smoothstep(shape.x * 0.91, shape.x + 0.04, abs(along));
+    vec2 hull_wave = wake_ridge(outboard - beam - 0.04 + chop, 0.17, pixel);
+    hull_wave *= contact * (1.0 - 0.38 * smoothstep(0.20, shape.x, aft));
+
+    // The divergent wave outruns the bubbles. A lower crest follows in its lee.
+    float fan = smoothstep(0.0, 0.54, aft) * (1.0 - smoothstep(1.0, 5.3, astern));
+    float edge = outboard - 0.42 * shape.y - 0.34 * aft + chop;
+    vec2 bow = wake_ridge(edge, 0.14 + 0.023 * max(aft, 0.0), pixel);
+    bow += 0.40 * wake_ridge(edge + 0.36, 0.11, pixel);
+    bow *= fan * (0.63 + 0.56 * swell);
+
+    // Two seams of foam curl in behind the stern. The broken water between
+    // them pulses with the pull of the oars.
+    float parted =
+        smoothstep(-0.74, 0.05, astern) * (1.0 - smoothstep(0.72, 4.7, astern));
+    float pulse = sin(6.283185 * shape.w - astern * 2.4 + chop * 11.0);
+    float seam = abs(outboard - shape.y * 0.48 - 0.12 * astern) + chop;
+    float trail = parted * (1.0 - smoothstep(0.01, 0.39, seam));
+    float boil = parted * (1.0 - smoothstep(0.0, 0.68, outboard));
+    vec2 slope = outward * hull_wave.y + (outward + ahead * 0.34) * bow.y;
+    slope += ahead * pulse * (trail * 0.52 + boil * 0.46);
+    wash.xy += slope * (shape.z * 0.22 * narrow);
+    float froth = hull_wave.x + 0.48 * bow.x + 0.63 * trail;
+    froth += boil * (0.32 + 0.20 * pulse);
+    wash.z += froth * foam * shape.z;
+
+    // The four blade tips leave separate rings. They spread out from the last
+    // point of contact after the oars rise, even when the boat turns.
+    for (int j = 0; j < 4; ++j) {
+      vec4 blade = u_wakes[base + 2 + j];
+      vec2 offset = point - blade.xy;
+      if (blade.z <= 0.0 || dot(offset, offset) > 1.96) {
+        continue;
+      }
+      float radius = length(offset);
+      float age = blade.w;
+      float power = blade.z * (1.0 - smoothstep(0.0, 1.0, age));
+      float ripple = radius - 0.16 - age * 0.82 + chop * 0.60;
+      vec2 ring = wake_ridge(ripple, 0.105, pixel);
+      ring += 0.38 * wake_ridge(ripple - 0.19, 0.075, pixel);
+      float splash = (1.0 - smoothstep(0.02, 0.31, radius + chop)) * (1.0 - age);
+      wash.xy += offset / max(radius, 0.01) * (ring.y * power * narrow * 0.31);
+      wash.z += (0.85 * splash + 0.32 * ring.x) * power * foam;
+    }
+  }
+  return wash;
+}
+
 void main() {
   float lake = float(u_water_surface_kind == 1);
   vec2 water_uv = water_turn(0.31) * world_pos.xz * 0.115;
@@ -148,8 +243,10 @@ void main() {
     gradient += wind * (0.32 * u_env_surface_wind.z * ripple);
   }
 #endif
-  vec3 normal = normalize(
-      vec3(-gradient.x * normal_strength, 1.0, -gradient.y * normal_strength));
+  float pixel = max(length(dFdx(world_pos.xz)), length(dFdy(world_pos.xz)));
+  vec3 wake = boat_wash(world_pos.xz, pixel);
+  vec2 slope = gradient * normal_strength + wake.xy;
+  vec3 normal = normalize(vec3(-slope.x, 1.0, -slope.y));
 
   vec3 to_camera = u_camera_pos - world_pos;
   vec3 view_dir = to_camera * inversesqrt(max(dot(to_camera, to_camera), 1e-8));
@@ -174,7 +271,6 @@ void main() {
   // of foam. Anchor the stones to the ground as water moves over them.
   vec3 ford = ford_amount(world_pos.xz);
   float ford_mix = ford.x;
-  float pixel = max(length(dFdx(world_pos.xz)), length(dFdy(world_pos.xz)));
   float shore_noise = water_noise(world_pos.xz * 0.21 + vec2(-13.0, 5.0));
   float gravel = water_noise(world_pos.xz * 1.45 + vec2(-6.0, 29.0));
   vec4 shingle = water_profile(world_pos.xz * 8.5 + vec2(3.0, 11.0));
@@ -280,7 +376,7 @@ void main() {
                   (1.0 - smoothstep(0.24, 0.75, length(span * vec2(0.16, 1.35))));
   float streak = smoothstep(0.58, 0.80, streak_field) * channel;
   float foam = saturate(shore_foam + crest * mix(0.010, 0.022, river_energy) +
-                        riffle * 0.16 + streak * k_flow_streak_gain);
+                        riffle * 0.16 + streak * k_flow_streak_gain + wake.z);
   color = mix(color, k_water_foam * daylight, foam);
   color *= 1.0 - smoothstep(0.30, 0.55, 1.0 - streak_field) * channel * 0.06;
 

@@ -21,6 +21,7 @@ void DrawQueue::clear() {
   m_submission_bucket_spans.clear();
   m_submission_bucket_ordered = true;
   m_local_lights.clear();
+  m_wakes.clear();
   m_type_counts.fill(0);
   m_static_batch = nullptr;
   m_loading_draws = {};

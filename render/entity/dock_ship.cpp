@@ -503,10 +503,13 @@ auto build_oar_desc(const DockLook& look) -> BuildingArchetypeDesc {
   BuildingArchetypeDesc desc(std::string(look.vessel_prefix) + "oar");
   LotParts parts(desc);
   BuildingPartMaterial const timber(desc, k_building_material_wood);
-  parts.cylinder({0.0F, 0.0F, -Game::Visuals::Vessels::k_oar_loom},
-                 {0.0F, 0.0F, 0.46F},
-                 0.011F,
-                 look.dress.timber_light);
+  // Turn the end down to fit inside the leather grip carried by the rower.
+  constexpr float k_end = -Game::Visuals::Vessels::k_oar_loom;
+  constexpr float k_neck = k_end + 0.044F;
+  parts.cylinder(
+      {0.0F, 0.0F, k_end}, {0.0F, 0.0F, k_neck}, 0.0045F, look.dress.timber_light);
+  parts.cylinder(
+      {0.0F, 0.0F, k_neck}, {0.0F, 0.0F, 0.46F}, 0.011F, look.dress.timber_light);
   desc.add_palette_box({0.0F, 0.0F, 0.58F}, {0.034F, 0.007F, 0.14F}, k_lot_accent_slot);
   return desc;
 }

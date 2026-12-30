@@ -4,6 +4,7 @@
 
 #include <string_view>
 
+#include "game/visuals/town_layout.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_state.h"
 #include "render/entity/market_goods.h"
@@ -25,7 +26,7 @@ struct DockLook {
 
 namespace Dock {
 // A dock has a bollard so far to either side of its middle.
-inline constexpr float k_bollard = 0.80F;
+inline constexpr float k_bollard = Game::Visuals::Town::DockLot::k_bollard.x;
 } // namespace Dock
 
 auto build_dock_desc(const DockLook& look,

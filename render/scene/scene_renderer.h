@@ -476,6 +476,7 @@ public:
   void terrain_scatter(const TerrainScatterCmd& cmd) override;
   void request_scatter_sample(TerrainScatterCmd::Species species) override;
 
+  void vessel_wake(const VesselWake& wake) override;
   void local_light(const Render::LocalLight& light) override;
 
   struct TemplatePrewarmProgress {
