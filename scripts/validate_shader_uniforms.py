@@ -7,6 +7,7 @@ import re
 import sys
 from pathlib import Path
 
+REPO_ROOT = Path(__file__).resolve().parents[1]
 COMMENTS = re.compile(r"//[^\n]*|/\*.*?\*/", re.DOTALL)
 # Campaign map shaders also live in C++ raw string literals.
 RAW_STRING = re.compile(r'R"(\w*)\((.*?)\)\1"', re.DOTALL)
@@ -40,7 +41,7 @@ def spelling(name: str) -> str:
     return name.replace("_", "").lower()
 
 
-def main(root: Path = Path(__file__).resolve().parents[1]) -> int:
+def main(root: Path = REPO_ROOT) -> int:
     declared = set()
     for shader in (root / "assets" / "shaders").rglob("*"):
         if shader.suffix in {".vert", ".frag", ".glsl"}:
