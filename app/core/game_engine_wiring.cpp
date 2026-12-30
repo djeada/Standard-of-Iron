@@ -93,7 +93,8 @@ void GameEngine::on_match_outcome(const QString& state) {
 
   // A casualty in the last poll interval still changes who answers the roll.
   if (state == "victory" && m_campaign_manager &&
-      m_campaign_manager->current_mission_id() == QStringLiteral("iron_sepulcher_watch")) {
+      m_campaign_manager->current_mission_id() ==
+          QStringLiteral("iron_sepulcher_watch")) {
     m_mission->runtime.publish_stages(m_mission->binding());
   }
   m_mission->messages.notify_outcome(state);

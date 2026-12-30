@@ -47,7 +47,11 @@ private:
     AtRest
   };
 
-  enum class Kit { None, Legionary, Light };
+  enum class Kit {
+    None,
+    Legionary,
+    Light
+  };
   struct Grave {
     QVector3D place;
     Kit kit = Kit::None;

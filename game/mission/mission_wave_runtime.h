@@ -69,8 +69,8 @@ public:
   [[nodiscard]] auto convoy_status() const -> QVariantMap {
     return m_convoy.status(elapsed(), m_waves);
   }
-  [[nodiscard]] auto watch_status(Engine::Core::World& world, int owner) const
-      -> QVariantMap {
+  [[nodiscard]] auto watch_status(Engine::Core::World& world,
+                                  int owner) const -> QVariantMap {
     return m_watch.status(world, owner, m_waves);
   }
   [[nodiscard]] auto has_convoy() const -> bool { return m_convoy.active(); }

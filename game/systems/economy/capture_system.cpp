@@ -346,7 +346,8 @@ void CaptureSystem::process_barrack_capture(Engine::Core::World* world,
         capturing_player_id = tally.owner_id;
         tied = false;
       } else if (barrack_is_neutral && tally.troops == max_enemy_troops &&
-                 (!owners || owners->are_enemies(tally.owner_id, capturing_player_id))) {
+                 (!owners ||
+                  owners->are_enemies(tally.owner_id, capturing_player_id))) {
         tied = true;
       }
     }
@@ -354,8 +355,8 @@ void CaptureSystem::process_barrack_capture(Engine::Core::World* world,
     const bool outnumbered =
         max_enemy_troops < defender_troops * troop_advantage_multiplier;
     const bool can_capture = !capture->capture_blocked && !outnumbered;
-    capture->contested = !capture->capture_blocked &&
-                         (tied || (max_enemy_troops > 0 && outnumbered));
+    capture->contested =
+        !capture->capture_blocked && (tied || (max_enemy_troops > 0 && outnumbered));
     capture->receding = false;
     // Keep an existing claim at its current strength while the leading
     // hostile armies are tied. A neutral post has no defending force.

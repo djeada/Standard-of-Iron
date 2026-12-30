@@ -14,19 +14,27 @@ Item {
     readonly property int stage: !sonAlive ? 0 : (gathering ? 2 : 1)
     property int spoken: 0
     // Companions march behind Fabius and are often outside the camera.
-    readonly property string companionLine: !sonAlive || !speech.running || reading ? "" :
-        (spoken === 1 ? qsTr("Titus · Father said you’d come back for us.") :
-                        qsTr("Titus · Father stood watch here. He never told me why."))
+    readonly property string companionLine: !sonAlive || !speech.running || reading ? "" : (spoken === 1 ? qsTr("Titus · Father said you’d come back for us.") : qsTr("Titus · Father stood watch here. He never told me why."))
     readonly property var points: {
         var list = [];
         if (sonAlive)
-            list.push({ position: tale.titus, label: qsTr("Titus"), son: true });
+            list.push({
+                    "position": tale.titus,
+                    "label": qsTr("Titus"),
+                    "son": true
+                });
         if (gathering)
-            list.push({ position: tale.muster, label: tale.sounded ?
-                    qsTr("Iron Way · %1/%2").arg(tale.present).arg(tale.total) : qsTr("Iron Way · Rally") });
+            list.push({
+                    "position": tale.muster,
+                    "label": tale.sounded ? qsTr("Iron Way · %1/%2").arg(tale.present).arg(tale.total) : qsTr("Iron Way · Rally")
+                });
         var stones = tale.stones || [];
         for (var i = 0; i < stones.length; ++i)
-            list.push({ position: stones[i], label: qsTr("Burial stone"), stone: true });
+            list.push({
+                    "position": stones[i],
+                    "label": qsTr("Burial stone"),
+                    "stone": true
+                });
         return list;
     }
 
@@ -50,6 +58,7 @@ Item {
 
     Timer {
         id: speech
+
         interval: 6500
     }
 
@@ -68,8 +77,8 @@ Item {
                 var tick = root.projector.tick;
                 return root.projector.project(pos.x, pos.y + (entry.son ? 2.4 : 1.7), pos.z);
             }
-            visible: screen !== null && x >= root.leftInset && x + width <= root.width - root.rightInset &&
-                     y > root.projector.topInset && y + height < root.height - root.projector.bottomInset
+
+            visible: screen !== null && x >= root.leftInset && x + width <= root.width - root.rightInset && y > root.projector.topInset && y + height < root.height - root.projector.bottomInset
             x: screen ? Math.round(screen.x - width / 2) : 0
             y: screen ? Math.round(screen.y - height) : 0
             width: title.width + 12

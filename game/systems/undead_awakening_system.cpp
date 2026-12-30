@@ -261,13 +261,12 @@ void UndeadAwakeningSystem::apply_wave_multiplier(UndeadRuntimeZone& zone) const
 }
 
 auto UndeadAwakeningSystem::break_burial_stone(const QString& zone_id,
-                                                unsigned index) -> bool {
+                                               unsigned index) -> bool {
   auto* zone = find_zone_mutable(zone_id);
   if (!zone || zone_id != QStringLiteral("ruins_guard") || index >= 2U ||
-      zone->next_wave_index != 1 ||
-      zone->completed_waves != 1 || zone->respawn_delay_remaining <= 0.0F ||
-      zone->garrison_broken || undead_waves_exhausted(*zone) ||
-      (zone->broken_stones & (1U << index)) != 0U) {
+      zone->next_wave_index != 1 || zone->completed_waves != 1 ||
+      zone->respawn_delay_remaining <= 0.0F || zone->garrison_broken ||
+      undead_waves_exhausted(*zone) || (zone->broken_stones & (1U << index)) != 0U) {
     return false;
   }
   zone->broken_stones |= 1U << index;
@@ -321,7 +320,7 @@ auto UndeadAwakeningSystem::reserves_iron_dragon(int owner_id) const -> bool {
 }
 
 auto UndeadAwakeningSystem::dragon_shrine(const Engine::Core::World& world,
-                                           int owner_id) const -> QString {
+                                          int owner_id) const -> QString {
   for (const auto& zone : m_zones) {
     if (zone.garrison_broken || zone.completed_waves < 1 ||
         zone.definition.owner_id != owner_id) {
@@ -340,7 +339,7 @@ auto UndeadAwakeningSystem::dragon_shrine(const Engine::Core::World& world,
 }
 
 auto UndeadAwakeningSystem::recall_guardians(Engine::Core::World& world,
-                                              int owner_id) -> bool {
+                                             int owner_id) -> bool {
   using namespace Engine::Core;
   using Game::Units::SpawnType;
   auto* zone = find_zone_mutable(dragon_shrine(world, owner_id));

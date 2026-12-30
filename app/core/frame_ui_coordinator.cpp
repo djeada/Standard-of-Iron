@@ -373,8 +373,8 @@ void render_effects(const RenderEffectsContext& context) {
       marker.center = ring.position;
       marker.outer_radius = ring.radius;
       marker.thickness = 0.14F;
-      marker.color = ring.contested ? QVector3D(1.0F, 0.36F, 0.18F)
-                                    : k_objective_marker_color;
+      marker.color =
+          ring.contested ? QVector3D(1.0F, 0.36F, 0.18F) : k_objective_marker_color;
       marker.alpha = 0.85F;
       marker.pattern = ring.contested ? Game::Accessibility::TeamPattern::Dashed
                                       : Game::Accessibility::TeamPattern::Solid;

@@ -19,7 +19,10 @@ struct LedCommander {
 
 // Errands require personal control. A haunting follows the living commander
 // even while the player gives orders from above.
-enum class CommanderView { InPerson, Either };
+enum class CommanderView {
+  InPerson,
+  Either
+};
 
 [[nodiscard]] auto led_commander(Engine::Core::World& world,
                                  int owner_id,

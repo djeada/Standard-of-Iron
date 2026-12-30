@@ -129,7 +129,7 @@ void MissionHaunting::remember_the_fallen() {
     Kit kit = Kit::None;
     if (unit.nation_id == Game::Systems::NationID::RomanRepublic) {
       kit = unit.spawn_type == Game::Units::SpawnType::Archer ? Kit::Light
-                                                            : Kit::Legionary;
+                                                              : Kit::Legionary;
     }
     Grave const grave{place, kit};
     auto const known = before.find(id);
@@ -374,10 +374,8 @@ auto MissionHaunting::status() const -> QVariantList {
     return rows;
   }
   if (m_called.has_value()) {
-    rows.append(row(m_definition.call_name,
-                    m_definition.called,
-                    m_called->place,
-                    m_roll_clock));
+    rows.append(row(
+        m_definition.call_name, m_definition.called, m_called->place, m_roll_clock));
   }
   if (auto const place = place_of(m_caller_id)) {
     auto caller = row(m_definition.name, m_definition.brief, *place);
@@ -395,10 +393,8 @@ auto MissionHaunting::status() const -> QVariantList {
 
 auto MissionHaunting::serialize() const -> QJsonObject {
   auto const point = [](const Grave& grave) {
-    return QJsonArray{grave.place.x(),
-                      grave.place.y(),
-                      grave.place.z(),
-                      static_cast<int>(grave.kit)};
+    return QJsonArray{
+        grave.place.x(), grave.place.y(), grave.place.z(), static_cast<int>(grave.kit)};
   };
   QJsonArray fallen;
   for (auto const& grave : m_fallen) {
@@ -422,8 +418,7 @@ void MissionHaunting::restore(const QJsonObject& state) {
   auto const point = [](const QJsonValue& value) {
     auto const at = value.toArray();
     // Older saves record only the position, without a kit.
-    int const kit =
-        at.size() > 3 ? at[3].toInt() : static_cast<int>(Kit::Legionary);
+    int const kit = at.size() > 3 ? at[3].toInt() : static_cast<int>(Kit::Legionary);
     return Grave{{static_cast<float>(at[0].toDouble()),
                   static_cast<float>(at[1].toDouble()),
                   static_cast<float>(at[2].toDouble())},
@@ -437,9 +432,8 @@ void MissionHaunting::restore(const QJsonObject& state) {
   m_health = std::clamp(state["health"].toInt(m_health), 1, m_definition.health);
   m_visit_in = static_cast<float>(state["visit_in"].toDouble());
   m_roll_clock = static_cast<float>(state["roll_clock"].toDouble());
-  m_recall_clock = std::clamp(static_cast<float>(state["recall_clock"].toDouble(-1)),
-                              -1.0F,
-                              k_recall_seconds);
+  m_recall_clock = std::clamp(
+      static_cast<float>(state["recall_clock"].toDouble(-1)), -1.0F, k_recall_seconds);
   m_called.reset();
   m_companies.clear();
   if (!state["called"].toArray().isEmpty()) {
