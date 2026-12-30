@@ -111,6 +111,22 @@ TEST(MissionAssetRulesTest, CurrentMissionsDeclareCommanderDefeatRules) {
     }
 
     EXPECT_TRUE(has_lose_commander) << file_name.toStdString();
+    // A solo duelist has no escort to lose.
+    const auto opponents = root.value("ai_setups").toArray();
+    if (opponents.size() == 1) {
+      const auto waves = opponents.first().toObject().value("waves").toArray();
+      if (!waves.isEmpty() &&
+          std::all_of(waves.begin(), waves.end(), [](const QJsonValue& wave) {
+            return wave.toObject().value("trigger").toString() == "duel";
+          })) {
+        const auto player = root.value("player_setup").toObject();
+        EXPECT_TRUE(root.value("start_in_commander_mode").toBool());
+        EXPECT_TRUE(player.value("starting_units").toArray().isEmpty());
+        EXPECT_TRUE(player.value("starting_buildings").toArray().isEmpty());
+        EXPECT_EQ(defeat_conditions.size(), 1) << file_name.toStdString();
+        continue;
+      }
+    }
     EXPECT_TRUE(has_escort_defeat_rule)
         << file_name.toStdString() << " needs " << required_defeat.toStdString();
   }

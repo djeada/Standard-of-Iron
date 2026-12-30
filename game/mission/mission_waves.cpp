@@ -47,6 +47,7 @@
 #include "game/units/troop_type.h"
 #include "game/util/asset_text.h"
 #include "game/util/compass.h"
+#include "game/util/planar_math.h"
 #include "utils/resource_utils.h"
 
 namespace Game::Mission {
@@ -278,6 +279,12 @@ auto authored_composition(const Wave& wave) -> std::vector<WaveComposition> {
 } // namespace
 
 auto wave_incoming_announcement(const PendingMissionWave& wave) -> QString {
+  if (wave.trigger == WaveTriggerMode::Duel) {
+    return QCoreApplication::translate("MissionSetupCoordinator", "Bout %1 of %2 — %3")
+        .arg(wave.phase_index)
+        .arg(wave.phase_count)
+        .arg(wave_display_name(wave));
+  }
   if (!wave.convoy_checkpoint.isEmpty()) {
     return QCoreApplication::translate("MissionSetupCoordinator", "%1 to the %2.")
         .arg(wave_display_name(wave), wave_direction(wave));
@@ -292,6 +299,12 @@ auto wave_incoming_announcement(const PendingMissionWave& wave) -> QString {
 }
 
 auto wave_cleared_announcement(const PendingMissionWave& wave) -> QString {
+  if (wave.trigger == WaveTriggerMode::Duel) {
+    return QCoreApplication::translate(
+               "MissionSetupCoordinator",
+               "%1 falls. Your wounds are dressed. Claim your prize.")
+        .arg(wave_display_name(wave));
+  }
   return QCoreApplication::translate("MissionSetupCoordinator",
                                      "Wave %1/%2 broken. The line holds.")
       .arg(wave.phase_index)
@@ -299,6 +312,11 @@ auto wave_cleared_announcement(const PendingMissionWave& wave) -> QString {
 }
 
 auto all_waves_cleared_announcement(const PendingMissionWave& wave) -> QString {
+  if (wave.trigger == WaveTriggerMode::Duel) {
+    return QCoreApplication::translate("MissionSetupCoordinator",
+                                       "%1 falls. The crowd calls your name.")
+        .arg(wave_display_name(wave));
+  }
   if (wave.phase_count <= 1) {
     return QCoreApplication::translate(
         "MissionSetupCoordinator", "The assault is broken. Nothing else is coming.");
@@ -478,13 +496,14 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
   }
   const float spacing = std::max(0.5F, ctx.level.tile_size * 1.2F);
   const int composition_count = static_cast<int>(wave.composition.size());
+  const bool duel = wave.trigger == WaveTriggerMode::Duel;
   // A wave must arrive, not materialise: each entry the player can see is moved
   // back out of sight, and the troops march in through it.
   std::vector<QVector3D> entry_positions = wave.entry_positions();
   for (auto& entry : entry_positions) {
-    if (wave.joins_commander || is_of_the_dead(wave.nation_id)) {
-      // Survivors step out of the place that was just made safe for them, and the
-      // dead out of portals.
+    if (duel || wave.joins_commander || is_of_the_dead(wave.nation_id)) {
+      // Champions enter at their announced gate, survivors at the place just
+      // made safe for them and the dead at their portals.
       break;
     }
     const QVector3D authored = entry;
@@ -531,7 +550,8 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
         entry_count > 0 ? comp_index % entry_count : 0)];
     QVector3D group_center = entry + QVector3D(std::cos(angle), 0.0F, std::sin(angle)) *
                                          (spacing * k_group_radius_multiplier);
-    if ((Game::Mission::arrival_exposure(ctx.world, group_center, wave.owner_id) >
+    if (duel ||
+        (Game::Mission::arrival_exposure(ctx.world, group_center, wave.owner_id) >
              0.0F &&
          Game::Mission::arrival_exposure(ctx.world, entry, wave.owner_id) <= 0.0F) ||
         !Game::Mission::arrival_ground_is_open(ctx.world, group_center, entry)) {
@@ -562,12 +582,12 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
         continue;
       }
 
-      if (i >= baseline_count || !wave.convoy_checkpoint.isEmpty() ||
+      if (duel || i >= baseline_count || !wave.convoy_checkpoint.isEmpty() ||
           wave.reinforcement) {
 
         if (!Game::Mission::place_clear_of_units(ctx.world, unit->id(), pos, footprints)
                  .has_value()) {
-          if (i >= baseline_count) {
+          if (duel || i >= baseline_count) {
             ctx.world.destroy_entity(unit->id());
             ++extras_unplaced;
             continue;
@@ -577,6 +597,13 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
       }
 
       effects.spawned_entity_ids.push_back(unit->id());
+      if (duel) {
+        auto* transform =
+            ctx.world.try_get<Engine::Core::TransformComponent>(unit->id());
+        const auto& target = wave.defense_reference_world_position;
+        transform->rotation.y = Game::Systems::yaw_degrees_from_direction(
+            target.x() - transform->position.x, target.z() - transform->position.z);
+      }
       if (is_of_the_dead(sp.nation_id)) {
         // The barrow crews share the horde's fire vulnerability and immunity
         // to panic. A normal ram elsewhere keeps its living crew.
@@ -715,8 +742,11 @@ auto build_pending_mission_waves(const MissionWaveBuildContext& ctx)
       pending_wave.nation_id = ai_nation_id;
       pending_wave.ai_id = ai_setup.id;
       pending_wave.baseline_composition = authored_composition(wave);
-      pending_wave.composition = Game::Mission::scale_wave_composition(
-          pending_wave.baseline_composition, multiplier);
+      pending_wave.composition =
+          wave.trigger == WaveTriggerMode::Duel
+              ? pending_wave.baseline_composition
+              : Game::Mission::scale_wave_composition(pending_wave.baseline_composition,
+                                                      multiplier);
       waves.push_back(std::move(pending_wave));
     }
 

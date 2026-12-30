@@ -6,6 +6,7 @@
 #include <QScopeGuard>
 #include <QTemporaryDir>
 
+#include <array>
 #include <chrono>
 #include <gtest/gtest.h>
 #include <utility>
@@ -55,6 +56,7 @@ namespace {
 constexpr char k_mission_file[] = "assets/missions/hold_the_sallow_ford.json";
 constexpr char k_convoy_mission[] = "assets/missions/the_salt_road.json";
 constexpr char k_bridge_mission[] = "assets/missions/hold_the_sepulcher_bridge.json";
+constexpr char k_duels_mission[] = "assets/missions/colosseum_duels.json";
 constexpr int k_local_owner = 1;
 constexpr float k_tick = 1.0F / 60.0F;
 
@@ -207,6 +209,82 @@ protected:
   std::vector<Game::Mission::PendingMissionWave> m_pending_waves;
   Game::Mission::MissionWaveRuntime m_waves;
 };
+
+TEST_F(MissionStartupTest, ColosseumCallsOneChallengerAtATimeEvenAfterReload) {
+  using namespace Engine::Core;
+  using Game::Units::SpawnType;
+  ASSERT_TRUE(prepare_mission(k_duels_mission)) << m_error.toStdString();
+  ASSERT_TRUE(m_campaign.current_mission_definition()->start_in_commander_mode);
+  ASSERT_NE(local_commander(), nullptr);
+  const auto player = local_commander()->get_id();
+  auto victory = victory_service();
+  const auto binding = bind_mission(victory);
+  victory.update(m_world, 1.0F);
+  ASSERT_FALSE(victory.is_game_over());
+
+  constexpr std::array opponents{SpawnType::CarthageSpearCommander,
+                                 SpawnType::CarthageBowCommander,
+                                 SpawnType::CarthageSwordCommander};
+  ASSERT_EQ(m_waves.pending_waves().size(), opponents.size());
+  for (std::size_t round = 0; round < opponents.size(); ++round) {
+    SCOPED_TRACE(round);
+    const auto& bout = m_waves.pending_waves()[round];
+    ASSERT_FALSE(bout.spawned);
+    (void)m_waves.advance(binding, 6.0F, false);
+    ASSERT_EQ(bout.spawned_entity_ids.size(), 1U);
+    const auto rival = bout.spawned_entity_ids.front();
+    ASSERT_TRUE(m_world.has<CommanderComponent>(rival));
+    ASSERT_TRUE(m_world.has<AssaultWaveComponent>(rival));
+    EXPECT_EQ(m_world.try_get<UnitComponent>(rival)->spawn_type, opponents[round]);
+    const auto position = m_world.try_get<TransformComponent>(rival)->position;
+    EXPECT_NEAR(position.x, bout.entry_world_position.x(), 1.0F);
+    EXPECT_NEAR(position.z, bout.entry_world_position.z(), 1.0F);
+    EXPECT_TRUE(
+        Game::Systems::Walkability::can_stand({position.x, 0.0F, position.z}, {}));
+
+    // Let the fight run well past the interval. Time alone cannot win a bout.
+    (void)m_waves.advance(binding, 60.0F, false);
+    EXPECT_EQ(m_waves.status().value("live_enemies").toInt(), 1);
+    EXPECT_EQ(m_waves.director().cleared_wave_count(), static_cast<int>(round));
+    auto* scipio = m_world.try_get<UnitComponent>(player);
+    const int wounded = round == 0 ? scipio->max_health / 4 : scipio->max_health - 1;
+    scipio->health = wounded;
+    m_world.try_get<UnitComponent>(rival)->health = 0;
+    (void)m_waves.advance(binding, 0.1F, false);
+    victory.update(m_world, 1.0F);
+    EXPECT_EQ(m_waves.director().cleared_wave_count(), static_cast<int>(round + 1));
+    if (round + 1 < opponents.size()) {
+      EXPECT_FALSE(victory.is_game_over());
+      const auto dressed =
+          round == 0 ? wounded + scipio->max_health / 2 : scipio->max_health;
+      EXPECT_EQ(scipio->health, dressed);
+      (void)m_waves.advance(binding, 6.1F, false);
+      EXPECT_TRUE(m_waves.status().value("warning").toBool());
+      const auto saved = m_waves.serialize();
+      m_waves.restore(binding, saved);
+      EXPECT_EQ(m_world.try_get<UnitComponent>(player)->health, dressed);
+    } else {
+      EXPECT_EQ(scipio->health, wounded);
+    }
+  }
+  EXPECT_EQ(victory.get_victory_state(), "victory");
+}
+
+TEST_F(MissionStartupTest, ColosseumCannotReviveAFallenChampion) {
+  using namespace Engine::Core;
+  ASSERT_TRUE(prepare_mission(k_duels_mission)) << m_error.toStdString();
+  auto victory = victory_service();
+  const auto binding = bind_mission(victory);
+  (void)m_waves.advance(binding, 6.0F, false);
+  ASSERT_NE(local_commander(), nullptr);
+  const auto player = local_commander()->get_id();
+  m_world.try_get<UnitComponent>(player)->health = 0;
+  clear_ambush();
+  (void)m_waves.advance(binding, 0.1F, false);
+  victory.update(m_world, 1.0F);
+  EXPECT_EQ(m_world.try_get<UnitComponent>(player)->health, 0);
+  EXPECT_EQ(victory.get_victory_state(), "defeat");
+}
 
 TEST_F(MissionStartupTest, ModdedTroopsKeepIdentityAcrossForcesAndSaves) {
   using namespace Engine::Core;

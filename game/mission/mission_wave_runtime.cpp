@@ -3,6 +3,8 @@
 #include <algorithm>
 
 #include "game/audio/cue_ids.h"
+#include "game/core/component_commander.h"
+#include "game/core/component_core.h"
 #include "game/core/world.h"
 #include "game/mission/campaign_manager.h"
 #include "game/mission/mission_companions.h"
@@ -233,10 +235,26 @@ auto MissionWaveRuntime::advance(const MissionWaveBinding& binding,
 
   m_director.set_elapsed(static_cast<float>(m_elapsed));
   const auto director_effects = m_director.advance();
+  if (director_effects.dress_wounds) {
+    // One field dressing between bouts. A double knockout cannot revive anyone.
+    for (auto [id, commander, unit] :
+         binding.world->view<const Engine::Core::CommanderComponent,
+                             Engine::Core::UnitComponent>()) {
+      (void)id;
+      (void)commander;
+      if (unit.owner_id == binding.local_owner_id && unit.health > 0) {
+        unit.health = std::min(unit.max_health, unit.health + unit.max_health / 2);
+      }
+    }
+  }
 
   bool spawned_any = false;
   for (const auto index : director_effects.waves_to_spawn) {
-    const auto& wave = m_waves[index];
+    auto& wave = m_waves[index];
+    if (wave.trigger == WaveTriggerMode::Duel) {
+      wave.defense_reference_world_position =
+          resolve_defense_reference(*binding.world, binding.local_owner_id);
+    }
     const auto spawn_effects = m_spawner.spawn(
         {*binding.world, *binding.level, static_cast<float>(m_elapsed)}, wave);
     if (wave.reinforcement && !spawn_effects.spawned_entity_ids.empty()) {
@@ -252,6 +270,11 @@ auto MissionWaveRuntime::advance(const MissionWaveBinding& binding,
     }
     for (const auto& announcement : spawn_effects.mission_announcements) {
       effects.announcements.append(announcement);
+    }
+    // A busy gate must never award a win without a fight.
+    if (wave.trigger == WaveTriggerMode::Duel &&
+        spawn_effects.spawned_entity_ids.empty()) {
+      continue;
     }
     m_director.note_spawned(index, spawn_effects.spawned_entity_ids);
     spawned_any = true;
