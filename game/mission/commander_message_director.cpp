@@ -247,6 +247,9 @@ void CommanderMessageDirector::subscribe() {
   m_capture_subscription =
       Engine::Core::ScopedEventSubscription<Engine::Core::BarrackCapturedEvent>(
           [this](const auto& event) {
+            if (event.gold_vein) {
+              return;
+            }
             notify_fact({.trigger = CommanderMessageTrigger::StructureCaptured,
                          .subject_owner_id = event.previous_owner_id,
                          .actor_owner_id = event.new_owner_id,

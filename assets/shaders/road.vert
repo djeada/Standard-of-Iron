@@ -8,6 +8,9 @@ layout(location = 2) in vec2 a_tex_coord;
 uniform mat4 u_mvp;
 uniform mat4 u_model;
 
+// road_solid.frag has to draw exactly where road.frag does.
+invariant gl_Position;
+
 out vec3 v_normal;
 out vec2 v_tex_coord;
 out vec3 v_world_pos;

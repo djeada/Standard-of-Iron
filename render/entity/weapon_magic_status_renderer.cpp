@@ -5,11 +5,13 @@
 #include <algorithm>
 #include <cmath>
 #include <numbers>
+#include <span>
 
 #include "game/accessibility/motion_settings.h"
 #include "game/core/component.h"
 #include "game/core/world.h"
 #include "game/map/render_visibility_rules.h"
+#include "render/entity/selection_ring_layout.h"
 #include "render/frame/camera_visibility.h"
 #include "render/frame/draw_commands.h"
 #include "render/frame/frame_submitter.h"
@@ -23,11 +25,53 @@ constexpr float k_min_body_scale = 1.0F;
 constexpr float k_turn = 2.0F * std::numbers::pi_v<float>;
 const QVector3D k_venom(0.45F, 0.95F, 0.25F);
 const QVector3D k_frost(0.62F, 0.88F, 1.0F);
+const QVector3D k_hemp(0.64F, 0.52F, 0.31F);
+const QVector3D k_scuffed(0.58F, 0.50F, 0.38F);
 
 enum class Affliction {
   Venom,
   Frost
 };
+
+// A noose round the feet of every man, and the dust he kicks up in it.
+void draw_cords(FrameSubmitter& renderer,
+                Engine::Core::World& world,
+                Engine::Core::EntityID company,
+                const Engine::Core::TransformComponent& transform,
+                const Engine::Core::ChilledStatusComponent& hold,
+                float time) {
+  float const fade = std::clamp(hold.remaining_duration / 0.5F, 0.0F, 1.0F);
+  std::span<const Engine::Core::FormationSoldierPresentation> soldiers;
+  if (auto const* ranks =
+          world.try_get<Engine::Core::FormationPresentationComponent>(company)) {
+    soldiers = ranks->soldiers;
+  }
+  auto const root =
+      Render::Entity::resolve_formation_root(world.get_entity(company), transform);
+  auto const men = build_selection_ring_layout({.soldiers = soldiers,
+                                                .ring_size = 0.24F,
+                                                .position = root.position,
+                                                .yaw_degrees = root.yaw});
+  for (std::size_t index = 0; index < men.size(); ++index) {
+    auto const& man = men[index];
+    QVector3D const feet(
+        man.world_x, transform.position.y + man.elevation, man.world_z);
+    GroundMarkerCmd noose;
+    noose.center = feet + QVector3D(0.0F, 0.07F, 0.0F);
+    noose.outer_radius = man.ring_size;
+    noose.thickness = 0.055F;
+    noose.color = k_hemp;
+    noose.alpha = 0.95F * fade;
+    renderer.ground_marker(noose);
+    if (index % 4 == 0) {
+      renderer.combat_dust(feet,
+                           k_scuffed,
+                           0.24F,
+                           0.5F * fade,
+                           time + (0.61F * static_cast<float>(index)));
+    }
+  }
+}
 
 } // namespace
 
@@ -134,7 +178,11 @@ void render_weapon_magic_statuses(FrameSubmitter* renderer,
   for (auto [id, chilled, transform] :
        world->view<const Engine::Core::ChilledStatusComponent,
                    const Engine::Core::TransformComponent>()) {
-    draw(id, transform, chilled, Affliction::Frost);
+    if (!chilled.snared) {
+      draw(id, transform, chilled, Affliction::Frost);
+    } else if (chilled.remaining_duration > 0.0F && shown(id, transform)) {
+      draw_cords(*renderer, *world, id, transform, chilled, reduced ? 0.0F : time);
+    }
   }
 }
 

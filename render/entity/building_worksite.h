@@ -30,6 +30,10 @@ building_worksite_for(const Engine::Core::World& world,
                                            const QVector3D& base,
                                            float standing) -> QMatrix4x4;
 
+// Walls and houses go up in courses, behind a kerb and a scaffold. What a man can reach
+// from the ground is simply put together where it stands.
+[[nodiscard]] auto rises_in_courses(const BuildingWorksite& site) noexcept -> bool;
+
 void submit_foundation_curb(ISubmitter& out, const BuildingWorksite& site);
 void submit_scaffolding(ISubmitter& out, const BuildingWorksite& site, float raised);
 void submit_salvage_stacks(ISubmitter& out,

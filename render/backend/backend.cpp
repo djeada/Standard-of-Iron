@@ -49,6 +49,7 @@
 #include "render/backend/terrain_pipeline.h"
 #include "render/backend/vegetation_pipeline.h"
 #include "render/backend/water_pipeline.h"
+#include "render/frame/camera_visibility.h"
 #include "render/frame/decoration_gpu.h"
 #include "render/frame/draw_queue.h"
 #include "render/frame/graphics_settings.h"
@@ -57,11 +58,11 @@
 #include "render/frame/portrait_lens.h"
 #include "render/frame/primitive_batch.h"
 #include "render/frame/rain_gpu.h"
+#include "render/frame/seen_effects.h"
 #include "render/geom/instance_block.h"
 #include "render/geom/mesh.h"
 #include "render/geom/mode_indicator.h"
 #include "render/geom/rigged_mesh.h"
-#include "render/geom/selection_disc.h"
 #include "render/geom/shared_geometry_cache.h"
 #include "render/gl/buffer.h"
 #include "render/gl/draw_tally.h"
@@ -91,7 +92,8 @@ void prepare_shared_context(QOpenGLFunctions_3_3_Core& gl) {
   render_state().disable(GL_SCISSOR_TEST);
   render_state().disable(GL_STENCIL_TEST);
   render_state().set_polygon_mode(GL_FILL);
-  gl.glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+  render_state().set_color_write(true);
+  gl.glStencilMask(0xFFU);
 }
 
 } // namespace
@@ -148,8 +150,7 @@ auto Backend::initialize() -> bool {
   glBindBuffer(GL_UNIFORM_BUFFER, 0);
   m_local_lighting_ubo = BufferHandle::create();
   glBindBuffer(GL_UNIFORM_BUFFER, m_local_lighting_ubo.id());
-  constexpr GLsizeiptr local_lighting_ubo_size =
-      sizeof(float) * Render::LocalLightingBlock::k_float_count;
+  constexpr GLsizeiptr local_lighting_ubo_size = sizeof(Render::LocalLightingBlock);
   glBufferData(GL_UNIFORM_BUFFER, local_lighting_ubo_size, nullptr, GL_DYNAMIC_DRAW);
   note_buffer_storage(static_cast<std::size_t>(local_lighting_ubo_size), false);
   glBindBufferBase(
@@ -467,7 +468,8 @@ void Backend::begin_frame() {
                m_clear_color[alpha]);
 
   glClearDepth(1.0);
-  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+  glClearStencil(0);
+  glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT | GL_STENCIL_BUFFER_BIT);
 
   glBindVertexArray(0);
   glUseProgram(0);
@@ -548,15 +550,14 @@ void Backend::upload_lighting(const DrawQueue& queue) {
     const auto budget = m_shader_tier == Render::ShaderTier::Low
                             ? Render::k_low_local_lights
                             : Render::k_max_local_lights;
-    const auto selected = m_local_light_fader.update(
+    auto selected = m_local_light_fader.update(
         candidates, m_frame.camera->get_position(), m_animation_time, budget);
-    const auto packed = Render::pack_local_lights_std140(selected);
+    put_out_unseen(selected, CameraVisibility(m_frame.camera));
+    const Render::LocalLightingBlock block = Render::pack_local_lights(selected);
     glBindBuffer(GL_UNIFORM_BUFFER, m_local_lighting_ubo.id());
-    glBufferSubData(GL_UNIFORM_BUFFER,
-                    0,
-                    static_cast<GLsizeiptr>(packed.size() * sizeof(float)),
-                    packed.data());
-    note_buffer_transfer(static_cast<std::size_t>(packed.size() * sizeof(float)));
+    glBufferSubData(
+        GL_UNIFORM_BUFFER, 0, static_cast<GLsizeiptr>(sizeof(block)), &block);
+    note_buffer_transfer(sizeof(block));
     glBindBufferBase(
         GL_UNIFORM_BUFFER, k_local_lighting_binding_point, m_local_lighting_ubo.id());
     glBindBuffer(GL_UNIFORM_BUFFER, 0);
@@ -583,10 +584,8 @@ void Backend::aim_post_process() {
                                           fog_start,
                                           fog_end,
                                           m_animation_time);
-  if (m_mist_volumes_dirty) {
-    m_post_process_pipeline->set_mist(m_mist_volumes);
-    m_mist_volumes_dirty = false;
-  }
+  m_post_process_pipeline->set_mist(
+      mist_in_view(m_mist_volumes, CameraVisibility(&cam)));
   m_post_process_pipeline->set_ground_fog(m_ground_fog);
   {
     const QVector3D sun_direction =
@@ -631,7 +630,12 @@ void Backend::draw_sky() {
     m_post_process_pipeline->draw_sky();
   }
   if (blend > 0.0F) {
-    m_sky_box_pipeline->draw(m_frame.view, m_frame.projection, m_animation_time, blend);
+    m_sky_box_pipeline->draw(m_frame.view,
+                             m_frame.projection,
+                             {.size = {m_viewport_width, m_viewport_height},
+                              .depth = m_post_process_pipeline->scene_depth()},
+                             m_animation_time,
+                             blend);
   }
 }
 
@@ -697,7 +701,8 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
   m_creatures.gather(queue,
                      cam.get_position(),
                      m_frame.detail,
-                     m_creature_pipeline->texels_per_page());
+                     m_creature_pipeline->texels_per_page(),
+                     m_creature_pipeline->keeps_last_page());
   const ShadowPlan shadow_plan = plan_directional_shadows(queue, cam);
   gpu_breakdown_mark(frame_timing, GpuStage::Prepare);
   m_creature_pipeline->upload(m_creatures);
@@ -744,11 +749,7 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
     }
   };
 
-  bool sky_drawn = false;
   const auto draw_sky_behind = [&]() {
-    if (std::exchange(sky_drawn, true)) {
-      return;
-    }
     if (breakdown_last_type >= 0) {
       gpu_breakdown_mark(frame_timing, static_cast<std::uint8_t>(breakdown_last_type));
       breakdown_last_type = -1;
@@ -770,16 +771,19 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
   draw_tally.set_type(static_cast<std::size_t>(DrawCmdType::RiggedCreature));
   draw_creatures(context);
 
+  breakdown_enter(DrawCmdType::TerrainSurface);
+  draw_tally.set_type(static_cast<std::size_t>(DrawCmdType::TerrainSurface));
+  draw_ground(context);
+
+  // From here on things may be see-through, and need the sky behind them.
+  draw_sky_behind();
   std::size_t batch_index = 0;
   while (batch_index < prepared_batches.size()) {
     const PreparedBatch& prepared = prepared_batches[batch_index];
-    if (prepared.type == DrawCmdType::RiggedCreature) {
+    if (prepared.type == DrawCmdType::RiggedCreature ||
+        prepared.type == DrawCmdType::TerrainSurface) {
       ++batch_index;
       continue;
-    }
-    if (prepared.type != DrawCmdType::TerrainSurface) {
-      // From here on things may be see-through, and need the sky behind them.
-      draw_sky_behind();
     }
     const std::size_t i = prepared.start;
     const auto& cmd = queue.get_sorted(i);
@@ -793,9 +797,6 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
     case DrawCmdType::TerrainScatter:
       execute_scatter_commands(prepared, context);
       break;
-    case DrawCmdType::TerrainSurface:
-      execute_terrain_commands(prepared, context);
-      break;
     case DrawCmdType::TerrainFeature:
       execute_water_linear_commands(prepared, context);
       break;
@@ -806,12 +807,12 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
     case DrawCmdType::RainBatch:
     case DrawCmdType::Grid:
     case DrawCmdType::GroundMarker:
-    case DrawCmdType::SelectionSmoke:
     case DrawCmdType::PrimitiveBatch:
     case DrawCmdType::EffectBatch:
     case DrawCmdType::ModeIndicator:
       execute_effects_commands(prepared, context);
       break;
+    case DrawCmdType::TerrainSurface:
     case DrawCmdType::RiggedCreature:
       break;
     }
@@ -824,7 +825,6 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
 
     ++batch_index;
   }
-  draw_sky_behind();
   if (m_gl_state.bound_shader != nullptr) {
     m_gl_state.bound_shader->release();
     m_gl_state.bound_shader = nullptr;

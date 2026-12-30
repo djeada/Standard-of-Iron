@@ -14,20 +14,26 @@ Item {
     property string small_words: ""
     // What the thing is called, where the wall is too crowded to write it down.
     property string called: words
-    // A price, in place of the small words: [{ key, amount, lacking }]
-    property var costs: []
     // The words are a sentence and may take two lines.
     property bool sentence: false
-    property bool compact_order: false
+    // Where the thing stands, where the middle of the words and of the line below them is,
+    // and how large the letters are, in units from the top of the stone.
+    property real stands_at: WallStyle.feet
+    property real words_at: sentence ? 55 : 59
+    property real small_words_at: 85
+    property real letters: WallStyle.letter_height
+    // The room for words that are parted and made smaller until they fit it.
+    property real words_height: sentence ? 42 : 0
+    readonly property bool words_fitted: words_height > 0
     // Words that would make the stone longer than this are set in two lines.
     property real most_width: 0
     readonly property string set_words: set_in_lines(words)
     readonly property bool two_lines: set_words.includes("\n")
     readonly property real two_line_letters: 20 / 27
     // The same as they are painted: on a crowded wall letters stop shrinking before the stones do.
-    readonly property int two_line_size: Design.Typography.painted(WallStyle.letter_height * two_line_letters, unit)
+    readonly property int two_line_size: Design.Typography.painted(letters * two_line_letters, unit)
     readonly property int two_line_step: Math.round(Math.max(19 * unit, 0.87 * two_line_size))
-    readonly property real two_line_share: Math.max(two_line_letters, two_line_size / (WallStyle.letter_height * unit))
+    readonly property real two_line_share: Math.max(two_line_letters, two_line_size / (letters * unit))
 
     // The words are written in red: something runs short, or out.
     property bool pressing: false
@@ -50,9 +56,8 @@ Item {
     signal refused
 
     readonly property bool lit: pointer.containsMouse || activeFocus
-    readonly property bool priced: costs.length > 0
-    // The same whether the stone is laid or not, else the pages of a wall would not add up.
-    readonly property real words_width: Math.max(sentence ? 0 : (length_with(words) - 24) * unit, priced ? price.implicitWidth : small_line.implicitWidth)
+    // The same whether the stone is laid or not: the wall is measured before it is laid.
+    readonly property real words_width: Math.max(sentence ? 0 : (length_with(words) - 24) * unit, small_line.implicitWidth)
     readonly property bool cut_off: main_line.truncated || small_line.truncated || main_line.contentWidth > width - 6 * unit
 
     // The words as they are painted: in one line, or parted where both lines come out shortest.
@@ -106,6 +111,7 @@ Item {
 
     // Two worn ends, and a middle as long as it has to be.
     component Piece: Image {
+        z: -1
         height: stone.height
         source: WallStyle.stone(stone.nation, stone.pattern)
         mipmap: true
@@ -132,7 +138,7 @@ Item {
         id: ring
 
         x: (stone.width - width) / 2
-        y: (stone.compact_order ? 37 : WallStyle.feet) * stone.unit - height / 2
+        y: stone.stands_at * stone.unit - height / 2
         width: Math.min(stone.width - 10 * stone.unit, 88 * stone.unit)
         height: 26 * stone.unit
         source: "qrc:/assets/ui/wall/ring.png"
@@ -165,7 +171,7 @@ Item {
         id: place
 
         x: Math.round(stone.width / 2)
-        y: Math.round(WallStyle.feet * stone.unit) - (stone.lit && stone.live && stone.possible ? 4 * stone.unit : 0)
+        y: Math.round(stone.stands_at * stone.unit) - (stone.lit && stone.live && stone.possible ? 4 * stone.unit : 0)
 
         Behavior on y  {
             enabled: !Design.A11y.reducedMotion
@@ -181,9 +187,9 @@ Item {
         id: main_line
 
         // Two lines of a name stand on the same two lines in every script, however tall its letters.
-        y: stone.compact_order ? Math.round(53 * stone.unit - height / 2) : stone.two_lines ? Math.round(61 * stone.unit - stone.two_line_step / 2 - baselineOffset) : Math.round((stone.sentence ? 55 : 59) * stone.unit - height / 2)
+        y: stone.two_lines ? Math.round((stone.words_at + 2) * stone.unit - stone.two_line_step / 2 - baselineOffset) : Math.round(stone.words_at * stone.unit - height / 2)
         width: stone.width - (stone.sentence ? 22 : 10) * stone.unit
-        height: stone.sentence ? 42 * stone.unit : implicitHeight
+        height: stone.words_fitted ? stone.words_height * stone.unit : implicitHeight
         verticalAlignment: Text.AlignVCenter
         anchors.horizontalCenter: parent.horizontalCenter
         horizontalAlignment: Text.AlignHCenter
@@ -191,15 +197,15 @@ Item {
         textFormat: Text.PlainText
         color: stone.pressing && stone.possible ? WallStyle.paint : stone.possible ? WallStyle.ink(stone.nation) : WallStyle.faded_ink(stone.nation)
         font.family: Design.Typography.family
-        font.pixelSize: stone.two_lines ? stone.two_line_size : Design.Typography.painted(stone.compact_order ? 20 : WallStyle.letter_height, stone.unit)
-        fontSizeMode: stone.sentence ? Text.Fit : stone.two_lines ? Text.FixedSize : Text.HorizontalFit
+        font.pixelSize: stone.two_lines ? stone.two_line_size : Design.Typography.painted(stone.letters, stone.unit)
+        fontSizeMode: stone.words_fitted ? Text.Fit : stone.two_lines ? Text.FixedSize : Text.HorizontalFit
         lineHeightMode: stone.two_lines ? Text.FixedHeight : Text.ProportionalHeight
-        lineHeight: stone.two_lines ? stone.two_line_step : stone.sentence ? 0.84 : 1
-        wrapMode: stone.sentence ? Text.WordWrap : Text.NoWrap
+        lineHeight: stone.two_lines ? stone.two_line_step : stone.words_fitted ? 0.84 : 1
+        wrapMode: stone.words_fitted ? Text.WordWrap : Text.NoWrap
         // A sentence may break as often as it likes: its height keeps it to two lines, and
         // only so does Qt make the letters smaller before it cuts the words off.
-        maximumLineCount: stone.sentence ? 9 : stone.two_lines ? 2 : 1
-        minimumPixelSize: stone.compact_order ? 10 : stone.sentence ? Math.max(12, Math.round(16 * stone.unit)) : Math.round(19 * stone.unit)
+        maximumLineCount: stone.words_fitted ? 9 : stone.two_lines ? 2 : 1
+        minimumPixelSize: Math.max(stone.words_fitted ? 12 : 10, Math.round((stone.words_fitted ? 0.6 : 0.7) * stone.letters * stone.unit))
         font.bold: true
         elide: stone.two_lines ? Text.ElideNone : Text.ElideRight
     }
@@ -207,11 +213,11 @@ Item {
     Text {
         id: small_line
 
-        y: Math.round((stone.compact_order ? 16 : 85) * stone.unit - height / 2)
+        y: Math.round(stone.small_words_at * stone.unit - height / 2)
         width: stone.width - 8 * stone.unit
         anchors.horizontalCenter: parent.horizontalCenter
-        horizontalAlignment: stone.compact_order ? Text.AlignLeft : Text.AlignHCenter
-        visible: !stone.priced && text !== ""
+        horizontalAlignment: Text.AlignHCenter
+        visible: text !== ""
         text: stone.small_words
         textFormat: Text.PlainText
         color: main_line.color
@@ -221,45 +227,6 @@ Item {
         minimumPixelSize: Math.max(11, Math.round(16 * stone.unit))
         font.bold: true
         elide: Text.ElideRight
-    }
-
-    Row {
-        id: price
-
-        y: Math.round(85 * stone.unit - height / 2)
-        anchors.horizontalCenter: parent.horizontalCenter
-        spacing: 7 * stone.unit
-        visible: stone.priced
-
-        Repeater {
-            model: stone.costs.length
-
-            delegate: Row {
-                required property int index
-                readonly property var cost: stone.costs[index] || ({})
-
-                spacing: 2 * stone.unit
-
-                Image {
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 21 * stone.unit
-                    height: width
-                    source: parent.cost.key ? "qrc:/assets/visuals/miniatures/costs/" + parent.cost.key + ".png" : ""
-                    fillMode: Image.PreserveAspectFit
-                    mipmap: true
-                }
-
-                Text {
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: parent.cost.amount !== undefined ? parent.cost.amount : ""
-                    color: parent.cost.lacking ? WallStyle.paint : main_line.color
-                    font.family: Design.Typography.family
-                    font.pixelSize: Design.Typography.painted(19.5, stone.unit)
-                    font.bold: true
-                    font.underline: !!parent.cost.lacking
-                }
-            }
-        }
     }
 
     MouseArea {

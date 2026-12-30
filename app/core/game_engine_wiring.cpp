@@ -92,11 +92,12 @@ void GameEngine::on_match_outcome(const QString& state) {
 
   m_mission->messages.notify_outcome(state);
   m_runtime.victory_state = state;
-  m_runtime.defeat_reason =
-      state == "defeat" ? m_victory_service->get_defeat_description() : QString();
-  if (m_mission->runtime.waves().has_convoy()) {
-    m_mission->runtime.publish_wave_status(m_mission->binding());
+  m_runtime.outcome_reason = m_victory_service->get_outcome_reason();
+  if (auto& waves = m_mission->runtime.waves().director();
+      waves.endless() && !replay_playing()) {
+    m_campaign_manager->record_endless_run(waves.cleared_wave_count());
   }
+  m_mission->runtime.publish_wave_status(m_mission->binding());
   emit victory_state_changed();
 
   if (replay_playing()) {

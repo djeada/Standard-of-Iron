@@ -41,6 +41,7 @@ TEST_F(RenderStateTest, WhatItRemembersIsWhatTheDriverHas) {
   state.enable(GL_DEPTH_TEST);
   state.set_depth_func(GL_LEQUAL);
   state.set_depth_write(false);
+  state.set_color_write(false);
   state.enable(GL_CULL_FACE);
   state.set_cull_face(GL_FRONT);
   state.set_front_face(GL_CW);
@@ -53,6 +54,7 @@ TEST_F(RenderStateTest, WhatItRemembersIsWhatTheDriverHas) {
 
   state.disable(GL_BLEND);
   state.set_depth_write(true);
+  state.set_color_write(true);
   state.set_viewport(0, 0, 8, 8);
   expect_agreement("after some of it was changed again");
   EXPECT_FALSE(driver.glIsEnabled(GL_BLEND));
@@ -93,6 +95,8 @@ TEST_F(RenderStateTest, EveryScopeLeavesTheStateAsItFoundIt) {
   state.enable(GL_DEPTH_TEST);
   state.set_depth_func(GL_LESS);
   state.set_depth_write(true);
+  state.set_color_write(true);
+  state.disable(GL_STENCIL_TEST);
   state.enable(GL_CULL_FACE);
   state.disable(GL_POLYGON_OFFSET_FILL);
 
@@ -100,6 +104,8 @@ TEST_F(RenderStateTest, EveryScopeLeavesTheStateAsItFoundIt) {
     const Render::GL::DepthTestScope depth_test(false);
     const Render::GL::DepthFuncScope depth_func(GL_ALWAYS);
     const Render::GL::DepthMaskScope depth_write(false);
+    const Render::GL::NoColorScope no_color;
+    const Render::GL::StencilScope stencil(GL_NOTEQUAL, GL_KEEP);
     const Render::GL::CullFaceScope cull(false);
     const Render::GL::PolygonOffsetScope offset(1.0F, 1.0F);
     const Render::GL::BlendScope blend;
@@ -108,6 +114,10 @@ TEST_F(RenderStateTest, EveryScopeLeavesTheStateAsItFoundIt) {
     expect_agreement("inside the scopes");
     EXPECT_TRUE(driver.glIsEnabled(GL_BLEND));
     EXPECT_FALSE(driver.glIsEnabled(GL_DEPTH_TEST));
+    EXPECT_TRUE(driver.glIsEnabled(GL_STENCIL_TEST));
+    GLint compared = 0;
+    driver.glGetIntegerv(GL_STENCIL_FUNC, &compared);
+    EXPECT_EQ(compared, GL_NOTEQUAL);
   }
 
   expect_agreement("after the scopes");
@@ -118,6 +128,8 @@ TEST_F(RenderStateTest, EveryScopeLeavesTheStateAsItFoundIt) {
   EXPECT_TRUE(state.is_enabled(GL_DEPTH_TEST));
   EXPECT_EQ(state.depth_func(), static_cast<GLenum>(GL_LESS));
   EXPECT_TRUE(state.depth_write());
+  EXPECT_TRUE(state.color_write());
+  EXPECT_FALSE(state.is_enabled(GL_STENCIL_TEST));
   EXPECT_TRUE(state.is_enabled(GL_CULL_FACE));
   EXPECT_FALSE(state.is_enabled(GL_POLYGON_OFFSET_FILL));
 }

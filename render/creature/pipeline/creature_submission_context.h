@@ -1,5 +1,7 @@
 #pragma once
 
+#include "render/geom/detail_view.h"
+
 namespace Render::GL {
 class ISubmitter;
 class RiggedMeshCache;
@@ -34,6 +36,12 @@ public:
     *m_current_shader = shader;
   }
 
+  // How far off a body may be where it stands before anybody could tell.
+  void set_detail(const Render::GL::DetailView& detail) noexcept { m_detail = detail; }
+  [[nodiscard]] auto detail() const noexcept -> const Render::GL::DetailView& {
+    return m_detail;
+  }
+
   // While set, blended poses are queued there instead of being composed at once.
   // Whoever sets it must compose them before the submitted commands are drawn.
   void set_deferred_poses(DeferredPoses* poses) noexcept { m_deferred_poses = poses; }
@@ -45,6 +53,7 @@ private:
   Render::GL::RiggedMeshCache* m_rigged_meshes;
   Render::GL::Shader** m_current_shader;
   DeferredPoses* m_deferred_poses{nullptr};
+  Render::GL::DetailView m_detail;
 };
 
 [[nodiscard]] auto resolve_creature_submission(Render::GL::ISubmitter& out) noexcept

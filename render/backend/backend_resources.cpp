@@ -57,7 +57,6 @@
 #include "render/geom/mesh.h"
 #include "render/geom/mode_indicator.h"
 #include "render/geom/rigged_mesh.h"
-#include "render/geom/selection_disc.h"
 #include "render/geom/shared_geometry_cache.h"
 #include "render/gl/buffer.h"
 #include "render/gl/draw_tally.h"
@@ -78,6 +77,16 @@ using namespace Render::GL::ColorIndex;
 using namespace Render::GL::VertexAttrib;
 using namespace Render::GL::ComponentCount;
 
+namespace {
+
+// Whether each command of this kind has textures or instances of its own.
+auto brings_resources(DrawCmdType type) -> bool {
+  return type == DrawCmdType::TerrainScatter || type == DrawCmdType::FogBatch ||
+         type == DrawCmdType::TerrainSurface || type == DrawCmdType::TerrainFeature;
+}
+
+} // namespace
+
 void Backend::sync_frame_resources(const DrawQueue& queue) {
   auto& instances = m_context.instances();
   auto& textures = m_context.textures();
@@ -97,7 +106,12 @@ void Backend::sync_frame_resources(const DrawQueue& queue) {
   }
 
   for (const PreparedBatch& batch : queue.prepared_batches()) {
-    if (batch.type == DrawCmdType::RiggedCreature) {
+    if (batch.type == DrawCmdType::GroundMarker) {
+      // The whole batch is drawn over the ground of its first one.
+      sync_height(std::get<GroundMarkerCmdIndex>(queue.get_sorted(batch.start)).height);
+      continue;
+    }
+    if (!brings_resources(batch.type)) {
       continue;
     }
     for (std::size_t i = batch.start; i < batch.end(); ++i) {
@@ -130,9 +144,6 @@ void Backend::sync_frame_resources(const DrawQueue& queue) {
         (void)textures.resolve(feature.fog_mask.texture);
         break;
       }
-      case GroundMarkerCmdIndex:
-        sync_height(std::get<GroundMarkerCmdIndex>(cmd).height);
-        break;
       default:
         break;
       }

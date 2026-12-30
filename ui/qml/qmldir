@@ -51,6 +51,7 @@ WallEnd 1.0 WallEnd.qml
 BattlefieldMarks 1.0 BattlefieldMarks.qml
 WorldProjector 1.0 WorldProjector.qml
 WallStone 1.0 WallStone.qml
+WallTile 1.0 WallTile.qml
 SquadStone 1.0 SquadStone.qml
 MatchClock 1.0 MatchClock.qml
 Lime 1.0 Lime.qml

@@ -168,6 +168,9 @@ public:
          terrain_vert,
          terrain_frag,
          QStringLiteral("#define SOI_TERRAIN_BAKED 1"));
+    load(QStringLiteral("terrain_depth"),
+         terrain_vert,
+         resolve(shader_base + QStringLiteral("directional_shadow_depth.frag")));
 
     const QString river_vert = resolve(shader_base + QStringLiteral("river.vert"));
     const QString river_frag = resolve(shader_base + QStringLiteral("river.frag"));
@@ -182,6 +185,9 @@ public:
     const QString road_vert = resolve(shader_base + QStringLiteral("road.vert"));
     const QString road_frag = resolve(shader_base + QStringLiteral("road.frag"));
     load(QStringLiteral("road"), road_vert, road_frag);
+    load(QStringLiteral("road_solid"),
+         road_vert,
+         resolve(shader_base + QStringLiteral("road_solid.frag")));
 
     const QString bridge_vert = resolve(shader_base + QStringLiteral("bridge.vert"));
     const QString bridge_frag = resolve(shader_base + QStringLiteral("bridge.frag"));
@@ -235,6 +241,9 @@ public:
     load(QStringLiteral("post_bloom_up"),
          post_vert,
          resolve(shader_base + QStringLiteral("post_bloom_up.frag")));
+    load(QStringLiteral("post_distance"),
+         post_vert,
+         resolve(shader_base + QStringLiteral("post_distance.frag")));
     load(QStringLiteral("post_occlusion"),
          post_vert,
          resolve(shader_base + QStringLiteral("post_occlusion.frag")));
@@ -257,6 +266,9 @@ public:
     load(QStringLiteral("sky_box"),
          resolve(shader_base + QStringLiteral("sky_box.vert")),
          resolve(shader_base + QStringLiteral("sky_box.frag")));
+    load(QStringLiteral("sky_box_clouds"),
+         resolve(shader_base + QStringLiteral("sky_box.vert")),
+         resolve(shader_base + QStringLiteral("sky_box_clouds.frag")));
 
     load(QStringLiteral("mode_indicator"),
          resolve(shader_base + QStringLiteral("mode_indicator.vert")),

@@ -37,7 +37,9 @@ road_through(const BuildingFootprint& gate) noexcept -> PlanarPoint {
 // The stock yard extends beyond the barracks. Keep its entrance and the
 // lanes between its dividers open, including for soldiers moving under orders.
 template <typename Visit>
-void for_each_yard_obstacle(const BuildingFootprint& building, Visit&& visit) {
+void for_each_yard_obstacle(const BuildingFootprint& building,
+                            const Game::Visuals::Town::StockYardLot::StockCounts& stock,
+                            Visit&& visit) {
   namespace Yard = Game::Visuals::Town::StockYardLot;
   Yard::for_each_boundary(
       [&](int axis, float across, float from, float to, float half, float top) {
@@ -58,7 +60,7 @@ void for_each_yard_obstacle(const BuildingFootprint& building, Visit&& visit) {
   };
   using Yard::StockLoad;
   auto const count = [&](StockLoad load) {
-    return building.stock.at(static_cast<std::size_t>(load));
+    return stock.at(static_cast<std::size_t>(load));
   };
   for (auto const& jar : Yard::k_jars) {
     stand(jar.x, jar.z, jar.radius, jar.radius, jar.base + jar.height);
@@ -184,7 +186,7 @@ void for_each_mass(const BuildingFootprint& building, Visit&& visit) {
   }
   if (building.roof.has_stock_yard()) {
     namespace Yard = Game::Visuals::Town::StockYardLot;
-    for_each_yard_obstacle(building, visit);
+    for_each_yard_obstacle(building, building.stock, visit);
     constexpr float end = Yard::k_open_x + 0.15F;
     constexpr BuildingPlan floor{(Yard::k_rear_x + end) * 0.5F,
                                  Yard::k_center_z,
@@ -245,7 +247,11 @@ void for_each_solid_ground(const BuildingFootprint& building,
   if (!building.wall_link) {
     visit(house);
     if (building.roof.has_stock_yard()) {
-      for_each_yard_obstacle(building, [&](const Mass& wall) { visit(wall.ground); });
+      // Troops keep out of the bays whatever lies in them: every load that comes in
+      // would otherwise send the whole army looking for new paths.
+      for_each_yard_obstacle(building,
+                             Game::Visuals::Town::StockYardLot::k_full_stores,
+                             [&](const Mass& wall) { visit(wall.ground); });
     }
     return;
   }

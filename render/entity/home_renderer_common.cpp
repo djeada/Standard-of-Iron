@@ -96,7 +96,6 @@ void register_home_renderer_variant(EntityRendererRegistry& registry,
         submit_building_instance(out, ctx, model, config.palette(team, seed, state));
         submit_home_activity(ctx, out, punic, presentation.home);
         submit_building_torches(ctx, out, config.torches);
-        draw_building_selection_overlay(out, ctx, config.selection);
       },
       PresentationSystems{
           home_activity_presentation(config.nation_slug == "carthage")});

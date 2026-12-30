@@ -75,9 +75,9 @@ void main() {
   int first_color = int(traits.y);
   int role = v_color_role & ~k_role_finish_mask;
   bool has_role_color = role > 0 && role <= v_role_color_count;
-  v_color = has_role_color ? creature_color(first_color + role - 1) : tint.rgb;
+  v_color = has_role_color ? creature_color(first_color, role - 1) : tint.rgb;
   v_team_color = v_role_color_count >= k_humanoid_role_cloth
-                     ? creature_color(first_color + k_humanoid_role_cloth - 1)
+                     ? creature_color(first_color, k_humanoid_role_cloth - 1)
                      : vec3(0.0);
   v_wear_params = wear;
   v_team_emphasis = float(int(traits.z) & 1);

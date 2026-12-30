@@ -76,6 +76,9 @@ open to the eye and to the mouse.
 - **One stone carries one thing.** Its name is painted on the face, a short second line
   gives the key, the number or the price, and the thing itself is what you click. An
   order is a man doing it. Goods are a heap of what is in store.
+- **What is offered lies in rows of one size.** Orders, recruits and buildings each stand
+  in the niche of a tile, every one in the same room, however large the real thing is.
+  Nothing is left out or put on a second page: a crew sees all it can build at once.
 - **The thing is the gauge.** A squad that lost men shows empty rings in its ranks. A
   figure loses its paint as it is wounded and is painted from the feet up as a skill
   comes back or a recruit is trained. A shield breaks, jugs of stamina are emptied, and
@@ -88,8 +91,10 @@ open to the eye and to the mouse.
 - **The wall is built by whoever you lead.** Roman stones are warm with red letters,
   Carthaginian ones pale with a purple band. The Iron Sepulcher brings gravestones.
 
-`WallStyle` holds the measures, inks and picture paths. `WallStone` is one stone and
-`SquadStone` one with ranks on it. `HUDBottom` lays the stones for the army view,
+`WallStyle` holds the measures, inks and picture paths. `WallStone` is one stone,
+`SquadStone` one with ranks on it and `WallTile` one that is laid in rows, with a niche, a
+key and a price. `Miniature` fits a picture into its room by what is painted on it, not by
+the size of the file. `HUDBottom` lays the stones for the army view,
 `CommanderWall` for the commander's own view and `HUDBottomSpectator` for somebody who
 watches. All three put the map on `MapStone` or, for the commander, in the corner.
 `OrderBook`, `OfferBook`, `StateBook` and `TroopReport` know what can be ordered, what
@@ -97,13 +102,16 @@ can be made, how the match stands and what there is to read about troops. They d
 nothing, so they are tested without a screen.
 
 A crowded wall folds in steps. First the men stand closer, then squads of one kind share
-a stone, then the stores go, and at last the stones get smaller. What a step saves is
-asked of the step and never of the wall as it stands, or it would swing between two
-lengths. The stones keep their place and width while numbers change, so a click always
-lands on what was aimed at.
+a stone. After that the tiles are laid in more rows, then the stores go, and at last the
+stones get smaller. What a step saves is asked of the step and never of the wall as it
+stands, or it would swing between two lengths. The stones keep their place and width
+while numbers change, so a click always lands on what was aimed at. Every order has a
+place of its own in the grid. Where the selection has no use for one that others stand
+on, the tile is bare.
 
 The pictures are taken by `tools/miniatures` from `figures.json`, each once painted and
-once as bare plaster. After a change to a model or a pose, take them again:
+once as bare plaster. Whatever a crew can build needs one of its own; a picture borrowed
+from another building tells the player something false. After a change to a model or a pose, take them again:
 
 ```sh
 cmake --build build --target miniatures

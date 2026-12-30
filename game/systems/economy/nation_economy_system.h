@@ -38,6 +38,7 @@ public:
   [[nodiscard]] auto is_checkpoint(Engine::Core::EntityID id) const -> bool {
     return m_checkpoints.contains(id);
   }
+  [[nodiscard]] auto is_domination() const -> bool { return m_domination; }
   [[nodiscard]] auto domination_winner() const -> int {
     return m_hold_seconds >= k_domination_seconds ? m_holder : -1;
   }

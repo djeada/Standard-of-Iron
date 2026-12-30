@@ -4,6 +4,7 @@
 #include <cstring>
 #include <limits>
 #include <unordered_map>
+#include <utility>
 
 #include "animation/bpat/bpat_format.h"
 #include "animation/bpat/bpat_registry.h"
@@ -125,14 +126,10 @@ auto build_base_graph_output(const CreatureGraphInputs& inputs,
 
   if (inputs.ctx != nullptr) {
     output.pass_intent = pass_intent_from_ctx(*inputs.ctx);
-  }
-
-  if (inputs.ctx != nullptr) {
     output.seed = derive_unit_seed(*inputs.ctx, inputs.unit);
-  }
-
-  if (inputs.ctx != nullptr) {
     output.world_matrix = inputs.ctx->model;
+    // A mount goes by the number of its rider.
+    output.instance_index = inputs.ctx->soldier_index;
   }
 
   if (inputs.entity != nullptr) {
@@ -314,9 +311,8 @@ void CreatureRenderBatch::add_row(PreparedCreatureRenderRow row) {
   rows_.push_back(std::move(row));
 }
 
-void CreatureRenderBatch::add_request(
-    const Render::Creature::CreatureRenderRequest& request) {
-  requests_.push_back(request);
+void CreatureRenderBatch::add_request(Render::Creature::CreatureRenderRequest request) {
+  requests_.push_back(std::move(request));
 }
 
 auto CreatureRenderBatch::rows() const noexcept

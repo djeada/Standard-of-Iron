@@ -1,11 +1,16 @@
 #version 330 core
-#include "post_depth.glsl"
+#include "frame_data.glsl"
 #include "quality.glsl"
 
-in vec2 v_uv;
-
-uniform sampler2D u_depth;
-uniform vec2 u_texel;
+uniform sampler2D u_distance;
+uniform float u_far_plane;
+// Where the lowest pixel on the left lies beside the middle of the picture, and how far
+// apart the pixels are: one metre into the picture, or anywhere if it is a flat view.
+uniform vec3 u_corner;
+uniform vec3 u_right;
+uniform vec3 u_up;
+// One metre into the picture.
+uniform vec3 u_forward;
 
 out vec4 frag_color;
 
@@ -28,41 +33,49 @@ const float k_reach_max = 7.0;
 const float k_level_bias = 0.10;
 const float k_sky_share = 0.999;
 
-vec3 place_at(vec2 uv) {
-  return soi_camera_offset(uv, textureLod(u_depth, uv, 0.0).r);
+float distance_at(ivec2 pixel) {
+  ivec2 last = textureSize(u_distance, 0) - 1;
+  return texelFetch(u_distance, clamp(pixel, ivec2(0), last), 0).r;
+}
+
+// How many times wider than one metre in the picture is at this distance.
+float widening(float away) {
+  return soi_perspective() ? away : 1.0;
+}
+
+// Seen from the camera, so that nothing is lost far out on a large map.
+vec3 place_at(ivec2 pixel) {
+  float away = distance_at(pixel);
+  vec3 aside = u_corner + u_right * float(pixel.x) + u_up * float(pixel.y);
+  return aside * widening(away) + u_forward * away;
 }
 
 // The nearer neighbour on each side lies on the same surface. Taking the farther one
 // would draw a rim around everything that stands before something else.
-vec3 along(vec3 here, vec2 offset) {
-  vec3 ahead = place_at(v_uv + offset) - here;
-  vec3 behind = here - place_at(v_uv - offset);
+vec3 along(vec3 here, ivec2 pixel, ivec2 offset) {
+  vec3 ahead = place_at(pixel + offset) - here;
+  vec3 behind = here - place_at(pixel - offset);
   return dot(ahead, ahead) < dot(behind, behind) ? ahead : behind;
 }
 
+// Gives the light that is left, and with it the distance, by which the shade is kept
+// from running over an edge.
 void main() {
-  float raw = textureLod(u_depth, v_uv, 0.0).r;
-  float depth = soi_linear_depth(raw);
-  if (depth >= u_depth_range.y * k_sky_share) {
-    frag_color = vec4(1.0);
+  ivec2 pixel = ivec2(gl_FragCoord.xy);
+  float away = distance_at(pixel);
+  if (away >= u_far_plane * k_sky_share) {
+    frag_color = vec4(1.0, away, 0.0, 1.0);
     return;
   }
-  vec3 here = soi_camera_offset(v_uv, raw);
-  vec3 dx = along(here, vec2(u_texel.x, 0.0));
-  vec3 dy = along(here, vec2(0.0, u_texel.y));
-  vec3 normal = cross(dx, dy);
+  vec3 here = place_at(pixel);
+  vec3 normal = cross(along(here, pixel, ivec2(1, 0)), along(here, pixel, ivec2(0, 1)));
   normal *= inversesqrt(max(dot(normal, normal), 1e-18));
-  vec3 to_camera = -here;
-  float away = max(length(to_camera), 1e-3);
-  if (dot(normal, to_camera) < 0.0) {
+  if (dot(normal, here) > 0.0) {
     normal = -normal;
   }
 
-  float reach = clamp(away * k_reach_per_metre, k_reach_min, k_reach_max);
-  // How large one metre at this depth is, measured along the picture.
-  float metre = length(u_inverse_view_proj[1].xyz) * (soi_perspective() ? depth : 1.0);
-  float span = 0.5 * reach / max(metre, 1e-5);
-  float aspect = u_texel.x / u_texel.y;
+  float reach = clamp(length(here) * k_reach_per_metre, k_reach_min, k_reach_max);
+  float reach_in_pixels = reach / max(length(u_up) * widening(away), 1e-5);
 
   float noise =
       fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
@@ -70,14 +83,14 @@ void main() {
   float covered = 0.0;
   for (int turn = 0; turn < k_directions; ++turn) {
     float angle = (float(turn) + noise) * 3.14159265 / float(k_directions);
-    vec2 heading = vec2(cos(angle) * aspect, sin(angle)) * span;
+    vec2 heading = vec2(cos(angle), sin(angle));
     vec2 highest = vec2(0.0);
     for (int stride = 0; stride < k_steps; ++stride) {
       float share = (float(stride) + 0.35 + 0.65 * stagger) / float(k_steps);
-      vec2 offset = heading * share * share;
-      offset += normalize(heading) * u_texel.y;
-      vec3 ahead = place_at(v_uv + offset) - here;
-      vec3 behind = place_at(v_uv - offset) - here;
+      ivec2 offset =
+          ivec2(floor(heading * (1.0 + reach_in_pixels * share * share) + 0.5));
+      vec3 ahead = place_at(pixel + offset) - here;
+      vec3 behind = place_at(pixel - offset) - here;
       vec2 lengths = vec2(length(ahead), length(behind));
       vec2 rise =
           vec2(dot(ahead, normal), dot(behind, normal)) / max(lengths, vec2(1e-4));
@@ -87,5 +100,5 @@ void main() {
     covered += highest.x + highest.y;
   }
   covered /= float(2 * k_directions);
-  frag_color = vec4(vec3(1.0 - clamp(covered, 0.0, 1.0)), 1.0);
+  frag_color = vec4(1.0 - clamp(covered, 0.0, 1.0), away, 0.0, 1.0);
 }

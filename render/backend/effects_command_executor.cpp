@@ -37,15 +37,6 @@ void Backend::execute_effects_commands(const PreparedBatch& prepared,
     m_ground_marker_pipeline->draw_markers(prepared, context);
     break;
   }
-  case SelectionSmokeCmdIndex: {
-    Mesh* disc = Render::Geom::SelectionDisc::get();
-    if (disc == nullptr) {
-      break;
-    }
-    m_effects_pipeline->draw_selection_smoke(
-        std::get<SelectionSmokeCmdIndex>(cmd), disc, context);
-    break;
-  }
   case PrimitiveBatchCmdIndex: {
     if (m_primitive_batch_pipeline == nullptr ||
         m_mesh_instancing_pipeline == nullptr) {

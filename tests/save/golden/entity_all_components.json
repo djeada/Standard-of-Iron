@@ -415,7 +415,6 @@
             "priest_damage_multiplier": 1.399999976158142
         },
         "unit": {
-            "death_sequence_override": 255,
             "health": 100,
             "max_health": 100,
             "nation_id": "roman_republic",
@@ -884,57 +883,56 @@
             "priest_damage_multiplier": 1
         },
         "unit": {
-            "death_sequence_override": 1.5,
-            "health": 2,
-            "max_health": 2.5,
+            "health": 1.5,
+            "max_health": 2,
             "nation_id": "roman_republic",
-            "owner_id": 3,
-            "render_individuals_per_unit_override": 1,
+            "owner_id": 2.5,
+            "render_individuals_per_unit_override": 3,
             "render_rider": false,
-            "speed": 1.5,
-            "squad_strength": 2,
+            "speed": 1,
+            "squad_strength": 1.5,
             "unit_type": "archer",
             "uses_nation_formation_profile": true,
-            "vision_range": 2.5
+            "vision_range": 2
         },
         "unit_layout_state": {
-            "layout_id": 3,
-            "phase": 1,
-            "previous_layout_id": 1.5,
-            "requested_layout_id": 2,
-            "state": 2.5,
-            "transition_progress": 3,
-            "transition_seconds": 1
+            "layout_id": 2.5,
+            "phase": 3,
+            "previous_layout_id": 1,
+            "requested_layout_id": 1.5,
+            "state": 2,
+            "transition_progress": 2.5,
+            "transition_seconds": 3
         },
         "wall_construction_site": {
-            "build_time": 1.5,
-            "nation_id": 2,
-            "owner_id": 2.5,
+            "build_time": 1,
+            "nation_id": 1.5,
+            "owner_id": 2,
             "product_type": "wall_segment",
-            "progress": 3
+            "progress": 2.5
         },
         "wall_segment": {
         },
         "wildlife": {
-            "aggressor_id": 1,
-            "alarm_timer": 1.5,
+            "aggressor_id": 3,
+            "alarm_timer": 1,
             "anchor_assigned": true,
             "behavior": "graze",
             "bite_impact_pending": true,
-            "bite_target_id": 2,
-            "bite_timer": 2.5,
-            "focus_id": 3,
-            "group_id": 1,
-            "home_x": 1.5,
-            "home_z": 2,
-            "hostile_timer": 2.5,
-            "rng_state": 3,
-            "roam_radius": 1,
+            "bite_target_id": 1.5,
+            "bite_timer": 2,
+            "focus_id": 2.5,
+            "group_id": 3,
+            "home_x": 1,
+            "home_z": 1.5,
+            "hostile_timer": 2,
+            "rng_state": 2.5,
+            "roam_radius": 3,
             "species": "sheep",
-            "state_timer": 1.5,
-            "target_x": 2,
-            "target_z": 2.5,
-            "think_cooldown": 3
+            "state_timer": 1,
+            "target_x": 1.5,
+            "target_z": 2,
+            "think_cooldown": 2.5
         }
     },
     "mutated_out": {
@@ -1352,57 +1350,56 @@
             "priest_damage_multiplier": 1
         },
         "unit": {
-            "death_sequence_override": 255,
-            "health": 2,
-            "max_health": 100,
+            "health": 100,
+            "max_health": 2,
             "nation_id": "roman_republic",
-            "owner_id": 3,
-            "render_individuals_per_unit_override": 1,
+            "owner_id": 0,
+            "render_individuals_per_unit_override": 3,
             "render_rider": false,
-            "speed": 1.5,
-            "squad_strength": 2,
+            "speed": 1,
+            "squad_strength": 0,
             "unit_type": "archer",
             "uses_nation_formation_profile": true,
-            "vision_range": 2.5
+            "vision_range": 2
         },
         "unit_layout_state": {
-            "layout_id": 3,
-            "phase": 1,
-            "previous_layout_id": 65535,
-            "requested_layout_id": 2,
-            "state": 0,
-            "transition_progress": 3,
-            "transition_seconds": 1
+            "layout_id": 65535,
+            "phase": 3,
+            "previous_layout_id": 1,
+            "requested_layout_id": 65535,
+            "state": 2,
+            "transition_progress": 2.5,
+            "transition_seconds": 3
         },
         "wall_construction_site": {
-            "build_time": 1.5,
-            "nation_id": 2,
-            "owner_id": 0,
+            "build_time": 1,
+            "nation_id": 0,
+            "owner_id": 2,
             "product_type": "wall_segment",
-            "progress": 3
+            "progress": 2.5
         },
         "wall_segment": {
         },
         "wildlife": {
-            "aggressor_id": 1,
-            "alarm_timer": 1.5,
+            "aggressor_id": 3,
+            "alarm_timer": 1,
             "anchor_assigned": true,
             "behavior": "graze",
             "bite_impact_pending": true,
             "bite_target_id": 2,
-            "bite_timer": 2.5,
+            "bite_timer": 2,
             "focus_id": 3,
-            "group_id": 1,
-            "home_x": 1.5,
-            "home_z": 2,
-            "hostile_timer": 2.5,
+            "group_id": 3,
+            "home_x": 1,
+            "home_z": 1.5,
+            "hostile_timer": 2,
             "rng_state": 3,
-            "roam_radius": 1,
+            "roam_radius": 3,
             "species": "sheep",
-            "state_timer": 1.5,
-            "target_x": 2,
-            "target_z": 2.5,
-            "think_cooldown": 3
+            "state_timer": 1,
+            "target_x": 1.5,
+            "target_z": 2,
+            "think_cooldown": 2.5
         }
     },
     "world_envelope_keys": [

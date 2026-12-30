@@ -30,6 +30,7 @@
         <file>assets/shaders/include/environment_lighting.glsl</file>
         <file>assets/shaders/include/local_lighting.glsl</file>
         <file>assets/shaders/include/directional_shadows.glsl</file>
+        <file>assets/shaders/include/road_edge.glsl</file>
         <file>assets/shaders/include/visibility_mask.glsl</file>
         <file>assets/shaders/include/shrine_corruption.glsl</file>
         <file>assets/shaders/include/fog_reveal.glsl</file>
@@ -60,6 +61,7 @@
         <file>assets/shaders/include/lens_line.glsl</file>
         <file>assets/shaders/include/surface_light.glsl</file>
         <file>assets/shaders/include/tonemap.glsl</file>
+        <file>assets/shaders/include/sky_box_layers.glsl</file>
         <file>assets/shaders/include/sky_common.glsl</file>
         <file>assets/shaders/include/water_surface.glsl</file>
         <file>assets/shaders/include/basin_water.glsl</file>
@@ -130,6 +132,7 @@
         <file>assets/shaders/riverbank.frag</file>
         <file>assets/shaders/riverbank.vert</file>
         <file>assets/shaders/road.frag</file>
+        <file>assets/shaders/road_solid.frag</file>
         <file>assets/shaders/road.vert</file>
         <file>assets/shaders/stone_instanced.frag</file>
         <file>assets/shaders/stone_instanced.vert</file>
@@ -159,6 +162,7 @@
         <file>assets/shaders/post_bright.frag</file>
         <file>assets/shaders/post_bloom_down.frag</file>
         <file>assets/shaders/post_bloom_up.frag</file>
+        <file>assets/shaders/post_distance.frag</file>
         <file>assets/shaders/post_occlusion.frag</file>
         <file>assets/shaders/post_occlusion_soften.frag</file>
         <file>assets/shaders/post_composite.frag</file>
@@ -168,6 +172,7 @@
         <file>assets/shaders/sky.frag</file>
         <file>assets/shaders/sky_box.vert</file>
         <file>assets/shaders/sky_box.frag</file>
+        <file>assets/shaders/sky_box_clouds.frag</file>
         <file>assets/shaders/ground_marker.vert</file>
         <file>assets/shaders/mode_indicator.frag</file>
         <file>assets/shaders/mode_indicator.vert</file>

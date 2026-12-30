@@ -151,15 +151,8 @@ void count_outpost_progress(const AISnapshot& snapshot, AIContext& ctx) {
 }
 
 auto can_capture_neutral_expansion(const AIContext& ctx) -> bool {
-  if (is_no_economy_nation(ctx)) {
-    return false;
-  }
-  if (const auto* doctrine = ctx.strategy_config.doctrine;
-      doctrine != nullptr && doctrine->expansion.authored &&
-      !doctrine->expansion.capture_neutrals) {
-    return false;
-  }
-  return ctx.strategy_config.expansion_priority >= 0.75F &&
+  return !is_no_economy_nation(ctx) && takes_neutral_camps(ctx) &&
+         ctx.strategy_config.expansion_priority >= 0.75F &&
          ctx.neutral_barracks_count > 0 &&
          committable_attack_force(ctx) >= expansion_force_threshold(ctx);
 }
@@ -225,6 +218,12 @@ void update_expansion_site(const AISnapshot& snapshot,
   ctx.forward_plan.site_z = ctx.expansion_site_z;
 
   count_outpost_progress(snapshot, ctx);
+}
+
+auto takes_neutral_camps(const AIContext& ctx) -> bool {
+  const auto* doctrine = ctx.strategy_config.doctrine;
+  return doctrine == nullptr || !doctrine->expansion.authored ||
+         doctrine->expansion.capture_neutrals;
 }
 
 auto wants_expansion(const AIContext& ctx) -> bool {

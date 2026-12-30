@@ -29,7 +29,6 @@ void submit_wall_gate(ISubmitter& out,
                       const BuildingArchetypeSet& leaf) {
   const BuildingState state = resolve_building_state(ctx);
   submit_building_instance(out, ctx, frame.for_state(state));
-  draw_building_selection_overlay(out, ctx, BuildingSelectionStyle{2.0F, 2.0F});
   if (state == BuildingState::Destroyed) {
     return;
   }

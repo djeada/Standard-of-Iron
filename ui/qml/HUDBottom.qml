@@ -83,7 +83,7 @@ Item {
     // The stores matter to whoever builds, recruits or trades; soldiers can do without.
     readonly property bool stores_needed: !has_movable_units || crew_selected
 
-    readonly property real standing_height: Math.round((WallStyle.stone_height + WallStyle.rise) * natural_unit)
+    readonly property real standing_height: Math.max(Math.round((WallStyle.stone_height + WallStyle.rise) * natural_unit), order_grid.visible ? order_grid.height : 0, offer_grid.visible ? offer_grid.height : 0)
     readonly property rect map_zone: Qt.rect(map_stone.map_zone.x, row.y + map_stone.map_zone.y, map_stone.map_zone.width, map_stone.map_zone.height)
     readonly property bool map_drag_active: map_stone.map_drag_active
 
@@ -119,7 +119,7 @@ Item {
             if (stone.rise === undefined || !stone.visible)
                 continue;
             const at = stone.mapFromItem(wall, px, py);
-            if (at.x >= 0 && at.x < stone.width && at.y >= -stone.rise * stone.unit)
+            if (at.x >= 0 && at.x < stone.width && (stone.covers ? stone.covers(at.x, at.y) : at.y >= -stone.rise * stone.unit))
                 return true;
         }
         return false;
@@ -139,75 +139,58 @@ Item {
         const room = (wall.width - wall.dock_width) / wall.natural_unit - 90;
         if (room <= 0)
             return;
-        let offered = 0;
-        for (let i = 0; i < offer_stones.count; ++i)
-            offered += wall.offers_open && offer_stones.itemAt(i) ? offer_stones.itemAt(i).implicitWidth / wall.unit : 0;
-        // Everything that is offered is to be seen at once. Only where the letters could no
-        // longer be read is it parted into pages.
-        const last = wall.men_at.length - (wall.offers_open ? 2 : 1);
-        let level = 0;
-        while (level < last && wall.measure(level) + offered > room)
-            level += 1;
-        const fixed = wall.measure(level);
-        const shrink = Math.max(wall.offers_open ? 0.84 : 0.6, Math.min(1, room / (fixed + offered)));
-        wall.fold = level;
+        // First the men stand closer, then what is offered is laid in more rows, and only
+        // then do the stores go. Nothing that is offered is ever left out.
+        const settings = [];
+        for (const rows of offer_grid.rows_to_try)
+            for (const fold of [0, 1, 2, 3])
+                settings.push({
+                        "rows": rows,
+                        "fold": fold
+                    });
+        const most_rows = offer_grid.rows_to_try[offer_grid.rows_to_try.length - 1];
+        for (const fold of wall.offers_open ? [4] : [4, 5])
+            settings.push({
+                    "rows": most_rows,
+                    "fold": fold
+                });
+        const length_of = setting => wall.measure(setting.fold) + offer_grid.length_in(setting.rows);
+        const setting = settings.find(setting => length_of(setting) <= room) || settings[settings.length - 1];
+        const shrink = Math.max(0.6, Math.min(1, room / length_of(setting)));
+        offer_grid.rows = setting.rows;
+        wall.fold = setting.fold;
         if (Math.abs(shrink - wall.shrink) > 0.02 || shrink === 1)
             wall.shrink = shrink;
-        wall.lay_pages(room / wall.shrink - fixed, offered);
-    }
-
-    function lay_pages(room, offered) {
-        const starts = [0];
-        if (wall.offers_open && offered > room) {
-            let used = 0;
-            for (let i = 0; i < offer_stones.count; ++i) {
-                const width = offer_stones.itemAt(i) ? offer_stones.itemAt(i).implicitWidth / wall.unit : 0;
-                if (used > 0 && used + width > room - more_stone.implicitWidth / wall.unit) {
-                    starts.push(i);
-                    used = 0;
-                }
-                used += width;
-            }
-        }
-        if (starts.join() !== wall.page_starts.join())
-            wall.page_starts = starts;
-        if (wall.page >= starts.length)
-            wall.page = 0;
     }
 
     function relay() {
         Qt.callLater(wall.lay_stones);
     }
 
-    property var page_starts: [0]
-    property int page: 0
-    readonly property int page_from: page_starts[Math.min(page, page_starts.length - 1)] || 0
-    readonly property int page_to: page + 1 < page_starts.length ? page_starts[page + 1] : offer_keys.length
-
     // A stone stays the same item for as long as the same thing is offered on it, so a
     // held click survives the polls that bring its numbers up to date.
     property var offer_keys: []
-    property var order_ids: []
+    // Every order the selection can be given, and those that are shown: a crew that is
+    // choosing what to build needs the room.
+    property var given_ids: []
+    readonly property var order_ids: choosing_site ? given_ids.filter(id => id === "build") : given_ids
 
     function follow_offers() {
         const keys = offer_book.offers.map(offer => offer.key);
-        if (keys.join() !== wall.offer_keys.join()) {
-            wall.page = 0;
+        if (keys.join() !== wall.offer_keys.join())
             wall.offer_keys = keys;
-        }
     }
 
     function follow_orders() {
         const own = wall.has_movable_units ? book.primaryCommands : [];
-        const ids = own.concat(book.contextualCommands).map(entry => entry.id).filter(id => !wall.choosing_site || id === "build");
-        if (ids.join() !== wall.order_ids.join())
-            wall.order_ids = ids;
+        const ids = own.concat(book.contextualCommands).map(entry => entry.id);
+        if (ids.join() !== wall.given_ids.join())
+            wall.given_ids = ids;
     }
 
     onWidthChanged: relay()
     onDock_widthChanged: relay()
     onNatural_unitChanged: relay()
-    onChoosing_siteChanged: follow_orders()
     onHas_movable_unitsChanged: follow_orders()
     onOffers_openChanged: relay()
     onOffer_keysChanged: relay()
@@ -340,6 +323,20 @@ Item {
         tooltip.status: qsTr("Double-click to look at them. Right-click to read what they are for.")
     }
 
+    // Where an order stands among the others.
+    component OrderPlace: WallTile {
+        required property int place
+
+        unit: order_grid.unit
+        nation: wall.nation
+        width: order_grid.cell_width
+        height: order_grid.cell_height
+        x: (place % order_grid.columns) * width
+        y: order_grid.height - (1 + order_grid.rows.indexOf(Math.floor(place / order_grid.columns))) * height
+        pattern: place + 2
+        niche: 56
+    }
+
     Row {
         id: row
 
@@ -388,49 +385,77 @@ Item {
             }
         }
 
-        // Stable coordinates for every order. The visible set may change while a
-        // pointer is travelling to a command, so never pack a new order into a gap.
+        // Every order has a place of its own, so that none slips away under a pointer that is
+        // on its way to it. Where nothing can be ordered the wall is bare stone, as long as
+        // something stands on it or beyond it; a row that nobody needs is not laid.
         Item {
             id: order_grid
-            readonly property real unit: wall.dock_unit
+
+            readonly property var places: ["attack", "guard", "patrol", "hold", "stop", "formation", "lead_commander", "build", "collect", "auto_gather", "repair", "dismantle", "deliver", "heal", "divide", "join", "rally", "aura", "gate", "roll_stones", "cross_raft"]
             readonly property int columns: 7
-            readonly property var slots: ["attack", "guard", "patrol", "hold", "stop", "formation", "lead_commander", "build", "collect", "auto_gather", "repair", "dismantle", "deliver", "heal", "divide", "join", "rally", "aura", "gate", "roll_stones", "cross_raft"]
-            readonly property int cell_width: Math.round(112 * unit)
-            readonly property int cell_height: Math.round(68 * unit)
-            readonly property int occupied_columns: wall.order_ids.reduce((n, id) => Math.max(n, slots.indexOf(id) % columns + 1), 0)
-            readonly property int occupied_rows: wall.order_ids.reduce((n, id) => Math.max(n, Math.floor(slots.indexOf(id) / columns) + 1), 0)
+            // The rows that are in use, from the ground up, and how long each has to be to
+            // carry the one above it.
+            readonly property var rows: [0, 1, 2].filter(row => wall.given_ids.some(id => row_of(id) === row))
+            readonly property var lengths: {
+                const own = rows.map(row => Math.max(0, ...wall.order_ids.filter(id => row_of(id) === row).map(id => column_of(id) + 1)));
+                return own.map((length, index) => Math.max(...own.slice(index)));
+            }
+            readonly property var bare_places: [].concat(...lengths.map((length, index) => [...Array(length).keys()].map(column => rows[index] * columns + column))).filter(place => !wall.order_ids.includes(places[place]))
+            readonly property int cell_width: Math.round(WallStyle.order_tile.width * unit)
+            readonly property int cell_height: Math.round(WallStyle.order_tile.height * unit)
+            readonly property real unit: wall.dock_unit
             readonly property real rise: 0
 
+            function row_of(id) {
+                return Math.floor(places.indexOf(id) / columns);
+            }
+
+            function column_of(id) {
+                return places.indexOf(id) % columns;
+            }
+
+            function covers(x, y) {
+                return x < cell_width * (lengths[Math.floor((height - y) / cell_height)] || 0);
+            }
+
             visible: !wall.more_open && wall.order_ids.length > 0
-            width: cell_width * occupied_columns
-            height: cell_height * occupied_rows
+            width: cell_width * (lengths[0] || 0)
+            height: cell_height * lengths.filter(length => length > 0).length
             y: row.height - height
+
+            Repeater {
+                model: order_grid.bare_places
+
+                delegate: OrderPlace {
+                    required property int modelData
+
+                    objectName: "bare_stone"
+                    place: modelData
+                    niche: 0
+                    live: false
+                    Accessible.ignored: true
+                }
+            }
 
             Repeater {
                 model: wall.order_ids
 
-                delegate: WallStone {
+                delegate: OrderPlace {
                     id: order
 
                     required property string modelData
-                    readonly property int slot: order_grid.slots.indexOf(modelData)
                     readonly property var entry: book.command_by_id(modelData)
                     readonly property var face: (book.action_states, book.current_command_mode, book.face_of(entry))
                     readonly property string status: face.placing ? (modelData === "build" ? qsTr("Choose one") : qsTr("Pick a target")) : face.status || face.coverage || ""
 
                     objectName: "order_" + modelData
-                    unit: order_grid.unit
-                    nation: wall.nation
-                    width: order_grid.cell_width
-                    height: order_grid.cell_height
-                    x: (slot % order_grid.columns) * width
-                    y: parent.height - (1 + Math.floor(slot / order_grid.columns)) * height
-                    pattern: slot + 2
-                    rise: 0
-                    compact_order: true
+                    place: order_grid.places.indexOf(modelData)
+                    picture: "orders/" + modelData
+                    painted: face.cooldown > 0 ? 1 - face.cooldown : possible || face.passive ? 1 : 0
+                    otherwise: Design.Icons.command(modelData)
                     called: face.label
                     words: face.short_label
-                    small_words: face.hotkey
+                    key_word: face.hotkey
                     possible: !face.blocked
                     chosen: face.active || face.placing
                     pointed_out: book.tutorial_spotlights(modelData)
@@ -448,16 +473,6 @@ Item {
                     onRefused: {
                         Design.UiSound.warning();
                         book.refuse(face.reason);
-                    }
-
-                    Miniature {
-                        x: -width / 2
-                        y: 22 * order.unit + below_feet - height
-                        unit: order.unit * 0.34
-                        picture: "orders/" + order.modelData
-                        nation: wall.nation
-                        painted: order.face.cooldown > 0 ? 1 - order.face.cooldown : order.possible || order.face.passive ? 1 : 0
-                        otherwise: Design.Icons.command(order.modelData)
                     }
                 }
             }
@@ -750,6 +765,7 @@ Item {
                 x: -width / 2
                 y: below_feet - height
                 unit: wall.unit
+                room: WallStyle.alone
                 picture: looked_at.kind !== "" ? "buildings/" + looked_at.kind : ""
                 nation: looked_at.info.nation || wall.nation
                 painted: looked_at.info.healthRatio === undefined ? 1 : looked_at.info.healthRatio
@@ -767,96 +783,95 @@ Item {
             onTaken: wall.unit_profile_requested(group.typeKey, group.nation, false)
         }
 
-        // --- What the selected house or crew can make
-        Repeater {
-            id: offer_stones
+        // --- What the selected house or crew can make: all of it at once, all of one size
+        Item {
+            id: offer_grid
 
-            model: wall.offer_keys
+            objectName: "offerGrid"
 
-            delegate: Stone {
-                id: offer_stone
+            readonly property int count: wall.offer_keys.length
+            // Three prices fit under a picture; where something costs a fourth all are longer.
+            readonly property int dearest: Math.max(0, ...offer_book.offers.map(offer => (offer.costs || []).length))
+            readonly property real tile_length: WallStyle.offer_tile.width + 42 * Math.max(0, dearest - 3)
+            // A row is not longer than the eye can take in, and the wall not higher than the map.
+            readonly property var rows_to_try: wall.offers_open ? [1, 2, 3].filter(rows => rows === 3 || Math.ceil(count / rows) <= 10).filter(rows => rows === 1 || Math.ceil(count / rows) < Math.ceil(count / (rows - 1))) : [1]
+            property int rows: 1
+            readonly property int columns: Math.ceil(count / rows)
+            // The row that is not full lies on top.
+            readonly property int spare: rows * columns - count
+            readonly property int cell_width: Math.round(tile_length * unit)
+            readonly property int cell_height: Math.round(WallStyle.offer_tile.height * unit)
+            readonly property real unit: wall.unit
+            readonly property real rise: 0
 
-                required property string modelData
-                required property int index
-                readonly property var offer: offer_book.offers[index] || ({})
-                readonly property bool making: offer.making >= 0
-
-                function width_at(level) {
-                    return 0;
-                }
-
-                objectName: "offer_" + modelData
-                pattern: index
-                least_width: offer.group === "buildings" ? 128 : 100
-                most_width: 150
-                shown: wall.offers_open && index >= wall.page_from && index < wall.page_to
-                words: offer.label || ""
-                small_words: offer.note || offer.hotkey || ""
-                costs: offer.note ? [] : offer.costs || []
-                possible: offer.enabled === true || offer.repeating === true
-                chosen: offer.chosen === true || offer.repeating === true || (offer.site === true && wall.placement !== null && wall.placement.is_placing_construction === true && wall.placement.pending_builder_construction_type === offer.key)
-                pointed_out: book.tutorialFocusRegion === "production" && !!offer.slot && possible
-                about: possible ? offer.tooltip || "" : offer.reason || ""
-                tooltip.hotkey: offer.hotkey || ""
-                tooltip.summary: (offer.repeating ? qsTr("Recruiting on repeat. Ctrl-click to stop.") + "\n" : "") + (offer.tooltip || "")
-                tooltip.warning: possible ? "" : offer.reason || ""
-                tooltip.status: offer.unit_type ? qsTr("Right-click to read what they are for.") : ""
-                onTaken: function (button) {
-                    if (button === Qt.RightButton && offer.unit_type)
-                        wall.unit_profile_requested(offer.unit_type, offer.nation || "", false);
-                    else
-                        offer_book.take(offer);
-                }
-                onRefused: {
-                    Design.UiSound.warning();
-                    book.refuse(offer.reason);
-                }
-
-                Miniature {
-                    x: -width / 2
-                    y: below_feet - height
-                    unit: wall.unit
-                    picture: offer_stone.offer.picture ? offer_stone.offer.group + "/" + offer_stone.offer.picture + (offer_stone.offer.pieces ? "_" + offer_stone.offer.pieces : "") : ""
-                    nation: offer_stone.offer.nation || wall.nation
-                    painted: offer_stone.making ? offer_stone.offer.making : offer_stone.possible || offer_stone.offer.done ? 1 : 0
-                    otherwise: Design.Icons.unit(offer_stone.offer.picture || "", offer_stone.offer.nation || "")
-                }
-
-                // How many more of them wait their turn.
-                Text {
-                    x: 26 * wall.unit
-                    y: -78 * wall.unit
-                    visible: (offer_stone.offer.waiting || 0) > 0
-                    text: "+" + offer_stone.offer.waiting
-                    color: Design.Theme.limewash
-                    style: Text.Outline
-                    styleColor: WallStyle.ink(wall.nation)
-                    font.family: Design.Typography.family
-                    font.pixelSize: Design.Typography.painted(25, wall.unit)
-                    font.bold: true
-                }
-            }
-        }
-
-        Stone {
-            id: more_stone
-
-            readonly property int hidden_offers: wall.offer_keys.length - (wall.page_to - wall.page_from)
-
-            function width_at(level) {
-                return 0;
+            function length_in(rows) {
+                return wall.offers_open ? Math.ceil(count / rows) * tile_length : 0;
             }
 
-            objectName: "moreOffers"
-            pattern: 3
-            least_width: 110
-            rise: 0
-            shown: wall.offers_open && wall.page_starts.length > 1
-            words: qsTr("%1 more").arg(hidden_offers)
-            small_words: ""
-            onTaken: {
-                Design.UiSound.activate();
-                wall.page = (wall.page + 1) % wall.page_starts.length;
+            function covers(x, y) {
+                return y >= cell_height || y >= 0 && x < (columns - spare) * cell_width;
+            }
+
+            visible: wall.offers_open
+            width: cell_width * columns
+            height: cell_height * rows
+            y: row.height - height
+            onTile_lengthChanged: wall.relay()
+            // Laid before they are first seen, not one long row for the length of a frame.
+            onRows_to_tryChanged: wall.lay_stones()
+
+            Repeater {
+                model: wall.offer_keys
+
+                delegate: WallTile {
+                    id: offer_stone
+
+                    required property string modelData
+                    required property int index
+                    readonly property int place: index < offer_grid.columns - offer_grid.spare ? index : index + offer_grid.spare
+                    readonly property var offer: offer_book.offers[index] || ({})
+
+                    objectName: "offer_" + modelData
+                    unit: offer_grid.unit
+                    nation: wall.nation
+                    width: offer_grid.cell_width
+                    height: offer_grid.cell_height
+                    x: (place % offer_grid.columns) * width
+                    y: Math.floor(place / offer_grid.columns) * height
+                    pattern: index
+                    niche: 66
+                    words_at: 89
+                    words_height: 33
+                    small_words_at: 114
+                    letters: 22
+                    picture: offer.picture ? offer.group + "/" + offer.picture + (offer.pieces ? "_" + offer.pieces : "") : ""
+                    picture_nation: offer.nation || wall.nation
+                    painted: offer.making >= 0 ? offer.making : possible || offer.done ? 1 : 0
+                    otherwise: Design.Icons.unit(offer.picture || "", offer.nation || "")
+                    waiting: offer.waiting || 0
+                    words: offer.label || ""
+                    small_words: offer.note || ""
+                    key_word: offer.hotkey || ""
+                    costs: offer.note ? [] : offer.costs || []
+                    possible: offer.enabled === true || offer.repeating === true
+                    chosen: offer.chosen === true || offer.repeating === true || (offer.site === true && wall.placement !== null && wall.placement.is_placing_construction === true && wall.placement.pending_builder_construction_type === offer.key)
+                    pointed_out: book.tutorialFocusRegion === "production" && !!offer.slot && possible
+                    about: possible ? offer.tooltip || "" : offer.reason || ""
+                    tooltip.hotkey: offer.hotkey || ""
+                    tooltip.summary: (offer.repeating ? qsTr("Recruiting on repeat. Ctrl-click to stop.") + "\n" : "") + (offer.tooltip || "")
+                    tooltip.warning: possible ? "" : offer.reason || ""
+                    tooltip.status: offer.unit_type ? qsTr("Right-click to read what they are for.") : ""
+                    onTaken: function (button) {
+                        if (button === Qt.RightButton && offer.unit_type)
+                            wall.unit_profile_requested(offer.unit_type, offer.nation || "", false);
+                        else
+                            offer_book.take(offer);
+                    }
+                    onRefused: {
+                        Design.UiSound.warning();
+                        book.refuse(offer.reason);
+                    }
+                }
             }
         }
     }
@@ -935,7 +950,7 @@ Item {
 
         x: Math.max(map_stone.map_right + 24 * wall.unit, Math.min(row.width - width, wall.width - width - 24 * wall.unit))
         anchors.bottom: parent.bottom
-        anchors.bottomMargin: Math.max(order_grid.visible ? order_grid.height + Design.Metrics.space4 : 0, Math.round((WallStyle.stone_height + (wall.offers_open && wall.crew_selected ? WallStyle.building_rise : WallStyle.rise - 14)) * wall.unit))
+        anchors.bottomMargin: Math.max(order_grid.visible ? order_grid.height : 0, offer_grid.visible ? offer_grid.height : 0, Math.round((WallStyle.stone_height + WallStyle.rise - 14) * wall.unit)) + Design.Metrics.space4
         visible: text !== ""
         text: book.recent_order_text !== "" ? book.recent_order_text : asks !== "" ? asks.replace(/\.$/, "") + "  ·  " + qsTr("Right-click to cancel") : ""
         refused: book.recent_order_text !== "" && !book.recent_order_accepted

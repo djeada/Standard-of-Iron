@@ -44,6 +44,19 @@ TEST_F(MissionProgressTest, SaveSkirmishMissionResult) {
   EXPECT_TRUE(saved) << "Failed to save: " << error.toStdString();
 }
 
+TEST_F(MissionProgressTest, KeepsTheLongestEndlessStandAndTheVictoryBesideIt) {
+  QString error;
+  EXPECT_EQ(storage->best_endless_run("bridge"), 0);
+  ASSERT_TRUE(storage->save_mission_result(
+      "bridge", "mission", "", true, "victory", "hard", 0.0F, &error));
+  ASSERT_TRUE(storage->record_endless_run("bridge", 9, &error)) << error.toStdString();
+  ASSERT_TRUE(storage->record_endless_run("bridge", 6, &error)) << error.toStdString();
+  EXPECT_EQ(storage->best_endless_run("bridge"), 9);
+  EXPECT_EQ(storage->best_endless_run("elsewhere"), 0);
+  // Every stand ends in defeat, but the mission stays won.
+  EXPECT_TRUE(storage->get_mission_progress("bridge", &error)["completed"].toBool());
+}
+
 TEST_F(MissionProgressTest, GetMissionProgress) {
   QString error;
   storage->save_mission_result("mission_2",

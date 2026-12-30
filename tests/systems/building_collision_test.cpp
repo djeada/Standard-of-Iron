@@ -511,48 +511,43 @@ TEST_F(BuildingCollisionRegistryTest, StockYardWallsFollowTheirHallAndLeaveAGate
   EXPECT_NEAR(contact_in(hall, 0.0F, -2.0F, 5.56F).support, 5.56F, 0.01F);
 }
 
-TEST_F(BuildingCollisionRegistryTest, StockYardCollisionTracksTheDrawnLoads) {
+TEST_F(BuildingCollisionRegistryTest, StockYardKeepsTroopsOutWhateverItHolds) {
   namespace Yard = Game::Visuals::Town::StockYardLot;
   auto& registry = BuildingCollisionRegistry::instance();
   registry.register_building(1, "barracks", 1.0F, -2.0F, 1, 37.0F);
   auto const& hall = *registry.find_building(1);
   auto const last = box_on(hall, {.x = 6.25F, .z = -1.24F});
-  auto const blocked = [&] {
+  auto const closed_to_troops = [&] {
     return std::ranges::any_of(registry.solid_bodies().boxes(), [&](auto const& box) {
       return box.holds({last.center_x, last.center_z});
     });
   };
-  EXPECT_FALSE(blocked());
-  EXPECT_GT(contact_in(hall, 5.98F, 1.62F, Yard::k_floor).depth, 0.0F); // jars
+  auto const revision = registry.blocker_revision();
+  EXPECT_TRUE(closed_to_troops());
+  // The commander bumps into what is drawn: the jars, and no load yet.
+  EXPECT_GT(contact_in(hall, 5.98F, 1.62F, Yard::k_floor).depth, 0.0F);
   EXPECT_FLOAT_EQ(contact_in(hall, 5.88F, -1.44F).support, Yard::k_floor);
 
   Engine::Core::StockpileComponent stores;
   stores.food_fill = 0.1F;
   registry.show_stockpile(1, stores);
   EXPECT_GT(contact_in(hall, 5.68F, -1.58F, Yard::k_floor).support, 0.36F);
-  EXPECT_FALSE(blocked());
 
   stores.wood_fill = stores.stone_fill = stores.iron_fill = stores.food_fill = 1.0F;
-  auto const partial = registry.blocker_revision();
   registry.show_stockpile(1, stores);
-  auto const full = registry.blocker_revision();
-  EXPECT_NE(partial, full);
-  EXPECT_TRUE(blocked());
   for (float z : {-1.30F, 0.0F, 1.30F}) {
     EXPECT_GT(contact_in(hall, 4.78F, z, Yard::k_floor).depth, 0.0F);
   }
   EXPECT_GT(contact_in(hall, 5.88F, -1.44F, Yard::k_floor).depth, 0.0F);
   EXPECT_FLOAT_EQ(contact_in(hall, 5.95F, 0.0F).depth, 0.0F); // drop point
 
-  stores.food_fill = 0.99F;
-  registry.show_stockpile(1, stores);
-  EXPECT_EQ(registry.blocker_revision(), full);
   auto const saved = registry.capture_checkpoint();
   registry.show_stockpile(1, {});
-  EXPECT_FALSE(blocked());
   EXPECT_FLOAT_EQ(contact_in(hall, 5.88F, -1.44F).support, Yard::k_floor);
+  EXPECT_TRUE(closed_to_troops());
+  // No delivery sends the army looking for new paths.
+  EXPECT_EQ(registry.blocker_revision(), revision);
   ASSERT_TRUE(registry.restore_checkpoint(saved));
-  EXPECT_TRUE(blocked());
   EXPECT_GT(contact_in(*registry.find_building(1), 5.88F, -1.44F, Yard::k_floor).depth,
             0.0F);
 }

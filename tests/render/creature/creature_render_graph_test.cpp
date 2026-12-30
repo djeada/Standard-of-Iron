@@ -64,7 +64,6 @@ public:
       const QVector3D&, const QVector3D&, float, const QVector3D&, float) override {}
   void ground_marker(const Render::GL::GroundMarkerCmd&) override {}
   void grid(const QMatrix4x4&, const QVector3D&, float, float, float) override {}
-  void selection_smoke(const QMatrix4x4&, const QVector3D&, float) override {}
   void healing_beam(const QVector3D&,
                     const QVector3D&,
                     const QVector3D&,
@@ -356,6 +355,15 @@ TEST(CreatureRenderGraph, BuildBaseOutputCopiesWorldMatrix) {
   auto output = build_base_graph_output(inputs, decision);
 
   EXPECT_EQ(output.world_matrix, ctx.model);
+}
+
+TEST(CreatureRenderGraph, AMountGoesByTheNumberOfItsRider) {
+  Render::GL::DrawContext ctx{};
+  ctx.soldier_index = 7U;
+  CreatureGraphInputs inputs;
+  inputs.ctx = &ctx;
+  EXPECT_EQ(build_base_graph_output(inputs, {}).instance_index, 7U)
+      << "or all the horses of a troop would be taken for one";
 }
 
 TEST(CreatureRenderBatch, StartsEmpty) {

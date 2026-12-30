@@ -11,6 +11,9 @@ namespace Game::Visuals {
 inline constexpr std::uint32_t k_command_gold = 0xFFCC64;
 inline constexpr std::uint32_t k_parchment_light = 0xFFE8A8;
 inline constexpr std::uint32_t k_charcoal = 0x101115;
+// Marks on the open field are poured in lime, those of an attack in red ochre.
+inline constexpr std::uint32_t k_lime = 0xF5F0E0;
+inline constexpr std::uint32_t k_attack_red = 0xFF6B4D;
 
 struct FactionAccent {
   std::uint32_t light;

@@ -652,9 +652,18 @@ inline constexpr std::array k_stock_loads{
   return 0;
 }
 
-// The renderer and the collision field change on the same piece, even while
-// a deposit is settling. A change of fill within a piece costs no rebuild.
+// The renderer and whoever bumps into the stores count the same pieces, even while
+// a deposit is settling.
 using StockCounts = std::array<std::uint8_t, k_stock_loads.size()>;
+
+inline constexpr StockCounts k_full_stores = [] {
+  StockCounts counts{};
+  for (auto const load : k_stock_loads) {
+    counts.at(static_cast<std::size_t>(load)) =
+        static_cast<std::uint8_t>(stock_pieces(load));
+  }
+  return counts;
+}();
 
 [[nodiscard]] inline auto pieces_lying(StockLoad load, float fill) -> std::uint8_t {
   if (!(fill > 0.01F)) {

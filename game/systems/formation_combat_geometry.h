@@ -153,6 +153,13 @@ void soldier_spatial_anchors_into(const Engine::Core::Entity& entity,
 [[nodiscard]] auto man_in_the_middle(const Engine::Core::Entity& entity,
                                      float height) -> std::optional<QVector3D>;
 
+// The man closest to a point, on the same ground. Nothing for a unit without ranks.
+[[nodiscard]] auto man_nearest_to(const Engine::Core::Entity& entity,
+                                  const QVector3D& point) -> std::optional<QVector3D>;
+
+// No man strays further than this from his unit's own position.
+inline constexpr float k_furthest_man = 8.0F;
+
 // Whether a blast reaches the unit: its own position or any of its men.
 [[nodiscard]] auto blast_reaches(const Engine::Core::Entity& entity,
                                  const QVector3D& centre,

@@ -971,7 +971,7 @@ FocusScope {
                         width: Math.min(parent.width, Design.A11y.scaled(260) * field.aspect)
                         height: width / field.aspect
                         anchors.horizontalCenter: parent.horizontalCenter
-                        color: Qt.rgba(0.35, 0.27, 0.13, 0.09)
+                        color: Design.Theme.wash
                         border.color: Design.Theme.ink
                         Image {
                             anchors.fill: parent
@@ -1011,7 +1011,7 @@ FocusScope {
                                 y: Math.max(0, Math.min(parent.height - height, modelData.v * parent.height - height / 2))
                                 radius: clash ? width / 2 : 0
                                 rotation: modelData.vein ? 45 : 0
-                                color: clash ? Qt.rgba(0.60, 0.12, 0.04, 0.28) : modelData.ink || Design.Theme.rubric
+                                color: clash ? Qt.alpha(Design.Theme.rubric, 0.28) : modelData.ink || Design.Theme.rubric
                                 border.width: clash ? 1 : 4
                                 border.color: clash ? Design.Theme.rubric : modelData.before
                                 Text {

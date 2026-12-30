@@ -40,7 +40,8 @@ public:
                       float fog_start,
                       float fog_end,
                       float time) noexcept;
-  void set_mist(const std::vector<Render::MistVolume>& volumes);
+  // Every pixel looks at all of them, so they should be only those in view.
+  void set_mist(std::vector<Render::MistVolume> volumes);
   void set_sun_screen(const QVector2D& sun_screen, float sun_visibility) noexcept;
   void set_ground_fog(const Render::GroundFogSettings& fog) noexcept {
     m_ground_fog = fog;
@@ -59,6 +60,10 @@ public:
   }
 
   [[nodiscard]] auto is_capturing() const noexcept -> bool { return m_capturing; }
+  // How far away everything is that has been drawn into the scene so far.
+  [[nodiscard]] auto scene_depth() const noexcept -> BorrowedGlName {
+    return m_scene_depth.id();
+  }
 
 private:
   struct RenderTarget {
@@ -106,6 +111,7 @@ private:
   GL::Shader* m_bright_shader{nullptr};
   GL::Shader* m_bloom_down_shader{nullptr};
   GL::Shader* m_bloom_up_shader{nullptr};
+  GL::Shader* m_distance_shader{nullptr};
   GL::Shader* m_occlusion_shader{nullptr};
   GL::Shader* m_occlusion_soften_shader{nullptr};
   GL::Shader* m_composite_shader{nullptr};
@@ -118,6 +124,7 @@ private:
   RenderTarget m_scene{};
   RenderTarget m_composite{};
   std::array<RenderTarget, k_bloom_levels> m_bloom{};
+  RenderTarget m_distance{};
   std::array<RenderTarget, 2> m_occlusion{};
   RenderTarget m_rays{};
   Render::GroundFogSettings m_ground_fog{};

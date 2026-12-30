@@ -9,11 +9,13 @@
 #include "game/core/component_core.h"
 #include "game/core/component_economy.h"
 #include "game/core/component_gameplay.h"
+#include "game/core/component_structures.h"
 #include "game/core/world.h"
 #include "game/map/map_transformer.h"
 #include "game/mission/mission_setup_coordinator.h"
 #include "game/mission/spawn_placement.h"
 #include "game/session/session_context.h"
+#include "game/systems/mission_wave_query.h"
 #include "game/systems/movement/order_service.h"
 #include "game/systems/nation_registry.h"
 #include "game/units/factory.h"
@@ -37,9 +39,11 @@ void MissionEvacuation::reset() {
 void MissionEvacuation::bind(const EvacuationDefinition& definition,
                              Engine::Core::World& world,
                              const Game::Systems::LevelSnapshot& level,
-                             int owner_id) {
+                             int owner_id,
+                             const Game::Systems::MissionWaveQuery& risings) {
   reset();
   m_world = &world;
+  m_risings = &risings;
   m_owner = owner_id;
   const auto to_world = make_mission_position_to_world(level);
   m_gate_position = to_world(definition.gate);
@@ -52,6 +56,9 @@ void MissionEvacuation::bind(const EvacuationDefinition& definition,
       nearest = distance_to(at, m_gate_position);
       m_gate = id;
     }
+  }
+  if (auto* gate = world.try_get<BuildingComponent>(m_gate)) {
+    gate->mission_stake = true;
   }
   m_destination = to_world(definition.destination);
   m_radius = definition.radius;
@@ -71,8 +78,25 @@ auto MissionEvacuation::gate_stands() const -> bool {
          !m_world->has<PendingRemovalComponent>(m_gate);
 }
 
+auto MissionEvacuation::alive(EntityID civilian) const -> bool {
+  const auto* unit = m_world->try_get<UnitComponent>(civilian);
+  return unit != nullptr && unit->owner_id == m_owner && unit->health > 0 &&
+         m_world->has<TransformComponent>(civilian) &&
+         !m_world->has<PendingRemovalComponent>(civilian);
+}
+
+auto MissionEvacuation::safe_count() const -> int {
+  if (m_waiting.empty() || !m_risings->all_broken()) {
+    return m_safe;
+  }
+  // Once the enemy is beaten nobody has to run any more.
+  return m_safe + static_cast<int>(std::ranges::count_if(
+                      m_waiting, [this](EntityID id) { return alive(id); }));
+}
+
 auto MissionEvacuation::bonus() const -> int {
-  return m_breached && !m_failed && m_total > 0 && m_safe == m_total ? m_reward : 0;
+  return m_breached && !m_failed && m_total > 0 && safe_count() == m_total ? m_reward
+                                                                           : 0;
 }
 
 void MissionEvacuation::call_out_civilians() {
@@ -134,14 +158,12 @@ auto MissionEvacuation::advance(QStringList& announcements) -> bool {
             .arg(m_reward));
   }
   const auto arrived = std::erase_if(m_waiting, [this](EntityID id) {
-    const auto* unit = m_world->try_get<UnitComponent>(id);
-    const auto* at = m_world->try_get<TransformComponent>(id);
-    if (!unit || unit->owner_id != m_owner || unit->health <= 0 || !at ||
-        m_world->has<PendingRemovalComponent>(id)) {
+    if (!alive(id)) {
       m_failed = true;
       return true;
     }
-    if (distance_to(*at, m_destination) > m_radius) {
+    if (distance_to(*m_world->try_get<TransformComponent>(id), m_destination) >
+        m_radius) {
       return false;
     }
     // They leave the field alive, without generating a kill or reserve credit.
@@ -168,7 +190,7 @@ void MissionEvacuation::publish(QVariantMap& status) const {
   status["gate_x"] = m_gate_position.x();
   status["gate_z"] = m_gate_position.z();
   status["evacuation_total"] = m_total;
-  status["evacuation_safe"] = m_safe;
+  status["evacuation_safe"] = safe_count();
   status["evacuation_waiting"] = static_cast<int>(m_waiting.size());
   status["evacuation_failed"] = m_failed;
   status["evacuation_bonus"] = bonus();

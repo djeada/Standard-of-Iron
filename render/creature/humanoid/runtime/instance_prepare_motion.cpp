@@ -832,7 +832,6 @@ auto select_soldier_animation(const SoldierScope& sc,
   graph_inputs.unit = sc.unit.unit_comp;
   graph_inputs.transform = sc.unit.transform_comp;
   auto graph_output = RCP::build_base_graph_output(graph_inputs, lod_decision);
-  graph_output.instance_index = static_cast<std::uint16_t>(sc.idx);
   graph_output.spec = sc.unit.visual_spec;
   graph_output.seed = inst_seed;
   graph_output.world_already_grounded = world_already_grounded;

@@ -41,12 +41,10 @@ void register_home_renderer(Render::GL::EntityRendererRegistry& registry) {
                       .line_b = QVector3D(0.82F, 1.64F, 0.62F),
                       .line_pole = true,
                       .max_laundry = 3});
-  register_home_renderer_variant(
-      registry,
-      HomeRendererConfig{.nation_slug = "carthage",
-                         .palette = &carthage_town_palette,
-                         .selection = BuildingSelectionStyle{2.1F, 2.1F},
-                         .torches = k_torches});
+  register_home_renderer_variant(registry,
+                                 HomeRendererConfig{.nation_slug = "carthage",
+                                                    .palette = &carthage_town_palette,
+                                                    .torches = k_torches});
 }
 
 } // namespace Render::GL::Carthage

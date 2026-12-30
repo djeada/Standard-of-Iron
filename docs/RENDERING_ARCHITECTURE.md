@@ -192,6 +192,14 @@ simplify differently.
 
 ## Drawing an army
 
+Most of the work for one soldier needs nothing from the others, so a few helper
+threads share it ([prepare_worker_pool.h](../render/scene/prepare_worker_pool.h)).
+They choose his animation, look up his clips and put his feet on the ground
+(`CreaturePipeline::place_requests()`). The render thread then submits everyone in
+order, because meshes and poses are shared among them. Poses that blend several
+clips are worked out by the helpers while the rest of the frame is collected, and
+`Renderer::end_frame()` waits for the last of them.
+
 One rigged creature command describes a body and its equipment.
 [CreatureFrame::gather()](../render/backend/creature_frame.cpp) collects
 those commands, packs the per-instance data into pages and chooses a detail
@@ -204,6 +212,20 @@ soldier while referring to the same pose. The
 [creature pipeline](../render/backend/creature_pipeline.cpp) uploads the
 pages and instance list through `FrameStream` so successive batches can
 reuse the data without rewriting a buffer between draws.
+
+A thousand men a side bring tens of thousands of bones, so a frame sends as
+little as it can:
+
+- A bone travels as a turn and a move of eight bytes each
+  ([packed_pose.h](../render/geom/packed_pose.h)), and the vertex shader
+  builds its matrix. This works because no bone is ever sheared or stretched.
+- Nobody changes clothes, so the colours of everyone seen lately stay on the
+  graphics card ([kept_colors.h](../render/backend/kept_colors.h)).
+- A soldier far enough away keeps his pose for a second frame, and the shader
+  reads it from the buffer of the frame before. The two halves of an army take
+  turns, so every frame has as much work as the next
+  ([deferred_poses.h](../render/creature/pipeline/deferred_poses.h)). He may
+  keep it only while nobody could see the difference at his distance.
 
 ## The ground
 
@@ -221,6 +243,17 @@ are ragged. Up close, overlapping fans of blades darken towards the roots. Steep
 triplanar projection with strata and undercuts. Each map bakes a noise atlas
 and micro-detail texture at load time. If that fails, a second shader
 variant generates noise procedurally.
+
+No other surface costs as much to paint, and in a city most of it lies under
+streets. Where a road is in view, `Backend::draw_ground()` first writes only
+the depth of the ground. The road then marks in the stencil buffer where it
+hides everything below, and the ground is painted around those marks.
+`include/road_edge.glsl` says how far in the ragged edge of a road can reach.
+The solid part begins behind that, so a wider edge has to raise the limit too.
+
+The commander's view has a sky with clouds that light passes through
+(`sky_box_clouds.frag`). They are soft, so they are painted at a third of the
+size, and only where the depth buffer still shows open sky.
 
 Grass, flowers, trees, stones and ore share a scatter pipeline. A seeded
 generator places instances in clusters. A synchronisation step updates
@@ -266,7 +299,8 @@ single-sample HDR image into the picture on screen:
 
 1. `post_occlusion.frag` works at half size from the depth buffer. It measures
    how much of the sky is hidden from each point, over a reach that grows with
-   the distance to the camera. `post_occlusion_soften.frag` smooths the result
+   the distance to the camera. `post_distance.frag` has turned the depth into
+   metres before that, and `post_occlusion_soften.frag` smooths the result
    without crossing edges.
 2. Bright areas pass through five ever smaller images and back up again
    (`post_bloom_down.frag`, `post_bloom_up.frag`), which gives a wide, soft glow.
@@ -435,10 +469,17 @@ and geometry before packing any instance data. A redraw needs just the
 three affine columns, 48 bytes per building instead of the full 128.
 Failed ground or building submissions leave the layer invalid for retry.
 
+The two distant cascades take turns: a map that was drawn in the last frame may
+rest in this one, as long as it still covers what the camera sees and is not
+older than `k_shadow_longest_rest_s`.
+
 Contact shadows have a separate budget, including on Low where directional
 shadows are off. Horses and elephants can use a round contact shadow beyond
 the reach of their sun shadows. Fire and torch lights fade with distance,
-and Low limits the number evaluated per pixel.
+and Low limits the number evaluated per pixel. The ground is divided into squares
+that know which of these lights reach them
+([local_lighting.h](../render/frame/local_lighting.h)), so a pixel only asks those
+nearby.
 
 ## The minimap
 

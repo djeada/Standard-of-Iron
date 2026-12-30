@@ -23,6 +23,11 @@ public:
   [[nodiscard]] auto is_position_visible(const QVector3D& position,
                                          float radius = 1.0F) const -> bool;
 
+  // Whether any of a band shows that is this wide on both sides of a line.
+  [[nodiscard]] auto is_band_visible(const QVector3D& start,
+                                     const QVector3D& end,
+                                     float radius) const -> bool;
+
   [[nodiscard]] auto
   is_entity_visible(float world_x, float world_z, float radius = 2.0F) const -> bool;
 

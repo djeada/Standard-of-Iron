@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <utility>
 
 #include "render/creature/pipeline/creature_render_batch_support.h"
 #include "render/creature/pipeline/creature_render_graph.h"
@@ -55,7 +56,7 @@ void add_quadruped(CreatureRenderBatch& batch, const PreparedWildlifeBodyState& 
   }
   BatchSupport::populate_role_colors(
       wildlife_role_color_cache(), req, &state.variant, variant_hash(state.variant));
-  batch.add_request(req);
+  batch.add_request(std::move(req));
 }
 
 } // namespace Render::Creature::Pipeline

@@ -238,21 +238,86 @@ auto Renderer::frame_screen_metrics() const -> Render::Pipeline::ScreenMetrics {
                                                         m_viewport_height);
 }
 
+namespace {
+
+struct GroundUse {
+  Game::Units::SpawnType type;
+  float settled{1.0F};
+};
+
+// What takes the ground at an entity: a building that stands or one that goes up.
+auto ground_use(const Engine::Core::World& world,
+                Engine::Core::EntityID id) -> std::optional<GroundUse> {
+  if (auto const* unit = world.try_get<Engine::Core::UnitComponent>(id);
+      unit != nullptr) {
+    return GroundUse{.type = unit->spawn_type};
+  }
+  auto const* site = world.try_get<Engine::Core::ConstructionPreviewComponent>(id);
+  auto const type = site != nullptr
+                        ? Game::Units::spawn_typeFromString(site->product_type)
+                        : std::nullopt;
+  if (!type) {
+    return std::nullopt;
+  }
+  // The ground is painted anew at every step, so there are not many of them.
+  constexpr float k_steps = 16.0F;
+  return GroundUse{.type = *type,
+                   .settled = std::round(site->progress * k_steps) / k_steps};
+}
+
+template <typename Visit>
+void for_each_ground_use(Engine::Core::World& world, Visit&& visit) {
+  for (auto [id, building, at] :
+       world
+           .view<Engine::Core::BuildingComponent, Engine::Core::TransformComponent>()) {
+    (void)building;
+    if (auto const use = ground_use(world, id); use && use->settled > 0.0F) {
+      visit(*use, at);
+    }
+  }
+}
+
+auto ground_footprint(const GroundUse& use, const Engine::Core::TransformComponent& at)
+    -> Render::Ground::BuildingGroundFootprint {
+  using Registry = Game::Systems::BuildingCollisionRegistry;
+  auto const body = Registry::rotate_body_offset(
+      Registry::get_building_body(std::string(Game::Units::spawn_type_name(use.type))),
+      at.rotation.y);
+  return {.x = at.position.x + body.offset_x,
+          .z = at.position.z + body.offset_z,
+          .half_width = std::max(body.width * 0.5F, 0.75F),
+          .half_depth = std::max(body.depth * 0.5F, 0.75F),
+          .yaw_degrees = at.rotation.y,
+          .settled = use.settled,
+          .dwelling = !Game::Units::is_field_defence(use.type)};
+}
+
+} // namespace
+
 void Renderer::refresh_building_ground_from(Engine::Core::World& world) {
-  Render::Ground::refresh_building_ground<Engine::Core::World,
-                                          Engine::Core::BuildingComponent,
-                                          Engine::Core::TransformComponent,
-                                          Engine::Core::UnitComponent>(
-      world,
-      m_building_ground,
-      m_building_ground_signature,
-      [](const Engine::Core::UnitComponent& unit, float facing_degrees) {
-        using Registry = Game::Systems::BuildingCollisionRegistry;
-        return Registry::rotate_body_offset(
-            Registry::get_building_body(
-                std::string(Game::Units::spawn_type_name(unit.spawn_type))),
-            facing_degrees);
+  std::uint64_t signature = 1469598103934665603ULL;
+  std::size_t count = 0U;
+  for_each_ground_use(
+      world, [&](const GroundUse& use, const Engine::Core::TransformComponent& at) {
+        for (float const value :
+             {at.position.x, at.position.z, at.rotation.y, 2.0F * use.settled}) {
+          signature ^= static_cast<std::uint64_t>(std::llround(value * 8.0F));
+          signature *= 1099511628211ULL;
+        }
+        signature ^= static_cast<std::uint64_t>(use.type) + 1U;
+        signature *= 1099511628211ULL;
+        ++count;
       });
+  if (signature != m_building_ground_signature || m_building_ground.revision == 0U) {
+    m_building_ground_signature = signature;
+    m_building_ground.revision = Render::Ground::next_building_ground_revision();
+    m_building_ground.footprints.clear();
+    m_building_ground.footprints.reserve(count);
+    for_each_ground_use(
+        world, [&](const GroundUse& use, const Engine::Core::TransformComponent& at) {
+          m_building_ground.footprints.push_back(ground_footprint(use, at));
+        });
+  }
 
   const auto& fx = world.render_effects_frame();
   std::vector<Render::Ground::ShrineCorruptionCircle> circles;
@@ -487,38 +552,25 @@ void Renderer::render_world(Engine::Core::World* world) {
 
   prepare_unit_plans(unit_entries, unit_plans, frame_profile);
 
+  m_deferred_poses.begin_frame(m_accumulated_time);
   m_creature_submission.set_deferred_poses(&m_deferred_poses);
+  Render::Creature::Pipeline::SubmitStats submitted;
   for (std::size_t i = 0; i < unit_entries.size(); ++i) {
     auto& plan = unit_plans[i];
-    submit_unit_entry(unit_entries[i],
-                      plan,
-                      submit_ctx,
-                      (plan.preparer != nullptr && i < m_unit_preparations.size())
-                          ? &m_unit_preparations[i]
-                          : nullptr);
+    submitted +=
+        submit_unit_entry(unit_entries[i],
+                          plan,
+                          submit_ctx,
+                          (plan.preparer != nullptr && i < m_unit_preparations.size())
+                              ? &m_unit_preparations[i]
+                              : nullptr);
   }
 
   m_battle_optimizer.commit_frame_stats(optimizer_stats);
 
-  {
-    std::uint64_t full = 0;
-    std::uint64_t minimal = 0;
-    for (const auto& preparation : m_unit_preparations) {
-      for (const auto& request : preparation.bodies.requests()) {
-        if (request.pass == Render::Creature::Pipeline::RenderPassIntent::Shadow) {
-          continue;
-        }
-        if (request.lod == Render::Creature::CreatureLOD::Full) {
-          ++full;
-        } else if (request.lod == Render::Creature::CreatureLOD::Minimal) {
-          ++minimal;
-        }
-      }
-    }
-    frame_profile.visible_soldiers = full + minimal;
-    frame_profile.soldiers_lod_full = full;
-    frame_profile.soldiers_lod_minimal = minimal;
-  }
+  frame_profile.visible_soldiers = submitted.lod_full + submitted.lod_minimal;
+  frame_profile.soldiers_lod_full = submitted.lod_full;
+  frame_profile.soldiers_lod_minimal = submitted.lod_minimal;
 
   for (const auto& entry : building_entries) {
     submit_non_unit_entry(entry, world, res);
@@ -529,10 +581,10 @@ void Renderer::render_world(Engine::Core::World* world) {
   }
 
   m_creature_submission.set_deferred_poses(nullptr);
-  m_prepare_pool.run(m_deferred_poses.batch_count(), [this](std::size_t batch) {
+  // end_frame() waits for them.
+  m_prepare_pool.start(m_deferred_poses.batch_count(), [this](std::size_t batch) {
     m_deferred_poses.compose_batch(batch);
   });
-  m_deferred_poses.clear();
 
   Render::GL::submit_carried_loads(
       world, batch_submitter, &m_submission_visibility, m_camera);

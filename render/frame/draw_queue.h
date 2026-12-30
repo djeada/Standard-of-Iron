@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <span>
 #include <tuple>
 #include <utility>
 #include <variant>
@@ -107,10 +108,9 @@ public:
   template <typename CmdT,
             typename = std::enable_if_t<std::is_constructible_v<DrawCmd, CmdT&&>>>
   void submit(CmdT&& cmd) {
-    DrawCmd draw_cmd(std::forward<CmdT>(cmd));
-    record_submission_bucket(draw_cmd);
-    ++m_type_counts[draw_cmd.index()];
-    m_items.emplace_back(std::move(draw_cmd));
+    const DrawCmd& added = m_items.emplace_back(std::forward<CmdT>(cmd));
+    record_submission_bucket(added);
+    ++m_type_counts[added.index()];
   }
 
   using TypeCounts = std::array<std::uint32_t, k_draw_cmd_type_count>;
@@ -212,14 +212,16 @@ private:
     PrimitiveCone = 29,
     Effect = 30,
     Grid = 31,
-    SelectionSmoke = 32,
     GroundMarker = 33,
     ModeIndicator = 34
   };
 
-  void sort_entries(std::size_t start, std::size_t end);
+  void fill_sort_entries(const SubmissionBucketSpan& span,
+                         const QVector3D& view_forward);
 
-  [[nodiscard]] auto sort_bucketed_ranges(std::size_t count) -> bool;
+  static void sort_entries(std::span<SortEntry> entries);
+
+  void sort_by_bucket();
 
   void populate_sort_identity_prefix(const DrawCmd& cmd, SortIdentity& identity) const;
 
@@ -228,6 +230,7 @@ private:
 
   [[nodiscard]] auto preserves_append_order(const DrawCmd& cmd) const -> bool;
 
+  // Of the command that was just added.
   void record_submission_bucket(const DrawCmd& cmd);
 
   [[nodiscard]] auto
@@ -276,6 +279,9 @@ private:
   std::vector<PreparedBatch> m_prepared_batches;
   std::size_t m_low_priority_begin = 0;
   std::vector<SubmissionBucketSpan> m_submission_bucket_spans;
+  // Room for sort_by_bucket().
+  std::vector<SubmissionBucketSpan> m_spans_by_bucket;
+  std::vector<SortEntry> m_entries_by_bucket;
   bool m_submission_bucket_ordered = true;
   std::size_t m_items_high_water = 0;
   std::size_t m_prepared_high_water = 0;

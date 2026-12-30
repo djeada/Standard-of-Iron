@@ -202,12 +202,8 @@ Item {
         if (hud.blocks_edge_scroll(x, y))
             return true;
         if (y > (hud.height - hud.bottom_panel_height)) {
-            var bottomHud = bottomPanelLoader.item;
-            if (bottomHud && bottomHud.blocks_pointer) {
-                var local = hud.mapToItem(bottomHud, x, y);
-                return bottomHud.blocks_pointer(local.x, local.y);
-            }
-            return true;
+            const local = hud.wall && hud.wall.blocks_pointer ? hud.mapToItem(hud.wall, x, y) : null;
+            return !local || hud.wall.blocks_pointer(local.x, local.y);
         }
         var floating = [bridgeDefence.controls, cameraLegendDock, commanderMessage, questLog, convoyTracker, economyCoach, allyAppeals, skirmishCard, objectivesCard, hudVictory.strip];
         for (var i = 0; i < floating.length; ++i) {
@@ -303,7 +299,6 @@ Item {
         visible: !hud.commander_rpg_mode && !hud.overlay_active && typeof game !== "undefined" && !game.is_loading && !game.is_spectator_mode && !game.victory_state
         orders: typeof game !== "undefined" ? game.orders : null
         projector: worldProjector
-        planning: hud.has_movable_units && !!orders && ((hud.current_command_mode === "normal" && orders.context_intent && ["move", "invalid"].includes(orders.context_intent.intent)) || (typeof game !== "undefined" && !!game.placement && game.placement.is_placing_formation))
     }
 
     // Only an item knows its window, so the timer and the connection below ask the HUD.
@@ -629,7 +624,7 @@ Item {
             property var status: ({})
             readonly property string mode: hud.skirmish ? game.setup.skirmish_mode || "elimination" : ""
             readonly property bool checkpoints: hud.skirmish && (mode === "domination" || game.setup.checkpoint_income === true)
-            readonly property string task: mode === "assassination" ? qsTr("Defeat all enemy commanders. Keep an allied commander alive.") : mode === "domination" ? qsTr("Hold all neutral camps for 90 seconds or eliminate the enemy.") : qsTr("Defeat all enemy commanders or eliminate all enemy barracks. Protect your own.")
+            readonly property string task: mode === "assassination" ? qsTr("Defeat all enemy commanders. Keep an allied commander alive.") : mode === "domination" ? qsTr("Hold all neutral camps for 90 seconds or eliminate the enemy.") + " " + qsTr("Protect your commander and barracks.") : qsTr("Defeat all enemy commanders or eliminate all enemy barracks. Protect your own.")
             objectName: "skirmishObjectives"
             visible: hud.skirmish && !hud.commander_rpg_mode && !formationPanel.placing && !game.is_loading && game.victory_state === ""
             width: Math.min(Design.A11y.scaled(hud.skirmish_expanded ? 295 : 170), hud.width * 0.34)
@@ -987,7 +982,7 @@ Item {
         camera: typeof game !== 'undefined' ? game.camera : null
         topInset: hud.top_reserved_height
         bottomInset: hud.bottom_reserved_height
-        active: bridgeDefence.tracking || fieldMarks.active || floatingNumbers.visible || rpgFpvOverlay.visible || tutorialFocusOverlay.visible || commanderMarks.visible || missionWaymark.tracking
+        active: bridgeDefence.tracking || fieldMarks.tracking || floatingNumbers.tracking || rpgFpvOverlay.visible || tutorialFocusOverlay.visible || commanderMarks.visible || missionWaymark.tracking
     }
 
     BridgeDefence {

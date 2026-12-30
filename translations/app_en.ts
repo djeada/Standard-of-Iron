@@ -591,6 +591,10 @@
         <source>Show evacuation destination</source>
         <translation>Show evacuation destination</translation>
     </message>
+    <message>
+        <source>Longest stand: %1 waves</source>
+        <translation>Longest stand: %1 waves</translation>
+    </message>
 </context>
 <context>
     <name>BriefingLayout</name>
@@ -6039,6 +6043,10 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source> · +25 gold per camp every 30 s</source>
         <translation> · +25 gold per camp every 30 s</translation>
     </message>
+    <message>
+        <source>Protect your commander and barracks.</source>
+        <translation>Protect your commander and barracks.</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottom</name>
@@ -6167,10 +6175,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Recruiting on repeat. Ctrl-click to stop.</translation>
     </message>
     <message>
-        <source>%1 more</source>
-        <translation>%1 more</translation>
-    </message>
-    <message>
         <source>Click for your next production building (%1). Right-click to go there as well.</source>
         <translation>Click for your next production building (%1). Right-click to go there as well.</translation>
     </message>
@@ -6267,6 +6271,14 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>Endless survival · %1 waves held</source>
         <translation>Endless survival · %1 waves held</translation>
+    </message>
+    <message>
+        <source>Your longest stand yet</source>
+        <translation>Your longest stand yet</translation>
+    </message>
+    <message>
+        <source>Longest stand: %1</source>
+        <translation>Longest stand: %1</translation>
     </message>
 </context>
 <context>
@@ -13103,6 +13115,10 @@ Build time: %3s</source>
 Cost: %2
 Build time: %3s</translation>
     </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 m</translation>
+    </message>
 </context>
 <context>
     <name>OrderBook</name>
@@ -15916,6 +15932,10 @@ Build time: %3s</translation>
     <message>
         <source>NO SHORE IN REACH</source>
         <translation>NO SHORE IN REACH</translation>
+    </message>
+    <message>
+        <source>NO ROOM TO GET DOWN</source>
+        <translation>NO ROOM TO GET DOWN</translation>
     </message>
 </context>
 <context>
@@ -18749,6 +18769,17 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>Winged tomb guardian</source>
         <translation>Winged tomb guardian</translation>
+    </message>
+</context>
+<context>
+    <name>VictoryService</name>
+    <message>
+        <source>Your side held every camp for 90 seconds.</source>
+        <translation>Your side held every camp for 90 seconds.</translation>
+    </message>
+    <message>
+        <source>The enemy held every camp for 90 seconds.</source>
+        <translation>The enemy held every camp for 90 seconds.</translation>
     </message>
 </context>
 <context>

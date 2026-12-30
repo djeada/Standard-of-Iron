@@ -579,7 +579,8 @@ DamageApplicationResult apply_unit_damage(Engine::Core::World* world,
       Game::Session::services_for(*world).building_collision->show_wear(
           target->get_id(), unit->health, unit->max_health);
     }
-    if (hit.structure) {
+    // What was put in the way to be broken raises no alarm.
+    if (hit.structure && !Game::Units::is_field_defence(unit->spawn_type)) {
       Engine::Core::EventManager::instance().publish(
           Engine::Core::BuildingAttackedEvent(target->get_id(),
                                               unit->owner_id,

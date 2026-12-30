@@ -297,6 +297,10 @@ auto standing_parts(const BuildingArchetypeDesc& desc,
     }
     standing.push_back({.part = &part, .seed = seed});
   }
+  // What is made of thin parts only, like a row of stakes, is not thinned out.
+  if (distant && standing.empty()) {
+    return standing_parts(desc, state, false);
+  }
   const std::vector<BlockJoints> joints = joints_of(blocks);
   for (std::size_t i = 0; i < blocks.size(); ++i) {
     standing[block_at[i]].joints = joints[i];

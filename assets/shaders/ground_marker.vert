@@ -29,6 +29,8 @@ uniform float u_max_thickness_gain;
 
 out vec2 v_shape_coord;
 flat out vec2 v_half_size;
+// Where a pixel of a ring lies from its centre, and how wide the band is there.
+out vec3 v_round;
 out vec3 v_color;
 out float v_alpha;
 out float v_pattern;
@@ -89,6 +91,7 @@ void main() {
 
   vec2 world_xz;
   v_half_size = vec2(outer_radius, thickness);
+  v_round = vec3(0.0);
   if (i_shape.y < 0.0) {
     // Use the longer mesh axis along the longer edge. The margin leaves
     // room for the dark keyline outside the exact planned footprint.
@@ -118,6 +121,7 @@ void main() {
     world_xz = center.xz + dir * world_radius;
 
     v_shape_coord = vec2(angle, radial);
+    v_round = vec3(dir * world_radius, band_thickness);
   }
 
   if (drape) {

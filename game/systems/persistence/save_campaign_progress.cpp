@@ -30,6 +30,11 @@ using SaveSql::now_iso;
 using SaveSql::text;
 using SaveSql::TransactionGuard;
 
+// Its rows hold the longest stand instead of a victory.
+auto endless_mode() -> QString {
+  return QStringLiteral("endless");
+}
+
 auto register_campaign_missions(const QSqlDatabase& database,
                                 const Game::Campaign::CampaignDefinition& campaign,
                                 QString* out_error) -> bool {
@@ -420,9 +425,11 @@ auto SaveStorage::get_mission_progress(const QString& mission_id,
       "result, completed_at, "
       "(SELECT MAX(best_difficulty_rank) FROM mission_results "
       "WHERE mission_id = :ranked_id) FROM mission_results "
-      "WHERE mission_id = :mission_id ORDER BY updated_at DESC LIMIT 1"));
+      "WHERE mission_id = :mission_id AND mode <> :endless "
+      "ORDER BY updated_at DESC LIMIT 1"));
   query.bindValue(QStringLiteral(":ranked_id"), mission_id);
   query.bindValue(QStringLiteral(":mission_id"), mission_id);
+  query.bindValue(QStringLiteral(":endless"), endless_mode());
 
   if (!query.exec()) {
     fail(out_error,
@@ -444,6 +451,37 @@ auto SaveStorage::get_mission_progress(const QString& mission_id,
   }
 
   return result;
+}
+
+auto SaveStorage::record_endless_run(const QString& mission_id,
+                                     int waves_held,
+                                     QString* out_error) -> bool {
+  if (!initialize(out_error)) {
+    return false;
+  }
+  if (waves_held <= best_endless_run(mission_id)) {
+    return true;
+  }
+  return save_mission_result(mission_id,
+                             endless_mode(),
+                             {},
+                             false,
+                             QString::number(waves_held),
+                             {},
+                             0.0F,
+                             out_error);
+}
+
+auto SaveStorage::best_endless_run(const QString& mission_id) const -> int {
+  if (!initialize(nullptr)) {
+    return 0;
+  }
+  QSqlQuery query(m_database);
+  query.prepare(QStringLiteral("SELECT result FROM mission_results "
+                               "WHERE mission_id = :mission_id AND mode = :mode"));
+  query.bindValue(QStringLiteral(":mission_id"), mission_id);
+  query.bindValue(QStringLiteral(":mode"), endless_mode());
+  return query.exec() && query.next() ? query.value(0).toInt() : 0;
 }
 
 auto SaveStorage::get_campaign_mission_progress(

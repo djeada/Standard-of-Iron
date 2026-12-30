@@ -12,6 +12,7 @@
 #include "game/core/ownership_constants.h"
 #include "game/core/world.h"
 #include "game/map/terrain_service.h"
+#include "game/render_bridge/minimap/minimap_palette.h"
 #include "game/session/session_context.h"
 #include "game/session/simulation_clock.h"
 #include "game/systems/global_stats_registry.h"
@@ -27,30 +28,34 @@ namespace {
 
 constexpr int k_stats_version = 1;
 
+// The land in the colours of the minimap.
+auto ground_colour(const Game::Map::TerrainHeightMap& terrain, int x, int z) -> QRgb {
+  using Game::Map::TerrainType;
+  namespace Palette = Game::Map::Minimap::Palette;
+  const auto type = terrain.getTerrainType(x, z);
+  if (terrain.is_ford_cell(x, z)) {
+    return Palette::WATER_SHALLOW.rgb();
+  }
+  if (Game::Map::is_water_terrain(type)) {
+    return Palette::WATER_DEEP.rgb();
+  }
+  if (type == TerrainType::Mountain || type == TerrainType::Hill) {
+    return Palette::GROUND_ROCKY.rgb();
+  }
+  return type == TerrainType::Forest ? Palette::WOOD_LIT.rgb() : Palette::ROAD.rgb();
+}
+
 // A small north-up terrain plate for the report. Never include a live unit
 // layer or the camera transform of the last frame.
 auto field_image(const Game::Map::TerrainHeightMap& terrain) -> QString {
-  using Game::Map::TerrainType;
   const int width = terrain.get_width();
   const int height = terrain.get_height();
   QImage image(std::min(width, 256), std::min(height, 256), QImage::Format_RGB32);
   for (int row = 0; row < image.height(); ++row) {
-    const int z = row * height / image.height();
     auto* line = reinterpret_cast<QRgb*>(image.scanLine(row));
     for (int col = 0; col < image.width(); ++col) {
-      const int x = col * width / image.width();
-      const auto type = terrain.getTerrainType(x, z);
-      if (terrain.is_ford_cell(x, z)) {
-        line[col] = qRgb(169, 193, 184);
-      } else if (Game::Map::is_water_terrain(type)) {
-        line[col] = qRgb(90, 137, 154);
-      } else if (type == TerrainType::Mountain || type == TerrainType::Hill) {
-        line[col] = qRgb(165, 146, 117);
-      } else if (type == TerrainType::Forest) {
-        line[col] = qRgb(150, 166, 112);
-      } else {
-        line[col] = qRgb(223, 207, 165);
-      }
+      line[col] = ground_colour(
+          terrain, col * width / image.width(), row * height / image.height());
     }
   }
   QByteArray bytes;

@@ -120,7 +120,6 @@ void register_temple_renderer(EntityRendererRegistry& registry) {
       registry,
       TempleRendererConfig{.nation_slug = "carthage",
                            .archetype = &temple_archetype,
-                           .selection = BuildingSelectionStyle{3.8F, 3.8F},
                            .torches = k_torches,
                            .people = k_people,
                            .walk_surfaces = k_walk_surfaces,

@@ -2,6 +2,7 @@
 
 #include <QOpenGLContext>
 #include <QString>
+#include <QVector2D>
 #include <QVector4D>
 
 #include <algorithm>
@@ -46,7 +47,8 @@ auto SkyBoxPipeline::initialize() -> bool {
     return false;
   }
   m_shader = m_shader_cache->get(QStringLiteral("sky_box"));
-  if (m_shader == nullptr) {
+  m_cloud_shader = m_shader_cache->get(QStringLiteral("sky_box_clouds"));
+  if (m_shader == nullptr || m_cloud_shader == nullptr) {
     return false;
   }
   if (!build_cube()) {
@@ -58,17 +60,26 @@ auto SkyBoxPipeline::initialize() -> bool {
 }
 
 void SkyBoxPipeline::shutdown() {
+  m_cloud_target.reset();
+  m_clouds.reset();
+  m_cloud_size = {};
   release_cube();
   m_initialized = false;
 }
 
 void SkyBoxPipeline::cache_uniforms() {
-  if (m_shader == nullptr) {
+  if (m_shader == nullptr || m_cloud_shader == nullptr) {
     return;
   }
   m_uniforms.view_proj = m_shader->optional_uniform_handle("u_sky_box_view_proj");
   m_uniforms.blend = m_shader->optional_uniform_handle("u_sky_box_blend");
   m_uniforms.time = m_shader->optional_uniform_handle("u_sky_box_time");
+  m_uniforms.clouds = m_shader->uniform_handle("u_clouds");
+  m_uniforms.pixel = m_shader->uniform_handle("u_pixel");
+  m_cloud_uniforms.view_proj = m_cloud_shader->uniform_handle("u_sky_box_view_proj");
+  m_cloud_uniforms.time = m_cloud_shader->uniform_handle("u_sky_box_time");
+  m_cloud_uniforms.depth = m_cloud_shader->uniform_handle("u_depth");
+  m_cloud_uniforms.pixels = m_cloud_shader->uniform_handle("u_pixels");
 }
 
 auto SkyBoxPipeline::build_cube() -> bool {
@@ -119,27 +130,71 @@ auto SkyBoxPipeline::camera_rotation_only(const QMatrix4x4& view) -> QMatrix4x4 
   return rotation;
 }
 
-void SkyBoxPipeline::draw(const QMatrix4x4& view,
-                          const QMatrix4x4& projection,
-                          float time,
-                          float blend) {
-  const float alpha = std::clamp(blend, 0.0F, 1.0F);
-  if (!m_initialized || m_shader == nullptr || alpha <= 0.0F) {
+void SkyBoxPipeline::size_clouds(QSize size) {
+  if (m_cloud_target && m_cloud_size == size) {
     return;
   }
+  m_cloud_size = size;
+  m_clouds = TextureHandle::create();
+  glBindTexture(GL_TEXTURE_2D, m_clouds.id());
+  glTexImage2D(GL_TEXTURE_2D,
+               0,
+               GL_RGBA16F,
+               size.width(),
+               size.height(),
+               0,
+               GL_RGBA,
+               GL_FLOAT,
+               nullptr);
+  note_texture_storage(texture_transfer_bytes(static_cast<std::size_t>(size.width()),
+                                              static_cast<std::size_t>(size.height()),
+                                              8U),
+                       false);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+  if (!m_cloud_target) {
+    m_cloud_target = FramebufferHandle::create();
+  }
+  render_state().bind_framebuffer(m_cloud_target.id());
+  glFramebufferTexture2D(
+      GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, m_clouds.id(), 0);
+}
 
-  DepthTestScope const depth_test(true);
-  DepthFuncScope const where_nothing_is(GL_LEQUAL);
-  DepthMaskScope const depth_mask(false);
-  CullFaceScope const cull(false);
-  BlendScope const blend_state(true);
-  render_state().set_blend_func(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+void SkyBoxPipeline::paint_clouds(const QMatrix4x4& view_proj,
+                                  const Picture& picture,
+                                  float time) {
+  const GLuint framebuffer = render_state().framebuffer();
+  const RenderState::Viewport viewport = render_state().viewport();
+  size_clouds({std::max(picture.size.width() / k_cloud_divisor, 1),
+               std::max(picture.size.height() / k_cloud_divisor, 1)});
 
-  m_shader->use();
-  m_shader->set_uniform(m_uniforms.view_proj, projection * camera_rotation_only(view));
-  m_shader->set_uniform(m_uniforms.blend, alpha);
-  m_shader->set_uniform(m_uniforms.time, time);
+  render_state().bind_framebuffer(m_cloud_target.id());
+  render_state().set_viewport(0, 0, m_cloud_size.width(), m_cloud_size.height());
+  {
+    DepthTestScope const depth_test(false);
+    BlendScope const blend(false);
+    m_cloud_shader->use();
+    m_cloud_shader->set_uniform(m_cloud_uniforms.view_proj, view_proj);
+    m_cloud_shader->set_uniform(m_cloud_uniforms.time, time);
+    m_cloud_shader->set_uniform(m_cloud_uniforms.depth, 0);
+    m_cloud_shader->set_uniform(
+        m_cloud_uniforms.pixels,
+        QVector2D(static_cast<float>(picture.size.width()) /
+                      static_cast<float>(m_cloud_size.width()),
+                  static_cast<float>(picture.size.height()) /
+                      static_cast<float>(m_cloud_size.height())));
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, picture.depth);
+    draw_cube();
+    glBindTexture(GL_TEXTURE_2D, 0);
+  }
+  render_state().bind_framebuffer(framebuffer);
+  render_state().set_viewport(viewport);
+}
 
+void SkyBoxPipeline::draw_cube() {
   glBindVertexArray(m_vao.id());
   glDrawElements(GL_TRIANGLES,
                  static_cast<GLsizei>(k_cube_indices.size()),
@@ -147,6 +202,40 @@ void SkyBoxPipeline::draw(const QMatrix4x4& view,
                  nullptr);
   tally_draw(k_cube_indices.size());
   glBindVertexArray(0);
+}
+
+void SkyBoxPipeline::draw(const QMatrix4x4& view,
+                          const QMatrix4x4& projection,
+                          const Picture& picture,
+                          float time,
+                          float blend) {
+  const float alpha = std::clamp(blend, 0.0F, 1.0F);
+  if (!m_initialized || picture.size.isEmpty() || alpha <= 0.0F) {
+    return;
+  }
+
+  const QMatrix4x4 view_proj = projection * camera_rotation_only(view);
+  CullFaceScope const cull(false);
+  paint_clouds(view_proj, picture, time);
+
+  DepthTestScope const depth_test(true);
+  DepthFuncScope const where_nothing_is(GL_LEQUAL);
+  DepthMaskScope const depth_mask(false);
+  BlendScope const blend_state(true);
+  render_state().set_blend_func(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+  m_shader->use();
+  m_shader->set_uniform(m_uniforms.view_proj, view_proj);
+  m_shader->set_uniform(m_uniforms.blend, alpha);
+  m_shader->set_uniform(m_uniforms.time, time);
+  m_shader->set_uniform(m_uniforms.clouds, 0);
+  m_shader->set_uniform(m_uniforms.pixel,
+                        QVector2D(1.0F / static_cast<float>(picture.size.width()),
+                                  1.0F / static_cast<float>(picture.size.height())));
+  glActiveTexture(GL_TEXTURE0);
+  glBindTexture(GL_TEXTURE_2D, m_clouds.id());
+  draw_cube();
+  glBindTexture(GL_TEXTURE_2D, 0);
 }
 
 } // namespace Render::GL::BackendPipelines

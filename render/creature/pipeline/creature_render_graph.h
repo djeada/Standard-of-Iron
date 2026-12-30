@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "animation/bpat/bpat_playback.h"
+#include "render/creature/pipeline/creature_pipeline.h"
 #include "render/creature/pipeline/creature_render_state.h"
 #include "render/creature/pipeline/humanoid_animation_selection.h"
 #include "render/creature/pipeline/lod_decision.h"
@@ -119,7 +120,7 @@ public:
 
   void reserve(std::size_t n);
 
-  void add_request(const Render::Creature::CreatureRenderRequest& request);
+  void add_request(Render::Creature::CreatureRenderRequest request);
 
   void add_row(PreparedCreatureRenderRow row);
 
@@ -152,10 +153,13 @@ private:
 
 struct CreaturePreparationResult {
   CreatureRenderBatch bodies;
+  // Of the bodies, if whoever prepared them has placed them as well.
+  PlacedRequests placed;
   HumanoidShadowBatch shadow_batch;
 
   void clear() noexcept {
     bodies.clear();
+    placed.clear();
     shadow_batch.clear();
   }
 };

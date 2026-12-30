@@ -1,5 +1,7 @@
 
 
+#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <gtest/gtest.h>
 #include <type_traits>
@@ -19,6 +21,7 @@ using Render::GL::GroundMarkerCmdIndex;
 using Render::GL::Mesh;
 using Render::GL::MeshCmd;
 using Render::GL::MeshCmdIndex;
+using Render::GL::RiggedCreatureCmd;
 using Render::GL::Shader;
 using Render::GL::TerrainFeatureCmd;
 using Render::GL::TerrainFeatureCmdIndex;
@@ -442,6 +445,53 @@ TEST(DrawQueueSortOrder, NonMonotonicBucketSequenceFallsBackToGlobalSort) {
   EXPECT_EQ(queue.get_sorted(1).index(), MeshCmdIndex);
   EXPECT_EQ(queue.get_sorted(2).index(), MeshCmdIndex);
   EXPECT_EQ(queue.sort_key_for_sorted(1), queue.sort_key_for_sorted(2));
+}
+
+TEST(DrawQueueSortOrder, ABattleOfManyCompaniesComesOutInTheOrderOfItsKeys) {
+  DrawQueue queue;
+  constexpr int k_companies = 40;
+  constexpr int k_men = 7;
+  for (int company = 0; company < k_companies; ++company) {
+    for (int man = 0; man < k_men; ++man) {
+      RiggedCreatureCmd creature;
+      creature.material_id = company * k_men + man;
+      queue.submit(creature);
+    }
+    GroundMarkerCmd ring;
+    ring.outer_radius = static_cast<float>(company);
+    queue.submit(ring);
+    MeshCmd standard;
+    standard.mesh = reinterpret_cast<Mesh*>(static_cast<std::uintptr_t>(company % 3));
+    standard.material_id = company;
+    queue.submit(standard);
+  }
+
+  // It may be asked for more than once.
+  for (int round = 0; round < 2; ++round) {
+    queue.sort_for_batching();
+    ASSERT_EQ(queue.size(), static_cast<std::size_t>(k_companies * (k_men + 2)));
+    std::array<int, 3> last_standard{-1, -1, -1};
+    int men = 0;
+    int rings = 0;
+    for (std::size_t i = 0; i < queue.size(); ++i) {
+      if (i > 0U) {
+        EXPECT_LE(queue.sort_key_for_sorted(i - 1U), queue.sort_key_for_sorted(i));
+      }
+      const auto& cmd = queue.get_sorted(i);
+      if (const auto* man = std::get_if<RiggedCreatureCmd>(&cmd)) {
+        EXPECT_EQ(man->material_id, men++) << "they stay in the order they came";
+      } else if (const auto* ring = std::get_if<GroundMarkerCmd>(&cmd)) {
+        EXPECT_FLOAT_EQ(ring->outer_radius, static_cast<float>(rings++));
+      } else {
+        const auto& standard = std::get<MeshCmd>(cmd);
+        int& last = last_standard.at(reinterpret_cast<std::uintptr_t>(standard.mesh));
+        EXPECT_GT(standard.material_id, last);
+        last = standard.material_id;
+      }
+    }
+    EXPECT_EQ(men, k_companies * k_men);
+    EXPECT_EQ(rings, k_companies);
+  }
 }
 
 TEST(DrawQueuePreparedBatches, MeshMaterialsSharingAMeshGroupIntoTwoBatches) {

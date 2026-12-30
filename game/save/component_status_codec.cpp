@@ -174,6 +174,9 @@ void status_fields(Archive archive) {
       archive, "chilled_status", [](auto field, auto& chill) {
         duration_fields(field, chill);
         field("slow", chill.slow);
+        if (decltype(field)::reading || chill.snared) {
+          field("snared", chill.snared, false);
+        }
       });
 
   component<ElephantComponent>(archive, "elephant", [](auto field, auto& elephant) {

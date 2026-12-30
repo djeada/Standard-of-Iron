@@ -229,6 +229,22 @@ auto CampaignManager::current_mission_completed() const -> bool {
              .toBool();
 }
 
+auto CampaignManager::best_endless_run() const -> int {
+  const auto* saves = save_service();
+  return saves != nullptr && !m_current_mission_id.isEmpty()
+             ? saves->best_endless_run(m_current_mission_id)
+             : 0;
+}
+
+void CampaignManager::record_endless_run(int waves_held) {
+  auto* saves = save_service();
+  QString error;
+  if (saves != nullptr && !m_current_mission_id.isEmpty() &&
+      !saves->record_endless_run(m_current_mission_id, waves_held, &error)) {
+    qWarning() << "Failed to save the endless run:" << error;
+  }
+}
+
 void CampaignManager::mark_current_mission_completed() {
   if (m_current_mission_id.isEmpty() || !m_current_mission_context.has_mission()) {
     qWarning() << "No active mission to mark as completed";

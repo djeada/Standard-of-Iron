@@ -732,7 +732,7 @@ public:
 
     report.outcome = m_outcome;
     report.seconds = seconds();
-    report.defeat_description = m_victory.get_defeat_description();
+    report.defeat_description = m_victory.get_outcome_reason();
     if (m_outcome == QStringLiteral("defeat")) {
       for (const auto& condition :
            m_campaign.current_mission_definition()->defeat_conditions) {

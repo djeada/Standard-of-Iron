@@ -54,6 +54,7 @@ struct PendingMissionWave {
   std::optional<int> authored_phase;
   int phase_index = 1;
   int phase_count = 1;
+  static constexpr int k_no_last_phase = 0;
   QVector3D entry_world_position{0.0F, 0.0F, 0.0F};
   std::vector<QVector3D> entry_world_positions;
   QVector3D defense_reference_world_position{0.0F, 0.0F, 0.0F};

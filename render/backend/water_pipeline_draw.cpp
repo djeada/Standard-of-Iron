@@ -44,6 +44,17 @@ void draw_what_is_in_view(const TerrainFeatureCmd& feature,
       *feature.mesh, context.view_of(feature.model), PieceOrder::AsListed);
 }
 
+// Where a road and the ground are too close to tell which is in front, the road is.
+class OnTheGroundScope : public PolygonOffsetScope {
+public:
+  OnTheGroundScope()
+      : PolygonOffsetScope(-1.0F, -1.0F) {}
+};
+
+auto feature_at(const DrawQueue& queue, std::size_t i) -> const TerrainFeatureCmd& {
+  return std::get<TerrainFeatureCmdIndex>(queue.get_sorted(i));
+}
+
 } // namespace
 
 void WaterPipeline::draw_terrain_features(const PreparedBatch& prepared,
@@ -89,7 +100,6 @@ void WaterPipeline::draw_feature_models(const PreparedBatch& prepared,
                                         Shader::UniformHandle model_uniform,
                                         Shader::UniformHandle mvp_uniform,
                                         Shader::UniformHandle color_uniform,
-                                        Shader::UniformHandle alpha_uniform,
                                         Shader::UniformHandle road_surface_uniform) {
   if (shader == nullptr) {
     return;
@@ -105,9 +115,6 @@ void WaterPipeline::draw_feature_models(const PreparedBatch& prepared,
     }
     if (color_uniform != Shader::InvalidUniform) {
       shader->set_uniform(color_uniform, single.color);
-    }
-    if (alpha_uniform != Shader::InvalidUniform) {
-      shader->set_uniform(alpha_uniform, single.alpha);
     }
     if (road_surface_uniform != Shader::InvalidUniform) {
       const auto& uniforms = m_road_uniforms;
@@ -444,15 +451,52 @@ void WaterPipeline::draw_road(const PreparedBatch& prepared,
     road_shader->set_uniform(road_uniforms.corruption_uv_scale, cover.uv_scale);
     road_shader->set_uniform(road_uniforms.corruption_uv_offset, cover.uv_offset);
   }
-  PolygonOffsetScope const poly(-1.0F, -1.0F);
+  OnTheGroundScope const on_the_ground;
   draw_feature_models(prepared,
                       context,
                       road_shader,
                       road_uniforms.model,
                       road_uniforms.mvp,
                       road_uniforms.color,
-                      road_uniforms.alpha,
                       road_uniforms.surface_kind);
+}
+
+auto WaterPipeline::shows_road(const PreparedBatch& prepared,
+                               const PipelineDrawContext& context) -> bool {
+  for (std::size_t i = prepared.start; i < prepared.end(); ++i) {
+    const TerrainFeatureCmd& road = feature_at(context.queue, i);
+    if (road.kind != LinearFeatureKind::Road || road.mesh == nullptr) {
+      continue;
+    }
+    const auto view = context.view_of(road.model);
+    for (const MeshPiece& piece : road.mesh->pieces()) {
+      if (view.shows(piece.low, piece.high)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+void WaterPipeline::draw_solid_roads(const PreparedBatch& prepared,
+                                     PipelineDrawContext& context) {
+  OnTheGroundScope const on_the_ground;
+  DepthFuncScope const same_depth(GL_LEQUAL);
+  for (std::size_t i = prepared.start; i < prepared.end(); ++i) {
+    const TerrainFeatureCmd& road = feature_at(context.queue, i);
+    if (road.kind != LinearFeatureKind::Road || road.mesh == nullptr) {
+      continue;
+    }
+    if (context.state.bound_shader != m_solid_road_shader) {
+      m_solid_road_shader->use();
+      context.state.bound_shader = m_solid_road_shader;
+    }
+    m_solid_road_shader->set_uniform(m_solid_road_uniforms.mvp,
+                                     context.frame.view_proj * road.model);
+    m_solid_road_shader->set_uniform(m_solid_road_uniforms.surface_kind,
+                                     static_cast<int>(road.road_surface_kind));
+    draw_what_is_in_view(road, context);
+  }
 }
 
 } // namespace Render::GL::BackendPipelines

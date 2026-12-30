@@ -91,12 +91,11 @@ auto format_overlay(const FrameProfile& profile) -> std::string {
 
   std::snprintf(line,
                 sizeof(line),
-                "combat %5.2f  sample %5.2f  prep %5.2f  bpat %5.2f  cache %5.2f  "
+                "combat %5.2f  sample %5.2f  prep %5.2f  cache %5.2f  "
                 "layout %5.2f ms\n",
                 static_cast<double>(profile.combat_state_update_us) / 1000.0,
                 static_cast<double>(profile.animation_input_sampling_us) / 1000.0,
                 static_cast<double>(profile.humanoid_preparation_us) / 1000.0,
-                static_cast<double>(profile.bpat_playback_us) / 1000.0,
                 static_cast<double>(profile.render_asset_cache_lookup_us) / 1000.0,
                 static_cast<double>(profile.soldier_layout_generation_us) / 1000.0);
   out += line;

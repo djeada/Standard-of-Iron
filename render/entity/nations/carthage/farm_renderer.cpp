@@ -39,13 +39,11 @@ const std::array<TorchMount, 3> k_torches{{
 } // namespace
 
 void register_farm_renderer(EntityRendererRegistry& registry) {
-  register_farm_renderer_variant(
-      registry,
-      FarmRendererConfig{.nation_slug = "carthage",
-                         .archetype = &farm_archetype,
-                         .palette = &carthage_town_palette,
-                         .selection = BuildingSelectionStyle{2.2F, 2.2F},
-                         .torches = k_torches});
+  register_farm_renderer_variant(registry,
+                                 FarmRendererConfig{.nation_slug = "carthage",
+                                                    .archetype = &farm_archetype,
+                                                    .palette = &carthage_town_palette,
+                                                    .torches = k_torches});
 }
 
 } // namespace Render::GL::Carthage

@@ -50,6 +50,9 @@ public:
   void set_depth_write(bool on);
   [[nodiscard]] auto depth_write() -> bool;
 
+  void set_color_write(bool on);
+  [[nodiscard]] auto color_write() -> bool;
+
   void set_depth_func(GLenum func);
   [[nodiscard]] auto depth_func() -> GLenum;
 
@@ -65,9 +68,12 @@ public:
   void set_front_face(GLenum winding);
   [[nodiscard]] auto front_face() -> GLenum;
 
-  // Whoever turns the offset or the wire mode on sets its value first, so the
-  // value the previous user left behind never has to be read back.
+  // Whoever turns the offset, the wire mode or the stencil test on sets its value
+  // first, so the value the previous user left behind never has to be read back.
   void set_polygon_offset(float factor, float units);
+  // There is one kind of mark in the stencil buffer. `func` compares it with what is
+  // there, and `on_pass` is what becomes of it where something is drawn.
+  void set_stencil(GLenum func, GLenum on_pass);
   void set_polygon_mode(GLenum mode);
   [[nodiscard]] auto polygon_mode() const noexcept -> GLenum {
     return m_polygon_mode.value_or(GL_FILL);
@@ -98,15 +104,23 @@ private:
 
     auto operator==(const PolygonOffset&) const -> bool = default;
   };
+  struct StencilRule {
+    GLenum func{GL_ALWAYS};
+    GLenum on_pass{GL_KEEP};
+
+    auto operator==(const StencilRule&) const -> bool = default;
+  };
 
   std::array<std::optional<bool>, k_capabilities> m_enabled{};
   std::optional<bool> m_depth_write;
+  std::optional<bool> m_color_write;
   std::optional<GLenum> m_depth_func;
   std::optional<BlendFactors> m_blend_func;
   std::optional<GLenum> m_blend_equation;
   std::optional<GLenum> m_cull_face;
   std::optional<GLenum> m_front_face;
   std::optional<PolygonOffset> m_polygon_offset;
+  std::optional<StencilRule> m_stencil;
   std::optional<GLenum> m_polygon_mode;
   std::optional<GLuint> m_framebuffer;
   std::optional<Viewport> m_viewport;

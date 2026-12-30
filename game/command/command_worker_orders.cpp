@@ -11,6 +11,7 @@
 #include "../map/terrain_service.h"
 #include "../session/session_context.h"
 #include "../systems/builder_product_types.h"
+#include "../systems/dismantle_system.h"
 #include "../systems/economy/build_site.h"
 #include "../systems/economy/civilian_delivery_system.h"
 #include "../systems/economy/construction_cost_catalog.h"
@@ -452,11 +453,11 @@ void apply_dismantle_structure(World& world,
     return;
   }
 
-  const std::string structure_key =
-      Game::Units::spawn_typeToString(structure_unit->spawn_type);
-  if (!Game::Systems::dismantle_info(structure_key).allowed) {
+  if (!Game::Systems::may_be_dismantled(*structure)) {
     return;
   }
+  const std::string structure_key =
+      Game::Units::spawn_typeToString(structure_unit->spawn_type);
 
   const QVector3D structure_position(
       structure_transform->position.x, 0.0F, structure_transform->position.z);

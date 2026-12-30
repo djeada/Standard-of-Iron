@@ -69,7 +69,7 @@ Item {
 
     readonly property var placements: {
         if (projector)
-            projector.tick;
+            projector.beat;
         return layoutMarks();
     }
 

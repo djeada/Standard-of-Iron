@@ -864,7 +864,6 @@ struct ArenaRenderedFrameTimings {
   double overlays_ms{0.0};
   double humanoid_preparation_ms{0.0};
   double animation_sampling_ms{0.0};
-  double bpat_playback_ms{0.0};
   double layout_generation_ms{0.0};
   double gpu_shadow_ms{0.0};
   double gpu_color_ms{0.0};

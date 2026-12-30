@@ -233,7 +233,7 @@ void mark_unstable_render_entities(const World& world,
         return movement.get_has_target() ||
                std::hypot(movement.get_vx(), movement.get_vz()) > 0.001F;
       });
-  // Queued march lines are drawn from the legs; a troop holding a queue is
+  // The stops of a queued march are drawn from its legs; a troop holding a queue is
   // copied on every publish so a leg taken or cleared shows at once.
   mark_unstable_where<QueuedMovesComponent>(
       world, unstable, [](const QueuedMovesComponent& queued) {

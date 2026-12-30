@@ -35,7 +35,6 @@ public:
     std::uint64_t simulation_tick{};
     std::uint64_t humanoid_preparation_us{};
     std::uint64_t animation_input_us{};
-    std::uint64_t bpat_us{};
     std::uint64_t layout_us{};
     Engine::Core::Timing::RpgCostSample commander{};
     bool rpg{};
@@ -93,7 +92,6 @@ public:
             profile.humanoid_preparation_us.load(std::memory_order_relaxed),
         .animation_input_us =
             profile.animation_input_sampling_us.load(std::memory_order_relaxed),
-        .bpat_us = profile.bpat_playback_us.load(std::memory_order_relaxed),
         .layout_us =
             profile.soldier_layout_generation_us.load(std::memory_order_relaxed),
         .commander = {.motor_us = Timing::commander_motor().value(),
@@ -117,7 +115,7 @@ public:
     out << "start_ns,swap_ns,submission,cpu_ms,render_ms,gpu_shadow_ms,"
            "gpu_color_ms,gpu_post_ms,rpg,actions,soldiers,commands,batches,"
            "triangles,upload_bytes,asset_work,dropped_ticks,simulation_tick,"
-           "humanoid_preparation_us,animation_input_us,bpat_us,layout_us,"
+           "humanoid_preparation_us,animation_input_us,layout_us,"
            "motor_us,targeting_us,weapon_trace_us,engagement_us,camera_us";
     for (std::size_t i = 0; i < static_cast<std::size_t>(Phase::_Count); ++i) {
       out << ',' << phase_name(static_cast<Phase>(i)) << "_us";
@@ -137,7 +135,7 @@ public:
           << row.triangles << ',' << static_cast<std::uint64_t>(row.timing.upload_bytes)
           << ',' << row.timing.asset_work << ',' << row.dropped_ticks << ','
           << row.simulation_tick << ',' << row.humanoid_preparation_us << ','
-          << row.animation_input_us << ',' << row.bpat_us << ',' << row.layout_us;
+          << row.animation_input_us << ',' << row.layout_us;
       const auto delta = [&](std::uint64_t current, std::uint64_t before) {
         out << ',';
         if (&row != &m_rows.front() && current >= before) {

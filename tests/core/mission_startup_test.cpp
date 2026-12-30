@@ -36,6 +36,7 @@
 #include "game/systems/ai_system.h"
 #include "game/systems/combat_system/hit_feedback_processor.h"
 #include "game/systems/default_content.h"
+#include "game/systems/dismantle_system.h"
 #include "game/systems/gate_system.h"
 #include "game/systems/global_stats_registry.h"
 #include "game/systems/match_snapshot.h"
@@ -506,6 +507,8 @@ TEST_F(MissionStartupTest, BridgeEvacuationNeedsEveryArrivalAndSurvivesSaving) {
   const EntityID gate = state.value("gate").toVariant().toULongLong();
   ASSERT_NE(gate, NULL_ENTITY);
   ASSERT_TRUE(m_world.has<GateComponent>(gate));
+  EXPECT_FALSE(Game::Systems::may_be_dismantled(*m_world.get_entity(gate)))
+      << "pulling it down would earn the evacuation bonus without an enemy in sight";
   m_world.destroy_entity(gate);
   (void)m_waves.advance(binding, k_tick, false);
   const auto alarm = m_waves.status();
@@ -569,6 +572,30 @@ TEST_F(MissionStartupTest, BridgeEvacuationNeedsEveryArrivalAndSurvivesSaving) {
   EXPECT_TRUE(next.announcements.isEmpty());
   EXPECT_EQ(m_waves.status().value("evacuation_bonus").toInt(), 1000);
   EXPECT_EQ(m_waves.status().value("evacuation_total").toInt(), total);
+}
+
+TEST_F(MissionStartupTest, WhoeverStillWalksIsSafeOnceTheLastRisingIsBroken) {
+  using namespace Engine::Core;
+  ASSERT_TRUE(prepare_mission(k_bridge_mission)) << m_error.toStdString();
+  auto victory = victory_service();
+  const auto binding = bind_mission(victory);
+  const auto state = m_waves.serialize().value("evacuation").toObject();
+  m_world.destroy_entity(state.value("gate").toVariant().toULongLong());
+  (void)m_waves.advance(binding, k_tick, false);
+  const int total = m_waves.status().value("evacuation_total").toInt();
+  ASSERT_GE(total, 6);
+  EXPECT_EQ(m_waves.status().value("evacuation_bonus").toInt(), 0);
+
+  for (std::size_t i = 0; i < m_waves.pending_waves().size(); ++i) {
+    m_waves.director().note_spawned(i, {});
+  }
+  (void)m_waves.advance(binding, k_tick, false);
+  victory.update(m_world, 0.4F);
+  ASSERT_TRUE(victory.is_game_over());
+  EXPECT_EQ(victory.get_victory_state(), "victory");
+  EXPECT_TRUE(victory.optional_objectives().back().complete);
+  EXPECT_EQ(m_waves.status().value("evacuation_safe").toInt(), total);
+  EXPECT_EQ(m_waves.status().value("evacuation_bonus").toInt(), 1000);
 }
 
 TEST_F(MissionStartupTest, LosingACivilianCostsOnlyTheBridgeBonus) {
@@ -1005,7 +1032,7 @@ TEST_F(MissionStartupTest, SaltRoadIsLostWhenTheRaidersDestroyTwoWagons) {
   (void)m_waves.advance(binding, 1.0F, false);
   victory.update(m_world, 1.0F);
   EXPECT_EQ(victory.get_victory_state(), "defeat");
-  EXPECT_TRUE(victory.get_defeat_description().contains("Two supply wagons"));
+  EXPECT_TRUE(victory.get_outcome_reason().contains("Two supply wagons"));
 }
 
 TEST_F(MissionStartupTest, SaltRoadRaidersCanDamageAnUnprotectedWagon) {

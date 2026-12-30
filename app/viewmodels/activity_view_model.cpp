@@ -341,7 +341,10 @@ auto ActivityViewModel::death_time_scale() const -> float {
 }
 
 auto ActivityViewModel::tactical_frame() const -> QVariantMap {
-  const auto frame_lock = m_host.lock_frame();
+  const auto lock = m_host.try_lock_frame();
+  if (!lock.owns_lock()) {
+    return {{QStringLiteral("busy"), true}};
+  }
   return {{QStringLiteral("marks"), m_marks}, {QStringLiteral("notice"), m_notice}};
 }
 

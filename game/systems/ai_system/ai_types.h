@@ -359,6 +359,7 @@ struct AISnapshot {
   float seconds_to_next_levy = -1.0F;
 
   bool skirmish = false;
+  bool domination = false;
   std::vector<CapturableBarracksSnapshot> checkpoints;
 };
 
