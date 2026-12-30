@@ -108,7 +108,7 @@ help:
 	@echo "  $(GREEN)audio-import$(RESET)  - Propose an import for files dropped in \"new sfx/\""
 	@echo "  $(GREEN)audio-field-ambience$(RESET) - Rebuild recorded ambience beds from their sources"
 	@echo "  $(GREEN)audio-battle$(RESET)  - Rebuild composed battle cues from their CC0 sources"
-	@echo "  $(GREEN)translations$(RESET)  - Refresh .ts/.qm catalogues and translator CSVs"
+	@echo "  $(GREEN)translations$(RESET)  - Refresh .ts catalogues and translator CSVs (the next CMake build compiles .qm files)"
 	@echo "  $(GREEN)translations-check$(RESET) - Fail when assets gained untranslated player text"
 	@echo "  $(GREEN)test-validator$(RESET) - Run validator integration tests"
 	@echo "  $(GREEN)check-deps$(RESET)    - Check if dependencies are installed"
