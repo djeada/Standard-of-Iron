@@ -12,6 +12,8 @@
 #include "game/core/world.h"
 #include "game/units/landmark_walk.h"
 #include "render/creature/archetype_registry.h"
+#include "render/creature/gpu/rigged_mesh_cache.h"
+#include "render/creature/pipeline/creature_submission_context.h"
 #include "render/entity/ambient_people.h"
 #include "render/entity/city_landmark_authoring.h"
 #include "render/entity/civilian_actor.h"
@@ -420,6 +422,9 @@ TEST_F(HomeActivityTest, GamesFillStableSeatsClearOfTheAislesAtEveryQuality) {
   EXPECT_TRUE(std::ranges::includes(high, medium));
   EXPECT_TRUE(std::ranges::includes(ultra, high));
   EXPECT_EQ(ultra, seats(GraphicsQuality::Ultra, 20.0F));
+  // HomeRecorder uses the thread's detached submitter. Release the minimal
+  // spectator meshes so it cannot pin a shared body in a later cache test.
+  Render::Creature::Pipeline::detached_rigged_mesh_cache().clear();
 }
 
 TEST_F(HomeActivityTest, DenseStreetsStayInsideThePlumeBudget) {

@@ -19,10 +19,14 @@ namespace Render::GL {
 // travel across the bowl, so keep the last few reactions between snapshots.
 class StreetMood {
 public:
+  struct ArenaView {
+    const Engine::Core::World* world;
+    int player;
+    float time;
+  };
   void begin_frame(const Engine::Core::World* snapshot,
                    const Game::Systems::OwnerRegistry* owners,
-                   const Engine::Core::World* games_world = nullptr,
-                   float time = 0.0F);
+                   ArenaView games = {});
 
   // The way out of the general's path, nothing when he is not near.
   [[nodiscard]] auto step_aside(const QVector3D& place) const -> QVector3D;

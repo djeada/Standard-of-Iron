@@ -8,7 +8,6 @@
 #include "game/core/component_commander.h"
 #include "game/core/component_core.h"
 #include "game/core/world.h"
-#include "game/systems/owner_registry.h"
 #include "game/units/combat_role.h"
 
 namespace Render::GL {
@@ -57,13 +56,12 @@ auto cheer_of(const Engine::Core::RpgCommanderActionComponent* action) -> float 
 
 void StreetMood::begin_frame(const Engine::Core::World* snapshot,
                              const Game::Systems::OwnerRegistry* owners,
-                             const Engine::Core::World* games_world,
-                             float time) {
+                             ArenaView games) {
   using namespace Engine::Core;
   // The rendered snapshot may be replaced each frame. Only a new simulation
   // or a rewind should empty the stands of reactions to the previous bout.
-  if (m_games_world != games_world || time < m_last_time) {
-    m_games_world = games_world;
+  if (m_games_world != games.world || games.time < m_last_time) {
+    m_games_world = games.world;
     m_fighters = {};
     m_cheers = {};
     m_victory.reset();
@@ -88,9 +86,8 @@ void StreetMood::begin_frame(const Engine::Core::World* snapshot,
         transform.position.x, transform.position.y, transform.position.z);
     m_soldiers.push_back({place, unit.owner_id});
     auto const* commander = snapshot->try_get<CommanderComponent>(id);
-    if (games_world && commander && count < fighters.size()) {
-      fighters[count++] = {
-          id, place, unit.health, owners && owners->is_ai(unit.owner_id)};
+    if (games.world && commander && count < fighters.size()) {
+      fighters[count++] = {id, place, unit.health, unit.owner_id != games.player};
     }
     if (commander != nullptr && commander->fpv_controlled) {
       m_general = place + QVector3D(0.0F, commander->jump_height_offset, 0.0F);
@@ -99,9 +96,9 @@ void StreetMood::begin_frame(const Engine::Core::World* snapshot,
       m_cheer = cheer_of(action);
     }
   }
-  if (games_world) {
-    watch_bout(fighters, time);
-    m_last_time = time;
+  if (games.world) {
+    watch_bout(fighters, games.time);
+    m_last_time = games.time;
   }
 }
 
