@@ -137,8 +137,8 @@ void CampaignWorkspace::refresh_properties() {
     add_army_form(m_properties_form, id);
   } else {
     m_properties_form->addRow(
-        new QLabel(QStringLiteral("<span style='color:#9C8158'>Select a site, "
-                                  "route, region or army to edit it.</span>")));
+        new QLabel(QStringLiteral("Select a site, "
+                                  "route, region or army to edit it.")));
   }
   m_rebuilding = false;
 }
@@ -158,9 +158,8 @@ void CampaignWorkspace::add_site_form(QFormLayout* form, const QString& id) {
     change(copy);
     m_document->update_site(copy);
   };
-  form->addRow(new QLabel(
-      QStringLiteral("<b>Properties</b> <span style='color:#9C8158'>%1</span>")
-          .arg(id)));
+  form->addRow(
+      new QLabel(QStringLiteral("<b>Properties</b> %1").arg(id.toHtmlEscaped())));
   const auto text_field =
       [&](const QString& label,
           const QString& value,
@@ -315,9 +314,9 @@ void CampaignWorkspace::add_site_form(QFormLayout* form, const QString& id) {
                  owner);
   } else {
     form->addRow(new QLabel(
-        QStringLiteral("<span style='color:#9C8158'>Ownership changes come from "
+        QStringLiteral("Ownership changes come from "
                        "events. Rewind the timeline (Ctrl+[) to edit the "
-                       "opening situation.</span>")));
+                       "opening situation.")));
   }
 }
 
@@ -335,9 +334,8 @@ void CampaignWorkspace::add_route_form(QFormLayout* form, const QString& id) {
     change(copy);
     m_document->update_route(copy);
   };
-  form->addRow(new QLabel(
-      QStringLiteral("<b>Properties</b> <span style='color:#9C8158'>%1</span>")
-          .arg(id)));
+  form->addRow(
+      new QLabel(QStringLiteral("<b>Properties</b> %1").arg(id.toHtmlEscaped())));
   auto* name = new QLineEdit(route.name);
   name->setPlaceholderText(QStringLiteral("e.g. Via Appia"));
   connect(name, &QLineEdit::editingFinished, this, [apply, name]() {
@@ -408,9 +406,8 @@ void CampaignWorkspace::add_route_form(QFormLayout* form, const QString& id) {
 
 void CampaignWorkspace::add_region_form(QFormLayout* form, const QString& id) {
   const auto& def = m_document->definition();
-  form->addRow(new QLabel(
-      QStringLiteral("<b>Properties</b> <span style='color:#9C8158'>%1</span>")
-          .arg(id)));
+  form->addRow(
+      new QLabel(QStringLiteral("<b>Properties</b> %1").arg(id.toHtmlEscaped())));
   auto* importance = new QSpinBox();
   importance->setRange(1, S::k_importance_max);
   importance->setValue(def.region(id)->importance);
@@ -443,14 +440,13 @@ void CampaignWorkspace::add_region_form(QFormLayout* form, const QString& id) {
 
 void CampaignWorkspace::add_army_form(QFormLayout* form, const QString& id) {
   const auto& def = m_document->definition();
-  form->addRow(new QLabel(
-      QStringLiteral("<b>Properties</b> <span style='color:#9C8158'>%1</span>")
-          .arg(id)));
+  form->addRow(
+      new QLabel(QStringLiteral("<b>Properties</b> %1").arg(id.toHtmlEscaped())));
   if (!m_document->at_start() || def.initial_state.army(id) == nullptr) {
     form->addRow(new QLabel(
-        QStringLiteral("<span style='color:#9C8158'>Armies are moved by events. "
+        QStringLiteral("Armies are moved by events. "
                        "Rewind the timeline (Ctrl+[) to change the opening "
-                       "deployment.</span>")));
+                       "deployment.")));
     return;
   }
   auto* location = no_insert_combo(nullptr);

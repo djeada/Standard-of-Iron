@@ -27,6 +27,7 @@
 #include <memory>
 #include <utility>
 
+#include "campaign_ui.h"
 #include "campaign_workspace.h"
 #include "element_edit_json.h"
 #include "environment_panel.h"
@@ -198,8 +199,6 @@ void EditorWindow::setup_ui() {
   workspace_row->setMovable(false);
   workspace_row->setFloatable(false);
   workspace_row->setContextMenuPolicy(Qt::PreventContextMenu);
-  workspace_row->setStyleSheet(
-      QStringLiteral("QToolBar{border:none;padding:0;margin:0;spacing:0;}"));
   workspace_row->addWidget(build_workspace_bar());
   addToolBarBreak();
   m_stack = new QStackedWidget(shell);
@@ -260,15 +259,6 @@ void EditorWindow::setup_ui() {
   m_sidebar_tabs->setDocumentMode(true);
   m_sidebar_tabs->tabBar()->setExpanding(true);
   m_sidebar_tabs->setElideMode(Qt::ElideRight);
-  m_sidebar_tabs->setStyleSheet(
-      QStringLiteral(
-          "#battlefieldSidebar::pane{border:0;}"
-          "#battlefieldSidebar QTabBar::tab{margin:0;border-width:0 0 2px;"
-          "min-width:0;padding:8px 10px;color:%1;}"
-          "#battlefieldSidebar QTabBar::tab:selected{color:%2;border-color:%3;}")
-          .arg(Theme::textSecondary().name(),
-               Theme::textPrimary().name(),
-               Theme::accent().name()));
   sidebar_layout->addWidget(m_sidebar_tabs, 1);
 
   m_tool_panel = new ToolPanel(m_sidebar_tabs);
@@ -350,14 +340,8 @@ void EditorWindow::setup_ui() {
 
   m_details_picker->addItem(QStringLiteral("Campaign context"),
                             QStringLiteral("Campaign"));
-  m_campaign_context = new QTextBrowser(m_details_stack);
+  m_campaign_context = CampaignUi::make_browser(m_details_stack);
   m_campaign_context->setObjectName(QStringLiteral("campaignContext"));
-  m_campaign_context->setOpenLinks(false);
-  m_campaign_context->document()->setDefaultStyleSheet(
-      QStringLiteral("body{color:#F4E7C8;} a{color:#E8C98B;text-decoration:none;} "
-                     "h2{margin:0;font-size:14pt;}"
-                     "h4{margin:10px 0 3px 0;color:#C7A66D;font-size:9pt;} "
-                     ".dim{color:#9C8158;} td{padding:1px 8px 1px 0;}"));
   connect(
       m_campaign_context, &QTextBrowser::anchorClicked, this, [this](const QUrl& url) {
         const QString link = url.toString();
@@ -436,15 +420,6 @@ auto EditorWindow::build_viewport(QWidget* parent) -> QWidget* {
   const auto strip = [viewport, layout](const QString& name) {
     auto* widget = new QFrame(viewport);
     widget->setObjectName(name);
-    widget->setStyleSheet(
-        QStringLiteral(
-            "#%1{background:%2;}"
-            "#%1 QToolButton{min-height:22px;padding:2px 8px;}"
-            "#%1 QToolButton:checked{background:%3;border-color:%4;font-weight:700;}")
-            .arg(name,
-                 Theme::panelLeather().name(),
-                 Theme::infoBg().name(),
-                 Theme::accent().name()));
     auto* row = new QHBoxLayout(widget);
     row->setContentsMargins(Theme::spacingSmall(),
                             Theme::spacingTiny(),
@@ -497,6 +472,10 @@ auto EditorWindow::build_viewport(QWidget* parent) -> QWidget* {
   m_canvas = new MapCanvas(viewport);
   m_canvas->setObjectName(QStringLiteral("battlefieldCanvas"));
   layout->addWidget(build_walkability_panel(viewport));
+  connect(m_inspect_path_action,
+          &QAction::toggled,
+          this,
+          &EditorWindow::refresh_preview_state);
   layout->addWidget(m_canvas, 1);
 
   auto* footer = strip(QStringLiteral("battlefieldNavigation"));
@@ -516,7 +495,7 @@ auto EditorWindow::build_viewport(QWidget* parent) -> QWidget* {
   zoom_button(QStringLiteral("−"), QStringLiteral("Zoom out"), &MapCanvas::zoom_out);
   m_zoom_label = new QLabel(QStringLiteral("100%"), viewport);
   m_zoom_label->setAlignment(Qt::AlignCenter);
-  m_zoom_label->setMinimumWidth(46);
+  m_zoom_label->setMinimumWidth(Theme::scaled(46));
   footer->addWidget(m_zoom_label);
   zoom_button(QStringLiteral("+"), QStringLiteral("Zoom in"), &MapCanvas::zoom_in);
   zoom_button(QStringLiteral("Fit"),
@@ -528,15 +507,6 @@ auto EditorWindow::build_viewport(QWidget* parent) -> QWidget* {
 auto EditorWindow::build_inspector(QWidget* parent) -> QWidget* {
   auto* inspector = new QFrame(parent);
   inspector->setObjectName(QStringLiteral("battlefieldInspector"));
-  inspector->setStyleSheet(
-      QStringLiteral(
-          "#battlefieldInspector{background:%1;border-top:1px solid %2;}"
-          "#battlefieldInspector QToolButton{min-height:22px;padding:2px 8px;}"
-          "#battlefieldInspector QLabel#selectionTitle{font-size:%3px;font-weight:700;}"
-          "#battlefieldInspector QLabel#selectionHint{color:%4;}")
-          .arg(Theme::panelLeather().name(), Theme::borderSubtle().name())
-          .arg(Theme::scaled(14))
-          .arg(Theme::textSecondary().name()));
   auto* layout = new QVBoxLayout(inspector);
   const int margin = Theme::spacingMedium();
   layout->setContentsMargins(margin, margin, margin, margin);
@@ -650,6 +620,7 @@ void EditorWindow::on_tool_selected(ToolType tool) {
 
 void EditorWindow::on_tool_cleared() {
   m_tool_panel->clear_selection(false);
+  refresh_status_label();
   update_selection_info();
 }
 
@@ -786,14 +757,16 @@ void EditorWindow::on_selection_changed(int element_type, int index) {
   m_inspector_detail->setText(detail);
   m_inspector_detail->setToolTip(ElementOps::summary(snap));
   m_inspector_detail->setVisible(count == 1);
-  const bool can_move = count > 0 && m_tool_panel->current_tool() == ToolType::Select &&
-                        !m_canvas->edits_paused();
+  const bool editable =
+      !m_canvas->edits_paused() && !m_inspect_path_action->isChecked();
+  const bool can_move =
+      count > 0 && editable && m_tool_panel->current_tool() == ToolType::Select;
   m_inspector_hint->setText(
       count == 1 && line != nullptr && !is_ring_river(*line)
           ? QStringLiteral("Drag the move handle or an endpoint square.")
           : QStringLiteral("Drag the move handle to reposition the selection."));
   m_inspector_hint->setVisible(can_move);
-  m_edit_properties_button->setEnabled(count == 1 && !m_canvas->edits_paused());
+  m_edit_properties_button->setEnabled(count == 1 && editable);
   m_frame_button->setEnabled(count > 0);
 }
 
@@ -804,7 +777,9 @@ void EditorWindow::update_selection_info() {
 
 void EditorWindow::refresh_status_label() {
   QString hint = m_canvas_hint;
-  if (m_canvas->edits_paused()) {
+  if (m_inspect_path_action->isChecked()) {
+    hint = QStringLiteral("Inspect path · Drag to pan · Esc to return to editing");
+  } else if (m_canvas->edits_paused()) {
     hint = QStringLiteral("Editing paused · Switch to Blueprint to continue");
   } else if (hint.isEmpty()) {
     const ToolType tool = m_tool_panel->current_tool();
@@ -849,7 +824,8 @@ void EditorWindow::refresh_preview_state() {
   m_mission_scroll->setEnabled(!paused);
   m_generator_panel->setEnabled(!paused);
   for (QAction* action : m_battlefield_edit_actions) {
-    action->setEnabled(!paused && m_workspace != Workspace::Campaign);
+    action->setEnabled(!paused && !m_inspect_path_action->isChecked() &&
+                       m_workspace != Workspace::Campaign);
   }
   update_selection_info();
   refresh_status_label();

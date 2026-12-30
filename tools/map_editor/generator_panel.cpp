@@ -236,7 +236,7 @@ auto GeneratorPanel::apply_schema(const QByteArray& describe_json,
 
 void GeneratorPanel::show_error(const QString& message) {
   m_message->setText(message);
-  m_message->setStyleSheet(QStringLiteral("color: #e8806e;"));
+  m_message->setProperty("status", "error");
   m_message->setVisible(true);
 }
 
@@ -437,6 +437,7 @@ void GeneratorPanel::build_controls() {
 
   auto* buttons = new QGridLayout();
   m_generate_button = new QPushButton(QStringLiteral("Generate"), m_controls);
+  m_generate_button->setProperty("primary", true);
   m_generate_button->setToolTip(
       QStringLiteral("Generate a whole new map from this seed and preview it."));
   m_reroll_button = new QPushButton(QStringLiteral("Reroll Unlocked"), m_controls);

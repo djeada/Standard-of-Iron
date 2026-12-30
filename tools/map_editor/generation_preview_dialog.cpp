@@ -20,6 +20,7 @@
 
 #include "map_canvas.h"
 #include "map_data.h"
+#include "ui/theme.h"
 
 namespace MapEditor {
 
@@ -40,13 +41,14 @@ auto status_glyph(Generator::CheckStatus status) -> QString {
 }
 
 auto status_color(Generator::CheckStatus status) -> QColor {
+  const auto colors = Theme::toolPalette();
   switch (status) {
   case Generator::CheckStatus::Pass:
-    return {120, 200, 120};
+    return colors.good;
   case Generator::CheckStatus::Warn:
-    return {230, 190, 90};
+    return colors.warning;
   case Generator::CheckStatus::Fail:
-    return {235, 95, 85};
+    return colors.danger;
   }
   return {};
 }
@@ -136,12 +138,17 @@ GenerationPreviewDialog::GenerationPreviewDialog(const QByteArray& candidate,
       m_view_buttons->addButton(button, static_cast<int>(mode));
       switcher->addWidget(button);
     }
-    auto* legend =
-        new QLabel(QStringLiteral("<span style='color:#6ec878'>● added</span>  "
-                                  "<span style='color:#eb5f55'>● removed</span>  "
-                                  "<span style='color:#e8a838'>● moved</span>  "
-                                  "<span style='color:#6096dc'>● changed</span>"),
-                   view_column);
+    const auto swatch = [](ChangeKind kind) {
+      return QStringLiteral("<span style='background:%1;color:%2'> ● </span>")
+          .arg(Theme::backgroundDeep().name(), change_colour(kind).name());
+    };
+    auto* legend = new QLabel(
+        QStringLiteral("%1 added  %2 removed  %3 moved  %4 changed")
+            .arg(swatch(ChangeKind::Added),
+                 swatch(ChangeKind::Removed),
+                 swatch(ChangeKind::Moved),
+                 swatch(ChangeKind::Changed)),
+        view_column);
     switcher->addWidget(legend);
     switcher->addStretch(1);
     view_layout->addLayout(switcher);
@@ -212,6 +219,7 @@ GenerationPreviewDialog::GenerationPreviewDialog(const QByteArray& candidate,
   auto* buttons = new QDialogButtonBox(this);
   m_accept_button =
       buttons->addButton(QStringLiteral("Accept"), QDialogButtonBox::AcceptRole);
+  m_accept_button->setProperty("primary", true);
   m_accept_button->setToolTip(
       QStringLiteral("Replace the open document with this map. One undo step."));
   auto* reroll =
@@ -298,10 +306,10 @@ void GenerationPreviewDialog::populate_changes() {
         m_changes,
         {QStringLiteral("⚠ %1 warning(s)").arg(m_diff.warnings.size()),
          QStringLiteral("Authored or locked content would change")});
-    warnings->setForeground(0, change_colour(ChangeKind::Removed));
+    warnings->setForeground(0, Theme::toolPalette().danger);
     for (const QString& warning : m_diff.warnings) {
       auto* item = new QTreeWidgetItem(warnings, {QString(), warning});
-      item->setForeground(1, change_colour(ChangeKind::Removed));
+      item->setForeground(1, Theme::toolPalette().danger);
       item->setFirstColumnSpanned(false);
     }
     warnings->setExpanded(true);
@@ -336,6 +344,7 @@ void GenerationPreviewDialog::populate_changes() {
                                 .arg(at->y(), 0, 'f', 1)
                           : QString()});
       item->setForeground(0, change_colour(change.kind));
+      item->setBackground(0, Theme::backgroundDeep());
       if (at.has_value()) {
         item->setData(0, k_object_role, *at);
       }

@@ -24,6 +24,7 @@
 #include "tool_catalog.h"
 #include "town_block.h"
 #include "ui/theme.h"
+#include "ui/widget_shell.h"
 #include "wall_geometry.h"
 #include "wildlife_ranges.h"
 #include "world_sprites.h"
@@ -38,14 +39,13 @@ const QColor k_canvas_background = Theme::backgroundDeep();
 const QColor k_canvas_border = Theme::borderSubtle();
 const QColor k_grid_line_color = Theme::panelIron();
 const QColor k_grid_outline_color = Theme::borderSubtle();
-const QColor k_grid_text_color = Theme::textSecondary();
-const QColor k_empty_state_text(159, 217, 255);
+const QColor k_grid_text_color = Theme::limewash();
 constexpr int k_base_grid_step = 10;
 constexpr float k_major_grid_spacing_px = 48.0F;
 constexpr float k_minor_grid_spacing_px = 12.0F;
 constexpr int k_minor_grid_alpha = 90;
-const QColor k_hover_select_color(100, 200, 255);
-const QColor k_hover_erase_color(255, 80, 80);
+const QColor k_hover_select_color = Theme::accent();
+const QColor k_hover_erase_color = Theme::danger();
 constexpr float k_entry_crest_width_scale = 1.12F;
 
 auto is_mask_hill(const TerrainElement& elem) -> bool {
@@ -148,8 +148,7 @@ void MapCanvas::paintEvent(QPaintEvent*) {
   painter.drawRect(rect().adjusted(0, 0, -1, -1));
 
   if (m_map_data == nullptr) {
-    painter.setPen(k_empty_state_text);
-    painter.drawText(rect(), Qt::AlignCenter, "No map loaded");
+    UiShell::draw_field_label(painter, rect(), rect().center(), tr("No map loaded"));
     return;
   }
 
@@ -189,16 +188,11 @@ void MapCanvas::paintEvent(QPaintEvent*) {
   const bool is_empty = std::all_of(m_element_counts.cbegin(),
                                     m_element_counts.cend(),
                                     [](int count) { return count == 0; });
-  if (is_empty && !m_read_only && m_current_tool == ToolType::Select) {
-    painter.setOpacity(0.55);
-    painter.setPen(k_empty_state_text);
-    QFont hint_font = painter.font();
-    hint_font.setPointSize(11);
-    painter.setFont(hint_font);
-    painter.drawText(rect().adjusted(0, 24, 0, 0),
-                     Qt::AlignHCenter | Qt::AlignTop,
-                     "Select a tool from the panel and click to add elements");
-    painter.setOpacity(1.0);
+  if (is_empty && edit_available() && m_current_tool == ToolType::Select) {
+    UiShell::draw_field_label(painter,
+                              rect(),
+                              QPoint(width() / 2, Theme::scaled(32)),
+                              tr("Choose a placement tool, then click on the map"));
   }
   m_last_paint_ms = paint_clock.elapsed();
   static const bool report_paint = qEnvironmentVariableIsSet("SOI_EDITOR_PAINT_STATS");
@@ -1124,7 +1118,7 @@ void MapCanvas::draw_linear_preview(QPainter& painter) {
 
     painter.save();
     painter.setPen(QPen(Qt::white, 2));
-    painter.setBrush(QColor(100, 200, 255, 180));
+    painter.setBrush(k_hover_select_color);
     painter.drawEllipse(start_pos, 7, 7);
     painter.restore();
   }
@@ -2162,11 +2156,8 @@ void MapCanvas::draw_rubber_band(QPainter& painter) {
     return;
   }
 
-  painter.save();
-  painter.setPen(QPen(k_hover_select_color, 1, Qt::DashLine));
-  painter.setBrush(QColor(100, 200, 255, 40));
-  painter.drawRect(QRect(m_band_origin, m_band_current).normalized());
-  painter.restore();
+  UiShell::draw_selection_box(
+      painter, QRect(m_band_origin, m_band_current).normalized());
 }
 
 } // namespace MapEditor

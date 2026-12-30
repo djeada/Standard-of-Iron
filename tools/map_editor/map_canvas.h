@@ -285,7 +285,9 @@ private:
   void cancel_pointer_gesture();
   void update_canvas_cursor(const QPoint& pos);
   [[nodiscard]] bool is_forced_pan_gesture(const QMouseEvent* event) const;
-  [[nodiscard]] bool edit_available() const { return !m_read_only && !edits_paused(); }
+  [[nodiscard]] bool edit_available() const {
+    return !m_read_only && !m_inspecting_path && !edits_paused();
+  }
   [[nodiscard]] QRectF map_coordinate_bounds() const;
 
   void place_gate(const QPointF& grid_pos);

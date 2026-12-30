@@ -95,7 +95,7 @@ auto Inspector::site_html(const QString& id) const -> QString {
   html += QStringLiteral("<table><tr>");
   html += QStringLiteral("<td valign='top'><h4>Economy</h4><table>");
   for (const S::Resource resource : S::k_all_resources) {
-    html += QStringLiteral("<tr><td>%1</td><td style='color:#E8C98B'>%2</td></tr>")
+    html += QStringLiteral("<tr><td>%1</td><td>%2</td></tr>")
                 .arg(title_case(S::to_string(resource)),
                      meter(site->resources.get(resource)));
   }

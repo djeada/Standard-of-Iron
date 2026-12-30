@@ -16,15 +16,16 @@ namespace {
 constexpr int k_problem_role = Qt::UserRole + 1;
 
 auto severity_colour(ProblemSeverity severity) -> QColor {
+  const auto colors = Theme::toolPalette();
   switch (severity) {
   case ProblemSeverity::Error:
-    return {226, 76, 64};
+    return colors.danger;
   case ProblemSeverity::Info:
-    return {96, 150, 220};
+    return colors.muted;
   case ProblemSeverity::Warning:
     break;
   }
-  return {232, 168, 56};
+  return colors.warning;
 }
 
 auto location_text(const BattlefieldProblem& problem) -> QString {

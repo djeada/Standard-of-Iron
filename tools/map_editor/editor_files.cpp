@@ -161,14 +161,7 @@ void EditorWindow::save_map() {
     m_campaign->save();
     return;
   }
-  if (m_current_file_path.isEmpty() ||
-      EditorFiles::protected_target(m_current_file_path)) {
-    save_map_as();
-  } else if (m_mission_mode) {
-    save_mission_to_path(m_current_file_path, true);
-  } else {
-    save_map_to_path(m_current_file_path, true);
-  }
+  save_battlefield_or_mission();
 }
 
 void EditorWindow::save_map_as() {
@@ -176,6 +169,17 @@ void EditorWindow::save_map_as() {
     m_campaign->save_as();
     return;
   }
+  save_battlefield_or_mission(true);
+}
+
+// A close or replace prompt can be saving the map behind an active campaign.
+bool EditorWindow::save_battlefield_or_mission(bool save_as) {
+  if (!save_as && !m_current_file_path.isEmpty() &&
+      !EditorFiles::protected_target(m_current_file_path)) {
+    return m_mission_mode ? save_mission_to_path(m_current_file_path, true)
+                          : save_map_to_path(m_current_file_path, true);
+  }
+
   QString suggested_name =
       m_mission_mode ? m_mission_data->id().trimmed() : m_map_data->name().trimmed();
   if (suggested_name.isEmpty()) {
@@ -194,7 +198,7 @@ void EditorWindow::save_map_as() {
 
   if (file_path.isEmpty()) {
     show_action_feedback("Save As cancelled.", false);
-    return;
+    return false;
   }
 
   if (!file_path.endsWith(".json", Qt::CaseInsensitive)) {
@@ -206,15 +210,12 @@ void EditorWindow::save_map_as() {
                               tr("Replace %1?").arg(normalizedDisplayPath(file_path)),
                               QMessageBox::Yes | QMessageBox::Cancel,
                               QMessageBox::Cancel) != QMessageBox::Yes) {
-      return;
+      return false;
     }
   }
 
-  if (m_mission_mode) {
-    save_mission_to_path(file_path, true);
-  } else {
-    save_map_to_path(file_path, true);
-  }
+  return m_mission_mode ? save_mission_to_path(file_path, true)
+                        : save_map_to_path(file_path, true);
 }
 
 void EditorWindow::show_load_failure(const QString& file_path,
@@ -365,14 +366,6 @@ bool EditorWindow::save_mission_to_path(const QString& file_path,
   return true;
 }
 
-bool EditorWindow::save_current_document() {
-  save_map();
-  return m_mission_mode
-             ? !m_mission_data->is_modified() && !m_map_data->is_modified() &&
-                   !m_current_file_path.isEmpty()
-             : !m_map_data->is_modified() && !m_current_file_path.isEmpty();
-}
-
 QString EditorWindow::repository_root() const {
   // Opening a document must never redirect executable or script discovery.
   const QDir bin(QCoreApplication::applicationDirPath());
@@ -487,7 +480,7 @@ bool EditorWindow::maybe_save() {
       QMessageBox::Save | QMessageBox::Discard | QMessageBox::Cancel);
 
   if (ret == QMessageBox::Save) {
-    return save_current_document();
+    return save_battlefield_or_mission();
   }
   if (ret == QMessageBox::Cancel) {
     return false;

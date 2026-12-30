@@ -27,22 +27,6 @@ auto EditorWindow::build_workspace_bar() -> QWidget* {
   auto* bar = new QWidget(this);
   bar->setObjectName(QStringLiteral("workspace_bar"));
   bar->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
-  bar->setStyleSheet(QStringLiteral(
-      "#workspace_bar{background:#1A140F;border-bottom:1px solid #4A3820;}"
-      "#workspace_bar QToolButton[workspace='true']{padding:6px 16px;border:none;"
-      "border-bottom:2px solid "
-      "transparent;color:#C7A66D;font-weight:600;background:transparent;}"
-      "#workspace_bar "
-      "QToolButton[workspace='true']:checked{color:#F4E7C8;border-bottom:2px solid "
-      "#D4A15A;}"
-      "#workspace_bar QToolButton[workspace='true']:disabled{color:#5A4630;}"
-      "#workspace_bar QToolButton[workspace='true']:hover{color:#F4E7C8;}"
-      "#workspace_bar QLabel{color:#9C8158;}"
-      "#workspace_bar QLabel a{color:#E8C98B;}"
-      "#workspace_search{background:#231B14;border:1px solid "
-      "#4A3820;border-radius:12px;"
-      "padding:4px 12px;color:#8D7146;text-align:left;}"
-      "#workspace_search:hover{border-color:#A7814A;color:#C7A66D;}"));
   auto* layout = new QHBoxLayout(bar);
   layout->setContentsMargins(8, 2, 8, 0);
   layout->setSpacing(2);
@@ -162,13 +146,13 @@ void EditorWindow::ensure_campaign() {
 
 auto EditorWindow::open_campaign(const QString& path) -> CampaignWorkspace* {
   ensure_campaign();
-  const QString target =
-      path.isEmpty()
-          ? QDir(repository_root())
-                .filePath(QString::fromLatin1(Game::Strategic::k_default_world_path))
-          : path;
-  if (m_campaign->document()->path() != target) {
-    m_campaign->open_world(target);
+  // Palette commands operate on the open world, including unsaved recovery copies.
+  if (path.isEmpty() && !m_campaign->has_world()) {
+    m_campaign->open_world(
+        QDir(repository_root())
+            .filePath(QString::fromLatin1(Game::Strategic::k_default_world_path)));
+  } else if (!path.isEmpty() && m_campaign->document()->path() != path) {
+    m_campaign->open_world(path);
   }
   set_workspace(Workspace::Campaign);
   return m_campaign;
@@ -218,6 +202,8 @@ void EditorWindow::set_workspace(Workspace workspace) {
     return;
   }
   if (workspace == Workspace::Mission && !m_mission_mode) {
+    // The exclusive button group has already checked Mission on click.
+    refresh_workspace_bar();
     m_palette->set_entries(palette_entries());
     m_palette->open_with(QStringLiteral("mission "));
     return;
@@ -256,6 +242,9 @@ void EditorWindow::set_workspace(Workspace workspace) {
   if (m_main_toolbar != nullptr) {
     m_main_toolbar->setVisible(!campaign);
   }
+  for (auto* action : m_battlefield_view_actions) {
+    action->setEnabled(!campaign);
+  }
   if (m_cursor_label != nullptr) {
     m_cursor_label->clear();
   }
@@ -287,25 +276,23 @@ void EditorWindow::refresh_workspace_bar() {
   m_mission_tab->setText(m_mission_mode ? QStringLiteral("Mission")
                                         : QStringLiteral("Mission…"));
   QStringList crumbs;
-  const QString link_style = QStringLiteral("color:#E8C98B;text-decoration:none");
+  const QString link_style =
+      QStringLiteral("color:%1").arg(Theme::toolPalette().rubric.name());
   const QString campaign_name =
       m_campaign != nullptr && m_campaign->has_world()
           ? m_campaign->document()->definition().name.section(QLatin1Char(':'), 0, 0)
           : QStringLiteral("Campaign");
   if (m_workspace == Workspace::Campaign) {
-    crumbs.append(QStringLiteral("<b style='color:#F4E7C8'>%1</b>")
-                      .arg(campaign_name.toHtmlEscaped()));
+    crumbs.append(QStringLiteral("<b>%1</b>").arg(campaign_name.toHtmlEscaped()));
     if (m_campaign != nullptr) {
       const auto& doc = *m_campaign->document();
       if (const auto* event = doc.current_event()) {
-        crumbs.append(event->date_label());
+        crumbs.append(event->date_label().toHtmlEscaped());
       } else {
-        crumbs.append(doc.definition().start_label);
+        crumbs.append(doc.definition().start_label.toHtmlEscaped());
       }
       if (!doc.selection().isEmpty()) {
-        crumbs.append(
-            QStringLiteral("<span style='color:#E8C98B'>%1</span>")
-                .arg(doc.definition().display_name(doc.selection()).toHtmlEscaped()));
+        crumbs.append(doc.definition().display_name(doc.selection()).toHtmlEscaped());
       }
     }
   } else {
@@ -319,7 +306,7 @@ void EditorWindow::refresh_workspace_bar() {
                       .arg(campaign_name.toHtmlEscaped(), link_style));
     if (!site.isEmpty() && m_campaign != nullptr) {
       crumbs.append(QStringLiteral("<a href='site:%1' style='%3'>%2</a>")
-                        .arg(site,
+                        .arg(site.toHtmlEscaped(),
                              m_campaign->document()
                                  ->definition()
                                  .display_name(site)
@@ -338,15 +325,13 @@ void EditorWindow::refresh_workspace_bar() {
     crumbs.append(m_workspace == Workspace::Mission
                       ? QStringLiteral("<a href='battlefield' style='%2'>%1</a>")
                             .arg(map_label.toHtmlEscaped(), link_style)
-                      : QStringLiteral("<b style='color:#F4E7C8'>%1</b>")
-                            .arg(map_label.toHtmlEscaped()));
+                      : QStringLiteral("<b>%1</b>").arg(map_label.toHtmlEscaped()));
     if (m_workspace == Workspace::Mission) {
-      crumbs.append(QStringLiteral("<b style='color:#F4E7C8'>%1</b>")
-                        .arg(m_mission_data->title().toHtmlEscaped()));
+      crumbs.append(
+          QStringLiteral("<b>%1</b>").arg(m_mission_data->title().toHtmlEscaped()));
     }
   }
-  m_breadcrumb->setText(
-      crumbs.join(QStringLiteral("  <span style='color:#5A4630'>›</span>  ")));
+  m_breadcrumb->setText(crumbs.join(QStringLiteral("  ›  ")));
   m_breadcrumb->setToolTip(m_workspace == Workspace::Campaign ? QString{}
                                                               : m_current_file_path);
   if (m_campaign != nullptr && m_campaign->has_world()) {
