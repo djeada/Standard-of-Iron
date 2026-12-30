@@ -62,8 +62,8 @@ float sample_terrain_height(vec2 world_xz, float fallback) {
 }
 
 float pixels_per_world(vec3 anchor, vec2 dir) {
-  vec4 near_clip = u_view_proj * vec4(anchor, 1.0);
-  vec4 far_clip = u_view_proj * vec4(anchor + vec3(dir.x, 0.0, dir.y), 1.0);
+  vec4 near_clip = u_frame_view_proj * vec4(anchor, 1.0);
+  vec4 far_clip = u_frame_view_proj * vec4(anchor + vec3(dir.x, 0.0, dir.y), 1.0);
   if (near_clip.w <= 0.0001 || far_clip.w <= 0.0001) {
     return 0.0;
   }
@@ -148,5 +148,6 @@ void main() {
   v_flags = i_shape.z;
   v_phase = i_shape.w;
 
-  gl_Position = u_view_proj * vec4(world_xz.x, height + lift, world_xz.y, 1.0);
+  gl_Position = soi_stable_depth(u_frame_view_proj *
+                                 vec4(world_xz.x, height + lift, world_xz.y, 1.0));
 }

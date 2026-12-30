@@ -12,12 +12,17 @@
 #include <utility>
 #include <vector>
 
+#include "game/units/building_body.h"
 #include "game/units/landmark_walk.h"
 #include "game/visuals/town_layout.h"
+#include "game/visuals/vessels.h"
 #include "render/entity/building_archetype_catalog.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_blocks.h"
 #include "render/entity/city_landmark_authoring.h"
+#include "render/entity/dock_authoring.h"
+#include "render/entity/nations/carthage/home_authoring.h"
+#include "render/entity/portico_authoring.h"
 #include "render/frame/render_archetype.h"
 #include "render/geom/mesh.h"
 #include "render/geom/primitives.h"
@@ -48,9 +53,12 @@ auto triangles_of(const RenderArchetype& archetype) -> std::vector<Triangle> {
   return triangles;
 }
 
-// How far in front of the middle of the wall its surface lies, looked at from the
-// front. Nothing is there at all if this is far below zero.
-auto front_at(const std::vector<Triangle>& triangles, float x, float y) -> float {
+// The first surface looking down the negative z axis from `from`. A ray
+// that misses all triangles returns the lowest representable depth.
+auto front_at(const std::vector<Triangle>& triangles,
+              float x,
+              float y,
+              float from = std::numeric_limits<float>::max()) -> float {
   float front = std::numeric_limits<float>::lowest();
   for (const auto& [a, b, c] : triangles) {
     const float whole =
@@ -63,7 +71,10 @@ auto front_at(const std::vector<Triangle>& triangles, float x, float y) -> float
     const float v =
         (((b.x() - a.x()) * (y - a.y())) - ((x - a.x()) * (b.y() - a.y()))) / whole;
     if (u >= 0.0F && v >= 0.0F && u + v <= 1.0F) {
-      front = std::max(front, a.z() + (u * (b.z() - a.z())) + (v * (c.z() - a.z())));
+      const float depth = a.z() + (u * (b.z() - a.z())) + (v * (c.z() - a.z()));
+      if (depth <= from) {
+        front = std::max(front, depth);
+      }
     }
   }
   return front;
@@ -86,7 +97,112 @@ auto stand(const BuildingArchetypeDesc& desc) -> std::vector<Triangle> {
   return triangles_of(build_building_archetype(desc, BuildingState::Normal));
 }
 
+// Look out from the middle of the opening along the wall. The two samples
+// hit the exposed frame and the bare cut in the plaster just behind it.
+void check_jambs(const std::vector<Triangle>& faces, float center, float wall_z) {
+  for (const float side : {-1.0F, 1.0F}) {
+    auto reveal = faces;
+    for (auto& face : reveal) {
+      for (auto& p : face) {
+        p = {p.z(), p.y(), side * (p.x() - center)};
+      }
+    }
+    for (const float y : {0.27F, 0.36F, 0.45F}) {
+      const float cut = front_at(reveal, wall_z - 0.035F, y, 0.0F);
+      ASSERT_NEAR(cut, -0.24F, 0.04F) << center << ' ' << side << ' ' << y;
+      EXPECT_GT(front_at(reveal, wall_z - 0.014F, y, 0.0F), cut + 0.005F)
+          << center << ' ' << side << ' ' << y;
+    }
+  }
+}
+
+constexpr float k_portico_pitch =
+    5.5F / Game::Units::building_spawn_scale("marketplace").horizontal;
+
+void check_paving_joint(const std::vector<Triangle>& left,
+                        const std::vector<Triangle>& right) {
+  // Look down on the weathered slabs and both extruded treads. Sample both
+  // neighbours at the same place in the street, one lot pitch apart locally.
+  for (const float z : {0.50F, 0.70F, 0.90F, 1.14F, 1.34F}) {
+    for (const float offset : {-0.01F, -0.003F, 0.0F, 0.003F, 0.01F}) {
+      const float x = 0.5F * k_portico_pitch + offset;
+      const float a = front_at(left, x, z);
+      const float b = front_at(right, x - k_portico_pitch, z);
+      EXPECT_FALSE(a > 0.0F && b > 0.0F) << "overlap at " << x << ", " << z;
+    }
+  }
+}
+
 } // namespace
+
+TEST(BuildingBlocks, DoorJambsCoverTheCutEdgesOfTheBakedWalls) {
+  namespace Town = Game::Visuals::Town;
+  for (int variant = 0; variant < Town::k_home_visual_variant_count; ++variant) {
+    const auto home = Carthage::build_home_desc(BuildingState::Normal, variant);
+    SCOPED_TRACE(home.name());
+    check_jambs(stand(home), 0.0F, Town::TerraceLot::k_walls);
+  }
+}
+
+TEST(BuildingBlocks, NeighbouringPorticoesDoNotShareExposedPavingAfterBaking) {
+  for (const auto* look : {&carthage_portico_look(), &roman_portico_look()}) {
+    std::array<std::vector<Triangle>, k_portico_variant_count> floors;
+    for (int variant = 0; variant < k_portico_variant_count; ++variant) {
+      const auto desc = build_portico_desc(*look, BuildingState::Normal, variant);
+      SCOPED_TRACE(desc.name());
+      auto& floor = floors[variant];
+      floor = stand(desc);
+      for (float center : {-1.05F, -0.35F, 0.35F, 1.05F}) {
+        check_jambs(floor, center, MarketLot::k_shop_front);
+      }
+      // The backing closes the wall. Where the ends of the two base
+      // courses meet, the right-hand return must stand clear of the left.
+      constexpr float k_joint = 0.5F * k_portico_pitch;
+      EXPECT_GT(front_at(floor, k_joint, 0.35F), 0.0F);
+      const float recessed = front_at(floor, -k_joint, 0.15F);
+      EXPECT_GT(recessed, 0.0F);
+      EXPECT_GT(front_at(floor, k_joint, 0.15F), recessed + 0.002F);
+      std::erase_if(floor, [](const Triangle& face) {
+        return std::ranges::any_of(
+            face, [](const auto& p) { return p.y() > MarketLot::k_floor + 0.02F; });
+      });
+      for (auto& face : floor) {
+        for (auto& p : face) {
+          p = {p.x(), p.z(), p.y()};
+        }
+      }
+      for (float side : {-1.0F, 1.0F}) {
+        const float x = side * (MarketLot::k_half - 0.04F);
+        EXPECT_GT(front_at(floor, x, 0.7F), MarketLot::k_floor);
+        EXPECT_LT(front_at(floor, side * k_portico_pitch * 0.5F, 0.7F),
+                  MarketLot::k_floor);
+        EXPECT_NEAR(front_at(floor, x, 1.14F), MarketLot::k_floor, 0.001F);
+        EXPECT_NEAR(front_at(floor, x, 1.34F), MarketLot::k_floor * 0.5F, 0.001F);
+      }
+    }
+    for (std::size_t left = 0; left < floors.size(); ++left) {
+      for (std::size_t right = 0; right < floors.size(); ++right) {
+        SCOPED_TRACE(::testing::Message()
+                     << look->name_prefix << left << " / " << right);
+        check_paving_joint(floors[left], floors[right]);
+      }
+    }
+  }
+}
+
+TEST(BuildingBlocks, QuayStonesMeetAtARecessedJointAboveTheWater) {
+  constexpr float k_water = MarketLot::k_quay - Game::Visuals::Vessels::k_quay;
+  for (const auto* look : {&carthage_dock_look(), &roman_dock_look()}) {
+    const auto dock = stand(build_dock_desc(*look, BuildingState::Normal, 0));
+    // The tide mark varies by stone. Look for its backing between the
+    // courses in the middle of the quay, clear of the timber piles.
+    float joint = MarketLot::k_half;
+    for (float y = 0.04F; y <= 0.12F; y += 0.002F) {
+      joint = std::min(joint, front_at(dock, 0.0F, k_water + y));
+    }
+    EXPECT_NEAR(joint, MarketLot::k_half - 0.035F, 0.002F);
+  }
+}
 
 TEST(BuildingBlocks, AWallLaidFromBlocksIsAsFlatAsOneOfASinglePiece) {
   BuildingArchetypeDesc desc("wall_with_a_window");

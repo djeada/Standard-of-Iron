@@ -91,10 +91,9 @@ public:
 
     const QString basic_inst_vert =
         resolve(shader_base + QStringLiteral("basic_instanced.vert"));
-    const QString basic_inst_frag =
-        resolve(shader_base + QStringLiteral("basic_instanced.frag"));
-    load(QStringLiteral("basic_instanced"), basic_inst_vert, basic_inst_frag);
-    load(QStringLiteral("basic_per_instance"),
+    // A prop must keep its material when its neighbours enter view and
+    // batching starts. Only merged buildings use basic_instanced.frag.
+    load(QStringLiteral("basic_instanced"),
          basic_inst_vert,
          basic_frag,
          QStringLiteral("#define SOI_PER_INSTANCE 1\n"));

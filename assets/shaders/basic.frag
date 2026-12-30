@@ -15,7 +15,7 @@ uniform sampler2D u_texture;
 uniform bool u_use_texture;
 uniform int u_material_id;
 #ifdef SOI_PER_INSTANCE
-// One draw for a run of see-through meshes: each brings its own colour.
+// Opaque and translucent props carry their own colour and alpha in a batch.
 flat in vec3 v_instance_color;
 flat in float v_instance_alpha;
 #define u_color v_instance_color

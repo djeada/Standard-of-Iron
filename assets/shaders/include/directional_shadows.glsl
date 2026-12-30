@@ -129,36 +129,28 @@ float sample_shadow_cascade(vec3 world_position, vec3 normal, int cascade, int l
                        k_shadow_min_spread_texels,
                        k_shadow_max_spread_texels);
 
-  if (lookup == k_shadow_plain) {
-    return 1.0 - scout_shadow_near(projected.xy,
+  // A thin caster can fall between the outer probes. Keep a centre tap
+  // even on the cheap paths and use the contact width for vertex shadows.
+  float center = shadow_light_at(projected.xy, layer, compare_depth, in_far_atlas);
+  float near_width = lookup == k_shadow_plain ? k_shadow_plain_spread_texels : spread;
+  float nearby = scout_shadow_near(
+      projected.xy, layer, compare_depth, near_width * texel_uv, in_far_atlas);
+  float estimate = mix(nearby, center, 0.2);
+  if (lookup != k_shadow_soft) {
+    return 1.0 - estimate;
+  }
+#if SOI_SHADOW_PCSS
+  // On the near atlas the blocker search can extend well beyond contact.
+  // Never rely on the widely spaced probes alone to find a narrow shadow.
+  if (!in_far_atlas) {
+    float wide = scout_shadow_wide(projected.xy,
                                    layer,
                                    compare_depth,
-                                   k_shadow_plain_spread_texels * texel_uv,
-                                   in_far_atlas);
+                                   k_shadow_pcss_max_spread_texels * texel_uv,
+                                   false);
+    estimate = mix(estimate, wide, 0.5);
   }
-
-#if SOI_SHADOW_PCSS
-  float light =
-      in_far_atlas
-          ? scout_shadow_near(
-                projected.xy, layer, compare_depth, spread * texel_uv, in_far_atlas)
-          : scout_shadow_wide(projected.xy,
-                              layer,
-                              compare_depth,
-                              k_shadow_pcss_max_spread_texels * texel_uv,
-                              in_far_atlas);
-#else
-  float light = scout_shadow_near(
-      projected.xy, layer, compare_depth, spread * texel_uv, in_far_atlas);
 #endif
-  if (lookup == k_shadow_per_corner) {
-    return 1.0 - light;
-  }
-
-  // A thin caster can fall between the outer probes. Reuse this central
-  // sample in the final filter, since the width does not move it.
-  float center = shadow_light_at(projected.xy, layer, compare_depth, in_far_atlas);
-  float estimate = mix(light, center, 0.2);
   float edge = min(estimate, 1.0 - estimate);
   if (edge <= 0.001) {
     return 1.0 - estimate;

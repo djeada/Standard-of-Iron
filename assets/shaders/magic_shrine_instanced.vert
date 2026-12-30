@@ -38,5 +38,5 @@ void main() {
 
   v_seed = soi_hash13_1c8396(world_origin * 0.173 + vec3(rotation, scale, 0.91));
 
-  gl_Position = u_view_proj * vec4(v_world_pos, 1.0);
+  gl_Position = soi_stable_depth(u_frame_view_proj * vec4(v_world_pos, 1.0));
 }

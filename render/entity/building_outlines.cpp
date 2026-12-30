@@ -93,12 +93,10 @@ auto leaf(const Opening& opening, float foot, Head head) -> BuildingOutline {
   return over(opening, foot, 0.0F, head);
 }
 
-auto surround(const Opening& opening,
-              float foot,
-              float width,
-              Head head) -> BuildingOutline {
+auto surround(const Opening& opening, float foot, float width, Head head, float lip)
+    -> BuildingOutline {
   BuildingOutline outline = over(opening, foot, width, head);
-  BuildingOutline inner = over(opening, foot, 0.0F, head);
+  BuildingOutline inner = over(opening, foot, -lip, head);
   outline.insert(outline.end(), inner.rbegin(), inner.rend());
   return outline;
 }

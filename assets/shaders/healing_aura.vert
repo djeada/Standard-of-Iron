@@ -1,4 +1,5 @@
 #version 330 core
+#include "frame_data.glsl"
 
 layout(location = 0) in vec3 a_position;
 layout(location = 1) in vec3 a_normal;
@@ -39,5 +40,5 @@ void main() {
   v_normal = mat3(u_model) * a_normal;
   v_tex_coord = a_tex_coord;
 
-  gl_Position = u_mvp * vec4(pos, 1.0);
+  gl_Position = soi_stable_depth(u_mvp * vec4(pos, 1.0));
 }

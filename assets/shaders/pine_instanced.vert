@@ -138,5 +138,5 @@ void main() {
 #else
   v_lens_inside = soi_lens_in_crown(a_pos_scale, 0.72, 0.48, 0.62);
 #endif
-  gl_Position = u_view_proj * vec4(v_world_pos, 1.0);
+  gl_Position = soi_stable_depth(u_frame_view_proj * vec4(v_world_pos, 1.0));
 }

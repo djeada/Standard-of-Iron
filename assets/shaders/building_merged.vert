@@ -125,5 +125,5 @@ void main() {
       a_instance_state.w > 0.5
           ? vec2(a_instance_state.w * 0.731, a_instance_state.w * 1.917)
           : vec2(a_instance_model_col0.w, a_instance_model_col2.w));
-  gl_Position = u_view_proj * world_pos4;
+  gl_Position = soi_stable_depth(u_frame_view_proj * world_pos4);
 }

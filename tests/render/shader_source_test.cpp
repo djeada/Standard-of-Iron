@@ -1,9 +1,12 @@
 #include <QByteArray>
+#include <QMatrix4x4>
 #include <QOffscreenSurface>
 #include <QOpenGLContext>
 #include <QOpenGLFramebufferObject>
 #include <QOpenGLFunctions_3_3_Core>
 #include <QSurfaceFormat>
+#include <QVector2D>
+#include <QVector3D>
 #include <QVector4D>
 
 #include <algorithm>
@@ -22,6 +25,7 @@
 
 #include "render/backend/creature_frame.h"
 #include "render/backend/directional_shadow_block.h"
+#include "render/backend/frame_data.h"
 #include "render/creature/humanoid/asset/humanoid_face_mesh.h"
 #include "render/entity/classical_column.h"
 #include "render/equipment/armor/cloak_renderer.h"
@@ -1463,7 +1467,7 @@ TEST(ShaderSource, FrameDataBlockMatchesTheUploadedSize) {
   EXPECT_EQ(block.float_count * sizeof(float), Render::GL::k_frame_data_bytes)
       << "Backend::upload_frame_data fills k_frame_data_bytes; the block must match";
   const std::vector<std::string> expected_order{
-      "u_view_proj", "u_frame_depth_only", "u_lens_eye", "u_lens_focus"};
+      "u_frame_view_proj", "u_frame_depth", "u_lens_eye", "u_lens_focus"};
   EXPECT_EQ(block.member_names, expected_order);
 
   for (const auto& entry :
@@ -1476,6 +1480,35 @@ TEST(ShaderSource, FrameDataBlockMatchesTheUploadedSize) {
         << " declares its own FrameData block; include frame_data.glsl so every "
            "program sees the same layout";
   }
+}
+
+TEST(ShaderSource, FrameDataPacksCameraAndShadowPasses) {
+  const QVector3D eye(160.5F, 1.65F, 167.5F);
+  const QVector3D focus(164.0F, 0.3F, 177.5F);
+  QMatrix4x4 view;
+  view.lookAt(eye, focus, {0, 1, 0});
+  QMatrix4x4 perspective;
+  perspective.perspective(75.0F, 16.0F / 9.0F, 0.05F, 2000.0F);
+  QMatrix4x4 ortho;
+  ortho.ortho(-8.0F, 5.0F, -7.0F, 5.0F, -10.0F, 100.0F);
+
+  const auto check = [&](const Render::GL::FrameData& block,
+                         const QMatrix4x4& view_proj,
+                         const QVector4D& depth,
+                         const QVector4D& lens_focus) {
+    EXPECT_TRUE(std::equal(block.begin(), block.begin() + 16, view_proj.constData()));
+    EXPECT_EQ(QVector4D(block[16], block[17], block[18], block[19]), depth);
+    EXPECT_EQ(QVector4D(block[20], block[21], block[22], block[23]), QVector4D(eye, 0));
+    EXPECT_EQ(QVector4D(block[24], block[25], block[26], block[27]), lens_focus);
+  };
+  const auto camera = perspective * view;
+  check(Render::GL::pack_frame_data(camera, &perspective, eye, focus),
+        camera,
+        {0, 0, -perspective(2, 2), perspective(2, 3)},
+        QVector4D(focus, 1));
+  const auto map = ortho * view;
+  check(Render::GL::pack_frame_data(map, &ortho, eye, {}), map, {}, {});
+  check(Render::GL::pack_frame_data(ortho, nullptr, eye, {}), ortho, {1, 0, 0, 0}, {});
 }
 
 TEST(ShaderSource, ShadowCastingScatterSkipsLightingInTheDepthPass) {
@@ -1699,10 +1732,25 @@ protected:
 
   void TearDown() override {
     if (vao != 0) {
+      gl.glDeleteBuffers(1, &frame_buffer);
       EXPECT_EQ(gl.glGetError(), static_cast<GLenum>(GL_NO_ERROR));
       gl.glDeleteVertexArrays(1, &vao);
     }
     context.doneCurrent();
+  }
+
+  void upload_frame(const QMatrix4x4& view_projection,
+                    const QMatrix4x4* projection,
+                    const QVector3D& eye = {}) {
+    const auto frame =
+        Render::GL::pack_frame_data(view_projection, projection, eye, {});
+    if (frame_buffer == 0) {
+      gl.glGenBuffers(1, &frame_buffer);
+    }
+    gl.glBindBuffer(GL_UNIFORM_BUFFER, frame_buffer);
+    gl.glBufferData(GL_UNIFORM_BUFFER, sizeof(frame), frame.data(), GL_DYNAMIC_DRAW);
+    gl.glBindBufferBase(
+        GL_UNIFORM_BUFFER, Render::GL::k_frame_data_binding_point, frame_buffer);
   }
 
   auto
@@ -1734,9 +1782,160 @@ void main() {
   QOpenGLContext context;
   QOpenGLFunctions_3_3_Core gl;
   GLuint vao = 0;
+  GLuint frame_buffer = 0;
 };
 
 } // namespace
+
+TEST_F(ShaderGeometry, PerspectiveDepthKeepsStoneFacingInFrontOfTheWall) {
+  Render::GL::Shader shader;
+  ASSERT_TRUE(load_probe(shader, "basic_instanced.frag", R"(
+void main() {
+  // Two millimetres apart at ten metres. Opposite rounding errors in the
+  // translated matrix's z row have reversed the order after division by w.
+  vec4 wall = soi_stable_depth(vec4(0.0, 0.0, 9.90248, 10.002));
+  vec4 facing = soi_stable_depth(vec4(0.0, 0.0, 9.90051, 10.0));
+  frag_color = vec4(wall.z / wall.w - facing.z / facing.w,
+                    wall.z, facing.z, facing.w);
+}
+)"));
+  QOpenGLFramebufferObjectFormat format;
+  format.setInternalTextureFormat(GL_RGBA32F);
+  QOpenGLFramebufferObject target(8, 8, format);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 8, 8);
+  shader.use();
+  QMatrix4x4 ortho;
+  ortho.ortho(-5.0F, 5.0F, -5.0F, 5.0F, -10.0F, 100.0F);
+  // Orthographic and light passes keep the original clip coordinates.
+  for (const bool depth_only : {false, true}) {
+    upload_frame(ortho, depth_only ? nullptr : &ortho);
+    const auto pixel = sample();
+    EXPECT_FLOAT_EQ(pixel[1], 9.90248F);
+    EXPECT_FLOAT_EQ(pixel[2], 9.90051F);
+  }
+  QMatrix4x4 projection;
+  projection.perspective(75.0F, 16.0F / 9.0F, 0.05F, 2000.0F);
+  upload_frame(projection, &projection);
+  const auto pixel = sample();
+  EXPECT_GT(pixel[0], 0.0F);
+  EXPECT_NEAR(pixel[2], 9.9004975F, 2.0e-6F);
+  EXPECT_FLOAT_EQ(pixel[3], 10.0F);
+}
+
+TEST_F(ShaderGeometry, MergedBuildingPlinthStaysInFrontWhilePanning) {
+  const auto source =
+      read_shader_with_includes(find_repo_root(), "building_merged.vert");
+  Render::GL::Shader shader;
+  ASSERT_TRUE(shader.load_from_source(QString::fromStdString(source),
+                                      QStringLiteral(R"(#version 330 core
+uniform float u_marker;
+out vec4 frag_color;
+void main() { frag_color = vec4(u_marker, 0.0, 0.0, 1.0); }
+)")));
+  QOpenGLFramebufferObjectFormat format;
+  format.setAttachment(QOpenGLFramebufferObject::CombinedDepthStencil);
+  QOpenGLFramebufferObject target(192, 108, format);
+  ASSERT_TRUE(target.bind());
+  GLint depth_bits = 0;
+  gl.glGetFramebufferAttachmentParameteriv(GL_FRAMEBUFFER,
+                                           GL_DEPTH_ATTACHMENT,
+                                           GL_FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE,
+                                           &depth_bits);
+  if (depth_bits < 24) {
+    GTEST_SKIP() << "Requires at least 24 bits of depth";
+  }
+  gl.glViewport(0, 0, target.size().width(), target.size().height());
+  gl.glEnable(GL_DEPTH_TEST);
+  gl.glDepthFunc(GL_LESS);
+  shader.use();
+
+  // Two overlapping parts of one building by the Carthage harbour. The
+  // stone facing projects 1 mm beyond the wall and should win every pixel
+  // well inside its silhouette, whichever part is drawn first.
+  constexpr std::array<float, 24> points{
+      -4, -1, 0,       12, -1, 0,       -4, 3,    0,       12, 3,    0,
+      1,  0,  -0.001F, 7,  0,  -0.001F, 1,  0.6F, -0.001F, 7,  0.6F, -0.001F};
+  std::array<GLuint, 2> buffers{};
+  gl.glGenBuffers(2, buffers.data());
+  const auto sky = Render::EnvironmentLightingState{}.packed_std140();
+  gl.glBindBuffer(GL_UNIFORM_BUFFER, buffers[0]);
+  gl.glBufferData(GL_UNIFORM_BUFFER, sizeof(sky), sky.data(), GL_STATIC_DRAW);
+  gl.glBindBufferBase(
+      GL_UNIFORM_BUFFER, Render::GL::k_environment_lighting_binding_point, buffers[0]);
+  gl.glBindBuffer(GL_ARRAY_BUFFER, buffers[1]);
+  gl.glBufferData(GL_ARRAY_BUFFER, sizeof(points), points.data(), GL_STATIC_DRAW);
+  gl.glEnableVertexAttribArray(0);
+  gl.glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
+  gl.glVertexAttrib4f(3, 1, 0, 0, 160.0F);
+  gl.glVertexAttrib4f(4, 0, 1, 0, 0);
+  gl.glVertexAttrib4f(5, 0, 0, 1, 177.5F);
+  const QVector3D eye(160.5F, 1.65F, 167.5F);
+  QMatrix4x4 projection;
+  projection.perspective(75.0F, 16.0F / 9.0F, 0.05F, 2000.0F);
+  for (int step = 0; step < 16; ++step) {
+    QMatrix4x4 view;
+    const float sweep = 0.34F + 0.003F * static_cast<float>(step);
+    view.lookAt(eye, eye + QVector3D(sweep, -0.135F, 1.0F), {0, 1, 0});
+    upload_frame(projection * view, &projection, eye);
+    for (const int first : {0, 1}) {
+      gl.glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+      for (const int part : {first, 1 - first}) {
+        shader.set_uniform("u_marker", static_cast<float>(part));
+        gl.glDrawArrays(GL_TRIANGLE_STRIP, 4 * part, 4);
+      }
+      std::array<float, 16> pixels{};
+      gl.glReadPixels(92, 53, 8, 2, GL_RED, GL_FLOAT, pixels.data());
+      EXPECT_EQ(*std::min_element(pixels.begin(), pixels.end()), 1.0F)
+          << "pan step " << step << ", first part " << first;
+    }
+  }
+  gl.glDeleteBuffers(2, buffers.data());
+}
+
+TEST_F(ShaderGeometry, PostDepthMatchesPerspectiveAndOrthographicCameras) {
+  Render::GL::Shader shader;
+  ASSERT_TRUE(load_probe(shader, "post_composite.frag", R"(
+uniform vec3 u_test_world;
+void main() {
+  vec4 clip = soi_stable_depth(u_frame_view_proj * vec4(u_test_world, 1.0));
+  vec3 ndc = clip.xyz / clip.w;
+  vec3 offset = soi_camera_offset(ndc.xy * 0.5 + 0.5, ndc.z * 0.5 + 0.5);
+  frag_color = vec4(offset, soi_clip_depth(clip));
+}
+)"));
+  QOpenGLFramebufferObjectFormat format;
+  format.setInternalTextureFormat(GL_RGBA32F);
+  QOpenGLFramebufferObject target(8, 8, format);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 8, 8);
+  shader.use();
+  const QVector3D eye(160.5F, 1.65F, 167.5F);
+  const QVector3D world(164.0F, 0.3F, 177.5F);
+  QMatrix4x4 view;
+  view.lookAt(eye, eye + QVector3D(0.34F, -0.135F, 1.0F), {0, 1, 0});
+  for (const bool perspective : {true, false}) {
+    const float near_plane = perspective ? 0.05F : -10.0F;
+    const float far_plane = 2000.0F;
+    QMatrix4x4 projection;
+    if (perspective) {
+      projection.perspective(75.0F, 16.0F / 9.0F, near_plane, far_plane);
+    } else {
+      projection.ortho(-8.0F, 5.0F, -7.0F, 5.0F, near_plane, far_plane);
+    }
+    const auto vp = projection * view;
+    upload_frame(vp, &projection, eye);
+    shader.set_uniform("u_inverse_view_proj", vp.inverted());
+    shader.set_uniform("u_depth_range", QVector2D(near_plane, far_plane));
+    shader.set_uniform("u_test_world", world);
+    const auto pixel = sample();
+    const auto expected = world - eye;
+    EXPECT_NEAR(pixel[0], expected.x(), 0.001F);
+    EXPECT_NEAR(pixel[1], expected.y(), 0.001F);
+    EXPECT_NEAR(pixel[2], expected.z(), 0.001F);
+    EXPECT_NEAR(pixel[3], -view.map(world).z(), 0.001F);
+  }
+}
 
 TEST_F(ShaderGeometry, AshlarRepeatsAcrossTheLastCourse) {
   Render::GL::Shader shader;
@@ -2117,6 +2316,30 @@ void main() {
   }
 }
 
+TEST_F(ShaderGeometry, FineHighlightsBroadenWhenNormalsAreUnresolved) {
+  Render::GL::Shader shader;
+  ASSERT_TRUE(load_probe(shader, "basic_instanced.frag", R"(
+void main() {
+  frag_color = vec4(soi_filtered_gloss(52.0, 0.0),
+                    soi_filtered_gloss(52.0, 0.01),
+                    soi_filtered_gloss(52.0, 0.25),
+                    soi_filtered_gloss(52.0, 1.0));
+}
+)"));
+  QOpenGLFramebufferObjectFormat format;
+  format.setInternalTextureFormat(GL_RGBA32F);
+  QOpenGLFramebufferObject target(8, 8, format);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 8, 8);
+  shader.use();
+  const auto pixel = sample();
+  EXPECT_FLOAT_EQ(pixel[0], 52.0F);
+  EXPECT_GT(pixel[0], pixel[1]);
+  EXPECT_GT(pixel[1], pixel[2]);
+  EXPECT_GT(pixel[2], 0.0F);
+  EXPECT_FLOAT_EQ(pixel[2], pixel[3]);
+}
+
 TEST_F(ShaderGeometry, AThinShadowCrossesTheFilterWithoutPopping) {
   Render::GL::Shader shader;
   ASSERT_TRUE(load_probe(shader, "road.frag", R"(
@@ -2125,7 +2348,9 @@ void main() {
   float x = (gl_FragCoord.x - 512.5) / 128.0;
   vec3 point = vec3((0.5 + x) / 16.0, 0.0, 0.0);
   float shade = sample_shadow_cascade(point, vec3(0.0, 0.0, 1.0), 0, k_shadow_soft);
-  frag_color = vec4(shade, 0.0, 0.0, 1.0);
+  float corner = sample_shadow_cascade(point, vec3(0.0, 0.0, 1.0), 0, k_shadow_per_corner);
+  float plain = sample_shadow_cascade(point, vec3(0.0, 0.0, 1.0), 0, k_shadow_plain);
+  frag_color = vec4(shade, corner, plain, 1.0);
 }
 )"));
   QOpenGLFramebufferObjectFormat format;
@@ -2176,13 +2401,15 @@ void main() {
       GL_TEXTURE_2D_ARRAY, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
   shader.set_uniform("u_directional_shadow_map_far", 0);
   gl.glDrawArrays(GL_TRIANGLES, 0, 3);
-  std::array<float, 1025> shade{};
-  gl.glReadPixels(0, 0, 1025, 1, GL_RED, GL_FLOAT, shade.data());
-  EXPECT_GT(shade[512], 0.05F);
-  EXPECT_NEAR(shade.front(), 0.0F, 0.001F);
-  EXPECT_NEAR(shade.back(), 0.0F, 0.001F);
-  for (std::size_t i = 1; i < shade.size(); ++i) {
-    EXPECT_LT(std::abs(shade[i] - shade[i - 1]), 0.04F) << i;
+  std::array<std::array<float, 4>, 1025> shade{};
+  gl.glReadPixels(0, 0, 1025, 1, GL_RGBA, GL_FLOAT, shade.data());
+  for (std::size_t channel = 0; channel < 3; ++channel) {
+    EXPECT_GT(shade[512][channel], 0.05F);
+    EXPECT_NEAR(shade.front()[channel], 0.0F, 0.001F);
+    EXPECT_NEAR(shade.back()[channel], 0.0F, 0.001F);
+    for (std::size_t i = 1; i < shade.size(); ++i) {
+      EXPECT_LT(std::abs(shade[i][channel] - shade[i - 1][channel]), 0.04F) << i;
+    }
   }
   gl.glDeleteTextures(1, &texture);
   gl.glDeleteBuffers(2, buffers.data());
@@ -2378,4 +2605,23 @@ TEST(ShaderSource, DenseTownGroundIsPavedAndTheJointsFadeWithDistance) {
   EXPECT_LE(dry_stone, 0.60F);
   EXPECT_GT(dry_stone, stone) << "Punic limestone is paler than Roman tufa";
   EXPECT_GT(stone, earth) << "stone reads lighter than the earth in its joints";
+}
+
+TEST(ShaderSource, BatchingPropsKeepsTheirSingleDrawLighting) {
+  const auto render = find_repo_root() / "render";
+  const auto cache = collapse_whitespace(read_text(render / "gl" / "shader_cache.h"));
+  const auto bindings =
+      collapse_whitespace(read_text(render / "backend" / "shader_uniform_cache.cpp"));
+  EXPECT_NE(cache.find(R"(load(QStringLiteral("basic"), basic_vert, basic_frag))"),
+            std::string::npos);
+  const auto start = cache.find(R"(load(QStringLiteral("basic_instanced"),)");
+  ASSERT_NE(start, std::string::npos);
+  const auto end = cache.find(';', start);
+  ASSERT_NE(end, std::string::npos);
+  const auto instanced = cache.substr(start, end - start);
+  EXPECT_NE(instanced.find("basic_inst_vert, basic_frag,"), std::string::npos)
+      << "a nearby prop entering view must not give another prop window glow";
+  EXPECT_NE(instanced.find("#define SOI_PER_INSTANCE 1"), std::string::npos);
+  EXPECT_NE(bindings.find("basic.instanced_blend_variant = basic.instanced_variant;"),
+            std::string::npos);
 }

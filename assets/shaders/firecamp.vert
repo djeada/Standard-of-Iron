@@ -96,7 +96,7 @@ void main() {
     flame_height = h;
   }
 
-  gl_Position = u_view_proj * vec4(pos, 1.0);
+  gl_Position = soi_stable_depth(u_frame_view_proj * vec4(pos, 1.0));
   tex_coord = a_tex_coord;
   intensity_val = intensity;
   flame_phase = phase;

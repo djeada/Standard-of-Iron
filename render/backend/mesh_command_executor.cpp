@@ -3,6 +3,7 @@
 #include <cstring>
 #include <type_traits>
 
+#include "render/backend/building_upload.h"
 #include "render/backend/command_executor_common.h"
 #include "render/geom/mesh_detail.h"
 
@@ -190,8 +191,13 @@ auto Backend::bind_mesh_shader(Shader* active_shader,
 auto Backend::supports_static_batch() const noexcept -> bool {
   return m_building_merged_shader != nullptr && m_building_ghost_shader != nullptr &&
          m_mesh_instancing_pipeline != nullptr &&
-         m_mesh_instancing_pipeline->is_initialized() &&
-         m_directional_shadow_depth_instanced_shader != nullptr;
+         m_mesh_instancing_pipeline->is_initialized();
+}
+
+auto Backend::supports_instanced_shadows() const noexcept -> bool {
+  return m_directional_shadow_depth_instanced_shader != nullptr &&
+         m_mesh_instancing_pipeline != nullptr &&
+         m_mesh_instancing_pipeline->is_initialized();
 }
 
 auto Backend::prewarm_static_meshes(
@@ -210,9 +216,12 @@ auto Backend::prewarm_static_meshes(
 
 void Backend::execute_static_batch(const StaticBuildingBatch& batch,
                                    PipelineDrawContext& context) {
-  const auto& instances = batch.instances();
-  const auto place = m_frame_stream.write(
-      instances.data(), instances.size() * sizeof(BuildingInstanceGpu));
+  m_last_playback_stats.static_batch_hidden += batch.hidden_count();
+  const auto rows = visible_building_rows(batch, m_visible_building_instances);
+  if (rows.empty()) {
+    return;
+  }
+  const auto place = m_frame_stream.write(rows.data(), rows.size_bytes());
   if (!place) {
     return;
   }
@@ -220,9 +229,9 @@ void Backend::execute_static_batch(const StaticBuildingBatch& batch,
   CullFaceScope const no_backs(true);
   // Water in a building marks itself with an alpha above one, which must not blend.
   BlendScope const solid(false);
+  std::size_t next_visible = 0;
   for (const std::uint32_t index : batch.front_to_back()) {
     const StaticBatchDraw& draw = batch.draws()[index];
-    m_last_playback_stats.static_batch_hidden += draw.count - draw.seen;
     if (draw.seen == 0U) {
       continue;
     }
@@ -238,11 +247,15 @@ void Backend::execute_static_batch(const StaticBuildingBatch& batch,
       render_state().disable(GL_CULL_FACE);
       render_state().enable(GL_BLEND);
     }
-    m_mesh_instancing_pipeline->draw_merged(
-        *draw.mesh,
-        place.after(std::size_t{draw.first} * sizeof(BuildingInstanceGpu)),
-        draw.seen,
-        draw.level);
+    const std::size_t first = batch.hidden_count() == 0U ? draw.first : next_visible;
+    next_visible += draw.seen;
+    if (!m_mesh_instancing_pipeline->draw_merged(
+            *draw.mesh,
+            place.after(first * sizeof(BuildingInstanceGpu)),
+            draw.seen,
+            draw.level)) {
+      continue;
+    }
     m_last_playback_stats.static_batch_draws += 1;
     m_last_playback_stats.static_batch_instances += draw.seen;
   }
@@ -264,16 +277,15 @@ namespace {
 
 } // namespace
 
-auto Backend::collect_static_batch_shadow(const StaticBuildingBatch& batch,
+void Backend::collect_static_batch_shadow(const StaticBuildingBatch& batch,
                                           const ShadowCascadeCull& cull,
                                           const DetailView& detail,
-                                          float blur_reach) -> std::uint64_t {
-  m_static_shadow_instances.clear();
+                                          float blur_reach) {
+  m_static_shadow_indices.clear();
   m_static_shadow_draws.clear();
   m_static_shadow_triangles = 0;
-  std::uint64_t signature = 0;
   for (const StaticBatchDraw& draw : batch.draws()) {
-    auto const first = static_cast<std::uint32_t>(m_static_shadow_instances.size());
+    auto const first = static_cast<std::uint32_t>(m_static_shadow_indices.size());
     float largest_scale = 0.0F;
     for (std::uint32_t index = draw.first; index < draw.first + draw.count; ++index) {
       const StaticBatchBounds& bounds = batch.bounds()[index];
@@ -283,28 +295,17 @@ auto Backend::collect_static_batch_shadow(const StaticBuildingBatch& batch,
           cull.accepts(bounds.center, bounds.radius)) {
         // A building nobody can see still shades the street beside it. It is
         // dropped only when everything its shadow could fall on is hidden too.
-        if (batch.shadow_hidden(index, m_shadow_light_direction, blur_reach)) {
+        if (batch.shadow_hidden(
+                index, m_shadow_light_direction, blur_reach, cull.ground_height)) {
           ++m_last_playback_stats.shadow_static_hidden;
           continue;
         }
-        const BuildingInstanceGpu& instance = batch.instances()[index];
-        m_static_shadow_instances.push_back(instance);
+        m_static_shadow_indices.push_back(index);
         largest_scale = std::max(largest_scale, bounds.scale);
-        auto building = mix_shadow_signature(
-            0U,
-            static_cast<std::uint64_t>(reinterpret_cast<std::uintptr_t>(draw.mesh)));
-        for (const float* column :
-             {instance.model_col0, instance.model_col1, instance.model_col2}) {
-          for (int component = 0; component < 4; ++component) {
-            building = mix_shadow_signature(building, float_bits(column[component]));
-          }
-        }
-        // Added up, because the camera decides their order and not their shadow.
-        signature += building;
       }
     }
     auto const count =
-        static_cast<std::uint32_t>(m_static_shadow_instances.size()) - first;
+        static_cast<std::uint32_t>(m_static_shadow_indices.size()) - first;
     if (count == 0U) {
       continue;
     }
@@ -321,25 +322,61 @@ auto Backend::collect_static_batch_shadow(const StaticBuildingBatch& batch,
           .mesh = draw.mesh, .level = level, .first = first, .count = count});
     }
   }
-  return mix_shadow_signature(signature, m_static_shadow_instances.size());
 }
 
-void Backend::draw_collected_static_batch_shadow() {
+// Compute the content key only for layers that can actually be reused.
+// The camera can reorder equal casters without changing their shadow.
+auto Backend::static_batch_shadow_signature(const StaticBuildingBatch& batch) const
+    -> std::uint64_t {
+  std::uint64_t signature = 0;
+  for (const StaticBatchDraw& draw : m_static_shadow_draws) {
+    const auto mesh_key = mix_shadow_signature(draw.mesh->id, draw.level.first_index);
+    for (std::size_t i = draw.first; i < draw.first + draw.count; ++i) {
+      const auto& instance = batch.instances()[m_static_shadow_indices[i]];
+      auto building = mesh_key;
+      for (const float* column :
+           {instance.model_col0, instance.model_col1, instance.model_col2}) {
+        for (int component = 0; component < 4; ++component) {
+          building = mix_shadow_signature(building, float_bits(column[component]));
+        }
+      }
+      signature += building;
+    }
+  }
+  return mix_shadow_signature(signature, m_static_shadow_indices.size());
+}
+
+auto Backend::draw_collected_static_batch_shadow(const StaticBuildingBatch& batch)
+    -> bool {
+  if (m_static_shadow_indices.empty()) {
+    return true;
+  }
+  m_static_shadow_instances.clear();
+  m_static_shadow_instances.reserve(m_static_shadow_indices.size());
+  for (const auto index : m_static_shadow_indices) {
+    m_static_shadow_instances.push_back(shadow_transform(batch.instances()[index]));
+  }
   const auto place = m_frame_stream.write(m_static_shadow_instances.data(),
                                           m_static_shadow_instances.size() *
-                                              sizeof(BuildingInstanceGpu));
+                                              sizeof(BuildingShadowInstance));
   if (!place) {
-    return;
+    return false;
   }
+  bool complete = true;
   for (const StaticBatchDraw& draw : m_static_shadow_draws) {
-    m_mesh_instancing_pipeline->draw_merged(
-        *draw.mesh,
-        place.after(std::size_t{draw.first} * sizeof(BuildingInstanceGpu)),
-        draw.count,
-        draw.level);
+    if (!m_mesh_instancing_pipeline->draw_merged(
+            *draw.mesh,
+            place.after(std::size_t{draw.first} * sizeof(BuildingShadowInstance)),
+            draw.count,
+            draw.level,
+            BackendPipelines::MeshInstancingPipeline::BuildingPass::Shadow)) {
+      complete = false;
+      continue;
+    }
     m_last_playback_stats.shadow_static_instanced_draws += 1;
     m_last_playback_stats.shadow_static_instanced_instances += draw.count;
   }
+  return complete;
 }
 
 } // namespace Render::GL

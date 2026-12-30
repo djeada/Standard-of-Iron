@@ -1,193 +1,86 @@
 #!/usr/bin/env python3
-"""
-Shader Uniform Validation Tool
+"""Check literal backend lookups against the project's GLSL uniform names."""
 
-This script validates that uniform names in GLSL shaders match the uniform
-names used in the C++ backend code. It helps prevent rendering bugs caused
-by naming convention mismatches (camelCase vs snake_case).
-
-Usage:
-    python3 scripts/validate_shader_uniforms.py [--fix]
-
-Options:
-    --fix    Attempt to automatically fix naming mismatches in backend.cpp
-"""
+from __future__ import annotations
 
 import re
 import sys
-from collections import defaultdict
 from pathlib import Path
-from typing import Dict, List, Set, Tuple
+
+COMMENTS = re.compile(r"//[^\n]*|/\*.*?\*/", re.DOTALL)
+# Campaign map shaders also live in C++ raw string literals.
+RAW_STRING = re.compile(r'R"(\w*)\((.*?)\)\1"', re.DOTALL)
+DECLARATION = re.compile(r"\buniform\s+(?:(?:lowp|mediump|highp)\s+)?\w+\s+([^;{}]+);")
+# Match the name argument, including optional Qt wrappers and array indices.
+# Terrain's required() and CreaturePipeline's find_shared() wrap uniform_handle.
+LOOKUP = re.compile(
+    r"\b(?:(?P<call>set_uniform|uniform_handle|optional_uniform_handle|required|"
+    r"setUniformValue(?:Array)?|uniformLocation|uniformHandle)\s*\(\s*"
+    r"|(?:find_shared|glGetUniformLocation)\s*\(\s*[^,()]+,\s*)"
+    r'(?:(?:QStringLiteral)?\(\s*)?"(?P<name>[A-Za-z_]\w*)(?:\[[^"]*\])?"'
+)
 
 
-class Colors:
-    RED = "\033[0;31m"
-    GREEN = "\033[0;32m"
-    YELLOW = "\033[1;33m"
-    BLUE = "\033[0;34m"
-    NC = "\033[0m"
-    BOLD = "\033[1m"
+def without_comments(source: str) -> str:
+    """Keep source line numbers intact for diagnostics."""
+    return COMMENTS.sub(lambda match: " " + "\n" * match[0].count("\n"), source)
 
 
-def find_shader_uniforms(shader_path: Path) -> Set[str]:
-    """Extract all uniform variable names from a GLSL shader file."""
-    uniforms = set()
-
-    with open(shader_path, "r") as f:
-        content = f.read()
-
-    pattern = r"uniform\s+\w+\s+(\w+)\s*;"
-    matches = re.findall(pattern, content)
-    uniforms.update(matches)
-
-    return uniforms
+def shader_uniforms(source: str) -> set[str]:
+    names = set()
+    for declaration in DECLARATION.findall(without_comments(source)):
+        for variable in declaration.split(","):
+            match = re.match(r"\s*([A-Za-z_]\w*)", variable)
+            if match:
+                names.add(match[1])
+    return names
 
 
-def find_backend_uniform_calls(backend_path: Path) -> Dict[str, List[Tuple[int, str]]]:
-    """
-    Find all uniformHandle() calls in backend.cpp
-    Returns dict mapping uniform names to list of (line_number, line_content) tuples
-    """
-    uniform_calls = defaultdict(list)
-
-    with open(backend_path, "r") as f:
-        lines = f.readlines()
-
-    pattern = r'uniformHandle\s*\(\s*"([^"]+)"\s*\)'
-
-    for line_num, line in enumerate(lines, start=1):
-        matches = re.findall(pattern, line)
-        for uniform_name in matches:
-            uniform_calls[uniform_name].append((line_num, line.strip()))
-
-    return uniform_calls
+def spelling(name: str) -> str:
+    return name.replace("_", "").lower()
 
 
-def convert_to_snake_case(name: str) -> str:
-    """Convert camelCase to snake_case."""
+def main(root: Path = Path(__file__).resolve().parents[1]) -> int:
+    declared = set()
+    for shader in (root / "assets" / "shaders").rglob("*"):
+        if shader.suffix in {".vert", ".frag", ".glsl"}:
+            declared.update(shader_uniforms(shader.read_text(encoding="utf-8")))
 
-    if "_" in name and not any(c.isupper() for c in name):
-        return name
+    lookups = []
+    for path in sorted((root / "render" / "backend").rglob("*")):
+        if path.suffix not in {".cpp", ".h"}:
+            continue
+        source = without_comments(path.read_text(encoding="utf-8"))
+        for raw in RAW_STRING.finditer(source):
+            declared.update(shader_uniforms(raw[2]))
+        relative = path.relative_to(root).as_posix()
+        for match in LOOKUP.finditer(source):
+            line = source.count("\n", 0, match.start("name")) + 1
+            optional = match["call"] == "optional_uniform_handle"
+            lookups.append((relative, line, match["name"], optional))
 
-    s1 = re.sub("(.)([A-Z][a-z]+)", r"\1_\2", name)
-    return re.sub("([a-z0-9])([A-Z])", r"\1_\2", s1).lower()
-
-
-def find_naming_mismatches(
-    shader_uniforms: Dict[str, Set[str]],
-    backend_uniforms: Dict[str, List[Tuple[int, str]]],
-) -> List[Dict]:
-    """
-    Find uniforms where backend uses different naming than shader.
-    Returns list of mismatch dictionaries.
-    """
-    mismatches = []
-
-    uniform_to_shaders = defaultdict(list)
-    for shader, uniforms in shader_uniforms.items():
-        for uniform in uniforms:
-            uniform_to_shaders[uniform].append(shader)
-
-    for backend_name, locations in backend_uniforms.items():
-
-        if backend_name not in uniform_to_shaders:
-
-            for shader_name in uniform_to_shaders.keys():
-
-                if (
-                    convert_to_snake_case(shader_name) == backend_name
-                    or convert_to_snake_case(backend_name) == shader_name
-                    or backend_name.replace("_", "") == shader_name.replace("_", "")
-                ):
-
-                    mismatches.append(
-                        {
-                            "backend_name": backend_name,
-                            "shader_name": shader_name,
-                            "shaders": uniform_to_shaders[shader_name],
-                            "locations": locations,
-                        }
-                    )
-                    break
-
-    return mismatches
-
-
-def main():
-    project_root = Path(__file__).parent.parent
-    shader_dir = project_root / "assets" / "shaders"
-    backend_file = project_root / "render" / "backend" / "backend.cpp"
-
-    if not shader_dir.exists():
-        print(f"{Colors.RED}Error: Shader directory not found: {shader_dir}{Colors.NC}")
+    if not declared or not lookups:
+        print("Validation needs both shader declarations and literal backend lookups.")
         return 1
 
-    if not backend_file.exists():
-        print(f"{Colors.RED}Error: Backend file not found: {backend_file}{Colors.NC}")
-        return 1
+    spellings = {spelling(name): name for name in sorted(declared)}
+    errors = 0
+    for path, line, name, optional in lookups:
+        if name in declared:
+            continue
+        suggestion = spellings.get(spelling(name))
+        # Optional handles can target features absent from every shader variant.
+        if optional and not suggestion:
+            continue
+        hint = f" (did you mean '{suggestion}'?)" if suggestion else ""
+        print(f"{path}:{line}: unknown uniform '{name}'{hint}")
+        errors += 1
 
-    print(f"{Colors.BOLD}=== Shader Uniform Validation ==={Colors.NC}")
-    print(f"Project root: {project_root}")
-    print(f"Shader directory: {shader_dir}")
-    print(f"Backend file: {backend_file}")
-    print()
-
-    shader_files = list(shader_dir.glob("*.frag")) + list(shader_dir.glob("*.vert"))
-    print(f"Found {len(shader_files)} shader files")
-
-    shader_uniforms = {}
-    all_shader_uniform_names = set()
-
-    for shader_path in shader_files:
-        uniforms = find_shader_uniforms(shader_path)
-        if uniforms:
-            shader_uniforms[shader_path.name] = uniforms
-            all_shader_uniform_names.update(uniforms)
-            print(f"  {shader_path.name}: {len(uniforms)} uniforms")
-
-    print(f"\nTotal unique uniforms in shaders: {len(all_shader_uniform_names)}")
-
-    backend_uniforms = find_backend_uniform_calls(backend_file)
-    print(f"Found {len(backend_uniforms)} unique uniformHandle() calls in backend.cpp")
-    print()
-
-    mismatches = find_naming_mismatches(shader_uniforms, backend_uniforms)
-
-    if not mismatches:
-        print(
-            f"{Colors.GREEN}✓ All uniform names match between shaders and backend!{Colors.NC}"
-        )
-        return 0
-
-    print(f"{Colors.RED}Found {len(mismatches)} naming mismatches:{Colors.NC}\n")
-
-    for i, mismatch in enumerate(mismatches, 1):
-        print(f"{Colors.BOLD}Mismatch #{i}:{Colors.NC}")
-        print(
-            f"  Backend uses:  {Colors.YELLOW}\"{mismatch['backend_name']}\"{Colors.NC}"
-        )
-        print(
-            f"  Shader has:    {Colors.GREEN}\"{mismatch['shader_name']}\"{Colors.NC}"
-        )
-        print(f"  Affected shaders: {', '.join(mismatch['shaders'])}")
-        print("  Locations in backend.cpp:")
-        for line_num, line in mismatch["locations"][:3]:
-            print(f"    Line {line_num}: {line}")
-        if len(mismatch["locations"]) > 3:
-            print(f"    ... and {len(mismatch['locations']) - 3} more")
-        print()
-
-    print(f"{Colors.BOLD}=== Summary ==={Colors.NC}")
-    print(f"  {Colors.RED}Errors: {len(mismatches)}{Colors.NC}")
-    print()
     print(
-        f"{Colors.YELLOW}These mismatches will cause uniforms to not be found at runtime,"
+        f"Checked {len(lookups)} literal lookups against {len(declared)} "
+        f"distinct shader uniforms. Found {errors} errors."
     )
-    print(f"resulting in rendering errors.{Colors.NC}")
-    print()
-    print("To fix: Update backend.cpp to use the exact uniform names from the shaders.")
-
-    return 1 if mismatches else 0
+    return int(errors != 0)
 
 
 if __name__ == "__main__":

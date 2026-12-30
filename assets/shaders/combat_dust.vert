@@ -1,4 +1,5 @@
 #version 330 core
+#include "frame_data.glsl"
 #include "noise.glsl"
 
 layout(location = 0) in vec3 a_position;
@@ -383,5 +384,5 @@ void main() {
   v_texcoord = a_texcoord;
   v_intensity = effect_intensity;
 
-  gl_Position = a_mvp * vec4(pos, 1.0);
+  gl_Position = soi_stable_depth(a_mvp * vec4(pos, 1.0));
 }

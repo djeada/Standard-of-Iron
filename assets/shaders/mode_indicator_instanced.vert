@@ -42,10 +42,10 @@ void main() {
   v_instance_alpha = a_instance_color_alpha.a;
 
   float pulse = 1.0 + 0.006 * sin(u_time * 2.0 + v_phase);
-  mat4 to_clip = u_view_proj * model;
+  mat4 to_clip = u_frame_view_proj * model;
   vec2 corner = widen_outline(a_position.xy, v_layer, a_normal, to_clip);
   vec3 pos = vec3(corner * pulse, a_position.z);
   v_height = a_position.y * 2.0;
 
-  gl_Position = to_clip * vec4(pos, 1.0);
+  gl_Position = soi_stable_depth(to_clip * vec4(pos, 1.0));
 }

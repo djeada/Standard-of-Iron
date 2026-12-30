@@ -66,5 +66,5 @@ void main() {
   v_rot = vec2(cos_r, sin_r);
   v_anchor = world_pos.xz;
 
-  gl_Position = u_view_proj * vec4(v_world_pos, 1.0);
+  gl_Position = soi_stable_depth(u_frame_view_proj * vec4(v_world_pos, 1.0));
 }

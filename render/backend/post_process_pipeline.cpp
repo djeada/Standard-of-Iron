@@ -258,11 +258,13 @@ void PostProcessPipeline::set_depth_range(float near_plane, float far_plane) noe
   m_far_plane = far_plane;
 }
 
-void PostProcessPipeline::set_atmosphere(const QMatrix4x4& inverse_view_projection,
+void PostProcessPipeline::set_atmosphere(const QMatrix4x4& view_projection,
+                                         const QMatrix4x4& inverse_view_projection,
                                          const QVector3D& camera_position,
                                          float fog_start,
                                          float fog_end,
                                          float time) noexcept {
+  m_view_proj = view_projection;
   m_inverse_view_proj = inverse_view_projection;
   m_camera_position = camera_position;
   m_fog_start = fog_start;
@@ -284,7 +286,7 @@ void PostProcessPipeline::set_mist(const std::vector<Render::MistVolume>& volume
   m_mist_dirty = true;
 }
 
-void PostProcessPipeline::draw_sky(const QMatrix4x4& view_projection) {
+void PostProcessPipeline::draw_sky() {
   if (!m_initialized || m_sky_shader == nullptr) {
     return;
   }
@@ -295,7 +297,7 @@ void PostProcessPipeline::draw_sky(const QMatrix4x4& view_projection) {
   CullFaceScope const cull(false);
 
   m_sky_shader->use();
-  m_sky_shader->set_uniform("u_inverse_view_proj", view_projection.inverted());
+  m_sky_shader->set_uniform("u_inverse_view_proj", m_inverse_view_proj);
   draw_fullscreen();
 }
 
@@ -386,7 +388,6 @@ void PostProcessPipeline::draw_occlusion() {
   describe_depth(*m_occlusion_shader);
   m_occlusion_shader->set_uniform("u_texel", texel);
   m_occlusion_shader->set_uniform("u_inverse_view_proj", m_inverse_view_proj);
-  m_occlusion_shader->set_uniform("u_camera_position", m_camera_position);
   draw_into(m_occlusion[0]);
 
   m_occlusion_soften_shader->use();
@@ -471,8 +472,7 @@ void PostProcessPipeline::resolve_scene() {
                 1.0F / static_cast<float>(std::max(output_height, 1))));
   m_composite_shader->set_uniform("u_inverse_view_proj", m_inverse_view_proj);
   m_composite_shader->set_uniform(
-      m_composite_shader->optional_uniform_handle("u_view_proj"),
-      m_inverse_view_proj.inverted());
+      m_composite_shader->optional_uniform_handle("u_view_proj"), m_view_proj);
   m_composite_shader->set_uniform("u_camera_position", m_camera_position);
   m_composite_shader->set_uniform("u_fog_range", QVector2D(m_fog_start, m_fog_end));
   m_composite_shader->set_uniform("u_time", m_mist_time);

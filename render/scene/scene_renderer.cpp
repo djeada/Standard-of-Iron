@@ -319,7 +319,7 @@ void Renderer::end_frame() {
                                GraphicsSettings::instance().profile().detail_error_px),
           hide_occluded_buildings ? &eye : nullptr);
       render_queue.set_static_batch(&m_static_buildings);
-      render_queue.sort_for_batching();
+      render_queue.sort_for_batching(eye.forward);
     }
     profile.draw_calls = static_cast<std::uint64_t>(render_queue.size());
     static_assert(Render::GL::k_draw_cmd_type_count <=
