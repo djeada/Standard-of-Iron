@@ -4,7 +4,7 @@ import StandardOfIron 1.0
 import StandardOfIron.Design 1.0 as Design
 import StandardOfIron.Core 1.0
 
-// The war painted on a wall, and one painted line at its foot with the orders.
+// The war painted on a wall, with the road and its orders down the western edge.
 Item {
     id: root
 
@@ -12,16 +12,12 @@ Item {
     property var campaigns: []
     property int selected_mission_index: -1
     property var campaign_map_state: null
-    readonly property int completed_count: {
-        if (!current_campaign || !current_campaign.missions)
-            return 0;
-        var count = 0;
-        for (var i = 0; i < current_campaign.missions.length; i++) {
-            if (current_campaign.missions[i] && current_campaign.missions[i].completed)
-                count++;
-        }
-        return count;
-    }
+    readonly property var missions: current_campaign && current_campaign.missions ? current_campaign.missions : []
+    readonly property int completed_count: missions.filter(entry => entry && entry.completed).length
+    readonly property bool finished: missions.length > 0 && completed_count === missions.length
+    // The standard stays with the army when the player looks ahead or revisits a battle.
+    readonly property int current_index: missions.findIndex(entry => entry && entry.unlocked !== false && !entry.completed)
+    readonly property int initial_index: current_index >= 0 ? current_index : finished ? missions.length - 1 : missions.length ? 0 : -1
 
     property string selected_difficulty: (typeof game !== "undefined" && game.setup) ? game.setup.preferred_difficulty : DifficultyCatalog.defaultId
     property var difficulty_presets: (typeof game !== "undefined" && game.setup) ? game.setup.difficulty_presets : []
@@ -29,9 +25,13 @@ Item {
     property bool record_replay_view: false
     property bool orders_open: false
 
-    readonly property var mission: selected_mission_index >= 0 && current_campaign && current_campaign.missions ? current_campaign.missions[selected_mission_index] : null
+    readonly property var mission: missions[selected_mission_index] || null
     readonly property var definition: mission && mission.mission_id && typeof game !== "undefined" && game.setup.mission_definition ? game.setup.mission_definition(mission.mission_id) : null
     readonly property bool unlocked: !!mission && mission.unlocked !== false
+    readonly property var battle_words: campaign_map_panel.battle_words
+    readonly property string mission_title: (definition && definition.title) || (mission && mission.title) || place_name(selected_mission_index)
+    readonly property string description: (definition && definition.summary) || (mission && (mission.summary || mission.intro_text)) || ""
+    readonly property real foot: height - Math.min(difficulty_line.y, map_tools.y, record_replay ? record_line.y : deeds_line.y) + 6 * unit
 
     // One unit is a pixel of a 1920 by 1080 screen; writing never shrinks below reading size.
     readonly property real unit: Math.max(0.76, Math.min(width / 1920, height / 1080)) * Design.A11y.uiScale
@@ -39,43 +39,41 @@ Item {
     signal mission_selected(string campaign_id, string mission_id, string difficulty)
     signal cancelled
 
+    function place_name(index) {
+        var entry = missions[index];
+        if (!entry)
+            return "";
+        var words = battle_words && battle_words[entry.mission_id];
+        return words ? words[0] : entry.title || Design.Icons.humanise(entry.mission_id);
+    }
+
+    function status_for(index) {
+        var entry = missions[index];
+        if (!entry)
+            return "";
+        if (entry.completed)
+            return qsTr("Won");
+        if (index === current_index)
+            return qsTr("Current");
+        if (entry.unlocked !== false)
+            return qsTr("Available");
+        return current_index >= 0 && index === current_index + 1 ? qsTr("Next") : qsTr("Locked");
+    }
+
     function refresh_campaigns() {
-        if (typeof game !== "undefined" && game.setup.campaigns) {
-            campaigns = game.setup.campaigns;
-            if (campaigns.length > 0 && !current_campaign)
-                current_campaign = campaigns[0];
-        }
-        build_campaign_state();
-        ensure_mission_selection();
+        if (typeof game === "undefined" || !game.setup.campaigns)
+            return;
+        // A reload replaces the catalog, including the progress on every mission.
+        var id = current_campaign && current_campaign.id;
+        campaigns = game.setup.campaigns;
+        current_campaign = campaigns.find(entry => entry.id === id) || campaigns[0] || null;
     }
 
-    function select_next_unlocked_mission() {
-        if (!current_campaign || !current_campaign.missions)
-            return;
-        var all_completed = current_campaign.missions.length > 0;
-        for (var i = 0; i < current_campaign.missions.length; i++) {
-            var mission = current_campaign.missions[i];
-            if (mission && mission.unlocked && !mission.completed) {
-                selected_mission_index = i;
-                return;
-            }
-            if (!mission || !mission.completed)
-                all_completed = false;
+    function choose_mission(index) {
+        if (missions[index]) {
+            selected_mission_index = index;
+            campaign_map_panel.reveal(index);
         }
-        if (all_completed) {
-            var last_index = current_campaign.missions.length - 1;
-            selected_mission_index = last_index;
-        }
-    }
-
-    function ensure_mission_selection() {
-        if (!current_campaign || !current_campaign.missions || current_campaign.missions.length === 0) {
-            selected_mission_index = -1;
-            return;
-        }
-        if (selected_mission_index >= 0 && selected_mission_index < current_campaign.missions.length)
-            return;
-        select_next_unlocked_mission();
     }
 
     function build_campaign_state() {
@@ -124,8 +122,10 @@ Item {
     onVisibleChanged: {
         if (visible && typeof game !== "undefined" && game.setup.load_campaigns)
             campaign_refresh_timer.restart();
-        else
+        else {
             campaign_refresh_timer.stop();
+            orders_open = false;
+        }
     }
 
     Timer {
@@ -138,18 +138,15 @@ Item {
                 return;
             game.setup.load_campaigns();
             root.refresh_campaigns();
+            root.selected_mission_index = root.initial_index;
+            campaign_map_panel.reset_view();
         }
     }
-    onCurrent_campaignChanged: {
-        build_campaign_state();
-        ensure_mission_selection();
-    }
-    // The dispatch opens with its date, which is written beside the title already.
-    function first_sentence(text) {
-        var plain = String(text || "").replace(/^[^:]{0,40}\d[^:]{0,40}:\s*/, "");
-        var end = plain.search(/[.!?](\s|$)/);
-        plain = end < 0 ? plain : plain.slice(0, end + 1);
-        return plain.charAt(0).toUpperCase() + plain.slice(1);
+    onCurrent_campaignChanged: build_campaign_state()
+    onInitial_indexChanged: selected_mission_index = initial_index
+    onMissionsChanged: {
+        if (!missions[selected_mission_index])
+            selected_mission_index = initial_index;
     }
 
     function start() {
@@ -230,7 +227,6 @@ Item {
         property real after: 40 * root.unit
         default property alias words: row.data
         property alias spacing: row.spacing
-        readonly property alias words_width: row.width
 
         width: row.width + before + after
         height: 30 * root.unit
@@ -259,93 +255,134 @@ Item {
 
         objectName: "campaignMapPanel"
         anchors.fill: parent
-        foot: 30 * root.unit
-        name_size: Math.round(22 * root.unit)
-        title_size: Math.round(40 * root.unit)
+        foot: root.foot
+        inset: root.mission ? road.width : 0
+        name_size: Design.Typography.painted(22, root.unit)
+        title_size: Design.Typography.painted(34, root.unit)
         selected_mission: root.mission
-        missions: current_campaign ? current_campaign.missions : []
-        reached_mission: root.completed_count
+        missions: root.missions
+        reached_mission: root.finished ? root.missions.length : Math.max(0, root.current_index)
+        current_index: root.current_index
         campaign_state: root.campaign_map_state
         onMission_chosen: function (order) {
-            root.selected_mission_index = order;
+            root.choose_mission(order);
         }
     }
 
-    CampaignOrders {
-        objectName: "campaignOrders"
-        anchors.bottom: title_line.top
-        x: 12 * root.unit
-        visible: root.orders_open && root.mission !== null
-        mission: root.mission
-        definition: root.definition
-        unit: root.unit
-        room: root.height - 110 * root.unit
-    }
-
-    // Which battle, on a short stroke; what the dispatch says of it, on the line.
-    Stretch {
-        id: title_line
-
+    Item {
         visible: root.mission !== null
-        x: -30 * root.unit
-        before: 56 * root.unit
-        anchors.bottom: dispatch_line.top
-        anchors.bottomMargin: 3 * root.unit
+        anchors.fill: road
 
-        Lettering {
-            objectName: "campaignMissionTitle"
-            text: root.definition && root.definition.title ? root.definition.title : ""
-            font.pixelSize: Design.Typography.painted(28, root.unit)
+        BorderImage {
+            anchors.fill: parent
+            anchors.leftMargin: -16 * root.unit
+            anchors.topMargin: -16 * root.unit
+            anchors.bottomMargin: -6 * root.unit
+            source: "qrc:/assets/ui/wall_piece.png"
+            border.left: 12
+            border.right: 12
+            border.top: 12
+            border.bottom: 2
         }
 
-        Lettering {
-            text: {
-                var words = root.mission ? campaign_map_panel.battle_words[root.mission.mission_id] : null;
-                var date = words ? words[1] : "";
-                return root.mission && root.mission.completed && root.mission.completed_difficulty ? qsTr("%1, won on %2").arg(date).arg(DifficultyCatalog.name_for(root.mission.completed_difficulty)) : date;
+        MouseArea {
+            anchors.fill: parent
+            onWheel: function (wheel) {
+                wheel.accepted = true;
             }
         }
     }
 
+    CampaignRoad {
+        id: road
+
+        visible: root.mission !== null && !root.orders_open
+        width: Math.min(484 * root.unit, parent.width * 0.39)
+        height: difficulty_line.y - 6 * root.unit
+        unit: root.unit
+        campaign_title: root.current_campaign ? root.current_campaign.title || "" : ""
+        progress: root.finished ? qsTr("Campaign complete") : qsTr("%1 of %2 won").arg(root.completed_count).arg(root.missions.length)
+        places: root.missions.map((entry, index) => root.place_name(index))
+        statuses: root.missions.map((entry, index) => root.status_for(index))
+        current_index: root.current_index
+        selected_index: root.selected_mission_index
+        title: root.mission_title
+        description: root.description
+        date: {
+            var words = root.mission ? root.battle_words[root.mission.mission_id] : null;
+            return words ? words[1] : "";
+        }
+        note: {
+            if (!root.mission)
+                return "";
+            if (!root.unlocked)
+                return root.selected_mission_index > 0 ? qsTr("Locked until you win %1.").arg(root.place_name(root.selected_mission_index - 1)) : qsTr("Locked");
+            if (root.mission.completed && root.mission.completed_difficulty)
+                return qsTr("Won on %1").arg(DifficultyCatalog.name_for(root.mission.completed_difficulty));
+            return "";
+        }
+        onChosen: function (index) {
+            root.choose_mission(index);
+        }
+    }
+
+    CampaignOrders {
+        id: orders
+
+        objectName: "campaignOrders"
+        anchors.bottom: road.bottom
+        visible: root.orders_open && root.mission !== null
+        mission: root.mission
+        definition: root.definition
+        title: root.mission_title
+        unit: root.unit
+        width: road.width
+        height: road.height
+    }
+
     Stretch {
-        id: dispatch_line
+        id: map_tools
 
-        // Too long to stand beside the deeds: a line of its own above them.
-        readonly property bool alone: dispatch.implicitWidth > deeds_line.x - 100 * root.unit
+        readonly property bool beside: width + difficulty_line.width + deeds_line.width < root.width + 60 * root.unit
 
-        objectName: "campaignDispatch"
+        x: beside ? (difficulty_line.width + root.width - deeds_line.width - width) / 2 : root.width - width + 30 * root.unit
+        anchors.bottom: beside ? parent.bottom : deeds_line.top
+        anchors.bottomMargin: beside ? 0 : 6 * root.unit
         visible: root.mission !== null
-        x: -30 * root.unit
-        before: 56 * root.unit
-        anchors.bottom: !alone ? parent.bottom : difficulty_line.beside ? deeds_line.top : difficulty_line.top
-        anchors.bottomMargin: alone ? 3 * root.unit : 0
 
-        Lettering {
-            id: dispatch
-
-            width: Math.min(implicitWidth, (dispatch_line.alone ? root.width : deeds_line.x) - 100 * root.unit)
-            text: root.mission ? root.first_sentence(root.mission.intro_text) : ""
-            fontSizeMode: Text.HorizontalFit
-            minimumPixelSize: 13
-            elide: Text.ElideRight
+        BrushWord {
+            text: "−"
+            unit: root.unit
+            about: qsTr("Zoom out")
+            onChosen: campaign_map_panel.zoom_center(1.1)
+        }
+        BrushWord {
+            text: "+"
+            unit: root.unit
+            about: qsTr("Zoom in")
+            onChosen: campaign_map_panel.zoom_center(0.9)
+        }
+        BrushWord {
+            objectName: "campaignOverviewWord"
+            text: qsTr("Overview")
+            key: qsTr("Home")
+            unit: root.unit
+            about: qsTr("Show the whole route")
+            onChosen: campaign_map_panel.reset_view()
         }
     }
 
     Stretch {
         id: difficulty_line
 
-        // Beside the deeds when there is room, else on a stroke of its own.
-        readonly property bool first: dispatch_line.alone && beside
-        readonly property real gap_from: dispatch_line.alone ? 0 : dispatch.implicitWidth + 66 * root.unit
-        readonly property bool beside: gap_from + words_width + 96 * root.unit < deeds_line.x
+        readonly property bool beside: width + deeds_line.width < root.width + 60 * root.unit
 
         objectName: "campaignDifficultySelector"
         visible: root.mission !== null
-        x: first ? -30 * root.unit : beside ? Math.round((gap_from + deeds_line.x - width) / 2) : root.width - width + 30 * root.unit
-        before: (first ? 56 : 40) * root.unit
-        after: beside ? 40 * root.unit : 56 * root.unit
-        anchors.bottom: beside ? parent.bottom : deeds_line.top
-        anchors.bottomMargin: beside ? 0 : 3 * root.unit
+        x: -30 * root.unit
+        before: 56 * root.unit
+        anchors.bottom: beside ? parent.bottom : width + map_tools.width < root.width + 60 * root.unit ? deeds_line.top : map_tools.top
+        anchors.bottomMargin: beside ? 0 : 6 * root.unit
 
         Repeater {
             id: difficulty_words
@@ -373,8 +410,9 @@ Item {
         property string about: ""
 
         visible: about.length > 0
-        x: Math.round(Math.min(root.width - width, difficulty_line.x + (difficulty_line.width - width) / 2))
-        anchors.bottom: dispatch_line.alone ? title_line.top : difficulty_line.top
+        x: -30 * root.unit
+        before: 56 * root.unit
+        anchors.bottom: difficulty_line.top
         anchors.bottomMargin: 3 * root.unit
 
         Lettering {
@@ -392,7 +430,7 @@ Item {
         BrushWord {
             objectName: "campaignOrdersWord"
             key: "O"
-            text: qsTr("Orders")
+            text: root.orders_open ? qsTr("Close orders") : qsTr("Orders")
             unit: root.unit
             in_force: root.orders_open
             onChosen: root.orders_open = !root.orders_open
@@ -411,7 +449,7 @@ Item {
         BrushWord {
             objectName: "campaignStartWord"
             key: qsTr("Enter")
-            text: root.mission && root.mission.completed ? qsTr("Fight again") : qsTr("Start")
+            text: !root.unlocked ? qsTr("Locked") : root.mission.completed ? qsTr("Fight again") : qsTr("Start")
             unit: root.unit
             painted: root.unlocked
             main: true
@@ -434,7 +472,7 @@ Item {
         visible: root.record_replay
         x: root.width - width + 30 * root.unit
         after: 56 * root.unit
-        anchors.bottom: difficulty_line.beside ? deeds_line.top : difficulty_line.top
+        anchors.bottom: map_tools.beside ? deeds_line.top : map_tools.top
         anchors.bottomMargin: 3 * root.unit
 
         BrushWord {

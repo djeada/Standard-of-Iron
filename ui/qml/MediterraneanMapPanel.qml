@@ -14,6 +14,10 @@ Item {
     property var selected_mission: null
     property var missions: []
     property int reached_mission: 0
+    property int current_index: -1
+    property real inset: 0
+    // Ticinus and Trebia are only 0.026 map widths apart.
+    readonly property real marker_size: Math.max(18, Math.min(Math.floor(unit_px * 0.024), Math.round(name_size * 1.38)))
     property var campaign_state: null
 
     readonly property int selected_order: selected_mission && selected_mission.order_index !== undefined ? selected_mission.order_index : -1
@@ -30,7 +34,7 @@ Item {
     // At rest the map frames the war: Spain to Apulia, the Alps to Zama. It never
     // shows less land than the panel holds, so no bare wall appears around it.
     readonly property real least_px: Math.max(viewport.width, viewport.height / 0.8014)
-    readonly property real war_px: Math.max(least_px, Math.min(viewport.width / 0.70, viewport.height / 0.561))
+    readonly property real war_px: Math.max(least_px, Math.min(viewport.width / 0.70, (viewport.height - foot) / 0.561))
     readonly property real fit_distance: viewport.height / Math.max(1, war_px * 0.8284)
     readonly property real furthest_zoom: war_px / Math.max(1, least_px)
     property real zoom: 1
@@ -39,7 +43,7 @@ Item {
     readonly property real distance: fit_distance * zoom
     readonly property real half_width: 0.4142 * distance * viewport.width / Math.max(1, viewport.height)
     readonly property real half_height: 0.4142 * distance
-    readonly property real unit_px: viewport.height / (2 * half_height)
+    readonly property real unit_px: viewport.height / Math.max(0.001, 2 * half_height)
     readonly property real mark_scale: Math.max(0.62, Math.min(2.4, unit_px / 1100))
     // Close to the ground the wall painting becomes a landscape.
     readonly property real pitch: 90 - 34 * Math.max(0, Math.min(1, (0.85 - zoom) / 0.5))
@@ -72,16 +76,16 @@ Item {
             },
             "battle_of_ticino": {
                 "past": [-0.35, 0.35],
-                "large": [0.8, 0.12],
+                "large": [0.8, 0.12, "below left"],
                 "ahead": "above right"
             },
             "battle_of_trebia": {
                 "past": [0.8, 0, "right"],
-                "large": [0.8, 0]
+                "large": [0.8, 0, "below right"]
             },
             "battle_of_trasimene": {
                 "past": [-0.2, 0],
-                "large": [-0.6, 0, "corner"]
+                "large": [-0.6, 0, "below left"]
             },
             "battle_of_cannae": {
                 "past": [0.2, 0],
@@ -129,6 +133,8 @@ Item {
 
     component MapName: Text {
         color: root.ink
+        style: Text.Outline
+        styleColor: "#e5d7b9"
         font.family: Design.Typography.family
         font.bold: true
         font.pixelSize: root.name_size
@@ -177,10 +183,10 @@ Item {
         var least = 1e9;
         for (var i = 0; i < layout.battles.length; ++i) {
             var mark = layout.battles[i];
-            var room = 14 * Math.max(1, mark_scale);
+            var room = Math.max(marker_size / 2 + 5, 14 * mark_scale);
             var on_dot = Math.hypot(x - mark.spot.x, y - mark.spot.y);
             var on_picture = mark.picture !== null && x > mark.picture.x && x < mark.picture.x + mark.picture.width * 0.85 && y > mark.picture.y + mark.picture.height * 0.2 && y < mark.picture.y + mark.picture.height;
-            var on_standard = mark.next && x > mark.spot.x - 6 && x < mark.spot.x + mark.tall * 0.7 && y > mark.spot.y - mark.tall && y < mark.spot.y;
+            var on_standard = mark.current && x > mark.spot.x - 6 && x < mark.spot.x + mark.tall * 0.7 && y > mark.spot.y - mark.tall && y < mark.spot.y;
             var on_name = mark.label.shown && x > mark.label.x - 4 && x < mark.label.x + mark.label.width + 4 && y > mark.label.y && y < mark.label.y + mark.label.height;
             var far = on_dot < room ? on_dot : on_picture || on_standard || on_name ? room + on_dot : 1e9;
             if (far < least) {
@@ -225,7 +231,7 @@ Item {
             };
         var edge = 6;
         var room = Qt.rect(edge, edge, viewport.width - 2 * edge, viewport.height - foot - 2 * edge);
-        var dot = 5 * Math.max(1, mark_scale);
+        var dot = marker_size / 2 + 2;
         var marks = [];
         var names = [];
         var laid_battles = [];
@@ -235,17 +241,18 @@ Item {
             var battle = battles[i];
             var spot = view.screen_pos_for_uv(battle.uv[0], battle.uv[1]);
             var words = battle_words[battle.mission] || [battle.name, battle.date];
-            var fought = battle.order < reached_mission;
-            var next = battle.order === reached_mission;
+            var entry = missions[battle.order];
+            var fought = !!entry && !!entry.completed;
+            var current = battle.order === current_index;
             var selected = battle.order === selected_order;
             // A battle that has not been reached yet stands there in bare plaster.
-            var painted = fought || (selected && next);
+            var painted = fought || (selected && entry && entry.unlocked !== false);
             var stands_there = fought || selected;
             var where = picture_places[battle.mission][selected ? "large" : "past"];
             var width = Math.round((selected ? 196 : 92) * mark_scale);
             var height = Math.round(width * 229 / 392);
             var picture = stands_there ? Qt.rect(Math.round(spot.x - width * (0.4225 - where[0] * 0.375)), Math.round(spot.y - height * (0.82 + where[1])), width, height) : null;
-            var tall = Math.round(66 * mark_scale);
+            var tall = Math.round(66 * mark_scale + dot);
             var reach = {
                 "left": dot + 4,
                 "right": dot + 4,
@@ -259,31 +266,39 @@ Item {
                 reach.left = Math.max(reach.left, spot.x - body.x + 4);
                 reach.right = Math.max(reach.right, body.x + body.width - spot.x + 4);
                 // Towers and spears stand out above the crowd.
-                reach.up = spot.y - body.y + 2 + (selected ? height * 0.12 : 0);
+                reach.up = Math.max(reach.up, spot.y - body.y + 2 + (selected ? height * 0.12 : 0));
                 reach.down = Math.max(reach.down, body.y + body.height - spot.y);
                 reach.middle = body.x + body.width / 2 - spot.x;
             }
-            if (next) {
+            if (current) {
                 marks.push(Qt.rect(spot.x - 3, spot.y - tall * 0.8, tall * 0.68, tall * 0.8));
                 reach.up = Math.max(reach.up, tall * 0.8);
                 reach.right = Math.max(reach.right, picture ? 0 : tall * 0.68 + 4);
             }
             marks.push(Qt.rect(spot.x - dot, spot.y - dot, 2 * dot, 2 * dot));
-            var big = selected;
-            var ahead = fought || next || selected ? undefined : picture_places[battle.mission].ahead;
-            var metrics = big ? title_metrics : name_metrics;
+            var following = current_index >= 0 && battle.order === current_index + 1 && !!entry && !fought;
+            var caption = current ? qsTr("Current") : following ? qsTr("Next") : "";
+            var ahead = fought || current || selected ? undefined : picture_places[battle.mission].ahead;
+            var sides;
+            if (picture)
+                sides = (where[2] ? [where[2]] : []).concat(selected ? ["below", "below left", "below right", "above", "right", "left"] : ["below", "above", "right", "left", "above right", "above left"]);
+            else if (current)
+                sides = ["below", "below left", "below right", "above", "left", "right", "above left", "above right"];
+            else
+                sides = (ahead ? [ahead] : []).concat("right", "below", "left", "above", "below right", "below left", "above right", "above left", "upper right", "upper left");
+            var metrics = selected ? title_metrics : name_metrics;
             var line_width = metrics.advanceWidth(words[0]);
             names.push({
-                    "rank": selected ? 0 : next ? 1 : fought ? 3 + (reached_mission - battle.order) * 0.1 : ahead ? 1.5 : 4 + battle.order * 0.1,
+                    "rank": current ? 0 : selected ? 1 : following ? 1.25 : fought ? 3 + (reached_mission - battle.order) * 0.1 : ahead ? 1.5 : 4 + battle.order * 0.1,
                     "battle": i,
                     "x": spot.x,
                     "y": spot.y,
-                    "width": Math.ceil(big ? Math.max(line_width, name_metrics.advanceWidth(words[1])) : line_width) + 2,
-                    "height": Math.ceil(metrics.height + (big ? name_metrics.height * 0.9 : 0)),
+                    "width": Math.ceil(Math.max(line_width, name_metrics.advanceWidth(caption))) + 4,
+                    "height": Math.ceil(metrics.height + (caption ? name_metrics.height : 0)),
                     "line": name_metrics.height,
                     "reach": reach,
-                    "sides": picture ? (where[2] ? [where[2]] : []).concat(selected ? ["below", "below left", "below right", "above", "right", "left"] : ["below", "above", "right", "left", "above right", "above left"]) : next ? ["below", "left", "right", "above"] : (ahead ? [ahead] : []).concat("right", "below", "left", "above"),
-                    "must": selected || next
+                    "sides": sides,
+                    "must": selected || current || following
                 });
             laid_battles.push({
                     "spot": spot,
@@ -291,9 +306,10 @@ Item {
                     "painted": painted,
                     "tall": tall,
                     "fought": fought,
-                    "next": next,
+                    "current": current,
                     "selected": selected,
-                    "words": words
+                    "words": words,
+                    "caption": caption
                 });
         }
         for (var j = 0; j < towns.length; ++j) {
@@ -301,7 +317,7 @@ Item {
             var at = view.screen_pos_for_uv(town.uv[0], town.uv[1]);
             var capital = town.name === "Rome" || town.name === "Carthage";
             var letters = capital ? capital_metrics : name_metrics;
-            var clear = dot + (capital ? 5 : 3);
+            var clear = 5 * Math.max(1, mark_scale) + (capital ? 5 : 3);
             var visible = unit_px >= town_scale[town.name];
             laid_towns.push({
                     "spot": at,
@@ -324,8 +340,8 @@ Item {
                     "height": Math.ceil(letters.height),
                     "line": letters.height,
                     "reach": {
-                        "left": clear,
-                        "right": clear,
+                        "left": clear + 1,
+                        "right": clear + 1,
                         "up": clear - 2,
                         "down": clear - 4,
                         "middle": 0
@@ -373,14 +389,29 @@ Item {
 
     function reset_view() {
         // From the north edge down, but never so high that Zama slips out below.
-        var shown = 2 * half_height - foot / unit_px;
         zoom = 1;
+        var shown = 2 * half_height - foot / unit_px;
         move_to(-0.5, 0.4007 - half_height - Math.max(0, 0.555 - shown));
+    }
+
+    function reveal(order) {
+        var index = battles.findIndex(battle => battle.order === order);
+        if (index < 0 || !map_loader.item)
+            return;
+        var uv = battles[index].uv;
+        var at = map_loader.item.screen_pos_for_uv(uv[0], uv[1]);
+        var margin = marker_size;
+        if (at.x < margin || at.x > viewport.width - margin || at.y < margin || at.y > viewport.height - foot - margin)
+            move_to(0.5 - uv[0], (uv[1] - 0.5) * 0.8014 - foot / (2 * unit_px));
+    }
+
+    function zoom_center(step) {
+        zoom_at(step, viewport.width / 2, (viewport.height - foot) / 2);
     }
 
     function zoom_at(step, x, y) {
         var before = zoom;
-        var next = Math.max(0.3, Math.min(furthest_zoom, zoom * step));
+        var next = Math.max(0.3, 0.3 / fit_distance, Math.min(furthest_zoom, zoom * step));
         var grow = (before - next) * fit_distance * 0.8284 / viewport.height;
         zoom = next;
         move_to(pan_u - (x - viewport.width / 2) * grow, pan_v - (y - viewport.height / 2) * grow);
@@ -400,16 +431,16 @@ Item {
         case Qt.Key_Plus:
         case Qt.Key_Equal:
             if (pressed)
-                zoom_at(0.9, viewport.width / 2, viewport.height / 2);
+                zoom_center(0.9);
             return true;
         case Qt.Key_Minus:
             if (pressed)
-                zoom_at(1.1, viewport.width / 2, viewport.height / 2);
+                zoom_center(1.1);
             return true;
         case Qt.Key_PageUp:
         case Qt.Key_PageDown:
             if (pressed && selected_order >= 0)
-                mission_chosen(Math.max(0, Math.min(battles.length - 1, selected_order + (event.key === Qt.Key_PageUp ? -1 : 1))));
+                mission_chosen(Math.max(0, Math.min(missions.length - 1, selected_order + (event.key === Qt.Key_PageUp ? -1 : 1))));
             return true;
         case Qt.Key_Home:
             if (pressed)
@@ -421,7 +452,12 @@ Item {
 
     onCampaign_stateChanged: apply_owners()
     // Both halves of the view follow the panel's size, so wait until they agree.
-    onFit_distanceChanged: Qt.callLater(reset_view)
+    onFit_distanceChanged: {
+        if (zoom === 1)
+            Qt.callLater(reset_view);
+        else
+            Qt.callLater(stay_inside);
+    }
     onHalf_widthChanged: Qt.callLater(stay_inside)
     onHalf_heightChanged: Qt.callLater(stay_inside)
     Component.onCompleted: Qt.callLater(reset_view)
@@ -464,16 +500,18 @@ Item {
         }
     }
 
+    Rectangle {
+        anchors.fill: parent
+        color: root.plaster
+    }
+
     Item {
         id: viewport
 
         anchors.fill: parent
+        // Let the painting run a little way under the torn edge of the orders.
+        anchors.leftMargin: Math.max(0, root.inset - 1.5 * root.name_size)
         clip: true
-
-        Rectangle {
-            anchors.fill: parent
-            color: root.plaster
-        }
 
         Item {
             id: map_keys
@@ -603,16 +641,16 @@ Item {
                 readonly property bool ready: !!mark
                 readonly property bool selected: ready && mark.selected
                 readonly property bool fought: ready && mark.fought
-                readonly property bool next: ready && mark.next
+                readonly property bool current: ready && mark.current
                 readonly property var picture: ready ? mark.picture : null
                 readonly property point spot: ready ? mark.spot : Qt.point(-999, -999)
 
                 anchors.fill: parent
-                z: selected ? 2 : 1
+                z: selected ? 3 : current ? 2 : 1
 
                 Image {
                     visible: battle.picture !== null
-                    source: "qrc:/assets/campaign_map/battles/" + battle.modelData.mission + (battle.ready && !battle.mark.painted ? "_bare.png" : ".png")
+                    source: battle.picture ? "qrc:/assets/campaign_map/battles/" + battle.modelData.mission + (battle.mark.painted ? ".png" : "_bare.png") : ""
                     x: battle.picture ? battle.picture.x : 0
                     y: battle.picture ? battle.picture.y : 0
                     width: battle.picture ? battle.picture.width : 0
@@ -621,20 +659,8 @@ Item {
                     smooth: true
                 }
 
-                Rectangle {
-                    x: Math.round(battle.spot.x - width / 2)
-                    y: Math.round(battle.spot.y - height / 2)
-                    visible: !battle.next
-                    width: Math.round((battle.fought ? 7 : 9) * Math.max(1, root.mark_scale))
-                    height: width
-                    radius: width / 2
-                    color: battle.fought ? root.road : root.plaster
-                    border.color: battle.fought ? root.plaster : root.sketch
-                    border.width: battle.fought ? 1 : 2
-                }
-
                 Image {
-                    visible: battle.next
+                    visible: battle.current
                     source: "qrc:/assets/campaign_map/battles/standard.png"
                     height: battle.ready ? battle.mark.tall : 0
                     width: Math.round(height * implicitWidth / Math.max(1, implicitHeight))
@@ -653,15 +679,51 @@ Item {
                     MapName {
                         anchors.horizontalCenter: parent.horizontalCenter
                         text: battle.ready ? battle.mark.words[0] : ""
-                        color: battle.fought || battle.next || battle.selected ? root.ink : root.sketch
+                        color: battle.fought || battle.current || battle.selected ? root.ink : root.sketch
                         font.pixelSize: battle.selected ? root.title_size : root.name_size
                     }
 
                     MapName {
                         anchors.horizontalCenter: parent.horizontalCenter
-                        visible: battle.selected
-                        text: battle.ready ? battle.mark.words[1] : ""
+                        visible: text.length > 0
+                        color: battle.current ? root.road : root.ink
+                        text: battle.ready ? battle.mark.caption : ""
                     }
+                }
+            }
+        }
+
+        // Keep nearby stops clickable and legible above even the largest battle painting.
+        Repeater {
+            model: root.battles
+
+            delegate: Rectangle {
+                id: marker
+
+                required property int index
+                required property var modelData
+                readonly property var mark: root.layout.battles[index]
+                readonly property bool painted: !!mark && (mark.fought || mark.current)
+
+                objectName: "campaignMarker_" + modelData.order
+                visible: !!mark
+                z: 4
+                x: mark ? Math.round(mark.spot.x - width / 2) : 0
+                y: mark ? Math.round(mark.spot.y - height / 2) : 0
+                width: root.marker_size
+                height: width
+                radius: width / 2
+                color: painted ? root.road : "#e5d7b9"
+                border.color: mark && mark.selected ? "#ffdb8c" : painted ? "#f6ecd6" : root.sketch
+                border.width: (mark && mark.selected) || root.hover_battle === index ? 3 : 1
+
+                Text {
+                    anchors.centerIn: parent
+                    text: marker.modelData.order + 1
+                    font.family: Design.Typography.family
+                    font.bold: true
+                    font.pixelSize: Math.min(root.name_size, Math.round(root.marker_size * 0.74))
+                    color: marker.painted ? "#f6ecd6" : root.sketch
                 }
             }
         }
@@ -678,7 +740,7 @@ Item {
             width: tip.implicitWidth + 20
             height: tip.implicitHeight + 10
             color: root.plaster
-            z: 3
+            z: 5
 
             Text {
                 id: tip

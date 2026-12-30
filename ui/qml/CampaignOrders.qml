@@ -9,9 +9,14 @@ Item {
 
     property var mission: null
     property var definition: null
+    property string title: ""
+
+    onMissionChanged: {
+        page.cancelFlick();
+        page.contentY = 0;
+    }
     property real unit: 1
-    property real room: 600
-    readonly property int text_size: Math.max(Design.Typography.caption, Math.round(19 * unit))
+    readonly property int text_size: Math.max(Design.Typography.caption, Math.round(21 * unit))
 
     function sentences(entries) {
         var found = [];
@@ -63,10 +68,10 @@ Item {
         return found;
     }
 
-    readonly property var parts: definition ? [{
-            "title": "",
+    readonly property var parts: [{
+            "title": title,
             "lines": mission && mission.intro_text ? [mission.intro_text] : []
-        }, {
+        }].concat(definition ? [{
             "title": definition.victory_mode === "all" ? qsTr("To win, do all of this") : qsTr("To win, do one of these"),
             "lines": sentences(definition.victory_conditions)
         }, {
@@ -87,34 +92,17 @@ Item {
         }, {
             "title": qsTr("What really happened"),
             "lines": definition.historical_context ? [definition.historical_context] : []
-        }] : []
-
-    width: 690 * unit
-    height: Math.min(room, writing.implicitHeight + 44 * unit)
-
-    BorderImage {
-        anchors.fill: parent
-        source: "qrc:/assets/ui/wall_piece.png"
-        border.left: 12
-        border.right: 12
-        border.top: 12
-        border.bottom: 2
-    }
-
-    MouseArea {
-        anchors.fill: parent
-        onWheel: function (wheel) {
-            wheel.accepted = true;
-        }
-    }
+        }] : [])
 
     Flickable {
         id: page
 
+        objectName: "campaignOrdersPage"
+
         anchors.fill: parent
-        anchors.leftMargin: 26 * root.unit
+        anchors.leftMargin: 34 * root.unit
         anchors.rightMargin: 14 * root.unit
-        anchors.topMargin: 20 * root.unit
+        anchors.topMargin: 30 * root.unit
         anchors.bottomMargin: 10 * root.unit
         contentHeight: writing.implicitHeight + 14 * root.unit
         clip: true
@@ -142,12 +130,15 @@ Item {
                     id: part
 
                     required property var modelData
+                    required property int index
 
                     width: writing.width
-                    visible: modelData.lines.length > 0
+                    visible: modelData.lines.length > 0 || (index === 0 && root.title.length > 0)
                     spacing: 5 * root.unit
 
                     Text {
+                        width: parent.width
+                        wrapMode: Text.Wrap
                         visible: part.modelData.title.length > 0
                         text: part.modelData.title
                         color: "#6c1c5c"
