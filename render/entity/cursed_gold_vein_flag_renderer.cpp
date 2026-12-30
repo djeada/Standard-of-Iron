@@ -5,10 +5,12 @@
 #include <string>
 
 #include "game/core/component_core.h"
+#include "game/core/gold_vein_query.h"
 #include "game/core/ownership_constants.h"
 #include "render/entity/barracks_flag_renderer.h"
 #include "render/entity/building_render_common.h"
 #include "render/entity/registry.h"
+#include "render/frame/draw_commands.h"
 #include "render/frame/draw_resources.h"
 #include "render/frame/entity_appearance.h"
 #include "render/frame/submitter.h"
@@ -50,6 +52,18 @@ void draw_claim_flag(const DrawContext& p,
       cloth);
 }
 
+// The curse takes its toll on its owner's men alone, so only he is shown its reach.
+void draw_curse_reach(const DrawContext& ctx, ISubmitter& out, const QVector3D& ink) {
+  GroundMarkerCmd reach;
+  reach.center = ctx.model.column(3).toVector3D() + QVector3D(0.0F, 0.06F, 0.0F);
+  reach.outer_radius = Game::Systems::k_cursed_gold_vein_curse_radius;
+  reach.thickness = 0.10F;
+  reach.color = ink;
+  reach.alpha = 0.55F;
+  reach.pattern = Game::Accessibility::TeamPattern::Dashed;
+  out.ground_marker(reach);
+}
+
 } // namespace
 
 void register_cursed_gold_vein_flag_renderer(EntityRendererRegistry& registry) {
@@ -85,7 +99,9 @@ void register_cursed_gold_vein_flag_renderer(EntityRendererRegistry& registry) {
         }
 
         draw_claim_flag(ctx, out, unit, white, team, &cloth);
-        draw_building_selection_overlay(out, ctx, BuildingSelectionStyle{2.2F, 2.0F});
+        if (!neutral && ctx.order_markers_visible) {
+          draw_curse_reach(ctx, out, palette.tarnished_gold);
+        }
       });
 }
 

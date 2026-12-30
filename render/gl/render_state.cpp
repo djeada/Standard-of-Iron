@@ -44,6 +44,12 @@ constexpr std::array<GLenum, 6> k_tracked_capabilities{GL_BLEND,
   return value != GL_FALSE;
 }
 
+[[nodiscard]] auto ask_color_write() -> bool {
+  std::array<GLboolean, 4> value{};
+  glGetBooleanv(GL_COLOR_WRITEMASK, value.data());
+  return value[0] != GL_FALSE;
+}
+
 [[nodiscard]] auto ask_blend_func() -> RenderState::BlendFactors {
   return {.source = ask_enum(GL_BLEND_SRC_RGB),
           .destination = ask_enum(GL_BLEND_DST_RGB)};
@@ -99,6 +105,17 @@ void RenderState::set_depth_write(bool on) {
 
 auto RenderState::depth_write() -> bool {
   return recall(m_depth_write, ask_depth_write);
+}
+
+void RenderState::set_color_write(bool on) {
+  if (remember(m_color_write, on)) {
+    const GLboolean mask = on ? GL_TRUE : GL_FALSE;
+    glColorMask(mask, mask, mask, mask);
+  }
+}
+
+auto RenderState::color_write() -> bool {
+  return recall(m_color_write, ask_color_write);
 }
 
 void RenderState::set_depth_func(GLenum func) {
@@ -157,6 +174,13 @@ void RenderState::set_polygon_offset(float factor, float units) {
   }
 }
 
+void RenderState::set_stencil(GLenum func, GLenum on_pass) {
+  if (remember(m_stencil, {.func = func, .on_pass = on_pass})) {
+    glStencilFunc(func, 1, 0xFFU);
+    glStencilOp(GL_KEEP, GL_KEEP, on_pass);
+  }
+}
+
 void RenderState::set_polygon_mode(GLenum mode) {
   if (remember(m_polygon_mode, mode)) {
     glPolygonMode(GL_FRONT_AND_BACK, mode);
@@ -195,6 +219,9 @@ auto RenderState::disagreement() const -> const char* {
   }
   if (m_depth_write.has_value() && *m_depth_write != ask_depth_write()) {
     return "depth write";
+  }
+  if (m_color_write.has_value() && *m_color_write != ask_color_write()) {
+    return "color write";
   }
   if (m_depth_func.has_value() && *m_depth_func != ask_enum(GL_DEPTH_FUNC)) {
     return "depth func";

@@ -23,6 +23,7 @@ set(RENDER_BACKEND_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/healer_aura_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/dark_portal_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/healing_beam_pipeline.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/backend/kept_colors.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/mesh_command_executor.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/mesh_instancing_pipeline.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/backend/mode_indicator_pipeline.cpp

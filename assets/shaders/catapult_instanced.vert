@@ -33,7 +33,7 @@ void main() {
   v_tex_coord = a_tex_coord;
   v_instance_color = a_instance_color_alpha.rgb;
   v_instance_alpha = a_instance_color_alpha.a;
-  gl_Position = u_view_proj * world_pos4;
+  gl_Position = soi_stable_depth(u_frame_view_proj * world_pos4);
 
   if (v_world_pos.y < 0.25) {
     v_material_region = 0.0;

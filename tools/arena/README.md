@@ -14,6 +14,11 @@ authored preset or the command-line override. Reset the arena to restore the
 sandbox choice. Pausing stops idle redraws while edits, hover and camera
 motion still update the view.
 
+Open **Units** to search the scenario catalog by name, ID or description.
+**Load Scenario** starts the selection. **Reset Arena** returns to the sandbox.
+Use **Controls** or **F1** to show the keyboard and mouse guide. Hover over the
+clock in the status bar for the full lighting diagnostics.
+
 For repeated captures see [five-second gameplay hooks](promos/hooks/README.md).
 
 ```bash
@@ -1304,9 +1309,9 @@ DISPLAY=:0 SOI_ARENA_RPG_TRACE=1 build/bin/arena_app --scenario rpg_strike_lunge
 
 Click in the viewport, then press **Tab** to take control of the local
 commander. WASD moves, the mouse looks, Shift runs, left click attacks, and Tab
-again gives control back. Health, stamina, and RPG control hints remain visible
-when taking over a scenario that suppresses arena diagnostics; F1 hides the hints.
-Space dodges and Ctrl jumps. These gameplay keys take priority over toolbar
+again gives control back. Health and stamina remain visible even in scenarios
+that suppress Arena diagnostics. **F1** toggles the commander controls.
+**V** dodges and **Space** jumps. These gameplay keys take priority over toolbar
 shortcuts while the viewport has RPG focus. After using a panel, click the
 viewport once to restore mouse look; that click does not attack.
 
@@ -1460,7 +1465,7 @@ review overlays remain suppressed.
 
 Opened interactively, a map plays like the game: authored buildings and props,
 biome scatter, fog and ambient wildlife are on, the river and lake water flows,
-and the overlays and F1 help stay visible. Add `--terrain-only` for the bare
+and **F1** toggles the controls. Add `--terrain-only` for the bare
 terrain review that batch captures use by default.
 
 ```bash
@@ -2152,7 +2157,7 @@ terrain's rivers and lakes into water mist and fog zones / undead zones into
 miasma; `weather.water_mist: false` turns it off for a scenario. Fog banks are
 authored on top as capsules (`from`/`to`, or a round `center`) with `radius`,
 `height` (the mist ceiling above the ground, per volume -- the shader's
-`u_mist_ceiling`) and `density`, animated by time-ordered `keys` and by
+`u_mist_rim`) and `density`, animated by time-ordered `keys` and by
 weather changes. `ArenaWeatherScript` holds banks, changes and their timed
 schedule; `evaluate_weather` (arena_weather.cpp) is a pure function of
 scenario time, so every promo pass sees the same fog. Per-shot promo

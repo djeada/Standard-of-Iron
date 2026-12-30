@@ -11,12 +11,9 @@
 #include "game/core/component_core.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/component_presentation.h"
+#include "game/core/component_structures.h"
 #include "game/core/entity.h"
 #include "game/core/wall_walk_geometry.h"
-#include "game/map/map_definition.h"
-#include "game/map/terrain.h"
-#include "game/map/terrain_service.h"
-#include "game/session/session_context.h"
 #include "game/units/building_body.h"
 #include "game/visuals/team_colors.h"
 #include "render/cache/static_building_batch.h"
@@ -29,7 +26,6 @@
 #include "render/frame/entity_appearance.h"
 #include "render/frame/render_archetype.h"
 #include "render/frame/submitter.h"
-#include "render/frame/world_view.h"
 #include "render/geom/mesh.h"
 
 namespace {
@@ -44,7 +40,6 @@ struct RecordedMesh {
 class RecordingSubmitter final : public Render::GL::ISubmitter {
 public:
   std::vector<RecordedMesh> meshes;
-  QMatrix4x4 glow;
 
   void mesh(Render::GL::Mesh* mesh,
             const QMatrix4x4& model,
@@ -59,9 +54,6 @@ public:
       const QVector3D&, const QVector3D&, float, const QVector3D&, float) override {}
   void ground_marker(const Render::GL::GroundMarkerCmd&) override {}
   void grid(const QMatrix4x4&, const QVector3D&, float, float, float) override {}
-  void selection_smoke(const QMatrix4x4& model, const QVector3D&, float) override {
-    glow = model;
-  }
   void healing_beam(const QVector3D&,
                     const QVector3D&,
                     const QVector3D&,
@@ -329,41 +321,33 @@ TEST(BuildingRenderCommon, RoomsRiseBeforeTheRoofAndReducedMotionShowsTheResult)
   Motion::set_reduced_motion(reduced);
 }
 
-TEST(BuildingRenderCommon, TheGlowOfABuildingLiesOnTheHillsideItStandsOn) {
-  Game::Map::TerrainFeature hill{};
-  hill.type = Game::Map::TerrainType::Hill;
-  hill.radius = 8.0F;
-  hill.width = 16.0F;
-  hill.depth = 16.0F;
-  hill.height = 3.0F;
-  Game::Map::MapDefinition map;
-  map.grid.width = 28;
-  map.grid.height = 28;
-  map.grid.tile_size = 1.0F;
-  map.biome.ground_irregularity_enabled = false;
-  map.terrain.push_back(hill);
-  Game::Session::SessionContext session;
-  auto& terrain = session.terrain();
-  terrain.initialize(map);
-  QVector3D const site(6.0F, terrain.get_terrain_height(6.0F, 0.0F), 0.0F);
-  ASSERT_GT(site.y(), 0.3F);
-  ASSERT_LT(terrain.sample_ground_normal(site.x(), site.z()).y(), 0.98F);
+TEST(BuildingRenderCommon, TheOutlineOfABuildingFollowsTheGroundItTakes) {
+  using Game::Units::SpawnType;
+  Engine::Core::TransformComponent at;
+  at.position = {10.0F, 0.0F, -4.0F};
+  at.rotation.y = 90.0F;
 
-  Render::GL::DrawContext ctx;
-  ctx.world_view = Render::WorldView::of(session);
-  ctx.model.translate(site);
-  ctx.hovered = true;
-  RecordingSubmitter sink;
-  Render::GL::draw_building_selection_overlay(sink, ctx, {});
+  const auto barricade = Render::GL::building_plot(SpawnType::Barricade, at, nullptr);
+  EXPECT_FLOAT_EQ(barricade.half_x, 1.9F);
+  EXPECT_FLOAT_EQ(barricade.half_z, 0.5F);
+  EXPECT_NEAR(barricade.bounds_half_z(), 1.9F, 0.01F);
 
-  // A flat glow cannot follow the round of a hill exactly.
-  for (QVector3D const& rim : {QVector3D(0.4F, 0.0F, 0.0F),
-                               QVector3D(-0.4F, 0.0F, 0.0F),
-                               QVector3D(0.0F, 0.0F, 0.4F),
-                               QVector3D(0.0F, 0.0F, -0.4F)}) {
-    QVector3D const at = sink.glow.map(rim);
-    EXPECT_NEAR(at.y(), terrain.get_terrain_height(at.x(), at.z()), 0.2F);
-  }
+  Engine::Core::BuildingComponent curia;
+  curia.original_nation_id = Game::Systems::NationID::RomanRepublic;
+  curia.visual_style = "curia_julia";
+  const auto landmark = Render::GL::building_plot(SpawnType::Marketplace, at, &curia);
+  EXPECT_FLOAT_EQ(landmark.half_x, 9.0F);
+  EXPECT_FLOAT_EQ(landmark.half_z, 10.0F);
+  EXPECT_NEAR(landmark.center_x, at.position.x, 0.01F);
+
+  // The drill ground, the forge and the yard lie round the hall and turn with it.
+  const auto barracks = Render::GL::building_plot(SpawnType::Barracks, at, nullptr);
+  const auto paved = Game::Units::find_building_foundation_world_extent("barracks");
+  ASSERT_TRUE(paved.has_value());
+  EXPECT_FLOAT_EQ(barracks.half_x, paved->width * 0.5F);
+  EXPECT_FLOAT_EQ(barracks.half_z, paved->depth * 0.5F);
+  EXPECT_NEAR(barracks.center_x, at.position.x + paved->offset_z, 0.01F);
+  EXPECT_NEAR(barracks.center_z, at.position.z - paved->offset_x, 0.01F);
 }
 
 TEST(BuildingRenderCommon, GateFramesAndGratesClearTheFullRoad) {

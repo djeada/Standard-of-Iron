@@ -239,6 +239,17 @@ void StaticBuildingBatch::begin_frame() {
 
 auto StaticBuildingBatch::place(const RenderInstance& instance,
                                 float coverage) -> bool {
+  return place_instance(instance, coverage, false);
+}
+
+auto StaticBuildingBatch::place_shadow(const RenderInstance& instance) -> bool {
+  return !instance.unseen && instance.alpha_multiplier >= 1.0F &&
+         place_instance(instance, 0.0F, true);
+}
+
+auto StaticBuildingBatch::place_instance(const RenderInstance& instance,
+                                         float coverage,
+                                         bool shadow_only) -> bool {
   if (instance.archetype == nullptr || instance.archetype->merged_full == nullptr) {
     return false;
   }
@@ -255,8 +266,10 @@ auto StaticBuildingBatch::place(const RenderInstance& instance,
         .bounds = {.center = instance.world.map(mesh.bounds_center),
                    .radius = mesh.bounds_radius * scale,
                    .scale = scale},
-        .cover =
-            distant ? &instance.archetype->minimal_cover : &instance.archetype->cover,
+        .cover = shadow_only ? nullptr
+                 : distant   ? &instance.archetype->minimal_cover
+                             : &instance.archetype->cover,
+        .shadow_only = shadow_only,
     });
   }
   return true;
@@ -335,7 +348,7 @@ void StaticBuildingBatch::finish_frame(const DetailView& detail,
     return placed.record.state[2] > 0.0F;
   };
   const auto hidden = [](const Placed& placed) {
-    return placed.hidden_by != BuildingOcclusion::k_none;
+    return placed.shadow_only || placed.hidden_by != BuildingOcclusion::k_none;
   };
   std::sort(
       m_placed.begin(), m_placed.end(), [&](const Placed& lhs, const Placed& rhs) {
@@ -400,7 +413,8 @@ void StaticBuildingBatch::finish_frame(const DetailView& detail,
 
 auto StaticBuildingBatch::shadow_hidden(std::size_t index,
                                         const QVector3D& to_light,
-                                        float blur_reach) const -> bool {
+                                        float blur_reach,
+                                        float ground_height) const -> bool {
   constexpr float k_lowest_sun = 0.2F;
   if (index >= m_hidden_by.size() || m_hidden_by[index] == BuildingOcclusion::k_none ||
       to_light.y() < k_lowest_sun) {
@@ -419,7 +433,7 @@ auto StaticBuildingBatch::shadow_hidden(std::size_t index,
                        pushed(corner.y(), middle.y()),
                        pushed(corner.z(), middle.z()));
   }
-  const auto reach = with_shadow_reach(corners, to_light);
+  const auto reach = with_shadow_reach(corners, to_light, ground_height);
   return m_occlusion.blocker_hides(m_hidden_by[index], reach);
 }
 

@@ -1,4 +1,5 @@
 #version 330 core
+#include "frame_data.glsl"
 
 layout(location = 0) in vec2 a_corner;
 
@@ -190,5 +191,5 @@ void main() {
     return;
   }
 
-  gl_Position = u_view_proj * vec4(world_position, 1.0);
+  gl_Position = soi_stable_depth(u_view_proj * vec4(world_position, 1.0));
 }

@@ -23,6 +23,7 @@ flat in float v_team_emphasis;
 flat in float v_eyelid_closure;
 flat in float v_mouth_gap;
 in float v_shadow;
+flat in float v_shadow_blend;
 
 out vec4 frag_color;
 
@@ -129,8 +130,13 @@ vec4 shade_creature() {
                                      zoom,
                                      metal,
                                      variance);
-  float shadow =
-      v_shadow >= 0.0 ? v_shadow : directional_shadow_amount(v_pos_ws, mesh_normal);
+  // Told by a flat number, never by v_shadow: just outside a small triangle a blended
+  // one can be anything, and one pixel that takes the long way holds up all beside it.
+  float shadow = v_shadow;
+  if (v_shadow_blend < 1.0) {
+    shadow =
+        mix(directional_shadow_amount(v_pos_ws, mesh_normal), v_shadow, v_shadow_blend);
+  }
   if (is_wool(v_material_id, color_role, v_role_color_count)) {
     // Light soaks through wool, so one tuft hardly shades the next.
     shadow *= 0.45;

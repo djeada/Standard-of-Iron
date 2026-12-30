@@ -140,7 +140,7 @@ private:
   static void remember_dialog_directory(const QString& file_path);
   bool save_map_to_path(const QString& file_path, bool update_current_path);
   bool save_mission_to_path(const QString& file_path, bool update_current_path);
-  bool save_current_document();
+  bool save_battlefield_or_mission(bool save_as = false);
   bool load_linked_map(const QString& authored_path, QString* out_error = nullptr);
   [[nodiscard]] QString resolve_authored_path(const QString& authored_path) const;
   [[nodiscard]] QString repository_root() const;
@@ -229,6 +229,7 @@ private:
   QAction* m_undo_action = nullptr;
   QAction* m_redo_action = nullptr;
   QList<QAction*> m_battlefield_edit_actions;
+  QList<QAction*> m_battlefield_view_actions;
 };
 
 } // namespace MapEditor

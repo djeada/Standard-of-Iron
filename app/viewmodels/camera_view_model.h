@@ -4,6 +4,7 @@
 #include <QVariantMap>
 #include <QVector3D>
 
+#include <atomic>
 #include <mutex>
 
 #include "app/core/frame_snapshot.h"
@@ -58,6 +59,10 @@ public:
   Q_INVOKABLE void set_follow_lerp(float alpha);
 
   Q_INVOKABLE [[nodiscard]] QVariantMap project_world(float x, float y, float z) const;
+  // Two counters for whoever writes over the picture. The first goes up when the field
+  // is seen from another place, the second with every state of the world that is shown.
+  Q_INVOKABLE [[nodiscard]] int shown_view() const;
+  Q_INVOKABLE [[nodiscard]] int shown_world() const { return m_published.load(); }
 
   // Applies what the player is holding, once per simulation tick.
   void steer();
@@ -98,11 +103,13 @@ private:
       const -> const QMatrix4x4&;
 
   App::Core::Published<App::Core::CameraProjection> m_projection;
+  std::atomic<int> m_published{0};
   // The interface thread's own copy of the matrix it is placing labels with.
   mutable App::Core::Published<App::Core::CameraProjection>::Snapshot
       m_shown_projection;
   mutable Clock::time_point m_shown_at;
   mutable QMatrix4x4 m_shown_view_projection;
+  mutable int m_shown_view = 0;
 
   std::mutex m_pending_move_mutex;
   float m_pending_move_x = 0.0F;

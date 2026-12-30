@@ -279,6 +279,10 @@ void Renderer::begin_frame() {
   if (m_camera != nullptr) {
     m_view_proj = m_camera->get_view_projection_matrix();
     refresh_billboard_basis();
+    m_creature_submission.set_detail(
+        DetailView::from_eye(m_camera->get_position(),
+                             frame_screen_metrics().focal_length_px,
+                             GraphicsSettings::instance().profile().detail_error_px));
   }
   m_frame_visibility_snapshot = m_world_view.has_visibility()
                                     ? m_world_view.visibility()->snapshot_ptr()
@@ -297,11 +301,7 @@ void Renderer::begin_frame() {
 }
 
 void Renderer::end_frame() {
-  if (m_paused.load()) {
-    Render::Profiling::global_profile().end_frame();
-    return;
-  }
-  if (m_backend && (m_camera != nullptr)) {
+  if (m_backend && (m_camera != nullptr) && !m_paused.load()) {
     auto& profile = Render::Profiling::global_profile();
     std::swap(m_fill_queue_index, m_render_queue_index);
     DrawQueue& render_queue = m_queues[m_render_queue_index];
@@ -313,13 +313,10 @@ void Renderer::end_frame() {
       const OcclusionEye eye{.position = m_camera->get_position(),
                              .forward = m_camera->get_forward_vector(),
                              .near_plane = m_camera->get_near()};
-      m_static_buildings.finish_frame(
-          DetailView::from_eye(eye.position,
-                               frame_screen_metrics().focal_length_px,
-                               GraphicsSettings::instance().profile().detail_error_px),
-          hide_occluded_buildings ? &eye : nullptr);
+      m_static_buildings.finish_frame(m_creature_submission.detail(),
+                                      hide_occluded_buildings ? &eye : nullptr);
       render_queue.set_static_batch(&m_static_buildings);
-      render_queue.sort_for_batching();
+      render_queue.sort_for_batching(eye.forward);
     }
     profile.draw_calls = static_cast<std::uint64_t>(render_queue.size());
     static_assert(Render::GL::k_draw_cmd_type_count <=
@@ -335,6 +332,11 @@ void Renderer::end_frame() {
         std::count_if(prepared.begin(), prepared.end(), [](const auto& batch) {
           return batch.is_instanced();
         }));
+    {
+      Render::Profiling::PhaseScope const submit_scope(
+          &profile, Render::Profiling::Phase::Submit);
+      m_prepare_pool.finish();
+    }
     m_backend->set_animation_time(m_accumulated_time);
     m_backend->set_lens_focus(m_submission_visibility.lens_gap().focus_chest());
     {
@@ -379,6 +381,7 @@ void Renderer::end_frame() {
         k_frame_budget_ms - static_cast<double>(profile.total_us()) / 1000.0;
     profile.finish_frame_sample();
   }
+  m_prepare_pool.finish();
   Render::Profiling::global_profile().end_frame();
 }
 
@@ -770,18 +773,6 @@ void Renderer::grid(const QMatrix4x4& model,
   cmd.cell_size = cell_size;
   cmd.thickness = thickness;
   cmd.extent = extent;
-  if (m_active_queue != nullptr) {
-    m_active_queue->submit(std::move(cmd));
-  }
-}
-
-void Renderer::selection_smoke(const QMatrix4x4& model,
-                               const QVector3D& color,
-                               float base_alpha) {
-  SelectionSmokeCmd cmd;
-  cmd.model = model;
-  cmd.color = color;
-  cmd.base_alpha = base_alpha;
   if (m_active_queue != nullptr) {
     m_active_queue->submit(std::move(cmd));
   }

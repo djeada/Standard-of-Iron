@@ -125,6 +125,9 @@ CommanderTraversalTest.LeapingAtAShopFrontHeClimbsTheWallAndNotTheAir
 # shrine. The two approaches took 10.8 s and 11.8 s in the fast Debug lane.
 ZonesAndApproaches/IronSepulcherWatchDefenceTest.NoGuardianStandsIdleWhileItsZoneIsStormed/shrine_sentinels_first_approach
 ZonesAndApproaches/IronSepulcherWatchDefenceTest.NoGuardianStandsIdleWhileItsZoneIsStormed/shrine_sentinels_second_approach
+# The same fight at the ruins: 9 s to 10.6 s on slow runners, on main as well.
+# The second approach to the ruins stays on PRs.
+ZonesAndApproaches/IronSepulcherWatchDefenceTest.NoGuardianStandsIdleWhileItsZoneIsStormed/ruins_guard_first_approach
 # Loads Iron Sepulcher Watch and simulates 30 s with no orders given: 10.6 s on
 # a slow runner in the fast Debug lane.
 IronSepulcherWatchMissionTest.TheWatchIsQuietUntilThePlayerWakesTheDead

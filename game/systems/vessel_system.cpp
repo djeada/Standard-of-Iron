@@ -102,7 +102,7 @@ void work_the_oars(
   constexpr float k_metres_a_degree = 0.045F;
   float const change = k_to_the_oars * dt;
   boat.effort = std::clamp(boat.effort + (rowing ? change : -change), 0.0F, 1.0F);
-  boat.rowed += gone + (std::abs(turned) * k_metres_a_degree);
+  boat.rowed += boat.effort * (gone + (std::abs(turned) * k_metres_a_degree));
 }
 
 [[nodiscard]] auto

@@ -166,10 +166,11 @@ void seat_riders(Engine::Core::World& world,
     under.animation_time = animation_time;
     if (auto* vessel = world.try_get<Engine::Core::VesselComponent>(mount->id)) {
       // Its oars go on between two ticks as well.
-      vessel->rowed += QVector3D::dotProduct(
-          QVector3D(carrier.position.x, 0.0F, carrier.position.z) -
-              QVector3D(where_it_was.x(), 0.0F, where_it_was.z()),
-          mount->ahead());
+      vessel->rowed +=
+          vessel->effort * QVector3D::dotProduct(
+                               QVector3D(carrier.position.x, 0.0F, carrier.position.z) -
+                                   QVector3D(where_it_was.x(), 0.0F, where_it_was.z()),
+                               mount->ahead());
     }
     world.emplace<RiderSeatComponent>(id, seat_on(*mount, under, rider));
   }

@@ -89,7 +89,6 @@ void register_marketplace_renderer(EntityRendererRegistry& registry) {
       MarketplaceRendererConfig{.nation_slug = "carthage",
                                 .archetype = &marketplace_archetype,
                                 .palette = &carthage_town_palette,
-                                .selection = BuildingSelectionStyle{1.7F, 1.7F},
                                 .people = k_people,
                                 .walk_surfaces = k_walk_surfaces});
 }

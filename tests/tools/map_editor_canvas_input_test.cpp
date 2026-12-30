@@ -182,6 +182,26 @@ TEST_F(MapEditorViewportTest, EscapeDiscardsAMoveWithoutDirtyingTheMap) {
   EXPECT_FLOAT_EQ(data.structures().front().z, 32.0F);
 }
 
+TEST_F(MapEditorViewportTest, PathInspectionProtectsSelectionFromEditShortcuts) {
+  click(canvas, center);
+  ASSERT_EQ(canvas.selection_count(), 1);
+  canvas.set_inspecting_path(true);
+  QKeyEvent remove(QEvent::KeyPress, Qt::Key_Delete, Qt::NoModifier);
+  QApplication::sendEvent(&canvas, &remove);
+  QKeyEvent pan(QEvent::KeyPress, Qt::Key_Left, Qt::NoModifier);
+  const auto before = canvas.view_state().pan;
+  QApplication::sendEvent(&canvas, &pan);
+  EXPECT_NE(canvas.view_state().pan, before);
+  EXPECT_EQ(canvas.selection_count(), 1);
+  EXPECT_EQ(data.structures().size(), 2);
+  EXPECT_FALSE(data.can_undo());
+
+  canvas.set_inspecting_path(false);
+  QApplication::sendEvent(&canvas, &remove);
+  EXPECT_EQ(data.structures().size(), 1);
+  EXPECT_TRUE(data.can_undo());
+}
+
 TEST_F(MapEditorViewportTest, SelectedEndpointMovesItsWaypointWhenReleased) {
   const QPoint endpoint = center + QPoint(192, -96);
   click(canvas, endpoint);

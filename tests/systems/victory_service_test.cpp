@@ -543,7 +543,7 @@ TEST_F(VictoryServiceTest, ATimedMissionCountsDownAndSaysWhyItWasLost) {
   m_service->update(world, 10.0F);
   EXPECT_TRUE(m_service->is_game_over());
   EXPECT_EQ(m_service->get_victory_state(), QStringLiteral("defeat"));
-  EXPECT_EQ(m_service->get_defeat_description(), reason)
+  EXPECT_EQ(m_service->get_outcome_reason(), reason)
       << "the outcome screen has nothing to tell the player without this";
   EXPECT_FLOAT_EQ(m_service->seconds_until_deadline(), 0.0F);
 }

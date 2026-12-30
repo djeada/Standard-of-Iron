@@ -4,17 +4,10 @@
 #include <QCompleter>
 #include <QTextBrowser>
 
+#include "ui/theme.h"
 #include "world_document.h"
 
 namespace MapEditor::CampaignUi {
-
-const char* const k_document_css =
-    "body{color:#F4E7C8;} a{color:#E8C98B;text-decoration:none;}"
-    "h2{margin:0 0 2px 0;font-size:15pt;font-weight:600;}"
-    "h4{margin:10px 0 3px 0;color:#C7A66D;font-size:9pt;text-transform:uppercase;}"
-    ".dim{color:#9C8158;} .bad{color:#ff8a7a;} .warn{color:#f5c060;} "
-    ".good{color:#8fdc9f;}"
-    "td{padding:1px 8px 1px 0;}";
 
 auto title_case(QString text) -> QString {
   text.replace(QLatin1Char('_'), QLatin1Char(' '));
@@ -31,7 +24,19 @@ auto plural(int count, const QString& one, const QString& many) -> QString {
 auto make_browser(QWidget* parent) -> QTextBrowser* {
   auto* browser = new QTextBrowser(parent);
   browser->setOpenLinks(false);
-  browser->document()->setDefaultStyleSheet(QString::fromLatin1(k_document_css));
+  const auto colors = Theme::toolPalette();
+  browser->document()->setDefaultStyleSheet(
+      QStringLiteral("a, h2, h4{color:%1;}"
+                     "h2{margin:0 0 2px 0;font-size:%2px;font-weight:600;}"
+                     "h4{margin:10px 0 3px 0;text-transform:uppercase;}"
+                     ".dim{color:%3;} .bad{color:%4;} .warn{color:%5;} .good{color:%6;}"
+                     "td{padding:1px 8px 1px 0;}")
+          .arg(colors.rubric.name(),
+               QString::number(Theme::scaled(19)),
+               colors.muted.name(),
+               colors.danger.name(),
+               colors.warning.name(),
+               colors.good.name()));
   browser->setFrameShape(QFrame::NoFrame);
   return browser;
 }

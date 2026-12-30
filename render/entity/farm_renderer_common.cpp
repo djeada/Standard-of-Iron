@@ -56,7 +56,6 @@ void register_farm_renderer_variant(EntityRendererRegistry& registry,
         submit_farm_activity(
             ctx, out, config.nation_slug == "carthage", presentation.farm);
         submit_building_torches(ctx, out, config.torches);
-        draw_building_selection_overlay(out, ctx, config.selection);
       },
       PresentationSystems{
           farm_activity_presentation(config.nation_slug == "carthage")});

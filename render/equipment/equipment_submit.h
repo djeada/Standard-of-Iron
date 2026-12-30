@@ -114,7 +114,6 @@ public:
 
   void ground_marker(const GroundMarkerCmd&) override {}
   void grid(const QMatrix4x4&, const QVector3D&, float, float, float) override {}
-  void selection_smoke(const QMatrix4x4&, const QVector3D&, float) override {}
   void healing_beam(const QVector3D&,
                     const QVector3D&,
                     const QVector3D&,

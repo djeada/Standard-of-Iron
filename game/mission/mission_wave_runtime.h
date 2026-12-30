@@ -94,6 +94,7 @@ public:
 
 private:
   [[nodiscard]] auto fire_due_events(Engine::Core::World& world) -> QStringList;
+  void offer_endless(const MissionWaveBinding& binding);
   void watch_duel(const MissionWaveBinding& binding, Engine::Core::EntityID challenger);
   void update_duel_crowd(Engine::Core::World& world, QStringList& audio_cues);
 

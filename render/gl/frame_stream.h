@@ -4,6 +4,7 @@
 
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <vector>
 
 #include "render/gl/gl_handle.h"
@@ -48,12 +49,15 @@ public:
 
   // Moves on to the memory that was written longest ago, once the card is done with it.
   void begin_frame();
+  // Counts them.
+  [[nodiscard]] auto frame() const noexcept -> std::uint64_t { return m_frame; }
   // To be called when all that reads this frame's memory has been drawn.
   void end_frame();
 
-  // Both copy the data to where the card can read it until the end of the frame. They
-  // return nothing valid when there is nothing to copy. write() may be called at any
-  // time; write_texels() is meant for large pieces, before the first draw.
+  // Both copy the data to where the card can read it until the end of the frame, and
+  // texels also in the one after that. They return nothing valid when there is nothing
+  // to copy. write() may be called at any time; write_texels() is meant for large
+  // pieces, before the first draw.
   [[nodiscard]] auto write(const void* data, std::size_t bytes) -> Place;
   [[nodiscard]] auto write_texels(const void* data, std::size_t bytes) -> Texels;
 
@@ -73,6 +77,8 @@ private:
     TextureHandle floats;
     TextureHandle shares;
     std::size_t capacity{0};
+    // Where the data waits for the card to fetch it.
+    BufferHandle waiting;
   };
   struct Turn {
     std::vector<Block> blocks;
@@ -86,9 +92,12 @@ private:
   void add_block(Turn& turn, std::size_t bytes);
   void add_texel_block(Turn& turn);
   void reserve_texels(TexelBlock& block, std::size_t bytes);
+  // Into the buffer that is bound to `target`, at a place that nothing reads yet.
+  void fill(GLenum target, std::size_t offset, const void* data, std::size_t bytes);
 
   std::array<Turn, k_turns> m_turns;
   std::size_t m_turn{0};
+  std::uint64_t m_frame{0};
   std::size_t m_max_texel_bytes{0};
   bool m_initialized{false};
 };

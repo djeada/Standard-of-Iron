@@ -591,6 +591,10 @@
         <source>Show evacuation destination</source>
         <translation>Mostra la meta dell’evacuazione</translation>
     </message>
+    <message>
+        <source>Longest stand: %1 waves</source>
+        <translation>Resistenza più lunga: %1 ondate</translation>
+    </message>
 </context>
 <context>
     <name>BriefingLayout</name>
@@ -6039,6 +6043,10 @@ Potrebbe trattarsi di una schermaglia o gli obiettivi potrebbero non essere conf
         <source> · +25 gold per camp every 30 s</source>
         <translation> · +25 oro per accampamento ogni 30 s</translation>
     </message>
+    <message>
+        <source>Protect your commander and barracks.</source>
+        <translation>Proteggi il comandante e la caserma.</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottom</name>
@@ -6167,10 +6175,6 @@ Potrebbe trattarsi di una schermaglia o gli obiettivi potrebbero non essere conf
         <translation>Reclutamento continuo. Ctrl+clic per interrompere.</translation>
     </message>
     <message>
-        <source>%1 more</source>
-        <translation>altri %1</translation>
-    </message>
-    <message>
         <source>Click for your next production building (%1). Right-click to go there as well.</source>
         <translation>Clic: prossimo edificio di produzione (%1). Clic destro: vai anche lì.</translation>
     </message>
@@ -6267,6 +6271,14 @@ Potrebbe trattarsi di una schermaglia o gli obiettivi potrebbero non essere conf
     <message>
         <source>Endless survival · %1 waves held</source>
         <translation>Sopravvivenza infinita · %1 ondate respinte</translation>
+    </message>
+    <message>
+        <source>Your longest stand yet</source>
+        <translation>La tua resistenza più lunga finora</translation>
+    </message>
+    <message>
+        <source>Longest stand: %1</source>
+        <translation>Resistenza più lunga: %1</translation>
     </message>
 </context>
 <context>
@@ -13103,6 +13115,10 @@ Build time: %3s</source>
 Costo: %2
 Tempo di costruzione: %3 s</translation>
     </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 m</translation>
+    </message>
 </context>
 <context>
     <name>OrderBook</name>
@@ -15916,6 +15932,10 @@ Tempo di costruzione: %3 s</translation>
     <message>
         <source>NO SHORE IN REACH</source>
         <translation>NESSUNA RIVA A PORTATA</translation>
+    </message>
+    <message>
+        <source>NO ROOM TO GET DOWN</source>
+        <translation>NON C’È SPAZIO PER SCENDERE</translation>
     </message>
 </context>
 <context>
@@ -18749,6 +18769,17 @@ Ogni recluta richiede gli uomini della sua squadra. La riserva in caserma aument
     <message>
         <source>Winged tomb guardian</source>
         <translation>Guardiano alato delle tombe</translation>
+    </message>
+</context>
+<context>
+    <name>VictoryService</name>
+    <message>
+        <source>Your side held every camp for 90 seconds.</source>
+        <translation>La tua fazione ha tenuto tutti gli accampamenti per 90 secondi.</translation>
+    </message>
+    <message>
+        <source>The enemy held every camp for 90 seconds.</source>
+        <translation>Il nemico ha tenuto tutti gli accampamenti per 90 secondi.</translation>
     </message>
 </context>
 <context>

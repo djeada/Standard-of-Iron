@@ -4,162 +4,17 @@
 #include <cmath>
 #include <vector>
 
-#include "../../audio/cue_ids.h"
-#include "../../core/ambient_session.h"
-#include "../../core/component_core.h"
 #include "../../core/component_gameplay.h"
-#include "../../core/component_structures.h"
-#include "../../core/event_manager.h"
 #include "../../core/world.h"
-#include "../../map/terrain_service.h"
-#include "../../units/spawn_type.h"
 #include "../combat_actions/combat_action_definition.h"
-#include "../owner_registry.h"
 #include "../projectile_kind.h"
 #include "combat_hit_resolver.h"
-#include "combat_utils.h"
-#include "damage_application.h"
+#include "field_defences.h"
 #include "structure_fire.h"
 
 namespace Game::Systems::Combat {
 
 namespace {
-
-using namespace Engine::Core;
-using Game::Units::SpawnType;
-
-constexpr float k_oil_reach = 5.0F;
-constexpr float k_trip_radius = 2.0F;
-constexpr float k_barrel_blast_radius = 3.5F;
-constexpr float k_oil_reload = 18.0F;
-constexpr float k_spike_interval = 1.5F;
-
-void light_ground(World& world, EntityID source, int owner, QVector3D at, bool barrel) {
-  auto* patch = world.create_entity();
-  if (patch == nullptr) {
-    return;
-  }
-  world.emplace<TransformComponent>(patch->get_id(), at.x(), at.y(), at.z());
-  auto& fire = *world.emplace<FirePatchComponent>(patch->get_id());
-  fire.attacker_owner_id = owner;
-  // The barrel is consumed by the blast. Its fire belongs to the player
-  // even when a victim leaves the patch and dies on a later tick.
-  fire.attacker_id = barrel ? NULL_ENTITY : source;
-  fire.friendly_fire = false;
-  fire.radius = barrel ? k_barrel_blast_radius : 2.5F;
-  fire.duration = barrel ? 4.0F : 6.0F;
-  fire.remaining_duration = fire.duration;
-  fire.burn_damage_per_tick = barrel ? 12 : 9;
-  auto cue =
-      AudioCueEvent::for_owner(owner, Game::Audio::Cue::k_combat_fireball_impact);
-  cue.at(at.x(), at.y(), at.z());
-  if (auto* events = Game::Session::services_for(world).events) {
-    events->publish(cue);
-  }
-}
-
-// A crew leaves the site armed. It keeps working even if that crew moves on.
-// Resolve a volley after collecting its victims so deaths cannot invalidate a view.
-void advance_field_defences(World& world, float delta_time) {
-  const auto* services = Game::Session::services_for_or_null(world);
-  if (!services || !services->owners || !services->terrain ||
-      !services->terrain->field_defences() || services->rules.is_skirmish() ||
-      delta_time <= 0.0F) {
-    return;
-  }
-
-  std::vector<EntityID> ready;
-  for (auto [id, building, unit] :
-       world.view<BuildingComponent, const UnitComponent>()) {
-    if (unit.health <= 0 || !Game::Units::is_field_defence(unit.spawn_type) ||
-        unit.spawn_type == SpawnType::Barricade ||
-        world.has<PendingRemovalComponent>(id)) {
-      continue;
-    }
-    building.defence_cooldown = std::max(0.0F, building.defence_cooldown - delta_time);
-    if (building.defence_cooldown == 0.0F) {
-      ready.push_back(id);
-    }
-  }
-
-  std::sort(ready.begin(), ready.end());
-  std::vector<EntityID> nearby;
-  std::vector<EntityID> victims;
-  for (const auto site : ready) {
-    const auto* base = world.try_get<TransformComponent>(site);
-    const auto* unit = world.try_get<UnitComponent>(site);
-    if (!base || !unit) {
-      continue;
-    }
-    const auto type = unit->spawn_type;
-    const int owner = unit->owner_id;
-    const auto position = base->position;
-    const bool oil = type == SpawnType::BurningOil;
-    const bool barrel = type == SpawnType::IncendiaryBarrel;
-    const float trip = oil ? k_oil_reach : k_trip_radius;
-    const float reach = barrel ? k_barrel_blast_radius : trip;
-    float closest = trip * trip;
-    QVector3D impact(position.x, position.y, position.z);
-    bool triggered = false;
-    victims.clear();
-    collect_unit_ids_near(
-        world, position.x, position.z, reach + k_combat_query_stale_margin, nearby);
-    for (const auto id : nearby) {
-      const auto* enemy = world.try_get<UnitComponent>(id);
-      const auto* at = world.try_get<TransformComponent>(id);
-      if (!enemy || !at || enemy->health <= 0 ||
-          world.has<PendingRemovalComponent>(id) ||
-          !Game::Units::is_troop_spawn(enemy->spawn_type) ||
-          Game::Units::is_flying(enemy->spawn_type) ||
-          !services->owners->are_enemies(owner, enemy->owner_id)) {
-        continue;
-      }
-      const float dx = at->position.x - position.x;
-      const float dz = at->position.z - position.z;
-      const float distance = dx * dx + dz * dz;
-      if (distance > reach * reach) {
-        continue;
-      }
-      if (distance <= closest) {
-        closest = distance;
-        triggered = true;
-        if (oil) {
-          impact = QVector3D(at->position.x, at->position.y, at->position.z);
-        }
-      }
-      victims.push_back(id);
-    }
-    if (!triggered) {
-      continue;
-    }
-
-    if (oil || barrel) {
-      light_ground(world, site, owner, impact, barrel);
-    }
-    if (!oil) {
-      for (const auto id : victims) {
-        if (type == SpawnType::SnareTrap) {
-          // Share the timed movement penalty and its recovery with ice magic.
-          auto* slow = world.try_get<ChilledStatusComponent>(id);
-          if (!slow) {
-            slow = world.emplace<ChilledStatusComponent>(id);
-          }
-          slow->duration = std::max(slow->duration, 5.0F);
-          slow->remaining_duration = std::max(slow->remaining_duration, 5.0F);
-          slow->slow = std::max(slow->slow, 0.7F);
-        } else {
-          apply_unit_damage(&world, world.get_entity(id), barrel ? 95 : 32, site);
-        }
-      }
-    }
-    if (barrel || type == SpawnType::SnareTrap) {
-      world.destroy_entity(site);
-    } else {
-      auto& building = *world.try_get<BuildingComponent>(site);
-      building.defence_cooldown = oil ? k_oil_reload : k_spike_interval;
-    }
-  }
-}
 
 [[nodiscard]] auto entity_position(const Engine::Core::Entity& entity) -> QVector3D {
   auto const* transform = entity.get_component<Engine::Core::TransformComponent>();
@@ -356,6 +211,9 @@ auto process_fire_patches(Engine::Core::World* world,
     if (fire_patch.remaining_duration <= 0.0F) {
       world->emplace<Engine::Core::PendingRemovalComponent>(entity_id);
       ++result.expired_fire_patches;
+      continue;
+    }
+    if (fire_patch.in_the_air() > 0.0F) {
       continue;
     }
 

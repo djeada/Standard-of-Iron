@@ -591,6 +591,10 @@
         <source>Show evacuation destination</source>
         <translation>Afficher le point d’évacuation</translation>
     </message>
+    <message>
+        <source>Longest stand: %1 waves</source>
+        <translation>Plus longue résistance : %1 vagues</translation>
+    </message>
 </context>
 <context>
     <name>BriefingLayout</name>
@@ -6039,6 +6043,10 @@ Il s’agit peut-être d’une escarmouche ou les objectifs n’ont pas été d�
         <source> · +25 gold per camp every 30 s</source>
         <translation> · +25 or par camp toutes les 30&#xa0;s</translation>
     </message>
+    <message>
+        <source>Protect your commander and barracks.</source>
+        <translation>Protégez votre commandant et votre caserne.</translation>
+    </message>
 </context>
 <context>
     <name>HUDBottom</name>
@@ -6167,10 +6175,6 @@ Il s’agit peut-être d’une escarmouche ou les objectifs n’ont pas été d�
         <translation>Recrutement en continu. Ctrl+clic pour arrêter.</translation>
     </message>
     <message>
-        <source>%1 more</source>
-        <translation>%1 de plus</translation>
-    </message>
-    <message>
         <source>Click for your next production building (%1). Right-click to go there as well.</source>
         <translation>Clic : bâtiment de production suivant (%1). Clic droit : s’y rendre aussi.</translation>
     </message>
@@ -6267,6 +6271,14 @@ Il s’agit peut-être d’une escarmouche ou les objectifs n’ont pas été d�
     <message>
         <source>Endless survival · %1 waves held</source>
         <translation>Survie sans fin · %1 vagues repoussées</translation>
+    </message>
+    <message>
+        <source>Your longest stand yet</source>
+        <translation>Votre plus longue résistance à ce jour</translation>
+    </message>
+    <message>
+        <source>Longest stand: %1</source>
+        <translation>Plus longue résistance : %1</translation>
     </message>
 </context>
 <context>
@@ -13103,6 +13115,10 @@ Build time: %3s</source>
 Coût&#xa0;: %2
 Durée&#xa0;: %3&#xa0;s</translation>
     </message>
+    <message>
+        <source>%1 m</source>
+        <translation>%1 m</translation>
+    </message>
 </context>
 <context>
     <name>OrderBook</name>
@@ -15916,6 +15932,10 @@ Durée&#xa0;: %3&#xa0;s</translation>
     <message>
         <source>NO SHORE IN REACH</source>
         <translation>AUCUNE RIVE À PORTÉE</translation>
+    </message>
+    <message>
+        <source>NO ROOM TO GET DOWN</source>
+        <translation>PAS LA PLACE DE DESCENDRE</translation>
     </message>
 </context>
 <context>
@@ -18749,6 +18769,17 @@ Chaque recrutement mobilise l’effectif de l’escouade. La réserve des casern
     <message>
         <source>Winged tomb guardian</source>
         <translation>Gardien ailé des tombeaux</translation>
+    </message>
+</context>
+<context>
+    <name>VictoryService</name>
+    <message>
+        <source>Your side held every camp for 90 seconds.</source>
+        <translation>Votre armée a tenu tous les camps pendant 90 secondes.</translation>
+    </message>
+    <message>
+        <source>The enemy held every camp for 90 seconds.</source>
+        <translation>L’ennemi a tenu tous les camps pendant 90 secondes.</translation>
     </message>
 </context>
 <context>

@@ -2,9 +2,13 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <span>
+#include <tuple>
+#include <utility>
 #include <variant>
 
 namespace Render::GL {
@@ -18,6 +22,7 @@ void DrawQueue::clear() {
   m_items.clear();
   m_sort_entries.clear();
   m_prepared_batches.clear();
+  m_low_priority_begin = 0;
   m_submission_bucket_spans.clear();
   m_submission_bucket_ordered = true;
   m_local_lights.clear();
@@ -48,22 +53,39 @@ void DrawQueue::reserve_for_frame(std::size_t items_hint) {
   }
 }
 
-void DrawQueue::sort_for_batching() {
+void DrawQueue::sort_for_batching(const QVector3D& view_forward) {
   const std::size_t count = m_items.size();
 
   m_sort_entries.resize(count);
   m_prepared_batches.clear();
 
-  for (std::size_t i = 0; i < count; ++i) {
-    m_sort_entries[i] = compute_sort_entry(m_items[i], static_cast<std::uint32_t>(i));
+  for (const SubmissionBucketSpan& span : m_submission_bucket_spans) {
+    fill_sort_entries(span, view_forward);
   }
 
-  if (count >= 2) {
-    if (!m_submission_bucket_ordered || !sort_bucketed_ranges(count)) {
-      sort_entries(0, count);
+  if (m_submission_bucket_ordered) {
+    for (const SubmissionBucketSpan& span : m_submission_bucket_spans) {
+      if (!span.preserves_append_order) {
+        sort_entries(std::span(m_sort_entries).subspan(span.start, span.count));
+      }
     }
+  } else {
+    sort_by_bucket();
   }
   build_prepared_batches();
+
+  // The frame budget can defer only complete batches. Even a low-priority
+  // batch head may have a critical instance behind it.
+  m_low_priority_begin = m_prepared_batches.size();
+  while (m_low_priority_begin > 0) {
+    const auto& batch = m_prepared_batches[m_low_priority_begin - 1];
+    for (std::size_t i = batch.end(); i > batch.start; --i) {
+      if (extract_cmd_priority(get_sorted(i - 1)) < CommandPriority::Low) {
+        return;
+      }
+    }
+    --m_low_priority_begin;
+  }
 }
 
 auto DrawQueue::can_batch_mesh(std::size_t sorted_idx_a,
@@ -83,29 +105,57 @@ auto DrawQueue::can_batch_mesh(std::size_t sorted_idx_a,
          mesh_a.texture == mesh_b.texture && mesh_a.material_id == mesh_b.material_id;
 }
 
-void DrawQueue::sort_entries(std::size_t start, std::size_t end) {
-  std::sort(m_sort_entries.begin() + static_cast<std::ptrdiff_t>(start),
-            m_sort_entries.begin() + static_cast<std::ptrdiff_t>(end));
+void DrawQueue::fill_sort_entries(const SubmissionBucketSpan& span,
+                                  const QVector3D& view_forward) {
+  const auto pipeline = static_cast<SortPipeline>((span.bucket >> 8U) & 0xFFU);
+  // Nothing but their turn tells these apart. There are thousands of them in a battle,
+  // too many to look at each again.
+  if (pipeline == SortPipeline::RiggedCreature ||
+      pipeline == SortPipeline::GroundMarker) {
+    const std::uint64_t key =
+        compute_sort_entry(m_items[span.start], 0U, view_forward).key;
+    for (std::size_t i = span.start; i < span.end(); ++i) {
+      m_sort_entries[i] = {.key = key, .index = static_cast<std::uint32_t>(i)};
+    }
+    return;
+  }
+  for (std::size_t i = span.start; i < span.end(); ++i) {
+    m_sort_entries[i] =
+        compute_sort_entry(m_items[i], static_cast<std::uint32_t>(i), view_forward);
+  }
 }
 
-auto DrawQueue::sort_bucketed_ranges(std::size_t count) -> bool {
-  if (m_submission_bucket_spans.empty()) {
-    return false;
+void DrawQueue::sort_entries(std::span<SortEntry> entries) {
+  if (!std::is_sorted(entries.begin(), entries.end())) {
+    std::sort(entries.begin(), entries.end());
   }
+}
 
-  std::size_t covered = 0;
-  for (const SubmissionBucketSpan& span : m_submission_bucket_spans) {
-
-    if (span.start != covered || span.end() > count) {
-      return false;
+// A battle hands over the men of a company, then its ring and its sign, then the next
+// company: many stretches of a few kinds. Once those of a kind lie together, hardly
+// anything is left to sort.
+void DrawQueue::sort_by_bucket() {
+  m_spans_by_bucket = m_submission_bucket_spans;
+  std::sort(m_spans_by_bucket.begin(),
+            m_spans_by_bucket.end(),
+            [](const SubmissionBucketSpan& a, const SubmissionBucketSpan& b) {
+              return std::tie(a.bucket, a.start) < std::tie(b.bucket, b.start);
+            });
+  m_entries_by_bucket.clear();
+  m_entries_by_bucket.reserve(m_sort_entries.size());
+  std::size_t first = 0;
+  for (std::size_t i = 0; i < m_spans_by_bucket.size(); ++i) {
+    const SubmissionBucketSpan& span = m_spans_by_bucket[i];
+    const auto stretch = std::span(m_sort_entries).subspan(span.start, span.count);
+    m_entries_by_bucket.insert(
+        m_entries_by_bucket.end(), stretch.begin(), stretch.end());
+    if (i + 1U == m_spans_by_bucket.size() ||
+        m_spans_by_bucket[i + 1U].bucket != span.bucket) {
+      sort_entries(std::span(m_entries_by_bucket).subspan(first));
+      first = m_entries_by_bucket.size();
     }
-    if (span.count >= 2U && !span.preserves_append_order) {
-      sort_entries(span.start, span.end());
-    }
-    covered = span.end();
   }
-
-  return covered == count;
+  std::swap(m_sort_entries, m_entries_by_bucket);
 }
 
 void DrawQueue::populate_sort_identity_prefix(const DrawCmd& cmd,
@@ -118,8 +168,9 @@ void DrawQueue::populate_sort_identity_prefix(const DrawCmd& cmd,
   switch (draw_cmd_type(cmd)) {
   case DrawCmdType::Mesh: {
     const auto& mesh = std::get<MeshCmdIndex>(cmd);
-    identity.pipeline = static_cast<std::uint8_t>(SortPipeline::Mesh);
     identity.transparency_bucket = transparency_bucket(mesh.alpha);
+    identity.pipeline = static_cast<std::uint8_t>(
+        identity.transparency_bucket ? SortPipeline::BlendedMesh : SortPipeline::Mesh);
     break;
   }
   case DrawCmdType::TerrainScatter: {
@@ -150,8 +201,10 @@ void DrawQueue::populate_sort_identity_prefix(const DrawCmd& cmd,
   }
   case DrawCmdType::DrawPart: {
     const auto& part = std::get<DrawPartCmdIndex>(cmd);
-    identity.pipeline = static_cast<std::uint8_t>(SortPipeline::DrawPart);
     identity.transparency_bucket = transparency_bucket(part.alpha);
+    identity.pipeline = static_cast<std::uint8_t>(identity.transparency_bucket
+                                                      ? SortPipeline::BlendedMesh
+                                                      : SortPipeline::DrawPart);
     break;
   }
   case DrawCmdType::RiggedCreature:
@@ -171,10 +224,6 @@ void DrawQueue::populate_sort_identity_prefix(const DrawCmd& cmd,
     break;
   case DrawCmdType::EffectBatch:
     identity.pipeline = static_cast<std::uint8_t>(SortPipeline::Effect);
-    break;
-  case DrawCmdType::SelectionSmoke:
-    identity.pipeline = static_cast<std::uint8_t>(SortPipeline::SelectionSmoke);
-    identity.transparency_bucket = 1U;
     break;
   case DrawCmdType::Grid:
     identity.pipeline = static_cast<std::uint8_t>(SortPipeline::Grid);
@@ -205,7 +254,6 @@ auto DrawQueue::preserves_append_order(const DrawCmd& cmd) const -> bool {
   case DrawCmdType::TerrainFeature:
   case DrawCmdType::PrimitiveBatch:
   case DrawCmdType::FogBatch:
-  case DrawCmdType::SelectionSmoke:
   case DrawCmdType::GroundMarker:
   case DrawCmdType::Grid:
   case DrawCmdType::EffectBatch:
@@ -223,7 +271,7 @@ auto DrawQueue::preserves_append_order(const DrawCmd& cmd) const -> bool {
 void DrawQueue::record_submission_bucket(const DrawCmd& cmd) {
   const std::uint32_t bucket = compute_submission_bucket(cmd);
   const bool append_ordered = preserves_append_order(cmd);
-  const std::size_t next_index = m_items.size();
+  const std::size_t index = m_items.size() - 1U;
   if (!m_submission_bucket_spans.empty()) {
     SubmissionBucketSpan& last = m_submission_bucket_spans.back();
     if (bucket < last.bucket) {
@@ -238,16 +286,29 @@ void DrawQueue::record_submission_bucket(const DrawCmd& cmd) {
 
   m_submission_bucket_spans.push_back(
       SubmissionBucketSpan{.bucket = bucket,
-                           .start = next_index,
+                           .start = index,
                            .count = 1U,
                            .preserves_append_order = append_ordered});
 }
 
 auto DrawQueue::compute_sort_entry(const DrawCmd& cmd,
-                                   std::uint32_t index) const -> SortEntry {
+                                   std::uint32_t index,
+                                   const QVector3D& view_forward) const -> SortEntry {
   SortIdentity identity;
   populate_sort_identity_prefix(cmd, identity);
   SortEntry entry{.index = index};
+  if (identity.pipeline == static_cast<std::uint8_t>(SortPipeline::BlendedMesh)) {
+    // Both command types blend into the same image. Leave resource keys
+    // empty so equal depths retain submission order across materials.
+    const auto& world = cmd.index() == MeshCmdIndex
+                            ? std::get<MeshCmdIndex>(cmd).model
+                            : std::get<DrawPartCmdIndex>(cmd).world;
+    const float depth =
+        QVector3D::dotProduct(view_forward, world.column(3).toVector3D());
+    entry.key = identity.pack();
+    entry.negative_depth = std::isfinite(depth) ? -depth : 0.0F;
+    return entry;
+  }
   auto& resources = entry.resources;
 
   switch (draw_cmd_type(cmd)) {
@@ -311,7 +372,6 @@ auto DrawQueue::compute_sort_entry(const DrawCmd& cmd,
   case DrawCmdType::TerrainScatter:
   case DrawCmdType::Grid:
   case DrawCmdType::GroundMarker:
-  case DrawCmdType::SelectionSmoke:
   case DrawCmdType::Cylinder:
   case DrawCmdType::RainBatch:
     break;
@@ -427,7 +487,6 @@ void DrawQueue::build_prepared_batches() {
       }
       break;
     case DrawCmdType::Grid:
-    case DrawCmdType::SelectionSmoke:
     case DrawCmdType::FogBatch:
     case DrawCmdType::RainBatch:
     case DrawCmdType::PrimitiveBatch:
@@ -474,7 +533,6 @@ auto DrawQueue::can_batch_terrain_surface(std::size_t sorted_idx_a,
   const auto& surface_a = std::get<TerrainSurfaceCmdIndex>(a);
   const auto& surface_b = std::get<TerrainSurfaceCmdIndex>(b);
   return surface_a.mesh != nullptr && surface_b.mesh != nullptr &&
-         surface_a.depth_write == surface_b.depth_write &&
          surface_a.wireframe == surface_b.wireframe;
 }
 

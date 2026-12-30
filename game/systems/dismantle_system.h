@@ -2,7 +2,14 @@
 
 #include "../core/system.h"
 
+namespace Engine::Core {
+class Entity;
+}
+
 namespace Game::Systems {
+
+// Whether its owner may have it taken down.
+[[nodiscard]] auto may_be_dismantled(const Engine::Core::Entity& structure) -> bool;
 
 class DismantleSystem : public Engine::Core::System {
 public:

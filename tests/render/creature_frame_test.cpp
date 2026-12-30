@@ -6,7 +6,6 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <gtest/gtest.h>
 #include <map>
 #include <memory>
@@ -16,6 +15,7 @@
 #include <vector>
 
 #include "render/backend/creature_frame.h"
+#include "render/backend/kept_colors.h"
 #include "render/frame/draw_commands.h"
 #include "render/frame/draw_queue.h"
 #include "render/frame/role_color_palette.h"
@@ -24,6 +24,7 @@
 #include "render/geom/instance_block.h"
 #include "render/geom/packed_pose.h"
 #include "render/geom/rigged_mesh.h"
+#include "tests/render/unpacked_bone.h"
 
 namespace {
 
@@ -33,6 +34,7 @@ using Render::GL::CreatureTexel;
 using Render::GL::DetailLevels;
 using Render::GL::DetailView;
 using Render::GL::DrawQueue;
+using Render::GL::KeptColors;
 using Render::GL::RiggedCreatureCmd;
 using Render::GL::RiggedMesh;
 
@@ -86,7 +88,7 @@ void gather(CreatureFrame& frame,
     queue.submit(std::move(cmd));
   }
   queue.sort_for_batching();
-  frame.gather(queue, {}, detail, texels_per_page);
+  frame.gather(queue, {}, detail, texels_per_page, true);
 }
 
 // How many models the picture is drawn from.
@@ -104,11 +106,6 @@ auto texel_count(const CreatureFrame& frame) -> std::size_t {
     count += frame.page(page).size();
   }
   return count;
-}
-
-// A pose keeps its largest numbers in a texel of their own.
-auto pose_texels(std::size_t bones) -> std::size_t {
-  return 1U + (bones * 3U + 1U) / 2U;
 }
 
 // Reads one creature the way creature_data.glsl does.
@@ -142,20 +139,9 @@ struct Reader {
     return static_cast<std::size_t>(trait(7U)[1]);
   }
   [[nodiscard]] auto bone(std::size_t index) const -> QMatrix4x4 {
-    const auto pose = trait(7U);
-    const auto* const rows =
+    return TestPose::unpacked(
         reinterpret_cast<const Render::GL::PoseTexel*>(page.data()) +
-        first_pose_texel() + (index * 3U);
-    QMatrix4x4 result;
-    for (int row = 0; row < 3; ++row) {
-      for (int column = 0; column < 4; ++column) {
-        const auto share =
-            static_cast<float>(rows[row][static_cast<std::size_t>(column)]);
-        result(row, column) =
-            (share / 65535.0F * 2.0F - 1.0F) * (column == 3 ? pose[3] : pose[2]);
-      }
-    }
-    return result;
+        first_pose_texel() + (index * Render::GL::k_bone_texels));
   }
 };
 
@@ -243,8 +229,8 @@ TEST(CreatureFrame, ASoldierIsSentOnceHoweverManyPiecesItWears) {
   ASSERT_EQ(models_drawn(frame), 3U);
   EXPECT_EQ(std::set<std::uint32_t>(frame.list().begin(), frame.list().end()).size(),
             2U);
-  EXPECT_EQ(texel_count(frame),
-            2U * (CreatureFrame::k_creature_texels + pose_texels(20U)));
+  EXPECT_EQ(texel_count(frame), 2U * (CreatureFrame::k_creature_texels + 20U))
+      << "a bone takes one texel";
   for (std::size_t i = 0; i < 3U; ++i) {
     const Reader piece{frame, i};
     EXPECT_TRUE(close(piece.bone(19U),
@@ -260,8 +246,7 @@ TEST(CreatureFrame, ThoseThatMoveAlikeSendTheirPoseOnce) {
 
   EXPECT_EQ((Reader{frame, 0U}.first_pose_texel()),
             (Reader{frame, 1U}.first_pose_texel()));
-  EXPECT_EQ(texel_count(frame),
-            (2U * CreatureFrame::k_creature_texels) + pose_texels(20U));
+  EXPECT_EQ(texel_count(frame), (2U * CreatureFrame::k_creature_texels) + 20U);
 }
 
 TEST(CreatureFrame, ATroopSendsItsColoursOnce) {
@@ -279,23 +264,125 @@ TEST(CreatureFrame, ATroopSendsItsColoursOnce) {
   CreatureFrame frame;
   gather(frame, {one, other, creature(*body, bones, 3.0F)});
 
-  EXPECT_EQ(texel_count(frame),
-            (3U * CreatureFrame::k_creature_texels) + pose_texels(2U) + 2U)
-      << "two colours share a texel";
+  EXPECT_EQ(texel_count(frame), (3U * CreatureFrame::k_creature_texels) + 2U)
+      << "the colours are not part of what every frame sends";
   const Reader reader{frame, 0U};
   EXPECT_FLOAT_EQ(reader.trait(6U)[0], 3.0F);
   EXPECT_FLOAT_EQ((Reader{frame, 2U}.trait(6U)[0]), 0.0F)
       << "it brought no colours of its own";
-  const auto first = static_cast<std::size_t>(reader.trait(6U)[1]);
-  EXPECT_FLOAT_EQ((Reader{frame, 1U}.trait(6U)[1]), static_cast<float>(first));
-  const auto page = std::as_bytes(frame.page(0U));
-  Render::GL::PoseTexel third{};
-  std::memcpy(third.data(), &page[(first + 2U) * sizeof(third)], sizeof(third));
-  for (std::size_t i = 0; i < 3U; ++i) {
-    // As the shader reads it.
-    EXPECT_NEAR(static_cast<float>(third.at(i)) / 65535.0F * 4.0F,
-                colors->colors[2][static_cast<int>(i)],
-                1.0e-4F);
+  const float first = reader.trait(6U)[1];
+  EXPECT_FLOAT_EQ((Reader{frame, 1U}.trait(6U)[1]), first);
+  ASSERT_EQ(frame.colors().texels().size(), 3U);
+  ASSERT_FLOAT_EQ(first, 0.0F);
+  EXPECT_EQ(frame.colors().texels()[2], KeptColors::packed({0.7F, 0.8F, 0.9F}));
+
+  const std::uint32_t round = frame.colors().round();
+  gather(frame, {other});
+  EXPECT_FLOAT_EQ((Reader{frame, 0U}.trait(6U)[1]), first);
+  EXPECT_EQ(frame.colors().texels().size(), 3U) << "the card has them already";
+  EXPECT_EQ(frame.colors().round(), round);
+}
+
+TEST(CreatureFrame, ColoursThatFindNoRoomComeWithThePage) {
+  const auto body = triangle();
+  const auto bones = pose(1.0F, 2U);
+  // Many more than one page can show.
+  constexpr std::size_t k_page = 256U;
+  constexpr std::uint32_t k_colors = 5U;
+  std::vector<RiggedCreatureCmd> crowd;
+  for (std::size_t i = 0; i < 300U; ++i) {
+    auto colors = std::make_shared<RoleColorPalette>();
+    colors->count = k_colors;
+    colors->colors[4] = {0.01F * static_cast<float>(i), 0.5F, 0.0F};
+    auto& cmd = crowd.emplace_back(creature(*body, bones, static_cast<float>(i)));
+    cmd.role_colors = std::move(colors);
+    cmd.role_color_count = k_colors;
+  }
+  CreatureFrame frame;
+  for (int round = 0; round < 2; ++round) {
+    gather(frame, crowd, k_page);
+    EXPECT_LE(frame.colors().texels().size(), k_page * 2U);
+    std::size_t with_the_page = 0;
+    for (std::size_t i = 0; i < crowd.size(); ++i) {
+      const Reader reader{frame, i};
+      // As creature_color() in creature_data.glsl finds it.
+      const int first = static_cast<int>(reader.trait(6U)[1]);
+      const int index = 4;
+      const auto* const page =
+          reinterpret_cast<const Render::GL::PoseTexel*>(reader.page.data());
+      const auto& found =
+          first >= 0 ? frame.colors().texels()[static_cast<std::size_t>(first + index)]
+                     : page[index - 1 - first];
+      EXPECT_EQ(found, KeptColors::packed({0.01F * reader.x(), 0.5F, 0.0F})) << i;
+      with_the_page += first < 0 ? 1U : 0U;
+    }
+    EXPECT_GT(with_the_page, 0U);
+    EXPECT_LT(with_the_page, crowd.size());
+  }
+}
+
+TEST(CreatureFrame, APoseOfTheLastFrameIsNotSentAgain) {
+  const auto body = triangle();
+  const auto bones = pose(1.0F, 20U);
+  std::array<Render::GL::PackedPose, 3> packed;
+  for (std::size_t i = 0; i < packed.size(); ++i) {
+    packed.at(i).pack(bones);
+  }
+  const auto in_pose = [&](std::size_t which, float distance) {
+    auto cmd = creature(*body, bones, distance);
+    cmd.packed_pose = &packed.at(which);
+    cmd.packed_pose_id = which + 1U;
+    return cmd;
+  };
+  constexpr float k_this_frame = 0.0F;
+  constexpr float k_last_frame = 2.0F;
+  CreatureFrame frame;
+  gather(frame, {in_pose(0U, 1.0F), in_pose(1U, 2.0F)});
+  const auto trait_of = [&](float distance) {
+    for (std::size_t i = 0; i < models_drawn(frame); ++i) {
+      if (const Reader reader{frame, i}; qFuzzyCompare(reader.x(), distance)) {
+        return reader.trait(7U);
+      }
+    }
+    return CreatureTexel{-1.0F, -1.0F, -1.0F, -1.0F};
+  };
+  const CreatureTexel sent = trait_of(2.0F);
+  EXPECT_FLOAT_EQ(sent[0], k_this_frame);
+
+  gather(frame, {in_pose(2U, 1.0F), in_pose(1U, 2.0F)});
+  EXPECT_EQ(texel_count(frame), (2U * CreatureFrame::k_creature_texels) + 20U);
+  EXPECT_FLOAT_EQ(trait_of(1.0F)[0], k_this_frame);
+  EXPECT_FLOAT_EQ(trait_of(2.0F)[0], k_last_frame);
+  EXPECT_FLOAT_EQ(trait_of(2.0F)[1], sent[1]) << "it lies where it was sent to";
+
+  gather(frame, {in_pose(1U, 2.0F)});
+  EXPECT_FLOAT_EQ(trait_of(2.0F)[0], k_this_frame)
+      << "the page it was sent with is gone by now";
+
+  DrawQueue queue;
+  queue.submit(in_pose(1U, 2.0F));
+  queue.sort_for_batching();
+  frame.gather(queue, {}, {}, k_plenty, false);
+  EXPECT_FLOAT_EQ(trait_of(2.0F)[0], k_this_frame) << "nobody kept the last page";
+}
+
+TEST(CreatureFrame, OnlyASinglePageIsKeptForTheNextFrame) {
+  const auto body = triangle();
+  const auto bones = pose(1.0F, 20U);
+  std::vector<Render::GL::PackedPose> packed(20U);
+  std::vector<RiggedCreatureCmd> crowd;
+  for (std::size_t i = 0; i < packed.size(); ++i) {
+    packed[i].pack(bones);
+    auto& cmd = crowd.emplace_back(creature(*body, bones, static_cast<float>(i)));
+    cmd.packed_pose = &packed[i];
+    cmd.packed_pose_id = i + 1U;
+  }
+  CreatureFrame frame;
+  gather(frame, crowd, 256U);
+  ASSERT_GT(frame.page_count(), 1U);
+  gather(frame, crowd, 256U);
+  for (std::size_t i = 0; i < crowd.size(); ++i) {
+    EXPECT_FLOAT_EQ((Reader{frame, i}.trait(7U)[0]), 0.0F);
   }
 }
 
@@ -306,7 +393,6 @@ TEST(CreatureFrame, ReadyMadeAnimationIsPointedAtAndNotSentAgain) {
   auto walking = creature(*body, bones);
   walking.palette_block = &baked;
   walking.palette_frames_resident = true;
-  walking.palette_range = {.axes = 1.5F, .moves = 4.0F};
   walking.palette_offset = 20U * Render::GL::k_bone_bytes;
   walking.palette_next_offset = 40U * Render::GL::k_bone_bytes;
   walking.palette_lerp = 0.25F;
@@ -315,8 +401,6 @@ TEST(CreatureFrame, ReadyMadeAnimationIsPointedAtAndNotSentAgain) {
 
   ASSERT_EQ(frame.batches().size(), 1U);
   EXPECT_EQ(frame.batches()[0].baked_poses, &baked);
-  EXPECT_FLOAT_EQ(frame.batches()[0].baked_range.axes, 1.5F);
-  EXPECT_FLOAT_EQ(frame.batches()[0].baked_range.moves, 4.0F);
   EXPECT_EQ(texel_count(frame), CreatureFrame::k_creature_texels);
   EXPECT_EQ((Reader{frame, 0U}.trait(7U)), (CreatureTexel{1.0F, 20.0F, 40.0F, 0.25F}))
       << "the shader counts these in bones";
@@ -376,7 +460,7 @@ TEST(CreatureFrame, AFrameRemembersNothingOfTheOneBefore) {
   gather(frame, {creature(*body, bones, 7.0F)});
   ASSERT_EQ(models_drawn(frame), 1U);
   EXPECT_TRUE(frame.casters(0U).empty());
-  EXPECT_EQ(texel_count(frame), CreatureFrame::k_creature_texels + pose_texels(3U));
+  EXPECT_EQ(texel_count(frame), CreatureFrame::k_creature_texels + 3U);
   EXPECT_TRUE(close(Reader{frame, 0U}.bone(2U), bones[2]));
 
   gather(frame, {});
@@ -393,7 +477,7 @@ TEST(CreatureFrame, AnArmyFindsItsPosesHoweverSmallAPageIs) {
   std::vector<RiggedCreatureCmd> army;
   poses.reserve(k_soldiers);
   for (std::size_t i = 0; i < k_soldiers; ++i) {
-    const auto& bones = poses.emplace_back(pose(static_cast<float>(i), 2U));
+    const auto& bones = poses.emplace_back(pose(0.02F * static_cast<float>(i), 2U));
     auto soldier = creature(*body, bones, static_cast<float>(i));
     soldier.worn = shield.get();
     army.push_back(soldier);
@@ -417,7 +501,7 @@ TEST(CreatureFrame, AnArmyFindsItsPosesHoweverSmallAPageIs) {
     EXPECT_EQ(drawn, 2U * k_soldiers);
     for (std::size_t i = 0; i < drawn; ++i) {
       const Reader piece{frame, i};
-      ASSERT_NEAR(piece.bone(1U)(0, 3), piece.x(), 0.03F) << i;
+      ASSERT_NEAR(piece.bone(1U)(0, 3), 0.02F * piece.x(), 0.002F) << i;
     }
     EXPECT_EQ(casters_of(frame, 0U).size(), 2U * k_soldiers);
   }
@@ -456,6 +540,21 @@ TEST(CreatureFrame, ACascadeTakesTheCreaturesWithinItsReach) {
   EXPECT_TRUE(frame.casters(2U).empty()) << "nobody asked for a third cascade";
   EXPECT_EQ(models_drawn(frame), 5U)
       << "the shadows' part of the list must not count for the picture";
+}
+
+TEST(CreatureFrame, ACascadeThatIsSkippedKeepsThePlaceOfThoseAfterIt) {
+  const auto body = triangle();
+  const auto bones = pose(1.0F, 2U);
+  CreatureFrame frame;
+  gather(frame, {creature(*body, bones, 5.0F), creature(*body, bones, 25.0F)});
+  (void)frame.add_shadow_cascade({.far_distance = 10.0F});
+  frame.skip_shadow_cascade();
+  (void)frame.add_shadow_cascade({.near_distance = 20.0F, .far_distance = 30.0F});
+
+  EXPECT_EQ(casters_of(frame, 0U).size(), 1U);
+  EXPECT_TRUE(frame.casters(1U).empty());
+  ASSERT_EQ(casters_of(frame, 2U).size(), 1U);
+  EXPECT_FLOAT_EQ(casters_of(frame, 2U)[0][0], 25.0F);
 }
 
 TEST(CreatureFrame, TheClosestKeepTheirShadowsWhenThereAreTooMany) {
@@ -595,7 +694,6 @@ TEST(CreatureFrame, FromAfarASoldierIsASingleModel) {
               (std::set<Drawn>{{body.get(), 0U}, {armour.get(), 0U}}));
     EXPECT_EQ(drawn_at(frame.casters(1U), distance), (std::set<Drawn>{{&figure, 0U}}));
   }
-  EXPECT_EQ(texel_count(frame),
-            (5U * CreatureFrame::k_creature_texels) + pose_texels(2U))
+  EXPECT_EQ(texel_count(frame), (5U * CreatureFrame::k_creature_texels) + 2U)
       << "whatever it is drawn from, everybody is sent once";
 }

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QMainWindow>
+#include <QString>
 
 namespace Game::Session {
 class SessionContext;
@@ -22,11 +23,12 @@ public:
   [[nodiscard]] auto viewport() const noexcept -> ArenaViewport* { return m_viewport; }
 
 private:
+  void set_status(const QString& text, const QString& status = {});
+
   ArenaViewport* m_viewport = nullptr;
   TerrainPanel* m_terrain_panel = nullptr;
   UnitPanel* m_unit_panel = nullptr;
   BuildingPanel* m_building_panel = nullptr;
   PropPanel* m_prop_panel = nullptr;
   QLabel* m_status_label = nullptr;
-  QLabel* m_lighting_label = nullptr;
 };

@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <cmath>
 #include <gtest/gtest.h>
 #include <memory>
 #include <string>
@@ -22,6 +23,7 @@
 #include "game/systems/builder_product_types.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/combat_system/combat_status_effect_processor.h"
+#include "game/systems/combat_system/damage_application.h"
 #include "game/systems/economy/build_site.h"
 #include "game/systems/economy/construction_cost_catalog.h"
 #include "game/systems/economy/marketplace_system.h"
@@ -29,6 +31,7 @@
 #include "game/systems/economy/production_service.h"
 #include "game/systems/economy/production_system.h"
 #include "game/systems/economy/resource_delivery_system.h"
+#include "game/systems/formation_combat_geometry.h"
 #include "game/systems/harvest_yields.h"
 #include "game/systems/movement/movement_pipeline.h"
 #include "game/systems/movement/order_service.h"
@@ -1406,12 +1409,14 @@ protected:
     return site ? site->id() : 0;
   }
 
-  auto troop(Type type, int owner, float x = 1.0F) -> Engine::Core::EntityID {
+  auto
+  troop(Type type, int owner, float x = 1.0F, int men = 1) -> Engine::Core::EntityID {
     const auto id = world.create_entity()->get_id();
     world.emplace<Engine::Core::TransformComponent>(id, x, 0.0F, 0.0F);
     auto* unit = world.emplace<Engine::Core::UnitComponent>(id, 500, 500);
     unit->spawn_type = type;
     unit->owner_id = owner;
+    unit->render_individuals_per_unit_override = men;
     return id;
   }
 
@@ -1496,8 +1501,39 @@ TEST_F(FieldDefenceTest, SnareWaitsForEnemyFeetThenSlowsOnceAndReleasesItsSite) 
   EXPECT_FALSE(world.has<ChilledStatusComponent>(flyer));
   ASSERT_TRUE(world.has<ChilledStatusComponent>(enemy));
   EXPECT_FLOAT_EQ(world.try_get<ChilledStatusComponent>(enemy)->slow, 0.70F);
+  EXPECT_TRUE(world.try_get<ChilledStatusComponent>(enemy)->snared)
+      << "ropes, no frost";
   tick(5.1F);
   EXPECT_FALSE(world.has<ChilledStatusComponent>(enemy));
+}
+
+TEST_F(FieldDefenceTest, TheNearestManOfACompanySetsTheTrapOff) {
+  const auto site = build(Type::SnareTrap);
+  const auto enemy = troop(Type::SkeletonSwordsman, 2, 2.8F, 16);
+  const auto man = Game::Systems::FormationCombat::man_nearest_to(
+      *world.get_entity(enemy), {0.0F, 0.0F, 0.0F});
+  ASSERT_TRUE(man.has_value());
+  ASSERT_LT(std::hypot(man->x(), man->z()), 2.0F);
+  tick();
+  EXPECT_FALSE(world.is_alive(site));
+  EXPECT_TRUE(world.has<Engine::Core::ChilledStatusComponent>(enemy));
+}
+
+TEST_F(FieldDefenceTest, OnlyRealBuildingsRaiseTheAlarmWhenTheyAreHit) {
+  using namespace Engine::Core;
+  int alarms = 0;
+  const ScopedEventSubscription<BuildingAttackedEvent> attacked(
+      [&](const BuildingAttackedEvent&) { ++alarms; });
+  const auto enemy = troop(Type::SkeletonSwordsman, 2);
+  for (const auto [type, expected] :
+       {std::pair{Type::Barricade, 0}, std::pair{Type::DefenseTower, 1}}) {
+    const auto site = build(type);
+    const int before = world.try_get<UnitComponent>(site)->health;
+    Game::Systems::Combat::apply_unit_damage(&world, world.get_entity(site), 10, enemy);
+    EXPECT_LT(world.try_get<UnitComponent>(site)->health, before);
+    EXPECT_EQ(alarms, expected);
+    world.destroy_entity(site);
+  }
 }
 
 TEST_F(FieldDefenceTest, SpikesStrikeAgainOnlyAfterRearming) {
@@ -1553,9 +1589,10 @@ TEST_F(FieldDefenceTest, OilTargetsWithinReachAndReloadsInsteadOfStackingFire) {
   const auto site = build(Type::BurningOil);
   const auto enemy = troop(Type::SkeletonSwordsman, 2, 4.5F);
   tick();
-  EXPECT_TRUE(world.has<BurningStatusComponent>(enemy));
   EXPECT_FLOAT_EQ(world.try_get<BuildingComponent>(site)->defence_cooldown, 18.0F);
-  tick();
+  EXPECT_FALSE(world.has<BurningStatusComponent>(enemy)) << "the oil is in the air";
+  tick(0.6F);
+  EXPECT_TRUE(world.has<BurningStatusComponent>(enemy));
   EXPECT_EQ(world.entities_with<FirePatchComponent>().size(), 1U);
 }
 

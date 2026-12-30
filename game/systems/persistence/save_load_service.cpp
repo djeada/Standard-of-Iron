@@ -744,6 +744,22 @@ auto SaveLoadService::get_mission_progress(const QString& mission_id,
   return m_storage->get_mission_progress(mission_id, out_error);
 }
 
+auto SaveLoadService::record_endless_run(const QString& mission_id,
+                                         int waves_held,
+                                         QString* out_error) -> bool {
+  if (!m_storage) {
+    if (out_error != nullptr) {
+      *out_error = tr("Save storage unavailable");
+    }
+    return false;
+  }
+  return m_storage->record_endless_run(mission_id, waves_held, out_error);
+}
+
+auto SaveLoadService::best_endless_run(const QString& mission_id) const -> int {
+  return m_storage ? m_storage->best_endless_run(mission_id) : 0;
+}
+
 auto SaveLoadService::get_campaign_mission_progress(
     const QString& campaign_id, QString* out_error) const -> QVariantList {
   if (!m_storage) {

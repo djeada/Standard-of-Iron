@@ -110,7 +110,6 @@ void unit_fields(auto archive) {
           0);
     field("squad_strength", unit.squad_strength, 0);
     field("render_rider", unit.render_rider, true);
-    field("death_sequence_override", unit.death_sequence_override, 0xFF);
     if (field.reading || unit.building_upgraded) {
       field("building_upgraded", unit.building_upgraded, false);
     }

@@ -2,30 +2,19 @@
 #include <QVector3D>
 
 #include <algorithm>
-#include <array>
 #include <cmath>
-#include <numbers>
-#include <vector>
 
 #include "app/core/client_context.h"
 #include "app/input/viewport_state.h"
-#include "app/orders/command_controller.h"
-#include "app/orders/movement_utils.h"
 #include "app/viewmodels/orders_view_model.h"
 #include "game/core/component_combat.h"
 #include "game/core/component_commander.h"
 #include "game/core/component_core.h"
-#include "game/core/component_gameplay.h"
 #include "game/core/component_structures.h"
 #include "game/core/world.h"
 #include "game/map/visibility_service.h"
-#include "game/render_bridge/picking_service.h"
-#include "game/session/selection_service.h"
 #include "game/session/session_context.h"
 #include "game/systems/cursed_gold_vein_system.h"
-#include "game/systems/movement/movement_orders_targets.h"
-#include "game/systems/navigation/nav_grid.h"
-#include "game/systems/navigation/pathfinding.h"
 #include "game/systems/owner_registry.h"
 #include "game/units/spawn_type.h"
 #include "scene/camera.h"
@@ -36,23 +25,6 @@ namespace {
 auto owner_colour(const Game::Systems::OwnerRegistry& owners, int id) -> QColor {
   const auto rgb = owners.get_owner_color(id);
   return QColor::fromRgbF(rgb[0], rgb[1], rgb[2]);
-}
-
-auto on_surface(float x, float z) -> QVector3D {
-  return {x, Game::Systems::PickingService::surface_height_at(x, z) + 0.1F, z};
-}
-
-// Sample the ground in world space so the boundary follows camera tilt and hills.
-auto vein_boundary(const QVector3D& centre) -> QVariantList {
-  QVariantList ring;
-  constexpr int sides = 32;
-  constexpr float radius = Game::Systems::k_cursed_gold_vein_curse_radius;
-  for (int i = 0; i <= sides; ++i) {
-    const auto angle = 2.0F * std::numbers::pi_v<float> * static_cast<float>(i) / sides;
-    ring.append(on_surface(centre.x() + radius * std::cos(angle),
-                           centre.z() + radius * std::sin(angle)));
-  }
-  return ring;
 }
 
 } // namespace
@@ -144,8 +116,7 @@ auto OrdersViewModel::battlefield_marks(bool banners) const -> QVariantMap {
       }
       const bool own = vein.owner_id == local;
       veins.append(QVariantMap{
-          {QStringLiteral("point"), on_surface(p.x(), p.z())},
-          {QStringLiteral("ring"), vein_boundary(p)},
+          {QStringLiteral("point"), p},
           {QStringLiteral("own"), own},
           {QStringLiteral("seconds"),
            static_cast<int>(std::ceil(vein.seconds_to_payout))},
@@ -158,151 +129,6 @@ auto OrdersViewModel::battlefield_marks(bool banners) const -> QVariantMap {
           {QStringLiteral("units"), units},
           {QStringLiteral("captures"), captures},
           {QStringLiteral("veins"), veins}};
-}
-
-namespace {
-
-// Preview one representative route per movement class. A column of cavalry and
-// light infantry can reach the same order by different sides of a forest.
-auto route_to(Game::Systems::Pathfinding& grid,
-              Game::Systems::Pathfinding::Passability passability,
-              int owner,
-              const QVector3D& from,
-              const QVector3D& to) -> QVariantList {
-  using namespace Game::Systems;
-  QVariantList route;
-  const auto start = grid.world_to_grid(from.x(), from.z());
-  const auto end = grid.world_to_grid(to.x(), to.z());
-  if (start == end) {
-    return route;
-  }
-  if (grid.is_world_segment_walkable(from, to, passability, k_person_body_radius)) {
-    return {from, to};
-  }
-
-  const auto cells =
-      grid.find_path(start, end, passability, k_person_body_radius, owner);
-  // A partial search result must never draw a shortcut across blocked ground.
-  if (cells.size() < 2 || cells.back() != end) {
-    return route;
-  }
-  route.append(from);
-  for (std::size_t i = 1; i + 1 < cells.size(); ++i) {
-    const auto& cell = cells[i];
-    if (i % 8 != 0 && cell.x - cells[i - 1].x == cells[i + 1].x - cell.x &&
-        cell.y - cells[i - 1].y == cells[i + 1].y - cell.y) {
-      continue;
-    }
-    const auto step = grid.path_waypoint_world_position(cell);
-    route.append(on_surface(step.x(), step.z()));
-  }
-  route.append(to);
-  return route;
-}
-
-} // namespace
-
-auto OrdersViewModel::movement_preview() const -> QVariantMap {
-  using namespace Game::Systems;
-  using Game::Formation::SlotStatus;
-  const auto lock = m_host.try_lock_frame();
-  if (!lock.owns_lock()) {
-    return {{QStringLiteral("busy"), true}};
-  }
-  auto* world = m_context.world;
-  if (!world || !m_context.commands || !m_last_hover.valid) {
-    return {};
-  }
-  const auto& selected =
-      Game::Session::session_for(*world).selection().get_selected_units();
-  if (selected.empty()) {
-    return {};
-  }
-
-  const auto& formation = m_context.commands->formation();
-  std::vector<CommandService::GroupSlot> places;
-  if (formation.is_placing_formation()) {
-    // Match the exact dragged outline, including the player's frontage and facing.
-    for (const auto& slot : formation.formation_preview().slot_list) {
-      if (slot.is_occupied()) {
-        places.push_back({.member = slot.occupant,
-                          .position = slot.world_position,
-                          .stable_slot_id = slot.id,
-                          .facing_angle = slot.facing,
-                          .placement = slot.status});
-      }
-    }
-  } else {
-    const auto intent = m_context_intent.value("intent").toString();
-    if (!m_context_intent.value("hasPosition").toBool()) {
-      return {};
-    }
-    const QVector3D target(m_context_intent.value("x").toFloat(),
-                           m_context_intent.value("y").toFloat(),
-                           m_context_intent.value("z").toFloat());
-    if (intent == QLatin1String("invalid")) {
-      places.push_back({.position = target, .placement = SlotStatus::Blocked});
-      // Mark the edge of an obstacle near the cursor without revealing unseen cells.
-      if (const auto* grid = NavGrid::get_pathfinder()) {
-        const auto origin = grid->world_to_grid(target.x(), target.z());
-        const auto& fog = Game::Session::session_for(*world).visibility();
-        for (int dy = -2; dy <= 2; ++dy) {
-          for (int dx = -2; dx <= 2; ++dx) {
-            const Point cell{origin.x + dx, origin.y + dy};
-            if ((dx == 0 && dy == 0) || cell.x < 0 || cell.y < 0 ||
-                cell.x >= grid->grid_width() || cell.y >= grid->grid_height() ||
-                grid->is_walkable(cell.x, cell.y)) {
-              continue;
-            }
-            const auto p = grid->grid_to_world(cell);
-            if (!fog.is_initialized() || fog.is_visible_world(p.x(), p.z())) {
-              places.push_back({.position = p, .placement = SlotStatus::Blocked});
-            }
-          }
-        }
-      }
-    } else if (intent == QLatin1String("move")) {
-      places = App::Utils::preview_ground_move(
-          *world, selected, target, m_context.local_owner_id);
-    }
-  }
-
-  QVariantList targets;
-  QVariantList routes;
-  auto* grid = NavGrid::get_pathfinder();
-  std::array<bool, 2> sampled{};
-  for (const auto& place : places) {
-    const auto target = on_surface(place.position.x(), place.position.z());
-    const bool blocked = place.placement == SlotStatus::Blocked;
-    targets.append(QVariantMap{
-        {QStringLiteral("point"), target},
-        {QStringLiteral("blocked"), blocked},
-        {QStringLiteral("adjusted"), place.placement == SlotStatus::Adjusted}});
-    if (!grid || blocked) {
-      continue;
-    }
-    const auto* movement =
-        world->try_get<Engine::Core::MovementComponent>(place.member);
-    const auto* transform =
-        world->try_get<Engine::Core::TransformComponent>(place.member);
-    const auto* unit = world->try_get<Engine::Core::UnitComponent>(place.member);
-    if (!movement || !transform || !unit || Game::Units::is_flying(unit->spawn_type)) {
-      continue;
-    }
-    const auto mode = MovementTargeting::passability_for(*movement);
-    auto& done = sampled[static_cast<std::size_t>(mode)];
-    if (done) {
-      continue;
-    }
-    done = true;
-    const auto& start = transform->position;
-    const auto route =
-        route_to(*grid, mode, unit->owner_id, on_surface(start.x, start.z), target);
-    if (!route.isEmpty()) {
-      routes.append(QVariant::fromValue(route));
-    }
-  }
-  return {{QStringLiteral("routes"), routes}, {QStringLiteral("targets"), targets}};
 }
 
 } // namespace App::ViewModels

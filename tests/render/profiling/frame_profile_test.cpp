@@ -77,7 +77,6 @@ TEST(FrameProfileTest, FormatOverlayIncludesAllPhases) {
   p.combat_state_update_us = 250;
   p.animation_input_sampling_us = 500;
   p.humanoid_preparation_us = 750;
-  p.bpat_playback_us = 1000;
   p.render_asset_cache_lookup_us = 125;
   p.soldier_layout_generation_us = 375;
   p.visible_soldiers = 64;

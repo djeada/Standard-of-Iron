@@ -13,6 +13,7 @@
 #include <utility>
 #include <vector>
 
+#include "render/backend/building_upload.h"
 #include "render/cache/static_building_batch.h"
 #include "render/cache/static_mesh_pack.h"
 #include "render/frame/material_classification.h"
@@ -475,15 +476,132 @@ auto baked_two_part_archetype() -> RenderArchetype {
   return archetype;
 }
 
+TEST(BuildingUpload, AllVisibleRowsUseTheOriginalStorage) {
+  const RenderArchetype house = baked_two_part_archetype();
+  const std::array<QVector3D, 1> palette{QVector3D(0.8F, 0.1F, 0.1F)};
+  StaticBuildingBatch batch;
+  batch.begin_frame();
+  ASSERT_TRUE(batch.place(instance_at(house, 10.0F, palette)));
+  ASSERT_TRUE(batch.place(instance_at(house, 20.0F, palette)));
+  batch.finish_frame();
+
+  std::vector<BuildingInstanceGpu> scratch;
+  const auto rows = Render::GL::visible_building_rows(batch, scratch);
+  ASSERT_EQ(rows.size(), 2U);
+  EXPECT_EQ(rows.data(), batch.instances().data());
+  EXPECT_TRUE(scratch.empty());
+}
+
+TEST(BuildingUpload, VisibleRowsSkipOccludedAndOffscreenCastersInDrawOrder) {
+  // Bake the more distant group first so storage order differs from draw order.
+  const RenderArchetype shops = baked_two_part_archetype();
+  RenderArchetype house = baked_two_part_archetype();
+  house.cover.bounds = {.min = {-2.0F, -0.5F, -2.0F}, .max = {2.0F, 1.5F, 2.0F}};
+  house.cover.solids = {{.filled = house.cover.bounds, .shell = house.cover.bounds}};
+  const std::array<QVector3D, 1> palette{QVector3D(0.8F, 0.1F, 0.1F)};
+  StaticBuildingBatch batch;
+  batch.begin_frame();
+  RenderInstance behind = instance_at(house, 0.0F, palette);
+  behind.world.translate(0.0F, 0.0F, 20.0F);
+  ASSERT_TRUE(batch.place(behind));
+  ASSERT_TRUE(batch.place(instance_at(shops, 60.0F, palette)));
+  ASSERT_TRUE(batch.place_shadow(instance_at(shops, 90.0F, palette)));
+  ASSERT_TRUE(batch.place(instance_at(shops, 20.0F, palette)));
+  ASSERT_TRUE(batch.place(instance_at(house, 0.0F, palette)));
+  ASSERT_TRUE(batch.place(instance_at(house, 5.0F, palette), 0.5F));
+  const OcclusionEye eye{.position = {0.0F, 0.5F, -10.0F},
+                         .forward = {0.0F, 0.0F, 1.0F}};
+  batch.finish_frame({}, &eye);
+  ASSERT_EQ(batch.hidden_count(), 2U);
+
+  std::vector<BuildingInstanceGpu> scratch;
+  const auto rows = Render::GL::visible_building_rows(batch, scratch);
+  ASSERT_EQ(rows.size(), 4U);
+  EXPECT_FLOAT_EQ(rows[0].model_col0[3], 0.0F);
+  EXPECT_FLOAT_EQ(rows[0].model_col2[3], 0.0F);
+  EXPECT_FLOAT_EQ(rows[1].model_col0[3], 20.0F);
+  EXPECT_FLOAT_EQ(rows[2].model_col0[3], 60.0F);
+  EXPECT_FLOAT_EQ(rows[3].model_col0[3], 5.0F);
+  EXPECT_TRUE(rows[3].is_ghost());
+  EXPECT_EQ(batch.instances().size(), 6U);
+
+  batch.begin_frame();
+  ASSERT_TRUE(batch.place_shadow(behind));
+  batch.finish_frame();
+  EXPECT_TRUE(Render::GL::visible_building_rows(batch, scratch).empty());
+}
+
+TEST(BuildingUpload, ShadowTransformPreservesTheFullAffineTransform) {
+  RenderInstance building;
+  building.world.translate(13.0F, -5.0F, 27.0F);
+  building.world.rotate(37.0F, 1.0F, 2.0F, 3.0F);
+  building.world.scale(2.0F, 3.0F, 4.0F);
+  const auto transform =
+      Render::GL::shadow_transform(Render::GL::pack_building_instance(building));
+  for (int col = 0; col < 3; ++col) {
+    for (int row = 0; row < 3; ++row) {
+      EXPECT_FLOAT_EQ(transform[4 * col + row], building.world(row, col));
+    }
+    EXPECT_FLOAT_EQ(transform[4 * col + 3], building.world(col, 3));
+  }
+}
+
 TEST(StaticBuildingBatch, UnbakedBuildingsAreNeverMergedWhileRendering) {
   const RenderArchetype archetype = two_part_archetype();
   const std::array<QVector3D, 1> palette{QVector3D(0.8F, 0.1F, 0.1F)};
   StaticBuildingBatch batch;
   batch.begin_frame();
   EXPECT_FALSE(batch.place(instance_at(archetype, 0.0F, palette)));
+  EXPECT_FALSE(batch.place_shadow(instance_at(archetype, 0.0F, palette)));
   batch.finish_frame();
   EXPECT_EQ(archetype.merged_full, nullptr);
   EXPECT_TRUE(batch.draws().empty());
+}
+
+TEST(StaticBuildingBatch, OffscreenCastersFollowVisibleBuildingsInTheSameDraw) {
+  const RenderArchetype house = baked_two_part_archetype();
+  const std::array<QVector3D, 1> palette{QVector3D(0.8F, 0.1F, 0.1F)};
+  StaticBuildingBatch batch;
+  batch.begin_frame();
+  ASSERT_TRUE(batch.place_shadow(instance_at(house, 5.0F, palette)));
+  ASSERT_TRUE(batch.place(instance_at(house, 20.0F, palette)));
+  const OcclusionEye eye{.position = {0.0F, 1.0F, 0.0F}};
+  batch.finish_frame({}, &eye);
+
+  ASSERT_EQ(batch.draws().size(), 1U);
+  const StaticBatchDraw& draw = batch.draws().front();
+  EXPECT_EQ(draw.count, 2U);
+  EXPECT_EQ(draw.seen, 1U);
+  ASSERT_EQ(batch.instances().size(), 2U);
+  EXPECT_FLOAT_EQ(batch.instances()[0].model_col0[3], 20.0F);
+  EXPECT_FLOAT_EQ(batch.instances()[1].model_col0[3], 5.0F);
+  EXPECT_FALSE(batch.instances()[1].is_ghost());
+  EXPECT_FALSE(batch.shadow_hidden(1, {0.6F, 0.8F, 0.0F}, 0.2F, 0.0F));
+}
+
+TEST(StaticBuildingBatch, ShadowOnlyDrawsExcludeGhostsAndUnseenBuildings) {
+  const RenderArchetype house = baked_two_part_archetype();
+  const std::array<QVector3D, 1> palette{QVector3D(0.8F, 0.1F, 0.1F)};
+  StaticBuildingBatch batch;
+  batch.begin_frame();
+  RenderInstance ghost = instance_at(house, 10.0F, palette);
+  ghost.alpha_multiplier = 0.5F;
+  EXPECT_FALSE(batch.place_shadow(ghost));
+  RenderInstance unseen = instance_at(house, 15.0F, palette);
+  unseen.unseen = true;
+  EXPECT_FALSE(batch.place_shadow(unseen));
+  ASSERT_TRUE(batch.place_shadow(instance_at(house, 20.0F, palette)));
+  batch.finish_frame();
+  ASSERT_EQ(batch.draws().size(), 1U);
+  EXPECT_EQ(batch.draws()[0].count, 1U);
+  EXPECT_EQ(batch.draws()[0].seen, 0U);
+
+  batch.begin_frame();
+  ASSERT_TRUE(batch.place(instance_at(house, 20.0F, palette)));
+  batch.finish_frame();
+  ASSERT_EQ(batch.draws().size(), 1U);
+  EXPECT_EQ(batch.draws()[0].count, 1U);
+  EXPECT_EQ(batch.draws()[0].seen, 1U);
 }
 
 TEST(StaticBuildingBatch, BakedBuildingsJoinOnTheirFirstFrameAndGroupByArchetype) {
@@ -602,7 +720,6 @@ TEST(StaticBuildingBatch, UnseenSubmitterMarksForwardedInstances) {
         const QVector3D&, const QVector3D&, float, const QVector3D&, float) override {}
     void ground_marker(const Render::GL::GroundMarkerCmd&) override {}
     void grid(const QMatrix4x4&, const QVector3D&, float, float, float) override {}
-    void selection_smoke(const QMatrix4x4&, const QVector3D&, float) override {}
     void healing_beam(const QVector3D&,
                       const QVector3D&,
                       const QVector3D&,

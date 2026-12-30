@@ -54,23 +54,31 @@ public:
             bool keep_order = false);
 
   auto ensure_merged_uploaded(const MergedBuildingMesh& mesh) -> bool {
-    return m_initialized && merged(mesh).drawable();
+    return m_initialized && merged(mesh) != nullptr;
   }
 
-  // `instances` is where the first BuildingInstanceGpu to draw lies. The caller's face
-  // culling holds for the closed shapes of the model; the open ones are drawn from
-  // both sides.
-  void draw_merged(const MergedBuildingMesh& mesh,
+  enum class BuildingPass {
+    Color,
+    Shadow
+  };
+  // The caller's face culling holds for closed shapes. Open shapes are drawn
+  // from both sides. A failed submission cannot populate a cached shadow map.
+  auto draw_merged(const MergedBuildingMesh& mesh,
                    FrameStream::Place instances,
                    std::size_t instance_count,
-                   const DetailLevel& level);
+                   const DetailLevel& level,
+                   BuildingPass pass = BuildingPass::Color) -> bool;
 
 private:
   auto bind_mesh(MeshGpuTable& meshes, const Mesh& mesh) -> bool;
   // Reads `vec4_count` vectors per instance, into the attributes from
   // k_first_instance_loc on.
   void point_instance_attributes(FrameStream::Place instances, unsigned int vec4_count);
-  auto merged(const MergedBuildingMesh& mesh) -> const StaticMeshBuffers&;
+  struct MergedBuffers {
+    StaticMeshBuffers geometry;
+    BuildingPass layout = BuildingPass::Color;
+  };
+  auto merged(const MergedBuildingMesh& mesh) -> MergedBuffers*;
 
   FrameStream& m_stream;
   bool m_initialized{false};
@@ -79,7 +87,7 @@ private:
   std::vector<PrimitiveInstanceGpu> m_instances;
   InstanceLevels<PrimitiveInstanceGpu> m_levels;
 
-  std::unordered_map<std::uint64_t, StaticMeshBuffers> m_merged;
+  std::unordered_map<std::uint64_t, MergedBuffers> m_merged;
 };
 
 } // namespace Render::GL::BackendPipelines

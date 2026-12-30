@@ -148,7 +148,7 @@ public:
   Q_PROPERTY(
       float time_scale READ time_scale WRITE set_game_speed NOTIFY time_scale_changed)
   Q_PROPERTY(QString victory_state READ victory_state NOTIFY victory_state_changed)
-  Q_PROPERTY(QString defeat_reason READ defeat_reason NOTIFY victory_state_changed)
+  Q_PROPERTY(QString outcome_reason READ outcome_reason NOTIFY victory_state_changed)
   Q_PROPERTY(QString cursor_mode READ cursor_mode WRITE set_cursor_mode NOTIFY
                  cursor_mode_changed)
   Q_PROPERTY(qreal global_cursor_x READ global_cursor_x NOTIFY global_cursor_changed)
@@ -202,7 +202,7 @@ public:
   }
   [[nodiscard]] QString victory_state() const { return m_runtime.victory_state; }
 
-  [[nodiscard]] QString defeat_reason() const { return m_runtime.defeat_reason; }
+  [[nodiscard]] QString outcome_reason() const { return m_runtime.outcome_reason; }
   [[nodiscard]] QString cursor_mode() const;
   void set_cursor_mode(const QString& mode);
   [[nodiscard]] qreal global_cursor_x() const;
@@ -396,7 +396,7 @@ private:
     bool paused = false;
     float time_scale = 1.0F;
     QString victory_state = "";
-    QString defeat_reason = "";
+    QString outcome_reason = "";
     QString last_error = "";
   };
 

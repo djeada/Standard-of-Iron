@@ -74,6 +74,8 @@ CHANGING_BUFFERS = {
     "render/gl/frame_stream.cpp": "the stream itself",
     "render/gl/buffer.cpp": "spells out Buffer::Usage for the driver",
     "render/backend/backend.cpp": "uniform blocks of a fixed size, made once",
+    "render/backend/creature_pipeline.cpp": "the colors people keep: made once, of a "
+    "fixed size, and written to only when somebody new comes into sight",
     "render/backend/campaign_map/campaign_map_draw.cpp": "the map in the menu",
     "render/backend/campaign_map/campaign_map_film_draw.cpp": "the map in the menu",
     "render/backend/campaign_map/campaign_map_ground.cpp": "the map in the menu",

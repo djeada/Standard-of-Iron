@@ -125,26 +125,31 @@ private:
     BuildingPartLabel const label(m_desc, "stylobate");
     BuildingPartMaterial const stone(m_desc, k_building_material_stone);
     m_parts.box(-k_half, k_half, 0.0F, k_floor, -k_half, 1.0F, m_dress.stone_shade);
-    const auto step = [&](float back, float front, float top, const QVector3D& color) {
-      constexpr float k_round = 0.016F;
-      BuildingOutline section{{back, top}, {back, 0.0F}, {front, 0.0F}};
-      const BuildingOutline edge = Outline::arc(
-          {front - k_round, top - k_round}, {k_round, k_round}, 0.0F, 90.0F, 4);
-      section.insert(section.end(), edge.begin(), edge.end());
-      m_desc.add_extrusion(section, {0, -k_half, k_half}, color);
-    };
-    step(1.0F, 1.29F, k_floor, m_dress.stone);
-    step(1.28F, k_half, k_floor * 0.5F, m_dress.stone_shade);
+    constexpr float k_joint = 0.004F;
+    const auto step =
+        [&](float back, float front, float top, float half, const QVector3D& color) {
+          constexpr float k_round = 0.016F;
+          BuildingOutline section{{back, top}, {back, 0.0F}, {front, 0.0F}};
+          const BuildingOutline edge = Outline::arc(
+              {front - k_round, top - k_round}, {k_round, k_round}, 0.0F, 90.0F, 4);
+          section.insert(section.end(), edge.begin(), edge.end());
+          m_desc.add_extrusion(section, {0, -half, half}, color);
+        };
+    // The treads overlap in depth. Inset the upper ends to keep their
+    // exposed sides off the lower tread's plane.
+    step(1.0F, 1.29F, k_floor, k_half - k_joint, m_dress.stone);
+    step(1.28F, k_half, k_floor * 0.5F, k_half, m_dress.stone_shade);
     constexpr int k_slabs = 4;
     constexpr float k_span = 2.0F * k_half / k_slabs;
+    // Keep a joint at the stair too. The slab beds slightly into the platform.
     for (int i = 0; i < k_slabs; ++i) {
       const float x = -k_half + (k_span * static_cast<float>(i));
-      m_parts.box(x + 0.004F,
-                  x + k_span - 0.004F,
+      m_parts.box(x + k_joint,
+                  x + k_span - k_joint,
                   k_floor,
                   k_floor + 0.006F,
                   k_shop_front,
-                  1.0F,
+                  1.0F - k_joint,
                   weathered(m_dress.trim, i + 25, 0.025F));
     }
   }
@@ -225,6 +230,15 @@ private:
 
   void add_ends() {
     BuildingPartLabel const label(m_desc, "ends");
+    // Close the joint from behind on just one end. Extending every part into
+    // the next lot put differently weathered paving slabs on the same plane
+    // and left the platform almost flush with the plaster of the end wall.
+    plaster(k_half - 0.02F,
+            k_half + 0.0175F,
+            k_socle_top - 0.02F,
+            wall_top() - 0.02F,
+            -k_half + k_wall,
+            k_shop_front - k_wall);
     for (const float side : {-1.0F, 1.0F}) {
       Dress::add_end_wall(m_desc,
                           m_dress,
@@ -624,8 +638,6 @@ auto build_portico_desc(const PorticoLook& look,
                         int variant) -> BuildingArchetypeDesc {
   BuildingArchetypeDesc desc(std::string(look.name_prefix) + std::to_string(variant));
   PorticoBuilder(desc, look, state, variant).build();
-  desc.goes_on_at(0, k_half);
-  desc.goes_on_at(0, -k_half);
   return desc;
 }
 

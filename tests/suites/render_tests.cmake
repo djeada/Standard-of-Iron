@@ -10,8 +10,10 @@ add_executable(
     render/gl_deferred_delete_test.cpp
     render/gl_context_lifetime_test.cpp
     render/gl_ownership_leak_test.cpp
+    render/ground_under_roads_test.cpp
     render/creature_frame_test.cpp
     render/creature_pipeline_test.cpp
+    render/kept_colors_test.cpp
     render/gpu_data_test.cpp
     render/building_presentation_test.cpp
     render/entity_presentation_test.cpp
@@ -19,6 +21,8 @@ add_executable(
     render/unit_primitive_convention_test.cpp
     render/frame_stream_test.cpp
     render/packed_pose_test.cpp
+    render/place_table_test.cpp
+    render/prepare_worker_pool_test.cpp
     render/pose_controller_test.cpp
     render/wildlife_action_pose_test.cpp
     render/wildlife_clip_selection_test.cpp
@@ -104,6 +108,7 @@ add_executable(
     render/tree_mesh_test.cpp
     render/waterbird_mesh_test.cpp
     render/local_lighting_test.cpp
+    render/seen_effects_test.cpp
     render/ambient_people_grounding_test.cpp
     render/ambient_reach_test.cpp
     render/street_mood_test.cpp
@@ -180,6 +185,7 @@ add_executable(
     render/creature/quadruped_mesh_graph_test.cpp
     render/creature/mounted_prepare_test.cpp
     render/creature/creature_render_graph_test.cpp
+    render/creature/deferred_poses_test.cpp
     render/creature/shadow_batch_test.cpp
     render/creature/render_request_test.cpp
     render/selection_ring_layout_test.cpp

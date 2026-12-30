@@ -636,11 +636,12 @@ TEST(CommanderControlRegressionTest, WorldAnchoredOverlaysShareOneProjectionCloc
     ASSERT_FALSE(source.empty()) << overlay;
     EXPECT_FALSE(contains(source, "project_world"))
         << overlay
-        << " must go through WorldProjector.project so one timer drives every "
+        << " must go through WorldProjector.project so one clock drives every "
            "world-anchored overlay";
   }
 
-  EXPECT_TRUE(contains(projector_source, "onTriggered: root.tick++"));
+  EXPECT_TRUE(contains(projector_source, "root.tick = root.camera.shown_view()"))
+      << "labels are placed once a picture, and only after the camera has moved";
 }
 
 TEST(CommanderControlRegressionTest, MainWindowHidesCursorDuringFpvCommanderGameplay) {

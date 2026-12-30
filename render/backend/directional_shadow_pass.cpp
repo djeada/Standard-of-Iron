@@ -2,6 +2,7 @@
 #include <QOpenGLFunctions_3_3_Core>
 #include <QVector2D>
 #include <QVector3D>
+#include <QVector4D>
 
 #include <algorithm>
 #include <array>
@@ -24,7 +25,6 @@
 #include "render/frame/draw_queue.h"
 #include "render/geom/mesh.h"
 #include "render/geom/mesh_detail.h"
-#include "render/geom/view_volume.h"
 #include "render/geom/visible_pieces.h"
 #include "render/gl/gl_resource_tracking.h"
 #include "render/gl/render_constants.h"
@@ -39,6 +39,10 @@ namespace {
 
 constexpr float k_shadow_min_caster_texels = 0.75F;
 constexpr double k_shadow_cache_triangles_per_texel = 0.1;
+// The steps of 16 bits are well under the bias a receiver is given, and a soft shadow
+// reads dozens of texels for every pixel.
+constexpr GLint k_shadow_depth_format = GL_DEPTH_COMPONENT16;
+constexpr std::size_t k_shadow_texel_bytes = 2U;
 // A larger map never holds enough triangles for a copy of it to pay, and a copy at
 // that size takes 64 MB.
 constexpr int k_shadow_cache_max_resolution = 2048;
@@ -48,6 +52,9 @@ constexpr float k_shadow_receiver_margin_texels = 16.0F;
 // How far off its finest version a model may be while it throws its shadow. The edge of
 // a shadow is softened over several texels, so half of one is lost in it.
 constexpr float k_shadow_detail_texels = 0.5F;
+// How old a distant map may get. A galloping horse covers a tenth of a metre meanwhile,
+// about a texel of such a map.
+constexpr float k_shadow_longest_rest_s = 1.0F / 80.0F;
 
 [[nodiscard]] auto shadow_content_mix(std::uint64_t seed,
                                       std::uint64_t value) -> std::uint64_t {
@@ -69,7 +76,7 @@ auto allocate_shadow_array(QOpenGLFunctions_3_3_Core& gl,
   gl.glBindTexture(GL_TEXTURE_2D_ARRAY, texture.id());
   gl.glTexImage3D(GL_TEXTURE_2D_ARRAY,
                   0,
-                  GL_DEPTH_COMPONENT24,
+                  k_shadow_depth_format,
                   resolution,
                   resolution,
                   layers,
@@ -77,10 +84,11 @@ auto allocate_shadow_array(QOpenGLFunctions_3_3_Core& gl,
                   GL_DEPTH_COMPONENT,
                   GL_FLOAT,
                   nullptr);
-  note_texture_storage(texture_transfer_bytes(static_cast<std::size_t>(resolution),
-                                              static_cast<std::size_t>(resolution),
-                                              static_cast<std::size_t>(layers) * 4U),
-                       false);
+  note_texture_storage(
+      texture_transfer_bytes(static_cast<std::size_t>(resolution),
+                             static_cast<std::size_t>(resolution),
+                             static_cast<std::size_t>(layers) * k_shadow_texel_bytes),
+      false);
   gl.glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
   gl.glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
   gl.glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
@@ -107,6 +115,7 @@ void Backend::release_directional_shadow_resources() {
   m_directional_shadow_static_far_texture.reset();
   m_directional_shadow_cache_fbo.reset();
   m_shadow_static_layers.fill(ShadowStaticLayer{});
+  m_drawn_shadow_cascades.fill(DrawnShadowCascade{});
   m_directional_shadow_compare_sampler.reset();
   m_directional_shadow_depth_sampler.reset();
   m_directional_shadow_fallback_texture.reset();
@@ -125,7 +134,7 @@ auto Backend::directional_shadow_fallback_texture() -> GLuint {
   const GLfloat lit_depth = 1.0F;
   glTexImage3D(GL_TEXTURE_2D_ARRAY,
                0,
-               GL_DEPTH_COMPONENT24,
+               k_shadow_depth_format,
                1,
                1,
                1,
@@ -133,7 +142,7 @@ auto Backend::directional_shadow_fallback_texture() -> GLuint {
                GL_DEPTH_COMPONENT,
                GL_FLOAT,
                &lit_depth);
-  note_texture_storage(texture_transfer_bytes(1U, 1U, 4U), false);
+  note_texture_storage(texture_transfer_bytes(1U, 1U, k_shadow_texel_bytes), false);
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
   glTexParameteri(
@@ -141,6 +150,55 @@ auto Backend::directional_shadow_fallback_texture() -> GLuint {
   glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
   glBindTexture(GL_TEXTURE_2D_ARRAY, 0);
   return m_directional_shadow_fallback_texture.id();
+}
+
+void Backend::bind_directional_shadow_samplers() {
+  const std::array<GLfloat, 4> border{1.0F, 1.0F, 1.0F, 1.0F};
+  if (!m_directional_shadow_compare_sampler) {
+    m_directional_shadow_compare_sampler = SamplerHandle::create();
+    glSamplerParameteri(
+        m_directional_shadow_compare_sampler.id(), GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+    glSamplerParameteri(
+        m_directional_shadow_compare_sampler.id(), GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+    glSamplerParameteri(m_directional_shadow_compare_sampler.id(),
+                        GL_TEXTURE_WRAP_S,
+                        GL_CLAMP_TO_BORDER);
+    glSamplerParameteri(m_directional_shadow_compare_sampler.id(),
+                        GL_TEXTURE_WRAP_T,
+                        GL_CLAMP_TO_BORDER);
+    glSamplerParameterfv(m_directional_shadow_compare_sampler.id(),
+                         GL_TEXTURE_BORDER_COLOR,
+                         border.data());
+    glSamplerParameteri(m_directional_shadow_compare_sampler.id(),
+                        GL_TEXTURE_COMPARE_MODE,
+                        GL_COMPARE_REF_TO_TEXTURE);
+    glSamplerParameteri(
+        m_directional_shadow_compare_sampler.id(), GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
+  }
+  if (!m_directional_shadow_depth_sampler) {
+    m_directional_shadow_depth_sampler = SamplerHandle::create();
+    glSamplerParameteri(
+        m_directional_shadow_depth_sampler.id(), GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+    glSamplerParameteri(
+        m_directional_shadow_depth_sampler.id(), GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+    glSamplerParameteri(
+        m_directional_shadow_depth_sampler.id(), GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
+    glSamplerParameteri(
+        m_directional_shadow_depth_sampler.id(), GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
+    glSamplerParameterfv(m_directional_shadow_depth_sampler.id(),
+                         GL_TEXTURE_BORDER_COLOR,
+                         border.data());
+    glSamplerParameteri(
+        m_directional_shadow_depth_sampler.id(), GL_TEXTURE_COMPARE_MODE, GL_NONE);
+  }
+  // The Qt scene graph shares this context. Reassert both the raw-depth
+  // and comparison samplers even when the shadow arrays have not changed.
+  glBindSampler(static_cast<GLuint>(TextureUnit::directional_shadow_map),
+                m_directional_shadow_compare_sampler.id());
+  glBindSampler(static_cast<GLuint>(TextureUnit::directional_shadow_map_far),
+                m_directional_shadow_compare_sampler.id());
+  glBindSampler(static_cast<GLuint>(TextureUnit::directional_shadow_depth),
+                m_directional_shadow_depth_sampler.id());
 }
 
 void Backend::bind_directional_shadow_textures() {
@@ -200,51 +258,6 @@ void Backend::ensure_directional_shadow_resources(int resolution, int cascades) 
     }
   }
 
-  const std::array<GLfloat, 4> border{1.0F, 1.0F, 1.0F, 1.0F};
-  if (!m_directional_shadow_compare_sampler) {
-    m_directional_shadow_compare_sampler = SamplerHandle::create();
-    glSamplerParameteri(
-        m_directional_shadow_compare_sampler.id(), GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-    glSamplerParameteri(
-        m_directional_shadow_compare_sampler.id(), GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-    glSamplerParameteri(m_directional_shadow_compare_sampler.id(),
-                        GL_TEXTURE_WRAP_S,
-                        GL_CLAMP_TO_BORDER);
-    glSamplerParameteri(m_directional_shadow_compare_sampler.id(),
-                        GL_TEXTURE_WRAP_T,
-                        GL_CLAMP_TO_BORDER);
-    glSamplerParameterfv(m_directional_shadow_compare_sampler.id(),
-                         GL_TEXTURE_BORDER_COLOR,
-                         border.data());
-    glSamplerParameteri(m_directional_shadow_compare_sampler.id(),
-                        GL_TEXTURE_COMPARE_MODE,
-                        GL_COMPARE_REF_TO_TEXTURE);
-    glSamplerParameteri(
-        m_directional_shadow_compare_sampler.id(), GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
-  }
-  if (!m_directional_shadow_depth_sampler) {
-    m_directional_shadow_depth_sampler = SamplerHandle::create();
-    glSamplerParameteri(
-        m_directional_shadow_depth_sampler.id(), GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-    glSamplerParameteri(
-        m_directional_shadow_depth_sampler.id(), GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-    glSamplerParameteri(
-        m_directional_shadow_depth_sampler.id(), GL_TEXTURE_WRAP_S, GL_CLAMP_TO_BORDER);
-    glSamplerParameteri(
-        m_directional_shadow_depth_sampler.id(), GL_TEXTURE_WRAP_T, GL_CLAMP_TO_BORDER);
-    glSamplerParameterfv(m_directional_shadow_depth_sampler.id(),
-                         GL_TEXTURE_BORDER_COLOR,
-                         border.data());
-    glSamplerParameteri(
-        m_directional_shadow_depth_sampler.id(), GL_TEXTURE_COMPARE_MODE, GL_NONE);
-  }
-  glBindSampler(static_cast<GLuint>(TextureUnit::directional_shadow_map),
-                m_directional_shadow_compare_sampler.id());
-  glBindSampler(static_cast<GLuint>(TextureUnit::directional_shadow_map_far),
-                m_directional_shadow_compare_sampler.id());
-  glBindSampler(static_cast<GLuint>(TextureUnit::directional_shadow_depth),
-                m_directional_shadow_depth_sampler.id());
-
   m_directional_shadow_fbo = FramebufferHandle::create();
   m_directional_shadow_cache_fbo = FramebufferHandle::create();
   m_shadow_static_layers.fill(ShadowStaticLayer{});
@@ -301,8 +314,8 @@ void Backend::publish_directional_shadow_block(const Camera& cam,
   upload_directional_shadow_block(block);
 }
 
-auto Backend::measure_shadow_receiver_slab(const DrawQueue& queue,
-                                           const Camera& cam) -> ShadowReceiverSlab {
+auto Backend::measure_shadow_receiver_slab(const DrawQueue& queue)
+    -> ShadowReceiverSlab {
   float slab_min = std::numeric_limits<float>::max();
   float slab_max = std::numeric_limits<float>::lowest();
   for (const auto& item : queue.items()) {
@@ -310,12 +323,9 @@ auto Backend::measure_shadow_receiver_slab(const DrawQueue& queue,
     if (ground == nullptr || ground->mesh == nullptr || ground->horizon_dressing) {
       continue;
     }
-    const ViewVolume in_view = ViewVolume::of(
-        cam.get_view_projection_matrix(), cam.get_position(), ground->model);
+    // Fit the whole playable surface. A hill entering the edge of the
+    // viewport must not change the texel scale on every wall in town.
     for (const MeshPiece& piece : ground->mesh->pieces()) {
-      if (!in_view.shows(piece.low, piece.high)) {
-        continue;
-      }
       const float y_a = ground->model.map(piece.low).y();
       const float y_b = ground->model.map(piece.high).y();
       slab_min = std::min({slab_min, y_a, y_b});
@@ -380,7 +390,7 @@ auto Backend::begin_directional_shadow_pass() -> ShadowPassRestore {
   render_state().enable(GL_CULL_FACE);
   render_state().set_cull_face(GL_FRONT);
   render_state().enable(GL_POLYGON_OFFSET_FILL);
-  render_state().set_polygon_offset(2.0F, 4.0F);
+  render_state().set_polygon_offset(2.0F, 0.0F);
   return restore;
 }
 
@@ -429,7 +439,8 @@ void Backend::partition_shadow_cascade_casters(const ShadowCascadeCull& cull) {
 }
 
 // The ground is an open sheet: what the light sees of it is what throws the shadow.
-void Backend::draw_shadow_ground(ShadowDepthBinding& binding) {
+auto Backend::draw_shadow_ground(ShadowDepthBinding& binding) -> bool {
+  bool complete = true;
   CullFaceScope const both_sides(false);
   for (const ShadowGround& ground : m_shadow_ground) {
     if (ground.pieces.empty()) {
@@ -439,9 +450,13 @@ void Backend::draw_shadow_ground(ShadowDepthBinding& binding) {
         binding, m_directional_shadow_depth_shader, m_shadow_depth_light_vp);
     m_directional_shadow_depth_shader->set_uniform(m_shadow_depth_model,
                                                    ground.surface->model);
-    m_context.meshes().draw(*ground.surface->mesh, ground.pieces);
+    if (!m_context.meshes().draw(*ground.surface->mesh, ground.pieces)) {
+      complete = false;
+      continue;
+    }
     m_last_playback_stats.shadow_static_single_draws += 1;
   }
+  return complete;
 }
 
 void Backend::bind_shadow_depth_shader(ShadowDepthBinding& binding,
@@ -457,7 +472,7 @@ void Backend::bind_shadow_depth_shader(ShadowDepthBinding& binding,
 
 void Backend::draw_shadow_casters(const std::vector<const ShadowStaticCaster*>& casters,
                                   ShadowDepthBinding& binding) {
-  const bool can_instance = supports_static_batch();
+  const bool can_instance = supports_instanced_shadows();
   for (std::size_t index = 0; index < casters.size();) {
     Mesh* const mesh = casters[index]->mesh;
     std::size_t run_end = index + 1;
@@ -493,26 +508,13 @@ void Backend::draw_shadow_casters(const std::vector<const ShadowStaticCaster*>& 
   }
 }
 
-void Backend::render_shadow_cascade_static(const ShadowCascade& cascade,
+auto Backend::render_shadow_cascade_static(const ShadowCascade& cascade,
                                            const StaticBuildingBatch* static_batch,
-                                           ShadowDepthBinding& binding) {
+                                           ShadowDepthBinding& binding) -> bool {
   const ShadowCascadeTarget& target = cascade.target;
-  std::uint64_t static_content = 0;
   std::size_t static_triangles = 0;
   for (const ShadowGround& ground : m_shadow_ground) {
     static_triangles += ground.pieces.index_count() / 3U;
-    static_content = shadow_content_mix(static_content, ground.surface->mesh->id());
-    for (std::size_t i = 0; i < ground.pieces.stretches(); ++i) {
-      static_content = shadow_content_mix(
-          static_content, static_cast<std::uint64_t>(ground.pieces.counts()[i]));
-      static_content = shadow_content_mix(
-          static_content, static_cast<std::uint64_t>(ground.pieces.firsts()[i]));
-    }
-    for (int element = 0; element < 16; ++element) {
-      static_content = shadow_content_mix(
-          static_content,
-          shadow_float_bits(ground.surface->model.constData()[element]));
-    }
   }
   if (static_batch != nullptr) {
     // The widest filter a receiver may read this cascade with: the soft shadow
@@ -521,21 +523,20 @@ void Backend::render_shadow_cascade_static(const ShadowCascade& cascade,
     float const blur_reach =
         0.25F + (k_blur_texels * 2.0F * cascade.cull.radius /
                  static_cast<float>(std::max(target.resolution, 1)));
-    static_content = shadow_content_mix(
-        static_content,
-        collect_static_batch_shadow(
-            *static_batch, cascade.cull, cascade.detail, blur_reach));
+    collect_static_batch_shadow(
+        *static_batch, cascade.cull, cascade.detail, blur_reach);
     static_triangles += m_static_shadow_triangles;
   }
 
-  const auto draw_static_casters = [&]() {
-    draw_shadow_ground(binding);
+  const auto draw_static_casters = [&]() -> bool {
+    const bool ground_complete = draw_shadow_ground(binding);
     if (static_batch != nullptr) {
       bind_shadow_depth_shader(binding,
                                m_directional_shadow_depth_instanced_shader,
                                m_shadow_depth_instanced_light_vp);
-      draw_collected_static_batch_shadow();
+      return draw_collected_static_batch_shadow(*static_batch) && ground_complete;
     }
+    return ground_complete;
   };
 
   auto& static_layer = m_shadow_static_layers[static_cast<std::size_t>(target.cascade)];
@@ -553,21 +554,40 @@ void Backend::render_shadow_cascade_static(const ShadowCascade& cascade,
     glFramebufferTextureLayer(
         GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, target.texture, 0, target.layer);
     glClear(GL_DEPTH_BUFFER_BIT);
-    draw_static_casters();
+    const bool complete = draw_static_casters();
     ++m_last_playback_stats.shadow_static_cache_bypasses;
-    return;
+    return complete;
   }
 
+  std::uint64_t static_content = 0;
+  for (const ShadowGround& ground : m_shadow_ground) {
+    static_content = shadow_content_mix(static_content, ground.surface->mesh->id());
+    for (std::size_t i = 0; i < ground.pieces.stretches(); ++i) {
+      static_content = shadow_content_mix(
+          static_content, static_cast<std::uint64_t>(ground.pieces.counts()[i]));
+      static_content = shadow_content_mix(
+          static_content, static_cast<std::uint64_t>(ground.pieces.firsts()[i]));
+    }
+    for (int element = 0; element < 16; ++element) {
+      static_content = shadow_content_mix(
+          static_content,
+          shadow_float_bits(ground.surface->model.constData()[element]));
+    }
+  }
+  if (static_batch != nullptr) {
+    static_content = shadow_content_mix(static_content,
+                                        static_batch_shadow_signature(*static_batch));
+  }
   const bool static_layer_current =
       static_layer.valid && static_layer.content == static_content;
   if (!static_layer_current) {
     glFramebufferTextureLayer(
         GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, target.static_texture, 0, target.layer);
     glClear(GL_DEPTH_BUFFER_BIT);
-    draw_static_casters();
+    const bool complete = draw_static_casters();
     static_layer = ShadowStaticLayer{.light_vp = binding.light_view_projection,
                                      .content = static_content,
-                                     .valid = true};
+                                     .valid = complete};
     ++m_last_playback_stats.shadow_static_cache_misses;
   } else {
     ++m_last_playback_stats.shadow_static_cache_hits;
@@ -590,6 +610,7 @@ void Backend::render_shadow_cascade_static(const ShadowCascade& cascade,
                     GL_DEPTH_BUFFER_BIT,
                     GL_NEAREST);
   glBindFramebuffer(GL_READ_FRAMEBUFFER, m_directional_shadow_fbo.id());
+  return static_layer.valid;
 }
 
 void Backend::render_shadow_cascade_scatter(const DrawQueue& queue,
@@ -613,7 +634,7 @@ void Backend::render_shadow_cascade_scatter(const DrawQueue& queue,
                                      m_context.textures(),
                                      m_frame_stream};
 
-  upload_frame_data(frame.light_view_projection, true);
+  upload_frame_data(frame.light_view_projection, nullptr);
   if (queue.loading_draws().enabled) {
     prewarm_draws(shadow_context, true);
   }
@@ -645,11 +666,14 @@ void Backend::render_shadow_cascade(const DrawQueue& queue,
   partition_shadow_cascade_casters(cascade.cull);
 
   const StaticBuildingBatch* const static_batch =
-      supports_static_batch() ? queue.static_batch() : nullptr;
+      supports_instanced_shadows() ? queue.static_batch() : nullptr;
   ShadowDepthBinding binding{.bound = nullptr,
                              .light_view_projection = light_view_projection,
                              .detail = cascade.detail};
-  render_shadow_cascade_static(cascade, static_batch, binding);
+  if (!render_shadow_cascade_static(cascade, static_batch, binding)) {
+    // A map with gaps is as good as none: the next frame has to draw it again.
+    m_drawn_shadow_cascades[index].rested = true;
+  }
   draw_shadow_casters(m_shadow_cascade_casters, binding);
 
   m_last_playback_stats.shadow_rigged_instanced_draws +=
@@ -659,6 +683,14 @@ void Backend::render_shadow_cascade(const DrawQueue& queue,
     m_last_playback_stats.shadow_rigged_instanced_instances += batch.count;
   }
   render_shadow_cascade_scatter(queue, cam, cascade);
+}
+
+auto Backend::shadow_map_is_still_good(
+    std::size_t slot, const ShadowCascadeSphere& sphere) const -> bool {
+  const DrawnShadowCascade& drawn = m_drawn_shadow_cascades[slot];
+  return !drawn.rested &&
+         std::abs(m_animation_time - drawn.time) <= k_shadow_longest_rest_s &&
+         shadow_frame_suits(drawn.frame, sphere);
 }
 
 // Works out what each cascade covers and which creatures it takes, so that the list
@@ -680,15 +712,19 @@ auto Backend::plan_directional_shadows(const DrawQueue& queue,
   }
 
   bool invertible = false;
+  // The rays are directions. Keep translation out of the inverse, especially
+  // with the short near plane and long sight lines of the commander camera.
+  auto rotation = m_frame.view;
+  rotation.setColumn(3, QVector4D(0.0F, 0.0F, 0.0F, 1.0F));
   const QMatrix4x4 inverse_view_projection =
-      cam.get_view_projection_matrix().inverted(&invertible);
+      (m_frame.projection * rotation).inverted(&invertible);
   if (!invertible) {
     return plan;
   }
 
   const std::array<QVector3D, 5> view_rays =
       shadow_view_rays(inverse_view_projection, cam.get_forward_vector());
-  const ShadowReceiverSlab slab = measure_shadow_receiver_slab(queue, cam);
+  const ShadowReceiverSlab slab = measure_shadow_receiver_slab(queue);
 
   const float camera_near = std::max(cam.get_near(), 0.05F);
   const float shadow_reach =
@@ -698,14 +734,21 @@ auto Backend::plan_directional_shadows(const DrawQueue& queue,
   m_directional_shadow_splits = compute_shadow_cascade_splits(
       range.near_distance, range.far_distance, cascade_count);
 
+  const QVector3D light_of_last_frame = m_shadow_light_direction;
   m_shadow_light_direction = follow_shadow_light_direction(
       m_shadow_light_direction, m_environment_lighting.primary_direction.normalized());
   const ShadowLightBasis light = shadow_light_basis(m_shadow_light_direction);
   const ShadowSunThrow sun = shadow_sun_throw(light.direction);
 
-  float cascade_near = range.near_distance;
+  // At a high frame rate the distant maps take turns, so that each is drawn in every
+  // other frame.
+  bool one_may_rest = light_of_last_frame == m_shadow_light_direction;
   for (int index = 0; index < cascade_count; ++index) {
     const auto slot = static_cast<std::size_t>(index);
+    const float cascade_near =
+        index == 0 ? range.near_distance
+                   : shadow_blend_start(m_directional_shadow_splits[slot - 1],
+                                        settings.cascade_blend);
     const float cascade_far = m_directional_shadow_splits[slot];
     ShadowCascade& cascade = plan.cascades[slot];
     cascade.target = shadow_cascade_target(index);
@@ -715,19 +758,34 @@ auto Backend::plan_directional_shadows(const DrawQueue& queue,
                                   view_rays[4],
                                   cascade_near,
                                   cascade_far);
-    cascade.frame = fit_shadow_cascade_frame(sphere, light, cascade.target.resolution);
+    DrawnShadowCascade& drawn = m_drawn_shadow_cascades[slot];
+    cascade.rests = one_may_rest && cascade.target.distant &&
+                    shadow_map_is_still_good(slot, sphere);
+    if (!cascade.rests) {
+      drawn.frame = fit_shadow_cascade_frame(sphere, light, cascade.target.resolution);
+      drawn.time = m_animation_time;
+    }
+    drawn.rested = cascade.rests;
+    cascade.frame = drawn.frame;
     m_directional_shadow_matrices[slot] = cascade.frame.light_view_projection;
+    if (cascade.rests) {
+      one_may_rest = false;
+      m_creatures.skip_shadow_cascade();
+      continue;
+    }
+    // A distant map has to do for the next view as well.
+    const float leeway =
+        cascade.target.distant ? shadow_frame_leeway(cascade.frame.radius) : 0.0F;
     cascade.cull = {
         .center = cascade.frame.center,
         .radius = cascade.frame.radius,
         .light_right = light.right,
         .light_up = light.up,
         .camera_position = cam.get_position(),
-        .receiver_near = index == 0 ? 0.0F
-                                    : m_directional_shadow_splits[slot - 1] *
-                                          (1.0F - settings.cascade_blend),
+        .receiver_near = index == 0 ? 0.0F : cascade_near,
         .receiver_far = cascade_far,
-        .receiver_margin = cascade.frame.world_texel * k_shadow_receiver_margin_texels,
+        .receiver_margin =
+            cascade.frame.world_texel * k_shadow_receiver_margin_texels + leeway,
         .ground_height = slab.min_y,
         .shadow_throw = sun.throw_scale,
         .min_caster_radius = cascade.frame.world_texel * k_shadow_min_caster_texels,
@@ -738,11 +796,10 @@ auto Backend::plan_directional_shadows(const DrawQueue& queue,
         m_creatures.add_shadow_cascade(
             {.near_distance = cascade_near,
              .far_distance = cascade_far,
-             .slack = sun.rigged_slack,
+             .slack = sun.rigged_slack + leeway,
              .most = static_cast<std::size_t>(
                  std::max(settings.max_rigged_casters_per_cascade, 0)),
              .detail = cascade.detail});
-    cascade_near = cascade_far;
   }
   plan.cascade_count = cascade_count;
   return plan;
@@ -752,6 +809,7 @@ void Backend::render_directional_shadows(const DrawQueue& queue,
                                          const Camera& cam,
                                          const ShadowPlan& plan,
                                          FrameGpuTiming& timing) {
+  bind_directional_shadow_samplers();
   upload_directional_shadow_block(DirectionalShadowBlock{});
   if (plan.cascade_count == 0) {
     bind_directional_shadow_textures();
@@ -763,12 +821,13 @@ void Backend::render_directional_shadows(const DrawQueue& queue,
   park_directional_shadow_textures();
   for (int index = 0; index < plan.cascade_count; ++index) {
     const auto slot = static_cast<std::size_t>(index);
-    render_shadow_cascade(queue, cam, slot, plan.cascades[slot]);
+    if (!plan.cascades[slot].rests) {
+      render_shadow_cascade(queue, cam, slot, plan.cascades[slot]);
+    }
     gpu_breakdown_mark(
         timing,
         static_cast<std::uint8_t>(static_cast<std::size_t>(GpuStage::Shadows) + slot));
   }
-  upload_frame_data(cam.get_view_projection_matrix(), false);
   m_gl_state.bound_shader = nullptr;
   m_gl_state.bound_texture = nullptr;
   end_directional_shadow_pass(restore);

@@ -6,6 +6,7 @@
 #include "ground_shade.glsl"
 #include "lamplight.glsl"
 #include "local_lighting.glsl"
+#include "road_edge.glsl"
 #include "shrine_corruption.glsl"
 #include "surface_detail.glsl"
 #include "visibility_mask.glsl"
@@ -15,7 +16,6 @@ in vec2 v_tex_coord;
 in vec3 v_world_pos;
 
 uniform vec3 u_color;
-uniform float u_alpha;
 uniform int u_surface_kind;
 uniform int u_ground_type;
 uniform vec3 u_verge_grass;
@@ -128,41 +128,55 @@ vec3 road_relief_normal(vec3 position, vec3 normal, float height) {
   return normalize(normal - gradient * inverse_determinant);
 }
 
+struct RoadEdge {
+  // How far the grass reaches in here, in long patches.
+  float bank;
+  float noise;
+  // How much of the road there is.
+  float cover;
+};
+
+// `inside` runs from 0 at the rim to 1 where the strip along it ends.
+RoadEdge road_edge(vec2 uv, float pixel, float inside) {
+  RoadEdge edge;
+  edge.noise = fbm_2d(uv * 0.42 + vec2(19.0, -7.0)) - 0.5;
+  float tufts = noise_2d(uv * 2.3 + vec2(-5.0, 9.0)) - 0.5;
+  float blades = noise_2d(uv * 7.5 + vec2(13.0, -21.0)) - 0.5;
+  float resolved = 1.0 - smoothstep(0.10, 0.45, pixel);
+  // Long patches of encroaching grass break up the two parallel shoulders.
+  edge.bank = noise_2d(uv * 0.075 + vec2(41.0, -9.0)) - 0.5;
+  float verge_shift = edge.bank * (u_surface_kind == 2 ? 0.16 : 0.48);
+  float reach = clamp(0.34 + verge_shift + edge.noise * 0.70 + tufts * 0.30 +
+                          blades * 0.20 * resolved,
+                      0.08,
+                      k_paved_edge_reach);
+#if SOI_SURFACE_DETAIL
+  // A country road ends where the clumps of the meadow stand.
+  if (u_surface_kind != 2) {
+    float clump = texture(u_surface_textures, vec3(uv / 8.6, k_surface_meadow)).a;
+    reach = clamp(reach + (clump - 0.28) * 1.1, 0.06, k_road_edge_reach);
+  }
+#endif
+  edge.cover =
+      smoothstep(reach - k_road_edge_softness, reach + k_road_edge_softness, inside) *
+      smoothstep(0.0, 0.10, inside);
+  return edge;
+}
+
 void main() {
   vec2 uv = v_world_pos.xz;
   float across = clamp(v_tex_coord.x, 0.0, 1.0);
 
   float boundary = clamp(v_tex_coord.y, 0.0, 1.0);
-  float edge_noise = fbm_2d(uv * 0.42 + vec2(19.0, -7.0)) - 0.5;
-  float edge_tufts = noise_2d(uv * 2.3 + vec2(-5.0, 9.0)) - 0.5;
-  float edge_blades = noise_2d(uv * 7.5 + vec2(13.0, -21.0)) - 0.5;
   float pixel = max(length(dFdx(uv)), length(dFdy(uv)));
-  float edge_resolved = 1.0 - smoothstep(0.10, 0.45, pixel);
-  // Long patches of encroaching grass break up the two parallel shoulders.
-  float bank = noise_2d(uv * 0.075 + vec2(41.0, -9.0)) - 0.5;
-  float verge_shift = bank * (u_surface_kind == 2 ? 0.16 : 0.48);
-  float edge_threshold =
-      clamp(0.34 + verge_shift + edge_noise * 0.70 + edge_tufts * 0.30 +
-                edge_blades * 0.20 * edge_resolved,
-            0.08,
-            0.74);
-#if SOI_SURFACE_DETAIL
-  // A country road ends where the clumps of the meadow stand.
-  if (u_surface_kind != 2) {
-    float clump = texture(u_surface_textures, vec3(uv / 8.6, k_surface_meadow)).a;
-    edge_threshold = clamp(edge_threshold + (clump - 0.28) * 1.1, 0.06, 0.88);
-  }
-#endif
-  float edge_alpha =
-      smoothstep(edge_threshold - 0.085, edge_threshold + 0.085, boundary) *
-      smoothstep(0.0, 0.10, boundary);
+  RoadEdge edge = road_edge(uv, pixel, boundary);
   float edge_distance = boundary * 0.5;
 
   float broad = fbm_2d(uv * 0.055 + vec2(7.0, 13.0));
   float medium = fbm_2d(uv * 0.34 + vec2(-11.0, 3.0));
   float grain = noise_2d(uv * 3.7 + vec2(29.0, -17.0));
   float road_age = fbm_2d(uv * 0.018 + vec2(-37.0, 23.0));
-  float rut_wander = bank * (u_surface_kind == 2 ? 0.035 : 0.12);
+  float rut_wander = edge.bank * (u_surface_kind == 2 ? 0.035 : 0.12);
   float rut_left = 1.0 - smoothstep(0.030, 0.090, abs(across - (0.31 + rut_wander)));
   float rut_right = 1.0 - smoothstep(0.030, 0.090, abs(across - (0.69 + rut_wander)));
   float ruts = max(rut_left, rut_right);
@@ -276,7 +290,7 @@ void main() {
   h *= ground_detail;
 
   float shoulder_grit =
-      1.0 - smoothstep(0.045, 0.19, edge_distance + edge_noise * 0.025);
+      1.0 - smoothstep(0.045, 0.19, edge_distance + edge.noise * 0.025);
   vec3 shoulder_color = mix(base_color * 1.04, u_verge_soil, 0.42);
   base_color = mix(base_color, shoulder_color, shoulder_grit * (0.55 + 0.35 * medium));
   base_color *= 0.93 + (road_age - 0.5) * 0.20;
@@ -378,5 +392,5 @@ void main() {
       lit_color += lamps;
     }
   }
-  frag_color = vec4(lit_color, u_alpha * edge_alpha);
+  frag_color = vec4(lit_color, edge.cover);
 }

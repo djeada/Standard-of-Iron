@@ -4,6 +4,9 @@
 
 namespace Game::Systems {
 
+// How far the curse reaches from a vein. Shown on the ground to its owner.
+inline constexpr float k_cursed_gold_vein_curse_radius = 9.0F;
+
 // Capture, delivery and statistics need to distinguish a vein's flag from a
 // barracks without depending on the system that spawns it and pays out gold.
 class GoldVeinQuery {

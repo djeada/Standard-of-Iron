@@ -80,6 +80,7 @@ auto impact_cue_for(ProjectileKind kind,
   return "combat.arrow_flyby";
 }
 constexpr float k_projectile_escape_radius = 1.5F;
+constexpr QVector3D k_burst_fire{1.0F, 0.42F, 0.10F};
 
 auto target_escaped_impact(const Engine::Core::Entity* target,
                            const Projectile* projectile) -> bool {
@@ -694,6 +695,21 @@ void ProjectileSystem::publish_impact(Engine::Core::World* world,
   }
 
   record_spent_projectile(world, projectile, incoming_direction, ballista_bolt);
+}
+
+void ProjectileSystem::add_burst(ProjectileKind look,
+                                 const QVector3D& at,
+                                 float scale,
+                                 bool on_a_man) {
+  m_impacts.push_back({.sequence = ++m_impact_sequence,
+                       .position = at,
+                       .incoming_direction = QVector3D(0.0F, -1.0F, 0.0F),
+                       .color = k_burst_fire,
+                       .kind = look,
+                       .lifetime = impact_lifetime(look, false),
+                       .scale = scale,
+                       .hit_target = on_a_man,
+                       .damage_applied = on_a_man});
 }
 
 void ProjectileSystem::record_spent_projectile(Engine::Core::World* world,

@@ -33,7 +33,7 @@ namespace {
 using Render::GL::CreatureFrame;
 using Render::GL::DrawQueue;
 using Render::GL::InstanceBlock;
-using Render::GL::PoseRange;
+using Render::GL::PackedPose;
 using Render::GL::PoseTexel;
 using Render::GL::RiggedCreatureCmd;
 using Render::GL::RiggedMesh;
@@ -78,7 +78,6 @@ auto at(RiggedMesh& mesh,
 }
 
 constexpr std::size_t k_first_baked_bone = 511U;
-constexpr PoseRange k_baked_range{.axes = 1.0F, .moves = 0.8F};
 
 // Two of these poses, one after the other, as the loading screen bakes them. The first
 // one runs over the end of a row of the picture.
@@ -89,7 +88,7 @@ auto baked_poses(const std::array<QMatrix4x4, 2>& now,
   bones.insert(bones.end(), now.begin(), now.end());
   bones.insert(bones.end(), next.begin(), next.end());
   std::vector<PoseTexel> texels(bones.size() * Render::GL::k_bone_texels);
-  Render::GL::pack_pose(bones, k_baked_range, texels.data());
+  Render::GL::pack_pose(bones, texels.data());
   auto block = std::make_unique<InstanceBlock>();
   block->set_target(InstanceBlock::Target::Poses);
   block->assign(texels);
@@ -217,7 +216,6 @@ TEST(CreaturePipeline, OpenGl33DrawsEveryCreatureInItsOwnPlaceAndPose) {
   const auto baked = baked_poses(crouching, lying);
   auto animated = at(*body, standing, 0.6F);
   animated.palette_block = baked.get();
-  animated.palette_range = k_baked_range;
   animated.palette_frames_resident = true;
   animated.palette_offset = k_first_baked_bone * Render::GL::k_bone_bytes;
   animated.palette_next_offset = (k_first_baked_bone + 2U) * Render::GL::k_bone_bytes;
@@ -244,4 +242,73 @@ TEST(CreaturePipeline, OpenGl33DrawsEveryCreatureInItsOwnPlaceAndPose) {
     EXPECT_EQ(pages, texels_per_page == 13U ? 3U : 1U);
     draw_and_check(stage, frame, pages);
   }
+}
+
+TEST(CreaturePipeline, APoseIsDrawnFromThePageOfTheFrameBefore) {
+  const OffscreenGl context;
+  if (!context.ready) {
+    GTEST_SKIP() << "No OpenGL 3.3 context available in this environment";
+  }
+  Stage stage;
+  stage.pipeline.initialize_gl_functions();
+  ASSERT_TRUE(stage.pipeline.initialize());
+  const auto body = square();
+  ASSERT_TRUE(stage.meshes.ensure(*body));
+
+  const auto low = raised(-0.6F);
+  const auto high = raised(0.6F);
+  const auto packed = [](const std::array<QMatrix4x4, 2>& bones) {
+    PackedPose pose;
+    pose.pack(bones);
+    return pose;
+  };
+  const auto in_pose = [&](const PackedPose& pose, float x) {
+    auto cmd = at(*body, low, x);
+    // Nobody has worked out more than the packed one.
+    cmd.bone_palette = nullptr;
+    cmd.packed_pose = &pose;
+    cmd.packed_pose_id = std::uint64_t{reinterpret_cast<std::uintptr_t>(&pose)};
+    return cmd;
+  };
+  CreatureFrame frame;
+  const auto show = [&](const RiggedCreatureCmd& left, const RiggedCreatureCmd& right) {
+    DrawQueue queue;
+    queue.submit(left);
+    queue.submit(right);
+    queue.sort_for_batching();
+    stage.stream.begin_frame();
+    frame.gather(queue,
+                 {},
+                 {},
+                 stage.pipeline.texels_per_page(),
+                 stage.pipeline.keeps_last_page());
+    stage.pipeline.upload(frame);
+    stage.clear();
+    (void)stage.pipeline.draw(frame, {}, {0.0F, 0.0F, 5.0F});
+    stage.stream.end_frame();
+    return frame.page(0U).size();
+  };
+
+  EXPECT_FALSE(stage.pipeline.keeps_last_page()) << "nothing was sent yet";
+  const PackedPose left = packed(low);
+  const PackedPose right = packed(high);
+  const std::size_t everything = show(in_pose(left, -0.6F), in_pose(right, 0.6F));
+  EXPECT_TRUE(stage.covered(-0.6F, -0.6F));
+  EXPECT_TRUE(stage.covered(0.6F, 0.6F));
+
+  // One of them gets up. The other is drawn from what was sent for the last frame.
+  const PackedPose raised_left = packed(high);
+  EXPECT_LT(show(in_pose(raised_left, -0.6F), in_pose(right, 0.6F)), everything);
+  EXPECT_TRUE(stage.covered(-0.6F, 0.6F));
+  EXPECT_FALSE(stage.covered(-0.6F, -0.6F));
+  EXPECT_TRUE(stage.covered(0.6F, 0.6F));
+  EXPECT_FALSE(stage.covered(0.6F, -0.6F));
+
+  // A frame without anybody is in between.
+  stage.stream.begin_frame();
+  stage.stream.end_frame();
+  EXPECT_EQ(show(in_pose(raised_left, -0.6F), in_pose(right, 0.6F)), everything);
+  EXPECT_TRUE(stage.covered(-0.6F, 0.6F));
+  EXPECT_TRUE(stage.covered(0.6F, 0.6F));
+  EXPECT_EQ(stage.gl.glGetError(), static_cast<GLenum>(GL_NO_ERROR));
 }

@@ -80,6 +80,10 @@ TestCase {
             testCase.calls.push("study " + key);
         }
 
+        function send_reserve(from, to) {
+            testCase.calls.push("send reserve " + from + " " + to);
+        }
+
         function marketplace_buy(key) {
             testCase.calls.push("buy " + key);
         }
@@ -442,11 +446,35 @@ TestCase {
                         "max_units": 150,
                         "reserve_short": true,
                         "cheapest_recruit_cost": 18,
-                        "levy_seconds": 11.2
+                        "active_home_rate": 0,
+                        "levy_seconds": 11.2,
+                        "levy_amount": 4,
+                        "levy_rate": 8,
+                        "incoming": 36,
+                        "next_amount": 18,
+                        "delivery_eta": 27
                     }
                 },
                 "short": true,
-                "says": ["12", "18"]
+                "says": ["8/min · +4 in 12 s", "36 en route · Next +18 in ~27 s"],
+                "silent": ["Active Homes"]
+            }, {
+                "tag": "barracks with homes at work",
+                "states": {
+                    "barracks": {
+                        "has_barracks": true,
+                        "manpower_available": 90,
+                        "max_units": 150,
+                        "active_home_rate": 54,
+                        "levy_seconds": 11.2,
+                        "levy_amount": 0,
+                        "levy_rate": 0,
+                        "incoming": 0
+                    }
+                },
+                "short": false,
+                "says": ["~54 reserve/min"],
+                "silent": ["Local levy", "en route"]
             }, {
                 "tag": "ripe farm",
                 "states": {
@@ -480,6 +508,48 @@ TestCase {
         const told = book.house.facts.map(entry => entry.term + " " + entry.text).join("; ") + " " + (book.house.advice || "");
         for (const word of data.says)
             verify(told.includes(word), word + " is missing in: " + told);
+        for (const word of (data.silent || []))
+            verify(!told.includes(word), word + " has no place in: " + told);
+    }
+
+    function test_the_reserve_can_be_sent_to_another_barracks() {
+        const barracks = {
+            "has_barracks": true,
+            "source_id": 7,
+            "manpower_available": 40,
+            "max_units": 150,
+            "caravan_size": 18,
+            "destinations": [{
+                    "id": 9,
+                    "dx": 30,
+                    "dz": -40,
+                    "room": 100,
+                    "reserve": 12
+                }, {
+                    "id": 11,
+                    "dx": -60,
+                    "dz": 5,
+                    "room": 4,
+                    "reserve": 146
+                }]
+        };
+        show("barracks", {
+                "barracks": barracks
+            });
+        const near = offer("caravan_9");
+        verify(near.enabled);
+        compare(near.note, "50 m");
+        verify(near.label.includes("North"), near.label);
+        const full = offer("caravan_11");
+        verify(!full.enabled, "a full barracks takes no wagon");
+        verify(full.label.includes("West") && full.reason !== "", full.label + ": " + full.reason);
+        book.take(near);
+        compare(testCase.calls, ["send reserve 7 9"]);
+        barracks.manpower_available = 17;
+        show("barracks", {
+                "barracks": barracks
+            });
+        verify(!offer("caravan_9").enabled, "a wagon leaves only with its full load");
     }
 
     function test_a_busy_crew_still_takes_the_next_site_but_no_wall() {

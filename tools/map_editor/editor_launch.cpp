@@ -94,7 +94,8 @@ void EditorWindow::validate_mission() {
 }
 
 void EditorWindow::launch_mission_game() {
-  if (!m_mission_mode || !save_current_document() || !validate_current_mission(false)) {
+  if (!m_mission_mode || !save_battlefield_or_mission() ||
+      !validate_current_mission(false)) {
     return;
   }
   const QString game = tool_executable(QStringLiteral("standard_of_iron"));
@@ -116,7 +117,8 @@ void EditorWindow::launch_mission_game() {
 }
 
 void EditorWindow::launch_mission_arena() {
-  if (!m_mission_mode || !save_current_document() || !validate_current_mission(false)) {
+  if (!m_mission_mode || !save_battlefield_or_mission() ||
+      !validate_current_mission(false)) {
     return;
   }
   const QString arena = tool_executable(QStringLiteral("arena_app"));

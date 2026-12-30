@@ -276,6 +276,12 @@ auto authored_composition(const Wave& wave) -> std::vector<WaveComposition> {
   return composition;
 }
 
+auto phase_total(const PendingMissionWave& wave) -> QString {
+  return wave.phase_count == PendingMissionWave::k_no_last_phase
+             ? QStringLiteral("∞")
+             : QString::number(wave.phase_count);
+}
+
 } // namespace
 
 auto wave_incoming_announcement(const PendingMissionWave& wave) -> QString {
@@ -293,7 +299,7 @@ auto wave_incoming_announcement(const PendingMissionWave& wave) -> QString {
              "MissionSetupCoordinator",
              "Wave %1/%2 forming to the %3: %4, roughly %5 troops. Brace.")
       .arg(wave.phase_index)
-      .arg(wave.phase_count)
+      .arg(phase_total(wave))
       .arg(wave_direction(wave), wave_display_name(wave))
       .arg(wave_soldier_total(wave));
 }
@@ -308,7 +314,7 @@ auto wave_cleared_announcement(const PendingMissionWave& wave) -> QString {
   return QCoreApplication::translate("MissionSetupCoordinator",
                                      "Wave %1/%2 broken. The line holds.")
       .arg(wave.phase_index)
-      .arg(wave.phase_count);
+      .arg(phase_total(wave));
 }
 
 auto all_waves_cleared_announcement(const PendingMissionWave& wave) -> QString {

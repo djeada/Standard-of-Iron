@@ -1,20 +1,26 @@
 #include <QByteArray>
+#include <QMatrix4x4>
 #include <QOffscreenSurface>
 #include <QOpenGLContext>
 #include <QOpenGLFramebufferObject>
+#include <QOpenGLFunctions>
 #include <QOpenGLFunctions_3_3_Core>
 #include <QSurfaceFormat>
+#include <QVector2D>
+#include <QVector3D>
 #include <QVector4D>
 
 #include <algorithm>
 #include <array>
 #include <cctype>
 #include <cmath>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <gtest/gtest.h>
 #include <locale>
 #include <map>
+#include <ranges>
 #include <regex>
 #include <sstream>
 #include <string>
@@ -22,6 +28,7 @@
 
 #include "render/backend/creature_frame.h"
 #include "render/backend/directional_shadow_block.h"
+#include "render/backend/frame_data.h"
 #include "render/creature/humanoid/asset/humanoid_face_mesh.h"
 #include "render/entity/classical_column.h"
 #include "render/equipment/armor/cloak_renderer.h"
@@ -166,7 +173,7 @@ auto parse_std140_block(const std::string& glsl,
   const std::string body = match[1].str();
 
   const std::regex member(
-      R"((mat4|vec4|vec3|vec2|float|int)\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?:\[\s*([A-Za-z0-9_]+)\s*\])?\s*;)");
+      R"((mat4|uvec4|vec4|vec3|vec2|float|int)\s+([A-Za-z_][A-Za-z0-9_]*)\s*(?:\[\s*([A-Za-z0-9_]+)\s*\])?\s*;)");
   for (auto it = std::sregex_iterator(body.begin(), body.end(), member);
        it != std::sregex_iterator();
        ++it) {
@@ -293,6 +300,10 @@ TEST(ShaderSource, TheShadersReadTheCreatureBufferAsItIsWritten) {
             std::string::npos);
   EXPECT_NE(data.find("const int k_baked_bones_per_row = " +
                       std::to_string(Render::GL::k_baked_bones_per_row) + ";"),
+            std::string::npos);
+  EXPECT_NE(data.find("const float k_longest_move = " +
+                      std::to_string(static_cast<int>(Render::GL::k_longest_move)) +
+                      ".0;"),
             std::string::npos);
 }
 
@@ -543,7 +554,7 @@ TEST(ShaderSource, OcclusionFollowsTheSurfaceAndSparesTheSky) {
   auto const start = shade.find("void main()");
   ASSERT_NE(start, std::string::npos);
   auto const sky = shade.find("k_sky_share", start);
-  auto const taps = shade.find("place_at(v_uv + offset)", start);
+  auto const taps = shade.find("place_at(pixel + offset)", start);
   ASSERT_NE(taps, std::string::npos);
   EXPECT_LT(sky, taps) << "the open sky has nothing to stand in its light";
   EXPECT_NE(shade.find("dot(ahead, normal)", taps), std::string::npos);
@@ -1246,7 +1257,7 @@ TEST(ShaderSource, RoadsKeepPackedEarthSeparateFromPaving) {
   EXPECT_NE(flat.find("else if (u_surface_kind == 1)"), std::string::npos);
   EXPECT_NE(flat.find("vec3 aggregate_cells = worley_f("), std::string::npos);
   EXPECT_NE(flat.find("float rut_left ="), std::string::npos);
-  EXPECT_NE(flat.find("u_alpha * edge_alpha"), std::string::npos);
+  EXPECT_NE(flat.find("vec4(lit_color, edge.cover)"), std::string::npos);
 }
 
 TEST(ShaderSource, BridgesShadeIntoTheFogInsteadOfPoppingIn) {
@@ -1441,15 +1452,21 @@ TEST(ShaderSource, LocalLightingBlockMatchesTheUploadedStruct) {
   const auto block = parse_std140_block(
       glsl,
       "LocalLighting",
-      {{"SOI_MAX_LOCAL_LIGHTS", static_cast<std::size_t>(declared_lights)}});
+      {{"SOI_MAX_LOCAL_LIGHTS", static_cast<std::size_t>(declared_lights)},
+       {"SOI_LIGHT_SQUARE_WORDS",
+        static_cast<std::size_t>(glsl_int_constant(glsl, "SOI_LIGHT_SQUARE_WORDS"))}});
   ASSERT_FALSE(block.member_names.empty()) << "LocalLighting block not found";
 
-  EXPECT_EQ(block.float_count, Render::LocalLightingBlock::k_float_count);
+  EXPECT_EQ(block.float_count * sizeof(float), sizeof(Render::LocalLightingBlock));
+  EXPECT_EQ(static_cast<std::size_t>(glsl_int_constant(glsl, "SOI_LIGHT_SQUARES")),
+            Render::LocalLightingBlock::k_squares);
 
-  const std::vector<std::string> expected_order{
-      "u_local_position_radius", "u_local_color_intensity", "u_local_light_meta"};
+  const std::vector<std::string> expected_order{"u_local_position_radius",
+                                                "u_local_color_intensity",
+                                                "u_local_light_squares",
+                                                "u_local_lights_near"};
   EXPECT_EQ(block.member_names, expected_order)
-      << "pack_local_lights_std140 writes these in declaration order";
+      << "LocalLightingBlock lists these in the same order";
 }
 
 TEST(ShaderSource, FrameDataBlockMatchesTheUploadedSize) {
@@ -1463,7 +1480,7 @@ TEST(ShaderSource, FrameDataBlockMatchesTheUploadedSize) {
   EXPECT_EQ(block.float_count * sizeof(float), Render::GL::k_frame_data_bytes)
       << "Backend::upload_frame_data fills k_frame_data_bytes; the block must match";
   const std::vector<std::string> expected_order{
-      "u_view_proj", "u_frame_depth_only", "u_lens_eye", "u_lens_focus"};
+      "u_frame_view_proj", "u_frame_depth", "u_lens_eye", "u_lens_focus"};
   EXPECT_EQ(block.member_names, expected_order);
 
   for (const auto& entry :
@@ -1476,6 +1493,35 @@ TEST(ShaderSource, FrameDataBlockMatchesTheUploadedSize) {
         << " declares its own FrameData block; include frame_data.glsl so every "
            "program sees the same layout";
   }
+}
+
+TEST(ShaderSource, FrameDataPacksCameraAndShadowPasses) {
+  const QVector3D eye(160.5F, 1.65F, 167.5F);
+  const QVector3D focus(164.0F, 0.3F, 177.5F);
+  QMatrix4x4 view;
+  view.lookAt(eye, focus, {0, 1, 0});
+  QMatrix4x4 perspective;
+  perspective.perspective(75.0F, 16.0F / 9.0F, 0.05F, 2000.0F);
+  QMatrix4x4 ortho;
+  ortho.ortho(-8.0F, 5.0F, -7.0F, 5.0F, -10.0F, 100.0F);
+
+  const auto check = [&](const Render::GL::FrameData& block,
+                         const QMatrix4x4& view_proj,
+                         const QVector4D& depth,
+                         const QVector4D& lens_focus) {
+    EXPECT_TRUE(std::equal(block.begin(), block.begin() + 16, view_proj.constData()));
+    EXPECT_EQ(QVector4D(block[16], block[17], block[18], block[19]), depth);
+    EXPECT_EQ(QVector4D(block[20], block[21], block[22], block[23]), QVector4D(eye, 0));
+    EXPECT_EQ(QVector4D(block[24], block[25], block[26], block[27]), lens_focus);
+  };
+  const auto camera = perspective * view;
+  check(Render::GL::pack_frame_data(camera, &perspective, eye, focus),
+        camera,
+        {0, 0, -perspective(2, 2), perspective(2, 3)},
+        QVector4D(focus, 1));
+  const auto map = ortho * view;
+  check(Render::GL::pack_frame_data(map, &ortho, eye, {}), map, {}, {});
+  check(Render::GL::pack_frame_data(ortho, nullptr, eye, {}), ortho, {1, 0, 0, 0}, {});
 }
 
 TEST(ShaderSource, ShadowCastingScatterSkipsLightingInTheDepthPass) {
@@ -1536,7 +1582,10 @@ TEST(ShaderSource, BothSkiesShareOneGradientSoTheRpgCrossFadeStaysClean) {
   for (const auto* name : {"sky.frag", "sky_box.frag"}) {
     const auto source = read_text(shader_dir / name);
     ASSERT_FALSE(source.empty()) << name;
-    EXPECT_NE(source.find("#include \"sky_common.glsl\""), std::string::npos) << name;
+    EXPECT_NE(
+        read_shader_with_includes(root, name).find("const float k_sky_horizon_lift"),
+        std::string::npos)
+        << name;
     EXPECT_NE(source.find("sky_dome(ray)"), std::string::npos) << name;
     EXPECT_NE(source.find("sky_celestial(ray"), std::string::npos) << name;
 
@@ -1558,11 +1607,12 @@ TEST(ShaderSource, BothSkiesShareOneGradientSoTheRpgCrossFadeStaysClean) {
 
 TEST(ShaderSource, SkyBoxCloudMarchIsBoundedAndQualityScaled) {
   const auto root = find_repo_root();
-  const auto source = read_text(root / "assets" / "shaders" / "sky_box.frag");
-  ASSERT_FALSE(source.empty());
-
-  EXPECT_NE(source.find("uniform float u_sky_box_blend"), std::string::npos)
+  EXPECT_NE(read_text(root / "assets" / "shaders" / "sky_box.frag")
+                .find("uniform float u_sky_box_blend"),
+            std::string::npos)
       << "the RPG sky needs an alpha to cross-fade over the RTS sky";
+  const auto source = read_text(root / "assets" / "shaders" / "sky_box_clouds.frag");
+  ASSERT_FALSE(source.empty());
   EXPECT_NE(source.find("SOI_QUALITY_TIER"), std::string::npos)
       << "the cloud march must shrink on lower shader tiers";
   EXPECT_NE(source.find("k_box_transmittance_cutoff"), std::string::npos)
@@ -1699,10 +1749,25 @@ protected:
 
   void TearDown() override {
     if (vao != 0) {
+      gl.glDeleteBuffers(1, &frame_buffer);
       EXPECT_EQ(gl.glGetError(), static_cast<GLenum>(GL_NO_ERROR));
       gl.glDeleteVertexArrays(1, &vao);
     }
     context.doneCurrent();
+  }
+
+  void upload_frame(const QMatrix4x4& view_projection,
+                    const QMatrix4x4* projection,
+                    const QVector3D& eye = {}) {
+    const auto frame =
+        Render::GL::pack_frame_data(view_projection, projection, eye, {});
+    if (frame_buffer == 0) {
+      gl.glGenBuffers(1, &frame_buffer);
+    }
+    gl.glBindBuffer(GL_UNIFORM_BUFFER, frame_buffer);
+    gl.glBufferData(GL_UNIFORM_BUFFER, sizeof(frame), frame.data(), GL_DYNAMIC_DRAW);
+    gl.glBindBufferBase(
+        GL_UNIFORM_BUFFER, Render::GL::k_frame_data_binding_point, frame_buffer);
   }
 
   auto
@@ -1734,9 +1799,162 @@ void main() {
   QOpenGLContext context;
   QOpenGLFunctions_3_3_Core gl;
   GLuint vao = 0;
+  GLuint frame_buffer = 0;
 };
 
 } // namespace
+
+TEST_F(ShaderGeometry, PerspectiveDepthKeepsStoneFacingInFrontOfTheWall) {
+  Render::GL::Shader shader;
+  ASSERT_TRUE(load_probe(shader, "basic_instanced.frag", R"(
+void main() {
+  // Two millimetres apart at ten metres. Opposite rounding errors in the
+  // translated matrix's z row have reversed the order after division by w.
+  vec4 wall = soi_stable_depth(vec4(0.0, 0.0, 9.90248, 10.002));
+  vec4 facing = soi_stable_depth(vec4(0.0, 0.0, 9.90051, 10.0));
+  frag_color = vec4(wall.z / wall.w - facing.z / facing.w,
+                    wall.z, facing.z, facing.w);
+}
+)"));
+  QOpenGLFramebufferObjectFormat format;
+  format.setInternalTextureFormat(GL_RGBA32F);
+  QOpenGLFramebufferObject target(8, 8, format);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 8, 8);
+  shader.use();
+  QMatrix4x4 ortho;
+  ortho.ortho(-5.0F, 5.0F, -5.0F, 5.0F, -10.0F, 100.0F);
+  // Orthographic and light passes keep the original clip coordinates.
+  for (const bool depth_only : {false, true}) {
+    upload_frame(ortho, depth_only ? nullptr : &ortho);
+    const auto pixel = sample();
+    EXPECT_FLOAT_EQ(pixel[1], 9.90248F);
+    EXPECT_FLOAT_EQ(pixel[2], 9.90051F);
+  }
+  QMatrix4x4 projection;
+  projection.perspective(75.0F, 16.0F / 9.0F, 0.05F, 2000.0F);
+  upload_frame(projection, &projection);
+  const auto pixel = sample();
+  EXPECT_GT(pixel[0], 0.0F);
+  EXPECT_NEAR(pixel[2], 9.9004975F, 2.0e-6F);
+  EXPECT_FLOAT_EQ(pixel[3], 10.0F);
+}
+
+TEST_F(ShaderGeometry, MergedBuildingPlinthStaysInFrontWhilePanning) {
+  const auto source =
+      read_shader_with_includes(find_repo_root(), "building_merged.vert");
+  Render::GL::Shader shader;
+  ASSERT_TRUE(shader.load_from_source(QString::fromStdString(source),
+                                      QStringLiteral(R"(#version 330 core
+uniform float u_marker;
+out vec4 frag_color;
+void main() { frag_color = vec4(u_marker, 0.0, 0.0, 1.0); }
+)")));
+  QOpenGLFramebufferObjectFormat format;
+  format.setAttachment(QOpenGLFramebufferObject::CombinedDepthStencil);
+  QOpenGLFramebufferObject target(192, 108, format);
+  ASSERT_TRUE(target.bind());
+  GLint depth_bits = 0;
+  gl.glGetFramebufferAttachmentParameteriv(GL_FRAMEBUFFER,
+                                           GL_DEPTH_ATTACHMENT,
+                                           GL_FRAMEBUFFER_ATTACHMENT_DEPTH_SIZE,
+                                           &depth_bits);
+  if (depth_bits < 24) {
+    GTEST_SKIP() << "Requires at least 24 bits of depth";
+  }
+  gl.glViewport(0, 0, target.size().width(), target.size().height());
+  gl.glEnable(GL_DEPTH_TEST);
+  gl.glDepthFunc(GL_LESS);
+  shader.use();
+
+  // Two overlapping parts of one building by the Carthage harbour. The
+  // stone facing projects 1 mm beyond the wall and should win every pixel
+  // well inside its silhouette, whichever part is drawn first.
+  constexpr std::array<float, 24> points{
+      -4, -1, 0,       12, -1, 0,       -4, 3,    0,       12, 3,    0,
+      1,  0,  -0.001F, 7,  0,  -0.001F, 1,  0.6F, -0.001F, 7,  0.6F, -0.001F};
+  std::array<GLuint, 2> buffers{};
+  gl.glGenBuffers(2, buffers.data());
+  const auto sky = Render::EnvironmentLightingState{}.packed_std140();
+  gl.glBindBuffer(GL_UNIFORM_BUFFER, buffers[0]);
+  gl.glBufferData(GL_UNIFORM_BUFFER, sizeof(sky), sky.data(), GL_STATIC_DRAW);
+  gl.glBindBufferBase(
+      GL_UNIFORM_BUFFER, Render::GL::k_environment_lighting_binding_point, buffers[0]);
+  gl.glBindBuffer(GL_ARRAY_BUFFER, buffers[1]);
+  gl.glBufferData(GL_ARRAY_BUFFER, sizeof(points), points.data(), GL_STATIC_DRAW);
+  gl.glEnableVertexAttribArray(0);
+  gl.glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
+  // Qt exposes constant vertex attributes through its common GL functions.
+  auto* functions = context.functions();
+  functions->glVertexAttrib4f(3, 1, 0, 0, 160.0F);
+  functions->glVertexAttrib4f(4, 0, 1, 0, 0);
+  functions->glVertexAttrib4f(5, 0, 0, 1, 177.5F);
+  const QVector3D eye(160.5F, 1.65F, 167.5F);
+  QMatrix4x4 projection;
+  projection.perspective(75.0F, 16.0F / 9.0F, 0.05F, 2000.0F);
+  for (int step = 0; step < 16; ++step) {
+    QMatrix4x4 view;
+    const float sweep = 0.34F + 0.003F * static_cast<float>(step);
+    view.lookAt(eye, eye + QVector3D(sweep, -0.135F, 1.0F), {0, 1, 0});
+    upload_frame(projection * view, &projection, eye);
+    for (const int first : {0, 1}) {
+      gl.glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+      for (const int part : {first, 1 - first}) {
+        shader.set_uniform("u_marker", static_cast<float>(part));
+        gl.glDrawArrays(GL_TRIANGLE_STRIP, 4 * part, 4);
+      }
+      std::array<float, 16> pixels{};
+      gl.glReadPixels(92, 53, 8, 2, GL_RED, GL_FLOAT, pixels.data());
+      EXPECT_EQ(*std::min_element(pixels.begin(), pixels.end()), 1.0F)
+          << "pan step " << step << ", first part " << first;
+    }
+  }
+  gl.glDeleteBuffers(2, buffers.data());
+}
+
+TEST_F(ShaderGeometry, PostDepthMatchesPerspectiveAndOrthographicCameras) {
+  Render::GL::Shader shader;
+  ASSERT_TRUE(load_probe(shader, "post_composite.frag", R"(
+uniform vec3 u_test_world;
+void main() {
+  vec4 clip = soi_stable_depth(u_frame_view_proj * vec4(u_test_world, 1.0));
+  vec3 ndc = clip.xyz / clip.w;
+  vec3 offset = soi_camera_offset(ndc.xy * 0.5 + 0.5, ndc.z * 0.5 + 0.5);
+  frag_color = vec4(offset, soi_clip_depth(clip));
+}
+)"));
+  QOpenGLFramebufferObjectFormat format;
+  format.setInternalTextureFormat(GL_RGBA32F);
+  QOpenGLFramebufferObject target(8, 8, format);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 8, 8);
+  shader.use();
+  const QVector3D eye(160.5F, 1.65F, 167.5F);
+  const QVector3D world(164.0F, 0.3F, 177.5F);
+  QMatrix4x4 view;
+  view.lookAt(eye, eye + QVector3D(0.34F, -0.135F, 1.0F), {0, 1, 0});
+  for (const bool perspective : {true, false}) {
+    const float near_plane = perspective ? 0.05F : -10.0F;
+    const float far_plane = 2000.0F;
+    QMatrix4x4 projection;
+    if (perspective) {
+      projection.perspective(75.0F, 16.0F / 9.0F, near_plane, far_plane);
+    } else {
+      projection.ortho(-8.0F, 5.0F, -7.0F, 5.0F, near_plane, far_plane);
+    }
+    const auto vp = projection * view;
+    upload_frame(vp, &projection, eye);
+    shader.set_uniform("u_inverse_view_proj", vp.inverted());
+    shader.set_uniform("u_depth_range", QVector2D(near_plane, far_plane));
+    shader.set_uniform("u_test_world", world);
+    const auto pixel = sample();
+    const auto expected = world - eye;
+    EXPECT_NEAR(pixel[0], expected.x(), 0.001F);
+    EXPECT_NEAR(pixel[1], expected.y(), 0.001F);
+    EXPECT_NEAR(pixel[2], expected.z(), 0.001F);
+    EXPECT_NEAR(pixel[3], -view.map(world).z(), 0.001F);
+  }
+}
 
 TEST_F(ShaderGeometry, AshlarRepeatsAcrossTheLastCourse) {
   Render::GL::Shader shader;
@@ -2085,6 +2303,171 @@ void main() {
   gl.glDeleteTextures(1, &texture);
 }
 
+// The ground is not painted where a road says so.
+TEST_F(ShaderGeometry, NothingShowsThroughTheSolidPartOfARoad) {
+  Render::GL::Shader shader;
+  ASSERT_TRUE(load_probe(shader, "road.frag", R"(
+void main() {
+  float solid = 1.0;
+  float ragged = 1.0;
+  for (int i = 0; i < 64; ++i) {
+    vec2 uv = gl_FragCoord.xy * vec2(17.31, 23.77) + float(i) * vec2(1.37, 3.91);
+    solid = min(solid, road_edge(uv, 0.0, road_solid_from(u_surface_kind)).cover);
+    ragged = min(ragged, road_edge(uv, 0.0, 0.4).cover);
+  }
+  frag_color = vec4(solid, ragged, 0.0, 1.0);
+}
+)"));
+  QOpenGLFramebufferObjectFormat format;
+  format.setInternalTextureFormat(GL_RGBA32F);
+  QOpenGLFramebufferObject target(32, 32, format);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 32, 32);
+  // The thickest clump of the meadow, everywhere.
+  constexpr GLsizei k_layers = 32;
+  const std::vector<float> thick(static_cast<std::size_t>(k_layers) * 4U, 1.0F);
+  GLuint texture = 0;
+  gl.glGenTextures(1, &texture);
+  gl.glBindTexture(GL_TEXTURE_2D_ARRAY, texture);
+  gl.glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  gl.glTexImage3D(GL_TEXTURE_2D_ARRAY,
+                  0,
+                  GL_RGBA32F,
+                  1,
+                  1,
+                  k_layers,
+                  0,
+                  GL_RGBA,
+                  GL_FLOAT,
+                  thick.data());
+  shader.use();
+  shader.set_uniform("u_surface_textures", 0);
+  for (const int kind : {0, 1, 2}) {
+    SCOPED_TRACE(kind);
+    shader.set_uniform("u_surface_kind", kind);
+    gl.glDrawArrays(GL_TRIANGLES, 0, 3);
+    std::vector<std::array<float, 4>> pixels(32U * 32U);
+    gl.glReadPixels(0, 0, 32, 32, GL_RGBA, GL_FLOAT, pixels.data());
+    float solid = 1.0F;
+    float ragged = 1.0F;
+    for (const auto& pixel : pixels) {
+      solid = std::min(solid, pixel[0]);
+      ragged = std::min(ragged, pixel[1]);
+    }
+    EXPECT_GE(solid, 0.9999F);
+    EXPECT_LT(ragged, 0.5F) << "the edge runs further in than this in places";
+  }
+  gl.glDeleteTextures(1, &texture);
+}
+
+// The first time only its depth is drawn. Were the second a hair behind it, there would
+// be holes.
+TEST_F(ShaderGeometry, TheGroundIsPaintedWhereItsDepthLies) {
+  const auto root = find_repo_root();
+  const auto vertices =
+      QString::fromStdString(read_shader_with_includes(root, "terrain_chunk.vert"));
+  Render::GL::Shader depth;
+  Render::GL::Shader paint;
+  ASSERT_TRUE(depth.load_from_source(vertices,
+                                     QString::fromStdString(read_shader_with_includes(
+                                         root, "directional_shadow_depth.frag"))));
+  // Needs all there is to know of a vertex, like the real one.
+  ASSERT_TRUE(paint.load_from_source(vertices, QStringLiteral(R"(#version 330 core
+in vec3 v_world_pos;
+in vec3 v_normal;
+in vec2 v_uv;
+in float v_vertex_displacement;
+in float v_entry_mask;
+in float v_feature_foot;
+in vec2 v_landform;
+out vec4 frag_color;
+void main() {
+  frag_color = vec4(v_world_pos + v_normal, v_vertex_displacement) +
+               vec4(v_uv + v_landform, v_entry_mask, v_feature_foot);
+}
+)")));
+
+  constexpr int k_cells = 48;
+  std::vector<std::array<float, 8>> corners;
+  std::vector<std::uint32_t> indices;
+  for (int z = 0; z <= k_cells; ++z) {
+    for (int x = 0; x <= k_cells; ++x) {
+      const float px = static_cast<float>(x) - 24.0F;
+      const float pz = static_cast<float>(z) - 24.0F;
+      corners.push_back(
+          {px, 1.5F * std::sin(px * 0.4F) * std::cos(pz * 0.3F), pz, 0, 1, 0, 0, 0});
+      if (x < k_cells && z < k_cells) {
+        const auto at = static_cast<std::uint32_t>(z * (k_cells + 1) + x);
+        const auto below = at + k_cells + 1U;
+        indices.insert(indices.end(), {at, below, at + 1U, at + 1U, below, below + 1U});
+      }
+    }
+  }
+  std::array<GLuint, 2> buffers{};
+  gl.glGenBuffers(2, buffers.data());
+  gl.glBindBuffer(GL_ARRAY_BUFFER, buffers[0]);
+  gl.glBufferData(GL_ARRAY_BUFFER,
+                  static_cast<GLsizeiptr>(corners.size() * sizeof(corners[0])),
+                  corners.data(),
+                  GL_STATIC_DRAW);
+  gl.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, buffers[1]);
+  gl.glBufferData(GL_ELEMENT_ARRAY_BUFFER,
+                  static_cast<GLsizeiptr>(indices.size() * sizeof(std::uint32_t)),
+                  indices.data(),
+                  GL_STATIC_DRAW);
+  for (const GLuint attribute : {0U, 1U, 2U}) {
+    gl.glEnableVertexAttribArray(attribute);
+    gl.glVertexAttribPointer(
+        attribute,
+        attribute == 2U ? 2 : 3,
+        GL_FLOAT,
+        GL_FALSE,
+        sizeof(corners[0]),
+        reinterpret_cast<const void*>(attribute * 3U * sizeof(float)));
+  }
+
+  QOpenGLFramebufferObject target(256, 256, QOpenGLFramebufferObject::Depth);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 256, 256);
+  gl.glEnable(GL_DEPTH_TEST);
+  QMatrix4x4 view_proj;
+  view_proj.perspective(50.0F, 1.0F, 0.5F, 200.0F);
+  view_proj.lookAt({7.0F, 9.0F, 21.0F}, {0.0F, 0.0F, 0.0F}, {0.0F, 1.0F, 0.0F});
+  const auto draw = [&](Render::GL::Shader& shader) {
+    shader.use();
+    shader.set_uniform("u_mvp", view_proj);
+    shader.set_uniform("u_model", QMatrix4x4());
+    shader.set_uniform("u_noise_offset", QVector2D(13.7F, -4.2F));
+    shader.set_uniform("u_height_noise_strength", 0.12F);
+    shader.set_uniform("u_height_noise_frequency", 0.21F);
+    gl.glDrawElements(
+        GL_TRIANGLES, static_cast<GLsizei>(indices.size()), GL_UNSIGNED_INT, nullptr);
+  };
+  gl.glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+  draw(depth);
+  std::vector<float> depths(256U * 256U);
+  gl.glReadPixels(0, 0, 256, 256, GL_DEPTH_COMPONENT, GL_FLOAT, depths.data());
+  const auto covered = std::ranges::count_if(depths, [](float d) { return d < 1.0F; });
+
+  GLuint query = 0;
+  gl.glGenQueries(1, &query);
+  gl.glDepthMask(GL_FALSE);
+  gl.glDepthFunc(GL_EQUAL);
+  gl.glBeginQuery(GL_SAMPLES_PASSED, query);
+  draw(paint);
+  gl.glEndQuery(GL_SAMPLES_PASSED);
+  GLuint painted = 0;
+  gl.glGetQueryObjectuiv(query, GL_QUERY_RESULT, &painted);
+  EXPECT_GT(covered, 20000);
+  EXPECT_GE(painted, static_cast<GLuint>(covered));
+
+  gl.glDepthMask(GL_TRUE);
+  gl.glDepthFunc(GL_LESS);
+  gl.glDisable(GL_DEPTH_TEST);
+  gl.glDeleteQueries(1, &query);
+  gl.glDeleteBuffers(2, buffers.data());
+}
+
 TEST_F(ShaderGeometry, WetStoneHasFiniteGrazingHighlights) {
   Render::GL::Shader shader;
   ASSERT_TRUE(load_probe(shader, "road.frag", R"(
@@ -2117,6 +2500,30 @@ void main() {
   }
 }
 
+TEST_F(ShaderGeometry, FineHighlightsBroadenWhenNormalsAreUnresolved) {
+  Render::GL::Shader shader;
+  ASSERT_TRUE(load_probe(shader, "basic_instanced.frag", R"(
+void main() {
+  frag_color = vec4(soi_filtered_gloss(52.0, 0.0),
+                    soi_filtered_gloss(52.0, 0.01),
+                    soi_filtered_gloss(52.0, 0.25),
+                    soi_filtered_gloss(52.0, 1.0));
+}
+)"));
+  QOpenGLFramebufferObjectFormat format;
+  format.setInternalTextureFormat(GL_RGBA32F);
+  QOpenGLFramebufferObject target(8, 8, format);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 8, 8);
+  shader.use();
+  const auto pixel = sample();
+  EXPECT_FLOAT_EQ(pixel[0], 52.0F);
+  EXPECT_GT(pixel[0], pixel[1]);
+  EXPECT_GT(pixel[1], pixel[2]);
+  EXPECT_GT(pixel[2], 0.0F);
+  EXPECT_FLOAT_EQ(pixel[2], pixel[3]);
+}
+
 TEST_F(ShaderGeometry, AThinShadowCrossesTheFilterWithoutPopping) {
   Render::GL::Shader shader;
   ASSERT_TRUE(load_probe(shader, "road.frag", R"(
@@ -2125,7 +2532,9 @@ void main() {
   float x = (gl_FragCoord.x - 512.5) / 128.0;
   vec3 point = vec3((0.5 + x) / 16.0, 0.0, 0.0);
   float shade = sample_shadow_cascade(point, vec3(0.0, 0.0, 1.0), 0, k_shadow_soft);
-  frag_color = vec4(shade, 0.0, 0.0, 1.0);
+  float corner = sample_shadow_cascade(point, vec3(0.0, 0.0, 1.0), 0, k_shadow_per_corner);
+  float plain = sample_shadow_cascade(point, vec3(0.0, 0.0, 1.0), 0, k_shadow_plain);
+  frag_color = vec4(shade, corner, plain, 1.0);
 }
 )"));
   QOpenGLFramebufferObjectFormat format;
@@ -2176,13 +2585,15 @@ void main() {
       GL_TEXTURE_2D_ARRAY, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_REF_TO_TEXTURE);
   shader.set_uniform("u_directional_shadow_map_far", 0);
   gl.glDrawArrays(GL_TRIANGLES, 0, 3);
-  std::array<float, 1025> shade{};
-  gl.glReadPixels(0, 0, 1025, 1, GL_RED, GL_FLOAT, shade.data());
-  EXPECT_GT(shade[512], 0.05F);
-  EXPECT_NEAR(shade.front(), 0.0F, 0.001F);
-  EXPECT_NEAR(shade.back(), 0.0F, 0.001F);
-  for (std::size_t i = 1; i < shade.size(); ++i) {
-    EXPECT_LT(std::abs(shade[i] - shade[i - 1]), 0.04F) << i;
+  std::array<std::array<float, 4>, 1025> shade{};
+  gl.glReadPixels(0, 0, 1025, 1, GL_RGBA, GL_FLOAT, shade.data());
+  for (std::size_t channel = 0; channel < 3; ++channel) {
+    EXPECT_GT(shade[512][channel], 0.05F);
+    EXPECT_NEAR(shade.front()[channel], 0.0F, 0.001F);
+    EXPECT_NEAR(shade.back()[channel], 0.0F, 0.001F);
+    for (std::size_t i = 1; i < shade.size(); ++i) {
+      EXPECT_LT(std::abs(shade[i][channel] - shade[i - 1][channel]), 0.04F) << i;
+    }
   }
   gl.glDeleteTextures(1, &texture);
   gl.glDeleteBuffers(2, buffers.data());
@@ -2247,7 +2658,7 @@ void main() {
 
 TEST_F(ShaderGeometry, CloudDensityAndRayIntersectionsShareTheCurvedLayer) {
   Render::GL::Shader shader;
-  ASSERT_TRUE(load_probe(shader, "sky_box.frag", R"(
+  ASSERT_TRUE(load_probe(shader, "sky_box_clouds.frag", R"(
 uniform float u_test_upward;
 uniform float u_test_altitude;
 void main() {
@@ -2378,4 +2789,23 @@ TEST(ShaderSource, DenseTownGroundIsPavedAndTheJointsFadeWithDistance) {
   EXPECT_LE(dry_stone, 0.60F);
   EXPECT_GT(dry_stone, stone) << "Punic limestone is paler than Roman tufa";
   EXPECT_GT(stone, earth) << "stone reads lighter than the earth in its joints";
+}
+
+TEST(ShaderSource, BatchingPropsKeepsTheirSingleDrawLighting) {
+  const auto render = find_repo_root() / "render";
+  const auto cache = collapse_whitespace(read_text(render / "gl" / "shader_cache.h"));
+  const auto bindings =
+      collapse_whitespace(read_text(render / "backend" / "shader_uniform_cache.cpp"));
+  EXPECT_NE(cache.find(R"(load(QStringLiteral("basic"), basic_vert, basic_frag))"),
+            std::string::npos);
+  const auto start = cache.find(R"(load(QStringLiteral("basic_instanced"),)");
+  ASSERT_NE(start, std::string::npos);
+  const auto end = cache.find(';', start);
+  ASSERT_NE(end, std::string::npos);
+  const auto instanced = cache.substr(start, end - start);
+  EXPECT_NE(instanced.find("basic_inst_vert, basic_frag,"), std::string::npos)
+      << "a nearby prop entering view must not give another prop window glow";
+  EXPECT_NE(instanced.find("#define SOI_PER_INSTANCE 1"), std::string::npos);
+  EXPECT_NE(bindings.find("basic.instanced_blend_variant = basic.instanced_variant;"),
+            std::string::npos);
 }

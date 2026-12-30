@@ -56,19 +56,11 @@ auto palette_score(const QString& query, const QString& text) -> int {
 CommandPalette::CommandPalette(QWidget* parent)
     : QDialog(parent, Qt::Popup | Qt::FramelessWindowHint) {
   setObjectName(QStringLiteral("command_palette"));
-  setStyleSheet(QStringLiteral(
-      "#command_palette{background:#231B14;border:1px solid #A7814A;border-radius:8px;}"
-      "QLineEdit{font-size:13pt;padding:8px 10px;border:none;border-bottom:1px solid "
-      "#7A5C36;"
-      "background:#1D1610;color:#F4E7C8;}"
-      "QListWidget{border:none;background:#231B14;font-size:10.5pt;}"
-      "QListWidget::item{padding:6px 10px;}"
-      "QListWidget::item:selected{background:#6B4D2A;color:#F4E7C8;}"
-      "QLabel{color:#8D7146;padding:4px 10px;}"));
   auto* layout = new QVBoxLayout(this);
   layout->setContentsMargins(1, 1, 1, 1);
   layout->setSpacing(0);
   m_input = new QLineEdit(this);
+  m_input->setAccessibleName(QStringLiteral("Search commands"));
   m_input->setPlaceholderText(
       QStringLiteral("Jump to a site, mission or map, or run a command…"));
   m_input->installEventFilter(this);

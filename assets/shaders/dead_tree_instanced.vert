@@ -64,5 +64,5 @@ void main() {
   v_quarry_offset = carved_quarry(world_pos);
   carved_unpack(a_normal, v_material, v_openness);
 
-  gl_Position = u_view_proj * vec4(v_world_pos, 1.0);
+  gl_Position = soi_stable_depth(u_frame_view_proj * vec4(v_world_pos, 1.0));
 }

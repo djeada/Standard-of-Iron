@@ -20,7 +20,6 @@ struct CityLandmark {
   std::string_view style;
   std::string_view prefix;
   BuildingArchetypeDesc (*build)(BuildingState);
-  float selection_radius;
 };
 
 inline constexpr std::array<CityLandmark, 6> k_city_landmarks{{
@@ -28,33 +27,24 @@ inline constexpr std::array<CityLandmark, 6> k_city_landmarks{{
      "marketplace",
      "curia_julia",
      "roman_curia_julia_",
-     &build_curia_julia_desc,
-     10.5F},
-    {"roman", "marketplace", "pantheon", "roman_pantheon_", &build_pantheon_desc, 9.0F},
+     &build_curia_julia_desc},
+    {"roman", "marketplace", "pantheon", "roman_pantheon_", &build_pantheon_desc},
     {"roman",
      "marketplace",
      "triumphal_arch",
      "roman_triumphal_arch_",
-     &build_triumphal_arch_desc,
-     5.4F},
+     &build_triumphal_arch_desc},
     {"roman",
      "marketplace",
      "trajan_column",
      "roman_trajan_column_",
-     &build_trajan_column_desc,
-     3.1F},
+     &build_trajan_column_desc},
     {"carthage",
      "marketplace",
      "byrsa_palace",
      "carthage_byrsa_palace_",
-     &build_byrsa_palace_desc,
-     15.0F},
-    {"carthage",
-     "temple",
-     "admiralty",
-     "carthage_admiralty_",
-     &build_admiralty_desc,
-     4.5F},
+     &build_byrsa_palace_desc},
+    {"carthage", "temple", "admiralty", "carthage_admiralty_", &build_admiralty_desc},
 }};
 
 // Tier coordinates in authored metres, shared by the stonework and spectators.

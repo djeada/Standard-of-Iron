@@ -1,6 +1,10 @@
 import QtQuick 2.15
-import StandardOfIron.Design 1.0 as Design
+import QtQuick.Window 2.15
 
+// Where a place in the field stands on the screen. `tick` goes up when the camera has
+// moved, once for each picture: whoever reads it stays on the place he names, and with
+// the camera at rest nothing is placed anew. `beat` goes up with the world as well, for
+// those who name somebody that walks and have to ask where he is.
 Item {
     id: root
 
@@ -8,11 +12,11 @@ Item {
     property bool active: true
     property real topInset: 0
     property real bottomInset: 0
-    property int interval: Design.A11y.reducedMotion ? 33 : 16
 
     readonly property bool ready: root.camera !== null && !!root.camera.project_world
 
     property int tick: 0
+    property int beat: 0
 
     visible: false
     enabled: false
@@ -35,10 +39,12 @@ Item {
         return Math.max(low, Math.min(high, y));
     }
 
-    Timer {
-        interval: root.interval
-        running: root.active && root.ready
-        repeat: true
-        onTriggered: root.tick++
+    Connections {
+        target: root.active && root.ready ? root.Window.window : null
+
+        function onAfterAnimating() {
+            root.tick = root.camera.shown_view();
+            root.beat = root.tick + root.camera.shown_world();
+        }
     }
 }

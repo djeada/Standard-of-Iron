@@ -79,5 +79,5 @@ void main() {
   v_scale = scale;
   v_seed = seed;
 
-  gl_Position = u_view_proj * vec4(world_pos, 1.0);
+  gl_Position = soi_stable_depth(u_frame_view_proj * vec4(world_pos, 1.0));
 }

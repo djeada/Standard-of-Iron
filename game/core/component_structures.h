@@ -33,6 +33,8 @@ public:
 
   std::string visual_style;
   float defence_cooldown{0.0F};
+  // A mission turns on it: its own side may not take it down.
+  bool mission_stake{false};
 };
 
 class ProductionComponent {
@@ -158,8 +160,8 @@ public:
   EntityID attacker_id{0};
 };
 
-// Cold from an enchanted weapon: the unit moves at a fraction of its speed
-// until it wears off.
+// Cold from an enchanted weapon, or the cords of a snare: the unit moves at a fraction
+// of its speed until it wears off.
 class ChilledStatusComponent {
 public:
   ChilledStatusComponent() = default;
@@ -168,6 +170,7 @@ public:
   float remaining_duration{4.0F};
   // The fraction of its speed the unit has lost.
   float slow{0.35F};
+  bool snared{false};
 };
 
 } // namespace Engine::Core

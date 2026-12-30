@@ -30,6 +30,7 @@ struct UnitRenderEntry {
   std::string renderer_key;
   Render::GL::RendererHandle renderer_handle{Render::GL::k_invalid_renderer_handle};
   Engine::Core::EntityID entity_id{0};
+  bool shadow_only{false};
   bool selected{false};
   bool hovered{false};
   bool combat_active{false};
@@ -57,6 +58,7 @@ struct RenderEntry {
   std::string renderer_key;
   Render::GL::RendererHandle renderer_handle{Render::GL::k_invalid_renderer_handle};
   Engine::Core::EntityID entity_id{0};
+  bool shadow_only{false};
   bool selected{false};
   bool hovered{false};
   float distance_sq{0.0F};

@@ -59,6 +59,8 @@ Choose **Multiplayer** to host a skirmish or join by address. You’ll need the 
 
 Network matches disable direct commander control, saves and replays. To replay a single-player battle, enable **Record match** before you start and open **Replays** afterwards.
 
+After enabling **Record match**, tick **Include camera and selection** before starting to save your camera movements, selections and pointer in a separate file alongside the match. In **Replays**, look for the **Camera track** label. During playback, use **Follow recorded view** to see the saved view or **Free camera** to move the camera yourself.
+
 ## How the engine works
 
 Right-click a clearing with three units selected. The game records a single destination. By the time the troops arrive, another company may have taken the best ground. How do the units find room, and how can a replay put them in the same places?

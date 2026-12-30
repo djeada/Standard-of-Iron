@@ -58,8 +58,8 @@ struct StaticBatchDraw {
   std::uint32_t first = 0;
   std::uint32_t count = 0;
   // The first `seen` of the `count` instances can be seen from the camera. The
-  // rest stand wholly behind a nearer building and are kept only for the
-  // shadows they may still throw into view.
+  // rest are off screen or hidden behind another building, but may still
+  // cast a shadow into view.
   std::uint32_t seen = 0;
   bool ghost = false;
 };
@@ -82,16 +82,20 @@ public:
   void begin_frame();
 
   auto place(const RenderInstance& instance, float coverage = 0.0F) -> bool;
+  // Keep the baked mesh in the shadow pass without painting it or letting it
+  // occlude other buildings in the camera pass.
+  auto place_shadow(const RenderInstance& instance) -> bool;
 
   // Every building is drawn in the coarsest version good enough for `detail`. With an
   // eye, buildings that stand wholly behind a nearer building's solid walls are sorted
   // to the end of their draw and left out of `seen`, and the others go near ones first.
   void finish_frame(const DetailView& detail = {}, const OcclusionEye* eye = nullptr);
   // True when instance `index` is hidden from the eye together with the whole
-  // shadow it throws along `to_light`, blurred by up to `blur_reach` metres.
+  // shadow it throws down to `ground_height`, blurred by up to `blur_reach` metres.
   [[nodiscard]] auto shadow_hidden(std::size_t index,
                                    const QVector3D& to_light,
-                                   float blur_reach) const -> bool;
+                                   float blur_reach,
+                                   float ground_height) const -> bool;
   [[nodiscard]] auto hidden_count() const noexcept -> std::size_t {
     return m_hidden_count;
   }
@@ -120,6 +124,7 @@ private:
     BuildingInstanceGpu record;
     StaticBatchBounds bounds;
     const RenderArchetypeCover* cover = nullptr;
+    bool shadow_only = false;
     int hidden_by = BuildingOcclusion::k_none;
     std::uint32_t corners = 0;
     std::uint32_t level = 0;
@@ -127,6 +132,9 @@ private:
     float distance = 0.0F;
   };
 
+  auto place_instance(const RenderInstance& instance,
+                      float coverage,
+                      bool shadow_only) -> bool;
   void find_hidden(const OcclusionEye& eye);
 
   std::vector<Placed> m_placed;

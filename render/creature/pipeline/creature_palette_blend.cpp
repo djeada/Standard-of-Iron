@@ -405,6 +405,17 @@ void resolve_bone_probe(const Render::Creature::CreatureRenderRequest& req,
   probe->resolved = true;
 }
 
+void attach_packed_pose(Render::GL::RiggedCreatureCmd& cmd,
+                        const DeferredPoses::Drawn& pose,
+                        std::uint32_t bone_count) {
+  cmd.packed_pose = pose.packed;
+  cmd.packed_pose_id = pose.id;
+  cmd.bone_palette = nullptr;
+  cmd.bone_count = bone_count;
+  cmd.palette_block = nullptr;
+  cmd.palette_offset = 0U;
+}
+
 void attach_owned_palette(
     Render::GL::RiggedCreatureCmd& cmd,
     std::shared_ptr<
@@ -546,12 +557,11 @@ auto layer_flips(const LayeredPose& request,
                  std::uint16_t clip_id,
                  const LocalPose& base,
                  const LocalPose& layer) -> std::uint64_t {
-  if (request.entity_id == 0U) {
+  if (request.owner.entity_id == 0U) {
     return shortest_path_flips(base, layer, request.bone_count);
   }
-  std::uint64_t const key = (static_cast<std::uint64_t>(request.entity_id) << 18U) |
-                            (static_cast<std::uint64_t>(request.instance_index) << 2U) |
-                            static_cast<std::uint64_t>(slot);
+  std::uint64_t const key =
+      (request.owner.key() << 2U) | static_cast<std::uint64_t>(slot);
   return blend_hemispheres().flipped_bones(
       key, clip_id, base, layer, request.bone_count);
 }
@@ -651,7 +661,7 @@ auto overlay_bones(PlaybackLayerMode mode,
   }
 }
 
-void compose_palette(const LayeredPose& request) {
+void compose_palette(const LayeredPose& request, BonePaletteArray& out) {
   auto const& layers = request.layers;
   LocalPose pose{};
   if (!sample_local_pose(*request.blob, layers.primary, request.bone_count, pose)) {
@@ -688,8 +698,7 @@ void compose_palette(const LayeredPose& request) {
     request.blend_profile->fit_feet(std::span(pose).first(request.bone_count),
                                     layers.floor);
   }
-  skin_palette_from_local_pose(
-      *request.blob, pose, request.bone_count, *request.palette);
+  skin_palette_from_local_pose(*request.blob, pose, request.bone_count, out);
 }
 
 } // namespace creature_pipeline_detail

@@ -10,6 +10,7 @@
 #include "render/backend/gl_error_check.h"
 #include "render/gl/draw_tally.h"
 #include "render/gl/gl_resource_tracking.h"
+#include "render/gl/mesh_upload_check.h"
 
 namespace Render::GL::BackendPipelines {
 
@@ -40,6 +41,7 @@ void upload_static_mesh(QOpenGLFunctions_3_3_Core& gl,
                         const StaticMeshCorners& corners,
                         std::span<const std::uint32_t> indices,
                         const DetailLevels& levels) {
+  take_mesh_upload_errors(gl, "before");
   mesh.vao = VertexArrayHandle::create();
   gl.glBindVertexArray(mesh.vao.id());
 
@@ -93,7 +95,11 @@ void upload_static_mesh(QOpenGLFunctions_3_3_Core& gl,
 
   gl.glBindVertexArray(0);
   gl.glBindBuffer(GL_ARRAY_BUFFER, 0);
-  gl.glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+  // The index binding belongs to the VAO. Leave it attached.
+  if (take_mesh_upload_errors(gl, "during") || !mesh.vao || !mesh.vertex_buffer ||
+      !mesh.index_buffer) {
+    mesh.reset();
+  }
 }
 
 void upload_mesh(QOpenGLFunctions_3_3_Core& gl,

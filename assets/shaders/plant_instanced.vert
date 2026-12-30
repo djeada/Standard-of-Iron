@@ -71,5 +71,5 @@ void main() {
   v_seed = seed;
   v_kind = a_type_params.x;
   v_corruption = sample_shrine_corruption(world_pos.xz);
-  gl_Position = u_view_proj * vec4(v_world_pos, 1.0);
+  gl_Position = soi_stable_depth(u_frame_view_proj * vec4(v_world_pos, 1.0));
 }

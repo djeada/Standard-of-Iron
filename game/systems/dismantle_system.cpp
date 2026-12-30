@@ -5,6 +5,7 @@
 #include <vector>
 
 #include "../core/component_gameplay.h"
+#include "../core/component_structures.h"
 #include "../core/event_manager.h"
 #include "../core/world.h"
 #include "../units/spawn_type.h"
@@ -44,6 +45,13 @@ void release_crew(Engine::Core::World* world, Engine::Core::EntityID structure_i
 }
 
 } // namespace
+
+auto may_be_dismantled(const Engine::Core::Entity& structure) -> bool {
+  const auto* unit = structure.get_component<Engine::Core::UnitComponent>();
+  const auto* building = structure.get_component<Engine::Core::BuildingComponent>();
+  return unit != nullptr && building != nullptr && !building->mission_stake &&
+         dismantle_info(Game::Units::spawn_typeToString(unit->spawn_type)).allowed;
+}
 
 void DismantleSystem::update(Engine::Core::World* world, float delta_time) {
   if (world == nullptr) {

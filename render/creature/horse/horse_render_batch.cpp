@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstdint>
+#include <utility>
 
 #include "render/creature/horse/dimensions.h"
 #include "render/creature/horse/horse_body_state.h"
@@ -54,7 +55,7 @@ void add_quadruped(CreatureRenderBatch& batch,
   }
   BatchSupport::populate_role_colors(
       horse_role_color_cache(), req, &variant, variant_hash(variant));
-  batch.add_request(req);
+  batch.add_request(std::move(req));
 }
 
 void add_quadruped(CreatureRenderBatch& batch, const PreparedHorseBodyState& state) {

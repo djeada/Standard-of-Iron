@@ -68,6 +68,11 @@ var people = [
         "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=jay23606"
     },
     {
+        "name": "jinshanshan1237",
+        "login": "jinshanshan1237",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=jinshanshan1237"
+    },
+    {
         "name": "Jose Toledo",
         "login": "jtoledo3970",
         "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=jtoledo3970"

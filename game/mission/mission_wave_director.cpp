@@ -49,6 +49,7 @@ auto beat_of(const PendingMissionWave& wave) -> WaveBeat {
 void MissionWaveDirector::bind(std::vector<PendingMissionWave>* waves,
                                Engine::Core::World* world) {
   m_endless_unlocked = false;
+  m_best_run = 0;
   m_endless = false;
   m_previous_risings = 0;
   m_waves = waves;
@@ -61,6 +62,7 @@ void MissionWaveDirector::bind(std::vector<PendingMissionWave>* waves,
 
 void MissionWaveDirector::reset() {
   m_endless_unlocked = false;
+  m_best_run = 0;
   m_endless = false;
   m_previous_risings = 0;
   m_waves = nullptr;
@@ -85,10 +87,19 @@ bool MissionWaveDirector::start_bridge_assault(bool endless) {
   if (!preparing_bridge() || (endless && !m_endless_unlocked)) {
     return false;
   }
-  m_endless = endless;
+  if (endless) {
+    begin_endless();
+  }
   m_waves->front().trigger_time = m_elapsed;
   refresh_ready_times();
   return true;
+}
+
+void MissionWaveDirector::begin_endless() {
+  m_endless = true;
+  for (auto& wave : *m_waves) {
+    wave.phase_count = PendingMissionWave::k_no_last_phase;
+  }
 }
 
 // Reuse the four authored waves so the save and the list of dead units stay
@@ -98,7 +109,6 @@ void MissionWaveDirector::next_rising_cycle() {
   m_settled_phases.clear();
   for (auto& wave : *m_waves) {
     wave.phase_index += static_cast<int>(m_waves->size());
-    wave.phase_count += static_cast<int>(m_waves->size());
     wave.spawned = wave.warned = wave.cleared = false;
     wave.cleared_at = -1.0F;
     wave.spawned_entity_ids.clear();
@@ -465,6 +475,7 @@ auto MissionWaveDirector::status() const -> QVariantMap {
     map["preparing"] = preparing_bridge();
     map["endless"] = m_endless;
     map["endless_unlocked"] = m_endless_unlocked;
+    map["best_run"] = m_best_run;
     publish_warden(map);
   }
 
@@ -530,7 +541,7 @@ auto MissionWaveDirector::status() const -> QVariantMap {
                                 : (pending_phase > 0 ? pending_phase : phases.back());
 
   QString state;
-  if (!m_endless && cleared == static_cast<int>(phases.size())) {
+  if (all_broken()) {
     state = QStringLiteral("complete");
   } else if (engaged_phase > 0) {
     state = QStringLiteral("engaged");
@@ -616,7 +627,9 @@ void MissionWaveDirector::restore(const QJsonObject& state) {
 
   const QJsonArray waves = state.value("waves").toArray();
   if (is_bridge() && waves.size() == 4) {
-    m_endless = state.value("endless").toBool();
+    if (state.value("endless").toBool()) {
+      begin_endless();
+    }
     const int previous = state.value("previous_risings").toInt();
     if (m_endless && previous > 0 && previous % 4 == 0 &&
         previous <= std::numeric_limits<int>::max() - 8) {
@@ -624,7 +637,6 @@ void MissionWaveDirector::restore(const QJsonObject& state) {
       int phase = previous;
       for (auto& wave : *m_waves) {
         wave.phase_index = ++phase;
-        wave.phase_count = previous + 4;
       }
     }
     auto& first = m_waves->front();

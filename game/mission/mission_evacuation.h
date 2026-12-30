@@ -17,7 +17,8 @@ class World;
 
 namespace Game::Systems {
 struct LevelSnapshot;
-}
+class MissionWaveQuery;
+} // namespace Game::Systems
 
 namespace Game::Mission {
 
@@ -28,13 +29,14 @@ public:
   void bind(const EvacuationDefinition& definition,
             Engine::Core::World& world,
             const Game::Systems::LevelSnapshot& level,
-            int owner_id);
+            int owner_id,
+            const Game::Systems::MissionWaveQuery& risings);
   void reset();
 
   [[nodiscard]] auto active() const -> bool { return m_gate != 0; }
   [[nodiscard]] auto gate_stands() const -> bool override;
   [[nodiscard]] auto civilian_count() const -> int override { return m_total; }
-  [[nodiscard]] auto safe_count() const -> int override { return m_safe; }
+  [[nodiscard]] auto safe_count() const -> int override;
   [[nodiscard]] auto bonus() const -> int override;
   [[nodiscard]] auto advance(QStringList& announcements) -> bool;
   void publish(QVariantMap& status) const;
@@ -43,8 +45,10 @@ public:
 
 private:
   void call_out_civilians();
+  [[nodiscard]] auto alive(Engine::Core::EntityID civilian) const -> bool;
 
   Engine::Core::World* m_world = nullptr;
+  const Game::Systems::MissionWaveQuery* m_risings = nullptr;
   Engine::Core::EntityID m_gate = 0;
   int m_owner = 0;
   QVector3D m_gate_position;

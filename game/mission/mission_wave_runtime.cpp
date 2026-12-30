@@ -80,7 +80,8 @@ void MissionWaveRuntime::bind_after_setup(
         m_evacuation.bind(*mission->evacuation,
                           *binding.world,
                           *binding.level,
-                          binding.local_owner_id);
+                          binding.local_owner_id,
+                          m_director);
       }
       m_errands.bind(mission->errands,
                      mission->id,
@@ -95,15 +96,20 @@ void MissionWaveRuntime::bind_after_setup(
   }
   m_director.bind(&m_waves, binding.world);
   m_director.set_elapsed(static_cast<float>(m_elapsed));
-  if (m_director.preparing_bridge() && binding.campaign != nullptr &&
-      binding.campaign->current_mission_completed()) {
-    m_director.unlock_endless();
-  }
+  offer_endless(binding);
   if (binding.victory_service != nullptr) {
     binding.victory_service->set_mission_wave_query(&m_director);
     binding.victory_service->set_evacuation_query(m_evacuation.active() ? &m_evacuation
                                                                         : nullptr);
     binding.victory_service->set_convoy_query(m_convoy.active() ? &m_convoy : nullptr);
+  }
+}
+
+// Whoever has won here before may stay for as long as he can hold.
+void MissionWaveRuntime::offer_endless(const MissionWaveBinding& binding) {
+  if (m_director.is_bridge() && binding.campaign != nullptr &&
+      binding.campaign->current_mission_completed()) {
+    m_director.unlock_endless(binding.campaign->best_endless_run());
   }
 }
 
@@ -141,8 +147,11 @@ void MissionWaveRuntime::restore(const MissionWaveBinding& binding,
     m_convoy.update_wave_checkpoints(m_waves);
   }
   if (mission.evacuation) {
-    m_evacuation.bind(
-        *mission.evacuation, *binding.world, *binding.level, binding.local_owner_id);
+    m_evacuation.bind(*mission.evacuation,
+                      *binding.world,
+                      *binding.level,
+                      binding.local_owner_id,
+                      m_director);
     m_evacuation.restore(wave_state.value("evacuation").toObject());
   }
   m_errands.bind(mission.errands,
@@ -173,10 +182,7 @@ void MissionWaveRuntime::restore(const MissionWaveBinding& binding,
     event.fired = m_elapsed >= static_cast<double>(event.trigger_time);
   }
 
-  if (m_director.preparing_bridge() && binding.campaign != nullptr &&
-      binding.campaign->current_mission_completed()) {
-    m_director.unlock_endless();
-  }
+  offer_endless(binding);
   if (binding.victory_service != nullptr) {
     binding.victory_service->set_mission_wave_query(&m_director);
     binding.victory_service->set_evacuation_query(m_evacuation.active() ? &m_evacuation

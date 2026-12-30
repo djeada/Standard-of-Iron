@@ -28,7 +28,6 @@ namespace Render::GL {
 struct HomeRendererConfig {
   std::string_view nation_slug;
   TownPaletteResolver palette{nullptr};
-  BuildingSelectionStyle selection;
   std::span<const TorchMount> torches{};
 };
 

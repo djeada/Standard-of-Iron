@@ -8,6 +8,7 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include <thread>
+#include <utility>
 #include <vector>
 
 #include "animation/bpat/bpat_format.h"
@@ -34,6 +35,8 @@
 #include "render/creature/render_request.h"
 #include "render/creature/wildlife/sheep_build.h"
 #include "render/frame/submitter.h"
+#include "render/geom/detail_view.h"
+#include "render/geom/packed_pose.h"
 #include "tests/render/test_asset_paths.h"
 
 namespace {
@@ -109,7 +112,6 @@ public:
       const QVector3D&, const QVector3D&, float, const QVector3D&, float) override {}
   void ground_marker(const Render::GL::GroundMarkerCmd&) override {}
   void grid(const QMatrix4x4&, const QVector3D&, float, float, float) override {}
-  void selection_smoke(const QMatrix4x4&, const QVector3D&, float) override {}
   void healing_beam(const QVector3D&,
                     const QVector3D&,
                     const QVector3D&,
@@ -908,6 +910,63 @@ public:
   }
 };
 
+TEST(SubmitRequests, SoldiersPlacedOnAnotherThreadAreDrawnTheSame) {
+  auto const root = TestAssets::find_creature_assets_dir("humanoid.bpat");
+  if (root.empty()) {
+    GTEST_SKIP() << "baked .bpat assets not found";
+  }
+  ASSERT_TRUE(BpatRegistry::instance().load_species(k_species_humanoid,
+                                                    root + "/humanoid.bpat"));
+
+  using Render::Creature::Pipeline::CreaturePreparationResult;
+  constexpr std::size_t k_soldiers = 12U;
+  const auto prepare = [](CreaturePreparationResult& preparation) {
+    for (std::size_t i = 0; i < k_soldiers; ++i) {
+      CreatureRenderRequest req;
+      req.archetype = ArchetypeRegistry::k_humanoid_base;
+      req.creature_asset_id = Render::Creature::Pipeline::k_humanoid_asset;
+      req.lod = Render::Creature::CreatureLOD::Full;
+      req.entity_id = 7001U;
+      req.instance_index = static_cast<std::uint16_t>(i);
+      req.state = AnimationStateId::Walk;
+      req.phase = static_cast<float>(i) / static_cast<float>(k_soldiers);
+      req.world.translate(static_cast<float>(i), 0.0F, 0.0F);
+      req.floor_normal = QVector3D(0.2F, 1.0F, 0.0F).normalized();
+      if (i == 3U) {
+        req.pass = Render::Creature::Pipeline::RenderPassIntent::Shadow;
+      }
+      preparation.bodies.add_request(std::move(req));
+    }
+  };
+
+  CreaturePreparationResult at_once;
+  prepare(at_once);
+  PaletteKeepingSubmitter expected;
+  auto const expected_stats =
+      Render::Creature::Pipeline::submit_preparation(at_once, expected);
+
+  CreaturePreparationResult ahead;
+  prepare(ahead);
+  std::thread([&ahead] {
+    CreaturePipeline::place_requests(
+        ahead.bodies.requests(), Render::GL::DetailView{}, ahead.placed);
+  }).join();
+  ASSERT_EQ(ahead.placed.each.size(), k_soldiers);
+  PaletteKeepingSubmitter actual;
+  auto const stats = Render::Creature::Pipeline::submit_preparation(ahead, actual);
+
+  // The one who only casts a shadow is not among them.
+  EXPECT_EQ(stats.entities_submitted, k_soldiers - 1U);
+  EXPECT_EQ(stats.entities_submitted, expected_stats.entities_submitted);
+  ASSERT_EQ(actual.commands.size(), expected.commands.size());
+  ASSERT_GE(actual.commands.size(), k_soldiers - 1U);
+  for (std::size_t i = 0; i < actual.commands.size(); ++i) {
+    EXPECT_EQ(actual.commands[i].mesh, expected.commands[i].mesh);
+    EXPECT_EQ(actual.commands[i].world, expected.commands[i].world) << "soldier " << i;
+    EXPECT_EQ(actual.commands[i].bone_count, expected.commands[i].bone_count);
+  }
+}
+
 TEST(SubmitRequests, DeferredPosesMatchThePosesComposedDuringSubmission) {
   auto const root = TestAssets::find_creature_assets_dir("humanoid.bpat");
   if (root.empty()) {
@@ -955,7 +1014,7 @@ TEST(SubmitRequests, DeferredPosesMatchThePosesComposedDuringSubmission) {
       worker.join();
     }
   }
-  poses.clear();
+  poses.begin_frame(0.0F);
   EXPECT_EQ(poses.batch_count(), 0U);
 
   ASSERT_EQ(direct.commands.size(), deferred.commands.size());
@@ -963,14 +1022,42 @@ TEST(SubmitRequests, DeferredPosesMatchThePosesComposedDuringSubmission) {
   for (std::size_t i = 0; i < direct.commands.size(); ++i) {
     auto const& expected = direct.commands[i];
     auto const& actual = deferred.commands[i];
-    ASSERT_NE(expected.owned_bone_palette, nullptr);
-    ASSERT_NE(actual.owned_bone_palette, nullptr);
-    ASSERT_NE(expected.owned_bone_palette, actual.owned_bone_palette);
+    ASSERT_NE(expected.bone_palette, nullptr);
+    ASSERT_NE(actual.packed_pose, nullptr);
     ASSERT_EQ(expected.bone_count, actual.bone_count);
-    for (std::size_t bone = 0; bone < expected.bone_count; ++bone) {
-      ASSERT_EQ(expected.bone_palette[bone], actual.bone_palette[bone])
-          << "soldier " << i << " bone " << bone;
+    Render::GL::PackedPose packed;
+    packed.pack({expected.bone_palette, expected.bone_count});
+    ASSERT_TRUE(std::equal(packed.texels.begin(),
+                           packed.texels.begin() +
+                               static_cast<std::ptrdiff_t>(expected.bone_count *
+                                                           Render::GL::k_bone_texels),
+                           actual.packed_pose->texels.begin()))
+        << "soldier " << i;
+  }
+
+  // Up close everybody gets a new pose. From afar about half of them keep theirs.
+  deferred.commands.clear();
+  float now = 0.0F;
+  for (const bool from_afar : {false, true}) {
+    now += 1.0F;
+    poses.begin_frame(now);
+    deferred.submission.set_detail(
+        Render::GL::DetailView::everywhere(from_afar ? 1.0F : 0.0F));
+    pipeline.submit_requests(requests, deferred);
+    const auto before = std::exchange(deferred.commands, {});
+    now += 0.01F;
+    poses.begin_frame(now);
+    pipeline.submit_requests(requests, deferred);
+    ASSERT_EQ(deferred.commands.size(), before.size());
+    std::size_t kept = 0;
+    for (std::size_t i = 0; i < before.size(); ++i) {
+      const bool same = deferred.commands[i].packed_pose == before[i].packed_pose;
+      EXPECT_EQ(deferred.commands[i].packed_pose_id == before[i].packed_pose_id, same);
+      kept += same ? 1U : 0U;
     }
+    EXPECT_GE(kept, from_afar ? k_soldiers / 4U : 0U);
+    EXPECT_LE(kept, from_afar ? k_soldiers * 3U / 4U : 0U);
+    deferred.commands.clear();
   }
 }
 

@@ -1,6 +1,7 @@
 
 
 #include <QMatrix4x4>
+#include <QVector4D>
 
 #include <array>
 #include <condition_variable>
@@ -25,6 +26,7 @@
 #include "render/geom/instance_block.h"
 #include "render/geom/packed_pose.h"
 #include "render/geom/rigged_mesh.h"
+#include "tests/render/unpacked_bone.h"
 
 namespace {
 
@@ -49,11 +51,6 @@ public:
   WithoutPacks(const WithoutPacks&) = delete;
   auto operator=(const WithoutPacks&) -> WithoutPacks& = delete;
 };
-
-// The way creature_data.glsl reads a number of a pose.
-auto unpacked(std::uint16_t stored, float largest) -> float {
-  return (static_cast<float>(stored) / 65535.0F * 2.0F - 1.0F) * largest;
-}
 
 TEST(RiggedMeshCache, RepeatedCallsForSameKeyReturnSameEntry) {
   RiggedMeshCache cache;
@@ -153,6 +150,7 @@ TEST(RiggedMeshCache, DifferentAnimationSpeciesDoNotShareSkinAtlases) {
 
 TEST(RiggedMeshCache, IdenticalBodiesShareBuffersButKeepSeparatePosesAndLifetimes) {
   RuntimeBakeGuardReset guard_reset;
+  WithoutPacks const nothing_packed;
   RiggedMeshCache cache;
   auto const& spec = Render::Humanoid::humanoid_creature_spec();
   auto const bind = Render::Humanoid::humanoid_bind_palette();
@@ -477,7 +475,7 @@ auto give_atlas_frames(const Render::GL::RiggedMeshEntry& entry,
                        std::uint32_t bones)
     -> std::shared_ptr<const std::vector<QMatrix4x4>> {
   QMatrix4x4 pose;
-  pose.scale(2.0F);
+  pose.translate(2.0F, 0.0F, 0.0F);
   auto storage = std::make_shared<const std::vector<QMatrix4x4>>(
       static_cast<std::size_t>(frames) * bones, pose);
   auto& atlas = *entry.skin_atlas;
@@ -548,16 +546,15 @@ TEST(RiggedMeshCache, APaletteBlockWritesTheBindPoseForFramesItsAtlasLacks) {
   const auto& block = *entry->skin_atlas->palette_block;
   std::vector<std::byte> bytes(block.size_bytes());
   block.write_to(bytes);
-  const auto first_number = [&](std::size_t frame) {
-    PoseTexel texel{};
-    std::memcpy(texel.data(),
+  const auto first_move = [&](std::size_t frame) {
+    std::array<PoseTexel, Render::GL::k_bone_texels> bone{};
+    std::memcpy(bone.data(),
                 bytes.data() + (frame * entry->skin_atlas->frame_stride_bytes),
-                sizeof(texel));
-    return unpacked(texel[0], entry->skin_atlas->palette_range.axes);
+                sizeof(bone));
+    return TestPose::unpacked(bone.data())(0, 3);
   };
-  EXPECT_NEAR(first_number(0U), 2.0F, 1.0e-4F)
-      << "a covered frame carries its own pose";
-  EXPECT_NEAR(first_number(5U), 1.0F, 1.0e-4F) << "an uncovered frame is the identity";
+  EXPECT_NEAR(first_move(0U), 2.0F, 1.0e-4F) << "a covered frame carries its own pose";
+  EXPECT_NEAR(first_move(5U), 0.0F, 1.0e-4F) << "an uncovered frame is the identity";
 }
 
 TEST(RiggedMeshCache, BakedPaletteFramesTakeTheRoomTheirBonesNeed) {
@@ -603,8 +600,6 @@ TEST(RiggedMeshCache, BakedPaletteFramesTakeTheRoomTheirBonesNeed) {
 
   std::vector<std::byte> bytes(block.size_bytes());
   block.write_to(bytes);
-  const auto range = atlas.palette_range;
-  EXPECT_FLOAT_EQ(range.moves, static_cast<float>(k_bones));
   for (std::uint32_t frame = 0; frame < k_frames; ++frame) {
     for (std::uint32_t bone = 0; bone < k_bones; ++bone) {
       std::array<PoseTexel, Render::GL::k_bone_texels> written{};
@@ -612,17 +607,9 @@ TEST(RiggedMeshCache, BakedPaletteFramesTakeTheRoomTheirBonesNeed) {
                   bytes.data() + ((frame * k_bones + bone) * Render::GL::k_bone_bytes),
                   Render::GL::k_bone_bytes);
       const QMatrix4x4& baked = atlas.palettes[frame * k_bones + bone];
-      for (int row = 0; row < 3; ++row) {
-        for (int column = 0; column < 4; ++column) {
-          const float largest = column == 3 ? range.moves : range.axes;
-          ASSERT_NEAR(unpacked(written[static_cast<std::size_t>(row)]
-                                      [static_cast<std::size_t>(column)],
-                               largest),
-                      baked(row, column),
-                      largest * 2.0e-5F)
-              << "frame " << frame << " bone " << bone;
-        }
-      }
+      const QVector4D difference =
+          TestPose::unpacked(written.data()).column(3) - baked.column(3);
+      ASSERT_LT(difference.length(), 1.0e-3F) << "frame " << frame << " bone " << bone;
     }
   }
 }

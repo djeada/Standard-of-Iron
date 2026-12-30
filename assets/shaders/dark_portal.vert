@@ -1,4 +1,5 @@
 #version 330 core
+#include "frame_data.glsl"
 
 // A card that stands in the gate. Its place is in half-widths of the gate: across from
 // the middle, and up from the ground.
@@ -16,5 +17,5 @@ void main() {
   v_place = a_position.xy;
   v_world_pos =
       u_sill + (u_along * a_position.x + vec3(0.0, a_position.y, 0.0)) * u_half_width;
-  gl_Position = u_view_proj * vec4(v_world_pos, 1.0);
+  gl_Position = soi_stable_depth(u_view_proj * vec4(v_world_pos, 1.0));
 }

@@ -12,6 +12,7 @@
 #include <type_traits>
 #include <vector>
 
+#include "render/backend/building_upload.h"
 #include "render/backend/creature_frame.h"
 #include "render/backend/directional_shadow_block.h"
 #include "render/backend/frame_environment.h"
@@ -119,7 +120,6 @@ public:
   void frame_handed_over() override { m_frames_in_flight.frame_submitted(); }
   void set_mist_volumes(const std::vector<Render::MistVolume>& volumes) override {
     m_mist_volumes = volumes;
-    m_mist_volumes_dirty = true;
   }
   void set_ground_fog(const Render::GroundFogSettings& fog) noexcept override {
     m_ground_fog = fog;
@@ -185,10 +185,8 @@ public:
   }
 
 private:
-  void upload_frame_uniform_buffers(const QMatrix4x4& view_proj,
-                                    const DrawQueue& queue,
-                                    const Camera& cam);
-  void upload_frame_data(const QMatrix4x4& view_proj, bool depth_only);
+  void upload_lighting(const DrawQueue& queue);
+  void upload_frame_data(const QMatrix4x4& view_proj, const QMatrix4x4* projection);
 
   void execute_cylinder_commands(const PreparedBatch& prepared,
                                  PipelineDrawContext& context);
@@ -217,8 +215,7 @@ private:
   void draw_scatter(ScatterRun run, PipelineDrawContext& context);
   void execute_scatter_commands(const PreparedBatch& prepared,
                                 PipelineDrawContext& context);
-  void execute_terrain_commands(const PreparedBatch& prepared,
-                                PipelineDrawContext& context);
+  void draw_ground(PipelineDrawContext& context);
   void execute_water_linear_commands(const PreparedBatch& prepared,
                                      PipelineDrawContext& context);
   void execute_mesh_commands(const PreparedBatch& prepared,
@@ -226,11 +223,15 @@ private:
   void execute_static_batch(const StaticBuildingBatch& batch,
                             PipelineDrawContext& context);
   using ShadowCascadeCull = ::Render::GL::ShadowCascadeCull;
-  auto collect_static_batch_shadow(const StaticBuildingBatch& batch,
+  void collect_static_batch_shadow(const StaticBuildingBatch& batch,
                                    const ShadowCascadeCull& cull,
                                    const DetailView& detail,
-                                   float blur_reach) -> std::uint64_t;
-  void draw_collected_static_batch_shadow();
+                                   float blur_reach);
+  [[nodiscard]] auto static_batch_shadow_signature(
+      const StaticBuildingBatch& batch) const -> std::uint64_t;
+  [[nodiscard]] auto supports_instanced_shadows() const noexcept -> bool;
+  [[nodiscard]] auto
+  draw_collected_static_batch_shadow(const StaticBuildingBatch& batch) -> bool;
 
   struct MeshShaderBinding {
     Shader* shader = nullptr;
@@ -251,12 +252,8 @@ private:
   void execute_effects_commands(const PreparedBatch& prepared,
                                 PipelineDrawContext& context);
   void draw_creatures(PipelineDrawContext& context);
-  void draw_sky(const QMatrix4x4& view,
-                const QMatrix4x4& projection,
-                const QMatrix4x4& view_proj);
-  void aim_post_process(const Camera& cam,
-                        const QMatrix4x4& projection,
-                        const QMatrix4x4& view_proj);
+  void draw_sky();
+  void aim_post_process();
 
   void sync_graphics_profile();
   void update_contact_shadow_uniforms();
@@ -266,6 +263,7 @@ private:
   void ensure_directional_shadow_resources(int resolution, int cascades);
   void release_directional_shadow_resources();
   void bind_directional_shadow_textures();
+  void bind_directional_shadow_samplers();
   auto directional_shadow_fallback_texture() -> GLuint;
 
   struct ShadowStaticCaster {
@@ -302,6 +300,8 @@ private:
     ShadowCascadeFrame frame;
     ShadowCascadeCull cull;
     DetailView detail;
+    // Its map is still good from the last frame and is left as it is.
+    bool rests{false};
   };
   struct FrameGpuTiming;
   struct ShadowPlan {
@@ -317,8 +317,10 @@ private:
                                   FrameGpuTiming& timing);
   void upload_directional_shadow_block(const DirectionalShadowBlock& block);
   void publish_directional_shadow_block(const Camera& cam, const ShadowPlan& plan);
-  auto measure_shadow_receiver_slab(const DrawQueue& queue,
-                                    const Camera& cam) -> ShadowReceiverSlab;
+  [[nodiscard]] auto
+  shadow_map_is_still_good(std::size_t slot,
+                           const ShadowCascadeSphere& sphere) const -> bool;
+  auto measure_shadow_receiver_slab(const DrawQueue& queue) -> ShadowReceiverSlab;
   void collect_shadow_static_casters(const DrawQueue& queue);
   void park_directional_shadow_textures();
   auto begin_directional_shadow_pass() -> ShadowPassRestore;
@@ -328,12 +330,13 @@ private:
   void bind_shadow_depth_shader(ShadowDepthBinding& binding,
                                 Shader* shader,
                                 Shader::UniformHandle light_vp_handle);
-  void draw_shadow_ground(ShadowDepthBinding& binding);
+  auto draw_shadow_ground(ShadowDepthBinding& binding) -> bool;
   void draw_shadow_casters(const std::vector<const ShadowStaticCaster*>& casters,
                            ShadowDepthBinding& binding);
-  void render_shadow_cascade_static(const ShadowCascade& cascade,
+  // False if something could not be drawn.
+  auto render_shadow_cascade_static(const ShadowCascade& cascade,
                                     const StaticBuildingBatch* static_batch,
-                                    ShadowDepthBinding& binding);
+                                    ShadowDepthBinding& binding) -> bool;
   void render_shadow_cascade_scatter(const DrawQueue& queue,
                                      const Camera& cam,
                                      const ShadowCascade& cascade);
@@ -421,7 +424,6 @@ private:
   Render::Pass::FrameContext m_frame;
   bool m_depth_testEnabled = true;
   float m_animation_time = 0.0F;
-  QVector3D m_lens_eye;
   std::optional<QVector3D> m_lens_focus;
   float m_sky_box_blend_time = 0.0F;
   BackendPipelines::SkyBoxTransition m_sky_box_transition;
@@ -441,6 +443,14 @@ private:
   };
   std::array<ShadowStaticLayer, k_max_shadow_cascades> m_shadow_static_layers{};
   QVector3D m_shadow_light_direction;
+  // What the map of a cascade shows, and since when.
+  struct DrawnShadowCascade {
+    ShadowCascadeFrame frame;
+    float time{0.0F};
+    // In the last frame it was left as it was. True as well if there is no map yet.
+    bool rested{true};
+  };
+  std::array<DrawnShadowCascade, k_max_shadow_cascades> m_drawn_shadow_cascades{};
   std::uint32_t m_graphics_generation{0U};
   bool m_graphics_profile_applied{false};
   Render::ShaderTier m_shader_tier{Render::ShaderTier::High};
@@ -456,7 +466,9 @@ private:
   int m_directional_shadow_cascades{0};
   int m_directional_shadow_near_cascades{0};
 
-  std::vector<BuildingInstanceGpu> m_static_shadow_instances;
+  std::vector<BuildingInstanceGpu> m_visible_building_instances;
+  std::vector<std::uint32_t> m_static_shadow_indices;
+  std::vector<BuildingShadowInstance> m_static_shadow_instances;
   std::vector<StaticBatchDraw> m_static_shadow_draws;
   std::size_t m_static_shadow_triangles{0};
 
@@ -482,7 +494,6 @@ private:
   EnvironmentLightingState m_environment_lighting{};
   std::vector<Render::MistVolume> m_mist_volumes;
   Render::GroundFogSettings m_ground_fog{};
-  bool m_mist_volumes_dirty{false};
 
   Render::FrameBudgetConfig m_frame_budget_config;
   Render::FrameTimeTracker m_frame_tracker;

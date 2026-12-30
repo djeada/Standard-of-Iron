@@ -1,6 +1,9 @@
+#include <QOpenGLFramebufferObject>
 #include <QOpenGLFunctions_3_3_Core>
+#include <QOpenGLShaderProgram>
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <gtest/gtest.h>
@@ -9,6 +12,8 @@
 #include <utility>
 #include <vector>
 
+#include "render/backend/building_upload.h"
+#include "render/backend/mesh_instancing_pipeline.h"
 #include "render/gl/frame_stream.h"
 #include "render/profiling/asset_counters.h"
 #include "tests/render/offscreen_gl.h"
@@ -75,6 +80,72 @@ TEST_F(FrameStreamTest, EveryPieceArrivesAndKeepsItsPlace) {
   EXPECT_FALSE(stream.write(nullptr, 16U));
   EXPECT_FALSE(stream.write(first.data(), 0U));
   EXPECT_EQ(gl.glGetError(), static_cast<GLenum>(GL_NO_ERROR));
+}
+
+TEST_F(FrameStreamTest, BuildingRetriesUploadAndSwitchesInstanceLayouts) {
+  using namespace Render::GL;
+  using Pipeline = BackendPipelines::MeshInstancingPipeline;
+  using Pass = Pipeline::BuildingPass;
+  Pipeline pipeline(stream);
+  ASSERT_TRUE(pipeline.initialize());
+  MergedBuildingMesh mesh;
+  mesh.vertices = {{{-1, -1, 0}}, {{3, -1, 0}}, {{-1, 3, 0}}};
+  ASSERT_FALSE(pipeline.ensure_merged_uploaded(mesh));
+  mesh.indices = {0, 1, 2};
+  mesh.levels = DetailLevels(3U);
+  ASSERT_TRUE(pipeline.ensure_merged_uploaded(mesh));
+
+  // Only the second instance covers the pixel. Read both ends of the transform
+  // and the final colour attribute to catch a stale stride or a disabled slot.
+  QOpenGLFramebufferObject target(1, 1);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 1, 1);
+  QOpenGLShaderProgram program;
+  ASSERT_TRUE(
+      program.addShaderFromSourceCode(QOpenGLShader::Vertex, R"(#version 330 core
+    layout(location = 0) in vec3 position;
+    layout(location = 3) in vec4 first;
+    layout(location = 5) in vec4 last;
+    layout(location = 10) in vec4 palette;
+    out vec3 value;
+    void main() {
+      gl_Position = gl_InstanceID == 0 ? vec4(2.0) : vec4(position, 1.0);
+      value = vec3(first.w, last.w, palette.x);
+    })"));
+  ASSERT_TRUE(
+      program.addShaderFromSourceCode(QOpenGLShader::Fragment, R"(#version 330 core
+    in vec3 value;
+    out vec4 result;
+    void main() { result = vec4(value, 1.0); })"));
+  ASSERT_TRUE(program.link());
+  ASSERT_TRUE(program.bind());
+
+  stream.begin_frame();
+  std::array<BuildingInstanceGpu, 2> color{};
+  color[1].model_col0[3] = 1.0F;
+  color[1].palette3[0] = 1.0F;
+  std::array<BuildingShadowInstance, 2> shadow{};
+  shadow[1][11] = 1.0F;
+  const auto draw = [&](Pass pass, const auto& rows) {
+    gl.glClear(GL_COLOR_BUFFER_BIT);
+    const auto place = stream.write(rows.data(), sizeof(rows));
+    ASSERT_TRUE(pipeline.draw_merged(
+        mesh, place, rows.size(), {.index_count = 3U, .closed_count = 3U}, pass));
+    std::array<GLubyte, 4> pixel{};
+    gl.glReadPixels(0, 0, 1, 1, GL_RGBA, GL_UNSIGNED_BYTE, pixel.data());
+    EXPECT_EQ(pixel[0], pass == Pass::Color ? 255 : 0);
+    EXPECT_EQ(pixel[1], pass == Pass::Shadow ? 255 : 0);
+    if (pass == Pass::Color) {
+      EXPECT_EQ(pixel[2], 255);
+    }
+    EXPECT_EQ(gl.glGetError(), static_cast<GLenum>(GL_NO_ERROR));
+  };
+  draw(Pass::Color, color);
+  draw(Pass::Shadow, shadow);
+  draw(Pass::Color, color);
+  stream.end_frame();
+  program.release();
+  target.release();
 }
 
 TEST_F(FrameStreamTest, AFrameNeverWritesWhatTheCardMayStillRead) {
