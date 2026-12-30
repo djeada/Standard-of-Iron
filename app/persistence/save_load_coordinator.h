@@ -97,7 +97,7 @@ struct LoadFromSlotContext {
   int viewport_height = 0;
   Game::Systems::RuntimeSnapshot& runtime_snapshot;
   std::function<void(const Game::Systems::RuntimeSnapshot&)> apply_runtime_snapshot;
-  int& selected_player_id;
+  std::function<void()> before_world_replace;
   AppSceneContext scene;
   EntityCache& entity_cache;
   AudioCoordinator* audio_coordinator = nullptr;

@@ -59,18 +59,7 @@ void SaveSlotController::connect_service_signals() {
                           const QString& slot_name,
                           bool success,
                           const QString& error) {
-                     if (job_id == m_active_job) {
-                       m_active_job = 0;
-                       m_slots->set_save_progress(
-                           false, success ? 100 : 0, QString(), m_progress_slot);
-                     }
-                     if (!success) {
-                       m_hooks.report_error(error);
-                       Game::Audio::play_cue(Game::Audio::Cue::k_ui_error);
-                     } else {
-                       Game::Audio::play_cue(Game::Audio::Cue::k_state_save_complete);
-                     }
-                     emit m_slots->save_completed(slot_name, success, error);
+                     save_finished(job_id, slot_name, success, error);
                    });
 
   QObject::connect(m_service,
@@ -81,6 +70,33 @@ void SaveSlotController::connect_service_signals() {
   QObject::connect(
       &m_autosave_timer, &QTimer::timeout, m_context, [this]() { autosave(); });
   restart_autosave_timer();
+}
+
+void SaveSlotController::save_finished(quint64 job,
+                                       const QString& slot,
+                                       bool success,
+                                       const QString& error) {
+  // A fast worker can finish before the simulation thread's queued callback
+  // has delivered its job ID to the GUI thread.
+  m_last_finished_job = job;
+  const bool awaiting_id = m_active_job == 0 && m_slots->save_in_progress() &&
+                           m_progress_slot == slot;
+  if (job == m_active_job || awaiting_id) {
+    m_active_job = 0;
+    m_slots->set_save_progress(false, success ? 100 : 0, QString(), slot);
+    if (success) {
+      // A refused or cancelled overwrite must keep the previous thumbnail.
+      m_screenshot_target_slot = slot;
+      m_screenshot_requested.store(true, std::memory_order_release);
+    }
+  }
+  if (success) {
+    Game::Audio::play_cue(Game::Audio::Cue::k_state_save_complete);
+  } else {
+    m_hooks.report_error(error);
+    Game::Audio::play_cue(Game::Audio::Cue::k_ui_error);
+  }
+  emit m_slots->save_completed(slot, success, error);
 }
 
 void SaveSlotController::connect_view_model() {
@@ -133,13 +149,14 @@ void SaveSlotController::begin_save(const QString& slot_name,
                                     Game::Systems::Save::SlotKind kind,
                                     int autosave_retention) {
   if ((m_service == nullptr) || m_world == nullptr) {
-    m_hooks.report_error(
-        QCoreApplication::translate("GameEngine", "Save: not initialized"));
+    const auto error =
+        QCoreApplication::translate("GameEngine", "Save: not initialized");
+    m_hooks.report_error(error);
+    emit m_slots->save_completed(slot_name, false, error);
     return;
   }
 
-  if (m_active_job != 0 || m_orchestrator.queued()) {
-
+  if (m_slots->save_in_progress()) {
     emit m_slots->save_completed(
         slot_name,
         false,
@@ -178,6 +195,10 @@ void SaveSlotController::finish_request(const QString& slot_name,
   if (!effects.queued) {
     clear_progress();
     m_hooks.report_error(effects.error);
+    emit m_slots->save_completed(slot_name, false, effects.error);
+    return;
+  }
+  if (effects.job_id <= m_last_finished_job) {
     return;
   }
 
@@ -185,9 +206,6 @@ void SaveSlotController::finish_request(const QString& slot_name,
   m_progress_slot = slot_name;
   m_slots->set_save_progress(
       true, 0, QCoreApplication::translate("GameEngine", "Queued"), slot_name);
-
-  m_screenshot_target_slot = slot_name;
-  m_screenshot_requested.store(true, std::memory_order_release);
 }
 
 void SaveSlotController::save_game_to_slot(const QString& slot_name) {
@@ -200,7 +218,7 @@ void SaveSlotController::quicksave() {
 
 void SaveSlotController::autosave() {
   if ((m_service == nullptr) || m_world == nullptr || !m_hooks.autosave_allowed() ||
-      m_active_job != 0) {
+      m_slots->save_in_progress()) {
     return;
   }
   const int retention = m_slots->autosave_slot_count();
@@ -211,7 +229,10 @@ void SaveSlotController::autosave() {
 
 void SaveSlotController::cancel_active_save() {
   if (m_orchestrator.cancel_queued()) {
+    const QString slot = m_progress_slot;
     clear_progress();
+    emit m_slots->save_completed(
+        slot, false, QCoreApplication::translate("GameEngine", "Save cancelled"));
     return;
   }
 

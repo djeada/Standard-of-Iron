@@ -51,6 +51,12 @@ protected:
 
   void TearDown() override { storage.reset(); }
 
+  auto database() const -> QSqlDatabase {
+    return QSqlDatabase::database(
+        QStringLiteral("SaveStorage_%1")
+            .arg(reinterpret_cast<quintptr>(storage.get()), 0, 16));
+  }
+
   std::unique_ptr<SaveStorage> storage;
 };
 
@@ -135,20 +141,86 @@ TEST_F(SaveStorageTest, OverwriteKeepsLatestContent) {
   QString error;
   Save::Record first = make_record("overwrite", "First", QByteArray("state-one"));
   first.metadata = QJsonObject{{"version", 1}};
+  first.updated_at = QStringLiteral("2026-01-01T00:00:00.123Z");
   ASSERT_TRUE(storage->write_slot(first, &error));
 
   Save::Record second = make_record("overwrite", "Second", QByteArray("state-two"));
   second.metadata = QJsonObject{{"version", 2}};
+  second.updated_at = QStringLiteral("2026-01-01T00:00:00.456Z");
   ASSERT_TRUE(storage->write_slot(second, &error));
 
   Save::Record loaded;
   ASSERT_TRUE(storage->read_slot("overwrite", loaded, &error));
   EXPECT_EQ(loaded.title, QString("Second"));
+  EXPECT_EQ(loaded.created_at, first.updated_at);
+  EXPECT_EQ(loaded.updated_at, second.updated_at);
   EXPECT_EQ(loaded.metadata["version"].toInt(), 2);
 
   QByteArray world;
   ASSERT_TRUE(Save::unpack(loaded.world, world, &error));
   EXPECT_EQ(world, QByteArray("state-two"));
+}
+
+TEST_F(SaveStorageTest, FailedVerificationRollsBackTheWholeOverwrite) {
+  Save::Record first = make_record("mine", "Original");
+  first.screenshot = QByteArray("first preview");
+  first.metadata = QJsonObject{{"version", 1}};
+  ASSERT_TRUE(storage->write_slot(first));
+
+  Save::Record next = make_record("mine", "Replacement", QByteArray("state-two"));
+  next.screenshot = QByteArray("second preview");
+  next.metadata = QJsonObject{{"version", 2}};
+
+  // Change exactly one field after SQLite has accepted each replacement.
+  QSqlQuery query(database());
+  ASSERT_TRUE(query.exec(QStringLiteral("PRAGMA recursive_triggers = OFF")));
+  const QStringList damage = {QStringLiteral("world_state = X'00'"),
+                              QStringLiteral("world_raw_size = 0"),
+                              QStringLiteral("world_raw_checksum = 'bad'"),
+                              QStringLiteral("world_blob_checksum = 'bad'"),
+                              QStringLiteral("compression = 'bad'"),
+                              QStringLiteral("format_version = -1"),
+                              QStringLiteral("snapshot_version = -1"),
+                              QStringLiteral("created_at = 'bad'"),
+                              QStringLiteral("updated_at = 'bad'"),
+                              QStringLiteral("title = 'bad'"),
+                              QStringLiteral("kind = 'autosave'"),
+                              QStringLiteral("metadata = X'7b7d'"),
+                              QStringLiteral("screenshot = NULL")};
+  for (const QString& change : damage) {
+    SCOPED_TRACE(change.toStdString());
+    ASSERT_TRUE(query.exec(QStringLiteral(
+                               "CREATE TRIGGER damage_save AFTER UPDATE ON saves "
+                               "BEGIN UPDATE saves SET %1 "
+                               "WHERE slot_name = NEW.slot_name; END")
+                               .arg(change)))
+        << query.lastError().text().toStdString();
+
+    QString error;
+    EXPECT_FALSE(storage->write_slot(next, &error));
+    EXPECT_FALSE(error.isEmpty());
+    ASSERT_TRUE(query.exec(QStringLiteral("DROP TRIGGER damage_save")));
+
+    Save::Record loaded;
+    ASSERT_TRUE(storage->read_slot(first.slot_name, loaded, &error))
+        << error.toStdString();
+    EXPECT_EQ(loaded.title, first.title);
+    EXPECT_EQ(loaded.world.blob, first.world.blob);
+    EXPECT_EQ(loaded.metadata, first.metadata);
+    EXPECT_EQ(loaded.screenshot, first.screenshot);
+  }
+  EXPECT_TRUE(storage->write_slot(next));
+}
+
+TEST_F(SaveStorageTest, UnreadableMetadataRefusesLoadAndKeepsTheSlot) {
+  ASSERT_TRUE(storage->write_slot(make_record("mine", "Original")));
+  QSqlQuery query(database());
+  ASSERT_TRUE(query.exec(QStringLiteral("UPDATE saves SET metadata = '[]'")));
+  QString error;
+  Save::Record loaded;
+  EXPECT_FALSE(storage->read_slot("mine", loaded, &error));
+  EXPECT_FALSE(error.isEmpty());
+  EXPECT_TRUE(storage->slot_exists("mine"));
 }
 
 TEST_F(SaveStorageTest, LoadNonExistentSlotFails) {
@@ -205,6 +277,30 @@ TEST_F(SaveStorageTest, SlotNamesByKindAreOrderedOldestFirst) {
   ASSERT_EQ(autosaves.size(), 3);
   EXPECT_EQ(autosaves.at(0), QString("autosave_1"));
   EXPECT_EQ(autosaves.at(2), QString("autosave_3"));
+}
+
+TEST_F(SaveStorageTest, ListingAndRotationSortMillisecondsAndBreakTiesConsistently) {
+  Save::Record record = make_record("first", "Auto");
+  record.kind = Save::SlotKind::Autosave;
+  record.updated_at = QStringLiteral("2026-03-01T12:00:00.950Z");
+  ASSERT_TRUE(storage->write_slot(record));
+  record.slot_name = QStringLiteral("oldest");
+  record.updated_at = QStringLiteral("2026-03-01T12:00:00.949Z");
+  ASSERT_TRUE(storage->write_slot(record));
+  record.slot_name = QStringLiteral("second");
+  record.updated_at = QStringLiteral("2026-03-01T12:00:00.950Z");
+  ASSERT_TRUE(storage->write_slot(record));
+
+  const QStringList expected = {QStringLiteral("oldest"),
+                                QStringLiteral("first"),
+                                QStringLiteral("second")};
+  EXPECT_EQ(storage->slot_names_by_kind(record.kind), expected);
+  const QVariantList listing = storage->list_slots();
+  ASSERT_EQ(listing.size(), expected.size());
+  for (int i = 0; i < listing.size(); ++i) {
+    EXPECT_EQ(listing.at(i).toMap().value(QStringLiteral("slot_name")).toString(),
+              expected.at(expected.size() - i - 1));
+  }
 }
 
 TEST_F(SaveStorageTest, VerifySlotDetectsCorruptedPayload) {
@@ -473,6 +569,110 @@ auto quarantined_siblings(const QString& database_path) -> QStringList {
 
 } // namespace
 
+TEST(SaveStorageSafetyTest, OpenErrorsLeaveThePathUntouchedAndAllowRetry) {
+  QTemporaryDir const dir;
+  ASSERT_TRUE(dir.isValid());
+  const QString path = dir.filePath(QStringLiteral("saves.sqlite"));
+  ASSERT_TRUE(QDir().mkdir(path));
+
+  SaveStorage storage(path);
+  QString error;
+  EXPECT_FALSE(storage.initialize(&error));
+  EXPECT_FALSE(error.isEmpty());
+  EXPECT_TRUE(storage.quarantined_path().isEmpty());
+  ASSERT_TRUE(QFileInfo(path).isDir());
+
+  ASSERT_TRUE(QDir().rmdir(path));
+  ASSERT_TRUE(storage.initialize(&error)) << error.toStdString();
+  EXPECT_TRUE(storage.health_error().isEmpty());
+}
+
+TEST(SaveStorageSafetyTest, MigrationBackupIncludesWalAndKeepsOlderBackups) {
+  QTemporaryDir const dir;
+  ASSERT_TRUE(dir.isValid());
+  const QString path = dir.filePath(QStringLiteral("player's saves.sqlite"));
+  write_legacy_v2_database(path);
+  const QString backup = path + QStringLiteral(".v2-backup");
+  QFile prior(backup);
+  ASSERT_TRUE(prior.open(QIODevice::WriteOnly));
+  ASSERT_EQ(prior.write("previous"), 8);
+  prior.close();
+
+  const QString writer_name = QStringLiteral("wal_writer");
+  const QString reader_name = QStringLiteral("backup_reader");
+  {
+    QSqlDatabase writer =
+        QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), writer_name);
+    writer.setDatabaseName(path);
+    ASSERT_TRUE(writer.open());
+    QSqlQuery update(writer);
+    ASSERT_TRUE(update.exec(QStringLiteral("PRAGMA journal_mode = WAL")));
+    ASSERT_TRUE(update.next());
+    ASSERT_EQ(update.value(0).toString(), QStringLiteral("wal"));
+    update.finish();
+    ASSERT_TRUE(update.exec(QStringLiteral("PRAGMA wal_autocheckpoint = 0")));
+    update.finish();
+    ASSERT_TRUE(update.exec(QStringLiteral("UPDATE saves SET title = 'In WAL'")));
+    ASSERT_GT(QFileInfo(path + QStringLiteral("-wal")).size(), 0);
+
+    // Keep the writer open so SQLite cannot checkpoint the last connection.
+    SaveStorage storage(path);
+    QString error;
+    ASSERT_TRUE(storage.initialize(&error)) << error.toStdString();
+    ASSERT_TRUE(prior.open(QIODevice::ReadOnly));
+    EXPECT_EQ(prior.readAll(), QByteArray("previous"));
+
+    QSqlDatabase reader =
+        QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), reader_name);
+    reader.setDatabaseName(backup + QStringLiteral("-2"));
+    reader.setConnectOptions(QStringLiteral("QSQLITE_OPEN_READONLY"));
+    ASSERT_TRUE(reader.open()) << reader.lastError().text().toStdString();
+    QSqlQuery check(reader);
+    ASSERT_TRUE(check.exec(QStringLiteral("PRAGMA user_version")));
+    ASSERT_TRUE(check.next());
+    EXPECT_EQ(check.value(0).toInt(), 2);
+    ASSERT_TRUE(check.exec(QStringLiteral("SELECT title FROM saves")));
+    ASSERT_TRUE(check.next());
+    EXPECT_EQ(check.value(0).toString(), QStringLiteral("In WAL"));
+  }
+  QSqlDatabase::removeDatabase(reader_name);
+  QSqlDatabase::removeDatabase(writer_name);
+}
+
+TEST(SaveStorageSafetyTest, FailedMigrationLeavesTheOriginalDatabaseReadyToRetry) {
+  QTemporaryDir const dir;
+  ASSERT_TRUE(dir.isValid());
+  const QString path = dir.filePath(QStringLiteral("saves.sqlite"));
+  write_legacy_v2_database(path);
+
+  const QString connection = QStringLiteral("migration_failure");
+  {
+    QSqlDatabase db = QSqlDatabase::addDatabase(QStringLiteral("QSQLITE"), connection);
+    db.setDatabaseName(path);
+    ASSERT_TRUE(db.open());
+    QSqlQuery query(db);
+    ASSERT_TRUE(query.exec(QStringLiteral(
+        "CREATE TRIGGER fail_upgrade BEFORE UPDATE ON campaign_missions "
+        "BEGIN SELECT RAISE(ABORT, 'upgrade failed'); END")));
+
+    SaveStorage storage(path);
+    QString error;
+    EXPECT_FALSE(storage.initialize(&error));
+    EXPECT_FALSE(error.isEmpty());
+    EXPECT_TRUE(storage.quarantined_path().isEmpty());
+    EXPECT_TRUE(quarantined_siblings(path).isEmpty());
+
+    ASSERT_TRUE(query.exec(QStringLiteral("PRAGMA user_version")));
+    ASSERT_TRUE(query.next());
+    EXPECT_EQ(query.value(0).toInt(), 2);
+    query.finish();
+    ASSERT_TRUE(query.exec(QStringLiteral("DROP TRIGGER fail_upgrade")));
+    ASSERT_TRUE(storage.initialize(&error)) << error.toStdString();
+    EXPECT_TRUE(storage.slot_exists("old_campaign_save"));
+  }
+  QSqlDatabase::removeDatabase(connection);
+}
+
 TEST(SaveStorageSafetyTest, UpgradingFromTheOldSchemaKeepsSavesAndCampaignProgress) {
   QTemporaryDir const temp_dir;
   ASSERT_TRUE(temp_dir.isValid());
@@ -517,9 +717,7 @@ TEST_F(SaveStorageTest, ASaveFromAnotherSnapshotVersionIsRefusedButKept) {
   ASSERT_TRUE(storage->write_slot(make_record("mine", "This Build"), &error));
   ASSERT_TRUE(storage->write_slot(make_record("theirs", "Another Build"), &error));
 
-  QSqlQuery bump(QSqlDatabase::database(
-      QStringLiteral("SaveStorage_%1")
-          .arg(reinterpret_cast<quintptr>(storage.get()), 0, 16)));
+  QSqlQuery bump(database());
   ASSERT_TRUE(bump.exec(QStringLiteral("UPDATE saves SET snapshot_version = %1 "
                                        "WHERE slot_name = 'theirs'")
                             .arg(Save::k_snapshot_version + 7)))

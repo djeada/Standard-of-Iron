@@ -1,3 +1,4 @@
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QString>
 #include <QVariantList>
@@ -10,14 +11,20 @@
 
 #include "app/core/client_context.h"
 #include "app/persistence/save_load_coordinator.h"
+#include "game/game_config.h"
 #include "game/map/visibility_service.h"
 #include "game/render_bridge/game_state_serializer.h"
+#include "game/session/deterministic_rng.h"
 #include "game/session/session_context.h"
 #include "game/systems/match_snapshot.h"
+#include "game/systems/nation_registry.h"
+#include "game/systems/rain_manager.h"
 
 namespace {
 
 using App::Core::SaveLoadCoordinator;
+using Game::Systems::GameStateSerializer;
+using Game::Systems::ResourceType;
 
 struct RuntimeState {
   bool paused = false;
@@ -72,6 +79,141 @@ TEST(SaveRuntimeRestoreTest, ARunningSaveAlsoResumes) {
   coordinator.apply_runtime_snapshot(snapshot, runtime.as_context(session));
 
   EXPECT_FALSE(runtime.paused);
+}
+
+TEST(SaveRuntimeRestoreTest, SpectatorGridAndWeatherSurviveTheStoredJson) {
+  Game::Session::SessionContext session;
+  const Game::Session::ScopedSession scope(session);
+  Game::Systems::LevelSnapshot level;
+  level.max_troops_per_player =
+      Game::GameConfig::instance().get_max_troops_per_player();
+  level.is_spectator_mode = true;
+  level.grid_width = 88;
+  level.grid_height = 54;
+  level.tile_size = 1.75F;
+  level.biome_seed = 0xF1234567U;
+  level.cam_fov = 52.0F;
+  level.cam_near = 0.5F;
+  level.cam_far = 400.0F;
+  level.starting_resources.set(ResourceType::Iron, 42);
+  level.rain.enabled = true;
+  level.rain.type = Game::Map::WeatherType::Snow;
+  level.rain.cycle_duration = 600.0F;
+  level.rain.active_duration = 180.0F;
+  level.rain.fade_duration = 10.0F;
+  level.rain.intensity = 0.8F;
+  level.weather_runtime = {.state = Game::Systems::RainState::FadingIn,
+                           .cycle_time = 5.0F,
+                           .state_time = 5.0F,
+                           .intensity = 0.4F};
+
+  const QJsonDocument saved(
+      GameStateSerializer::build_metadata(session.world(), nullptr, level, {}));
+  Game::Systems::LevelSnapshot loaded;
+  GameStateSerializer::restore_level_from_metadata(
+      QJsonDocument::fromJson(saved.toJson(QJsonDocument::Compact)).object(), loaded);
+
+  EXPECT_TRUE(loaded.is_spectator_mode);
+  EXPECT_EQ(loaded.grid_width, level.grid_width);
+  EXPECT_EQ(loaded.grid_height, level.grid_height);
+  EXPECT_FLOAT_EQ(loaded.tile_size, level.tile_size);
+  EXPECT_EQ(loaded.biome_seed, level.biome_seed);
+  EXPECT_FLOAT_EQ(loaded.cam_fov, level.cam_fov);
+  EXPECT_FLOAT_EQ(loaded.cam_near, level.cam_near);
+  EXPECT_FLOAT_EQ(loaded.cam_far, level.cam_far);
+  EXPECT_EQ(loaded.starting_resources.get(ResourceType::Iron), 42);
+  EXPECT_EQ(loaded.rain.type, Game::Map::WeatherType::Snow);
+  EXPECT_FLOAT_EQ(loaded.rain.cycle_duration, level.rain.cycle_duration);
+  EXPECT_FLOAT_EQ(loaded.rain.active_duration, level.rain.active_duration);
+  EXPECT_FLOAT_EQ(loaded.rain.fade_duration, level.rain.fade_duration);
+  EXPECT_FLOAT_EQ(loaded.rain.intensity, level.rain.intensity);
+  EXPECT_FLOAT_EQ(loaded.weather_runtime.intensity, 0.4F);
+
+  Game::Systems::RainManager weather;
+  weather.configure(loaded.rain, loaded.biome_seed);
+  weather.restore(loaded.weather_runtime);
+  weather.update(1.0F);
+  EXPECT_EQ(weather.get_state(), Game::Systems::RainState::FadingIn);
+  EXPECT_FLOAT_EQ(weather.get_intensity(), 0.48F);
+}
+
+TEST(SaveRuntimeRestoreTest, RuntimeRestoresTheViewedPlayerEconomyAndNextRandomDraw) {
+  Game::Session::SessionContext session;
+  const Game::Session::ScopedSession scope(session);
+  Game::Systems::RuntimeSnapshot snapshot;
+  snapshot.local_owner_id = 2;
+  snapshot.selected_player_id = 4;
+  snapshot.simulation_tick = 123456;
+  snapshot.rng_seed = 0xF0123456789ABCDEULL;
+  snapshot.rng_draw_count = 37;
+  Game::Systems::OwnerResourceState resources;
+  resources.owner_id = 2;
+  resources.amounts.set(ResourceType::Stone, 321);
+  snapshot.resources_by_owner.push_back(resources);
+  resources.amounts.set(ResourceType::Stone, 456);
+  snapshot.harvested_by_owner.push_back(resources);
+
+  const QJsonDocument saved(
+      GameStateSerializer::build_metadata(session.world(), nullptr, {}, snapshot));
+  Game::Systems::RuntimeSnapshot loaded;
+  GameStateSerializer::restore_runtime_from_metadata(
+      QJsonDocument::fromJson(saved.toJson(QJsonDocument::Compact)).object(), loaded);
+  ASSERT_EQ(loaded.resources_by_owner.size(), 1U);
+  EXPECT_EQ(loaded.resources_by_owner.front().owner_id, 2);
+  EXPECT_EQ(loaded.resources_by_owner.front().amounts.get(ResourceType::Stone), 321);
+  ASSERT_EQ(loaded.harvested_by_owner.size(), 1U);
+  EXPECT_EQ(loaded.harvested_by_owner.front().amounts.get(ResourceType::Stone), 456);
+  EXPECT_EQ(loaded.simulation_tick, snapshot.simulation_tick);
+  EXPECT_EQ(loaded.rng_seed, snapshot.rng_seed);
+  ASSERT_EQ(loaded.rng_draw_count, snapshot.rng_draw_count);
+
+  RuntimeState runtime;
+  SaveLoadCoordinator::apply_runtime_snapshot(loaded, runtime.as_context(session));
+  EXPECT_EQ(runtime.local_owner_id, 2);
+  EXPECT_EQ(runtime.selected_player_id, 4);
+  Game::Session::DeterministicRng expected;
+  expected.restore(snapshot.rng_seed, snapshot.rng_draw_count);
+  EXPECT_EQ(session.rng().next_u64(), expected.next_u64());
+}
+
+TEST(SaveRuntimeRestoreTest, AbsentLegacyFieldsCannotInheritThePreviousMatch) {
+  Game::Systems::RuntimeSnapshot runtime;
+  runtime.simulation_tick = 400;
+  runtime.rng_seed = 77;
+  runtime.rng_draw_count = 32;
+  runtime.selected_player_id = 7;
+  runtime.follow_selection = true;
+  runtime.resources_by_owner.emplace_back();
+  runtime.harvested_by_owner.emplace_back();
+
+  const QJsonObject metadata{{"local_owner_id", 3}};
+  GameStateSerializer::restore_runtime_from_metadata(metadata, runtime);
+  EXPECT_EQ(runtime.local_owner_id, 3);
+  EXPECT_EQ(runtime.selected_player_id, 3);
+  EXPECT_FALSE(runtime.follow_selection);
+  EXPECT_TRUE(runtime.resources_by_owner.empty());
+  EXPECT_TRUE(runtime.harvested_by_owner.empty());
+  EXPECT_EQ(runtime.simulation_tick, 0U);
+  EXPECT_EQ(runtime.rng_seed, Game::Session::SessionContext::Config{}.rng_seed);
+  EXPECT_EQ(runtime.rng_draw_count, 0U);
+
+  Game::Session::SessionContext session;
+  const Game::Session::ScopedSession scope(session);
+  session.nations().set_player_nation(7, Game::Systems::NationID::RomanRepublic);
+  GameStateSerializer::restore_player_nations_from_metadata(session.nations(),
+                                                            metadata);
+  EXPECT_TRUE(session.nations().player_nation_assignments().empty());
+}
+
+TEST(SaveRuntimeRestoreTest, NegativeCountersNeverWrapIntoUnsignedReplayCounts) {
+  const QJsonObject saved{{"simulation_tick", -1},
+                          {"rng_seed", 0},
+                          {"rng_draw_count", -1}};
+  Game::Systems::RuntimeSnapshot loaded;
+  GameStateSerializer::restore_runtime_from_metadata({{"runtime", saved}}, loaded);
+  EXPECT_EQ(loaded.rng_seed, 0U);
+  EXPECT_EQ(loaded.rng_draw_count, 0U);
+  EXPECT_EQ(loaded.simulation_tick, 0U);
 }
 
 TEST(SaveRuntimeRestoreTest, CrewsStillKnowTheGroundThatWasScoutedBeforeTheSave) {

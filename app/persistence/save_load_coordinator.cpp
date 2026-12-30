@@ -235,17 +235,21 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context)
     -> LoadFromSlotEffects {
   QString partial_restore_warning;
 
-  if (context.scene.renderer != nullptr) {
-    context.scene.renderer->clear_entity_render_caches();
-  }
-
-  if (auto* ai_system = context.world.get_system<Game::Systems::AISystem>()) {
-    ai_system->wait_for_decisions();
-  }
+  const auto before_world_replace = [&context]() {
+    if (auto* ai_system = context.world.get_system<Game::Systems::AISystem>()) {
+      ai_system->wait_for_decisions();
+    }
+    if (context.before_world_replace) {
+      context.before_world_replace();
+    }
+    if (context.scene.renderer != nullptr) {
+      context.scene.renderer->clear_entity_render_caches();
+    }
+  };
 
   bool world_discarded = false;
   if (!context.save_load_service.load_game_from_slot(
-          context.world, context.slot, &world_discarded)) {
+          context.world, context.slot, &world_discarded, before_world_replace)) {
     return {.error = context.save_load_service.get_last_error(),
             .world_discarded = world_discarded};
   }
@@ -264,6 +268,9 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context)
 
   Game::Systems::GameStateSerializer::restore_player_nations_from_metadata(
       session.nations(), metadata);
+  context.level = Game::Systems::LevelSnapshot{};
+  context.level.map_path = record.map_path;
+  context.level.map_name = record.map_name;
   Game::Systems::GameStateSerializer::restore_level_from_metadata(metadata,
                                                                   context.level);
   // The save service already matched the content profile. A mission's local
@@ -310,7 +317,6 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context)
   const auto restored = Game::Persistence::rebuild_registries_after_load(
       &context.world, context.runtime_snapshot.local_owner_id);
   context.level.player_unit_id = restored.player_unit_id;
-  context.selected_player_id = context.runtime_snapshot.local_owner_id;
   GameStateRestorer::rebuild_entity_cache(
       &context.world, context.entity_cache, context.runtime_snapshot.local_owner_id);
   Game::Map::MapContext map_context;

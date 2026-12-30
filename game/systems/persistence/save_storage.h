@@ -163,15 +163,17 @@ private:
   auto create_fresh_schema(QString* out_error) const -> bool;
   auto stamp_schema_version(QString* out_error) const -> bool;
   auto migrate_schema(int from_version, QString* out_error) const -> bool;
-  [[nodiscard]] auto schema_shape_is_current() const -> bool;
-  [[nodiscard]] auto database_is_empty() const -> bool;
-  [[nodiscard]] auto passes_integrity_check(QString* out_reason) const -> bool;
+  // An unavailable check (nullopt) must never be treated as evidence of corruption.
+  [[nodiscard]] auto schema_shape_matches(int version, QString* out_error) const
+      -> std::optional<bool>;
+  [[nodiscard]] auto database_is_empty(QString* out_error) const -> std::optional<bool>;
+  [[nodiscard]] auto passes_integrity_check(QString* out_reason) const
+      -> std::optional<bool>;
   [[nodiscard]] auto is_memory_database() const -> bool;
   auto quarantine_and_recreate(const QString& reason, QString* out_error) const -> bool;
-  void backup_before_migration(int from_version) const;
+  auto backup_before_migration(int from_version, QString* out_error) const -> bool;
   auto read_back_matches(const Save::Record& record, QString* out_error) const -> bool;
-  auto check_slot_writable(const Save::Record& record,
-                           QString* out_error) const -> bool;
+  auto prepare_slot_write(Save::Record& record, QString* out_error) const -> bool;
   auto read_schema_version(int& version, QString* out_error) const -> bool;
   auto move_database_aside(const QString& reason, QString* out_error) const -> bool;
   void close_connection() const;

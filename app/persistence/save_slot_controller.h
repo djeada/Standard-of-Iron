@@ -75,6 +75,10 @@ private:
                   Game::Systems::Save::SlotKind kind,
                   int autosave_retention);
   void clear_progress();
+  void save_finished(quint64 job,
+                     const QString& slot,
+                     bool success,
+                     const QString& error);
   [[nodiscard]] auto queue_capture(const QString& slot_name,
                                    Game::Systems::Save::SlotKind kind,
                                    int autosave_retention) -> bool;
@@ -86,6 +90,7 @@ private:
   QObject* m_context;
   SaveOrchestrator m_orchestrator;
   quint64 m_active_job = 0;
+  quint64 m_last_finished_job = 0;
   std::atomic_bool m_screenshot_requested{false};
   QString m_screenshot_target_slot;
   QString m_progress_slot;

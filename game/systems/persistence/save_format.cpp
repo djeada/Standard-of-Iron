@@ -9,6 +9,7 @@
 #include <QJsonParseError>
 #include <QLatin1String>
 #include <QStringLiteral>
+#include <QtEndian>
 
 #include <cstring>
 
@@ -19,7 +20,6 @@ namespace {
 constexpr const char* k_magic = "SOISAVE\x01";
 constexpr int k_magic_size = 8;
 constexpr int k_compression_level = 6;
-constexpr qint64 k_max_package_blob = 512LL * 1024LL * 1024LL;
 
 auto make_error(QString* out_error, const QString& message) -> bool {
   if (out_error != nullptr) {
@@ -142,6 +142,12 @@ auto pack(const QByteArray& raw, Compression compression) -> Payload {
 }
 
 auto verify_blob(const Payload& payload, QString* out_error) -> bool {
+  if (payload.raw_size < 0 || payload.raw_size > k_max_package_blob ||
+      payload.blob.size() > k_max_package_blob) {
+    return make_error(out_error,
+                      QCoreApplication::translate(
+                          "SaveFile", "Save file declares implausible sizes"));
+  }
   if (payload.blob_checksum.isEmpty()) {
     return make_error(
         out_error,
@@ -164,6 +170,13 @@ auto unpack(const Payload& payload, QByteArray& out_raw, QString* out_error) -> 
 
   QByteArray raw;
   if (payload.compression == Compression::Zlib) {
+    // qUncompress uses the leading big-endian size as an allocation hint.
+    if (payload.blob.size() < 4 ||
+        qFromBigEndian<quint32>(payload.blob.constData()) != payload.raw_size) {
+      return make_error(out_error,
+                        QCoreApplication::translate(
+                            "SaveFile", "Save payload has an invalid size header"));
+    }
     raw = qUncompress(payload.blob);
     if (raw.isEmpty() && payload.raw_size != 0) {
       return make_error(
@@ -333,8 +346,14 @@ auto decode_package(const QByteArray& bytes, Record& out, QString* out_error) ->
   const QJsonObject header = header_doc.object();
 
   Record record;
-  record.snapshot_version =
-      header.value(QStringLiteral("snapshot_version")).toInt(k_snapshot_version);
+  record.snapshot_version = header.value("snapshot_version").toInt(-1);
+  if (record.snapshot_version <= 0 ||
+      header.value("format_version").toInt(-1) != k_format_version ||
+      !header.value("metadata").isObject()) {
+    return make_error(out_error,
+                      QCoreApplication::translate(
+                          "SaveFile", "Save file header is invalid or incomplete"));
+  }
   record.slot_name = header.value(QStringLiteral("slot_name")).toString();
   record.title = header.value(QStringLiteral("title")).toString();
   record.map_name = header.value(QStringLiteral("map_name")).toString();
@@ -359,17 +378,14 @@ auto decode_package(const QByteArray& bytes, Record& out, QString* out_error) ->
                       QCoreApplication::translate(
                           "SaveFile", "Save file uses an unknown compression format"));
   }
-  record.world.raw_size =
-      static_cast<qint64>(header.value(QStringLiteral("world_raw_size")).toDouble(0.0));
+  record.world.raw_size = header.value("world_raw_size").toInteger(-1);
   record.world.raw_checksum =
       header.value(QStringLiteral("world_raw_checksum")).toString();
   record.world.blob_checksum =
       header.value(QStringLiteral("world_blob_checksum")).toString();
 
-  const auto blob_size = static_cast<qint64>(
-      header.value(QStringLiteral("world_blob_size")).toDouble(0.0));
-  const auto screenshot_size = static_cast<qint64>(
-      header.value(QStringLiteral("screenshot_size")).toDouble(0.0));
+  const auto blob_size = header.value("world_blob_size").toInteger(-1);
+  const auto screenshot_size = header.value("screenshot_size").toInteger(-1);
   if (blob_size < 0 || screenshot_size < 0 || blob_size > k_max_package_blob ||
       screenshot_size > k_max_package_blob) {
     return make_error(out_error,

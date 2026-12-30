@@ -241,25 +241,13 @@ ApplicationWindow {
         return stamp === "" ? name : qsTr("%1 · %2").arg(name).arg(stamp);
     }
 
-    property bool load_ended_the_match: false
-
     function push_simulation_suspended() {
         gameViewItem.set_paused(mainWindow.simulation_suspended);
     }
 
     function start_load(slot_name) {
-        if (typeof game === 'undefined' || !game.saves.load_from_slot)
-            return;
-        mainWindow.load_ended_the_match = false;
-        game.saves.load_from_slot(slot_name);
-        if (mainWindow.load_ended_the_match)
-            return;
-        load_game_panel.visible = false;
-        mainWindow.menu_visible = false;
-        mainWindow.game_started = true;
-        mainWindow.game_paused = false;
-        mainWindow.push_simulation_suspended();
-        gameViewItem.forceActiveFocus();
+        if (typeof game !== 'undefined' && game.saves && game.saves.load_from_slot)
+            game.saves.load_from_slot(slot_name);
     }
 
     function request_quickload() {
@@ -1265,6 +1253,14 @@ ApplicationWindow {
     }
 
     Connections {
+        function onLoad_succeeded() {
+            load_game_panel.visible = false;
+            mainWindow.menu_visible = false;
+            mainWindow.game_started = true;
+            mainWindow.game_paused = false;
+            mainWindow.push_simulation_suspended();
+            gameViewItem.forceActiveFocus();
+        }
         function onSave_slots_changed() {
             mainWindow.refresh_continue_slot();
         }
@@ -1274,7 +1270,6 @@ ApplicationWindow {
 
     Connections {
         function onMatch_ended() {
-            mainWindow.load_ended_the_match = true;
             mainWindow.game_started = false;
             mainWindow.game_paused = false;
             save_game_panel.visible = false;

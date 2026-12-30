@@ -7,6 +7,8 @@
 #include <qvectornd.h>
 
 #include <algorithm>
+#include <cmath>
+#include <limits>
 #include <utility>
 #include <vector>
 
@@ -24,17 +26,42 @@ namespace Game::Systems {
 
 namespace {
 
+auto read_float(const QJsonValue& value, float fallback) -> float {
+  const double number = value.toDouble(fallback);
+  return std::abs(number) <= std::numeric_limits<float>::max()
+             ? static_cast<float>(number)
+             : fallback;
+}
+
+auto read_counter(const QJsonValue& value) -> std::uint64_t {
+  const auto count =
+      value.isString() ? value.toString().toLongLong() : value.toInteger();
+  return count > 0 ? static_cast<std::uint64_t>(count) : 0;
+}
+
+auto resources_to_json(const ResourceAmounts& amounts) -> QJsonObject {
+  QJsonObject resources;
+  for (const auto type : k_all_resource_types) {
+    resources[QLatin1String(resource_type_key(type))] = amounts.get(type);
+  }
+  return resources;
+}
+
+auto resources_from_json(const QJsonObject& resources) -> ResourceAmounts {
+  ResourceAmounts amounts;
+  for (const auto type : k_all_resource_types) {
+    amounts.set(type, resources.value(QLatin1String(resource_type_key(type))).toInt());
+  }
+  return amounts;
+}
+
 auto owner_resources_to_json(const std::vector<OwnerResourceState>& rows)
     -> QJsonArray {
   QJsonArray rows_array;
   for (const auto& row : rows) {
     QJsonObject row_obj;
     row_obj["owner_id"] = row.owner_id;
-    QJsonObject resources_obj;
-    for (ResourceType const type : k_all_resource_types) {
-      resources_obj[QLatin1String(resource_type_key(type))] = row.amounts.get(type);
-    }
-    row_obj["resources"] = resources_obj;
+    row_obj["resources"] = resources_to_json(row.amounts);
     rows_array.append(row_obj);
   }
   return rows_array;
@@ -48,14 +75,7 @@ void owner_resources_from_json(const QJsonArray& rows_array,
     const auto row_obj = value.toObject();
     OwnerResourceState row;
     row.owner_id = row_obj.value("owner_id").toInt(0);
-    const auto resources_obj = row_obj.value("resources").toObject();
-    for (auto it = resources_obj.begin(); it != resources_obj.end(); ++it) {
-      ResourceType type;
-      if (!resource_type_from_key(QStringView(it.key()), type)) {
-        continue;
-      }
-      row.amounts.set(type, it.value().toInt(0));
-    }
+    row.amounts = resources_from_json(row_obj.value("resources").toObject());
     out_rows.push_back(row);
   }
 }
@@ -75,6 +95,12 @@ auto GameStateSerializer::build_metadata(const Engine::Core::World& world,
   metadata["max_troops_per_player"] = level.max_troops_per_player;
   metadata["local_owner_id"] = runtime.local_owner_id;
   metadata["player_unit_id"] = static_cast<qint64>(level.player_unit_id);
+  metadata["is_spectator_mode"] = level.is_spectator_mode;
+  metadata["biome_seed"] = static_cast<qint64>(level.biome_seed);
+  metadata["starting_resources"] = resources_to_json(level.starting_resources);
+  metadata["cam_fov"] = level.cam_fov;
+  metadata["cam_near"] = level.cam_near;
+  metadata["cam_far"] = level.cam_far;
 
   QJsonObject environment_obj;
   environment_obj["start_time"] = level.environment.start_time;
@@ -106,6 +132,10 @@ auto GameStateSerializer::build_metadata(const Engine::Core::World& world,
   weather_obj["type"] = level.rain.type == Game::Map::WeatherType::Snow
                             ? QStringLiteral("snow")
                             : QStringLiteral("rain");
+  weather_obj["cycle_duration"] = level.rain.cycle_duration;
+  weather_obj["active_duration"] = level.rain.active_duration;
+  weather_obj["fade_duration"] = level.rain.fade_duration;
+  weather_obj["peak_intensity"] = level.rain.intensity;
   weather_obj["state"] =
       QString::fromLatin1(rain_state_name(level.weather_runtime.state));
   weather_obj["cycle_time"] = level.weather_runtime.cycle_time;
@@ -118,12 +148,13 @@ auto GameStateSerializer::build_metadata(const Engine::Core::World& world,
   metadata["game_max_troops_per_player"] =
       Game::GameConfig::instance().get_max_troops_per_player();
 
-  const auto& terrain_service = session.terrain();
-  if (const auto* height_map = terrain_service.get_height_map()) {
-    metadata["grid_width"] = height_map->get_width();
-    metadata["grid_height"] = height_map->get_height();
-    metadata["tile_size"] = height_map->get_tile_size();
-  }
+  const auto* height_map = session.terrain().get_height_map();
+  metadata["grid_width"] =
+      height_map != nullptr ? height_map->get_width() : level.grid_width;
+  metadata["grid_height"] =
+      height_map != nullptr ? height_map->get_height() : level.grid_height;
+  metadata["tile_size"] =
+      height_map != nullptr ? height_map->get_tile_size() : level.tile_size;
 
   if (camera != nullptr) {
     QJsonObject camera_obj;
@@ -193,6 +224,14 @@ void GameStateSerializer::restore_visibility_from_metadata(
   const auto visibility_obj = metadata.value("visibility").toObject();
   const int width = visibility_obj.value("width").toInt(0);
   const int height = visibility_obj.value("height").toInt(0);
+  auto& picture = session.visibility();
+  // The decoder reserves the declared number of cells before reading the runs.
+  if (!picture.is_initialized() || width != picture.get_width() ||
+      height != picture.get_height()) {
+    qWarning() << "GameStateSerializer: saved exploration mask does not match the "
+                  "restored map grid; ignoring it";
+    return;
+  }
   const QString encoded = visibility_obj.value("explored_rle").toString();
 
   const auto mask = Game::Map::decode_explored_mask(encoded, width, height);
@@ -202,10 +241,7 @@ void GameStateSerializer::restore_visibility_from_metadata(
     return;
   }
 
-  auto& picture = session.visibility();
   if (!picture.restore_explored(mask.explored, mask.width, mask.height)) {
-    qWarning() << "GameStateSerializer: saved exploration mask does not match the "
-                  "restored map grid; ignoring it";
     return;
   }
 
@@ -231,90 +267,53 @@ void GameStateSerializer::restore_camera_from_metadata(const QJsonObject& metada
       camera_obj.value("target"), camera->get_target());
   camera->look_at(position, target, QVector3D(0.0F, 1.0F, 0.0F));
 
-  const float near_plane =
-      static_cast<float>(camera_obj.value("near").toDouble(camera->get_near()));
-  const float far_plane =
-      static_cast<float>(camera_obj.value("far").toDouble(camera->get_far()));
-  const float fov =
-      static_cast<float>(camera_obj.value("fov").toDouble(camera->get_fov()));
+  const float near_plane = read_float(camera_obj.value("near"), camera->get_near());
+  const float far_plane = read_float(camera_obj.value("far"), camera->get_far());
+  const float fov = read_float(camera_obj.value("fov"), camera->get_fov());
+  if (fov <= 0.0F || fov >= 180.0F || near_plane <= 0.0F || far_plane <= near_plane) {
+    return;
+  }
 
   float aspect = camera->get_aspect();
-  if (viewport_height > 0) {
-    aspect = float(viewport_width) / float(std::max(1, viewport_height));
+  if (viewport_width > 0 && viewport_height > 0) {
+    aspect = static_cast<float>(viewport_width) / static_cast<float>(viewport_height);
   }
   camera->set_perspective(fov, aspect, near_plane, far_plane);
 }
 
 void GameStateSerializer::restore_runtime_from_metadata(const QJsonObject& metadata,
                                                         RuntimeSnapshot& runtime) {
-  if (!metadata.contains("runtime")) {
-    return;
-  }
-
+  // An older save can omit sections. Never carry the previous match into it.
+  runtime = {};
+  runtime.local_owner_id =
+      metadata.value("local_owner_id").toInt(runtime.local_owner_id);
   const auto runtime_obj = metadata.value("runtime").toObject();
-
-  if (runtime_obj.contains("paused")) {
-    runtime.paused = runtime_obj.value("paused").toBool(runtime.paused);
-  }
-
-  if (runtime_obj.contains("time_scale")) {
-    runtime.time_scale = static_cast<float>(
-        runtime_obj.value("time_scale").toDouble(runtime.time_scale));
-  }
-
-  if (runtime_obj.contains("victory_state")) {
-    runtime.victory_state =
-        runtime_obj.value("victory_state").toString(runtime.victory_state);
-  }
-
-  if (runtime_obj.contains("cursor_mode")) {
-    runtime.cursor_mode = runtime_obj.value("cursor_mode").toInt(runtime.cursor_mode);
-  }
-
-  if (metadata.contains("local_owner_id")) {
-    runtime.local_owner_id =
-        metadata.value("local_owner_id").toInt(runtime.local_owner_id);
-  }
-
-  if (runtime_obj.contains("selected_player_id")) {
-    runtime.selected_player_id =
-        runtime_obj.value("selected_player_id").toInt(runtime.selected_player_id);
-  }
-
-  if (runtime_obj.contains("follow_selection")) {
-    runtime.follow_selection =
-        runtime_obj.value("follow_selection").toBool(runtime.follow_selection);
-  }
-
-  if (runtime_obj.contains("resources_by_owner")) {
-    owner_resources_from_json(runtime_obj.value("resources_by_owner").toArray(),
-                              runtime.resources_by_owner);
-  }
-
-  if (runtime_obj.contains("harvested_by_owner")) {
-    owner_resources_from_json(runtime_obj.value("harvested_by_owner").toArray(),
-                              runtime.harvested_by_owner);
-  }
-
-  if (runtime_obj.contains("simulation_tick")) {
-    runtime.simulation_tick = static_cast<std::uint64_t>(
-        runtime_obj.value("simulation_tick").toVariant().toULongLong());
-  }
-
-  if (runtime_obj.contains("rng_seed")) {
-    runtime.rng_seed = static_cast<std::uint64_t>(
-        runtime_obj.value("rng_seed").toVariant().toULongLong());
-    runtime.rng_draw_count = static_cast<std::uint64_t>(
-        runtime_obj.value("rng_draw_count").toVariant().toULongLong());
+  runtime.paused = runtime_obj.value("paused").toBool();
+  runtime.time_scale = read_float(runtime_obj.value("time_scale"), runtime.time_scale);
+  runtime.victory_state = runtime_obj.value("victory_state").toString();
+  runtime.cursor_mode = runtime_obj.value("cursor_mode").toInt();
+  runtime.selected_player_id =
+      runtime_obj.value("selected_player_id").toInt(runtime.local_owner_id);
+  runtime.follow_selection = runtime_obj.value("follow_selection").toBool();
+  owner_resources_from_json(runtime_obj.value("resources_by_owner").toArray(),
+                            runtime.resources_by_owner);
+  owner_resources_from_json(runtime_obj.value("harvested_by_owner").toArray(),
+                            runtime.harvested_by_owner);
+  runtime.simulation_tick = read_counter(runtime_obj.value("simulation_tick"));
+  runtime.rng_seed = Game::Session::SessionContext::Config{}.rng_seed;
+  const auto seed = runtime_obj.value("rng_seed");
+  // The writer stores the seed's entire bit pattern in a signed JSON integer.
+  bool has_seed = seed.isDouble();
+  const auto saved_seed = seed.isString() ? seed.toString().toULongLong(&has_seed)
+                                          : static_cast<quint64>(seed.toInteger());
+  if (has_seed) {
+    runtime.rng_seed = saved_seed;
+    runtime.rng_draw_count = read_counter(runtime_obj.value("rng_draw_count"));
   }
 }
 
 void GameStateSerializer::restore_player_nations_from_metadata(
     NationRegistry& nations, const QJsonObject& metadata) {
-  if (!metadata.contains("player_nations")) {
-    return;
-  }
-
   std::vector<std::pair<int, NationID>> assignments;
   const auto nations_array = metadata.value("player_nations").toArray();
   assignments.reserve(nations_array.size());
@@ -346,6 +345,30 @@ void GameStateSerializer::restore_level_from_metadata(const QJsonObject& metadat
   if (metadata.contains("player_unit_id")) {
     level.player_unit_id = static_cast<Engine::Core::EntityID>(
         metadata.value("player_unit_id").toVariant().toULongLong());
+  }
+
+  level.is_spectator_mode = metadata.value("is_spectator_mode").toBool();
+  const auto seed = metadata.value("biome_seed").toInteger();
+  if (seed >= 0 && seed <= std::numeric_limits<std::uint32_t>::max()) {
+    level.biome_seed = static_cast<std::uint32_t>(seed);
+  }
+  level.starting_resources =
+      resources_from_json(metadata.value("starting_resources").toObject());
+  const int width = metadata.value("grid_width").toInt();
+  const int height = metadata.value("grid_height").toInt();
+  const float tile_size = read_float(metadata.value("tile_size"), level.tile_size);
+  if (width > 0 && height > 0 && tile_size > 0.0F) {
+    level.grid_width = width;
+    level.grid_height = height;
+    level.tile_size = tile_size;
+  }
+  const float fov = read_float(metadata.value("cam_fov"), level.cam_fov);
+  const float near_plane = read_float(metadata.value("cam_near"), level.cam_near);
+  const float far_plane = read_float(metadata.value("cam_far"), level.cam_far);
+  if (fov > 0.0F && fov < 180.0F && near_plane > 0.0F && far_plane > near_plane) {
+    level.cam_fov = fov;
+    level.cam_near = near_plane;
+    level.cam_far = far_plane;
   }
 
   if (metadata.value("environment").isObject()) {
@@ -407,19 +430,30 @@ void GameStateSerializer::restore_level_from_metadata(const QJsonObject& metadat
         weather.value("type").toString().trimmed().toLower() == QStringLiteral("snow")
             ? Game::Map::WeatherType::Snow
             : Game::Map::WeatherType::Rain;
+    const float cycle =
+        read_float(weather.value("cycle_duration"), level.rain.cycle_duration);
+    // RainManager seeds the weather cycle in unsigned 32-bit milliseconds.
+    const double cycle_ms = cycle * 1000.0F;
+    if (cycle > 0.0F && cycle_ms <= std::numeric_limits<std::uint32_t>::max()) {
+      level.rain.cycle_duration = cycle;
+    }
+    level.rain.active_duration = std::max(
+        0.0F, read_float(weather.value("active_duration"), level.rain.active_duration));
+    level.rain.fade_duration = std::max(
+        0.0F, read_float(weather.value("fade_duration"), level.rain.fade_duration));
+    level.rain.intensity = std::clamp(
+        read_float(weather.value("peak_intensity"), level.rain.intensity), 0.0F, 1.0F);
     level.rain.wind_strength = std::max(
-        0.0F,
-        static_cast<float>(
-            weather.value("wind_strength").toDouble(level.rain.wind_strength)));
-    level.rain.wind_direction_deg = static_cast<float>(
-        weather.value("wind_direction").toDouble(level.rain.wind_direction_deg));
+        0.0F, read_float(weather.value("wind_strength"), level.rain.wind_strength));
+    level.rain.wind_direction_deg =
+        read_float(weather.value("wind_direction"), level.rain.wind_direction_deg);
     level.weather_runtime.state = parse_rain_state(weather.value("state").toString());
     level.weather_runtime.cycle_time =
-        std::max(0.0F, static_cast<float>(weather.value("cycle_time").toDouble(0.0)));
+        std::max(0.0F, read_float(weather.value("cycle_time"), 0.0F));
     level.weather_runtime.state_time =
-        std::max(0.0F, static_cast<float>(weather.value("state_time").toDouble(0.0)));
-    level.weather_runtime.intensity = std::clamp(
-        static_cast<float>(weather.value("intensity").toDouble(0.0)), 0.0F, 1.0F);
+        std::max(0.0F, read_float(weather.value("state_time"), 0.0F));
+    level.weather_runtime.intensity =
+        std::clamp(read_float(weather.value("intensity"), 0.0F), 0.0F, 1.0F);
   }
 
   int max_troops = metadata.value("max_troops_per_player")

@@ -574,6 +574,7 @@ void GameEngine::update_loading_overlay(quint64 rendered_load) {
     m_loading_progress_tracker->set_stage(
         LoadingProgressTracker::LoadingStage::COMPLETED);
   }
+  m_saves->restart_autosave_timer();
   emit is_loading_changed();
   emit match_load_completed();
 
