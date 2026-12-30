@@ -27,6 +27,14 @@ may change in any release — see [Save compatibility](#save-compatibility).
     - If the gate falls, you can still bring the villagers to safety for extra points.
     - A victory unlocks an endless siege for your next visit, and the game remembers your
       longest stand.
+- **Three duels in the Colosseum.** A mission of its own: you fight as Scipio against Hanno's
+  spear, Hasdrubal's bow and Hannibal's sword, one after the other. Between the bouts you
+  have a moment to recover and to pick up a fallen champion's weapon. The crowd follows the
+  fight, and petals fall on the sand for the winner.
+- **Who built the Iron Sepulcher.** The Watch mission tells the story of Titus from the
+  Waystation to the last roll call, with an epilogue that depends on whether he lives.
+  You can break the burial stones between risings, stop the Roll-Caller before he raises
+  the fallen, and go on from the Barrow Field after a defeat.
 - **New ways to win a skirmish.** Hold the camps in Domination or kill the enemy commander
   in Assassination. You choose the starting army and supplies and whether vacant camps pay
   their owner, and you can look at each opponent before the battle. A rematch swaps the
@@ -73,6 +81,14 @@ may change in any release — see [Save compatibility](#save-compatibility).
   It replaces the green slab. The ring under your commander is a fine double line.
 - **Everything builders can build is in one place.** The menu shows all of it at once, on
   stones of one size and with pictures drawn to one scale, where it used to turn pages.
+- **The campaign map tells you where you are.** It shows the whole briefing beside a
+  numbered list of battles that matches the stops on the map. You can look ahead or replay
+  a battle while the standard stays at your next one, and a victory appears on the map at
+  once.
+- **A commander's sword strikes** follow smoother arcs, with a planted foot and a timed step.
+- **The Arena and the Map Editor look like the game**, with the same colours and lettering.
+  The Arena has a list of scenarios you can search. The Map Editor saves the document you
+  mean, and keeps your campaign and your selection.
 - **Smoother battles and streets**, above all on Ultra. Soldiers, their shadows, paved
   streets, the sky and the light under eaves and trees ask less of both the processor and
   the graphics card, and look the same.
@@ -103,10 +119,14 @@ may change in any release — see [Save compatibility](#save-compatibility).
   strips of shore no longer lie across their mouths.
 - Marks and names over the troops stay with them while the camera moves, instead of trailing
   behind the picture.
+- **Saves are safer.** If a save cannot be written or fails its check, the one before it is
+  kept. A damaged save is refused before it touches the battle you are in.
 - **Troops keep out of walls.** Commanders, riders and soldiers no longer pass through
   columns, stairs, market stalls and stockpiles, and their feet stay on raised floors.
 - **Cavalry stays in stride.** A horse keeps galloping while its rider strikes, and soldiers
   start and stop walking without a jerk.
+- The rams that come out of the barrows are pushed by skeletons, where Roman builders used
+  to stand.
 - Walls, doorways and paving no longer flicker where buildings meet the ground.
 - Harbours and canals join without straight seams in the water.
 - The view widens smoothly as you take over a commander, where it used to jump.
@@ -119,10 +139,14 @@ Thank you to everyone who worked on 0.6.0. Follow the links to see their changes
 - Adam Djellouli brought the [strong colours and the boats](https://github.com/djeada/Standard-of-Iron/pull/1869),
   the [new skirmish modes](https://github.com/djeada/Standard-of-Iron/pull/1868) and the
   [longer defence of the Sepulcher Bridge](https://github.com/djeada/Standard-of-Iron/pull/1866) to the game.
+- Alex Karpov tested how the game reads [damaged map exploration in a save](https://github.com/djeada/Standard-of-Iron/pull/1872).
 - jinshanshan1237 added a [test for version reporting](https://github.com/djeada/Standard-of-Iron/pull/1864).
 - Messing777 explained how to [record and follow the camera in replays](https://github.com/djeada/Standard-of-Iron/pull/1876)
   and when [translations are compiled](https://github.com/djeada/Standard-of-Iron/pull/1877).
+- shijiziren tested that the [captains on the main menu](https://github.com/djeada/Standard-of-Iron/pull/1878)
+  can be opened with assistive tools.
 - surya57596 made the [checks in the pull request template safe to copy](https://github.com/djeada/Standard-of-Iron/pull/1863).
+- xml-nya-meow tested when the [compass hides the nearest supply wagon](https://github.com/djeada/Standard-of-Iron/pull/1879).
 
 [All contributors and their commits](https://github.com/djeada/Standard-of-Iron/blob/v0.6.0/CONTRIBUTORS.md)
 · [All changes since 0.5.0](https://github.com/djeada/Standard-of-Iron/compare/v0.5.0...v0.6.0)

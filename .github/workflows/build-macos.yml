@@ -475,6 +475,20 @@ jobs:
           retention-days: 90
           if-no-files-found: error
 
+      # A tool that crashes leaves one line in the build log. The system's own
+      # report names the function. It is written a few seconds after the crash.
+      - name: Keep the crash reports
+        if: failure()
+        run: |
+          set -euo pipefail
+          sleep 20
+          mkdir -p ci-logs
+          for report in "${HOME}/Library/Logs/DiagnosticReports"/*.ips; do
+            if [ -f "${report}" ]; then
+              cp "${report}" "ci-logs/$(basename "${report}").log"
+            fi
+          done
+
       - name: Upload failure diagnostics
         if: failure() && hashFiles('ci-logs/*.log') != ''
         uses: ./.github/actions/upload-diagnostics

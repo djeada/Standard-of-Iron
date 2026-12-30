@@ -8,9 +8,10 @@ Run `python3 scripts/update_contributors.py` from a full checkout to refresh thi
 | Contributor     | GitHub                                                       | Commits                                                                                 | First commit | Last commit | Reference                  |
 | --------------- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------- | ------------ | ----------- | -------------------------- |
 | Abhishek        | [@abhishekmohank](https://github.com/abhishekmohank)         | [1](https://github.com/djeada/Standard-of-Iron/commits/main/?author=abhishekmohank)     | 2026-07-25   | 2026-07-25  |                            |
-| Adam Djellouli  | [@djeada](https://github.com/djeada)                         | [2316](https://github.com/djeada/Standard-of-Iron/commits/main/?author=djeada)          | 2025-09-28   | 2026-12-30  | https://adamdjellouli.com  |
+| Adam Djellouli  | [@djeada](https://github.com/djeada)                         | [2323](https://github.com/djeada/Standard-of-Iron/commits/main/?author=djeada)          | 2025-09-28   | 2026-12-30  | https://adamdjellouli.com  |
 | Adnan Chougle   | [@adnanchougle308-ux](https://github.com/adnanchougle308-ux) | [2](https://github.com/djeada/Standard-of-Iron/commits/main/?author=adnanchougle308-ux) | 2026-12-27   | 2026-12-27  |                            |
 | Alex Davicenko  | [@AlexDavicenko](https://github.com/AlexDavicenko)           | [3](https://github.com/djeada/Standard-of-Iron/commits/main/?author=AlexDavicenko)      | 2025-10-25   | 2025-10-28  |                            |
+| Alex Karpov     | [@wayzzoo](https://github.com/wayzzoo)                       | [1](https://github.com/djeada/Standard-of-Iron/commits/main/?author=wayzzoo)            | 2026-12-30   | 2026-12-30  |                            |
 | andy            | [@andyst-dev](https://github.com/andyst-dev)                 | [1](https://github.com/djeada/Standard-of-Iron/commits/main/?author=andyst-dev)         | 2026-11-27   | 2026-11-27  |                            |
 | Ansh Chauhan    | [@Anshieee](https://github.com/Anshieee)                     | [1](https://github.com/djeada/Standard-of-Iron/commits/main/?author=Anshieee)           | 2026-12-27   | 2026-12-27  |                            |
 | Blazze          | [@blazze-dev](https://github.com/blazze-dev)                 | [1](https://github.com/djeada/Standard-of-Iron/commits/main/?author=blazze-dev)         | 2026-12-27   | 2026-12-27  |                            |
@@ -27,13 +28,15 @@ Run `python3 scripts/update_contributors.py` from a full checkout to refresh thi
 | Nayan Joshi     | [@nayan2408](https://github.com/nayan2408)                   | [1](https://github.com/djeada/Standard-of-Iron/commits/main/?author=nayan2408)          | 2026-12-28   | 2026-12-28  |                            |
 | surya57596      | [@surya57596](https://github.com/surya57596)                 | [1](https://github.com/djeada/Standard-of-Iron/commits/main/?author=surya57596)         | 2026-12-29   | 2026-12-29  |                            |
 | Xeron1337       | [@Xeron1337](https://github.com/Xeron1337)                   | [1](https://github.com/djeada/Standard-of-Iron/commits/main/?author=Xeron1337)          | 2026-12-28   | 2026-12-28  |                            |
+| xml-nya-meow    | [@xml-nya-meow](https://github.com/xml-nya-meow)             | [1](https://github.com/djeada/Standard-of-Iron/commits/main/?author=xml-nya-meow)       | 2026-12-31   | 2026-12-31  |                            |
 | Éder            | [@Esderin](https://github.com/Esderin)                       | [1](https://github.com/djeada/Standard-of-Iron/commits/main/?author=Esderin)            | 2025-10-29   | 2025-10-29  |                            |
+| 世纪子任        | [@shijiziren](https://github.com/shijiziren)                 | [1](https://github.com/djeada/Standard-of-Iron/commits/main/?author=shijiziren)         | 2026-12-30   | 2026-12-30  |                            |
 
 ## Tools credited in Git history
 
 | Tool           | Commits | First commit | Last commit |
 | -------------- | ------- | ------------ | ----------- |
-| Claude         | 63      | 2026-08-02   | 2026-12-27  |
+| Claude         | 64      | 2026-08-02   | 2026-12-30  |
 | GitHub Actions | 1       | 2026-09-07   | 2026-09-07  |
 | GitHub Copilot | 944     | 2025-09-28   | 2026-05-31  |
 | OpenCode       | 1       | 2026-12-27   | 2026-12-27  |

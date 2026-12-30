@@ -23,6 +23,11 @@ var people = [
         "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=AlexDavicenko"
     },
     {
+        "name": "Alex Karpov",
+        "login": "wayzzoo",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=wayzzoo"
+    },
+    {
         "name": "andy",
         "login": "andyst-dev",
         "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=andyst-dev"
@@ -103,8 +108,18 @@ var people = [
         "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=Xeron1337"
     },
     {
+        "name": "xml-nya-meow",
+        "login": "xml-nya-meow",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=xml-nya-meow"
+    },
+    {
         "name": "Éder",
         "login": "Esderin",
         "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=Esderin"
+    },
+    {
+        "name": "世纪子任",
+        "login": "shijiziren",
+        "workUrl": "https://github.com/djeada/Standard-of-Iron/commits/main/?author=shijiziren"
     }
 ];

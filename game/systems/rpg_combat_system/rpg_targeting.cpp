@@ -15,6 +15,7 @@
 #include "../combat_system/target_rules.h"
 #include "../formation_combat_geometry.h"
 #include "commander_sight.h"
+#include "utils/sort_by_key.h"
 
 namespace Game::Systems::RpgCombat {
 
@@ -140,11 +141,8 @@ auto nearby_melee_foes(Engine::Core::World& world,
         }
       });
   // Entity iteration order must not decide who takes the last hit of a sweep.
-  std::sort(foes.begin(), foes.end(), [&](const auto& a, const auto& b) {
-    auto const key = [&](const auto& x) {
-      return std::tuple(distance_sq(x), x.entity_id, x.soldier_slot);
-    };
-    return key(a) < key(b);
+  Utils::sort_by_key(foes, [&](const auto& foe) {
+    return std::tuple(distance_sq(foe), foe.entity_id, foe.soldier_slot);
   });
   return foes;
 }

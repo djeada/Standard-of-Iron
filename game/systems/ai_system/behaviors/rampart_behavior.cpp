@@ -9,6 +9,7 @@
 #include "../../../units/spawn_type.h"
 #include "../ai_utils.h"
 #include "systems/ai_system/ai_types.h"
+#include "utils/sort_by_key.h"
 
 namespace Game::Systems::AI {
 
@@ -160,13 +161,9 @@ void RampartBehavior::execute(const AISnapshot& snapshot,
   for (const auto& post : snapshot.wall_posts) {
     posts.push_back(&post);
   }
-  std::sort(
-      posts.begin(),
-      posts.end(),
-      [&front](const WallPostSnapshot* lhs, const WallPostSnapshot* rhs) {
-        return distance_squared(lhs->pos_x, 0.0F, lhs->pos_z, front.x, 0.0F, front.z) <
-               distance_squared(rhs->pos_x, 0.0F, rhs->pos_z, front.x, 0.0F, front.z);
-      });
+  Utils::sort_by_key(posts, [&front](const WallPostSnapshot* post) {
+    return distance_squared(post->pos_x, 0.0F, post->pos_z, front.x, 0.0F, front.z);
+  });
 
   AICommand move;
   move.type = AICommandType::MoveUnits;

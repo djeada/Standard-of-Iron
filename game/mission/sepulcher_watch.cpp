@@ -79,7 +79,7 @@ void SepulcherWatch::bind(const QString& mission_id,
   }
   m_active = true;
   const auto project = make_mission_position_to_world(level);
-  m_stones = {project({94, 115}), project({106, 115})};
+  m_stones = {project({94, 115}), project({101.4F, 114.6F})};
   m_muster = project({176, 61});
   m_silenced = static_cast<unsigned>(saved.value("silenced").toInt()) & 3U;
   m_mustered = saved.value("mustered").toBool();

@@ -12,6 +12,7 @@
 #include "../ai_doctrine_rules.h"
 #include "../ai_utils.h"
 #include "systems/ai_system/ai_types.h"
+#include "utils/sort_by_key.h"
 
 namespace Game::Systems::AI {
 
@@ -113,15 +114,10 @@ void GoldVeinBehavior::execute(const AISnapshot& snapshot,
   if (candidates.size() < k_party_size) {
     return;
   }
-  std::sort(
-      candidates.begin(),
-      candidates.end(),
-      [target](const EntitySnapshot* lhs, const EntitySnapshot* rhs) {
-        return distance_squared(
-                   lhs->pos_x, 0.0F, lhs->pos_z, target->pos_x, 0.0F, target->pos_z) <
-               distance_squared(
-                   rhs->pos_x, 0.0F, rhs->pos_z, target->pos_x, 0.0F, target->pos_z);
-      });
+  Utils::sort_by_key(candidates, [target](const EntitySnapshot* unit) {
+    return distance_squared(
+        unit->pos_x, 0.0F, unit->pos_z, target->pos_x, 0.0F, target->pos_z);
+  });
   std::vector<Engine::Core::EntityID> wanted;
   for (std::size_t i = 0; i < k_party_size; ++i) {
     wanted.push_back(candidates[i]->id);

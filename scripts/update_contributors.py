@@ -22,6 +22,7 @@ PROFILES = {
     "Adnan Chougle": "adnanchougle308-ux",
     "Alex Davicenko": "AlexDavicenko",
     "andy": "andyst-dev",
+    "Alex Karpov": "wayzzoo",
     "Ansh Chauhan": "Anshieee",
     "Blazze": "blazze-dev",
     "djeada-test": "djeada-test",
@@ -37,7 +38,9 @@ PROFILES = {
     "Nayan Joshi": "nayan2408",
     "surya57596": "surya57596",
     "Xeron1337": "Xeron1337",
+    "xml-nya-meow": "xml-nya-meow",
     "Éder": "Esderin",
+    "世纪子任": "shijiziren",
 }
 ALIASES = {login.casefold(): name for name, login in PROFILES.items()}
 TOOLS = {
