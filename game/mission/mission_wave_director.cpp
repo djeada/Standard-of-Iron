@@ -351,7 +351,9 @@ auto MissionWaveDirector::advance() -> Effects {
       effects.announcements.append(wave_incoming_announcement(wave));
       effects.incoming_waves.push_back(beat_of(wave));
       effects.audio_cues.append(
-          QString::fromLatin1(Game::Audio::Cue::k_alert_enemy_reinforcements));
+          QString::fromLatin1(wave.trigger == WaveTriggerMode::Duel
+                                  ? Game::Audio::Cue::k_arena_challenge
+                                  : Game::Audio::Cue::k_alert_enemy_reinforcements));
     }
     if (m_elapsed >= wave.ready_at) {
       effects.waves_to_spawn.push_back(i);
@@ -411,8 +413,12 @@ void MissionWaveDirector::settle_cleared_phases(Effects& effects) {
   } else {
     return;
   }
-  effects.audio_cues.append(
-      QString::fromLatin1(Game::Audio::Cue::k_alert_objective_complete));
+  // Duel applause depends on the player surviving. The final bout has its
+  // own victory or defeat sound when the result is declared.
+  if (settled->trigger != WaveTriggerMode::Duel) {
+    effects.audio_cues.append(
+        QString::fromLatin1(Game::Audio::Cue::k_alert_objective_complete));
+  }
 }
 
 void MissionWaveDirector::note_spawned(

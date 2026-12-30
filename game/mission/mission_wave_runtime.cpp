@@ -26,6 +26,7 @@ auto MissionWaveRuntime::owner_has_unspawned_waves(int owner_id) const -> bool {
 }
 
 void MissionWaveRuntime::reset() {
+  m_duel = {};
   m_elapsed = 0.0;
   m_waves.clear();
   m_events.clear();
@@ -38,6 +39,10 @@ void MissionWaveRuntime::reset() {
 
 auto MissionWaveRuntime::serialize() const -> QJsonObject {
   auto state = m_director.serialize();
+  if (m_duel.challenger != Engine::Core::NULL_ENTITY) {
+    state["duel_first_blood"] = m_duel.first_blood;
+    state["duel_last_stand"] = m_duel.last_stand;
+  }
   if (m_convoy.active()) {
     state.insert("convoy", m_convoy.serialize());
   }
@@ -57,6 +62,7 @@ void MissionWaveRuntime::bind_after_setup(
     const MissionWaveBinding& binding,
     std::vector<Game::Mission::PendingMissionWave> waves,
     std::vector<Game::Mission::PendingMissionEvent> events) {
+  m_duel = {};
   m_evacuation.reset();
   m_waves = std::move(waves);
   m_events = std::move(events);
@@ -152,6 +158,15 @@ void MissionWaveRuntime::restore(const MissionWaveBinding& binding,
 
   m_director.bind(&m_waves, binding.world);
   m_director.restore(wave_state);
+  for (const auto& wave : m_waves) {
+    if (wave.trigger == WaveTriggerMode::Duel && wave.spawned && !wave.cleared &&
+        !wave.spawned_entity_ids.empty()) {
+      watch_duel(binding, wave.spawned_entity_ids.front());
+      m_duel.first_blood = wave_state.value("duel_first_blood").toBool();
+      m_duel.last_stand = wave_state.value("duel_last_stand").toBool();
+      break;
+    }
+  }
   m_elapsed = std::max(saved_play_time, static_cast<double>(m_director.elapsed()));
   m_director.set_elapsed(static_cast<float>(m_elapsed));
   for (auto& event : m_events) {
@@ -191,6 +206,60 @@ auto MissionWaveRuntime::fire_due_events(Engine::Core::World& world) -> QStringL
         Game::Util::tr_asset(Game::Util::k_missions_context, event.text));
   }
   return announcements;
+}
+
+void MissionWaveRuntime::watch_duel(const MissionWaveBinding& binding,
+                                    Engine::Core::EntityID challenger) {
+  using namespace Engine::Core;
+  m_duel = {};
+  const auto* rival = binding.world->try_get<UnitComponent>(challenger);
+  if (rival == nullptr || rival->health <= 0) {
+    return;
+  }
+  // Take a fresh baseline on entry and on reload. Scipio can carry wounds
+  // from an earlier bout, and a save may be partway through this one.
+  for (auto [id, commander, unit] :
+       binding.world->view<const CommanderComponent, const UnitComponent>()) {
+    (void)commander;
+    if (unit.owner_id == binding.local_owner_id && unit.health > 0) {
+      m_duel = {.player = id,
+                .challenger = challenger,
+                .player_health = unit.health,
+                .challenger_health = rival->health};
+      return;
+    }
+  }
+}
+
+void MissionWaveRuntime::update_duel_crowd(Engine::Core::World& world,
+                                           QStringList& audio_cues) {
+  using namespace Engine::Core;
+  if (m_duel.challenger == NULL_ENTITY) {
+    return;
+  }
+  const auto* player = world.try_get<UnitComponent>(m_duel.player);
+  const auto* rival = world.try_get<UnitComponent>(m_duel.challenger);
+  if (!player || !rival || player->health <= 0 || rival->health <= 0) {
+    m_duel = {};
+    return;
+  }
+
+  const auto in_danger = [](const UnitComponent& unit, int before) {
+    return before > unit.max_health / 4 && unit.health <= unit.max_health / 4;
+  };
+  if (!m_duel.last_stand && (in_danger(*player, m_duel.player_health) ||
+                             in_danger(*rival, m_duel.challenger_health))) {
+    // A single heavy opening blow gets only the larger reaction.
+    audio_cues.append(QString::fromLatin1(Game::Audio::Cue::k_arena_last_stand));
+    m_duel.last_stand = true;
+    m_duel.first_blood = true;
+  } else if (!m_duel.first_blood && (player->health < m_duel.player_health ||
+                                     rival->health < m_duel.challenger_health)) {
+    audio_cues.append(QString::fromLatin1(Game::Audio::Cue::k_arena_first_blood));
+    m_duel.first_blood = true;
+  }
+  m_duel.player_health = player->health;
+  m_duel.challenger_health = rival->health;
 }
 
 auto MissionWaveRuntime::advance(const MissionWaveBinding& binding,
@@ -235,6 +304,7 @@ auto MissionWaveRuntime::advance(const MissionWaveBinding& binding,
 
   m_director.set_elapsed(static_cast<float>(m_elapsed));
   const auto director_effects = m_director.advance();
+  update_duel_crowd(*binding.world, effects.audio_cues);
   if (director_effects.dress_wounds) {
     // One field dressing between bouts. A double knockout cannot revive anyone.
     for (auto [id, commander, unit] :
@@ -244,6 +314,9 @@ auto MissionWaveRuntime::advance(const MissionWaveBinding& binding,
       (void)commander;
       if (unit.owner_id == binding.local_owner_id && unit.health > 0) {
         unit.health = std::min(unit.max_health, unit.health + unit.max_health / 2);
+        effects.audio_cues.append(
+            QString::fromLatin1(Game::Audio::Cue::k_arena_bout_won));
+        break;
       }
     }
   }
@@ -272,9 +345,13 @@ auto MissionWaveRuntime::advance(const MissionWaveBinding& binding,
       effects.announcements.append(announcement);
     }
     // A busy gate must never award a win without a fight.
-    if (wave.trigger == WaveTriggerMode::Duel &&
-        spawn_effects.spawned_entity_ids.empty()) {
-      continue;
+    if (wave.trigger == WaveTriggerMode::Duel) {
+      if (spawn_effects.spawned_entity_ids.empty()) {
+        continue;
+      }
+      watch_duel(binding, spawn_effects.spawned_entity_ids.front());
+      effects.audio_cues.append(
+          QString::fromLatin1(Game::Audio::Cue::k_arena_entrance));
     }
     m_director.note_spawned(index, spawn_effects.spawned_entity_ids);
     spawned_any = true;

@@ -230,7 +230,8 @@ TEST_F(MissionStartupTest, ColosseumCallsOneChallengerAtATimeEvenAfterReload) {
     SCOPED_TRACE(round);
     const auto& bout = m_waves.pending_waves()[round];
     ASSERT_FALSE(bout.spawned);
-    (void)m_waves.advance(binding, 6.0F, false);
+    const auto entrance = m_waves.advance(binding, 6.0F, false);
+    EXPECT_TRUE(entrance.audio_cues.contains(QStringLiteral("arena.entrance")));
     ASSERT_EQ(bout.spawned_entity_ids.size(), 1U);
     const auto rival = bout.spawned_entity_ids.front();
     ASSERT_TRUE(m_world.has<CommanderComponent>(rival));
@@ -243,17 +244,18 @@ TEST_F(MissionStartupTest, ColosseumCallsOneChallengerAtATimeEvenAfterReload) {
         Game::Systems::Walkability::can_stand({position.x, 0.0F, position.z}, {}));
 
     // Let the fight run well past the interval. Time alone cannot win a bout.
-    (void)m_waves.advance(binding, 60.0F, false);
+    EXPECT_TRUE(m_waves.advance(binding, 60.0F, false).audio_cues.isEmpty());
     EXPECT_EQ(m_waves.status().value("live_enemies").toInt(), 1);
     EXPECT_EQ(m_waves.director().cleared_wave_count(), static_cast<int>(round));
     auto* scipio = m_world.try_get<UnitComponent>(player);
     const int wounded = round == 0 ? scipio->max_health / 4 : scipio->max_health - 1;
     scipio->health = wounded;
     m_world.try_get<UnitComponent>(rival)->health = 0;
-    (void)m_waves.advance(binding, 0.1F, false);
+    const auto finish = m_waves.advance(binding, 0.1F, false);
     victory.update(m_world, 1.0F);
     EXPECT_EQ(m_waves.director().cleared_wave_count(), static_cast<int>(round + 1));
     if (round + 1 < opponents.size()) {
+      EXPECT_EQ(finish.audio_cues, QStringList{QStringLiteral("arena.bout_won")});
       EXPECT_FALSE(victory.is_game_over());
       const auto dressed =
           round == 0 ? wounded + scipio->max_health / 2 : scipio->max_health;
@@ -264,10 +266,41 @@ TEST_F(MissionStartupTest, ColosseumCallsOneChallengerAtATimeEvenAfterReload) {
       m_waves.restore(binding, saved);
       EXPECT_EQ(m_world.try_get<UnitComponent>(player)->health, dressed);
     } else {
+      EXPECT_TRUE(finish.audio_cues.isEmpty());
       EXPECT_EQ(scipio->health, wounded);
     }
   }
   EXPECT_EQ(victory.get_victory_state(), "victory");
+}
+
+TEST_F(MissionStartupTest, ColosseumCrowdReactsOncePerMilestoneAcrossReload) {
+  using namespace Engine::Core;
+  ASSERT_TRUE(prepare_mission(k_duels_mission)) << m_error.toStdString();
+  auto victory = victory_service();
+  const auto binding = bind_mission(victory);
+  const auto heard = [&](float seconds) {
+    return m_waves.advance(binding, seconds, false).audio_cues;
+  };
+  EXPECT_EQ(heard(1.0F), QStringList{QStringLiteral("arena.challenge")});
+  EXPECT_EQ(heard(4.0F), QStringList{QStringLiteral("arena.entrance")});
+  ASSERT_NE(local_commander(), nullptr);
+  const auto player = local_commander()->get_id();
+  ASSERT_FALSE(m_waves.pending_waves().empty());
+  const auto& ids = m_waves.pending_waves().front().spawned_entity_ids;
+  ASSERT_EQ(ids.size(), 1U);
+  const auto rival = ids.front();
+  --m_world.try_get<UnitComponent>(player)->health;
+  EXPECT_EQ(heard(k_tick), QStringList{QStringLiteral("arena.first_blood")});
+  m_waves.restore(binding, m_waves.serialize());
+  --m_world.try_get<UnitComponent>(rival)->health;
+  EXPECT_TRUE(heard(k_tick).isEmpty());
+
+  auto* opponent = m_world.try_get<UnitComponent>(rival);
+  opponent->health = opponent->max_health / 4;
+  EXPECT_EQ(heard(k_tick), QStringList{QStringLiteral("arena.last_stand")});
+  m_waves.restore(binding, m_waves.serialize());
+  m_world.try_get<UnitComponent>(player)->health = 1;
+  EXPECT_TRUE(heard(k_tick).isEmpty());
 }
 
 TEST_F(MissionStartupTest, ColosseumCannotReviveAFallenChampion) {
@@ -280,7 +313,7 @@ TEST_F(MissionStartupTest, ColosseumCannotReviveAFallenChampion) {
   const auto player = local_commander()->get_id();
   m_world.try_get<UnitComponent>(player)->health = 0;
   clear_ambush();
-  (void)m_waves.advance(binding, 0.1F, false);
+  EXPECT_TRUE(m_waves.advance(binding, 0.1F, false).audio_cues.isEmpty());
   victory.update(m_world, 1.0F);
   EXPECT_EQ(m_world.try_get<UnitComponent>(player)->health, 0);
   EXPECT_EQ(victory.get_victory_state(), "defeat");

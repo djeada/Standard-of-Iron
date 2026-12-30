@@ -7,6 +7,7 @@
 
 #include <vector>
 
+#include "game/core/entity_id.h"
 #include "game/mission/mission_convoy.h"
 #include "game/mission/mission_errands.h"
 #include "game/mission/mission_evacuation.h"
@@ -93,7 +94,19 @@ public:
 
 private:
   [[nodiscard]] auto fire_due_events(Engine::Core::World& world) -> QStringList;
+  void watch_duel(const MissionWaveBinding& binding, Engine::Core::EntityID challenger);
+  void update_duel_crowd(Engine::Core::World& world, QStringList& audio_cues);
 
+  struct DuelCrowd {
+    Engine::Core::EntityID player = Engine::Core::NULL_ENTITY;
+    Engine::Core::EntityID challenger = Engine::Core::NULL_ENTITY;
+    int player_health = 0;
+    int challenger_health = 0;
+    bool first_blood = false;
+    bool last_stand = false;
+  };
+
+  DuelCrowd m_duel;
   double m_elapsed = 0.0;
   std::vector<Game::Mission::PendingMissionWave> m_waves;
   std::vector<Game::Mission::PendingMissionEvent> m_events;
