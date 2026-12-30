@@ -60,6 +60,8 @@ auto slot_kind_to_string(SlotKind kind) -> QString {
     return QStringLiteral("quicksave");
   case SlotKind::Autosave:
     return QStringLiteral("autosave");
+  case SlotKind::Checkpoint:
+    return QStringLiteral("checkpoint");
   }
   return QStringLiteral("manual");
 }
@@ -73,6 +75,10 @@ auto slot_kind_from_string(const QString& value, SlotKind& out) -> bool {
     out = SlotKind::Quicksave;
     return true;
   }
+  if (value == QStringLiteral("checkpoint")) {
+    out = SlotKind::Checkpoint;
+    return true;
+  }
   if (value == QStringLiteral("autosave")) {
     out = SlotKind::Autosave;
     return true;
@@ -82,6 +88,10 @@ auto slot_kind_from_string(const QString& value, SlotKind& out) -> bool {
 
 auto is_reserved_slot_name(const QString& slot_name) -> bool {
   const QString trimmed = slot_name.trimmed();
+  if (trimmed.compare(QLatin1String(k_barrow_checkpoint_slot), Qt::CaseInsensitive) ==
+      0) {
+    return true;
+  }
   if (trimmed.compare(QLatin1String(k_quicksave_slot_name), Qt::CaseInsensitive) == 0) {
     return true;
   }
@@ -111,8 +121,8 @@ auto slot_name_rejection(const QString& slot_name) -> QString {
   if (is_reserved_slot_name(trimmed)) {
     return QCoreApplication::translate(
         "SaveFile",
-        "That name is reserved for quicksaves and autosaves, which would "
-        "overwrite it without asking. Pick another one.");
+        "That name is reserved for checkpoints, quicksaves and autosaves. "
+        "Pick another one.");
   }
   for (const QChar character : trimmed) {
     if (character.isPrint() && character != QLatin1Char('/') &&

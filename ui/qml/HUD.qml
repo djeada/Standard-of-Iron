@@ -46,7 +46,9 @@ Item {
 
     readonly property bool commander_message_showing: commanderMessage.showing
 
-    readonly property int right_message_bottom: commanderMessage.showing ? Math.round(commanderMessage.y + commanderMessage.height) : hud.right_stack_bottom
+    // Keep the subtitle's space through its fade, including when a rescue
+    // notice arrives on the same frame as the commander's line.
+    readonly property int right_message_bottom: commanderMessage.visible && (commanderMessage.showing || commanderMessage.opacity > 0) ? Math.max(hud.right_stack_bottom, Math.ceil(commanderMessage.y + commanderMessage.height)) : hud.right_stack_bottom
 
     readonly property int right_column_bottom: hud.appeal_docked && allyAppeals.height > 0 ? Math.round(allyAppeals.y + allyAppeals.height) : hud.right_message_bottom
 
@@ -91,7 +93,7 @@ Item {
 
     readonly property int center_stack_bottom: allyAppeals.visible && allyAppeals.height > 0 && !hud.appeal_docked ? Math.round(allyAppeals.y + allyAppeals.height) : 0
 
-    readonly property Item keyboard_owner: (hudVictory.visible && !hudVictory.collapsed) ? hudVictory : hud.modal_panel
+    readonly property Item keyboard_owner: watchEpilogue.visible ? watchEpilogue : (hudVictory.visible && !hudVictory.collapsed) ? hudVictory : hud.modal_panel
 
     function equipment_key(command, dx, dy) {
         return rpgFpvOverlay.visible && rpgFpvOverlay.equipment_key(command, dx, dy);
@@ -167,6 +169,7 @@ Item {
     signal return_to_main_menu_requested
     signal campaign_requested
     signal retry_requested
+    signal checkpoint_requested(string slot_name)
     signal hud_became_visible
     signal help_requested
 
@@ -603,6 +606,7 @@ Item {
         QuestLog {
             id: questLog
 
+            companionLine: watchField.companionLine
             directControl: hud.commander_rpg_mode
             width: Math.min(implicitWidth, Math.max(Design.A11y.scaled(190), hud.width * 0.31))
 
@@ -982,7 +986,7 @@ Item {
         camera: typeof game !== 'undefined' ? game.camera : null
         topInset: hud.top_reserved_height
         bottomInset: hud.bottom_reserved_height
-        active: bridgeDefence.tracking || fieldMarks.tracking || floatingNumbers.tracking || rpgFpvOverlay.visible || tutorialFocusOverlay.visible || commanderMarks.visible || missionWaymark.tracking
+        active: bridgeDefence.tracking || fieldMarks.tracking || floatingNumbers.tracking || rpgFpvOverlay.visible || tutorialFocusOverlay.visible || commanderMarks.visible || missionWaymark.tracking || watchField.visible
     }
 
     BridgeDefence {
@@ -1003,6 +1007,18 @@ Item {
         target: hud.missionTarget
         projector: worldProjector
         active: convoyTracker.visible || questLog.visible
+        leftInset: hud.left_stack_right
+        rightInset: hud.field_map_inset
+    }
+
+    WatchField {
+        id: watchField
+
+        anchors.fill: parent
+        projector: worldProjector
+        tale: questLog.tale
+        reading: commanderMessage.showing || hud.game_is_paused
+        visible: questLog.visible && !hud.overlay_active && !!tale.active
         leftInset: hud.left_stack_right
         rightInset: hud.field_map_inset
     }
@@ -1080,8 +1096,20 @@ Item {
         z: 200
     }
 
+    WatchEpilogue {
+        id: watchEpilogue
+
+        anchors.fill: parent
+        z: 300
+        won: hudVictory.victoryState === "victory" && !!watchField.tale.active
+        waiting: hudVictory.performanceActive
+        sonAlive: watchField.sonAlive
+    }
+
     HUDVictory {
         id: hudVictory
+
+        storyHeld: watchEpilogue.pending
 
         anchors.fill: parent
         strip_top_margin: Design.Metrics.space8
@@ -1093,6 +1121,9 @@ Item {
         }
         onRetry_requested: {
             hud.retry_requested();
+        }
+        onCheckpoint_requested: function (slot_name) {
+            hud.checkpoint_requested(slot_name);
         }
 
         Connections {

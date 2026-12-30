@@ -112,6 +112,8 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/MatchClock.qml
             ui/qml/Lime.qml
             ui/qml/QuestLog.qml
+            ui/qml/WatchField.qml
+            ui/qml/WatchEpilogue.qml
             ui/qml/MissionWaymark.qml
             ui/qml/HUDBottom.qml
             ui/qml/StateBook.qml

@@ -70,6 +70,41 @@ TestCase {
         compare(Notifications.current.priority, "critical");
     }
 
+    function test_watch_expires_a_hidden_wave_but_preserves_other_notices() {
+        Notifications.critical("Hold");
+        Notifications.info("First rising", {
+                "watchSecond": 10
+            });
+        Notifications.urgent("Post lost", {
+                "watchSecond": 10
+            });
+        Notifications.info("Orders", {
+                "watchSecond": 10,
+                "sticky": true
+            });
+        Notifications.expireWatch(18);
+        compare(Notifications.count, 3);
+        compare(Notifications.queue[1].message, "Post lost");
+        Notifications.expireWatch(22);
+        compare(Notifications.count, 2);
+        compare(Notifications.queue[1].message, "Orders");
+    }
+
+    function test_watch_repeat_refreshes_only_that_channel_and_resets_on_retry() {
+        Notifications.info("First rising", {
+                "channel": "wave",
+                "watchSecond": 10
+            });
+        Notifications.info("First rising", {
+                "channel": "wave",
+                "watchSecond": 15
+            });
+        Notifications.expireWatch(18);
+        compare(Notifications.count, 1);
+        Notifications.expireWatch(0);
+        compare(Notifications.count, 0);
+    }
+
     function test_unknown_priority_falls_back_to_info() {
         Notifications.push("whenever", "Reinforcements sighted");
         compare(Notifications.current.priority, "info");

@@ -113,6 +113,10 @@ QtObject {
     }
 
     function picture(name, nation, bare) {
+        // Empty jugs have a single pose. Changing the fill and pose in the
+        // same frame can briefly request the unpainted version.
+        if (name === "gear/jug_empty")
+            bare = false;
         const side = name.startsWith("goods/") ? "" : "_" + (style.pictured_once[name] || style.builders_of(nation));
         return "qrc:/assets/visuals/miniatures/" + name + side + (bare ? "_bare" : "") + ".png";
     }

@@ -33,6 +33,7 @@ struct UndeadRuntimeZone {
   bool announced_defeat = false;
   int next_wave_index = 0;
   int completed_waves = 0;
+  unsigned broken_stones = 0;
   float respawn_delay_remaining = 0.0F;
   float current_wave_elapsed = 0.0F;
   float post_ring_phase_degrees = 0.0F;

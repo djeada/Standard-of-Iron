@@ -52,6 +52,12 @@ public:
   CaptureComponent()
       : required_time(Defaults::k_capture_required_time) {}
 
+  static constexpr float k_radius = 8.0F;
+
+  // Derived each tick from the troops in the ring. Never persisted.
+  bool contested{false};
+  bool receding{false};
+
   int capturing_player_id{-1};
   float capture_progress{0.0F};
   float required_time;

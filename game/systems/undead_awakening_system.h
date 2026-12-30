@@ -66,9 +66,17 @@ public:
 
   void set_wave_multiplier(float multiplier);
   [[nodiscard]] auto wave_multiplier() const -> float { return m_wave_multiplier; }
+  // A stone can only be broken in the interval before the second rising.
+  [[nodiscard]] auto break_burial_stone(const QString& zone_id, unsigned index)
+      -> bool;
   [[nodiscard]] auto wave_squad_count(const QString& zone_id,
                                       int wave_index) const -> int;
   [[nodiscard]] auto reserves_iron_dragon(int owner_id) const -> bool;
+  // A haunting can recall the fallen vanguard while a shrine dragon fights.
+  [[nodiscard]] auto dragon_shrine(const Engine::Core::World& world,
+                                   int owner_id) const -> QString;
+  [[nodiscard]] auto recall_guardians(Engine::Core::World& world,
+                                      int owner_id) -> bool;
   void restore_state(const QJsonArray& state);
   [[nodiscard]] auto serialize_state() const -> QJsonArray;
   void restore_expansion_state(const QJsonObject& state);
@@ -105,6 +113,7 @@ public:
     int wave = 0;
     int waves = 0;
     int guardians = 0;
+    unsigned broken_stones = 0;
     float next_rising_seconds = 0.0F;
     // Groups still due to rise elsewhere that depend on this shrine.
     std::vector<Game::Map::UndeadWaveUnitSpawn> supporting_groups;
@@ -168,7 +177,8 @@ private:
   void begin_wave_interval(UndeadRuntimeZone& zone) const;
   void apply_wave_multiplier(UndeadRuntimeZone& zone) const;
   [[nodiscard]] auto
-  available_squads(const Game::Map::UndeadWaveUnitSpawn& spawn) const -> int;
+  available_squads(const Game::Map::UndeadWaveUnitSpawn& spawn,
+                   unsigned broken_stones = 0) const -> int;
   [[nodiscard]] auto
   should_awaken_zone(Engine::Core::World& world,
                      const UndeadRuntimeZone& zone) const -> std::optional<int>;

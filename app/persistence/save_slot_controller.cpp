@@ -14,6 +14,8 @@
 
 namespace App::Core {
 
+namespace Save = Game::Systems::Save;
+
 SaveSlotController::SaveSlotController(Game::Systems::SaveLoadService* service,
                                        App::ViewModels::SaveSlotsViewModel* slot_model,
                                        Engine::Core::World* world,
@@ -59,6 +61,9 @@ void SaveSlotController::connect_service_signals() {
                           const QString& slot_name,
                           bool success,
                           const QString& error) {
+                     if (slot_name == QLatin1String(Save::k_barrow_checkpoint_slot)) {
+                       finish_checkpoint(job_id, slot_name, success);
+                     }
                      if (job_id == m_active_job) {
                        m_active_job = 0;
                        m_slots->set_save_progress(
@@ -169,8 +174,52 @@ auto SaveSlotController::queue_capture(const QString& slot_name,
   return m_orchestrator.queue(slot_name, kind, autosave_retention);
 }
 
+void SaveSlotController::reset_checkpoint() {
+  m_checkpoint_taken = false;
+  m_checkpoint_job = 0;
+  m_slots->set_checkpoint_slot({});
+}
+
+void SaveSlotController::restore_checkpoint() {
+  // Loading a later manual save must not overwrite the original checkpoint.
+  m_checkpoint_taken = m_hooks.checkpoint_ready && m_hooks.checkpoint_ready();
+  const auto& saved = m_service->get_last_record();
+  if (m_checkpoint_taken && saved.kind == Save::SlotKind::Checkpoint &&
+      saved.slot_name == QLatin1String(Save::k_barrow_checkpoint_slot)) {
+    m_slots->set_checkpoint_slot(saved.slot_name);
+  }
+}
+
+void SaveSlotController::finish_checkpoint(quint64 job_id,
+                                           const QString& slot,
+                                           bool success) {
+  // A queued write from a previous battle may complete after a restart.
+  const auto frame = m_hooks.lock_frame();
+  if (job_id != 0 && job_id == m_checkpoint_job) {
+    m_checkpoint_job = 0;
+    if (success) {
+      m_slots->set_checkpoint_slot(slot);
+    }
+  }
+}
+
 void SaveSlotController::drain_pending_capture() {
   m_orchestrator.drain();
+
+  // Capture at a complete simulation frame. Writing runs on the normal save
+  // worker but never occupies or prunes the player's rotating autosaves.
+  if (m_checkpoint_taken || !m_hooks.checkpoint_ready || !m_hooks.autosave_allowed() ||
+      !m_hooks.checkpoint_ready()) {
+    return;
+  }
+  m_checkpoint_taken = true;
+  const QString slot = QString::fromLatin1(Save::k_barrow_checkpoint_slot);
+  const auto effects = m_hooks.capture(slot, Save::SlotKind::Checkpoint, 0);
+  m_checkpoint_job = effects.job_id;
+  if (!effects.queued) {
+    qWarning() << "Barrow Field checkpoint could not be captured:" << effects.error;
+    emit m_slots->save_completed(slot, false, effects.error);
+  }
 }
 
 void SaveSlotController::finish_request(const QString& slot_name,
