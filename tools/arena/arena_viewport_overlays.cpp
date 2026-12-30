@@ -26,10 +26,71 @@
 #include "render/geom/arrow.h"
 #include "render/profiling/frame_profile.h"
 #include "scene/camera.h"
+#include "ui/preferences.h"
+#include "ui/theme.h"
+#include "ui/widget_shell.h"
 
 using namespace arena_viewport_internal;
 
 namespace {
+
+auto hud_font(int pixels, bool bold = false) -> QFont {
+  QFont font(Theme::textFamily());
+  font.setPixelSize(std::max(13, Theme::scaled(pixels)));
+  font.setBold(bold);
+  return font;
+}
+
+// Both cached readouts use the same lettering and ruled parchment. Keep the
+// image in device pixels but do all fitting and alignment in logical pixels.
+auto render_slip(const QString& title, const QStringList& lines, qreal dpr) -> QImage {
+  const auto colors = Theme::toolPalette();
+  QFont heading = hud_font(17, true);
+  heading.setFamily(QStringLiteral("Alegreya"));
+  const QFont body = hud_font(14);
+  const QFontMetrics title_metrics(heading);
+  const QFontMetrics metrics(body);
+  const int pad = Theme::spacingSmall();
+  const int line = metrics.height() + 2;
+  int width = title_metrics.horizontalAdvance(title);
+  for (const auto& text : lines) {
+    width = std::max(width, metrics.horizontalAdvance(text));
+  }
+  const int top = title_metrics.height() + 2 * pad;
+  const QSize size(width + 2 * pad, top + static_cast<int>(lines.size()) * line + pad);
+  QImage image(size * dpr, QImage::Format_ARGB32_Premultiplied);
+  image.setDevicePixelRatio(dpr);
+  image.fill(colors.paper);
+  QPainter painter(&image);
+  painter.fillRect(QRect(QPoint(), size), UiShell::parchment_brush());
+  painter.setFont(heading);
+  painter.setPen(colors.rubric);
+  painter.drawText(pad, pad + title_metrics.ascent(), title);
+  painter.fillRect(pad, top - pad / 2, width, 1, colors.pigment);
+  painter.setFont(body);
+  painter.setPen(colors.ink);
+  int y = top + metrics.ascent();
+  for (const auto& text : lines) {
+    painter.drawText(pad, y, text);
+    y += line;
+  }
+  return image;
+}
+
+void draw_slip(QPainter& painter, const QImage& image, QRect area, bool right) {
+  if (area.isEmpty() || image.isNull()) {
+    return;
+  }
+  QSizeF size = image.deviceIndependentSize();
+  if (size.width() > area.width() || size.height() > area.height()) {
+    size.scale(area.size(), Qt::KeepAspectRatio);
+  }
+  const qreal left = right ? area.right() + 1 - size.width() : area.left();
+  painter.save();
+  painter.setRenderHint(QPainter::SmoothPixmapTransform);
+  painter.drawImage(QRectF(QPointF(left, area.top()), size), image);
+  painter.restore();
+}
 
 auto sample_grid(const Game::Map::TerrainField& field, int x, int z) -> float {
   if (field.heights.empty() || field.width <= 0 || field.height <= 0) {
@@ -66,7 +127,7 @@ void ArenaViewport::draw_debug_overlay(QPainter& painter) {
   if (m_pose_overlay_enabled) {
     draw_pose_overlay(painter);
   }
-  if (m_combat_debug_overlay_enabled) {
+  if (m_combat_debug_overlay_enabled && !m_controls_overlay_visible) {
     draw_combat_animation_overlay(painter);
   }
 }
@@ -75,9 +136,12 @@ void ArenaViewport::draw_floating_numbers(QPainter& painter) {
   if (m_camera == nullptr || width() <= 0 || height() <= 0) {
     return;
   }
-  m_feedback.draw(painter, [this](float x, float y, float z, QPointF& out) {
-    return m_camera->world_to_screen(QVector3D(x, y, z), width(), height(), out);
-  });
+  m_feedback.draw(
+      painter,
+      [this](float x, float y, float z, QPointF& out) {
+        return m_camera->world_to_screen(QVector3D(x, y, z), width(), height(), out);
+      },
+      static_cast<float>(UiPreferences::instance()->ui_scale()));
 }
 
 void ArenaViewport::draw_spawn_anchor_marker(QPainter& painter) {
@@ -91,8 +155,8 @@ void ArenaViewport::draw_spawn_anchor_marker(QPainter& painter) {
     return;
   }
 
-  QColor const marker_color = m_spawn_anchor_world_valid ? QColor(255, 210, 96, 235)
-                                                         : QColor(190, 190, 190, 200);
+  const QColor marker_color =
+      m_spawn_anchor_world_valid ? Theme::accent() : Theme::limewash();
   QString const label = m_spawn_anchor_world_valid ? QStringLiteral("Spawn")
                                                    : QStringLiteral("Spawn (default)");
 
@@ -111,13 +175,9 @@ void ArenaViewport::draw_spawn_anchor_marker(QPainter& painter) {
   painter.setBrush(marker_color);
   painter.drawEllipse(screen_anchor, 3.0, 3.0);
 
-  QRectF const label_box(
-      screen_anchor.x() + 14.0, screen_anchor.y() - 25.0, 110.0, 20.0);
-  painter.fillRect(label_box, QColor(0, 0, 0, 140));
-  painter.setPen(QColor(245, 245, 245, 230));
-  painter.drawText(
-      label_box.adjusted(6.0, 0.0, -6.0, 0.0), Qt::AlignVCenter | Qt::AlignLeft, label);
   painter.restore();
+  UiShell::draw_field_label(
+      painter, rect(), screen_anchor.toPoint() - QPoint(0, Theme::scaled(34)), label);
 }
 
 void ArenaViewport::draw_selection_marquee(QPainter& painter) {
@@ -131,11 +191,7 @@ void ArenaViewport::draw_selection_marquee(QPainter& painter) {
     return;
   }
 
-  painter.save();
-  painter.setPen(QPen(QColor(86, 170, 255, 220), 1.5F, Qt::DashLine));
-  painter.fillRect(rect, QColor(86, 170, 255, 45));
-  painter.drawRect(rect);
-  painter.restore();
+  UiShell::draw_selection_box(painter, rect);
 }
 
 void ArenaViewport::draw_terrain_normals(QPainter& painter) {
@@ -248,12 +304,11 @@ void ArenaViewport::draw_combat_animation_overlay(QPainter& painter) {
     return;
   }
 
-  QFont font = painter.font();
-  font.setPixelSize(12);
+  const QFont font = hud_font(13);
   painter.setFont(font);
   QFontMetrics const fm(font);
   int const line_h = fm.height() + 2;
-  int const pad = 6;
+  const int pad = Theme::spacingSmall();
 
   QStringList lines;
   auto const& unit = debug_unit->unit;
@@ -334,15 +389,17 @@ void ArenaViewport::draw_combat_animation_overlay(QPainter& painter) {
   for (const auto& line : lines) {
     max_w = std::max(max_w, fm.horizontalAdvance(line));
   }
-  QRect const box(width() - max_w - pad * 3,
-                  pad,
-                  max_w + pad * 2,
-                  static_cast<int>(lines.size()) * line_h + pad * 2);
-  painter.fillRect(box, QColor(0, 0, 0, 160));
-  painter.setPen(QColor(235, 235, 235, 230));
-  for (int i = 0; i < lines.size(); ++i) {
-    painter.drawText(
-        box.left() + pad, box.top() + pad + (i + 1) * line_h - 2, lines[i]);
+  const int box_width = std::min(max_w + pad * 2, width() - 2 * pad);
+  const int rows = std::min(static_cast<int>(lines.size()),
+                            std::max(0, (height() - 4 * pad) / line_h));
+  const QRect box(width() - box_width - pad, pad, box_width, rows * line_h + 2 * pad);
+  painter.fillRect(box, UiShell::parchment_brush());
+  const auto colors = Theme::toolPalette();
+  for (int i = 0; i < rows; ++i) {
+    painter.setPen(i == 0 ? colors.rubric : colors.ink);
+    painter.drawText(box.left() + pad,
+                     box.top() + pad + i * line_h + fm.ascent(),
+                     fm.elidedText(lines[i], Qt::ElideRight, box_width - 2 * pad));
   }
 }
 
@@ -378,19 +435,12 @@ void ArenaViewport::draw_stats_overlay(QPainter& painter) {
       }
     }
 
-    QFont box_font = font();
-    box_font.setPixelSize(13);
-    box_font.setBold(true);
-    QFontMetrics const fm(box_font);
-    int const line_h = fm.height() + 2;
-    int const pad = 6;
-
     QStringList lines;
     auto const& profile = Render::Profiling::global_profile();
-    lines << QStringLiteral("FPS: %1").arg(static_cast<int>(m_fps + 0.5F));
-    lines << QStringLiteral("Time: %1").arg(lighting_summary());
-    lines << QStringLiteral("Player: %1").arg(player_count);
-    lines << QStringLiteral("Enemy:  %1").arg(enemy_count);
+    const QString title = m_paused ? tr("Paused")
+                                   : tr("Arena · %1 FPS").arg(qRound(m_fps));
+    lines << lighting_readout();
+    lines << tr("Player %1   ·   Enemy %2").arg(player_count).arg(enemy_count);
     lines << QStringLiteral("Avg/P95: %1 / %2 ms")
                  .arg(profile.average_frame_ms, 0, 'f', 2)
                  .arg(profile.p95_frame_ms, 0, 'f', 2);
@@ -407,30 +457,18 @@ void ArenaViewport::draw_stats_overlay(QPainter& painter) {
                        Render::Profiling::CombatAnimationDiagnostics::instance()
                            .flagged_unit_count()));
     }
-    if (m_paused) {
-      lines << QStringLiteral("PAUSED");
-    }
-
-    int max_w = 0;
-    for (const auto& line : lines) {
-      max_w = std::max(max_w, fm.horizontalAdvance(line));
-    }
-    int const box_w = max_w + pad * 2;
-    int const box_h = static_cast<int>(lines.size()) * line_h + pad * 2;
-
-    m_stats_overlay_image = QImage(QSize(box_w + pad, box_h + pad) * dpr,
-                                   QImage::Format_ARGB32_Premultiplied);
-    m_stats_overlay_image.setDevicePixelRatio(dpr);
-    m_stats_overlay_image.fill(Qt::transparent);
-    QPainter image_painter(&m_stats_overlay_image);
-    image_painter.setFont(box_font);
-    image_painter.fillRect(QRect(pad, pad, box_w, box_h), QColor(0, 0, 0, 140));
-    image_painter.setPen(QColor(220, 220, 220, 220));
-    for (int i = 0; i < lines.size(); ++i) {
-      image_painter.drawText(pad * 2, pad + (i + 1) * line_h - 2, lines[i]);
-    }
+    m_stats_overlay_image = render_slip(title, lines, dpr);
   }
-  painter.drawImage(QPoint(0, 0), m_stats_overlay_image);
+  const int pad = Theme::spacingSmall();
+  QRect area = rect().adjusted(pad, pad, -pad, -pad);
+  if (m_combat_debug_overlay_enabled) {
+    // Leave the top of the field for per-soldier diagnostics.
+    area.setTop(height() * 2 / 3);
+  }
+  if (m_rpg_interactive) {
+    area.setBottom(height() - Theme::scaled(112));
+  }
+  draw_slip(painter, m_stats_overlay_image, area, false);
 }
 
 void ArenaViewport::draw_rpg_hud(QPainter& painter) {
@@ -444,40 +482,39 @@ void ArenaViewport::draw_rpg_hud(QPainter& painter) {
   }
   bool const bow = status.value("weapon_stance").toString() == QStringLiteral("bow");
 
-  int const bar_w = 240;
-  int const bar_h = 14;
-  int const pad = 10;
-  int const left = pad;
-  int y = height() - pad - (bar_h * 2) - 6 - 18;
-
-  auto draw_bar = [&](float ratio, const QColor& fill, const QString& label) {
-    QRect const outer(left, y, bar_w, bar_h);
-    painter.fillRect(outer, QColor(0, 0, 0, 170));
-    QRect inner = outer.adjusted(1, 1, -1, -1);
-    inner.setWidth(static_cast<int>(static_cast<float>(inner.width()) *
-                                    std::clamp(ratio, 0.0F, 1.0F)));
-    painter.fillRect(inner, fill);
-    painter.setPen(QColor(240, 240, 240, 235));
-    painter.drawText(
-        outer.adjusted(6, 0, 0, 0), Qt::AlignVCenter | Qt::AlignLeft, label);
-    y += bar_h + 6;
+  painter.save();
+  const auto colors = Theme::toolPalette();
+  const int pad = Theme::spacingSmall();
+  const int bar_width = std::min(Theme::scaled(246), width() - 4 * pad);
+  const int bar_height = Theme::scaled(6);
+  painter.setFont(hud_font(14, true));
+  const auto metrics = painter.fontMetrics();
+  const int line = metrics.height();
+  const int row = line + bar_height + pad / 2;
+  const int panel_height = 2 * pad + 2 * row + line;
+  const QRect panel(
+      pad, height() - pad - panel_height, bar_width + 2 * pad, panel_height);
+  painter.fillRect(panel, UiShell::parchment_brush());
+  int y = panel.top() + pad;
+  const auto draw_bar = [&](float ratio, const QColor& fill, const QString& label) {
+    painter.setPen(colors.ink);
+    painter.drawText(2 * pad, y + metrics.ascent(), label);
+    QRect track(2 * pad, y + line, bar_width, bar_height);
+    painter.fillRect(track, colors.paper.darker(125));
+    track.setWidth(qRound(static_cast<float>(bar_width) *
+                          std::clamp(ratio, 0.0F, 1.0F)));
+    painter.fillRect(track, fill);
+    y += row;
   };
-
-  QFont hud_font = painter.font();
-  hud_font.setPixelSize(11);
-  hud_font.setBold(true);
-  painter.setFont(hud_font);
-
   draw_bar(status.value("health_ratio").toFloat(),
-           QColor(196, 62, 54, 225),
-           QStringLiteral("HP  %1 / %2")
+           colors.pigment,
+           tr("Health   %1 / %2")
                .arg(status.value("health").toInt())
                .arg(status.value("max_health").toInt()));
-  draw_bar(status.value("stamina_ratio").toFloat(),
-           status.value("is_running").toBool() ? QColor(214, 168, 54, 225)
-                                               : QColor(86, 150, 92, 225),
-           QStringLiteral("STA %1%").arg(
-               static_cast<int>(status.value("stamina_ratio").toFloat() * 100.0F)));
+  const float stamina = std::clamp(status.value("stamina_ratio").toFloat(), 0.0F, 1.0F);
+  draw_bar(stamina,
+           status.value("is_running").toBool() ? colors.warning : colors.good,
+           tr("Stamina   %1%").arg(qRound(stamina * 100.0F)));
 
   QStringList state_parts{bow ? QStringLiteral("BOW") : QStringLiteral("MELEE")};
   for (auto const& state : {std::pair{"is_running", "RUN"},
@@ -491,11 +528,14 @@ void ArenaViewport::draw_rpg_hud(QPainter& painter) {
     }
   }
 
-  painter.setPen(QColor(240, 240, 240, 235));
-  painter.drawText(left + 2, y + 12, state_parts.join(QStringLiteral("  ")));
+  painter.setPen(colors.rubric);
+  const QString state = state_parts.join(QStringLiteral("  ·  "));
+  painter.drawText(2 * pad,
+                   y + metrics.ascent(),
+                   metrics.elidedText(state, Qt::ElideRight, bar_width));
 
   QPoint const center(width() / 2, height() / 2);
-  painter.setPen(QColor(255, 255, 255, 150));
+  painter.setPen(Theme::limewash());
   painter.drawLine(center.x() - 7, center.y(), center.x() - 2, center.y());
   painter.drawLine(center.x() + 2, center.y(), center.x() + 7, center.y());
   painter.drawLine(center.x(), center.y() - 7, center.x(), center.y() - 2);
@@ -511,9 +551,9 @@ void ArenaViewport::draw_rpg_hud(QPainter& painter) {
     float const radius = std::clamp(
         focal_pixels * std::tan(qDegreesToRadians(spread)), 10.0F, height() * 0.24F);
     bool const strained = status.value("bow_hold_strained").toBool();
-    QColor const accent = strained ? QColor(238, 101, 74) : QColor(237, 197, 110);
+    const QColor accent = strained ? Theme::danger() : Theme::accent();
     painter.setBrush(Qt::NoBrush);
-    painter.setPen(QPen(QColor(255, 255, 255, 140), 1.0));
+    painter.setPen(QPen(Theme::limewash(), 1.0));
     painter.drawEllipse(QPointF(center), radius, radius);
     if (status.value("bow_drawing").toBool()) {
       float const draw =
@@ -527,57 +567,13 @@ void ArenaViewport::draw_rpg_hud(QPainter& painter) {
           : status.value("bow_full_draw").toBool()
               ? QStringLiteral("Full draw - release")
               : QStringLiteral("Drawing %1%").arg(static_cast<int>(draw * 100.0F));
-      painter.drawText(
-          QRect(center.x() - 120, center.y() + 26, 240, 22), Qt::AlignCenter, label);
+      UiShell::draw_field_label(
+          painter, rect(), center + QPoint(0, Theme::scaled(40)), label);
     }
     painter.restore();
   }
+  painter.restore();
 }
-
-namespace {
-
-auto render_help_box(const QFont& base_font,
-                     const QString& title,
-                     const QStringList& lines,
-                     qreal dpr) -> QImage {
-  QFont title_font = base_font;
-  title_font.setPixelSize(13);
-  title_font.setBold(true);
-  QFont body_font = title_font;
-  body_font.setBold(false);
-
-  QFontMetrics const title_metrics(title_font);
-  QFontMetrics const body_metrics(body_font);
-  int const pad = 8;
-  int const title_gap = 4;
-  int const line_h = body_metrics.height() + 2;
-
-  int box_w = title_metrics.horizontalAdvance(title);
-  for (const auto& line : lines) {
-    box_w = std::max(box_w, body_metrics.horizontalAdvance(line));
-  }
-  box_w += pad * 2;
-  int const box_h = pad * 2 + title_metrics.height() + title_gap +
-                    static_cast<int>(lines.size()) * line_h;
-
-  QImage image(QSize(box_w, box_h) * dpr, QImage::Format_ARGB32_Premultiplied);
-  image.setDevicePixelRatio(dpr);
-  image.fill(QColor(0, 0, 0, 150));
-  QPainter painter(&image);
-  painter.setPen(QColor(235, 235, 235, 230));
-  int y = pad + title_metrics.ascent();
-  painter.setFont(title_font);
-  painter.drawText(pad, y, title);
-  painter.setFont(body_font);
-  y += title_gap + (title_metrics.descent() + line_h);
-  for (const auto& line : lines) {
-    painter.drawText(pad, y, line);
-    y += line_h;
-  }
-  return image;
-}
-
-} // namespace
 
 void ArenaViewport::draw_controls_overlay(QPainter& painter) {
   if (width() <= 0 || height() <= 0) {
@@ -598,8 +594,7 @@ void ArenaViewport::draw_controls_overlay(QPainter& painter) {
       !qFuzzyCompare(m_controls_overlay_image.devicePixelRatio(), dpr)) {
     m_controls_overlay_key = key;
     if (m_rpg_interactive) {
-      m_controls_overlay_image = render_help_box(
-          font(),
+      m_controls_overlay_image = render_slip(
           QStringLiteral("RPG Commander Controls"),
           QStringList{
               QStringLiteral("W A S D: move (relative to view)"),
@@ -622,8 +617,7 @@ void ArenaViewport::draw_controls_overlay(QPainter& painter) {
           },
           dpr);
     } else {
-      m_controls_overlay_image = render_help_box(
-          font(),
+      m_controls_overlay_image = render_slip(
           QStringLiteral("Arena Controls"),
           QStringList{
               QStringLiteral("Tab: take direct RPG control of a commander"),
@@ -646,8 +640,8 @@ void ArenaViewport::draw_controls_overlay(QPainter& painter) {
           dpr);
     }
   }
-  int const pad = 8;
-  int const image_w =
-      static_cast<int>(static_cast<qreal>(m_controls_overlay_image.width()) / dpr);
-  painter.drawImage(QPoint(width() - image_w - pad, pad), m_controls_overlay_image);
+  const int pad = Theme::spacingSmall();
+  const int bottom = m_rpg_interactive ? Theme::scaled(112) : pad;
+  const QRect area = rect().adjusted(pad, pad, -pad, -bottom);
+  draw_slip(painter, m_controls_overlay_image, area, true);
 }

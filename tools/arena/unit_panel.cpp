@@ -7,10 +7,13 @@
 #include <QGroupBox>
 #include <QHBoxLayout>
 #include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
 #include <QSignalBlocker>
 #include <QSlider>
+#include <QSortFilterProxyModel>
 #include <QSpinBox>
+#include <QStandardItemModel>
 #include <QStringList>
 #include <QVBoxLayout>
 
@@ -49,6 +52,7 @@ UnitPanel::UnitPanel(Game::Systems::NationRegistry& nations, QWidget* parent)
   auto* layout = new QVBoxLayout(this);
   layout->setContentsMargins(8, 8, 8, 8);
   layout->setSpacing(8);
+  layout->addWidget(create_scenario_panel());
 
   auto* spawn_group = new QGroupBox("Spawn", this);
   auto* spawn_group_layout = new QVBoxLayout(spawn_group);
@@ -92,6 +96,7 @@ UnitPanel::UnitPanel(Game::Systems::NationRegistry& nations, QWidget* parent)
   auto* spawn_button = new QPushButton("Spawn", spawn_group);
   spawn_button->setProperty("primary", true);
   auto* clear_button = new QPushButton("Clear", spawn_group);
+  clear_button->setProperty("destructive", true);
   auto* apply_visuals_button = new QPushButton("Apply Overrides", spawn_group);
   spawn_button->setToolTip("Spawn units with selected settings");
   clear_button->setToolTip("Remove all units from the arena");
@@ -100,6 +105,11 @@ UnitPanel::UnitPanel(Game::Systems::NationRegistry& nations, QWidget* parent)
   spawn_buttons_layout->addWidget(clear_button, 1);
   spawn_group_layout->addWidget(spawn_buttons);
   spawn_group_layout->addWidget(apply_visuals_button);
+  auto* spawn_opposing_button =
+      new QPushButton(tr("Spawn Opposing Batch"), spawn_group);
+  auto* spawn_mirror_button = new QPushButton(tr("Spawn Mirror Match"), spawn_group);
+  spawn_group_layout->addWidget(spawn_opposing_button);
+  spawn_group_layout->addWidget(spawn_mirror_button);
 
   layout->addWidget(spawn_group);
 
@@ -122,6 +132,10 @@ UnitPanel::UnitPanel(Game::Systems::NationRegistry& nations, QWidget* parent)
   speed_layout->setContentsMargins(0, 0, 0, 0);
   auto* speed_slider = new QSlider(Qt::Horizontal, speed_container);
   auto* speed_spin = new QDoubleSpinBox(speed_container);
+  speed_slider->setObjectName(QStringLiteral("movementSpeedSlider"));
+  speed_spin->setObjectName(QStringLiteral("movementSpeedSpin"));
+  speed_slider->setAccessibleName(tr("Movement speed"));
+  speed_spin->setAccessibleName(tr("Movement speed"));
   speed_slider->setRange(5, 60);
   speed_slider->setValue(22);
   speed_spin->setRange(0.5, 6.0);
@@ -173,38 +187,6 @@ UnitPanel::UnitPanel(Game::Systems::NationRegistry& nations, QWidget* parent)
   anim_form->addRow("Attack Phase", scrub_container);
 
   layout->addWidget(anim_group);
-
-  auto* quick_setup_group = new QGroupBox("Quick Setup", this);
-  auto* quick_setup_layout = new QVBoxLayout(quick_setup_group);
-  quick_setup_layout->setSpacing(4);
-  auto* scenario_form = new QFormLayout();
-  scenario_form->setSpacing(4);
-  scenario_form->setRowWrapPolicy(QFormLayout::WrapLongRows);
-  scenario_form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
-  m_scenario_box = new QComboBox(quick_setup_group);
-  for (const Arena::Scenarios::ScenarioOption& option : Arena::Scenarios::options()) {
-    m_scenario_box->addItem(option.label, option.id);
-    m_scenario_box->setItemData(
-        m_scenario_box->count() - 1, option.description, Qt::ToolTipRole);
-  }
-  auto* load_scenario_button = new QPushButton("Load Scenario", quick_setup_group);
-  load_scenario_button->setToolTip(
-      "Reset the arena and load a Phase 1 combat animation scenario.");
-  scenario_form->addRow("Scenario", m_scenario_box);
-  scenario_form->addRow(load_scenario_button);
-  quick_setup_layout->addLayout(scenario_form);
-  m_scenario_description_label = new QLabel(quick_setup_group);
-  m_scenario_description_label->setWordWrap(true);
-  m_scenario_description_label->setTextInteractionFlags(Qt::TextSelectableByMouse);
-  quick_setup_layout->addWidget(m_scenario_description_label);
-  auto* spawn_opposing_button =
-      new QPushButton("Spawn Opposing Batch", quick_setup_group);
-  auto* spawn_mirror_button = new QPushButton("Spawn Mirror Match", quick_setup_group);
-  auto* reset_arena_button = new QPushButton("Reset Arena", quick_setup_group);
-  quick_setup_layout->addWidget(spawn_opposing_button);
-  quick_setup_layout->addWidget(spawn_mirror_button);
-  quick_setup_layout->addWidget(reset_arena_button);
-  layout->addWidget(quick_setup_group);
 
   auto* selection_group = new QGroupBox("Selection", this);
   auto* selection_layout = new QVBoxLayout(selection_group);
@@ -283,27 +265,6 @@ UnitPanel::UnitPanel(Game::Systems::NationRegistry& nations, QWidget* parent)
     emit spawn_mirror_match_requested(
         m_spawn_count_box != nullptr ? m_spawn_count_box->value() : 1);
   });
-  connect(reset_arena_button,
-          &QPushButton::clicked,
-          this,
-          &UnitPanel::reset_arena_requested);
-  connect(load_scenario_button, &QPushButton::clicked, this, [this]() {
-    if (m_scenario_box == nullptr) {
-      return;
-    }
-    emit load_scenario_requested(m_scenario_box->currentData().toString());
-  });
-  connect(m_scenario_box,
-          qOverload<int>(&QComboBox::currentIndexChanged),
-          this,
-          [this](int index) {
-            if (m_scenario_box == nullptr || m_scenario_description_label == nullptr ||
-                index < 0) {
-              return;
-            }
-            m_scenario_description_label->setText(
-                m_scenario_box->itemData(index, Qt::ToolTipRole).toString());
-          });
   connect(m_pause_checkbox,
           &QCheckBox::toggled,
           this,
@@ -344,7 +305,6 @@ UnitPanel::UnitPanel(Game::Systems::NationRegistry& nations, QWidget* parent)
           });
 
   connect(speed_slider, &QSlider::valueChanged, speed_spin, [speed_spin](int value) {
-    const QSignalBlocker blocker(speed_spin);
     speed_spin->setValue(static_cast<double>(value) / 10.0);
   });
   connect(speed_spin,
@@ -352,7 +312,7 @@ UnitPanel::UnitPanel(Game::Systems::NationRegistry& nations, QWidget* parent)
           speed_slider,
           [speed_slider](double value) {
             const QSignalBlocker blocker(speed_slider);
-            speed_slider->setValue(static_cast<int>(value * 10.0));
+            speed_slider->setValue(static_cast<int>(std::round(value * 10.0)));
           });
   connect(
       speed_spin,
@@ -362,14 +322,83 @@ UnitPanel::UnitPanel(Game::Systems::NationRegistry& nations, QWidget* parent)
 
   populate_nation_options();
   populate_unit_options(selected_nation_id());
-  if (m_scenario_box != nullptr && m_scenario_description_label != nullptr &&
-      m_scenario_box->count() > 0) {
-    m_scenario_description_label->setText(
-        m_scenario_box->itemData(m_scenario_box->currentIndex(), Qt::ToolTipRole)
-            .toString());
-  }
 
   Arena::Panels::guard_wheel_edits(this);
+}
+
+auto UnitPanel::create_scenario_panel() -> QWidget* {
+  auto* group = new QGroupBox(tr("Scenarios"), this);
+  auto* layout = new QVBoxLayout(group);
+  auto* search = new QLineEdit(group);
+  search->setObjectName(QStringLiteral("scenarioSearch"));
+  search->setAccessibleName(tr("Filter scenarios"));
+  search->setPlaceholderText(tr("Search by name, ID or description"));
+  search->setClearButtonEnabled(true);
+  layout->addWidget(search);
+
+  auto* choices = new QComboBox(group);
+  choices->setObjectName(QStringLiteral("scenarioChoices"));
+  choices->setAccessibleName(tr("Scenario"));
+  choices->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+  choices->setMinimumContentsLength(16);
+  auto* matches = new QSortFilterProxyModel(choices);
+  auto* catalog = new QStandardItemModel(matches);
+  constexpr int search_role = Qt::UserRole + 1;
+  for (const auto& option : Arena::Scenarios::options()) {
+    auto* item = new QStandardItem(option.label);
+    item->setData(option.id, Qt::UserRole);
+    item->setToolTip(option.description);
+    item->setData(QStringLiteral("%1\n%2\n%3").arg(
+                      option.id, option.label, option.description),
+                  search_role);
+    catalog->appendRow(item);
+  }
+  matches->setSourceModel(catalog);
+  matches->setFilterRole(search_role);
+  matches->setFilterCaseSensitivity(Qt::CaseInsensitive);
+  choices->setModel(matches);
+  layout->addWidget(choices);
+
+  auto* description = new QLabel(group);
+  description->setWordWrap(true);
+  description->setTextFormat(Qt::PlainText);
+  description->setTextInteractionFlags(Qt::TextSelectableByMouse);
+  layout->addWidget(description);
+  auto* load = new QPushButton(tr("Load Scenario"), group);
+  load->setObjectName(QStringLiteral("loadScenario"));
+  load->setProperty("primary", true);
+  load->setToolTip(tr("Reset the arena and start the selected scenario."));
+  auto* reset = new QPushButton(tr("Reset Arena"), group);
+  reset->setProperty("destructive", true);
+  layout->addWidget(load);
+  layout->addWidget(reset);
+
+  const auto refresh = [choices, description, load]() {
+    const bool selected = choices->currentIndex() >= 0;
+    load->setEnabled(selected);
+    choices->setEnabled(selected);
+    choices->setToolTip(choices->currentData().toString());
+    description->setText(selected ? choices->currentData(Qt::ToolTipRole).toString()
+                                  : tr("No matches. Clear the filter to see all."));
+  };
+  connect(choices, &QComboBox::currentIndexChanged, group, refresh);
+  connect(search,
+          &QLineEdit::textChanged,
+          group,
+          [matches, choices, refresh](const QString& text) {
+            const auto previous = choices->currentData();
+            const QSignalBlocker guard(choices);
+            matches->setFilterFixedString(text.trimmed());
+            const int row = choices->findData(previous);
+            choices->setCurrentIndex(row >= 0 ? row : 0);
+            refresh();
+          });
+  connect(load, &QPushButton::clicked, this, [this, choices]() {
+    emit load_scenario_requested(choices->currentData().toString());
+  });
+  connect(reset, &QPushButton::clicked, this, &UnitPanel::reset_arena_requested);
+  refresh();
+  return group;
 }
 
 void UnitPanel::apply_special_unit_defaults(const QString& unit_id) {
