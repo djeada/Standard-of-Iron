@@ -19,6 +19,7 @@
 #include "render/creature/pipeline/creature_pipeline.h"
 #include "render/creature/pipeline/creature_render_graph.h"
 #include "render/creature/pipeline/humanoid_animation_selection.h"
+#include "render/creature/sepulcher_palette.h"
 #include "render/entity/nations/civilian_clothing.h"
 #include "render/entity/registry.h"
 #include "render/equipment/helmets/hair_bun.h"
@@ -98,6 +99,11 @@ auto civilian_render_scale(const DrawContext& ctx,
                            const NationCivilianRig& rig) -> float {
   constexpr float k_fallback_civilian_scale = 0.56F;
   constexpr float k_fallback_builder_scale = 0.57F;
+  if (rig.spec.creature_asset_id == Creature::Pipeline::k_skeleton_humanoid_asset) {
+    return ctx.world_view.troop_render_scale(Game::Systems::NationID::IronSepulcher,
+                                             Game::Units::TroopType::SkeletonSwordsman,
+                                             k_fallback_civilian_scale);
+  }
   const auto type = rig.builder  ? Game::Units::TroopType::Builder
                     : rig.healer ? Game::Units::TroopType::Healer
                                  : Game::Units::TroopType::Civilian;
@@ -126,6 +132,27 @@ void register_nation_crew_rig(bool carthage, NationCivilianRig rig) {
 
 auto nation_crew_rig(bool carthage) -> const NationCivilianRig& {
   return crew_rigs()[carthage ? 1U : 0U];
+}
+
+auto sepulcher_ram_crew_rig() -> const NationCivilianRig& {
+  static const auto rig = [] {
+    // Crew clips need empty hands. Use the skeleton body without a soldier's
+    // weapons or the builder's apron, hair and tools.
+    NationCivilianRig crew{};
+    crew.spec.debug_name = "iron_sepulcher/ram_crew";
+    crew.spec.creature_asset_id = Creature::Pipeline::k_skeleton_humanoid_asset;
+    crew.spec.animation_manifest.pose_policy =
+        Render::Humanoid::HumanoidPosePolicy::SkeletonProportions;
+    crew.spec.archetype_id = Creature::ArchetypeRegistry::k_humanoid_base;
+    crew.idle = crew.spec.archetype_id;
+    crew.working = crew.idle;
+    crew.fill_variant = [](const DrawContext&, std::uint32_t seed, HumanoidVariant& v) {
+      v.palette.skin = Sepulcher::k_bone;
+      seed_missing_humanoid_wear(v, seed);
+    };
+    return crew;
+  }();
+  return rig;
 }
 
 void seed_civilian_appearance(HumanoidVariant& variant, std::uint32_t seed) {

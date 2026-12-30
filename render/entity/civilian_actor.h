@@ -46,6 +46,7 @@ void register_nation_priest_rig(bool carthage, NationCivilianRig rig);
 [[nodiscard]] auto nation_priest_rig(bool carthage) -> const NationCivilianRig&;
 void register_nation_crew_rig(bool carthage, NationCivilianRig rig);
 [[nodiscard]] auto nation_crew_rig(bool carthage) -> const NationCivilianRig&;
+[[nodiscard]] auto sepulcher_ram_crew_rig() -> const NationCivilianRig&;
 
 struct CivilianActor {
   Render::Creature::ArchetypeId archetype{Render::Creature::k_invalid_archetype};
