@@ -649,9 +649,10 @@ TEST(SaveStorageSafetyTest, FailedMigrationLeavesTheOriginalDatabaseReadyToRetry
     db.setDatabaseName(path);
     ASSERT_TRUE(db.open());
     QSqlQuery query(db);
-    const auto trigger = QStringLiteral(
-        "CREATE TRIGGER fail_upgrade BEFORE UPDATE ON campaign_missions "
-        "BEGIN SELECT RAISE(ABORT, 'upgrade failed'); END");
+    const auto trigger = QStringLiteral(R"(
+        CREATE TRIGGER fail_upgrade BEFORE UPDATE ON campaign_missions
+        BEGIN SELECT RAISE(ABORT, 'upgrade failed'); END
+    )");
     ASSERT_TRUE(query.exec(trigger));
 
     SaveStorage storage(path);
