@@ -270,7 +270,7 @@ void CaptureSystem::transfer_barrack_ownership(Engine::Core::World* world,
 
 void CaptureSystem::process_barrack_capture(Engine::Core::World* world,
                                             float delta_time) {
-  constexpr float capture_radius = 8.0F;
+  constexpr float capture_radius = Engine::Core::CaptureComponent::k_radius;
   constexpr int troop_advantage_multiplier = 3;
 
   if (world->entities_with<Engine::Core::BuildingComponent>().empty()) {
@@ -326,9 +326,10 @@ void CaptureSystem::process_barrack_capture(Engine::Core::World* world,
     }
     tally_nearby_troops(troops, barrack_x, barrack_z, capture_radius, tallies);
 
+    const bool barrack_is_neutral = Game::Core::is_neutral_owner(barrack_owner_id);
     int defender_troops = 0;
+    bool tied = false;
     for (const auto& tally : tallies) {
-      bool const barrack_is_neutral = Game::Core::is_neutral_owner(barrack_owner_id);
       if (tally.owner_id == barrack_owner_id ||
           (!barrack_is_neutral && owners != nullptr &&
            owners->are_allies(tally.owner_id, barrack_owner_id))) {
@@ -343,12 +344,24 @@ void CaptureSystem::process_barrack_capture(Engine::Core::World* world,
       if (tally.troops > max_enemy_troops) {
         max_enemy_troops = tally.troops;
         capturing_player_id = tally.owner_id;
+        tied = false;
+      } else if (barrack_is_neutral && tally.troops == max_enemy_troops &&
+                 (!owners || owners->are_enemies(tally.owner_id, capturing_player_id))) {
+        tied = true;
       }
     }
 
-    bool const can_capture =
-        !capture->capture_blocked &&
-        max_enemy_troops >= (defender_troops * troop_advantage_multiplier);
+    const bool outnumbered =
+        max_enemy_troops < defender_troops * troop_advantage_multiplier;
+    const bool can_capture = !capture->capture_blocked && !outnumbered;
+    capture->contested = !capture->capture_blocked &&
+                         (tied || (max_enemy_troops > 0 && outnumbered));
+    capture->receding = false;
+    // Keep an existing claim at its current strength while the leading
+    // hostile armies are tied. A neutral post has no defending force.
+    if (tied && !capture->capture_blocked) {
+      continue;
+    }
 
     if (can_capture && capturing_player_id != -1) {
       if (capture->capturing_player_id != capturing_player_id) {
@@ -367,9 +380,11 @@ void CaptureSystem::process_barrack_capture(Engine::Core::World* world,
       }
     } else {
       if (capture->is_being_captured) {
+        capture->receding = true;
         capture->capture_progress -= delta_time * 2.0F;
         if (capture->capture_progress <= 0.0F) {
           capture->capture_progress = 0.0F;
+          capture->receding = false;
           capture->is_being_captured = false;
           capture->capturing_player_id = -1;
         }

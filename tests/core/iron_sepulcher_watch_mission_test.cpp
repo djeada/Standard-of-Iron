@@ -35,6 +35,7 @@
 #include "game/mission/mission_definition_view.h"
 #include "game/mission/mission_setup_coordinator.h"
 #include "game/mission/mission_waves.h"
+#include "game/mission/sepulcher_watch.h"
 #include "game/mission/spawn_placement.h"
 #include "game/session/map_session.h"
 #include "game/session/session_context.h"
@@ -135,6 +136,9 @@ public:
   }
 
   [[nodiscard]] auto world() -> Engine::Core::World& { return m_world; }
+  [[nodiscard]] auto level() const -> const Game::Systems::LevelSnapshot& {
+    return m_level;
+  }
   [[nodiscard]] auto map() const -> const Game::Map::MapDefinition& { return m_map; }
   [[nodiscard]] auto mission() const -> const Game::Mission::MissionDefinition& {
     return *m_campaign.current_mission_definition();
@@ -387,6 +391,103 @@ TEST_F(IronSepulcherWatchMissionTest, ACrowdedMusterNeverSpillsIntoTheDead) {
     EXPECT_FALSE(marker.awakened)
         << "mustering the starting force woke " << marker.zone_id.toStdString();
   }
+}
+
+TEST_F(IronSepulcherWatchMissionTest, BurialStonesOnlySealSwordsmenBetweenRisings) {
+  WatchRun run{QStringLiteral("normal")};
+  QString error;
+  ASSERT_TRUE(run.run(&error)) << error.toStdString();
+  auto& world = run.world();
+  auto* undead = run.undead();
+  ASSERT_NE(undead, nullptr);
+  const auto zone = QStringLiteral("ruins_guard");
+  Game::Mission::SepulcherWatch watch;
+  watch.bind(run.mission().id, run.level());
+  QStringList audio;
+  run.stand_at(zone);
+  undead->update(&world, k_tick);
+  EXPECT_FALSE(undead->break_burial_stone(zone, 0));
+  EXPECT_EQ(undead->wave_squad_count(zone, 1), 4);
+  for (auto* entity : world.collect_entities_with<UnitComponent>()) {
+    auto* unit = entity->get_component<UnitComponent>();
+    if (unit->owner_id == 99 &&
+        !entity->has_component<Engine::Core::BuildingComponent>()) {
+      unit->health = 0;
+    }
+  }
+  undead->update(&world, k_tick);
+  ASSERT_EQ(undead->completed_wave_count(zone), 1);
+  watch.advance(world, k_local_owner, 0.1F, audio);
+  const auto stones = watch.status(world, k_local_owner, {}).value("stones").toList();
+  ASSERT_EQ(stones.size(), 2);
+  const auto west = stones.first().toMap();
+  for (auto [id, commander, unit, at] :
+       world.view<const Engine::Core::CommanderComponent, const UnitComponent,
+                  Engine::Core::TransformComponent>()) {
+    (void)id;
+    (void)commander;
+    if (unit.owner_id == k_local_owner) {
+      at.position.x = west.value("x").toFloat();
+      at.position.z = west.value("z").toFloat();
+    }
+  }
+  watch.advance(world, k_local_owner, 0.5F, audio);
+  EXPECT_EQ(undead->wave_squad_count(zone, 1), 4);
+  watch.bind(run.mission().id, run.level(), watch.serialize());
+  watch.advance(world, k_local_owner, 0.5F, audio);
+  EXPECT_EQ(undead->wave_squad_count(zone, 1), 3);
+  EXPECT_FALSE(undead->break_burial_stone(zone, 0));
+  EXPECT_FALSE(undead->break_burial_stone(zone, 2));
+  undead->restore_state(undead->serialize_state());
+  EXPECT_EQ(undead->wave_squad_count(zone, 1), 3);
+  EXPECT_TRUE(undead->break_burial_stone(zone, 1));
+  EXPECT_EQ(undead->wave_squad_count(zone, 1), 2);
+  EXPECT_EQ(undead->wave_squad_count(zone, 0), 4);
+  undead->update(&world, 9.0F);
+  int priests = 0;
+  int swords = 0;
+  for (auto [id, unit] : world.view<const UnitComponent>()) {
+    (void)id;
+    if (unit.owner_id == 99 && unit.health > 0) {
+      priests += unit.spawn_type == Game::Units::SpawnType::GravePriest;
+      swords += unit.spawn_type == Game::Units::SpawnType::SkeletonSwordsman;
+    }
+  }
+  EXPECT_EQ(priests, 1);
+  EXPECT_EQ(swords, 1);
+  EXPECT_FALSE(undead->break_burial_stone(zone, 0));
+}
+
+TEST_F(IronSepulcherWatchMissionTest, OnlyTheLivingWaystationSwordsmanAnswers) {
+  WatchRun run{QStringLiteral("normal")};
+  QString error;
+  ASSERT_TRUE(run.run(&error)) << error.toStdString();
+  auto& world = run.world();
+  Game::Mission::SepulcherWatch watch;
+  watch.bind(run.mission().id, run.level());
+  std::vector<Game::Mission::PendingMissionWave> waves(1);
+  auto& rescue = waves.front();
+  rescue.owner_id = k_local_owner;
+  rescue.reinforcement = true;
+  rescue.capture_site = QVector3D{};
+  rescue.label = QStringLiteral("Waystation");
+  const auto present = [&] {
+    return !watch.status(world, k_local_owner, waves).value("titus").toMap().isEmpty();
+  };
+  for (auto [id, unit] : world.view<UnitComponent>()) {
+    if (unit.owner_id != k_local_owner || unit.health <= 0 ||
+        unit.spawn_type != Game::Units::SpawnType::Swordsman) {
+      continue;
+    }
+    rescue.spawned_entity_ids = {id};
+    EXPECT_FALSE(present());
+    rescue.spawned = true;
+    EXPECT_TRUE(present());
+    unit.health = 0;
+    EXPECT_FALSE(present());
+    return;
+  }
+  FAIL() << "Missing Roman swordsman";
 }
 
 TEST_F(IronSepulcherWatchMissionTest, PurifyingSideShrinesCutsSpecificRisings) {

@@ -397,6 +397,23 @@ The watch display tracks the rising, the remaining defenders, the outposts
 and the distance to the chosen target. The next-target action cycles through
 the orders. Its default key is **O** and can be rebound in Settings.
 
+Each side shrine has a thread to the Sepulcher on the minimap. Capturing
+the shrine cuts the thread and wakes a distant roar. Between the two Barrow
+Field risings, stand Fabius or a fighting squad within 3.5 metres of either
+burial stone for one second. Each stone broken keeps one company of swordsmen
+underground. The priest still rises.
+
+Clearing Barrow Field creates a separate checkpoint. On defeat, resume from
+the field or restart the mission. On the Iron Way, use Rally to plant the flag
+and bring the surviving squads back together before waking the final shrine.
+If the Roll-Caller is still abroad when the dragon rises, drive him off within
+ten seconds or two weakened guardians will join the fight. Only Fabius can
+kill him. His calls and rescue deadlines continue in army view.
+
+The Waystation swordsman is Titus. His company’s survival determines who
+answers the final roll. Every victory reveals the origin of the prison and
+the fate of the first watch before the battle report.
+
 A squad's `source_zone` links it to a shrine. Purifying the source prevents
 that squad from rising in a future wave. Troops already in the field stay in
 the fight. `player_setup.reinforcements` uses `on_capture` and

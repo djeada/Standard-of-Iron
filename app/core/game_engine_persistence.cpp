@@ -162,6 +162,7 @@ void GameEngine::finish_successful_load(const App::Core::LoadFromSlotEffects& ef
   if (!effects.commander_view_state.value("active").isBool()) {
     apply_mission_starting_control();
   }
+  m_saves->restore_checkpoint();
   emit victory_state_changed();
   release_loading_overlay_after_load();
 

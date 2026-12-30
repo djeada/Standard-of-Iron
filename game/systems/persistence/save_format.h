@@ -23,7 +23,8 @@ enum class Compression {
 enum class SlotKind {
   Manual,
   Quicksave,
-  Autosave
+  Autosave,
+  Checkpoint
 };
 
 auto compression_to_string(Compression compression) -> QString;
@@ -36,6 +37,7 @@ auto checksum_of(const QByteArray& bytes) -> QString;
 
 inline constexpr const char* k_quicksave_slot_name = "quicksave";
 inline constexpr const char* k_autosave_slot_prefix = "autosave_";
+inline constexpr const char* k_barrow_checkpoint_slot = "Barrow Field (checkpoint)";
 
 auto is_reserved_slot_name(const QString& slot_name) -> bool;
 

@@ -139,6 +139,12 @@ struct ShrinePulseView {
   std::uint32_t seed{0};
 };
 
+struct CaptureRingView {
+  QVector3D position;
+  float radius{0.0F};
+  bool contested{false};
+};
+
 struct RenderEffectsFrame {
   std::vector<ArrowInstance> arrows;
   std::vector<HealingBeamView> healing_beams;
@@ -155,6 +161,7 @@ struct RenderEffectsFrame {
   std::vector<WeaponPickupView> weapon_pickups;
   std::vector<ShrineCorruptionView> shrine_corruptions;
   std::vector<ShrinePulseView> shrine_pulses;
+  std::vector<CaptureRingView> capture_rings;
   bool has_sepulcher_shrines{false};
 };
 

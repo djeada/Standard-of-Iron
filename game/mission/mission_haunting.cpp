@@ -1,5 +1,6 @@
 #include "game/mission/mission_haunting.h"
 
+#include <QCoreApplication>
 #include <QJsonArray>
 #include <QVariantMap>
 
@@ -20,6 +21,7 @@
 #include "game/systems/nation_id.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/projectile_system.h"
+#include "game/systems/undead_awakening_system.h"
 #include "game/units/combat_role.h"
 #include "game/units/factory.h"
 #include "game/units/troop_config.h"
@@ -37,6 +39,7 @@ constexpr std::size_t k_most_remembered = 12;
 // One body to a spot: a squad cut down together is one name, not twenty.
 constexpr float k_grave_spacing = 5.0F;
 constexpr float k_caller_stature = 1.35F;
+constexpr float k_recall_seconds = 10.0F;
 const QVector3D k_grave_fire(0.26F, 0.58F, 1.00F);
 
 auto text(const QString& authored) -> QString {
@@ -97,9 +100,9 @@ auto MissionHaunting::health_share() const -> float {
                          : 0.0F;
 }
 
-void MissionHaunting::bury(const QVector3D& place) {
-  bool const known = std::ranges::any_of(m_fallen, [&place](const QVector3D& grave) {
-    return flat_distance(grave, place) < k_grave_spacing;
+void MissionHaunting::bury(const Grave& grave) {
+  bool const known = std::ranges::any_of(m_fallen, [&grave](const Grave& other) {
+    return flat_distance(other.place, grave.place) < k_grave_spacing;
   });
   if (known) {
     return;
@@ -107,7 +110,7 @@ void MissionHaunting::bury(const QVector3D& place) {
   if (m_fallen.size() == k_most_remembered) {
     m_fallen.erase(m_fallen.begin());
   }
-  m_fallen.push_back(place);
+  m_fallen.push_back(grave);
 }
 
 void MissionHaunting::remember_the_fallen() {
@@ -123,19 +126,25 @@ void MissionHaunting::remember_the_fallen() {
     QVector3D const place(at.position.x, at.position.y, at.position.z);
     int const men = resolve_surviving_individual_count(
         unit.health, unit.max_health, sizes.get_individuals_per_unit(unit.spawn_type));
+    Kit kit = Kit::None;
+    if (unit.nation_id == Game::Systems::NationID::RomanRepublic) {
+      kit = unit.spawn_type == Game::Units::SpawnType::Archer ? Kit::Light
+                                                            : Kit::Legionary;
+    }
+    Grave const grave{place, kit};
     auto const known = before.find(id);
     if (known != before.end()) {
       if (men < known->second.men) {
-        bury(place);
+        bury(grave);
       }
       before.erase(known);
     }
-    m_companies[id] = {.men = men, .place = place};
+    m_companies[id] = {.men = men, .grave = grave};
   }
   // Whoever is missing now fell where he was last seen.
   for (auto const& [id, company] : before) {
     (void)id;
-    bury(company.place);
+    bury(company.grave);
   }
 }
 
@@ -159,6 +168,25 @@ auto MissionHaunting::spawn(const QString& type,
   }
   (void)place_clear_of_units(*m_world, unit->id(), place);
   return unit->id();
+}
+
+auto MissionHaunting::raise_fallen(const Grave& grave) const -> bool {
+  using namespace Engine::Core;
+  auto const id = spawn(m_definition.risen, grave.place);
+  if (id == 0) {
+    return false;
+  }
+  auto const* unit = m_world->try_get<UnitComponent>(id);
+  auto* visual = m_world->try_get<RenderableComponent>(id);
+  if (unit && visual && grave.kit != Kit::None &&
+      unit->spawn_type == Game::Units::SpawnType::SkeletonSwordsman) {
+    // Restore only the old livery. It is still an enemy in every other respect.
+    visual->uniform_owner_id = m_owner_id;
+    visual->renderer_id = grave.kit == Kit::Light
+                              ? "troops/iron_sepulcher/skeleton_legionary_bare"
+                              : "troops/iron_sepulcher/skeleton_legionary";
+  }
+  return true;
 }
 
 auto MissionHaunting::arrive(const LedCommander& commander) -> bool {
@@ -260,7 +288,7 @@ auto MissionHaunting::advance_roll(float dt, const LedCommander& commander) -> U
   }
   m_roll_clock -= dt;
   if (m_called.has_value()) {
-    if (flat_distance(*m_called, commander.feet) <= k_reach_radius) {
+    if (flat_distance(m_called->place, commander.feet) <= k_reach_radius) {
       m_called.reset();
       m_roll_clock = m_definition.call_every;
       return {.announcement = text(m_definition.laid_to_rest)};
@@ -268,16 +296,16 @@ auto MissionHaunting::advance_roll(float dt, const LedCommander& commander) -> U
     if (m_roll_clock > 0.0F) {
       return {};
     }
-    (void)spawn(m_definition.risen, *m_called);
+    bool const raised = raise_fallen(*m_called);
     m_called.reset();
     m_roll_clock = m_definition.call_every;
-    return {.announcement = text(m_definition.answers)};
+    return {.announcement = raised ? text(m_definition.answers) : QString{}};
   }
   if (m_roll_clock > 0.0F) {
     return {};
   }
-  auto const within_call = [&commander](const QVector3D& grave) {
-    float const distance = flat_distance(grave, commander.feet);
+  auto const within_call = [&commander](const Grave& grave) {
+    float const distance = flat_distance(grave.place, commander.feet);
     return distance >= k_nearest_name && distance <= k_farthest_name;
   };
   // The latest to fall is the first he remembers.
@@ -292,16 +320,52 @@ auto MissionHaunting::advance_roll(float dt, const LedCommander& commander) -> U
 }
 
 auto MissionHaunting::advance(float dt) -> Update {
-  if (!active()) {
+  if (!active() || m_caller == Caller::AtRest) {
     return {};
   }
   remember_the_fallen();
-  auto const commander = led_commander(*m_world, m_owner_id);
+  auto const commander = led_commander(*m_world, m_owner_id, CommanderView::Either);
   if (!commander.has_value()) {
     return {};
   }
+  auto* shrines = m_world->get_system<Game::Systems::UndeadAwakeningSystem>();
+  bool const dragon_alive =
+      m_recall_clock != 0.0F && shrines &&
+      !shrines->dragon_shrine(*m_world, m_definition.owner_id).isEmpty();
+  if (dragon_alive && m_caller == Caller::Away && m_recall_clock < 0.0F) {
+    // Even a commander who reached the dragon early gets a chance to stop him.
+    m_visit_in = 0.0F;
+  }
   auto update = advance_caller(dt, *commander);
-  return update.announcement.isEmpty() ? advance_roll(dt, *commander) : update;
+  if (m_recall_clock > 0.0F && (!dragon_alive || m_caller != Caller::Hunting)) {
+    m_recall_clock = 0.0F;
+  }
+  if (dragon_alive && m_caller == Caller::Hunting) {
+    if (m_recall_clock < 0.0F) {
+      m_recall_clock = k_recall_seconds;
+      update.announcement = QCoreApplication::translate(
+          "MissionHaunting",
+          "The Roll-Caller is calling the dragon’s fallen guard. Drive him off!");
+    } else {
+      m_recall_clock = std::max(0.0F, m_recall_clock - dt);
+      if (m_recall_clock == 0.0F &&
+          shrines->recall_guardians(*m_world, m_definition.owner_id)) {
+        update.announcement = QCoreApplication::translate(
+            "MissionHaunting", "The dragon’s fallen guard answers the roll.");
+      }
+    }
+  }
+  if (update.announcement.isEmpty()) {
+    return advance_roll(dt, *commander);
+  }
+  // An interruption must not buy an extra tick on a rescue already in progress.
+  if (m_called) {
+    auto const rescue = advance_roll(dt, *commander);
+    if (!rescue.announcement.isEmpty()) {
+      update.announcement += QStringLiteral(" ") + rescue.announcement;
+    }
+  }
+  return update;
 }
 
 auto MissionHaunting::status() const -> QVariantList {
@@ -310,11 +374,19 @@ auto MissionHaunting::status() const -> QVariantList {
     return rows;
   }
   if (m_called.has_value()) {
-    rows.append(
-        row(m_definition.call_name, m_definition.called, *m_called, m_roll_clock));
+    rows.append(row(m_definition.call_name,
+                    m_definition.called,
+                    m_called->place,
+                    m_roll_clock));
   }
   if (auto const place = place_of(m_caller_id)) {
     auto caller = row(m_definition.name, m_definition.brief, *place);
+    if (m_recall_clock > 0.0F) {
+      caller["brief"] = QCoreApplication::translate(
+          "MissionHaunting", "Drive him off before the guardians rise again.");
+      caller["running"] = true;
+      caller["seconds"] = static_cast<int>(std::ceil(m_recall_clock));
+    }
     caller.insert("foe", true);
     rows.append(caller);
   }
@@ -322,8 +394,11 @@ auto MissionHaunting::status() const -> QVariantList {
 }
 
 auto MissionHaunting::serialize() const -> QJsonObject {
-  auto const point = [](const QVector3D& place) {
-    return QJsonArray{place.x(), place.y(), place.z()};
+  auto const point = [](const Grave& grave) {
+    return QJsonArray{grave.place.x(),
+                      grave.place.y(),
+                      grave.place.z(),
+                      static_cast<int>(grave.kit)};
   };
   QJsonArray fallen;
   for (auto const& grave : m_fallen) {
@@ -335,6 +410,7 @@ auto MissionHaunting::serialize() const -> QJsonObject {
           {"health", m_health},
           {"visit_in", m_visit_in},
           {"roll_clock", m_roll_clock},
+          {"recall_clock", m_recall_clock},
           {"called", m_called.has_value() ? point(*m_called) : QJsonArray{}},
           {"fallen", fallen}};
 }
@@ -345,9 +421,13 @@ void MissionHaunting::restore(const QJsonObject& state) {
   }
   auto const point = [](const QJsonValue& value) {
     auto const at = value.toArray();
-    return QVector3D(static_cast<float>(at[0].toDouble()),
-                     static_cast<float>(at[1].toDouble()),
-                     static_cast<float>(at[2].toDouble()));
+    // Older saves record only the position, without a kit.
+    int const kit =
+        at.size() > 3 ? at[3].toInt() : static_cast<int>(Kit::Legionary);
+    return Grave{{static_cast<float>(at[0].toDouble()),
+                  static_cast<float>(at[1].toDouble()),
+                  static_cast<float>(at[2].toDouble())},
+                 static_cast<Kit>(std::clamp(kit, 0, static_cast<int>(Kit::Light)))};
   };
   m_caller = static_cast<Caller>(
       std::clamp(state["caller"].toInt(), 0, static_cast<int>(Caller::AtRest)));
@@ -357,6 +437,11 @@ void MissionHaunting::restore(const QJsonObject& state) {
   m_health = std::clamp(state["health"].toInt(m_health), 1, m_definition.health);
   m_visit_in = static_cast<float>(state["visit_in"].toDouble());
   m_roll_clock = static_cast<float>(state["roll_clock"].toDouble());
+  m_recall_clock = std::clamp(static_cast<float>(state["recall_clock"].toDouble(-1)),
+                              -1.0F,
+                              k_recall_seconds);
+  m_called.reset();
+  m_companies.clear();
   if (!state["called"].toArray().isEmpty()) {
     m_called = point(state["called"]);
   }

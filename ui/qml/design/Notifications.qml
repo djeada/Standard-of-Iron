@@ -29,6 +29,7 @@ QtObject {
                     merged[i] = Object.assign({}, merged[i], {
                             "repeats": merged[i].repeats + 1,
                             "message": message,
+                            "watchSecond": opts.watchSecond,
                             "activate": opts.activate || merged[i].activate,
                             "priority": root.rank(normalized) < root.rank(merged[i].priority) ? normalized : merged[i].priority
                         });
@@ -41,6 +42,7 @@ QtObject {
             "id": ++root.m_nextId,
             "priority": normalized,
             "message": message,
+            "watchSecond": opts.watchSecond,
             "detail": opts.detail || "",
             "icon": opts.icon || "",
             "channel": channel,
@@ -68,6 +70,18 @@ QtObject {
 
     function ambient(message, options) {
         return root.push("ambient", message, options);
+    }
+
+    // Buried rows have no running dwell timer. Age the entire Watch queue
+    // in simulation seconds, including across load, retry and fast-forward.
+    function expireWatch(now) {
+        root.queue.slice().forEach(function (entry) {
+                if (entry.sticky || !(entry.watchSecond >= 0))
+                    return;
+                const lifetime = entry.priority === "urgent" ? 12 : 8;
+                if (now < entry.watchSecond || now - entry.watchSecond >= lifetime)
+                    root.dismiss(entry.id);
+            });
     }
 
     function dismiss(id) {

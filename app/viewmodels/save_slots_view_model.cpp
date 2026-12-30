@@ -34,6 +34,9 @@ auto SaveSlotsViewModel::delete_save_slot(const QString& slot_name) -> bool {
   }
 
   const bool success = m_service->delete_save_slot(slot_name);
+  if (success && slot_name == m_checkpoint_slot) {
+    set_checkpoint_slot({});
+  }
   if (!success) {
     const QString error = m_service->get_last_error();
     qWarning() << "Failed to delete save slot:" << error;

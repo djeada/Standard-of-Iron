@@ -924,6 +924,7 @@ add_library(
     mission/mission_errands.cpp
     mission/mission_evacuation.cpp
     mission/mission_haunting.cpp
+    mission/sepulcher_watch.cpp
     mission/mission_setup_coordinator.cpp
     mission/mission_wave_director.cpp
     mission/mission_wave_runtime.cpp

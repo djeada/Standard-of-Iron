@@ -47,18 +47,20 @@ protected:
         SaveSlotHooks{
             .simulation_running = []() { return false; },
             .capture =
-                [this](const QString&, Game::Systems::Save::SlotKind, int) {
+                [this](const QString& slot, Game::Systems::Save::SlotKind kind, int) {
                   ++captures;
+                  if (kind == Game::Systems::Save::SlotKind::Checkpoint) {
+                    captured_slot = slot;
+                    return SaveToSlotEffects{.queued = true, .job_id = 17};
+                  }
                   SaveToSlotEffects effects;
                   effects.error = QStringLiteral("no world in this fixture");
                   return effects;
                 },
             .lock_frame = [this]() { return std::unique_lock(frame_mutex); },
             .report_error = [this](const QString& message) { errors << message; },
-            .autosave_allowed =
-                []() {
-                  return true;
-                }},
+            .autosave_allowed = [this]() { return allowed; },
+            .checkpoint_ready = [this]() { return barrow_clear; }},
         &context);
     controller->connect_view_model();
     controller->connect_service_signals();
@@ -79,6 +81,9 @@ protected:
   std::unique_ptr<App::ViewModels::SaveSlotsViewModel> slot_model;
   std::unique_ptr<SaveSlotController> controller;
   int captures = 0;
+  bool allowed = true;
+  bool barrow_clear = false;
+  QString captured_slot;
   QStringList errors;
 
   static QString s_saved_application_name;
@@ -100,6 +105,41 @@ TEST_F(SaveSlotControllerTest, AutosaveCapturesOnceAndClearsProgressWhenRefused)
 TEST_F(SaveSlotControllerTest, TheAutosaveSignalFromTheViewModelReachesTheController) {
   emit slot_model->autosave_requested();
   EXPECT_EQ(captures, 1);
+}
+
+TEST_F(SaveSlotControllerTest, CheckpointAppearsOnlyAfterTheFirstClearIsWritten) {
+  controller->drain_pending_capture();
+  EXPECT_EQ(captures, 0);
+  barrow_clear = true;
+  allowed = false;
+  controller->drain_pending_capture();
+  EXPECT_EQ(captures, 0);
+  allowed = true;
+  controller->drain_pending_capture();
+  controller->drain_pending_capture();
+  EXPECT_EQ(captures, 1);
+  EXPECT_EQ(captured_slot,
+            QString::fromLatin1(Game::Systems::Save::k_barrow_checkpoint_slot));
+  EXPECT_TRUE(slot_model->checkpoint_slot().isEmpty());
+
+  emit service->save_finished(17, captured_slot, true, {});
+  EXPECT_EQ(slot_model->checkpoint_slot(), captured_slot);
+  controller->reset_checkpoint();
+  EXPECT_TRUE(slot_model->checkpoint_slot().isEmpty());
+}
+
+TEST_F(SaveSlotControllerTest, RestartIgnoresAWriteFromThePreviousWatch) {
+  barrow_clear = true;
+  controller->drain_pending_capture();
+  controller->reset_checkpoint();
+  emit service->save_finished(17, captured_slot, true, {});
+  EXPECT_TRUE(slot_model->checkpoint_slot().isEmpty());
+
+  // A manual save made later in the battle must not replace the checkpoint.
+  controller->restore_checkpoint();
+  controller->drain_pending_capture();
+  EXPECT_EQ(captures, 1);
+  EXPECT_TRUE(slot_model->checkpoint_slot().isEmpty());
 }
 
 TEST_F(SaveSlotControllerTest, QuicksaveUsesTheSameCapturePath) {

@@ -159,8 +159,10 @@ TEST(SaveFormatTest, TamperedPackageBodyIsRejected) {
 }
 
 TEST(SaveFormatTest, SlotKindNamesRoundTrip) {
-  for (const SlotKind kind :
-       {SlotKind::Manual, SlotKind::Quicksave, SlotKind::Autosave}) {
+  for (const SlotKind kind : {SlotKind::Manual,
+                              SlotKind::Quicksave,
+                              SlotKind::Autosave,
+                              SlotKind::Checkpoint}) {
     SlotKind parsed{};
     ASSERT_TRUE(slot_kind_from_string(slot_kind_to_string(kind), parsed));
     EXPECT_EQ(parsed, kind);

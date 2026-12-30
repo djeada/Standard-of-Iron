@@ -35,6 +35,7 @@ void MissionWaveRuntime::reset() {
   m_errands.reset();
   m_evacuation.reset();
   m_haunting.reset();
+  m_watch = {};
 }
 
 auto MissionWaveRuntime::serialize() const -> QJsonObject {
@@ -55,6 +56,9 @@ auto MissionWaveRuntime::serialize() const -> QJsonObject {
   if (m_haunting.active()) {
     state.insert("haunting", m_haunting.serialize());
   }
+  if (m_watch.active()) {
+    state.insert("watch", m_watch.serialize());
+  }
   return state;
 }
 
@@ -63,6 +67,7 @@ void MissionWaveRuntime::bind_after_setup(
     std::vector<Game::Mission::PendingMissionWave> waves,
     std::vector<Game::Mission::PendingMissionEvent> events) {
   m_duel = {};
+  m_watch = {};
   m_evacuation.reset();
   m_waves = std::move(waves);
   m_events = std::move(events);
@@ -76,6 +81,7 @@ void MissionWaveRuntime::bind_after_setup(
       m_convoy.update_wave_checkpoints(m_waves);
     }
     if (mission.has_value()) {
+      m_watch.bind(mission->id, *binding.level);
       if (mission->evacuation) {
         m_evacuation.bind(*mission->evacuation,
                           *binding.world,
@@ -167,6 +173,7 @@ void MissionWaveRuntime::restore(const MissionWaveBinding& binding,
 
   m_director.bind(&m_waves, binding.world);
   m_director.restore(wave_state);
+  m_watch.bind(mission.id, *binding.level, wave_state.value("watch").toObject());
   for (const auto& wave : m_waves) {
     if (wave.trigger == WaveTriggerMode::Duel && wave.spawned && !wave.cleared &&
         !wave.spawned_entity_ids.empty()) {
@@ -304,6 +311,8 @@ auto MissionWaveRuntime::advance(const MissionWaveBinding& binding,
   if (!effects.haunting.announcement.isEmpty()) {
     effects.announcements.append(effects.haunting.announcement);
   }
+  m_watch.advance(*binding.world, binding.local_owner_id, delta_seconds,
+                  effects.audio_cues);
   if (m_waves.empty()) {
     return effects;
   }

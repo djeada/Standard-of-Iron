@@ -15,6 +15,7 @@
 #include "game/mission/mission_setup_coordinator.h"
 #include "game/mission/mission_wave_director.h"
 #include "game/mission/mission_waves.h"
+#include "game/mission/sepulcher_watch.h"
 
 namespace Engine::Core {
 class World;
@@ -68,6 +69,10 @@ public:
   [[nodiscard]] auto convoy_status() const -> QVariantMap {
     return m_convoy.status(elapsed(), m_waves);
   }
+  [[nodiscard]] auto watch_status(Engine::Core::World& world, int owner) const
+      -> QVariantMap {
+    return m_watch.status(world, owner, m_waves);
+  }
   [[nodiscard]] auto has_convoy() const -> bool { return m_convoy.active(); }
   // What a commander on foot could be seeing to, most pressing first.
   [[nodiscard]] auto side_tasks() const -> QVariantList {
@@ -117,6 +122,7 @@ private:
   Game::Mission::MissionErrands m_errands;
   Game::Mission::MissionEvacuation m_evacuation;
   Game::Mission::MissionHaunting m_haunting;
+  SepulcherWatch m_watch;
 };
 
 } // namespace Game::Mission
