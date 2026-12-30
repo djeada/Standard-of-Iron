@@ -84,10 +84,10 @@ private:
 
 [[nodiscard]] auto box_corners(const BoundingBox& box) -> BoxCorners;
 
-// The corners of a box and of the shadow it throws, down to a floor a little
-// below it. Whatever hides all sixteen hides the box's shadow as well.
-[[nodiscard]] auto
-with_shadow_reach(const BoxCorners& corners,
-                  const QVector3D& to_light) -> std::array<QVector3D, 16>;
+// The box and its projection down to at least the lowest receiver in the
+// cascade. Whatever hides all sixteen corners hides the shadow as well.
+[[nodiscard]] auto with_shadow_reach(const BoxCorners& corners,
+                                     const QVector3D& to_light,
+                                     float ground_height) -> std::array<QVector3D, 16>;
 
 } // namespace Render::GL

@@ -10,13 +10,11 @@
 #include <qvectornd.h>
 
 #include <algorithm>
-#include <array>
 #include <atomic>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <limits>
 #include <memory>
 #include <mutex>
@@ -35,6 +33,7 @@
 #include "render/backend/directional_shadow_block.h"
 #include "render/backend/effects_pipeline.h"
 #include "render/backend/fog_range.h"
+#include "render/backend/frame_data.h"
 #include "render/backend/ground_marker_pipeline.h"
 #include "render/backend/healer_aura_pipeline.h"
 #include "render/backend/healing_beam_pipeline.h"
@@ -291,6 +290,16 @@ auto Backend::initialize() -> bool {
   m_building_ghost_shader = m_context.shaders()->get_or_load(
       QStringLiteral(":/assets/shaders/building_merged.vert"),
       QStringLiteral(":/assets/shaders/basic_instanced.frag"));
+  // Both variants consume the same building layout. Keep the town visible
+  // if a driver rejects one specialization.
+  if (m_building_merged_shader == nullptr && m_building_ghost_shader != nullptr) {
+    qWarning() << "Drawing opaque buildings with the lens shader";
+    m_building_merged_shader = m_building_ghost_shader;
+  } else if (m_building_ghost_shader == nullptr &&
+             m_building_merged_shader != nullptr) {
+    qWarning() << "Drawing buildings without lens cutouts";
+    m_building_ghost_shader = m_building_merged_shader;
+  }
   if (m_directional_shadow_depth_shader != nullptr) {
     m_shadow_depth_light_vp =
         m_directional_shadow_depth_shader->uniform_handle("u_light_vp");
@@ -483,20 +492,13 @@ void Backend::set_clear_color(float r, float g, float b, float a) {
   m_clear_color[alpha] = a;
 }
 
-void Backend::upload_frame_data(const QMatrix4x4& view_proj, bool depth_only) {
+void Backend::upload_frame_data(const QMatrix4x4& view_proj,
+                                const QMatrix4x4* projection) {
   if (!m_frame_ubo) {
     return;
   }
-  std::array<float, k_frame_data_bytes / sizeof(float)> block{};
-  std::memcpy(block.data(), view_proj.constData(), sizeof(float) * 16U);
-  block[16] = depth_only ? 1.0F : 0.0F;
-  const QVector4D eye(m_lens_eye, 0.0F);
-  const QVector4D focus(m_lens_focus.value_or(QVector3D{}),
-                        m_lens_focus.has_value() ? 1.0F : 0.0F);
-  for (int axis = 0; axis < 4; ++axis) {
-    block[20U + static_cast<std::size_t>(axis)] = eye[axis];
-    block[24U + static_cast<std::size_t>(axis)] = focus[axis];
-  }
+  const auto block = pack_frame_data(
+      view_proj, projection, m_frame.camera->get_position(), m_lens_focus);
   glBindBuffer(GL_UNIFORM_BUFFER, m_frame_ubo.id());
   glBufferSubData(
       GL_UNIFORM_BUFFER, 0, static_cast<GLsizeiptr>(k_frame_data_bytes), block.data());
@@ -505,11 +507,7 @@ void Backend::upload_frame_data(const QMatrix4x4& view_proj, bool depth_only) {
   glBindBuffer(GL_UNIFORM_BUFFER, 0);
 }
 
-void Backend::upload_frame_uniform_buffers(const QMatrix4x4& view_proj,
-                                           const DrawQueue& queue,
-                                           const Camera& cam) {
-  m_lens_eye = cam.get_position();
-  upload_frame_data(view_proj, false);
+void Backend::upload_lighting(const DrawQueue& queue) {
   if (m_environment_lighting_ubo.valid()) {
     EnvironmentLightingState frame_lighting = m_environment_lighting;
     frame_lighting.cloud_time = m_animation_time;
@@ -551,7 +549,7 @@ void Backend::upload_frame_uniform_buffers(const QMatrix4x4& view_proj,
                             ? Render::k_low_local_lights
                             : Render::k_max_local_lights;
     const auto selected = m_local_light_fader.update(
-        candidates, cam.get_position(), m_animation_time, budget);
+        candidates, m_frame.camera->get_position(), m_animation_time, budget);
     const auto packed = Render::pack_local_lights_std140(selected);
     glBindBuffer(GL_UNIFORM_BUFFER, m_local_lighting_ubo.id());
     glBufferSubData(GL_UNIFORM_BUFFER,
@@ -566,20 +564,25 @@ void Backend::upload_frame_uniform_buffers(const QMatrix4x4& view_proj,
 }
 
 // Tells the passes that run on the finished picture where the camera and the sun are.
-void Backend::aim_post_process(const Camera& cam,
-                               const QMatrix4x4& projection,
-                               const QMatrix4x4& view_proj) {
+void Backend::aim_post_process() {
   if (m_post_process_pipeline == nullptr || !m_post_process_pipeline->is_capturing()) {
     return;
   }
+  const Camera& cam = *m_frame.camera;
+  const auto& projection = m_frame.projection;
+  const auto& view_proj = m_frame.view_proj;
   m_post_process_pipeline->set_depth_range(cam.get_near(), cam.get_far());
   float const focus = cam.get_distance();
   m_post_process_pipeline->set_portrait_lens(
       focus,
       Render::portrait_aperture(focus, projection(1, 1), projection(3, 3) == 0.0F));
   const auto [fog_start, fog_end] = fog_range_for_camera(cam);
-  m_post_process_pipeline->set_atmosphere(
-      view_proj.inverted(), cam.get_position(), fog_start, fog_end, m_animation_time);
+  m_post_process_pipeline->set_atmosphere(view_proj,
+                                          view_proj.inverted(),
+                                          cam.get_position(),
+                                          fog_start,
+                                          fog_end,
+                                          m_animation_time);
   if (m_mist_volumes_dirty) {
     m_post_process_pipeline->set_mist(m_mist_volumes);
     m_mist_volumes_dirty = false;
@@ -618,19 +621,17 @@ void Backend::aim_post_process(const Camera& cam,
 
 // Fills what is still empty. To be called once all that is solid has been drawn: the
 // sky is expensive, and in a street only a strip of it can be seen between the roofs.
-void Backend::draw_sky(const QMatrix4x4& view,
-                       const QMatrix4x4& projection,
-                       const QMatrix4x4& view_proj) {
+void Backend::draw_sky() {
   if (m_post_process_pipeline == nullptr || !m_post_process_pipeline->is_capturing()) {
     return;
   }
   const float blend =
       m_sky_box_pipeline != nullptr ? m_sky_box_transition.blend() : 0.0F;
   if (blend < 1.0F) {
-    m_post_process_pipeline->draw_sky(view_proj);
+    m_post_process_pipeline->draw_sky();
   }
   if (blend > 0.0F) {
-    m_sky_box_pipeline->draw(view, projection, m_animation_time, blend);
+    m_sky_box_pipeline->draw(m_frame.view, m_frame.projection, m_animation_time, blend);
   }
 }
 
@@ -673,19 +674,30 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
     }
   }
 
-  const QMatrix4x4 view = cam.get_view_matrix();
-  const QMatrix4x4 projection = cam.get_projection_matrix();
-  const QMatrix4x4 view_proj = projection * view;
+  // Every pass starts from this frame. Shadow passes replace only the
+  // matrices and detail settings in their own copy.
+  m_frame.camera = &cam;
+  m_frame.view = cam.get_view_matrix();
+  m_frame.projection = cam.get_projection_matrix();
+  m_frame.view_proj = m_frame.projection * m_frame.view;
+  m_frame.viewport_width = m_viewport_width;
+  m_frame.viewport_height = m_viewport_height;
+  m_frame.animation_time = m_animation_time;
+  m_frame.banner_wind_strength = 0.8F + 0.2F * std::sin(m_animation_time * 0.5F);
+  m_frame.light_direction = m_light_dir;
+  m_frame.ambient_strength = m_ambient_strength;
+  m_frame.detail = DetailView::from_eye(cam.get_position(),
+                                        0.5F * static_cast<float>(m_viewport_height) *
+                                            std::abs(m_frame.projection(1, 1)),
+                                        m_detail_error_px);
   m_sky_box_transition.advance(m_animation_time - m_sky_box_blend_time);
   m_sky_box_blend_time = m_animation_time;
-  upload_frame_uniform_buffers(view_proj, queue, cam);
+  upload_lighting(queue);
   update_contact_shadow_uniforms();
-  const DetailView detail = DetailView::from_eye(
-      cam.get_position(),
-      0.5F * static_cast<float>(m_viewport_height) * std::abs(projection(1, 1)),
-      m_detail_error_px);
-  m_creatures.gather(
-      queue, cam.get_position(), detail, m_creature_pipeline->texels_per_page());
+  m_creatures.gather(queue,
+                     cam.get_position(),
+                     m_frame.detail,
+                     m_creature_pipeline->texels_per_page());
   const ShadowPlan shadow_plan = plan_directional_shadows(queue, cam);
   gpu_breakdown_mark(frame_timing, GpuStage::Prepare);
   m_creature_pipeline->upload(m_creatures);
@@ -700,22 +712,9 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
   if (m_frame_timing_active) {
     glQueryCounter(frame_timing.timestamps[1].id(), GL_TIMESTAMP);
   }
-  aim_post_process(cam, projection, view_proj);
-  const float banner_wind_strength = 0.8F + 0.2F * std::sin(m_animation_time * 0.5F);
-
+  upload_frame_data(m_frame.view_proj, &m_frame.projection);
+  aim_post_process();
   m_gl_state.forget_bindings();
-
-  m_frame.camera = &cam;
-  m_frame.view = view;
-  m_frame.projection = projection;
-  m_frame.view_proj = view_proj;
-  m_frame.viewport_width = m_viewport_width;
-  m_frame.viewport_height = m_viewport_height;
-  m_frame.detail = detail;
-  m_frame.animation_time = m_animation_time;
-  m_frame.banner_wind_strength = banner_wind_strength;
-  m_frame.light_direction = m_light_dir;
-  m_frame.ambient_strength = m_ambient_strength;
 
   const auto& prepared_batches = queue.prepared_batches();
   PipelineDrawContext context{queue,
@@ -755,7 +754,7 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
       breakdown_last_type = -1;
     }
     draw_tally.set_type(DrawTally::k_other);
-    draw_sky(view, projection, view_proj);
+    draw_sky();
     context.state.forget_bindings();
     gpu_breakdown_mark(frame_timing, GpuStage::Sky);
   };
@@ -818,31 +817,9 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
     }
 
     if (m_frame_budget_config.allow_partial_render &&
-        m_frame_tracker.should_defer(m_frame_budget_config)) {
-      const std::size_t next_batch = batch_index + 1;
-      if (next_batch < prepared_batches.size()) {
-        const std::size_t next_i = prepared_batches[next_batch].start;
-        auto next_prio = extract_cmd_priority(queue.get_sorted(next_i));
-        if (next_prio >= CommandPriority::Low) {
-
-          bool only_low_remaining = true;
-          for (std::size_t b = next_batch; b < prepared_batches.size(); ++b) {
-            const PreparedBatch& remaining = prepared_batches[b];
-            for (std::size_t j = remaining.start; j < remaining.end(); ++j) {
-              if (extract_cmd_priority(queue.get_sorted(j)) < CommandPriority::Low) {
-                only_low_remaining = false;
-                break;
-              }
-            }
-            if (!only_low_remaining) {
-              break;
-            }
-          }
-          if (only_low_remaining) {
-            break;
-          }
-        }
-      }
+        m_frame_tracker.should_defer(m_frame_budget_config) &&
+        queue.only_low_priority_from(batch_index + 1U)) {
+      break;
     }
 
     ++batch_index;

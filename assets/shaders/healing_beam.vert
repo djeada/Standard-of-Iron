@@ -1,4 +1,5 @@
 #version 330 core
+#include "frame_data.glsl"
 
 layout(location = 0) in vec3 a_position;
 
@@ -44,5 +45,5 @@ void main() {
   v_across = dot(a_position.xy, basis) * inversesqrt(max(dot(basis, basis), 1.0e-12));
   v_beam_t = t;
   v_ring = a_position.xy;
-  gl_Position = u_mvp * vec4(pos, 1.0);
+  gl_Position = soi_stable_depth(u_mvp * vec4(pos, 1.0));
 }

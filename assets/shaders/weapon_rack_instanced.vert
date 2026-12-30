@@ -44,5 +44,5 @@ void main() {
   v_seed = a_surface.w;
   v_instance_hash = fract(sin(dot(world_pos.xz, vec2(12.9898, 78.233))) * 43758.5453);
 
-  gl_Position = u_view_proj * vec4(v_world_pos, 1.0);
+  gl_Position = soi_stable_depth(u_frame_view_proj * vec4(v_world_pos, 1.0));
 }

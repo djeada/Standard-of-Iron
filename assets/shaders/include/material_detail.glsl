@@ -577,7 +577,16 @@ SoiSurfaceResponse soi_surface_response(int material_id) {
   return SoiSurfaceResponse(1.0, 0.0, 0.0, 0.0, 0.0);
 }
 
+// Average a narrow specular lobe over the normals covered by a pixel.
+// The matching normalization below lowers the peak as the lobe broadens.
+float soi_filtered_gloss(float gloss, float variance) {
+  return max(1.0, gloss / (1.0 + gloss * min(variance, 0.25)));
+}
+
 vec3 soi_material_response(vec3 albedo, vec3 normal, vec3 world_pos, int material_id) {
+  vec3 dx = dFdx(normal);
+  vec3 dy = dFdy(normal);
+  float variance = 0.25 * (dot(dx, dx) + dot(dy, dy));
   SoiSurfaceResponse response = soi_surface_response(material_id);
   float wet = environment_wetness();
   float strength = response.strength + wet * response.wet_gain * 0.10;
@@ -594,6 +603,7 @@ vec3 soi_material_response(vec3 albedo, vec3 normal, vec3 world_pos, int materia
   float gloss = mix(response.gloss, max(response.gloss, 48.0), wet * response.wet_gain);
   vec3 tint = mix(
       vec3(1.0), mix(albedo, sqrt(max(albedo, vec3(0.0))), 0.35), response.metallic);
+  gloss = soi_filtered_gloss(gloss, variance);
   float normalisation = (gloss + 8.0) / 64.0;
   vec3 sun = environment_primary_color() * environment_primary_intensity();
   vec3 highlight =

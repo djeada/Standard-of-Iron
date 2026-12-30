@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QVector3D>
+
 #include <algorithm>
 #include <array>
 #include <cstddef>
@@ -134,7 +136,12 @@ public:
     return m_sort_entries[i].key;
   }
 
-  void sort_for_batching();
+  // Without a view, blended meshes keep their submission order.
+  void sort_for_batching(const QVector3D& view_forward = {});
+
+  [[nodiscard]] auto only_low_priority_from(std::size_t batch) const noexcept -> bool {
+    return batch >= m_low_priority_begin && batch < m_prepared_batches.size();
+  }
 
   [[nodiscard]] auto can_batch_mesh(std::size_t sorted_idx_a,
                                     std::size_t sorted_idx_b) const -> bool;
@@ -164,10 +171,11 @@ private:
     std::uint64_t key = 0;
     std::array<std::uintptr_t, 4> resources{};
     std::uint32_t index = 0;
+    float negative_depth = 0.0F;
 
     [[nodiscard]] auto operator<(const SortEntry& other) const noexcept -> bool {
-      return std::tie(key, resources, index) <
-             std::tie(other.key, other.resources, other.index);
+      return std::tie(key, negative_depth, resources, index) <
+             std::tie(other.key, other.negative_depth, other.resources, other.index);
     }
   };
 
@@ -186,6 +194,7 @@ private:
     RiggedCreature = 2,
     Cylinder = 3,
     Fog = 4,
+    BlendedMesh = 5,
     TerrainScatterGrass = 8,
     TerrainScatterStone = 9,
     TerrainScatterPlant = 10,
@@ -221,8 +230,10 @@ private:
 
   void record_submission_bucket(const DrawCmd& cmd);
 
-  [[nodiscard]] auto compute_sort_entry(const DrawCmd& cmd,
-                                        std::uint32_t index) const -> SortEntry;
+  [[nodiscard]] auto
+  compute_sort_entry(const DrawCmd& cmd,
+                     std::uint32_t index,
+                     const QVector3D& view_forward) const -> SortEntry;
 
   void build_prepared_batches();
 
@@ -263,6 +274,7 @@ private:
   std::vector<DrawCmd> m_items;
   std::vector<SortEntry> m_sort_entries;
   std::vector<PreparedBatch> m_prepared_batches;
+  std::size_t m_low_priority_begin = 0;
   std::vector<SubmissionBucketSpan> m_submission_bucket_spans;
   bool m_submission_bucket_ordered = true;
   std::size_t m_items_high_water = 0;

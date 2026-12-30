@@ -1,10 +1,10 @@
 #version 330 core
+#include "post_depth.glsl"
 
 in vec2 v_uv;
 
 uniform sampler2D u_depth;
 uniform sampler2D u_occlusion;
-uniform vec2 u_depth_range;
 uniform vec2 u_step;
 
 out vec4 frag_color;
@@ -12,10 +12,7 @@ out vec4 frag_color;
 const int k_reach = 4;
 
 float linear_depth(vec2 uv) {
-  float ndc = textureLod(u_depth, uv, 0.0).r * 2.0 - 1.0;
-  return (2.0 * u_depth_range.x * u_depth_range.y) /
-         (u_depth_range.y + u_depth_range.x -
-          ndc * (u_depth_range.y - u_depth_range.x));
+  return soi_linear_depth(textureLod(u_depth, uv, 0.0).r);
 }
 
 // Smooths the grain of the shade along one axis without carrying it over an edge. The

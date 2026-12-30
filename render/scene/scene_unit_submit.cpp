@@ -86,6 +86,22 @@ namespace Render::GL {
 
 namespace {
 
+// With no colour queue, effects, people, and decorations from a building
+// renderer stay off screen. Only the merged structure enters its shadow batch.
+class BuildingShadowSubmitter final : public QueueSubmitter {
+public:
+  explicit BuildingShadowSubmitter(StaticBuildingBatch& batch)
+      : QueueSubmitter(nullptr)
+      , m_batch(batch) {}
+
+  void render_instance(const RenderInstance& instance) override {
+    (void)m_batch.place_shadow(instance);
+  }
+
+private:
+  StaticBuildingBatch& m_batch;
+};
+
 auto unit_should_emit_rigged_body(Game::Units::SpawnType spawn_type) noexcept -> bool {
   switch (spawn_type) {
   case Game::Units::SpawnType::Catapult:
@@ -157,8 +173,8 @@ auto stable_combat_creature_lod(const Engine::Core::UnitComponent* unit,
 auto Renderer::plan_unit_entry(UnitRenderEntry& entry,
                                const UnitSubmitContext& ctx) -> UnitDrawPlan {
   UnitDrawPlan plan{};
-  if (!entry.in_frustum || !entry.fog_visible || entry.cache == nullptr ||
-      m_entity_registry == nullptr) {
+  if ((!entry.in_frustum && !entry.shadow_only) || !entry.fog_visible ||
+      entry.cache == nullptr || m_entity_registry == nullptr) {
     return plan;
   }
 
@@ -183,7 +199,9 @@ auto Renderer::plan_unit_entry(UnitRenderEntry& entry,
     return plan;
   }
   plan.fn = fn;
-  plan.preparer = m_entity_registry->get_preparer(entry.renderer_handle);
+  if (!entry.shadow_only) {
+    plan.preparer = m_entity_registry->get_preparer(entry.renderer_handle);
+  }
   if (plan.preparer != nullptr && entry.entity != nullptr) {
     plan.preparer->ensure_prepare_components(*entry.entity);
   }
@@ -244,6 +262,9 @@ auto Renderer::plan_unit_entry(UnitRenderEntry& entry,
     draw_ctx.animation_throttled = !should_update_animation;
 
     draw_ctx.screen_metrics = ctx.screen_metrics;
+    if (entry.shadow_only) {
+      return plan;
+    }
 
     float const projected_radius_px =
         ctx.full_creature_detail
@@ -318,6 +339,12 @@ void Renderer::submit_unit_entry(
     UnitDrawPlan& plan,
     const UnitSubmitContext& ctx,
     Render::Creature::Pipeline::CreaturePreparationResult* prepared) {
+  if (entry.shadow_only && entry.fog_visible && !entry.fog_unseen &&
+      plan.fn != nullptr) {
+    BuildingShadowSubmitter shadows(m_static_buildings);
+    (*plan.fn)(plan.draw_ctx, shadows);
+    return;
+  }
   if (!entry.in_frustum || !entry.fog_visible || entry.cache == nullptr) {
     return;
   }
@@ -564,9 +591,17 @@ void Renderer::submit_non_unit_entry(const RenderEntry& entry,
       ctx.order_markers_visible = entry.unit != nullptr &&
                                   order_markers_visible_for_owner(entry.unit->owner_id);
       ctx.animation_throttled = false;
+      if (entry.shadow_only) {
+        BuildingShadowSubmitter shadows(m_static_buildings);
+        (*fn)(ctx, shadows);
+        return;
+      }
       (*fn)(ctx, *this);
       drawn_by_registry = true;
     }
+  }
+  if (entry.shadow_only) {
+    return;
   }
   if (drawn_by_registry) {
     if (entry.selected || entry.hovered) {

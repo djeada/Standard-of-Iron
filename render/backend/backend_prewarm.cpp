@@ -133,14 +133,16 @@ void Backend::prewarm_building_draws(PipelineDrawContext& context) {
   if (!place) {
     return;
   }
-  m_warm_up.buildings = true;
+  bool complete = true;
   OutsideThePicture const outside;
   for (Shader* const shader : {m_building_merged_shader, m_building_ghost_shader}) {
-    if (bind_mesh_shader(shader, nullptr, 0, MeshDrawMode::Single, context).shader !=
-        nullptr) {
-      m_mesh_instancing_pipeline->draw_merged(*draw.mesh, place, 1U, draw.level);
+    if (bind_mesh_shader(shader, nullptr, 0, MeshDrawMode::Single, context).shader ==
+            nullptr ||
+        !m_mesh_instancing_pipeline->draw_merged(*draw.mesh, place, 1U, draw.level)) {
+      complete = false;
     }
   }
+  m_warm_up.buildings = complete;
   context.state.forget_bindings();
 }
 

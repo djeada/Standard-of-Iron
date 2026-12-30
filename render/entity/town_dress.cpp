@@ -115,9 +115,10 @@ void add_surrounds(BuildingArchetypeDesc& desc,
   const float proud = width * 0.24F;
   const ExtrusionRun run{
       2, wall.face - (wall.out * 0.02F), wall.face + (wall.out * proud)};
+  const float lip = std::min(0.008F, width * 0.20F);
   for (const Outline::Opening& opening : wall.openings) {
     const BuildingOutline frame =
-        Outline::surround(opening, wall.foot, width, style.head);
+        Outline::surround(opening, wall.foot, width, style.head, lip);
     if (style.head == Outline::Head::Arch) {
       BuildingPartMaterial const stone(desc, k_building_material_stone);
       desc.add_extrusion(frame, run, style.trim, states);
@@ -410,13 +411,16 @@ void add_end_wall(BuildingArchetypeDesc& desc,
                                      -k_over);
     desc.add_palette_box(center, half, k_wall_slot);
   }
+  // At a shared corner both ends project into the joint. Set the left
+  // return slightly back and down so a single course covers the seam.
+  const float recess = wall.out < 0.0F ? 0.004F : 0.0F;
   BuildingPartMaterial const stone(desc, k_building_material_stone);
   const auto [center, half] =
       slab(wall.face - (wall.out * wall.thickness * 0.5F),
            wall.face + (wall.out * std::max(wall.proud, 0.010F)),
            wall.foot,
-           wall.socle_top,
-           wall.proud * 0.85F);
+           wall.socle_top - recess,
+           (wall.proud * 0.85F) - recess);
   desc.add_box(center, half, style.socle);
 }
 
@@ -724,7 +728,7 @@ void add_footing(BuildingArchetypeDesc& desc,
     const float reach = front + 0.025F + (k_tread * 1.8F * down);
     const float level = footing.top - (rise * (down + 1.0F));
     desc.add_box({0.0F, level * 0.5F, (back + reach) * 0.5F},
-                 {footing.way, level * 0.5F, (reach - back) * 0.5F},
+                 {footing.way + (0.004F * down), level * 0.5F, (reach - back) * 0.5F},
                  style.trim);
     back = reach;
   }

@@ -11,6 +11,8 @@
 namespace {
 
 using Render::CommandPriority;
+using Render::GL::DrawPartCmd;
+using Render::GL::DrawPartCmdIndex;
 using Render::GL::DrawQueue;
 using Render::GL::GroundMarkerCmd;
 using Render::GL::GroundMarkerCmdIndex;
@@ -89,6 +91,114 @@ TEST(DrawQueueSortOrder, PriorityDoesNotInvertTypeOrder) {
   ASSERT_EQ(queue.size(), 2U);
   EXPECT_EQ(queue.get_sorted(0).index(), MeshCmdIndex);
   EXPECT_EQ(queue.get_sorted(1).index(), GroundMarkerCmdIndex);
+}
+
+TEST(DrawQueueSortOrder, BlendedMeshesAndPartsShareViewDepthAfterOpaqueGeometry) {
+  DrawQueue queue;
+  MeshCmd close;
+  close.alpha = 0.5F;
+  close.model.translate(2.0F, 0.0F, 100.0F);
+  queue.submit(close);
+
+  DrawPartCmd middle;
+  middle.alpha = 0.5F;
+  middle.world.translate(4.0F, 0.0F, 0.0F);
+  queue.submit(middle);
+
+  MeshCmd far;
+  far.alpha = 0.5F;
+  far.material_id = 1;
+  far.model.translate(6.0F, 0.0F, 0.0F);
+  queue.submit(far);
+  queue.submit(DrawPartCmd{});
+  queue.submit(MeshCmd{});
+
+  queue.sort_for_batching({1.0F, 0.0F, 0.0F});
+
+  ASSERT_EQ(queue.size(), 5U);
+  EXPECT_EQ(std::get<MeshCmdIndex>(queue.get_sorted(0)).alpha, 1.0F);
+  EXPECT_EQ(std::get<DrawPartCmdIndex>(queue.get_sorted(1)).alpha, 1.0F);
+  EXPECT_EQ(std::get<MeshCmdIndex>(queue.get_sorted(2)).material_id, 1);
+  EXPECT_EQ(queue.get_sorted(3).index(), DrawPartCmdIndex);
+  EXPECT_EQ(std::get<MeshCmdIndex>(queue.get_sorted(4)).material_id, 0);
+
+  queue.sort_for_batching({-1.0F, 0.0F, 0.0F});
+  EXPECT_EQ(std::get<MeshCmdIndex>(queue.get_sorted(2)).material_id, 0);
+  EXPECT_EQ(std::get<MeshCmdIndex>(queue.get_sorted(4)).material_id, 1);
+}
+
+TEST(DrawQueueSortOrder, EqualDepthAndMissingViewKeepBlendedSubmissionOrder) {
+  DrawQueue queue;
+  MeshCmd first;
+  first.alpha = 0.4F;
+  first.shader = reinterpret_cast<Shader*>(static_cast<std::uintptr_t>(0x100));
+  first.model.translate(1.0F, 0.0F, -2.0F);
+  queue.submit(first);
+  DrawPartCmd second;
+  second.alpha = 0.4F;
+  second.world.translate(2.0F, 0.0F, -2.0F);
+  queue.submit(second);
+  MeshCmd third;
+  third.alpha = 0.4F;
+  third.model.translate(3.0F, 0.0F, -2.0F);
+  queue.submit(third);
+
+  for (const auto& forward : {QVector3D(), QVector3D(0.0F, 0.0F, -1.0F)}) {
+    queue.sort_for_batching(forward);
+    EXPECT_EQ(std::get<MeshCmdIndex>(queue.get_sorted(0)).shader, first.shader);
+    EXPECT_EQ(queue.get_sorted(1).index(), DrawPartCmdIndex);
+    EXPECT_EQ(std::get<MeshCmdIndex>(queue.get_sorted(2)).shader, third.shader);
+  }
+}
+
+TEST(DrawQueuePreparedBatches, SortedBlendedRunsOnlyInstanceAdjacentMeshes) {
+  DrawQueue queue;
+  for (int distance : {1, 4, 2, 3}) {
+    MeshCmd mesh;
+    mesh.alpha = 0.4F;
+    mesh.material_id = distance == 2 ? 1 : 0;
+    mesh.model.translate(0.0F, 0.0F, -static_cast<float>(distance));
+    queue.submit(mesh);
+  }
+  queue.sort_for_batching({0.0F, 0.0F, -1.0F});
+
+  const auto& batches = queue.prepared_batches();
+  ASSERT_EQ(batches.size(), 3U);
+  EXPECT_EQ(batches[0].kind, Render::GL::PreparedBatchKind::MeshInstanced);
+  EXPECT_EQ(batches[0].count, 2U);
+  EXPECT_EQ(batches[1].count, 1U);
+  EXPECT_EQ(batches[2].count, 1U);
+  EXPECT_EQ(std::get<MeshCmdIndex>(queue.get_sorted(0)).model(2, 3), -4.0F);
+  EXPECT_EQ(std::get<MeshCmdIndex>(queue.get_sorted(1)).model(2, 3), -3.0F);
+}
+
+TEST(DrawQueuePreparedBatches, DeferralRequiresANonemptyTailOfEntirelyLowBatches) {
+  DrawQueue queue;
+  MeshCmd mesh;
+  mesh.priority = CommandPriority::Low;
+  queue.submit(mesh);
+  MeshCmd critical = mesh;
+  critical.priority = CommandPriority::Critical;
+  queue.submit(critical);
+  queue.submit(mesh);
+
+  GroundMarkerCmd ring;
+  ring.priority = CommandPriority::Low;
+  queue.submit(ring);
+  queue.sort_for_batching();
+  ASSERT_EQ(queue.prepared_batches().size(), 2U);
+  EXPECT_FALSE(queue.only_low_priority_from(0U));
+  EXPECT_TRUE(queue.only_low_priority_from(1U));
+  EXPECT_FALSE(queue.only_low_priority_from(2U));
+
+  queue.clear();
+  EXPECT_FALSE(queue.only_low_priority_from(0U));
+  queue.submit(mesh);
+  queue.sort_for_batching();
+  EXPECT_TRUE(queue.only_low_priority_from(0U));
+  queue.submit(critical);
+  queue.sort_for_batching();
+  EXPECT_FALSE(queue.only_low_priority_from(0U));
 }
 
 TEST(DrawQueueSortOrder, RoadsStayUnderTheJunctionsHandedOverAfterThem) {

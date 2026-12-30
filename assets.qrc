@@ -54,6 +54,7 @@
         <file>assets/shaders/include/character_surfaces.glsl</file>
         <file>assets/shaders/include/terrain_noise.glsl</file>
         <file>assets/shaders/include/frame_data.glsl</file>
+        <file>assets/shaders/include/post_depth.glsl</file>
         <file>assets/shaders/include/symbol_outline.glsl</file>
         <file>assets/shaders/include/lens_crown.glsl</file>
         <file>assets/shaders/include/lens_line.glsl</file>

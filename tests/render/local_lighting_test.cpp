@@ -152,6 +152,34 @@ TEST(LocalLightingTest, LowTierFadesInTheNextLightAsTheCameraMoves) {
   EXPECT_FLOAT_EQ(previous, 1.0F);
 }
 
+TEST(LocalLightingTest, RepaintingAPausedFrameDoesNotFinishAFade) {
+  Render::LocalLightFader fader;
+  Render::LocalLight camp;
+  (void)fader.update({}, {}, 0.0F);
+  const auto partial = fader.update({camp}, {}, 0.1F);
+  const auto paused = fader.update({camp}, {}, 0.1F);
+  ASSERT_GT(partial[0].intensity, 0.0F);
+  ASSERT_LT(partial[0].intensity, camp.intensity);
+  EXPECT_FLOAT_EQ(paused[0].intensity, partial[0].intensity);
+  EXPECT_FLOAT_EQ(fader.update({}, {}, 0.1F)[0].intensity, paused[0].intensity);
+  EXPECT_FLOAT_EQ(fader.update({}, {}, 0.6F)[0].intensity, 0.0F);
+  EXPECT_FLOAT_EQ(fader.update({camp}, {}, 0.0F)[0].intensity, camp.intensity);
+}
+
+TEST(LocalLightingTest, FadingNeighbourCannotClaimTheRemainingLight) {
+  Render::LocalLightFader fader;
+  Render::LocalLight left;
+  Render::LocalLight right;
+  right.position = QVector3D(0.5F, 0.0F, 0.0F);
+  (void)fader.update({left, right}, {}, 0.0F);
+  const auto lights = fader.update({right}, {}, 0.1F);
+  EXPECT_EQ(lights[0].position, left.position);
+  EXPECT_GT(lights[0].intensity, 0.0F);
+  EXPECT_LT(lights[0].intensity, 1.0F);
+  EXPECT_EQ(lights[1].position, right.position);
+  EXPECT_FLOAT_EQ(lights[1].intensity, 1.0F);
+}
+
 TEST(LocalLightingTest, FaderResetDropsLightsFromThePreviousMap) {
   Render::LocalLightFader fader;
   Render::LocalLight camp;

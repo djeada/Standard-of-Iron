@@ -1,13 +1,11 @@
 #version 330 core
+#include "post_depth.glsl"
 #include "quality.glsl"
 
 in vec2 v_uv;
 
 uniform sampler2D u_depth;
-uniform vec2 u_depth_range;
 uniform vec2 u_texel;
-uniform mat4 u_inverse_view_proj;
-uniform vec3 u_camera_position;
 
 out vec4 frag_color;
 
@@ -30,20 +28,8 @@ const float k_reach_max = 7.0;
 const float k_level_bias = 0.10;
 const float k_sky_share = 0.999;
 
-float linear_depth(float raw) {
-  float ndc = raw * 2.0 - 1.0;
-  return (2.0 * u_depth_range.x * u_depth_range.y) /
-         (u_depth_range.y + u_depth_range.x -
-          ndc * (u_depth_range.y - u_depth_range.x));
-}
-
-vec3 place_at(vec2 uv, float raw) {
-  vec4 world = u_inverse_view_proj * vec4(uv * 2.0 - 1.0, raw * 2.0 - 1.0, 1.0);
-  return world.xyz / world.w;
-}
-
 vec3 place_at(vec2 uv) {
-  return place_at(uv, textureLod(u_depth, uv, 0.0).r);
+  return soi_camera_offset(uv, textureLod(u_depth, uv, 0.0).r);
 }
 
 // The nearer neighbour on each side lies on the same surface. Taking the farther one
@@ -56,17 +42,17 @@ vec3 along(vec3 here, vec2 offset) {
 
 void main() {
   float raw = textureLod(u_depth, v_uv, 0.0).r;
-  float depth = linear_depth(raw);
+  float depth = soi_linear_depth(raw);
   if (depth >= u_depth_range.y * k_sky_share) {
     frag_color = vec4(1.0);
     return;
   }
-  vec3 here = place_at(v_uv, raw);
+  vec3 here = soi_camera_offset(v_uv, raw);
   vec3 dx = along(here, vec2(u_texel.x, 0.0));
   vec3 dy = along(here, vec2(0.0, u_texel.y));
   vec3 normal = cross(dx, dy);
   normal *= inversesqrt(max(dot(normal, normal), 1e-18));
-  vec3 to_camera = u_camera_position - here;
+  vec3 to_camera = -here;
   float away = max(length(to_camera), 1e-3);
   if (dot(normal, to_camera) < 0.0) {
     normal = -normal;
@@ -74,7 +60,7 @@ void main() {
 
   float reach = clamp(away * k_reach_per_metre, k_reach_min, k_reach_max);
   // How large one metre at this depth is, measured along the picture.
-  float metre = length(u_inverse_view_proj[1].xyz) * depth;
+  float metre = length(u_inverse_view_proj[1].xyz) * (soi_perspective() ? depth : 1.0);
   float span = 0.5 * reach / max(metre, 1e-5);
   float aspect = u_texel.x / u_texel.y;
 

@@ -130,9 +130,13 @@ public:
                             float elapsed_seconds,
                             std::size_t budget = k_max_local_lights)
       -> std::array<LocalLight, k_max_local_lights> {
-    const float delta = m_has_previous_time
-                            ? std::clamp(elapsed_seconds - m_previous_time, 0.0F, 0.25F)
-                            : 0.0F;
+    // A new map (or a replay seek) has no previous light field. Repainting
+    // an existing instant, on the other hand, must not advance any fades.
+    const bool initialize = !m_has_previous_time || elapsed_seconds < m_previous_time;
+    if (initialize) {
+      m_slots = {};
+    }
+    const float delta = elapsed_seconds - m_previous_time;
     m_previous_time = elapsed_seconds;
     m_has_previous_time = true;
 
@@ -148,24 +152,39 @@ public:
     }
     std::array<bool, k_max_local_lights> claimed{};
 
+    // Ranking follows the camera. Match the closest pairs first, so that a
+    // fading source cannot steal a neighbouring flame's exact match.
     for (auto& slot : visible_slots) {
-      if (!slot.occupied) {
-        continue;
-      }
       slot.target = 0.0F;
-      for (std::size_t i = 0; i < selected.size(); ++i) {
-        if (claimed[i] || selected[i].radius <= 0.0F || selected[i].intensity <= 0.0F) {
+    }
+    for (std::size_t pair = 0; pair < budget; ++pair) {
+      float nearest = k_local_light_match_distance * k_local_light_match_distance;
+      Slot* match = nullptr;
+      std::size_t source = 0;
+      for (auto& slot : visible_slots) {
+        if (!slot.occupied || slot.target != 0.0F) {
           continue;
         }
-        if ((selected[i].position - slot.light.position).length() >
-            k_local_light_match_distance) {
-          continue;
+        for (std::size_t i = 0; i < selected.size(); ++i) {
+          if (claimed[i] || selected[i].radius <= 0.0F ||
+              selected[i].intensity <= 0.0F) {
+            continue;
+          }
+          const float separation =
+              (selected[i].position - slot.light.position).lengthSquared();
+          if (separation < nearest || (match == nullptr && separation == nearest)) {
+            nearest = separation;
+            match = &slot;
+            source = i;
+          }
         }
-        claimed[i] = true;
-        slot.light = selected[i];
-        slot.target = 1.0F;
+      }
+      if (match == nullptr) {
         break;
       }
+      claimed[source] = true;
+      match->light = selected[source];
+      match->target = 1.0F;
     }
 
     for (std::size_t i = 0; i < selected.size(); ++i) {
@@ -185,7 +204,8 @@ public:
       }
     }
 
-    const float step = delta <= 0.0F ? 1.0F : delta / k_local_light_fade_seconds;
+    const float step =
+        initialize ? 1.0F : std::min(delta / k_local_light_fade_seconds, 1.0F);
     std::array<LocalLight, k_max_local_lights> result{};
     std::size_t emitted = 0;
     for (auto& slot : visible_slots) {

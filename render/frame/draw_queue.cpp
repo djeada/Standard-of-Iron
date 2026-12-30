@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <limits>
@@ -18,6 +19,7 @@ void DrawQueue::clear() {
   m_items.clear();
   m_sort_entries.clear();
   m_prepared_batches.clear();
+  m_low_priority_begin = 0;
   m_submission_bucket_spans.clear();
   m_submission_bucket_ordered = true;
   m_local_lights.clear();
@@ -48,14 +50,15 @@ void DrawQueue::reserve_for_frame(std::size_t items_hint) {
   }
 }
 
-void DrawQueue::sort_for_batching() {
+void DrawQueue::sort_for_batching(const QVector3D& view_forward) {
   const std::size_t count = m_items.size();
 
   m_sort_entries.resize(count);
   m_prepared_batches.clear();
 
   for (std::size_t i = 0; i < count; ++i) {
-    m_sort_entries[i] = compute_sort_entry(m_items[i], static_cast<std::uint32_t>(i));
+    m_sort_entries[i] =
+        compute_sort_entry(m_items[i], static_cast<std::uint32_t>(i), view_forward);
   }
 
   if (count >= 2) {
@@ -64,6 +67,19 @@ void DrawQueue::sort_for_batching() {
     }
   }
   build_prepared_batches();
+
+  // The frame budget can defer only complete batches. Even a low-priority
+  // batch head may have a critical instance behind it.
+  m_low_priority_begin = m_prepared_batches.size();
+  while (m_low_priority_begin > 0) {
+    const auto& batch = m_prepared_batches[m_low_priority_begin - 1];
+    for (std::size_t i = batch.end(); i > batch.start; --i) {
+      if (extract_cmd_priority(get_sorted(i - 1)) < CommandPriority::Low) {
+        return;
+      }
+    }
+    --m_low_priority_begin;
+  }
 }
 
 auto DrawQueue::can_batch_mesh(std::size_t sorted_idx_a,
@@ -118,8 +134,9 @@ void DrawQueue::populate_sort_identity_prefix(const DrawCmd& cmd,
   switch (draw_cmd_type(cmd)) {
   case DrawCmdType::Mesh: {
     const auto& mesh = std::get<MeshCmdIndex>(cmd);
-    identity.pipeline = static_cast<std::uint8_t>(SortPipeline::Mesh);
     identity.transparency_bucket = transparency_bucket(mesh.alpha);
+    identity.pipeline = static_cast<std::uint8_t>(
+        identity.transparency_bucket ? SortPipeline::BlendedMesh : SortPipeline::Mesh);
     break;
   }
   case DrawCmdType::TerrainScatter: {
@@ -150,8 +167,10 @@ void DrawQueue::populate_sort_identity_prefix(const DrawCmd& cmd,
   }
   case DrawCmdType::DrawPart: {
     const auto& part = std::get<DrawPartCmdIndex>(cmd);
-    identity.pipeline = static_cast<std::uint8_t>(SortPipeline::DrawPart);
     identity.transparency_bucket = transparency_bucket(part.alpha);
+    identity.pipeline = static_cast<std::uint8_t>(identity.transparency_bucket
+                                                      ? SortPipeline::BlendedMesh
+                                                      : SortPipeline::DrawPart);
     break;
   }
   case DrawCmdType::RiggedCreature:
@@ -244,10 +263,23 @@ void DrawQueue::record_submission_bucket(const DrawCmd& cmd) {
 }
 
 auto DrawQueue::compute_sort_entry(const DrawCmd& cmd,
-                                   std::uint32_t index) const -> SortEntry {
+                                   std::uint32_t index,
+                                   const QVector3D& view_forward) const -> SortEntry {
   SortIdentity identity;
   populate_sort_identity_prefix(cmd, identity);
   SortEntry entry{.index = index};
+  if (identity.pipeline == static_cast<std::uint8_t>(SortPipeline::BlendedMesh)) {
+    // Both command types blend into the same image. Leave resource keys
+    // empty so equal depths retain submission order across materials.
+    const auto& world = cmd.index() == MeshCmdIndex
+                            ? std::get<MeshCmdIndex>(cmd).model
+                            : std::get<DrawPartCmdIndex>(cmd).world;
+    const float depth =
+        QVector3D::dotProduct(view_forward, world.column(3).toVector3D());
+    entry.key = identity.pack();
+    entry.negative_depth = std::isfinite(depth) ? -depth : 0.0F;
+    return entry;
+  }
   auto& resources = entry.resources;
 
   switch (draw_cmd_type(cmd)) {

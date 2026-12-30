@@ -1,4 +1,5 @@
 #version 330 core
+#include "frame_data.glsl"
 #include "noise.glsl"
 
 layout(location = 0) in vec3 a_position;
@@ -136,5 +137,5 @@ void main() {
   v_feature_foot = feature_foot;
   v_landform = vec2(hill_level, mountain_level) / k_landform_levels;
 
-  gl_Position = u_mvp * vec4(wp, 1.0);
+  gl_Position = soi_stable_depth(u_mvp * vec4(wp, 1.0));
 }

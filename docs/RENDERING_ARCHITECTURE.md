@@ -58,9 +58,15 @@ latest view. Waiting afterwards would leave a completed picture growing stale.
 
 Submission order and GPU draw order serve different purposes. For example,
 the terrain callback runs first, but the backend can draw opaque buildings
-early so their depth prevents shading the ground behind them. Two mesh
-commands can share a batch if the mesh, shader, texture, material ID and
-transparency group all match.
+early so their depth prevents shading the ground behind them. Opaque meshes
+are grouped by shader, mesh, texture and material ID. Blended meshes and
+draw parts follow them in one back-to-front sequence. The queue projects the
+origin of each model onto the camera's forward direction. Equal depths keep
+submission order, and only adjacent compatible meshes can share a draw.
+
+When partial rendering is enabled, the backend may defer a trailing run of
+low-priority batches. The queue finds that run once, checking every command
+in each trailing batch so that a critical instance is never skipped.
 
 The [backend interface](../render/frame/i_render_backend.h) also supports
 `SoftwareBackend`. With `--force-software` the CPU rasterises the battlefield
@@ -246,6 +252,15 @@ breaks up fog over low ground. Materials share sun direction, sky light,
 ground bounce and exposure from `scene/environment_lighting.h`. Building
 walls darken and warm near the soil.
 
+The backend takes one camera snapshot before planning shadows.
+[FrameData](../assets/shaders/include/frame_data.glsl) carries the current
+pass matrix and depth parameters. For perspective views, world shaders
+derive clip depth from clip `w` to preserve small gaps between surfaces
+far from the map origin. Light and orthographic projections keep their
+original depth. The camera block is restored before the colour passes.
+[post_depth.glsl](../assets/shaders/include/post_depth.glsl) gives the
+post-processing passes the same rules for distance and the clear depth.
+
 [PostProcessPipeline](../render/backend/post_process_pipeline.h) turns the
 single-sample HDR image into the picture on screen:
 
@@ -411,6 +426,14 @@ its own range, detail threshold and limit on rigged shadow casters.
 `CreatureFrame::add_shadow_cascade()` filters objects by distance and
 favours nearer casters when the limit is exceeded. A soldier can be present
 in the main view even when a cascade omits its shadow.
+
+Static buildings keep hidden casters in the CPU batch. Colour draws upload
+only visible rows. Each shadow cascade selects casters separately and
+accounts for the lowest terrain that could receive a downhill shadow.
+When the cascade can reuse a cached map, it checks the caster transforms
+and geometry before packing any instance data. A redraw needs just the
+three affine columns, 48 bytes per building instead of the full 128.
+Failed ground or building submissions leave the layer invalid for retry.
 
 Contact shadows have a separate budget, including on Low where directional
 shadows are off. Horses and elephants can use a round contact shadow beyond

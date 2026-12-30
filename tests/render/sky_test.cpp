@@ -2,6 +2,7 @@
 #include <QMatrix4x4>
 #include <QOpenGLFramebufferObject>
 #include <QOpenGLFunctions_3_3_Core>
+#include <QVector3D>
 
 #include <gtest/gtest.h>
 #include <memory>
@@ -60,7 +61,7 @@ protected:
                                Render::GL::k_directional_shadow_binding_point}) {
       driver.glBindBufferBase(GL_UNIFORM_BUFFER, block, lights.id());
     }
-    view.lookAt({0.0F, 2.0F, 0.0F}, {0.0F, 6.0F, 10.0F}, {0.0F, 1.0F, 0.0F});
+    view.lookAt(eye, {0.0F, 6.0F, 10.0F}, {0.0F, 1.0F, 0.0F});
     projection.perspective(60.0F, 1.0F, 0.1F, 100.0F);
 
     QOpenGLFramebufferObjectFormat format;
@@ -95,6 +96,7 @@ protected:
   QOpenGLFunctions_3_3_Core driver;
   Render::GL::ShaderCache shaders;
   Render::GL::BufferHandle lights;
+  const QVector3D eye{0.0F, 2.0F, 0.0F};
   QMatrix4x4 view;
   QMatrix4x4 projection;
   std::unique_ptr<QOpenGLFramebufferObject> target;
@@ -106,7 +108,9 @@ TEST_F(SkyTest, TheSkyLeavesWhatStandsInFrontOfItAlone) {
   Render::GL::BackendPipelines::PostProcessPipeline pipeline(&shaders);
   ASSERT_TRUE(pipeline.initialize());
 
-  pipeline.draw_sky(projection * view);
+  const auto view_proj = projection * view;
+  pipeline.set_atmosphere(view_proj, view_proj.inverted(), eye, 0.0F, 100.0F, 0.0F);
+  pipeline.draw_sky();
 
   expect_sky_on_the_empty_half_only();
 }

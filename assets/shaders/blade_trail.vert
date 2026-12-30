@@ -1,4 +1,5 @@
 #version 330 core
+#include "frame_data.glsl"
 
 // x: from the earlier instant to the later one. y: from the base of the blade
 // to its point. z: which side of the line the point draws behind it.
@@ -36,5 +37,5 @@ void main() {
   v_line_side = a_place.z;
   v_light = at.w;
   v_color = a_color;
-  gl_Position = u_view_proj * vec4(at.xyz, 1.0);
+  gl_Position = soi_stable_depth(u_view_proj * vec4(at.xyz, 1.0));
 }

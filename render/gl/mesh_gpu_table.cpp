@@ -12,6 +12,7 @@
 #include "render/geom/mesh.h"
 #include "render/gl/draw_tally.h"
 #include "render/gl/gl_lifetime.h"
+#include "render/gl/mesh_upload_check.h"
 #include "render/gl/platform_gl.h"
 #include "render/gl/vertex_attrib_layout.h"
 #include "render/profiling/gl_creation_trace.h"
@@ -59,14 +60,7 @@ auto MeshGpuTable::upload(const Mesh& mesh, Entry& entry) -> bool {
   initializeOpenGLFunctions();
   const auto& vertices = mesh.get_vertices();
   const auto& indices = mesh.get_indices();
-  bool reported_stale = false;
-  for (GLenum stale = glGetError(); stale != GL_NO_ERROR; stale = glGetError()) {
-    if (!reported_stale) {
-      reported_stale = true;
-      qWarning() << "MeshGpuTable: upload inherited GL error" << stale
-                 << "from an earlier call";
-    }
-  }
+  take_mesh_upload_errors(*this, "before");
   if (Render::Profiling::gl_creation_trace_enabled()) {
     std::ostringstream fingerprint;
     fingerprint << "vertices=" << vertices.size() << " indices=" << indices.size()
@@ -98,11 +92,8 @@ auto MeshGpuTable::upload(const Mesh& mesh, Entry& entry) -> bool {
 
   entry.vao->unbind();
 
-  GLenum const err = glGetError();
-  if (err != GL_NO_ERROR) {
-    qWarning() << "MeshGpuTable: upload GL error" << err;
-  }
-  return true;
+  return !take_mesh_upload_errors(*this, "during") && entry.vao->id() != 0U &&
+         entry.vbo->id() != 0U && entry.ebo->id() != 0U;
 }
 
 auto MeshGpuTable::prepare(const Mesh& mesh, const char* caller_name) -> Entry* {
@@ -121,13 +112,10 @@ auto MeshGpuTable::prepare(const Mesh& mesh, const char* caller_name) -> Entry* 
       entry.ebo.reset();
     }
   }
-  if (!entry.vao) {
-    (void)upload(mesh, entry);
-  }
-  if (!entry.vao) {
+  if (!entry.vao && !upload(mesh, entry)) {
     m_entries.erase(mesh.id());
     m_last = nullptr;
-    qWarning() << caller_name << "has no vertex array; skipping draw" << "indices"
+    qWarning() << caller_name << "could not upload mesh, skipping draw" << "indices"
                << mesh.get_indices().size() << "context"
                << (gl_objects_can_be_released() ? "current" : "absent");
     return nullptr;
@@ -198,13 +186,13 @@ void MeshGpuTable::draw(const Mesh& mesh, std::size_t level) {
   glBindVertexArray(0);
 }
 
-void MeshGpuTable::draw(const Mesh& mesh, const VisiblePieces& pieces) {
+auto MeshGpuTable::draw(const Mesh& mesh, const VisiblePieces& pieces) -> bool {
   if (pieces.empty()) {
-    return;
+    return true;
   }
   const Entry* const entry = prepare(mesh, "MeshGpuTable::draw");
   if (entry == nullptr) {
-    return;
+    return false;
   }
   m_offsets.clear();
   for (const std::uint32_t first : pieces.firsts()) {
@@ -217,6 +205,7 @@ void MeshGpuTable::draw(const Mesh& mesh, const VisiblePieces& pieces) {
                       static_cast<GLsizei>(pieces.stretches()));
   tally_draw(pieces.index_count(), 1U);
   glBindVertexArray(0);
+  return true;
 }
 
 void MeshGpuTable::draw_in_view(const Mesh& mesh,

@@ -57,6 +57,29 @@ TEST(ShadowCascadeFit, CameraInsideTheSlabKeepsTheNearPlane) {
   EXPECT_FLOAT_EQ(fit.far_distance, 120.0F);
 }
 
+TEST(ShadowCascadeFit, CoversSteepEdgeReceiversAndSwitchesSlabFacesContinuously) {
+  const auto rays = rts_rays(40.0F, 35.0F);
+  const auto fit =
+      fit_shadow_distance_range({0, 40, 0}, rays, 10.0F, 0.0F, 0.5F, 200.0F);
+  const auto bottom = (rays[0] + rays[1]).normalized();
+  EXPECT_LE(fit.near_distance, -30.0F / bottom.y());
+
+  const auto at_top =
+      fit_shadow_distance_range({0, 10, 0}, rays, 0.0F, 10.0F, 0.5F, 200.0F);
+  const auto above =
+      fit_shadow_distance_range({0, 10.001F, 0}, rays, 0.0F, 10.0F, 0.5F, 200.0F);
+  EXPECT_FLOAT_EQ(at_top.near_distance, 0.5F);
+  EXPECT_NEAR(at_top.far_distance, above.far_distance, 0.03F);
+}
+
+TEST(ShadowCascadeFit, GrazingTheSlabKeepsReceiversUpToTheDistanceLimit) {
+  const std::array<QVector3D, 2> rays{QVector3D(0, -1, 0), QVector3D(1, 0, 0)};
+  const auto fit =
+      fit_shadow_distance_range({0, 10, 0}, rays, 0.0F, 10.0F, 0.5F, 200.0F);
+  EXPECT_FLOAT_EQ(fit.near_distance, 0.5F);
+  EXPECT_FLOAT_EQ(fit.far_distance, 200.0F);
+}
+
 TEST(ShadowCascadeFit, LookingAtTheSkyFallsBackToThePlainRange) {
   const QVector3D camera(0.0F, 30.0F, 0.0F);
   const auto rays = rts_rays(-30.0F);
@@ -120,6 +143,22 @@ TEST(ShadowCascadeFit, TighterShellsGetSmallerSpheres) {
   EXPECT_LT(near_sphere.radius, 16.0F);
 }
 
+TEST(ShadowCascadeFit, IncludesTheShaderBlendBandAndKeepsRadiusWhenPanning) {
+  const auto rays = rts_rays(45.0F, 15.0F);
+  const auto corners = std::span<const QVector3D, 4>(rays.data(), 4);
+  const float start = Render::GL::shadow_blend_start(40.0F, 0.2F);
+  EXPECT_FLOAT_EQ(start, 32.0F);
+  EXPECT_NEAR(Render::GL::shadow_blend_start(40.0F, 0.0F), 39.999F, 1e-5F);
+  EXPECT_FLOAT_EQ(Render::GL::shadow_blend_start(40.0F, 1.5F), 0.0F);
+  const auto base = fit_shadow_cascade_sphere({}, corners, rays[4], start, 70.0F);
+  const auto moved = fit_shadow_cascade_sphere(
+      {65536.0F, 20.0F, -32768.0F}, corners, rays[4], start, 70.0F);
+  EXPECT_EQ(base.radius, moved.radius);
+  for (const QVector3D& direction : rays) {
+    EXPECT_LE((direction * start - base.center).length(), base.radius);
+  }
+}
+
 namespace {
 
 auto texel_offset_in_light_space(const Render::GL::ShadowCascadeFrame& frame,
@@ -152,10 +191,37 @@ TEST(ShadowLightBasis, OverheadSunStillGetsAUsableBasis) {
   EXPECT_NEAR(QVector3D::dotProduct(basis.right, basis.up), 0.0F, 1e-5F);
 }
 
+TEST(ShadowLightBasis, GridTurnsSmoothlyThroughTheZenithAndOldAxisSwitch) {
+  auto previous = Render::GL::shadow_light_basis({-1, 0, 0});
+  for (int step = 1; step <= 180; ++step) {
+    const float angle =
+        static_cast<float>(step - 90) * std::numbers::pi_v<float> / 180.0F;
+    const auto basis =
+        Render::GL::shadow_light_basis({std::sin(angle), std::cos(angle), 0.0F});
+    EXPECT_GT(QVector3D::dotProduct(previous.right, basis.right), 0.999F);
+    EXPECT_GT(QVector3D::dotProduct(previous.up, basis.up), 0.999F);
+    EXPECT_NEAR(QVector3D::dotProduct(QVector3D::crossProduct(basis.right, basis.up),
+                                      basis.direction),
+                1.0F,
+                1e-5F);
+    previous = basis;
+  }
+}
+
 TEST(ShadowLightFollow, HoldsTheLightThroughSubArcsecondDrift) {
   const QVector3D held = low_sun();
-  const QVector3D drifted = (held + QVector3D(0.0F, 1.0e-4F, 0.0F)).normalized();
+  const QVector3D drifted = (held + QVector3D(0.0F, 1.0e-6F, 0.0F)).normalized();
   EXPECT_EQ(Render::GL::follow_shadow_light_direction(held, drifted), held);
+  EXPECT_EQ(Render::GL::follow_shadow_light_direction(held, {}), held);
+}
+
+TEST(ShadowLightFollow, TracksDaylightWithoutAccumulatingVisibleSteps) {
+  QVector3D held = low_sun();
+  for (int step = 0; step < 100; ++step) {
+    const QVector3D sun = (held + QVector3D(0.0F, 1.0e-4F, 0.0F)).normalized();
+    held = Render::GL::follow_shadow_light_direction(held, sun);
+    EXPECT_EQ(held, sun);
+  }
 }
 
 TEST(ShadowLightFollow, FollowsARealSunMoveAndAdoptsTheFirstSun) {
@@ -191,6 +257,13 @@ TEST(ShadowReceiverSlab, TerrainSlabGainsHeadroomForCasters) {
   const auto slab = Render::GL::finish_shadow_receiver_slab(1.5F, 4.0F);
   EXPECT_FLOAT_EQ(slab.min_y, 1.5F);
   EXPECT_FLOAT_EQ(slab.max_y, 4.0F + Render::GL::k_shadow_caster_height_allowance);
+}
+
+TEST(ShadowReceiverSlab, NonFiniteTerrainCannotPoisonTheProjection) {
+  const auto slab = Render::GL::finish_shadow_receiver_slab(
+      -std::numeric_limits<float>::infinity(), 3.0F);
+  EXPECT_FLOAT_EQ(slab.min_y, Render::GL::k_shadow_default_slab_min);
+  EXPECT_TRUE(std::isfinite(slab.max_y));
 }
 
 TEST(ShadowViewRays, CornerRaysAreUnitLengthAndForwardIsPassedThrough) {
@@ -243,6 +316,19 @@ TEST(ShadowCascadeFrame, SubTexelCameraMovesShiftTheMapByWholeTexels) {
         texel_offset_in_light_space(frame, anchor, k_resolution) - base_texel;
     EXPECT_NEAR(shift.x(), std::round(shift.x()), 0.02F) << "step " << step;
     EXPECT_NEAR(shift.y(), std::round(shift.y()), 0.02F) << "step " << step;
+  }
+}
+
+TEST(ShadowCascadeFrame, SnapsToNearestTexelOnBothSidesOfTheOrigin) {
+  const auto light = Render::GL::shadow_light_basis({0, 1, 0});
+  for (const float offset : {-0.75F, -0.25F, 0.25F, 0.75F}) {
+    const Render::GL::ShadowCascadeSphere sphere{
+        light.right * offset - light.up * offset, 32.0F};
+    const auto frame = Render::GL::fit_shadow_cascade_frame(sphere, light, 64);
+    EXPECT_FLOAT_EQ(frame.world_texel, 1.0F);
+    EXPECT_FLOAT_EQ(QVector3D::dotProduct(frame.center, light.right),
+                    std::round(offset));
+    EXPECT_FLOAT_EQ(QVector3D::dotProduct(frame.center, light.up), std::round(-offset));
   }
 }
 

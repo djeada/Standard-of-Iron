@@ -121,22 +121,25 @@ private:
                 k_half - 0.10F,
                 k_half - 0.035F,
                 m_dress.stone_shade);
+    // Continue the recessed joints across the tide line. When the courses
+    // touch, the bake extends both stones onto the same exposed face.
+    constexpr float k_joint = 0.003F;
     constexpr int blocks = 7;
     constexpr float width = 2.0F * k_half / blocks;
     for (int i = 0; i < blocks; ++i) {
       const float x = -k_half + width * static_cast<float>(i);
       const float tide = k_waterline + 0.055F + 0.045F * roll(70 + i);
       const float face = k_half - 0.008F * roll(80 + i);
-      m_parts.box(x + 0.003F,
-                  x + width - 0.003F,
+      m_parts.box(x + k_joint,
+                  x + width - k_joint,
                   k_foot,
-                  tide,
+                  tide - k_joint,
                   k_half - 0.035F,
                   face,
                   weathered(m_dress.socle, i + 81, 0.08F));
-      m_parts.box(x + 0.003F,
-                  x + width - 0.003F,
-                  tide,
+      m_parts.box(x + k_joint,
+                  x + width - k_joint,
+                  tide + k_joint,
                   k_quay + 0.012F,
                   k_half - 0.035F,
                   face,

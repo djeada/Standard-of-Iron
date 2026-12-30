@@ -11,7 +11,9 @@
 #include <memory>
 #include <numeric>
 #include <span>
+#include <utility>
 
+#include "render/backend/building_upload.h"
 #include "render/backend/state_scopes.h"
 #include "render/backend/static_mesh_upload.h"
 #include "render/cache/static_building_batch.h"
@@ -31,6 +33,8 @@ constexpr GLuint k_instance_vec4_count =
     sizeof(PrimitiveInstanceGpu) / (4U * sizeof(float));
 constexpr GLuint k_building_instance_vec4_count =
     sizeof(BuildingInstanceGpu) / (4U * sizeof(float));
+constexpr GLuint k_shadow_instance_vec4_count =
+    sizeof(BuildingShadowInstance) / (4U * sizeof(float));
 constexpr GLuint k_merged_part_color_loc =
     k_first_instance_loc + k_building_instance_vec4_count;
 constexpr GLuint k_merged_part_material_loc = k_merged_part_color_loc + 1U;
@@ -141,20 +145,21 @@ void MeshInstancingPipeline::draw(MeshGpuTable& meshes,
   glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
-auto MeshInstancingPipeline::merged(const MergedBuildingMesh& mesh)
-    -> const StaticMeshBuffers& {
-  auto [it, inserted] = m_merged.try_emplace(mesh.id);
-  if (!inserted) {
-    return it->second;
+auto MeshInstancingPipeline::merged(const MergedBuildingMesh& mesh) -> MergedBuffers* {
+  if (auto it = m_merged.find(mesh.id); it != m_merged.end()) {
+    return &it->second;
   }
   std::shared_ptr<const MergedBuildingMesh> unpacked;
   if (mesh.vertices.empty()) {
     unpacked = StaticMeshLibrary::instance().load(mesh.name);
     if (unpacked == nullptr) {
-      return it->second;
+      return nullptr;
     }
   }
   const MergedBuildingMesh& whole = unpacked != nullptr ? *unpacked : mesh;
+  if (whole.vertices.empty() || whole.indices.empty()) {
+    return nullptr;
+  }
   constexpr std::array<VertexAttributeLayout, 5> k_attributes{{
       {0, 3, offsetof(MergedBuildingVertex, position)},
       {1, 4, offsetof(MergedBuildingVertex, normal), GL_INT_2_10_10_10_REV, true},
@@ -171,28 +176,52 @@ auto MeshInstancingPipeline::merged(const MergedBuildingMesh& mesh)
   }};
   std::array<GLuint, k_building_instance_vec4_count> instance_locations{};
   std::iota(instance_locations.begin(), instance_locations.end(), k_first_instance_loc);
+  MergedBuffers staged;
   upload_static_mesh(
       *this,
-      it->second,
+      staged.geometry,
       corner_rows(std::span(whole.vertices), k_attributes, instance_locations),
       whole.indices,
       whole.levels);
-  return it->second;
+  // Only publish complete entries. A failed load or upload can be retried
+  // by the next prewarm or draw.
+  if (!staged.geometry.drawable()) {
+    return nullptr;
+  }
+  return &m_merged.emplace(mesh.id, std::move(staged)).first->second;
 }
 
-void MeshInstancingPipeline::draw_merged(const MergedBuildingMesh& mesh,
+auto MeshInstancingPipeline::draw_merged(const MergedBuildingMesh& mesh,
                                          FrameStream::Place instances,
                                          std::size_t instance_count,
-                                         const DetailLevel& level) {
+                                         const DetailLevel& level,
+                                         BuildingPass pass) -> bool {
   if (!m_initialized || !instances || instance_count == 0 || level.index_count == 0U) {
-    return;
+    return false;
   }
-  const StaticMeshBuffers& buffers = merged(mesh);
-  if (!buffers.drawable()) {
-    return;
+  auto* entry = merged(mesh);
+  if (entry == nullptr) {
+    return false;
   }
+  const auto& buffers = entry->geometry;
   glBindVertexArray(buffers.vao.id());
-  point_instance_attributes(instances, k_building_instance_vec4_count);
+  // Enabled arrays are VAO state. A shadow draw has no palette or state rows.
+  if (entry->layout != pass) {
+    for (GLuint slot = k_shadow_instance_vec4_count;
+         slot < k_building_instance_vec4_count;
+         ++slot) {
+      if (pass == BuildingPass::Shadow) {
+        glDisableVertexAttribArray(k_first_instance_loc + slot);
+      } else {
+        glEnableVertexAttribArray(k_first_instance_loc + slot);
+      }
+    }
+    entry->layout = pass;
+  }
+  point_instance_attributes(instances,
+                            pass == BuildingPass::Shadow
+                                ? k_shadow_instance_vec4_count
+                                : k_building_instance_vec4_count);
   const std::uint32_t open_count = level.index_count - level.closed_count;
   if (open_count > 0U && render_state().is_enabled(GL_CULL_FACE)) {
     draw_static_mesh(
@@ -211,6 +240,7 @@ void MeshInstancingPipeline::draw_merged(const MergedBuildingMesh& mesh,
   }
   glBindVertexArray(0);
   glBindBuffer(GL_ARRAY_BUFFER, 0);
+  return true;
 }
 
 auto MeshInstancingPipeline::bind_mesh(MeshGpuTable& meshes, const Mesh& mesh) -> bool {

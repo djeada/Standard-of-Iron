@@ -29,12 +29,13 @@ public:
 
   [[nodiscard]] auto begin_scene(int width, int height) -> bool;
   // Only where nothing nearer has been drawn yet.
-  void draw_sky(const QMatrix4x4& view_projection);
+  void draw_sky();
   void set_depth_range(float near_plane, float far_plane) noexcept;
   void set_portrait_lens(float focus, float aperture) noexcept {
     m_portrait_lens = QVector2D(focus, aperture);
   }
-  void set_atmosphere(const QMatrix4x4& inverse_view_projection,
+  void set_atmosphere(const QMatrix4x4& view_projection,
+                      const QMatrix4x4& inverse_view_projection,
                       const QVector3D& camera_position,
                       float fog_start,
                       float fog_end,
@@ -126,6 +127,7 @@ private:
   QVector2D m_portrait_lens;
   float m_near_plane{1.0F};
   float m_far_plane{200.0F};
+  QMatrix4x4 m_view_proj;
   QMatrix4x4 m_inverse_view_proj;
   QVector3D m_camera_position;
   float m_fog_start{0.0F};

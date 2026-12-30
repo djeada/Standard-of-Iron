@@ -55,9 +55,12 @@ struct Break {
 [[nodiscard]] auto
 leaf(const Opening& opening, float foot, Head head) -> BuildingOutline;
 
-// The band of stones round one opening, so broad.
-[[nodiscard]] auto
-surround(const Opening& opening, float foot, float width, Head head) -> BuildingOutline;
+// An optional lip covers the cut edge of the opening inside the jamb.
+[[nodiscard]] auto surround(const Opening& opening,
+                            float foot,
+                            float width,
+                            Head head,
+                            float lip = 0.0F) -> BuildingOutline;
 
 // A moulding on a wall that ends at `face` and looks towards `out` (1 or -1): it stands
 // on `foot`, reaches `depth` into the wall and `flare` out of it.
