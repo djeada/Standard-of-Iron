@@ -10,11 +10,11 @@ namespace Render::Creature::Pipeline {
 
 auto submit_preparation(CreaturePreparationResult& prep,
                         Render::GL::ISubmitter& out) noexcept -> SubmitStats {
-  const CreaturePipeline pipeline;
   auto const requests = prep.bodies.requests();
-  const SubmitStats stats = prep.placed.each.size() == requests.size()
-                                ? pipeline.submit_placed(requests, prep.placed, out)
-                                : pipeline.submit_requests(requests, out);
+  const SubmitStats stats =
+      prep.placed.each.size() == requests.size()
+          ? CreaturePipeline::submit_placed(requests, prep.placed, out)
+          : CreaturePipeline::submit_requests(requests, out);
 
   flush_shadow_batch(prep.shadow_batch, out);
 

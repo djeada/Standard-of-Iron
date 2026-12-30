@@ -500,7 +500,7 @@ void submit_one(const Render::Creature::CreatureRenderRequest& req,
 auto CreaturePipeline::submit_placed(
     std::span<const Render::Creature::CreatureRenderRequest> requests,
     const PlacedRequests& placed,
-    Render::GL::ISubmitter& out) const -> SubmitStats {
+    Render::GL::ISubmitter& out) -> SubmitStats {
   SubmitStats stats = placed.stats;
   if (requests.empty()) {
     return stats;
@@ -532,7 +532,7 @@ auto CreaturePipeline::submit_placed(
 
 auto CreaturePipeline::submit_requests(
     std::span<const Render::Creature::CreatureRenderRequest> requests,
-    Render::GL::ISubmitter& out) const -> SubmitStats {
+    Render::GL::ISubmitter& out) -> SubmitStats {
   thread_local PlacedRequests placed;
   const CreatureSubmissionContext* submission = resolve_creature_submission(out);
   place_requests(requests,

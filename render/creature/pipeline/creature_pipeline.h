@@ -77,13 +77,14 @@ public:
                  PlacedRequests& placed);
 
   // The second half. It shares meshes and poses among creatures: one thread only.
-  auto submit_placed(std::span<const Render::Creature::CreatureRenderRequest> requests,
-                     const PlacedRequests& placed,
-                     Render::GL::ISubmitter& out) const -> SubmitStats;
+  static auto
+  submit_placed(std::span<const Render::Creature::CreatureRenderRequest> requests,
+                const PlacedRequests& placed,
+                Render::GL::ISubmitter& out) -> SubmitStats;
 
-  auto
+  static auto
   submit_requests(std::span<const Render::Creature::CreatureRenderRequest> requests,
-                  Render::GL::ISubmitter& out) const -> SubmitStats;
+                  Render::GL::ISubmitter& out) -> SubmitStats;
 };
 
 } // namespace Render::Creature::Pipeline
