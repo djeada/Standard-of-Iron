@@ -10,13 +10,13 @@ Item {
     property var mission: null
     property var definition: null
     property string title: ""
+    property real unit: 1
+    readonly property int text_size: Math.max(Design.Typography.caption, Math.round(21 * unit))
 
     onMissionChanged: {
         page.cancelFlick();
         page.contentY = 0;
     }
-    property real unit: 1
-    readonly property int text_size: Math.max(Design.Typography.caption, Math.round(21 * unit))
 
     function sentences(entries) {
         var found = [];
@@ -68,10 +68,11 @@ Item {
         return found;
     }
 
-    readonly property var parts: [{
+    readonly property var dispatch: ({
             "title": title,
             "lines": mission && mission.intro_text ? [mission.intro_text] : []
-        }].concat(definition ? [{
+        })
+    readonly property var parts: definition ? [dispatch, {
             "title": definition.victory_mode === "all" ? qsTr("To win, do all of this") : qsTr("To win, do one of these"),
             "lines": sentences(definition.victory_conditions)
         }, {
@@ -92,7 +93,7 @@ Item {
         }, {
             "title": qsTr("What really happened"),
             "lines": definition.historical_context ? [definition.historical_context] : []
-        }] : [])
+        }] : [dispatch]
 
     Flickable {
         id: page

@@ -461,11 +461,12 @@ TestCase {
         var missions = campaign_missions();
         missions[2].summary = "Win the cavalry duel. Take the reserve camp before reinforcements arrive.";
         missions[3].intro_text = "Hold the line. Break all three crossings. Then hunt down the officers.";
+        var campaign = {
+            "id": "test",
+            "missions": missions
+        };
         var host = make(campaignComponent, {
-                "current_campaign": {
-                    "id": "test",
-                    "missions": missions
-                }
+                "current_campaign": campaign
             });
         var screen = host.children[0];
         var map = findChild(host, "campaignMapPanel");
@@ -475,7 +476,6 @@ TestCase {
         verify(!description.truncated);
         compare(findChild(host, "campaignMissionTitle").text, missions[2].title);
         compare(findChild(host, "campaignProgress").text, qsTr("%1 of %2 won").arg(2).arg(8));
-
         var next = findChild(host, "campaignStop_3");
         verify(next && next.visible);
         mouseClick(next, next.width / 2, next.height / 2);
@@ -486,7 +486,6 @@ TestCase {
         verify(!description.truncated);
         verify(findChild(host, "campaignMissionNote").text.indexOf(missions[2].title) !== -1);
         verify(!findChild(host, "campaignStartWord").painted);
-
         var launches = [];
         screen.mission_selected.connect(function (campaign_id, mission_id, difficulty) {
                 launches.push(mission_id);
@@ -516,7 +515,6 @@ TestCase {
         compare(screen.selected_mission_index, 3);
         compare(map.current_index, 3);
         compare(map.reached_mission, 3);
-
         var finished = campaign_missions();
         for (var entry of finished) {
             entry.unlocked = true;
