@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <numbers>
 #include <span>
 #include <string>
 
@@ -347,7 +348,7 @@ private:
                      .x1 = shop.to + 0.02F,
                      .foot = k_floor,
                      .top = shop.top,
-                     .front = k_inside,
+                     .front = k_inside + 0.008F,
                      .depth = 0.36F});
     {
       BuildingPartMaterial const stone(m_desc, k_building_material_stone);
@@ -528,19 +529,23 @@ private:
   void add_workshop() {
     BuildingPartLabel const label(m_desc, "workshop");
     BuildingPartMaterial const wood(m_desc, k_building_material_wood);
+    const auto& roof = m_lot.wings.front().roof;
+    const float pitch = std::atan2(roof.rise, roof.half_z);
+    const float y = roof.top + 0.43F * roof.rise - 0.02F;
     for (float side : {-1.0F, 1.0F}) {
       const float x = side * 0.973F;
-      m_desc.add_box({x, 1.182F, 0}, {0.022F, 0.028F, 0.98F}, m_dress.timber_dark);
+      m_desc.add_box(
+          {x, roof.top - 0.018F, 0}, {0.022F, 0.028F, 0.98F}, m_dress.timber_dark);
       for (float end : {-1.0F, 1.0F}) {
-        m_desc.add_rotated_box({x, 1.319F, 0.444F * end},
-                               {0.02F, 0.021F, 0.46F},
-                               {15.35F * end, 0, 0},
+        m_desc.add_rotated_box({x, y, 0.444F * end},
+                               {0.02F, 0.021F, 0.444F / std::cos(pitch)},
+                               {pitch * 180.0F / std::numbers::pi_v<float> * end, 0, 0},
                                m_dress.timber);
       }
-      m_desc.add_box({x, 1.315F, 0}, {0.02F, 0.123F, 0.026F}, m_dress.timber);
+      m_desc.add_box({x, y, 0}, {0.02F, y - roof.top, 0.026F}, m_dress.timber);
     }
     for (int i = -4; i <= 4; ++i) {
-      m_desc.add_box({static_cast<float>(i) * 0.21F, 1.096F, 0.993F},
+      m_desc.add_box({static_cast<float>(i) * 0.21F, roof.top - 0.104F, 0.993F},
                      {0.028F, 0.028F, 0.052F},
                      m_dress.timber_dark);
     }
@@ -686,7 +691,7 @@ private:
                      .height = 0.072F});
     {
       BuildingPartMaterial const stone(m_desc, k_building_material_stone);
-      m_parts.box(-0.29F, k_face, deck - 0.06F, deck, 0.22F, k_face, m_dress.paving);
+      m_parts.box(-0.29F, k_inside, deck - 0.06F, deck, 0.22F, k_face, m_dress.paving);
       m_parts.box(-0.29F, k_face, deck, deck + 0.063F, 0.907F, k_face, m_dress.trim);
       m_parts.box(0.905F, k_face, deck, deck + 0.063F, 0.28F, 0.907F, m_dress.trim);
     }
@@ -783,8 +788,9 @@ private:
                  k_building_material_limewash);
     {
       BuildingPartMaterial const stone(m_desc, k_building_material_stone);
-      m_parts.box(-k_face, k_face, floor - 0.06F, floor, 0.45F, k_face, m_dress.paving);
-      m_parts.box(-k_face, k_face, top - 0.063F, top, 0.50F, k_face, m_dress.stone);
+      m_parts.box(
+          -k_inside, k_inside, floor - 0.06F, floor, 0.45F, k_face, m_dress.paving);
+      m_parts.box(-k_face, k_face, top - 0.063F, top, 0.526F, k_face, m_dress.stone);
     }
     for (const float x : {-0.68F, 0.0F, 0.68F}) {
       Dress::add_window(m_desc,

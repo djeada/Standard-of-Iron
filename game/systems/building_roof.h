@@ -264,11 +264,10 @@ building_roof_height(const BuildingFootprint& lot, float x, float z) -> float {
   }
   if (roof.layout == BuildingLayout::RomanAtrium) {
     // The mitred slopes meet on the diagonals. Inside the lip there is sky.
-    constexpr auto scale = Game::Units::building_spawn_scale("home");
     float const edge = std::max(std::abs(local.x), std::abs(local.z));
     float const inset = std::max(0.0F, roof.walls.half_x - edge);
     if (inset > roof.half_run) {
-      return Game::Visuals::Town::RomanHomeLot::k_floor * scale.vertical;
+      return roof.crowns.front().top;
     }
     return roof.eave - roof.rise * inset / roof.half_run;
   }

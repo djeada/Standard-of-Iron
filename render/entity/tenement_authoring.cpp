@@ -385,6 +385,8 @@ private:
   // of a balcony extends past the depth of the folded shutters.
   void add_timber_room(float floor, float x, float half, int bays) {
     BuildingPartLabel const label(m_desc, "timber lodgings");
+    // Sink the frame into the wall behind the plaster panels and balcony returns.
+    constexpr float k_frame_back = k_front - 0.02F;
     const float left = x - half;
     const float right = x + half;
     const float pitch = 2.F * half / static_cast<float>(bays);
@@ -395,7 +397,7 @@ private:
                  right,
                  floor + 0.09F,
                  sill,
-                 k_front,
+                 k_front - 0.01F,
                  k_front + 0.064F,
                  k_lot_accent_slot,
                  k_building_material_limewash);
@@ -406,7 +408,7 @@ private:
                   at + 0.026F,
                   floor + 0.09F,
                   head,
-                  k_front,
+                  k_frame_back,
                   k_front + 0.085F,
                   m_dress.timber_dark);
     }
@@ -420,9 +422,13 @@ private:
                 k_front + 0.055F,
                 m_dress.timber_light);
     for (const float y : {floor + 0.04F, head}) {
-      m_desc.add_box({x, y + 0.025F, k_front + 0.05F},
-                     {half + 0.05F, 0.025F, 0.05F},
-                     m_dress.timber_dark);
+      m_parts.box(left - 0.05F,
+                  right + 0.05F,
+                  y,
+                  y + 0.05F,
+                  k_frame_back,
+                  k_front + 0.10F,
+                  m_dress.timber_dark);
     }
   }
 

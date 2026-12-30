@@ -34,6 +34,9 @@ inline auto raise_gabled_house(Engine::Core::EntityID id,
   });
   auto& buildings = Game::Systems::BuildingCollisionRegistry::instance();
   buildings.register_building(id, "home", x, z, 1);
+  // Only the workshop has this gable. Its nearest seed can be a whole lot
+  // away, so line up its footprint with the runner's route along x = 0.
+  buildings.update_building_position(id, 0.0F, z);
   return Game::Systems::walls_of(*buildings.find_building(id));
 }
 

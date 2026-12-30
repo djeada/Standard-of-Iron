@@ -93,7 +93,7 @@ struct RomanHomeTraits {
   switch (variant) {
   case 1:
     // A broad workshop with a single span over the house and its shop.
-    return {Roof::GableX, 1.20F, {Wing{{0, 0, k_eaves, k_eaves, 1.20F, 0.28F}}}};
+    return {Roof::GableX, 1.25F, {Wing{{0, 0, k_eaves, k_eaves, 1.25F, 0.33F}}}};
   case 2:
     // All four slopes drain inwards. The centre is open down to the pool.
     return {Roof::Compluvium, 1.36F - RomanHomeLot::k_atrium_bed};

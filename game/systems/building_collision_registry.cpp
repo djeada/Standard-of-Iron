@@ -364,9 +364,21 @@ auto roman_home_roof(int variant) -> BuildingRoof {
             .walls = walls};
   }
   if (traits.roof == Shape::Compluvium) {
-    return {.eave = eave + Lot::k_atrium_bed * k_home_scale.vertical,
+    // The swept body meets the four walls at the lowest edge of the tiles.
+    // Point contact on top follows the inward pitch in building_roof_height.
+    constexpr float half = (Lot::k_eaves - Lot::k_court) * 0.5F;
+    constexpr float offset = Lot::k_court + half;
+    float const outer = traits.wall_top + Lot::k_atrium_bed + Lot::k_tiles;
+    float const lip = outer - Lot::k_atrium_fall;
+    return {.eave = outer * k_home_scale.vertical,
             .rise = Lot::k_atrium_fall * k_home_scale.vertical,
             .half_run = (Lot::k_eaves - Lot::k_court) * k_home_scale.horizontal,
+            .crowns = {crown_of({0, 0, Lot::k_court, Lot::k_court, Lot::k_floor},
+                                k_home_scale),
+                       crown_of({-offset, 0, half, Lot::k_eaves, lip}, k_home_scale),
+                       crown_of({offset, 0, half, Lot::k_eaves, lip}, k_home_scale),
+                       crown_of({0, -offset, Lot::k_court, half, lip}, k_home_scale),
+                       crown_of({0, offset, Lot::k_court, half, lip}, k_home_scale)},
             .walls = walls,
             .layout = BuildingLayout::RomanAtrium};
   }
