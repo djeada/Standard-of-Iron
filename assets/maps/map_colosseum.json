@@ -2,6 +2,7 @@
   "name": "The Colosseum",
   "description": "Four vaulted passages lead down to an oval of raked sand. Eight bronze braziers burn beneath the gilded eagles.",
   "coord_system": "world",
+  "arena_games": true,
   "grid": {"width": 89, "height": 77, "tile_size": 1.0},
   "camera": {
     "center": [0, 0, 0],

@@ -1090,6 +1090,7 @@ struct MapDefinition {
 
   bool hill_rockfall_caches = true;
   bool field_defences = false;
+  bool arena_games = false;
   std::vector<Forest> forests;
   std::vector<Farmland> farmland;
   std::vector<Landmark> landmarks;

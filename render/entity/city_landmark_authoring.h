@@ -90,6 +90,24 @@ inline constexpr std::array<ColosseumBay, 6> k_colosseum_bays{{
     {"colosseum_turn_right", "roman_colosseum_turn_right_", 11.25F, 1},
 }};
 
+// The moving pennants and the stonework share these attachment points in
+// authored metres. The sails shorten around the bends and above the gates.
+namespace Colosseum {
+constexpr auto velarium_spar(const ColosseumBay& bay) -> QVector3D {
+  if (bay.gate_side != 0) {
+    return {0.0F, 15.30F, 0.25F};
+  }
+  return bay.turn > k_colosseum_bays.front().turn ? QVector3D(0.0F, 14.98F, -1.65F)
+                                                  : QVector3D(0.0F, 14.72F, -2.80F);
+}
+
+constexpr auto standard_bar(int gate_side) -> QVector3D {
+  return {-0.88F * static_cast<float>(gate_side),
+          3.50F,
+          row_front(0) + 0.5F * k_row_depth - 0.10F};
+}
+} // namespace Colosseum
+
 auto build_colosseum_desc(BuildingState state,
                           const ColosseumBay& bay = k_colosseum_bays.front())
     -> BuildingArchetypeDesc;

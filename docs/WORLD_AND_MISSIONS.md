@@ -250,7 +250,16 @@ In [Three Duels in the Colosseum](../assets/missions/colosseum_duels.json),
 you start in direct control of Scipio. Hanno brings a spear, Hasdrubal a
 bow and Hannibal a sword. You have twelve seconds between bouts to pick
 up a weapon or spend a skill point. A field dressing restores up to half
-your maximum health. See [guarding and countering](COMBAT_SYSTEM.md#guard-dodge-and-stamina).
+your maximum health. With the default bindings, press T to lock on, C to
+change the camera distance and G near a fallen weapon to pick it up.
+See [guarding and countering](COMBAT_SYSTEM.md#guard-dodge-and-stamina).
+
+On the [arena map](../assets/maps/map_colosseum.json), `"arena_games": true`
+fills the stands and flies the pennants. Watch the section closest to a
+strike react first. The crowd roars at the first wound and again when a
+fighter drops to a quarter of his health. When a challenger falls, the
+spectators shower the sand with petals. The city of Rome keeps its usual
+smaller audience outside the games.
 
 The `duel` trigger calls one commander at the marked entrance, even in
 plain sight. Give each bout a distinct `phase` and use the same opponent

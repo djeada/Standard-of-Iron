@@ -7,6 +7,7 @@
 #include "game/core/component_commander.h"
 #include "game/core/component_core.h"
 #include "game/core/world.h"
+#include "game/systems/owner_registry.h"
 #include "game/units/combat_role.h"
 
 namespace Render::GL {
@@ -54,8 +55,19 @@ auto cheer_of(const Engine::Core::RpgCommanderActionComponent* action) -> float 
 } // namespace
 
 void StreetMood::begin_frame(const Engine::Core::World* snapshot,
-                             const Game::Systems::OwnerRegistry* owners) {
+                             const Game::Systems::OwnerRegistry* owners,
+                             const Engine::Core::World* games_world,
+                             float time) {
   using namespace Engine::Core;
+  // The rendered snapshot may be replaced each frame. Only a new simulation
+  // or a rewind should empty the stands of reactions to the previous bout.
+  if (m_games_world != games_world || time < m_last_time) {
+    m_games_world = games_world;
+    m_fighters = {};
+    m_cheers = {};
+    m_victory.reset();
+    m_focus.reset();
+  }
   m_general.reset();
   m_swing = 0.0F;
   m_cheer = 0.0F;
@@ -64,6 +76,8 @@ void StreetMood::begin_frame(const Engine::Core::World* snapshot,
   if (snapshot == nullptr) {
     return;
   }
+  Fighters fighters{};
+  std::size_t count = 0;
   for (auto [id, unit, transform] :
        snapshot->view<const UnitComponent, const TransformComponent>()) {
     if (unit.health <= 0 || !Game::Units::is_combatant_spawn(unit.spawn_type)) {
@@ -73,6 +87,10 @@ void StreetMood::begin_frame(const Engine::Core::World* snapshot,
         transform.position.x, transform.position.y, transform.position.z);
     m_soldiers.push_back({place, unit.owner_id});
     auto const* commander = snapshot->try_get<CommanderComponent>(id);
+    if (games_world && commander && count < fighters.size()) {
+      fighters[count++] = {
+          id, place, unit.health, owners && owners->is_ai(unit.owner_id)};
+    }
     if (commander != nullptr && commander->fpv_controlled) {
       m_general = place + QVector3D(0.0F, commander->jump_height_offset, 0.0F);
       auto const* action = snapshot->try_get<RpgCommanderActionComponent>(id);
@@ -80,6 +98,61 @@ void StreetMood::begin_frame(const Engine::Core::World* snapshot,
       m_cheer = cheer_of(action);
     }
   }
+  if (games_world) {
+    watch_bout(fighters, time);
+    m_last_time = time;
+  }
+}
+
+void StreetMood::watch_bout(const Fighters& now, float time) {
+  const auto cheer = [&](const Fighter& fighter, float strength, float duration) {
+    std::rotate(m_cheers.begin(), m_cheers.begin() + 1, m_cheers.end());
+    m_cheers.back() = {fighter.position, time, strength, duration};
+  };
+  QVector3D centre;
+  int count = 0;
+  for (const auto& fighter : now) {
+    if (!fighter.id) {
+      continue;
+    }
+    centre += fighter.position;
+    ++count;
+    const auto previous = std::ranges::find(m_fighters, fighter.id, &Fighter::id);
+    if (previous == m_fighters.end()) {
+      cheer(fighter, 1.0F, 2.4F);
+    } else if (fighter.health < previous->health) {
+      cheer(fighter, 0.88F, 1.15F);
+    }
+  }
+  if (count > 0) {
+    centre /= static_cast<float>(count);
+    const float follow = 1.0F - std::exp(-5.0F * (time - m_last_time));
+    m_focus = m_focus ? *m_focus + (centre - *m_focus) * follow : centre;
+  }
+  for (const auto& previous : m_fighters) {
+    if (previous.id && std::ranges::find(now, previous.id, &Fighter::id) == now.end()) {
+      cheer(previous, 1.0F, 4.0F);
+      if (previous.challenger && count > 0) {
+        m_victory = time;
+      }
+    }
+  }
+  m_fighters = now;
+}
+
+auto StreetMood::arena_surge(const QVector3D& seat, float time) const -> float {
+  float response = 0.0F;
+  for (const auto& cheer : m_cheers) {
+    if (cheer.duration <= 0.0F || time - cheer.time > cheer.duration + 1.6F) {
+      continue;
+    }
+    // Let the nearest section lead. The upper tiers and the far side follow.
+    const float age = time - cheer.time - (seat - cheer.origin).length() / 42.0F;
+    response = std::max(response,
+                        cheer.strength * smooth(age / 0.28F) *
+                            smooth((cheer.duration - age) / 0.68F));
+  }
+  return response;
 }
 
 auto StreetMood::step_aside(const QVector3D& place) const -> QVector3D {

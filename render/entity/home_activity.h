@@ -134,6 +134,7 @@ struct HomeActivity {
   AmbientReach people;
   StreetMood mood;
   int max_plumes{0};
+  int spectators_per_bay{0};
   float night_factor{0.0F};
   bool actors_allowed{false};
 

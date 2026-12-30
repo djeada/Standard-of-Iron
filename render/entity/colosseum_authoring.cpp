@@ -291,8 +291,9 @@ void add_velarium(BuildingArchetypeDesc& desc, const ColosseumBay& bay) {
   BuildingPartLabel const label(desc, "velarium");
   bool const at_gate = bay.gate_side != 0;
   bool const turn = bay.turn > k_colosseum_bays.front().turn;
-  float const z = at_gate ? 0.25F : (turn ? -1.65F : -2.80F);
-  float const height = at_gate ? 15.30F : (turn ? 14.98F : 14.72F);
+  auto const spar = Colosseum::velarium_spar(bay);
+  float const z = spar.z();
+  float const height = spar.y();
   float const hem = 2.52F - (k_front - z) * std::tan(0.5F * bay.turn * k_radians);
   float constexpr rail = k_front + k_mast_z;
   BuildingSheet const sail{.back_from = {-2.52F, 17.22F, rail},
@@ -431,17 +432,18 @@ void add_arena_colours(BuildingArchetypeDesc& desc, float half, int gate_side) {
 
   // Both feet occupy the first bench, leaving the central flight clear.
   BuildingPartLabel const standard(desc, "arena standard");
-  float const x = -0.88F * static_cast<float>(gate_side);
-  float const z = row_front(0) + 0.5F * k_row_depth;
+  auto const bar = Colosseum::standard_bar(gate_side);
+  float const x = bar.x();
+  float const z = bar.z() + 0.10F;
   Motif::add_roman_tripod_fire(desc, {-x, row_top(0), z}, 3.15F);
   desc.add_cylinder({x, row_top(0), z}, {x, 4.65F, z}, 0.085F, Stone::k_bronze);
   desc.add_cone({x, 4.65F, z}, {x, 5.12F, z}, 0.16F, Stone::k_gold);
-  desc.add_cylinder({x - 0.74F, 3.50F, z - 0.10F},
-                    {x + 0.74F, 3.50F, z - 0.10F},
+  desc.add_cylinder({x - 0.74F, bar.y(), bar.z()},
+                    {x + 0.74F, bar.y(), bar.z()},
                     0.065F,
                     Stone::k_gold);
-  desc.add_cloth({.back_from = {x + 0.54F, 3.50F, z - 0.11F},
-                  .back_to = {x - 0.54F, 3.50F, z - 0.11F},
+  desc.add_cloth({.back_from = {x + 0.54F, bar.y(), bar.z() - 0.01F},
+                  .back_to = {x - 0.54F, bar.y(), bar.z() - 0.01F},
                   .front_from = {x + 0.50F, 2.36F, z - 0.20F},
                   .front_to = {x - 0.50F, 2.36F, z - 0.20F},
                   .sag = 0.0F,

@@ -2,9 +2,11 @@
 
 #include <QVector3D>
 
+#include <array>
 #include <optional>
 #include <vector>
 
+#include "game/core/entity_id.h"
 #include "render/frame/world_view.h"
 
 namespace Engine::Core {
@@ -13,14 +15,14 @@ class World;
 
 namespace Render::GL {
 
-// What the drawn townspeople make of the street this frame. They keep no memory:
-// how far a man steps aside, how low he ducks and whether he is out of doors at
-// all follow from where the general and the raiders are now, so everything eases
-// in and out as they come and go.
+// The street reacts to nearby soldiers. In the arena a cheer takes time to
+// travel across the bowl, so keep the last few reactions between snapshots.
 class StreetMood {
 public:
   void begin_frame(const Engine::Core::World* snapshot,
-                   const Game::Systems::OwnerRegistry* owners);
+                   const Game::Systems::OwnerRegistry* owners,
+                   const Engine::Core::World* games_world = nullptr,
+                   float time = 0.0F);
 
   // The way out of the general's path, nothing when he is not near.
   [[nodiscard]] auto step_aside(const QVector3D& place) const -> QVector3D;
@@ -28,6 +30,13 @@ public:
   [[nodiscard]] auto flinch(const QVector3D& place) const -> float;
   // The crowd reacts to contact on the sand, even in the upper galleries.
   [[nodiscard]] auto arena_cheer(const QVector3D& arena) const -> float;
+  [[nodiscard]] auto arena_surge(const QVector3D& seat, float time) const -> float;
+  [[nodiscard]] auto arena_focus() const -> const std::optional<QVector3D>& {
+    return m_focus;
+  }
+  [[nodiscard]] auto celebration_age(float time) const -> float {
+    return m_victory ? time - *m_victory : -1.0F;
+  }
   // The general, for those close enough to turn their heads, and how much.
   [[nodiscard]] auto notice(const QVector3D& place) const -> float;
   [[nodiscard]] auto general() const -> const std::optional<QVector3D>& {
@@ -38,6 +47,27 @@ public:
   [[nodiscard]] auto out_of_doors(const QVector3D& house, int owner_id) const -> float;
 
 private:
+  struct Fighter {
+    Engine::Core::EntityID id{};
+    QVector3D position;
+    int health{};
+    bool challenger{};
+  };
+  struct Cheer {
+    QVector3D origin;
+    float time{};
+    float strength{};
+    float duration{};
+  };
+  using Fighters = std::array<Fighter, 2>;
+  void watch_bout(const Fighters& now, float time);
+  const Engine::Core::World* m_games_world{};
+  float m_last_time{};
+  Fighters m_fighters{};
+  std::array<Cheer, 4> m_cheers{};
+  std::optional<float> m_victory;
+  std::optional<QVector3D> m_focus;
+
   struct Soldier {
     QVector3D position;
     int owner_id;

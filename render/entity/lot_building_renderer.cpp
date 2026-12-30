@@ -12,12 +12,14 @@
 #include <vector>
 
 #include "game/core/entity.h"
+#include "game/map/terrain_service.h"
 #include "game/units/landmark_walk.h"
 #include "game/visuals/building_asset_key.h"
 #include "game/visuals/town_layout.h"
 #include "game/visuals/vessels.h"
 #include "render/entity/building_archetype_library.h"
 #include "render/entity/city_landmark_authoring.h"
+#include "render/entity/colosseum_banners.h"
 #include "render/entity/entity_presentation.h"
 #include "render/entity/home_renderer_common.h"
 #include "render/entity/market_lot.h"
@@ -212,16 +214,23 @@ void register_lot_building_renderer(EntityRendererRegistry& registry,
             submit_settlement_birds(ctx, out, BirdHabitat::Market, seed);
           }
         }
-        auto people = config.people;
-        if (people.empty() && state == BuildingState::Normal) {
-          people = landmark_people(config.style, seed);
+        const bool grandstand =
+            state == BuildingState::Normal && config.style.starts_with("colosseum");
+        if (grandstand && ctx.world_view.terrain_or_empty().arena_games()) {
+          submit_colosseum_banners(ctx, out, config.style);
+          submit_arena_spectators(ctx, out, seed);
+        } else {
+          auto people = config.people;
+          if (people.empty() && state == BuildingState::Normal) {
+            people = landmark_people(config.style, seed);
+          }
+          submit_ambient_people(ctx,
+                                out,
+                                config.nation_slug == "carthage",
+                                people,
+                                {},
+                                config.building_type);
         }
-        submit_ambient_people(ctx,
-                              out,
-                              config.nation_slug == "carthage",
-                              people,
-                              {},
-                              config.building_type);
         draw_building_selection_overlay(out, ctx, config.selection);
       });
 }

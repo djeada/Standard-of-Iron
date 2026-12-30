@@ -7,6 +7,7 @@
 #include "game/core/component_core.h"
 #include "game/core/world.h"
 #include "game/systems/owner_registry.h"
+#include "render/entity/colosseum_petals.h"
 #include "render/entity/street_mood.h"
 
 namespace {
@@ -99,6 +100,49 @@ TEST_F(StreetMoodTest, CrowdCheersContactOnTheSandAndSettlesDuringRecovery) {
   action->action_running = false;
   mood.begin_frame(&world, &owners);
   EXPECT_FLOAT_EQ(mood.arena_cheer({}), 0.0F);
+}
+
+TEST_F(StreetMoodTest, TheNearbyTierLeadsTheCheerAndTheFarSideAnswers) {
+  led_general();
+  auto* rival = soldier(2, 15.0F);
+  rival->add_component<CommanderComponent>();
+  const QVector3D near_seat{20.0F, 4.0F, 0.0F};
+  const QVector3D far_seat{-20.0F, 4.0F, 0.0F};
+  mood.begin_frame(&world, &owners, &world, 1.0F);
+  ASSERT_TRUE(mood.arena_focus().has_value());
+  EXPECT_FLOAT_EQ(mood.arena_focus()->x(), 7.5F);
+  EXPECT_GT(mood.arena_surge(near_seat, 1.45F), 0.9F);
+  EXPECT_FLOAT_EQ(mood.arena_surge(far_seat, 1.45F), 0.0F);
+  EXPECT_GT(mood.arena_surge(far_seat, 2.3F), 0.9F);
+  mood.begin_frame(&world, &owners, &world, 5.0F);
+  EXPECT_FLOAT_EQ(mood.arena_surge(near_seat, 5.0F), 0.0F);
+  rival->get_component<UnitComponent>()->health = 65;
+  mood.begin_frame(&world, &owners, &world, 6.0F);
+  EXPECT_GT(mood.arena_surge(near_seat, 6.5F), 0.8F);
+  EXPECT_LT(mood.celebration_age(6.5F), 0.0F);
+  rival->get_component<UnitComponent>()->health = 0;
+  mood.begin_frame(&world, &owners, &world, 7.0F);
+  mood.begin_frame(&world, &owners, &world, 9.0F);
+  EXPECT_GT(mood.arena_surge(far_seat, 9.0F), 0.9F);
+  EXPECT_FLOAT_EQ(mood.celebration_age(9.0F), 2.0F);
+  mood.begin_frame(&world, &owners);
+  EXPECT_FALSE(mood.arena_focus());
+  EXPECT_FLOAT_EQ(mood.arena_surge(near_seat, 9.0F), 0.0F);
+  EXPECT_LT(mood.celebration_age(9.0F), 0.0F);
+}
+
+TEST_F(StreetMoodTest, PetalsSettleInsideTheRailAndClearBeforeTheNextBout) {
+  using Render::GL::sample_arena_petal;
+  for (std::uint32_t seed = 0; seed < 100; ++seed) {
+    EXPECT_FLOAT_EQ(sample_arena_petal(seed, 0.0F).size, 0.0F);
+    auto const landed = sample_arena_petal(seed, 6.0F);
+    EXPECT_GT(landed.size, 0.0F);
+    EXPECT_NEAR(landed.position.y(), 0.025F, 0.0001F);
+    EXPECT_LT(landed.position.z(), -10.0F);
+    EXPECT_FLOAT_EQ(landed.tilt, 0.0F);
+    EXPECT_EQ(landed.position, sample_arena_petal(seed, 7.0F).position);
+    EXPECT_FLOAT_EQ(sample_arena_petal(seed, 11.0F).size, 0.0F);
+  }
 }
 
 TEST_F(StreetMoodTest, OnlyAnEnemyAtTheDoorEmptiesTheStreet) {
