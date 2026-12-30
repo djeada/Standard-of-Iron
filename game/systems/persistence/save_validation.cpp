@@ -16,7 +16,7 @@ namespace {
 constexpr quint32 k_max_slots = 1U << 20;
 constexpr int k_max_grid_side = 4096;
 constexpr qint64 k_max_cells = 4LL * 1024 * 1024;
-// Restoring the deterministic generator replays one step per recorded draw.
+// Only legacy snapshots need to replay every draw from the seed.
 constexpr qint64 k_max_replayed_draws = 100'000'000;
 
 auto reject(QString* error, const QString& reason) -> bool {
@@ -86,6 +86,20 @@ auto valid_terrain(const QJsonObject& world, const QJsonObject& metadata) -> boo
          terrain.value("terrain_types").toArray().size() == cells;
 }
 
+auto valid_rng_state(const QJsonArray& words) -> bool {
+  if (words.size() != 4) {
+    return false;
+  }
+  bool nonzero = false;
+  for (const auto& word : words) {
+    if (word.toInteger(0) != word.toInteger(1)) {
+      return false;
+    }
+    nonzero = nonzero || word.toInteger() != 0;
+  }
+  return nonzero;
+}
+
 auto valid_capture(const QJsonObject& world, const QJsonObject& metadata) -> bool {
   const auto runtime = metadata.value("runtime").toObject();
   if (metadata.contains("runtime") && !metadata.value("runtime").isObject()) {
@@ -100,8 +114,14 @@ auto valid_capture(const QJsonObject& world, const QJsonObject& metadata) -> boo
     return false;
   }
   if ((runtime.contains("simulation_tick") && tick < 0) ||
-      (runtime.contains("rng_draw_count") &&
-       (draws < 0 || draws > k_max_replayed_draws))) {
+      (runtime.contains("rng_draw_count") && draws < 0)) {
+    return false;
+  }
+  if (runtime.contains("rng_words")) {
+    if (draws < 0 || !valid_rng_state(runtime.value("rng_words").toArray())) {
+      return false;
+    }
+  } else if (draws > k_max_replayed_draws) {
     return false;
   }
   if (!world.contains("captureTick") && !world.contains("captureRngDraws")) {

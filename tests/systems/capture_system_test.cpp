@@ -78,6 +78,56 @@ TEST_F(CaptureSystemTest, NeutralGarrisonIsIssuedOnlyOnFirstClaim) {
   EXPECT_EQ(production->manpower_available, 1);
 }
 
+TEST_F(CaptureSystemTest, OpposingTiesCannotClaimANeutralPost) {
+  auto* camp = add_barracks(Game::Core::NEUTRAL_OWNER_ID, 0.0F, 0.0F);
+  add_troop(k_attacker, 1.0F, 0.0F);
+  add_troop(k_defender, 2.0F, 0.0F);
+  m_system.update(&world(), 120.0F);
+
+  const auto* capture = camp->get_component<Engine::Core::CaptureComponent>();
+  ASSERT_NE(capture, nullptr);
+  EXPECT_TRUE(capture->contested);
+  EXPECT_FALSE(capture->is_being_captured);
+  EXPECT_EQ(camp->get_component<Engine::Core::UnitComponent>()->owner_id,
+            Game::Core::NEUTRAL_OWNER_ID);
+
+  // A stronger third army breaks the tie regardless of iteration order.
+  add_troop(k_bystander, 1.0F, 1.0F);
+  add_troop(k_bystander, 2.0F, 1.0F);
+  m_system.update(&world(), 0.1F);
+  EXPECT_FALSE(capture->contested);
+  EXPECT_EQ(capture->capturing_player_id, k_bystander);
+}
+
+TEST_F(CaptureSystemTest, TiesFreezeProgressAndLeavingTheRingWarnsOfDecay) {
+  auto* camp = add_barracks(Game::Core::NEUTRAL_OWNER_ID, 0.0F, 0.0F);
+  auto* claimant = add_troop(k_defender, 1.0F, 0.0F);
+  m_system.update(&world(), 1.0F);
+  const auto* capture = camp->get_component<Engine::Core::CaptureComponent>();
+  ASSERT_NE(capture, nullptr);
+  const float first = capture->capture_progress;
+  ASSERT_GT(first, 0.0F);
+
+  auto* rival = add_troop(k_attacker, 1.0F, 1.0F);
+  m_system.update(&world(), 1.0F);
+  EXPECT_TRUE(capture->contested);
+  EXPECT_FALSE(capture->receding);
+  EXPECT_FLOAT_EQ(capture->capture_progress, first);
+
+  rival->get_component<Engine::Core::TransformComponent>()->position.x = 9.0F;
+  m_system.update(&world(), 0.1F);
+  EXPECT_FALSE(capture->contested);
+  EXPECT_GT(capture->capture_progress, first);
+
+  claimant->get_component<Engine::Core::TransformComponent>()->position.x = 9.0F;
+  m_system.update(&world(), 0.1F);
+  EXPECT_TRUE(capture->receding);
+  EXPECT_LT(capture->capture_progress, first);
+  m_system.update(&world(), 1.0F);
+  EXPECT_FALSE(capture->receding);
+  EXPECT_FALSE(capture->is_being_captured);
+}
+
 TEST_F(CaptureSystemTest, TheStrongestBesiegerIsTheOneCapturing) {
   auto* barracks = add_barracks(k_defender, 0.0F, 0.0F);
   for (int i = 0; i < 4; ++i) {

@@ -1028,11 +1028,30 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
 </context>
 <context>
-    <name>CampaignScreen</name>
+    <name>CampaignRoad</name>
     <message>
-        <source>%1, won on %2</source>
-        <translation>%1, победа на уровне «%2»</translation>
+        <source>Battle %1, %2, %3</source>
+        <translation>Битва %1, %2, %3</translation>
     </message>
+    <message>
+        <source>Battle %1  ·  %2</source>
+        <translation>Битва %1  ·  %2</translation>
+    </message>
+    <message>
+        <source>Battle %1</source>
+        <translation>Битва %1</translation>
+    </message>
+    <message>
+        <source>PgUp / PgDn to browse battles</source>
+        <translation>PgUp / PgDn для выбора битвы</translation>
+    </message>
+    <message>
+        <source>Drag to move the map, scroll to zoom</source>
+        <translation>Перетаскивайте карту, меняйте масштаб колёсиком</translation>
+    </message>
+</context>
+<context>
+    <name>CampaignScreen</name>
     <message>
         <source>Orders</source>
         <translation>Приказы</translation>
@@ -1072,6 +1091,66 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Save the camera, selections and pointer in a separate file beside the match.</source>
         <translation>Сохранять камеру, выделения и указатель в отдельном файле рядом с матчем.</translation>
+    </message>
+    <message>
+        <source>Won</source>
+        <translation>Выиграна</translation>
+    </message>
+    <message>
+        <source>Current</source>
+        <translation>Текущая</translation>
+    </message>
+    <message>
+        <source>Available</source>
+        <translation>Доступна</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Следующая</translation>
+    </message>
+    <message>
+        <source>Locked</source>
+        <translation>Закрыта</translation>
+    </message>
+    <message>
+        <source>Campaign complete</source>
+        <translation>Кампания завершена</translation>
+    </message>
+    <message>
+        <source>%1 of %2 won</source>
+        <translation>Выиграно %1 из %2</translation>
+    </message>
+    <message>
+        <source>Locked until you win %1.</source>
+        <translation>Сначала выиграйте битву «%1».</translation>
+    </message>
+    <message>
+        <source>Won on %1</source>
+        <translation>Победа на уровне «%1»</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>Уменьшить</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>Увеличить</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>Обзор</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>Home</translation>
+    </message>
+    <message>
+        <source>Show the whole route</source>
+        <translation>Показать весь маршрут</translation>
+    </message>
+    <message>
+        <source>Close orders</source>
+        <translation>Закрыть приказы</translation>
     </message>
 </context>
 <context>
@@ -8855,6 +8934,14 @@ Unseen: never scouted.</source>
     <message>
         <source>Nobody&apos;s land</source>
         <translation>Ничья земля</translation>
+    </message>
+    <message>
+        <source>Current</source>
+        <translation>Текущая</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Следующая</translation>
     </message>
 </context>
 <context>

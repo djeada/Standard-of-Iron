@@ -205,14 +205,27 @@ TEST(SaveRuntimeRestoreTest, AbsentLegacyFieldsCannotInheritThePreviousMatch) {
   EXPECT_TRUE(session.nations().player_nation_assignments().empty());
 }
 
-TEST(SaveRuntimeRestoreTest, NegativeCountersNeverWrapIntoUnsignedReplayCounts) {
-  const QJsonObject saved{
-      {"simulation_tick", -1}, {"rng_seed", 0}, {"rng_draw_count", -1}};
+TEST(SaveRuntimeRestoreTest, LongMatchesResumeFromTheSavedGeneratorState) {
+  Game::Session::SessionContext session;
+  const Game::Session::ScopedSession scope(session);
+  auto state = session.rng().state();
+  state.draws = 500'000'000;
+  session.rng().restore(state);
+  App::Core::SaveRuntimeContext context{.session = session};
+  const auto snapshot = SaveLoadCoordinator::to_runtime_snapshot(context);
+  const auto next = session.rng().next_u64();
+  const QJsonDocument saved(
+      GameStateSerializer::build_metadata(session.world(), nullptr, {}, snapshot));
   Game::Systems::RuntimeSnapshot loaded;
-  GameStateSerializer::restore_runtime_from_metadata({{"runtime", saved}}, loaded);
-  EXPECT_EQ(loaded.rng_seed, 0U);
-  EXPECT_EQ(loaded.rng_draw_count, 0U);
-  EXPECT_EQ(loaded.simulation_tick, 0U);
+  GameStateSerializer::restore_runtime_from_metadata(
+      QJsonDocument::fromJson(saved.toJson(QJsonDocument::Compact)).object(), loaded);
+
+  ASSERT_TRUE(loaded.rng_words.has_value());
+  EXPECT_EQ(*loaded.rng_words, state.words);
+  RuntimeState runtime;
+  SaveLoadCoordinator::apply_runtime_snapshot(loaded, runtime.as_context(session));
+  EXPECT_EQ(session.rng().draw_count(), state.draws);
+  EXPECT_EQ(session.rng().next_u64(), next);
 }
 
 TEST(SaveRuntimeRestoreTest, CrewsStillKnowTheGroundThatWasScoutedBeforeTheSave) {

@@ -97,6 +97,9 @@ public:
   std::string renderer_id;
   bool visible{true};
   bool structure_foundation_visible{true};
+  // A fallen company can still wear its former colours. Ownership, targeting
+  // and tactical markers continue to follow UnitComponent::owner_id.
+  int uniform_owner_id{0};
 };
 
 // Sparse identity for modded troops. Ordinary squads retain their original

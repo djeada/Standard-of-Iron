@@ -98,6 +98,49 @@ Item {
         }
     }
 
+    // Each live feeder shrine has a thread to the dragon's prison. Both
+    // endpoints are pins, so the threads turn with the map and go dark on capture.
+    readonly property var prison: (taskPins || []).find(function (pin) {
+            return pin.id === "shrine_sentinels";
+        })
+    Repeater {
+        model: view.prison ? ["old_graveyard", "sunken_necropolis"] : []
+
+        delegate: Rectangle {
+            id: thread
+
+            required property string modelData
+            readonly property var start: (view.taskPins || []).find(function (pin) {
+                    return pin.id === thread.modelData;
+                })
+            readonly property real dx: view.prison ? view.prison.nx * view.width - x : 0
+            readonly property real dy: view.prison ? view.prison.ny * view.height - y - height / 2 : 0
+            visible: view.ready && !!start && !!view.prison
+            x: start ? start.nx * view.width : 0
+            y: start ? start.ny * view.height - height / 2 : 0
+            z: 8
+            width: Math.sqrt(dx * dx + dy * dy)
+            height: Math.max(3, 4 * view.unit)
+            transformOrigin: Item.Left
+            rotation: Math.atan2(dy, dx) * 180 / Math.PI
+            color: "#9952aaa9"
+
+            Rectangle {
+                anchors.centerIn: parent
+                width: parent.width
+                height: Math.max(1, view.unit)
+                color: "#bafff8"
+
+                SequentialAnimation on opacity {
+                    running: thread.visible && !Design.A11y.reducedMotion
+                    loops: Animation.Infinite
+                    NumberAnimation { to: 0.3; duration: 900 }
+                    NumberAnimation { to: 1; duration: 900 }
+                }
+            }
+        }
+    }
+
     Repeater {
         model: view.taskPins ? view.taskPins.length : 0
 

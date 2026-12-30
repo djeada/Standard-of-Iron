@@ -37,6 +37,7 @@ struct SaveSlotHooks {
   std::function<std::unique_lock<std::recursive_mutex>()> lock_frame;
   std::function<void(const QString& message)> report_error;
   std::function<bool()> autosave_allowed;
+  std::function<bool()> checkpoint_ready;
 };
 
 class SaveSlotController {
@@ -58,6 +59,8 @@ public:
   void autosave();
   void cancel_active_save();
 
+  void reset_checkpoint();
+  void restore_checkpoint();
   void drain_pending_capture();
   [[nodiscard]] auto last_capture_us() const -> std::uint64_t {
     return m_orchestrator.last_capture_us();
@@ -77,6 +80,7 @@ private:
   void clear_progress();
   void
   save_finished(quint64 job, const QString& slot, bool success, const QString& error);
+  void finish_checkpoint(quint64 job_id, const QString& slot, bool success);
   [[nodiscard]] auto queue_capture(const QString& slot_name,
                                    Game::Systems::Save::SlotKind kind,
                                    int autosave_retention) -> bool;
@@ -89,6 +93,9 @@ private:
   SaveOrchestrator m_orchestrator;
   quint64 m_active_job = 0;
   quint64 m_last_finished_job = 0;
+  // Access under the same frame lock as the match, including on reset/load.
+  bool m_checkpoint_taken = false;
+  quint64 m_checkpoint_job = 0;
   std::atomic_bool m_screenshot_requested{false};
   QString m_screenshot_target_slot;
   QString m_progress_slot;

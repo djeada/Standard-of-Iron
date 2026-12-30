@@ -89,6 +89,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/BrushLine.qml
             ui/qml/BrushWord.qml
             ui/qml/CampaignOrders.qml
+            ui/qml/CampaignRoad.qml
             ui/qml/CampaignScreen.qml
             ui/qml/MediterraneanMapPanel.qml
             ui/qml/StyleGuide.qml
@@ -112,6 +113,8 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/MatchClock.qml
             ui/qml/Lime.qml
             ui/qml/QuestLog.qml
+            ui/qml/WatchField.qml
+            ui/qml/WatchEpilogue.qml
             ui/qml/MissionWaymark.qml
             ui/qml/HUDBottom.qml
             ui/qml/StateBook.qml

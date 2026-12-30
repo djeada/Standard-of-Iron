@@ -41,11 +41,13 @@ auto HumanoidRendererBase::resolve_team_tint(const DrawContext& ctx) -> QVector3
   }
 
   if ((unit != nullptr) && unit->owner_id > 0) {
+    int const uniform =
+        rc && rc->uniform_owner_id > 0 ? rc->uniform_owner_id : unit->owner_id;
     if (const auto* owners = ctx.world_view.owners(); owners != nullptr) {
-      const auto color = owners->get_owner_color(unit->owner_id);
+      const auto color = owners->get_owner_color(uniform);
       return {color[0], color[1], color[2]};
     }
-    return Render::team_color(unit->owner_id);
+    return Render::team_color(uniform);
   } else if (rc != nullptr) {
     tunic = Render::entity_color(*ctx.entity);
   }

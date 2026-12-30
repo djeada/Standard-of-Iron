@@ -1028,11 +1028,30 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     </message>
 </context>
 <context>
-    <name>CampaignScreen</name>
+    <name>CampaignRoad</name>
     <message>
-        <source>%1, won on %2</source>
-        <translation>%1, %2 zorlukta kazanıldı</translation>
+        <source>Battle %1, %2, %3</source>
+        <translation>%1. Muharebe, %2, %3</translation>
     </message>
+    <message>
+        <source>Battle %1  ·  %2</source>
+        <translation>%1. Muharebe  ·  %2</translation>
+    </message>
+    <message>
+        <source>Battle %1</source>
+        <translation>%1. Muharebe</translation>
+    </message>
+    <message>
+        <source>PgUp / PgDn to browse battles</source>
+        <translation>PgUp / PgDn ile muharebeleri gezin</translation>
+    </message>
+    <message>
+        <source>Drag to move the map, scroll to zoom</source>
+        <translation>Haritayı sürükleyin, tekerlekle ölçeği değiştirin</translation>
+    </message>
+</context>
+<context>
+    <name>CampaignScreen</name>
     <message>
         <source>Orders</source>
         <translation>Emirler</translation>
@@ -1072,6 +1091,66 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
     <message>
         <source>Save the camera, selections and pointer in a separate file beside the match.</source>
         <translation>Kamerayı, seçimleri ve imleci maçın yanında ayrı bir dosyaya kaydet.</translation>
+    </message>
+    <message>
+        <source>Won</source>
+        <translation>Kazanıldı</translation>
+    </message>
+    <message>
+        <source>Current</source>
+        <translation>Mevcut</translation>
+    </message>
+    <message>
+        <source>Available</source>
+        <translation>Açık</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Sıradaki</translation>
+    </message>
+    <message>
+        <source>Locked</source>
+        <translation>Kilitli</translation>
+    </message>
+    <message>
+        <source>Campaign complete</source>
+        <translation>Sefer tamamlandı</translation>
+    </message>
+    <message>
+        <source>%1 of %2 won</source>
+        <translation>%2 muharebeden %1 tanesi kazanıldı</translation>
+    </message>
+    <message>
+        <source>Locked until you win %1.</source>
+        <translation>Önce “%1” muharebesini kazanın.</translation>
+    </message>
+    <message>
+        <source>Won on %1</source>
+        <translation>%1 zorluğunda kazanıldı</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>Uzaklaştır</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>Yakınlaştır</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>Genel bakış</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>Home</translation>
+    </message>
+    <message>
+        <source>Show the whole route</source>
+        <translation>Tüm rotayı göster</translation>
+    </message>
+    <message>
+        <source>Close orders</source>
+        <translation>Emirleri kapat</translation>
     </message>
 </context>
 <context>
@@ -8851,6 +8930,14 @@ Görülmemiş: hiç gözetlenmedi.</translation>
     <message>
         <source>Nobody&apos;s land</source>
         <translation>Kimsenin toprağı değil</translation>
+    </message>
+    <message>
+        <source>Current</source>
+        <translation>Mevcut</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Sıradaki</translation>
     </message>
 </context>
 <context>

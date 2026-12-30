@@ -25,6 +25,7 @@ class SaveSlotsViewModel : public QObject {
   Q_PROPERTY(
       QString save_progress_slot READ save_progress_slot NOTIFY save_progress_changed)
 
+  Q_PROPERTY(QString checkpoint_slot READ checkpoint_slot NOTIFY checkpoint_changed)
   Q_PROPERTY(bool storage_healthy READ storage_healthy NOTIFY save_slots_changed)
   Q_PROPERTY(QString storage_error READ storage_error NOTIFY save_slots_changed)
   Q_PROPERTY(QString recovered_database_path READ recovered_database_path NOTIFY
@@ -65,6 +66,14 @@ public:
                          const QString& stage,
                          const QString& slot);
 
+  [[nodiscard]] auto checkpoint_slot() const -> QString { return m_checkpoint_slot; }
+  void set_checkpoint_slot(const QString& slot) {
+    if (m_checkpoint_slot != slot) {
+      m_checkpoint_slot = slot;
+      emit checkpoint_changed();
+    }
+  }
+
   [[nodiscard]] bool storage_healthy() const;
   [[nodiscard]] QString storage_error() const;
   [[nodiscard]] QString recovered_database_path() const;
@@ -84,6 +93,7 @@ signals:
   void save_progress_changed();
   void save_completed(QString slot_name, bool success, QString error);
 
+  void checkpoint_changed();
   void save_slots_changed();
   void autosave_settings_changed();
 
@@ -95,6 +105,7 @@ private:
   Game::Systems::SaveLoadService* m_service = nullptr;
   bool m_in_progress = false;
   int m_percent = 0;
+  QString m_checkpoint_slot;
   QString m_stage;
   QString m_slot;
 };

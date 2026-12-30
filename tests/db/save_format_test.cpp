@@ -1,4 +1,5 @@
 #include <QByteArray>
+#include <QJsonArray>
 #include <QJsonObject>
 #include <QString>
 
@@ -159,8 +160,10 @@ TEST(SaveFormatTest, TamperedPackageBodyIsRejected) {
 }
 
 TEST(SaveFormatTest, SlotKindNamesRoundTrip) {
-  for (const SlotKind kind :
-       {SlotKind::Manual, SlotKind::Quicksave, SlotKind::Autosave}) {
+  for (const SlotKind kind : {SlotKind::Manual,
+                              SlotKind::Quicksave,
+                              SlotKind::Autosave,
+                              SlotKind::Checkpoint}) {
     SlotKind parsed{};
     ASSERT_TRUE(slot_kind_from_string(slot_kind_to_string(kind), parsed));
     EXPECT_EQ(parsed, kind);
@@ -246,4 +249,10 @@ TEST(SaveFormatTest, CaptureStampsMustMatchBothSimulationCountersWhenPresent) {
   EXPECT_FALSE(check(legacy));
   runtime["rng_draw_count"] = 1.0e15;
   EXPECT_FALSE(check(legacy));
+  runtime["rng_words"] = QJsonArray{0, 0, 0, 0};
+  EXPECT_FALSE(check(legacy));
+  runtime["rng_words"] = QJsonArray{1, 2, 3};
+  EXPECT_FALSE(check(legacy));
+  runtime["rng_words"] = QJsonArray{1, 2, 3, -4};
+  EXPECT_TRUE(check(legacy)) << error.toStdString();
 }

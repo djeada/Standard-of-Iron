@@ -152,6 +152,7 @@ void GameEngine::begin_load_transition() {
   if (m_commander_view_model->active()) {
     m_commander_view_model->leave_commander_mode();
   }
+
   reset_preload_interaction_state();
   reset_mission_runtime_state();
   reset_match_outcome();
@@ -182,6 +183,7 @@ void GameEngine::finish_successful_load(const App::Core::LoadFromSlotEffects& ef
   if (!effects.commander_view_state.value("active").isBool()) {
     apply_mission_starting_control();
   }
+  m_saves->restore_checkpoint();
   emit victory_state_changed();
   release_loading_overlay_after_load();
 

@@ -196,6 +196,25 @@ TEST_F(SaveLoadServiceTest, CancelledSaveLeavesPreviousSaveIntact) {
   EXPECT_TRUE(service->verify_save_slot("slot_b"));
 }
 
+TEST_F(SaveLoadServiceTest, BarrowCheckpointIsSeparateFromManualAndRotatingSaves) {
+  const QString slot = QString::fromLatin1(Save::k_barrow_checkpoint_slot);
+  ASSERT_FALSE(Save::slot_name_rejection(slot).isEmpty());
+  SaveRequest checkpoint = make_request(slot);
+  checkpoint.kind = Save::SlotKind::Checkpoint;
+  checkpoint.mode = QStringLiteral("mission");
+  checkpoint.mission_id = QStringLiteral("iron_sepulcher_watch");
+  ASSERT_NE(service->begin_save(checkpoint), 0U);
+  for (int i = 1; i <= 3; ++i) {
+    SaveRequest automatic = make_request(QStringLiteral("autosave_%1").arg(i));
+    automatic.kind = Save::SlotKind::Autosave;
+    automatic.autosave_retention = 1;
+    ASSERT_NE(service->begin_save(automatic), 0U);
+  }
+  wait_for_saves(*service);
+  EXPECT_TRUE(service->verify_save_slot(slot));
+  EXPECT_EQ(service->get_save_slots().size(), 2);
+}
+
 TEST_F(SaveLoadServiceTest, AutosaveSlotsRotateWithinRetention) {
   const int retention = 3;
   QStringList used;

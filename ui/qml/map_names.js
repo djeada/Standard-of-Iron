@@ -19,8 +19,10 @@ function beside(name, side) {
         return Qt.rect(name.x - reach.left - name.width, name.y - name.height / 2, name.width, name.height);
     case "right":
         return Qt.rect(name.x + reach.right, name.y - name.height / 2, name.width, name.height);
-    case "corner":
-        return Qt.rect(name.x - reach.left - name.width - name.line * 0.9, name.y + reach.down + name.line * 0.25, name.width, name.height);
+    case "upper right":
+        return Qt.rect(name.x + reach.right + name.line, name.y - reach.up - name.height, name.width, name.height);
+    case "upper left":
+        return Qt.rect(name.x - reach.left - name.line - name.width, name.y - reach.up - name.height, name.width, name.height);
     case "above":
         return Qt.rect(name.x + reach.middle - name.width / 2, name.y - reach.up - name.height, name.width, name.height);
     case "above right":
@@ -65,7 +67,8 @@ function set_down(names, marks, road, room) {
             var ink = Qt.rect(spot.x, spot.y + name.line * 0.08, spot.width, spot.height - name.line * 0.16);
             for (var t = 0; t < taken.length && cost < 1000; ++t)
                 if (meets(ink, taken[t]))
-                    cost += name.must ? 100 : 1000;
+                    // A vital name can sit over a picture, never over another name.
+                    cost += name.must && t < marks.length ? 100 : 1000;
             if (cost >= 1000)
                 continue;
             for (var r = 0; r < road.length; ++r)

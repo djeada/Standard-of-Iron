@@ -366,6 +366,21 @@ void render_effects(const RenderEffectsContext& context) {
     Render::GL::render_rafts(context.renderer, *context.effects);
     Render::GL::render_weapon_drops(context.renderer, *context.effects);
     Render::GL::render_shrine_pulses(context.renderer, view.reduced_effects);
+
+    // In both views the outer edge marks the last ground that counts.
+    for (const auto& ring : context.effects->capture_rings) {
+      Render::GL::GroundMarkerCmd marker;
+      marker.center = ring.position;
+      marker.outer_radius = ring.radius;
+      marker.thickness = 0.14F;
+      marker.color = ring.contested ? QVector3D(1.0F, 0.36F, 0.18F)
+                                    : k_objective_marker_color;
+      marker.alpha = 0.85F;
+      marker.pattern = ring.contested ? Game::Accessibility::TeamPattern::Dashed
+                                      : Game::Accessibility::TeamPattern::Solid;
+      marker.focused = true;
+      context.renderer->ground_marker(marker);
+    }
   }
 
   if (context.effects != nullptr) {

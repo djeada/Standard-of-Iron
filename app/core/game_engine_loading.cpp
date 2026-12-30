@@ -497,6 +497,7 @@ void GameEngine::reset_preload_interaction_state() {
 }
 
 void GameEngine::reset_mission_runtime_state() {
+  m_saves->reset_checkpoint();
   m_mission->reset();
   m_minimap_events->reset();
   m_presentation_frame.reset_interaction();

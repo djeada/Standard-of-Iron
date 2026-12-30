@@ -1028,11 +1028,30 @@ Potrebbe trattarsi di una schermaglia o gli obiettivi potrebbero non essere conf
     </message>
 </context>
 <context>
-    <name>CampaignScreen</name>
+    <name>CampaignRoad</name>
     <message>
-        <source>%1, won on %2</source>
-        <translation>%1, vinta a livello %2</translation>
+        <source>Battle %1, %2, %3</source>
+        <translation>Battaglia %1, %2, %3</translation>
     </message>
+    <message>
+        <source>Battle %1  ·  %2</source>
+        <translation>Battaglia %1  ·  %2</translation>
+    </message>
+    <message>
+        <source>Battle %1</source>
+        <translation>Battaglia %1</translation>
+    </message>
+    <message>
+        <source>PgUp / PgDn to browse battles</source>
+        <translation>Pag su / Pag giù per cambiare battaglia</translation>
+    </message>
+    <message>
+        <source>Drag to move the map, scroll to zoom</source>
+        <translation>Trascina la mappa e usa la rotellina per lo zoom</translation>
+    </message>
+</context>
+<context>
+    <name>CampaignScreen</name>
     <message>
         <source>Orders</source>
         <translation>Ordini</translation>
@@ -1072,6 +1091,66 @@ Potrebbe trattarsi di una schermaglia o gli obiettivi potrebbero non essere conf
     <message>
         <source>Save the camera, selections and pointer in a separate file beside the match.</source>
         <translation>Salva visuale, selezioni e puntatore in un file separato accanto alla partita.</translation>
+    </message>
+    <message>
+        <source>Won</source>
+        <translation>Vinta</translation>
+    </message>
+    <message>
+        <source>Current</source>
+        <translation>Attuale</translation>
+    </message>
+    <message>
+        <source>Available</source>
+        <translation>Disponibile</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Prossima</translation>
+    </message>
+    <message>
+        <source>Locked</source>
+        <translation>Bloccata</translation>
+    </message>
+    <message>
+        <source>Campaign complete</source>
+        <translation>Campagna completata</translation>
+    </message>
+    <message>
+        <source>%1 of %2 won</source>
+        <translation>%1 su %2 vinte</translation>
+    </message>
+    <message>
+        <source>Locked until you win %1.</source>
+        <translation>Vinci «%1» per sbloccarla.</translation>
+    </message>
+    <message>
+        <source>Won on %1</source>
+        <translation>Vinta a difficoltà %1</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>Riduci</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>Ingrandisci</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>Panoramica</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>Inizio</translation>
+    </message>
+    <message>
+        <source>Show the whole route</source>
+        <translation>Mostra tutto il percorso</translation>
+    </message>
+    <message>
+        <source>Close orders</source>
+        <translation>Chiudi ordini</translation>
     </message>
 </context>
 <context>
@@ -8853,6 +8932,14 @@ Inesplorato: mai osservato.</translation>
     <message>
         <source>Nobody&apos;s land</source>
         <translation>Terra di nessuno</translation>
+    </message>
+    <message>
+        <source>Current</source>
+        <translation>Attuale</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>Prossima</translation>
     </message>
 </context>
 <context>

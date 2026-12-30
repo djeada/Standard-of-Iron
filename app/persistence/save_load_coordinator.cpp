@@ -127,8 +127,10 @@ auto SaveLoadCoordinator::to_runtime_snapshot(const SaveRuntimeContext& context)
   snapshot.harvested_by_owner = session.economy().harvested_snapshot();
 
   snapshot.simulation_tick = session.clock().tick();
-  snapshot.rng_seed = session.rng().seed();
-  snapshot.rng_draw_count = session.rng().draw_count();
+  const auto rng = session.rng().state();
+  snapshot.rng_seed = rng.seed;
+  snapshot.rng_draw_count = rng.draws;
+  snapshot.rng_words = rng.words;
   return snapshot;
 }
 
@@ -151,7 +153,15 @@ void SaveLoadCoordinator::apply_runtime_snapshot(
   session.set_replay_recorder(nullptr);
   session.set_replay_player(nullptr);
   session.commands().clear(snapshot.simulation_tick);
-  session.rng().restore(snapshot.rng_seed, snapshot.rng_draw_count);
+  if (snapshot.rng_words) {
+    Game::Session::DeterministicRng::State rng;
+    rng.seed = snapshot.rng_seed;
+    rng.draws = snapshot.rng_draw_count;
+    rng.words = *snapshot.rng_words;
+    session.rng().restore(rng);
+  } else {
+    session.rng().restore(snapshot.rng_seed, snapshot.rng_draw_count);
+  }
 
   context.cursor_mode = static_cast<CursorMode>(snapshot.cursor_mode);
 }

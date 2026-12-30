@@ -548,6 +548,8 @@ void compute_render_signatures(const World& world,
       SignaturePart::Renderable,
       [](std::uint64_t& signature, const RenderableComponent& renderable) {
         render_hash_text(signature, renderable.renderer_id);
+        render_hash_combine(signature,
+                            static_cast<std::uint64_t>(renderable.uniform_owner_id));
         render_hash_combine(signature, renderable.visible ? 1U : 0U);
       });
   fold_signatures<CommanderEquipmentComponent>(

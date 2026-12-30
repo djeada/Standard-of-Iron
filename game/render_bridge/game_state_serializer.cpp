@@ -34,9 +34,12 @@ auto read_float(const QJsonValue& value, float fallback) -> float {
 }
 
 auto read_counter(const QJsonValue& value) -> std::uint64_t {
-  const auto count =
-      value.isString() ? value.toString().toLongLong() : value.toInteger();
-  return count > 0 ? static_cast<std::uint64_t>(count) : 0;
+  // The writer stores all 64 bits as a signed integer. The load preflight
+  // checks replay budgets separately, before the match is changed.
+  if (value.isString()) {
+    return value.toString().toULongLong();
+  }
+  return static_cast<std::uint64_t>(value.toInteger());
 }
 
 auto resources_to_json(const ResourceAmounts& amounts) -> QJsonObject {
@@ -183,6 +186,13 @@ auto GameStateSerializer::build_metadata(const Engine::Core::World& world,
   runtime_obj["simulation_tick"] = static_cast<qint64>(runtime.simulation_tick);
   runtime_obj["rng_seed"] = static_cast<qint64>(runtime.rng_seed);
   runtime_obj["rng_draw_count"] = static_cast<qint64>(runtime.rng_draw_count);
+  if (runtime.rng_words) {
+    QJsonArray words;
+    for (const auto word : *runtime.rng_words) {
+      words.append(static_cast<qint64>(word));
+    }
+    runtime_obj["rng_words"] = words;
+  }
   metadata["runtime"] = runtime_obj;
 
   QJsonArray nations_array;
@@ -309,6 +319,13 @@ void GameStateSerializer::restore_runtime_from_metadata(const QJsonObject& metad
   if (has_seed) {
     runtime.rng_seed = saved_seed;
     runtime.rng_draw_count = read_counter(runtime_obj.value("rng_draw_count"));
+    const auto words = runtime_obj.value("rng_words").toArray();
+    if (words.size() == 4) {
+      auto& state = runtime.rng_words.emplace();
+      for (int i = 0; i < words.size(); ++i) {
+        state[i] = read_counter(words.at(i));
+      }
+    }
   }
 }
 

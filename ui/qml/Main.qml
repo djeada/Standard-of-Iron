@@ -18,6 +18,11 @@ ApplicationWindow {
     property alias game_view: gameViewItem
     property bool menu_visible: true
     property bool game_started: false
+    readonly property int watchSecond: {
+        const watch = game_started && typeof game !== "undefined" && game.mission ? game.mission.watch : null;
+        return watch && watch.elapsed !== undefined ? watch.elapsed : -1;
+    }
+    onWatchSecondChanged: Design.Notifications.expireWatch(watchSecond)
     readonly property bool watching_replay: typeof game !== "undefined" && game.setup.replay.active
     readonly property var network_session: typeof game !== "undefined" ? game.setup.multiplayer : null
     readonly property string network_phase: network_session ? network_session.state.phase : "idle"
@@ -463,6 +468,7 @@ ApplicationWindow {
         onHelp_requested: mainWindow.open_help(false)
         onCamera_settings_requested: mainWindow.show_view("settings")
         onRetry_requested: mainWindow.restart_current_match()
+        onCheckpoint_requested: function (slot_name) { mainWindow.start_load(slot_name); }
         left_overlay_right: tutorial_overlay.visible ? Math.round(tutorial_overlay.x + tutorial_overlay.width + Design.Metrics.space8) : 0
     }
 
@@ -1422,6 +1428,7 @@ ApplicationWindow {
                 return;
             Design.Notifications.push(headline ? "urgent" : "info", text, {
                     "channel": "mission-announcement:" + text,
+                    "watchSecond": mainWindow.watchSecond,
                     "icon": Design.Icons.objective
                 });
         }

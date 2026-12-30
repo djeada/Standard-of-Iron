@@ -1028,11 +1028,30 @@ This may be a skirmish, or objectives have not been configured.</source>
     </message>
 </context>
 <context>
-    <name>CampaignScreen</name>
+    <name>CampaignRoad</name>
     <message>
-        <source>%1, won on %2</source>
-        <translation>%1، فوز على مستوى %2</translation>
+        <source>Battle %1, %2, %3</source>
+        <translation>المعركة %1، %2، %3</translation>
     </message>
+    <message>
+        <source>Battle %1  ·  %2</source>
+        <translation>المعركة %1  ·  %2</translation>
+    </message>
+    <message>
+        <source>Battle %1</source>
+        <translation>المعركة %1</translation>
+    </message>
+    <message>
+        <source>PgUp / PgDn to browse battles</source>
+        <translation>تصفّح المعارك بمفتاحي PgUp / PgDn</translation>
+    </message>
+    <message>
+        <source>Drag to move the map, scroll to zoom</source>
+        <translation>اسحب لتحريك الخريطة ومرّر لتغيير المقياس</translation>
+    </message>
+</context>
+<context>
+    <name>CampaignScreen</name>
     <message>
         <source>Orders</source>
         <translation>الأوامر</translation>
@@ -1072,6 +1091,66 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Save the camera, selections and pointer in a separate file beside the match.</source>
         <translation>حفظ الكاميرا والتحديدات والمؤشر في ملف منفصل بجانب المباراة.</translation>
+    </message>
+    <message>
+        <source>Won</source>
+        <translation>انتصار</translation>
+    </message>
+    <message>
+        <source>Current</source>
+        <translation>الحالية</translation>
+    </message>
+    <message>
+        <source>Available</source>
+        <translation>متاحة</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>التالية</translation>
+    </message>
+    <message>
+        <source>Locked</source>
+        <translation>مغلقة</translation>
+    </message>
+    <message>
+        <source>Campaign complete</source>
+        <translation>اكتملت الحملة</translation>
+    </message>
+    <message>
+        <source>%1 of %2 won</source>
+        <translation>انتصرت في %1 من %2</translation>
+    </message>
+    <message>
+        <source>Locked until you win %1.</source>
+        <translation>انتصر أولًا في معركة «%1».</translation>
+    </message>
+    <message>
+        <source>Won on %1</source>
+        <translation>انتصار على مستوى صعوبة %1</translation>
+    </message>
+    <message>
+        <source>Zoom out</source>
+        <translation>تصغير</translation>
+    </message>
+    <message>
+        <source>Zoom in</source>
+        <translation>تكبير</translation>
+    </message>
+    <message>
+        <source>Overview</source>
+        <translation>نظرة عامة</translation>
+    </message>
+    <message>
+        <source>Home</source>
+        <translation>Home</translation>
+    </message>
+    <message>
+        <source>Show the whole route</source>
+        <translation>عرض المسار بالكامل</translation>
+    </message>
+    <message>
+        <source>Close orders</source>
+        <translation>إغلاق الأوامر</translation>
     </message>
 </context>
 <context>
@@ -8861,6 +8940,14 @@ Unseen: never scouted.</source>
     <message>
         <source>Nobody&apos;s land</source>
         <translation>أرض بلا سيد</translation>
+    </message>
+    <message>
+        <source>Current</source>
+        <translation>الحالية</translation>
+    </message>
+    <message>
+        <source>Next</source>
+        <translation>التالية</translation>
     </message>
 </context>
 <context>

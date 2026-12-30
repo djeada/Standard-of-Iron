@@ -489,6 +489,12 @@ void MissionRuntime::queue_announcement(const QString& text, bool headline) {
   if (text.isEmpty()) {
     return;
   }
+  // Watch notices expire against the mission clock in the HUD. A second
+  // queue here would give old waves a fresh lifetime when finally delivered.
+  if (m_mission_view_model != nullptr && m_mission_view_model->outposts_limit() > 0) {
+    m_announce(text, headline);
+    return;
+  }
   if (headline ||
       (m_announcement_cooldown <= 0.0F && m_pending_announcements.isEmpty())) {
     m_announcement_cooldown = k_announcement_spacing_seconds;
