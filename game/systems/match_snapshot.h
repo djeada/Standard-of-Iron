@@ -52,6 +52,7 @@ struct RuntimeSnapshot {
   std::uint64_t simulation_tick = 0;
   std::uint64_t rng_seed = 0;
   std::uint64_t rng_draw_count = 0;
+  std::uint64_t world_tick = 0;
   // Older saves only recorded the seed and the number of draws.
   std::optional<std::array<std::uint64_t, 4>> rng_words;
 };

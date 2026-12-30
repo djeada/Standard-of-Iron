@@ -60,7 +60,10 @@ protected:
             .lock_frame = [this]() { return std::unique_lock(frame_mutex); },
             .report_error = [this](const QString& message) { errors << message; },
             .autosave_allowed = [this]() { return allowed; },
-            .checkpoint_ready = [this]() { return barrow_clear; }},
+            .checkpoint_ready =
+                [this]() {
+                  return barrow_clear;
+                }},
         &context);
     controller->connect_view_model();
     controller->connect_service_signals();

@@ -113,6 +113,9 @@ auto valid_capture(const QJsonObject& world, const QJsonObject& metadata) -> boo
   if (runtime.contains("rng_draw_count") && seed.toInteger(0) != seed.toInteger(1)) {
     return false;
   }
+  if (runtime.contains("world_tick") && runtime.value("world_tick").toInteger(-1) < 0) {
+    return false;
+  }
   if ((runtime.contains("simulation_tick") && tick < 0) ||
       (runtime.contains("rng_draw_count") && draws < 0)) {
     return false;

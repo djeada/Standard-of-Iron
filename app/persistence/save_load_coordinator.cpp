@@ -127,6 +127,7 @@ auto SaveLoadCoordinator::to_runtime_snapshot(const SaveRuntimeContext& context)
   snapshot.harvested_by_owner = session.economy().harvested_snapshot();
 
   snapshot.simulation_tick = session.clock().tick();
+  snapshot.world_tick = session.world().tick_id();
   const auto rng = session.rng().state();
   snapshot.rng_seed = rng.seed;
   snapshot.rng_draw_count = rng.draws;
@@ -147,6 +148,8 @@ void SaveLoadCoordinator::apply_runtime_snapshot(
   session.economy().restore(snapshot.resources_by_owner);
   session.economy().restore_harvested(snapshot.harvested_by_owner);
 
+  // Patrols and siege towers schedule work on the world's own update count.
+  session.world().restore_tick_id(snapshot.world_tick);
   session.clock().restore(snapshot.simulation_tick);
   session.clock().set_paused(false);
   session.clock().set_time_scale(snapshot.time_scale);

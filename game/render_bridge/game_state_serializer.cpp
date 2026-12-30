@@ -184,6 +184,7 @@ auto GameStateSerializer::build_metadata(const Engine::Core::World& world,
   runtime_obj["harvested_by_owner"] =
       owner_resources_to_json(runtime.harvested_by_owner);
   runtime_obj["simulation_tick"] = static_cast<qint64>(runtime.simulation_tick);
+  runtime_obj["world_tick"] = static_cast<qint64>(runtime.world_tick);
   runtime_obj["rng_seed"] = static_cast<qint64>(runtime.rng_seed);
   runtime_obj["rng_draw_count"] = static_cast<qint64>(runtime.rng_draw_count);
   if (runtime.rng_words) {
@@ -310,6 +311,10 @@ void GameStateSerializer::restore_runtime_from_metadata(const QJsonObject& metad
   owner_resources_from_json(runtime_obj.value("harvested_by_owner").toArray(),
                             runtime.harvested_by_owner);
   runtime.simulation_tick = read_counter(runtime_obj.value("simulation_tick"));
+  runtime.world_tick = runtime.simulation_tick;
+  if (runtime_obj.contains("world_tick")) {
+    runtime.world_tick = read_counter(runtime_obj.value("world_tick"));
+  }
   runtime.rng_seed = Game::Session::SessionContext::Config{}.rng_seed;
   const auto seed = runtime_obj.value("rng_seed");
   // The writer stores the seed's entire bit pattern in a signed JSON integer.

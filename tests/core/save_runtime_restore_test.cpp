@@ -11,6 +11,7 @@
 
 #include "app/core/client_context.h"
 #include "app/persistence/save_load_coordinator.h"
+#include "game/core/world.h"
 #include "game/game_config.h"
 #include "game/map/visibility_service.h"
 #include "game/render_bridge/game_state_serializer.h"
@@ -197,6 +198,11 @@ TEST(SaveRuntimeRestoreTest, AbsentLegacyFieldsCannotInheritThePreviousMatch) {
   EXPECT_EQ(runtime.rng_seed, Game::Session::SessionContext::Config{}.rng_seed);
   EXPECT_EQ(runtime.rng_draw_count, 0U);
 
+  QJsonObject old_save;
+  old_save["runtime"] = QJsonObject{{"simulation_tick", 347}};
+  GameStateSerializer::restore_runtime_from_metadata(old_save, runtime);
+  EXPECT_EQ(runtime.world_tick, 347U);
+
   Game::Session::SessionContext session;
   const Game::Session::ScopedSession scope(session);
   session.nations().set_player_nation(7, Game::Systems::NationID::RomanRepublic);
@@ -208,6 +214,7 @@ TEST(SaveRuntimeRestoreTest, AbsentLegacyFieldsCannotInheritThePreviousMatch) {
 TEST(SaveRuntimeRestoreTest, LongMatchesResumeFromTheSavedGeneratorState) {
   Game::Session::SessionContext session;
   const Game::Session::ScopedSession scope(session);
+  session.world().restore_tick_id(9876);
   auto state = session.rng().state();
   state.draws = 500'000'000;
   session.rng().restore(state);
@@ -222,8 +229,10 @@ TEST(SaveRuntimeRestoreTest, LongMatchesResumeFromTheSavedGeneratorState) {
 
   ASSERT_TRUE(loaded.rng_words.has_value());
   EXPECT_EQ(*loaded.rng_words, state.words);
+  session.world().restore_tick_id(17);
   RuntimeState runtime;
   SaveLoadCoordinator::apply_runtime_snapshot(loaded, runtime.as_context(session));
+  EXPECT_EQ(session.world().tick_id(), 9876U);
   EXPECT_EQ(session.rng().draw_count(), state.draws);
   EXPECT_EQ(session.rng().next_u64(), next);
 }

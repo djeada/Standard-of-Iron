@@ -468,7 +468,9 @@ ApplicationWindow {
         onHelp_requested: mainWindow.open_help(false)
         onCamera_settings_requested: mainWindow.show_view("settings")
         onRetry_requested: mainWindow.restart_current_match()
-        onCheckpoint_requested: function (slot_name) { mainWindow.start_load(slot_name); }
+        onCheckpoint_requested: function (slot_name) {
+            mainWindow.start_load(slot_name);
+        }
         left_overlay_right: tutorial_overlay.visible ? Math.round(tutorial_overlay.x + tutorial_overlay.width + Design.Metrics.space8) : 0
     }
 
