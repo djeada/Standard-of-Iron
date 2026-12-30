@@ -5689,10 +5689,6 @@ This may be a skirmish, or objectives have not been configured.</source>
         <translation>Не удаётся прочитать «%1»: %2</translation>
     </message>
     <message>
-        <source>Save slot &apos;%1&apos; does not contain a battlefield and was not loaded.</source>
-        <translation>Слот сохранения «%1» не содержит поля боя и не был загружен.</translation>
-    </message>
-    <message>
         <source>&apos;%1&apos; could not be restored (%2). The battle that was running could not be kept.</source>
         <translation>Не удалось восстановить «%1» (%2). Текущее сражение сохранить тоже не удалось.</translation>
     </message>
@@ -5707,6 +5703,10 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>&apos;%1&apos; restored no units at all, so there is no battle to return to. The save is unusable and the battle that was running was left alone.</source>
         <translation>«%1» не восстановило ни одного отряда, поэтому возвращаться некуда. Сохранение непригодно, а текущее сражение осталось нетронутым.</translation>
+    </message>
+    <message>
+        <source>Save file exceeds the supported package size.</source>
+        <translation>Файл сохранения превышает поддерживаемый размер пакета.</translation>
     </message>
 </context>
 <context>
@@ -5994,6 +5994,22 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Waiting for %1</source>
         <translation>Ожидание · %1</translation>
+    </message>
+    <message>
+        <source>A multiplayer match cannot load a save.</source>
+        <translation>В сетевом матче нельзя загрузить сохранение.</translation>
+    </message>
+    <message>
+        <source>Wait for the current save or load to finish.</source>
+        <translation>Дождитесь окончания текущего сохранения или загрузки.</translation>
+    </message>
+    <message>
+        <source>Could not restore the saved battle: %1</source>
+        <translation>Не удалось восстановить сохранённую битву: %1</translation>
+    </message>
+    <message>
+        <source>Save cancelled</source>
+        <translation>Сохранение отменено</translation>
     </message>
 </context>
 <context>
@@ -6360,6 +6376,10 @@ This may be a skirmish, or objectives have not been configured.</source>
     <message>
         <source>Longest stand: %1</source>
         <translation>Самая долгая оборона: %1</translation>
+    </message>
+    <message>
+        <source>Resume at Barrow Field</source>
+        <translation>Продолжить с Поля курганов</translation>
     </message>
 </context>
 <context>
@@ -8795,6 +8815,14 @@ Unseen: never scouted.</source>
         <source>Sunken Necropolis</source>
         <translation>Затонувший некрополь</translation>
     </message>
+    <message>
+        <source>Four vaulted passages lead down to an oval of raked sand. Eight bronze braziers burn beneath the gilded eagles.</source>
+        <translation>Четыре сводчатых прохода ведут вниз, к овалу разровненного песка. Восемь бронзовых жаровен горят под золочёными орлами.</translation>
+    </message>
+    <message>
+        <source>The Colosseum</source>
+        <translation>Колизей</translation>
+    </message>
 </context>
 <context>
     <name>MatchChat</name>
@@ -9018,6 +9046,21 @@ Unseen: never scouted.</source>
     </message>
 </context>
 <context>
+    <name>MissionHaunting</name>
+    <message>
+        <source>The Roll-Caller is calling the dragon’s fallen guard. Drive him off!</source>
+        <translation>Перекликающий созывает павшую стражу дракона. Прогоните его!</translation>
+    </message>
+    <message>
+        <source>The dragon’s fallen guard answers the roll.</source>
+        <translation>Павшая стража дракона откликается на перекличку.</translation>
+    </message>
+    <message>
+        <source>Drive him off before the guardians rise again.</source>
+        <translation>Прогоните его, пока стражи не восстали снова.</translation>
+    </message>
+</context>
+<context>
     <name>MissionSetupCoordinator</name>
     <message>
         <source>Player %1</source>
@@ -9102,6 +9145,18 @@ Unseen: never scouted.</source>
     <message>
         <source>All %1 waves broken. Nothing else is coming.</source>
         <translation>Все волны (%1) сломлены. Больше ничего не придёт.</translation>
+    </message>
+    <message>
+        <source>Bout %1 of %2 — %3</source>
+        <translation>Бой %1 из %2 — %3</translation>
+    </message>
+    <message>
+        <source>%1 falls. Your wounds are dressed. Claim your prize.</source>
+        <translation>%1 повержен. Ваши раны перевязаны. Заберите свою награду.</translation>
+    </message>
+    <message>
+        <source>%1 falls. The crowd calls your name.</source>
+        <translation>%1 повержен. Толпа выкрикивает ваше имя.</translation>
     </message>
 </context>
 <context>
@@ -11286,28 +11341,12 @@ Unseen: never scouted.</source>
         <translation>Еду и инструменты доставили. Сегодня ночью за лекарствами отправится всадник.</translation>
     </message>
     <message>
-        <source>Here comes the one reading the names. The priest in the robes. Take him first.</source>
-        <translation>Вот и тот, кто читает имена. Жрец в одеяниях. Сперва разберитесь с ним.</translation>
-    </message>
-    <message>
-        <source>His son. Same voice. Give the lad a shield. He stands with me.</source>
-        <translation>Его сын. Тот же голос. Дайте парню щит. Он встанет рядом со мной.</translation>
-    </message>
-    <message>
         <source>Hold a post to recruit its survivors. If the dead hold three at once, the road home is lost. Purifying either side shrine weakens the Sepulcher.</source>
         <translation>Удержите пост, чтобы уцелевшие вступили в ваш отряд. Если мёртвые займут три поста сразу, путь домой будет отрезан. Очищение каждого малого святилища ослабляет Гробницу.</translation>
     </message>
     <message>
-        <source>Hold the graveyard shrine. No more arrows for the Sepulcher.</source>
-        <translation>Удержите святилище на кладбище. Больше ни одной стрелы для Гробницы.</translation>
-    </message>
-    <message>
         <source>I know that voice in the waystation. Hold the yard. If the dead call your name, stay quiet.</source>
         <translation>Знаю я этот голос на станции. Держите двор. Если мёртвые назовут ваше имя, молчите.</translation>
-    </message>
-    <message>
-        <source>I&apos;ll call the roll myself. This time, you may answer.</source>
-        <translation>Я сам проведу перекличку. На этот раз можете отвечать.</translation>
     </message>
     <message>
         <source>My name this time. Spears between the statues. Archers, take opposite flanks and hold position.</source>
@@ -11322,24 +11361,12 @@ Unseen: never scouted.</source>
         <translation>Теперь к святилищу. Держитесь, пока не поднимется наше знамя.</translation>
     </message>
     <message>
-        <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
-        <translation>Очистите Старое кладбище, чтобы лишить Гробницу лучников.</translation>
-    </message>
-    <message>
-        <source>Purify the Sunken Necropolis to cut off the Sepulcher’s priests.</source>
-        <translation>Очистите Затонувший некрополь, чтобы лишить Гробницу жрецов.</translation>
-    </message>
-    <message>
         <source>Pursuing riders</source>
         <translation>Конная погоня</translation>
     </message>
     <message>
         <source>Quarry Fort</source>
         <translation>Форт у каменоломни</translation>
-    </message>
-    <message>
-        <source>Raise our standard by the tombs. That will keep the priests out of the Sepulcher.</source>
-        <translation>Поднимите наше знамя у склепов. Тогда жрецы не доберутся до Гробницы.</translation>
     </message>
     <message>
         <source>Ridge raiders</source>
@@ -11368,10 +11395,6 @@ Unseen: never scouted.</source>
     <message>
         <source>The fever ward has medicine. By dawn the watch is baking bread again.</source>
         <translation>Лекарства уже в лазарете. На рассвете стража снова печёт хлеб.</translation>
-    </message>
-    <message>
-        <source>The bowmen know what sleeps under the shrine. Keep them alive. Take the high road north or the tomb road east.</source>
-        <translation>Лучники знают, что спит под святилищем. Не дайте им погибнуть. Идите по верхней дороге на север или через склепы на восток.</translation>
     </message>
     <message>
         <source>The roll goes on. Now they&apos;re reading our names.</source>
@@ -11546,10 +11569,6 @@ Unseen: never scouted.</source>
         <translation>Перекликающий наконец лёг. Этой ночью имён больше не будет.</translation>
     </message>
     <message>
-        <source>The dead call one of your fallen. Reach the body before he answers.</source>
-        <translation>Мертвецы зовут одного из ваших павших. Успейте к телу, пока он не ответил.</translation>
-    </message>
-    <message>
         <source>Two fires. They&apos;ve got fever up there. Raiders cook breakfast too: ride ahead, look for their smoke, and shout to the drivers if you want them to wait.</source>
         <translation>Два огня. У них там лихорадка. Налётчики тоже готовят завтрак: скачи вперёд, ищи их дым и крикни возницам, если нужно подождать.</translation>
     </message>
@@ -11560,10 +11579,6 @@ Unseen: never scouted.</source>
     <message>
         <source>I can see the gates from here. Keep a shield on each side of the road.</source>
         <translation>Отсюда видны ворота. Держите щит с каждой стороны дороги.</translation>
-    </message>
-    <message>
-        <source>Only Fabius can put him down. Your men barely scratch him.</source>
-        <translation>Одолеть его может только Фабий. Ваши люди едва его царапают.</translation>
     </message>
     <message>
         <source>He shuts the book and is gone. He has not finished the page.</source>
@@ -11732,6 +11747,138 @@ Unseen: never scouted.</source>
     <message>
         <source>We have one minute. Builders, lay your traps on the approach and leave the gate clear. Bows on both ridges. Spears stay behind the gate.</source>
         <translation>У нас минута. Строители, расставьте ловушки на подступах, но оставьте ворота свободными. Лучники на оба гребня. Копейщики за ворота.</translation>
+    </message>
+    <message>
+        <source>A fictional exhibition that brings the generals of the Punic Wars into a later Roman arena.</source>
+        <translation>Вымышленное представление, которое переносит полководцев Пунических войн на более позднюю римскую арену.</translation>
+    </message>
+    <message>
+        <source>Break the two burial stones south of the ruins. Each seals a company below. Then take the priest.</source>
+        <translation>Разбейте два надгробия к югу от руин. Под каждым запечатан отряд. Затем займитесь жрецом.</translation>
+    </message>
+    <message>
+        <source>Bring Fabius to the fallen man before he answers.</source>
+        <translation>Приведите Фабия к павшему, пока тот не откликнулся.</translation>
+    </message>
+    <message>
+        <source>Cut off Hasdrubal’s retreat.</source>
+        <translation>Отрежьте Гасдрубалу путь к отступлению.</translation>
+    </message>
+    <message>
+        <source>Defeat Hannibal, entering from the west.</source>
+        <translation>Победите Ганнибала, который выходит с запада.</translation>
+    </message>
+    <message>
+        <source>Defeat all three champions in single combat.</source>
+        <translation>Победите всех трёх бойцов в поединке.</translation>
+    </message>
+    <message>
+        <source>Face the spear at the south gate.</source>
+        <translation>Встретьте копьё у южных ворот.</translation>
+    </message>
+    <message>
+        <source>Guard just as his blade arrives. Counter immediately, then follow two light hits with a heavy finish.</source>
+        <translation>Закройтесь точно в миг его удара. Сразу контратакуйте, а после двух лёгких ударов нанесите тяжёлый.</translation>
+    </message>
+    <message>
+        <source>Hannibal Barca</source>
+        <translation>Ганнибал Барка</translation>
+    </message>
+    <message>
+        <source>Hanno the Great</source>
+        <translation>Ганнон Великий</translation>
+    </message>
+    <message>
+        <source>Hanno’s reach</source>
+        <translation>Длинная рука Ганнона</translation>
+    </message>
+    <message>
+        <source>Hasdrubal Barca</source>
+        <translation>Гасдрубал Барка</translation>
+    </message>
+    <message>
+        <source>Hold the tombs. Cut the priests’ road to the Sepulcher.</source>
+        <translation>Удерживайте могилы. Отрежьте жрецам дорогу к Гробнице.</translation>
+    </message>
+    <message>
+        <source>I know that walk. Open the west gate all the way.</source>
+        <translation>Я узнаю эту походку. Откройте западные ворота настежь.</translation>
+    </message>
+    <message>
+        <source>Let them shout. I want to hear the scrape of his spear.</source>
+        <translation>Пусть кричат. Я хочу слышать, как скребёт его копьё.</translation>
+    </message>
+    <message>
+        <source>Listen to them now. Half of Rome wants another round. Bring me my sandals.</source>
+        <translation>Вы только послушайте. Пол-Рима хочет ещё раунд. Подайте мне сандалии.</translation>
+    </message>
+    <message>
+        <source>Lock on, slip a thrust and turn a well-timed guard into a counterattack.</source>
+        <translation>Захватите цель, уйдите от выпада и превратите своевременную защиту в контратаку.</translation>
+    </message>
+    <message>
+        <source>Lock on. Dodge across the thrust, then step inside the point and cut.</source>
+        <translation>Захватите его как цель. Уйдите вбок от выпада, шагните за остриё и рубите.</translation>
+    </message>
+    <message>
+        <source>Move across his aim. When the arrow leaves the string, rush him before he can draw again.</source>
+        <translation>Двигайтесь поперёк его прицела. Как только стрела сорвётся с тетивы, бросайтесь к нему, пока он не натянул лук снова.</translation>
+    </message>
+    <message>
+        <source>One of the bowmen knows that inscription. An old Roman order. “Hold until relieved.”</source>
+        <translation>Один из лучников знает эту надпись. Старый римский приказ. «Держаться до смены».</translation>
+    </message>
+    <message>
+        <source>Plant our standard here. No more bowmen will rise from these graves.</source>
+        <translation>Водрузите здесь наш значок. Из этих могил больше не встанет ни один лучник.</translation>
+    </message>
+    <message>
+        <source>Purify the Old Graveyard before the first rising at the Sepulcher to stop its archers.</source>
+        <translation>Очистите Старое кладбище до первого пробуждения у Гробницы, чтобы остановить её лучников.</translation>
+    </message>
+    <message>
+        <source>Purify the Sunken Necropolis before the second rising at the Sepulcher to stop its priests.</source>
+        <translation>Очистите Затонувший некрополь до второго пробуждения у Гробницы, чтобы остановить её жрецов.</translation>
+    </message>
+    <message>
+        <source>Scipio falls on the sand.</source>
+        <translation>Сципион падает на песок.</translation>
+    </message>
+    <message>
+        <source>So that’s what the awnings look like from down here.</source>
+        <translation>Так вот как выглядят навесы отсюда, снизу.</translation>
+    </message>
+    <message>
+        <source>Stand back. The seal is breaking.</source>
+        <translation>Отойдите. Печать ломается.</translation>
+    </message>
+    <message>
+        <source>Take Scipio onto the sand alone. Get past Hanno’s spear, close on Hasdrubal before he can draw again, then meet Hannibal sword to sword. Between bouts you recover up to half your health and can claim the fallen man’s weapon.</source>
+        <translation>Выведите Сципиона одного на песок. Пройдите мимо копья Ганнона, настигните Гасдрубала, пока он снова не натянул лук, и встретьтесь с Ганнибалом мечом к мечу. Между боями вы восстанавливаете до половины здоровья и можете забрать оружие павшего.</translation>
+    </message>
+    <message>
+        <source>The archer at the east gate</source>
+        <translation>Лучник у восточных ворот</translation>
+    </message>
+    <message>
+        <source>The last gate</source>
+        <translation>Последние ворота</translation>
+    </message>
+    <message>
+        <source>They’ve given the next man a bow. How wide did they say this place was?</source>
+        <translation>Следующему дали лук. Какой, говорили, ширины это место?</translation>
+    </message>
+    <message>
+        <source>Three Duels in the Colosseum</source>
+        <translation>Три поединка в Колизее</translation>
+    </message>
+    <message>
+        <source>Titus. You have your father’s voice. Take this shield and stand with me.</source>
+        <translation>Тит. У тебя голос отца. Возьми этот щит и встань рядом со мной.</translation>
+    </message>
+    <message>
+        <source>Your men can weaken him. Only Fabius can strike the final blow.</source>
+        <translation>Ваши люди могут его ослабить. Последний удар может нанести только Фабий.</translation>
     </message>
 </context>
 <context>
@@ -15072,10 +15219,6 @@ Build time: %3s</source>
         <translation>Отбейте пост</translation>
     </message>
     <message>
-        <source>Hold the post to recruit %1 squads</source>
-        <translation>Удержите пост для набора отрядов (%1)</translation>
-    </message>
-    <message>
         <source>Stand by the shrine to purify it</source>
         <translation>Стойте у святилища, чтобы очистить его</translation>
     </message>
@@ -15110,6 +15253,38 @@ Build time: %3s</source>
     <message>
         <source>Next target</source>
         <translation>Следующая цель</translation>
+    </message>
+    <message>
+        <source>Contested · bring reinforcements · %1%</source>
+        <translation>Оспаривается · приведите подкрепление · %1%</translation>
+    </message>
+    <message>
+        <source>Contested · bring reinforcements</source>
+        <translation>Оспаривается · приведите подкрепление</translation>
+    </message>
+    <message>
+        <source>Return inside the ring · %1%</source>
+        <translation>Вернитесь в круг · %1%</translation>
+    </message>
+    <message>
+        <source>Hold within %1 m to recruit %2 squads</source>
+        <translation>Держитесь в пределах %1 м, чтобы набрать отрядов: %2</translation>
+    </message>
+    <message>
+        <source>Stand by each burial stone for 1 s · %1 s left</source>
+        <translation>Стойте по 1 с у каждого надгробия · осталось %1 с</translation>
+    </message>
+    <message>
+        <source>%1/%2 squads gathered · advance when ready</source>
+        <translation>Собрано отрядов: %1/%2 · наступайте, когда будете готовы</translation>
+    </message>
+    <message>
+        <source>Press %1 to rally the survivors</source>
+        <translation>Нажмите %1, чтобы собрать выживших</translation>
+    </message>
+    <message>
+        <source>Rally at the Iron Way or advance to the shrine</source>
+        <translation>Соберите людей у Железной дороги или наступайте к святилищу</translation>
     </message>
 </context>
 <context>
@@ -16193,12 +16368,44 @@ Build time: %3s</source>
         <translation>Слишком длинное имя. Уложитесь в %1 символов.</translation>
     </message>
     <message>
-        <source>That name is reserved for quicksaves and autosaves, which would overwrite it without asking. Pick another one.</source>
-        <translation>Это имя занято быстрыми и автосохранениями, которые перезапишут его без спроса. Выберите другое.</translation>
-    </message>
-    <message>
         <source>Names cannot contain slashes or control characters.</source>
         <translation>Имена не могут содержать косые черты и управляющие символы.</translation>
+    </message>
+    <message>
+        <source>That name is reserved for checkpoints, quicksaves and autosaves. Pick another one.</source>
+        <translation>Это имя занято для контрольных точек, быстрых и автоматических сохранений. Выберите другое.</translation>
+    </message>
+    <message>
+        <source>Save payload has an invalid size header</source>
+        <translation>В данных сохранения неверный заголовок размера</translation>
+    </message>
+    <message>
+        <source>Save file header is invalid or incomplete</source>
+        <translation>Заголовок файла сохранения неверен или неполон</translation>
+    </message>
+    <message>
+        <source>The battlefield is missing its units array.</source>
+        <translation>На поле битвы отсутствует список отрядов.</translation>
+    </message>
+    <message>
+        <source>Unsupported battlefield schema version.</source>
+        <translation>Версия формата поля битвы не поддерживается.</translation>
+    </message>
+    <message>
+        <source>Invalid or duplicate battlefield entities.</source>
+        <translation>На поле битвы есть неверные или повторяющиеся объекты.</translation>
+    </message>
+    <message>
+        <source>Invalid terrain dimensions or incomplete grid.</source>
+        <translation>Неверные размеры местности или неполная сетка.</translation>
+    </message>
+    <message>
+        <source>Invalid or mismatched simulation counters.</source>
+        <translation>Счётчики симуляции неверны или не совпадают.</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; does not contain a readable world: %2</source>
+        <translation>«%1» не содержит читаемого мира: %2</translation>
     </message>
 </context>
 <context>
@@ -16409,6 +16616,10 @@ Build time: %3s</source>
         <source>Autosave %1</source>
         <translation>Автосохранение %1</translation>
     </message>
+    <message>
+        <source>Checkpoint</source>
+        <translation>Контрольная точка</translation>
+    </message>
 </context>
 <context>
     <name>SaveSlotsViewModel</name>
@@ -16564,10 +16775,6 @@ Build time: %3s</source>
         <translation>это не база данных сохранений Standard of Iron</translation>
     </message>
     <message>
-        <source>it could not be upgraded from schema %1: %2</source>
-        <translation>её не удалось обновить со схемы %1: %2</translation>
-    </message>
-    <message>
         <source>its tables do not match schema %1</source>
         <translation>её таблицы не соответствуют схеме %1</translation>
     </message>
@@ -16584,28 +16791,8 @@ Build time: %3s</source>
         <translation>В «%1» лежит сохранение, записанное не этой ротацией, поэтому оно не будет перезаписано автоматически. Удалите его в меню загрузки, чтобы освободить слот.</translation>
     </message>
     <message>
-        <source>The save was written but could not be read back</source>
-        <translation>Сохранение записано, но прочитать его обратно не удалось</translation>
-    </message>
-    <message>
-        <source>The save did not survive being written to disk. Nothing was lost in the match; try saving again.</source>
-        <translation>Сохранение повредилось при записи на диск. В матче ничего не потеряно; попробуйте сохранить ещё раз.</translation>
-    </message>
-    <message>
-        <source>The save was written with the wrong header; try again.</source>
-        <translation>Сохранение записано с неверным заголовком; попробуйте ещё раз.</translation>
-    </message>
-    <message>
         <source>&apos;%1&apos; was saved by a different version of Standard of Iron and cannot be loaded by this one. It has been left alone.</source>
         <translation>«%1» сохранено другой версией Standard of Iron, и эта версия не может его загрузить. Сохранение не тронуто.</translation>
-    </message>
-    <message>
-        <source>&apos;%1&apos; does not contain a readable world: %2</source>
-        <translation>«%1» не содержит читаемого мира: %2</translation>
-    </message>
-    <message>
-        <source>&apos;%1&apos; is missing the units it should contain</source>
-        <translation>В «%1» нет отрядов, которые должны там быть</translation>
     </message>
     <message>
         <source>Failed to add the best difficulty column</source>
@@ -16646,6 +16833,38 @@ Build time: %3s</source>
     <message>
         <source>Failed to add commander training</source>
         <translation>Не удалось добавить данные об обучении полководца</translation>
+    </message>
+    <message>
+        <source>Failed to check save database</source>
+        <translation>Не удалось проверить базу сохранений</translation>
+    </message>
+    <message>
+        <source>Failed to inspect save database</source>
+        <translation>Не удалось изучить базу сохранений</translation>
+    </message>
+    <message>
+        <source>Failed to inspect save schema</source>
+        <translation>Не удалось изучить структуру сохранений</translation>
+    </message>
+    <message>
+        <source>Failed to back up saves before upgrade</source>
+        <translation>Не удалось создать копию сохранений перед обновлением</translation>
+    </message>
+    <message>
+        <source>Invalid metadata in &apos;%1&apos;.</source>
+        <translation>Неверные сведения в «%1».</translation>
+    </message>
+    <message>
+        <source>Cannot check the save slot</source>
+        <translation>Не удаётся проверить слот сохранения</translation>
+    </message>
+    <message>
+        <source>Cannot verify the new save</source>
+        <translation>Не удаётся проверить новое сохранение</translation>
+    </message>
+    <message>
+        <source>The new save failed verification. The previous save was kept.</source>
+        <translation>Новое сохранение не прошло проверку. Предыдущее оставлено.</translation>
     </message>
 </context>
 <context>
@@ -18921,6 +19140,110 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>sound</source>
         <translation>цела</translation>
+    </message>
+</context>
+<context>
+    <name>WatchEpilogue</name>
+    <message>
+        <source>Under the altar</source>
+        <translation>Под алтарём</translation>
+    </message>
+    <message>
+        <source>The first watch</source>
+        <translation>Первая стража</translation>
+    </message>
+    <message>
+        <source>The Roll-Caller</source>
+        <translation>Перекликающий</translation>
+    </message>
+    <message>
+        <source>Relief</source>
+        <translation>Смена</translation>
+    </message>
+    <message>
+        <source>The living</source>
+        <translation>Живые</translation>
+    </message>
+    <message>
+        <source>The shrine splits along an old seam. Fabius draws out a Roman standard wrapped in a legion’s muster roll. The last sheet is iron.</source>
+        <translation>Святилище раскалывается по старому шву. Фабий достаёт римский значок, обёрнутый в список легиона. Последний лист — железный.</translation>
+    </message>
+    <message>
+        <source>Centuries ago, a Roman legion chained the Iron Dragon beneath this valley. They built the Iron Sepulcher over its heart. The iron bears the same order as the stone at Barrow Field. “Hold until relieved.”</source>
+        <translation>Столетия назад римский легион приковал Железного дракона под этой долиной. Над его сердцем возвели Железную Гробницу. На железе тот же приказ, что и на камне Поля курганов. «Держаться до смены».</translation>
+    </message>
+    <message>
+        <source>Rome sent no relief. The legion’s commander bound his men to the standard beyond death. His signature matches the writing in the Roll-Caller’s book. The first commander is still recruiting his relief.</source>
+        <translation>Рим не прислал смены. Командир легиона связал своих людей со значком и после смерти. Его подпись совпадает с почерком в книге Перекликающего. Первый командир до сих пор набирает себе смену.</translation>
+    </message>
+    <message>
+        <source>Fabius raises the ancient standard. “First watch, you are relieved.”
+
+Thousands of legionaries salute in silence. One rank at a time, they fade.</source>
+        <translation>Фабий поднимает древний значок. «Первая стража, вы сменены».
+
+Тысячи легионеров молча отдают честь. Ряд за рядом они исчезают.</translation>
+    </message>
+    <message>
+        <source>Fabius turns to the survivors.
+“I’ll call the roll myself. This time, you may answer.”</source>
+        <translation>Фабий поворачивается к выжившим.
+«Я сам проведу перекличку. На этот раз можете отвечать».</translation>
+    </message>
+    <message>
+        <source>Titus answers first. “Present, sir.”</source>
+        <translation>Первым отвечает Тит. «Здесь, командир».</translation>
+    </message>
+    <message>
+        <source>From the ranks, a living voice answers. “Present, sir.”</source>
+        <translation>Из строя отвечает живой голос. «Здесь, командир».</translation>
+    </message>
+    <message>
+        <source>HOLD UNTIL RELIEVED</source>
+        <translation>ДЕРЖАТЬСЯ ДО СМЕНЫ</translation>
+    </message>
+    <message>
+        <source>Skip</source>
+        <translation>Пропустить</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Далее</translation>
+    </message>
+    <message>
+        <source>Battle report</source>
+        <translation>Отчёт о битве</translation>
+    </message>
+</context>
+<context>
+    <name>WatchField</name>
+    <message>
+        <source>Titus · Father said you’d come back for us.</source>
+        <translation>Тит · Отец говорил, что вы за нами вернётесь.</translation>
+    </message>
+    <message>
+        <source>Titus · Father stood watch here. He never told me why.</source>
+        <translation>Тит · Отец стоял здесь на страже. Он так и не сказал мне зачем.</translation>
+    </message>
+    <message>
+        <source>Titus</source>
+        <translation>Тит</translation>
+    </message>
+    <message>
+        <source>Iron Way · %1/%2</source>
+        <translation>Железная дорога · %1/%2</translation>
+    </message>
+    <message>
+        <source>Iron Way · Rally</source>
+        <translation>Железная дорога · Сбор</translation>
+    </message>
+    <message>
+        <source>Burial stone</source>
+        <translation>Надгробие</translation>
+    </message>
+    <message>
+        <source>Iron Way</source>
+        <translation>Железная дорога</translation>
     </message>
 </context>
 <context>

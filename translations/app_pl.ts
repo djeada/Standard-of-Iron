@@ -5689,10 +5689,6 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <translation>Nie można odczytać „%1”: %2</translation>
     </message>
     <message>
-        <source>Save slot &apos;%1&apos; does not contain a battlefield and was not loaded.</source>
-        <translation>Slot zapisu „%1” nie zawiera pola bitwy i nie został wczytany.</translation>
-    </message>
-    <message>
         <source>&apos;%1&apos; could not be restored (%2). The battle that was running could not be kept.</source>
         <translation>Nie udało się przywrócić „%1” (%2). Trwającej bitwy także nie udało się zachować.</translation>
     </message>
@@ -5707,6 +5703,10 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>&apos;%1&apos; restored no units at all, so there is no battle to return to. The save is unusable and the battle that was running was left alone.</source>
         <translation>„%1” nie przywrócił ani jednej jednostki, więc nie ma bitwy, do której można wrócić. Zapis jest bezużyteczny, a trwająca bitwa pozostała nietknięta.</translation>
+    </message>
+    <message>
+        <source>Save file exceeds the supported package size.</source>
+        <translation>Plik zapisu przekracza obsługiwany rozmiar pakietu.</translation>
     </message>
 </context>
 <context>
@@ -5994,6 +5994,22 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>Waiting for %1</source>
         <translation>Oczekiwanie na %1</translation>
+    </message>
+    <message>
+        <source>A multiplayer match cannot load a save.</source>
+        <translation>W meczu wieloosobowym nie można wczytać zapisu.</translation>
+    </message>
+    <message>
+        <source>Wait for the current save or load to finish.</source>
+        <translation>Poczekaj, aż bieżący zapis lub wczytywanie się zakończy.</translation>
+    </message>
+    <message>
+        <source>Could not restore the saved battle: %1</source>
+        <translation>Nie udało się przywrócić zapisanej bitwy: %1</translation>
+    </message>
+    <message>
+        <source>Save cancelled</source>
+        <translation>Anulowano zapis</translation>
     </message>
 </context>
 <context>
@@ -6360,6 +6376,10 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
     <message>
         <source>Longest stand: %1</source>
         <translation>Najdłuższa obrona: %1</translation>
+    </message>
+    <message>
+        <source>Resume at Barrow Field</source>
+        <translation>Wznów na Polu Kurhanów</translation>
     </message>
 </context>
 <context>
@@ -8795,6 +8815,14 @@ Nieznane: nigdy nie rozpoznane.</translation>
         <source>Sunken Necropolis</source>
         <translation>Zatopiona Nekropolia</translation>
     </message>
+    <message>
+        <source>Four vaulted passages lead down to an oval of raked sand. Eight bronze braziers burn beneath the gilded eagles.</source>
+        <translation>Cztery sklepione przejścia prowadzą w dół na owal zagrabionego piasku. Osiem brązowych koszy z ogniem płonie pod złoconymi orłami.</translation>
+    </message>
+    <message>
+        <source>The Colosseum</source>
+        <translation>Koloseum</translation>
+    </message>
 </context>
 <context>
     <name>MatchChat</name>
@@ -9018,6 +9046,21 @@ Nieznane: nigdy nie rozpoznane.</translation>
     </message>
 </context>
 <context>
+    <name>MissionHaunting</name>
+    <message>
+        <source>The Roll-Caller is calling the dragon’s fallen guard. Drive him off!</source>
+        <translation>Wywołujący wzywa poległą straż smoka. Przepędź go!</translation>
+    </message>
+    <message>
+        <source>The dragon’s fallen guard answers the roll.</source>
+        <translation>Poległa straż smoka odpowiada na apel.</translation>
+    </message>
+    <message>
+        <source>Drive him off before the guardians rise again.</source>
+        <translation>Przepędź go, zanim strażnicy znów powstaną.</translation>
+    </message>
+</context>
+<context>
     <name>MissionSetupCoordinator</name>
     <message>
         <source>Player %1</source>
@@ -9102,6 +9145,18 @@ Nieznane: nigdy nie rozpoznane.</translation>
     <message>
         <source>All %1 waves broken. Nothing else is coming.</source>
         <translation>Wszystkie fale (%1) złamane. Nic więcej nie nadejdzie.</translation>
+    </message>
+    <message>
+        <source>Bout %1 of %2 — %3</source>
+        <translation>Walka %1 z %2 — %3</translation>
+    </message>
+    <message>
+        <source>%1 falls. Your wounds are dressed. Claim your prize.</source>
+        <translation>%1 pada. Twoje rany są opatrzone. Odbierz nagrodę.</translation>
+    </message>
+    <message>
+        <source>%1 falls. The crowd calls your name.</source>
+        <translation>%1 pada. Tłum skanduje twoje imię.</translation>
     </message>
 </context>
 <context>
@@ -11286,28 +11341,12 @@ Nieznane: nigdy nie rozpoznane.</translation>
         <translation>Żywność i narzędzia dotarły na miejsce. Nocą wyruszy jeździec po leki.</translation>
     </message>
     <message>
-        <source>Here comes the one reading the names. The priest in the robes. Take him first.</source>
-        <translation>Idzie ten, który czyta nazwiska. Kapłan w szatach. Najpierw jego.</translation>
-    </message>
-    <message>
-        <source>His son. Same voice. Give the lad a shield. He stands with me.</source>
-        <translation>Jego syn. Ten sam głos. Dajcie chłopakowi tarczę. Stanie u mego boku.</translation>
-    </message>
-    <message>
         <source>Hold a post to recruit its survivors. If the dead hold three at once, the road home is lost. Purifying either side shrine weakens the Sepulcher.</source>
         <translation>Utrzymaj posterunek, by zwerbować ocalałych. Jeśli umarli zajmą trzy naraz, odetną nam powrót. Oczyszczenie każdej bocznej kapliczki osłabia Grobowiec.</translation>
     </message>
     <message>
-        <source>Hold the graveyard shrine. No more arrows for the Sepulcher.</source>
-        <translation>Utrzymajcie kapliczkę na cmentarzu. Ani jednej strzały więcej dla Grobowca.</translation>
-    </message>
-    <message>
         <source>I know that voice in the waystation. Hold the yard. If the dead call your name, stay quiet.</source>
         <translation>Znam ten głos ze stacji. Utrzymajcie dziedziniec. Jeśli zmarli was wywołają, milczcie.</translation>
-    </message>
-    <message>
-        <source>I&apos;ll call the roll myself. This time, you may answer.</source>
-        <translation>Sam odczytam listę. Tym razem możecie odpowiedzieć.</translation>
     </message>
     <message>
         <source>My name this time. Spears between the statues. Archers, take opposite flanks and hold position.</source>
@@ -11322,24 +11361,12 @@ Nieznane: nigdy nie rozpoznane.</translation>
         <translation>Teraz do kapliczki. Utrzymajcie ją, aż zawiśnie nasz sztandar.</translation>
     </message>
     <message>
-        <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
-        <translation>Oczyść Stary Cmentarz, by odciąć Grobowiec od łuczników.</translation>
-    </message>
-    <message>
-        <source>Purify the Sunken Necropolis to cut off the Sepulcher’s priests.</source>
-        <translation>Oczyść Zatopioną Nekropolię, by odciąć Grobowiec od kapłanów.</translation>
-    </message>
-    <message>
         <source>Pursuing riders</source>
         <translation>Konny pościg</translation>
     </message>
     <message>
         <source>Quarry Fort</source>
         <translation>Fort przy Kamieniołomie</translation>
-    </message>
-    <message>
-        <source>Raise our standard by the tombs. That will keep the priests out of the Sepulcher.</source>
-        <translation>Wznieście nasz sztandar przy grobach. Wtedy kapłani nie dotrą do Grobowca.</translation>
     </message>
     <message>
         <source>Ridge raiders</source>
@@ -11368,10 +11395,6 @@ Nieznane: nigdy nie rozpoznane.</translation>
     <message>
         <source>The fever ward has medicine. By dawn the watch is baking bread again.</source>
         <translation>Leki dotarły do chorych. O świcie straż znów piecze chleb.</translation>
-    </message>
-    <message>
-        <source>The bowmen know what sleeps under the shrine. Keep them alive. Take the high road north or the tomb road east.</source>
-        <translation>Łucznicy wiedzą, co śpi pod kapliczką. Nie daj im zginąć. Ruszaj górną drogą na północ albo drogą przez groby na wschód.</translation>
     </message>
     <message>
         <source>The roll goes on. Now they&apos;re reading our names.</source>
@@ -11546,10 +11569,6 @@ Nieznane: nigdy nie rozpoznane.</translation>
         <translation>Wywołujący wreszcie spoczął. Tej nocy nie padnie już żadne imię.</translation>
     </message>
     <message>
-        <source>The dead call one of your fallen. Reach the body before he answers.</source>
-        <translation>Umarli wzywają jednego z twoich poległych. Dotrzyj do ciała, zanim odpowie.</translation>
-    </message>
-    <message>
         <source>Two fires. They&apos;ve got fever up there. Raiders cook breakfast too: ride ahead, look for their smoke, and shout to the drivers if you want them to wait.</source>
         <translation>Dwa ognie. Mają tam na górze gorączkę. Łupieżcy też gotują śniadanie: jedź przodem, wypatruj ich dymu i krzyknij do woźniców, jeśli mają zaczekać.</translation>
     </message>
@@ -11560,10 +11579,6 @@ Nieznane: nigdy nie rozpoznane.</translation>
     <message>
         <source>I can see the gates from here. Keep a shield on each side of the road.</source>
         <translation>Widzę stąd bramy. Trzymajcie tarczę po każdej stronie drogi.</translation>
-    </message>
-    <message>
-        <source>Only Fabius can put him down. Your men barely scratch him.</source>
-        <translation>Tylko Fabiusz może go powalić. Twoi ludzie ledwie go drasną.</translation>
     </message>
     <message>
         <source>He shuts the book and is gone. He has not finished the page.</source>
@@ -11732,6 +11747,138 @@ Nieznane: nigdy nie rozpoznane.</translation>
     <message>
         <source>We have one minute. Builders, lay your traps on the approach and leave the gate clear. Bows on both ridges. Spears stay behind the gate.</source>
         <translation>Mamy minutę. Budowniczowie, zastawcie pułapki na podejściu i zostawcie wolny przejazd przez bramę. Łucznicy na oba grzbiety. Włócznicy za bramę.</translation>
+    </message>
+    <message>
+        <source>A fictional exhibition that brings the generals of the Punic Wars into a later Roman arena.</source>
+        <translation>Fikcyjny pokaz, który przenosi wodzów wojen punickich na późniejszą rzymską arenę.</translation>
+    </message>
+    <message>
+        <source>Break the two burial stones south of the ruins. Each seals a company below. Then take the priest.</source>
+        <translation>Rozbij dwa nagrobki na południe od ruin. Każdy pieczętuje pod sobą kompanię. Potem zajmij się kapłanem.</translation>
+    </message>
+    <message>
+        <source>Bring Fabius to the fallen man before he answers.</source>
+        <translation>Doprowadź Fabiusza do poległego, zanim ten odpowie.</translation>
+    </message>
+    <message>
+        <source>Cut off Hasdrubal’s retreat.</source>
+        <translation>Odetnij Hazdrubalowi odwrót.</translation>
+    </message>
+    <message>
+        <source>Defeat Hannibal, entering from the west.</source>
+        <translation>Pokonaj Hannibala, który wchodzi od zachodu.</translation>
+    </message>
+    <message>
+        <source>Defeat all three champions in single combat.</source>
+        <translation>Pokonaj wszystkich trzech czempionów w pojedynku.</translation>
+    </message>
+    <message>
+        <source>Face the spear at the south gate.</source>
+        <translation>Staw czoła włóczni przy południowej bramie.</translation>
+    </message>
+    <message>
+        <source>Guard just as his blade arrives. Counter immediately, then follow two light hits with a heavy finish.</source>
+        <translation>Zasłoń się dokładnie wtedy, gdy nadchodzi jego ostrze. Od razu skontruj, a po dwóch lekkich ciosach zadaj ciężki.</translation>
+    </message>
+    <message>
+        <source>Hannibal Barca</source>
+        <translation>Hannibal Barkas</translation>
+    </message>
+    <message>
+        <source>Hanno the Great</source>
+        <translation>Hannon Wielki</translation>
+    </message>
+    <message>
+        <source>Hanno’s reach</source>
+        <translation>Zasięg Hannona</translation>
+    </message>
+    <message>
+        <source>Hasdrubal Barca</source>
+        <translation>Hazdrubal Barkas</translation>
+    </message>
+    <message>
+        <source>Hold the tombs. Cut the priests’ road to the Sepulcher.</source>
+        <translation>Utrzymaj grobowce. Odetnij kapłanom drogę do Grobowca.</translation>
+    </message>
+    <message>
+        <source>I know that walk. Open the west gate all the way.</source>
+        <translation>Znam ten krok. Otwórzcie zachodnią bramę na oścież.</translation>
+    </message>
+    <message>
+        <source>Let them shout. I want to hear the scrape of his spear.</source>
+        <translation>Niech krzyczą. Chcę słyszeć, jak szura jego włócznia.</translation>
+    </message>
+    <message>
+        <source>Listen to them now. Half of Rome wants another round. Bring me my sandals.</source>
+        <translation>Posłuchajcie ich. Pół Rzymu chce jeszcze jednej rundy. Podajcie mi sandały.</translation>
+    </message>
+    <message>
+        <source>Lock on, slip a thrust and turn a well-timed guard into a counterattack.</source>
+        <translation>Namierz cel, uniknij pchnięcia i zamień zasłonę w porę w kontratak.</translation>
+    </message>
+    <message>
+        <source>Lock on. Dodge across the thrust, then step inside the point and cut.</source>
+        <translation>Namierz go. Odskocz w bok przed pchnięciem, wejdź za grot i tnij.</translation>
+    </message>
+    <message>
+        <source>Move across his aim. When the arrow leaves the string, rush him before he can draw again.</source>
+        <translation>Poruszaj się w poprzek jego celu. Gdy strzała opuści cięciwę, dopadnij go, zanim znów napnie łuk.</translation>
+    </message>
+    <message>
+        <source>One of the bowmen knows that inscription. An old Roman order. “Hold until relieved.”</source>
+        <translation>Jeden z łuczników zna ten napis. Stary rzymski rozkaz. „Trwajcie do zmiany warty”.</translation>
+    </message>
+    <message>
+        <source>Plant our standard here. No more bowmen will rise from these graves.</source>
+        <translation>Zatknijcie tu nasz znak. Z tych grobów nie powstanie już żaden łucznik.</translation>
+    </message>
+    <message>
+        <source>Purify the Old Graveyard before the first rising at the Sepulcher to stop its archers.</source>
+        <translation>Oczyść Stary Cmentarz przed pierwszym powstaniem przy Grobowcu, by powstrzymać jego łuczników.</translation>
+    </message>
+    <message>
+        <source>Purify the Sunken Necropolis before the second rising at the Sepulcher to stop its priests.</source>
+        <translation>Oczyść Zatopioną Nekropolię przed drugim powstaniem przy Grobowcu, by powstrzymać jego kapłanów.</translation>
+    </message>
+    <message>
+        <source>Scipio falls on the sand.</source>
+        <translation>Scypion pada na piasek.</translation>
+    </message>
+    <message>
+        <source>So that’s what the awnings look like from down here.</source>
+        <translation>A więc tak wyglądają stąd z dołu te płócienne dachy.</translation>
+    </message>
+    <message>
+        <source>Stand back. The seal is breaking.</source>
+        <translation>Cofnąć się. Pieczęć pęka.</translation>
+    </message>
+    <message>
+        <source>Take Scipio onto the sand alone. Get past Hanno’s spear, close on Hasdrubal before he can draw again, then meet Hannibal sword to sword. Between bouts you recover up to half your health and can claim the fallen man’s weapon.</source>
+        <translation>Wyprowadź Scypiona samego na piasek. Przejdź obok włóczni Hannona, dopadnij Hazdrubala, zanim znów napnie łuk, a potem zmierz się z Hannibalem na miecze. Między walkami odzyskujesz do połowy zdrowia i możesz zabrać broń pokonanego.</translation>
+    </message>
+    <message>
+        <source>The archer at the east gate</source>
+        <translation>Łucznik przy wschodniej bramie</translation>
+    </message>
+    <message>
+        <source>The last gate</source>
+        <translation>Ostatnia brama</translation>
+    </message>
+    <message>
+        <source>They’ve given the next man a bow. How wide did they say this place was?</source>
+        <translation>Następnemu dali łuk. Jak szerokie, mówili, jest to miejsce?</translation>
+    </message>
+    <message>
+        <source>Three Duels in the Colosseum</source>
+        <translation>Trzy pojedynki w Koloseum</translation>
+    </message>
+    <message>
+        <source>Titus. You have your father’s voice. Take this shield and stand with me.</source>
+        <translation>Tytusie. Masz głos swego ojca. Weź tę tarczę i stań u mego boku.</translation>
+    </message>
+    <message>
+        <source>Your men can weaken him. Only Fabius can strike the final blow.</source>
+        <translation>Twoi ludzie mogą go osłabić. Tylko Fabiusz może zadać ostatni cios.</translation>
     </message>
 </context>
 <context>
@@ -15072,10 +15219,6 @@ Czas budowy: %3 s</translation>
         <translation>Odbij posterunek</translation>
     </message>
     <message>
-        <source>Hold the post to recruit %1 squads</source>
-        <translation>Utrzymaj posterunek, by pozyskać oddziały (%1)</translation>
-    </message>
-    <message>
         <source>Stand by the shrine to purify it</source>
         <translation>Stań przy kapliczce, by ją oczyścić</translation>
     </message>
@@ -15110,6 +15253,38 @@ Czas budowy: %3 s</translation>
     <message>
         <source>Next target</source>
         <translation>Następny cel</translation>
+    </message>
+    <message>
+        <source>Contested · bring reinforcements · %1%</source>
+        <translation>Sporny · sprowadź posiłki · %1%</translation>
+    </message>
+    <message>
+        <source>Contested · bring reinforcements</source>
+        <translation>Sporny · sprowadź posiłki</translation>
+    </message>
+    <message>
+        <source>Return inside the ring · %1%</source>
+        <translation>Wróć do kręgu · %1%</translation>
+    </message>
+    <message>
+        <source>Hold within %1 m to recruit %2 squads</source>
+        <translation>Utrzymaj się w promieniu %1 m, by zwerbować oddziały: %2</translation>
+    </message>
+    <message>
+        <source>Stand by each burial stone for 1 s · %1 s left</source>
+        <translation>Stój 1 s przy każdym nagrobku · zostało %1 s</translation>
+    </message>
+    <message>
+        <source>%1/%2 squads gathered · advance when ready</source>
+        <translation>Zebrane oddziały: %1/%2 · ruszaj, gdy zechcesz</translation>
+    </message>
+    <message>
+        <source>Press %1 to rally the survivors</source>
+        <translation>Naciśnij %1, by zebrać ocalałych</translation>
+    </message>
+    <message>
+        <source>Rally at the Iron Way or advance to the shrine</source>
+        <translation>Zbierz ludzi przy Żelaznej Drodze albo ruszaj do kapliczki</translation>
     </message>
 </context>
 <context>
@@ -16193,12 +16368,44 @@ Czas budowy: %3 s</translation>
         <translation>Ta nazwa jest za długa. Zmieść się w %1 znakach.</translation>
     </message>
     <message>
-        <source>That name is reserved for quicksaves and autosaves, which would overwrite it without asking. Pick another one.</source>
-        <translation>Ta nazwa jest zarezerwowana dla szybkich zapisów i autozapisów, które nadpisałyby ją bez pytania. Wybierz inną.</translation>
-    </message>
-    <message>
         <source>Names cannot contain slashes or control characters.</source>
         <translation>Nazwy nie mogą zawierać ukośników ani znaków sterujących.</translation>
+    </message>
+    <message>
+        <source>That name is reserved for checkpoints, quicksaves and autosaves. Pick another one.</source>
+        <translation>Ta nazwa jest zarezerwowana dla punktów kontrolnych, szybkich zapisów i autozapisów. Wybierz inną.</translation>
+    </message>
+    <message>
+        <source>Save payload has an invalid size header</source>
+        <translation>Dane zapisu mają nieprawidłowy nagłówek rozmiaru</translation>
+    </message>
+    <message>
+        <source>Save file header is invalid or incomplete</source>
+        <translation>Nagłówek pliku zapisu jest nieprawidłowy lub niepełny</translation>
+    </message>
+    <message>
+        <source>The battlefield is missing its units array.</source>
+        <translation>Na polu bitwy brakuje listy jednostek.</translation>
+    </message>
+    <message>
+        <source>Unsupported battlefield schema version.</source>
+        <translation>Nieobsługiwana wersja formatu pola bitwy.</translation>
+    </message>
+    <message>
+        <source>Invalid or duplicate battlefield entities.</source>
+        <translation>Pole bitwy zawiera nieprawidłowe lub powtórzone obiekty.</translation>
+    </message>
+    <message>
+        <source>Invalid terrain dimensions or incomplete grid.</source>
+        <translation>Nieprawidłowe wymiary terenu lub niepełna siatka.</translation>
+    </message>
+    <message>
+        <source>Invalid or mismatched simulation counters.</source>
+        <translation>Liczniki symulacji są nieprawidłowe lub niezgodne.</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; does not contain a readable world: %2</source>
+        <translation>„%1” nie zawiera czytelnego świata: %2</translation>
     </message>
 </context>
 <context>
@@ -16409,6 +16616,10 @@ Czas budowy: %3 s</translation>
         <source>Autosave %1</source>
         <translation>Autozapis %1</translation>
     </message>
+    <message>
+        <source>Checkpoint</source>
+        <translation>Punkt kontrolny</translation>
+    </message>
 </context>
 <context>
     <name>SaveSlotsViewModel</name>
@@ -16564,10 +16775,6 @@ Czas budowy: %3 s</translation>
         <translation>to nie jest baza danych zapisów Standard of Iron</translation>
     </message>
     <message>
-        <source>it could not be upgraded from schema %1: %2</source>
-        <translation>nie udało się jej zaktualizować ze schematu %1: %2</translation>
-    </message>
-    <message>
         <source>its tables do not match schema %1</source>
         <translation>jej tabele nie pasują do schematu %1</translation>
     </message>
@@ -16584,28 +16791,8 @@ Czas budowy: %3 s</translation>
         <translation>„%1” zawiera zapis, którego nie utworzyła ta rotacja, więc nie zostanie on automatycznie nadpisany. Usuń go w menu Wczytaj, aby zwolnić slot.</translation>
     </message>
     <message>
-        <source>The save was written but could not be read back</source>
-        <translation>Zapis został utworzony, ale nie dało się go odczytać</translation>
-    </message>
-    <message>
-        <source>The save did not survive being written to disk. Nothing was lost in the match; try saving again.</source>
-        <translation>Zapis nie przetrwał zapisu na dysk. W rozgrywce nic nie przepadło; spróbuj zapisać ponownie.</translation>
-    </message>
-    <message>
-        <source>The save was written with the wrong header; try again.</source>
-        <translation>Zapis ma nieprawidłowy nagłówek; spróbuj ponownie.</translation>
-    </message>
-    <message>
         <source>&apos;%1&apos; was saved by a different version of Standard of Iron and cannot be loaded by this one. It has been left alone.</source>
         <translation>„%1” zapisano w innej wersji Standard of Iron i ta wersja nie może go wczytać. Zapis pozostał nietknięty.</translation>
-    </message>
-    <message>
-        <source>&apos;%1&apos; does not contain a readable world: %2</source>
-        <translation>„%1” nie zawiera czytelnego świata: %2</translation>
-    </message>
-    <message>
-        <source>&apos;%1&apos; is missing the units it should contain</source>
-        <translation>W „%1” brakuje jednostek, które powinien zawierać</translation>
     </message>
     <message>
         <source>Failed to add the best difficulty column</source>
@@ -16646,6 +16833,38 @@ Czas budowy: %3 s</translation>
     <message>
         <source>Failed to add commander training</source>
         <translation>Nie udało się dodać danych o szkoleniu dowódcy</translation>
+    </message>
+    <message>
+        <source>Failed to check save database</source>
+        <translation>Nie udało się sprawdzić bazy zapisów</translation>
+    </message>
+    <message>
+        <source>Failed to inspect save database</source>
+        <translation>Nie udało się zbadać bazy zapisów</translation>
+    </message>
+    <message>
+        <source>Failed to inspect save schema</source>
+        <translation>Nie udało się zbadać struktury zapisów</translation>
+    </message>
+    <message>
+        <source>Failed to back up saves before upgrade</source>
+        <translation>Nie udało się utworzyć kopii zapisów przed aktualizacją</translation>
+    </message>
+    <message>
+        <source>Invalid metadata in &apos;%1&apos;.</source>
+        <translation>Nieprawidłowe informacje w „%1”.</translation>
+    </message>
+    <message>
+        <source>Cannot check the save slot</source>
+        <translation>Nie można sprawdzić slotu zapisu</translation>
+    </message>
+    <message>
+        <source>Cannot verify the new save</source>
+        <translation>Nie można zweryfikować nowego zapisu</translation>
+    </message>
+    <message>
+        <source>The new save failed verification. The previous save was kept.</source>
+        <translation>Nowy zapis nie przeszedł weryfikacji. Zachowano poprzedni.</translation>
     </message>
 </context>
 <context>
@@ -18921,6 +19140,110 @@ Każdy rekrut kosztuje ludzi swojego oddziału; rezerwa w koszarach podnosi limi
     <message>
         <source>sound</source>
         <translation>cała</translation>
+    </message>
+</context>
+<context>
+    <name>WatchEpilogue</name>
+    <message>
+        <source>Under the altar</source>
+        <translation>Pod ołtarzem</translation>
+    </message>
+    <message>
+        <source>The first watch</source>
+        <translation>Pierwsza warta</translation>
+    </message>
+    <message>
+        <source>The Roll-Caller</source>
+        <translation>Wywołujący</translation>
+    </message>
+    <message>
+        <source>Relief</source>
+        <translation>Zmiana warty</translation>
+    </message>
+    <message>
+        <source>The living</source>
+        <translation>Żywi</translation>
+    </message>
+    <message>
+        <source>The shrine splits along an old seam. Fabius draws out a Roman standard wrapped in a legion’s muster roll. The last sheet is iron.</source>
+        <translation>Kapliczka pęka wzdłuż starego spojenia. Fabiusz wyciąga rzymski znak owinięty spisem legionu. Ostatnia karta jest z żelaza.</translation>
+    </message>
+    <message>
+        <source>Centuries ago, a Roman legion chained the Iron Dragon beneath this valley. They built the Iron Sepulcher over its heart. The iron bears the same order as the stone at Barrow Field. “Hold until relieved.”</source>
+        <translation>Przed wiekami rzymski legion skuł Żelaznego smoka pod tą doliną. Nad jego sercem wzniósł Żelazny Grobowiec. Na żelazie widnieje ten sam rozkaz co na kamieniu na Polu Kurhanów. „Trwajcie do zmiany warty”.</translation>
+    </message>
+    <message>
+        <source>Rome sent no relief. The legion’s commander bound his men to the standard beyond death. His signature matches the writing in the Roll-Caller’s book. The first commander is still recruiting his relief.</source>
+        <translation>Rzym nie przysłał zmiany. Dowódca legionu związał swych ludzi ze znakiem nawet po śmierci. Jego podpis zgadza się z pismem w księdze Wywołującego. Pierwszy dowódca wciąż werbuje swoją zmianę.</translation>
+    </message>
+    <message>
+        <source>Fabius raises the ancient standard. “First watch, you are relieved.”
+
+Thousands of legionaries salute in silence. One rank at a time, they fade.</source>
+        <translation>Fabiusz unosi prastary znak. „Pierwsza warto, schodzicie ze służby”.
+
+Tysiące legionistów salutują w milczeniu. Szereg po szeregu znikają.</translation>
+    </message>
+    <message>
+        <source>Fabius turns to the survivors.
+“I’ll call the roll myself. This time, you may answer.”</source>
+        <translation>Fabiusz zwraca się do ocalałych.
+„Sam odczytam listę. Tym razem możecie odpowiedzieć”.</translation>
+    </message>
+    <message>
+        <source>Titus answers first. “Present, sir.”</source>
+        <translation>Tytus odpowiada pierwszy. „Obecny”.</translation>
+    </message>
+    <message>
+        <source>From the ranks, a living voice answers. “Present, sir.”</source>
+        <translation>Z szeregów odpowiada żywy głos. „Obecny”.</translation>
+    </message>
+    <message>
+        <source>HOLD UNTIL RELIEVED</source>
+        <translation>TRWAJCIE DO ZMIANY WARTY</translation>
+    </message>
+    <message>
+        <source>Skip</source>
+        <translation>Pomiń</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Dalej</translation>
+    </message>
+    <message>
+        <source>Battle report</source>
+        <translation>Raport z bitwy</translation>
+    </message>
+</context>
+<context>
+    <name>WatchField</name>
+    <message>
+        <source>Titus · Father said you’d come back for us.</source>
+        <translation>Tytus · Ojciec mówił, że po nas wrócicie.</translation>
+    </message>
+    <message>
+        <source>Titus · Father stood watch here. He never told me why.</source>
+        <translation>Tytus · Ojciec trzymał tu wartę. Nigdy nie powiedział mi dlaczego.</translation>
+    </message>
+    <message>
+        <source>Titus</source>
+        <translation>Tytus</translation>
+    </message>
+    <message>
+        <source>Iron Way · %1/%2</source>
+        <translation>Żelazna Droga · %1/%2</translation>
+    </message>
+    <message>
+        <source>Iron Way · Rally</source>
+        <translation>Żelazna Droga · Zbiórka</translation>
+    </message>
+    <message>
+        <source>Burial stone</source>
+        <translation>Nagrobek</translation>
+    </message>
+    <message>
+        <source>Iron Way</source>
+        <translation>Żelazna Droga</translation>
     </message>
 </context>
 <context>

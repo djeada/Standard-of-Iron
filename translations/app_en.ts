@@ -5688,10 +5688,6 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <translation>Cannot read &apos;%1&apos;: %2</translation>
     </message>
     <message>
-        <source>Save slot &apos;%1&apos; does not contain a battlefield and was not loaded.</source>
-        <translation>Save slot &apos;%1&apos; does not contain a battlefield and was not loaded.</translation>
-    </message>
-    <message>
         <source>&apos;%1&apos; could not be restored (%2). The battle that was running could not be kept.</source>
         <translation>&apos;%1&apos; could not be restored (%2). The battle that was running could not be kept.</translation>
     </message>
@@ -5706,6 +5702,10 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>&apos;%1&apos; restored no units at all, so there is no battle to return to. The save is unusable and the battle that was running was left alone.</source>
         <translation>&apos;%1&apos; restored no units at all, so there is no battle to return to. The save is unusable and the battle that was running was left alone.</translation>
+    </message>
+    <message>
+        <source>Save file exceeds the supported package size.</source>
+        <translation>Save file exceeds the supported package size.</translation>
     </message>
 </context>
 <context>
@@ -5993,6 +5993,22 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>Waiting for %1</source>
         <translation>Waiting for %1</translation>
+    </message>
+    <message>
+        <source>A multiplayer match cannot load a save.</source>
+        <translation>A multiplayer match cannot load a save.</translation>
+    </message>
+    <message>
+        <source>Wait for the current save or load to finish.</source>
+        <translation>Wait for the current save or load to finish.</translation>
+    </message>
+    <message>
+        <source>Could not restore the saved battle: %1</source>
+        <translation>Could not restore the saved battle: %1</translation>
+    </message>
+    <message>
+        <source>Save cancelled</source>
+        <translation>Save cancelled</translation>
     </message>
 </context>
 <context>
@@ -6358,6 +6374,10 @@ This may be a skirmish, or objectives have not been configured.</translation>
     <message>
         <source>Longest stand: %1</source>
         <translation>Longest stand: %1</translation>
+    </message>
+    <message>
+        <source>Resume at Barrow Field</source>
+        <translation>Resume at Barrow Field</translation>
     </message>
 </context>
 <context>
@@ -8793,6 +8813,14 @@ Unseen: never scouted.</translation>
         <source>Sunken Necropolis</source>
         <translation>Sunken Necropolis</translation>
     </message>
+    <message>
+        <source>Four vaulted passages lead down to an oval of raked sand. Eight bronze braziers burn beneath the gilded eagles.</source>
+        <translation>Four vaulted passages lead down to an oval of raked sand. Eight bronze braziers burn beneath the gilded eagles.</translation>
+    </message>
+    <message>
+        <source>The Colosseum</source>
+        <translation>The Colosseum</translation>
+    </message>
 </context>
 <context>
     <name>MatchChat</name>
@@ -9016,6 +9044,21 @@ Unseen: never scouted.</translation>
     </message>
 </context>
 <context>
+    <name>MissionHaunting</name>
+    <message>
+        <source>The Roll-Caller is calling the dragon’s fallen guard. Drive him off!</source>
+        <translation>The Roll-Caller is calling the dragon’s fallen guard. Drive him off!</translation>
+    </message>
+    <message>
+        <source>The dragon’s fallen guard answers the roll.</source>
+        <translation>The dragon’s fallen guard answers the roll.</translation>
+    </message>
+    <message>
+        <source>Drive him off before the guardians rise again.</source>
+        <translation>Drive him off before the guardians rise again.</translation>
+    </message>
+</context>
+<context>
     <name>MissionSetupCoordinator</name>
     <message>
         <source>east</source>
@@ -9100,6 +9143,18 @@ Unseen: never scouted.</translation>
     <message>
         <source>All %1 waves broken. Nothing else is coming.</source>
         <translation>All %1 waves broken. Nothing else is coming.</translation>
+    </message>
+    <message>
+        <source>Bout %1 of %2 — %3</source>
+        <translation>Bout %1 of %2 — %3</translation>
+    </message>
+    <message>
+        <source>%1 falls. Your wounds are dressed. Claim your prize.</source>
+        <translation>%1 falls. Your wounds are dressed. Claim your prize.</translation>
+    </message>
+    <message>
+        <source>%1 falls. The crowd calls your name.</source>
+        <translation>%1 falls. The crowd calls your name.</translation>
     </message>
 </context>
 <context>
@@ -11284,28 +11339,12 @@ Unseen: never scouted.</translation>
         <translation>Food and tools made it through. A rider leaves tonight for medicine.</translation>
     </message>
     <message>
-        <source>Here comes the one reading the names. The priest in the robes. Take him first.</source>
-        <translation>Here comes the one reading the names. The priest in the robes. Take him first.</translation>
-    </message>
-    <message>
-        <source>His son. Same voice. Give the lad a shield. He stands with me.</source>
-        <translation>His son. Same voice. Give the lad a shield. He stands with me.</translation>
-    </message>
-    <message>
         <source>Hold a post to recruit its survivors. If the dead hold three at once, the road home is lost. Purifying either side shrine weakens the Sepulcher.</source>
         <translation>Hold a post to recruit its survivors. If the dead hold three at once, the road home is lost. Purifying either side shrine weakens the Sepulcher.</translation>
     </message>
     <message>
-        <source>Hold the graveyard shrine. No more arrows for the Sepulcher.</source>
-        <translation>Hold the graveyard shrine. No more arrows for the Sepulcher.</translation>
-    </message>
-    <message>
         <source>I know that voice in the waystation. Hold the yard. If the dead call your name, stay quiet.</source>
         <translation>I know that voice in the waystation. Hold the yard. If the dead call your name, stay quiet.</translation>
-    </message>
-    <message>
-        <source>I&apos;ll call the roll myself. This time, you may answer.</source>
-        <translation>I&apos;ll call the roll myself. This time, you may answer.</translation>
     </message>
     <message>
         <source>My name this time. Spears between the statues. Archers, take opposite flanks and hold position.</source>
@@ -11320,24 +11359,12 @@ Unseen: never scouted.</translation>
         <translation>Now to the shrine. Hold it until our standard goes up.</translation>
     </message>
     <message>
-        <source>Purify the Old Graveyard to cut off the Sepulcher’s archers.</source>
-        <translation>Purify the Old Graveyard to cut off the Sepulcher’s archers.</translation>
-    </message>
-    <message>
-        <source>Purify the Sunken Necropolis to cut off the Sepulcher’s priests.</source>
-        <translation>Purify the Sunken Necropolis to cut off the Sepulcher’s priests.</translation>
-    </message>
-    <message>
         <source>Pursuing riders</source>
         <translation>Pursuing riders</translation>
     </message>
     <message>
         <source>Quarry Fort</source>
         <translation>Quarry Fort</translation>
-    </message>
-    <message>
-        <source>Raise our standard by the tombs. That will keep the priests out of the Sepulcher.</source>
-        <translation>Raise our standard by the tombs. That will keep the priests out of the Sepulcher.</translation>
     </message>
     <message>
         <source>Ridge raiders</source>
@@ -11366,10 +11393,6 @@ Unseen: never scouted.</translation>
     <message>
         <source>The fever ward has medicine. By dawn the watch is baking bread again.</source>
         <translation>The fever ward has medicine. By dawn the watch is baking bread again.</translation>
-    </message>
-    <message>
-        <source>The bowmen know what sleeps under the shrine. Keep them alive. Take the high road north or the tomb road east.</source>
-        <translation>The bowmen know what sleeps under the shrine. Keep them alive. Take the high road north or the tomb road east.</translation>
     </message>
     <message>
         <source>The roll goes on. Now they&apos;re reading our names.</source>
@@ -11544,10 +11567,6 @@ Unseen: never scouted.</translation>
         <translation>The Roll-Caller lies down at last. No more names tonight.</translation>
     </message>
     <message>
-        <source>The dead call one of your fallen. Reach the body before he answers.</source>
-        <translation>The dead call one of your fallen. Reach the body before he answers.</translation>
-    </message>
-    <message>
         <source>Two fires. They&apos;ve got fever up there. Raiders cook breakfast too: ride ahead, look for their smoke, and shout to the drivers if you want them to wait.</source>
         <translation>Two fires. They&apos;ve got fever up there. Raiders cook breakfast too: ride ahead, look for their smoke, and shout to the drivers if you want them to wait.</translation>
     </message>
@@ -11558,10 +11577,6 @@ Unseen: never scouted.</translation>
     <message>
         <source>I can see the gates from here. Keep a shield on each side of the road.</source>
         <translation>I can see the gates from here. Keep a shield on each side of the road.</translation>
-    </message>
-    <message>
-        <source>Only Fabius can put him down. Your men barely scratch him.</source>
-        <translation>Only Fabius can put him down. Your men barely scratch him.</translation>
     </message>
     <message>
         <source>He shuts the book and is gone. He has not finished the page.</source>
@@ -11730,6 +11745,138 @@ Unseen: never scouted.</translation>
     <message>
         <source>We have one minute. Builders, lay your traps on the approach and leave the gate clear. Bows on both ridges. Spears stay behind the gate.</source>
         <translation>We have one minute. Builders, lay your traps on the approach and leave the gate clear. Bows on both ridges. Spears stay behind the gate.</translation>
+    </message>
+    <message>
+        <source>A fictional exhibition that brings the generals of the Punic Wars into a later Roman arena.</source>
+        <translation>A fictional exhibition that brings the generals of the Punic Wars into a later Roman arena.</translation>
+    </message>
+    <message>
+        <source>Break the two burial stones south of the ruins. Each seals a company below. Then take the priest.</source>
+        <translation>Break the two burial stones south of the ruins. Each seals a company below. Then take the priest.</translation>
+    </message>
+    <message>
+        <source>Bring Fabius to the fallen man before he answers.</source>
+        <translation>Bring Fabius to the fallen man before he answers.</translation>
+    </message>
+    <message>
+        <source>Cut off Hasdrubal’s retreat.</source>
+        <translation>Cut off Hasdrubal’s retreat.</translation>
+    </message>
+    <message>
+        <source>Defeat Hannibal, entering from the west.</source>
+        <translation>Defeat Hannibal, entering from the west.</translation>
+    </message>
+    <message>
+        <source>Defeat all three champions in single combat.</source>
+        <translation>Defeat all three champions in single combat.</translation>
+    </message>
+    <message>
+        <source>Face the spear at the south gate.</source>
+        <translation>Face the spear at the south gate.</translation>
+    </message>
+    <message>
+        <source>Guard just as his blade arrives. Counter immediately, then follow two light hits with a heavy finish.</source>
+        <translation>Guard just as his blade arrives. Counter immediately, then follow two light hits with a heavy finish.</translation>
+    </message>
+    <message>
+        <source>Hannibal Barca</source>
+        <translation>Hannibal Barca</translation>
+    </message>
+    <message>
+        <source>Hanno the Great</source>
+        <translation>Hanno the Great</translation>
+    </message>
+    <message>
+        <source>Hanno’s reach</source>
+        <translation>Hanno’s reach</translation>
+    </message>
+    <message>
+        <source>Hasdrubal Barca</source>
+        <translation>Hasdrubal Barca</translation>
+    </message>
+    <message>
+        <source>Hold the tombs. Cut the priests’ road to the Sepulcher.</source>
+        <translation>Hold the tombs. Cut the priests’ road to the Sepulcher.</translation>
+    </message>
+    <message>
+        <source>I know that walk. Open the west gate all the way.</source>
+        <translation>I know that walk. Open the west gate all the way.</translation>
+    </message>
+    <message>
+        <source>Let them shout. I want to hear the scrape of his spear.</source>
+        <translation>Let them shout. I want to hear the scrape of his spear.</translation>
+    </message>
+    <message>
+        <source>Listen to them now. Half of Rome wants another round. Bring me my sandals.</source>
+        <translation>Listen to them now. Half of Rome wants another round. Bring me my sandals.</translation>
+    </message>
+    <message>
+        <source>Lock on, slip a thrust and turn a well-timed guard into a counterattack.</source>
+        <translation>Lock on, slip a thrust and turn a well-timed guard into a counterattack.</translation>
+    </message>
+    <message>
+        <source>Lock on. Dodge across the thrust, then step inside the point and cut.</source>
+        <translation>Lock on. Dodge across the thrust, then step inside the point and cut.</translation>
+    </message>
+    <message>
+        <source>Move across his aim. When the arrow leaves the string, rush him before he can draw again.</source>
+        <translation>Move across his aim. When the arrow leaves the string, rush him before he can draw again.</translation>
+    </message>
+    <message>
+        <source>One of the bowmen knows that inscription. An old Roman order. “Hold until relieved.”</source>
+        <translation>One of the bowmen knows that inscription. An old Roman order. “Hold until relieved.”</translation>
+    </message>
+    <message>
+        <source>Plant our standard here. No more bowmen will rise from these graves.</source>
+        <translation>Plant our standard here. No more bowmen will rise from these graves.</translation>
+    </message>
+    <message>
+        <source>Purify the Old Graveyard before the first rising at the Sepulcher to stop its archers.</source>
+        <translation>Purify the Old Graveyard before the first rising at the Sepulcher to stop its archers.</translation>
+    </message>
+    <message>
+        <source>Purify the Sunken Necropolis before the second rising at the Sepulcher to stop its priests.</source>
+        <translation>Purify the Sunken Necropolis before the second rising at the Sepulcher to stop its priests.</translation>
+    </message>
+    <message>
+        <source>Scipio falls on the sand.</source>
+        <translation>Scipio falls on the sand.</translation>
+    </message>
+    <message>
+        <source>So that’s what the awnings look like from down here.</source>
+        <translation>So that’s what the awnings look like from down here.</translation>
+    </message>
+    <message>
+        <source>Stand back. The seal is breaking.</source>
+        <translation>Stand back. The seal is breaking.</translation>
+    </message>
+    <message>
+        <source>Take Scipio onto the sand alone. Get past Hanno’s spear, close on Hasdrubal before he can draw again, then meet Hannibal sword to sword. Between bouts you recover up to half your health and can claim the fallen man’s weapon.</source>
+        <translation>Take Scipio onto the sand alone. Get past Hanno’s spear, close on Hasdrubal before he can draw again, then meet Hannibal sword to sword. Between bouts you recover up to half your health and can claim the fallen man’s weapon.</translation>
+    </message>
+    <message>
+        <source>The archer at the east gate</source>
+        <translation>The archer at the east gate</translation>
+    </message>
+    <message>
+        <source>The last gate</source>
+        <translation>The last gate</translation>
+    </message>
+    <message>
+        <source>They’ve given the next man a bow. How wide did they say this place was?</source>
+        <translation>They’ve given the next man a bow. How wide did they say this place was?</translation>
+    </message>
+    <message>
+        <source>Three Duels in the Colosseum</source>
+        <translation>Three Duels in the Colosseum</translation>
+    </message>
+    <message>
+        <source>Titus. You have your father’s voice. Take this shield and stand with me.</source>
+        <translation>Titus. You have your father’s voice. Take this shield and stand with me.</translation>
+    </message>
+    <message>
+        <source>Your men can weaken him. Only Fabius can strike the final blow.</source>
+        <translation>Your men can weaken him. Only Fabius can strike the final blow.</translation>
     </message>
 </context>
 <context>
@@ -15069,10 +15216,6 @@ Build time: %3s</translation>
         <translation>Retake the post</translation>
     </message>
     <message>
-        <source>Hold the post to recruit %1 squads</source>
-        <translation>Hold the post to recruit %1 squads</translation>
-    </message>
-    <message>
         <source>Stand by the shrine to purify it</source>
         <translation>Stand by the shrine to purify it</translation>
     </message>
@@ -15107,6 +15250,38 @@ Build time: %3s</translation>
     <message>
         <source>Next target</source>
         <translation>Next target</translation>
+    </message>
+    <message>
+        <source>Contested · bring reinforcements · %1%</source>
+        <translation>Contested · bring reinforcements · %1%</translation>
+    </message>
+    <message>
+        <source>Contested · bring reinforcements</source>
+        <translation>Contested · bring reinforcements</translation>
+    </message>
+    <message>
+        <source>Return inside the ring · %1%</source>
+        <translation>Return inside the ring · %1%</translation>
+    </message>
+    <message>
+        <source>Hold within %1 m to recruit %2 squads</source>
+        <translation>Hold within %1 m to recruit %2 squads</translation>
+    </message>
+    <message>
+        <source>Stand by each burial stone for 1 s · %1 s left</source>
+        <translation>Stand by each burial stone for 1 s · %1 s left</translation>
+    </message>
+    <message>
+        <source>%1/%2 squads gathered · advance when ready</source>
+        <translation>%1/%2 squads gathered · advance when ready</translation>
+    </message>
+    <message>
+        <source>Press %1 to rally the survivors</source>
+        <translation>Press %1 to rally the survivors</translation>
+    </message>
+    <message>
+        <source>Rally at the Iron Way or advance to the shrine</source>
+        <translation>Rally at the Iron Way or advance to the shrine</translation>
     </message>
 </context>
 <context>
@@ -16190,12 +16365,44 @@ Build time: %3s</translation>
         <translation>That name is too long. Keep it under %1 characters.</translation>
     </message>
     <message>
-        <source>That name is reserved for quicksaves and autosaves, which would overwrite it without asking. Pick another one.</source>
-        <translation>That name is reserved for quicksaves and autosaves, which would overwrite it without asking. Pick another one.</translation>
-    </message>
-    <message>
         <source>Names cannot contain slashes or control characters.</source>
         <translation>Names cannot contain slashes or control characters.</translation>
+    </message>
+    <message>
+        <source>That name is reserved for checkpoints, quicksaves and autosaves. Pick another one.</source>
+        <translation>That name is reserved for checkpoints, quicksaves and autosaves. Pick another one.</translation>
+    </message>
+    <message>
+        <source>Save payload has an invalid size header</source>
+        <translation>Save payload has an invalid size header</translation>
+    </message>
+    <message>
+        <source>Save file header is invalid or incomplete</source>
+        <translation>Save file header is invalid or incomplete</translation>
+    </message>
+    <message>
+        <source>The battlefield is missing its units array.</source>
+        <translation>The battlefield is missing its units array.</translation>
+    </message>
+    <message>
+        <source>Unsupported battlefield schema version.</source>
+        <translation>Unsupported battlefield schema version.</translation>
+    </message>
+    <message>
+        <source>Invalid or duplicate battlefield entities.</source>
+        <translation>Invalid or duplicate battlefield entities.</translation>
+    </message>
+    <message>
+        <source>Invalid terrain dimensions or incomplete grid.</source>
+        <translation>Invalid terrain dimensions or incomplete grid.</translation>
+    </message>
+    <message>
+        <source>Invalid or mismatched simulation counters.</source>
+        <translation>Invalid or mismatched simulation counters.</translation>
+    </message>
+    <message>
+        <source>&apos;%1&apos; does not contain a readable world: %2</source>
+        <translation>&apos;%1&apos; does not contain a readable world: %2</translation>
     </message>
 </context>
 <context>
@@ -16405,6 +16612,10 @@ Build time: %3s</translation>
         <source>Autosave %1</source>
         <translation>Autosave %1</translation>
     </message>
+    <message>
+        <source>Checkpoint</source>
+        <translation>Checkpoint</translation>
+    </message>
 </context>
 <context>
     <name>SaveSlotsViewModel</name>
@@ -16560,10 +16771,6 @@ Build time: %3s</translation>
         <translation>it is not a Standard of Iron save database</translation>
     </message>
     <message>
-        <source>it could not be upgraded from schema %1: %2</source>
-        <translation>it could not be upgraded from schema %1: %2</translation>
-    </message>
-    <message>
         <source>its tables do not match schema %1</source>
         <translation>its tables do not match schema %1</translation>
     </message>
@@ -16580,28 +16787,8 @@ Build time: %3s</translation>
         <translation>&apos;%1&apos; holds a save that was not written by this rotation, so it will not be overwritten automatically. Delete it from the Load menu to free the slot.</translation>
     </message>
     <message>
-        <source>The save was written but could not be read back</source>
-        <translation>The save was written but could not be read back</translation>
-    </message>
-    <message>
-        <source>The save did not survive being written to disk. Nothing was lost in the match; try saving again.</source>
-        <translation>The save did not survive being written to disk. Nothing was lost in the match; try saving again.</translation>
-    </message>
-    <message>
-        <source>The save was written with the wrong header; try again.</source>
-        <translation>The save was written with the wrong header; try again.</translation>
-    </message>
-    <message>
         <source>&apos;%1&apos; was saved by a different version of Standard of Iron and cannot be loaded by this one. It has been left alone.</source>
         <translation>&apos;%1&apos; was saved by a different version of Standard of Iron and cannot be loaded by this one. It has been left alone.</translation>
-    </message>
-    <message>
-        <source>&apos;%1&apos; does not contain a readable world: %2</source>
-        <translation>&apos;%1&apos; does not contain a readable world: %2</translation>
-    </message>
-    <message>
-        <source>&apos;%1&apos; is missing the units it should contain</source>
-        <translation>&apos;%1&apos; is missing the units it should contain</translation>
     </message>
     <message>
         <source>Failed to add the best difficulty column</source>
@@ -16642,6 +16829,38 @@ Build time: %3s</translation>
     <message>
         <source>Failed to add commander training</source>
         <translation>Failed to add commander training</translation>
+    </message>
+    <message>
+        <source>Failed to check save database</source>
+        <translation>Failed to check save database</translation>
+    </message>
+    <message>
+        <source>Failed to inspect save database</source>
+        <translation>Failed to inspect save database</translation>
+    </message>
+    <message>
+        <source>Failed to inspect save schema</source>
+        <translation>Failed to inspect save schema</translation>
+    </message>
+    <message>
+        <source>Failed to back up saves before upgrade</source>
+        <translation>Failed to back up saves before upgrade</translation>
+    </message>
+    <message>
+        <source>Invalid metadata in &apos;%1&apos;.</source>
+        <translation>Invalid metadata in &apos;%1&apos;.</translation>
+    </message>
+    <message>
+        <source>Cannot check the save slot</source>
+        <translation>Cannot check the save slot</translation>
+    </message>
+    <message>
+        <source>Cannot verify the new save</source>
+        <translation>Cannot verify the new save</translation>
+    </message>
+    <message>
+        <source>The new save failed verification. The previous save was kept.</source>
+        <translation>The new save failed verification. The previous save was kept.</translation>
     </message>
 </context>
 <context>
@@ -18913,6 +19132,110 @@ Every recruit costs the men in its squad; reserve held at a barracks raises the 
     <message>
         <source>sound</source>
         <translation>sound</translation>
+    </message>
+</context>
+<context>
+    <name>WatchEpilogue</name>
+    <message>
+        <source>Under the altar</source>
+        <translation>Under the altar</translation>
+    </message>
+    <message>
+        <source>The first watch</source>
+        <translation>The first watch</translation>
+    </message>
+    <message>
+        <source>The Roll-Caller</source>
+        <translation>The Roll-Caller</translation>
+    </message>
+    <message>
+        <source>Relief</source>
+        <translation>Relief</translation>
+    </message>
+    <message>
+        <source>The living</source>
+        <translation>The living</translation>
+    </message>
+    <message>
+        <source>The shrine splits along an old seam. Fabius draws out a Roman standard wrapped in a legion’s muster roll. The last sheet is iron.</source>
+        <translation>The shrine splits along an old seam. Fabius draws out a Roman standard wrapped in a legion’s muster roll. The last sheet is iron.</translation>
+    </message>
+    <message>
+        <source>Centuries ago, a Roman legion chained the Iron Dragon beneath this valley. They built the Iron Sepulcher over its heart. The iron bears the same order as the stone at Barrow Field. “Hold until relieved.”</source>
+        <translation>Centuries ago, a Roman legion chained the Iron Dragon beneath this valley. They built the Iron Sepulcher over its heart. The iron bears the same order as the stone at Barrow Field. “Hold until relieved.”</translation>
+    </message>
+    <message>
+        <source>Rome sent no relief. The legion’s commander bound his men to the standard beyond death. His signature matches the writing in the Roll-Caller’s book. The first commander is still recruiting his relief.</source>
+        <translation>Rome sent no relief. The legion’s commander bound his men to the standard beyond death. His signature matches the writing in the Roll-Caller’s book. The first commander is still recruiting his relief.</translation>
+    </message>
+    <message>
+        <source>Fabius raises the ancient standard. “First watch, you are relieved.”
+
+Thousands of legionaries salute in silence. One rank at a time, they fade.</source>
+        <translation>Fabius raises the ancient standard. “First watch, you are relieved.”
+
+Thousands of legionaries salute in silence. One rank at a time, they fade.</translation>
+    </message>
+    <message>
+        <source>Fabius turns to the survivors.
+“I’ll call the roll myself. This time, you may answer.”</source>
+        <translation>Fabius turns to the survivors.
+“I’ll call the roll myself. This time, you may answer.”</translation>
+    </message>
+    <message>
+        <source>Titus answers first. “Present, sir.”</source>
+        <translation>Titus answers first. “Present, sir.”</translation>
+    </message>
+    <message>
+        <source>From the ranks, a living voice answers. “Present, sir.”</source>
+        <translation>From the ranks, a living voice answers. “Present, sir.”</translation>
+    </message>
+    <message>
+        <source>HOLD UNTIL RELIEVED</source>
+        <translation>HOLD UNTIL RELIEVED</translation>
+    </message>
+    <message>
+        <source>Skip</source>
+        <translation>Skip</translation>
+    </message>
+    <message>
+        <source>Continue</source>
+        <translation>Continue</translation>
+    </message>
+    <message>
+        <source>Battle report</source>
+        <translation>Battle report</translation>
+    </message>
+</context>
+<context>
+    <name>WatchField</name>
+    <message>
+        <source>Titus · Father said you’d come back for us.</source>
+        <translation>Titus · Father said you’d come back for us.</translation>
+    </message>
+    <message>
+        <source>Titus · Father stood watch here. He never told me why.</source>
+        <translation>Titus · Father stood watch here. He never told me why.</translation>
+    </message>
+    <message>
+        <source>Titus</source>
+        <translation>Titus</translation>
+    </message>
+    <message>
+        <source>Iron Way · %1/%2</source>
+        <translation>Iron Way · %1/%2</translation>
+    </message>
+    <message>
+        <source>Iron Way · Rally</source>
+        <translation>Iron Way · Rally</translation>
+    </message>
+    <message>
+        <source>Burial stone</source>
+        <translation>Burial stone</translation>
+    </message>
+    <message>
+        <source>Iron Way</source>
+        <translation>Iron Way</translation>
     </message>
 </context>
 <context>
