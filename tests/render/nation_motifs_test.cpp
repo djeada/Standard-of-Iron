@@ -8,6 +8,7 @@
 #include "render/entity/building_archetype_catalog.h"
 #include "render/entity/building_archetype_desc.h"
 #include "render/entity/building_state.h"
+#include "render/entity/city_landmark_authoring.h"
 #include "render/entity/nation_motifs.h"
 
 namespace {
@@ -87,6 +88,24 @@ TEST(NationMotifs, EveryNationKeepsItsOwnFireAtItsOwnBuildings) {
       }
     }
     EXPECT_TRUE(found) << building.name << " is not in the bake catalog";
+  }
+}
+
+TEST(NationMotifs, ColosseumBraziersMarkBothSidesOfEachIntactGate) {
+  for (const auto& bay : Render::GL::k_colosseum_bays) {
+    const auto desc = Render::GL::build_colosseum_desc(BuildingState::Normal, bay);
+    if (bay.gate_side == 0) {
+      EXPECT_TRUE(desc.fires().empty());
+      continue;
+    }
+    ASSERT_EQ(desc.fires().size(), 1U);
+    const auto& fire = desc.fires().front();
+    EXPECT_FALSE(fire.soul);
+    EXPECT_LT(fire.at.z(), 0.0F) << "the flame faces the sand";
+    EXPECT_GT(fire.at.x() * static_cast<float>(bay.gate_side), fire.radius);
+    for (const auto state : {BuildingState::Damaged, BuildingState::Destroyed}) {
+      EXPECT_TRUE(Render::GL::build_colosseum_desc(state, bay).fires().empty());
+    }
   }
 }
 

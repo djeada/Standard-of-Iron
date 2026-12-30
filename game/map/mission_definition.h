@@ -67,7 +67,9 @@ struct WaveComposition {
 
 enum class WaveTriggerMode {
   Time,
-  AfterPreviousCleared
+  AfterPreviousCleared,
+  // A single challenger enters at the marked gate after the preceding bout.
+  Duel
 };
 
 inline constexpr float k_default_wave_grace_seconds = 25.0F;

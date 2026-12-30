@@ -61,6 +61,12 @@ inline constexpr const char* k_alert_objective_failed = "alert.objective_failed"
 inline constexpr const char* k_alert_unit_lost = "alert.unit_lost";
 inline constexpr const char* k_alert_commander_message = "alert.commander_message";
 
+inline constexpr const char* k_arena_challenge = "arena.challenge";
+inline constexpr const char* k_arena_entrance = "arena.entrance";
+inline constexpr const char* k_arena_first_blood = "arena.first_blood";
+inline constexpr const char* k_arena_last_stand = "arena.last_stand";
+inline constexpr const char* k_arena_bout_won = "arena.bout_won";
+
 inline constexpr const char* k_combat_hit_sword = "combat.hit.sword";
 inline constexpr const char* k_combat_hit_spear = "combat.hit.spear";
 inline constexpr const char* k_combat_hit_arrow = "combat.hit.arrow";
@@ -181,7 +187,7 @@ inline constexpr const char* k_loot_weapon_taken = "loot.weapon_taken";
 inline constexpr const char* k_move_army_march = "move.army_march";
 inline constexpr const char* k_move_cavalry_march = "move.cavalry_march";
 
-inline constexpr std::array<const char*, 152> k_all = {
+inline constexpr std::array<const char*, 157> k_all = {
     k_ui_hover,
     k_ui_click,
     k_ui_back,
@@ -229,6 +235,11 @@ inline constexpr std::array<const char*, 152> k_all = {
     k_alert_objective_failed,
     k_alert_unit_lost,
     k_alert_commander_message,
+    k_arena_challenge,
+    k_arena_entrance,
+    k_arena_first_blood,
+    k_arena_last_stand,
+    k_arena_bout_won,
     k_combat_hit_sword,
     k_combat_hit_spear,
     k_combat_hit_arrow,

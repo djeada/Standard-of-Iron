@@ -223,6 +223,28 @@ TEST_F(MissionLoaderTest, AnEnemyRaisesMenOnlyWhenTheMissionSaysSo) {
   EXPECT_TRUE(raises_men(QStringLiteral("\"economy\": true,")));
 }
 
+TEST_F(MissionLoaderTest, DuelRejectsACompanyOrMultipleCommanders) {
+  for (const auto& fighter :
+       {QJsonObject{{"type", "swordsman"}, {"count", 1}},
+        QJsonObject{{"type", "carthage_sword_commander"}, {"count", 2}}}) {
+    auto root = QJsonDocument::fromJson(createTestMission().toUtf8()).object();
+    auto enemy = root["ai_setups"].toArray().first().toObject();
+    auto wave = enemy["waves"].toArray().first().toObject();
+    wave["trigger"] = "duel";
+    wave["composition"] = QJsonArray{fighter};
+    enemy["waves"] = QJsonArray{wave};
+    root["ai_setups"] = QJsonArray{enemy};
+    QTemporaryFile file;
+    ASSERT_TRUE(file.open());
+    file.write(QJsonDocument(root).toJson());
+    file.close();
+    MissionDefinition mission;
+    QString error;
+    EXPECT_FALSE(MissionLoader::load_from_json_file(file.fileName(), mission, &error));
+    EXPECT_TRUE(error.contains("one commander")) << error.toStdString();
+  }
+}
+
 TEST_F(MissionLoaderTest, ParsesPerUnitAlliedNations) {
   QJsonObject root = QJsonDocument::fromJson(createTestMission().toUtf8()).object();
   QJsonArray ai_setups = root.value("ai_setups").toArray();

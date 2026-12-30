@@ -767,6 +767,7 @@ void read_map_scenery(const QJsonObject& root, MapDefinition& out_map) {
   out_map.hill_rockfall_caches =
       root.value(QStringLiteral("hill_rockfall_caches")).toBool(true);
   out_map.field_defences = root.value(QStringLiteral("field_defences")).toBool(false);
+  out_map.arena_games = root.value(QStringLiteral("arena_games")).toBool(false);
   if (root.contains(ROCKFALL_TRAPS) && root.value(ROCKFALL_TRAPS).isArray()) {
     read_rockfall_traps(root.value(ROCKFALL_TRAPS).toArray(), out_map.rockfall_traps);
   } else {

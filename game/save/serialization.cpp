@@ -182,6 +182,9 @@ void write_terrain(QJsonObject& world_obj,
     if (terrain_service.field_defences()) {
       terrain_obj["field_defences"] = true;
     }
+    if (terrain_service.arena_games()) {
+      terrain_obj["arena_games"] = true;
+    }
     if (!terrain_service.farmland().empty()) {
       terrain_obj["farmland"] = write_farmland(terrain_service);
     }
@@ -255,7 +258,8 @@ void read_terrain(Game::Session::SessionContext& session,
       temp_height_map->hill_navigation(),
       temp_height_map->get_fords(),
       capture == Serialization::WorldCapture::ReplayCheckpoint,
-      terrain_obj.value("field_defences").toBool(false));
+      terrain_obj.value("field_defences").toBool(false),
+      terrain_obj.value("arena_games").toBool(false));
   read_forests(terrain_service, terrain_obj);
   read_farmland(terrain_service, terrain_obj);
 }

@@ -619,6 +619,67 @@
       "wanted": "A herald's horn heard from another camp, dark and close-mouthed, then the dry turn of a wax tablet. Under 1.5 s. It announces a speaker; it must not sound like a victory fanfare."
     },
     {
+      "id": "arena.challenge",
+      "description": "Horns call the next challenger to the arena.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 0.44,
+      "priority": 6,
+      "cooldown_ms": 4000,
+      "resources": [
+        "sfx.combat.carthage_prepare_battle",
+        "sfx.combat.roman_war_horns_orders"
+      ]
+    },
+    {
+      "id": "arena.entrance",
+      "description": "The gate swings open as a challenger steps onto the sand.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 0.52,
+      "priority": 5,
+      "cooldown_ms": 2500,
+      "resources": [
+        "sfx.build.gate_open"
+      ]
+    },
+    {
+      "id": "arena.first_blood",
+      "description": "A short roar from the terraces greets the first wound of a duel.",
+      "category": "sfx",
+      "importance": "ambient",
+      "volume": 0.32,
+      "priority": 4,
+      "cooldown_ms": 4000,
+      "resources": [
+        "sfx.combat.charge"
+      ]
+    },
+    {
+      "id": "arena.last_stand",
+      "description": "The stands rumble when either fighter is close to falling.",
+      "category": "sfx",
+      "importance": "ambient",
+      "volume": 0.38,
+      "priority": 4,
+      "cooldown_ms": 6000,
+      "resources": [
+        "sfx.combat.battlefield_crowd_chaos"
+      ]
+    },
+    {
+      "id": "arena.bout_won",
+      "description": "Spectators cheer the survivor between bouts.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 0.45,
+      "priority": 6,
+      "cooldown_ms": 5000,
+      "resources": [
+        "sfx.combat.soldiers_victory_cheer"
+      ]
+    },
+    {
       "id": "combat.hit.sword",
       "description": "Sword or gladius lands on a shield or body.",
       "category": "sfx",

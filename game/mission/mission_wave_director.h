@@ -35,6 +35,7 @@ public:
     std::vector<WaveBeat> cleared_waves;
     std::vector<std::size_t> waves_to_spawn;
     Game::Systems::ResourceAmounts reward;
+    bool dress_wounds = false;
     bool status_changed = false;
   };
 

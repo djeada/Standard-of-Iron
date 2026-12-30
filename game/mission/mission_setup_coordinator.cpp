@@ -582,7 +582,11 @@ auto MissionSetupCoordinator::apply_mission_setup(
     }
     apply_owner_color(ai_owner_id, ai_nation_id, ai_setup.color);
 
-    verify_owner_commander(ai_owner_id, ai_setup.id);
+    // An arena challenger first appears when the gate is called.
+    if (ai_setup.waves.empty() ||
+        ai_setup.waves.front().trigger != WaveTriggerMode::Duel) {
+      verify_owner_commander(ai_owner_id, ai_setup.id);
+    }
     const bool scales_with_preset =
         ctx.difficulty != nullptr && ai_setup.difficulty_scaling &&
         Game::Mission::difficulty_applies_to(

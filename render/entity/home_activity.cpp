@@ -125,6 +125,12 @@ void HomeActivity::begin_frame(Engine::Core::World* snapshot,
 
   actors_allowed =
       quality != GraphicsQuality::Low && quality != GraphicsQuality::Medium;
+  // The games have 32 bays and no town to draw. Give every sector a stable
+  // share so the far side of the oval stays occupied as the camera turns.
+  spectators_per_bay = quality == GraphicsQuality::Low      ? 2
+                       : quality == GraphicsQuality::Medium ? 5
+                       : quality == GraphicsQuality::High   ? 10
+                                                            : 16;
   const float seconds = frame_time - previous_time;
   smoke.begin_frame(max_plumes, seconds);
   people.begin_frame(quality == GraphicsQuality::Ultra  ? 58

@@ -125,9 +125,12 @@ void MissionWaveDirector::next_rising_cycle() {
 }
 
 void MissionWaveDirector::stand_down_leaderless_waves() {
+  // Each challenger leads his own bout. Losing the previous fighter cannot
+  // disband the next one.
   std::set<int> checked;
   for (auto& wave : *m_waves) {
-    if (wave.reinforcement || wave.spawned || !checked.insert(wave.owner_id).second) {
+    if (wave.reinforcement || wave.spawned || wave.trigger == WaveTriggerMode::Duel ||
+        !checked.insert(wave.owner_id).second) {
       continue;
     }
     if (Game::Systems::NationCollapse::has_living_commander(*m_world, wave.owner_id)) {
@@ -135,7 +138,7 @@ void MissionWaveDirector::stand_down_leaderless_waves() {
     }
   }
   for (auto& wave : *m_waves) {
-    if (wave.reinforcement || wave.spawned ||
+    if (wave.reinforcement || wave.spawned || wave.trigger == WaveTriggerMode::Duel ||
         !m_commanded_owners.contains(wave.owner_id) ||
         Game::Systems::NationCollapse::has_living_commander(*m_world, wave.owner_id)) {
       continue;
@@ -165,7 +168,8 @@ auto MissionWaveDirector::wave_is_cleared(const PendingMissionWave& wave) const
     }
     // A few stragglers can be ignored. The Warden is a victory objective,
     // even when it is the only one left over the bridge.
-    if (wave.final_wave && unit->spawn_type == Game::Units::SpawnType::IronDragon) {
+    if (wave.trigger == WaveTriggerMode::Duel ||
+        (wave.final_wave && unit->spawn_type == Game::Units::SpawnType::IronDragon)) {
       return false;
     }
     ++alive;
@@ -357,7 +361,9 @@ auto MissionWaveDirector::advance() -> Effects {
       effects.announcements.append(wave_incoming_announcement(wave));
       effects.incoming_waves.push_back(beat_of(wave));
       effects.audio_cues.append(
-          QString::fromLatin1(Game::Audio::Cue::k_alert_enemy_reinforcements));
+          QString::fromLatin1(wave.trigger == WaveTriggerMode::Duel
+                                  ? Game::Audio::Cue::k_arena_challenge
+                                  : Game::Audio::Cue::k_alert_enemy_reinforcements));
     }
     if (m_elapsed >= wave.ready_at) {
       effects.waves_to_spawn.push_back(i);
@@ -388,6 +394,9 @@ void MissionWaveDirector::settle_cleared_phases(Effects& effects) {
       settled = &wave;
       if (!wave.spawned_entity_ids.empty()) {
         beaten = &wave;
+        if (wave.trigger == WaveTriggerMode::Duel && !wave.final_wave) {
+          effects.dress_wounds = true;
+        }
       }
       for (const auto type : Game::Systems::k_all_resource_types) {
         effects.reward.add(type, wave.clear_reward.get(type));
@@ -414,8 +423,12 @@ void MissionWaveDirector::settle_cleared_phases(Effects& effects) {
   } else {
     return;
   }
-  effects.audio_cues.append(
-      QString::fromLatin1(Game::Audio::Cue::k_alert_objective_complete));
+  // Duel applause depends on the player surviving. The final bout has its
+  // own victory or defeat sound when the result is declared.
+  if (settled->trigger != WaveTriggerMode::Duel) {
+    effects.audio_cues.append(
+        QString::fromLatin1(Game::Audio::Cue::k_alert_objective_complete));
+  }
 }
 
 void MissionWaveDirector::note_spawned(

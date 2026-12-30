@@ -20,6 +20,7 @@
 #include "commander_message_grammar.h"
 #include "game/mods/mod_registry.h"
 #include "game/units/spawn_type.h"
+#include "game/units/troop_type.h"
 #include "mod_force.h"
 
 namespace Game::Mission {
@@ -169,6 +170,9 @@ auto MissionLoader::parse_wave_composition(const QJsonObject& obj) -> WaveCompos
 
 auto parse_wave_trigger(const QString& value) -> WaveTriggerMode {
   const QString lowered = value.trimmed().toLower();
+  if (lowered == "duel") {
+    return WaveTriggerMode::Duel;
+  }
   if (lowered == "after_previous_cleared" || lowered == "after_previous" ||
       lowered == "on_cleared" || lowered == "cleared") {
     return WaveTriggerMode::AfterPreviousCleared;
@@ -883,6 +887,21 @@ auto MissionLoader::load_from_json_file(const QString& file_path,
   for (auto& ai : out_mission.ai_setups) {
     if (!resolve_mod_force(ai, ai.waves, error_msg)) {
       return false;
+    }
+    for (const auto& wave : ai.waves) {
+      if (wave.trigger != WaveTriggerMode::Duel) {
+        continue;
+      }
+      Game::Units::TroopType fighter{};
+      if (!wave.archetype.isEmpty() || wave.composition.size() != 1 ||
+          wave.composition.front().count != 1 ||
+          !Game::Units::try_parse_troop_type(wave.composition.front().type, fighter) ||
+          !Game::Units::is_commander_troop(fighter)) {
+        if (error_msg != nullptr) {
+          *error_msg = QStringLiteral("A duel requires exactly one commander.");
+        }
+        return false;
+      }
     }
   }
 

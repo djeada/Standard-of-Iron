@@ -117,6 +117,21 @@ TEST_F(TerrainServiceTest, AMapNumbersItsPropsTheSameWhateverWasLoadedBefore) {
       << "the same map numbered its props differently after another map was loaded";
 }
 
+TEST_F(TerrainServiceTest, ArenaAudienceBelongsToTheMapAndItsRenderSnapshot) {
+  Game::Map::MapDefinition map;
+  map.grid.width = map.grid.height = 9;
+  map.arena_games = true;
+  Game::Map::TerrainService terrain;
+  terrain.initialize(map);
+  const auto snapshot = terrain.clone();
+  terrain.clear();
+  EXPECT_FALSE(terrain.arena_games());
+  EXPECT_TRUE(snapshot->arena_games());
+  map.arena_games = false;
+  terrain.initialize(map);
+  EXPECT_FALSE(terrain.arena_games());
+}
+
 TEST_F(TerrainServiceTest, BuildsDerivedFieldForFlatTerrainWithIrregularity) {
   Game::Map::MapDefinition map_def;
   map_def.grid.width = 6;
