@@ -6,6 +6,7 @@
 #include <array>
 #include <cmath>
 #include <cstddef>
+#include <optional>
 #include <span>
 #include <vector>
 
@@ -127,13 +128,16 @@ class LocalLightFader {
 public:
   [[nodiscard]] auto update(const std::vector<LocalLight>& candidates,
                             const QVector3D& camera_position,
-                            float elapsed_seconds,
-                            std::size_t budget = k_max_local_lights)
+                            float animation_time,
+                            std::size_t budget = k_max_local_lights,
+                            std::optional<float> presentation_time = std::nullopt)
       -> std::array<LocalLight, k_max_local_lights> {
-    const float delta = m_has_previous_time
-                            ? std::clamp(elapsed_seconds - m_previous_time, 0.0F, 0.25F)
-                            : 0.0F;
-    m_previous_time = elapsed_seconds;
+    const float now = presentation_time.value_or(animation_time);
+    const float delta = std::clamp(now - m_previous_time, 0.0F, 0.25F);
+    // A still preview can change scenes without ever advancing its animation.
+    const bool snap = !m_has_previous_time || (!presentation_time && delta == 0.0F);
+    const float step = snap ? 1.0F : delta / k_local_light_fade_seconds;
+    m_previous_time = now;
     m_has_previous_time = true;
 
     // Rank and fade within the same budget the shader sees. Otherwise a
@@ -185,7 +189,6 @@ public:
       }
     }
 
-    const float step = delta <= 0.0F ? 1.0F : delta / k_local_light_fade_seconds;
     std::array<LocalLight, k_max_local_lights> result{};
     std::size_t emitted = 0;
     for (auto& slot : visible_slots) {

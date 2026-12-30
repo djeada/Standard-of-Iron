@@ -24,6 +24,7 @@ struct WeatherLook {
 // picture.
 struct BattlefieldLook {
   float animation_time{0.0F};
+  float presentation_time{0.0F};
   std::optional<Render::EnvironmentLightingState> lighting;
   std::optional<WeatherLook> weather;
   // Null when nothing is hidden from this player.

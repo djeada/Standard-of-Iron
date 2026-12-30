@@ -9,6 +9,7 @@
 #include <array>
 #include <atomic>
 #include <memory>
+#include <optional>
 #include <type_traits>
 #include <vector>
 
@@ -114,7 +115,13 @@ public:
   lighting_state() const noexcept -> const EnvironmentLightingState* override {
     return &m_environment_lighting;
   }
-  void reset_local_lights() noexcept override { m_local_light_fader.reset(); }
+  void set_local_light_time(float seconds) noexcept override {
+    m_local_light_time = seconds;
+  }
+  void reset_local_lights() noexcept override {
+    m_local_light_time.reset();
+    m_local_light_fader.reset();
+  }
   void wait_for_graphics_card() override { m_frames_in_flight.wait_for_room(); }
   void frame_handed_over() override { m_frames_in_flight.frame_submitted(); }
   void set_mist_volumes(const std::vector<Render::MistVolume>& volumes) override {
@@ -428,6 +435,7 @@ private:
   BufferHandle m_frame_ubo;
   BufferHandle m_environment_lighting_ubo;
   BufferHandle m_local_lighting_ubo;
+  std::optional<float> m_local_light_time;
   Render::LocalLightFader m_local_light_fader{};
   BufferHandle m_directional_shadow_ubo;
   FramebufferHandle m_directional_shadow_fbo;
