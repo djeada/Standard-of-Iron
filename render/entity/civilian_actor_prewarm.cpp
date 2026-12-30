@@ -135,6 +135,7 @@ auto variant_table_prewarm_targets(const Render::Creature::Pipeline::UnitVisualS
 
 auto civilian_actor_prewarm_targets() -> std::vector<HumanoidPrewarmTarget> {
   std::vector<HumanoidPrewarmTarget> out;
+  append_rig_targets(out, sepulcher_ram_crew_rig());
   for (bool const carthage : {false, true}) {
     append_rig_targets(out, nation_crew_rig(carthage));
     append_rig_targets(out, nation_priest_rig(carthage));

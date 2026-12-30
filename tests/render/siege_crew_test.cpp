@@ -1,8 +1,21 @@
+#include <algorithm>
 #include <cmath>
 #include <gtest/gtest.h>
+#include <set>
+#include <utility>
+#include <variant>
 
 #include "animation/clip_manifest.h"
+#include "game/core/component_core.h"
+#include "game/core/nation_id.h"
+#include "game/core/world.h"
+#include "game/units/spawn_type.h"
+#include "render/creature/humanoid/asset/humanoid_spec.h"
+#include "render/entity/registry.h"
 #include "render/entity/siege_crew.h"
+#include "render/frame/draw_queue.h"
+#include "render/frame/submitter.h"
+#include "render/geom/rigged_mesh.h"
 
 using Render::GL::SiegeCrewFrame;
 using Render::GL::SiegeCrewMode;
@@ -34,6 +47,51 @@ auto parked(bool ballista) -> SiegeCrewFrame {
 }
 
 } // namespace
+
+TEST(SiegeCrewTest, BarrowRamsUseSkeletonsAtAllFourStations) {
+  using Game::Systems::NationID;
+  using namespace Render::GL;
+
+  EntityRendererRegistry registry;
+  register_built_in_entity_renderers(registry);
+  Engine::Core::World world;
+  for (auto nation :
+       {NationID::RomanRepublic, NationID::IronSepulcher, NationID::Carthage}) {
+    SCOPED_TRACE(static_cast<int>(nation));
+    DrawContext ctx;
+    ctx.world = &world;
+    ctx.entity = world.create_entity();
+    auto* unit = world.emplace<Engine::Core::UnitComponent>(ctx.entity->get_id());
+    unit->nation_id = nation;
+    unit->spawn_type = Game::Units::SpawnType::Ram;
+    const bool punic = nation == NationID::Carthage;
+    const auto ram = registry.get(punic ? "troops/carthage/ram" : "troops/roman/ram");
+    ASSERT_TRUE(ram);
+    DrawQueue queue;
+    QueueSubmitter out(&queue);
+    ram(ctx, out);
+
+    // Count stations, since one operator can submit more than one mesh.
+    std::set<std::pair<float, float>> stations;
+    std::set<std::pair<float, float>> skeletons;
+    for (const auto& item : queue.items()) {
+      const auto* cmd = std::get_if<RiggedCreatureCmd>(&item);
+      if (cmd == nullptr) {
+        continue;
+      }
+      const auto position = cmd->world.column(3);
+      stations.emplace(position.x(), position.z());
+      const auto& vertices = cmd->mesh->get_vertices();
+      if (std::any_of(vertices.begin(), vertices.end(), [](const auto& vertex) {
+            return vertex.color_role == Render::Humanoid::k_skeleton_bone_role;
+          })) {
+        skeletons.emplace(position.x(), position.z());
+      }
+    }
+    EXPECT_EQ(stations.size(), 4U);
+    EXPECT_EQ(skeletons.size(), nation == NationID::IronSepulcher ? 4U : 0U);
+  }
+}
 
 TEST(SiegeCrewTest, AParkedEngineKeepsItsCrewAtRest) {
   SiegeCrewState state;
