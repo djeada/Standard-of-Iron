@@ -326,7 +326,7 @@ auto edit_condition_dialog(const QString& key,
                            selected == "survive_undead_wave";
     zone->setVisible(uses_zone);
     wave_count->setVisible(selected == "survive_undead_wave" ||
-                           selected == "wave_count");
+                           selected == "survive_waves");
   };
   QObject::connect(type, &QComboBox::currentTextChanged, &dialog, update_visibility);
   update_visibility();
@@ -351,7 +351,7 @@ auto edit_condition_dialog(const QString& key,
       selected == "survive_undead_wave") {
     result["zone_id"] = zone->currentText();
   }
-  if (selected == "survive_undead_wave" || selected == "wave_count") {
+  if (selected == "survive_undead_wave" || selected == "survive_waves") {
     result["wave_count"] = wave_count->value();
   }
   return result;
@@ -383,7 +383,7 @@ auto edit_wave_dialog(const QJsonArray& ai_setups,
   ai->setCurrentIndex(std::max(0, ai_combo_index));
   auto* timing =
       double_box(0.0, 86400.0, initial.value("timing").toDouble(60.0), &dialog);
-  const QJsonObject entry = initial.value("entry_point").toObject();
+  QJsonObject entry = initial.value("entry_point").toObject();
   auto* x = double_box(-10000, 10000, entry.value("x").toDouble(), &dialog);
   auto* z = double_box(-10000, 10000, entry.value("z").toDouble(), &dialog);
   form->addRow(QStringLiteral("AI opponent"), ai);
@@ -435,10 +435,12 @@ auto edit_wave_dialog(const QJsonArray& ai_setups,
     composition_array.append(composition->item(i)->data(Qt::UserRole).toJsonObject());
   }
   WaveLocation const location{ai->currentData().toInt(), initial_location.wave_index};
-  QJsonObject const result{
-      {"timing", timing->value()},
-      {"composition", composition_array},
-      {"entry_point", QJsonObject{{"x", x->value()}, {"z", z->value()}}}};
+  QJsonObject result = initial;
+  result["timing"] = timing->value();
+  result["composition"] = composition_array;
+  entry["x"] = x->value();
+  entry["z"] = z->value();
+  result["entry_point"] = entry;
   return std::make_pair(location, result);
 }
 
@@ -1136,7 +1138,9 @@ void MissionPanel::edit_wave(int row) {
   if (!edited.has_value()) {
     return;
   }
-  if (!initial.isEmpty()) {
+  const bool same_owner =
+      !initial.isEmpty() && old_location.ai_index == edited->first.ai_index;
+  if (!initial.isEmpty() && !same_owner) {
     QJsonObject old_ai = ais[old_location.ai_index].toObject();
     QJsonArray old_waves = old_ai.value("waves").toArray();
     old_waves.removeAt(old_location.wave_index);
@@ -1145,7 +1149,12 @@ void MissionPanel::edit_wave(int row) {
   }
   QJsonObject new_ai = ais[edited->first.ai_index].toObject();
   QJsonArray new_waves = new_ai.value("waves").toArray();
-  new_waves.append(edited->second);
+  if (same_owner) {
+    // A duel waits for the preceding wave in this owner's list.
+    new_waves.replace(old_location.wave_index, edited->second);
+  } else {
+    new_waves.append(edited->second);
+  }
   new_ai["waves"] = new_waves;
   ais[edited->first.ai_index] = new_ai;
   m_mission_data->set_array("ai_setups", ais);
