@@ -142,13 +142,12 @@ GenerationPreviewDialog::GenerationPreviewDialog(const QByteArray& candidate,
       return QStringLiteral("<span style='background:%1;color:%2'> ● </span>")
           .arg(Theme::backgroundDeep().name(), change_colour(kind).name());
     };
-    auto* legend = new QLabel(
-        QStringLiteral("%1 added  %2 removed  %3 moved  %4 changed")
-            .arg(swatch(ChangeKind::Added),
-                 swatch(ChangeKind::Removed),
-                 swatch(ChangeKind::Moved),
-                 swatch(ChangeKind::Changed)),
-        view_column);
+    const auto legend_text = tr("%1 added  %2 removed  %3 moved  %4 changed");
+    const auto labels = legend_text.arg(swatch(ChangeKind::Added),
+                                        swatch(ChangeKind::Removed),
+                                        swatch(ChangeKind::Moved),
+                                        swatch(ChangeKind::Changed));
+    auto* legend = new QLabel(labels, view_column);
     switcher->addWidget(legend);
     switcher->addStretch(1);
     view_layout->addLayout(switcher);

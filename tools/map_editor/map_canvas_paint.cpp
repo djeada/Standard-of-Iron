@@ -2156,8 +2156,8 @@ void MapCanvas::draw_rubber_band(QPainter& painter) {
     return;
   }
 
-  UiShell::draw_selection_box(
-      painter, QRect(m_band_origin, m_band_current).normalized());
+  const QRect band(m_band_origin, m_band_current);
+  UiShell::draw_selection_box(painter, band.normalized());
 }
 
 } // namespace MapEditor

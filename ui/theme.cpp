@@ -122,8 +122,8 @@ auto Theme::toolPalette() -> ToolPalette {
 
   // Match the accessibility variants in design/Theme.qml.
   const QString mode = prefs->color_vision_mode();
-  const bool red_green = mode == QStringLiteral("protanopia") ||
-                         mode == QStringLiteral("deuteranopia");
+  const bool red_green =
+      mode == QStringLiteral("protanopia") || mode == QStringLiteral("deuteranopia");
   const bool blue_yellow = mode == QStringLiteral("tritanopia");
   return {parchment(),
           ink(),

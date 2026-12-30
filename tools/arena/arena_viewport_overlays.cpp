@@ -437,8 +437,8 @@ void ArenaViewport::draw_stats_overlay(QPainter& painter) {
 
     QStringList lines;
     auto const& profile = Render::Profiling::global_profile();
-    const QString title = m_paused ? tr("Paused")
-                                   : tr("Arena · %1 FPS").arg(qRound(m_fps));
+    const QString title =
+        m_paused ? tr("Paused") : tr("Arena · %1 FPS").arg(qRound(m_fps));
     lines << lighting_readout();
     lines << tr("Player %1   ·   Enemy %2").arg(player_count).arg(enemy_count);
     lines << QStringLiteral("Avg/P95: %1 / %2 ms")
@@ -501,8 +501,8 @@ void ArenaViewport::draw_rpg_hud(QPainter& painter) {
     painter.drawText(2 * pad, y + metrics.ascent(), label);
     QRect track(2 * pad, y + line, bar_width, bar_height);
     painter.fillRect(track, colors.paper.darker(125));
-    track.setWidth(qRound(static_cast<float>(bar_width) *
-                          std::clamp(ratio, 0.0F, 1.0F)));
+    const float fraction = std::clamp(ratio, 0.0F, 1.0F);
+    track.setWidth(qRound(static_cast<float>(bar_width) * fraction));
     painter.fillRect(track, fill);
     y += row;
   };
@@ -594,28 +594,26 @@ void ArenaViewport::draw_controls_overlay(QPainter& painter) {
       !qFuzzyCompare(m_controls_overlay_image.devicePixelRatio(), dpr)) {
     m_controls_overlay_key = key;
     if (m_rpg_interactive) {
-      m_controls_overlay_image = render_slip(
-          QStringLiteral("RPG Commander Controls"),
-          QStringList{
-              QStringLiteral("W A S D: move (relative to view)"),
-              QStringLiteral("Mouse: look"),
-              QStringLiteral("Shift: run"),
-              bow ? QStringLiteral("LMB: hold to draw, release to fire")
-                  : QStringLiteral("LMB: attack (hold to chain)"),
-              QStringLiteral("MMB: heavy attack"),
-              QStringLiteral("RMB: guard"),
-              QStringLiteral("Space: jump, climb and leap"),
-              QStringLiteral("V: dodge"),
-              QStringLiteral("R: cycle lock-on"),
-              QStringLiteral("C: close camera"),
-              QStringLiteral("F: weapon special (guard + F: shield bash)"),
-              QStringLiteral("X: switch weapon stance"),
-              QStringLiteral("1: vanguard rush"),
-              QStringLiteral("2: second wind"),
-              QStringLiteral("Esc / Tab: leave RPG control"),
-              QStringLiteral("F1 or ?: toggle this help"),
-          },
-          dpr);
+      const QStringList commands{
+          QStringLiteral("W A S D: move (relative to view)"),
+          QStringLiteral("Mouse: look"),
+          QStringLiteral("Shift: run"),
+          bow ? QStringLiteral("LMB: hold to draw, release to fire")
+              : QStringLiteral("LMB: attack (hold to chain)"),
+          QStringLiteral("MMB: heavy attack"),
+          QStringLiteral("RMB: guard"),
+          QStringLiteral("Space: jump, climb and leap"),
+          QStringLiteral("V: dodge"),
+          QStringLiteral("R: cycle lock-on"),
+          QStringLiteral("C: close camera"),
+          QStringLiteral("F: weapon special (guard + F: shield bash)"),
+          QStringLiteral("X: switch weapon stance"),
+          QStringLiteral("1: vanguard rush"),
+          QStringLiteral("2: second wind"),
+          QStringLiteral("Esc / Tab: leave RPG control"),
+          QStringLiteral("F1 or ?: toggle this help"),
+      };
+      m_controls_overlay_image = render_slip(tr("Commander controls"), commands, dpr);
     } else {
       m_controls_overlay_image = render_slip(
           QStringLiteral("Arena Controls"),

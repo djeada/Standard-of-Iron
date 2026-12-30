@@ -348,9 +348,8 @@ auto UnitPanel::create_scenario_panel() -> QWidget* {
     auto* item = new QStandardItem(option.label);
     item->setData(option.id, Qt::UserRole);
     item->setToolTip(option.description);
-    item->setData(QStringLiteral("%1\n%2\n%3").arg(
-                      option.id, option.label, option.description),
-                  search_role);
+    const auto fields = QStringList{option.id, option.label, option.description};
+    item->setData(fields.join(QLatin1Char('\n')), search_role);
     catalog->appendRow(item);
   }
   matches->setSourceModel(catalog);

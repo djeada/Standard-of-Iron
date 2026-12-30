@@ -93,9 +93,8 @@ void draw_field_label(QPainter& painter,
                         std::min(box.left(), viewport.right() - box.width() + 1)));
   box.moveTop(std::max(viewport.top(),
                        std::min(box.top(), viewport.bottom() - box.height() + 1)));
-  painter.fillRect(box, UiPreferences::instance()->high_contrast()
-                            ? Theme::ink()
-                            : Theme::limewashEdge());
+  const bool high_contrast = UiPreferences::instance()->high_contrast();
+  painter.fillRect(box, high_contrast ? Theme::ink() : Theme::limewashEdge());
   painter.setPen(Theme::limewash());
   painter.drawText(box, Qt::AlignCenter, label);
   painter.restore();

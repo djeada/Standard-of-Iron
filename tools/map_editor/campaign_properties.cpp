@@ -313,10 +313,8 @@ void CampaignWorkspace::add_site_form(QFormLayout* form, const QString& id) {
                      .arg(def.start_label.section(QLatin1Char(','), 0, 0)),
                  owner);
   } else {
-    form->addRow(new QLabel(
-        QStringLiteral("Ownership changes come from "
-                       "events. Rewind the timeline (Ctrl+[) to edit the "
-                       "opening situation.")));
+    const auto hint = tr("Rewind the timeline (Ctrl+[) to edit initial ownership.");
+    form->addRow(new QLabel(hint));
   }
 }
 
@@ -443,10 +441,8 @@ void CampaignWorkspace::add_army_form(QFormLayout* form, const QString& id) {
   form->addRow(
       new QLabel(QStringLiteral("<b>Properties</b> %1").arg(id.toHtmlEscaped())));
   if (!m_document->at_start() || def.initial_state.army(id) == nullptr) {
-    form->addRow(new QLabel(
-        QStringLiteral("Armies are moved by events. "
-                       "Rewind the timeline (Ctrl+[) to change the opening "
-                       "deployment.")));
+    const auto hint = tr("Rewind the timeline (Ctrl+[) to edit army deployment.");
+    form->addRow(new QLabel(hint));
     return;
   }
   auto* location = no_insert_combo(nullptr);

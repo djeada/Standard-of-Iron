@@ -452,9 +452,8 @@ void JsonEditDialog::update_schema_state() {
     lines << status_text(colors.warning, tr("Add an entrance to save this hill."));
   }
   if (!unknown.isEmpty()) {
-    lines << status_text(colors.muted,
-                         tr("Not read by the loader (kept as-is): %1")
-                             .arg(unknown.join(", ")));
+    const auto ignored = tr("Not read by the loader (kept as-is): %1");
+    lines << status_text(colors.muted, ignored.arg(unknown.join(", ")));
   }
   if (lines.isEmpty()) {
     lines << status_text(colors.good,

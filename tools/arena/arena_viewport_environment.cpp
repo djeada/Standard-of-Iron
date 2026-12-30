@@ -465,8 +465,8 @@ auto ArenaViewport::lighting_readout() const -> QString {
   const auto time = QTime(0, 0).addSecs(qRound(m_environment_hour * 3600.0F));
   QString profile = m_lighting_profile;
   profile.replace(QLatin1Char('_'), QLatin1Char(' '));
-  return QStringLiteral("%1 · %2")
-      .arg(time.toString(QStringLiteral("HH:mm")), profile);
+  const auto clock = time.toString(QStringLiteral("HH:mm"));
+  return QStringLiteral("%1 · %2").arg(clock, profile);
 }
 
 auto ArenaViewport::lighting_summary() const -> QString {
