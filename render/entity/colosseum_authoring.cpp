@@ -563,8 +563,9 @@ void add_carcer_doors(BuildingArchetypeDesc& desc, float wall_front, float wall_
                    {0.20F, k_top * 0.5F, 0.17F},
                    Stone::k_limestone_shade);
     }
-    desc.add_box({0, k_top + 0.24F, face},
-                 {k_leaf + 0.52F, 0.24F, 0.21F},
+    // The two lintels end short of each other within the wall.
+    desc.add_box({0, k_top + 0.24F, face + side * 0.02F},
+                 {k_leaf + 0.52F, 0.24F, 0.19F},
                  Stone::k_limestone_shade);
     BuildingPartLabel const label(desc, "door bands");
     BuildingPartMaterial const metal(desc, k_building_material_metal);

@@ -41,6 +41,7 @@ auto component_headers() -> std::vector<std::filesystem::path> {
                            "component_commander.h",
                            "commander_climb.h",
                            "commander_ride.h",
+                           "duellist.h",
                            "vessel.h",
                            "component_gameplay.h",
                            "component_economy.h",

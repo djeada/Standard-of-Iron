@@ -683,9 +683,18 @@ TEST(ShaderSource, UnscoutedGroundIsTheSameGroundGreyedOut) {
   ASSERT_NE(main_at, std::string::npos);
   const auto facet_at = terrain.find("geom_normal()", main_at);
   ASSERT_NE(facet_at, std::string::npos);
-  const auto stop_at = terrain.find("return;", main_at);
+  // The arena floor returns before that, but for the whole map at once: no fragment
+  // there stands beside a stopped one.
+  EXPECT_NE(collapse_whitespace(terrain).find(
+                "apply_visibility_world_shading( mix(street, floor_color, "
+                "floor_amount), visibility)"),
+            std::string::npos)
+      << "the arena floor follows the same rule of what has been scouted";
+  const auto scouting_at = terrain.find("float scouting_step", main_at);
+  ASSERT_NE(scouting_at, std::string::npos);
+  const auto stop_at = terrain.find("return;", scouting_at);
   ASSERT_NE(stop_at, std::string::npos);
-  const auto until_stop = terrain.substr(main_at, stop_at - main_at);
+  const auto until_stop = terrain.substr(scouting_at, stop_at - scouting_at);
   EXPECT_NE(until_stop.find("unseen_surface_color(plain_ground())"), std::string::npos)
       << "unscouted land shows its own fields, woods and roads, greyed out";
   EXPECT_NE(until_stop.find("visibility.known + 2.0 * scouting_step <= "
