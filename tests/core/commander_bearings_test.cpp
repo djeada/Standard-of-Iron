@@ -141,6 +141,32 @@ TEST_F(CommanderBearingsTest, TheArmyIsMarkedOnlyWhenTheCommanderHasLeftIt) {
   EXPECT_NEAR(army->distance, 63.0F, 0.5F);
 }
 
+TEST_F(CommanderBearingsTest, TheConvoyMarkerDisappearsWhenTheNearestWagonIsTooClose) {
+  auto* commander = make_commander(0.0F, 0.0F, 1);
+  auto* distant = make_unit(0.0F, 40.0F, 1);
+  auto* nearer = make_unit(0.0F, 20.0F, 1);
+  for (auto* wagon : {distant, nearer}) {
+    wagon->get_component<Engine::Core::UnitComponent>()->spawn_type =
+        Game::Units::SpawnType::SupplyWagon;
+  }
+
+  auto const all = bearings(commander->get_id());
+  ASSERT_EQ(all.size(), 1U);
+  EXPECT_EQ(all.front().kind, CommanderBearing::Kind::Convoy);
+  EXPECT_FLOAT_EQ(all.front().distance, 20.0F);
+
+  auto* transform = nearer->get_component<Engine::Core::TransformComponent>();
+  transform->position.z = 2.5F;
+  auto const at_limit = bearings(commander->get_id());
+  auto const* convoy = find(at_limit, CommanderBearing::Kind::Convoy);
+  ASSERT_NE(convoy, nullptr);
+  EXPECT_FLOAT_EQ(convoy->distance, 2.5F);
+
+  transform->position.z = 2.0F;
+  EXPECT_EQ(find(bearings(commander->get_id()), CommanderBearing::Kind::Convoy),
+            nullptr);
+}
+
 TEST_F(CommanderBearingsTest, APlantedRallyFlagIsMarked) {
   auto* commander = make_commander(0.0F, 0.0F, 1);
   auto* data = commander->get_component<Engine::Core::CommanderComponent>();
