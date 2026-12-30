@@ -1,0 +1,99 @@
+---
+name: Roll call • portrait capture
+
+on:
+  push:
+    branches: [capture/roll-call]
+    paths: ["tools/arena/promos/roll_call/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: roll-call-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  capture:
+    if: github.ref == 'refs/heads/capture/roll-call'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 205
+    env:
+      LIBGL_ALWAYS_SOFTWARE: "1"
+      QT_SCALE_FACTOR: "1"
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          persist-credentials: false
+      - uses: jurplel/install-qt-action@48d3ad6db93f3627c8ee7a0454bc6f3744f7e730
+        with:
+          version: "6.8.2"
+          host: linux
+          cache: true
+          modules: qt5compat qtmultimedia
+      - name: Install build and capture tools
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends \
+            ninja-build libgl1-mesa-dev libegl1 libgl1-mesa-dri ffmpeg mold xvfb xauth
+      - name: Build the Standard of Iron Arena renderer
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+            -DDEFAULT_LANG=en -DSOI_LINKER=mold -DBUILD_TESTING=OFF \
+            -DSOI_RELEASE_ASSET_COMPRESSION=OFF -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
+          cmake --build build --parallel 4 --target arena_app
+      - name: Prepare portrait shots
+        run: |
+          mkdir -p takes
+          python3 - <<'PY'
+          import json, pathlib
+          spec=json.load(open("tools/arena/promos/roll_call/cameras.json"))
+          def emit(name,shots,**options):
+              out=dict(spec,id=name,shots=shots,**options)
+              pathlib.Path("takes/"+name+".json").write_text(json.dumps(out))
+          emit("dialogue",spec["shots"][:13])
+          emit("legion",spec["shots"][13:])
+          emit("rushes",[dict(spec["shots"][i], duration=1.5, camera=[spec["shots"][i]["camera"][0]]) for i in [0,1,2,3,10]],width=540,height=960,fps=10)
+          PY
+      - name: Check both camera angles in engine
+        run: |
+          export SOI_DRAMA_STAGES="$PWD/tools/arena/promos/roll_call"
+          root="$PWD/takes"
+          cd build/bin
+          xvfb-run -a -s '-screen 0 1080x1920x24' ./arena_app --promo-spec "$root/rushes.json" --promo-out "$root"
+      - name: Save framing check
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: framing
+          retention-days: 1
+          path: takes/rushes/*.mp4
+      - name: Film the camp with both actors
+        if: ${{ !cancelled() }}
+        run: |
+          export SOI_DRAMA_STAGES="$PWD/tools/arena/promos/roll_call"
+          root="$PWD/takes"
+          cd build/bin
+          xvfb-run -a -s '-screen 0 1080x1920x24' ./arena_app --promo-spec "$root/dialogue.json" --promo-out "$root"
+      - name: Save dialogue shots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: dialogue
+          retention-days: 3
+          path: takes/dialogue/*.mp4
+      - name: Film the undead encounters
+        if: ${{ !cancelled() }}
+        run: |
+          export SOI_DRAMA_STAGES="$PWD/tools/arena/promos/roll_call"
+          root="$PWD/takes"
+          cd build/bin
+          xvfb-run -a -s '-screen 0 1080x1920x24' ./arena_app --promo-spec "$root/legion.json" --promo-out "$root"
+      - name: Save the undead shots
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: legion
+          retention-days: 3
+          path: takes/legion/*.mp4
