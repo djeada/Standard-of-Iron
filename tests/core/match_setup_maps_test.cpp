@@ -1,4 +1,11 @@
+#include <QFile>
+#include <QIODevice>
+#include <QJSEngine>
+#include <QJSValue>
+#include <QJsonObject>
+#include <QSet>
 #include <QString>
+#include <QTemporaryDir>
 #include <QVariantList>
 #include <QVariantMap>
 
@@ -11,6 +18,8 @@
 #include "app/input/cursor_mode.h"
 #include "app/viewmodels/match_setup_view_model.h"
 #include "game/map/map_catalog.h"
+#include "game/map/map_loader.h"
+#include "game/map/terrain_topology_audit.h"
 #include "game/session/session_context.h"
 #include "game/systems/default_content.h"
 #include "game/systems/nation_registry.h"
@@ -135,4 +144,75 @@ TEST(MatchSetupMapListTest, TheRealCatalogueCarriesTheKeysTheListRowsReadByName)
     EXPECT_TRUE(entry.contains(QStringLiteral("thumbnail")))
         << "the rows cannot tell an authored thumbnail from a missing one";
   }
+}
+
+TEST_F(ObserverRosterTest, GeneratedMapsRoundTripThroughTheSkirmishLoader) {
+  QTemporaryDir directory;
+  ASSERT_TRUE(directory.isValid());
+  QFile script(QStringLiteral("ui/qml/skirmish_map.js"));
+  ASSERT_TRUE(script.open(QIODevice::ReadOnly));
+  // Skip the QML-only .pragma library directive.
+  script.readLine();
+  QJSEngine engine;
+  const auto source = QString::fromUtf8(script.readAll());
+  auto generate = engine.evaluate(source + QStringLiteral("\ngenerate"));
+  ASSERT_TRUE(generate.isCallable()) << generate.toString().toStdString();
+
+  auto options = engine.newObject();
+  options.setProperty("size", 240);
+  options.setProperty("players", 6);
+  options.setProperty("barracks", 12);
+  options.setProperty("biome", QStringLiteral("alpine"));
+  options.setProperty("seed", 123456789);
+  const auto roll = [&]() {
+    const auto value = generate.call({options, QStringLiteral("Test"), QString()});
+    EXPECT_FALSE(value.isError()) << value.toString().toStdString();
+    return QJsonObject::fromVariantMap(value.toVariant().toMap());
+  };
+  using Game::Map::MapCatalog;
+  QSet<QString> paths;
+  for (const char* landscape : {"river", "lakes", "highlands", "twin", "pass"}) {
+    SCOPED_TRACE(landscape);
+    options.setProperty("landscape", QString::fromLatin1(landscape));
+    const auto map = roll();
+    EXPECT_EQ(map, roll());
+    const auto entry = MapCatalog::save_generated_map(map, directory.path());
+    ASSERT_EQ(entry.value("playerCount").toInt(), 6);
+    EXPECT_EQ(entry, MapCatalog::save_generated_map(map, directory.path()));
+    const auto path = entry.value("path").toString();
+    EXPECT_FALSE(paths.contains(path));
+    paths.insert(path);
+    EXPECT_EQ(m_view_model->map_bases(path).size(), 12);
+    const auto observers = m_view_model->build_observer_player_configs(path);
+    ASSERT_EQ(observers.size(), 6);
+    for (const auto& seat : observers) {
+      const auto config = seat.toMap();
+      const int id = config.value(QStringLiteral("player_id")).toInt();
+      EXPECT_EQ(config.value(QStringLiteral("baseKey")).toString(),
+                QStringLiteral("p%1_barracks").arg(id));
+    }
+
+    Game::Map::MapDefinition loaded;
+    QString error;
+    ASSERT_TRUE(Game::Map::MapLoader::load_from_json_file(path, loaded, &error))
+        << error.toStdString();
+    EXPECT_EQ(loaded.grid.width, 240);
+    EXPECT_EQ(loaded.biome.seed, 123456789U);
+    EXPECT_EQ(loaded.spawns.size(), 12U);
+    const auto audit = Game::Map::audit_terrain_topology(loaded);
+    EXPECT_TRUE(audit.passed()) << audit.details.join('\n').toStdString();
+  }
+
+  options.setProperty("seed", 1);
+  const auto changed = roll();
+  const auto other = MapCatalog::save_generated_map(changed, directory.path());
+  ASSERT_FALSE(other.isEmpty());
+  EXPECT_FALSE(paths.contains(other.value("path").toString()));
+  for (const auto& path : paths) {
+    EXPECT_EQ(MapCatalog::load_single_map(path).value("playerCount").toInt(), 6);
+  }
+
+  options.setProperty("barracks", 5);
+  EXPECT_TRUE(roll().isEmpty());
+  EXPECT_TRUE(MapCatalog::save_generated_map({}, directory.path()).isEmpty());
 }

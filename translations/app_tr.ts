@@ -8903,6 +8903,14 @@ Görülmemiş: hiç gözetlenmedi.</translation>
         <source>This battlefield has fewer than two slots to play</source>
         <translation>Bu savaş alanında oynamak için ikiden az yer var</translation>
     </message>
+    <message>
+        <source>Invalid map settings.</source>
+        <translation>Harita ayarları geçersiz.</translation>
+    </message>
+    <message>
+        <source>Could not save this battlefield in My Maps.</source>
+        <translation>Bu savaş alanı Haritalarım bölümüne kaydedilemedi.</translation>
+    </message>
 </context>
 <context>
     <name>MediterraneanMapPanel</name>
@@ -17443,6 +17451,185 @@ Bedel: %2
     <message>
         <source>Economy only requires one human player.</source>
         <translation>“Yalnızca ekonomi” modu için tek bir insan oyuncu gerekir.</translation>
+    </message>
+</context>
+<context>
+    <name>SkirmishMapGenerator</name>
+    <message>
+        <source>New Map</source>
+        <translation>Yeni harita</translation>
+    </message>
+    <message>
+        <source>Generate</source>
+        <translation>Oluştur</translation>
+    </message>
+    <message>
+        <source>%1 · %2 · %3</source>
+        <translation>%1 · %2 · %3</translation>
+    </message>
+    <message>
+        <source>%1 × %1 · %2 players · %3 barracks · Seed %4</source>
+        <translation>%1 × %1 · %2 oyuncu · %3 kışla · Tohum %4</translation>
+    </message>
+    <message>
+        <source>Live preview</source>
+        <translation>Canlı önizleme</translation>
+    </message>
+    <message>
+        <source>Starting camp %1</source>
+        <translation>Başlangıç kampı %1</translation>
+    </message>
+    <message>
+        <source>Starting camps</source>
+        <translation>Başlangıç kampları</translation>
+    </message>
+    <message>
+        <source>Neutral barracks</source>
+        <translation>Tarafsız kışlalar</translation>
+    </message>
+    <message>
+        <source>Gold veins</source>
+        <translation>Altın damarları</translation>
+    </message>
+    <message>
+        <source>Map size</source>
+        <translation>Harita boyutu</translation>
+    </message>
+    <message>
+        <source>Biome</source>
+        <translation>Biyom</translation>
+    </message>
+    <message>
+        <source>Meadow</source>
+        <translation>Çayır</translation>
+    </message>
+    <message>
+        <source>Pine forest</source>
+        <translation>Çam ormanı</translation>
+    </message>
+    <message>
+        <source>Alpine</source>
+        <translation>Alpin</translation>
+    </message>
+    <message>
+        <source>Olive groves</source>
+        <translation>Zeytinlikler</translation>
+    </message>
+    <message>
+        <source>Canyon</source>
+        <translation>Kanyon</translation>
+    </message>
+    <message>
+        <source>Random</source>
+        <translation>Rastgele</translation>
+    </message>
+    <message>
+        <source>Landscape</source>
+        <translation>Arazi</translation>
+    </message>
+    <message>
+        <source>River</source>
+        <translation>Nehir</translation>
+    </message>
+    <message>
+        <source>Lakes</source>
+        <translation>Göller</translation>
+    </message>
+    <message>
+        <source>Highlands</source>
+        <translation>Yaylalar</translation>
+    </message>
+    <message>
+        <source>Twin rivers</source>
+        <translation>İkiz nehirler</translation>
+    </message>
+    <message>
+        <source>Mountain pass</source>
+        <translation>Dağ geçidi</translation>
+    </message>
+    <message>
+        <source>Woodland</source>
+        <translation>Orman</translation>
+    </message>
+    <message>
+        <source>Sparse</source>
+        <translation>Seyrek</translation>
+    </message>
+    <message>
+        <source>Natural</source>
+        <translation>Doğal</translation>
+    </message>
+    <message>
+        <source>Dense</source>
+        <translation>Yoğun</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>Oyuncular</translation>
+    </message>
+    <message>
+        <source>Start time</source>
+        <translation>Başlangıç saati</translation>
+    </message>
+    <message>
+        <source>Dawn</source>
+        <translation>Şafak</translation>
+    </message>
+    <message>
+        <source>Midday</source>
+        <translation>Öğle</translation>
+    </message>
+    <message>
+        <source>Sunset</source>
+        <translation>Gün batımı</translation>
+    </message>
+    <message>
+        <source>Total barracks</source>
+        <translation>Toplam kışla</translation>
+    </message>
+    <message>
+        <source>Choose a red camp to start there. Capture neutral barracks during battle.</source>
+        <translation>Başlamak için kırmızı bir kamp seç. Savaşta tarafsız kışlaları ele geçir.</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>Tohum</translation>
+    </message>
+    <message>
+        <source>Previous seed</source>
+        <translation>Önceki tohum</translation>
+    </message>
+    <message>
+        <source>Next seed</source>
+        <translation>Sonraki tohum</translation>
+    </message>
+    <message>
+        <source>Reroll</source>
+        <translation>Yenile</translation>
+    </message>
+    <message>
+        <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
+        <translation>Bu haritayı yeniden oluşturmak için aynı ayarları ve tohumu kullan. Haritalarım bölümüne yalnızca oluşturulan haritalar kaydedilir.</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>Tohum kopyalandı</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>Tohumu kopyala</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>Sabitlemeyi kaldır</translation>
+    </message>
+    <message>
+        <source>Pin map</source>
+        <translation>Haritayı sabitle</translation>
+    </message>
+    <message>
+        <source>Swap maps</source>
+        <translation>Haritaları değiştir</translation>
     </message>
 </context>
 <context>

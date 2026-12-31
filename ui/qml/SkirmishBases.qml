@@ -43,6 +43,13 @@ QtObject {
 
     function free_base_for(playerId, index) {
         const free = map_bases.filter(base => roster_index_for_base(base.key, index) === -1);
+        // Generated armies have supplies at their own camps. Keep the
+        // unclaimed barracks available for capture unless a player moves.
+        if (roster.selected_map_data && roster.selected_map_data.preferHomeBases) {
+            const home = free.find(base => Number(base.defaultPlayerId) === Number(playerId));
+            if (home)
+                return String(home.key);
+        }
         const team = roster.get(index).team_id;
         const enemies = [];
         const allies = [];

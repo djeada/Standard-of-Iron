@@ -8905,6 +8905,14 @@ Unbekannt: nie aufgeklärt.</translation>
         <source>This battlefield has fewer than two slots to play</source>
         <translation>Dieses Schlachtfeld hat weniger als zwei Plätze zum Spielen</translation>
     </message>
+    <message>
+        <source>Invalid map settings.</source>
+        <translation>Ungültige Karteneinstellungen.</translation>
+    </message>
+    <message>
+        <source>Could not save this battlefield in My Maps.</source>
+        <translation>Das Schlachtfeld konnte nicht unter „Meine Karten“ gespeichert werden.</translation>
+    </message>
 </context>
 <context>
     <name>MediterraneanMapPanel</name>
@@ -17447,6 +17455,185 @@ Bauzeit: %3 s</translation>
     <message>
         <source>Economy only requires one human player.</source>
         <translation>„Nur Wirtschaft“ erfordert genau einen menschlichen Spieler.</translation>
+    </message>
+</context>
+<context>
+    <name>SkirmishMapGenerator</name>
+    <message>
+        <source>New Map</source>
+        <translation>Neue Karte</translation>
+    </message>
+    <message>
+        <source>Generate</source>
+        <translation>Erstellen</translation>
+    </message>
+    <message>
+        <source>%1 · %2 · %3</source>
+        <translation>%1 · %2 · %3</translation>
+    </message>
+    <message>
+        <source>%1 × %1 · %2 players · %3 barracks · Seed %4</source>
+        <translation>%1 × %1 · %2 Spieler · %3 Kasernen · Startwert %4</translation>
+    </message>
+    <message>
+        <source>Live preview</source>
+        <translation>Live-Vorschau</translation>
+    </message>
+    <message>
+        <source>Starting camp %1</source>
+        <translation>Startlager %1</translation>
+    </message>
+    <message>
+        <source>Starting camps</source>
+        <translation>Startlager</translation>
+    </message>
+    <message>
+        <source>Neutral barracks</source>
+        <translation>Neutrale Kasernen</translation>
+    </message>
+    <message>
+        <source>Gold veins</source>
+        <translation>Goldadern</translation>
+    </message>
+    <message>
+        <source>Map size</source>
+        <translation>Kartengröße</translation>
+    </message>
+    <message>
+        <source>Biome</source>
+        <translation>Biom</translation>
+    </message>
+    <message>
+        <source>Meadow</source>
+        <translation>Wiese</translation>
+    </message>
+    <message>
+        <source>Pine forest</source>
+        <translation>Kiefernwald</translation>
+    </message>
+    <message>
+        <source>Alpine</source>
+        <translation>Hochgebirge</translation>
+    </message>
+    <message>
+        <source>Olive groves</source>
+        <translation>Olivenhaine</translation>
+    </message>
+    <message>
+        <source>Canyon</source>
+        <translation>Schlucht</translation>
+    </message>
+    <message>
+        <source>Random</source>
+        <translation>Zufällig</translation>
+    </message>
+    <message>
+        <source>Landscape</source>
+        <translation>Landschaft</translation>
+    </message>
+    <message>
+        <source>River</source>
+        <translation>Fluss</translation>
+    </message>
+    <message>
+        <source>Lakes</source>
+        <translation>Seen</translation>
+    </message>
+    <message>
+        <source>Highlands</source>
+        <translation>Hochland</translation>
+    </message>
+    <message>
+        <source>Twin rivers</source>
+        <translation>Zwillingsflüsse</translation>
+    </message>
+    <message>
+        <source>Mountain pass</source>
+        <translation>Gebirgspass</translation>
+    </message>
+    <message>
+        <source>Woodland</source>
+        <translation>Bewaldung</translation>
+    </message>
+    <message>
+        <source>Sparse</source>
+        <translation>Licht</translation>
+    </message>
+    <message>
+        <source>Natural</source>
+        <translation>Natürlich</translation>
+    </message>
+    <message>
+        <source>Dense</source>
+        <translation>Dicht</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>Spieler</translation>
+    </message>
+    <message>
+        <source>Start time</source>
+        <translation>Startzeit</translation>
+    </message>
+    <message>
+        <source>Dawn</source>
+        <translation>Morgengrauen</translation>
+    </message>
+    <message>
+        <source>Midday</source>
+        <translation>Mittag</translation>
+    </message>
+    <message>
+        <source>Sunset</source>
+        <translation>Sonnenuntergang</translation>
+    </message>
+    <message>
+        <source>Total barracks</source>
+        <translation>Kasernen insgesamt</translation>
+    </message>
+    <message>
+        <source>Choose a red camp to start there. Capture neutral barracks during battle.</source>
+        <translation>Wähle ein rotes Lager als Startpunkt. Erobere im Kampf neutrale Kasernen.</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>Startwert</translation>
+    </message>
+    <message>
+        <source>Previous seed</source>
+        <translation>Voriger Startwert</translation>
+    </message>
+    <message>
+        <source>Next seed</source>
+        <translation>Nächster Startwert</translation>
+    </message>
+    <message>
+        <source>Reroll</source>
+        <translation>Neu würfeln</translation>
+    </message>
+    <message>
+        <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
+        <translation>Verwende dieselben Einstellungen und denselben Startwert, um diese Karte erneut zu erstellen. Unter „Meine Karten“ werden nur erstellte Karten gespeichert.</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>Startwert kopiert</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>Startwert kopieren</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>Lösen</translation>
+    </message>
+    <message>
+        <source>Pin map</source>
+        <translation>Karte anheften</translation>
+    </message>
+    <message>
+        <source>Swap maps</source>
+        <translation>Karten tauschen</translation>
     </message>
 </context>
 <context>

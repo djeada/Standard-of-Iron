@@ -8907,6 +8907,14 @@ Unseen: never scouted.</source>
         <source>This battlefield has fewer than two slots to play</source>
         <translation>На этом поле боя меньше двух мест для игры</translation>
     </message>
+    <message>
+        <source>Invalid map settings.</source>
+        <translation>Неверные настройки карты.</translation>
+    </message>
+    <message>
+        <source>Could not save this battlefield in My Maps.</source>
+        <translation>Не удалось сохранить поле битвы в разделе «Мои карты».</translation>
+    </message>
 </context>
 <context>
     <name>MediterraneanMapPanel</name>
@@ -17451,6 +17459,185 @@ Build time: %3s</source>
     <message>
         <source>Economy only requires one human player.</source>
         <translation>Для режима «Только хозяйство» нужен один игрок без участия ИИ.</translation>
+    </message>
+</context>
+<context>
+    <name>SkirmishMapGenerator</name>
+    <message>
+        <source>New Map</source>
+        <translation>Новая карта</translation>
+    </message>
+    <message>
+        <source>Generate</source>
+        <translation>Создать</translation>
+    </message>
+    <message>
+        <source>%1 · %2 · %3</source>
+        <translation>%1 · %2 · %3</translation>
+    </message>
+    <message>
+        <source>%1 × %1 · %2 players · %3 barracks · Seed %4</source>
+        <translation>%1 × %1 · Игроков %2 · Казарм %3 · Зерно %4</translation>
+    </message>
+    <message>
+        <source>Live preview</source>
+        <translation>Предпросмотр</translation>
+    </message>
+    <message>
+        <source>Starting camp %1</source>
+        <translation>Стартовый лагерь %1</translation>
+    </message>
+    <message>
+        <source>Starting camps</source>
+        <translation>Стартовые лагеря</translation>
+    </message>
+    <message>
+        <source>Neutral barracks</source>
+        <translation>Нейтральные казармы</translation>
+    </message>
+    <message>
+        <source>Gold veins</source>
+        <translation>Золотые жилы</translation>
+    </message>
+    <message>
+        <source>Map size</source>
+        <translation>Размер карты</translation>
+    </message>
+    <message>
+        <source>Biome</source>
+        <translation>Биом</translation>
+    </message>
+    <message>
+        <source>Meadow</source>
+        <translation>Луг</translation>
+    </message>
+    <message>
+        <source>Pine forest</source>
+        <translation>Сосновый бор</translation>
+    </message>
+    <message>
+        <source>Alpine</source>
+        <translation>Высокогорье</translation>
+    </message>
+    <message>
+        <source>Olive groves</source>
+        <translation>Оливковые рощи</translation>
+    </message>
+    <message>
+        <source>Canyon</source>
+        <translation>Каньон</translation>
+    </message>
+    <message>
+        <source>Random</source>
+        <translation>Случайно</translation>
+    </message>
+    <message>
+        <source>Landscape</source>
+        <translation>Ландшафт</translation>
+    </message>
+    <message>
+        <source>River</source>
+        <translation>Река</translation>
+    </message>
+    <message>
+        <source>Lakes</source>
+        <translation>Озёра</translation>
+    </message>
+    <message>
+        <source>Highlands</source>
+        <translation>Возвышенности</translation>
+    </message>
+    <message>
+        <source>Twin rivers</source>
+        <translation>Две реки</translation>
+    </message>
+    <message>
+        <source>Mountain pass</source>
+        <translation>Перевал</translation>
+    </message>
+    <message>
+        <source>Woodland</source>
+        <translation>Лес</translation>
+    </message>
+    <message>
+        <source>Sparse</source>
+        <translation>Редкий</translation>
+    </message>
+    <message>
+        <source>Natural</source>
+        <translation>Естественный</translation>
+    </message>
+    <message>
+        <source>Dense</source>
+        <translation>Густой</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>Игроки</translation>
+    </message>
+    <message>
+        <source>Start time</source>
+        <translation>Время начала</translation>
+    </message>
+    <message>
+        <source>Dawn</source>
+        <translation>Рассвет</translation>
+    </message>
+    <message>
+        <source>Midday</source>
+        <translation>Полдень</translation>
+    </message>
+    <message>
+        <source>Sunset</source>
+        <translation>Закат</translation>
+    </message>
+    <message>
+        <source>Total barracks</source>
+        <translation>Всего казарм</translation>
+    </message>
+    <message>
+        <source>Choose a red camp to start there. Capture neutral barracks during battle.</source>
+        <translation>Выберите красный лагерь для старта. В бою захватывайте нейтральные казармы.</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>Зерно</translation>
+    </message>
+    <message>
+        <source>Previous seed</source>
+        <translation>Предыдущее зерно</translation>
+    </message>
+    <message>
+        <source>Next seed</source>
+        <translation>Следующее зерно</translation>
+    </message>
+    <message>
+        <source>Reroll</source>
+        <translation>Случайно</translation>
+    </message>
+    <message>
+        <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
+        <translation>Чтобы воссоздать эту карту, используйте те же настройки и зерно. В разделе «Мои карты» сохраняются только созданные карты.</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>Зерно скопировано</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>Копировать зерно</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>Открепить</translation>
+    </message>
+    <message>
+        <source>Pin map</source>
+        <translation>Закрепить карту</translation>
+    </message>
+    <message>
+        <source>Swap maps</source>
+        <translation>Поменять карты</translation>
     </message>
 </context>
 <context>

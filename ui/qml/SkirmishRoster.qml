@@ -400,9 +400,14 @@ ListModel {
     function cycle_human_slot() {
         if (battlefield.slots.length < 2 || !human_seat)
             return;
+        const slot = battlefield.slots.indexOf(human_seat.player_id);
+        choose_human_slot(battlefield.slots[(slot + 1) % battlefield.slots.length]);
+    }
+
+    function choose_human_slot(nextId) {
+        if (!human_seat || !battlefield.slots.includes(nextId))
+            return;
         const humanId = human_seat.player_id;
-        const slot = battlefield.slots.indexOf(humanId);
-        const nextId = battlefield.slots[(slot + 1) % battlefield.slots.length];
         if (nextId === humanId)
             return;
         for (let i = 1; i < count; ++i) {
