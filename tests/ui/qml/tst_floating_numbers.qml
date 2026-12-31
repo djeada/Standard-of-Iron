@@ -160,7 +160,7 @@ TestCase {
                     "kind": "damage",
                     "amount": 24,
                     "incoming": true
-                }), "-24");
+                }), "−24");
         compare(numbers.body_for({
                     "kind": "damage",
                     "amount": 24,
@@ -180,7 +180,7 @@ TestCase {
         var playfield = findChild(numbers, "floatingNumbersPlayfield");
         var shown = playfield.children[0].children[0];
         compare(shown.caption, "Shielded");
-        compare(numbers.body_for(shown.event), "-12");
+        compare(numbers.body_for(shown.event), "−12");
         hit.layoutImpact = "exposed";
         compare(numbers.label_for(hit), "Exposed");
         hit.focused = false;
@@ -234,7 +234,7 @@ TestCase {
         compare(numbers.body_for({
                     "kind": "resource",
                     "amount": -40
-                }), "-40");
+                }), "−40");
         compare(numbers.body_for({
                     "kind": "resource",
                     "amount": 8
@@ -242,7 +242,7 @@ TestCase {
         compare(numbers.body_for({
                     "kind": "reserve",
                     "amount": -18
-                }), "-18");
+                }), "−18");
     }
 
     function test_every_resource_index_maps_to_a_glyph() {
@@ -317,6 +317,10 @@ TestCase {
         tryVerify(function () {
                 return numbers.activeTicks === 1;
             }, 3000, "the blow has no number");
+        var amount = findChild(numbers, "floatingAmount");
+        verify(amount !== null);
+        compare(amount.text, "55");
+        compare(amount.font.family, Design.Typography.titleFamily);
         compare(findChild(numbers, "floatingNumberPlate"), null, "a badge hangs over the man he just struck");
     }
 

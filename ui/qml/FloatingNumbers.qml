@@ -83,7 +83,7 @@ Item {
     }
 
     function signed(amount) {
-        return (amount > 0 ? "+" : "") + amount.toString();
+        return (amount > 0 ? "+" : amount < 0 ? "−" : "") + Math.abs(amount).toString();
     }
 
     function is_important(ev) {
@@ -171,7 +171,7 @@ Item {
         var magnitude = Math.abs(Number(ev.amount));
         if (ev.kind === "heal")
             return "+" + magnitude.toString();
-        return (ev.incoming ? "-" : "") + magnitude.toString();
+        return (ev.incoming ? "−" : "") + magnitude.toString();
     }
 
     Component {
@@ -296,9 +296,13 @@ Item {
                     id: figure
 
                     anchors.verticalCenter: parent.verticalCenter
+                    objectName: "floatingAmount"
                     text: root.body_for(tick.event)
                     color: tick.ink
-                    font.family: Design.Typography.displayFamily
+                    font.family: Design.Typography.titleFamily
+                    font.hintingPreference: Design.Typography.titleHinting
+                    font.kerning: true
+                    font.capitalization: Font.AllUppercase
                     font.pixelSize: tick.fontSize
                     font.bold: true
                     style: Text.Outline
