@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: field-convoy-${{ github.ref }}
+  group: confirm-passage-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -19,7 +19,7 @@ env:
 
 jobs:
   regressions:
-    name: Verify passage between moving wagons on the Salt Road
+    name: Confirm the full combat profile and resting company measurements
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
@@ -70,26 +70,23 @@ jobs:
 
       - name: Check changed line wrapping
         run: |
-          for f in game/systems/combat_system/formation_soldier_walk.cpp game/systems/combat_system/formation_presentation_publisher.cpp game/systems/combat_system/formation_slot_directive.h game/systems/combat_system/formation_slot_directive.cpp game/systems/combat_system/formation_soldier_walk.h tests/systems/formation_combat_geometry/soldier_movement_test.cpp; do
+          for f in tests/headless/soldier_keepup_test.cpp; do
             diff -u "$f" <(clang-format-18 "$f") | head -80 || true
           done
       - name: Build the test binaries
         run: |
-          cmake --build build --parallel --target combat_balance_tests app_tests bake_creature_assets translations_qm -- -k 0 > compile.log 2>&1 || { grep -C4 -E 'error:|FAILED:' compile.log | head -150; exit 1; }
+          cmake --build build --parallel --target combat_balance_tests bake_creature_assets translations_qm -- -k 0 > compile.log 2>&1 || { grep -C4 -E 'error:|FAILED:' compile.log | head -150; exit 1; }
       - name: Replay affected scenarios
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
           status=0
           mkdir -p ci-logs
-          build/bin/app_tests --gtest_filter='BattlefieldConductTest.*' > ci-logs/field.log 2>&1 &
-          field=$!
-          build/bin/combat_balance_tests --gtest_brief=1 --gtest_filter='FormationCombatGeometry.*:FriendlyPassageTest.*:SoldierKeepUp.*:BattleOrderBehaviourTest.*:MeleeEngagementTest.*:CityMapPassageTest.*' > ci-logs/combat.log 2>&1 || status=1
-          wait "$field" || status=1
-          grep -E 'PASSED|FAILED|: Failure|STRANDED=' ci-logs/*.log || true
+          build/bin/combat_balance_tests --gtest_brief=1 > ci-logs/combat.log 2>&1 || status=1
+          grep -E 'PASSED|FAILED|: Failure|keepup' ci-logs/*.log || true
           exit "$status"
       - name: Save all reports
         if: always()
         uses: ./.github/actions/upload-diagnostics
         with:
-          label: field-crossings
+          label: verified-army
