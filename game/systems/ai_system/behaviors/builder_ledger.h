@@ -26,10 +26,8 @@ public:
 
   void note_unreachable_site(float observed_x, float observed_z, float game_time);
 
-  [[nodiscard]] auto site_was_abandoned(float x,
-                                        float z,
-                                        float game_time,
-                                        bool wall_link = false) const -> bool;
+  [[nodiscard]] auto
+  site_was_abandoned(float x, float z, float game_time) const -> bool;
 
 private:
   struct SiteOrder {
