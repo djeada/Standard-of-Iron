@@ -186,7 +186,9 @@ public:
 
 private:
   void upload_lighting(const DrawQueue& queue);
-  void upload_frame_data(const QMatrix4x4& view_proj, const QMatrix4x4* projection);
+  void upload_frame_data(const QMatrix4x4& view_proj,
+                         const QMatrix4x4* projection,
+                         const ShadowReceiverSlab* slab = nullptr);
 
   void execute_cylinder_commands(const PreparedBatch& prepared,
                                  PipelineDrawContext& context);
@@ -310,7 +312,8 @@ private:
     std::array<ShadowCascade, k_max_shadow_cascades> cascades{};
   };
   auto plan_directional_shadows(const DrawQueue& queue,
-                                const Camera& cam) -> ShadowPlan;
+                                const Camera& cam,
+                                const ShadowReceiverSlab& slab) -> ShadowPlan;
   void render_directional_shadows(const DrawQueue& queue,
                                   const Camera& cam,
                                   const ShadowPlan& plan,

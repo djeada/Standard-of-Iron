@@ -6,9 +6,11 @@
 #include <cmath>
 #include <string>
 
+#include "render/entity/armoury.h"
 #include "render/entity/building_ornaments.h"
 #include "render/entity/dock_vessel.h"
 #include "render/entity/market_lot.h"
+#include "render/entity/nations/carthage/building_palette.h"
 #include "render/entity/pottery.h"
 
 namespace Render::GL {
@@ -284,15 +286,18 @@ void Vessel::rowing_deck() {
   const float rail_mid = rail(0.0F);
   const float row0 = x_at(-0.56F);
   const float row1 = x_at(0.54F);
-  for (const float side : {-1.0F, 1.0F}) {
-    const float z = (side * (beam_mid + 0.045F));
-    m_parts.box(row0,
-                row1,
-                rail_mid - 0.045F,
-                rail_mid + 0.012F,
-                z - 0.022F,
-                z + 0.022F,
-                m_look.dress.timber);
+  // The outside stringer follows the same stations as the gunwale. A
+  // straight bar at the midships beam leaves the ends hanging in the air.
+  const Edge low{1.0F, rail_mid - 0.045F, 1.0F};
+  const Edge high{1.0F, rail_mid + 0.012F, 1.0F};
+  for (int i = 0; i < m_lines.sections; ++i) {
+    const float t0 = std::max(station(i), t_at(row0));
+    const float t1 = std::min(station(i + 1), t_at(row1));
+    if (t0 < t1) {
+      for (const float side : {-1.0F, 1.0F}) {
+        plank(t0, t1, side, low, high, 0.044F, 0.042F, Paint{m_look.dress.timber});
+      }
+    }
   }
   constexpr int k_oars = 13;
   const float pitch = (row1 - row0 - 0.12F) / static_cast<float>(k_oars - 1);
@@ -307,8 +312,11 @@ void Vessel::rowing_deck() {
                 -reach,
                 reach,
                 weathered(m_look.dress.timber, index + 7, 0.08F));
-    m_parts.box(x - (pitch * 0.5F) - 0.004F,
-                x + (pitch * 0.5F) + 0.004F,
+    // Leave a narrow seam over the deck. Overlapping the sides of
+    // adjacent treads puts two wood grains on the same plane.
+    const float half_tread = (pitch - 0.002F) * 0.5F;
+    m_parts.box(x - half_tread,
+                x + half_tread,
                 floor + 0.004F,
                 floor + 0.044F,
                 -0.075F,
@@ -331,26 +339,80 @@ void Vessel::rowing_deck() {
   }
 }
 
-void Vessel::shield_rows() {
-  const float beam_mid = m_lines.half_beam;
-  const float boss_y = rail(0.0F) + 0.045F;
-  for (int index = 0; index < 9; ++index) {
-    const float x = x_at(-0.48F + (0.12F * static_cast<float>(index)));
+// A solid cylinder exposes end grain across the entire shield. Cut the
+// round backing from staves so the grain follows the wood from rim to rim.
+static void add_shield_back(BuildingArchetypeDesc& desc,
+                            const QVector3D& centre,
+                            const QVector3D& wood) {
+  constexpr float radius = 0.073F;
+  constexpr int boards = 5;
+  constexpr float width = 2.0F * radius / boards;
+  constexpr float joint = 0.00055F;
+  for (int i = 0; i < boards; ++i) {
+    const float left = -radius + static_cast<float>(i) * width + joint;
+    const float right = left + width - 2.0F * joint;
+    BuildingOutline plank;
     for (const float side : {-1.0F, 1.0F}) {
-      const float face = (side * (beam_mid + 0.069F));
+      for (int step = 0; step <= 3; ++step) {
+        const float u = static_cast<float>(step) / 3.0F;
+        const float x = std::lerp(left, right, side < 0.0F ? u : 1.0F - u);
+        const float height = std::sqrt(radius * radius - x * x);
+        plank.emplace_back(centre.x() + x, centre.y() + side * height);
+      }
+    }
+    desc.add_extrusion(plank,
+                       {2, centre.z() - 0.0065F, centre.z() + 0.0065F},
+                       weathered(wood, 91 + i, 0.13F));
+  }
+}
+
+void Vessel::shield_rows() {
+  // The metal facing and boss face out to sea. On deck the crew see
+  // the wooden back and the leather loop hooked over the cap rail.
+  const bool round = m_look.dress.punic();
+  const auto facing = round ? Carthage::BuildingPalette::k_teal_dark : m_look.hull;
+  for (int index = 0; index < 9; ++index) {
+    const float t = -0.48F + (0.12F * static_cast<float>(index));
+    const auto wood = weathered(m_look.dress.timber_light, index + 29, 0.08F);
+    for (const float side : {-1.0F, 1.0F}) {
+      const auto rail_point = on_rail(t, side);
+      const auto at = [&](float up, float out) {
+        return rail_point + QVector3D(0.0F, up, side * out);
+      };
+      constexpr float centre = 0.041F;
+      Armoury::add_shield(m_desc,
+                          m_look.dress,
+                          {.at = at(centre, 0.062F),
+                           .height = 0.16F,
+                           .facing = side > 0.0F ? 0.0F : 180.0F,
+                           .metal_facing = weathered(facing, index + 10, 0.09F)},
+                          BuildingStateMask::All);
+      {
+        BuildingPartMaterial const timber(m_desc, k_building_material_wood);
+        if (round) {
+          add_shield_back(m_desc, at(centre, 0.0615F), wood);
+        } else {
+          m_desc.add_box(at(centre, 0.062F), {0.042F, 0.078F, 0.007F}, wood);
+        }
+      }
+      if (round) {
+        BuildingPartMaterial const metal(m_desc, k_building_material_metal);
+        m_parts.cylinder(at(centre, 0.058F), at(centre, 0.064F), 0.078F, k_bronze);
+      }
       {
         BuildingPartMaterial const leather(m_desc, k_building_material_leather);
-        m_desc.add_palette_cylinder(QVector3D(x, boss_y, face - (side * 0.004F)),
-                                    QVector3D(x, boss_y, face + (side * 0.012F)),
-                                    0.072F,
-                                    (index % 3) == 1 ? k_lot_accent_slot
-                                                     : k_lot_team_slot);
+        const auto hide = m_look.dress.timber_dark;
+        m_desc.add_box(at(0.060F, 0.049F), {0.010F, 0.038F, 0.007F}, hide);
+        m_desc.add_box(at(0.028F, 0.006F), {0.010F, 0.005F, 0.043F}, hide);
+        m_desc.add_box(at(0.011F, -0.033F), {0.010F, 0.017F, 0.005F}, hide);
       }
       BuildingPartMaterial const metal(m_desc, k_building_material_metal);
-      m_parts.cylinder(QVector3D(x, boss_y, face),
-                       QVector3D(x, boss_y, face + (side * 0.022F)),
-                       0.018F,
-                       k_bronze);
+      m_parts.cylinder(at(0.087F, 0.039F), at(0.087F, 0.046F), 0.005F, k_bronze);
+      for (const float pin : {-0.028F, 0.028F}) {
+        const QVector3D offset(pin, 0, 0);
+        m_parts.cylinder(
+            at(0.070F, 0.053F) + offset, at(0.070F, 0.057F) + offset, 0.003F, k_bronze);
+      }
     }
   }
 }

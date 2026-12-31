@@ -2,10 +2,13 @@
 #include <QVector3D>
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <gtest/gtest.h>
 #include <limits>
+#include <utility>
 #include <vector>
 
 #include "animation/clip_manifest.h"
@@ -186,6 +189,54 @@ TEST(Rowing, TheSpoonDipsOnTheDriveAndLiftsClearOnTheReturn) {
       EXPECT_LT(height(0.20F, 1.0F), 0.0F);
       EXPECT_GT(height(0.72F, 1.0F), 0.0F);
     }
+  }
+}
+
+TEST(Galley, RaisedWalkwayHasNoOverlappingTreads) {
+  using namespace Render::GL;
+  const auto desc =
+      build_vessel_desc(carthage_dock_look(), Vessels::Kind::Galley, false);
+  std::vector<std::pair<float, float>> edges;
+  for (const auto& part : desc.parts()) {
+    if (part.kind == BuildingPartKind::Box &&
+        part.material_id == k_building_material_wood &&
+        std::abs(part.point_a.z()) < 1e-5F &&
+        std::abs(part.point_b.z() - 0.075F) < 1e-5F) {
+      edges.emplace_back(part.point_a.x() - part.point_b.x(),
+                         part.point_a.x() + part.point_b.x());
+    }
+  }
+  ASSERT_EQ(edges.size(), 13U);
+  std::sort(edges.begin(), edges.end());
+  for (std::size_t n = 1; n < edges.size(); ++n) {
+    const float seam = edges[n].first - edges[n - 1].second;
+    EXPECT_GT(seam, 0.0F);
+    EXPECT_LT(seam, 0.005F);
+  }
+}
+
+TEST(Galley, ShieldBacksFollowTheRailOnBothSides) {
+  using namespace Render::GL;
+  constexpr auto lines = Vessels::lines_of(Vessels::Kind::Galley);
+  for (const auto* look : {&roman_dock_look(), &carthage_dock_look()}) {
+    const auto desc = build_vessel_desc(*look, Vessels::Kind::Galley, false);
+    std::array<int, 2> count{};
+    for (const auto& part : desc.parts()) {
+      // The short inboard leg of each leather loop wraps over the cap.
+      if (part.kind != BuildingPartKind::Box ||
+          part.material_id != k_building_material_leather || part.point_a.y() <= 0.0F ||
+          part.point_a.y() < lines.rail(part.point_a.x() / lines.half_length) ||
+          part.point_b.z() >= 0.006F)
+        continue;
+      const float t = part.point_a.x() / lines.half_length;
+      const float height = part.point_a.y() - lines.rail(t);
+      EXPECT_LT(height - part.point_b.y(), 0.0F);
+      EXPECT_GT(height + part.point_b.y(), 0.024F);
+      EXPECT_NEAR(std::abs(part.point_a.z()), lines.beam(t) - 0.031F, 0.005F);
+      ++count[part.point_a.z() > 0.0F ? 1U : 0U];
+    }
+    EXPECT_EQ(count[0], 9);
+    EXPECT_EQ(count[1], 9);
   }
 }
 
