@@ -28,7 +28,10 @@ add_executable(
     systems/movement_stage_ownership_test.cpp
     systems/movement_route_test.cpp
     systems/movement_orders_test.cpp
-    systems/formation_combat_geometry_test.cpp
+    systems/formation_combat_geometry/layout_test.cpp
+    systems/formation_combat_geometry/melee_contact_test.cpp
+    systems/formation_combat_geometry/casualties_test.cpp
+    systems/formation_combat_geometry/soldier_movement_test.cpp
     systems/crowd_board_test.cpp
     systems/formation_march_keepup_test.cpp
     systems/defensive_unit_layout_test.cpp
@@ -44,7 +47,16 @@ add_executable(
     systems/attack_targeting_test.cpp
     systems/target_rules_test.cpp
     systems/target_focus_test.cpp
-    systems/combat_mode_test.cpp
+    systems/combat_mode/fixture.cpp
+    systems/combat_mode/mode_selection_test.cpp
+    systems/combat_mode/target_acquisition_test.cpp
+    systems/combat_mode/rts_attacks_test.cpp
+    systems/combat_mode/damage_and_recovery_test.cpp
+    systems/combat_mode/commander_actions_test.cpp
+    systems/combat_mode/weapon_contact_test.cpp
+    systems/combat_mode/mounted_charge_test.cpp
+    systems/combat_mode/hit_resolution_test.cpp
+    systems/combat_mode/action_contact_test.cpp
     systems/death_sequence_test.cpp
     systems/hold_mode_test.cpp
     systems/rpg_bow_test.cpp
