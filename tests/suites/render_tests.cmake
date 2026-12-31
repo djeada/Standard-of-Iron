@@ -82,7 +82,12 @@ add_executable(
     render/creature_mesh_pack_test.cpp
     render/mode_indicator_test.cpp
     render/mode_indicator_placement_test.cpp
-    render/shader_source_test.cpp
+    render/shader_source/shader_test_support.cpp
+    render/shader_source/source_contracts_test.cpp
+    render/shader_source/characters_and_lighting_test.cpp
+    render/shader_source/terrain_and_materials_test.cpp
+    render/shader_source/uniform_blocks_test.cpp
+    render/shader_source/offscreen_rendering_test.cpp
     render/nation_material_palette_test.cpp
     render/visibility_mask_encoder_test.cpp
     render/fog_renderer_test.cpp
