@@ -1204,9 +1204,8 @@ const float k_rake_width = 7.0 * k_rake_pitch;
 // The same opening interrupts the sand's edge and the shade under the wall.
 float arena_gate_amount(vec2 p) {
   float strip = min(abs(p.x), abs(p.y));
-  return 1.0 - smoothstep(k_arena_gate_half_width - 0.5,
-                          k_arena_gate_half_width + 0.5,
-                          strip);
+  float edge = strip - k_arena_gate_half_width;
+  return 1.0 - smoothstep(-0.5, 0.5, edge);
 }
 
 float arena_floor_amount(vec2 p) {
@@ -1257,8 +1256,8 @@ vec3 arena_sand() {
   float ridge = (1.0 - smoothstep(0.03, 0.11 + pixel, abs(flank))) * seams;
   // Round the crest where the rake turns. The two sides catch opposite light.
   float crest = 1.0 - 2.0 * smoothstep(-0.04 - pixel, 0.04 + pixel, flank);
-  float swath = 0.5 * cos(3.14159265 * turn) *
-                (1.0 - smoothstep(0.25, 0.9, pixel)) * (1.0 - trodden);
+  float swath = 0.5 * cos(3.14159265 * turn) * (1.0 - trodden);
+  swath *= 1.0 - smoothstep(0.25, 0.9, pixel);
   vec2 slope = outward * (0.27 * sin(phase) * raked + 0.24 * crest * ridge);
 #if SOI_SURFACE_DETAIL
   // Heels and shields leave soft hollows with a little wall of sand round each.
@@ -2690,11 +2689,9 @@ void main() {
   }
 #endif
 
-  float material_roughness =
-      clamp(0.30 + u_soil_roughness * 0.48 + rock_mask * 0.18 - wet_surface * 0.30 -
-                0.16 * worn_stone,
-            0.18,
-            0.96);
+  float material_roughness = 0.30 + u_soil_roughness * 0.48 + rock_mask * 0.18;
+  material_roughness -= wet_surface * 0.30 + 0.16 * worn_stone;
+  material_roughness = clamp(material_roughness, 0.18, 0.96);
   float relief_amp = 0.055 + (0.055 + 0.060 * u_soil_roughness) * soil_mix +
                      0.07 * rock_mask + 0.025 * exposed_ground + 0.040 * bare_patch +
                      0.050 * talus_weight;
