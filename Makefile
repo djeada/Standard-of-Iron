@@ -41,6 +41,21 @@ CMAKE ?= cmake
 CMAKE_ARGS ?=
 BUILD_JOBS ?= $(shell command -v nproc >/dev/null 2>&1 && nproc || sysctl -n hw.ncpu 2>/dev/null || echo 4)
 
+# CMake caches the generator and launchers on first configure. Respect a
+# generator selected by the caller or an existing build tree. Keep ccache's
+# PCH settings in the environment during the build as well as configuration.
+ifneq ($(shell command -v ccache 2>/dev/null),)
+configure build-fast debug: export CMAKE_CXX_COMPILER_LAUNCHER ?= ccache
+configure build-fast debug: export CMAKE_C_COMPILER_LAUNCHER ?= ccache
+export CCACHE_SLOPPINESS ?= pch_defines,time_macros
+endif
+
+define prefer_ninja
+if [ ! -f "$(1)/CMakeCache.txt" ] && command -v ninja >/dev/null 2>&1; then \
+	export CMAKE_GENERATOR="$${CMAKE_GENERATOR:-Ninja}"; \
+fi
+endef
+
 # Clang-tidy auto-fixer (git-only by default; --all scans whole project)
 CLANG_TIDY_FIXER := scripts/run-clang-tidy-fixes.sh
 
@@ -165,7 +180,8 @@ check-deps:
 build-dir:
 	@mkdir -p $(BUILD_DIR)
 
-# Configure build with CMake
+# Keep compiler optimizations for daily work. Reserve whole-program LTO for
+# make release so editing one file does not run it for every test and tool.
 .PHONY: configure
 configure: build-dir
 	@echo "$(BOLD)$(BLUE)Configuring build with CMake...$(RESET)"
@@ -184,7 +200,9 @@ configure: build-dir
 		       "$(BUILD_DIR)/_deps/googletest-build" \
 		       "$(BUILD_DIR)/_deps/googletest-subbuild"; \
 	fi
-	@$(CMAKE) -S . -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=Release -DENABLE_CLANG_TIDY=OFF -DDEFAULT_LANG=$(DEFAULT_LANG) $(CMAKE_ARGS)
+	@$(call prefer_ninja,$(BUILD_DIR)); \
+	$(CMAKE) -S . -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=Release -DENABLE_CLANG_TIDY=OFF \
+		-DSOI_ENABLE_LTO=OFF -DDEFAULT_LANG=$(DEFAULT_LANG) $(CMAKE_ARGS)
 	@echo "$(GREEN)✓ Configuration complete$(RESET)"
 
 # Build the project
@@ -207,15 +225,10 @@ build-app: run-map-pipeline configure
 build-fast: run-map-pipeline
 	@set -e; \
 	dir="$(FAST_BUILD_DIR)"; \
-	if [ ! -f "$$dir/CMakeCache.txt" ] && command -v ninja >/dev/null 2>&1; then \
-		export CMAKE_GENERATOR="$${CMAKE_GENERATOR:-Ninja}"; \
-	fi; \
-	if command -v ccache >/dev/null 2>&1; then \
-		export CMAKE_CXX_COMPILER_LAUNCHER="$${CMAKE_CXX_COMPILER_LAUNCHER-ccache}"; \
-		export CCACHE_SLOPPINESS="$${CCACHE_SLOPPINESS-pch_defines,time_macros}"; \
-	fi; \
+	$(call prefer_ninja,$$dir); \
 	set -- -DCMAKE_BUILD_TYPE=Debug -DSOI_DEBUG_INFO=lines -DSOI_ENABLE_LTO=OFF \
-		-DBUILD_TESTING=OFF -DSOI_PRECOMPILE_QML=OFF -DDEFAULT_LANG=$(DEFAULT_LANG) $(CMAKE_ARGS); \
+		-DSOI_LINKER=auto -DBUILD_TESTING=OFF -DSOI_PRECOMPILE_QML=OFF \
+		-DDEFAULT_LANG=$(DEFAULT_LANG) $(CMAKE_ARGS); \
 	key=$$(printf '%s\n' "$$(git rev-parse HEAD 2>/dev/null || echo unknown)" "$$@"); \
 	if [ ! -f "$$dir/CMakeCache.txt" ] || [ "$$(cat "$$dir/.fast-config" 2>/dev/null)" != "$$key" ]; then \
 		$(CMAKE) -S . -B "$$dir" "$$@"; \
@@ -604,7 +617,8 @@ tidy-all:
 debug:
 	@echo "$(BOLD)$(BLUE)Configuring debug build with GDB support and runtime tracing...$(RESET)"
 	@mkdir -p $(DEBUG_BUILD_DIR)
-	@$(CMAKE) -S . -B $(DEBUG_BUILD_DIR) -DCMAKE_BUILD_TYPE=Debug -DENABLE_CLANG_TIDY=OFF -DDEFAULT_LANG=$(DEFAULT_LANG) $(CMAKE_ARGS)
+	@$(call prefer_ninja,$(DEBUG_BUILD_DIR)); \
+	$(CMAKE) -S . -B $(DEBUG_BUILD_DIR) -DCMAKE_BUILD_TYPE=Debug -DENABLE_CLANG_TIDY=OFF -DDEFAULT_LANG=$(DEFAULT_LANG) $(CMAKE_ARGS)
 	@echo "$(BOLD)$(BLUE)Building debug version...$(RESET)"
 	@$(CMAKE) --build $(DEBUG_BUILD_DIR) --parallel $(BUILD_JOBS)
 	@echo "$(GREEN)✓ Debug build complete$(RESET)"
@@ -622,7 +636,7 @@ debug:
 .PHONY: release
 release: build-dir
 	@echo "$(BOLD)$(BLUE)Configuring release build...$(RESET)"
-	@$(CMAKE) -S . -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=Release -DENABLE_CLANG_TIDY=OFF $(CMAKE_ARGS)
+	@$(CMAKE) -S . -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=Release -DENABLE_CLANG_TIDY=OFF -DSOI_ENABLE_LTO=ON $(CMAKE_ARGS)
 	@$(CMAKE) --build $(BUILD_DIR) --parallel $(BUILD_JOBS)
 	@echo "$(GREEN)✓ Release build complete$(RESET)"
 

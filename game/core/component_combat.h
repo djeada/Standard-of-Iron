@@ -780,4 +780,10 @@ public:
   bool patrolling{false};
 };
 
+// The definitions live in component.cpp.
+extern template auto Registry::storage() -> ComponentStorage<AttackComponent>&;
+extern template auto Registry::emplace(EntityID) -> AttackComponent*;
+extern template auto Registry::storage() -> ComponentStorage<AttackTargetComponent>&;
+extern template auto Registry::emplace(EntityID) -> AttackTargetComponent*;
+
 } // namespace Engine::Core
