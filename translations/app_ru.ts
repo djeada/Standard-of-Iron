@@ -17480,6 +17480,22 @@ Build time: %3s</source>
         <translation>%1 × %1 · Игроков %2 · Казарм %3 · Зерно %4</translation>
     </message>
     <message>
+        <source>Live preview</source>
+        <translation>Предпросмотр</translation>
+    </message>
+    <message>
+        <source>Starting camps</source>
+        <translation>Стартовые лагеря</translation>
+    </message>
+    <message>
+        <source>Neutral barracks</source>
+        <translation>Нейтральные казармы</translation>
+    </message>
+    <message>
+        <source>Gold veins</source>
+        <translation>Золотые жилы</translation>
+    </message>
+    <message>
         <source>Map size</source>
         <translation>Размер карты</translation>
     </message>
@@ -17524,12 +17540,40 @@ Build time: %3s</source>
         <translation>Возвышенности</translation>
     </message>
     <message>
+        <source>Woodland</source>
+        <translation>Лес</translation>
+    </message>
+    <message>
+        <source>Sparse</source>
+        <translation>Редкий</translation>
+    </message>
+    <message>
+        <source>Natural</source>
+        <translation>Естественный</translation>
+    </message>
+    <message>
+        <source>Dense</source>
+        <translation>Густой</translation>
+    </message>
+    <message>
         <source>Players</source>
         <translation>Игроки</translation>
     </message>
     <message>
-        <source>Neutral barracks</source>
-        <translation>Нейтральные казармы</translation>
+        <source>Start time</source>
+        <translation>Время начала</translation>
+    </message>
+    <message>
+        <source>Dawn</source>
+        <translation>Рассвет</translation>
+    </message>
+    <message>
+        <source>Midday</source>
+        <translation>Полдень</translation>
+    </message>
+    <message>
+        <source>Sunset</source>
+        <translation>Закат</translation>
     </message>
     <message>
         <source>Total barracks</source>
@@ -17544,12 +17588,20 @@ Build time: %3s</source>
         <translation>Зерно</translation>
     </message>
     <message>
+        <source>Previous seed</source>
+        <translation>Предыдущее зерно</translation>
+    </message>
+    <message>
+        <source>Next seed</source>
+        <translation>Следующее зерно</translation>
+    </message>
+    <message>
         <source>Reroll</source>
         <translation>Случайно</translation>
     </message>
     <message>
-        <source>Use the same settings and seed to recreate a battlefield. Generated maps are saved in My Maps.</source>
-        <translation>Чтобы воссоздать поле битвы, используйте те же настройки и зерно. Созданные карты сохраняются в разделе «Мои карты».</translation>
+        <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
+        <translation>Чтобы воссоздать эту карту, используйте те же настройки и зерно. В разделе «Мои карты» сохраняются только созданные карты.</translation>
     </message>
 </context>
 <context>

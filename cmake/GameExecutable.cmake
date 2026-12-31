@@ -201,6 +201,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/settings_values.js
             ui/qml/skirmish_rules.js
             ui/qml/skirmish_map.js
+            ui/qml/skirmish_preview.js
             ui/qml/mod_labels.js
             ui/qml/contributors.js
         assets/shaders/include/environment_lighting.glsl

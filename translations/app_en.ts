@@ -17476,6 +17476,22 @@ Build time: %3s</translation>
         <translation>%1 × %1 · %2 players · %3 barracks · Seed %4</translation>
     </message>
     <message>
+        <source>Live preview</source>
+        <translation>Live preview</translation>
+    </message>
+    <message>
+        <source>Starting camps</source>
+        <translation>Starting camps</translation>
+    </message>
+    <message>
+        <source>Neutral barracks</source>
+        <translation>Neutral barracks</translation>
+    </message>
+    <message>
+        <source>Gold veins</source>
+        <translation>Gold veins</translation>
+    </message>
+    <message>
         <source>Map size</source>
         <translation>Map size</translation>
     </message>
@@ -17520,12 +17536,40 @@ Build time: %3s</translation>
         <translation>Highlands</translation>
     </message>
     <message>
+        <source>Woodland</source>
+        <translation>Woodland</translation>
+    </message>
+    <message>
+        <source>Sparse</source>
+        <translation>Sparse</translation>
+    </message>
+    <message>
+        <source>Natural</source>
+        <translation>Natural</translation>
+    </message>
+    <message>
+        <source>Dense</source>
+        <translation>Dense</translation>
+    </message>
+    <message>
         <source>Players</source>
         <translation>Players</translation>
     </message>
     <message>
-        <source>Neutral barracks</source>
-        <translation>Neutral barracks</translation>
+        <source>Start time</source>
+        <translation>Start time</translation>
+    </message>
+    <message>
+        <source>Dawn</source>
+        <translation>Dawn</translation>
+    </message>
+    <message>
+        <source>Midday</source>
+        <translation>Midday</translation>
+    </message>
+    <message>
+        <source>Sunset</source>
+        <translation>Sunset</translation>
     </message>
     <message>
         <source>Total barracks</source>
@@ -17540,12 +17584,20 @@ Build time: %3s</translation>
         <translation>Seed</translation>
     </message>
     <message>
+        <source>Previous seed</source>
+        <translation>Previous seed</translation>
+    </message>
+    <message>
+        <source>Next seed</source>
+        <translation>Next seed</translation>
+    </message>
+    <message>
         <source>Reroll</source>
         <translation>Reroll</translation>
     </message>
     <message>
-        <source>Use the same settings and seed to recreate a battlefield. Generated maps are saved in My Maps.</source>
-        <translation>Use the same settings and seed to recreate a battlefield. Generated maps are saved in My Maps.</translation>
+        <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
+        <translation>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</translation>
     </message>
 </context>
 <context>

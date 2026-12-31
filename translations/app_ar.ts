@@ -17492,6 +17492,22 @@ Build time: %3s</source>
         <translation>%1 × %1 · اللاعبون %2 · الثكنات %3 · البذرة %4</translation>
     </message>
     <message>
+        <source>Live preview</source>
+        <translation>معاينة مباشرة</translation>
+    </message>
+    <message>
+        <source>Starting camps</source>
+        <translation>معسكرات البداية</translation>
+    </message>
+    <message>
+        <source>Neutral barracks</source>
+        <translation>ثكنات محايدة</translation>
+    </message>
+    <message>
+        <source>Gold veins</source>
+        <translation>عروق الذهب</translation>
+    </message>
+    <message>
         <source>Map size</source>
         <translation>حجم الخريطة</translation>
     </message>
@@ -17536,12 +17552,40 @@ Build time: %3s</source>
         <translation>مرتفعات</translation>
     </message>
     <message>
+        <source>Woodland</source>
+        <translation>الغابات</translation>
+    </message>
+    <message>
+        <source>Sparse</source>
+        <translation>متناثرة</translation>
+    </message>
+    <message>
+        <source>Natural</source>
+        <translation>طبيعية</translation>
+    </message>
+    <message>
+        <source>Dense</source>
+        <translation>كثيفة</translation>
+    </message>
+    <message>
         <source>Players</source>
         <translation>اللاعبون</translation>
     </message>
     <message>
-        <source>Neutral barracks</source>
-        <translation>ثكنات محايدة</translation>
+        <source>Start time</source>
+        <translation>وقت البدء</translation>
+    </message>
+    <message>
+        <source>Dawn</source>
+        <translation>الفجر</translation>
+    </message>
+    <message>
+        <source>Midday</source>
+        <translation>الظهيرة</translation>
+    </message>
+    <message>
+        <source>Sunset</source>
+        <translation>الغروب</translation>
     </message>
     <message>
         <source>Total barracks</source>
@@ -17556,12 +17600,20 @@ Build time: %3s</source>
         <translation>البذرة</translation>
     </message>
     <message>
+        <source>Previous seed</source>
+        <translation>البذرة السابقة</translation>
+    </message>
+    <message>
+        <source>Next seed</source>
+        <translation>البذرة التالية</translation>
+    </message>
+    <message>
         <source>Reroll</source>
         <translation>عشوائي</translation>
     </message>
     <message>
-        <source>Use the same settings and seed to recreate a battlefield. Generated maps are saved in My Maps.</source>
-        <translation>استخدم الإعدادات والبذرة نفسها لإعادة إنشاء ساحة المعركة. تُحفظ الخرائط المولّدة في «خرائطي».</translation>
+        <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
+        <translation>استخدم الإعدادات والبذرة نفسها لإعادة إنشاء هذه الخريطة. تُحفظ الخرائط المولّدة فقط في «خرائطي».</translation>
     </message>
 </context>
 <context>

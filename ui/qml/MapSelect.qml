@@ -279,7 +279,7 @@ Item {
         id: map_generator
 
         anchors.centerIn: parent
-        width: Math.min(root.width - Design.Metrics.space24, Design.A11y.scaled(656))
+        width: Math.min(root.width - Design.Metrics.space24, Design.A11y.scaled(960))
         height: Math.min(root.height - Design.Metrics.space24, implicitHeight)
         onGenerated: entry => root.select_generated_map(entry)
         onClosed: root.forceActiveFocus()

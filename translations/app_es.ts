@@ -17476,6 +17476,22 @@ Tiempo de construcción: %3 s</translation>
         <translation>%1 × %1 · %2 jugadores · %3 cuarteles · Semilla %4</translation>
     </message>
     <message>
+        <source>Live preview</source>
+        <translation>Vista previa en vivo</translation>
+    </message>
+    <message>
+        <source>Starting camps</source>
+        <translation>Campamentos iniciales</translation>
+    </message>
+    <message>
+        <source>Neutral barracks</source>
+        <translation>Cuarteles neutrales</translation>
+    </message>
+    <message>
+        <source>Gold veins</source>
+        <translation>Vetas de oro</translation>
+    </message>
+    <message>
         <source>Map size</source>
         <translation>Tamaño del mapa</translation>
     </message>
@@ -17520,12 +17536,40 @@ Tiempo de construcción: %3 s</translation>
         <translation>Tierras altas</translation>
     </message>
     <message>
+        <source>Woodland</source>
+        <translation>Bosque</translation>
+    </message>
+    <message>
+        <source>Sparse</source>
+        <translation>Disperso</translation>
+    </message>
+    <message>
+        <source>Natural</source>
+        <translation>Natural</translation>
+    </message>
+    <message>
+        <source>Dense</source>
+        <translation>Denso</translation>
+    </message>
+    <message>
         <source>Players</source>
         <translation>Jugadores</translation>
     </message>
     <message>
-        <source>Neutral barracks</source>
-        <translation>Cuarteles neutrales</translation>
+        <source>Start time</source>
+        <translation>Hora de inicio</translation>
+    </message>
+    <message>
+        <source>Dawn</source>
+        <translation>Amanecer</translation>
+    </message>
+    <message>
+        <source>Midday</source>
+        <translation>Mediodía</translation>
+    </message>
+    <message>
+        <source>Sunset</source>
+        <translation>Atardecer</translation>
     </message>
     <message>
         <source>Total barracks</source>
@@ -17540,12 +17584,20 @@ Tiempo de construcción: %3 s</translation>
         <translation>Semilla</translation>
     </message>
     <message>
+        <source>Previous seed</source>
+        <translation>Semilla anterior</translation>
+    </message>
+    <message>
+        <source>Next seed</source>
+        <translation>Semilla siguiente</translation>
+    </message>
+    <message>
         <source>Reroll</source>
         <translation>Al azar</translation>
     </message>
     <message>
-        <source>Use the same settings and seed to recreate a battlefield. Generated maps are saved in My Maps.</source>
-        <translation>Usa los mismos ajustes y la misma semilla para recrear un campo de batalla. Los mapas generados se guardan en Mis mapas.</translation>
+        <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
+        <translation>Usa los mismos ajustes y la misma semilla para recrear este mapa. Solo los mapas generados se guardan en Mis mapas.</translation>
     </message>
 </context>
 <context>

@@ -66,16 +66,31 @@ function distanceToSegment(p, a, b) {
 function generate(options, name, description) {
     const size = options.size, players = options.players;
     const neutral = options.barracks - players, landscape = options.landscape;
-    if (![240, 324, 400].includes(size) || !Object.keys(palettes).includes(options.biome)
+    const woodland = options.woodland === undefined ? "natural" : options.woodland;
+    const time = options.startTime === undefined ? "natural" : options.startTime;
+    if (!["sparse", "natural", "dense"].includes(woodland)
+            || !["natural", "dawn", "midday", "sunset"].includes(time)
+            || ![240, 324, 400].includes(size) || !Object.keys(palettes).includes(options.biome)
             || !["river", "lakes", "highlands"].includes(landscape)
             || !Number.isInteger(players) || players < 2 || players > 6
             || !Number.isInteger(neutral) || neutral < 0 || neutral > 6
             || !Number.isInteger(options.seed) || options.seed < 1 || options.seed > 999999999)
         return {};
 
-    // Use a private, reproducible stream. Generating a map must never advance
-    // the simulation's random state or change the next seed shown by the UI.
-    let state = options.seed;
+    // A very crowded bank can leave no safe site for a gold vein. In that case
+    // try another layout from the same seed, never a map missing a resource.
+    for (let attempt = 0; attempt < 4; ++attempt) {
+        const state = (options.seed + Math.imul(attempt, 2654435761)) >>> 0;
+        const world = build(options, name, description, state, woodland, time);
+        if (world)
+            return world;
+    }
+    return {};
+}
+
+function build(options, name, description, state, woodland, time) {
+    const size = options.size, players = options.players;
+    const neutral = options.barracks - players, landscape = options.landscape;
     function random(low, high) {
         state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
         return low + (high - low) * state / 4294967296;
@@ -100,6 +115,12 @@ function generate(options, name, description) {
         terrain: [], forests: [], farmland: [], world_props: []
     };
 
+    // Keep the terrain stream unchanged when trying different light.
+    if (time !== "natural")
+        map.environment.start_time = {dawn: 7, midday: 13, sunset: 17}[time];
+    const density = {sparse: 0.55, natural: 1, dense: 1.65}[woodland];
+    map.biome.forest_density = rounded((map.biome.forest_density || 1) * density);
+
     // Place the road network first. Reserve whole segments (not just the
     // vertices), camp yards and resource sites before adding any obstacles.
     const corridors = [], reserved = [], starts = [];
@@ -109,8 +130,10 @@ function generate(options, name, description) {
     function clearOfSites(p, radius) {
         if (Math.min(p[0], p[1], size - 1 - p[0], size - 1 - p[1]) < radius)
             return false;
-        for (const site of reserved) {
-            if (Math.hypot(p[0] - site.p[0], p[1] - site.p[1]) < radius + site.radius)
+        for (let i = 0; i < reserved.length; ++i) {
+            const site = reserved[i], reach = radius + site.radius;
+            const dx = p[0] - site.p[0], dz = p[1] - site.p[1];
+            if (dx * dx + dz * dz < reach * reach)
                 return false;
         }
         return true;
@@ -118,8 +141,13 @@ function generate(options, name, description) {
     function clear(p, radius) {
         if (!clearOfSites(p, radius))
             return false;
-        for (const line of corridors) {
-            if (distanceToSegment(p, line.a, line.b) < radius + line.margin)
+        for (let i = 0; i < corridors.length; ++i) {
+            const line = corridors[i], reach = radius + line.margin;
+            // Only project onto segments whose padded bounds overlap this site.
+            if (p[0] < line.minX - reach || p[0] > line.maxX + reach
+                    || p[1] < line.minZ - reach || p[1] > line.maxZ + reach)
+                continue;
+            if (distanceToSegment(p, line.a, line.b) < reach)
                 return false;
         }
         return true;
@@ -127,15 +155,23 @@ function generate(options, name, description) {
     function path(list, points, width, margin) {
         const last = points.length - 1;
         list.push({start: points[0], end: points[last], waypoints: points.slice(1, last), width: width});
-        for (let i = 1; i <= last; ++i)
-            corridors.push({a: points[i - 1], b: points[i], margin: margin});
+        for (let i = 1; i <= last; ++i) {
+            const a = points[i - 1], b = points[i];
+            corridors.push({a: a, b: b, margin: margin,
+                            minX: Math.min(a[0], b[0]), maxX: Math.max(a[0], b[0]),
+                            minZ: Math.min(a[1], b[1]), maxZ: Math.max(a[1], b[1])});
+        }
     }
     function road(a, b, bend) {
         const points = [a];
         if (bend) {
-            const mid = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-            const normal = Math.atan2(b[1] - a[1], b[0] - a[0]) + Math.PI / 2;
-            points.push(offset(mid, normal, bend));
+            const dx = b[0] - a[0], dz = b[1] - a[1];
+            const normal = Math.atan2(dz, dx) + Math.PI / 2;
+            const steps = Math.max(2, Math.ceil(Math.hypot(dx, dz) / 12));
+            for (let i = 1; i < steps; ++i) {
+                const t = i / steps;
+                points.push(offset([a[0] + t * dx, a[1] + t * dz], normal, bend * 4 * t * (1 - t)));
+            }
         }
         points.push(b);
         path(map.roads, points, 3.6, 4);
@@ -144,10 +180,12 @@ function generate(options, name, description) {
         map.world_props.push({type: type, x: p[0], z: p[1], scale: scale,
                               rotation: rounded(random(0, turn))});
     }
-    function camp(p, owner, facing) {
+    function camp(p, owner, hub) {
+        const facing = Math.atan2(hub[1] - p[1], hub[0] - p[0]);
         const id = owner ? "p" + owner + "_barracks" : "structure_" + map.structures.length;
         map.structures.push({id: id, type: "barracks", x: p[0], z: p[1], player_id: owner,
-                             team_id: owner, max_population: owner ? 140 : 50});
+                             team_id: owner, max_population: owner ? 140 : 50,
+                             rotation: rounded(90 - facing * 180 / Math.PI)});
         reserve(p, owner ? 19 : 15);
         map.terrain.push({type: "flat", x: p[0], z: p[1], width: 35, depth: 35});
         prop("firecamp", offset(p, facing + Math.PI, 9), 1);
@@ -157,7 +195,8 @@ function generate(options, name, description) {
                 const unit = offset(p, facing + sign * 0.55, 13);
                 map.spawns.push({type: sign < 0 ? "builder" : "healer",
                                  player_id: owner, x: unit[0], z: unit[1]});
-                prop("tent", offset(p, facing + sign * 2.3, 15), 0.9);
+                // The runtime builds homes behind the gate, 7.5 m either side.
+                prop("tent", offset(p, facing + sign * 2.72, 16), 0.9);
             }
         }
         return offset(p, facing, 7.5);
@@ -171,24 +210,36 @@ function generate(options, name, description) {
             return across ? [rounded(z), rounded(x)] : [rounded(x), rounded(z)];
         }
         const river = [xy(middle + random(-12, 12), 0)];
+        // Ease the channel into each bend, keeping the bridge spans straight.
+        function meander(x, z) {
+            const last = river[river.length - 1];
+            const x0 = last[across ? 1 : 0], z0 = last[across ? 0 : 1];
+            const steps = Math.ceil((z - z0) / 7);
+            for (let j = 1; j <= steps; ++j) {
+                const t = j / steps;
+                river.push(xy(x0 + (x - x0) * t * t * (3 - 2 * t), z0 + (z - z0) * t));
+            }
+        }
         const crossings = [0.215, 0.50, 0.785];
-        const rows = [];
+        const rows = [], landings = [];
         for (const fraction of crossings) {
             const z = size * (fraction + random(-0.02, 0.02));
             const x = middle + size * random(-0.033, 0.033);
             rows.push(z);
-            river.push(xy(x, z - 10), xy(x, z + 10));
+            landings.push([xy(x - 12, z), xy(x + 12, z)]);
+            meander(x, z - 10);
+            river.push(xy(x, z + 10));
             map.bridges.push({start: xy(x - 6, z), end: xy(x + 6, z), width: 10, height: 0.6});
             if (fraction < 0.785)
-                river.push(xy(middle + size * random(-0.045, 0.045), z + size * 0.14));
+                meander(middle + size * random(-0.045, 0.045), z + size * 0.14);
         }
-        river.push(xy(middle + random(-12, 12), size - 1));
+        meander(middle + random(-12, 12), size - 1);
         path(map.rivers, river, 8, 8);
 
         const banks = [];
         for (const side of [-1, 1]) {
-            const facing = (across ? Math.PI / 2 : 0) + (side > 0 ? Math.PI : 0);
-            const hubs = rows.map(z => xy(middle + side * size * random(0.21, 0.236), z));
+            const hubs = rows.map(z => xy(middle + side * size * random(0.218, 0.248),
+                                         z + size * random(-0.027, 0.027)));
             banks.push(hubs);
             for (let i = 0; i < 2; ++i)
                 road(hubs[i], hubs[i + 1], random(-5, 5));
@@ -198,19 +249,22 @@ function generate(options, name, description) {
                 const x = middle + side * size * random(0.325, 0.35);
                 const p = xy(x, rows[row] + random(-0.045, 0.045) * size);
                 const owner = 2 * i + (side < 0 ? 1 : 2);
-                road(camp(p, owner, facing), hubs[row], random(-2, 2));
+                road(camp(p, owner, hubs[row]), hubs[row], random(-2, 2));
             }
         }
-        for (let i = 0; i < rows.length; ++i)
-            road(banks[0][i], banks[1][i], 0);
+        for (let i = 0; i < rows.length; ++i) {
+            const ends = landings[i];
+            road(banks[0][i], ends[0], random(-4, 4));
+            road(ends[0], ends[1], 0);
+            road(ends[1], banks[1][i], random(-4, 4));
+        }
         const sites = [0.355, 0.645, 0.645, 0.355, 0.10, 0.90];
         for (let i = 0; i < neutral; ++i) {
             const bank = i % 2, side = 2 * bank - 1;
             const x = middle + side * size * random(0.125, 0.145);
             const p = xy(x, size * (sites[i] + random(-0.012, 0.012)));
             const hub = banks[bank][i < 2 ? 1 : (sites[i] < 0.5 ? 0 : 2)];
-            const gate = camp(p, 0, Math.atan2(hub[1] - p[1], hub[0] - p[0]));
-            road(gate, hub, random(-3, 3));
+            road(camp(p, 0, hub), hub, random(-3, 3));
         }
     }
 
@@ -233,8 +287,7 @@ function generate(options, name, description) {
             const radius = home ? random(0.353, 0.372) : (neutral === 1 ? 0 : 0.15);
             const p = offset(center, angle, radius * size);
             const hub = ring[Math.round(index * 12) % 12];
-            const facing = Math.atan2(hub[1] - p[1], hub[0] - p[0]);
-            road(camp(p, home ? i + 1 : 0, facing), hub, random(-2, 2));
+            road(camp(p, home ? i + 1 : 0, hub), hub, random(-2, 2));
         }
     }
 
@@ -248,27 +301,35 @@ function generate(options, name, description) {
         reserve(p, radius * 1.3);
     }
 
-    // Give each army timber and minerals at the same distances. Sweep around
-    // each start for a clear patch instead of letting scenery decide access.
-    for (const resource of ["forest", "iron_ore", "cursed_gold_vein"]) {
-        for (const start of starts) {
-            const forest = resource === "forest";
-            const reach = forest ? 34 : (resource === "iron_ore" ? 27 : 42);
-            const angle = start.facing + (forest ? 1.65 : resource === "iron_ore" ? -1.65 : 0.72);
-            for (let i = 0; i < 48; ++i) {
-                const p = offset(start.p, angle + i * turn / 48, reach);
-                if (!clear(p, forest ? 12 : 5))
-                    continue;
-                if (forest) {
-                    wood(p, 9);
-                } else {
-                    prop(resource, p, 1);
-                    reserve(p, 6);
-                }
-                break;
+    // Try the same walking distance for every army before considering
+    // adjacent rings on crowded maps. Keep the gold curse clear of roads.
+    function resourceSite(start, reach, bearing, clearance) {
+        for (const shift of [0, -2, 2, -4, 4]) {
+            for (let i = 0; i < 72; ++i) {
+                const p = offset(start.p, start.facing + bearing + i * turn / 72, reach + shift);
+                if (clear(p, clearance))
+                    return p;
             }
         }
+        return null;
     }
+    function provision(type, reach, bearing, clearance) {
+        for (const start of starts) {
+            const p = resourceSite(start, reach, bearing, clearance);
+            if (!p)
+                return false;
+            if (type === "forest") {
+                wood(p, 9);
+            } else {
+                prop(type, p, 1);
+                reserve(p, type === "cursed_gold_vein" ? 9 : 6);
+            }
+        }
+        return true;
+    }
+    if (!provision("forest", 34, 1.65, 12) || !provision("iron_ore", 27, -1.65, 5)
+            || !provision("cursed_gold_vein", 42, 0.72, 7) || !provision("boulder", 30, 2.7, 5))
+        return null;
 
     function landform(p, radius, type) {
         const width = rounded(1.9 * radius), depth = rounded(random(1.05, 1.7) * radius);
@@ -329,7 +390,7 @@ function generate(options, name, description) {
         lakes();
     scatter((landscape === "highlands" ? 11 : 6) * scale, 11, 26 * scale,
             (p, r) => landform(p, r, random(0, 1) < 0.5 ? "mountain" : "hill"));
-    scatter((options.biome === "pine" ? 20 : 10) * scale, 9, 20 * scale,
+    scatter((options.biome === "pine" ? 20 : 10) * scale * density, 9, 20 * scale,
             (p, r) => wood(p, rounded(r / 1.3)));
     if (options.biome === "meadow" || options.biome === "olive") {
         scatter(12, 10, 16, (p, r) => {

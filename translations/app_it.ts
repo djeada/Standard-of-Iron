@@ -17476,6 +17476,22 @@ Tempo di costruzione: %3 s</translation>
         <translation>%1 × %1 · %2 giocatori · %3 caserme · Seme %4</translation>
     </message>
     <message>
+        <source>Live preview</source>
+        <translation>Anteprima in tempo reale</translation>
+    </message>
+    <message>
+        <source>Starting camps</source>
+        <translation>Campi iniziali</translation>
+    </message>
+    <message>
+        <source>Neutral barracks</source>
+        <translation>Caserme neutrali</translation>
+    </message>
+    <message>
+        <source>Gold veins</source>
+        <translation>Filoni d’oro</translation>
+    </message>
+    <message>
         <source>Map size</source>
         <translation>Dimensioni mappa</translation>
     </message>
@@ -17520,12 +17536,40 @@ Tempo di costruzione: %3 s</translation>
         <translation>Altopiani</translation>
     </message>
     <message>
+        <source>Woodland</source>
+        <translation>Bosco</translation>
+    </message>
+    <message>
+        <source>Sparse</source>
+        <translation>Rado</translation>
+    </message>
+    <message>
+        <source>Natural</source>
+        <translation>Naturale</translation>
+    </message>
+    <message>
+        <source>Dense</source>
+        <translation>Fitto</translation>
+    </message>
+    <message>
         <source>Players</source>
         <translation>Giocatori</translation>
     </message>
     <message>
-        <source>Neutral barracks</source>
-        <translation>Caserme neutrali</translation>
+        <source>Start time</source>
+        <translation>Ora di inizio</translation>
+    </message>
+    <message>
+        <source>Dawn</source>
+        <translation>Alba</translation>
+    </message>
+    <message>
+        <source>Midday</source>
+        <translation>Mezzogiorno</translation>
+    </message>
+    <message>
+        <source>Sunset</source>
+        <translation>Tramonto</translation>
     </message>
     <message>
         <source>Total barracks</source>
@@ -17540,12 +17584,20 @@ Tempo di costruzione: %3 s</translation>
         <translation>Seme</translation>
     </message>
     <message>
+        <source>Previous seed</source>
+        <translation>Seme precedente</translation>
+    </message>
+    <message>
+        <source>Next seed</source>
+        <translation>Seme successivo</translation>
+    </message>
+    <message>
         <source>Reroll</source>
         <translation>Casuale</translation>
     </message>
     <message>
-        <source>Use the same settings and seed to recreate a battlefield. Generated maps are saved in My Maps.</source>
-        <translation>Usa le stesse impostazioni e lo stesso seme per ricreare un campo di battaglia. Le mappe generate vengono salvate nella sezione «Le mie mappe».</translation>
+        <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
+        <translation>Usa le stesse impostazioni e lo stesso seme per ricreare questa mappa. Solo le mappe generate vengono salvate nella sezione «Le mie mappe».</translation>
     </message>
 </context>
 <context>

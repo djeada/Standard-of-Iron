@@ -17476,6 +17476,22 @@ Durée&#xa0;: %3&#xa0;s</translation>
         <translation>%1 × %1 · %2 joueurs · %3 casernes · Graine %4</translation>
     </message>
     <message>
+        <source>Live preview</source>
+        <translation>Aperçu en direct</translation>
+    </message>
+    <message>
+        <source>Starting camps</source>
+        <translation>Camps de départ</translation>
+    </message>
+    <message>
+        <source>Neutral barracks</source>
+        <translation>Casernes neutres</translation>
+    </message>
+    <message>
+        <source>Gold veins</source>
+        <translation>Filons d’or</translation>
+    </message>
+    <message>
         <source>Map size</source>
         <translation>Taille de la carte</translation>
     </message>
@@ -17520,12 +17536,40 @@ Durée&#xa0;: %3&#xa0;s</translation>
         <translation>Hauts plateaux</translation>
     </message>
     <message>
+        <source>Woodland</source>
+        <translation>Forêt</translation>
+    </message>
+    <message>
+        <source>Sparse</source>
+        <translation>Clairsemée</translation>
+    </message>
+    <message>
+        <source>Natural</source>
+        <translation>Naturelle</translation>
+    </message>
+    <message>
+        <source>Dense</source>
+        <translation>Dense</translation>
+    </message>
+    <message>
         <source>Players</source>
         <translation>Joueurs</translation>
     </message>
     <message>
-        <source>Neutral barracks</source>
-        <translation>Casernes neutres</translation>
+        <source>Start time</source>
+        <translation>Heure de départ</translation>
+    </message>
+    <message>
+        <source>Dawn</source>
+        <translation>Aube</translation>
+    </message>
+    <message>
+        <source>Midday</source>
+        <translation>Midi</translation>
+    </message>
+    <message>
+        <source>Sunset</source>
+        <translation>Coucher du soleil</translation>
     </message>
     <message>
         <source>Total barracks</source>
@@ -17540,12 +17584,20 @@ Durée&#xa0;: %3&#xa0;s</translation>
         <translation>Graine</translation>
     </message>
     <message>
+        <source>Previous seed</source>
+        <translation>Graine précédente</translation>
+    </message>
+    <message>
+        <source>Next seed</source>
+        <translation>Graine suivante</translation>
+    </message>
+    <message>
         <source>Reroll</source>
         <translation>Au hasard</translation>
     </message>
     <message>
-        <source>Use the same settings and seed to recreate a battlefield. Generated maps are saved in My Maps.</source>
-        <translation>Utilisez les mêmes paramètres et la même graine pour recréer un champ de bataille. Les cartes générées sont enregistrées dans « Mes cartes ».</translation>
+        <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
+        <translation>Utilisez les mêmes paramètres et la même graine pour recréer cette carte. Seules les cartes générées sont enregistrées dans « Mes cartes ».</translation>
     </message>
 </context>
 <context>

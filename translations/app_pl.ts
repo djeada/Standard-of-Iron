@@ -17480,6 +17480,22 @@ Czas budowy: %3 s</translation>
         <translation>%1 × %1 · Gracze %2 · Koszary %3 · Ziarno %4</translation>
     </message>
     <message>
+        <source>Live preview</source>
+        <translation>Podgląd na żywo</translation>
+    </message>
+    <message>
+        <source>Starting camps</source>
+        <translation>Obozy startowe</translation>
+    </message>
+    <message>
+        <source>Neutral barracks</source>
+        <translation>Neutralne koszary</translation>
+    </message>
+    <message>
+        <source>Gold veins</source>
+        <translation>Żyły złota</translation>
+    </message>
+    <message>
         <source>Map size</source>
         <translation>Rozmiar mapy</translation>
     </message>
@@ -17524,12 +17540,40 @@ Czas budowy: %3 s</translation>
         <translation>Wyżyny</translation>
     </message>
     <message>
+        <source>Woodland</source>
+        <translation>Zalesienie</translation>
+    </message>
+    <message>
+        <source>Sparse</source>
+        <translation>Rzadkie</translation>
+    </message>
+    <message>
+        <source>Natural</source>
+        <translation>Naturalne</translation>
+    </message>
+    <message>
+        <source>Dense</source>
+        <translation>Gęste</translation>
+    </message>
+    <message>
         <source>Players</source>
         <translation>Gracze</translation>
     </message>
     <message>
-        <source>Neutral barracks</source>
-        <translation>Neutralne koszary</translation>
+        <source>Start time</source>
+        <translation>Pora startu</translation>
+    </message>
+    <message>
+        <source>Dawn</source>
+        <translation>Świt</translation>
+    </message>
+    <message>
+        <source>Midday</source>
+        <translation>Południe</translation>
+    </message>
+    <message>
+        <source>Sunset</source>
+        <translation>Zachód słońca</translation>
     </message>
     <message>
         <source>Total barracks</source>
@@ -17544,12 +17588,20 @@ Czas budowy: %3 s</translation>
         <translation>Ziarno</translation>
     </message>
     <message>
+        <source>Previous seed</source>
+        <translation>Poprzednie ziarno</translation>
+    </message>
+    <message>
+        <source>Next seed</source>
+        <translation>Następne ziarno</translation>
+    </message>
+    <message>
         <source>Reroll</source>
         <translation>Losuj</translation>
     </message>
     <message>
-        <source>Use the same settings and seed to recreate a battlefield. Generated maps are saved in My Maps.</source>
-        <translation>Użyj tych samych ustawień i tego samego ziarna, aby odtworzyć pole bitwy. Wygenerowane mapy znajdziesz w sekcji „Moje mapy”.</translation>
+        <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
+        <translation>Użyj tych samych ustawień i tego samego ziarna, aby odtworzyć tę mapę. W sekcji „Moje mapy” zapisywane są tylko wygenerowane mapy.</translation>
     </message>
 </context>
 <context>

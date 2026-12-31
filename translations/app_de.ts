@@ -17476,6 +17476,22 @@ Bauzeit: %3 s</translation>
         <translation>%1 × %1 · %2 Spieler · %3 Kasernen · Startwert %4</translation>
     </message>
     <message>
+        <source>Live preview</source>
+        <translation>Live-Vorschau</translation>
+    </message>
+    <message>
+        <source>Starting camps</source>
+        <translation>Startlager</translation>
+    </message>
+    <message>
+        <source>Neutral barracks</source>
+        <translation>Neutrale Kasernen</translation>
+    </message>
+    <message>
+        <source>Gold veins</source>
+        <translation>Goldadern</translation>
+    </message>
+    <message>
         <source>Map size</source>
         <translation>Kartengröße</translation>
     </message>
@@ -17520,12 +17536,40 @@ Bauzeit: %3 s</translation>
         <translation>Hochland</translation>
     </message>
     <message>
+        <source>Woodland</source>
+        <translation>Bewaldung</translation>
+    </message>
+    <message>
+        <source>Sparse</source>
+        <translation>Licht</translation>
+    </message>
+    <message>
+        <source>Natural</source>
+        <translation>Natürlich</translation>
+    </message>
+    <message>
+        <source>Dense</source>
+        <translation>Dicht</translation>
+    </message>
+    <message>
         <source>Players</source>
         <translation>Spieler</translation>
     </message>
     <message>
-        <source>Neutral barracks</source>
-        <translation>Neutrale Kasernen</translation>
+        <source>Start time</source>
+        <translation>Startzeit</translation>
+    </message>
+    <message>
+        <source>Dawn</source>
+        <translation>Morgengrauen</translation>
+    </message>
+    <message>
+        <source>Midday</source>
+        <translation>Mittag</translation>
+    </message>
+    <message>
+        <source>Sunset</source>
+        <translation>Sonnenuntergang</translation>
     </message>
     <message>
         <source>Total barracks</source>
@@ -17540,12 +17584,20 @@ Bauzeit: %3 s</translation>
         <translation>Startwert</translation>
     </message>
     <message>
+        <source>Previous seed</source>
+        <translation>Voriger Startwert</translation>
+    </message>
+    <message>
+        <source>Next seed</source>
+        <translation>Nächster Startwert</translation>
+    </message>
+    <message>
         <source>Reroll</source>
         <translation>Neu würfeln</translation>
     </message>
     <message>
-        <source>Use the same settings and seed to recreate a battlefield. Generated maps are saved in My Maps.</source>
-        <translation>Mit denselben Einstellungen und demselben Startwert kannst du ein Schlachtfeld erneut erstellen. Die Karten findest du unter „Meine Karten“.</translation>
+        <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
+        <translation>Verwende dieselben Einstellungen und denselben Startwert, um diese Karte erneut zu erstellen. Unter „Meine Karten“ werden nur erstellte Karten gespeichert.</translation>
     </message>
 </context>
 <context>

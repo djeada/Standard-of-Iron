@@ -17472,6 +17472,22 @@ Bedel: %2
         <translation>%1 × %1 · %2 oyuncu · %3 kışla · Tohum %4</translation>
     </message>
     <message>
+        <source>Live preview</source>
+        <translation>Canlı önizleme</translation>
+    </message>
+    <message>
+        <source>Starting camps</source>
+        <translation>Başlangıç kampları</translation>
+    </message>
+    <message>
+        <source>Neutral barracks</source>
+        <translation>Tarafsız kışlalar</translation>
+    </message>
+    <message>
+        <source>Gold veins</source>
+        <translation>Altın damarları</translation>
+    </message>
+    <message>
         <source>Map size</source>
         <translation>Harita boyutu</translation>
     </message>
@@ -17516,12 +17532,40 @@ Bedel: %2
         <translation>Yaylalar</translation>
     </message>
     <message>
+        <source>Woodland</source>
+        <translation>Orman</translation>
+    </message>
+    <message>
+        <source>Sparse</source>
+        <translation>Seyrek</translation>
+    </message>
+    <message>
+        <source>Natural</source>
+        <translation>Doğal</translation>
+    </message>
+    <message>
+        <source>Dense</source>
+        <translation>Yoğun</translation>
+    </message>
+    <message>
         <source>Players</source>
         <translation>Oyuncular</translation>
     </message>
     <message>
-        <source>Neutral barracks</source>
-        <translation>Tarafsız kışlalar</translation>
+        <source>Start time</source>
+        <translation>Başlangıç saati</translation>
+    </message>
+    <message>
+        <source>Dawn</source>
+        <translation>Şafak</translation>
+    </message>
+    <message>
+        <source>Midday</source>
+        <translation>Öğle</translation>
+    </message>
+    <message>
+        <source>Sunset</source>
+        <translation>Gün batımı</translation>
     </message>
     <message>
         <source>Total barracks</source>
@@ -17536,12 +17580,20 @@ Bedel: %2
         <translation>Tohum</translation>
     </message>
     <message>
+        <source>Previous seed</source>
+        <translation>Önceki tohum</translation>
+    </message>
+    <message>
+        <source>Next seed</source>
+        <translation>Sonraki tohum</translation>
+    </message>
+    <message>
         <source>Reroll</source>
         <translation>Yenile</translation>
     </message>
     <message>
-        <source>Use the same settings and seed to recreate a battlefield. Generated maps are saved in My Maps.</source>
-        <translation>Bir savaş alanını yeniden oluşturmak için aynı ayarları ve tohumu kullan. Oluşturulan haritalar Haritalarım bölümüne kaydedilir.</translation>
+        <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
+        <translation>Bu haritayı yeniden oluşturmak için aynı ayarları ve tohumu kullan. Haritalarım bölümüne yalnızca oluşturulan haritalar kaydedilir.</translation>
     </message>
 </context>
 <context>

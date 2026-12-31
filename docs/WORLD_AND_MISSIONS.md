@@ -32,11 +32,16 @@ barracks. Every player starts with one barracks. For example, four players
 and two neutral camps give you six bases to choose from. The spare camps
 are up for capture.
 
-River maps have three bridges between two banks. Lakes and Highlands put
-the armies around a loop of roads with room to flank. Choose **Generate**
-to see the map and adjust the roster before starting. Open **New Map** again
-for a fresh seed, or enter the same seed with the same settings to recreate
-a battlefield.
+The live preview marks starting camps with red circles, neutral barracks
+with squares and cursed gold veins with gold diamonds. River maps have
+three bridges between the banks. Lakes and Highlands put the armies around
+a loop of roads with room to flank. Change the woodland density or try
+dawn, midday and sunset on the same terrain.
+
+Use **Reroll** to try another seed. The buttons beside the seed field step
+back and forward through recent seeds with your current settings. You can
+also type a seed. Nothing is written while you browse. Choose **Generate**
+to save the previewed battlefield and adjust the roster before starting.
 
 Each distinct map is saved under **My Maps** on this computer. Keep its file
 if you want to watch a recording later. Generating another map leaves the
