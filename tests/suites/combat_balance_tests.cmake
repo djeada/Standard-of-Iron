@@ -70,7 +70,10 @@ add_executable(
     systems/combat_action_catalog_test.cpp
     systems/commander_equipment_test.cpp
     systems/commander_progression_test.cpp
-    systems/melee_engagement_test.cpp
+    systems/melee_engagement/duels_test.cpp
+    systems/melee_engagement/iron_dragon_test.cpp
+    systems/melee_engagement/targeting_test.cpp
+    systems/melee_engagement/structures_test.cpp
     systems/melee_exchange_test.cpp
     systems/melee_intent_test.cpp
     systems/weapon_contact_marks_test.cpp
@@ -93,7 +96,11 @@ add_executable(
     headless/gate_traversal_test.cpp
     headless/wall_siege_test.cpp
     headless/builder_crews_test.cpp
-    headless/tight_gap_navigation_test.cpp
+    headless/tight_gap_navigation/formation_routes_test.cpp
+    headless/tight_gap_navigation/obstacle_clearance_test.cpp
+    headless/tight_gap_navigation/traversal_layout_test.cpp
+    headless/tight_gap_navigation/terrain_crossings_test.cpp
+    headless/tight_gap_navigation/gate_lane_test.cpp
     headless/friendly_passage_test.cpp
     headless/stuck_recovery_test.cpp
     headless/movement_pace_test.cpp
