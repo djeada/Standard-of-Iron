@@ -2,7 +2,6 @@
 
 #include <algorithm>
 #include <array>
-#include <bit>
 #include <cmath>
 #include <cstddef>
 #include <limits>
@@ -18,6 +17,7 @@ namespace {
 
 // Edges that meet more gently than this belong to one curve.
 constexpr float k_curve_cosine = 0.80F;
+constexpr float k_quantum = 4096.0F;
 
 auto cross(const QVector2D& a, const QVector2D& b) -> float {
   return (a.x() * b.y()) - (a.y() * b.x());
@@ -281,9 +281,8 @@ auto building_extrusion_mesh(const BuildingOutline& outline,
                              float mitre) -> Mesh* {
   std::uint64_t variant = 1469598103934665603ULL;
   const auto mix = [&variant](float value) {
-    // The builder uses the original coordinates. Rounding just the key
-    // made the first outline requested decide the shape of nearby profiles.
-    variant ^= std::bit_cast<std::uint32_t>(value);
+    variant ^= static_cast<std::uint64_t>(
+        static_cast<std::uint32_t>(std::lround(value * k_quantum)));
     variant *= 1099511628211ULL;
   };
   mix(static_cast<float>(axis));

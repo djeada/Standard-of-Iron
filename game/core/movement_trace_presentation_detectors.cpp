@@ -178,7 +178,16 @@ void ArrivalDetector::observe(const SampleFrame& frame, const DetectorEnv& env) 
   bool const was_arrived =
       previous != nullptr && previous->state == MovementOrderState::Arrived;
   if (sample.state == MovementOrderState::Arrived) {
-    if (!was_arrived) {
+    if (!was_arrived || frame.new_order) {
+      // By the end of the arrival tick the old road may be gone, or the
+      // formation may already have given the troop a different slot.
+      auto const* road = &sample;
+      if (previous != nullptr && !frame.new_order && previous->waypoint_count > 0U) {
+        road = previous;
+      }
+      m_has_goal = road->waypoint_count > 0U;
+      m_goal_x = road->resolved_goal_x;
+      m_goal_z = road->resolved_goal_z;
       m_pending = true;
       m_seconds = 0.0F;
     }
@@ -201,14 +210,14 @@ void ArrivalDetector::observe(const SampleFrame& frame, const DetectorEnv& env) 
     }
     return;
   }
-  if (!was_arrived || !frame.active || frame.new_order) {
+  if (!was_arrived || !frame.active || frame.new_order || !m_has_goal ||
+      sample.waypoint_count == 0U) {
     return;
   }
 
   // A rank can reach its slot and then get a new destination as the
   // formation turns. Only flag a restart toward the same destination.
-  if (std::hypot(sample.resolved_goal_x - previous->resolved_goal_x,
-                 sample.resolved_goal_z - previous->resolved_goal_z) >
+  if (std::hypot(sample.resolved_goal_x - m_goal_x, sample.resolved_goal_z - m_goal_z) >
       thresholds.progress_stall_advance_metres) {
     return;
   }

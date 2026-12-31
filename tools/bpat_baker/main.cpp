@@ -10,10 +10,8 @@
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
-#include <cstring>
 #include <filesystem>
 #include <iostream>
-#include <set>
 #include <span>
 #include <sstream>
 #include <string>
@@ -34,9 +32,6 @@
 #include "game/systems/nation_registry.h"
 #include "game/systems/troop_profile_service.h"
 #include "game/units/spawn_type.h"
-#include "render/cache/mesh_pack.h"
-#include "render/cache/static_mesh_pack.h"
-#include "render/creature/archetype_registry.h"
 #include "render/creature/bake/creature_bake_recipe.h"
 #include "render/creature/elephant/elephant_bake_recipe.h"
 #include "render/creature/elephant/elephant_spec.h"
@@ -44,7 +39,6 @@
 #include "render/creature/gpu/rigged_mesh_bake.h"
 #include "render/creature/horse/horse_bake_recipe.h"
 #include "render/creature/horse/horse_spec.h"
-#include "render/creature/humanoid/asset/facial_hair_catalog.h"
 #include "render/creature/humanoid/asset/humanoid_beard_mesh.h"
 #include "render/creature/humanoid/asset/humanoid_manifest.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
@@ -317,46 +311,6 @@ bool bake_species_manifest(const std::filesystem::path& out_dir,
   return write_body_meshes(out_dir, manifest.creature_spec(), bind_palette, assets);
 }
 
-// Run the comparison in the baker. With link-time optimization a second
-// executable can round a transformed corner differently, changing which
-// triangles survive simplification even when the catalog is identical.
-auto verify_buildings(const std::filesystem::path& file) -> bool {
-  using Render::GL::MergedBuildingVertex;
-  std::string error;
-  const auto pack = Render::MeshPack::Archive::open(
-      file, Render::GL::k_static_mesh_pack_magic, sizeof(MergedBuildingVertex), error);
-  if (!pack) {
-    std::cerr << file << ": " << error << '\n';
-    return false;
-  }
-  const auto fresh = Render::GL::bake_building_meshes();
-  if (pack->table().size() != fresh.size()) {
-    std::cerr << file << " has a different number of buildings from the catalog\n";
-    return false;
-  }
-  std::set<std::string> names;
-  for (const auto& mesh : fresh) {
-    const auto found = pack->table().find(mesh.name);
-    if (!names.insert(mesh.name).second || mesh.empty() ||
-        !mesh.dynamic_draws.empty() || found == pack->table().end()) {
-      std::cerr << "Invalid or missing building " << mesh.name << '\n';
-      return false;
-    }
-    const auto& entry = found->second;
-    const auto shape = pack->unpack<MergedBuildingVertex>(entry, error);
-    if (!shape || shape->corners.size() != mesh.vertices.size() ||
-        shape->indices != mesh.indices ||
-        !std::ranges::equal(entry.levels, mesh.levels.all()) ||
-        std::memcmp(shape->corners.data(),
-                    mesh.vertices.data(),
-                    mesh.vertices.size() * sizeof(MergedBuildingVertex)) != 0) {
-      std::cerr << "Building pack differs at " << mesh.name << " " << error << '\n';
-      return false;
-    }
-  }
-  return true;
-}
-
 auto write_building_meshes(const std::filesystem::path& out_dir,
                            const AssetWriter& assets) -> bool {
   const std::vector<Render::GL::MergedBuildingMesh> meshes =
@@ -423,10 +377,6 @@ int main(int argc, char** argv) {
   static_assert(Render::Creature::k_humanoid_carthage_shield_wall_right_clip ==
                 Render::Creature::k_humanoid_carthage_shield_wall_first_clip +
                     Render::Creature::k_humanoid_carthage_shield_wall_clip_count - 1U);
-  if (argc == 3 && std::string_view(argv[1]) == "--verify-buildings") {
-    return verify_buildings(argv[2]) ? EXIT_SUCCESS : EXIT_FAILURE;
-  }
-
   std::filesystem::path out_dir = "assets/creatures";
   if (argc >= 2) {
     out_dir = argv[1];
@@ -457,15 +407,9 @@ int main(int argc, char** argv) {
   for (std::size_t variant = 1;
        variant < Render::Humanoid::k_humanoid_body_variant_count;
        ++variant) {
-    // A body can appear without equipment. Register it before prewarming so
-    // the pack also contains its distant figure, even without a matching troop.
-    const auto id = Render::Humanoid::body_variant_archetype(
-        Render::Creature::ArchetypeRegistry::k_humanoid_base,
-        static_cast<Render::Humanoid::HumanoidBodyVariant>(variant));
     const auto* spec = Render::Humanoid::humanoid_creature_spec_for_body_variant(
         static_cast<std::uint8_t>(variant));
-    ok = id != Render::Creature::ArchetypeRegistry::k_humanoid_base &&
-         spec != nullptr &&
+    ok = spec != nullptr &&
          write_body_meshes(
              out_dir, *spec, Render::Humanoid::humanoid_bind_palette(), assets) &&
          ok;

@@ -217,7 +217,10 @@ void Pathfinding::apply_building_cells(
     return;
   }
 
-  auto const range = building_cell_ranges(building).padded;
+  auto const ranges = building_cell_ranges(building);
+  auto const& range = ranges.padded;
+  auto const& registry = building_collisions();
+  bool const soft_padding = !building.wall_link && !building.wall_tower;
   bool const arch = building.roof.hall == Game::Units::LandmarkWalk::Hall::Arch;
   int const from_x = std::max({range.min_x, min_x, 0});
   int const to_x = std::min({range.max_x, max_x, m_width - 1});
@@ -225,6 +228,14 @@ void Pathfinding::apply_building_cells(
   int const to_z = std::min({range.max_z, max_z, m_height - 1});
   for (int grid_z = from_z; grid_z <= to_z; ++grid_z) {
     for (int grid_x = from_x; grid_x <= to_x; ++grid_x) {
+      // Leave room to turn into a single-file gate. Only a neighbouring lot's
+      // margin yields here. Its solid footprint and the gateposts still block.
+      if (soft_padding && !ranges.hard.covers({grid_x, grid_z})) {
+        auto const at = grid_to_world({grid_x, grid_z});
+        if (registry.point_in_navigation_passage(at.x(), at.z())) {
+          continue;
+        }
+      }
       if (arch) {
         // Preserve the street and any other blockers already in the opening.
         auto const body = body_box_of(building);

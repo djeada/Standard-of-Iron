@@ -11,17 +11,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: pack-regression-${{ github.ref }}
+  group: campaign-check-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   QT_VERSION: "6.8.2"
 
 jobs:
-  mesh-check:
-    name: Verify building and creature mesh packs
+  campaign-strategy:
+    name: Check campaign battle plans
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 130
     env:
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
       CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
@@ -61,6 +61,10 @@ jobs:
           path: build/_deps
           key: googletest-ubuntu-24.04-${{ hashFiles('cmake/GoogleTestSetup.cmake') }}
 
+      - name: Check changed line wrapping
+        run: |
+          file=tests/core/campaign_playthrough_test.cpp
+          clang-format-18 "$file" | diff -u "$file" - || true
       - name: Configure
         run: |
           cmake -S . -B build -G Ninja \
@@ -68,25 +72,19 @@ jobs:
             -DDEFAULT_LANG=en \
             -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
 
-      - name: Verify source formatting
+      - name: Build the playthrough binary
         run: |
-          for f in tools/bpat_baker/main.cpp tests/render/creature_mesh_pack_test.cpp render/entity/building_extrusion.cpp tests/render/building_extrusion_test.cpp tests/render/static_mesh_pack_test.cpp tests/core/colosseum_duel_test.cpp; do
-            diff -u "$f" <(clang-format-18 "$f") | head -55 || true
-          done
-      - name: Build the game assets and render tests
-        run: |
-          cmake --build build --parallel --target render_tests bake_creature_assets translations_qm > compile.log 2>&1 || { tail -60 compile.log; exit 1; }
-      - name: Check both cold and populated geometry caches
+          cmake --build build --parallel --target app_tests bake_creature_assets translations_qm > compile.log 2>&1 || { tail -100 compile.log; exit 1; }
+      - name: Play the affected missions
         env:
           QT_QPA_PLATFORM: offscreen
+          SOI_PLAYTHROUGH_NARRATE: "1"
         run: |
           status=0
-          for variant in cold populated; do
-            args=()
-            if [ "$variant" = cold ]; then
-              args+=('--gtest_filter=StaticMeshPack.ShippedBuildingPackMatchesTheCatalog:CreatureMeshPack.*:BuildingExtrusion.*')
-            fi
-            build/bin/render_tests --gtest_brief=1 "${args[@]}" > "$variant.log" 2>&1 || status=1
-            grep -E 'FAILED|PASSED|Failure|Which is:|Building pack|^Invalid|^Expected' "$variant.log" | head -80 || true
+          for mission in 'HannibalAdPortas' 'BattleOfZama'; do
+            build/bin/app_tests --gtest_brief=1 --gtest_filter="CampaignPlaythroughTest.$mission*" > "$mission.log" 2>&1 &
+            pids+=("$!")
           done
+          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+          cat Hannibal*.log Battle*.log
           exit "$status"

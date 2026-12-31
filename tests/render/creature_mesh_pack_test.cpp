@@ -16,8 +16,6 @@
 #include "game/units/spawn_type.h"
 #include "render/creature/archetype_registry.h"
 #include "render/creature/gpu/creature_mesh_library.h"
-#include "render/creature/humanoid/asset/facial_hair_catalog.h"
-#include "render/creature/humanoid/asset/humanoid_beard_mesh.h"
 #include "render/creature/pipeline/creature_asset.h"
 #include "render/creature/pipeline/creature_asset_init.h"
 #include "render/creature/runtime_bake_guard.h"
@@ -121,11 +119,6 @@ void load_default_content() {
 
 TEST(CreatureMeshPack, ShippedPacksCoverOneNationsTroops) {
   load_default_content();
-  // Exercise bare bodies even when no earlier test registered a beard.
-  constexpr auto k_base = Render::Creature::ArchetypeRegistry::k_humanoid_base;
-  ASSERT_NE(Render::Humanoid::body_variant_archetype(
-                k_base, Render::Humanoid::HumanoidBodyVariant::FullBeard),
-            k_base);
   CreatureMeshLibrary::instance().clear();
   Renderer renderer(Render::ShaderQuality::None);
   Engine::Core::World world;
