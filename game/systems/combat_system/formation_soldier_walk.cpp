@@ -5,6 +5,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <cstdlib>
+#include <limits>
 #include <numbers>
 #include <optional>
 #include <vector>
@@ -321,8 +323,8 @@ void step_aside(const SlotWalk& walk,
   PlanarPoint const was{.x = previous.crowd_offset_x, .z = previous.crowd_offset_z};
   // A passing column makes way for ranks already standing in place.
   // Otherwise it can keep moving their slots long after they have halted.
-  bool const still = company_place(walk) == company_place_before(walk) &&
-                     company_turn(walk) == 0.0F;
+  bool const still =
+      company_place(walk) == company_place_before(walk) && company_turn(walk) == 0.0F;
   bool const holding = still && walk.squad_speed < k_standing_speed && !walk.engaged &&
                        !walk.worker && !walk.stair_foot;
   bool const clear = holding || walk.in_the_way.empty();
@@ -682,6 +684,76 @@ auto road_length(const Pathfinding& grid, const std::vector<Point>& road) -> flo
   return cells * grid.grid_cell_size();
 }
 
+// A soldier can be wedged between two props with neither corner of
+// the one ahead accessible. Find a short chain of visible corners to
+// leave the cluster. Only the first leg is kept, just as on the road.
+auto round_cluster(const SlotWalk& walk,
+                   const Pathfinding& grid,
+                   PlanarPoint from,
+                   PlanarPoint goal) -> std::optional<PlanarPoint> {
+  float const berth = berth_of(walk);
+  auto const probe = from + no_longer_than(goal - from, k_obstacle_awareness);
+  if (std::getenv("SOI_ROUND_PROPS") == nullptr || walk.obstacles.size() < 2U ||
+      first_blockage(walk.obstacles, from, probe, berth).box == nullptr) {
+    return std::nullopt;
+  }
+
+  constexpr float k_reach = 2.0F * k_obstacle_awareness;
+  constexpr std::size_t k_limit = 48U;
+  struct Corner {
+    PlanarPoint at;
+    PlanarPoint first;
+    float walked = std::numeric_limits<float>::infinity();
+    bool closed = false;
+  };
+  std::vector<Corner> corners{{.at = from, .first = from, .walked = 0.0F}};
+  for (auto const& box : walk.obstacles) {
+    auto const grown = box.grown(berth + k_obstacle_corner_margin);
+    for (float x : {-grown.half_x, grown.half_x}) {
+      for (float z : {-grown.half_z, grown.half_z}) {
+        auto const at = box.world({x, z});
+        float const distance = planar_length(at - from);
+        if (distance > k_road_point_reached && distance <= k_reach &&
+            terrain_walkable_at(grid, at.x, at.z) && clears_solids(walk, at)) {
+          if (corners.size() == k_limit) {
+            return std::nullopt;
+          }
+          corners.push_back({.at = at, .first = at});
+        }
+      }
+    }
+  }
+
+  // Visit the cheapest estimated route first, as in the navigation grid.
+  for (;;) {
+    Corner* next = nullptr;
+    float best = std::numeric_limits<float>::infinity();
+    for (auto& corner : corners) {
+      float const cost = corner.walked + planar_length(goal - corner.at);
+      if (!corner.closed && cost < best) {
+        next = &corner;
+        best = cost;
+      }
+    }
+    if (next == nullptr) {
+      return std::nullopt;
+    }
+    next->closed = true;
+    auto const ahead = next->at + no_longer_than(goal - next->at, k_reach);
+    if (next->at != from && clear_leg(walk, next->at, ahead)) {
+      return next->first;
+    }
+    for (auto& corner : corners) {
+      float const cost = next->walked + planar_length(corner.at - next->at);
+      if (!corner.closed && cost < corner.walked &&
+          clear_leg(walk, next->at, corner.at)) {
+        corner.walked = cost;
+        corner.first = next->at == from ? corner.at : next->first;
+      }
+    }
+  }
+}
+
 // The nearest ground of the navigation grid he can reach in a straight line.
 auto onto_the_road(const SlotWalk& walk,
                    const Pathfinding& grid,
@@ -740,6 +812,9 @@ auto road_back(const SlotWalk& walk,
        road_length(*grid, road) >
            planar_length(company - from) * k_road_detour_ratio + k_road_detour_slack)) {
     return goal;
+  }
+  if (auto const corner = round_cluster(walk, *grid, from, goal)) {
+    return corner;
   }
   auto const point = [&](std::size_t index) {
     return on_the_ground(grid->path_waypoint_world_position(road[index]));
@@ -1095,11 +1170,11 @@ void steer_mounted(Soldier& soldier,
   // At a crawl travel_yaw already faces the ranks. The last few centimetres
   // can still be behind him, so use the direction he actually wants to go.
   auto const facing = direction_from_yaw_degrees(timing.desired_facing);
-  bool const backs_up =
-      steering.responding && aim.distance < k_mounted_slot_behind_distance &&
-      planar_dot(steering.desired, facing) <
-          std::cos(radians(k_mounted_slot_behind_degrees)) *
-              planar_length(steering.desired);
+  bool const backs_up = steering.responding &&
+                        aim.distance < k_mounted_slot_behind_distance &&
+                        planar_dot(steering.desired, facing) <
+                            std::cos(radians(k_mounted_slot_behind_degrees)) *
+                                planar_length(steering.desired);
   PlanarPoint const rides = velocity_of(soldier);
   if (steering.responding) {
     float const arc_rate = planar_length(rides) / k_mounted_turn_radius * 180.0F /

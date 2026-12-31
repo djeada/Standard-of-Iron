@@ -544,11 +544,11 @@ TEST_F(FormationCombatGeometry, ARejoiningRiderSkirtsAPropOnTheNextRoadCell) {
                                  .delta_time = 1.0F / 60.0F},
                                 &previous,
                                 next);
-    float const gap = segment_box_gap(
-        props.front().local({previous.world_x, previous.world_z}),
-        props.front().local({next.world_x, next.world_z}),
-        props.front().half_x,
-        props.front().half_z);
+    float const gap =
+        segment_box_gap(props.front().local({previous.world_x, previous.world_z}),
+                        props.front().local({next.world_x, next.world_z}),
+                        props.front().half_x,
+                        props.front().half_z);
     ASSERT_GE(gap, k_radius - 1.0e-3F) << "tick " << tick;
     previous = next;
   }

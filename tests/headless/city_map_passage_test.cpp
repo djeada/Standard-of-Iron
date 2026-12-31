@@ -5,8 +5,6 @@
 #include <QVector3D>
 
 #include <cmath>
-#include <cstdio>
-#include "game/core/movement_facts.h"
 #include <gtest/gtest.h>
 #include <memory>
 #include <string>
@@ -149,21 +147,12 @@ protected:
     return t == nullptr ? QVector3D() : QVector3D(t->position.x, 0.0F, t->position.z);
   }
 
-  void run(double seconds, const std::vector<March>& marches = {}) {
-    int next_report = 10;
+  void run(double seconds) {
     const double step = m_session->clock().tick_seconds();
     for (double elapsed = 0.0; elapsed < seconds; elapsed += step) {
       m_session->clock().advance(step);
       while (m_session->clock().consume_tick()) {
         m_session->world().update(static_cast<float>(step));
-        if (seconds > 400.0 && elapsed >= next_report) {
-          for (auto const& m : marches) {
-            auto const p = position_of(m.troop);
-            const auto* facts = m_session->world().try_get<Engine::Core::MovementFactsComponent>(m.troop);
-            std::printf("[road] %s t=%d pos=%.2f %.2f goal=%.2f %.2f remaining=%.2f state=%d repaths=%u retries=%u\n", m.name.c_str(), next_report, p.x(),p.z(),m.to.x(),m.to.z(),facts?facts->progress.remaining_arclength:-1.0F, facts?static_cast<int>(facts->progress.state):-1, facts?facts->progress.repath_count:0U, facts?facts->progress.stall.recovery_attempts:0U);
-          }
-          next_report += 10;
-        }
       }
     }
   }
@@ -179,7 +168,7 @@ protected:
     for (const March& m : marches) {
       order(m.troop, m.to);
     }
-    run(seconds, marches);
+    run(seconds);
     for (const March& m : marches) {
       const QVector3D at = position_of(m.troop);
       const float left = (at - m.to).length();

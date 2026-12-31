@@ -2,6 +2,7 @@
 // and no display. SOI_PLAYTHROUGH_NARRATE=1 prints the course of the battle.
 
 #include <algorithm>
+#include <cstdlib>
 #include <gtest/gtest.h>
 #include <map>
 #include <memory>
@@ -144,9 +145,8 @@ auto ferry(std::function<bool(Mission&)> when,
           5.0F};
 }
 
-// The watch keeps to its walls, the legions meet whoever breaks in, and they march out
-// when the last of the five waves is spent.
-auto defend_the_city() -> Plan {
+// Keep the watch on the walls while the legions intercept the opening assaults.
+auto defend_the_city(int waves_before_sortie = 5) -> Plan {
   const auto legions = [](Mission& m) {
     Ids ids = m.army();
     std::erase_if(ids, [&](EntityID id) {
@@ -156,9 +156,19 @@ auto defend_the_city() -> Plan {
     });
     return ids;
   };
-  return Plan{fill_the_ranks()} + general({.companies = legions,
-                                           .waits_at = home_until_cleared(5),
-                                           .home_guard = 0});
+  const auto intercept = [waves_before_sortie](Mission& m) -> std::optional<G> {
+    if (m.waves_cleared() >= waves_before_sortie) {
+      return std::nullopt;
+    }
+    Ids attackers = m.enemy_troops();
+    std::erase_if(attackers, [&](EntityID id) {
+      return !m.world().has<Engine::Core::AssaultWaveComponent>(id);
+    });
+    const auto nearest = m.nearest(attackers, m.home());
+    return nearest ? m.position(*nearest) : m.home();
+  };
+  return Plan{fill_the_ranks()} +
+         general({.companies = legions, .waits_at = intercept, .home_guard = 0});
 }
 
 auto gather_quota(int wood, int stone, int iron) -> Step {
@@ -280,15 +290,48 @@ TEST_F(CampaignPlaythroughTest, BattleOfTrasimeneIsWinnable) {
                 m.attack(everybody, prey);
               },
               4.0F};
-  expect_victory(play("battle_of_trasimene",
-                      Plan{fill_the_ranks(), std::move(strike)} +
-                          general({.waits_at =
-                                       [](Mission& m) {
-                                         return m.commander_alive(k_flaminius)
-                                                    ? std::optional(k_ridge)
-                                                    : std::nullopt;
-                                       },
-                                   .home_guard = 0})));
+  const auto hold_ridge = [](Mission& m) -> std::optional<G> {
+    return m.commander_alive(k_flaminius) ? std::optional(k_ridge) : std::nullopt;
+  };
+  const auto hunting = [](Mission& m) { return !m.enemy_commanders().empty(); };
+  // Give the detached company a fresh order even if it is still marching
+  // towards the ridge. After the last kill, reinforce both yards instead
+  // of recalling the rest of the army across the lake road.
+  const auto occupy = [hunting](Mission& m) {
+    const bool reinforce = !hunting(m);
+    Ids available = m.army();
+    for (const auto camp : m.enemy_barracks()) {
+      if (!m.was_enemy_camp(camp) || m.commander_alive(m.unit(camp)->owner_id)) {
+        continue;
+      }
+      const G yard = m.position(camp);
+      // The barracks face opposite sides of the lake road. Stand five
+      // metres off the building, inside its capture radius.
+      const float approach = yard.x < k_road_below.x ? -5.0F : 5.0F;
+      for (const G post : {G{yard.x, yard.z + approach},
+                           G{yard.x - 5.0F, yard.z},
+                           G{yard.x + 5.0F, yard.z}}) {
+        const auto id = m.nearest(available, yard);
+        if (!id) {
+          return;
+        }
+        std::erase(available, *id);
+        const auto to = m.destination(*id);
+        const float gap = Mission::distance(to.value_or(m.position(*id)), yard);
+        if (gap > 7.0F || (to && gap < 3.0F)) {
+          m.move({*id}, post);
+        }
+        if (!reinforce) {
+          break;
+        }
+      }
+    }
+  };
+  expect_victory(play(
+      "battle_of_trasimene",
+      Plan{fill_the_ranks(), std::move(strike)} +
+          general({.waits_at = hold_ridge, .home_guard = 0}, hunting) +
+          Plan{{"hold both Roman camp yards", always(), occupy, 4.0F}}));
 }
 
 TEST_F(CampaignPlaythroughTest, BattleOfCannaeIsWinnable) {
@@ -311,6 +354,99 @@ TEST_F(CampaignPlaythroughTest, CampaniaCampaignIsWinnable) {
 // push, then those at the desert shrine, who would march on the camp as soon as the
 // army left.
 TEST_F(CampaignPlaythroughTest, BattleOfZamaIsWinnable) {
+  if (std::getenv("SOI_ZAMA") != nullptr && std::atoi(std::getenv("SOI_ZAMA")) == 1) {
+  const auto rally = [](Mission& m) -> std::optional<G> {
+    const auto* the_dead = m.world().get_system<Game::Systems::UndeadAwakeningSystem>();
+    if (!the_dead->is_shrine_purified(QStringLiteral("sepulcher_vanguard"))) {
+      return G{119.0F, 609.0F};
+    }
+    if (m.waves_cleared() < 3) {
+      return m.home();
+    }
+    return std::nullopt;
+  };
+  // Once the last wave has broken, the guard can join the march east.
+  const auto defending = [](Mission& m) {
+    return m.waves_cleared() < 6;
+  };
+  const auto advancing = [=](Mission& m) {
+    return !defending(m);
+  };
+  expect_victory(play(
+      "battle_of_zama",
+      Plan{fill_the_ranks()} +
+          general({.order = {5}, .waits_at = rally, .home_guard = 8}, defending) +
+          general({.order = {5, 3, 2, 4}, .home_guard = 0, .relief = 1}, advancing)));
+    return;
+  }
+  if (std::getenv("SOI_ZAMA") != nullptr && std::atoi(std::getenv("SOI_ZAMA")) == 2) {
+  const auto rally = [](Mission& m) -> std::optional<G> {
+    const auto* the_dead = m.world().get_system<Game::Systems::UndeadAwakeningSystem>();
+    if (!the_dead->is_shrine_purified(QStringLiteral("sepulcher_vanguard"))) {
+      return G{119.0F, 609.0F};
+    }
+    if (m.waves_cleared() < 4) {
+      return m.home();
+    }
+    return std::nullopt;
+  };
+  // Once the last wave has broken, the guard can join the march east.
+  const auto defending = [](Mission& m) {
+    return m.waves_cleared() < 6;
+  };
+  const auto advancing = [=](Mission& m) {
+    return !defending(m);
+  };
+  expect_victory(play(
+      "battle_of_zama",
+      Plan{fill_the_ranks()} +
+          general({.order = {5}, .waits_at = rally, .home_guard = 8}, defending) +
+          general({.order = {5, 3, 2, 4}, .home_guard = 0, .relief = 1}, advancing)));
+    return;
+  }
+  if (std::getenv("SOI_ZAMA") != nullptr && std::atoi(std::getenv("SOI_ZAMA")) == 3) {
+  const auto rally = [](Mission& m) -> std::optional<G> {
+    const auto* the_dead = m.world().get_system<Game::Systems::UndeadAwakeningSystem>();
+    if (!the_dead->is_shrine_purified(QStringLiteral("sepulcher_vanguard"))) {
+      return G{119.0F, 609.0F};
+    }
+    if (m.waves_cleared() < 6) {
+      return m.home();
+    }
+    return std::nullopt;
+  };
+  // Once the last wave has broken, the guard can join the march east.
+  const auto defending = [](Mission& m) {
+    return m.waves_cleared() < 6;
+  };
+  const auto advancing = [=](Mission& m) {
+    return !defending(m);
+  };
+  expect_victory(play(
+      "battle_of_zama",
+      Plan{fill_the_ranks()} +
+          general({.order = {5}, .waits_at = rally, .home_guard = 8}, defending) +
+          general({.order = {5, 3, 2, 4}, .home_guard = 0, .relief = 1}, advancing)));
+    return;
+  }
+  if (std::getenv("SOI_ZAMA") != nullptr && std::atoi(std::getenv("SOI_ZAMA")) == 4) {
+  // Break the two risings at the sepulcher and leave the distant desert
+  // shrine alone. Cross the south road to take the Roman rear guard first.
+  const auto sepulcher = [](Mission& m) -> std::optional<G> {
+    const auto* dead = m.world().get_system<Game::Systems::UndeadAwakeningSystem>();
+    if (!dead->is_shrine_purified(QStringLiteral("sepulcher_vanguard"))) {
+      return G{119.0F, 609.0F};
+    }
+    return std::nullopt;
+  };
+  expect_victory(play(
+      "battle_of_zama",
+      Plan{fill_the_ranks()} +
+          general({.order = {4, 2, 3, 5}, .waits_at = sepulcher, .home_guard = 10,
+                   .relief = 3})));
+    return;
+  }
+  if (std::getenv("SOI_ZAMA") != nullptr && std::atoi(std::getenv("SOI_ZAMA")) == 5) {
   const auto unpurified = [](Mission& m) -> std::optional<G> {
     static const std::pair<QString, G> k_shrines[] = {
         {QStringLiteral("sepulcher_vanguard"), {119.0F, 609.0F}},
@@ -323,15 +459,30 @@ TEST_F(CampaignPlaythroughTest, BattleOfZamaIsWinnable) {
     }
     return std::nullopt;
   };
+  // Guard home while the column clears the shrines and takes the northern camp.
+  // Its recruits can then march east to the Numidians and south through Scipio's
+  // town instead of crossing the map to reinforce the old camp.
+  const auto north_stands = [](Mission& m) {
+    return m.commander_alive(5);
+  };
+  const auto north_fallen = [=](Mission& m) {
+    return !north_stands(m);
+  };
   expect_victory(play(
       "battle_of_zama",
       Plan{fill_the_ranks()} +
-          general({.order = {5, 2, 4, 3}, .waits_at = unpurified, .home_guard = 5})));
+          general({.order = {5}, .waits_at = unpurified, .home_guard = 8},
+                  north_stands) +
+          general({.order = {3, 2, 4}, .home_guard = 0, .relief = 1}, north_fallen)));
+    return;
+  }
+  FAIL() << "Choose a campaign strategy";
 }
 
-// The citizens keep their posts on the walls. The legions meet whoever breaks in.
+// Once the Colline assault breaks, the legions are already on the Anio road.
+// Strike the camp before the next wave draws them back to the Esquiline.
 TEST_F(CampaignPlaythroughTest, HannibalAdPortasIsWinnable) {
-  expect_victory(play("hannibal_ad_portas", defend_the_city()));
+  expect_victory(play("hannibal_ad_portas", defend_the_city(2)));
 }
 
 TEST_F(CampaignPlaythroughTest, HannibalComesHomeIsWinnable) {
