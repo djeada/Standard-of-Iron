@@ -8905,6 +8905,14 @@ Unbekannt: nie aufgeklärt.</translation>
         <source>This battlefield has fewer than two slots to play</source>
         <translation>Dieses Schlachtfeld hat weniger als zwei Plätze zum Spielen</translation>
     </message>
+    <message>
+        <source>Invalid map settings.</source>
+        <translation>Ungültige Karteneinstellungen.</translation>
+    </message>
+    <message>
+        <source>Could not save this battlefield in My Maps.</source>
+        <translation>Das Schlachtfeld konnte nicht unter „Meine Karten“ gespeichert werden.</translation>
+    </message>
 </context>
 <context>
     <name>MediterraneanMapPanel</name>
@@ -17447,6 +17455,97 @@ Bauzeit: %3 s</translation>
     <message>
         <source>Economy only requires one human player.</source>
         <translation>„Nur Wirtschaft“ erfordert genau einen menschlichen Spieler.</translation>
+    </message>
+</context>
+<context>
+    <name>SkirmishMapGenerator</name>
+    <message>
+        <source>New Map</source>
+        <translation>Neue Karte</translation>
+    </message>
+    <message>
+        <source>Generate</source>
+        <translation>Erstellen</translation>
+    </message>
+    <message>
+        <source>%1 · %2 · %3</source>
+        <translation>%1 · %2 · %3</translation>
+    </message>
+    <message>
+        <source>%1 × %1 · %2 players · %3 barracks · Seed %4</source>
+        <translation>%1 × %1 · %2 Spieler · %3 Kasernen · Startwert %4</translation>
+    </message>
+    <message>
+        <source>Map size</source>
+        <translation>Kartengröße</translation>
+    </message>
+    <message>
+        <source>Biome</source>
+        <translation>Biom</translation>
+    </message>
+    <message>
+        <source>Meadow</source>
+        <translation>Wiese</translation>
+    </message>
+    <message>
+        <source>Pine forest</source>
+        <translation>Kiefernwald</translation>
+    </message>
+    <message>
+        <source>Alpine</source>
+        <translation>Hochgebirge</translation>
+    </message>
+    <message>
+        <source>Olive groves</source>
+        <translation>Olivenhaine</translation>
+    </message>
+    <message>
+        <source>Canyon</source>
+        <translation>Schlucht</translation>
+    </message>
+    <message>
+        <source>Landscape</source>
+        <translation>Landschaft</translation>
+    </message>
+    <message>
+        <source>River</source>
+        <translation>Fluss</translation>
+    </message>
+    <message>
+        <source>Lakes</source>
+        <translation>Seen</translation>
+    </message>
+    <message>
+        <source>Highlands</source>
+        <translation>Hochland</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>Spieler</translation>
+    </message>
+    <message>
+        <source>Neutral barracks</source>
+        <translation>Neutrale Kasernen</translation>
+    </message>
+    <message>
+        <source>Total barracks</source>
+        <translation>Kasernen insgesamt</translation>
+    </message>
+    <message>
+        <source>Each player starts with one barracks. Capture neutral camps during the battle.</source>
+        <translation>Jeder Spieler beginnt mit einer Kaserne. Erobere im Kampf neutrale Lager.</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>Startwert</translation>
+    </message>
+    <message>
+        <source>Reroll</source>
+        <translation>Neu würfeln</translation>
+    </message>
+    <message>
+        <source>Use the same settings and seed to recreate a battlefield. Generated maps are saved in My Maps.</source>
+        <translation>Mit denselben Einstellungen und demselben Startwert kannst du ein Schlachtfeld erneut erstellen. Die Karten findest du unter „Meine Karten“.</translation>
     </message>
 </context>
 <context>

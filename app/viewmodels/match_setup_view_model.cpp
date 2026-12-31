@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QDebug>
 #include <QDir>
+#include <QJsonObject>
 #include <QPointF>
 #include <QProcess>
 #include <QSet>
@@ -106,6 +107,19 @@ MatchSetupViewModel::MatchSetupViewModel(const App::Core::ClientContext& context
 
 void MatchSetupViewModel::refresh_player_maps() {
   m_player_catalog.load_player_maps_async(Game::Map::PlayerMaps::directory());
+}
+
+auto MatchSetupViewModel::save_generated_map(const QVariantMap& map) -> QVariantMap {
+  if (map.isEmpty()) {
+    return {{QStringLiteral("error"), tr("Invalid map settings.")}};
+  }
+  const auto entry = Game::Map::MapCatalog::save_generated_map(
+      QJsonObject::fromVariantMap(map), Game::Map::PlayerMaps::directory());
+  if (entry.isEmpty()) {
+    const QString message = tr("Could not save this battlefield in My Maps.");
+    return {{QStringLiteral("error"), message}};
+  }
+  return entry;
 }
 
 auto MatchSetupViewModel::open_map_editor() -> bool {

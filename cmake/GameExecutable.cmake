@@ -58,6 +58,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/SkirmishNations.qml
             ui/qml/SkirmishBases.qml
             ui/qml/SkirmishCatalog.qml
+            ui/qml/SkirmishMapGenerator.qml
             ui/qml/SkirmishBriefing.qml
             ui/qml/SkirmishSeats.qml
             ui/qml/SkirmishSeat.qml
@@ -199,6 +200,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/map_names.js
             ui/qml/settings_values.js
             ui/qml/skirmish_rules.js
+            ui/qml/skirmish_map.js
             ui/qml/mod_labels.js
             ui/qml/contributors.js
         assets/shaders/include/environment_lighting.glsl

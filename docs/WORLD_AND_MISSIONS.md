@@ -24,6 +24,25 @@ skirmish list in the order given by [skirmish_maps.json](../assets/data/skirmish
 It loads local exports separately under My Maps. Adding a JSON file to
 the source directory alone will not put it on the built-in list.
 
+### Generating a skirmish map
+
+Choose **New Map** at the bottom of the Skirmish battlefield list. Pick a
+size, biome and landscape, then set the number of players and neutral
+barracks. Every player starts with one barracks. For example, four players
+and two neutral camps give you six bases to choose from. The spare camps
+are up for capture.
+
+River maps have three bridges between two banks. Lakes and Highlands put
+the armies around a loop of roads with room to flank. Choose **Generate**
+to see the map and adjust the roster before starting. Open **New Map** again
+for a fresh seed, or enter the same seed with the same settings to recreate
+a battlefield.
+
+Each distinct map is saved under **My Maps** on this computer. Keep its file
+if you want to watch a recording later. Generating another map leaves the
+earlier one in place. These local maps are for Skirmish and Observe. LAN
+matches still use the shared list of built-in maps.
+
 ### Coordinates and footprints
 
 Beacon Pass is 128 cells wide and 82 deep. Its `tile_size` is one metre.

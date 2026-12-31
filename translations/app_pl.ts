@@ -8907,6 +8907,14 @@ Nieznane: nigdy nie rozpoznane.</translation>
         <source>This battlefield has fewer than two slots to play</source>
         <translation>To pole bitwy ma mniej niż dwa miejsca do gry</translation>
     </message>
+    <message>
+        <source>Invalid map settings.</source>
+        <translation>Nieprawidłowe ustawienia mapy.</translation>
+    </message>
+    <message>
+        <source>Could not save this battlefield in My Maps.</source>
+        <translation>Nie udało się zapisać pola bitwy w sekcji „Moje mapy”.</translation>
+    </message>
 </context>
 <context>
     <name>MediterraneanMapPanel</name>
@@ -17451,6 +17459,97 @@ Czas budowy: %3 s</translation>
     <message>
         <source>Economy only requires one human player.</source>
         <translation>Tryb „Tylko gospodarka” wymaga jednego gracza bez udziału komputera.</translation>
+    </message>
+</context>
+<context>
+    <name>SkirmishMapGenerator</name>
+    <message>
+        <source>New Map</source>
+        <translation>Nowa mapa</translation>
+    </message>
+    <message>
+        <source>Generate</source>
+        <translation>Generuj</translation>
+    </message>
+    <message>
+        <source>%1 · %2 · %3</source>
+        <translation>%1 · %2 · %3</translation>
+    </message>
+    <message>
+        <source>%1 × %1 · %2 players · %3 barracks · Seed %4</source>
+        <translation>%1 × %1 · Gracze %2 · Koszary %3 · Ziarno %4</translation>
+    </message>
+    <message>
+        <source>Map size</source>
+        <translation>Rozmiar mapy</translation>
+    </message>
+    <message>
+        <source>Biome</source>
+        <translation>Biom</translation>
+    </message>
+    <message>
+        <source>Meadow</source>
+        <translation>Łąka</translation>
+    </message>
+    <message>
+        <source>Pine forest</source>
+        <translation>Bór sosnowy</translation>
+    </message>
+    <message>
+        <source>Alpine</source>
+        <translation>Wysokie góry</translation>
+    </message>
+    <message>
+        <source>Olive groves</source>
+        <translation>Gaje oliwne</translation>
+    </message>
+    <message>
+        <source>Canyon</source>
+        <translation>Kanion</translation>
+    </message>
+    <message>
+        <source>Landscape</source>
+        <translation>Krajobraz</translation>
+    </message>
+    <message>
+        <source>River</source>
+        <translation>Rzeka</translation>
+    </message>
+    <message>
+        <source>Lakes</source>
+        <translation>Jeziora</translation>
+    </message>
+    <message>
+        <source>Highlands</source>
+        <translation>Wyżyny</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>Gracze</translation>
+    </message>
+    <message>
+        <source>Neutral barracks</source>
+        <translation>Neutralne koszary</translation>
+    </message>
+    <message>
+        <source>Total barracks</source>
+        <translation>Koszary ogółem</translation>
+    </message>
+    <message>
+        <source>Each player starts with one barracks. Capture neutral camps during the battle.</source>
+        <translation>Każdy gracz ma na początku jeden budynek koszar. W trakcie bitwy możesz przejmować neutralne obozy.</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>Ziarno</translation>
+    </message>
+    <message>
+        <source>Reroll</source>
+        <translation>Losuj</translation>
+    </message>
+    <message>
+        <source>Use the same settings and seed to recreate a battlefield. Generated maps are saved in My Maps.</source>
+        <translation>Użyj tych samych ustawień i tego samego ziarna, aby odtworzyć pole bitwy. Wygenerowane mapy znajdziesz w sekcji „Moje mapy”.</translation>
     </message>
 </context>
 <context>

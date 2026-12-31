@@ -8907,6 +8907,14 @@ Unseen: never scouted.</source>
         <source>This battlefield has fewer than two slots to play</source>
         <translation>На этом поле боя меньше двух мест для игры</translation>
     </message>
+    <message>
+        <source>Invalid map settings.</source>
+        <translation>Неверные настройки карты.</translation>
+    </message>
+    <message>
+        <source>Could not save this battlefield in My Maps.</source>
+        <translation>Не удалось сохранить поле битвы в разделе «Мои карты».</translation>
+    </message>
 </context>
 <context>
     <name>MediterraneanMapPanel</name>
@@ -17451,6 +17459,97 @@ Build time: %3s</source>
     <message>
         <source>Economy only requires one human player.</source>
         <translation>Для режима «Только хозяйство» нужен один игрок без участия ИИ.</translation>
+    </message>
+</context>
+<context>
+    <name>SkirmishMapGenerator</name>
+    <message>
+        <source>New Map</source>
+        <translation>Новая карта</translation>
+    </message>
+    <message>
+        <source>Generate</source>
+        <translation>Создать</translation>
+    </message>
+    <message>
+        <source>%1 · %2 · %3</source>
+        <translation>%1 · %2 · %3</translation>
+    </message>
+    <message>
+        <source>%1 × %1 · %2 players · %3 barracks · Seed %4</source>
+        <translation>%1 × %1 · Игроков %2 · Казарм %3 · Зерно %4</translation>
+    </message>
+    <message>
+        <source>Map size</source>
+        <translation>Размер карты</translation>
+    </message>
+    <message>
+        <source>Biome</source>
+        <translation>Биом</translation>
+    </message>
+    <message>
+        <source>Meadow</source>
+        <translation>Луг</translation>
+    </message>
+    <message>
+        <source>Pine forest</source>
+        <translation>Сосновый бор</translation>
+    </message>
+    <message>
+        <source>Alpine</source>
+        <translation>Высокогорье</translation>
+    </message>
+    <message>
+        <source>Olive groves</source>
+        <translation>Оливковые рощи</translation>
+    </message>
+    <message>
+        <source>Canyon</source>
+        <translation>Каньон</translation>
+    </message>
+    <message>
+        <source>Landscape</source>
+        <translation>Ландшафт</translation>
+    </message>
+    <message>
+        <source>River</source>
+        <translation>Река</translation>
+    </message>
+    <message>
+        <source>Lakes</source>
+        <translation>Озёра</translation>
+    </message>
+    <message>
+        <source>Highlands</source>
+        <translation>Возвышенности</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>Игроки</translation>
+    </message>
+    <message>
+        <source>Neutral barracks</source>
+        <translation>Нейтральные казармы</translation>
+    </message>
+    <message>
+        <source>Total barracks</source>
+        <translation>Всего казарм</translation>
+    </message>
+    <message>
+        <source>Each player starts with one barracks. Capture neutral camps during the battle.</source>
+        <translation>У каждого игрока в начале есть одна казарма. В ходе боя можно захватывать нейтральные лагеря.</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>Зерно</translation>
+    </message>
+    <message>
+        <source>Reroll</source>
+        <translation>Случайно</translation>
+    </message>
+    <message>
+        <source>Use the same settings and seed to recreate a battlefield. Generated maps are saved in My Maps.</source>
+        <translation>Чтобы воссоздать поле битвы, используйте те же настройки и зерно. Созданные карты сохраняются в разделе «Мои карты».</translation>
     </message>
 </context>
 <context>

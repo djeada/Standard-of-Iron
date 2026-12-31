@@ -8913,6 +8913,14 @@ Unseen: never scouted.</source>
         <source>This battlefield has fewer than two slots to play</source>
         <translation>هذه ساحة المعركة فيها أقل من موقعين للعب</translation>
     </message>
+    <message>
+        <source>Invalid map settings.</source>
+        <translation>إعدادات الخريطة غير صالحة.</translation>
+    </message>
+    <message>
+        <source>Could not save this battlefield in My Maps.</source>
+        <translation>تعذّر حفظ ساحة المعركة في «خرائطي».</translation>
+    </message>
 </context>
 <context>
     <name>MediterraneanMapPanel</name>
@@ -17463,6 +17471,97 @@ Build time: %3s</source>
     <message>
         <source>Economy only requires one human player.</source>
         <translation>يتطلّب وضع «الاقتصاد فقط» لاعبًا بشريًا واحدًا.</translation>
+    </message>
+</context>
+<context>
+    <name>SkirmishMapGenerator</name>
+    <message>
+        <source>New Map</source>
+        <translation>خريطة جديدة</translation>
+    </message>
+    <message>
+        <source>Generate</source>
+        <translation>توليد</translation>
+    </message>
+    <message>
+        <source>%1 · %2 · %3</source>
+        <translation>%1 · %2 · %3</translation>
+    </message>
+    <message>
+        <source>%1 × %1 · %2 players · %3 barracks · Seed %4</source>
+        <translation>%1 × %1 · اللاعبون %2 · الثكنات %3 · البذرة %4</translation>
+    </message>
+    <message>
+        <source>Map size</source>
+        <translation>حجم الخريطة</translation>
+    </message>
+    <message>
+        <source>Biome</source>
+        <translation>البيئة</translation>
+    </message>
+    <message>
+        <source>Meadow</source>
+        <translation>مرج</translation>
+    </message>
+    <message>
+        <source>Pine forest</source>
+        <translation>غابة صنوبر</translation>
+    </message>
+    <message>
+        <source>Alpine</source>
+        <translation>جبال الألب</translation>
+    </message>
+    <message>
+        <source>Olive groves</source>
+        <translation>بساتين زيتون</translation>
+    </message>
+    <message>
+        <source>Canyon</source>
+        <translation>أخدود</translation>
+    </message>
+    <message>
+        <source>Landscape</source>
+        <translation>التضاريس</translation>
+    </message>
+    <message>
+        <source>River</source>
+        <translation>نهر</translation>
+    </message>
+    <message>
+        <source>Lakes</source>
+        <translation>بحيرات</translation>
+    </message>
+    <message>
+        <source>Highlands</source>
+        <translation>مرتفعات</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>اللاعبون</translation>
+    </message>
+    <message>
+        <source>Neutral barracks</source>
+        <translation>ثكنات محايدة</translation>
+    </message>
+    <message>
+        <source>Total barracks</source>
+        <translation>إجمالي الثكنات</translation>
+    </message>
+    <message>
+        <source>Each player starts with one barracks. Capture neutral camps during the battle.</source>
+        <translation>يبدأ كل لاعب بثكنة واحدة. استولِ على المعسكرات المحايدة أثناء المعركة.</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>البذرة</translation>
+    </message>
+    <message>
+        <source>Reroll</source>
+        <translation>عشوائي</translation>
+    </message>
+    <message>
+        <source>Use the same settings and seed to recreate a battlefield. Generated maps are saved in My Maps.</source>
+        <translation>استخدم الإعدادات والبذرة نفسها لإعادة إنشاء ساحة المعركة. تُحفظ الخرائط المولّدة في «خرائطي».</translation>
     </message>
 </context>
 <context>

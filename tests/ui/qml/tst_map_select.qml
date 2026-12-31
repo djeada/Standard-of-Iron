@@ -62,6 +62,77 @@ TestCase {
         screen.destroy();
     }
 
+    function test_new_map_uses_settings_and_seats_the_requested_players() {
+        var screen = make_screen(two_slot_map);
+        var dialog = findChild(screen, "skirmishMapGenerator");
+        verify(dialog);
+        var saved;
+        dialog.setup = {
+            "save_generated_map": function (map) {
+                saved = map;
+                return {
+                    "name": map.name,
+                    "path": "generated-1.json",
+                    "playerCount": 4
+                };
+            }
+        };
+        mouseClick(findChild(screen, "skirmishNewMap"));
+        tryCompare(dialog, "opened", true);
+        compare(dialog.players, 2);
+        compare(dialog.barracks, 4);
+        findChild(dialog.contentItem, "generatorSize").selected = 0;
+        findChild(dialog.contentItem, "generatorPlayers").selected = 2;
+        findChild(dialog.contentItem, "generatorNeutral").selected = 1;
+        var seed = findChild(dialog.contentItem, "generatorSeed");
+        var generate = findChild(dialog.footer, "generateMap");
+        seed.text = "";
+        verify(!generate.enabled);
+        seed.text = "1234";
+        mouseClick(generate);
+        tryCompare(dialog, "visible", false);
+        compare(saved.grid.width, 240);
+        compare(saved.biome.seed, 1234);
+        compare(saved.structures.length, 5);
+        compare(saved.structures.filter(s => s.player_id === 0).length, 1);
+        compare(screen.map_count, 2);
+        compare(screen.maps_model.length, 1);
+        compare(screen.selected_map_index, 1);
+        compare(screen.selected_map_path, "generated-1.json");
+        compare(screen.player_configs.length, 4);
+        verify(screen.can_start() && screen.can_observe());
+        screen.select_generated_map({
+                "path": "generated-2.json",
+                "playerCount": 2
+            });
+        compare(screen.map_count, 2);
+        compare(screen.selected_map_path, "generated-2.json");
+        compare(screen.player_configs.length, 2);
+        screen.select_map(0);
+        compare(screen.selected_map_path, two_slot_map[0].path);
+        screen.destroy();
+    }
+
+    function test_new_map_failure_and_cancel_leave_the_selection_intact() {
+        var screen = make_screen(two_slot_map);
+        var dialog = findChild(screen, "skirmishMapGenerator");
+        dialog.setup = {
+            "save_generated_map": function () {
+                return { "error": "No space" };
+            }
+        };
+        dialog.open();
+        tryCompare(dialog, "opened", true);
+        dialog.generate();
+        compare(dialog.problem, "No space");
+        verify(dialog.visible);
+        keyClick(Qt.Key_Escape);
+        tryCompare(dialog, "visible", false);
+        compare(screen.selected_map_path, two_slot_map[0].path);
+        compare(screen.map_count, 1);
+        screen.destroy();
+    }
+
     function test_replacing_the_catalog_at_the_same_index_refreshes_the_match() {
         var screen = make_screen(two_slot_map);
         screen.maps_model = solo_map;

@@ -69,6 +69,7 @@ SkirmishRoster 1.0 SkirmishRoster.qml
 SkirmishNations 1.0 SkirmishNations.qml
 SkirmishBases 1.0 SkirmishBases.qml
 SkirmishCatalog 1.0 SkirmishCatalog.qml
+SkirmishMapGenerator 1.0 SkirmishMapGenerator.qml
 SkirmishBriefing 1.0 SkirmishBriefing.qml
 SkirmishSeats 1.0 SkirmishSeats.qml
 SkirmishSeat 1.0 SkirmishSeat.qml
