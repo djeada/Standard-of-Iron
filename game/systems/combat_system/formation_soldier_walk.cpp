@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "formation_soldier_walk.h"
 
 #include <QVector3D>
@@ -665,8 +666,12 @@ auto worker_way(const SlotWalk& walk,
 
 [[nodiscard]] auto rejoin_speed(const SlotWalk& walk,
                                 const WalkTiming& timing) -> float {
+  // A gap in a moving column closes behind him. Sprint while crossing
+  // it, then return to the ordinary rejoining pace.
+  const float pace =
+      !walk.mounted && !walk.moving_obstacles.empty() && std::getenv("SOI_CONVOY") != nullptr && *std::getenv("SOI_CONVOY") == '3' ? 1.8F : k_rejoin_pace;
   return std::max(k_rejoin_min_speed,
-                  std::max(walk.march_speed, walk.squad_speed) * k_rejoin_pace) *
+                  std::max(walk.march_speed, walk.squad_speed) * pace) *
          (0.94F + timing.variation * 0.12F);
 }
 
@@ -862,7 +867,8 @@ auto step_past(const SlotWalk& walk,
 auto through_gap(const SlotWalk& walk,
                  PlanarPoint from,
                  PlanarPoint goal) -> std::optional<PlanarPoint> {
-  constexpr float k_lead = 0.4F;
+  const int probe = std::getenv("SOI_CONVOY") != nullptr ? std::atoi(std::getenv("SOI_CONVOY")) : 3;
+  const float k_lead = probe == 1 ? 1.0F / 3.0F : probe == 2 ? 0.5F : probe == 4 ? 0.25F : 0.4F;
   constexpr float k_front_margin = 0.1F;
   float const berth = berth_of(walk);
   for (auto const& box : walk.moving_obstacles) {

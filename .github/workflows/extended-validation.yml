@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: observe-route-${{ github.ref }}
+  group: convoy-motion-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -19,7 +19,7 @@ env:
 
 jobs:
   regressions:
-    name: Verify military construction and settlement access
+    name: Verify convoy steering with infantry and mounted formations
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
@@ -51,7 +51,7 @@ jobs:
       - name: ccache
         uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03 # v1.2.23
         with:
-          key: extended-sim-release
+          key: verification-formation-release
           max-size: 1G
           save: false
 
@@ -68,40 +68,29 @@ jobs:
             -DDEFAULT_LANG=en \
             -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
 
-      - name: Check source formatting
+      - name: Check changed line wrapping
         run: |
-          for f in tests/headless/ai_duel_match_test.cpp game/systems/ai_system/behaviors/builder_intent.cpp game/systems/ai_system/behaviors/builder_orders.cpp tests/systems/ai_system/construction_test.cpp game/systems/ai_system/behaviors/builder_ledger.h game/systems/ai_system/behaviors/builder_ledger.cpp game/systems/ai_system/behaviors/builder_site_planner.cpp game/systems/ai_system/behaviors/builder_behavior.cpp; do
+          for f in game/systems/combat_system/formation_soldier_walk.cpp; do
             diff -u "$f" <(clang-format-18 "$f") | head -80 || true
           done
-      - name: Build the AI simulations
-        run: python scripts/ci-run.py build cmake --build build --parallel --target ai_tests bake_creature_assets translations_qm
-      - name: Verify the wall approaches and the remaining AI suites
+      - name: Build the test binaries
+        run: |
+          cmake --build build --parallel --target combat_balance_tests app_tests bake_creature_assets translations_qm -- -k 0 > compile.log 2>&1 || { grep -C4 -E 'error:|FAILED:' compile.log | head -150; exit 1; }
+      - name: Replay affected scenarios
         env:
           QT_QPA_PLATFORM: offscreen
-          SOI_TOWN_MAP: "1"
-          SOI_TOWN_CREW: "1"
-          SOI_DUEL_NARRATE: "1"
-          SOI_DUEL_WAVE: "1"
-          SOI_DUEL_BUILDERS: "1"
         run: |
           status=0
           mkdir -p ci-logs
-          for plan in approach nearest current; do
-            unset SOI_DELAYED_SAMPLE SOI_STANDARD_SITES
-            if [ "$plan" != current ]; then export SOI_DELAYED_SAMPLE=1; fi
-            if [ "$plan" = nearest ]; then export SOI_STANDARD_SITES=1; fi
-            build/bin/ai_tests --gtest_brief=1 --gtest_filter='AiTownPlanTest.EveryCommanderRaisesItsOwnTownFromAnEmptyField:AiDuelMatchTest.*' > ci-logs/"$plan"-early.log 2>&1 &
-            pids+=("$!")
-            for town in hannibal scipio fabius; do
-              SOI_TOWN_ONLY=$town build/bin/ai_tests --gtest_filter='AiTownPlanTest.AWalledCommanderClosesItsCircuitGivenTime' > "ci-logs/$plan-$town.log" 2>&1 &
-              pids+=("$!")
-            done
+          for motion in 1 2 3 4; do
+            export SOI_CONVOY=$motion
+            build/bin/app_tests --gtest_brief=1 --gtest_filter='BattlefieldConductTest.*' > ci-logs/"field-$motion.log" 2>&1 || status=1
+            build/bin/combat_balance_tests --gtest_brief=1 --gtest_filter='FormationCombatGeometry.*:FriendlyPassageTest.*' > ci-logs/"geometry-$motion.log" 2>&1 || status=1
           done
-          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
-          grep -E "PASSED|FAILED|: Failure|has not closed" ci-logs/*.log | head -70 || true
+          grep -E 'PASSED|FAILED|: Failure|STRANDED=' ci-logs/*.log || true
           exit "$status"
       - name: Save all reports
         if: always()
         uses: ./.github/actions/upload-diagnostics
         with:
-          label: construction-approaches
+          label: wagon-crossings

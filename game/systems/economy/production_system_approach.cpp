@@ -1,4 +1,3 @@
-#include <cstdlib>
 #include "production_system_approach.h"
 
 #include <QVector3D>
@@ -401,10 +400,7 @@ void advance_site_approach(Engine::Core::World& world,
     return;
   }
 
-  bool const observe_new_route = std::getenv("SOI_DELAYED_SAMPLE") != nullptr;
-  if (!observe_new_route) {
-    record_approach_progress(world, actor, builder, dist_sq, delta_time);
-  }
+  record_approach_progress(world, actor, builder, dist_sq, delta_time);
   if (route_gave_up_on_node(world, actor, builder)) {
     give_up_on_site(world, actor, builder);
     return;
@@ -432,11 +428,6 @@ void advance_site_approach(Engine::Core::World& world,
     }
   } else {
     steer_toward_site(world, actor, builder, dist_sq);
-  }
-  // A new route can be much longer than the straight line through a
-  // wall. Take the first measurement after the route has been assigned.
-  if (observe_new_route) {
-    record_approach_progress(world, actor, builder, dist_sq, delta_time);
   }
   if (builder.site_approach_seconds > approach_limit_seconds(builder)) {
     give_up_on_site(world, actor, builder);

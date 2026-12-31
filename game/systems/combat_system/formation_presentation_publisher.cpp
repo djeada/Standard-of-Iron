@@ -174,13 +174,11 @@ void look_for_standing(EntityFrame& frame, const Tick& tick, Surroundings& aroun
     float const reach = soldier_reach(frame) + k_obstacle_awareness;
     thread_local std::vector<std::uint32_t> found;
     found.clear();
-    tick.standing.for_each_near(place_of(*frame.actor), reach, [](std::uint32_t i) {
-      found.push_back(i);
-    });
+    tick.standing.for_each_near(
+        place_of(*frame.actor), reach, [](std::uint32_t i) { found.push_back(i); });
     // Moving bodies first, preserving the field's order within each group.
-    std::ranges::sort(found, {}, [&](std::uint32_t i) {
-      return std::pair{!tick.moved[i], i};
-    });
+    std::ranges::sort(
+        found, {}, [&](std::uint32_t i) { return std::pair{!tick.moved[i], i}; });
     for (auto const i : found) {
       around.obstacles.push_back(tick.standing.boxes()[i]);
       if (tick.moved[i]) {
@@ -865,8 +863,8 @@ void publish_formation_presentation(Engine::Core::World& world, float delta_time
   thread_local std::vector<bool> moved;
   moved.resize(grounds.size());
   for (std::size_t i = 0; i < grounds.size(); ++i) {
-    moved[i] = grounds.size() == standing.boxes().size() &&
-               grounds[i] != standing.boxes()[i];
+    moved[i] =
+        grounds.size() == standing.boxes().size() && grounds[i] != standing.boxes()[i];
   }
   standing.build(std::move(grounds), k_standing_cell);
   auto const* services = Game::Session::services_for_or_null(world);

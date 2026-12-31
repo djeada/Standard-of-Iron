@@ -1,4 +1,3 @@
-#include <cstdlib>
 #include "builder_ledger.h"
 
 #include <algorithm>
@@ -11,7 +10,7 @@ namespace {
 
 constexpr float k_order_memory_seconds = 240.0F;
 constexpr float k_abandoned_memory_seconds = 600.0F;
-constexpr float k_slot_retry_embargo_seconds = 90.0F;
+constexpr float k_abandoned_slot_embargo_seconds = 600.0F;
 constexpr float k_nudge_reach = 13.0F;
 constexpr float k_abandoned_radius = 4.0F;
 constexpr float k_same_report_radius = 1.0F;
@@ -49,6 +48,7 @@ void ConstructionLedger::note_order(const char* building_type,
   constexpr int k_orders_before_giving_up = 8;
   constexpr int k_slot_orders_before_giving_up = 4;
   constexpr float k_defer_seconds = 90.0F;
+  constexpr float k_slot_retry_embargo_seconds = 90.0F;
 
   if (building_total != m_last_building_total) {
     m_plan_slot_orders.clear();
@@ -102,16 +102,12 @@ void ConstructionLedger::embargo_plan_slot(int plan_slot, float until_game_time)
 void ConstructionLedger::note_site_order(float x,
                                          float z,
                                          int plan_slot,
-                                         float game_time,
-                                         bool wall_link) {
+                                         float game_time) {
   std::erase_if(m_site_orders, [game_time](const SiteOrder& order) {
     return game_time - order.ordered_at > k_order_memory_seconds;
   });
-  m_site_orders.push_back({.x = x,
-                           .z = z,
-                           .plan_slot = plan_slot,
-                           .ordered_at = game_time,
-                           .wall_link = wall_link});
+  m_site_orders.push_back(
+      {.x = x, .z = z, .plan_slot = plan_slot, .ordered_at = game_time});
   if (m_site_orders.size() > k_remembered_orders) {
     m_site_orders.erase(m_site_orders.begin());
   }
@@ -147,13 +143,7 @@ void ConstructionLedger::note_unreachable_site(float observed_x,
   if (nearest != m_site_orders.end()) {
     lost.x = nearest->x;
     lost.z = nearest->z;
-    // A wall has a fixed place. Retry on the usual slot schedule once
-    // other crews have cleared the approach, instead of leaving a gap
-    // for the full lifetime of a rejected building site.
-    if (nearest->wall_link && std::getenv("SOI_STANDARD_SITES") == nullptr) {
-      lost.until = game_time + k_slot_retry_embargo_seconds;
-    }
-    embargo_plan_slot(nearest->plan_slot, lost.until);
+    embargo_plan_slot(nearest->plan_slot, game_time + k_abandoned_slot_embargo_seconds);
     m_site_orders.erase(nearest);
   }
 
@@ -165,18 +155,15 @@ void ConstructionLedger::note_unreachable_site(float observed_x,
 
 auto ConstructionLedger::site_was_abandoned(float x,
                                             float z,
-                                            float game_time,
-                                            bool wall_link) const -> bool {
-  // Adjacent wall links are only two metres apart. A failed approach to
-  // one link should not set aside the other places a crew could work.
-  const float radius = wall_link && std::getenv("SOI_STANDARD_SITES") == nullptr ? k_same_report_radius : k_abandoned_radius;
+                                            float game_time) const -> bool {
   return std::any_of(m_abandoned_sites.begin(),
                      m_abandoned_sites.end(),
                      [&](const AbandonedSite& site) {
                        return game_time < site.until &&
-                              (distance_sq(site.x, site.z, x, z) < radius * radius ||
+                              (distance_sq(site.x, site.z, x, z) <
+                                   k_abandoned_radius * k_abandoned_radius ||
                                distance_sq(site.seen_x, site.seen_z, x, z) <
-                                   radius * radius);
+                                   k_abandoned_radius * k_abandoned_radius);
                      });
 }
 
