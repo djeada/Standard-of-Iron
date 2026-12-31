@@ -1,5 +1,6 @@
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <gtest/gtest.h>
 #include <limits>
 #include <map>
@@ -133,6 +134,11 @@ protected:
     return nearest;
   }
 
+  void check_entrances(int champions);
+  void check_stands(int bouts);
+  void check_gateway(int bouts);
+  void check_outside(int bouts);
+
   Playthrough::Mission m_mission;
   EntityID m_player{NULL_ENTITY};
   std::uint64_t m_sequence{0};
@@ -140,7 +146,7 @@ protected:
 
 } // namespace
 
-TEST_F(ColosseumDuel, EveryChampionWalksInThroughOpenDoorsAndSalutesHisMan) {
+void ColosseumDuel::check_entrances(int champions) {
   struct Entry {
     EntityID champion{NULL_ENTITY};
     float set_out{0.0F};
@@ -153,7 +159,7 @@ TEST_F(ColosseumDuel, EveryChampionWalksInThroughOpenDoorsAndSalutesHisMan) {
   m_mission.set_step_observer([&](Playthrough::Mission&, float) {
     steer({});
     auto const he = challenger();
-    if (he == NULL_ENTITY) {
+    if (he == NULL_ENTITY || (champions == 1 && m_mission.waves_cleared() > 0)) {
       return;
     }
     auto* duellist = of<DuellistComponent>(he);
@@ -185,10 +191,17 @@ TEST_F(ColosseumDuel, EveryChampionWalksInThroughOpenDoorsAndSalutesHisMan) {
       }
     }
   });
-  (void)m_mission.run({}, 110.0F);
+  if (champions == 1) {
+    // Stop after the first salute and defeat, before the next entrance.
+    for (int step = 1; step <= 110 && m_mission.waves_cleared() == 0; ++step) {
+      (void)m_mission.run({}, static_cast<float>(step));
+    }
+  } else {
+    (void)m_mission.run({}, 110.0F);
+  }
 
-  EXPECT_EQ(m_mission.waves_cleared(), 3);
-  ASSERT_EQ(entries.size(), 3U);
+  EXPECT_EQ(m_mission.waves_cleared(), champions);
+  ASSERT_EQ(entries.size(), static_cast<std::size_t>(champions));
   for (auto const& entry : entries) {
     SCOPED_TRACE(&entry - entries.data());
     EXPECT_GT(entry.set_out, 24.0F) << "he appeared out of thin air on the sand";
@@ -200,6 +213,14 @@ TEST_F(ColosseumDuel, EveryChampionWalksInThroughOpenDoorsAndSalutesHisMan) {
     EXPECT_EQ(entry.stances[1], DuelStance::Salute);
     EXPECT_EQ(entry.stances[2], DuelStance::Measure);
   }
+}
+
+TEST_F(ColosseumDuel, FirstChampionEntersThroughOpenDoorsAndSalutes) {
+  check_entrances(1);
+}
+
+TEST_F(ColosseumDuel, EveryChampionWalksInThroughOpenDoorsAndSalutesHisMan) {
+  check_entrances(3);
 }
 
 TEST_F(ColosseumDuel, NobodyPinsAChampionInTheGateHeComesThrough) {
@@ -435,8 +456,8 @@ TEST_F(ColosseumDuel, TheLastBoutIsAgainstTheDead) {
   EXPECT_EQ(m_mission.outcome(), "victory");
 }
 
-TEST_F(ColosseumDuel, NobodyIsSafeFromThemOnTheStands) {
-  for (int bout = 1; bout <= 4; ++bout) {
+void ColosseumDuel::check_stands(int bouts) {
+  for (int bout = 1; bout <= bouts; ++bout) {
     SCOPED_TRACE(bout);
     skip_to_bout(bout);
     (void)m_mission.run({}, m_mission.seconds() + 12.0F);
@@ -464,8 +485,16 @@ TEST_F(ColosseumDuel, NobodyIsSafeFromThemOnTheStands) {
   }
 }
 
-TEST_F(ColosseumDuel, NorWithHisBackToAGate) {
-  for (int bout = 1; bout <= 4; ++bout) {
+TEST_F(ColosseumDuel, FirstChallengerFollowsOntoTheStands) {
+  check_stands(1);
+}
+
+TEST_F(ColosseumDuel, NobodyIsSafeFromThemOnTheStands) {
+  check_stands(4);
+}
+
+void ColosseumDuel::check_gateway(int bouts) {
+  for (int bout = 1; bout <= bouts; ++bout) {
     SCOPED_TRACE(bout);
     skip_to_bout(bout);
     (void)m_mission.run({}, m_mission.seconds() + 12.0F);
@@ -488,8 +517,16 @@ TEST_F(ColosseumDuel, NorWithHisBackToAGate) {
   }
 }
 
-TEST_F(ColosseumDuel, NorOutsideAndTheyComeInAgainByTheGates) {
-  for (int bout = 1; bout <= 4; ++bout) {
+TEST_F(ColosseumDuel, FirstChallengerFightsInTheGatewayAndReturns) {
+  check_gateway(1);
+}
+
+TEST_F(ColosseumDuel, NorWithHisBackToAGate) {
+  check_gateway(4);
+}
+
+void ColosseumDuel::check_outside(int bouts) {
+  for (int bout = 1; bout <= bouts; ++bout) {
     SCOPED_TRACE(bout);
     skip_to_bout(bout);
     (void)m_mission.run({}, m_mission.seconds() + 12.0F);
@@ -516,6 +553,14 @@ TEST_F(ColosseumDuel, NorOutsideAndTheyComeInAgainByTheGates) {
       }
     }
   }
+}
+
+TEST_F(ColosseumDuel, FirstChallengerPursuesOutsideAndComesBack) {
+  check_outside(1);
+}
+
+TEST_F(ColosseumDuel, NorOutsideAndTheyComeInAgainByTheGates) {
+  check_outside(4);
 }
 
 TEST_F(ColosseumDuel, TheMissionSaysHowHardAFighterHits) {
