@@ -101,10 +101,15 @@ that session with a particular battlefield.
    arms the overlay and releases the world for drawing. Rendering can now warm up
    while the match clock is still stopped.
 
-A loaded world and a visible battlefield are separate milestones. If the
-progress bar finishes but the screen stays covered, check
-[`app/session/loading_overlay.cpp` `LoadingOverlay::poll`](session/loading_overlay.cpp).
-Only frames presented for the current load count toward release.
+[LoadingProgressTracker](session/loading_progress_tracker.cpp) assigns a
+percentage to each stage. New matches and restored saves report completed
+formation work during template preparation. The [loading screen](../ui/qml/LoadScreen.qml)
+uses the same whole percentage for its label and fill.
+
+A loaded world and a visible battlefield are separate milestones.
+[LoadingOverlay::poll](session/loading_overlay.cpp) counts ready frames for
+the current load. These frames advance progress from 90% to at most 99%.
+Only releasing the overlay completes the load.
 
 ## Saving and restoring
 

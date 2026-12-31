@@ -215,6 +215,7 @@ auto GameEngine::load_request(const QString& slot_name,
           .scene = std::move(scene),
           .entity_cache = m_entity_cache,
           .audio_coordinator = &m_audio->coordinator(),
+          .progress_tracker = m_loading_progress_tracker.get(),
           .configure_victory = [this]() { m_mission->configure_victory(); },
           .emit_troop_count_changed = [this]() { emit troop_count_changed(); },
           .restore_match =

@@ -32,6 +32,7 @@
 #include <vector>
 
 #include "app/session/level_loader.h"
+#include "app/session/loading_progress_tracker.h"
 #include "game/command/command_queue.h"
 #include "game/command/replay.h"
 #include "game/core/component_core.h"
@@ -267,15 +268,15 @@ auto SkirmishLoader::start(const QString& map_path,
                            const QVariantList& player_configs,
                            int selected_player_id,
                            bool allow_default_player_barracks,
-                           int& out_selected_player_id) -> SkirmishLoadResult {
+                           int& out_selected_player_id,
+                           LoadingProgressTracker* progress_tracker)
+    -> SkirmishLoadResult {
   SkirmishLoadResult result;
 
-  auto pump_events = []() {
-    QCoreApplication::processEvents(QEventLoop::AllEvents);
-  };
+  using Stage = LoadingProgressTracker::LoadingStage;
 
   reset_game_state();
-  pump_events();
+  QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
 
   auto& session = Game::Session::session_for(m_world);
   auto& owner_registry = session.owners();
@@ -296,6 +297,7 @@ auto SkirmishLoader::start(const QString& map_path,
     return result;
   }
 
+  present_loading_stage(progress_tracker, Stage::LOADING_ENTITIES);
   auto level_result =
       App::Core::LevelLoader::loadFromAssets(map_path,
                                              m_world,
@@ -303,7 +305,7 @@ auto SkirmishLoader::start(const QString& map_path,
                                              m_camera,
                                              allow_default_player_barracks,
                                              roster.transform);
-  pump_events();
+  QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
 
   if (!level_result.ok && !level_result.error_message.isEmpty()) {
     result.error_message = level_result.error_message;
@@ -318,7 +320,6 @@ auto SkirmishLoader::start(const QString& map_path,
   apply_player_colors(
       owner_registry, saved_player_configs, allow_default_player_barracks);
   result.resolved_player_configs = std::move(saved_player_configs);
-  pump_events();
 
   if (m_on_owners_updated) {
     m_on_owners_updated();
@@ -329,6 +330,7 @@ auto SkirmishLoader::start(const QString& map_path,
   if (m_terrain != nullptr) {
     if (terrain_service.is_initialized() &&
         (terrain_service.get_height_map() != nullptr)) {
+      present_loading_stage(progress_tracker, Stage::LOADING_TERRAIN);
       m_terrain->configure(*terrain_service.get_height_map(),
                            terrain_service.biome_settings());
     }
@@ -337,6 +339,7 @@ auto SkirmishLoader::start(const QString& map_path,
   if (m_scatter != nullptr) {
     if (terrain_service.is_initialized() &&
         (terrain_service.get_height_map() != nullptr)) {
+      present_loading_stage(progress_tracker, Stage::LOADING_BIOME);
       // First, because the layers take the rivers and the slopes from it.
       m_scatter->set_world_view(Render::WorldView::of(session));
       m_scatter->configure(*terrain_service.get_height_map(),
@@ -349,12 +352,14 @@ auto SkirmishLoader::start(const QString& map_path,
   if (m_features != nullptr) {
     if (terrain_service.is_initialized() &&
         (terrain_service.get_height_map() != nullptr)) {
+      present_loading_stage(progress_tracker, Stage::LOADING_ROADS_AND_WATER);
       m_features->configure(*terrain_service.get_height_map(),
                             terrain_service.road_segments(),
                             terrain_service.biome_settings());
     }
   }
 
+  present_loading_stage(progress_tracker, Stage::LOADING_ENVIRONMENT);
   if (level_result.ok) {
     const auto& lighting = level_result.lighting_state;
     const QVector3D light_dir = lighting.primary_direction;
@@ -367,8 +372,6 @@ auto SkirmishLoader::start(const QString& map_path,
     }
   }
 
-  pump_events();
-
   if (m_rain != nullptr) {
     m_rain->configure(Game::Map::WeatherType::Rain);
     m_rain->set_enabled(level_result.rain_settings.enabled);
@@ -377,6 +380,7 @@ auto SkirmishLoader::start(const QString& map_path,
                               : 0.0F);
   }
 
+  present_loading_stage(progress_tracker, Stage::LOADING_FOG);
   if (m_boundary_fog != nullptr) {
     m_boundary_fog->configure(
         level_result.grid_width, level_result.grid_height, level_result.tile_size);
@@ -419,7 +423,7 @@ auto SkirmishLoader::start(const QString& map_path,
                                 is_spectator_mode,
                                 level_result.scouted_areas);
   }
-  pump_events();
+  QCoreApplication::processEvents(QEventLoop::ExcludeUserInputEvents);
 
   if (m_scatter != nullptr) {
     m_scatter->refresh_grass();

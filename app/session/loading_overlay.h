@@ -52,6 +52,7 @@ public:
     return armed_load() != 0;
   }
   [[nodiscard]] auto frames_remaining() const -> int { return m_frames_remaining; }
+  [[nodiscard]] auto frame_progress() const -> float;
   [[nodiscard]] auto elapsed_ms() const -> qint64 {
     return m_timer.isValid() ? m_timer.elapsed() : -1;
   }

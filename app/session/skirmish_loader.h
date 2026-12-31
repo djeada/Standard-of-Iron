@@ -12,6 +12,8 @@
 #include "game/map/map_definition.h"
 #include "game/map/skirmish_camp_start.h"
 
+class LoadingProgressTracker;
+
 namespace Engine::Core {
 class World;
 using EntityID = std::uint64_t;
@@ -113,7 +115,8 @@ public:
              const QVariantList& player_configs,
              int selected_player_id,
              bool allow_default_player_barracks,
-             int& out_selected_player_id) -> SkirmishLoadResult;
+             int& out_selected_player_id,
+             LoadingProgressTracker* progress_tracker = nullptr) -> SkirmishLoadResult;
 
 private:
   void reset_game_state();

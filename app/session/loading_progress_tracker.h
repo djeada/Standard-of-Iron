@@ -2,9 +2,6 @@
 
 #include <QObject>
 #include <QString>
-#include <QStringList>
-
-#include <functional>
 
 class LoadingProgressTracker : public QObject {
   Q_OBJECT
@@ -13,15 +10,14 @@ public:
   enum class LoadingStage {
     NOT_STARTED,
     INITIALIZING,
+    LOADING_AUDIO,
     LOADING_MAP_DATA,
+    LOADING_ENTITIES,
     LOADING_TERRAIN,
     LOADING_BIOME,
-    LOADING_WATER_FEATURES,
-    LOADING_ROADS,
+    LOADING_ROADS_AND_WATER,
     LOADING_ENVIRONMENT,
     LOADING_FOG,
-    LOADING_ENTITIES,
-    LOADING_AUDIO,
     GENERATING_MINIMAP,
     INITIALIZING_SYSTEMS,
     FINALIZING,
@@ -34,9 +30,7 @@ public:
 
   void start_loading();
 
-  void set_stage(LoadingStage stage, const QString& detail = QString());
-
-  void report_muster(const QString& detail, float fraction);
+  void set_stage(LoadingStage stage, const QString& detail = {}, float fraction = 0.0F);
 
   void complete_stage(LoadingStage stage);
 
@@ -48,7 +42,7 @@ public:
 
   [[nodiscard]] LoadingStage current_stage() const { return m_current_stage; }
 
-  [[nodiscard]] float progress() const;
+  [[nodiscard]] float progress() const { return m_progress; }
 
   [[nodiscard]] QString stage_name(LoadingStage stage) const;
 
@@ -68,7 +62,13 @@ private:
   LoadingStage m_current_stage;
   QString m_current_detail;
   bool m_failed;
-  float m_muster_fraction = 0.0F;
+  float m_progress = 0.0F;
 
-  float stage_to_progress(LoadingStage stage) const;
+  static float stage_to_progress(LoadingStage stage, float fraction);
 };
+
+// Synchronous load steps must let Qt paint before starting the next block of work.
+void present_loading_stage(LoadingProgressTracker* tracker,
+                           LoadingProgressTracker::LoadingStage stage,
+                           const QString& detail = {},
+                           float fraction = 0.0F);

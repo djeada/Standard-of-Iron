@@ -19,6 +19,7 @@
 
 class AudioCoordinator;
 class CampaignManager;
+class LoadingProgressTracker;
 
 namespace Engine::Core {
 class World;
@@ -101,6 +102,7 @@ struct LoadFromSlotContext {
   AppSceneContext scene;
   EntityCache& entity_cache;
   AudioCoordinator* audio_coordinator = nullptr;
+  LoadingProgressTracker* progress_tracker = nullptr;
   std::function<void()> configure_victory;
   std::function<void()> emit_troop_count_changed;
   std::function<void(const SavedMatchState&)> restore_match;
