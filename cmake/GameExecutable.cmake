@@ -319,7 +319,12 @@ add_dependencies(
 # QML reads it back as Qt.application.version. Nothing else may spell it out --
 # a hard-coded copy in a .qml or a .ts file silently outlives the tag it was
 # written for.
-target_compile_definitions(standard_of_iron PRIVATE SOI_VERSION="${PROJECT_VERSION}")
+# Avoid rebuilding the generated QML and resource sources on a version bump.
+set_property(
+    SOURCE main.cpp app/bootstrap/version_info.cpp
+    APPEND
+    PROPERTY COMPILE_DEFINITIONS SOI_VERSION="${PROJECT_VERSION}"
+)
 
 # `standard_of_iron --version` also names the commit and the build type. The
 # commit is the one game/CMakeLists.txt already stamps into replays ("unknown"

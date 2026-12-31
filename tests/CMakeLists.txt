@@ -45,9 +45,11 @@
 
 # Registers a binary with CTest and parks it beside the other executables.
 function(soi_register_test_binary target)
+    # The GoogleTest suites have no Qt meta-objects. The separate QuickTest
+    # executable enables AUTOMOC in suites/design_system_qml_tests.cmake.
     set_target_properties(
         ${target}
-        PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin" AUTOMOC ON
+        PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin" AUTOMOC OFF
     )
     target_include_directories(${target} PRIVATE ${CMAKE_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/game)
     # DISCOVERY_TIMEOUT defaults to 5 seconds, which is the time budget for

@@ -1,7 +1,7 @@
 # Every translation unit parses roughly 120k lines of standard library and Qt
 # headers before it reaches its own code. Precompiling that shared prefix cuts
-# compile time by about a third. For one- and two-source targets, generating the
-# PCH costs more than the parsing it saves, so they compile normally. Count C++
+# compile time by about a third. Small targets can reuse an existing PCH but
+# generating a private one costs more than the parsing it saves. Count C++
 # sources, not headers, resources or AUTOMOC's empty generated translation unit.
 # The header holds only stable library headers.
 # Configure with -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON to build without it.
@@ -93,7 +93,7 @@ function(soi_add_pch_owner name header)
             PRIVATE $<TARGET_PROPERTY:Qt6::Gui,INTERFACE_INCLUDE_DIRECTORIES>
         )
     endif()
-    set_target_properties(${name} PROPERTIES EXCLUDE_FROM_ALL ON FOLDER "pch")
+    set_target_properties(${name} PROPERTIES AUTOMOC OFF EXCLUDE_FROM_ALL ON FOLDER "pch")
 endfunction()
 
 function(soi_precompile_common_headers)
@@ -119,13 +119,14 @@ function(soi_precompile_common_headers)
         if(in_build_tree EQUAL 0)
             continue()
         endif()
-        if(target MATCHES "^soi_pch_")
+        get_target_property(disabled ${target} DISABLE_PRECOMPILE_HEADERS)
+        if(disabled OR target MATCHES "^soi_pch_")
             continue()
         endif()
         get_target_property(sources ${target} SOURCES)
         list(FILTER sources INCLUDE REGEX "\\.(cc|cpp|cxx)(>|$)")
         list(LENGTH sources source_count)
-        if(source_count LESS 3)
+        if(source_count EQUAL 0)
             continue()
         endif()
 
@@ -137,10 +138,8 @@ function(soi_precompile_common_headers)
             if(NOT target_options)
                 set(target_options "")
             endif()
-            # The owners are created here, so they carry the root directory's
-            # definitions (DEFAULT_LANG). GCC refuses a .gch built with a macro
-            # the translation unit does not define; a directory added before
-            # that definition (animation/) keeps its own PCH.
+            # GCC refuses a .gch built with a macro missing from the consumer.
+            # A subdirectory may have been added before a root definition.
             set(has_root_definitions ON)
             foreach(definition IN LISTS root_definitions)
                 if(NOT definition IN_LIST target_definitions)
@@ -171,7 +170,12 @@ function(soi_precompile_common_headers)
         endif()
 
         if(owner STREQUAL "")
-            target_precompile_headers(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${pch_header}>")
+            if(source_count GREATER_EQUAL 3)
+                target_precompile_headers(
+                    ${target}
+                    PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${pch_header}>"
+                )
+            endif()
             continue()
         endif()
         if(NOT owner IN_LIST owners_created)

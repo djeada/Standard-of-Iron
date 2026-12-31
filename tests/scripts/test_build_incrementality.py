@@ -90,6 +90,40 @@ class BuildIncrementalityTest(unittest.TestCase):
             with self.subTest(consumer=consumer.name):
                 self.assertEqual(consumer.stat().st_mtime_ns, timestamp)
 
+    @unittest.skipUnless(shutil.which("c++"), "C++ is required")
+    def test_default_language_only_recompiles_language_manager(self):
+        self.resource_fixture()
+        manager = self.source / "app/core/language_manager.cpp"
+        manager.parent.mkdir(parents=True)
+        manager.write_text("const char* language = DEFAULT_LANG;\n")
+        (self.source / "other.cpp").write_text(
+            "#ifdef DEFAULT_LANG\n#error unrelated source got DEFAULT_LANG\n#endif\n"
+        )
+        with (self.source / "CMakeLists.txt").open("a") as project:
+            project.write(
+                "enable_language(CXX)\n"
+                "set(CMAKE_EXPORT_COMPILE_COMMANDS ON)\n"
+                "add_library(app_core STATIC app/core/language_manager.cpp other.cpp)\n"
+            )
+
+        def commands():
+            self.run_command(
+                "cmake", "--build", str(self.build), "--target", "app_core"
+            )
+            return {
+                entry["file"]: entry["command"]
+                for entry in json.loads(
+                    (self.build / "compile_commands.json").read_text()
+                )
+            }
+
+        self.configure()
+        before = commands()
+        self.run_command("cmake", "-B", str(self.build), "-DDEFAULT_LANG=de")
+        after = commands()
+        changed = {path for path in before if before[path] != after[path]}
+        self.assertEqual(changed, {str(manager)})
+
     def test_changed_resource_manifests_are_regenerated(self):
         self.resource_fixture()
         self.configure()
@@ -102,6 +136,24 @@ class BuildIncrementalityTest(unittest.TestCase):
             with self.subTest(manifest=manifest.name):
                 self.assertEqual(manifest.read_text(), expected)
                 self.assertEqual(manifest.with_suffix(".copied").read_text(), expected)
+
+    @unittest.skipUnless(shutil.which("make"), "GNU Make is required")
+    def test_daily_build_and_release_reset_lto_in_the_same_tree(self):
+        shutil.copy(ROOT / "Makefile", self.source)
+        shutil.copytree(ROOT / "make", self.source / "make")
+        (self.source / "CMakeLists.txt").write_text(
+            "cmake_minimum_required(VERSION 3.21)\n"
+            "project(BuildProfiles NONE)\n"
+            'file(APPEND "${CMAKE_BINARY_DIR}/profiles" "${CMAKE_BUILD_TYPE},${SOI_ENABLE_LTO};")\n'
+        )
+        self.run_command("make", "configure")
+        self.run_command("make", "release")
+        self.run_command("make", "configure")
+        self.run_command("make", "configure", "CMAKE_ARGS=-DSOI_ENABLE_LTO=ON")
+        self.assertEqual(
+            (self.build / "profiles").read_text(),
+            "Release,OFF;Release,ON;Release,OFF;Release,ON;",
+        )
 
     @unittest.skipUnless(shutil.which("make"), "GNU Make is required")
     def test_fast_build_only_builds_the_game_and_reuses_configuration(self):
