@@ -15,6 +15,7 @@
 #include "game/systems/ai_system/behaviors/builder_behavior.h"
 #include "game/systems/ai_system/behaviors/builder_catalog.h"
 #include "game/systems/ai_system/behaviors/builder_ledger.h"
+#include "game/systems/ai_system/behaviors/builder_orders.h"
 #include "game/systems/ai_system/behaviors/builder_site_geometry.h"
 #include "game/systems/ai_system/behaviors/builder_site_planner.h"
 #include "game/systems/ai_system/behaviors/builder_town_plan.h"
@@ -297,6 +298,23 @@ TEST_F(AISystemTest, TheSitePlannerDoesNotRetryASiteThatWasAbandonedAsUnreachabl
   EXPECT_FLOAT_EQ(later.x, first.x)
       << "the memory of an abandoned slot must fade so the ground can be retried";
   EXPECT_FLOAT_EQ(later.z, first.z);
+}
+
+TEST_F(AISystemTest, OneAbandonedWallLinkLeavesItsNeighboursAvailable) {
+  using namespace Game::Systems::AI;
+  ConstructionLedger ledger;
+  ledger.note_site_order(40.0F, 40.0F, 3, 5.0F, true);
+  ledger.note_unreachable_site(40.0F, 40.0F, 50.0F);
+  AISnapshot snapshot;
+  snapshot.game_time = 60.0F;
+  EXPECT_FALSE(
+      site_is_workable(snapshot, ledger, BUILDING_TYPE_WALL_SEGMENT, 40.0F, 40.0F));
+  EXPECT_TRUE(
+      site_is_workable(snapshot, ledger, BUILDING_TYPE_WALL_SEGMENT, 42.0F, 40.0F));
+  EXPECT_FALSE(site_is_workable(snapshot, ledger, BUILDING_TYPE_HOME, 42.0F, 40.0F));
+  EXPECT_FALSE(ledger.blocked_plan_slots_at(60.0F).empty());
+  EXPECT_TRUE(ledger.blocked_plan_slots_at(150.0F).empty());
+  EXPECT_FALSE(ledger.site_was_abandoned(40.0F, 40.0F, 150.0F, true));
 }
 
 TEST_F(AISystemTest, TheLedgerBlocksThePlanSlotOfAnAbandonedSiteForAWhile) {
@@ -707,6 +725,26 @@ TEST_F(AISystemTest, AuthoredTownPlanAdvancesPastCompletedHomes) {
   ASSERT_TRUE(authored_plan_step(context, {}, town, nullptr, {}, choice));
   EXPECT_STREQ(choice.building, "farm");
   EXPECT_EQ(choice.slot, 1);
+}
+
+TEST_F(AISystemTest, TheNearestCrewRaisesEachEndOfTheWall) {
+  using namespace Game::Systems::AI;
+  AISnapshot snapshot;
+  snapshot.friendly_units = {make_builder(11, -16.0F, 10.0F),
+                             make_builder(12, 16.0F, 10.0F)};
+  snapshot.friendly_units[0].squad_strength = 12;
+  snapshot.friendly_units[1].squad_strength = 4;
+  auto pool = BuilderPool::gather(snapshot, WorkerStallWatch{});
+  std::vector<AICommand> orders;
+  ASSERT_TRUE(order_construction(
+      snapshot, {}, pool, BUILDING_TYPE_WALL_SEGMENT, 16.0F, 12.0F, 0.0F, orders));
+  ASSERT_TRUE(order_construction(
+      snapshot, {}, pool, BUILDING_TYPE_WALL_SEGMENT, -16.0F, 12.0F, 0.0F, orders));
+  ASSERT_EQ(orders.size(), 2U);
+  ASSERT_EQ(orders.front().units.size(), 1U);
+  ASSERT_EQ(orders.back().units.size(), 1U);
+  EXPECT_EQ(orders.front().units.front(), 12U);
+  EXPECT_EQ(orders.back().units.front(), 11U);
 }
 
 TEST_F(AISystemTest, BuilderBehaviorTurnsPlannedWallsIntoTheSettlementFrame) {

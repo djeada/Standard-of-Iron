@@ -22,12 +22,18 @@ public:
 
   void embargo_plan_slot(int plan_slot, float until_game_time);
 
-  void note_site_order(float x, float z, int plan_slot, float game_time);
+  void note_site_order(float x,
+                       float z,
+                       int plan_slot,
+                       float game_time,
+                       bool wall_link = false);
 
   void note_unreachable_site(float observed_x, float observed_z, float game_time);
 
-  [[nodiscard]] auto
-  site_was_abandoned(float x, float z, float game_time) const -> bool;
+  [[nodiscard]] auto site_was_abandoned(float x,
+                                        float z,
+                                        float game_time,
+                                        bool wall_link = false) const -> bool;
 
 private:
   struct SiteOrder {
@@ -35,6 +41,7 @@ private:
     float z = 0.0F;
     int plan_slot = -1;
     float ordered_at = 0.0F;
+    bool wall_link = false;
   };
 
   struct AbandonedSite {

@@ -194,7 +194,11 @@ auto order_construction(const AISnapshot& snapshot,
                         float site_z,
                         float rotation_y,
                         std::vector<AICommand>& out_commands) -> bool {
-  const auto builder = pool.take_strongest(snapshot, site_x, site_z);
+  // Wall links take the same time for any crew. Send the nearest one so each
+  // crew can keep working along its own end of the wall.
+  const auto builder = is_fortification(building_type)
+                           ? pool.take_nearest(snapshot, site_x, site_z)
+                           : pool.take_strongest(snapshot, site_x, site_z);
   if (builder == 0) {
     return false;
   }

@@ -144,8 +144,7 @@ auto ferry(std::function<bool(Mission&)> when,
           5.0F};
 }
 
-// The watch keeps to its walls, the legions meet whoever breaks in, and they march out
-// when the last of the five waves is spent.
+// Keep the watch on the walls while the legions intercept the opening assaults.
 auto defend_the_city() -> Plan {
   const auto legions = [](Mission& m) {
     Ids ids = m.army();
@@ -156,9 +155,21 @@ auto defend_the_city() -> Plan {
     });
     return ids;
   };
-  return Plan{fill_the_ranks()} + general({.companies = legions,
-                                           .waits_at = home_until_cleared(5),
-                                           .home_guard = 0});
+  const auto intercept = [](Mission& m) -> std::optional<G> {
+    // At the second gate the field army is close enough to strike the
+    // enemy camp before another assault draws it back across the city.
+    if (m.waves_cleared() >= 2) {
+      return std::nullopt;
+    }
+    Ids attackers = m.enemy_troops();
+    std::erase_if(attackers, [&](EntityID id) {
+      return !m.world().has<Engine::Core::AssaultWaveComponent>(id);
+    });
+    const auto nearest = m.nearest(attackers, m.home());
+    return nearest ? m.position(*nearest) : m.home();
+  };
+  return Plan{fill_the_ranks()} +
+         general({.companies = legions, .waits_at = intercept, .home_guard = 0});
 }
 
 auto gather_quota(int wood, int stone, int iron) -> Step {
@@ -280,15 +291,50 @@ TEST_F(CampaignPlaythroughTest, BattleOfTrasimeneIsWinnable) {
                 m.attack(everybody, prey);
               },
               4.0F};
-  expect_victory(play("battle_of_trasimene",
-                      Plan{fill_the_ranks(), std::move(strike)} +
-                          general({.waits_at =
-                                       [](Mission& m) {
-                                         return m.commander_alive(k_flaminius)
-                                                    ? std::optional(k_ridge)
-                                                    : std::nullopt;
-                                       },
-                                   .home_guard = 0})));
+  const auto hold_ridge = [](Mission& m) -> std::optional<G> {
+    return m.commander_alive(k_flaminius) ? std::optional(k_ridge) : std::nullopt;
+  };
+  const auto hunting = [](Mission& m) {
+    return !m.enemy_commanders().empty();
+  };
+  // Give the detached company a fresh order even if it is still marching
+  // towards the ridge. After the last kill, reinforce both yards instead
+  // of recalling the rest of the army across the lake road.
+  const auto occupy = [hunting](Mission& m) {
+    const bool reinforce = !hunting(m);
+    Ids available = m.army();
+    for (const auto camp : m.enemy_barracks()) {
+      if (!m.was_enemy_camp(camp) || m.commander_alive(m.unit(camp)->owner_id)) {
+        continue;
+      }
+      const G yard = m.position(camp);
+      // The barracks face opposite sides of the lake road. Stand five
+      // metres off the building, inside its capture radius.
+      const float approach = yard.x < k_road_below.x ? -5.0F : 5.0F;
+      for (const G post : {G{yard.x, yard.z + approach},
+                           G{yard.x - 5.0F, yard.z},
+                           G{yard.x + 5.0F, yard.z}}) {
+        const auto id = m.nearest(available, yard);
+        if (!id) {
+          return;
+        }
+        std::erase(available, *id);
+        const auto to = m.destination(*id);
+        const float gap = Mission::distance(to.value_or(m.position(*id)), yard);
+        if (gap > 7.0F || (to && gap < 3.0F)) {
+          m.move({*id}, post);
+        }
+        if (!reinforce) {
+          break;
+        }
+      }
+    }
+  };
+  expect_victory(
+      play("battle_of_trasimene",
+           Plan{fill_the_ranks(), std::move(strike)} +
+               general({.waits_at = hold_ridge, .home_guard = 0}, hunting) +
+               Plan{{"hold both Roman camp yards", always(), occupy, 4.0F}}));
 }
 
 TEST_F(CampaignPlaythroughTest, BattleOfCannaeIsWinnable) {
@@ -307,29 +353,25 @@ TEST_F(CampaignPlaythroughTest, CampaniaCampaignIsWinnable) {
                                              .home_guard = 6})));
 }
 
-// The dead come first: those at the ruins behind the camp, whose hoard pays for the
-// push, then those at the desert shrine, who would march on the camp as soon as the
-// army left.
 TEST_F(CampaignPlaythroughTest, BattleOfZamaIsWinnable) {
-  const auto unpurified = [](Mission& m) -> std::optional<G> {
-    static const std::pair<QString, G> k_shrines[] = {
-        {QStringLiteral("sepulcher_vanguard"), {119.0F, 609.0F}},
-        {QStringLiteral("zama_desert_shrine"), {108.0F, 173.0F}}};
-    const auto* the_dead = m.world().get_system<Game::Systems::UndeadAwakeningSystem>();
-    for (const auto& [zone, place] : k_shrines) {
-      if (!the_dead->is_shrine_purified(zone)) {
-        return place;
-      }
+  // Break the two risings at the sepulcher and leave the distant desert
+  // shrine alone. Cross the south road to take the Roman rear guard first.
+  const auto sepulcher = [](Mission& m) -> std::optional<G> {
+    const auto* dead = m.world().get_system<Game::Systems::UndeadAwakeningSystem>();
+    if (!dead->is_shrine_purified(QStringLiteral("sepulcher_vanguard"))) {
+      return G{119.0F, 609.0F};
     }
     return std::nullopt;
   };
   expect_victory(play(
       "battle_of_zama",
       Plan{fill_the_ranks()} +
-          general({.order = {5, 2, 4, 3}, .waits_at = unpurified, .home_guard = 5})));
+          general({.order = {4, 2, 3, 5}, .waits_at = sepulcher, .home_guard = 10,
+                   .relief = 3})));
 }
 
-// The citizens keep their posts on the walls. The legions meet whoever breaks in.
+// Once the Colline assault breaks, the legions are already on the Anio road.
+// Strike the camp before the next wave draws them back to the Esquiline.
 TEST_F(CampaignPlaythroughTest, HannibalAdPortasIsWinnable) {
   expect_victory(play("hannibal_ad_portas", defend_the_city()));
 }

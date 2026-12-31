@@ -164,8 +164,11 @@ auto BuilderBehavior::issue_construction(const AISnapshot& snapshot,
                       static_cast<int>(context.buildings.size()),
                       snapshot.game_time,
                       site.plan_slot);
-  m_ledger.note_site_order(
-      construction_x, construction_z, site.plan_slot, snapshot.game_time);
+  m_ledger.note_site_order(construction_x,
+                           construction_z,
+                           site.plan_slot,
+                           snapshot.game_time,
+                           is_fortification(site.building));
   m_construction_counter++;
   return true;
 }

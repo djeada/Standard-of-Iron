@@ -185,7 +185,8 @@ auto site_is_workable(const AISnapshot& snapshot,
                       const char* building_type,
                       float world_x,
                       float world_z) -> bool {
-  return !ledger.site_was_abandoned(world_x, world_z, snapshot.game_time) &&
+  return !ledger.site_was_abandoned(
+             world_x, world_z, snapshot.game_time, is_fortification(building_type)) &&
          builders_can_reach_site(snapshot, building_type, world_x, world_z);
 }
 

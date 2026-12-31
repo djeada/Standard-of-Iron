@@ -11,17 +11,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: confirm-passage-${{ github.ref }}
+  group: confirm-all-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   QT_VERSION: "6.8.2"
 
 jobs:
-  regressions:
-    name: Confirm the full combat profile and resting company measurements
+  campaign-strategy:
+    name: Recheck every campaign mission with friendly passage restored
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 130
     env:
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
       CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
@@ -51,7 +51,7 @@ jobs:
       - name: ccache
         uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03 # v1.2.23
         with:
-          key: verification-formation-release
+          key: extended-sim-release
           max-size: 1G
           save: false
 
@@ -61,6 +61,10 @@ jobs:
           path: build/_deps
           key: googletest-ubuntu-24.04-${{ hashFiles('cmake/GoogleTestSetup.cmake') }}
 
+      - name: Check changed line wrapping
+        run: |
+          file=tests/core/campaign_playthrough_test.cpp
+          clang-format-18 "$file" | diff -u "$file" - || true
       - name: Configure
         run: |
           cmake -S . -B build -G Ninja \
@@ -68,25 +72,30 @@ jobs:
             -DDEFAULT_LANG=en \
             -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
 
-      - name: Check changed line wrapping
+      - name: Build the playthrough binary
         run: |
-          for f in tests/headless/soldier_keepup_test.cpp; do
-            diff -u "$f" <(clang-format-18 "$f") | head -80 || true
-          done
-      - name: Build the test binaries
-        run: |
-          cmake --build build --parallel --target combat_balance_tests bake_creature_assets translations_qm -- -k 0 > compile.log 2>&1 || { grep -C4 -E 'error:|FAILED:' compile.log | head -150; exit 1; }
-      - name: Replay affected scenarios
+          cmake --build build --parallel --target app_tests bake_creature_assets translations_qm > compile.log 2>&1 || { tail -100 compile.log; exit 1; }
+      - name: Play the affected missions
         env:
           QT_QPA_PLATFORM: offscreen
+          SOI_PLAYTHROUGH_NARRATE: "1"
         run: |
           status=0
           mkdir -p ci-logs
-          build/bin/combat_balance_tests --gtest_brief=1 > ci-logs/combat.log 2>&1 || status=1
-          grep -E 'PASSED|FAILED|: Failure|keepup' ci-logs/*.log || true
+          run_group() {
+            build/bin/app_tests --gtest_brief=1 --gtest_filter="$2" > "ci-logs/$1.log" 2>&1 &
+            pids+=("$!")
+          }
+          run_group lake 'CampaignPlaythroughTest.BattleOfTrasimene*:CampaignPlaythroughTest.BattleOfZama*'
+          run_group rome 'CampaignPlaythroughTest.HannibalAdPortas*'
+          run_group city 'CampaignPlaythroughTest.HannibalComesHome*'
+          run_group early 'CampaignPlaythroughTest.Both*:CampaignPlaythroughTest.Crossing*:CampaignPlaythroughTest.BattleOfTicino*:CampaignPlaythroughTest.BattleOfTrebia*:CampaignPlaythroughTest.BattleOfCannae*'
+          run_group late 'CampaignPlaythroughTest.Campania*:CampaignPlaythroughTest.*Victumulae*'
+          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+          grep -E '\[playthrough\]|PASSED|FAILED|: Failure' ci-logs/*.log || true
           exit "$status"
-      - name: Save all reports
+      - name: Save playthrough reports
         if: always()
         uses: ./.github/actions/upload-diagnostics
         with:
-          label: verified-army
+          label: all-playthroughs
