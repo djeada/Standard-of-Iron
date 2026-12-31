@@ -33,6 +33,7 @@
 #include "render/creature/humanoid/runtime/style_palette.h"
 #include "render/creature/humanoid/schema/humanoid_proportion_profiles.h"
 #include "render/creature/pipeline/unit_visual_spec.h"
+#include "render/entity/builder_renderer_common.h"
 #include "render/entity/civilian_actor.h"
 #include "render/entity/nations/builder_tool_palette.h"
 #include "render/entity/nations/equipment_loadout_catalog.h"
@@ -195,132 +196,57 @@ void ensure_roman_civilian_equipment_contributions_registered() {
 auto roman_builder_hammer_unit_archetype() -> Render::Creature::ArchetypeId {
   static constexpr std::array<std::uint8_t, 1> k_slots{
       k_builder_hammer_metal_dark_slot};
-  static const auto k_tool_spec = [] {
-    auto spec = builder_tool_make_static_attachment(
-        builder_hammer_archetype(),
-        Render::Creature::ArchetypeRegistry::instance()
-            .get(roman_builder_idle_archetype())
-            ->role_count,
-        k_slots);
-    spec.palette_role_remap[k_builder_hammer_wood_slot] =
-        Render::Humanoid::k_humanoid_wood_role;
-    spec.palette_role_remap[k_builder_hammer_metal_slot] =
-        Render::Humanoid::k_humanoid_metal_role;
-    return spec;
-  }();
-  static const auto k_archetype = register_builder_tool_variant_archetype(
+  static_assert(k_slots.size() == k_builder_hammer_role_count);
+  static const auto k_archetype = WorkerTools::register_hand_tool(
       "troops/roman/builder/construction_hammer",
       roman_builder_idle_archetype(),
-      k_tool_spec,
-      +[](const void* variant_void,
-          QVector3D* out,
-          std::uint32_t base_count,
-          std::size_t max_count) -> std::uint32_t {
-        if (variant_void == nullptr || max_count <= base_count) {
-          return base_count;
-        }
-        const auto& v = *static_cast<const HumanoidVariant*>(variant_void);
-        return base_count + builder_hammer_fill_role_colors(
-                                v.palette, out + base_count, max_count - base_count);
-      },
-      static_cast<std::uint8_t>(k_builder_hammer_role_count));
+      builder_hammer_archetype(),
+      k_slots,
+      &append_tool_colors<builder_hammer_fill_role_colors>,
+      {{k_builder_hammer_wood_slot, Render::Humanoid::k_humanoid_wood_role},
+       {k_builder_hammer_metal_slot, Render::Humanoid::k_humanoid_metal_role}});
   return k_archetype;
 }
 
 auto roman_builder_saw_unit_archetype() -> Render::Creature::ArchetypeId {
   static constexpr std::array<std::uint8_t, 1> k_slots{k_saw_metal_dark_slot};
-  static const auto k_tool_spec = [] {
-    auto spec = builder_tool_make_static_attachment(
-        builder_saw_archetype(),
-        Render::Creature::ArchetypeRegistry::instance()
-            .get(roman_builder_idle_archetype())
-            ->role_count,
-        k_slots);
-    spec.palette_role_remap[k_saw_wood_slot] = Render::Humanoid::k_humanoid_wood_role;
-    spec.palette_role_remap[k_saw_metal_slot] = Render::Humanoid::k_humanoid_metal_role;
-    spec.palette_role_remap[k_saw_leather_slot] =
-        Render::Humanoid::k_humanoid_leather_dark_role;
-    return spec;
-  }();
-  static const auto k_archetype = register_builder_tool_variant_archetype(
+  static_assert(k_slots.size() == k_builder_saw_role_count);
+  static const auto k_archetype = WorkerTools::register_hand_tool(
       "troops/roman/builder/construction_saw",
       roman_builder_idle_archetype(),
-      k_tool_spec,
-      +[](const void* variant_void,
-          QVector3D* out,
-          std::uint32_t base_count,
-          std::size_t max_count) -> std::uint32_t {
-        if (variant_void == nullptr || max_count <= base_count) {
-          return base_count;
-        }
-        const auto& v = *static_cast<const HumanoidVariant*>(variant_void);
-        return base_count + builder_saw_fill_role_colors(
-                                v.palette, out + base_count, max_count - base_count);
-      },
-      static_cast<std::uint8_t>(k_builder_saw_role_count));
+      builder_saw_archetype(),
+      k_slots,
+      &append_tool_colors<builder_saw_fill_role_colors>,
+      {{k_saw_wood_slot, Render::Humanoid::k_humanoid_wood_role},
+       {k_saw_metal_slot, Render::Humanoid::k_humanoid_metal_role},
+       {k_saw_leather_slot, Render::Humanoid::k_humanoid_leather_dark_role}});
   return k_archetype;
 }
 
 auto roman_builder_chisel_unit_archetype() -> Render::Creature::ArchetypeId {
   static constexpr std::array<std::uint8_t, 1> k_slots{k_chisel_metal_slot};
-  static const auto k_tool_spec = [] {
-    auto spec = builder_tool_make_static_attachment(
-        builder_chisel_archetype(),
-        Render::Creature::ArchetypeRegistry::instance()
-            .get(roman_builder_idle_archetype())
-            ->role_count,
-        k_slots);
-    spec.palette_role_remap[k_chisel_wood_slot] =
-        Render::Humanoid::k_humanoid_wood_role;
-    return spec;
-  }();
-  static const auto k_archetype = register_builder_tool_variant_archetype(
+  static_assert(k_slots.size() == k_builder_chisel_role_count);
+  static const auto k_archetype = WorkerTools::register_hand_tool(
       "troops/roman/builder/construction_chisel",
       roman_builder_idle_archetype(),
-      k_tool_spec,
-      +[](const void* variant_void,
-          QVector3D* out,
-          std::uint32_t base_count,
-          std::size_t max_count) -> std::uint32_t {
-        if (variant_void == nullptr || max_count <= base_count) {
-          return base_count;
-        }
-        const auto& v = *static_cast<const HumanoidVariant*>(variant_void);
-        return base_count + builder_chisel_fill_role_colors(
-                                v.palette, out + base_count, max_count - base_count);
-      },
-      static_cast<std::uint8_t>(k_builder_chisel_role_count));
+      builder_chisel_archetype(),
+      k_slots,
+      &append_tool_colors<builder_chisel_fill_role_colors>,
+      {{k_chisel_wood_slot, Render::Humanoid::k_humanoid_wood_role}});
   return k_archetype;
 }
 
 auto register_sickle(std::string_view name, Render::Creature::ArchetypeId base)
     -> Render::Creature::ArchetypeId {
   static constexpr std::array<std::uint8_t, 1> k_slots{k_builder_sickle_metal_slot};
-  const auto k_tool_spec = [base] {
-    auto spec = builder_tool_make_static_attachment(
-        builder_sickle_archetype(),
-        Render::Creature::ArchetypeRegistry::instance().get(base)->role_count,
-        k_slots);
-    spec.palette_role_remap[k_builder_sickle_wood_slot] =
-        Render::Humanoid::k_humanoid_wood_role;
-    return spec;
-  }();
-  return register_builder_tool_variant_archetype(
+  static_assert(k_slots.size() == k_builder_sickle_role_count);
+  return WorkerTools::register_hand_tool(
       name,
       base,
-      k_tool_spec,
-      +[](const void* variant_void,
-          QVector3D* out,
-          std::uint32_t base_count,
-          std::size_t max_count) -> std::uint32_t {
-        if (variant_void == nullptr || max_count <= base_count) {
-          return base_count;
-        }
-        const auto& v = *static_cast<const HumanoidVariant*>(variant_void);
-        return base_count + builder_sickle_fill_role_colors(
-                                v.palette, out + base_count, max_count - base_count);
-      },
-      static_cast<std::uint8_t>(k_builder_sickle_role_count));
+      builder_sickle_archetype(),
+      k_slots,
+      &append_tool_colors<builder_sickle_fill_role_colors>,
+      {{k_builder_sickle_wood_slot, Render::Humanoid::k_humanoid_wood_role}});
 }
 
 auto roman_builder_sickle_unit_archetype() -> Render::Creature::ArchetypeId {
@@ -330,43 +256,14 @@ auto roman_builder_sickle_unit_archetype() -> Render::Creature::ArchetypeId {
 }
 
 auto roman_builder_variant_table() -> const Render::Creature::ArchetypeVariantTable& {
-  static const Render::Creature::ArchetypeVariantTable k_table = []() {
-    Render::Creature::ArchetypeVariantTable t{};
-    t.variant_trigger_pose = Render::Creature::PoseIntent::Construct;
-    t.variant_stride = 7;
-
-    t.state_for_pose[static_cast<std::size_t>(
-        Render::Creature::PoseIntent::AttackMelee)] =
-        Render::Creature::AnimationStateId::AttackMelee;
-    t.variant_is_seed_based = true;
-    t.seed_variant_limit = 4;
-
-    t.archetype_for_variant[0] = roman_builder_hammer_unit_archetype();
-    t.state_for_variant[0] = Render::Creature::AnimationStateId::AttackSword;
-
-    t.archetype_for_variant[1] = roman_builder_saw_unit_archetype();
-    t.state_for_variant[1] = Render::Creature::AnimationStateId::AttackSword;
-
-    t.archetype_for_variant[2] = roman_builder_chisel_unit_archetype();
-    t.state_for_variant[2] = Render::Creature::AnimationStateId::AttackSword;
-
-    t.archetype_for_variant[3] = roman_builder_chisel_unit_archetype();
-    t.state_for_variant[3] = Render::Creature::AnimationStateId::AttackSword;
-
-    t.archetype_for_variant[4] = roman_builder_sickle_unit_archetype();
-    t.state_for_variant[4] = Render::Creature::AnimationStateId::AttackSword;
-
-    t.archetype_for_variant[Animation::k_humanoid_felling_axe_variant] =
-        roman_builder_axe_unit_archetype();
-    t.state_for_variant[Animation::k_humanoid_felling_axe_variant] =
-        Render::Creature::AnimationStateId::AttackSword;
-
-    t.archetype_for_variant[Animation::k_humanoid_quarry_pick_variant] =
-        roman_builder_pick_unit_archetype();
-    t.state_for_variant[Animation::k_humanoid_quarry_pick_variant] =
-        Render::Creature::AnimationStateId::AttackSword;
-    return t;
-  }();
+  static const auto k_table = builder_tool_variants({
+      .hammer = roman_builder_hammer_unit_archetype(),
+      .saw = roman_builder_saw_unit_archetype(),
+      .chisel = roman_builder_chisel_unit_archetype(),
+      .sickle = roman_builder_sickle_unit_archetype(),
+      .axe = roman_builder_axe_unit_archetype(),
+      .pick = roman_builder_pick_unit_archetype(),
+  });
   return k_table;
 }
 
@@ -389,43 +286,20 @@ auto roman_civilian_idle_archetype() -> Render::Creature::ArchetypeId {
 auto roman_civilian_cudgel_unit_archetype() -> Render::Creature::ArchetypeId {
   static constexpr std::array<std::uint8_t, 2> k_slots{k_civilian_cudgel_wood_slot,
                                                        k_civilian_cudgel_band_slot};
-  static const auto k_tool_spec = builder_tool_make_static_attachment(
-      civilian_cudgel_archetype(),
-      Render::Creature::ArchetypeRegistry::instance()
-          .get(roman_civilian_idle_archetype())
-          ->role_count,
-      k_slots);
-  static const auto k_archetype = register_builder_tool_variant_archetype(
+  static_assert(k_slots.size() == k_civilian_cudgel_role_count);
+  static const auto k_archetype = WorkerTools::register_hand_tool(
       "troops/roman/civilian/cudgel",
       roman_civilian_idle_archetype(),
-      k_tool_spec,
-      +[](const void* variant_void,
-          QVector3D* out,
-          std::uint32_t base_count,
-          std::size_t max_count) -> std::uint32_t {
-        if (variant_void == nullptr || max_count <= base_count) {
-          return base_count;
-        }
-        const auto& v = *static_cast<const HumanoidVariant*>(variant_void);
-        return base_count + civilian_cudgel_fill_role_colors(
-                                v.palette, out + base_count, max_count - base_count);
-      },
-      static_cast<std::uint8_t>(k_civilian_cudgel_role_count));
+      civilian_cudgel_archetype(),
+      k_slots,
+      &append_tool_colors<civilian_cudgel_fill_role_colors>);
   static const auto outfit = register_civilian_outfit(k_archetype, false);
   return outfit;
 }
 
 auto roman_civilian_variant_table() -> const Render::Creature::ArchetypeVariantTable& {
-  static const Render::Creature::ArchetypeVariantTable k_table = []() {
-    Render::Creature::ArchetypeVariantTable t{};
-    t.archetype_for_pose[static_cast<std::size_t>(
-        Render::Creature::PoseIntent::AttackMelee)] =
-        roman_civilian_cudgel_unit_archetype();
-    t.state_for_pose[static_cast<std::size_t>(
-        Render::Creature::PoseIntent::AttackMelee)] =
-        Render::Creature::AnimationStateId::AttackSword;
-    return t;
-  }();
+  static const auto k_table =
+      civilian_tool_variants(roman_civilian_cudgel_unit_archetype());
   return k_table;
 }
 

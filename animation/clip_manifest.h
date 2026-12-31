@@ -125,6 +125,8 @@ enum class HumanoidWorkJob : std::uint8_t {
 [[nodiscard]] auto humanoid_construction_variant_for_role(
     HumanoidConstructionRole role) noexcept -> std::uint8_t;
 
+inline constexpr std::uint8_t k_humanoid_seeded_construction_roles =
+    static_cast<std::uint8_t>(HumanoidConstructionRole::KneelingChisel);
 inline constexpr std::uint8_t k_humanoid_felling_axe_variant = 5U;
 inline constexpr std::uint8_t k_humanoid_quarry_pick_variant = 6U;
 
