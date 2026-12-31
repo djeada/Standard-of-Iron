@@ -553,10 +553,25 @@ void ColosseumDuel::check_outside(int bouts) {
 
     of<TransformComponent>(m_player)->position.x = 0.0F;
     of<TransformComponent>(m_player)->position.z = 0.0F;
-    (void)m_mission.run({}, m_mission.seconds() + 45.0F);
+    // The short check ends as soon as the first challenger is back on the
+    // sand. Keep the four-bout playthrough on its original timeline.
+    constexpr float k_inside = 24.0F;
+    const float deadline = m_mission.seconds() + 45.0F;
+    if (bouts == 1) {
+      auto const rival = challenger();
+      ASSERT_NE(rival, NULL_ENTITY);
+      while (m_mission.outcome().isEmpty() && m_mission.seconds() < deadline &&
+             challenger() == rival &&
+             Game::Systems::planar_length(at(rival)) >= k_inside) {
+        (void)m_mission.run({}, std::min(deadline, m_mission.seconds() + 1.0F));
+      }
+      ASSERT_EQ(challenger(), rival);
+    } else {
+      (void)m_mission.run({}, deadline);
+    }
     for (auto const id : enemies()) {
       if (Game::Systems::has_soft_body(*of<UnitComponent>(id))) {
-        EXPECT_LT(Game::Systems::planar_length(at(id)), 24.0F)
+        EXPECT_LT(Game::Systems::planar_length(at(id)), k_inside)
             << "one of them never found the way in again";
       }
     }
