@@ -176,6 +176,7 @@ TEST_F(AISystemTest, ProductionContinuesFromSurvivingBaseWhenMainBaseIsDestroyed
   Game::Systems::AI::AISnapshot after_loss;
   after_loss.player_id = 3;
   after_loss.game_time = 25.0F;
+  supply_barracks(after_loss);
   after_loss.friendly_units = {make_barracks(70, 100.0F, 40.0F)};
 
   Game::Systems::AI::AISnapshotBuilder::attach_nation(

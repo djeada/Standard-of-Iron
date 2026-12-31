@@ -15,6 +15,7 @@
 #include "game/systems/nation_registry.h"
 #include "game/systems/navigation/navigation_service.h"
 #include "game/systems/owner_registry.h"
+#include "game/systems/troop_profile_service.h"
 
 namespace TestSupport {
 
@@ -25,6 +26,7 @@ protected:
   static void clear_shared_state() {
     Game::Systems::OwnerRegistry::instance().clear();
     Game::Systems::NationRegistry::instance().clear();
+    Game::Systems::TroopProfileService::instance().clear();
     Game::Map::TerrainService::instance().clear();
     if (auto* navigation = Game::Systems::NavigationService::active_or_null()) {
       navigation->clear();
@@ -130,6 +132,12 @@ protected:
     Game::Systems::NationRegistry::instance().register_nation(std::move(nation));
     Game::Systems::NationRegistry::instance().set_player_nation(
         owner_id, Game::Systems::NationID::IronSepulcher);
+  }
+
+  static void supply_barracks(Game::Systems::AI::AISnapshot& snapshot) {
+    snapshot.has_resource_snapshot = true;
+    snapshot.resources.set(Game::Systems::ResourceType::Wood, 120);
+    snapshot.resources.set(Game::Systems::ResourceType::Iron, 60);
   }
 
   static void register_economy_nation(int owner_id = 3) {

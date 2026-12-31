@@ -449,6 +449,16 @@ TEST_F(NationAsymmetryTest, SnapshotRecruitmentPricesMatchTheLiveFabricaQuote) {
   stock.set(ResourceType::Iron, 13);
   EXPECT_TRUE(stock.can_cover(discounted));
 
+  // A snapshot can carry a different roster under the same nation ID.
+  auto replacement = *troop;
+  replacement.resource_costs = {};
+  replacement.resource_costs.set(ResourceType::Wood, 17);
+  EXPECT_EQ(Game::Systems::recruit_resource_costs(*nation, replacement, true).values,
+            replacement.resource_costs.values);
+  EXPECT_EQ(Game::Systems::quote_recruit(world(), k_rome, TroopType::Swordsman)
+                .resources.values,
+            live.resources.values);
+
   auto ineligible = *troop;
   ineligible.fabrica_discount = false;
   EXPECT_EQ(Game::Systems::recruit_resource_costs(*nation, ineligible, true).values,

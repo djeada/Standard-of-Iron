@@ -186,6 +186,7 @@ TEST_F(AISystemTest, ProductionBehaviorRespectsPerBaseQueueLimit) {
   Game::Systems::AI::AISnapshot snapshot;
   snapshot.player_id = 3;
   snapshot.game_time = 10.0F;
+  supply_barracks(snapshot);
   snapshot.friendly_units = {
       make_barracks(50, 40.0F, 40.0F, 4),
       make_barracks(51, 44.0F, 44.0F, 1),

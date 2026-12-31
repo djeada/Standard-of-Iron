@@ -37,9 +37,7 @@ auto production_nation_id(const Engine::Core::World& world, int owner_id) -> Nat
 auto recruit_resource_costs(const Nation& nation,
                             const TroopType& troop,
                             bool has_fabrica) -> ResourceAmounts {
-  const auto& profile =
-      TroopProfileService::instance().get_profile_ref(nation.id, troop.unit_type);
-  auto costs = profile.production.resource_costs;
+  auto costs = troop.base_resource_costs();
   const auto multiplier = nation.economy.fabrica_iron_multiplier;
   if (has_fabrica && troop.fabrica_discount && multiplier < 1.0F) {
     const auto iron = static_cast<float>(costs.get(ResourceType::Iron));
