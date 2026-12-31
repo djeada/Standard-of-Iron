@@ -3,6 +3,8 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdint>
+#include <filesystem>
 #include <gtest/gtest.h>
 #include <limits>
 #include <string>
@@ -17,47 +19,20 @@
 #include "render/creature/humanoid/schema/skeleton_schema.h"
 #include "render/creature/humanoid_clip_ids.h"
 #include "render/creature/wildlife/wildlife_rig.h"
-#include "tests/render/test_asset_paths.h"
+#include "tests/support/bpat_assets.h"
 
 using namespace Render::Creature::Bpat;
 
 TEST(BpatRegistry, LoadsAllSpecies) {
-  auto const root = TestAssets::find_creature_assets_dir("humanoid.bpat");
+  auto const root = TestAssets::find_species_dir();
   if (root.empty()) {
     GTEST_SKIP() << "baked .bpat assets not found in CWD";
   }
   auto& reg = BpatRegistry::instance();
-  std::size_t const loaded =
-      static_cast<std::size_t>(
-          reg.load_species(k_species_humanoid, root + "/humanoid.bpat")) +
-      static_cast<std::size_t>(
-          reg.load_species(k_species_horse, root + "/horse.bpat")) +
-      static_cast<std::size_t>(
-          reg.load_species(k_species_elephant, root + "/elephant.bpat")) +
-      static_cast<std::size_t>(
-          reg.load_species(k_species_humanoid_sword, root + "/humanoid_sword.bpat")) +
-      static_cast<std::size_t>(
-          reg.load_species(k_species_humanoid_spear, root + "/humanoid_spear.bpat")) +
-      static_cast<std::size_t>(reg.load_species(k_species_humanoid_skeleton,
-                                                root + "/humanoid_skeleton.bpat")) +
-      static_cast<std::size_t>(
-          reg.load_species(k_species_humanoid_caster, root + "/humanoid_caster.bpat")) +
-      static_cast<std::size_t>(reg.load_species(k_species_humanoid_stave_caster,
-                                                root + "/humanoid_stave_caster.bpat")) +
-      static_cast<std::size_t>(
-          reg.load_species(k_species_sheep, root + "/sheep.bpat")) +
-      static_cast<std::size_t>(reg.load_species(k_species_wolf, root + "/wolf.bpat")) +
-      static_cast<std::size_t>(
-          reg.load_species(k_species_monkey, root + "/monkey.bpat"));
-  EXPECT_EQ(loaded, k_species_count);
-  EXPECT_TRUE(reg.has_species(k_species_humanoid));
-  EXPECT_TRUE(reg.has_species(k_species_horse));
-  EXPECT_TRUE(reg.has_species(k_species_elephant));
-  EXPECT_TRUE(reg.has_species(k_species_humanoid_sword));
-  EXPECT_TRUE(reg.has_species(k_species_humanoid_spear));
-  EXPECT_TRUE(reg.has_species(k_species_humanoid_skeleton));
-  EXPECT_TRUE(reg.has_species(k_species_sheep));
-  EXPECT_TRUE(reg.has_species(k_species_wolf));
+  for (std::uint32_t id = 0; id < k_species_count; ++id) {
+    ASSERT_TRUE(TestAssets::load_species(reg, root, id));
+    EXPECT_TRUE(reg.has_species(id)) << BpatRegistry::asset_name(id);
+  }
 }
 
 TEST(BpatRegistry, WildlifeBakesArticulatedBiteAndContinuousDeaths) {
@@ -68,14 +43,15 @@ TEST(BpatRegistry, WildlifeBakesArticulatedBiteAndContinuousDeaths) {
   auto const sheep_clip = [](StateId state) {
     return Animation::wildlife_clip(Animation::k_sheep_clip_states, state);
   };
-  auto const root = TestAssets::find_creature_assets_dir("wolf.bpat");
+  auto const root = TestAssets::find_species_dir(k_species_wolf);
   if (root.empty()) {
     GTEST_SKIP() << "baked wildlife .bpat assets not found in CWD";
   }
 
   auto& reg = BpatRegistry::instance();
-  ASSERT_TRUE(reg.load_species(k_species_wolf, root + "/wolf.bpat"));
-  ASSERT_TRUE(reg.load_species(k_species_sheep, root + "/sheep.bpat"));
+  for (auto const id : {k_species_wolf, k_species_sheep}) {
+    ASSERT_TRUE(TestAssets::load_species(reg, root, id));
+  }
 
   auto matrix_delta = [](const QMatrix4x4& a, const QMatrix4x4& b) {
     float worst = 0.0F;
@@ -163,7 +139,7 @@ TEST(BpatRegistry, WildlifeBakesArticulatedBiteAndContinuousDeaths) {
 }
 
 TEST(BpatRegistry, LoadAllFindsAssetsWhenLaunchedFromBuildDir) {
-  auto const root = TestAssets::find_creature_assets_dir("humanoid.bpat");
+  auto const root = TestAssets::find_species_dir();
   if (root.empty()) {
     GTEST_SKIP() << "baked .bpat assets not found in CWD";
   }
@@ -186,38 +162,19 @@ TEST(BpatRegistry, LoadAllFindsAssetsWhenLaunchedFromBuildDir) {
   restore_cwd();
 
   EXPECT_EQ(loaded, k_species_count);
-  EXPECT_TRUE(reg.has_species(k_species_humanoid));
-  EXPECT_TRUE(reg.has_species(k_species_horse));
-  EXPECT_TRUE(reg.has_species(k_species_elephant));
-  EXPECT_TRUE(reg.has_species(k_species_humanoid_sword));
-  EXPECT_TRUE(reg.has_species(k_species_humanoid_spear));
-  EXPECT_TRUE(reg.has_species(k_species_humanoid_skeleton));
-  EXPECT_TRUE(reg.has_species(k_species_sheep));
-  EXPECT_TRUE(reg.has_species(k_species_wolf));
+  for (std::uint32_t id = 0; id < k_species_count; ++id) {
+    EXPECT_TRUE(reg.has_species(id)) << BpatRegistry::asset_name(id);
+  }
 }
 
 TEST(BpatRegistry, SamplePaletteRoundTripsForEachSpecies) {
-  auto const root = TestAssets::find_creature_assets_dir("humanoid.bpat");
+  auto const root = TestAssets::find_species_dir();
   if (root.empty()) {
     GTEST_SKIP() << "baked .bpat assets not found in CWD";
   }
   auto& reg = BpatRegistry::instance();
-  ASSERT_TRUE(reg.load_species(k_species_humanoid, root + "/humanoid.bpat"));
-  ASSERT_TRUE(reg.load_species(k_species_horse, root + "/horse.bpat"));
-  ASSERT_TRUE(reg.load_species(k_species_elephant, root + "/elephant.bpat"));
-  ASSERT_TRUE(
-      reg.load_species(k_species_humanoid_sword, root + "/humanoid_sword.bpat"));
-  ASSERT_TRUE(
-      reg.load_species(k_species_humanoid_spear, root + "/humanoid_spear.bpat"));
-  ASSERT_TRUE(
-      reg.load_species(k_species_humanoid_skeleton, root + "/humanoid_skeleton.bpat"));
-
-  for (auto const species : {k_species_humanoid,
-                             k_species_horse,
-                             k_species_elephant,
-                             k_species_humanoid_sword,
-                             k_species_humanoid_spear,
-                             k_species_humanoid_skeleton}) {
+  for (std::uint32_t species = 0; species < k_species_count; ++species) {
+    ASSERT_TRUE(TestAssets::load_species(reg, root, species));
     auto const* blob = reg.blob(species);
     ASSERT_NE(blob, nullptr) << "species " << species;
     ASSERT_GT(blob->clip_count(), 0U);
@@ -225,9 +182,9 @@ TEST(BpatRegistry, SamplePaletteRoundTripsForEachSpecies) {
     ASSERT_GT(c.frame_count, 0U);
     ASSERT_GT(blob->bone_count(), 0U);
 
-    std::array<QMatrix4x4, 64> palette{};
-    auto const n = reg.sample_palette(species, 0U, 0U, std::span<QMatrix4x4>(palette));
-    EXPECT_EQ(n, blob->bone_count());
+    std::vector<QMatrix4x4> palette(blob->bone_count());
+    auto const n = reg.sample_palette(species, 0U, 0U, palette);
+    ASSERT_EQ(n, blob->bone_count());
 
     bool any_non_identity = false;
     for (std::uint32_t i = 0U; i < n; ++i) {
@@ -244,22 +201,12 @@ TEST(BpatRegistry, SamplePaletteRoundTripsForEachSpecies) {
 TEST(BpatRegistry, HumanoidWalkClipsAnimateLowerBodyForEveryHumanoidSpecies) {
   using Render::Humanoid::HumanoidBone;
 
-  auto const root = TestAssets::find_creature_assets_dir("humanoid.bpat");
+  auto const root = TestAssets::find_species_dir();
   if (root.empty()) {
     GTEST_SKIP() << "baked .bpat assets not found in CWD";
   }
   auto& reg = BpatRegistry::instance();
 
-  struct SpeciesFile {
-    std::uint32_t id;
-    const char* file;
-  };
-  constexpr std::array<SpeciesFile, 4> k_humanoid_species{{
-      {k_species_humanoid, "humanoid.bpat"},
-      {k_species_humanoid_sword, "humanoid_sword.bpat"},
-      {k_species_humanoid_spear, "humanoid_spear.bpat"},
-      {k_species_humanoid_skeleton, "humanoid_skeleton.bpat"},
-  }};
   constexpr std::array<HumanoidBone, 7> k_lower_body_bones{{
       HumanoidBone::Pelvis,
       HumanoidBone::HipL,
@@ -270,34 +217,35 @@ TEST(BpatRegistry, HumanoidWalkClipsAnimateLowerBodyForEveryHumanoidSpecies) {
       HumanoidBone::FootR,
   }};
 
-  for (auto const species : k_humanoid_species) {
-    ASSERT_TRUE(reg.load_species(species.id, root + "/" + species.file))
-        << species.file;
-    auto const* blob = reg.blob(species.id);
-    ASSERT_NE(blob, nullptr) << species.file;
+  for (auto const profile : Render::Humanoid::humanoid_bake_profiles()) {
+    auto const id = Render::Humanoid::humanoid_runtime_manifest(profile).species_id;
+    auto const file = BpatRegistry::asset_name(id);
+    ASSERT_TRUE(TestAssets::load_species(reg, root, id));
+    auto const* blob = reg.blob(id);
+    ASSERT_NE(blob, nullptr) << file;
     ASSERT_GT(blob->clip_count(),
               static_cast<std::uint32_t>(Render::Creature::k_humanoid_walk_clip))
-        << species.file;
+        << file;
 
     auto const walk_clip = blob->clip(Render::Creature::k_humanoid_walk_clip);
-    ASSERT_GT(walk_clip.frame_count, 1U) << species.file;
+    ASSERT_GT(walk_clip.frame_count, 1U) << file;
 
     std::array<QMatrix4x4, 64> first_palette{};
-    auto const n = reg.sample_palette(species.id,
+    auto const n = reg.sample_palette(id,
                                       Render::Creature::k_humanoid_walk_clip,
                                       0U,
                                       std::span<QMatrix4x4>(first_palette));
-    ASSERT_GE(n, static_cast<std::uint32_t>(HumanoidBone::Count)) << species.file;
+    ASSERT_GE(n, static_cast<std::uint32_t>(HumanoidBone::Count)) << file;
 
     bool lower_body_moves = false;
     for (std::uint32_t frame = 1U; frame < walk_clip.frame_count; ++frame) {
       std::array<QMatrix4x4, 64> frame_palette{};
-      ASSERT_EQ(reg.sample_palette(species.id,
+      ASSERT_EQ(reg.sample_palette(id,
                                    Render::Creature::k_humanoid_walk_clip,
                                    frame,
                                    std::span<QMatrix4x4>(frame_palette)),
                 n)
-          << species.file << " frame " << frame;
+          << file << " frame " << frame;
       for (auto const bone : k_lower_body_bones) {
         auto const index = static_cast<std::size_t>(bone);
         if (frame_palette[index] != first_palette[index]) {
@@ -310,7 +258,6 @@ TEST(BpatRegistry, HumanoidWalkClipsAnimateLowerBodyForEveryHumanoidSpecies) {
       }
     }
 
-    EXPECT_TRUE(lower_body_moves)
-        << species.file << " walk clip has static lower-body bones";
+    EXPECT_TRUE(lower_body_moves) << file << " walk clip has static lower-body bones";
   }
 }

@@ -17,21 +17,20 @@
 #include "render/creature/humanoid/schema/skeleton_schema.h"
 #include "render/creature/humanoid_clip_ids.h"
 #include "render/equipment/weapons/sword_renderer.h"
-#include "tests/render/test_asset_paths.h"
+#include "tests/support/bpat_assets.h"
 
 using namespace Render::Creature::Bpat;
 
 TEST(BpatRegistry, HoldClipsBakeKneelingWeaponReadyPoses) {
   using Render::Humanoid::HumanoidBone;
 
-  auto const root = TestAssets::find_creature_assets_dir("humanoid.bpat");
+  auto const root = TestAssets::find_species_dir();
   if (root.empty()) {
     GTEST_SKIP() << "baked .bpat assets not found in CWD";
   }
   auto& reg = BpatRegistry::instance();
-  ASSERT_TRUE(reg.load_species(k_species_humanoid, root + "/humanoid.bpat"));
-  ASSERT_TRUE(
-      reg.load_species(k_species_humanoid_sword, root + "/humanoid_sword.bpat"));
+  ASSERT_TRUE(TestAssets::load_species(reg, root, k_species_humanoid));
+  ASSERT_TRUE(TestAssets::load_species(reg, root, k_species_humanoid_sword));
 
   auto sample_bone = [&](std::uint32_t species_id,
                          std::uint16_t clip_index,
@@ -106,14 +105,13 @@ TEST(BpatRegistry, HoldClipsBakeKneelingWeaponReadyPoses) {
 }
 
 TEST(BpatRegistry, SwordHumanoidIdleDiffersFromDefaultHumanoid) {
-  auto const root = TestAssets::find_creature_assets_dir("humanoid.bpat");
+  auto const root = TestAssets::find_species_dir();
   if (root.empty()) {
     GTEST_SKIP() << "baked .bpat assets not found in CWD";
   }
   auto& reg = BpatRegistry::instance();
-  ASSERT_TRUE(reg.load_species(k_species_humanoid, root + "/humanoid.bpat"));
-  ASSERT_TRUE(
-      reg.load_species(k_species_humanoid_sword, root + "/humanoid_sword.bpat"));
+  ASSERT_TRUE(TestAssets::load_species(reg, root, k_species_humanoid));
+  ASSERT_TRUE(TestAssets::load_species(reg, root, k_species_humanoid_sword));
 
   std::array<QMatrix4x4, 64> default_palette{};
   std::array<QMatrix4x4, 64> sword_palette{};
@@ -136,13 +134,12 @@ TEST(BpatRegistry, SwordHumanoidIdleDiffersFromDefaultHumanoid) {
 }
 
 TEST(BpatRegistry, SwordHumanoidAmbientIdleStartsFromShieldReadyIdle) {
-  auto const root = TestAssets::find_creature_assets_dir("humanoid.bpat");
+  auto const root = TestAssets::find_species_dir();
   if (root.empty()) {
     GTEST_SKIP() << "baked .bpat assets not found in CWD";
   }
   auto& reg = BpatRegistry::instance();
-  ASSERT_TRUE(
-      reg.load_species(k_species_humanoid_sword, root + "/humanoid_sword.bpat"));
+  ASSERT_TRUE(TestAssets::load_species(reg, root, k_species_humanoid_sword));
 
   std::array<QMatrix4x4, 64> idle_palette{};
   auto const n = reg.sample_palette(k_species_humanoid_sword,
@@ -230,14 +227,13 @@ TEST(BpatRegistry, FootGesturesReturnToTheSameRestPoseAndGrips) {
 }
 
 TEST(BpatRegistry, HumanoidIdleClipBreathesAndLoopsSeamlessly) {
-  auto const root = TestAssets::find_creature_assets_dir("humanoid.bpat");
+  auto const root = TestAssets::find_species_dir();
   if (root.empty()) {
     GTEST_SKIP() << "baked .bpat assets not found in CWD";
   }
   auto& reg = BpatRegistry::instance();
-  ASSERT_TRUE(reg.load_species(k_species_humanoid, root + "/humanoid.bpat"));
-  ASSERT_TRUE(
-      reg.load_species(k_species_humanoid_sword, root + "/humanoid_sword.bpat"));
+  ASSERT_TRUE(TestAssets::load_species(reg, root, k_species_humanoid));
+  ASSERT_TRUE(TestAssets::load_species(reg, root, k_species_humanoid_sword));
 
   auto max_component_delta = [](const std::array<QMatrix4x4, 64>& a,
                                 const std::array<QMatrix4x4, 64>& b,
@@ -297,13 +293,12 @@ TEST(BpatRegistry, HumanoidIdleClipBreathesAndLoopsSeamlessly) {
 }
 
 TEST(BpatRegistry, HumanoidAmbientIdleClipStillAnimatesAcrossSequence) {
-  auto const root = TestAssets::find_creature_assets_dir("humanoid.bpat");
+  auto const root = TestAssets::find_species_dir();
   if (root.empty()) {
     GTEST_SKIP() << "baked .bpat assets not found in CWD";
   }
   auto& reg = BpatRegistry::instance();
-  ASSERT_TRUE(
-      reg.load_species(k_species_humanoid_sword, root + "/humanoid_sword.bpat"));
+  ASSERT_TRUE(TestAssets::load_species(reg, root, k_species_humanoid_sword));
 
   auto const* blob = reg.blob(k_species_humanoid_sword);
   ASSERT_NE(blob, nullptr);
