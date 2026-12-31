@@ -461,6 +461,13 @@ auto gather_construction_intents(const AISnapshot& snapshot,
       needs_a_field && (starving || standing.farms < early_fields);
   wish_for_basics(snapshot, context, town, pacing, field_before_plan, intents);
   wish_for_a_camp(snapshot, context, town, intents);
+  // Both camp doctrines need a third home to raid, even when the barracks
+  // still have manpower. Secure it before spending the surplus on defences.
+  if ((pacing == SettlementPacing::WarCamp || pacing == SettlementPacing::RaiderCamp) &&
+      standing.homes < 3 && town.targets.homes >= 3 &&
+      nation_building_count(snapshot, Game::Units::SpawnType::MercenaryCamp) > 0) {
+    wish(intents, BUILDING_TYPE_HOME);
+  }
 
   plan.silhouette = plan.present && town.town_plan != nullptr &&
                     town.town_plan->is_silhouette_step(plan.choice.slot);
