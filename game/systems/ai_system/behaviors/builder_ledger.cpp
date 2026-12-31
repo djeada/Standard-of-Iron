@@ -1,6 +1,7 @@
 #include "builder_ledger.h"
 
 #include <algorithm>
+#include <cstdio>
 #include <cstddef>
 #include <string_view>
 
@@ -116,6 +117,7 @@ void ConstructionLedger::note_site_order(float x,
 void ConstructionLedger::note_unreachable_site(float observed_x,
                                                float observed_z,
                                                float game_time) {
+  std::fprintf(stderr, "[site] t=%.1f unreachable %.1f,%.1f\n", game_time, observed_x, observed_z);
   for (const auto& known : m_abandoned_sites) {
     if (game_time - known.noted_at < k_same_report_seconds &&
         distance_sq(known.seen_x, known.seen_z, observed_x, observed_z) <
@@ -155,15 +157,18 @@ void ConstructionLedger::note_unreachable_site(float observed_x,
 
 auto ConstructionLedger::site_was_abandoned(float x,
                                             float z,
-                                            float game_time) const -> bool {
+                                            float game_time,
+                                            bool wall_link) const -> bool {
+  // Adjacent wall links are only two metres apart. A failed approach to
+  // one link should not set aside the other places a crew could work.
+  const float radius = wall_link ? k_same_report_radius : k_abandoned_radius;
   return std::any_of(m_abandoned_sites.begin(),
                      m_abandoned_sites.end(),
                      [&](const AbandonedSite& site) {
                        return game_time < site.until &&
-                              (distance_sq(site.x, site.z, x, z) <
-                                   k_abandoned_radius * k_abandoned_radius ||
+                              (distance_sq(site.x, site.z, x, z) < radius * radius ||
                                distance_sq(site.seen_x, site.seen_z, x, z) <
-                                   k_abandoned_radius * k_abandoned_radius);
+                                   radius * radius);
                      });
 }
 

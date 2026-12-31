@@ -11,17 +11,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: field-and-zama-${{ github.ref }}
+  group: recheck-towns-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   QT_VERSION: "6.8.2"
 
 jobs:
-  campaign-strategy:
-    name: Exercise the Salt Road and the defense of the Zama camp
+  regressions:
+    name: Check castle construction and duel histories
     runs-on: ubuntu-24.04
-    timeout-minutes: 130
+    timeout-minutes: 75
     env:
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
       CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
@@ -61,10 +61,6 @@ jobs:
           path: build/_deps
           key: googletest-ubuntu-24.04-${{ hashFiles('cmake/GoogleTestSetup.cmake') }}
 
-      - name: Check changed line wrapping
-        run: |
-          file=game/systems/combat_system/formation_soldier_walk.cpp
-          clang-format-18 "$file" | diff -u "$file" - || true
       - name: Configure
         run: |
           cmake -S . -B build -G Ninja \
@@ -72,28 +68,36 @@ jobs:
             -DDEFAULT_LANG=en \
             -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
 
-      - name: Build the playthrough binary
+      - name: Check source formatting
         run: |
-          cmake --build build --parallel --target app_tests bake_creature_assets translations_qm > compile.log 2>&1 || { tail -100 compile.log; exit 1; }
-      - name: Play the affected missions
+          for f in tests/headless/ai_duel_match_test.cpp game/systems/ai_system/behaviors/builder_intent.cpp game/systems/ai_system/behaviors/builder_orders.cpp tests/systems/ai_system/construction_test.cpp game/systems/ai_system/behaviors/builder_ledger.h game/systems/ai_system/behaviors/builder_ledger.cpp game/systems/ai_system/behaviors/builder_site_planner.cpp; do
+            diff -u "$f" <(clang-format-18 "$f") | head -80 || true
+          done
+      - name: Build the AI simulations
+        run: python scripts/ci-run.py build cmake --build build --parallel --target ai_tests bake_creature_assets translations_qm
+      - name: Verify the wall approaches and the remaining AI suites
         env:
           QT_QPA_PLATFORM: offscreen
-          SOI_PLAYTHROUGH_NARRATE: "1"
+          SOI_TOWN_MAP: "1"
+          SOI_TOWN_CREW: "1"
+          SOI_DUEL_NARRATE: "1"
+          SOI_DUEL_WAVE: "1"
+          SOI_DUEL_BUILDERS: "1"
         run: |
           status=0
           mkdir -p ci-logs
-          SOI_ROUND_PROPS=1 build/bin/app_tests --gtest_brief=1 --gtest_filter='BattlefieldConductTest.*' > ci-logs/field.log 2>&1 || status=1
-          build/bin/app_tests --gtest_brief=1 --gtest_filter='CampaignPlaythroughTest.HannibalAdPortas*' > ci-logs/rome.log 2>&1 &
+          env -u SOI_TOWN_MAP -u SOI_TOWN_CREW build/bin/ai_tests --gtest_brief=1 --gtest_filter='-AiTownPlanTest.AWalledCommanderClosesItsCircuitGivenTime:AiDuelMatchTest.*' > ci-logs/system.log 2>&1 &
           pids+=("$!")
-          for plan in 1 2 3 4 5; do
-            SOI_ZAMA=$plan build/bin/app_tests --gtest_brief=1 --gtest_filter='CampaignPlaythroughTest.BattleOfZama*' > "ci-logs/zama-$plan.log" 2>&1 &
+          for town in hannibal scipio fabius; do
+            SOI_TOWN_ONLY=$town build/bin/ai_tests --gtest_filter='AiTownPlanTest.AWalledCommanderClosesItsCircuitGivenTime' > "ci-logs/$town.log" 2>&1 &
             pids+=("$!")
           done
+          build/bin/ai_tests --gtest_filter='AiDuelMatchTest.*' > ci-logs/duels.log 2>&1 || status=1
           for pid in "${pids[@]}"; do wait "$pid" || status=1; done
-          grep -E '\[playthrough\]|PASSED|FAILED|: Failure|STRANDED=' ci-logs/*.log || true
+          tail -n 25 ci-logs/{duels,hannibal,scipio,fabius}.log
           exit "$status"
-      - name: Save playthrough reports
+      - name: Capture the simulation reports
         if: always()
         uses: ./.github/actions/upload-diagnostics
         with:
-          label: field-and-zama
+          label: commander-plans
