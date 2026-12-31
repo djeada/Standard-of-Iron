@@ -111,8 +111,12 @@ TEST_F(MeleeEngagementTest, AHealerNeverPicksItsOwnFight) {
   for (int tick = 0; tick < 200; ++tick) {
     world.update(0.05F);
     const auto* target = healer->get_component<Engine::Core::AttackTargetComponent>();
+    const auto* other = bystander->get_component<Engine::Core::AttackTargetComponent>();
     ASSERT_TRUE(target == nullptr || target->target_id == 0)
-        << "the healer went hunting on its own at tick " << tick;
+        << "the healer went hunting on its own at tick " << tick << ", target "
+        << target->target_id << ", bystander " << bystander->get_id()
+        << ", bystander target " << (other != nullptr ? other->target_id : 0)
+        << ", separation " << separation(*healer, *bystander);
   }
 
   EXPECT_EQ(bystander_unit->health, bystander_health_before)
