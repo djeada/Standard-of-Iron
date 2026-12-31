@@ -91,10 +91,11 @@ protected:
       }
     });
     auto const patience = m_mission.seconds() + 120.0F;
-    while (m_mission.seconds() < patience &&
+    while (m_mission.outcome().isEmpty() && m_mission.seconds() < patience &&
            (m_mission.waves_cleared() < bout - 1 || enemies().empty())) {
       (void)m_mission.run({}, m_mission.seconds() + 0.25F);
     }
+    ASSERT_TRUE(m_mission.outcome().isEmpty()) << m_mission.outcome().toStdString();
     ASSERT_EQ(m_mission.waves_cleared(), bout - 1);
     ASSERT_FALSE(enemies().empty());
   }
@@ -132,6 +133,13 @@ protected:
       }
     }
     return nearest;
+  }
+
+  void defeat_scipio(int bout) {
+    ASSERT_NO_FATAL_FAILURE(skip_to_bout(bout));
+    (void)m_mission.run({}, m_mission.seconds() + 5.0F);
+    of<UnitComponent>(m_player)->health = 0;
+    m_mission.set_step_observer({});
   }
 
   void check_entrances(int champions);
@@ -394,7 +402,7 @@ TEST_F(ColosseumDuel, HannibalAndHisElephantsEachHaveAGateOfTheirOwn) {
     float open_when_it_passed{1.0F};
     float came_as_near_as{99.0F};
   };
-  skip_to_bout(3);
+  ASSERT_NO_FATAL_FAILURE(skip_to_bout(3));
   std::vector<Beast> beasts;
   auto const all = enemies();
   EXPECT_EQ(all.size(), 3U);
@@ -435,7 +443,7 @@ TEST_F(ColosseumDuel, HannibalAndHisElephantsEachHaveAGateOfTheirOwn) {
 }
 
 TEST_F(ColosseumDuel, TheLastBoutIsAgainstTheDead) {
-  skip_to_bout(4);
+  ASSERT_NO_FATAL_FAILURE(skip_to_bout(4));
   std::map<Game::Units::SpawnType, int> there;
   for (auto const id : enemies()) {
     auto const* unit = of<UnitComponent>(id);
@@ -459,7 +467,7 @@ TEST_F(ColosseumDuel, TheLastBoutIsAgainstTheDead) {
 void ColosseumDuel::check_stands(int bouts) {
   for (int bout = 1; bout <= bouts; ++bout) {
     SCOPED_TRACE(bout);
-    skip_to_bout(bout);
+    ASSERT_NO_FATAL_FAILURE(skip_to_bout(bout));
     (void)m_mission.run({}, m_mission.seconds() + 12.0F);
     put_him_on_the_stands();
     int wounds = 0;
@@ -496,7 +504,7 @@ TEST_F(ColosseumDuel, NobodyIsSafeFromThemOnTheStands) {
 void ColosseumDuel::check_gateway(int bouts) {
   for (int bout = 1; bout <= bouts; ++bout) {
     SCOPED_TRACE(bout);
-    skip_to_bout(bout);
+    ASSERT_NO_FATAL_FAILURE(skip_to_bout(bout));
     (void)m_mission.run({}, m_mission.seconds() + 12.0F);
     // Between the walls of a gateway, as deep as he can go.
     of<TransformComponent>(m_player)->position.x = 0.0F;
@@ -528,7 +536,7 @@ TEST_F(ColosseumDuel, NorWithHisBackToAGate) {
 void ColosseumDuel::check_outside(int bouts) {
   for (int bout = 1; bout <= bouts; ++bout) {
     SCOPED_TRACE(bout);
-    skip_to_bout(bout);
+    ASSERT_NO_FATAL_FAILURE(skip_to_bout(bout));
     (void)m_mission.run({}, m_mission.seconds() + 12.0F);
     // He goes over the top of the stands and away.
     of<TransformComponent>(m_player)->position.x = 20.0F;
@@ -564,7 +572,7 @@ TEST_F(ColosseumDuel, NorOutsideAndTheyComeInAgainByTheGates) {
 }
 
 TEST_F(ColosseumDuel, TheMissionSaysHowHardAFighterHits) {
-  skip_to_bout(3);
+  ASSERT_NO_FATAL_FAILURE(skip_to_bout(3));
   (void)m_mission.run({}, m_mission.seconds() + 2.0F);
   // An aura or a new level of his kind must not put it back.
   for (auto const id : enemies()) {
@@ -574,11 +582,21 @@ TEST_F(ColosseumDuel, TheMissionSaysHowHardAFighterHits) {
   }
 }
 
+TEST_F(ColosseumDuel, TheDeadStartTheirRampageWhenScipioFalls) {
+  ASSERT_NO_FATAL_FAILURE(defeat_scipio(4));
+  auto& world = m_mission.world();
+  for (int tick = 0; tick < 5 * 60; ++tick) {
+    world.update(1.0F / 60.0F);
+    if (Game::Commander::the_dead_run_amok(world)) {
+      EXPECT_TRUE(Game::Commander::scene_of_the_rampage(world, {}).has_value());
+      return;
+    }
+  }
+  FAIL() << "The dead never turned on the spectators";
+}
+
 TEST_F(ColosseumDuel, OnceScipioHasFallenTheDeadGoForThePublic) {
-  skip_to_bout(4);
-  (void)m_mission.run({}, m_mission.seconds() + 5.0F);
-  of<UnitComponent>(m_player)->health = 0;
-  m_mission.set_step_observer({});
+  ASSERT_NO_FATAL_FAILURE(defeat_scipio(4));
   auto& world = m_mission.world();
   // The mission is over, but not for them.
   for (int tick = 0; tick < 40 * 60; ++tick) {
@@ -600,9 +618,7 @@ TEST_F(ColosseumDuel, OnceScipioHasFallenTheDeadGoForThePublic) {
 }
 
 TEST_F(ColosseumDuel, TheirChampionsLeaveThePublicAlone) {
-  skip_to_bout(3);
-  (void)m_mission.run({}, m_mission.seconds() + 5.0F);
-  of<UnitComponent>(m_player)->health = 0;
+  ASSERT_NO_FATAL_FAILURE(defeat_scipio(3));
   auto& world = m_mission.world();
   for (int tick = 0; tick < 10 * 60; ++tick) {
     world.update(1.0F / 60.0F);
