@@ -105,6 +105,11 @@ watches. All three put the map on `MapStone` or, for the commander, in the corne
 can be made, how the match stands and what there is to read about troops. They draw
 nothing, so they are tested without a screen.
 
+Short names on the wall and over the field share a pair of small spear points
+(`Inscription`). On stone the points use only the room left by the name.
+They disappear when the words wrap or run out of room. Keep compact unit
+marks plain so the detailed standards and commanders stand out.
+
 A crowded wall folds in steps. First the men stand closer, then squads of one kind share
 a stone. After that the tiles are laid in more rows, then the stores go, and at last the
 stones get smaller. What a step saves is asked of the step and never of the wall as it

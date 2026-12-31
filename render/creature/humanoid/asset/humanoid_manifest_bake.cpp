@@ -308,6 +308,34 @@ void orient_shield(const HumanoidClipSpec& clip, Render::GL::HumanoidPose& pose)
 
 namespace {
 
+// Roll the wrist into the cut, then unwind as the sword returns to guard.
+// Rotate about the canted blade so the point follows the same attack trace.
+void turn_sword_edge(const HumanoidClipSpec& clip,
+                     float phase,
+                     Render::GL::WeaponGrip& grip) {
+  if (clip.attack_variant > 1U) {
+    return;
+  }
+  bool const reverse = clip.attack_variant == 1U;
+  float const army = reverse ? 65.0F : -24.0F;
+  float const commander = reverse ? 40.0F : -34.0F;
+  float const chamber = is_rpg_sword_clip(clip) ? commander : army;
+  float const wind = smooth01((phase - 0.12F) / 0.26F);
+  float const cut = smooth01((phase - 0.44F) / 0.14F);
+  float const recover = smooth01((phase - 0.64F) / 0.32F);
+  float const roll = std::lerp(chamber, reverse ? 86.0F : -76.0F, cut);
+
+  using Kind = HumanoidSocketSpec::Kind;
+  static auto const axis =
+      weapon_socket_in_hand(Kind::SwordBladeBase).column(1).toVector3D();
+  auto const blade = grip.right * axis.x() + grip.up * axis.y() +
+                     QVector3D::crossProduct(grip.right, grip.up) * axis.z();
+  auto const turn =
+      QQuaternion::fromAxisAndAngle(blade, roll * wind * (1.0F - recover));
+  grip.up = turn.rotatedVector(grip.up);
+  grip.right = turn.rotatedVector(grip.right);
+}
+
 void throw_step(Render::GL::HumanoidPose& pose,
                 const QVector3D& stride,
                 float plant,
@@ -512,6 +540,7 @@ void bake_humanoid_clip_frame(BakeProfile profile,
       } else {
         ctrl.sword_slash_variant(phase, clip.attack_variant, sword_reach_scale);
       }
+      turn_sword_edge(clip, phase, pose.weapon_grip);
       break;
     case BakerAttackType::Spear:
       if (is_rpg_spear_clip(clip)) {

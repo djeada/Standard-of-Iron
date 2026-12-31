@@ -33,6 +33,11 @@ TestCase {
         compare(missing.join(", "), "", "characters missing from the title face");
     }
 
+    function test_the_title_face_keeps_inscription_marks_in_the_same_font() {
+        var missing = missingTitleCharacters("HANNIBAL’S  ·  ‘ROME’  “CARTHAGE”  „ROM“  −42\u00a0BC");
+        compare(missing.join(", "), "", "a separator or quotation mark needs a fallback font");
+    }
+
     function test_the_title_face_covers_the_capitals_the_localisations_need() {
         var missing = missingTitleCharacters("\u00c1\u00c4\u00c7\u00c9\u00cd\u00d1\u00d3\u00d6\u00da\u00dc\u011e\u0130\u015e\u0104\u0106\u0118\u0141\u0143\u015a\u0179\u017b");
         compare(missing.join(", "), "", "an uppercased title would fall out of the brand face mid-word");

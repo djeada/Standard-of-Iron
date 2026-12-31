@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Reject hard-coded font sizes in QML.
+"""Reject hard-coded font families and sizes in QML.
+
+The application window supplies the bundled reading face. Use the shared
+typography tokens where a label needs to override that default.
 
 Gameplay text has to follow the interface scale a player sets in Settings, and
 it has to stay above a legibility floor at the smallest scale. Neither happens
@@ -21,7 +24,9 @@ import re
 import sys
 from pathlib import Path
 
-DECLARATION = re.compile(r"\bfont\.(pixelSize|pointSize)\s*:\s*(.+?)\s*(?://.*)?$")
+DECLARATION = re.compile(
+    r"\bfont\.(family|pixelSize|pointSize)\s*:\s*(.+?)\s*(?://.*)?$"
+)
 
 
 BARE_NUMBER = re.compile(r"(?<![\w.])\d+(?![\w.])")
@@ -29,7 +34,8 @@ BARE_NUMBER = re.compile(r"(?<![\w.])\d+(?![\w.])")
 TOKEN_SOURCE = re.compile(r"\bTypography\.\w+")
 
 GUIDANCE = (
-    "\nFont sizes come from Design.Typography, never from a literal.\n"
+    "\nUse the default family or a bundled Design.Typography family.\n"
+    "Font sizes come from Design.Typography, never from a literal.\n"
     "  font.pixelSize: Design.Typography.body        -- a named rung\n"
     "  font.pixelSize: Design.Typography.scaled(15)  -- computed, with the "
     "legibility floor\n"
@@ -57,6 +63,13 @@ def check(path: Path) -> list[str]:
 
         prop, expression = match.groups()
         where = f"{path}:{number}"
+
+        if prop == "family":
+            if expression.startswith(("'", '"')):
+                problems.append(
+                    f"{where}: use a bundled Design.Typography family: {expression}"
+                )
+            continue
 
         if prop == "pointSize":
             problems.append(

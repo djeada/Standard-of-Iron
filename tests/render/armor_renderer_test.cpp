@@ -20,6 +20,7 @@
 #include "render/equipment/armor/work_apron_renderer.h"
 #include "render/equipment/equipment_registry.h"
 #include "render/equipment/equipment_submit.h"
+#include "render/geom/garment_shell.h"
 
 using namespace Render::GL;
 
@@ -119,6 +120,28 @@ inline int draw_count_of(const EquipmentBatch& batch) {
   CountingSubmitter submitter;
   submit_equipment_batch(batch, submitter);
   return submitter.draw_count;
+}
+
+auto has_trim(const EquipmentBatch& batch, GarmentDetail detail) -> bool {
+  float const start = static_cast<float>(detail);
+  auto matches = [start](const Vertex& vertex) {
+    return vertex.tex_coord[0] >= start && vertex.tex_coord[0] <= start + 1.0F;
+  };
+  for (const auto& prim : batch.archetypes) {
+    if (prim.archetype == nullptr) {
+      continue;
+    }
+    for (const auto& draw : prim.archetype->lods[0].draws) {
+      if (draw.mesh == nullptr) {
+        continue;
+      }
+      const auto& vertices = draw.mesh->get_vertices();
+      if (!vertices.empty() && std::all_of(vertices.begin(), vertices.end(), matches)) {
+        return true;
+      }
+    }
+  }
+  return false;
 }
 
 auto archetype_aabb(const EquipmentBatch& batch) -> AABB {
@@ -404,6 +427,7 @@ TEST_F(ArmorRendererTest, RomanHeavyArmorRendersThroughArchetypePath) {
   EXPECT_TRUE(batch.meshes.empty());
   EXPECT_EQ(batch.archetypes.size(), 1U);
   EXPECT_EQ(draw_count_of(batch), 8);
+  EXPECT_TRUE(has_trim(batch, GarmentDetail::Yoke));
 }
 
 TEST_F(ArmorRendererTest, RomanLightArmorRendersThroughArchetypePath) {
@@ -488,6 +512,7 @@ TEST_F(ArmorRendererTest, ArmorHeavyCarthageRendersThroughArchetypePath) {
   EXPECT_TRUE(batch.meshes.empty());
   EXPECT_EQ(batch.archetypes.size(), 1U);
   EXPECT_EQ(draw_count_of(batch), 3);
+  EXPECT_TRUE(has_trim(batch, GarmentDetail::Belt));
 }
 
 TEST_F(ArmorRendererTest, CloakRendersThroughArchetypePath) {

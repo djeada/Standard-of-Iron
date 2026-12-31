@@ -83,7 +83,7 @@ Item {
     }
 
     function signed(amount) {
-        return (amount > 0 ? "+" : "") + amount.toString();
+        return (amount > 0 ? "+" : amount < 0 ? "−" : "") + Math.abs(amount).toString();
     }
 
     function is_important(ev) {
@@ -171,7 +171,7 @@ Item {
         var magnitude = Math.abs(Number(ev.amount));
         if (ev.kind === "heal")
             return "+" + magnitude.toString();
-        return (ev.incoming ? "-" : "") + magnitude.toString();
+        return (ev.incoming ? "−" : "") + magnitude.toString();
     }
 
     Component {
@@ -272,6 +272,7 @@ Item {
                     visible: tick.killingBlow && !tick.struck
                     anchors.verticalCenter: parent.verticalCenter
                     text: "☠"
+                    font.family: Design.Typography.family
                     color: tick.ink
                     font.pixelSize: tick.fontSize
                     font.bold: true
@@ -283,6 +284,7 @@ Item {
                     visible: tick.resource >= 0
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.resource_glyph(tick.resource)
+                    font.family: Design.Typography.family
                     color: tick.ink
                     font.pixelSize: tick.fontSize
                     font.bold: true
@@ -294,9 +296,13 @@ Item {
                     id: figure
 
                     anchors.verticalCenter: parent.verticalCenter
+                    objectName: "floatingAmount"
                     text: root.body_for(tick.event)
                     color: tick.ink
-                    font.family: Design.Typography.displayFamily
+                    font.family: Design.Typography.titleFamily
+                    font.hintingPreference: Design.Typography.titleHinting
+                    font.kerning: true
+                    font.capitalization: Font.AllUppercase
                     font.pixelSize: tick.fontSize
                     font.bold: true
                     style: Text.Outline
@@ -318,6 +324,7 @@ Item {
                     visible: tick.caption.length > 0
                     anchors.verticalCenter: parent.verticalCenter
                     text: tick.caption
+                    font.family: Design.Typography.family
                     color: tick.ink
                     font.pixelSize: Math.max(Design.Typography.minimumSize, tick.fontSize - 6)
                     font.bold: true
@@ -329,6 +336,7 @@ Item {
                     visible: tick.pairedResource >= 0
                     anchors.verticalCenter: parent.verticalCenter
                     text: "→ " + root.resource_glyph(tick.pairedResource) + root.signed(tick.pairedAmount)
+                    font.family: Design.Typography.family
                     color: tick.ink
                     font.pixelSize: Math.max(Design.Typography.minimumSize, tick.fontSize - 3)
                     font.bold: true
@@ -340,6 +348,7 @@ Item {
                     visible: tick.hits > 1 && tick.kind === "damage"
                     anchors.verticalCenter: parent.verticalCenter
                     text: "×" + tick.hits
+                    font.family: Design.Typography.family
                     color: tick.ink
                     font.pixelSize: Math.max(Design.Typography.minimumSize, tick.fontSize - 6)
                     font.bold: true
@@ -352,6 +361,8 @@ Item {
 
     // Keep urgent formation labels independent of the damage-number setting.
     // Cull offscreen and overlapping labels before allocating any delegates.
+    readonly property int markSpacing: Design.Typography.label * 10
+
     function sample_tactics() {
         if (!root.source || !root.projector || typeof root.source.tactical_frame !== "function")
             return;
@@ -361,7 +372,7 @@ Item {
         const marks = frame.marks || [];
         const visibleMarks = [];
         const placed = [];
-        const gap = Design.Typography.label * 10;
+        const gap = root.markSpacing;
         for (let i = 0; i < marks.length && visibleMarks.length < 16; ++i) {
             const m = marks[i];
             const pt = root.projector.project(m.x, m.y, m.z);
@@ -414,7 +425,7 @@ Item {
         Repeater {
             model: root.tacticalMarks.length
 
-            delegate: Lime {
+            delegate: Inscription {
                 required property int index
 
                 objectName: "formationTacticalMark"
@@ -427,6 +438,7 @@ Item {
                 }
 
                 visible: point !== null && point.x >= 0 && point.x <= root.width
+                width: Math.max(implicitWidth, Math.min(fullWidth, root.markSpacing))
                 x: point ? root.view_x(point.x - width / 2, width) : 0
                 y: point ? point.y - playfield.y - height - 14 : 0
                 text: mark.label ? (mark.routing ? "⇊  " : "") + mark.label : ""

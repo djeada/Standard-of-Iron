@@ -123,6 +123,8 @@ namespace {
 
 constexpr QVector3D k_grip_centre{0.0F, 0.0F, -0.030F};
 constexpr float k_base_shield_diameter = 1.105F;
+constexpr float k_sun_height = 0.055F;
+
 // Coordinates on the unit dome. The same transform fits a foot or cavalry shield.
 auto dome_point(float x, float y) -> QVector3D {
   return {x, y, std::sqrt(std::max(0.0F, 1.0F - x * x - y * y)) + 0.018F};
@@ -142,15 +144,22 @@ auto bronze_rim() -> std::unique_ptr<Mesh> {
   add_ring(rim, 0.905F, 0.952F);
   add_ring(rim, 0.952F, 0.978F);
   add_ring(rim, 0.978F, 0.991F);
-  for (int i = 0; i < 12; ++i) {
-    float const angle = std::numbers::pi_v<float> * static_cast<float>(i) / 6.0F;
+  // Eight studs on the rim and four longer ones radiating from the sun.
+  auto stud = [&](QVector2D centre, float angle, float start, float length) {
     QVector2D const ray(std::cos(angle), std::sin(angle));
     QVector2D const tangent(-ray.y(), ray.x());
     rim.strip(2, [&](float t) {
-      QVector2D const c = (0.826F + 0.064F * t) * ray;
+      QVector2D const c = centre + (start + length * t) * ray;
       QVector2D const width = (0.052F * (1.0F - std::abs(2.0F * t - 1.0F))) * tangent;
       return ShieldInlay::Edge{c - width, c + width};
     });
+  };
+  constexpr float k_pi = std::numbers::pi_v<float>;
+  for (int i = 0; i < 8; ++i) {
+    stud({}, k_pi * static_cast<float>(i) / 4.0F, 0.826F, 0.064F);
+  }
+  for (int i = 1; i <= 4; ++i) {
+    stud({0.0F, k_sun_height}, k_pi * static_cast<float>(i) / 5.0F, 0.276F, 0.21F);
   }
   return rim.mesh();
 }
@@ -224,7 +233,7 @@ auto carthage_shield_archetype(float scale_multiplier) -> const RenderArchetype&
       4);
 
   QMatrix4x4 sun;
-  sun.translate(0.0F, shield_radius * 0.055F, dome_depth * 0.962F);
+  sun.translate(0.0F, shield_radius * k_sun_height, dome_depth * 0.962F);
   sun.scale(shield_radius * 0.228F, shield_radius * 0.228F, shield_radius * 0.116F);
   builder.add_palette_mesh(shield_dome_mesh(), sun, k_trim_slot, nullptr, 1.0F, 4);
   // Seat the mounts on a latitude of the dish. Its curvature and depth
