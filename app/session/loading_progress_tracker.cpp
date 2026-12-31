@@ -75,22 +75,24 @@ QString LoadingProgressTracker::stage_name(LoadingStage stage) const {
     return tr("Not Started");
   case LoadingStage::INITIALIZING:
     return tr("Initializing...");
-  case LoadingStage::LOADING_AUDIO:
-    return tr("Loading Audio...");
   case LoadingStage::LOADING_MAP_DATA:
     return tr("Loading Map Data...");
-  case LoadingStage::LOADING_ENTITIES:
-    return tr("Loading Units & Buildings...");
   case LoadingStage::LOADING_TERRAIN:
     return tr("Loading Terrain...");
   case LoadingStage::LOADING_BIOME:
     return tr("Loading Biome...");
-  case LoadingStage::LOADING_ROADS_AND_WATER:
-    return tr("Loading Roads & Water...");
+  case LoadingStage::LOADING_WATER_FEATURES:
+    return tr("Loading Water Features...");
+  case LoadingStage::LOADING_ROADS:
+    return tr("Loading Roads...");
   case LoadingStage::LOADING_ENVIRONMENT:
     return tr("Loading Environment...");
   case LoadingStage::LOADING_FOG:
     return tr("Loading Fog...");
+  case LoadingStage::LOADING_ENTITIES:
+    return tr("Loading Units & Buildings...");
+  case LoadingStage::LOADING_AUDIO:
+    return tr("Loading Audio...");
   case LoadingStage::GENERATING_MINIMAP:
     return tr("Generating Minimap...");
   case LoadingStage::INITIALIZING_SYSTEMS:
@@ -121,7 +123,8 @@ float LoadingProgressTracker::stage_to_progress(LoadingStage stage, float fracti
     return 0.18F;
   case LoadingStage::LOADING_BIOME:
     return 0.21F;
-  case LoadingStage::LOADING_ROADS_AND_WATER:
+  case LoadingStage::LOADING_WATER_FEATURES:
+  case LoadingStage::LOADING_ROADS:
     return 0.24F;
   case LoadingStage::LOADING_ENVIRONMENT:
     return 0.27F;

@@ -352,7 +352,12 @@ auto SkirmishLoader::start(const QString& map_path,
   if (m_features != nullptr) {
     if (terrain_service.is_initialized() &&
         (terrain_service.get_height_map() != nullptr)) {
-      present_loading_stage(progress_tracker, Stage::LOADING_ROADS_AND_WATER);
+      // Water and roads share one configuration pass. Name a feature on this map.
+      if (!level_result.rivers.empty() || !level_result.lakes.empty()) {
+        present_loading_stage(progress_tracker, Stage::LOADING_WATER_FEATURES);
+      } else if (!terrain_service.road_segments().empty()) {
+        present_loading_stage(progress_tracker, Stage::LOADING_ROADS);
+      }
       m_features->configure(*terrain_service.get_height_map(),
                             terrain_service.road_segments(),
                             terrain_service.biome_settings());
