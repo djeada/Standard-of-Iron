@@ -49,8 +49,17 @@ add_executable(
     core/battle_stats_test.cpp
     core/ally_announcements_test.cpp
     core/commander_message_runtime_test.cpp
-    core/commander_camera_rig_test.cpp
-    core/commander_control_controller_test.cpp
+    core/commander_camera_rig/lens_motion_test.cpp
+    core/commander_camera_rig/framing_test.cpp
+    core/commander_camera_rig/tracking_and_input_test.cpp
+    core/commander_camera_rig/collision_test.cpp
+    core/commander_control_controller/movement_test.cpp
+    core/commander_control_controller/target_lock_test.cpp
+    core/commander_control_controller/weapon_actions_test.cpp
+    core/commander_control_controller/input_buffer_test.cpp
+    core/commander_control_controller/camera_test.cpp
+    core/commander_control_controller/abilities_test.cpp
+    core/commander_control_controller/strike_motion_test.cpp
     core/commander_shared_traversal_test.cpp
     core/commander_defense_windows_test.cpp
     core/commander_accessibility_test.cpp
@@ -68,7 +77,10 @@ add_executable(
     core/commander_view_model_input_test.cpp
     core/production_view_model_trade_test.cpp
     core/commander_presentation_pose_test.cpp
-    core/commander_motor_test.cpp
+    core/commander_motor/obstacles_test.cpp
+    core/commander_motor/steering_test.cpp
+    core/commander_motor/action_constraints_test.cpp
+    core/commander_motor/jumps_and_water_test.cpp
     core/commander_boating_test.cpp
     core/commander_riding_test.cpp
     core/mount_stride_test.cpp
@@ -134,7 +146,11 @@ add_executable(
     systems/civilian_delivery_system_test.cpp
     systems/civilian_reporting_system_test.cpp
     systems/building_obstruction_lifecycle_test.cpp
-    systems/command_service_test.cpp
+    systems/command_service/movement_feedback_test.cpp
+    systems/command_service/navigation_recovery_test.cpp
+    systems/command_service/group_routes_test.cpp
+    systems/command_service/formation_orders_test.cpp
+    systems/command_service/bridge_crossings_test.cpp
     test_main.cpp
 )
 target_link_libraries(
