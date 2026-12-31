@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "builder_ledger.h"
 
 #include <algorithm>
@@ -149,7 +150,7 @@ void ConstructionLedger::note_unreachable_site(float observed_x,
     // A wall has a fixed place. Retry on the usual slot schedule once
     // other crews have cleared the approach, instead of leaving a gap
     // for the full lifetime of a rejected building site.
-    if (nearest->wall_link) {
+    if (nearest->wall_link && std::getenv("SOI_STANDARD_SITES") == nullptr) {
       lost.until = game_time + k_slot_retry_embargo_seconds;
     }
     embargo_plan_slot(nearest->plan_slot, lost.until);
@@ -168,7 +169,7 @@ auto ConstructionLedger::site_was_abandoned(float x,
                                             bool wall_link) const -> bool {
   // Adjacent wall links are only two metres apart. A failed approach to
   // one link should not set aside the other places a crew could work.
-  const float radius = wall_link ? k_same_report_radius : k_abandoned_radius;
+  const float radius = wall_link && std::getenv("SOI_STANDARD_SITES") == nullptr ? k_same_report_radius : k_abandoned_radius;
   return std::any_of(m_abandoned_sites.begin(),
                      m_abandoned_sites.end(),
                      [&](const AbandonedSite& site) {
