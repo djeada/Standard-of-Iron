@@ -1,3 +1,4 @@
+#include <cstdlib>
 #include "builder_intent.h"
 
 #include <algorithm>
@@ -375,6 +376,13 @@ void wish_for_shortfalls(const AIContext& context,
            {BUILDING_TYPE_HOME, standing.homes, targets.homes},
            {town.siege_engine, town.siege_count, town.target_catapults},
        })) {
+    // A gate or link belongs on the planned circuit. When every remaining
+    // slot is temporarily blocked, building a spare wall inside the town
+    // only consumes crews and closes off their approach.
+    if (std::getenv("SOI_SITING") != nullptr && *std::getenv("SOI_SITING") == 'c' && town.town_plan != nullptr && is_fortification(candidate) &&
+        town.town_plan->step_count(candidate) > 0) {
+      continue;
+    }
     const bool roof_the_plan_has_not_reached =
         std::string_view(candidate) == BUILDING_TYPE_HOME &&
         (plan.choice.building == nullptr ||

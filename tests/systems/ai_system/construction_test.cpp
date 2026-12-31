@@ -303,7 +303,7 @@ TEST_F(AISystemTest, TheSitePlannerDoesNotRetryASiteThatWasAbandonedAsUnreachabl
 TEST_F(AISystemTest, OneAbandonedWallLinkLeavesItsNeighboursAvailable) {
   using namespace Game::Systems::AI;
   ConstructionLedger ledger;
-  ledger.note_site_order(40.0F, 40.0F, 3, 5.0F);
+  ledger.note_site_order(40.0F, 40.0F, 3, 5.0F, true);
   ledger.note_unreachable_site(40.0F, 40.0F, 50.0F);
   AISnapshot snapshot;
   snapshot.game_time = 60.0F;
@@ -312,6 +312,9 @@ TEST_F(AISystemTest, OneAbandonedWallLinkLeavesItsNeighboursAvailable) {
   EXPECT_TRUE(
       site_is_workable(snapshot, ledger, BUILDING_TYPE_WALL_SEGMENT, 42.0F, 40.0F));
   EXPECT_FALSE(site_is_workable(snapshot, ledger, BUILDING_TYPE_HOME, 42.0F, 40.0F));
+  EXPECT_FALSE(ledger.blocked_plan_slots_at(60.0F).empty());
+  EXPECT_TRUE(ledger.blocked_plan_slots_at(150.0F).empty());
+  EXPECT_FALSE(ledger.site_was_abandoned(40.0F, 40.0F, 150.0F, true));
 }
 
 TEST_F(AISystemTest, TheLedgerBlocksThePlanSlotOfAnAbandonedSiteForAWhile) {
