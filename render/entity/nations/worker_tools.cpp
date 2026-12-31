@@ -3,11 +3,13 @@
 #include <QMatrix4x4>
 
 #include <array>
+#include <limits>
 #include <vector>
 
 #include "render/creature/humanoid/asset/bind_skeleton.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
 #include "render/creature/humanoid/schema/skeleton_schema.h"
+#include "render/entity/nations/builder_tool_palette.h"
 #include "render/equipment/armor/torso_local_archetype_utils.h"
 #include "render/equipment/attachment_builder.h"
 #include "render/equipment/generated_equipment.h"
@@ -167,6 +169,75 @@ auto archetype(Kind kind) -> const RenderArchetype& {
     return long_mallet;
   }
   return felling_axe;
+}
+
+auto make_civilian_cudgel(std::string_view name) -> RenderArchetype {
+  std::array<GeneratedEquipmentPrimitive, 4> const primitives{{
+      generated_cylinder(QVector3D(0.0F, -0.21F, 0.02F),
+                         QVector3D(0.0F, 0.14F, 0.02F),
+                         0.017F,
+                         k_civilian_cudgel_wood_slot),
+      generated_cylinder(QVector3D(0.0F, 0.10F, 0.02F),
+                         QVector3D(0.0F, 0.19F, 0.02F),
+                         0.024F,
+                         k_civilian_cudgel_wood_slot),
+      generated_sphere(
+          QVector3D(0.0F, 0.20F, 0.02F), 0.029F, k_civilian_cudgel_wood_slot),
+      generated_cylinder(QVector3D(0.0F, -0.10F, 0.02F),
+                         QVector3D(0.0F, -0.045F, 0.02F),
+                         0.019F,
+                         k_civilian_cudgel_band_slot),
+  }};
+  return build_generated_equipment_archetype(name, primitives);
+}
+
+auto register_hand_tool(std::string_view name,
+                        Render::Creature::ArchetypeId base,
+                        const RenderArchetype& archetype,
+                        std::span<const std::uint8_t> extra_slots,
+                        Render::Creature::ArchetypeDescriptor::ExtraRoleColorsFn colors,
+                        std::initializer_list<FixedRole> fixed_roles)
+    -> Render::Creature::ArchetypeId {
+  auto& registry = Render::Creature::ArchetypeRegistry::instance();
+  const auto* source = registry.get(base);
+  if (source == nullptr ||
+      source->bake_attachment_count >= source->bake_attachments.size() ||
+      source->extra_role_color_fn_count >= source->extra_role_color_fns.size() ||
+      extra_slots.size() + source->role_count >
+          std::numeric_limits<std::uint8_t>::max()) {
+    return Render::Creature::k_invalid_archetype;
+  }
+
+  constexpr auto k_socket = Render::Humanoid::HumanoidSocket::GripR;
+  constexpr auto k_bone = Render::Humanoid::HumanoidBone::HandR;
+  QMatrix4x4 const bind_bone =
+      Render::Humanoid::humanoid_bind_palette()[static_cast<std::size_t>(k_bone)];
+  QMatrix4x4 const bind_socket = Render::Humanoid::bind_socket_transform(k_socket);
+  auto spec = Render::Equipment::build_socket_static_attachment({
+      .archetype = &archetype,
+      .socket_bone_index = static_cast<std::uint16_t>(k_bone),
+      .bind_bone_transform = bind_bone,
+      .bind_socket_transform = bind_socket,
+      .mesh_from_socket = QMatrix4x4{},
+      .uniform_scale = WorkerTools::k_hand_tool_scale,
+  });
+  auto desc = *source;
+  for (const auto slot : extra_slots) {
+    if (slot >= spec.palette_role_remap.size()) {
+      return Render::Creature::k_invalid_archetype;
+    }
+    spec.palette_role_remap[slot] = desc.role_count++;
+  }
+  for (const auto [slot, role] : fixed_roles) {
+    if (slot >= spec.palette_role_remap.size()) {
+      return Render::Creature::k_invalid_archetype;
+    }
+    spec.palette_role_remap[slot] = role;
+  }
+  desc.debug_name = name;
+  desc.bake_attachments[desc.bake_attachment_count++] = spec;
+  desc.append_extra_role_colors_fn(colors);
+  return registry.register_archetype(desc);
 }
 
 auto hand_attachment(Kind kind, std::uint8_t iron_role_byte)

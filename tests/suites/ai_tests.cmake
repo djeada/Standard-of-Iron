@@ -3,7 +3,18 @@
 # a wall assault it has to path around, and a mission wave it has to press.
 add_executable(
     ai_tests
-    systems/ai_system_test.cpp
+    systems/ai_system/lifecycle_and_strategy_test.cpp
+    systems/ai_system/construction_test.cpp
+    systems/ai_system/command_execution_test.cpp
+    systems/ai_system/attack_and_assault_test.cpp
+    systems/ai_system/base_management_test.cpp
+    systems/ai_system/production_and_trade_test.cpp
+    systems/ai_system/garrison_test.cpp
+    systems/ai_system/defence_test.cpp
+    systems/ai_system/muster_test.cpp
+    systems/ai_system/attack_wave_test.cpp
+    systems/ai_system/snapshots_test.cpp
+    systems/ai_system/commanders_and_allies_test.cpp
     systems/skirmish_orders_test.cpp
     systems/ai_scouted_intel_test.cpp
     systems/ai_stall_recovery_test.cpp

@@ -12,7 +12,6 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -369,25 +368,8 @@ auto carthage_hammer_archetype() -> const RenderArchetype& {
 }
 
 auto civilian_cudgel_archetype() -> const RenderArchetype& {
-  static const RenderArchetype archetype = [] {
-    std::array<GeneratedEquipmentPrimitive, 4> const primitives{{
-        generated_cylinder(QVector3D(0.0F, -0.21F, 0.02F),
-                           QVector3D(0.0F, 0.14F, 0.02F),
-                           0.017F,
-                           k_civilian_cudgel_wood_slot),
-        generated_cylinder(QVector3D(0.0F, 0.10F, 0.02F),
-                           QVector3D(0.0F, 0.19F, 0.02F),
-                           0.024F,
-                           k_civilian_cudgel_wood_slot),
-        generated_sphere(
-            QVector3D(0.0F, 0.20F, 0.02F), 0.029F, k_civilian_cudgel_wood_slot),
-        generated_cylinder(QVector3D(0.0F, -0.10F, 0.02F),
-                           QVector3D(0.0F, -0.045F, 0.02F),
-                           0.019F,
-                           k_civilian_cudgel_band_slot),
-    }};
-    return build_generated_equipment_archetype("carthage_civilian_cudgel", primitives);
-  }();
+  static const auto archetype =
+      WorkerTools::make_civilian_cudgel("carthage_civilian_cudgel");
   return archetype;
 }
 
@@ -516,29 +498,6 @@ auto carthage_robes_contribution_attachments(std::uint8_t base_role)
       CivilianClothing::waist_wrap(true, false),
       static_cast<std::uint16_t>(Render::Humanoid::HumanoidBone::Chest),
       base_role)};
-}
-
-auto carthage_tool_make_static_attachment(const RenderArchetype& archetype,
-                                          std::uint8_t base_role,
-                                          std::span<const std::uint8_t> slot_indices)
-    -> Render::Creature::StaticAttachmentSpec {
-  constexpr auto k_socket = Render::Humanoid::HumanoidSocket::GripR;
-  constexpr auto k_bone = Render::Humanoid::HumanoidBone::HandR;
-  QMatrix4x4 const bind_bone =
-      Render::Humanoid::humanoid_bind_palette()[static_cast<std::size_t>(k_bone)];
-  QMatrix4x4 const bind_socket = Render::Humanoid::bind_socket_transform(k_socket);
-  auto spec = Render::Equipment::build_socket_static_attachment({
-      .archetype = &archetype,
-      .socket_bone_index = static_cast<std::uint16_t>(k_bone),
-      .bind_bone_transform = bind_bone,
-      .bind_socket_transform = bind_socket,
-      .mesh_from_socket = QMatrix4x4{},
-      .uniform_scale = WorkerTools::k_hand_tool_scale,
-  });
-  for (std::size_t i = 0; i < slot_indices.size(); ++i) {
-    spec.palette_role_remap[slot_indices[i]] = static_cast<std::uint8_t>(base_role + i);
-  }
-  return spec;
 }
 
 auto carthage_civilian_sash_make_static_attachment(std::uint16_t chest_bone,

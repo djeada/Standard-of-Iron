@@ -11,20 +11,6 @@ namespace Render::Creature::Bpat {
 
 namespace {
 
-constexpr std::array<std::string_view, k_species_count> k_species_asset_name{
-    "humanoid.bpat",
-    "horse.bpat",
-    "elephant.bpat",
-    "humanoid_sword.bpat",
-    "humanoid_spear.bpat",
-    "humanoid_skeleton.bpat",
-    "humanoid_caster.bpat",
-    "humanoid_stave_caster.bpat",
-    "sheep.bpat",
-    "wolf.bpat",
-    "monkey.bpat",
-};
-
 auto find_existing_asset_root(const std::string& asset_root) -> std::string {
   namespace fs = std::filesystem;
   const fs::path app_dir =
@@ -44,7 +30,7 @@ auto find_existing_asset_root(const std::string& asset_root) -> std::string {
   };
 
   for (const auto& candidate : candidates) {
-    if (fs::exists(candidate / k_species_asset_name[0])) {
+    if (fs::exists(candidate / BpatRegistry::asset_name(k_species_humanoid))) {
       return fs::absolute(candidate).lexically_normal().string();
     }
   }
@@ -88,7 +74,7 @@ auto BpatRegistry::load_species(std::uint32_t species_id,
 }
 
 auto BpatRegistry::asset_name(std::uint32_t id) noexcept -> std::string_view {
-  return id < k_species_count ? k_species_asset_name[id] : std::string_view{};
+  return id < k_species_count ? k_species_asset_names[id] : std::string_view{};
 }
 
 void BpatRegistry::set_override(std::string_view name, const std::string& path) {
@@ -103,12 +89,12 @@ void BpatRegistry::set_override(std::string_view name, const std::string& path) 
 auto BpatRegistry::load_all(const std::string& asset_root) -> std::size_t {
   const std::string resolved_root = find_existing_asset_root(asset_root);
   std::size_t loaded = 0U;
-  for (std::uint32_t i = 0; i < k_species_asset_name.size(); ++i) {
+  for (std::uint32_t i = 0; i < k_species_count; ++i) {
     std::string path = resolved_root;
     if (!path.empty() && path.back() != '/' && path.back() != '\\') {
       path += '/';
     }
-    path.append(k_species_asset_name[i]);
+    path.append(asset_name(i));
     if ((!m_overrides[i].empty() && load_species(i, m_overrides[i])) ||
         load_species(i, path)) {
       ++loaded;

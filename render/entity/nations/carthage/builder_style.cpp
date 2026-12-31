@@ -16,23 +16,17 @@ constexpr QVector3D k_carthage_apron{0.42F, 0.35F, 0.25F};
 
 namespace Render::GL::Carthage {
 
-void register_carthage_builder_style() {
-  BuilderStyleConfig style;
-  style.cloth_color = k_carthage_tunic;
-  style.leather_color = Nation::k_carthage_materials.leather;
-  style.leather_dark_color = Nation::k_carthage_materials.dark_leather;
-  style.metal_color = k_carthage_bronze;
-  style.wood_color = Nation::k_carthage_materials.timber;
-  style.apron_color = k_carthage_apron;
-
-  style.show_helmet = false;
-  style.show_armor = false;
-  style.show_tool_belt = true;
-
-  style.force_beard = true;
-
-  register_builder_style(std::string("default"), style);
-  register_builder_style(std::string("carthage"), style);
+auto builder_style() -> const BuilderStyleConfig& {
+  static const BuilderStyleConfig style{
+      .cloth_color = k_carthage_tunic,
+      .leather_color = Nation::k_carthage_materials.leather,
+      .leather_dark_color = Nation::k_carthage_materials.dark_leather,
+      .metal_color = k_carthage_bronze,
+      .wood_color = Nation::k_carthage_materials.timber,
+      .apron_color = k_carthage_apron,
+      .force_beard = true,
+  };
+  return style;
 }
 
 } // namespace Render::GL::Carthage

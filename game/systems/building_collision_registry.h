@@ -14,6 +14,7 @@
 #include <string_view>
 #include <vector>
 
+#include "builder_product_types.h"
 #include "game/core/wall_walk_geometry.h"
 #include "game/units/landmark_walk.h"
 #include "game/util/box_field.h"
@@ -41,12 +42,13 @@ inline constexpr float k_wall_segment_grid_padding = 0.0F;
 inline constexpr float k_wall_link_spacing = 2.0F;
 
 [[nodiscard]] inline auto
-is_wall_link_building_type(const std::string& building_type) -> bool {
-  return building_type == "wall_segment" || building_type == "wall_gate";
+is_wall_link_building_type(std::string_view building_type) -> bool {
+  return building_type == k_builder_product_wall_segment ||
+         building_type == k_builder_product_wall_gate;
 }
 
 [[nodiscard]] inline auto
-is_wall_tower_building_type(const std::string& building_type) -> bool {
+is_wall_tower_building_type(std::string_view building_type) -> bool {
   return building_type == "defense_tower";
 }
 

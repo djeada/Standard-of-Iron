@@ -77,7 +77,7 @@
 #include "render/frame/unseen_submitter.h"
 #include "render/frame/visibility_budget.h"
 #include "render/frame/world_chunk.h"
-#include "render/geom/mode_indicator.h"
+#include "render/geom/indicator_billboard.h"
 #include "render/geom/primitives.h"
 #include "render/profiling/frame_profile.h"
 #include "render/scene/battle_render_optimizer.h"
@@ -174,17 +174,10 @@ void Renderer::refresh_billboard_basis() {
   if (m_camera == nullptr) {
     return;
   }
-  const QMatrix4x4 view = m_camera->get_view_matrix();
-  m_billboard_right = QVector3D(view(0, 0), view(0, 1), view(0, 2));
-  m_billboard_up = QVector3D(view(1, 0), view(1, 1), view(1, 2));
-  QVector3D const view_forward =
-      QVector3D::crossProduct(m_billboard_right, m_billboard_up).normalized();
-
-  float const tilt_sin = std::sin(Render::Geom::k_indicator_tilt_radians);
-  float const tilt_cos = std::cos(Render::Geom::k_indicator_tilt_radians);
-  m_billboard_up = (m_billboard_up * tilt_cos - view_forward * tilt_sin).normalized();
-  m_billboard_forward =
-      QVector3D::crossProduct(m_billboard_right, m_billboard_up).normalized();
+  const auto basis = Render::Geom::indicator_billboard(m_camera->get_view_matrix());
+  m_billboard_right = basis.right;
+  m_billboard_up = basis.up;
+  m_billboard_forward = basis.forward;
 }
 
 auto Renderer::compute_rpg_lens_gap(Engine::Core::World& world) const

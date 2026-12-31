@@ -18,6 +18,7 @@
 #include "render/creature/pipeline/creature_render_graph.h"
 #include "render/entity/ambient_visibility.h"
 #include "render/entity/building_state.h"
+#include "render/entity/farm_activity_internal.h"
 #include "render/entity/farm_meshes.h"
 #include "render/entity/farm_worker_props.h"
 #include "render/entity/registry.h"
@@ -27,44 +28,21 @@
 
 namespace Render::GL {
 
+using namespace farm_activity_detail;
+
 namespace {
 
 constexpr float k_pi = 3.14159265F;
-constexpr float k_tend_cycle_seconds = 2.6F;
-constexpr float k_reap_cycle_seconds = 2.2F;
-constexpr float k_kneel_cycle_seconds = 3.0F;
-constexpr float k_idle_cycle_seconds = 8.0F;
-constexpr float k_soil_y = 0.035F;
 
 constexpr float k_blend_seconds = 0.35F;
 
 constexpr float k_turn_metres = 0.45F;
 
-constexpr float k_lane_jitter = 0.03F;
-
 constexpr float k_bundle_x = 0.78F;
-
-constexpr auto mix = ambient_hash;
-
-auto salt(std::uint32_t seed, std::uint32_t tag) -> std::uint32_t {
-  return mix(seed ^ (tag * 0x9E3779B9U));
-}
-
-auto unit(std::uint32_t hash) -> float {
-  return static_cast<float>(hash & 0xFFFFU) / 65536.0F;
-}
-
-auto field_seed(std::uint64_t id) -> std::uint32_t {
-  return mix(static_cast<std::uint32_t>(id) ^ static_cast<std::uint32_t>(id >> 32U));
-}
 
 auto smoothstep(float t) -> float {
   t = std::clamp(t, 0.0F, 1.0F);
   return t * t * (3.0F - 2.0F * t);
-}
-
-auto fract(float value) -> float {
-  return value - std::floor(value);
 }
 
 auto yaw_of(const QVector3D& direction) -> float {
@@ -131,7 +109,8 @@ constexpr int k_stook_max_sheaves = 8;
 auto build_stook(int sheaves) -> RenderArchetype {
 
   RenderArchetypeBuilder builder("farm_stook_" + std::to_string(sheaves));
-  const std::uint32_t seed = mix(0x5700CU + static_cast<std::uint32_t>(sheaves));
+  const std::uint32_t seed =
+      ambient_hash(0x5700CU + static_cast<std::uint32_t>(sheaves));
   for (int i = 0; i < sheaves; ++i) {
     const auto h = salt(seed, static_cast<std::uint32_t>(i) + 1U);
     const float angle =
@@ -158,29 +137,6 @@ auto stook_archetype(int sheaves) -> const RenderArchetype& {
   }();
   const int clamped = std::clamp(sheaves, k_stook_min_sheaves, k_stook_max_sheaves);
   return table[static_cast<std::size_t>(clamped - k_stook_min_sheaves)];
-}
-
-struct GathererPlan {
-  float bundle{0.0F};
-  float lift{0.0F};
-  float drop{0.0F};
-  float walk_speed{0.0F};
-  float offset_fraction{0.0F};
-  float bundle_z{0.0F};
-  bool hatted{true};
-};
-
-auto gatherer_plan(std::uint64_t field_id) -> GathererPlan {
-  const auto w = salt(field_seed(field_id), 601U);
-  GathererPlan plan{};
-  plan.bundle = 5.5F + 5.0F * unit(salt(w, 1U));
-  plan.lift = 0.9F + 0.3F * unit(salt(w, 2U));
-  plan.drop = 1.0F + 0.4F * unit(salt(w, 3U));
-  plan.walk_speed = 0.66F + 0.20F * unit(salt(w, 4U));
-  plan.offset_fraction = unit(salt(w, 5U));
-  plan.bundle_z = 0.02F + 0.28F * unit(salt(w, 6U));
-  plan.hatted = (salt(w, 7U) % 5U) != 0U;
-  return plan;
 }
 
 struct LanePlace {
@@ -479,16 +435,16 @@ void submit_farm_activity(const DrawContext& ctx,
     const int worker = roster.worker[static_cast<std::size_t>(slot)];
     ActorPose pose{};
     if (worker == k_farm_headland_lane && ripe) {
-      const float bundle_z = gatherer_plan(field->id).bundle_z;
+      const auto plan = gatherer_plan(field->id);
       const QVector3D bundle_world =
-          to_world(QVector3D(k_bundle_x, k_soil_y, bundle_z));
+          to_world(QVector3D(k_bundle_x, k_soil_y, plan.bundle_z));
       const float trip = (drop_world - bundle_world).length();
       pose = gatherer_pose(wc,
                            bundle_world,
                            drop_world,
                            stook_world,
                            to_direction(QVector3D(-1.0F, 0.0F, 0.0F)),
-                           farm_gatherer_beat(field->id, trip, at));
+                           sample_gatherer(plan, trip, at));
     } else {
       auto lane = farm_activity_lane(rows_along_x, worker);
 

@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <gtest/gtest.h>
+#include <map>
 #include <set>
 #include <string>
 #include <utility>
@@ -68,55 +69,8 @@ auto declared_libraries(const QString& lists) -> std::set<QString> {
   return names;
 }
 
-auto shell_array(const QString& script, const QString& name) -> QStringList {
-
-  const QString text = QStringLiteral("\n") + script;
-  const QString opener = QStringLiteral("\n") + name + QStringLiteral("=(");
-  const auto start = text.indexOf(opener);
-  if (start < 0) {
-    return {};
-  }
-  const auto end = text.indexOf(u')', start);
-  if (end < 0) {
-    return {};
-  }
-  const auto from = start + opener.size();
-  QStringList suites;
-  for (const auto& token : text.mid(from, end - from)
-                               .split(QRegularExpression("\\s+"), Qt::SkipEmptyParts)) {
-    suites.push_back(token.trimmed());
-  }
-  return suites;
-}
-
-auto shell_suite_list(const QString& script) -> QStringList {
-  auto suites = shell_array(script, "suites");
-  if (suites.isEmpty()) {
-    return {};
-  }
-  suites += shell_array(script, "soak_suites");
-  suites.sort();
-  return suites;
-}
-
-auto cmake_suite_list(const QString& lists) -> QStringList {
-  const auto start = lists.indexOf("soi_test_binaries\n");
-  if (start < 0) {
-    return {};
-  }
-  const auto end = lists.indexOf(")", start);
-  if (end < 0) {
-    return {};
-  }
-  const auto body = lists.mid(start, end - start);
-  QStringList suites;
-  for (const auto& token : body.split(QRegularExpression("\\s+"), Qt::SkipEmptyParts)) {
-    if (token.endsWith("_tests")) {
-      suites.push_back(token);
-    }
-  }
-  suites.sort();
-  return suites;
+auto default_suites(const fs::path& dir) -> QStringList {
+  return read_text(dir / "suites.txt").split('\n', Qt::SkipEmptyParts);
 }
 
 } // namespace
@@ -237,25 +191,60 @@ TEST(ModuleBoundaries, TestBinariesLinkProductionCodeRatherThanRecompilingIt) {
          }();
 }
 
+TEST(ModuleBoundaries, EachGoogleTestSourceHasOneDefaultSuite) {
+  const auto dir = find_repo_root() / "tests";
+  const auto suites = default_suites(dir);
+  ASSERT_FALSE(suites.isEmpty());
+
+  // Count only the binaries run by default. The standalone model targets
+  // intentionally reuse two of the render suite's sources.
+  std::map<QString, QStringList> owners;
+  const QRegularExpression separators(R"(["\s()]+)");
+  for (const auto& suite : suites) {
+    const auto lists = read_text(dir / "suites" / (suite.toStdString() + ".cmake"));
+    ASSERT_FALSE(lists.isEmpty()) << suite.toStdString();
+    for (const auto& line : lists.split('\n')) {
+      const auto code = line.section('#', 0, 0);
+      for (const auto& path : code.split(separators, Qt::SkipEmptyParts)) {
+        if (path.endsWith("_test.cpp")) {
+          owners[path].push_back(suite);
+        }
+      }
+    }
+  }
+
+  for (const auto& entry : fs::recursive_directory_iterator(dir)) {
+    const auto path =
+        QString::fromStdString(entry.path().lexically_relative(dir).generic_string());
+    // The QML driver uses QtQuickTest and has its own optional target.
+    if (!path.endsWith("_test.cpp") || path == "ui/design_system_qml_test.cpp") {
+      continue;
+    }
+    const auto& matches = owners[path];
+    EXPECT_EQ(matches.size(), 1)
+        << path.toStdString() << " must appear in one default suite. Found ["
+        << matches.join(", ").toStdString() << "]";
+  }
+}
+
 TEST(ModuleBoundaries, TheSuiteListsCiRunsAndCmakeBuildsAgree) {
-  const auto root = find_repo_root();
-  const auto script = read_text(root / "scripts" / "run-tests.sh");
-  const auto lists = read_text(root / "tests" / "CMakeLists.txt");
-  ASSERT_FALSE(script.isEmpty());
-  ASSERT_FALSE(lists.isEmpty());
+  const auto dir = find_repo_root() / "tests";
+  auto suites = default_suites(dir);
+  ASSERT_FALSE(suites.isEmpty());
+  suites.sort();
 
-  const auto from_shell = shell_suite_list(script);
-  const auto from_cmake = cmake_suite_list(lists);
-
-  ASSERT_FALSE(from_shell.isEmpty())
-      << "could not parse the suites=() and soak_suites=() arrays in run-tests.sh";
-  ASSERT_FALSE(from_cmake.isEmpty())
-      << "could not parse soi_test_binaries in tests/CMakeLists.txt";
-
-  EXPECT_EQ(from_shell, from_cmake)
-      << "scripts/run-tests.sh and soi_test_binaries disagree about which suites "
-         "exist. A binary the build produces but the script never runs is a suite "
-         "nobody is checking.\n  run-tests.sh: "
-      << from_shell.join(", ").toStdString()
-      << "\n  CMake:       " << from_cmake.join(", ").toStdString();
+  // A new suite fragment left off the manifest would otherwise never be
+  // included by CMake. The two optional fragments deliberately group other
+  // targets or use a separate Qt test runner.
+  QStringList fragments;
+  for (const auto& entry : fs::directory_iterator(dir / "suites")) {
+    const auto& path = entry.path();
+    if (path.extension() == ".cmake" && path.filename() != "model_tests.cmake" &&
+        path.filename() != "design_system_qml_tests.cmake") {
+      fragments.push_back(QString::fromStdString(path.stem().string()));
+    }
+  }
+  fragments.sort();
+  EXPECT_EQ(suites, fragments)
+      << "tests/suites.txt and the default suite definitions disagree";
 }

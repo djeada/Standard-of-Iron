@@ -18,10 +18,28 @@
 #include "render/entity/combat_dust_renderer.h"
 #include "render/frame/combat_dust_defaults.h"
 #include "render/frame/draw_commands.h"
+#include "render/geom/indicator_billboard.h"
 #include "render/geom/mode_indicator.h"
+#include "render/overlay/target_marker_glyph.h"
 #include "render/scene/scene_walk_internal.h"
 
 namespace {
+
+TEST(ModeIndicatorPlacement, MissingCameraKeepsWorldAxesAndGroundHeight) {
+  const auto basis = Render::GL::TargetMarker::basis_for(nullptr);
+  constexpr float radius = 1.75F;
+  const auto model = Render::Geom::indicator_model(basis, {7.0F, 3.0F, -2.0F}, radius);
+  EXPECT_EQ(model.column(0).toVector3D(),
+            QVector3D(Render::Geom::indicator_world_size(), 0, 0));
+  EXPECT_EQ(model.column(1).toVector3D(),
+            QVector3D(0, Render::Geom::indicator_world_size(), 0));
+  EXPECT_EQ(model.column(2).toVector3D(),
+            QVector3D(0, 0, Render::Geom::indicator_world_size()));
+  EXPECT_EQ(model.column(3).toVector3D(),
+            QVector3D(7.0F,
+                      3.0F + Render::Geom::indicator_height_for_unit(radius, 1.0F),
+                      -2.0F));
+}
 
 class SceneRendererEffects : public ::testing::Test {
 protected:

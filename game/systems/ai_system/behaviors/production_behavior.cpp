@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <array>
-#include <cmath>
 #include <limits>
 #include <unordered_map>
 #include <utility>
@@ -105,25 +104,6 @@ standing_in_the_order_of_battle(const std::vector<std::string>& preferred,
   return static_cast<int>(std::distance(preferred.begin(), it));
 }
 
-[[nodiscard]] auto
-effective_resource_costs(const Game::Systems::Nation& nation,
-                         const Game::Systems::TroopType& troop,
-                         bool has_fabrica) -> Game::Systems::ResourceAmounts {
-  auto costs = troop.resource_costs;
-  if (has_fabrica && nation.economy.fabrica_iron_multiplier > 0.0F &&
-      nation.economy.fabrica_iron_multiplier < 1.0F) {
-    const int iron = costs.get(Game::Systems::ResourceType::Iron);
-    if (iron > 0) {
-      costs.set(Game::Systems::ResourceType::Iron,
-                std::max(1,
-                         static_cast<int>(
-                             std::ceil(static_cast<float>(iron) *
-                                       nation.economy.fabrica_iron_multiplier))));
-    }
-  }
-  return costs;
-}
-
 [[nodiscard]] auto affordable(const Game::Systems::Nation& nation,
                               const Game::Systems::TroopType& troop,
                               const ProductionSnapshot& production,
@@ -132,13 +112,7 @@ effective_resource_costs(const Game::Systems::Nation& nation,
   if (production.manpower_available < troop.cost) {
     return false;
   }
-  const auto costs = effective_resource_costs(nation, troop, has_fabrica);
-  for (const auto type : Game::Systems::k_all_resource_types) {
-    if (stock.get(type) < costs.get(type)) {
-      return false;
-    }
-  }
-  return true;
+  return stock.can_cover(recruit_resource_costs(nation, troop, has_fabrica));
 }
 
 void deduct_costs(Game::Systems::ResourceAmounts& stock,
@@ -154,13 +128,8 @@ void deduct_costs(Game::Systems::ResourceAmounts& stock,
                                      const Game::Systems::ResourceAmounts& stock,
                                      bool has_fabrica) -> bool {
   constexpr float k_close_enough = 0.6F;
-  const auto costs = effective_resource_costs(nation, wanted, has_fabrica);
-  for (const auto type : Game::Systems::k_all_resource_types) {
-    if (stock.get(type) < costs.get(type)) {
-      return false;
-    }
-  }
-  if (wanted.cost <= 0) {
+  if (wanted.cost <= 0 ||
+      !stock.can_cover(recruit_resource_costs(nation, wanted, has_fabrica))) {
     return false;
   }
   return static_cast<float>(production.manpower_available) >=
@@ -899,7 +868,7 @@ void ProductionBehavior::execute(const AISnapshot& snapshot,
     command.product_type = buying->unit_type;
     out_commands.push_back(std::move(command));
 
-    deduct_costs(spendable, effective_resource_costs(*nation, *buying, has_fabrica));
+    deduct_costs(spendable, recruit_resource_costs(*nation, *buying, has_fabrica));
     if (!is_worker_recruit(buying->unit_type) &&
         !is_support_recruit(buying->unit_type)) {
       strength.add(arm_of(*nation, *buying));
@@ -980,23 +949,21 @@ void ProductionBehavior::queue_civilians_at_homes(
     std::vector<AICommand>& out_commands) const {
   Game::Systems::ResourceAmounts civilian_cost{};
   int civilian_manpower = 1;
-  if (context.nation != nullptr) {
-    if (const auto* civ = context.nation->get_troop(Game::Units::TroopType::Civilian)) {
-      civilian_cost = civ->resource_costs;
-      civilian_manpower = civ->cost;
-    }
-  }
   Game::Systems::ResourceAmounts budget = snapshot.resources;
   if (context.nation != nullptr) {
     const bool has_fabrica =
         has_standing_building(snapshot, Game::Units::SpawnType::Fabrica);
+    if (const auto* civ = context.nation->get_troop(Game::Units::TroopType::Civilian)) {
+      civilian_cost = recruit_resource_costs(*context.nation, *civ, has_fabrica);
+      civilian_manpower = civ->cost;
+    }
     for (const auto& command : out_commands) {
       if (command.type != AICommandType::StartProduction) {
         continue;
       }
       if (const auto* troop = context.nation->get_troop(command.product_type)) {
         deduct_costs(budget,
-                     effective_resource_costs(*context.nation, *troop, has_fabrica));
+                     recruit_resource_costs(*context.nation, *troop, has_fabrica));
       }
     }
   }
@@ -1016,10 +983,8 @@ void ProductionBehavior::queue_civilians_at_homes(
       continue;
     }
 
-    for (const auto type : Game::Systems::k_all_resource_types) {
-      if (budget.get(type) < civilian_cost.get(type)) {
-        return;
-      }
+    if (!budget.can_cover(civilian_cost)) {
+      return;
     }
     deduct_costs(budget, civilian_cost);
 

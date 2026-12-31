@@ -1,0 +1,9 @@
+combat_balance_tests
+app_tests
+render_tests
+simulation_tests
+ai_tests
+campaign_tests
+persistence_tests
+arena_tests
+tools_tests

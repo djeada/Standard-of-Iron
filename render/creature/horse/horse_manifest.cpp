@@ -70,7 +70,6 @@ auto horse_runtime_manifest() noexcept
     Render::Creature::CreatureRuntimeManifest m;
     m.species_name = "horse";
     m.species_id = Render::Creature::Bpat::k_species_horse;
-    m.bpat_file_name = "horse.bpat";
     m.topology = &horse_topology();
     m.lod_full.primitive_name = "horse.full.body";
     m.lod_full.anchor_bone = static_cast<Render::Creature::BoneIndex>(HorseBone::Root);

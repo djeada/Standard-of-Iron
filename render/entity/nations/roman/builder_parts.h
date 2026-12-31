@@ -12,7 +12,6 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -74,8 +73,6 @@ constexpr std::uint32_t k_roman_civilian_mantle_role_count = 2;
 
 constexpr std::uint32_t k_civilian_pack_role_count = 3;
 
-constexpr std::uint32_t k_civilian_cudgel_role_count = 2;
-
 enum CivilianPackSlot : std::uint8_t {
   k_pack_bedroll_slot = 0U,
   k_pack_strap_slot = 1U,
@@ -98,11 +95,6 @@ enum BuilderWorkTunicPaletteSlot : std::uint8_t {
 enum BuilderSicklePaletteSlot : std::uint8_t {
   k_builder_sickle_wood_slot = 0U,
   k_builder_sickle_metal_slot = 1U,
-};
-
-enum CivilianCudgelPaletteSlot : std::uint8_t {
-  k_civilian_cudgel_wood_slot = 0U,
-  k_civilian_cudgel_band_slot = 1U,
 };
 
 enum BuilderHammerPaletteSlot : std::uint8_t {
@@ -194,17 +186,5 @@ auto builder_saw_archetype() -> const RenderArchetype&;
 auto builder_sickle_archetype() -> const RenderArchetype&;
 
 auto builder_chisel_archetype() -> const RenderArchetype&;
-
-auto builder_tool_make_static_attachment(const RenderArchetype& archetype,
-                                         std::uint8_t base_role_byte,
-                                         std::span<const std::uint8_t> slot_indices)
-    -> Render::Creature::StaticAttachmentSpec;
-
-auto register_builder_tool_variant_archetype(
-    std::string_view debug_name,
-    Render::Creature::ArchetypeId base_archetype_id,
-    const Render::Creature::StaticAttachmentSpec& tool_spec,
-    Render::Creature::ArchetypeDescriptor::ExtraRoleColorsFn tool_role_colors,
-    std::uint8_t tool_role_count) -> Render::Creature::ArchetypeId;
 
 } // namespace Render::GL::Roman::builder_parts_detail

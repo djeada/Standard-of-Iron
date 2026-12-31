@@ -93,6 +93,8 @@ struct TroopType {
   std::optional<Game::Units::SpawnType> requires_building;
 
   bool fabrica_discount = false;
+
+  [[nodiscard]] auto base_resource_costs() const -> ResourceAmounts;
 };
 
 struct MercenaryBand {

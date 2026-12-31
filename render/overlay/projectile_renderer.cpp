@@ -20,6 +20,7 @@
 #include "render/geom/primitives.h"
 #include "render/geom/stone.h"
 #include "render/geom/transforms.h"
+#include "render/overlay/arrow_drawing.h"
 #include "render/overlay/arrow_magic_renderer.h"
 #include "render/overlay/fire_plume.h"
 #include "render/overlay/projectile_renderer_internal.h"
@@ -113,39 +114,13 @@ const QVector3D k_outgoing_glow(1.0F, 0.92F, 0.70F);
   return 1.0F;
 }
 
-constexpr float k_rad_to_deg = 180.0F / std::numbers::pi_v<float>;
-constexpr float k_streak_xy_scale = 0.62F;
+using ArrowDrawing::k_rad_to_deg;
+using ArrowDrawing::k_streak_xy_scale;
+using ArrowDrawing::scaled_color;
 constexpr float k_bolt_z_scale = Geom::Arrow::k_arrow_z_scale * 3.0F;
 constexpr float k_bolt_xy_scale = Geom::Arrow::k_arrow_xy_scale * 3.0F;
 constexpr int k_bolt_trail_segments = 5;
 constexpr float k_bolt_trail_step = 0.02F;
-
-[[nodiscard]] auto scaled_color(const QVector3D& color, float scale) -> QVector3D {
-  return {std::clamp(color.x() * scale, 0.0F, 1.0F),
-          std::clamp(color.y() * scale, 0.0F, 1.0F),
-          std::clamp(color.z() * scale, 0.0F, 1.0F)};
-}
-
-void draw_arrow_glow(FrameSubmitter* renderer,
-                     GL::Mesh* shaft,
-                     GL::Mesh* tip,
-                     const QMatrix4x4& model,
-                     const QVector3D& glow,
-                     float alpha_scale) {
-  using Geom::Arrow;
-
-  QMatrix4x4 sheath = model;
-  sheath.scale(Arrow::k_shaft_glow_xy_scale, Arrow::k_shaft_glow_xy_scale, 1.0F);
-  renderer->mesh(shaft, sheath, glow, nullptr, Arrow::k_shaft_glow_alpha * alpha_scale);
-
-  QMatrix4x4 head = model;
-  head.translate(0.0F, 0.0F, Arrow::k_head_center_z);
-  head.scale(Arrow::k_head_glow_xy_scale,
-             Arrow::k_head_glow_xy_scale,
-             Arrow::k_head_glow_z_scale);
-  head.translate(0.0F, 0.0F, -Arrow::k_head_center_z);
-  renderer->mesh(tip, head, glow, nullptr, Arrow::k_head_glow_alpha * alpha_scale);
-}
 
 [[nodiscard]] auto projectile_model_at(const QVector3D& position,
                                        const QVector3D& direction) -> QMatrix4x4 {
@@ -648,12 +623,12 @@ void render_arrow_projectile(FrameSubmitter* renderer,
     renderer->mesh(arrow_shaft_mesh, bolt_model, wood_color, nullptr, 1.0F);
     renderer->mesh(arrow_tip_mesh, bolt_model, iron_color, nullptr, 1.0F);
     renderer->mesh(arrow_fletching_mesh, bolt_model, vane_color, nullptr, 1.0F);
-    draw_arrow_glow(renderer,
-                    arrow_shaft_mesh,
-                    arrow_tip_mesh,
-                    bolt_model,
-                    Geom::Arrow::glow_color(base_color),
-                    1.15F);
+    ArrowDrawing::draw_arrow_glow(renderer,
+                                  arrow_shaft_mesh,
+                                  arrow_tip_mesh,
+                                  bolt_model,
+                                  Geom::Arrow::glow_color(base_color),
+                                  1.15F);
 
     for (int trail_idx = 1; trail_idx <= k_bolt_trail_segments; trail_idx++) {
       float const trail_t = projectile.progress - (trail_idx * k_bolt_trail_step);
@@ -798,13 +773,7 @@ void render_arrow_projectile(FrameSubmitter* renderer,
     }
     model.rotate(projectile.roll_deg + projectile.progress * projectile.spin_rate_deg,
                  QVector3D(0, 0, 1));
-    constexpr float arrow_z_scale = Geom::Arrow::k_arrow_z_scale;
-    constexpr float arrow_xy_scale = Geom::Arrow::k_arrow_xy_scale;
-    constexpr float arrow_z_translate_factor = Geom::Arrow::k_arrow_z_translate_factor;
-    model.translate(0.0F, 0.0F, -arrow_z_scale * arrow_z_translate_factor);
-    model.scale(arrow_xy_scale * projectile.scale,
-                arrow_xy_scale * projectile.scale,
-                arrow_z_scale * projectile.scale * projectile.length_scale);
+    ArrowDrawing::scale_arrow(model, projectile.scale, projectile.length_scale);
 
     QVector3D const team_color = projectile.color;
     float const brightness = projectile.brightness * relation_brightness(relation);
@@ -849,21 +818,16 @@ void render_arrow_projectile(FrameSubmitter* renderer,
             : (signature_shot
                    ? QVector3D(1.0F, 0.62F, 0.28F)
                    : relation_glow(Geom::Arrow::glow_color(team_color), relation));
-    draw_arrow_glow(renderer,
-                    arrow_shaft_mesh,
-                    arrow_tip_mesh,
-                    model,
-                    aimed ? (glow * 0.55F) + (QVector3D(1.0F, 0.94F, 0.74F) * 0.45F)
-                          : glow,
-                    brightness * (aimed ? 1.6F : 1.0F));
+    ArrowDrawing::draw_arrow_glow(
+        renderer,
+        arrow_shaft_mesh,
+        arrow_tip_mesh,
+        model,
+        aimed ? (glow * 0.55F) + (QVector3D(1.0F, 0.94F, 0.74F) * 0.45F) : glow,
+        brightness * (aimed ? 1.6F : 1.0F));
 
-    QMatrix4x4 fletch_model = model;
-    fletch_model.translate(
-        0.0F, 0.0F, -arrow_z_scale * Geom::Arrow::k_fletch_z_offset_factor);
-    fletch_model.scale(Geom::Arrow::k_fletch_xy_scale,
-                       Geom::Arrow::k_fletch_xy_scale,
-                       Geom::Arrow::k_fletch_z_scale);
-    renderer->mesh(arrow_fletching_mesh, fletch_model, fletch_color, nullptr, 1.0F);
+    ArrowDrawing::draw_fletching(
+        renderer, arrow_fletching_mesh, model, fletch_color, 1.0F);
 
     if (float const night = projectile_night_amount(renderer);
         night > 0.02F && !aimed) {

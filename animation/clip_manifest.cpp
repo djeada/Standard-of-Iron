@@ -111,12 +111,6 @@ rpg_spear_markers(std::uint16_t clip_id) noexcept -> ClipMarkers {
   };
 }
 
-[[nodiscard]] constexpr auto
-is_sword_ready(HumanoidClipProfile profile) noexcept -> bool {
-  return profile == HumanoidClipProfile::SwordReady ||
-         profile == HumanoidClipProfile::Skeleton;
-}
-
 struct IdleClip {
   HumanoidAmbientIdle idle;
   std::string_view name;
@@ -140,8 +134,7 @@ struct WorkClip {
   std::uint8_t swing;
 };
 
-// Tool variety exceeds the three base arm swings. Only the first four
-// roles participate in the seeded assignment of generic building jobs.
+// Tool variety exceeds the three base arm swings.
 using Role = HumanoidConstructionRole;
 constexpr auto k_work = std::to_array<WorkClip>({
     {Role::Hammer, k_humanoid_construct_hammer_clip, 0U, 0U},
@@ -276,7 +269,9 @@ auto humanoid_idle_variant_clip_name(std::uint8_t clip_variant) noexcept
 
 auto humanoid_construction_role_for_variant_index(std::uint8_t variant_index) noexcept
     -> HumanoidConstructionRole {
-  return variant_index < 4U ? k_work[variant_index].role : Role::Hammer;
+  return variant_index < k_humanoid_seeded_construction_roles
+             ? k_work[variant_index].role
+             : Role::Hammer;
 }
 
 auto humanoid_construction_role_for_job(HumanoidWorkJob job) noexcept

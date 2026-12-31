@@ -402,12 +402,11 @@ test: test-build
 
 # Run tests without configuring or compiling.
 #
-# scripts/run-tests.sh owns the suite list so the Makefile and the CI workflows
-# cannot disagree about what running the tests means.
+# The runner and CMake both use tests/suites.txt.
 .PHONY: test-only
 test-only:
 	@echo "$(BOLD)$(BLUE)Running tests...$(RESET)"
-	@bash scripts/run-tests.sh $(BUILD_DIR) --gtest_brief=1 $(TEST_ARGS)
+	@PYTHON="$(PYTHON)" bash scripts/run-tests.sh $(BUILD_DIR) --gtest_brief=1 $(TEST_ARGS)
 
 # ---- Audio (make/audio.mk) ----
 include make/audio.mk

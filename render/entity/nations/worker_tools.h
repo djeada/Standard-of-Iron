@@ -4,6 +4,8 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <initializer_list>
+#include <span>
 #include <string_view>
 
 #include "render/cache/static_attachment_spec.h"
@@ -21,6 +23,21 @@ enum class Kind : std::uint8_t {
 
 inline constexpr std::uint8_t k_iron_role_count = 1U;
 inline constexpr float k_hand_tool_scale = 1.35F;
+
+struct FixedRole {
+  std::uint8_t slot;
+  std::uint8_t role;
+};
+
+auto register_hand_tool(std::string_view name,
+                        Render::Creature::ArchetypeId base,
+                        const RenderArchetype& archetype,
+                        std::span<const std::uint8_t> extra_slots,
+                        Render::Creature::ArchetypeDescriptor::ExtraRoleColorsFn colors,
+                        std::initializer_list<FixedRole> fixed_roles = {})
+    -> Render::Creature::ArchetypeId;
+
+auto make_civilian_cudgel(std::string_view name) -> RenderArchetype;
 
 auto archetype(Kind kind) -> const RenderArchetype&;
 

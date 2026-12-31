@@ -79,6 +79,7 @@
         "game/util/box_field",
         "game/util/box_walk",
         "game/util/checkpoint_values",
+        "game/util/data_path",
         "game/util/json_vec_utils",
         "game/util/planar_vector",
         "game/session/simulation_clock",

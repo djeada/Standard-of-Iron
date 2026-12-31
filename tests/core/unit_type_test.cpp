@@ -16,6 +16,8 @@ TEST(UnitTypeTest, EveryTroopRoundTripsThroughItsSpawnAndName) {
     const auto spawn = spawn_typeFromTroopType(troop);
     SCOPED_TRACE(i);
     EXPECT_EQ(spawn_typeToTroopType(spawn), troop);
+    EXPECT_EQ(is_skirmisher_spawn(spawn), is_skirmisher_troop(troop));
+    EXPECT_EQ(is_wildlife_spawn(spawn), is_wildlife_troop(troop));
     EXPECT_EQ(spawn_type_name(spawn), troop_type_name(troop));
     EXPECT_EQ(try_parse_troop_type(troop_typeToString(troop)), troop);
     EXPECT_EQ(troop_typeToQString(troop), spawn_typeToQString(spawn));
@@ -31,6 +33,15 @@ TEST(UnitTypeTest, AllSpawnsAreCountedIncludingWildlifeAndNonTroops) {
     EXPECT_EQ(spawn_typeToTroopType(spawn).has_value(),
               is_troop_spawn(spawn) || is_wildlife_spawn(spawn));
   }
+}
+
+TEST(UnitTypeTest, UnknownSpawnCannotReceiveTroopOrders) {
+  const auto unknown = static_cast<SpawnType>(255);
+  EXPECT_FALSE(spawn_typeToTroopType(unknown));
+  EXPECT_FALSE(is_troop_spawn(unknown));
+  EXPECT_FALSE(can_use_attack_mode(unknown));
+  EXPECT_FALSE(can_use_guard_mode(unknown));
+  EXPECT_FALSE(can_use_patrol_mode(unknown));
 }
 
 TEST(UnitTypeTest, ExactAndNormalizedNamesKeepDifferentParsingRules) {
