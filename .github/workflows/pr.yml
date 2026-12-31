@@ -128,7 +128,7 @@ jobs:
           # raw objects from 5.0 to 1.3 GB. One whole build is now ~2 GB of
           # cache (2,124 objects filled a 2G cache to 99.7% with 251 cleanups
           # on 25 Nov 2026), so 2G evicted the build's own objects again; 3G
-          # leaves room for churn while staying well inside the 10 GB quota.
+          # is the size to save. Leave temporary room for churn during the build.
           max-size: 3G
           # Only main writes it. The repository has 10 GB of Actions cache and
           # GitHub evicts the least recently used entry past that: a 1-2 GB
@@ -178,9 +178,20 @@ jobs:
       # dropping the renderer, application, arena and tool suites would have
       # cost a pull request its only check on four of the nine domains.
       - name: Build the test binaries
+        # A full cache can evict objects this build has yet to ask for. Give
+        # the restored build and its replacement room to coexist until all
+        # targets have run. Pull requests discard this cache after the job.
+        env:
+          CCACHE_MAXSIZE: 6G
         run: |
           python scripts/ci-run.py build cmake --build build --parallel \
             --target soi_test_binaries content_validator standard_of_iron
+
+      - name: Trim the compiler cache before saving
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        # The step override is gone now. Apply the action's 3G limit with
+        # this build's used objects at the front of the LRU.
+        run: ccache --cleanup
 
       # The shared precompiled headers (cmake/PrecompiledHeaders.cmake) are
       # reused silently: GCC ignores a .gch whose flags drifted, and the build
