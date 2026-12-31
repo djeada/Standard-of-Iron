@@ -17520,6 +17520,10 @@ Tiempo de construcción: %3 s</translation>
         <translation>Cañón</translation>
     </message>
     <message>
+        <source>Random</source>
+        <translation>Al azar</translation>
+    </message>
+    <message>
         <source>Landscape</source>
         <translation>Paisaje</translation>
     </message>
@@ -17534,6 +17538,14 @@ Tiempo de construcción: %3 s</translation>
     <message>
         <source>Highlands</source>
         <translation>Tierras altas</translation>
+    </message>
+    <message>
+        <source>Twin rivers</source>
+        <translation>Ríos gemelos</translation>
+    </message>
+    <message>
+        <source>Mountain pass</source>
+        <translation>Paso de montaña</translation>
     </message>
     <message>
         <source>Woodland</source>
@@ -17598,6 +17610,14 @@ Tiempo de construcción: %3 s</translation>
     <message>
         <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
         <translation>Usa los mismos ajustes y la misma semilla para recrear este mapa. Solo los mapas generados se guardan en Mis mapas.</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>Semilla copiada</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>Copiar semilla</translation>
     </message>
 </context>
 <context>

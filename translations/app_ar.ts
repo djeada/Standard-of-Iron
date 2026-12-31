@@ -17536,6 +17536,10 @@ Build time: %3s</source>
         <translation>أخدود</translation>
     </message>
     <message>
+        <source>Random</source>
+        <translation>عشوائي</translation>
+    </message>
+    <message>
         <source>Landscape</source>
         <translation>التضاريس</translation>
     </message>
@@ -17550,6 +17554,14 @@ Build time: %3s</source>
     <message>
         <source>Highlands</source>
         <translation>مرتفعات</translation>
+    </message>
+    <message>
+        <source>Twin rivers</source>
+        <translation>نهران توأمان</translation>
+    </message>
+    <message>
+        <source>Mountain pass</source>
+        <translation>ممر جبلي</translation>
     </message>
     <message>
         <source>Woodland</source>
@@ -17614,6 +17626,14 @@ Build time: %3s</source>
     <message>
         <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
         <translation>استخدم الإعدادات والبذرة نفسها لإعادة إنشاء هذه الخريطة. تُحفظ الخرائط المولّدة فقط في «خرائطي».</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>نُسخت البذرة</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>نسخ البذرة</translation>
     </message>
 </context>
 <context>

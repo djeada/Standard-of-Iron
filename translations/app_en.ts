@@ -17520,6 +17520,10 @@ Build time: %3s</translation>
         <translation>Canyon</translation>
     </message>
     <message>
+        <source>Random</source>
+        <translation>Random</translation>
+    </message>
+    <message>
         <source>Landscape</source>
         <translation>Landscape</translation>
     </message>
@@ -17534,6 +17538,14 @@ Build time: %3s</translation>
     <message>
         <source>Highlands</source>
         <translation>Highlands</translation>
+    </message>
+    <message>
+        <source>Twin rivers</source>
+        <translation>Twin rivers</translation>
+    </message>
+    <message>
+        <source>Mountain pass</source>
+        <translation>Mountain pass</translation>
     </message>
     <message>
         <source>Woodland</source>
@@ -17598,6 +17610,14 @@ Build time: %3s</translation>
     <message>
         <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
         <translation>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>Seed copied</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>Copy seed</translation>
     </message>
 </context>
 <context>

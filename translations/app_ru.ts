@@ -17524,6 +17524,10 @@ Build time: %3s</source>
         <translation>Каньон</translation>
     </message>
     <message>
+        <source>Random</source>
+        <translation>Случайно</translation>
+    </message>
+    <message>
         <source>Landscape</source>
         <translation>Ландшафт</translation>
     </message>
@@ -17538,6 +17542,14 @@ Build time: %3s</source>
     <message>
         <source>Highlands</source>
         <translation>Возвышенности</translation>
+    </message>
+    <message>
+        <source>Twin rivers</source>
+        <translation>Две реки</translation>
+    </message>
+    <message>
+        <source>Mountain pass</source>
+        <translation>Перевал</translation>
     </message>
     <message>
         <source>Woodland</source>
@@ -17602,6 +17614,14 @@ Build time: %3s</source>
     <message>
         <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
         <translation>Чтобы воссоздать эту карту, используйте те же настройки и зерно. В разделе «Мои карты» сохраняются только созданные карты.</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>Зерно скопировано</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>Копировать зерно</translation>
     </message>
 </context>
 <context>

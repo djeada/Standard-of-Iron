@@ -1,11 +1,10 @@
 .pragma library
 
-// A small field map drawn directly from the unsaved battlefield. The decorative
-// marks below use their own stream, independent of world generation.
+// Paint the unsaved map with an independent, deterministic stream for decoration.
 const inks = {
-    soil_fertile: ["#d0cb89", "#8ba966", "#426b43", "#72854c"],
-    forest_mud: ["#acb47a", "#789060", "#254f40", "#48724d"],
-    alpine_mix: ["#ebe9d8", "#a4b9b5", "#3a5b59", "#65807a"],
+    soil_fertile: ["#d6ce86", "#85ac68", "#295333", "#78a751"],
+    forest_mud: ["#bac47c", "#68875b", "#123e35", "#477b4c"],
+    alpine_mix: ["#f2eee0", "#99baba", "#25494a", "#5a8880"],
     grass_dry: ["#e6cc87", "#baac5c", "#536837", "#808741"],
     soil_rocky: ["#e8bd80", "#c47e50", "#60683e", "#8b853f"]
 };
@@ -43,7 +42,7 @@ function paint(ctx, map, side) {
     function local(feature) {
         ctx.save();
         ctx.translate(feature.x, feature.z);
-        ctx.rotate(feature.rotation * Math.PI / 180);
+        ctx.rotate((feature.rotation || 0) * Math.PI / 180);
     }
     function contour(feature, scale) {
         ctx.beginPath();
@@ -84,57 +83,132 @@ function paint(ctx, map, side) {
         ctx.restore();
     }
 
+    const alpine = map.biome.ground_type === "alpine_mix";
+    const conifers = alpine || map.biome.ground_type === "forest_mud";
     for (const hill of map.terrain) {
         if (hill.type === "flat")
             continue;
         local(hill);
         const peak = hill.type === "mountain";
-        const shade = ctx.createLinearGradient(0, -hill.depth / 2, 0, hill.depth / 2);
+        const w = hill.width / 2, h = hill.depth / 2;
+        const light = Math.cos(((hill.rotation || 0) + 45) * Math.PI / 180) > 0 ? 1 : -1;
+        const shade = ctx.createLinearGradient(0, -h * light, 0, h * light);
         shade.addColorStop(0, peak ? "#fff6da" : colors[0]);
-        shade.addColorStop(1, peak ? "#675747" : "#87774f");
+        shade.addColorStop(1, alpine ? "#566975" : peak ? "#59402e" : "#87774f");
+        ctx.save();
+        ctx.translate(1, light * 1.7);
+        contour(hill, 1.06);
+        ctx.fillStyle = "rgba(60,40,28,0.17)";
+        ctx.fill();
+        ctx.restore();
         ctx.fillStyle = shade;
         contour(hill, 1);
         ctx.fill();
-        for (const level of [1, 0.73, 0.47, 0.24]) {
-            contour(hill, level);
-            stroke(0.7, "rgba(77,51,28,0.42)");
+        stroke(0.9, "rgba(70,49,26,0.5)");
+        if (peak) {
+            // Trace the crest and cut spurs down both faces.
+            ctx.scale(1, light);
+            let x = -w * 0.9, y = 0;
+            for (let i = 1; i <= 8; ++i) {
+                const u = (i - 4) / 4;
+                const xx = u * w * 0.9, yy = (noise() - 0.55) * h * (1 - u * u) * 0.6;
+                for (const sign of [-1, 1]) {
+                    ctx.beginPath();
+                    ctx.moveTo(x, y);
+                    ctx.lineTo(xx, yy);
+                    ctx.lineTo(xx - w * noise() * 0.24, sign * h * (0.9 - u * u * 0.6));
+                    ctx.fillStyle = sign > 0 ? "rgba(54,39,39,0.37)" : "rgba(255,255,230,0.5)";
+                    ctx.fill();
+                }
+                ctx.beginPath();
+                ctx.moveTo(x, y);
+                ctx.lineTo(xx, yy);
+                stroke(alpine ? 2 : 1, "#fffce8");
+                x = xx;
+                y = yy;
+            }
+        } else {
+            for (const level of [0.72, 0.44]) {
+                ctx.translate(0, -light * h * 0.1);
+                contour(hill, level);
+                stroke(0.8, "rgba(77,51,28,0.46)");
+            }
         }
         ctx.restore();
     }
 
+    // Break the tree line into lobes and leave small gaps between crowns.
     for (const grove of map.forests) {
         const r = grove.radius;
-        dot(grove.x, grove.z, r, colors[3]);
-        const trees = 8 + Math.floor(r * 1.6 * Math.min(1.7, map.biome.forest_density));
+        const trees = 6 + Math.ceil(r * r * 0.19 * Math.min(1.7, map.biome.forest_density));
+        const phase = turn * noise();
+        for (let k = 0; k < 3; ++k) {
+            const a = (turn * k + Math.PI / 2 - phase) / 3;
+            dot(grove.x + r * 0.5 * Math.cos(a), grove.z + r * 0.5 * Math.sin(a) + 1,
+                r * 0.56, "rgba(52,55,26,0.25)");
+        }
         for (let i = 0; i < trees; ++i) {
-            const angle = noise() * turn, d = Math.sqrt(noise()) * r;
-            const x = grove.x + d * Math.cos(angle), y = grove.z + d * Math.sin(angle);
-            const crown = 1.2 + noise() * 1.7;
-            dot(x, y, crown, colors[2]);
-            dot(x - 0.5, y - 0.7, crown * 0.7, colors[3]);
+            const a = i * 2.4 + (noise() - 0.5) * 0.35;
+            const d = Math.sqrt(i / trees) * r * (0.81 + 0.2 * Math.sin(3 * a + phase) + 0.13 * Math.cos(5 * a));
+            const x = grove.x + d * Math.cos(a), y = grove.z + d * Math.sin(a);
+            const c = 1.4 + noise() * 1.65;
+            if (conifers) {
+                ctx.beginPath();
+                ctx.moveTo(x - c, y + c);
+                ctx.lineTo(x, y - 2 * c);
+                ctx.lineTo(x + c, y + c);
+                ctx.fillStyle = colors[2];
+                ctx.fill();
+                ctx.beginPath();
+                ctx.moveTo(x - c * 0.6, y + c * 0.4);
+                ctx.lineTo(x, y - c * 1.6);
+                stroke(c * 0.5, colors[3]);
+            } else {
+                dot(x + 0.6, y + 0.8, c, colors[2]);
+                dot(x, y, c * 0.82, colors[3]);
+                dot(x - c * 0.3, y - c * 0.3, c * 0.33, "rgba(232,237,147,0.45)");
+            }
         }
     }
 
+    function glint(x, y) {
+        ctx.fillStyle = "rgba(245,255,248,0.62)";
+        ctx.fillRect(x - 1.6, y, 3.2, 0.7);
+        ctx.fillRect(x - 0.4, y + 1.4, 1.8, 0.6);
+    }
     for (const lake of map.lakes) {
         local(lake);
         contour(lake, 1);
-        stroke(3.2, "#f5dfa4");
-        ctx.fillStyle = "#4e969c";
+        stroke(3.6, "#f5dfa4");
+        ctx.fillStyle = "#54b8b2";
         ctx.fill();
-        contour(lake, 0.8);
-        ctx.fillStyle = "#387888";
+        contour(lake, 0.81);
+        ctx.fillStyle = "#247b90";
+        ctx.fill();
+        contour(lake, 0.58);
+        ctx.fillStyle = "#265b75";
         ctx.fill();
         ctx.restore();
+        glint(lake.x - 2, lake.z + 1);
+        glint(lake.x + 1, lake.z - 2);
     }
     for (const river of map.rivers) {
         path(river);
-        stroke(river.width + 3, "#e5d6a0");
-        stroke(river.width, "#579ea2");
-        stroke(river.width - 3, "#377b89");
+        stroke(river.width + 4, "#ecd994");
+        stroke(river.width + 1, "#54b8b2");
+        stroke(Math.max(1, river.width - 2), "#247b90");
+        stroke(river.width * 0.37, "#265b75");
+        for (const p of river.waypoints || []) {
+            if (noise() < 0.36)
+                glint(p[0] + noise() * 2 - 1, p[1] - noise() * 1.8);
+        }
     }
     for (const road of map.roads) {
         path(road);
-        stroke(road.width + 0.6, "#997541");
+        stroke(road.width + 0.7, "#855731");
+    }
+    for (const road of map.roads) {
+        path(road);
         stroke(road.width - 1, "#fae5ab");
     }
     for (const bridge of map.bridges) {
@@ -142,14 +216,23 @@ function paint(ctx, map, side) {
         ctx.lineCap = "butt";
         stroke(bridge.width, "#543922");
         stroke(bridge.width * 0.63, "#c98c52");
+        const dx = bridge.end[0] - bridge.start[0], dy = bridge.end[1] - bridge.start[1];
+        ctx.save();
+        ctx.translate(bridge.start[0], bridge.start[1]);
+        ctx.rotate(Math.atan2(dy, dx));
+        ctx.fillStyle = "#905335";
+        const span = Math.hypot(dx, dy);
+        for (let x = 1; x < span; x += 2.5)
+            ctx.fillRect(x, -bridge.width / 3, 0.8, bridge.width * 0.66);
+        ctx.restore();
     }
 
     // Tint only the ground. Keep the tactical marks legible at every hour.
     const hour = map.environment.start_time;
     if (hour < 9 || hour >= 16) {
         const sun = ctx.createLinearGradient(0, 0, size, 0);
-        sun.addColorStop(0, hour < 9 ? "rgba(255,230,167,0.32)" : "rgba(98,49,60,0.20)");
-        sun.addColorStop(1, hour < 9 ? "rgba(117,143,169,0.12)" : "rgba(255,147,61,0.38)");
+        sun.addColorStop(0, hour < 9 ? "rgba(255,230,167,0.23)" : "rgba(98,49,60,0.16)");
+        sun.addColorStop(1, hour < 9 ? "rgba(117,143,169,0.12)" : "rgba(255,147,61,0.29)");
         ctx.fillStyle = sun;
         ctx.fillRect(0, 0, size, size);
     }

@@ -22,7 +22,20 @@ Design.IronDialog {
     property var later: []
     readonly property var draft: visible && seed.acceptableInput ? build_map() : null
 
+    readonly property int biomeIndex: resolve(biome, 1)
+    readonly property int landscapeIndex: resolve(landscape, 256)
+
     signal generated(var entry)
+
+    // The last choice in each menu is Random. Read different parts of the
+    // mixed seed so the two picks vary independently and replay exactly.
+    function resolve(choice, stride) {
+        const count = choice.choices.length - 1;
+        if (choice.selected !== count)
+            return choice.selected;
+        const roll = Math.imul(Number(seed.text), 2654435761) >>> 0;
+        return Math.floor(roll / stride) % count;
+    }
 
     function remember(history) {
         return seed.acceptableInput ? history.slice(-31).concat([seed.text]) : history;
@@ -47,15 +60,15 @@ Design.IronDialog {
     function build_map() {
         const options = {
             "size": [240, 324, 400][size_choice.selected],
-            "biome": ["meadow", "pine", "alpine", "olive", "canyon"][biome.selected],
-            "landscape": ["river", "lakes", "highlands"][landscape.selected],
+            "biome": ["meadow", "pine", "alpine", "olive", "canyon"][biomeIndex],
+            "landscape": ["river", "lakes", "highlands", "twin", "pass"][landscapeIndex],
             "woodland": ["sparse", "natural", "dense"][woodland.selected],
             "startTime": ["natural", "dawn", "midday", "sunset"][time_choice.selected],
             "players": players,
             "barracks": barracks,
             "seed": Number(seed.text)
         };
-        const name = qsTr("%1 · %2 · %3").arg(biome.value).arg(landscape.value).arg(seed.text);
+        const name = qsTr("%1 · %2 · %3").arg(biome.choices[biomeIndex]).arg(landscape.choices[landscapeIndex]).arg(seed.text);
         const description = qsTr("%1 × %1 · %2 players · %3 barracks · Seed %4").arg(options.size).arg(players).arg(barracks).arg(seed.text);
         const details = [description];
         if (options.woodland !== "natural")
@@ -79,7 +92,16 @@ Design.IronDialog {
     }
 
     onAboutToShow: reroll()
-    onDraftChanged: problem = ""
+    onDraftChanged: {
+        problem = "";
+        copied.stop();
+    }
+
+    Timer {
+        id: copied
+
+        interval: 1800
+    }
 
     component Choice: ColumnLayout {
         property alias caption: label.text
@@ -158,7 +180,9 @@ Design.IronDialog {
                 spacing: Design.Metrics.space8
 
                 Label {
-                    text: qsTr("Live preview")
+                    Layout.fillWidth: true
+                    text: root.draft && (biome.selected !== root.biomeIndex || landscape.selected !== root.landscapeIndex) ? biome.choices[root.biomeIndex] + " · " + landscape.choices[root.landscapeIndex] : qsTr("Live preview")
+                    elide: Text.ElideRight
                     color: Design.Theme.ink
                     font.pixelSize: Design.Typography.subheading
                     font.family: Design.Typography.displayFamily
@@ -234,7 +258,7 @@ Design.IronDialog {
 
                         objectName: "generatorBiome"
                         caption: qsTr("Biome")
-                        choices: [qsTr("Meadow"), qsTr("Pine forest"), qsTr("Alpine"), qsTr("Olive groves"), qsTr("Canyon")]
+                        choices: [qsTr("Meadow"), qsTr("Pine forest"), qsTr("Alpine"), qsTr("Olive groves"), qsTr("Canyon"), qsTr("Random")]
                     }
 
                     Choice {
@@ -242,7 +266,7 @@ Design.IronDialog {
 
                         objectName: "generatorLandscape"
                         caption: qsTr("Landscape")
-                        choices: [qsTr("River"), qsTr("Lakes"), qsTr("Highlands")]
+                        choices: [qsTr("River"), qsTr("Lakes"), qsTr("Highlands"), qsTr("Twin rivers"), qsTr("Mountain pass"), qsTr("Random")]
                     }
 
                     Choice {
@@ -385,10 +409,28 @@ Design.IronDialog {
         }
 
         RowLayout {
-            Layout.alignment: Qt.AlignRight
+            Layout.fillWidth: true
+            Layout.leftMargin: Design.Metrics.space16
             Layout.rightMargin: Design.Metrics.space16
             Layout.bottomMargin: Design.Metrics.space8
             spacing: Design.Metrics.space8
+
+            StyledButton {
+                objectName: "generatorCopySeed"
+                text: copied.running ? qsTr("Seed copied") : qsTr("Copy seed")
+                button_style: "small"
+                enabled: seed.acceptableInput
+                onClicked: {
+                    seed.selectAll();
+                    seed.copy();
+                    seed.deselect();
+                    copied.restart();
+                }
+            }
+
+            Item {
+                Layout.fillWidth: true
+            }
 
             StyledButton {
                 text: root.secondaryAction

@@ -71,7 +71,7 @@ function generate(options, name, description) {
     if (!["sparse", "natural", "dense"].includes(woodland)
             || !["natural", "dawn", "midday", "sunset"].includes(time)
             || ![240, 324, 400].includes(size) || !Object.keys(palettes).includes(options.biome)
-            || !["river", "lakes", "highlands"].includes(landscape)
+            || !["river", "lakes", "highlands", "twin", "pass"].includes(landscape)
             || !Number.isInteger(players) || players < 2 || players > 6
             || !Number.isInteger(neutral) || neutral < 0 || neutral > 6
             || !Number.isInteger(options.seed) || options.seed < 1 || options.seed > 999999999)
@@ -79,7 +79,7 @@ function generate(options, name, description) {
 
     // A very crowded bank can leave no safe site for a gold vein. In that case
     // try another layout from the same seed, never a map missing a resource.
-    for (let attempt = 0; attempt < 4; ++attempt) {
+    for (let attempt = 0; attempt < 8; ++attempt) {
         const state = (options.seed + Math.imul(attempt, 2654435761)) >>> 0;
         const world = build(options, name, description, state, woodland, time);
         if (world)
@@ -202,62 +202,96 @@ function build(options, name, description, state, woodland, time) {
         return offset(p, facing, 7.5);
     }
 
-    // Opposing banks share a winding channel. Each bridge sits on a straight
-    // stretch, with a matching road all the way across both landings.
-    function valley() {
+    // Each crossing has a straight stretch of water and a level road
+    // spanning both landings. Ease the channel into bends between bridges.
+    function valley(twin) {
         const across = random(0, 1) < 0.5;
         function xy(x, z) {
             return across ? [rounded(z), rounded(x)] : [rounded(x), rounded(z)];
         }
-        const river = [xy(middle + random(-12, 12), 0)];
-        // Ease the channel into each bend, keeping the bridge spans straight.
-        function meander(x, z) {
-            const last = river[river.length - 1];
-            const x0 = last[across ? 1 : 0], z0 = last[across ? 0 : 1];
-            const steps = Math.ceil((z - z0) / 7);
-            for (let j = 1; j <= steps; ++j) {
-                const t = j / steps;
-                river.push(xy(x0 + (x - x0) * t * t * (3 - 2 * t), z0 + (z - z0) * t));
+        function channel(axis) {
+            const swing = twin ? 0.016 : 0.033;
+            const edge = twin ? size * 0.03 : 12;
+            const river = [xy(axis + random(-edge, edge), 0)];
+            function meander(x, z) {
+                const last = river[river.length - 1];
+                const x0 = last[across ? 1 : 0], z0 = last[across ? 0 : 1];
+                const steps = Math.ceil((z - z0) / 7);
+                for (let j = 1; j <= steps; ++j) {
+                    const t = j / steps;
+                    river.push(xy(x0 + (x - x0) * t * t * (3 - 2 * t), z0 + (z - z0) * t));
+                }
             }
+            const fractions = twin ? [0.293, 0.707] : [0.215, 0.50, 0.785];
+            const crossings = [];
+            for (const fraction of fractions) {
+                const z = size * (fraction + random(-0.02, 0.02));
+                const x = axis + size * random(-swing, swing);
+                crossings.push({z: z, left: xy(x - 12, z), right: xy(x + 12, z)});
+                meander(x, z - 10);
+                river.push(xy(x, z + 10));
+                map.bridges.push({start: xy(x - 6, z), end: xy(x + 6, z), width: 10, height: 0.6});
+                if (crossings.length < fractions.length) {
+                    const bend = twin ? 0.015 : 0.045;
+                    meander(axis + size * random(-bend, bend), z + size * (twin ? 0.21 : 0.14));
+                }
+            }
+            meander(axis + random(-edge, edge), size - 1);
+            path(map.rivers, river, 8, 8);
+            return crossings;
         }
-        const crossings = [0.215, 0.50, 0.785];
-        const rows = [], landings = [];
-        for (const fraction of crossings) {
-            const z = size * (fraction + random(-0.02, 0.02));
-            const x = middle + size * random(-0.033, 0.033);
-            rows.push(z);
-            landings.push([xy(x - 12, z), xy(x + 12, z)]);
-            meander(x, z - 10);
-            river.push(xy(x, z + 10));
-            map.bridges.push({start: xy(x - 6, z), end: xy(x + 6, z), width: 10, height: 0.6});
-            if (fraction < 0.785)
-                meander(middle + size * random(-0.045, 0.045), z + size * 0.14);
-        }
-        meander(middle + random(-12, 12), size - 1);
-        path(map.rivers, river, 8, 8);
-
+        const west = channel(middle - (twin ? 0.19 * size : 0));
+        const east = twin ? channel(middle + 0.19 * size) : west;
         const banks = [];
         for (const side of [-1, 1]) {
-            const hubs = rows.map(z => xy(middle + side * size * random(0.218, 0.248),
-                                         z + size * random(-0.027, 0.027)));
+            const crossings = side < 0 ? west : east;
+            const rows = twin ? [size * random(0.178, 0.214), middle, size * random(0.786, 0.822)]
+                              : crossings.map(c => c.z);
+            const hubs = rows.map(z => {
+                const radius = twin ? random(0.271, 0.285) : random(0.218, 0.248);
+                return xy(middle + side * size * radius, z + size * random(-0.027, 0.027));
+            });
             banks.push(hubs);
             for (let i = 0; i < 2; ++i)
                 road(hubs[i], hubs[i + 1], random(-5, 5));
             const count = side < 0 ? Math.ceil(players / 2) : Math.floor(players / 2);
             for (let i = 0; i < count; ++i) {
                 const row = count === 1 ? 1 : (count === 2 ? i * 2 : i);
-                const x = middle + side * size * random(0.325, 0.35);
-                const p = xy(x, rows[row] + random(-0.045, 0.045) * size);
+                const x = middle + side * size * (twin ? random(0.356, 0.38) : random(0.325, 0.35));
+                const jitter = twin ? 0.018 : 0.045;
+                const p = xy(x, rows[row] + random(-jitter, jitter) * size);
                 const owner = 2 * i + (side < 0 ? 1 : 2);
                 road(camp(p, owner, hubs[row]), hubs[row], random(-2, 2));
             }
         }
-        for (let i = 0; i < rows.length; ++i) {
-            const ends = landings[i];
-            road(banks[0][i], ends[0], random(-4, 4));
-            road(ends[0], ends[1], 0);
-            road(ends[1], banks[1][i], random(-4, 4));
+
+        function cross(from, span, to) {
+            road(from, span.left, random(-4, 4));
+            road(span.left, span.right, 0);
+            road(span.right, to, random(-4, 4));
         }
+        if (twin) {
+            // A contested island with a north-south supply road. An army can
+            // hold its near bridges or push inland for the neutral barracks.
+            const spine = [0.30, 0.50, 0.70].map(z => xy(middle + size * random(-0.012, 0.012),
+                                                    size * (z + random(-0.016, 0.016))));
+            for (let i = 0; i < 2; ++i) {
+                road(spine[i], spine[i + 1], random(-3, 3));
+                cross(banks[0][i * 2], west[i], spine[i * 2]);
+                cross(spine[i * 2], east[i], banks[1][i * 2]);
+            }
+            const sites = [1, 1, 0, 2, 2, 0];
+            const flank = random(0, 1) > 0.5 ? 1 : -1;
+            for (let i = 0; i < neutral; ++i) {
+                const row = sites[i], side = i % 2 ? flank : -flank;
+                const x = middle + side * size * random(0.077, 0.086);
+                const p = xy(x, size * (0.13 + row * 0.37 + random(-0.02, 0.02)));
+                road(camp(p, 0, spine[row]), spine[row], random(-2, 2));
+            }
+            return;
+        }
+        for (let i = 0; i < west.length; ++i)
+            cross(banks[0][i], west[i], banks[1][i]);
         const sites = [0.355, 0.645, 0.645, 0.355, 0.10, 0.90];
         for (let i = 0; i < neutral; ++i) {
             const bank = i % 2, side = 2 * bank - 1;
@@ -291,8 +325,78 @@ function build(options, name, description, state, woodland, time) {
         }
     }
 
-    if (landscape === "river")
-        valley();
+    // Two winding passes skirt the same massif. A fort at either saddle can
+    // watch both approaches, with outposts tucked into the lower foothills.
+    function pass() {
+        const across = random(0, 1) < 0.5;
+        const tilt = random(-0.16, 0.16);
+        function point(x, z) {
+            const u = rounded(middle + size * (x + tilt * z));
+            const v = rounded(middle + size * z);
+            return across ? [v, u] : [u, v];
+        }
+        const mouths = [[], []];
+        const objectives = [];
+        for (const end of [-1, 1]) {
+            const saddle = point(0, end * random(0.216, 0.234));
+            objectives.push([point(0, end * 0.312), saddle]);
+            for (const side of [-1, 1]) {
+                const shoulder = point(side * 0.15, end * random(0.241, 0.265));
+                const mouth = point(side * 0.242, end * random(0.206, 0.225));
+                mouths[side < 0 ? 0 : 1].push(mouth);
+                road(mouth, shoulder, end * random(1, 4));
+                road(shoulder, saddle, -end * random(1, 3));
+                objectives.push([point(side * 0.15, end * 0.115), shoulder]);
+            }
+        }
+        // Each side can reinforce either pass from its main junction.
+        for (let bank = 0; bank < 2; ++bank) {
+            const side = bank * 2 - 1;
+            const fork = point(side * random(0.216, 0.235), random(-0.02, 0.02));
+            const hubs = [mouths[bank][0], fork, mouths[bank][1]];
+            for (const mouth of mouths[bank])
+                road(fork, mouth, random(-4, 4));
+            const count = Math.floor((players + 1 - bank) / 2);
+            for (let i = 0; i < count; ++i) {
+                const row = count === 1 ? 1 : (count === 2 ? i * 2 : i);
+                const p = point(side * random(0.337, 0.355),
+                                (row - 1) * 0.255 + random(-0.023, 0.023));
+                road(camp(p, 2 * i + bank + 1, hubs[row]), hubs[row], random(-2, 2));
+            }
+        }
+        // Claim the two saddles first, then diagonally opposite outposts.
+        const order = [0, 3, 1, 5, 2, 4];
+        for (let i = 0; i < neutral; ++i) {
+            const site = objectives[order[i]];
+            road(camp(site[0], 0, site[1]), site[1], random(-1, 1));
+        }
+
+        // Overlapping crests form one ridge. The terrain builder takes their
+        // maximum height, so the shoulders fall away from the central summit.
+        function peak(x, z, radius, height, angle) {
+            const p = point(x, z);
+            const r = radius * size;
+            map.terrain.push({type: "mountain", x: p[0], z: p[1],
+                              width: rounded(1.9 * r), depth: rounded(random(1.13, 1.48) * r),
+                              height: rounded(height), rotation: rounded(across ? 90 - angle : angle)});
+            reserve(p, r + 2);
+        }
+        const bearing = 90 - Math.atan(tilt) * 180 / Math.PI;
+        peak(0, 0, 0.111, random(12, 15), bearing);
+        for (const end of [-1, 1]) {
+            peak(random(-0.016, 0.016), end * 0.106, 0.068, random(7, 11),
+                 bearing + random(-16, 16));
+            peak(0, end * 0.435, 0.056, random(9, 12), bearing);
+            for (const side of [-1, 1])
+                peak(side * 0.082, end * 0.416, 0.059, random(6, 9),
+                     -side * end * random(12, 34));
+        }
+    }
+
+    if (landscape === "river" || landscape === "twin")
+        valley(landscape === "twin");
+    else if (landscape === "pass")
+        pass();
     else
         basin();
 

@@ -17516,6 +17516,10 @@ Bedel: %2
         <translation>Kanyon</translation>
     </message>
     <message>
+        <source>Random</source>
+        <translation>Rastgele</translation>
+    </message>
+    <message>
         <source>Landscape</source>
         <translation>Arazi</translation>
     </message>
@@ -17530,6 +17534,14 @@ Bedel: %2
     <message>
         <source>Highlands</source>
         <translation>Yaylalar</translation>
+    </message>
+    <message>
+        <source>Twin rivers</source>
+        <translation>İkiz nehirler</translation>
+    </message>
+    <message>
+        <source>Mountain pass</source>
+        <translation>Dağ geçidi</translation>
     </message>
     <message>
         <source>Woodland</source>
@@ -17594,6 +17606,14 @@ Bedel: %2
     <message>
         <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
         <translation>Bu haritayı yeniden oluşturmak için aynı ayarları ve tohumu kullan. Haritalarım bölümüne yalnızca oluşturulan haritalar kaydedilir.</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>Tohum kopyalandı</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>Tohumu kopyala</translation>
     </message>
 </context>
 <context>

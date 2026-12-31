@@ -17520,6 +17520,10 @@ Bauzeit: %3 s</translation>
         <translation>Schlucht</translation>
     </message>
     <message>
+        <source>Random</source>
+        <translation>Zufällig</translation>
+    </message>
+    <message>
         <source>Landscape</source>
         <translation>Landschaft</translation>
     </message>
@@ -17534,6 +17538,14 @@ Bauzeit: %3 s</translation>
     <message>
         <source>Highlands</source>
         <translation>Hochland</translation>
+    </message>
+    <message>
+        <source>Twin rivers</source>
+        <translation>Zwillingsflüsse</translation>
+    </message>
+    <message>
+        <source>Mountain pass</source>
+        <translation>Gebirgspass</translation>
     </message>
     <message>
         <source>Woodland</source>
@@ -17598,6 +17610,14 @@ Bauzeit: %3 s</translation>
     <message>
         <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
         <translation>Verwende dieselben Einstellungen und denselben Startwert, um diese Karte erneut zu erstellen. Unter „Meine Karten“ werden nur erstellte Karten gespeichert.</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>Startwert kopiert</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>Startwert kopieren</translation>
     </message>
 </context>
 <context>

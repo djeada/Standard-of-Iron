@@ -171,7 +171,7 @@ TEST_F(ObserverRosterTest, GeneratedMapsRoundTripThroughTheSkirmishLoader) {
   };
   using Game::Map::MapCatalog;
   QSet<QString> paths;
-  for (const char* landscape : {"river", "lakes", "highlands"}) {
+  for (const char* landscape : {"river", "lakes", "highlands", "twin", "pass"}) {
     SCOPED_TRACE(landscape);
     options.setProperty("landscape", QString::fromLatin1(landscape));
     const auto map = roll();

@@ -134,6 +134,33 @@ TestCase {
         screen.destroy();
     }
 
+    function test_new_map_random_choices_replay_the_same_world() {
+        var screen = make_screen(two_slot_map);
+        var dialog = findChild(screen, "skirmishMapGenerator");
+        dialog.open();
+        tryCompare(dialog, "opened", true);
+        var seed = findChild(dialog.contentItem, "generatorSeed");
+        var biome = findChild(dialog.contentItem, "generatorBiome");
+        var landscape = findChild(dialog.contentItem, "generatorLandscape");
+        seed.text = "48264";
+        landscape.selected = 3;
+        compare(dialog.draft.rivers.length, 2);
+        compare(dialog.draft.bridges.length, 4);
+        landscape.selected = 4;
+        verify(dialog.draft.terrain.filter(t => t.type === "mountain").length >= 9);
+        biome.selected = 5;
+        landscape.selected = 5;
+        var world = JSON.stringify(dialog.draft);
+        dialog.reroll();
+        dialog.browse(true);
+        compare(JSON.stringify(dialog.draft), world);
+        biome.selected = dialog.biomeIndex;
+        landscape.selected = dialog.landscapeIndex;
+        compare(JSON.stringify(dialog.draft), world);
+        dialog.close();
+        screen.destroy();
+    }
+
     function test_new_map_failure_and_cancel_leave_the_selection_intact() {
         var screen = make_screen(two_slot_map);
         var dialog = findChild(screen, "skirmishMapGenerator");

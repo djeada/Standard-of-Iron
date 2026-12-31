@@ -17524,6 +17524,10 @@ Czas budowy: %3 s</translation>
         <translation>Kanion</translation>
     </message>
     <message>
+        <source>Random</source>
+        <translation>Losowo</translation>
+    </message>
+    <message>
         <source>Landscape</source>
         <translation>Krajobraz</translation>
     </message>
@@ -17538,6 +17542,14 @@ Czas budowy: %3 s</translation>
     <message>
         <source>Highlands</source>
         <translation>Wyżyny</translation>
+    </message>
+    <message>
+        <source>Twin rivers</source>
+        <translation>Bliźniacze rzeki</translation>
+    </message>
+    <message>
+        <source>Mountain pass</source>
+        <translation>Przełęcz</translation>
     </message>
     <message>
         <source>Woodland</source>
@@ -17602,6 +17614,14 @@ Czas budowy: %3 s</translation>
     <message>
         <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
         <translation>Użyj tych samych ustawień i tego samego ziarna, aby odtworzyć tę mapę. W sekcji „Moje mapy” zapisywane są tylko wygenerowane mapy.</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>Skopiowano ziarno</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>Kopiuj ziarno</translation>
     </message>
 </context>
 <context>

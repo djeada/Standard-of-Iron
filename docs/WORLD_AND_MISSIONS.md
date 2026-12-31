@@ -33,15 +33,27 @@ and two neutral camps give you six bases to choose from. The spare camps
 are up for capture.
 
 The live preview marks starting camps with red circles, neutral barracks
-with squares and cursed gold veins with gold diamonds. River maps have
-three bridges between the banks. Lakes and Highlands put the armies around
-a loop of roads with room to flank. Change the woodland density or try
-dawn, midday and sunset on the same terrain.
+with squares and cursed gold veins with gold diamonds. Pick a landscape
+for the kind of fight you want.
+
+- **River** has three bridges between opposing banks.
+- **Twin rivers** puts neutral camps on a central strip of land. Four
+  bridges lead to its supply road. Hold the crossings or race for the camps.
+- **Mountain pass** splits the road around a ridge. The first two neutral
+  forts overlook the passes. Extra camps sit in the foothills.
+- **Lakes** and **Highlands** put the armies on a loop with room to flank.
+  Lakes narrow the approaches while hills offer higher ground.
+
+Choose **Random** for either the biome or landscape to let the seed decide.
+The preview shows the result. Change the woodland density or try dawn,
+midday and sunset on the same terrain.
 
 Use **Reroll** to try another seed. The buttons beside the seed field step
-back and forward through recent seeds with your current settings. You can
-also type a seed. Nothing is written while you browse. Choose **Generate**
-to save the previewed battlefield and adjust the roster before starting.
+back and forward through recent seeds with your current settings. Use
+**Copy seed** to keep the number. To recreate the map, use the same settings
+and paste the seed into the field. Nothing is written while you browse.
+Choose **Generate** to save the previewed battlefield and adjust the roster
+before starting.
 
 Each distinct map is saved under **My Maps** on this computer. Keep its file
 if you want to watch a recording later. Generating another map leaves the

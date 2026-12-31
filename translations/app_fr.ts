@@ -17520,6 +17520,10 @@ Durée&#xa0;: %3&#xa0;s</translation>
         <translation>Canyon</translation>
     </message>
     <message>
+        <source>Random</source>
+        <translation>Aléatoire</translation>
+    </message>
+    <message>
         <source>Landscape</source>
         <translation>Paysage</translation>
     </message>
@@ -17534,6 +17538,14 @@ Durée&#xa0;: %3&#xa0;s</translation>
     <message>
         <source>Highlands</source>
         <translation>Hauts plateaux</translation>
+    </message>
+    <message>
+        <source>Twin rivers</source>
+        <translation>Rivières jumelles</translation>
+    </message>
+    <message>
+        <source>Mountain pass</source>
+        <translation>Col de montagne</translation>
     </message>
     <message>
         <source>Woodland</source>
@@ -17598,6 +17610,14 @@ Durée&#xa0;: %3&#xa0;s</translation>
     <message>
         <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
         <translation>Utilisez les mêmes paramètres et la même graine pour recréer cette carte. Seules les cartes générées sont enregistrées dans « Mes cartes ».</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>Graine copiée</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>Copier la graine</translation>
     </message>
 </context>
 <context>
