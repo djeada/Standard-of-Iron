@@ -118,7 +118,6 @@ TEST(MotionPresentationTest, RevertedStepsStopTheRunUntilTheBodyAdvancesAgain) {
   auto* glide_ref = glide.get();
   world.add_system(std::move(glide));
   auto* walker = add_walker(world);
-  auto* movement = walker->get_component<Engine::Core::MovementComponent>();
   MovementTestAccess::walk_to(*walker, 40.0F, 0.0F);
   auto* facts = walker->add_component<Engine::Core::MovementFactsComponent>();
   auto* stamina = walker->add_component<Engine::Core::StaminaComponent>();

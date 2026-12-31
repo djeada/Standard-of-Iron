@@ -245,6 +245,13 @@ struct Arcade {
                   Stone::k_gold);
   }
 
+  void shield(float x, float z, float outward) const {
+    BuildingPartMaterial const bronze(desc, k_building_material_metal);
+    auto const face = point(x, 13.85F, z + 0.13F * outward);
+    desc.add_cylinder(point(x, 13.85F, z), face, 0.55F, Stone::k_bronze);
+    desc.add_cone(face, point(x, 13.85F, z + 0.31F * outward), 0.40F, Stone::k_gold);
+  }
+
   void attic(float gate_side = 0.0F) const {
     BuildingPartLabel const label(desc, "attic and velarium sockets");
     // Alternate shields with open windows into the upper portico.
@@ -259,18 +266,13 @@ struct Arcade {
     for (float const x : {0.0F, k_half}) {
       block(x, 13.79F, 0.08F, {0.20F, 1.49F, 0.12F}, Stone::k_marble);
     }
-    {
-      BuildingPartMaterial const bronze(desc, k_building_material_metal);
-      desc.add_cylinder(point(1.30F, 13.85F, 0.01F),
-                        point(1.30F, 13.85F, 0.14F),
-                        0.55F,
-                        Stone::k_bronze);
-      desc.add_cone(point(1.30F, 13.85F, 0.14F),
-                    point(1.30F, 13.85F, 0.32F),
-                    0.40F,
-                    Stone::k_gold);
-    }
+    shield(1.30F, 0.01F, 1.0F);
     if (gate_side != 0.0F) {
+      // A matching shield faces the sand above the gatehouse. The painted
+      // field ends just short of the open window to its left.
+      block(0, 13.85F, -1.52F, {0.75F, 0.75F, 0.07F}, Stone::k_marble);
+      block(0, 13.85F, -1.60F, {0.68F, 0.68F, 0.055F}, Stone::k_terracotta_dark);
+      shield(0, -1.64F, -1.0F);
       gate_finial(gate_side);
       return;
     }
@@ -389,18 +391,51 @@ void add_gallery(BuildingArchetypeDesc& desc, BuildingState state) {
   desc.add_box({0, eave + 0.14F, 5.02F}, {2.50F, 0.14F, 0.80F}, Stone::k_marble);
 }
 
+// A thin gilt wreath sits on the bronze rim, facing the sand.
+void add_wreathed_boss(BuildingArchetypeDesc& desc,
+                       const QVector3D& face,
+                       float radius,
+                       float thickness,
+                       float rise) {
+  BuildingPartMaterial const metal(desc, k_building_material_metal);
+  desc.add_cylinder(face + QVector3D(0, 0, thickness), face, radius, Stone::k_bronze);
+  desc.add_cone(face, face - QVector3D(0, 0, rise), 0.70F * radius, Stone::k_gold);
+  // The leaf tips reach 0.458 in the motif, leaving a narrow bronze border.
+  Detail::add_laurel_wreath(desc,
+                            face + QVector3D(0, 0, 0.005F),
+                            BuildingFacadePlane::XY,
+                            radius / 0.48F,
+                            0.10F * radius,
+                            0.40F,
+                            Stone::k_gold,
+                            BuildingStateMask::All,
+                            -1.0F);
+}
+
 // Set the grilles into the foot of the podium. At the ends of each run a
 // bronze boss marks the way back out to the street.
 void add_podium(BuildingArchetypeDesc& desc, float half, bool at_gate) {
   BuildingPartLabel const label(desc, "arena podium");
   desc.add_box({0, 0.12F, -6.94F}, {half, 0.12F, 0.13F}, Stone::k_limestone);
   desc.add_box({0, 1.21F, -6.96F}, {half, 0.07F, 0.10F}, Stone::k_marble);
-  BuildingPartMaterial const metal(desc, k_building_material_metal);
   if (at_gate) {
-    desc.add_cylinder({0, 0.70F, -6.99F}, {0, 0.70F, -7.05F}, 0.40F, Stone::k_bronze);
-    desc.add_cone({0, 0.70F, -7.05F}, {0, 0.70F, -7.11F}, 0.28F, Stone::k_gold);
+    add_wreathed_boss(desc, {0, 0.70F, -7.05F}, 0.40F, 0.06F, 0.06F);
     return;
   }
+
+  // The bars end in a splayed sill and lintel, just behind the jambs.
+  for (float const x : {-0.695F, 0.695F}) {
+    desc.add_box({x, 0.70F, -7.0F}, {0.055F, 0.32F, 0.06F}, Stone::k_limestone);
+  }
+  desc.add_tapered_box({0, 0.31F, -7.0F},
+                       {0.81F, 0.07F, 0.09F},
+                       {.top_x = 0.93F, .top_z = 0.75F},
+                       Stone::k_marble_shade);
+  desc.add_tapered_box({0, 1.08F, -7.0F},
+                       {0.81F, 0.06F, 0.068F},
+                       {.bottom_x = 0.93F, .bottom_z = 0.90F},
+                       Stone::k_marble);
+  BuildingPartMaterial const metal(desc, k_building_material_metal);
   desc.add_box({0, 0.70F, -7.0F}, {0.64F, 0.32F, 0.015F}, k_vault);
   for (int i = -2; i <= 2; ++i) {
     float const x = 0.22F * static_cast<float>(i);
@@ -627,15 +662,7 @@ auto build_colosseum_carcer_desc(BuildingState /*state*/) -> BuildingArchetypeDe
   add_carcer_doors(desc, k_front_of_wall, k_back_of_wall);
   {
     BuildingPartLabel const label(desc, "gorgon boss");
-    BuildingPartMaterial const metal(desc, k_building_material_metal);
-    desc.add_cylinder({0, 5.75F, k_front_of_wall},
-                      {0, 5.75F, k_front_of_wall - 0.10F},
-                      0.52F,
-                      Stone::k_bronze);
-    desc.add_cone({0, 5.75F, k_front_of_wall - 0.10F},
-                  {0, 5.75F, k_front_of_wall - 0.30F},
-                  0.36F,
-                  Stone::k_gold);
+    add_wreathed_boss(desc, {0, 5.75F, k_front_of_wall - 0.10F}, 0.52F, 0.10F, 0.20F);
   }
   for (float const side : {-1.0F, 1.0F}) {
     Motif::add_roman_tripod_fire(desc, {side * 2.48F, 0.0F, 2.55F}, 3.50F);

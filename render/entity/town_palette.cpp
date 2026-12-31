@@ -6,6 +6,7 @@
 #include "render/entity/home_renderer_common.h"
 #include "render/entity/nations/carthage/building_palette.h"
 #include "render/entity/nations/roman/building_palette.h"
+#include "render/entity/town_dress.h"
 #include "render/math/math_utils.h"
 
 namespace Render::GL {
@@ -92,5 +93,43 @@ auto carthage_town_palette(const QVector3D& team,
   return pick(
       k_punic_washes, k_punic_accents, k_punic_cloths, 0.05F, team, seed, state);
 }
+
+namespace Dress {
+
+auto roman_style() -> const Style& {
+  namespace P = Roman::BuildingPalette;
+  static const Style k_style{.head = Outline::Head::Arch,
+                             .socle = P::k_limestone_dark,
+                             .trim = P::k_marble,
+                             .stone = P::k_limestone,
+                             .stone_shade = P::k_limestone_shade,
+                             .paving = P::k_limestone_shade,
+                             .timber = P::k_cedar,
+                             .timber_light = P::k_cedar_light,
+                             .timber_dark = P::k_cedar_dark,
+                             .tile = P::k_terracotta,
+                             .tile_light = P::k_terracotta_light,
+                             .tile_dark = P::k_terracotta_dark};
+  return k_style;
+}
+
+auto carthage_style() -> const Style& {
+  namespace P = Carthage::BuildingPalette;
+  static const Style k_style{.head = Outline::Head::Battered,
+                             .socle = P::k_sandstone_dark,
+                             .trim = P::k_sandstone_light,
+                             .stone = P::k_sandstone,
+                             .stone_shade = P::k_sandstone_shade,
+                             .paving = P::k_terrace,
+                             .timber = P::k_wood,
+                             .timber_light = P::k_wood_light,
+                             .timber_dark = P::k_wood_dark,
+                             .tile = P::k_brick,
+                             .tile_light = P::k_sandstone,
+                             .tile_dark = P::k_brick_dark};
+  return k_style;
+}
+
+} // namespace Dress
 
 } // namespace Render::GL

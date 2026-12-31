@@ -428,6 +428,14 @@ vec3 soi_woven_cloth(vec3 dye, vec2 frame) {
   bands = max(bands, soi_cloth_band(at, 0.114, 0.123, soft));
   bands = max(bands, 0.85 * soi_cloth_band(at, 0.330, 0.345, soft));
   bands = max(bands, 0.85 * soi_cloth_band(at, 0.360, 0.375, soft));
+  // Two lozenges to a breadth, woven between the existing pairs of stripes.
+  // Keep the pattern on the moving fabric and lose it before the thin lines alias.
+  float repeat_width = 0.5 * k_breadth;
+  float fold = abs(fract(across / repeat_width + 0.5) - 0.5) * repeat_width;
+  float diamond = abs(at - 0.225) + 0.60 * fold;
+  float thread = soi_cloth_band(diamond, 0.049, 0.063, soft);
+  float resolved = 1.0 - smoothstep(0.012, 0.044, pixel);
+  bands = max(bands, 0.50 * thread * resolved);
   vec3 color = mix(ground, border, bands * 0.88);
 
   // Slubs run along the weft.
@@ -462,7 +470,9 @@ vec3 soi_woven_cloth(vec3 dye, vec2 frame) {
 
   // The seam between two breadths.
   float seam = abs(fract(across / k_breadth) - 0.5) * k_breadth;
-  color *= 1.0 - 0.30 * near * (1.0 - smoothstep(0.003, 0.009 + pixel, seam));
+  float join = 1.0 - smoothstep(0.003, 0.009 + pixel, seam);
+  float lip = soi_cloth_band(seam, 0.008, 0.016, soft);
+  color *= 1.0 + near * (0.12 * lip - 0.30 * join);
   return color;
 }
 

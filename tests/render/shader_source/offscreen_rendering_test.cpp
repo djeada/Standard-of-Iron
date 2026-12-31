@@ -497,6 +497,35 @@ void main() {
   gl.glDeleteTextures(1, &texture);
 }
 
+TEST_F(ShaderGeometry, ColosseumSandRunsThroughAllFourBreaksInThePodium) {
+  Render::GL::Shader shader;
+  ASSERT_TRUE(load_probe(shader, "terrain_chunk.frag", R"(
+float passage(vec2 axis) {
+  vec2 rim = axis * k_arena_radii;
+  return arena_floor_amount(1.3 * rim) - arena_wall_foot(rim);
+}
+void main() {
+  vec2 east = vec2(1.0, 0.0);
+  vec2 south = vec2(0.0, 1.0);
+  frag_color = vec4(min(passage(east), passage(-east)),
+                    min(passage(south), passage(-south)),
+                    arena_wall_foot(vec2(0.8, 0.6) * k_arena_radii),
+                    arena_floor_amount(vec2(0.8, 0.6) * k_arena_radii * 1.3));
+}
+)"));
+  QOpenGLFramebufferObjectFormat format;
+  format.setInternalTextureFormat(GL_RGBA32F);
+  QOpenGLFramebufferObject target(8, 8, format);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 8, 8);
+  shader.use();
+  const auto floor = sample();
+  EXPECT_FLOAT_EQ(floor[0], 1.0F);
+  EXPECT_FLOAT_EQ(floor[1], 1.0F);
+  EXPECT_FLOAT_EQ(floor[2], 1.0F);
+  EXPECT_FLOAT_EQ(floor[3], 0.0F);
+}
+
 TEST_F(ShaderGeometry, CanalDepthContinuesAcrossTheBasinRim) {
   Render::GL::Shader shader;
   ASSERT_TRUE(load_probe(shader, "river.frag", R"(

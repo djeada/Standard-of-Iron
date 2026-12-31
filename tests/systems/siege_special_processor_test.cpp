@@ -402,7 +402,7 @@ TEST_F(SiegeSpecialProcessorTest, SquadAlertReachesAnAllyUnderAManualMoveOrder) 
   defender->add_component<AttackComponent>(2.0F, 12, 1.0F);
   auto* ally = make_enemy(3.0F, 0.0F, 0.0F, 2);
   ally->add_component<AttackComponent>(2.0F, 12, 1.0F);
-  auto* ally_move = ally->add_component<MovementComponent>();
+  ally->add_component<MovementComponent>();
   auto* ally_intent = ally->add_component<PlayerOrderIntentComponent>();
   MovementTestAccess::walk_to(*ally, 50.0F, 0.0F);
   ally_intent->kind = PlayerOrderIntentKind::ManualMove;

@@ -539,7 +539,7 @@ struct GateFixture {
     auto* transform = civilian->add_component<Engine::Core::TransformComponent>();
     auto* unit = civilian->add_component<Engine::Core::UnitComponent>();
     auto* delivery = civilian->add_component<Engine::Core::CivilianDeliveryComponent>();
-    auto* movement = civilian->add_component<Engine::Core::MovementComponent>();
+    civilian->add_component<Engine::Core::MovementComponent>();
     transform->position = {at.x(), 0.0F, at.z()};
     unit->spawn_type = Game::Units::SpawnType::Civilian;
     unit->owner_id = 1;

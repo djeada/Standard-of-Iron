@@ -145,7 +145,7 @@ TEST(UnitActivityTest, AGathererHaulingItsLoadReportsDelivery) {
   EXPECT_EQ(activity.kind, ActivityKind::Deliver);
   EXPECT_EQ(activity.state, ActivityState::Locked);
 
-  auto* movement = entity->add_component<Engine::Core::MovementComponent>();
+  entity->add_component<Engine::Core::MovementComponent>();
   MovementTestAccess::walk_to(*entity, 10.0F, 10.0F);
 
   activity = classify_unit_activity(*entity);
@@ -223,7 +223,7 @@ TEST(UnitActivityTest, ABarracksWavesOnlyWhenItsReserveCannotPayForAnyone) {
 TEST(UnitActivityTest, AWedgedUnitReportsBlockedRatherThanMoving) {
   Engine::Core::World world;
   auto* entity = make_unit(world);
-  auto* movement = entity->add_component<Engine::Core::MovementComponent>();
+  entity->add_component<Engine::Core::MovementComponent>();
   MovementTestAccess::walk_to(*entity, 10.0F, 10.0F);
   auto* facts = entity->add_component<Engine::Core::MovementFactsComponent>();
 
