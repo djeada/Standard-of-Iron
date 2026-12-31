@@ -1,27 +1,204 @@
 ---
-# Recheck the failed jobs for PR #1897 only, without modifying the PR's workflows.
 name: Extended Validation
 
+# Expensive deterministic/perf and terrain-surface gates do not belong on every
+# pull request. Run them weekly and on demand; release validation still owns the
+# final ship gate, while weekly.yml continues to run the complete test suite
+# under sanitizers/coverage and the cross-platform packaging checks.
 on:
-  push:
-    branches:
-      - codex/verify-ci-1897
+  schedule:
+    # Mondays at 04:00 UTC, after the main weekly workflow has started.
+    - cron: "0 4 * * 1"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: formation-passage-${{ github.ref }}
+  group: extended-validation-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   QT_VERSION: "6.8.2"
 
 jobs:
-  regressions:
-    name: Verify field crossings and full formation behavior
+  simulation:
+    name: Simulation budgets (ubuntu-24.04)
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 60
+    env:
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+
+      - uses: jurplel/install-qt-action@48d3ad6db93f3627c8ee7a0454bc6f3744f7e730 # v4.3.1
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          cache: true
+          modules: qt5compat qtmultimedia
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends \
+            ninja-build libgl1-mesa-dev libegl1
+
+      - name: ccache
+        uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03 # v1.2.23
+        with:
+          key: extended-sim-release
+          max-size: 1G
+          # GitHub drops a cache nobody reads for seven days, so a save from a
+          # weekly run is gone before the next one; it only evicts main's.
+          save: false
+
+      - name: Cache CMake FetchContent dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/_deps
+          key: googletest-ubuntu-24.04-${{ hashFiles('cmake/GoogleTestSetup.cmake') }}
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DDEFAULT_LANG=en \
+            -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
+
+      - name: Build benchmark
+        run: python scripts/ci-run.py build cmake --build build --parallel --target sim_benchmark
+
+      - name: Simulation budgets
+        run: python scripts/check-sim-budgets.py --binary build/bin/sim_benchmark
+
+      - name: Upload failure diagnostics
+        if: failure() && hashFiles('ci-logs/*.log') != ''
+        uses: ./.github/actions/upload-diagnostics
+        with:
+          label: simulation
+
+      - name: Upload benchmark JSON
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sim-benchmark-json
+          path: artifacts/perf/
+          if-no-files-found: ignore
+
+  terrain-placement:
+    name: Terrain-surface placement audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+
+      - uses: jurplel/install-qt-action@48d3ad6db93f3627c8ee7a0454bc6f3744f7e730 # v4.3.1
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          cache: true
+          modules: qt5compat qtmultimedia
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends \
+            ninja-build libgl1-mesa-dev libegl1 mold
+
+      - name: ccache
+        uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03 # v1.2.23
+        with:
+          # Same compiler and flags as the pull-request lane, whose cache main
+          # keeps warm. Restore it; never save (see the simulation job).
+          key: pr-fast-ubuntu-24.04-Debug
+          max-size: 3G
+          save: false
+
+      - name: Cache CMake FetchContent dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/_deps
+          key: googletest-ubuntu-24.04-${{ hashFiles('cmake/GoogleTestSetup.cmake') }}
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DDEFAULT_LANG=en \
+            -DSOI_DEBUG_INFO=lines \
+            -DSOI_LINKER=mold \
+            -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
+
+      - name: Build terrain probe
+        run: python scripts/ci-run.py terrain cmake --build build --parallel --target terrain_probe
+
+      - name: Authored placement audit
+        run: python scripts/fix-map-prop-overlaps.py --check --surface require
+
+      - name: Upload failure diagnostics
+        if: failure() && hashFiles('ci-logs/*.log') != ''
+        uses: ./.github/actions/upload-diagnostics
+        with:
+          label: terrain
+
+  # ---------------------------------------------------------------------
+  # The tests a pull request does not run: everything in
+  # tests/extended_tests.txt, plus the acceptance binaries that are not
+  # GoogleTest suites at all. It is the only lane that runs them, so a content
+  # change can be checked against it on demand through workflow_dispatch before
+  # it merges rather than after.
+  #
+  # Release, because the headless battles do not fit a Debug budget: once Rome
+  # and Carthage grew to 801 metres combat_balance_tests went from 22 minutes to
+  # 155 in one week, ai_tests ran past five hours, and the suites behind them
+  # never started. The pull request and sanitizer lanes keep the assertions.
+  #
+  # One job per group, because a single job could not finish the set. In the
+  # 21 Sep 2026 run ai_tests alone was still going after 2 h 12 m and the job
+  # died on its three-hour budget with render, app, arena and tools untouched:
+  # the suites the split protects had not run in the full profile for three
+  # weeks, and nothing said so -- the lane simply reported a timeout. ai_tests
+  # carries the headless AI matches and gets the long budget; "rest" runs the
+  # other suites and, because it is the whole-set job in
+  # scripts/run-tests.sh terms, also the acceptance binaries.
+  # ---------------------------------------------------------------------
+  full-tests:
+    name: Full test profile (${{ matrix.group }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: ${{ matrix.timeout }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - group: ai_tests
+            # simulation_main.cpp loads the baked clips even for AI matches.
+            targets: ai_tests bake_creature_assets translations_qm
+            timeout: 300
+          - group: rest
+            targets: soi_test_binaries
+            acceptance: "1"
+            # The campaign playthroughs run in their own Release job below.
+            gtest_filter: "--gtest_filter=-CampaignPlaythroughTest.*"
+            timeout: 180
     env:
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
       CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
@@ -51,7 +228,7 @@ jobs:
       - name: ccache
         uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03 # v1.2.23
         with:
-          key: verification-formation-release
+          key: extended-sim-release
           max-size: 1G
           save: false
 
@@ -68,28 +245,99 @@ jobs:
             -DDEFAULT_LANG=en \
             -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
 
-      - name: Check changed line wrapping
-        run: |
-          for f in game/systems/combat_system/formation_soldier_walk.cpp tests/headless/city_map_passage_test.cpp tests/systems/melee_engagement/fixture.h tests/systems/melee_engagement/targeting_test.cpp; do
-            diff -u "$f" <(clang-format-18 "$f") | head -80 || true
-          done
       - name: Build the test binaries
-        run: |
-          cmake --build build --parallel --target combat_balance_tests app_tests bake_creature_assets translations_qm -- -k 0 > compile.log 2>&1 || { grep -C4 -E 'error:|FAILED:' compile.log | head -150; exit 1; }
-      - name: Replay affected scenarios
+        run: python scripts/ci-run.py build cmake --build build --parallel --target ${{ matrix.targets }}
+
+      - name: Full test profile
         env:
           QT_QPA_PLATFORM: offscreen
+          SUITE_GROUP: ${{ matrix.group }}
+          SOI_RUN_ACCEPTANCE: ${{ matrix.acceptance }}
         run: |
-          status=0
-          mkdir -p ci-logs
-          build/bin/app_tests --gtest_filter='BattlefieldConductTest.*' > ci-logs/field.log 2>&1 &
-          field=$!
-          build/bin/combat_balance_tests --gtest_brief=1 > ci-logs/combat.log 2>&1 || status=1
-          wait "$field" || status=1
-          grep -E 'PASSED|FAILED|: Failure|STRANDED=' ci-logs/*.log || true
-          exit "$status"
-      - name: Save all reports
-        if: always()
+          if [ "$SUITE_GROUP" = "rest" ]; then
+            SOI_TEST_SUITES=$(python scripts/test_profile.py --exclude ai_tests)
+          else
+            SOI_TEST_SUITES=$SUITE_GROUP
+          fi
+          export SOI_TEST_SUITES
+          python scripts/ci-run.py tests bash scripts/run-tests.sh build \
+            --gtest_brief=1 ${{ matrix.gtest_filter }}
+
+      - name: Upload failure diagnostics
+        if: failure() && hashFiles('ci-logs/*.log') != ''
         uses: ./.github/actions/upload-diagnostics
         with:
-          label: field-crossings
+          label: full-${{ matrix.group }}
+
+  # ---------------------------------------------------------------------
+  # CampaignPlaythroughTest plays the campaign missions to a 25-minute
+  # cap. In Release the nine campaign missions take about 22 minutes on a
+  # desktop, and the two 801-metre city defences (Rome, Carthage) about 7 each.
+  # They have a job of their own so their budget is not shared with the suites
+  # above.
+  # ---------------------------------------------------------------------
+  playthroughs:
+    name: Campaign playthroughs (Release)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 130
+    env:
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+
+      - uses: jurplel/install-qt-action@48d3ad6db93f3627c8ee7a0454bc6f3744f7e730 # v4.3.1
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          cache: true
+          modules: qt5compat qtmultimedia
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends \
+            ninja-build libgl1-mesa-dev libegl1
+
+      - name: ccache
+        uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03 # v1.2.23
+        with:
+          key: extended-sim-release
+          max-size: 1G
+          save: false
+
+      - name: Cache CMake FetchContent dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/_deps
+          key: googletest-ubuntu-24.04-${{ hashFiles('cmake/GoogleTestSetup.cmake') }}
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DDEFAULT_LANG=en \
+            -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
+
+      - name: Build app_tests
+        run: python scripts/ci-run.py build cmake --build build --parallel --target app_tests
+
+      - name: Campaign playthroughs
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: >-
+          python scripts/ci-run.py playthroughs build/bin/app_tests
+          --gtest_brief=1 --gtest_filter='CampaignPlaythroughTest.*'
+
+      - name: Upload failure diagnostics
+        if: failure() && hashFiles('ci-logs/*.log') != ''
+        uses: ./.github/actions/upload-diagnostics
+        with:
+          label: playthroughs
