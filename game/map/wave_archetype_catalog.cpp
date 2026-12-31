@@ -1,7 +1,5 @@
 #include "wave_archetype_catalog.h"
 
-#include <QCoreApplication>
-#include <QDir>
 #include <QFile>
 #include <QJsonArray>
 #include <QJsonDocument>
@@ -14,6 +12,7 @@
 #include <utility>
 
 #include "game/units/spawn_type.h"
+#include "game/util/data_path.h"
 
 namespace Game::Mission {
 
@@ -22,32 +21,6 @@ namespace {
 Q_LOGGING_CATEGORY(wave_archetype_logger, "soi.mission.waves")
 
 constexpr const char* k_overlay_relative_path = "assets/data/waves/archetypes.json";
-
-auto resolve_data_path(const QString& relative) -> QString {
-  const QString direct = QDir::current().filePath(relative);
-  if (QFile::exists(direct)) {
-    return direct;
-  }
-
-  const QString app_dir = QCoreApplication::applicationDirPath();
-  if (!app_dir.isEmpty()) {
-    const QString from_app = QDir(app_dir).filePath(relative);
-    if (QFile::exists(from_app)) {
-      return from_app;
-    }
-    const QString parent = QDir(app_dir).filePath("../" + relative);
-    if (QFile::exists(parent)) {
-      return QDir(parent).canonicalPath();
-    }
-  }
-
-  const QString resource_path = QStringLiteral(":/") + relative;
-  if (QFile::exists(resource_path)) {
-    return resource_path;
-  }
-
-  return {};
-}
 
 auto make(const char* id,
           const char* label,
@@ -113,7 +86,8 @@ void WaveArchetypeCatalog::load_built_ins() {
 }
 
 void WaveArchetypeCatalog::apply_overlay() {
-  const QString path = resolve_data_path(QString::fromLatin1(k_overlay_relative_path));
+  const QString path =
+      Game::Util::resolve_data_path(QString::fromLatin1(k_overlay_relative_path));
   if (path.isEmpty()) {
     return;
   }
