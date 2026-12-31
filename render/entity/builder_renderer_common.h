@@ -7,7 +7,6 @@
 #include <optional>
 #include <span>
 #include <string>
-#include <string_view>
 
 #include "render/creature/archetype_variant_table.h"
 #include "render/creature/humanoid/humanoid_types.h"
@@ -59,8 +58,5 @@ struct BuilderStyleConfig {
 
   std::string attachment_profile;
 };
-
-void register_builder_style(std::string_view style_key,
-                            const BuilderStyleConfig& style);
 
 } // namespace Render::GL

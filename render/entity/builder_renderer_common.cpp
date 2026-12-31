@@ -1,8 +1,5 @@
 #include "render/entity/builder_renderer_common.h"
 
-#include <string>
-#include <unordered_map>
-
 #include "animation/clip_manifest.h"
 
 namespace Render::GL {
@@ -51,22 +48,6 @@ auto civilian_tool_variants(Render::Creature::ArchetypeId cudgel)
   table.archetype_for_pose[k_attack] = cudgel;
   table.state_for_pose[k_attack] = Render::Creature::AnimationStateId::AttackSword;
   return table;
-}
-
-namespace {
-
-using StyleRegistry = std::unordered_map<std::string, BuilderStyleConfig>;
-
-auto style_registry() -> StyleRegistry& {
-  static StyleRegistry styles;
-  return styles;
-}
-
-} // namespace
-
-void register_builder_style(std::string_view style_key,
-                            const BuilderStyleConfig& style) {
-  style_registry()[std::string(style_key)] = style;
 }
 
 } // namespace Render::GL

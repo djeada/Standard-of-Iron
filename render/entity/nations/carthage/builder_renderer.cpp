@@ -12,18 +12,13 @@
 #include <cmath>
 #include <cstdint>
 #include <memory>
-#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <vector>
 
 #include "animation/clip_manifest.h"
 #include "animation/rig/humanoid_proportions.h"
-#include "game/core/component_core.h"
-#include "game/core/entity.h"
-#include "game/systems/nation_id.h"
 #include "render/cache/static_attachment_spec.h"
 #include "render/creature/archetype_registry.h"
 #include "render/creature/humanoid/asset/bind_skeleton.h"
@@ -70,21 +65,6 @@ namespace Render::GL::Carthage {
 using namespace builder_parts_detail;
 
 namespace {
-
-constexpr std::string_view k_default_style_key = "default";
-
-auto style_registry() -> std::unordered_map<std::string, BuilderStyleConfig>& {
-  static std::unordered_map<std::string, BuilderStyleConfig> styles;
-  return styles;
-}
-
-void ensure_builder_styles_registered() {
-  static const bool registered = []() {
-    register_carthage_builder_style();
-    return true;
-  }();
-  (void)registered;
-}
 
 constexpr auto k_builder_profile =
     Render::GL::Humanoid::k_laborer_proportion_profile.with_offset(
@@ -349,35 +329,7 @@ void ensure_civilian_equipment_registered() {
   ensure_carthage_civilian_equipment_contributions_registered();
 }
 
-void register_builder_style(const std::string& nation_id,
-                            const BuilderStyleConfig& style) {
-  style_registry()[nation_id] = style;
-}
-
 using Render::GL::Humanoid::mix_palette_color;
-
-auto resolve_builder_style(const DrawContext& ctx) -> const BuilderStyleConfig& {
-  ensure_builder_styles_registered();
-  auto& styles = style_registry();
-  std::string nation_id;
-  if (ctx.entity != nullptr) {
-    if (auto* unit = ctx.entity->get_component<Engine::Core::UnitComponent>()) {
-      nation_id = Game::Systems::nation_id_to_string(unit->nation_id);
-    }
-  }
-  if (!nation_id.empty()) {
-    auto it = styles.find(nation_id);
-    if (it != styles.end()) {
-      return it->second;
-    }
-  }
-  auto fallback = styles.find(std::string(k_default_style_key));
-  if (fallback != styles.end()) {
-    return fallback->second;
-  }
-  static const BuilderStyleConfig default_style{};
-  return default_style;
-}
 
 constexpr float k_punic_skin_depth = 0.45F;
 
@@ -466,7 +418,7 @@ public:
   fill_crew_variant(const DrawContext& ctx, std::uint32_t seed, HumanoidVariant& v) {
     QVector3D const team_tint = resolve_team_tint(ctx);
     v.palette = make_humanoid_palette(team_tint, seed);
-    auto const& style = resolve_builder_style(ctx);
+    auto const& style = builder_style();
     apply_builder_palette_overrides(style, team_tint, seed, v);
     apply_carthage_beard(seed, 0.75F, style.force_beard, v);
     seed_missing_humanoid_wear(v, seed);
@@ -477,7 +429,7 @@ public:
                    HumanoidVariant& v) const override {
     QVector3D const team_tint = resolve_team_tint(ctx);
     v.palette = make_humanoid_palette(team_tint, seed);
-    auto const& style = resolve_builder_style(ctx);
+    auto const& style = builder_style();
     apply_builder_palette_overrides(style, team_tint, seed, v);
     apply_carthage_beard(seed, 0.75F, style.force_beard, v);
   }
@@ -541,7 +493,6 @@ void register_civilian_rig_for_nation() {
 }
 
 void register_builder_renderer(Render::GL::EntityRendererRegistry& registry) {
-  ensure_builder_styles_registered();
   register_crew_rig_for_nation();
   register_humanoid_renderer(
       registry, "troops/carthage/builder", std::make_shared<BuilderRenderer const>());
@@ -567,7 +518,6 @@ void register_builder_renderer(Render::GL::EntityRendererRegistry& registry) {
 }
 
 void register_civilian_renderer(Render::GL::EntityRendererRegistry& registry) {
-  ensure_builder_styles_registered();
   register_civilian_rig_for_nation();
   register_humanoid_renderer(
       registry, "troops/carthage/civilian", std::make_shared<CivilianRenderer const>());
