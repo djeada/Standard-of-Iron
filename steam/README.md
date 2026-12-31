@@ -258,6 +258,9 @@ On each advertised OS, on a machine with no development tools installed:
 - [ ] Fresh install; launch from the Steam client; launch again after a reboot.
 - [ ] Main menu, new campaign, the tutorial's critical path, an early, a middle
       and a late campaign mission, and a skirmish.
+- [ ] Use two computers on the same LAN with matching builds, operating
+      systems and maps. Host a skirmish on one and join from the other using
+      the host's local IP address. Start the battle and issue orders from both.
 - [ ] Manual save, quicksave and autosave, then load each after restarting.
 - [ ] Settings persist. Language switch, audio, and fullscreen/windowed/
       resolution changes work.
@@ -291,7 +294,7 @@ These are not repository tasks, but they decide what the build must prove:
 - Describe the free, open-source game available today. The
   [Steam demo](https://store.steampowered.com/app/5345900/Standard_of_Iron_Demo/)
   includes the current campaign, missions and skirmishes. Players can host
-  multiplayer matches themselves. Direct commander control is single-player
+  LAN matches themselves. Direct commander control is single-player
   only. Keep the public release date set to **To be announced** while the
   schedule is undecided.
 - Advertise only features that ship. Supported languages must match

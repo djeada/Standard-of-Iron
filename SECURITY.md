@@ -13,15 +13,23 @@ Report privately through
 rather than in a public issue, so a fix can ship before the details are
 widely known.
 
-Please include the version, the platform, and enough detail to reproduce the
-problem. You should get an acknowledgement within a week.
+Include the game version, platform and steps to reproduce the problem. If
+you’ve seen someone exploit it, mention that up front. You should get an
+acknowledgement within a week.
+
+For multiplayer reports, say whether you were the host or a guest and when
+the problem occurred. Redact IP addresses and rejoin tokens from logs and
+screenshots before sharing them.
 
 ## What is in scope
 
-Standard of Iron is a single-player game. It has no network play, no accounts,
-and no telemetry, so the interesting attack surface is narrower than for most
-applications — it is the untrusted files the game will happily read:
+In LAN skirmishes, one player hosts the match and the others connect
+directly. Please report security issues affecting either side of the
+connection, as well as issues with files and releases.
 
+- **Multiplayer** — for example, a bug that lets another player crash your
+  game through chat, take your seat when reconnecting or issue orders for
+  your army.
 - **Save databases** (`SQLite`) — a malformed or hostile save that causes
   memory corruption rather than a clean error.
 - **Map, mission and campaign JSON** — the same, for content a player may have
