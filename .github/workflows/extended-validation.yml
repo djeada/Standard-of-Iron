@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: mesh-check-${{ github.ref }}
+  group: pack-regression-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -19,7 +19,7 @@ env:
 
 jobs:
   mesh-check:
-    name: Compare baked and freshly generated geometry
+    name: Verify building and creature mesh packs
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     env:
@@ -68,43 +68,25 @@ jobs:
             -DDEFAULT_LANG=en \
             -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
 
-      - name: Build the test binaries
-        run: python scripts/ci-run.py build cmake --build build --parallel --target render_tests bake_creature_assets translations_qm
-
-
-      - name: Compare vertex attributes and mesh keys
+      - name: Verify source formatting
+        run: |
+          for f in tools/bpat_baker/main.cpp tests/render/creature_mesh_pack_test.cpp render/entity/building_extrusion.cpp tests/render/building_extrusion_test.cpp; do
+            diff -u "$f" <(clang-format-18 "$f") | head -55 || true
+          done
+      - name: Build the game assets and render tests
+        run: |
+          cmake --build build --parallel --target render_tests bake_creature_assets translations_qm > compile.log 2>&1 || { tail -60 compile.log; exit 1; }
+      - name: Check both cold and populated geometry caches
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
           status=0
-          mv geometry.dat baked.dat
           for variant in cold populated; do
             args=()
             if [ "$variant" = cold ]; then
-              args+=('--gtest_filter=StaticMeshPack.ShippedBuildingPackMatchesTheCatalog')
+              args+=('--gtest_filter=StaticMeshPack.ShippedBuildingPackMatchesTheCatalog:CreatureMeshPack.*:BuildingExtrusion.*')
             fi
             build/bin/render_tests --gtest_brief=1 "${args[@]}" > "$variant.log" 2>&1 || status=1
-            grep -E 'FAILED|PACK_MISS|PASSED|Template prewarm: owners' "$variant.log" | tail -65 || true
-            python - <<'PY'
-          import struct,collections
-          def unpack(path):
-              with open(path,'rb') as f:
-                  out={}
-                  while header:=f.readline():
-                      key,n=header.decode().split()
-                      out[key]=list(struct.iter_unpack('3fI2fII',f.read(32*int(n))))
-                  return out
-          a,b=unpack("baked.dat"),unpack("geometry.dat")
-          for key,rows in a.items():
-              pairs=list(zip(rows,b[key]))
-              bad=[i for i,(l,r) in enumerate(pairs) if l!=r]
-              print(key,len(rows),len(b[key]),len(bad))
-              for j in range(8):
-                  diffs=[(i,l[j],r[j]) for i,(l,r) in enumerate(pairs) if l[j]!=r[j]]
-                  if diffs:
-                      print("  field",j,"count",len(diffs),"max",max(abs(x-y) for _,x,y in diffs),"cases",diffs[:2])
-              if bad:
-                  print("  first",pairs[bad[0]])
-          PY
+            grep -E 'FAILED|PASSED|Failure|Which is:|^(roman_|carthage_)' "$variant.log" | head -90 || true
           done
           exit "$status"

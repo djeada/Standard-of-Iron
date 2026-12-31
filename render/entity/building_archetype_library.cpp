@@ -3,7 +3,6 @@
 #include <QDebug>
 
 #include <array>
-#include <fstream>
 #include <memory>
 #include <mutex>
 #include <unordered_map>
@@ -250,13 +249,6 @@ auto bake_building_meshes() -> std::vector<MergedBuildingMesh> {
       if (shrinks) {
         out.push_back(std::move(minimal));
       }
-    }
-  }
-  std::ofstream report("geometry.dat", std::ios::binary);
-  for (const auto& model : out) {
-    if (model.name.starts_with("roman_home/") || model.name == "roman_farm_stage_0/normal" || model.name == "roman_wall_variant_0/damaged") {
-      report << model.name << " " << model.vertices.size() << "\n";
-      report.write(reinterpret_cast<const char*>(model.vertices.data()), static_cast<std::streamsize>(model.vertices.size()*sizeof(MergedBuildingVertex)));
     }
   }
   in_parallel(out.size(), [&out](std::size_t i) { add_detail_levels(out[i]); });
