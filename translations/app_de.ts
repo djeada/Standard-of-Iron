@@ -17480,6 +17480,10 @@ Bauzeit: %3 s</translation>
         <translation>Live-Vorschau</translation>
     </message>
     <message>
+        <source>Starting camp %1</source>
+        <translation>Startlager %1</translation>
+    </message>
+    <message>
         <source>Starting camps</source>
         <translation>Startlager</translation>
     </message>
@@ -17588,8 +17592,8 @@ Bauzeit: %3 s</translation>
         <translation>Kasernen insgesamt</translation>
     </message>
     <message>
-        <source>Each player starts with one barracks. Capture neutral camps during the battle.</source>
-        <translation>Jeder Spieler beginnt mit einer Kaserne. Erobere im Kampf neutrale Lager.</translation>
+        <source>Choose a red camp to start there. Capture neutral barracks during battle.</source>
+        <translation>Wähle ein rotes Lager als Startpunkt. Erobere im Kampf neutrale Kasernen.</translation>
     </message>
     <message>
         <source>Seed</source>
@@ -17618,6 +17622,18 @@ Bauzeit: %3 s</translation>
     <message>
         <source>Copy seed</source>
         <translation>Startwert kopieren</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>Lösen</translation>
+    </message>
+    <message>
+        <source>Pin map</source>
+        <translation>Karte anheften</translation>
+    </message>
+    <message>
+        <source>Swap maps</source>
+        <translation>Karten tauschen</translation>
     </message>
 </context>
 <context>

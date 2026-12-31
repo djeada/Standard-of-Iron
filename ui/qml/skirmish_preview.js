@@ -171,6 +171,33 @@ function paint(ctx, map, side) {
         }
     }
 
+    // The small roofs and broken walls follow the actual roadside groups.
+    for (const site of map.world_props) {
+        const x = site.x, y = site.z;
+        if (site.type.endsWith("_tree") && site.type !== "dead_tree") {
+            dot(x + 0.6, y + 0.9, 2.2 * site.scale, colors[2]);
+            dot(x, y, 1.8 * site.scale, colors[3]);
+        } else if (site.type === "abandoned_home" || site.type === "ruins") {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(-site.rotation);
+            ctx.fillStyle = "rgba(54,34,21,0.42)";
+            ctx.fillRect(-3, -1.5, 7, 5);
+            if (site.type === "abandoned_home") {
+                ctx.fillStyle = "#91482e";
+                ctx.fillRect(-3, -2.5, 6, 5);
+                ctx.fillStyle = "#f4b770";
+                ctx.fillRect(-3, -2.5, 6, 2);
+            } else {
+                ctx.fillStyle = "#ede0bb";
+                ctx.fillRect(-3, -2, 6, 1.6);
+                ctx.fillRect(-3, -2, 1.6, 4);
+                ctx.fillRect(1.4, 0.4, 1.6, 1.6);
+            }
+            ctx.restore();
+        }
+    }
+
     function glint(x, y) {
         ctx.fillStyle = "rgba(245,255,248,0.62)";
         ctx.fillRect(x - 1.6, y, 3.2, 0.7);
@@ -251,11 +278,8 @@ function paint(ctx, map, side) {
     }
     for (const camp of map.structures) {
         const x = camp.x, z = camp.z;
-        if (camp.player_id > 0) {
-            dot(x, z, mark * 1.22, "#422b1f");
-            dot(x, z, mark, "#fff4d6");
-            dot(x, z, mark * 0.77, "#a43121");
-        } else {
+        // Starting camps are interactive controls over the canvas.
+        if (camp.player_id === 0) {
             ctx.fillStyle = "#493727";
             ctx.fillRect(x - mark, z - mark, mark * 2, mark * 2);
             ctx.fillStyle = "#fff4d6";

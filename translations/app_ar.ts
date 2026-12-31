@@ -17496,6 +17496,10 @@ Build time: %3s</source>
         <translation>معاينة مباشرة</translation>
     </message>
     <message>
+        <source>Starting camp %1</source>
+        <translation>معسكر البداية %1</translation>
+    </message>
+    <message>
         <source>Starting camps</source>
         <translation>معسكرات البداية</translation>
     </message>
@@ -17604,8 +17608,8 @@ Build time: %3s</source>
         <translation>إجمالي الثكنات</translation>
     </message>
     <message>
-        <source>Each player starts with one barracks. Capture neutral camps during the battle.</source>
-        <translation>يبدأ كل لاعب بثكنة واحدة. استولِ على المعسكرات المحايدة أثناء المعركة.</translation>
+        <source>Choose a red camp to start there. Capture neutral barracks during battle.</source>
+        <translation>اختر معسكرًا أحمر لتبدأ فيه. استولِ على الثكنات المحايدة أثناء المعركة.</translation>
     </message>
     <message>
         <source>Seed</source>
@@ -17634,6 +17638,18 @@ Build time: %3s</source>
     <message>
         <source>Copy seed</source>
         <translation>نسخ البذرة</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>إلغاء التثبيت</translation>
+    </message>
+    <message>
+        <source>Pin map</source>
+        <translation>تثبيت الخريطة</translation>
+    </message>
+    <message>
+        <source>Swap maps</source>
+        <translation>تبديل الخريطتين</translation>
     </message>
 </context>
 <context>

@@ -17484,6 +17484,10 @@ Czas budowy: %3 s</translation>
         <translation>Podgląd na żywo</translation>
     </message>
     <message>
+        <source>Starting camp %1</source>
+        <translation>Obóz startowy %1</translation>
+    </message>
+    <message>
         <source>Starting camps</source>
         <translation>Obozy startowe</translation>
     </message>
@@ -17592,8 +17596,8 @@ Czas budowy: %3 s</translation>
         <translation>Koszary ogółem</translation>
     </message>
     <message>
-        <source>Each player starts with one barracks. Capture neutral camps during the battle.</source>
-        <translation>Każdy gracz ma na początku jeden budynek koszar. W trakcie bitwy możesz przejmować neutralne obozy.</translation>
+        <source>Choose a red camp to start there. Capture neutral barracks during battle.</source>
+        <translation>Wybierz czerwony obóz na start. W bitwie przejmuj neutralne koszary.</translation>
     </message>
     <message>
         <source>Seed</source>
@@ -17622,6 +17626,18 @@ Czas budowy: %3 s</translation>
     <message>
         <source>Copy seed</source>
         <translation>Kopiuj ziarno</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>Odepnij</translation>
+    </message>
+    <message>
+        <source>Pin map</source>
+        <translation>Przypnij mapę</translation>
+    </message>
+    <message>
+        <source>Swap maps</source>
+        <translation>Zamień mapy</translation>
     </message>
 </context>
 <context>

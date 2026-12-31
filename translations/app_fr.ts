@@ -17480,6 +17480,10 @@ Durée&#xa0;: %3&#xa0;s</translation>
         <translation>Aperçu en direct</translation>
     </message>
     <message>
+        <source>Starting camp %1</source>
+        <translation>Camp de départ %1</translation>
+    </message>
+    <message>
         <source>Starting camps</source>
         <translation>Camps de départ</translation>
     </message>
@@ -17588,8 +17592,8 @@ Durée&#xa0;: %3&#xa0;s</translation>
         <translation>Total des casernes</translation>
     </message>
     <message>
-        <source>Each player starts with one barracks. Capture neutral camps during the battle.</source>
-        <translation>Chaque joueur commence avec une caserne. Capturez les camps neutres pendant la bataille.</translation>
+        <source>Choose a red camp to start there. Capture neutral barracks during battle.</source>
+        <translation>Choisissez un camp rouge pour y commencer. Capturez les casernes neutres pendant la bataille.</translation>
     </message>
     <message>
         <source>Seed</source>
@@ -17618,6 +17622,18 @@ Durée&#xa0;: %3&#xa0;s</translation>
     <message>
         <source>Copy seed</source>
         <translation>Copier la graine</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>Détacher</translation>
+    </message>
+    <message>
+        <source>Pin map</source>
+        <translation>Épingler la carte</translation>
+    </message>
+    <message>
+        <source>Swap maps</source>
+        <translation>Permuter les cartes</translation>
     </message>
 </context>
 <context>

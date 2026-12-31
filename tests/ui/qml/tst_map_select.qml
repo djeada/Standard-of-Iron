@@ -108,6 +108,8 @@ TestCase {
         verify(chart.battlefield.biome.forest_density > 1);
         compare(JSON.stringify(chart.battlefield.roads), roads);
         verify(saved === undefined, "previewing must not write any files");
+        mouseClick(findChild(dialog.contentItem, "generatorCamp3"));
+        compare(dialog.startingPlayer, 3);
         var chosen = JSON.stringify(chart.battlefield);
         mouseClick(generate);
         tryCompare(dialog, "visible", false);
@@ -121,6 +123,7 @@ TestCase {
         compare(screen.selected_map_index, 1);
         compare(screen.selected_map_path, "generated-1.json");
         compare(screen.player_configs.length, 4);
+        compare(screen.roster.human_seat.player_id, 3);
         verify(screen.can_start() && screen.can_observe());
         screen.select_generated_map({
                 "path": "generated-2.json",
@@ -158,6 +161,68 @@ TestCase {
         landscape.selected = dialog.landscapeIndex;
         compare(JSON.stringify(dialog.draft), world);
         dialog.close();
+        screen.destroy();
+    }
+
+    function test_pin_restores_settings_camp_and_seed_history() {
+        var screen = make_screen(two_slot_map);
+        var dialog = findChild(screen, "skirmishMapGenerator");
+        dialog.open();
+        tryCompare(dialog, "opened", true);
+        var seed = findChild(dialog.contentItem, "generatorSeed");
+        var players = findChild(dialog.contentItem, "generatorPlayers");
+        var landscape = findChild(dialog.contentItem, "generatorLandscape");
+        var pin = findChild(dialog.footer, "generatorPin");
+        var swap = findChild(dialog.footer, "generatorSwap");
+        seed.text = "1234";
+        dialog.reroll();
+        players.selected = 4;
+        landscape.selected = 5;
+        mouseClick(findChild(dialog.contentItem, "generatorCamp6"));
+        var first = JSON.stringify(dialog.draft);
+        mouseClick(pin);
+        verify(!swap.enabled);
+        players.selected = 0;
+        compare(dialog.startingPlayer, 0);
+        landscape.selected = 4;
+        dialog.reroll();
+        var second = JSON.stringify(dialog.draft);
+        mouseClick(swap);
+        compare(JSON.stringify(dialog.draft), first);
+        compare(landscape.selected, 5);
+        compare(dialog.startingPlayer, 6);
+        mouseClick(swap);
+        compare(JSON.stringify(dialog.draft), second);
+        compare(dialog.startingPlayer, 0);
+        mouseClick(swap);
+        dialog.browse(true);
+        compare(seed.text, "1234");
+        mouseClick(pin);
+        compare(dialog.pinned, null);
+        dialog.close();
+        screen.destroy();
+    }
+
+    function test_generated_starts_leave_neutral_objectives_unclaimed() {
+        var screen = make_screen(two_slot_map);
+        screen.select_generated_map({
+                "path": "generated-1.json",
+                "playerCount": 2,
+                "preferHomeBases": true
+            });
+        // The vacant toll is further from the human than the CPU's own camp.
+        var bases = JSON.parse(JSON.stringify(four_bases));
+        bases[1].previewX = 0.25;
+        bases[1].previewY = 0.75;
+        screen.map_bases = bases;
+        screen.reseat_bases();
+        compare(screen.roster.get(0).baseKey, "p1_barracks");
+        compare(screen.roster.get(1).baseKey, "p2_barracks");
+        screen.roster.choose_human_slot(2);
+        compare(screen.roster.get(0).baseKey, "p2_barracks");
+        compare(screen.roster.get(1).baseKey, "p1_barracks");
+        screen.set_player_base(0, "north_toll_barracks");
+        compare(screen.roster.get(0).baseKey, "north_toll_barracks");
         screen.destroy();
     }
 

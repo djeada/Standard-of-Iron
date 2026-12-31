@@ -17480,6 +17480,10 @@ Tempo de construção: %3s</translation>
         <translation>Prévia ao vivo</translation>
     </message>
     <message>
+        <source>Starting camp %1</source>
+        <translation>Acampamento inicial %1</translation>
+    </message>
+    <message>
         <source>Starting camps</source>
         <translation>Acampamentos iniciais</translation>
     </message>
@@ -17588,8 +17592,8 @@ Tempo de construção: %3s</translation>
         <translation>Total de quartéis</translation>
     </message>
     <message>
-        <source>Each player starts with one barracks. Capture neutral camps during the battle.</source>
-        <translation>Cada jogador começa com um quartel. Capture acampamentos neutros durante a batalha.</translation>
+        <source>Choose a red camp to start there. Capture neutral barracks during battle.</source>
+        <translation>Escolha um acampamento vermelho para começar nele. Capture quartéis neutros durante a batalha.</translation>
     </message>
     <message>
         <source>Seed</source>
@@ -17618,6 +17622,18 @@ Tempo de construção: %3s</translation>
     <message>
         <source>Copy seed</source>
         <translation>Copiar semente</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>Desafixar</translation>
+    </message>
+    <message>
+        <source>Pin map</source>
+        <translation>Fixar mapa</translation>
+    </message>
+    <message>
+        <source>Swap maps</source>
+        <translation>Trocar mapas</translation>
     </message>
 </context>
 <context>

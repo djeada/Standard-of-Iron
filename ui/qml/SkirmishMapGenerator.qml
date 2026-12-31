@@ -1,6 +1,7 @@
 import QtQuick 2.15
 import QtQuick.Controls 2.15
 import QtQuick.Layouts 1.15
+import QtQuick.Window 2.15
 import StandardOfIron 1.0
 import StandardOfIron.Design 1.0 as Design
 import "skirmish_map.js" as Generator
@@ -20,12 +21,45 @@ Design.IronDialog {
     readonly property int barracks: players + neutral.selected
     property var earlier: []
     property var later: []
-    readonly property var draft: visible && seed.acceptableInput ? build_map() : null
+    property int startingPlayer: 0
+    property var pinned: null
+    property bool swapping: false
+    readonly property var menus: [size_choice, biome, landscape, woodland, player_count, neutral, time_choice]
+    readonly property var draft: visible && !swapping && seed.acceptableInput ? build_map() : null
+    readonly property bool validDraft: !!draft && !!draft.grid
+    readonly property bool showingPin: !!pinned && pinned.seed === seed.text && pinned.start === startingPlayer && menus.every((menu, i) => menu.selected === pinned.choices[i])
 
     readonly property int biomeIndex: resolve(biome, 1)
     readonly property int landscapeIndex: resolve(landscape, 256)
 
-    signal generated(var entry)
+    signal generated(var entry, int startingPlayer)
+
+    function snapshot() {
+        return {
+            "seed": seed.text,
+            "choices": menus.map(menu => menu.selected),
+            "start": startingPlayer,
+            "earlier": earlier,
+            "later": later,
+            "name": draft.name
+        };
+    }
+
+    // Only the two sets of choices need to be held in memory. Restore
+    // everything before rebuilding so no intermediate world is generated.
+    function swap_maps() {
+        if (!pinned || !validDraft || showingPin)
+            return;
+        const previous = pinned;
+        pinned = snapshot();
+        swapping = true;
+        menus.forEach((menu, i) => menu.selected = previous.choices[i]);
+        seed.text = previous.seed;
+        startingPlayer = previous.start;
+        earlier = previous.earlier;
+        later = previous.later;
+        swapping = false;
+    }
 
     // The last choice in each menu is Random. Read different parts of the
     // mixed seed so the two picks vary independently and replay exactly.
@@ -79,19 +113,23 @@ Design.IronDialog {
     }
 
     function generate() {
-        if (!draft || !setup)
+        if (!validDraft || !setup)
             return;
         const entry = setup.save_generated_map(draft);
         if (entry.error) {
             problem = entry.error;
             return;
         }
-        root.generated(entry);
+        root.generated(entry, startingPlayer);
         root.answeredByButton = true;
         root.close();
     }
 
     onAboutToShow: reroll()
+    onPlayersChanged: {
+        if (startingPlayer > players)
+            startingPlayer = 0;
+    }
     onDraftChanged: {
         problem = "";
         copied.stop();
@@ -163,6 +201,26 @@ Design.IronDialog {
         contentWidth: availableWidth
         ScrollBar.horizontal.policy: ScrollBar.AlwaysOff
 
+        // Keyboard navigation can cross the fold on a scaled or narrow display.
+        Connections {
+            target: fields.Window.window
+
+            function onActiveFocusItemChanged() {
+                const item = target.activeFocusItem;
+                let ancestor = item;
+                while (ancestor && ancestor !== fields)
+                    ancestor = ancestor.parent;
+                if (!ancestor || !item.visualFocus)
+                    return;
+                const view = scroll.contentItem;
+                const y = item.mapToItem(fields, 0, 0).y;
+                if (y < view.contentY)
+                    view.contentY = y;
+                else if (y + item.height > view.contentY + view.height)
+                    view.contentY = y + item.height - view.height;
+            }
+        }
+
         GridLayout {
             id: fields
 
@@ -198,6 +256,7 @@ Design.IronDialog {
                         id: chart
 
                         readonly property var battlefield: root.draft
+                        readonly property real unit: battlefield && battlefield.grid ? width / battlefield.grid.width : 0
 
                         objectName: "generatorPreview"
                         anchors.fill: parent
@@ -206,6 +265,55 @@ Design.IronDialog {
                         Accessible.name: battlefield && battlefield.grid ? battlefield.description : ""
                         onBattlefieldChanged: requestPaint()
                         onPaint: Preview.paint(getContext("2d"), battlefield, width)
+
+                        Repeater {
+                            model: chart.unit ? chart.battlefield.structures.filter(s => s.player_id > 0) : []
+
+                            AbstractButton {
+                                id: camp
+
+                                required property var modelData
+                                readonly property bool chosen: root.startingPlayer === modelData.player_id
+
+                                objectName: "generatorCamp" + modelData.player_id
+                                x: modelData.x * chart.unit - width / 2
+                                y: modelData.z * chart.unit - height / 2
+                                width: Math.min(Design.A11y.scaled(32), chart.unit * 36)
+                                height: width
+                                hoverEnabled: true
+                                Accessible.name: qsTr("Starting camp %1").arg(modelData.player_id)
+                                Accessible.role: Accessible.RadioButton
+                                Accessible.checked: chosen
+                                onClicked: root.startingPlayer = modelData.player_id
+
+                                contentItem: Item {
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        width: Math.min(parent.width, Design.A11y.scaled(camp.chosen || camp.hovered || camp.visualFocus ? 26 : 20))
+                                        height: width
+                                        radius: width / 2
+                                        color: camp.chosen ? "#ffda50" : "#fff4d6"
+                                        border.color: "#422b1f"
+                                        border.width: Design.Metrics.borderThin
+
+                                        Rectangle {
+                                            anchors.fill: parent
+                                            anchors.margins: Design.A11y.scaled(camp.chosen ? 4 : 3)
+                                            radius: width / 2
+                                            color: camp.chosen ? "#762016" : "#a43121"
+
+                                            Text {
+                                                anchors.centerIn: parent
+                                                text: camp.modelData.player_id
+                                                color: "#fff4d6"
+                                                font.pixelSize: Design.Typography.caption
+                                                font.bold: true
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -313,7 +421,7 @@ Design.IronDialog {
 
                 Label {
                     Layout.fillWidth: true
-                    text: qsTr("Each player starts with one barracks. Capture neutral camps during the battle.")
+                    text: qsTr("Choose a red camp to start there. Capture neutral barracks during battle.")
                     font.pixelSize: Design.Typography.label
                     color: Design.Theme.inkMuted
                     wrapMode: Text.WordWrap
@@ -347,6 +455,7 @@ Design.IronDialog {
                         }
                         placeholderText: "1–999999999"
                         invalid: !acceptableInput
+                        onTextChanged: root.startingPlayer = 0
                         onTextEdited: root.later = []
                         onAccepted: root.generate()
                     }
@@ -408,46 +517,77 @@ Design.IronDialog {
             Layout.fillWidth: true
         }
 
-        RowLayout {
+        GridLayout {
             Layout.fillWidth: true
             Layout.leftMargin: Design.Metrics.space16
             Layout.rightMargin: Design.Metrics.space16
             Layout.bottomMargin: Design.Metrics.space8
-            spacing: Design.Metrics.space8
+            columns: root.width < Design.A11y.scaled(700) ? 1 : 2
+            columnSpacing: Design.Metrics.space8
+            rowSpacing: Design.Metrics.space8
 
-            StyledButton {
-                objectName: "generatorCopySeed"
-                text: copied.running ? qsTr("Seed copied") : qsTr("Copy seed")
-                button_style: "small"
-                enabled: seed.acceptableInput
-                onClicked: {
-                    seed.selectAll();
-                    seed.copy();
-                    seed.deselect();
-                    copied.restart();
-                }
-            }
-
-            Item {
+            RowLayout {
                 Layout.fillWidth: true
-            }
+                spacing: Design.Metrics.space8
 
-            StyledButton {
-                text: root.secondaryAction
-                button_style: "secondary"
-                uiSound: "back"
-                onClicked: {
-                    root.answeredByButton = true;
-                    root.reject();
+                StyledButton {
+                    objectName: "generatorCopySeed"
+                    text: copied.running ? qsTr("Seed copied") : qsTr("Copy seed")
+                    button_style: "small"
+                    enabled: seed.acceptableInput
+                    onClicked: {
+                        seed.selectAll();
+                        seed.copy();
+                        seed.deselect();
+                        copied.restart();
+                    }
+                }
+
+                StyledButton {
+                    objectName: "generatorPin"
+                    text: root.pinned ? qsTr("Unpin") : qsTr("Pin map")
+                    button_style: "small"
+                    enabled: !!root.pinned || root.validDraft
+                    onClicked: root.pinned = root.pinned ? null : root.snapshot()
+                }
+
+                StyledButton {
+                    objectName: "generatorSwap"
+                    text: qsTr("Swap maps")
+                    button_style: "small"
+                    visible: !!root.pinned
+                    enabled: root.validDraft && !root.showingPin
+                    ToolTip.visible: hovered && !!root.pinned
+                    ToolTip.text: root.pinned ? root.pinned.name : ""
+                    onClicked: root.swap_maps()
+                }
+
+                Item {
+                    Layout.fillWidth: true
                 }
             }
 
-            StyledButton {
-                objectName: "generateMap"
-                text: root.primaryAction
-                enabled: !!root.draft && !!root.setup
-                uiSound: "confirm"
-                onClicked: root.generate()
+            RowLayout {
+                Layout.alignment: Qt.AlignRight
+                spacing: Design.Metrics.space8
+
+                StyledButton {
+                    text: root.secondaryAction
+                    button_style: "secondary"
+                    uiSound: "back"
+                    onClicked: {
+                        root.answeredByButton = true;
+                        root.reject();
+                    }
+                }
+
+                StyledButton {
+                    objectName: "generateMap"
+                    text: root.primaryAction
+                    enabled: root.validDraft && !!root.setup
+                    uiSound: "confirm"
+                    onClicked: root.generate()
+                }
             }
         }
     }

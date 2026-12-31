@@ -183,7 +183,14 @@ TEST_F(ObserverRosterTest, GeneratedMapsRoundTripThroughTheSkirmishLoader) {
     EXPECT_FALSE(paths.contains(path));
     paths.insert(path);
     EXPECT_EQ(m_view_model->map_bases(path).size(), 12);
-    EXPECT_EQ(m_view_model->build_observer_player_configs(path).size(), 6);
+    const auto observers = m_view_model->build_observer_player_configs(path);
+    ASSERT_EQ(observers.size(), 6);
+    for (const auto& seat : observers) {
+      const auto config = seat.toMap();
+      const int id = config.value(QStringLiteral("player_id")).toInt();
+      EXPECT_EQ(config.value(QStringLiteral("baseKey")).toString(),
+                QStringLiteral("p%1_barracks").arg(id));
+    }
 
     Game::Map::MapDefinition loaded;
     QString error;

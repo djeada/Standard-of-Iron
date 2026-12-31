@@ -105,7 +105,7 @@ Item {
         choose_catalog(true);
     }
 
-    function select_generated_map(entry) {
+    function select_generated_map(entry, startingPlayer = 0) {
         generated_map = entry;
         if (show_player_maps) {
             maps_panel.reset();
@@ -121,6 +121,10 @@ Item {
             else if (!players_model.get(i).isEnabled)
                 toggle_player_enabled(i);
         }
+        // Move the entire starting slot so the builder and healer stay
+        // on the correct side of the chosen gate.
+        if (startingPlayer)
+            players_model.choose_human_slot(startingPlayer);
     }
 
     function enabled_player_count() {
@@ -281,7 +285,7 @@ Item {
         anchors.centerIn: parent
         width: Math.min(root.width - Design.Metrics.space24, Design.A11y.scaled(960))
         height: Math.min(root.height - Design.Metrics.space24, implicitHeight)
-        onGenerated: entry => root.select_generated_map(entry)
+        onGenerated: (entry, startingPlayer) => root.select_generated_map(entry, startingPlayer)
         onClosed: root.forceActiveFocus()
     }
 

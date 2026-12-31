@@ -6,6 +6,7 @@ const palettes = {
     meadow: {
         light: "river_mist", hour: 8, tree: "cypress_tree",
         surface: {
+            tree_mix: {olive: 0.9, cypress: 1.15}, blade_height: [0.55, 1.3],
             ground_type: "soil_fertile", moisture_level: 0.9, plant_density: 0.95,
             grass_primary: [0.17, 0.37, 0.19], grass_secondary: [0.30, 0.49, 0.24],
             grass_dry: [0.59, 0.53, 0.31], soil_color: [0.20, 0.15, 0.10]
@@ -14,6 +15,7 @@ const palettes = {
     pine: {
         light: "pine_overcast", hour: 11, tree: "pine_tree",
         surface: {
+            tree_mix: {pine: 1.2, cypress: 0.35}, terrain_macro_noise_scale: 0.024,
             ground_type: "forest_mud", moisture_level: 0.92, plant_density: 1.15,
             forest_density: 2.2, grass_primary: [0.12, 0.28, 0.17],
             grass_secondary: [0.19, 0.39, 0.24], soil_color: [0.12, 0.10, 0.08]
@@ -22,6 +24,7 @@ const palettes = {
     alpine: {
         light: "alpine_clear", hour: 9, tree: "pine_tree",
         surface: {
+            tree_mix: {pine: 1.1, cypress: 0}, terrain_rock_detail_strength: 0.72,
             ground_type: "alpine_mix", snow_coverage: 0.80, rock_exposure: 0.73,
             rock_low: [0.36, 0.41, 0.49], rock_high: [0.71, 0.77, 0.88],
             snow_color: [0.93, 0.95, 0.99], plant_density: 0.27
@@ -31,7 +34,7 @@ const palettes = {
         light: "iberian_high_sun", hour: 14, tree: "olive_tree",
         surface: {
             ground_type: "grass_dry", moisture_level: 0.18, plant_density: 0.44,
-            tree_mix: {olive: 2.1, cypress: 1.4}, grass_primary: [0.32, 0.34, 0.16],
+            tree_mix: {olive: 2.1, cypress: 1.4, palm: 0.1}, grass_primary: [0.32, 0.34, 0.16],
             grass_secondary: [0.42, 0.45, 0.22], grass_dry: [0.65, 0.52, 0.28],
             soil_color: [0.47, 0.32, 0.18]
         }
@@ -39,6 +42,7 @@ const palettes = {
     canyon: {
         light: "canyon_dry", hour: 16, tree: "palm_tree",
         surface: {
+            tree_mix: {cypress: 0.4}, grass_dry: [0.72, 0.51, 0.27],
             ground_type: "soil_rocky", rock_exposure: 0.9, crack_intensity: 0.55,
             moisture_level: 0.12, plant_density: 0.22, soil_color: [0.45, 0.27, 0.16],
             rock_low: [0.43, 0.24, 0.15], rock_high: [0.74, 0.46, 0.27]
@@ -101,8 +105,9 @@ function build(options, name, description, state, woodland, time) {
     const map = {
         name: name, description: description, coord_system: "grid",
         grid: {width: size, height: size, tile_size: 1},
+        // Keep the lobby minimap and clickable camp preview facing the same way.
         camera: {center: [middle, 0, middle], distance: size * 1.1, tilt_deg: 48,
-                 yaw: 225, fov_y: 45, near: 1, far: size * 3},
+                 yaw: 0, fov_y: 45, near: 1, far: size * 3},
         max_troops_per_player: 900,
         biome: Object.assign({seed: options.seed, height_noise: [0.22, 0.06]}, palette.surface),
         environment: {lighting_profile: palette.light, start_time: rounded(palette.hour + random(-1, 1)),
@@ -176,9 +181,9 @@ function build(options, name, description, state, woodland, time) {
         points.push(b);
         path(map.roads, points, 3.6, 4);
     }
-    function prop(type, p, scale) {
+    function prop(type, p, scale, angle) {
         map.world_props.push({type: type, x: p[0], z: p[1], scale: scale,
-                              rotation: rounded(random(0, turn))});
+                              rotation: rounded(angle === undefined ? random(0, turn) : angle)});
     }
     function camp(p, owner, hub) {
         const facing = Math.atan2(hub[1] - p[1], hub[0] - p[0]);
@@ -424,6 +429,12 @@ function build(options, name, description, state, woodland, time) {
                 return false;
             if (type === "forest") {
                 wood(p, 9);
+                // A forest marks the terrain. The engine can skip individual
+                // trees when scattering, so supply actual harvestable timber.
+                for (let i = 0; i < 3; ++i) {
+                    const angle = start.facing + turn * i / 3;
+                    prop(palette.tree, offset(p, angle, 4), 0.9, angle);
+                }
             } else {
                 prop(type, p, 1);
                 reserve(p, type === "cursed_gold_vein" ? 9 : 6);
@@ -508,11 +519,61 @@ function build(options, name, description, state, woodland, time) {
             reserve(p, r + 1);
         });
     }
-    scatter(14 * scale, 5, 8, (p, r) => {
+    // Trace the banks after laying out the routes. Leave gaps at bridges
+    // and around camps and place small clumps of undergrowth by the water.
+    function shoreline(p, inland) {
+        if (!clear(p, 2.5))
+            return;
+        prop(palette.tree, p, rounded(random(0.65, 1.1)));
+        for (const sign of [-1, 1])
+            prop("plant", offset(p, inland + Math.PI + sign * 0.8, 1.9), 1.2);
+        reserve(p, 3);
+    }
+    for (const river of map.rivers) {
+        const points = [river.start, ...river.waypoints, river.end];
+        for (let i = 1; i < points.length - 1; ++i) {
+            if (random(0, 1) > 0.65)
+                continue;
+            const a = points[i - 1], b = points[i + 1];
+            const normal = Math.atan2(b[1] - a[1], b[0] - a[0]) + (random(0, 1) < 0.5 ? -1 : 1) * Math.PI / 2;
+            shoreline(offset(points[i], normal, random(11, 14)), normal);
+        }
+    }
+    for (const lake of map.lakes) {
+        for (const end of [0, Math.PI]) {
+            const normal = lake.rotation * Math.PI / 180 + end + random(-0.4, 0.4);
+            shoreline(offset([lake.x, lake.z], normal, lake.width * 0.55 + 3), normal);
+        }
+    }
+
+    // Group ruins and homesteads along roads, with a cart or a statue on
+    // the verge. The same clearance test protects the entire group.
+    const countryside = options.biome === "meadow" || options.biome === "olive";
+    let stops = 0;
+    for (let i = 0; i < 60 && stops < 4 * scale; ++i) {
+        const route = map.roads[Math.floor(random(0, map.roads.length))];
+        if (!route.waypoints.length)
+            continue;
+        const index = Math.floor(random(0, route.waypoints.length));
+        const a = index ? route.waypoints[index - 1] : route.start;
+        const b = route.waypoints[index];
+        const angle = Math.atan2(b[1] - a[1], b[0] - a[0]);
+        const side = random(0, 1) < 0.5 ? -1 : 1;
+        const p = offset(b, angle + side * Math.PI / 2, random(11, 15));
+        if (!clear(p, 6.5))
+            continue;
+        const home = random(0, 1) < (countryside ? 0.8 : 0.25);
+        prop(home ? "abandoned_home" : "ruins", p, 0.9, -angle);
+        prop(home ? "supply_cart" : "statue", offset(p, angle, 4.6), 0.9, Math.PI / 2 - angle);
+        prop(palette.tree, offset(p, angle, -4.7), 1.1);
+        reserve(p, 7);
+        ++stops;
+    }
+    scatter(9 * scale, 5, 8, (p, r) => {
         const angle = random(0, turn);
-        prop(random(0, 1) < 0.5 ? "ruins" : "boulder", p, 0.85);
-        prop(palette.tree, offset(p, angle, r * 0.72), 1.3);
-        prop("plant", offset(p, angle + 1, r * 0.6), 1);
+        prop("boulder", p, rounded(random(0.75, 1.25)));
+        prop(random(0, 1) < 0.3 ? "dead_tree" : palette.tree, offset(p, angle, r * 0.65), 0.85);
+        prop("plant", offset(p, angle + 1.5, r * 0.6), 1);
         reserve(p, r);
     });
     return map;

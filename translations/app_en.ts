@@ -17480,6 +17480,10 @@ Build time: %3s</translation>
         <translation>Live preview</translation>
     </message>
     <message>
+        <source>Starting camp %1</source>
+        <translation>Starting camp %1</translation>
+    </message>
+    <message>
         <source>Starting camps</source>
         <translation>Starting camps</translation>
     </message>
@@ -17588,8 +17592,8 @@ Build time: %3s</translation>
         <translation>Total barracks</translation>
     </message>
     <message>
-        <source>Each player starts with one barracks. Capture neutral camps during the battle.</source>
-        <translation>Each player starts with one barracks. Capture neutral camps during the battle.</translation>
+        <source>Choose a red camp to start there. Capture neutral barracks during battle.</source>
+        <translation>Choose a red camp to start there. Capture neutral barracks during battle.</translation>
     </message>
     <message>
         <source>Seed</source>
@@ -17618,6 +17622,18 @@ Build time: %3s</translation>
     <message>
         <source>Copy seed</source>
         <translation>Copy seed</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>Unpin</translation>
+    </message>
+    <message>
+        <source>Pin map</source>
+        <translation>Pin map</translation>
+    </message>
+    <message>
+        <source>Swap maps</source>
+        <translation>Swap maps</translation>
     </message>
 </context>
 <context>

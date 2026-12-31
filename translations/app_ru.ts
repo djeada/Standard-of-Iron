@@ -17484,6 +17484,10 @@ Build time: %3s</source>
         <translation>Предпросмотр</translation>
     </message>
     <message>
+        <source>Starting camp %1</source>
+        <translation>Стартовый лагерь %1</translation>
+    </message>
+    <message>
         <source>Starting camps</source>
         <translation>Стартовые лагеря</translation>
     </message>
@@ -17592,8 +17596,8 @@ Build time: %3s</source>
         <translation>Всего казарм</translation>
     </message>
     <message>
-        <source>Each player starts with one barracks. Capture neutral camps during the battle.</source>
-        <translation>У каждого игрока в начале есть одна казарма. В ходе боя можно захватывать нейтральные лагеря.</translation>
+        <source>Choose a red camp to start there. Capture neutral barracks during battle.</source>
+        <translation>Выберите красный лагерь для старта. В бою захватывайте нейтральные казармы.</translation>
     </message>
     <message>
         <source>Seed</source>
@@ -17622,6 +17626,18 @@ Build time: %3s</source>
     <message>
         <source>Copy seed</source>
         <translation>Копировать зерно</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>Открепить</translation>
+    </message>
+    <message>
+        <source>Pin map</source>
+        <translation>Закрепить карту</translation>
+    </message>
+    <message>
+        <source>Swap maps</source>
+        <translation>Поменять карты</translation>
     </message>
 </context>
 <context>

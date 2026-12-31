@@ -49,7 +49,9 @@ auto describe(const QJsonObject& map, const QString& path) -> QVariantMap {
     city_nations[QString::number(side)] = nation;
   }
 
+  const bool homes = map.value(QStringLiteral("prefer_home_bases")).toBool();
   return {
+      {QStringLiteral("preferHomeBases"), homes},
       {NAME, map.value(NAME).toString()},
       {DESCRIPTION, map.value(DESCRIPTION).toString()},
       {QStringLiteral("path"), path},
@@ -134,6 +136,9 @@ auto MapCatalog::save_generated_map(QJsonObject map,
     return {};
   }
   map.insert(QLatin1String(PlayerMaps::k_version_key), PlayerMaps::k_version);
+  // The generator provisions the player starts and leaves the other
+  // barracks as neutral objectives, even when the map is reopened.
+  map.insert(QStringLiteral("prefer_home_bases"), true);
   map.remove(THUMBNAIL);
   const auto bytes = QJsonDocument(map).toJson(QJsonDocument::Compact);
   if (!PlayerMaps::validation_error(map, bytes).isEmpty() ||

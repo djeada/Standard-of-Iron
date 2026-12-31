@@ -32,9 +32,14 @@ barracks. Every player starts with one barracks. For example, four players
 and two neutral camps give you six bases to choose from. The spare camps
 are up for capture.
 
-The live preview marks starting camps with red circles, neutral barracks
-with squares and cursed gold veins with gold diamonds. Pick a landscape
-for the kind of fight you want.
+Click a numbered red circle in the preview to pick your starting camp.
+You can also use Tab and Space. The gold ring marks your choice. Each
+starting camp has harvestable trees, stone, iron and gold nearby. Gold
+diamonds mark cursed gold veins. White squares mark neutral barracks.
+Play and Observe leave those barracks open for capture by default.
+You can still change base assignments in the lobby.
+
+Pick a landscape for the kind of fight you want.
 
 - **River** has three bridges between opposing banks.
 - **Twin rivers** puts neutral camps on a central strip of land. Four
@@ -52,7 +57,13 @@ Use **Reroll** to try another seed. The buttons beside the seed field step
 back and forward through recent seeds with your current settings. Use
 **Copy seed** to keep the number. To recreate the map, use the same settings
 and paste the seed into the field. Nothing is written while you browse.
-Choose **Generate** to save the previewed battlefield and adjust the roster
+
+Choose **Pin map**, then try another seed or change the settings. **Swap
+maps** switches between the two previews, restoring each one's settings,
+starting camp and seed history. The pin lasts while this Skirmish screen
+is open. **Unpin** releases it.
+
+Choose **Generate** to save the displayed battlefield and adjust the roster
 before starting.
 
 Each distinct map is saved under **My Maps** on this computer. Keep its file

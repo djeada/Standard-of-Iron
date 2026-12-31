@@ -17476,6 +17476,10 @@ Bedel: %2
         <translation>Canlı önizleme</translation>
     </message>
     <message>
+        <source>Starting camp %1</source>
+        <translation>Başlangıç kampı %1</translation>
+    </message>
+    <message>
         <source>Starting camps</source>
         <translation>Başlangıç kampları</translation>
     </message>
@@ -17584,8 +17588,8 @@ Bedel: %2
         <translation>Toplam kışla</translation>
     </message>
     <message>
-        <source>Each player starts with one barracks. Capture neutral camps during the battle.</source>
-        <translation>Her oyuncu bir kışlayla başlar. Savaş sırasında tarafsız kampları ele geçir.</translation>
+        <source>Choose a red camp to start there. Capture neutral barracks during battle.</source>
+        <translation>Başlamak için kırmızı bir kamp seç. Savaşta tarafsız kışlaları ele geçir.</translation>
     </message>
     <message>
         <source>Seed</source>
@@ -17614,6 +17618,18 @@ Bedel: %2
     <message>
         <source>Copy seed</source>
         <translation>Tohumu kopyala</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>Sabitlemeyi kaldır</translation>
+    </message>
+    <message>
+        <source>Pin map</source>
+        <translation>Haritayı sabitle</translation>
+    </message>
+    <message>
+        <source>Swap maps</source>
+        <translation>Haritaları değiştir</translation>
     </message>
 </context>
 <context>

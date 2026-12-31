@@ -17480,6 +17480,10 @@ Tempo di costruzione: %3 s</translation>
         <translation>Anteprima in tempo reale</translation>
     </message>
     <message>
+        <source>Starting camp %1</source>
+        <translation>Campo iniziale %1</translation>
+    </message>
+    <message>
         <source>Starting camps</source>
         <translation>Campi iniziali</translation>
     </message>
@@ -17588,8 +17592,8 @@ Tempo di costruzione: %3 s</translation>
         <translation>Caserme totali</translation>
     </message>
     <message>
-        <source>Each player starts with one barracks. Capture neutral camps during the battle.</source>
-        <translation>Ogni giocatore inizia con una caserma. Conquista gli accampamenti neutrali durante la battaglia.</translation>
+        <source>Choose a red camp to start there. Capture neutral barracks during battle.</source>
+        <translation>Scegli un campo rosso da cui partire. Conquista le caserme neutrali in battaglia.</translation>
     </message>
     <message>
         <source>Seed</source>
@@ -17618,6 +17622,18 @@ Tempo di costruzione: %3 s</translation>
     <message>
         <source>Copy seed</source>
         <translation>Copia seme</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>Sblocca</translation>
+    </message>
+    <message>
+        <source>Pin map</source>
+        <translation>Fissa mappa</translation>
+    </message>
+    <message>
+        <source>Swap maps</source>
+        <translation>Scambia mappe</translation>
     </message>
 </context>
 <context>
