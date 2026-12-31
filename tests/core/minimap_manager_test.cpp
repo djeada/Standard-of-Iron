@@ -739,7 +739,7 @@ TEST(MinimapManagerTest, SelectedTroopDestinationsArePublished) {
   auto world = std::make_unique<Engine::Core::World>();
   Game::Session::SelectionService test_selection;
   auto* unit = add_unit(*world, 0.0F, 0.0F, 1);
-  auto* movement = unit->add_component<Engine::Core::MovementComponent>();
+  unit->add_component<Engine::Core::MovementComponent>();
   MovementTestAccess::walk_to(*unit, 8.0F, -6.0F);
 
   auto* selection = &test_selection;
