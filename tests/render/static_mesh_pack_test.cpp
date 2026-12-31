@@ -1,4 +1,5 @@
 #include <QCoreApplication>
+#include <QProcess>
 #include <QTemporaryDir>
 
 #include <cstddef>
@@ -6,10 +7,8 @@
 #include <gtest/gtest.h>
 #include <memory>
 #include <optional>
-#include <set>
 #include <span>
 #include <string>
-#include <vector>
 
 #include "render/cache/mesh_pack.h"
 #include "render/cache/static_mesh_pack.h"
@@ -136,27 +135,16 @@ TEST(StaticMeshPack, ShippedBuildingPackHasEveryCatalogBuilding) {
 }
 
 TEST(StaticMeshPack, ShippedBuildingPackMatchesTheCatalog) {
-  std::string error;
-  const auto shipped = Render::MeshPack::Archive::open(
-      "assets/meshes/" + std::string(k_building_mesh_pack),
-      k_static_mesh_pack_magic,
-      sizeof(MergedBuildingVertex),
-      error);
-  ASSERT_TRUE(shipped.has_value())
-      << "assets/meshes/buildings.smpk " << error << "; build bake_creature_assets";
-
-  const std::vector<MergedBuildingMesh> fresh = bake_building_meshes();
-  EXPECT_EQ(shipped->table().size(), fresh.size());
-  std::set<std::string> names;
-  for (const MergedBuildingMesh& mesh : fresh) {
-    EXPECT_TRUE(names.insert(mesh.name).second) << "duplicate " << mesh.name;
-    const auto found = shipped->table().find(mesh.name);
-    ASSERT_NE(found, shipped->table().end()) << mesh.name;
-    EXPECT_EQ(found->second.corner_count, mesh.vertices.size()) << mesh.name;
-    EXPECT_EQ(found->second.index_count, mesh.indices.size()) << mesh.name;
-    EXPECT_TRUE(mesh.dynamic_draws.empty()) << mesh.name;
-    EXPECT_FALSE(mesh.empty()) << mesh.name;
-  }
+  QProcess baker;
+  baker.setProcessChannelMode(QProcess::MergedChannels);
+  const auto bin = QCoreApplication::applicationDirPath();
+  baker.start(bin + QStringLiteral("/bpat_baker"),
+              {QStringLiteral("--verify-buildings"),
+               bin + QStringLiteral("/assets/meshes/buildings.smpk")});
+  ASSERT_TRUE(baker.waitForStarted()) << baker.errorString().toStdString();
+  ASSERT_TRUE(baker.waitForFinished(180000)) << baker.errorString().toStdString();
+  ASSERT_EQ(baker.exitStatus(), QProcess::NormalExit);
+  EXPECT_EQ(baker.exitCode(), 0) << baker.readAll().toStdString();
 }
 
 TEST(StaticMeshPack, LibraryServesTheShippedBakeAndAddedMeshes) {

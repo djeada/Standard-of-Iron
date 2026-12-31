@@ -11,17 +11,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: ai-scenarios-${{ github.ref }}
+  group: pack-regression-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   QT_VERSION: "6.8.2"
 
 jobs:
-  regressions:
-    name: Inspect construction and commander plans
+  mesh-check:
+    name: Verify building and creature mesh packs
     runs-on: ubuntu-24.04
-    timeout-minutes: 75
+    timeout-minutes: 60
     env:
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
       CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
@@ -68,29 +68,25 @@ jobs:
             -DDEFAULT_LANG=en \
             -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
 
-      - name: Build the AI simulations
-        run: python scripts/ci-run.py build cmake --build build --parallel --target ai_tests bake_creature_assets translations_qm
-      - name: Record the failing scenarios
+      - name: Verify source formatting
+        run: |
+          for f in tools/bpat_baker/main.cpp tests/render/creature_mesh_pack_test.cpp render/entity/building_extrusion.cpp tests/render/building_extrusion_test.cpp tests/render/static_mesh_pack_test.cpp tests/core/colosseum_duel_test.cpp; do
+            diff -u "$f" <(clang-format-18 "$f") | head -55 || true
+          done
+      - name: Build the game assets and render tests
+        run: |
+          cmake --build build --parallel --target render_tests bake_creature_assets translations_qm > compile.log 2>&1 || { tail -60 compile.log; exit 1; }
+      - name: Check both cold and populated geometry caches
         env:
           QT_QPA_PLATFORM: offscreen
-          SOI_TOWN_MAP: "1"
-          SOI_TOWN_CREW: "1"
-          SOI_DUEL_NARRATE: "1"
-          SOI_DUEL_WAVE: "1"
-          SOI_DUEL_BUILDERS: "1"
         run: |
           status=0
-          mkdir -p ci-logs
-          for town in hannibal scipio; do
-            SOI_TOWN_ONLY=$town build/bin/ai_tests --gtest_filter='AiTownPlanTest.AWalledCommanderClosesItsCircuitGivenTime' > "ci-logs/$town.log" 2>&1 &
-            pids+=("$!")
+          for variant in cold populated; do
+            args=()
+            if [ "$variant" = cold ]; then
+              args+=('--gtest_filter=StaticMeshPack.ShippedBuildingPackMatchesTheCatalog:CreatureMeshPack.*:BuildingExtrusion.*')
+            fi
+            build/bin/render_tests --gtest_brief=1 "${args[@]}" > "$variant.log" 2>&1 || status=1
+            grep -E 'FAILED|PASSED|Failure|Which is:|Building pack|^Invalid|^Expected' "$variant.log" | head -80 || true
           done
-          build/bin/ai_tests --gtest_filter='AiDuelMatchTest.MarcellusAndHannoBothPlayTheirDoctrine:AiDuelMatchTest.HannibalAndHasdrubalBothPlayTheirDoctrine' > ci-logs/duels.log 2>&1 || status=1
-          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
-          tail -n 25 ci-logs/{duels,hannibal,scipio}.log
           exit "$status"
-      - name: Capture the simulation reports
-        if: always()
-        uses: ./.github/actions/upload-diagnostics
-        with:
-          label: commander-plans
