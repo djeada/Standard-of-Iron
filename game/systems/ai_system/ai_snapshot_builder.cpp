@@ -512,9 +512,9 @@ auto AISnapshotBuilder::build(const Engine::Core::World& world,
       data.pos_z = transform->position.z;
     }
 
-    if (const auto* attack = world.try_get<Engine::Core::AttackComponent>(data.id);
-        attack != nullptr && attack->in_melee_lock) {
-      data.fighting_troops = true;
+    if (const auto* attack = world.try_get<Engine::Core::AttackComponent>(data.id)) {
+      data.fighting_troops = attack->in_melee_lock;
+      data.ranged_reach = attack->can_ranged ? attack->range : 0.0F;
     }
     if (const auto* attack_target =
             world.try_get<Engine::Core::AttackTargetComponent>(data.id);

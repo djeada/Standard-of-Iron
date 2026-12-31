@@ -376,6 +376,19 @@ houses. The two ridges have level tops with room for several companies each, a
 ramp at either end and a ballista already in place. Waves come out of portals before
 the old tombs.
 
+The first rising marches all the way. On the next three, roughly 20%, 35%
+and 45% of the ordinary skeleton swordsmen can rush. The first runner onto
+the bridge sounds a warning. The pack stops for 1.5 seconds, then runs at
+1.7 times its usual pace for 7.5 seconds. The rest keep marching. Use the
+pause to concentrate fire or brace the gate. Later endless risings keep the
+same 45% share. A company raised from the dead cannot rush again.
+
+At the gate, skeleton archers cover the approach and shoot exposed defenders.
+Watch for a beam between a Grave Priest and fallen skeletons. Killing the priest
+or drawing it out of range within two seconds stops the raising. A successful
+cast brings the company back once at half health and starts a nine-second
+cooldown for that priest.
+
 On the north bank of the Grey Water, each `mausoleum` with a `radius` greater
 than the default 3 metres marks a patch of permanent blight. The radius is
 measured in world metres and affects only the ground and vegetation. The

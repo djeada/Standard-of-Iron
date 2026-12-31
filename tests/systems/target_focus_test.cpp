@@ -7,6 +7,7 @@
 #include "core/world.h"
 #include "systems/owner_registry.h"
 #include "systems/target_focus.h"
+#include "units/spawn_type.h"
 
 using namespace Engine::Core;
 using namespace Game::Systems;
@@ -114,6 +115,43 @@ TEST_F(TargetFocusTest, EnemiesAttackingTheSelectionAreMarkedAsIncoming) {
   ASSERT_EQ(markers.size(), 1U);
   EXPECT_EQ(markers.front().role, TargetFocusRole::IncomingAttacker);
   EXPECT_EQ(markers.front().entity_id, enemy->get_id());
+}
+
+TEST_F(TargetFocusTest, OnlyOverlappingIncomingSkeletonsShareARing) {
+  using Game::Units::SpawnType;
+  auto* mine = spawn_unit(*world, k_local_owner, 0.0F, 0.0F);
+  auto raider = [&](SpawnType type, float x) {
+    auto* enemy = spawn_unit(*world, k_enemy_owner, x, 0.0F);
+    auto* unit = enemy->get_component<UnitComponent>();
+    unit->nation_id = NationID::IronSepulcher;
+    unit->spawn_type = type;
+    attack(enemy, mine->get_id());
+    return enemy->get_id();
+  };
+  const auto front = raider(SpawnType::SkeletonSwordsman, 3.0F);
+  const auto rear = raider(SpawnType::SkeletonArcher, 3.2F);
+  const auto priest = raider(SpawnType::GravePriest, 3.1F);
+  const auto flank = raider(SpawnType::SkeletonSwordsman, -4.0F);
+  const std::vector<EntityID> selection{mine->get_id()};
+  auto request = request_for(selection);
+
+  const auto markers = collect_target_focus_markers(request);
+  EXPECT_EQ(count_role(markers, TargetFocusRole::IncomingAttacker), 3U);
+  EXPECT_NE(find_marker(markers, front) != nullptr,
+            find_marker(markers, rear) != nullptr);
+
+  request.max_incoming_attackers = 3;
+  const auto capped = collect_target_focus_markers(request);
+  EXPECT_NE(find_marker(capped, priest), nullptr);
+  EXPECT_NE(find_marker(capped, flank), nullptr);
+
+  attack(mine, front);
+  request.inspected = rear;
+  const auto focused = collect_target_focus_markers(request);
+  ASSERT_NE(find_marker(focused, front), nullptr);
+  EXPECT_EQ(find_marker(focused, front)->role, TargetFocusRole::LockedTarget);
+  ASSERT_NE(find_marker(focused, rear), nullptr);
+  EXPECT_EQ(find_marker(focused, rear)->role, TargetFocusRole::Inspected);
 }
 
 TEST_F(TargetFocusTest, AnEnemyBothLockedAndIncomingIsReportedOnceAsLocked) {

@@ -92,7 +92,8 @@ auto MissionRuntime::wave_binding(const MissionBinding& binding)
           .level = binding.level,
           .campaign = binding.campaign,
           .victory_service = binding.victory_service,
-          .local_owner_id = binding.local_owner_id};
+          .local_owner_id = binding.local_owner_id,
+          .terrain = binding.session ? &binding.session->terrain() : nullptr};
 }
 
 auto MissionRuntime::stage_facts() -> Game::Mission::StageWorldFacts {
