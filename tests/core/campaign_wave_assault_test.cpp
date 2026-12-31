@@ -609,16 +609,15 @@ TEST(SepulcherCombatTest, AnotherPriestCannotInheritAnInterruptedCast) {
   Game::Mission::PendingMissionWave wave;
   wave.ai_id = QStringLiteral("the_risen_barrows");
   wave.owner_id = 2;
-  for (auto type : {SpawnType::GravePriest,
-                    SpawnType::GravePriest,
-                    SpawnType::SkeletonSwordsman}) {
+  const auto priest = SpawnType::GravePriest;
+  for (auto type : {priest, priest, SpawnType::SkeletonSwordsman}) {
     auto const id = world.create_entity()->get_id();
     auto* unit = world.emplace<UnitComponent>(id, 100, 100);
     unit->spawn_type = type;
     unit->owner_id = wave.owner_id;
     world.emplace<TransformComponent>(id);
     world.emplace<UndeadComponent>(id);
-    if (type == SpawnType::GravePriest) {
+    if (type == priest) {
       world.emplace<HealerComponent>(id)->healing_range = 9.0F;
     } else {
       unit->health = 0;

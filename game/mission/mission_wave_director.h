@@ -59,8 +59,8 @@ public:
   [[nodiscard]] auto elapsed() const -> float { return m_elapsed; }
   void set_elapsed(float elapsed) { m_elapsed = elapsed; }
 
-  [[nodiscard]] auto advance(const Game::Map::TerrainService* terrain = nullptr)
-      -> Effects;
+  [[nodiscard]] auto
+  advance(const Game::Map::TerrainService* terrain = nullptr) -> Effects;
   void note_spawned(std::size_t index,
                     std::vector<Engine::Core::EntityID> spawned_entity_ids);
 

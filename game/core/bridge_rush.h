@@ -28,13 +28,9 @@ struct BridgeRush {
     remaining = k_windup_seconds + k_sprint_seconds;
   }
 
-  void advance(float seconds) {
-    remaining = std::max(0.0F, remaining - seconds);
-  }
+  void advance(float seconds) { remaining = std::max(0.0F, remaining - seconds); }
 
-  [[nodiscard]] auto winding_up() const -> bool {
-    return remaining > k_sprint_seconds;
-  }
+  [[nodiscard]] auto winding_up() const -> bool { return remaining > k_sprint_seconds; }
 
   [[nodiscard]] auto sprinting() const -> bool {
     return remaining > 0.0F && !winding_up();

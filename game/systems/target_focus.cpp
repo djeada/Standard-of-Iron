@@ -1,6 +1,7 @@
 #include "target_focus.h"
 
 #include <algorithm>
+#include <ranges>
 #include <unordered_map>
 #include <unordered_set>
 

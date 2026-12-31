@@ -155,8 +155,8 @@ auto is_commander_contact(const ContactSnapshot& contact) -> bool {
   return troop.has_value() && Game::Units::is_commander_troop(*troop);
 }
 
-auto breach_shot(const EntitySnapshot& archer, const AISnapshot& snapshot)
-    -> const ContactSnapshot* {
+auto breach_shot(const EntitySnapshot& archer,
+                 const AISnapshot& snapshot) -> const ContactSnapshot* {
   if (archer.ranged_reach <= 0.0F) {
     return nullptr;
   }
