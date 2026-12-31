@@ -77,6 +77,13 @@ void LoadingOverlay::set_window_minimized(bool minimized) {
   }
 }
 
+auto LoadingOverlay::frame_progress() const -> float {
+  if (!waiting_for_first_frame()) {
+    return 0.0F;
+  }
+  return 1.0F - static_cast<float>(m_frames_remaining) / k_frames_before_release;
+}
+
 auto LoadingOverlay::poll(quint64 rendered_load,
                           const PendingComponents& pending_components) -> Release {
   if (rendered_load == 0 || rendered_load != armed_load()) {

@@ -13,6 +13,7 @@
 #include "app/audio/audio_resource_loader.h"
 #include "app/persistence/game_state_restorer.h"
 #include "app/session/level_orchestrator.h"
+#include "app/session/loading_progress_tracker.h"
 #include "app/session/skirmish_loader.h"
 #include "app/world/visibility_coordinator.h"
 #include "game/command/command_queue.h"
@@ -246,6 +247,7 @@ auto SaveLoadCoordinator::begin_save_to_slot(const SaveToSlotContext& context)
 
 auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context)
     -> LoadFromSlotEffects {
+  using Stage = LoadingProgressTracker::LoadingStage;
   QString partial_restore_warning;
 
   const auto before_world_replace = [&context]() {
@@ -255,6 +257,7 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context)
     if (context.before_world_replace) {
       context.before_world_replace();
     }
+    present_loading_stage(context.progress_tracker, Stage::LOADING_ENTITIES);
     if (context.scene.renderer != nullptr) {
       context.scene.renderer->clear_entity_render_caches();
     }
@@ -303,6 +306,7 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context)
       metadata, context.runtime_snapshot);
   context.apply_runtime_snapshot(context.runtime_snapshot);
 
+  present_loading_stage(context.progress_tracker, Stage::LOADING_ENVIRONMENT);
   GameStateRestorer::restore_environment_from_metadata(
       metadata,
       context.scene,
@@ -316,12 +320,14 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context)
       context.viewport_width,
       context.viewport_height);
 
+  present_loading_stage(context.progress_tracker, Stage::LOADING_FOG);
   Game::Systems::GameStateSerializer::restore_visibility_from_metadata(
       session, context.runtime_snapshot.local_owner_id, metadata);
   if (context.scene.visibility_coordinator != nullptr) {
     context.scene.visibility_coordinator->publish_current_frame(true);
   }
 
+  present_loading_stage(context.progress_tracker, Stage::INITIALIZING_SYSTEMS);
   auto unit_registry = std::make_shared<Game::Units::UnitFactoryRegistry>();
   Game::Units::register_built_in_units(*unit_registry);
   Game::Map::MapTransformer::setFactoryRegistry(unit_registry);
@@ -379,7 +385,9 @@ auto SaveLoadCoordinator::load_from_slot(const LoadFromSlotContext& context)
                      record.play_time_seconds);
   context.restore_match(match);
 
-  prewarm_match_render_templates(context.world, context.scene);
+  prewarm_match_render_templates(
+      context.world, context.scene, context.progress_tracker);
+  present_loading_stage(context.progress_tracker, Stage::FINALIZING);
 
   AudioResourceLoader::load_audio_resources(AudioLoadPolicy::Mission);
   context.audio_coordinator->configure_audio_manifest_mappings(

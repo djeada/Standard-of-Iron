@@ -1,6 +1,4 @@
-#include <QCoreApplication>
 #include <QDebug>
-#include <QEventLoop>
 #include <QTimer>
 
 #include <memory>
@@ -163,16 +161,16 @@ auto GameEngine::begin_match_loading(const QString& map_path) -> quint64 {
       m_campaign_manager.get());
   LoadingTips::instance()->prefer_for_load(
       map_path, hints.mission_id, hints.mission_has_undead);
-  emit is_loading_changed();
-
   if (m_loading_progress_tracker) {
     m_loading_progress_tracker->start_loading();
   }
+  emit is_loading_changed();
 
   Engine::Core::StartupProfiler::instance().begin_run(map_path.toStdString());
   Game::Map::MapContextStore::reset_statistics();
 
-  QCoreApplication::processEvents(QEventLoop::AllEvents);
+  present_loading_stage(m_loading_progress_tracker.get(),
+                        LoadingProgressTracker::LoadingStage::LOADING_AUDIO);
   return load;
 }
 
@@ -543,16 +541,12 @@ void GameEngine::update_loading_overlay(quint64 rendered_load) {
     return;
   }
 
-  const auto release = m_loading_overlay.poll(rendered_load, [this]() {
+  QString detail;
+  const auto release = m_loading_overlay.poll(rendered_load, [this, &detail]() {
     QStringList pending = mission_startup_pending_components();
     if (m_loading_progress_tracker) {
-      const QString detail = pending.isEmpty()
-                                 ? tr("Preparing the first frames")
+      detail = pending.isEmpty() ? tr("Preparing the first frames")
                                  : tr("Waiting for %1").arg(pending.join(", "));
-      if (detail != m_loading_progress_tracker->current_detail()) {
-        m_loading_progress_tracker->set_stage(
-            LoadingProgressTracker::LoadingStage::FINALIZING, detail);
-      }
     }
     for (const QString& component : pending) {
       Engine::Core::StartupProfiler::instance().note_waiting_for(
@@ -561,6 +555,12 @@ void GameEngine::update_loading_overlay(quint64 rendered_load) {
     return pending;
   });
   if (!release.released) {
+    if (m_loading_progress_tracker && !detail.isEmpty()) {
+      m_loading_progress_tracker->set_stage(
+          LoadingProgressTracker::LoadingStage::FINALIZING,
+          detail,
+          m_loading_overlay.frame_progress());
+    }
     return;
   }
 

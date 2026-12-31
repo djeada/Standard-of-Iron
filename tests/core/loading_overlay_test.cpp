@@ -13,24 +13,29 @@
 namespace {
 
 using App::Session::LoadingOverlay;
+using Stage = LoadingProgressTracker::LoadingStage;
 
 TEST(LoadingOverlayTest, FormationWorkAdvancesWithoutFinishingTheLoad) {
   LoadingProgressTracker tracker;
   tracker.start_loading();
-  tracker.report_muster({}, 0.25F);
+  tracker.set_stage(Stage::INITIALIZING_SYSTEMS, {}, 0.25F);
   const float quarter = tracker.progress();
-  tracker.report_muster({}, 0.50F);
+  tracker.set_stage(Stage::INITIALIZING_SYSTEMS, {}, 0.50F);
   EXPECT_GT(tracker.progress(), quarter);
   EXPECT_LT(tracker.progress(), 0.75F);
-  tracker.report_muster({}, 1.0F);
+  tracker.set_stage(Stage::INITIALIZING_SYSTEMS, {}, 1.0F);
   const float mustered = tracker.progress();
-  tracker.set_stage(LoadingProgressTracker::LoadingStage::FINALIZING);
+  tracker.set_stage(Stage::INITIALIZING_SYSTEMS, {}, 0.1F);
+  tracker.set_stage(Stage::LOADING_TERRAIN);
+  EXPECT_EQ(tracker.current_stage(), Stage::INITIALIZING_SYSTEMS);
+  EXPECT_FLOAT_EQ(tracker.progress(), mustered);
+  tracker.set_stage(Stage::FINALIZING);
   EXPECT_GT(tracker.progress(), mustered);
   EXPECT_LT(tracker.progress(), 1.0F);
-  tracker.set_stage(LoadingProgressTracker::LoadingStage::COMPLETED);
+  tracker.set_stage(Stage::COMPLETED);
   EXPECT_FLOAT_EQ(tracker.progress(), 1.0F);
   tracker.start_loading();
-  tracker.report_muster({}, 0.25F);
+  tracker.set_stage(Stage::INITIALIZING_SYSTEMS, {}, 0.25F);
   EXPECT_FLOAT_EQ(tracker.progress(), quarter);
 }
 
@@ -40,6 +45,52 @@ auto ready() -> QStringList {
 
 auto blocked() -> QStringList {
   return {QStringLiteral("unit templates")};
+}
+
+TEST(LoadingOverlayTest, FailedLoadKeepsItsLastProgressUntilRetry) {
+  LoadingProgressTracker tracker;
+  tracker.start_loading();
+  tracker.set_stage(Stage::LOADING_ENTITIES);
+  const float loaded = tracker.progress();
+  tracker.report_error(QStringLiteral("Map failed"));
+  tracker.set_stage(Stage::COMPLETED);
+  EXPECT_TRUE(tracker.has_failed());
+  EXPECT_FALSE(tracker.is_complete());
+  EXPECT_FLOAT_EQ(tracker.progress(), loaded);
+
+  tracker.start_loading();
+  EXPECT_FALSE(tracker.has_failed());
+  EXPECT_TRUE(tracker.current_detail().isEmpty());
+  EXPECT_LT(tracker.progress(), loaded);
+}
+
+TEST(LoadingOverlayTest, OnlyReadyFramesAdvanceFinalization) {
+  LoadingOverlay overlay;
+  const auto load = overlay.begin();
+  EXPECT_FLOAT_EQ(overlay.frame_progress(), 0.0F);
+  overlay.arm_after_load();
+  LoadingProgressTracker tracker;
+  tracker.start_loading();
+  tracker.set_stage(Stage::FINALIZING);
+  const float before_frames = tracker.progress();
+  EXPECT_FALSE(overlay.poll(load, blocked).released);
+  EXPECT_FLOAT_EQ(overlay.frame_progress(), 0.0F);
+  EXPECT_FALSE(overlay.poll(load, ready).released);
+  tracker.set_stage(Stage::FINALIZING, {}, overlay.frame_progress());
+  const float first = tracker.progress();
+  EXPECT_GT(first, before_frames);
+
+  EXPECT_FALSE(overlay.poll(load, blocked).released);
+  EXPECT_FLOAT_EQ(overlay.frame_progress(), 0.0F);
+  const auto waiting = QStringLiteral("Waiting for unit templates");
+  tracker.set_stage(Stage::FINALIZING, waiting, overlay.frame_progress());
+  EXPECT_EQ(tracker.current_detail(), waiting);
+  EXPECT_FLOAT_EQ(tracker.progress(), first);
+
+  tracker.set_stage(Stage::FINALIZING, {}, 1.0F);
+  EXPECT_GT(tracker.progress(), first);
+  EXPECT_LT(tracker.progress(), 1.0F);
+  EXPECT_FALSE(tracker.is_complete());
 }
 
 TEST(LoadingOverlayTest, BeginRaisesTheOverlayWithoutWaitingForAFrame) {
