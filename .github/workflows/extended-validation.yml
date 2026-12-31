@@ -178,7 +178,7 @@ jobs:
   # the suites the split protects had not run in the full profile for three
   # weeks, and nothing said so -- the lane simply reported a timeout. ai_tests
   # carries the headless AI matches and gets the long budget; "rest" runs the
-  # remaining eight suites and, because it is the whole-set job in
+  # other suites and, because it is the whole-set job in
   # scripts/run-tests.sh terms, also the acceptance binaries.
   # ---------------------------------------------------------------------
   full-tests:
@@ -190,15 +190,11 @@ jobs:
       matrix:
         include:
           - group: ai_tests
-            suites: ai_tests
             # simulation_main.cpp loads the baked clips even for AI matches.
             targets: ai_tests bake_creature_assets translations_qm
             timeout: 300
           - group: rest
             targets: soi_test_binaries
-            suites: >-
-              simulation_tests combat_balance_tests campaign_tests
-              persistence_tests render_tests app_tests arena_tests tools_tests
             acceptance: "1"
             # The campaign playthroughs run in their own Release job below.
             gtest_filter: "--gtest_filter=-CampaignPlaythroughTest.*"
@@ -255,11 +251,17 @@ jobs:
       - name: Full test profile
         env:
           QT_QPA_PLATFORM: offscreen
-          SOI_TEST_SUITES: ${{ matrix.suites }}
+          SUITE_GROUP: ${{ matrix.group }}
           SOI_RUN_ACCEPTANCE: ${{ matrix.acceptance }}
-        run: >-
-          python scripts/ci-run.py tests bash scripts/run-tests.sh build
-          --gtest_brief=1 ${{ matrix.gtest_filter }}
+        run: |
+          if [ "$SUITE_GROUP" = "rest" ]; then
+            SOI_TEST_SUITES=$(python scripts/test_profile.py --exclude ai_tests)
+          else
+            SOI_TEST_SUITES=$SUITE_GROUP
+          fi
+          export SOI_TEST_SUITES
+          python scripts/ci-run.py tests bash scripts/run-tests.sh build \
+            --gtest_brief=1 ${{ matrix.gtest_filter }}
 
       - name: Upload failure diagnostics
         if: failure() && hashFiles('ci-logs/*.log') != ''
