@@ -92,7 +92,15 @@ void add_shield(BuildingArchetypeDesc& desc,
       };
   if (style.punic()) {
     const float radius = h * 0.5F;
-    {
+    if (shield.metal_facing) {
+      BuildingPartMaterial const metal(desc, k_building_material_metal);
+      desc.add_axial_mesh(dome,
+                          shield.at,
+                          shield.at + (out * (h * 0.17F)),
+                          radius,
+                          *shield.metal_facing,
+                          states);
+    } else {
       BuildingPartMaterial const leather(desc, k_building_material_leather);
       desc.add_palette_axial_mesh(dome,
                                   shield.at,
@@ -117,13 +125,13 @@ void add_shield(BuildingArchetypeDesc& desc,
   };
   bend(bow + skin, half, -90.0F, 90.0F);
   bend(bow, half * 0.98F, 88.0F, -88.0F);
-  {
+  const ExtrusionRun run{1, shield.at.y() - (h * 0.5F), shield.at.y() + (h * 0.5F)};
+  if (shield.metal_facing) {
+    BuildingPartMaterial const metal(desc, k_building_material_metal);
+    desc.add_extrusion(shell, run, *shield.metal_facing, states);
+  } else {
     BuildingPartMaterial const leather(desc, k_building_material_leather);
-    desc.add_palette_extrusion(
-        shell,
-        {1, shield.at.y() - (h * 0.5F), shield.at.y() + (h * 0.5F)},
-        k_lot_team_slot,
-        states);
+    desc.add_palette_extrusion(shell, run, k_lot_team_slot, states);
   }
   metal_mesh(boss, bow + (skin * 0.4F), bow + (h * 0.105F), h * 0.12F);
 }

@@ -33,7 +33,7 @@ auto valid_entities(const QJsonObject& world) -> bool {
   }
   bool has_unit = false;
   QSet<quint32> slots_in_use;
-  for (const auto& value : entities) {
+  for (const auto value : entities) {
     const auto entity = value.toObject();
     const auto id = entity.value("id").toInteger();
     const auto slot = Engine::Core::Handle::index_of(id);
@@ -91,7 +91,7 @@ auto valid_rng_state(const QJsonArray& words) -> bool {
     return false;
   }
   bool nonzero = false;
-  for (const auto& word : words) {
+  for (const auto word : words) {
     if (word.toInteger(0) != word.toInteger(1)) {
       return false;
     }

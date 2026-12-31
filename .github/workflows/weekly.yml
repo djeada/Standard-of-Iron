@@ -225,7 +225,9 @@ jobs:
   coverage:
     name: Coverage
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    # A cold, fully instrumented build can take 91 minutes before any
+    # tests run. Allow room for all nine suites and the report.
+    timeout-minutes: 180
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
         with:
@@ -275,6 +277,7 @@ jobs:
       - name: Run tests
         env:
           SOI_TEST_PROFILE: pr
+          SOI_TEST_JOBS: "3"
           QT_QPA_PLATFORM: offscreen
         run: python scripts/ci-run.py tests bash scripts/run-tests.sh build --gtest_brief=1
 

@@ -10,7 +10,14 @@ float soi_linear_depth(float raw) {
     return mix(near_plane, far_plane, raw);
   }
   // Avoid subtracting two nearly equal far-plane terms near the horizon.
-  return near_plane * far_plane / ((1.0 - raw) * far_plane + raw * near_plane);
+  float remaining = 1.0 - raw;
+  if (u_frame_depth.y > 1.0) {
+    // Undo both branches of soi_stable_depth, retaining 1-d directly
+    // so distant windows still resolve in fog, occlusion and reflections.
+    remaining = max(1.0 - 4.0 * raw, remaining / u_frame_depth.y);
+  }
+  return near_plane * far_plane /
+         (remaining * far_plane + (1.0 - remaining) * near_plane);
 }
 
 float soi_clip_depth(vec4 clip) {

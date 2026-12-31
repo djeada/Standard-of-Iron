@@ -9,6 +9,7 @@
 #include "core/world.h"
 #include "game/command/command_queue.h"
 #include "game/map/terrain_service.h"
+#include "game/session/session_context.h"
 #include "game/systems/building_collision_registry.h"
 #include "game/systems/default_content.h"
 #include "game/systems/formation_combat_geometry.h"
@@ -27,6 +28,10 @@ using Engine::Core::UnitComponent;
 
 class MeleeEngagementTest : public ::testing::Test {
 protected:
+  // Standalone worlds use the active session for navigation and army orders.
+  // Keep those registries local to the fight, even when entity IDs are reused.
+  Game::Session::SessionContext m_session;
+  Game::Session::ScopedSession m_active_session{m_session};
   Game::Command::ScopedImmediateDispatch immediate_orders;
 
   void SetUp() override {
