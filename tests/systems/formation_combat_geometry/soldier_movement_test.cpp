@@ -508,6 +508,55 @@ TEST_F(FormationCombatGeometry, SoldiersBesideABuildingNeverStandInsideOrBeyondI
       << "a man who appears beside a wall appears outside it";
 }
 
+TEST_F(FormationCombatGeometry, ARejoiningRiderSkirtsAPropOnTheNextRoadCell) {
+  using namespace Game::Systems;
+  auto* grid = NavGrid::get_pathfinder();
+  ASSERT_NE(grid, nullptr);
+  auto const cell = grid->grid_to_world({k_map / 2, k_map / 2});
+  // The navigation grid is clear. Only the rider sees the prop.
+  std::vector<TurnedBox> const props{
+      {.center_x = cell.x(), .center_z = cell.z(), .half_x = 0.25F, .half_z = 0.25F}};
+  Engine::Core::TransformComponent root;
+  root.position.x = cell.x() + 4.0F;
+  root.position.z = cell.z();
+  Engine::Core::FormationPresentationComponent formation;
+  formation.motion_root_valid = true;
+  formation.motion_root_x = root.position.x;
+  formation.motion_root_z = root.position.z;
+  constexpr float k_radius = 0.55F;
+  Engine::Core::FormationSoldierPresentation previous;
+  previous.alive = true;
+  previous.world_motion_valid = true;
+  previous.world_x = cell.x() - 1.0F;
+  previous.world_z = cell.z();
+  previous.world_yaw = 90.0F;
+  for (int tick = 0; tick < 360; ++tick) {
+    Engine::Core::FormationSoldierPresentation next;
+    next.alive = true;
+    Combat::walk_formation_slot({.actor = root,
+                                 .formation = formation,
+                                 .in_the_way = {},
+                                 .obstacles = props,
+                                 .march_speed = 3.0F,
+                                 .spacing = 1.0F,
+                                 .body_radius = k_radius,
+                                 .mounted = true,
+                                 .delta_time = 1.0F / 60.0F},
+                                &previous,
+                                next);
+    float const gap =
+        segment_box_gap(props.front().local({previous.world_x, previous.world_z}),
+                        props.front().local({next.world_x, next.world_z}),
+                        props.front().half_x,
+                        props.front().half_z);
+    ASSERT_GE(gap, k_radius - 1.0e-3F) << "tick " << tick;
+    previous = next;
+  }
+  EXPECT_NEAR(previous.world_x, root.position.x, 0.05F);
+  EXPECT_NEAR(previous.world_z, root.position.z, 0.05F);
+  EXPECT_FALSE(previous.reforming);
+}
+
 TEST_F(FormationCombatGeometry, ARejoiningRiderCannotRunThroughANewWall) {
   std::vector<Game::Systems::TurnedBox> const wall{{.half_x = 0.05F, .half_z = 2.0F}};
   std::vector<Game::Systems::Combat::Passerby> others;
