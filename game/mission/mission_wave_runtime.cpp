@@ -1,6 +1,8 @@
 #include "game/mission/mission_wave_runtime.h"
 
 #include <algorithm>
+#include <cstdint>
+#include <span>
 
 #include "game/audio/cue_ids.h"
 #include "game/core/component_commander.h"
@@ -40,9 +42,11 @@ void MissionWaveRuntime::reset() {
 
 auto MissionWaveRuntime::serialize() const -> QJsonObject {
   auto state = m_director.serialize();
-  if (m_duel.challenger != Engine::Core::NULL_ENTITY) {
+  if (!m_duel.challengers.empty()) {
     state["duel_first_blood"] = m_duel.first_blood;
     state["duel_last_stand"] = m_duel.last_stand;
+    state["duel_next_reaction"] = m_duel.next_reaction;
+    state["duel_challengers_strength"] = m_duel.challengers_strength;
   }
   if (m_convoy.active()) {
     state.insert("convoy", m_convoy.serialize());
@@ -177,9 +181,15 @@ void MissionWaveRuntime::restore(const MissionWaveBinding& binding,
   for (const auto& wave : m_waves) {
     if (wave.trigger == WaveTriggerMode::Duel && wave.spawned && !wave.cleared &&
         !wave.spawned_entity_ids.empty()) {
-      watch_duel(binding, wave.spawned_entity_ids.front());
+      watch_duel(binding, wave.spawned_entity_ids);
       m_duel.first_blood = wave_state.value("duel_first_blood").toBool();
       m_duel.last_stand = wave_state.value("duel_last_stand").toBool();
+      m_duel.next_reaction = wave_state.value("duel_next_reaction").toDouble();
+      // Fallen fighters may already have left the world. The crowd still
+      // measures the surviving challengers against the full opening lineup.
+      m_duel.challengers_strength =
+          std::max(m_duel.challengers_strength,
+                   wave_state.value("duel_challengers_strength").toInt());
       break;
     }
   }
@@ -221,12 +231,41 @@ auto MissionWaveRuntime::fire_due_events(Engine::Core::World& world) -> QStringL
   return announcements;
 }
 
-void MissionWaveRuntime::watch_duel(const MissionWaveBinding& binding,
-                                    Engine::Core::EntityID challenger) {
+namespace {
+
+struct Strength {
+  int left{0};
+  int whole{0};
+};
+
+auto perfect_guards(const Engine::Core::World& world,
+                    Engine::Core::EntityID player) -> std::uint32_t {
+  const auto* health = world.try_get<Engine::Core::RpgHealthComponent>(player);
+  return health ? health->taken(Engine::Core::RpgContactOutcome::PerfectGuard) : 0U;
+}
+
+[[nodiscard]] auto
+strength_of(const Engine::Core::World& world,
+            std::span<const Engine::Core::EntityID> fighters) -> Strength {
+  Strength all;
+  for (const auto id : fighters) {
+    if (const auto* unit = world.try_get<Engine::Core::UnitComponent>(id)) {
+      all.left += std::max(0, unit->health);
+      all.whole += unit->max_health;
+    }
+  }
+  return all;
+}
+
+} // namespace
+
+void MissionWaveRuntime::watch_duel(
+    const MissionWaveBinding& binding,
+    std::span<const Engine::Core::EntityID> challengers) {
   using namespace Engine::Core;
   m_duel = {};
-  const auto* rival = binding.world->try_get<UnitComponent>(challenger);
-  if (rival == nullptr || rival->health <= 0) {
+  const auto rivals = strength_of(*binding.world, challengers);
+  if (rivals.left <= 0) {
     return;
   }
   // Take a fresh baseline on entry and on reload. Scipio can carry wounds
@@ -236,9 +275,11 @@ void MissionWaveRuntime::watch_duel(const MissionWaveBinding& binding,
     (void)commander;
     if (unit.owner_id == binding.local_owner_id && unit.health > 0) {
       m_duel = {.player = id,
-                .challenger = challenger,
+                .challengers = {challengers.begin(), challengers.end()},
+                .challengers_health = rivals.left,
+                .challengers_strength = rivals.whole,
                 .player_health = unit.health,
-                .challenger_health = rival->health};
+                .perfect_guards = perfect_guards(*binding.world, id)};
       return;
     }
   }
@@ -247,32 +288,62 @@ void MissionWaveRuntime::watch_duel(const MissionWaveBinding& binding,
 void MissionWaveRuntime::update_duel_crowd(Engine::Core::World& world,
                                            QStringList& audio_cues) {
   using namespace Engine::Core;
-  if (m_duel.challenger == NULL_ENTITY) {
+  if (m_duel.challengers.empty()) {
     return;
   }
   const auto* player = world.try_get<UnitComponent>(m_duel.player);
-  const auto* rival = world.try_get<UnitComponent>(m_duel.challenger);
-  if (!player || !rival || player->health <= 0 || rival->health <= 0) {
+  const int rivals = strength_of(world, m_duel.challengers).left;
+  if (!player || player->health <= 0 || rivals <= 0) {
     m_duel = {};
     return;
   }
 
-  const auto in_danger = [](const UnitComponent& unit, int before) {
-    return before > unit.max_health / 4 && unit.health <= unit.max_health / 4;
+  const auto in_danger = [](int now, int before, int whole) {
+    return before > whole / 4 && now <= whole / 4;
   };
-  if (!m_duel.last_stand && (in_danger(*player, m_duel.player_health) ||
-                             in_danger(*rival, m_duel.challenger_health))) {
+  // Give long bouts a response at 80%, 60% and 40%. Only react to the
+  // crossing blow, never to an old hit after a lull or a saved game reload.
+  const auto lost_ground = [](int now, int before, int whole) {
+    for (int fifths : {4, 3, 2}) {
+      const auto threshold = static_cast<std::int64_t>(whole) * fifths / 5;
+      if (before > threshold && now <= threshold) {
+        return true;
+      }
+    }
+    return false;
+  };
+  const auto guards = perfect_guards(world, m_duel.player);
+  const auto react = [&](const char* cue, double gap = 4.5) {
+    audio_cues.append(QString::fromLatin1(cue));
+    m_duel.next_reaction = m_elapsed + gap;
+  };
+  const bool ready = m_elapsed >= m_duel.next_reaction;
+  if (!m_duel.last_stand &&
+      (in_danger(player->health, m_duel.player_health, player->max_health) ||
+       in_danger(rivals, m_duel.challengers_health, m_duel.challengers_strength))) {
     // A single heavy opening blow gets only the larger reaction.
-    audio_cues.append(QString::fromLatin1(Game::Audio::Cue::k_arena_last_stand));
+    react(Game::Audio::Cue::k_arena_last_stand, 6.5);
     m_duel.last_stand = true;
     m_duel.first_blood = true;
   } else if (!m_duel.first_blood && (player->health < m_duel.player_health ||
-                                     rival->health < m_duel.challenger_health)) {
-    audio_cues.append(QString::fromLatin1(Game::Audio::Cue::k_arena_first_blood));
+                                     rivals < m_duel.challengers_health)) {
+    if (ready) {
+      react(Game::Audio::Cue::k_arena_first_blood);
+    }
     m_duel.first_blood = true;
+  } else if (ready && guards > m_duel.perfect_guards) {
+    react(Game::Audio::Cue::k_arena_parry);
+  } else if (ready && !m_duel.last_stand) {
+    const bool hurt =
+        lost_ground(player->health, m_duel.player_health, player->max_health);
+    if (hurt ||
+        lost_ground(rivals, m_duel.challengers_health, m_duel.challengers_strength)) {
+      react(hurt ? Game::Audio::Cue::k_arena_gasp : Game::Audio::Cue::k_arena_cheer);
+    }
   }
   m_duel.player_health = player->health;
-  m_duel.challenger_health = rival->health;
+  m_duel.challengers_health = rivals;
+  m_duel.perfect_guards = guards;
 }
 
 auto MissionWaveRuntime::advance(const MissionWaveBinding& binding,
@@ -364,7 +435,7 @@ auto MissionWaveRuntime::advance(const MissionWaveBinding& binding,
       if (spawn_effects.spawned_entity_ids.empty()) {
         continue;
       }
-      watch_duel(binding, spawn_effects.spawned_entity_ids.front());
+      watch_duel(binding, spawn_effects.spawned_entity_ids);
       effects.audio_cues.append(
           QString::fromLatin1(Game::Audio::Cue::k_arena_entrance));
     }

@@ -23,6 +23,11 @@ audio-field-ambience:
 	@$(PYTHON) tools/audio_field/build_beds.py
 	@echo "$(GREEN)✓ Recorded ambience beds rebuilt$(RESET)"
 
+## Rebuild arena loops from local music and cues from local and CC0 recordings.
+.PHONY: audio-arena
+audio-arena:
+	@$(PYTHON) tools/audio_field/build_arena.py
+
 # Same deal as the beds above: committed output, network needed, run it when a
 # recipe in tools/audio_field/battle.py changes. These replaced the AudioCraft
 # cues whose model licence forbade selling the game.

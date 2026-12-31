@@ -372,6 +372,25 @@ auto contact(float x, float z, float radius, float feet, float lift) -> Contact 
   return met;
 }
 
+auto walks_across(const QVector3D& from, const QVector3D& to) -> bool {
+  constexpr float k_stride = 0.4F;
+  constexpr float k_same_level = 0.7F;
+  PlanarPoint const start{from.x(), from.z()};
+  auto const way = PlanarPoint{to.x(), to.z()} - start;
+  int const strides = 1 + static_cast<int>(planar_length(way) / k_stride);
+  float feet = from.y();
+  for (int stride = 1; stride <= strides; ++stride) {
+    auto const at =
+        start + (way * (static_cast<float>(stride) / static_cast<float>(strides)));
+    auto const met = contact(at.x, at.z, k_body_radius, feet);
+    if (met.depth > 0.0F || met.support > feet + k_step_height) {
+      return false;
+    }
+    feet = met.support;
+  }
+  return std::abs(feet - to.y()) < k_same_level;
+}
+
 auto clears_buildings(const QVector3D& from,
                       const QVector3D& to,
                       float radius,

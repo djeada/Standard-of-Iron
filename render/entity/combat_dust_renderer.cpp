@@ -50,12 +50,6 @@ constexpr float k_burning_body_radius = 0.27F;
 constexpr float k_burning_lower_radius = 0.22F;
 constexpr float k_burning_shoulder_radius = 0.20F;
 
-struct StrikeSparks {
-  QVector3D color;
-  float radius;
-  float energy;
-};
-
 // From the lip of the pot to the ground it will burn on, thick in front and thin
 // behind.
 void draw_thrown_oil(FrameSubmitter& renderer,
@@ -93,23 +87,6 @@ void draw_thrown_oil(FrameSubmitter& renderer,
         1.25F - (0.65F * behind),
         time + (1.7F * static_cast<float>(gout)));
   }
-}
-
-auto strike_sparks(Engine::Core::RpgContactOutcome outcome) -> StrikeSparks {
-  using Outcome = Engine::Core::RpgContactOutcome;
-  switch (outcome) {
-  case Outcome::Block:
-    return {{1.00F, 0.62F, 0.15F}, 0.32F, 1.0F};
-  case Outcome::PerfectGuard:
-    return {{0.58F, 0.90F, 1.00F}, 0.44F, 1.32F};
-  case Outcome::GuardBreak:
-    return {{1.00F, 0.33F, 0.06F}, 0.48F, 1.18F};
-  case Outcome::Damage:
-    return {{1.00F, 0.26F, 0.07F}, 0.23F, 0.82F};
-  case Outcome::Dodge:
-    return {};
-  }
-  return {};
 }
 
 struct UnitFlameAnchor {
@@ -471,63 +448,7 @@ void render_combat_dust(FrameSubmitter* renderer,
   }
 
   bool const reduced_motion = Game::Accessibility::MotionSettings::reduced_motion();
-  auto rpg_contacts =
-      world->collect_entities_with<Engine::Core::RpgContactPresentationComponent>();
-  for (auto* entity : rpg_contacts) {
-    if (entity == nullptr ||
-        entity->has_component<Engine::Core::PendingRemovalComponent>()) {
-      continue;
-    }
-    auto const* presentation =
-        entity->get_component<Engine::Core::RpgContactPresentationComponent>();
-    if (presentation == nullptr) {
-      continue;
-    }
-    QVector3D incoming;
-    if (auto const* hit = entity->get_component<Engine::Core::HitFeedbackComponent>()) {
-      incoming = {hit->hit_direction_x, 0.0F, hit->hit_direction_z};
-    }
-    for (auto const& contact : presentation->entries) {
-      if (contact.lifetime <= 0.0F || contact.age >= contact.lifetime ||
-          !sight.reaches(contact.x, contact.z, 2.0F)) {
-        continue;
-      }
-      auto sparks = strike_sparks(contact.outcome);
-      if (sparks.energy == 0.0F) {
-        continue;
-      }
-      // Stone gives up bright chips and a breath of dust.
-      if (contact.scenery) {
-        sparks = {{1.00F, 0.74F, 0.30F}, 0.36F, 1.05F};
-      }
-
-      float const size = std::sqrt(contact.intensity) * (reduced_motion ? 0.65F : 1.0F);
-      float const energy =
-          sparks.energy * contact.intensity * (reduced_motion ? 0.50F : 1.0F);
-      QVector3D const point(contact.x, contact.y, contact.z);
-      // A shield throws metal off across its face. A cut carries through.
-      auto const across = QVector3D(-incoming.z(), 0.0F, incoming.x());
-      auto const direction = contact.outcome == Engine::Core::RpgContactOutcome::Damage
-                                 ? incoming
-                                 : across;
-      renderer->metal_spark(
-          point, sparks.color, sparks.radius * size, energy, contact.age, direction);
-
-      if (reduced_motion ||
-          (contact.intensity <= 1.0F && !contact.scenery &&
-           contact.outcome != Engine::Core::RpgContactOutcome::GuardBreak)) {
-        continue;
-      }
-      float const life = 1.0F - contact.age / contact.lifetime;
-      float const puff = contact.scenery ? 1.8F : 1.0F;
-      renderer->combat_dust(point - QVector3D(0.0F, 0.10F, 0.0F),
-                            dust_appearance.color,
-                            0.30F * puff * (1.4F - 0.4F * life),
-                            0.28F * puff * life * life *
-                                dust_appearance.intensity_scale,
-                            animation_time + contact.x * 0.19F + contact.z * 0.13F);
-    }
-  }
+  render_weapon_contacts(*renderer, *world, sight, dust_appearance, animation_time);
 
   auto casters =
       world->collect_entities_with<Engine::Core::CreaturePresentationComponent>();

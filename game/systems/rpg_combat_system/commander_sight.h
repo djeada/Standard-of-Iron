@@ -14,7 +14,8 @@ namespace Game::Commander {
 // solid between them -- no building, no rigid unit body (a wagon), no hill
 // crest above the line from his eye to the man's chest. Lock-on, the strike
 // scan and the rush all ask this, so none can act through what another cannot.
-// Only the x/z of the points are used; heights come from the ground.
+// Both points are where a man has his feet. Whoever stands on a building or on the
+// stands of an arena is seen over its roofs and steps.
 [[nodiscard]] auto has_clear_sight(const Engine::Core::World& world,
                                    const QVector3D& from,
                                    const QVector3D& to,

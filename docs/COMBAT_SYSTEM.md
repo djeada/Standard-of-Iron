@@ -360,8 +360,27 @@ recovery. See [commander abilities](../game/core/commander_ability.h).
 Incoming chevrons show the direction of an attack. Each contact records
 the outcome, direction and body part. The camera, sound and HUD use that
 record. A red edge marks damage and bronze marks a block. Fire can light
-every edge. Hits during a swing consume poise. Two ordinary blows can leave
-your attack intact, while a third interrupts it.
+every edge.
+
+A blow that lands interrupts whoever takes it. If he was still drawing back,
+his own attack comes to nothing. A weapon already on its way lands regardless,
+and nobody gives up a heavy blow for a light one, so a heavy attack begun in
+time beats a quick cut. This holds for you and for every commander you fight.
+A crowd cannot stall you this way: soldiers wear down your poise first.
+
+A blow has weight because the body behind it does. Both feet stay planted
+while the weapon comes through, and a commander who strikes on the run slows
+almost to a stop. Weapon and target hold together for a moment at the point of
+contact. A guard drops the whole stance, with the shield up or the spear held
+across the body, and a heavy blow drives the man behind it back a step. A light
+blow into a shield throws its owner's arm back and hands over the turn.
+
+The game shows no blood and no open wounds, so that younger players can play it.
+Fighters are painted figures. A blow knocks the paint off where the edge landed, and
+the bare plaster shows there for the rest of the fight.
+[Contact marks](../game/systems/combat_system/weapon_contact_marks.cpp) decide
+what flies off: plaster from a man, chips from bone and wood, sparks from metal, grit
+from a wall.
 
 The figure beside the health bar shows where you took damage. When a part
 accounts for about a sixth of your health in wounds, injured legs slow
@@ -376,15 +395,19 @@ rotates attackers so the same few soldiers cannot monopolise the fight.
 An AI commander with at least half health can accept a duel if you approach
 alone and no other forces are close.
 
-Within 17 m of an enemy commander, grave priest, war elephant or named foe,
-the top bar shows their name, health and balance. Land the killing blow in
-person and the camera closes in briefly as the bar changes to _Slain_.
+Within 17 m of an enemy commander, grave priest, war elephant or named foe, a
+stone tablet at the top of the screen shows their name, health and balance. Land
+the killing blow in person and the camera closes in briefly as the tablet
+changes to _Slain_. The Cinder Warden and a building that your troops attack are
+named on the same tablet.
+[One rule](../app/world/great_foe.h) decides whose name is on it.
 
 ### Champions
 
-A commander called out by a `duel` wave fights you alone. He walks in through
-his gate, salutes, and then looks for his moment just outside your reach. He
-circles, steps in for a short attack and backs off to recover his breath.
+A commander called out by a `duel` wave fights you in person, alone or with
+the company he brings. He walks in through his gate, salutes, and then looks
+for his moment just outside your reach. He circles, steps in for a short
+attack and backs off to recover his breath.
 
 What he does with your blows depends on his weapon. A swordsman parries and
 guards, a spearman keeps you at the end of his shaft, and an archer leaps
@@ -393,8 +416,12 @@ likely to cover himself. After two he stands behind his guard and strikes
 over the first of yours that is spent, so vary your timing. A spent heavy
 attack, a broken guard or a missed dodge brings him in at once.
 
+Watch his weapon. A glint and the sound of the draw warn you of a heavy blow,
+and he turns more slowly while he gathers it, so a step across his line leaves
+him striking at air. An archer whose man has got inside his bow draws a blade.
+
 Heavy blows wear down his balance faster than light ones. When it breaks he
-stumbles back and lies open for a moment. As he loses blood he waits less
+stumbles back and lies open for a moment. As he weakens he waits less
 between attacks. [The tactics](../game/systems/duel/duel_tactics.cpp) hold a
 style for each weapon, and [the duellist](../game/systems/duel/duellist_system.cpp)
 turns them into the same commands a player gives.

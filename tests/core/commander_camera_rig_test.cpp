@@ -875,6 +875,53 @@ TEST(CommanderCameraRig, ACloseDuelLiftsTheViewAndOpensTheNearShoulder) {
   }
 }
 
+// He looks along z, so what lies to the left of the picture has a positive x.
+TEST(CommanderCameraRig, TheLensStandsOverTheShoulderOfTheWeaponInHisHand) {
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = default_inputs();
+  inputs.fight_context = FightContext::Duel;
+  inputs.lock_target_position = QVector3D(0.0F, 0.0F, 1.25F);
+  inputs.weapon_side = -1.0F;
+  rig.update(camera, inputs);
+  EXPECT_GT(rig.eye().x(), 0.5F) << "it opens there and does not cross his back first";
+  settle(rig, camera, inputs);
+  EXPECT_GT(rig.eye().x(), 1.0F);
+
+  // He puts the sword away and takes up his bow.
+  inputs.weapon_side = 1.0F;
+  float worst_step = 0.0F;
+  for (int frame = 0; frame < 120; ++frame) {
+    auto const before = rig.eye();
+    rig.update(camera, inputs);
+    worst_step = std::max(worst_step, (rig.eye() - before).length());
+  }
+  EXPECT_LT(rig.eye().x(), -1.0F);
+  EXPECT_LT(worst_step, 0.2F) << "it glides round";
+}
+
+TEST(CommanderCameraRig, AManInADuelFillsHalfTheHeightOfThePicture) {
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+  constexpr float k_tall = 1.8F;
+  for (float const apart : {1.0F, 2.0F, 3.0F}) {
+    CommanderCameraRig rig;
+    Render::GL::Camera camera;
+    auto inputs = default_inputs();
+    inputs.view_pitch_degrees = k_commander_rest_view_pitch_degrees;
+    inputs.fight_context = FightContext::Duel;
+    inputs.lock_target_position = QVector3D(0.0F, 0.0F, apart);
+    settle(rig, camera, inputs);
+    auto const& trace = rig.trace();
+    float const picture =
+        2.0F * (trace.pivot - trace.eye_resolved).length() *
+        std::tan(trace.fov * 0.5F * Game::Commander::k_degrees_to_radians);
+    float const share = k_tall * k_commander_scale / picture;
+    EXPECT_GT(share, 0.40F) << apart << " m apart nobody sees what a blow does";
+    EXPECT_LT(share, 0.60F) << apart << " m apart he hides the ground he fights on";
+  }
+}
+
 TEST(CommanderCameraRig, CirclingKeepsBothFightersOnEitherSideOfTheCentre) {
   Game::Accessibility::CommanderInput::reset_to_defaults();
   for (float const turn : {-3.0F, 3.0F}) {
@@ -917,6 +964,35 @@ TEST(CommanderCameraRig, CirclingKeepsBothFightersOnEitherSideOfTheCentre) {
       ASSERT_NEAR((player + enemy) * 0.5F, 0.50F, 0.035F);
     }
   }
+}
+
+// A leap past the other man turns the player's look right round in a few frames.
+TEST(CommanderCameraRig, ALeapPastTheOtherManDoesNotWhipTheLensRound) {
+  Game::Accessibility::CommanderInput::reset_to_defaults();
+  CommanderCameraRig rig;
+  Render::GL::Camera camera;
+  auto inputs = default_inputs();
+  inputs.fight_context = FightContext::Duel;
+  inputs.lock_target_position = QVector3D(0.0F, 0.0F, 1.25F);
+  settle(rig, camera, inputs);
+
+  constexpr float k_view_turn = 4.0F;
+  auto last = rig.eye();
+  QVector3D step;
+  float worst_jolt = 0.0F;
+  for (int frame = 0; frame < 120; ++frame) {
+    inputs.view_yaw_degrees = std::min(180.0F, inputs.view_yaw_degrees + k_view_turn);
+    rig.update(camera, inputs);
+    auto const taken = rig.eye() - last;
+    worst_jolt = std::max(worst_jolt, (taken - step).length());
+    step = taken;
+    last = rig.eye();
+  }
+  // Tied to his look, the lens would be at full speed in its first frame.
+  float const whipped = (rig.eye() - inputs.commander_position).length() * k_view_turn *
+                        Game::Commander::k_degrees_to_radians;
+  EXPECT_LT(worst_jolt, whipped * 0.65F);
+  EXPECT_LT(rig.forward().z(), -0.9F) << "it still has to get there";
 }
 
 TEST(CommanderCameraRig, LookingAwayFromALockedTargetKeepsTheHorizon) {
@@ -1488,6 +1564,42 @@ TEST_F(CommanderCameraCollisionTest, TheLensDoesNotGoUnderAnArcadeWithoutHim) {
       << "the lens went in between the columns and one of them hid him";
   EXPECT_GT(trace.eye_resolved.z(), open.eye_resolved.z() + 0.5F);
   EXPECT_TRUE(trace.sight_line_clear);
+}
+
+// Driven back against a wall, he would have the lens at the back of his head and see
+// neither himself nor the man he fights.
+TEST_F(CommanderCameraCollisionTest, WithAWallAtHisBackTheLensGoesRoundInADuel) {
+  auto& buildings = Game::Systems::BuildingCollisionRegistry::instance();
+  buildings.register_building(1U, "barracks", 0.0F, 6.0F, 1, 0.0F);
+  Game::Systems::CameraObstructionField const field{.buildings = &buildings};
+  float wall = 0.0F;
+  while (wall < 6.0F &&
+         Game::Systems::camera_body_clearance(field, {0.0F, 0.9F, wall}) > 0.35F) {
+    wall += 0.02F;
+  }
+  ASSERT_LT(wall, 5.9F) << "there is no wall behind him";
+
+  for (float const weapon_side : {-1.0F, 1.0F}) {
+    SCOPED_TRACE(weapon_side);
+    auto inputs = looking_south({0.0F, 0.0F, wall}, false);
+    inputs.weapon_side = weapon_side;
+    inputs.fight_context = FightContext::Duel;
+    inputs.lock_target_position = inputs.commander_position - QVector3D(0, 0, 1.25F);
+    auto const trace = settled_trace(inputs);
+    auto const to_lens = trace.eye_resolved - inputs.commander_position;
+    EXPECT_GT(std::hypot(to_lens.x(), to_lens.z()), 1.25F) << "it sits on his neck";
+    EXPECT_TRUE(trace.sight_line_clear);
+
+    // It looks past him at the other man: they stand well apart in the picture.
+    auto const bearing = [&](const QVector3D& man) {
+      auto const line = man - trace.eye_resolved;
+      return std::atan2(line.x(), line.z());
+    };
+    float const apart = std::abs(std::remainder(
+        bearing(inputs.commander_position) - bearing(*inputs.lock_target_position),
+        2.0F * std::numbers::pi_v<float>));
+    EXPECT_GT(apart, 0.12F) << "one hides the other";
+  }
 }
 
 TEST_F(CommanderCameraCollisionTest, ATallPropRetractsTheBoomAndAShortOneIsFlownOver) {

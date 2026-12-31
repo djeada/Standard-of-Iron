@@ -13,6 +13,7 @@
 #include "game/core/component.h"
 #include "game/core/fighter_cue.h"
 #include "game/core/world.h"
+#include "game/systems/combat_actions/blow_step.h"
 #include "game/systems/combat_actions/combat_action_definition.h"
 #include "game/systems/combat_actions/melee_intent_solver.h"
 #include "game/systems/navigation/led_ground.h"
@@ -360,7 +361,7 @@ void CommanderRuntime::start_dodge_stage(const CommanderHandles& body,
   bool const hold_press = facts.recovering_soon() || worth_waiting_for(strike_wait) ||
                           worth_waiting_for(m_locomotion.busy_seconds(body));
   DodgeStartInput const dodge{.pressed = true,
-                              .staggered = facts.staggered(),
+                              .staggered = facts.off_balance,
                               .has_direction = tick.has_dodge_direction,
                               .direction = tick.dodge_direction,
                               .move = basis.move,
@@ -426,7 +427,7 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
   out.report = m_locomotion.advance_motion(
       body,
       m_motor,
-      {.move = facts.staggered() ? QVector3D() : basis.move,
+      {.move = facts.off_balance ? QVector3D() : basis.move,
        .rush_step = m_abilities.rush_step(world, body, dt),
        .forward_axis = out.forward_axis,
        .right_axis = out.right_axis,
@@ -441,6 +442,7 @@ auto CommanderRuntime::advance_motion(Engine::Core::World& world,
        .slope_downhill = slope.downhill,
        .slope_too_steep = slope.too_steep,
        .holds_footing = facts.attack_animation_active || tick.guard_held,
+       .planted = Game::Systems::CombatActions::planted_in_blow(facts.active_action),
        .dt = dt});
 
   QVector3D const lunge = m_lunge.advance(world, body, m_motor, m_view_yaw, dt);
@@ -774,14 +776,16 @@ auto CommanderRuntime::read_tick_facts(const Engine::Core::World& world,
       commander.get_component<Engine::Core::RpgCommanderActionComponent>();
   auto const* stagger =
       world.try_get<Engine::Core::StaggerComponent>(commander.get_id());
+  bool const off_balance = stagger != nullptr && stagger->off_balance();
   return {.active_action = active_action,
           .attack_animation_active =
               active_action != nullptr && active_action->action_running,
           .drawing_bow = aim_state != nullptr && aim_state->is_drawing(),
           .stagger_remaining =
               stagger != nullptr ? std::max(0.0F, stagger->remaining) : 0.0F,
-          .knocked_down = stagger != nullptr && stagger->remaining > 0.0F &&
-                          stagger->tier == Engine::Core::StaggerTier::Knockdown};
+          .off_balance = off_balance,
+          .knocked_down =
+              off_balance && stagger->tier == Engine::Core::StaggerTier::Knockdown};
 }
 
 auto CommanderRuntime::advance_combat(Engine::Core::World& world,
@@ -796,7 +800,7 @@ auto CommanderRuntime::advance_combat(Engine::Core::World& world,
                         {.guard_held = m_input_port.tick().guard_held,
                          .dodging = m_locomotion.dodge_state() != DodgeState::None,
                          .airborne = motion.jump_active,
-                         .staggered = facts.staggered(),
+                         .staggered = facts.off_balance,
                          .dt = dt},
                         m_latency_probe);
   if (motion.report.source == CommanderDisplacementSource::Climb) {

@@ -4,10 +4,12 @@
 #include <cmath>
 #include <numbers>
 #include <ranges>
+#include <utility>
 
 #include "game/core/component_combat.h"
 #include "game/core/component_commander.h"
 #include "game/core/component_core.h"
+#include "game/core/rampager.h"
 #include "game/core/world.h"
 #include "game/units/combat_role.h"
 
@@ -80,7 +82,10 @@ void StreetMood::begin_frame(const Engine::Core::World* snapshot,
   // or a rewind should empty the stands of reactions to the previous bout.
   if (m_games_world != games.world || games.time < m_last_time) {
     m_games_world = games.world;
-    m_fighters = {};
+    ++m_games;
+    m_fighters.clear();
+    m_blows_seen.clear();
+    m_slaughter.clear();
     m_cheers = {};
     m_victory.reset();
     m_focus.reset();
@@ -89,12 +94,12 @@ void StreetMood::begin_frame(const Engine::Core::World* snapshot,
   m_swing = 0.0F;
   m_cheer = 0.0F;
   m_soldiers.clear();
+  m_dead.clear();
   WorldView::snapshot_enemies(owners, m_enemies);
   if (snapshot == nullptr) {
     return;
   }
-  Fighters fighters{};
-  std::size_t count = 0;
+  std::vector<Fighter> fighters;
   for (auto [id, unit, transform] :
        snapshot->view<const UnitComponent, const TransformComponent>()) {
     if (unit.health <= 0 || !Game::Units::is_combatant_spawn(unit.spawn_type)) {
@@ -104,9 +109,13 @@ void StreetMood::begin_frame(const Engine::Core::World* snapshot,
         transform.position.x, transform.position.y, transform.position.z);
     m_soldiers.push_back({place, unit.owner_id});
     auto const* commander = snapshot->try_get<CommanderComponent>(id);
-    if (games.world && commander && count < fighters.size()) {
-      fighters[count++] = {
-          id, place, unit.health, unit.max_health, unit.owner_id != games.player};
+    if (games.world != nullptr) {
+      fighters.push_back({.id = id,
+                          .position = place,
+                          .health = unit.health,
+                          .max_health = unit.max_health,
+                          .challenger = unit.owner_id != games.player,
+                          .commander = commander != nullptr});
     }
     if (commander != nullptr && commander->fpv_controlled) {
       m_general = place + QVector3D(0.0F, commander->jump_height_offset, 0.0F);
@@ -116,48 +125,120 @@ void StreetMood::begin_frame(const Engine::Core::World* snapshot,
     }
   }
   if (games.world) {
-    watch_bout(fighters, games.time);
+    watch_bout(std::move(fighters), games.time);
+    watch_the_dead(*snapshot, games.time);
     m_last_time = games.time;
   }
 }
 
-void StreetMood::watch_bout(const Fighters& now, float time) {
+void StreetMood::watch_bout(std::vector<Fighter> now, float time) {
+  // One of a band is worth half as much noise as a champion.
+  const auto weight = [](const Fighter& fighter) {
+    return fighter.commander ? 1.0F : 0.5F;
+  };
   const auto cheer = [&](const Fighter& fighter, float strength, float duration) {
     std::rotate(m_cheers.begin(), m_cheers.begin() + 1, m_cheers.end());
     m_cheers.back() = {fighter.position, time, strength, duration};
   };
+  const auto stands = [](const std::vector<Fighter>& them, Engine::Core::EntityID id) {
+    return std::ranges::find(them, id, &Fighter::id);
+  };
   QVector3D centre;
-  int count = 0;
+  int commanders = 0;
   for (const auto& fighter : now) {
-    if (!fighter.id) {
-      continue;
+    if (fighter.commander) {
+      centre += fighter.position;
+      ++commanders;
     }
-    centre += fighter.position;
-    ++count;
-    const auto previous = std::ranges::find(m_fighters, fighter.id, &Fighter::id);
+    const auto previous = stands(m_fighters, fighter.id);
     if (previous == m_fighters.end()) {
-      cheer(fighter, 1.0F, 2.4F);
+      if (fighter.commander) {
+        cheer(fighter, 1.0F, 2.4F);
+      }
     } else if (fighter.health < previous->health) {
       // A scratch brings a few to their feet, a great blow nearly everybody.
       const float share = static_cast<float>(previous->health - fighter.health) /
-                          static_cast<float>(std::max(fighter.max_health, 1));
-      cheer(fighter, std::min(0.30F + 9.0F * share, 0.95F), 0.7F + 10.0F * share);
+                          static_cast<float>(std::max(fighter.max_health, 1)) *
+                          weight(fighter);
+      cheer(fighter,
+            std::min(0.30F + 9.0F * share, 0.95F * weight(fighter)),
+            std::min(0.7F + 10.0F * share, 4.0F));
     }
   }
-  if (count > 0) {
-    centre /= static_cast<float>(count);
+  if (commanders > 0) {
+    centre /= static_cast<float>(commanders);
     const float follow = 1.0F - std::exp(-5.0F * (time - m_last_time));
     m_focus = m_focus ? *m_focus + (centre - *m_focus) * follow : centre;
   }
+  const bool beaten = std::ranges::none_of(now, &Fighter::challenger);
   for (const auto& previous : m_fighters) {
-    if (previous.id && std::ranges::find(now, previous.id, &Fighter::id) == now.end()) {
-      cheer(previous, 1.0F, 4.0F);
-      if (previous.challenger && count > 0) {
-        m_victory = time;
-      }
+    if (stands(now, previous.id) != now.end()) {
+      continue;
+    }
+    cheer(previous, 0.95F * weight(previous), 4.0F * weight(previous));
+    if (previous.challenger && beaten && commanders > 0) {
+      m_victory = time;
     }
   }
-  m_fighters = now;
+  m_fighters = std::move(now);
+}
+
+void StreetMood::watch_the_dead(const Engine::Core::World& snapshot, float time) {
+  using namespace Engine::Core;
+  // Higher over the sand than this there are only the benches.
+  constexpr float k_on_the_stands = 1.2F;
+  constexpr std::size_t k_remembered = 512;
+  const float sand = m_focus ? m_focus->y() : 0.0F;
+  for (auto [id, unit, transform] :
+       snapshot.view<const UnitComponent, const TransformComponent>()) {
+    if (unit.health <= 0 || unit.nation_id != Game::Systems::NationID::IronSepulcher) {
+      continue;
+    }
+    const auto& at = transform.position;
+    if (at.y - sand > k_on_the_stands) {
+      m_dead.emplace_back(at.x, at.y, at.z);
+    }
+    const auto* rage = snapshot.try_get<RampagerComponent>(id);
+    if (rage == nullptr) {
+      m_blows_seen.erase(id);
+      continue;
+    }
+    auto& seen = m_blows_seen[id];
+    if (rage->blows > seen && m_slaughter.size() < k_remembered) {
+      m_slaughter.push_back({.place = {rage->x, rage->y, rage->z}, .time = time});
+    }
+    seen = rage->blows;
+  }
+}
+
+auto StreetMood::nearest_dead(const QVector3D& place) const
+    -> std::optional<QVector3D> {
+  const auto nearest = std::ranges::min_element(
+      m_dead, {}, [&](const QVector3D& he) { return (he - place).lengthSquared(); });
+  return nearest != m_dead.end() ? std::optional(*nearest) : std::nullopt;
+}
+
+auto StreetMood::terror(const QVector3D& place) const -> QVector3D {
+  constexpr float k_at_arms_length = 2.0F;
+  constexpr float k_out_of_danger = 6.0F;
+  const auto he = nearest_dead(place);
+  if (!he) {
+    return {};
+  }
+  const QVector3D off = place - *he;
+  const float strength =
+      smooth((k_out_of_danger - off.length()) / (k_out_of_danger - k_at_arms_length));
+  return QVector3D(off.x(), 0.0F, off.z()).normalized() * strength;
+}
+
+auto StreetMood::dread(const QVector3D& place) const -> float {
+  constexpr float k_everybody = 8.0F;
+  constexpr float k_nobody = 46.0F;
+  const auto he = nearest_dead(place);
+  return he ? std::clamp((k_nobody - (place - *he).length()) / (k_nobody - k_everybody),
+                         0.0F,
+                         1.0F)
+            : 0.0F;
 }
 
 auto StreetMood::heat(float at) const -> float {

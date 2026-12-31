@@ -66,6 +66,7 @@ void submit_rigged_creature(const CreatureRenderAssetHandle& handle,
                              req.alpha,
                              req.character_motion,
                              req.eyelid_closure);
+  cmd.cuts = req.cuts;
   cmd.worn = entry.worn.get();
   cmd.from_afar = entry.from_afar.get();
 

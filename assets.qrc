@@ -49,6 +49,8 @@
         <file>assets/shaders/include/ground_readability.glsl</file>
         <file>assets/shaders/include/ground_shade.glsl</file>
         <file>assets/shaders/include/character_wear.glsl</file>
+        <file>assets/shaders/include/body_cuts.glsl</file>
+        <file>assets/shaders/include/bare_plaster.glsl</file>
         <file>assets/shaders/include/character_roles.glsl</file>
         <file>assets/shaders/include/character_shading.glsl</file>
         <file>assets/shaders/include/portrait_lighting.glsl</file>
@@ -147,8 +149,6 @@
         <file>assets/shaders/troop_shadow_instanced.vert</file>
         <file>assets/shaders/combat_dust.frag</file>
         <file>assets/shaders/combat_dust.vert</file>
-        <file>assets/shaders/blood_pool.vert</file>
-        <file>assets/shaders/blood_pool.frag</file>
         <file>assets/shaders/blade_trail.vert</file>
         <file>assets/shaders/blade_trail.frag</file>
         <file>assets/shaders/dark_portal.frag</file>
@@ -286,6 +286,20 @@
         <file>assets/audio/sfx/alerts/population_limit_horn.ogg</file>
         <file>assets/audio/sfx/alerts/reinforcements_arrived.ogg</file>
         <file>assets/audio/sfx/alerts/unit_lost.ogg</file>
+        <file>assets/audio/sfx/arena/bout_won.ogg</file>
+        <file>assets/audio/sfx/arena/challenge.ogg</file>
+        <file>assets/audio/sfx/arena/cheer.ogg</file>
+        <file>assets/audio/sfx/arena/cheer_alt.ogg</file>
+        <file>assets/audio/sfx/arena/defeat.ogg</file>
+        <file>assets/audio/sfx/arena/entrance.ogg</file>
+        <file>assets/audio/sfx/arena/first_blow.ogg</file>
+        <file>assets/audio/sfx/arena/gasp.ogg</file>
+        <file>assets/audio/sfx/arena/gasp_alt.ogg</file>
+        <file>assets/audio/sfx/arena/gate_close.ogg</file>
+        <file>assets/audio/sfx/arena/gate_open.ogg</file>
+        <file>assets/audio/sfx/arena/last_stand.ogg</file>
+        <file>assets/audio/sfx/arena/panic.ogg</file>
+        <file>assets/audio/sfx/arena/parry.ogg</file>
         <file>assets/audio/sfx/build/building_burning.ogg</file>
         <file>assets/audio/sfx/build/building_destroyed.ogg</file>
         <file>assets/audio/sfx/build/construction_complete.ogg</file>
@@ -311,10 +325,19 @@
         <file>assets/audio/sfx/combat/arrows_overhead_dark.ogg</file>
         <file>assets/audio/sfx/combat/battlefield_crowd_chaos.ogg</file>
         <file>assets/audio/sfx/combat/battlefield_distant_mass_01.ogg</file>
+        <file>assets/audio/sfx/combat/blade_bite_01.ogg</file>
+        <file>assets/audio/sfx/combat/blade_bite_02.ogg</file>
+        <file>assets/audio/sfx/combat/blade_bite_03.ogg</file>
+        <file>assets/audio/sfx/combat/blade_bite_04.ogg</file>
         <file>assets/audio/sfx/combat/blade_clash_01.ogg</file>
         <file>assets/audio/sfx/combat/blade_clash_02.ogg</file>
         <file>assets/audio/sfx/combat/blade_clash_03.ogg</file>
         <file>assets/audio/sfx/combat/blade_clash_04.ogg</file>
+        <file>assets/audio/sfx/combat/body_blow_01.ogg</file>
+        <file>assets/audio/sfx/combat/body_blow_02.ogg</file>
+        <file>assets/audio/sfx/combat/bone_crack_01.ogg</file>
+        <file>assets/audio/sfx/combat/bone_crack_02.ogg</file>
+        <file>assets/audio/sfx/combat/bone_crack_03.ogg</file>
         <file>assets/audio/sfx/combat/bow_draw_creak.ogg</file>
         <file>assets/audio/sfx/combat/bow_full_draw_seat.ogg</file>
         <file>assets/audio/sfx/combat/bow_hold_strain.ogg</file>
@@ -343,6 +366,9 @@
         <file>assets/audio/sfx/combat/land_thud_v2.ogg</file>
         <file>assets/audio/sfx/combat/lock_on_tick.ogg</file>
         <file>assets/audio/sfx/combat/perfect_guard.ogg</file>
+        <file>assets/audio/sfx/combat/point_bite_01.ogg</file>
+        <file>assets/audio/sfx/combat/point_bite_02.ogg</file>
+        <file>assets/audio/sfx/combat/point_bite_03.ogg</file>
         <file>assets/audio/sfx/combat/roman_shield_wall_impact.ogg</file>
         <file>assets/audio/sfx/combat/roman_war_horns_orders.ogg</file>
         <file>assets/audio/sfx/combat/second_wind.ogg</file>

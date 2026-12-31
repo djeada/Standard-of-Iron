@@ -7,6 +7,10 @@
 #include "../../core/duellist.h"
 #include "../../util/planar_math.h"
 
+namespace Engine::Core {
+class Entity;
+}
+
 namespace Game::Systems::CombatActions {
 struct CombatActionDefinition;
 }
@@ -46,10 +50,20 @@ struct Style {
   float punishes{0.0F};
   // What it takes to shake him, in posture damage.
   float poise{0.0F};
+  // How hard he strikes, 1 as in the army view.
+  float force{1.0F};
+  // How long he gathers himself for an ordinary blow, long enough for it to be read.
+  float told{0.50F};
+  // One cut that lands is all he wants. He is gone again before the answer comes.
+  bool cuts_and_leaps{false};
 };
 
-[[nodiscard]] auto
-style_of(Engine::Core::CombatAttackFamily weapon) noexcept -> const Style&;
+[[nodiscard]] auto style_of(Engine::Core::CombatAttackFamily weapon,
+                            bool is_archer) noexcept -> const Style&;
+// The same for a champion with the weapon he has in his hand now.
+[[nodiscard]] auto style_of(const Engine::Core::Entity& champion) -> const Style&;
+// How hard he strikes with it, and 1 for anybody who is no champion.
+[[nodiscard]] auto force_of(const Engine::Core::Entity& fighter) -> float;
 
 // What he asks his dice.
 enum class Question : std::uint8_t {
@@ -83,8 +97,16 @@ struct Sight {
   bool striking{false};
   // His man is off his balance, or behind a blow that is spent.
   bool opening{false};
+  // His shield has just thrown his man's stroke back. The turn is his.
+  bool threw_him_back{false};
   // Away from the walls around him: nothing in the open, 1 long with one at his back.
   PlanarPoint room{};
+  // Nothing to climb lies between them.
+  bool on_foot{true};
+  // His bow carries to where his feet cannot take him: up onto the stands.
+  bool shoots_from_here{false};
+  // Walls on either hand and his man in the way out: he is shut up in a gate.
+  bool hemmed_in{false};
   // What is left of his life, from 1 to 0. A man who bleeds stops biding his time.
   float life{1.0F};
 };
@@ -92,9 +114,18 @@ struct Sight {
 // How long a champion holds up his weapon to the man he has come for.
 inline constexpr float k_salute_seconds = 2.4F;
 
+// However slow he is about it, by then he has come in.
+inline constexpr float k_longest_entrance = 16.0F;
+
+// A man this near has not come to be saluted.
+inline constexpr float k_too_near_to_salute = 3.2F;
+
 // After so many strokes running he has had enough. He covers every one that comes and
 // goes in over the first that is spent.
 inline constexpr int k_fed_up = 2;
+
+// An archer who is caught draws his blade. Once he has got away he takes up the bow.
+[[nodiscard]] auto takes_to_the_blade(bool holds_it, float distance) noexcept -> bool;
 
 // The stance he changes to now, if he changes it.
 [[nodiscard]] auto
@@ -109,9 +140,11 @@ next_stance(const Style& style,
                               const Dice& dice) noexcept -> float;
 
 // The blow he throws next: what follows from the clean hit he has just had, or how he
-// opens on a man who does or does not hold his guard up.
+// opens on a man who does or does not hold his guard up. Through one who never lets up
+// he breaks with a heavy blow, which no light stroke stops.
 [[nodiscard]] auto
 next_blow(const Style& style,
+          const Engine::Core::DuellistComponent& duellist,
           const Sight& sight,
           const CombatActions::CombatActionDefinition* landed,
           bool man_guards,
@@ -135,8 +168,9 @@ answer_to_blow(const Style& style,
                const Dice& dice) noexcept -> Engine::Core::DuelAnswer;
 
 // How fast the clock of his blow runs. He gathers himself before the first blow of an
-// attack, long enough for it to be read. What follows from it comes at its own pace.
-[[nodiscard]] auto windup_pace(const CombatActions::CombatActionDefinition& blow,
+// attack. What follows from it comes at its own pace.
+[[nodiscard]] auto windup_pace(const Style& style,
+                               const CombatActions::CombatActionDefinition& blow,
                                float normalized_time,
                                int combo_step) noexcept -> float;
 

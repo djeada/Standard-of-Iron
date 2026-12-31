@@ -233,8 +233,10 @@ void GameEngine::restore_environment_after_load() {
     m_camera_controller->sync_map_bounds();
   }
 
-  m_audio->coordinator().apply_mission_ambience(
-      m_mission->current_definition(), m_level.map_path, m_client.local_owner_id);
+  m_audio->coordinator().apply_mission_ambience(m_mission->current_definition(),
+                                                m_level.map_path,
+                                                m_client.local_owner_id,
+                                                m_mission->runtime.waves().status());
 }
 
 void GameEngine::release_loading_overlay_after_load() {

@@ -16,6 +16,7 @@
 #include "commander_ride.h"
 #include "component.h"
 #include "core/entity.h"
+#include "rampager.h"
 #include "vessel.h"
 #include "world.h"
 
@@ -125,6 +126,7 @@ void copy_authoritative_snapshot_components(const Entity& source, Entity& destin
   copy_snapshot_component<FirePatchComponent>(source, destination);
   copy_snapshot_component<DarkPortalComponent>(source, destination);
   copy_snapshot_component<PortalArrivalComponent>(source, destination);
+  copy_snapshot_component<RampagerComponent>(source, destination);
   copy_snapshot_component<StructureFireComponent>(source, destination);
   copy_snapshot_component<ElephantComponent>(source, destination);
   copy_snapshot_component<ElephantStompImpactComponent>(source, destination);
@@ -159,8 +161,8 @@ auto copy_presentation_snapshot_components(const Entity& source,
   copy_snapshot_component<StructureDamagePresentationComponent>(source, destination);
   copy_snapshot_component<StructureRepairPresentationComponent>(source, destination);
   copy_snapshot_component<RpgContactPresentationComponent>(source, destination);
+  copy_snapshot_component<CutMarksPresentationComponent>(source, destination);
   copy_snapshot_component<CommanderSignaturePresentationComponent>(source, destination);
-  copy_snapshot_component<BloodStainComponent>(source, destination);
   copy_snapshot_component<ProductionCompletionComponent>(source, destination);
   return skipped;
 }
@@ -305,8 +307,9 @@ void mark_unstable_render_entities(const World& world,
                         StructureRepairPresentationComponent,
                         ProductionCompletionComponent,
                         RpgContactPresentationComponent,
+                        CutMarksPresentationComponent,
+                        RampagerComponent,
                         CommanderSignaturePresentationComponent,
-                        BloodStainComponent,
                         FirePatchComponent,
                         StructureFireComponent,
                         ElephantStompImpactComponent,

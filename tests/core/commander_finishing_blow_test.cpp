@@ -23,6 +23,7 @@ protected:
     ASSERT_NE(hits, nullptr);
     foe = world.create_entity();
     ASSERT_NE(foe, nullptr);
+    foe->add_component<Engine::Core::UnitComponent>();
     foe->add_component<Engine::Core::CommanderComponent>();
     body = foe->add_component<Engine::Core::TransformComponent>(0.0F, 0.0F, 1.5F);
     ASSERT_NE(body, nullptr);

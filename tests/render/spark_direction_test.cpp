@@ -13,6 +13,7 @@ using Render::GL::DrawQueue;
 using Render::GL::EffectBatchCmd;
 using Render::GL::EffectBatchCmdIndex;
 using Render::GL::EffectsSubmitter;
+using Render::GL::BackendPipelines::facing_matrix;
 using Render::GL::BackendPipelines::k_spark_across_squash;
 using Render::GL::BackendPipelines::k_spark_along_stretch;
 using Render::GL::BackendPipelines::spark_model_matrix;
@@ -57,6 +58,23 @@ TEST(SparkDirection, ASparkWithNothingBehindItStaysIsotropic) {
       model.map(QVector3D(0.0F, 1.0F, 0.0F)).distanceToPoint(model.map(QVector3D())),
       0.2F,
       1.0e-5F);
+}
+
+// combat_dust.vert works out where chips fall in metres of the world and takes that
+// back through these axes, which it may only do while they are square to each other.
+TEST(SparkDirection, WhatFliesLooseIsLaidAlongItsWayAndNotSquashed) {
+  for (auto const& way : {QVector3D(0.85F, 0.22F, 0.55F).normalized(),
+                          QVector3D(0.0F, 1.0F, 0.0F),
+                          QVector3D(-1.0F, 0.0F, 0.0F)}) {
+    auto const model = facing_matrix({1.0F, 2.0F, 3.0F}, way);
+    EXPECT_LT(model.mapVector({1.0F, 0.0F, 0.0F}).distanceToPoint(way), 1.0e-5F);
+    for (int axis = 0; axis < 3; ++axis) {
+      auto const one = model.column(axis).toVector3D();
+      auto const next = model.column((axis + 1) % 3).toVector3D();
+      EXPECT_NEAR(one.length(), 1.0F, 1.0e-5F);
+      EXPECT_NEAR(QVector3D::dotProduct(one, next), 0.0F, 1.0e-5F);
+    }
+  }
 }
 
 TEST(SparkDirection, TheBurstIsCarriedOntoTheCommand) {

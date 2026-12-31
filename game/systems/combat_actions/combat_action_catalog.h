@@ -705,6 +705,7 @@ inline constexpr std::array k_definitions{
                .duration_seconds = 1.25F,
                .events = k_rts_melee,
                .max_targets = 4,
+               .role = CommanderActionRole::Special,
            }),
     strike(WeaponFamily::Sword,
            {
@@ -716,6 +717,7 @@ inline constexpr std::array k_definitions{
                .duration_seconds = 1.15F,
                .events = k_rts_melee,
                .max_targets = 2,
+               .role = CommanderActionRole::Special,
            }),
     strike(WeaponFamily::Bow,
            {

@@ -17,6 +17,7 @@
 #include "../../util/planar_math.h"
 #include "../combat_system/combat_random.h"
 #include "../combat_system/combat_utils.h"
+#include "../combat_system/scramble_after.h"
 #include "../combat_system/target_rules.h"
 #include "../formation_combat_geometry.h"
 #include "../movement/command_service.h"
@@ -407,10 +408,18 @@ void tick_rpg_combat(Engine::Core::World* world,
 
     float const nx = dx / dist;
     float const nz = dz / dist;
+    float const engage_distance = ideal_engage_distance(*enemy, *entity);
 
+    if (Combat::scrambles_after(*world,
+                                *enemy,
+                                *entity,
+                                slot.pressing ? engage_distance
+                                              : k_waiting_band_near)) {
+      turn_body_toward(*enemy_tf, std::atan2(-dx, -dz) * k_radians_to_degrees, dt);
+      continue;
+    }
     if (slot.pressing) {
 
-      float const engage_distance = ideal_engage_distance(*enemy, *entity);
       if (dist > engage_distance + 0.35F) {
         issue_local_move(*world,
                          enemy->get_id(),

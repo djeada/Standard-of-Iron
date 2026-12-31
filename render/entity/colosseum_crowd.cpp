@@ -136,8 +136,8 @@ auto places(const ColosseumBay& bay) -> std::vector<Place> {
     fill({.row = k_gallery,
           .height = k_gallery_floor,
           .depth = depth,
-          .from = -2.36F,
-          .to = 2.36F,
+          .from = -k_gallery_half_width,
+          .to = k_gallery_half_width,
           .crowding = crowding},
          out);
   }
@@ -190,6 +190,13 @@ auto ColosseumCrowd::take_seats(const DrawContext& ctx,
                   .calm = 0.08F + 0.84F * roll(seed, 6),
                   .lag = 0.45F * roll(seed, 7)};
     fan.has_bench = seated;
+    const float reach = seated
+                            ? Colosseum::bench_half_width(place.row, bay.turn) - 0.25F
+                            : Colosseum::k_gallery_half_width;
+    // They crowd at the end of the row and do not all fit into the last seat.
+    const float crush = 0.9F * roll(seed, 13);
+    fan.left = std::min(0.0F, crush - reach - place.feet.x()) * metre;
+    fan.right = std::max(0.0F, reach - crush - place.feet.x()) * metre;
     fan.offset = roll(seed, 8);
     fan.loud =
         move(roll(seed, 9) < 0.62F ? Move::SpectateCheer : Move::SpectateFist, pace);
@@ -274,6 +281,103 @@ void ColosseumCrowd::act(const Fan& fan,
                       0.0F);
 }
 
+void ColosseumCrowd::frighten(Section& stand,
+                              const QVector3D& along,
+                              const StreetMood& mood,
+                              float time) {
+  constexpr float k_blade_reach = 0.95F;
+  constexpr float k_up_seconds = 0.45F;
+  constexpr float k_down_seconds = 3.0F;
+  constexpr float k_run_speed = 1.9F;
+  constexpr float k_metres_a_stride = 1.05F;
+  const float dt = std::clamp(time - stand.time, 0.0F, 0.1F);
+  const auto whereabouts = [&](const Fan& fan) {
+    return fan.temper.seat + along * fan.fright.place;
+  };
+
+  const auto& slaughter = mood.slaughter();
+  for (; stand.blows_seen < slaughter.size(); ++stand.blows_seen) {
+    const auto& blow = slaughter[stand.blows_seen];
+    Fan* victim = nullptr;
+    float nearest = k_blade_reach;
+    for (auto& fan : stand.fans) {
+      const float off = (whereabouts(fan) - blow.place).length();
+      if (!fan.fright.fell && off < nearest) {
+        nearest = off;
+        victim = &fan;
+      }
+    }
+    if (victim != nullptr) {
+      victim->fright.fell = blow.time;
+    }
+  }
+
+  bool settled = !mood.panic();
+  for (auto& fan : stand.fans) {
+    Fright& he = fan.fright;
+    if (he.fell) {
+      settled = false;
+      continue;
+    }
+    const QVector3D at = whereabouts(fan);
+    const QVector3D terror = mood.terror(at);
+    const float fear = terror.length();
+    const bool afraid = fear > 0.0F || mood.dread(at) > fan.temper.calm;
+    he.up =
+        std::clamp(he.up + dt / (afraid ? k_up_seconds : -k_down_seconds), 0.0F, 1.0F);
+    // With the dead straight before him one way is as good as the other.
+    float way = QVector3D::dotProduct(terror, along);
+    if (std::abs(way) < 0.25F * fear) {
+      way = fan.offset < 0.5F ? -0.6F * fear : 0.6F * fear;
+    }
+    const float wish = he.up < 0.8F ? 0.0F
+                                    : std::clamp(2.4F * way, -1.0F, 1.0F) *
+                                          k_run_speed * (0.8F + 0.5F * fan.offset);
+    he.speed += (wish - he.speed) * (1.0F - std::exp(-8.0F * dt));
+    const float place = std::clamp(he.place + he.speed * dt, fan.left, fan.right);
+    he.strides += std::abs(place - he.place) / k_metres_a_stride;
+    if (place == fan.left || place == fan.right) {
+      he.speed = 0.0F;
+    }
+    he.place = place;
+    settled = settled && he.up <= 0.0F && he.place == 0.0F;
+  }
+  stand.disturbed = !settled;
+}
+
+// Up from the bench, along the row and, where it ends, back against the others.
+void ColosseumCrowd::run_for_it(const Fan& fan,
+                                float time,
+                                Render::Creature::CreatureRenderRequest& request) {
+  constexpr float k_falls_seconds = 1.15F;
+  constexpr float k_runs = 0.30F;
+  const Fright& he = fan.fright;
+  request.full_body_blend.mode = Render::Creature::PlaybackLayerMode::None;
+  request.full_body_blend.weight = 0.0F;
+  request.character_motion =
+      CharacterMotion(false, FacialExpression::Alarm, 1.0F, 0.0F, 0.0F);
+  if (he.fell) {
+    request.clip_id = fan.offset < 0.65F ? Animation::k_humanoid_die_infantry_side_clip
+                                         : Animation::k_humanoid_die_infantry_clip;
+    request.phase = std::clamp((time - *he.fell) / k_falls_seconds, 0.0F, 1.0F);
+  } else if (std::abs(he.speed) > k_runs) {
+    request.clip_id = Animation::k_humanoid_run_clip;
+    request.phase = fract(he.strides + fan.offset);
+  } else if (fan.has_bench && he.up < 1.0F) {
+    request.clip_id = Animation::k_humanoid_spectate_rise_clip;
+    request.phase = he.up;
+  } else {
+    // Some throw up their arms, the others shrink back.
+    const Habit cowers{
+        .clip = Animation::humanoid_showcase_clip(
+            static_cast<std::uint8_t>(Move::GestureRecoil)),
+        .rate = 1.3F / Animation::humanoid_showcase_move_duration(Move::GestureRecoil)};
+    const Habit& habit = fan.temper.lag < 0.18F ? fan.loud : cowers;
+    request.clip_id = habit.clip;
+    request.phase = fract(time * habit.rate + fan.offset);
+  }
+}
+
 void ColosseumCrowd::submit(const DrawContext& ctx,
                             const ColosseumBay& bay,
                             ISubmitter& out) {
@@ -284,11 +388,13 @@ void ColosseumCrowd::submit(const DrawContext& ctx,
   }
   auto [found, arriving] = m_sections.try_emplace(ctx.entity->get_id());
   Section& stand = found->second;
-  if (arriving) {
-    stand = take_seats(ctx, bay);
-  }
   const auto& mood = ctx.home_activity->mood;
   const float time = ctx.animation_time;
+  if (arriving || stand.games != mood.games()) {
+    stand = take_seats(ctx, bay);
+    stand.games = mood.games();
+    stand.blows_seen = mood.slaughter().size();
+  }
   const auto taken = static_cast<std::size_t>(std::ceil(
       ctx.home_activity->stands_filled * static_cast<float>(stand.fans.size())));
 
@@ -296,13 +402,19 @@ void ColosseumCrowd::submit(const DrawContext& ctx,
   const float bench_yaw = std::atan2(inwards.x(), inwards.z()) * k_degrees;
   const QVector3D focus = mood.arena_focus().value_or(QVector3D{});
   const float applause = mood.applause(ctx.model.column(3).toVector3D(), time);
+  const QVector3D along = ctx.model.mapVector(QVector3D(1.0F, 0.0F, 0.0F)).normalized();
+  if (mood.panic() || stand.disturbed) {
+    frighten(stand, along, mood, time);
+  }
+  stand.time = time;
 
   for (std::size_t i = 0; i < taken; ++i) {
     constexpr float k_reach = 1.1F;
     constexpr float k_most_turn = 24.0F;
     const Fan& fan = stand.fans[i];
     auto& request = stand.requests[i];
-    const QVector3D& feet = fan.temper.seat;
+    const bool frightened = fan.fright.fell || fan.fright.up > 0.0F;
+    const QVector3D feet = fan.temper.seat + along * fan.fright.place;
     if (!ctx.submission_visibility->sphere_in_frustum(feet, k_reach)) {
       request.lod = Render::Creature::CreatureLOD::Culled;
       continue;
@@ -310,15 +422,25 @@ void ColosseumCrowd::submit(const DrawContext& ctx,
     request.lod = Render::Creature::CreatureLOD::Full;
     request.alpha =
         ctx.submission_visibility->lens_gap_visibility(feet, request.entity_id);
-    act(fan, mood, applause, time, request);
+    if (frightened) {
+      run_for_it(fan, time, request);
+    } else {
+      act(fan, mood, applause, time, request);
+    }
     // He follows the fight as far as he can turn without taking his neighbour's place.
     const float sight =
         std::atan2(focus.x() - feet.x(), focus.z() - feet.z()) * k_degrees;
     const float turn = std::remainder(sight - bench_yaw, 360.0F);
+    // Whoever runs turns to where he is going.
+    const float flight = 90.0F * std::clamp(fan.fright.speed, -1.0F, 1.0F);
     request.world.setToIdentity();
     request.world.translate(feet);
     request.world.rotate(
-        bench_yaw + k_most_turn * std::tanh(turn / k_most_turn), 0.0F, 1.0F, 0.0F);
+        bench_yaw +
+            (frightened ? -flight : k_most_turn * std::tanh(turn / k_most_turn)),
+        0.0F,
+        1.0F,
+        0.0F);
     request.world.scale(fan.scale);
   }
   (void)Render::Creature::Pipeline::CreaturePipeline::submit_requests(

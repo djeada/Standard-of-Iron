@@ -60,9 +60,13 @@ struct ReactionBody {
   // The step he catches himself with, which peaks after the blow does.
   float stumble{0.0F};
   float stumble_peak{0.0F};
-  // How far his trunk gives over his hips.
+  // How far his trunk gives over his hips, and how far a blow that wrings him turns
+  // his shoulders.
   float trunk_degrees{0.0F};
+  float turn_degrees{0.0F};
 };
+
+constexpr float k_most_a_trunk_bends = 36.0F;
 
 [[nodiscard]] constexpr auto
 reaction_body(HitReactionKind kind) noexcept -> ReactionBody {
@@ -71,12 +75,14 @@ reaction_body(HitReactionKind kind) noexcept -> ReactionBody {
     return {.back = 0.075F,
             .stumble = 0.015F,
             .stumble_peak = 0.30F,
-            .trunk_degrees = 16.0F};
+            .trunk_degrees = 16.0F,
+            .turn_degrees = 17.0F};
   case HitReactionKind::Block:
     return {.back = 0.043F,
             .stumble = 0.012F,
             .stumble_peak = 0.26F,
-            .trunk_degrees = 6.0F};
+            .trunk_degrees = 6.0F,
+            .turn_degrees = 7.0F};
   case HitReactionKind::Evade:
     return {.back = 0.085F, .across = 0.075F};
   case HitReactionKind::Stagger:
@@ -84,7 +90,8 @@ reaction_body(HitReactionKind kind) noexcept -> ReactionBody {
             .across = 0.040F,
             .stumble = 0.055F,
             .stumble_peak = 0.42F,
-            .trunk_degrees = 24.0F};
+            .trunk_degrees = 24.0F,
+            .turn_degrees = 20.0F};
   case HitReactionKind::Recoil:
     return {.back = 0.055F, .trunk_degrees = 7.0F};
   }
@@ -143,6 +150,23 @@ auto deflected_swing_phase(CombatAttackFamily family, float phase) noexcept -> f
                         Key{0.69F, thrust ? 0.344F : 0.416F},
                         Key{0.96F, 0.12F},
                         Key{1.0F, 0.10F}};
+  return sample_pose_channel(keys, phase, [](const Key& key) { return key.pose; });
+}
+
+auto turned_swing_phase(float contact, float phase) noexcept -> float {
+  if (contact <= 0.0F || contact >= 1.0F || phase <= contact) {
+    return phase;
+  }
+  struct Key {
+    float phase;
+    float pose;
+  };
+  float const left = 1.0F - contact;
+  float const home = std::min(0.08F, contact);
+  std::array const keys{Key{contact, contact},
+                        Key{contact + (0.30F * left), std::max(home, contact - 0.075F)},
+                        Key{contact + (0.48F * left), std::max(home, contact - 0.060F)},
+                        Key{1.0F, home}};
   return sample_pose_channel(keys, phase, [](const Key& key) { return key.pose; });
 }
 
@@ -237,7 +261,7 @@ auto resolve_combat_root_motion(const CombatRootMotionInputs& inputs) noexcept
   if (inputs.hit_reacting && blow > 1.0e-4F) {
     auto const body = reaction_body(inputs.reaction);
     float const q = clamp01(inputs.reaction_progress);
-    float const strength = std::clamp(inputs.reaction_intensity, 0.5F, 1.5F);
+    float const strength = std::clamp(inputs.reaction_intensity, 0.5F, 2.0F);
     float const shock = strength * impact_response(inputs.reaction, q);
     float const back =
         body.back * shock + body.stumble * strength * settle(q, body.stumble_peak);
@@ -246,8 +270,10 @@ auto resolve_combat_root_motion(const CombatRootMotionInputs& inputs) noexcept
     float const dir_z = inputs.recoil_dir_z / blow;
     sample.world_offset_x = dir_x * back + dir_z * across;
     sample.world_offset_z = dir_z * back - dir_x * across;
-    sample.give_x_degrees = dir_x * body.trunk_degrees * shock;
-    sample.give_z_degrees = dir_z * body.trunk_degrees * shock;
+    float const bend = std::min(body.trunk_degrees * shock, k_most_a_trunk_bends);
+    sample.give_x_degrees = dir_x * bend;
+    sample.give_z_degrees = dir_z * bend;
+    sample.turn_degrees = body.turn_degrees * inputs.recoil_twist * shock;
   }
 
   return sample;

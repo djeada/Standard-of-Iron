@@ -66,6 +66,8 @@ void read_bow_stance(const Engine::Core::Entity& commander,
   inputs.aiming_bow =
       inputs.bow_ready && (aim_state->is_drawing() ||
                            (bow_action != nullptr && bow_action->action_running));
+  // Seen from behind, a man has his sword on the left and draws a bow on the right.
+  inputs.weapon_side = inputs.bow_ready ? 1.0F : -1.0F;
 }
 
 auto crowd_density(Engine::Core::World& world,

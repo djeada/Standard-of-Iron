@@ -24,6 +24,12 @@ namespace Game::Systems::CombatActions {
                               const CombatActionDefinition& definition)
     -> std::optional<CombatActionEventType>;
 
+// How far through its stroke the weapon is, `seconds` into the action: behind the
+// clock for as long as something it has met holds it.
+[[nodiscard]] auto stroke_at(const Engine::Core::RpgCommanderActionComponent& action,
+                             const CombatActionDefinition& definition,
+                             float seconds) -> float;
+
 // The weapon has met something. It is held there for an instant, then drives on
 // a little faster, so the recovery and every window after it keep their times.
 void hold_weapon_at_contact(Engine::Core::RpgCommanderActionComponent& action);

@@ -29,7 +29,8 @@
         <file alias="CommanderWall.qml">../../ui/qml/CommanderWall.qml</file>
         <file alias="Lime.qml">../../ui/qml/Lime.qml</file>
         <file alias="Miniature.qml">../../ui/qml/Miniature.qml</file>
-        <file alias="RpgOpponent.qml">../../ui/qml/RpgOpponent.qml</file>
+        <file alias="FoeTablet.qml">../../ui/qml/FoeTablet.qml</file>
+        <file alias="FlakingPaint.qml">../../ui/qml/FlakingPaint.qml</file>
         <file alias="WallEnd.qml">../../ui/qml/WallEnd.qml</file>
         <file alias="WallStone.qml">../../ui/qml/WallStone.qml</file>
         <file alias="WallStyle.qml">../../ui/qml/WallStyle.qml</file>

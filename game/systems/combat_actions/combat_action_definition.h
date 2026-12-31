@@ -242,6 +242,10 @@ melee_interruption_at(const CombatActionDefinition& definition,
 [[nodiscard]] auto
 weapon_on_its_way(const Engine::Core::RpgCommanderActionComponent* action) -> bool;
 
+// His stroke has gone where it went, and he has not got the weapon in hand again.
+[[nodiscard]] auto
+is_blow_spent(const Engine::Core::RpgCommanderActionComponent* action) -> bool;
+
 // What the blow he is throwing leaves him free to do. Everything, without one.
 [[nodiscard]] auto interruption_now(
     const Engine::Core::RpgCommanderActionComponent* action) -> MeleeInterruption;

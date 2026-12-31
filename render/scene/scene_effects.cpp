@@ -97,20 +97,6 @@ void Renderer::fireball(const QVector3D& position,
       m_active_queue, position, color, radius, intensity, time);
 }
 
-void Renderer::blood_pool(const QVector3D& position,
-                          float radius,
-                          float alpha_scale,
-                          float rotation,
-                          float aspect_ratio,
-                          float seed) {
-  if (!m_submission_visibility.accepts_sphere(
-          position, radius, SubmissionFogMode::VisibleOnly, FogExtent::Anchor)) {
-    return;
-  }
-  m_effects_submitter->blood_pool(
-      m_active_queue, position, radius, alpha_scale, rotation, aspect_ratio, seed);
-}
-
 void Renderer::stone_impact(const QVector3D& position,
                             const QVector3D& color,
                             float radius,
@@ -136,6 +122,25 @@ void Renderer::metal_spark(const QVector3D& position,
   }
   m_effects_submitter->metal_spark(
       m_active_queue, position, color, radius, intensity, time, direction);
+}
+
+void Renderer::spatter(const QVector3D& position,
+                       const QVector3D& color,
+                       float radius,
+                       float intensity,
+                       float time,
+                       const QVector3D& way,
+                       float height) {
+  // The small chips fly a good deal further than the large ones.
+  constexpr float k_flung = 4.0F;
+  if (!m_submission_visibility.accepts_sphere(position,
+                                              radius * k_flung,
+                                              SubmissionFogMode::VisibleOnly,
+                                              FogExtent::Anchor)) {
+    return;
+  }
+  m_effects_submitter->spatter(
+      m_active_queue, position, color, radius, intensity, time, way, height);
 }
 
 void Renderer::shock_ring(const QVector3D& position,

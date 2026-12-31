@@ -5,6 +5,7 @@
 #include "game/core/entity.h"
 #include "game/core/world.h"
 #include "game/systems/combat_actions/combat_action_definition.h"
+#include "game/systems/combat_actions/combat_action_events.h"
 #include "game/systems/combat_actions/weapon_trace.h"
 #include "render/entity/blade_trail.h"
 
@@ -38,6 +39,9 @@ protected:
     action->action_running = true;
     action->action_duration = definition->duration_seconds;
     action->normalized_action_time = at;
+    action->action_elapsed_time = at * definition->duration_seconds;
+    action->contact_normalized_time = 0.0F;
+    action->exchange_outcome = Animation::MeleeExchangeOutcome::Clean;
     return *definition;
   }
 
@@ -47,6 +51,14 @@ protected:
       total += slice.from_tip.distanceToPoint(slice.to_tip);
     }
     return total;
+  }
+
+  static auto brightest(const Render::GL::BladeTrail& trail) -> float {
+    float most = 0.0F;
+    for (auto const& slice : trail) {
+      most = std::max(most, slice.to_light);
+    }
+    return most;
   }
 
   Engine::Core::World world;
@@ -114,11 +126,47 @@ TEST_F(BladeTrailTest, ItBeginsWithTheStrokeAndClosesBehindTheBladeWhenItIsOver)
   ASSERT_TRUE(at_the_end.has_value());
   ASSERT_TRUE(closing.has_value());
   EXPECT_LT(length(*closing), length(*at_the_end));
-  EXPECT_LT(closing->back().to_light, at_the_end->back().to_light);
+  EXPECT_LT(brightest(*closing), brightest(*at_the_end));
   EXPECT_LT(closing->back().to_tip.distanceToPoint(at_the_end->back().to_tip), k_close)
       << "the light stays where the stroke ended";
 
   strike(CombatActionId::RpgSwordSlashLeft, stroke.strike_end + 0.25F);
+  EXPECT_FALSE(blade_trail_of(fighter).has_value());
+}
+
+TEST_F(BladeTrailTest, ItDiesWhileTheBladeIsHeldInWhatItMet) {
+  constexpr float k_met = 0.55F;
+  auto const& slash = strike(CombatActionId::RpgSwordSlashLeft, k_met);
+  auto* action = fighter.get_component<RpgCommanderActionComponent>();
+  auto const biting = blade_trail_of(fighter);
+  ASSERT_TRUE(biting.has_value());
+
+  action->contact_normalized_time = k_met;
+  action->action_elapsed_time += CA::hit_stop_seconds(slash);
+  action->normalized_action_time =
+      CA::stroke_at(*action, slash, action->action_elapsed_time);
+  auto const held = blade_trail_of(fighter);
+  ASSERT_TRUE(held.has_value());
+  EXPECT_LT(length(*held), 0.6F * length(*biting));
+  EXPECT_LT(held->back().to_light, 0.6F * biting->back().to_light)
+      << "it hangs in the air like something painted over the man";
+}
+
+TEST_F(BladeTrailTest, AStrokeThatWasTurnedAsideLeavesNoneOnItsWayBack) {
+  constexpr float k_met = 0.50F;
+  auto const& slash = strike(CombatActionId::RpgSwordSlashLeft, k_met);
+  auto* action = fighter.get_component<RpgCommanderActionComponent>();
+  action->contact_normalized_time = k_met;
+  action->exchange_outcome = Animation::MeleeExchangeOutcome::Blocked;
+  auto const shield = CA::sample_authored_weapon_trace_segment(
+      fighter,
+      slash,
+      {.previous_normalized_time = k_met, .current_normalized_time = k_met});
+  action->action_elapsed_time += 0.06F;
+  auto const closing = blade_trail_of(fighter);
+  ASSERT_TRUE(closing.has_value());
+  EXPECT_LT(closing->back().to_tip.distanceToPoint(shield.current_tip), k_close);
+  action->action_elapsed_time += 0.10F;
   EXPECT_FALSE(blade_trail_of(fighter).has_value());
 }
 

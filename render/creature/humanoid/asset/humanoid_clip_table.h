@@ -73,6 +73,8 @@ enum class BakerCombatPoseType : std::uint8_t {
   ReactBlock,
   ReactEvade,
   ReactStagger,
+  Guard,
+  GuardStruck,
 };
 
 enum class BakerHoldType : std::uint8_t {
@@ -1829,6 +1831,20 @@ constexpr std::array<HumanoidClipSpec, k_humanoid_baker_clip_count> k_humanoid_c
         "showcase_spectate_rise", BakerShowcaseType::SpectateRise, 24U, false),
     spectator_clip("showcase_spectate_cheer", BakerShowcaseType::SpectateCheer, 30U),
     spectator_clip("showcase_spectate_fist", BakerShowcaseType::SpectateFist, 39U),
+    {.name = "guard",
+     .state = Render::GL::HumanoidMotionState::Idle,
+     .frames = Animation::k_humanoid_combat_ready_frames,
+     .fps = 24.0F,
+     .cycle_time = Animation::k_humanoid_combat_ready_cycle_time,
+     .loops = true,
+     .combat_pose_type = BakerCombatPoseType::Guard},
+    {.name = "guard_struck",
+     .state = Render::GL::HumanoidMotionState::Idle,
+     .frames = 20U,
+     .fps = 30.0F,
+     .cycle_time = Animation::hit_reaction_duration(Animation::HitReactionKind::Block),
+     .loops = false,
+     .combat_pose_type = BakerCombatPoseType::GuardStruck},
 }};
 
 } // namespace Render::Humanoid::humanoid_manifest_detail

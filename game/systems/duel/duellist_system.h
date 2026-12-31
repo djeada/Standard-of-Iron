@@ -16,11 +16,11 @@ public:
   void update(Engine::Core::World* world, float delta_time) override;
 };
 
-// Makes a champion of this commander. He waits behind the gate nearest to his mark,
-// comes in through it and walks up to the mark to salute. Without a gate he starts
-// where he stands.
+// Has him come in through the gate nearest to his mark and walk up to it. A commander
+// is a champion from then on, and salutes there. Without a gate he starts where he
+// stands.
 void enter_the_arena(Engine::Core::World& world,
-                     Engine::Core::Entity& champion,
+                     Engine::Core::Entity& fighter,
                      PlanarPoint mark);
 
 } // namespace Game::Systems

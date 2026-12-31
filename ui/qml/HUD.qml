@@ -32,7 +32,7 @@ Item {
     property int bottom_panel_height: bottomPanel.height
 
     readonly property int bottom_reserved_height: rpgFpvOverlay.visible ? Math.max(bottomPanel.height, Math.ceil(rpgFpvOverlay.reservedBottom)) : bottomPanel.height
-    readonly property real top_reserved_height: rpgFpvOverlay.visible ? rpgFpvOverlay.reservedTop : 0
+    readonly property real top_reserved_height: rpgFpvOverlay.visible ? rpgFpvOverlay.reservedTop : foeTablet.reach
 
     readonly property int left_stack_bottom: left_stack.height > 0 ? Math.round(left_stack.y + left_stack.height) : 0
     readonly property int left_stack_right: left_stack.height > 0 ? Math.round(left_stack.x + left_stack.width) : 0
@@ -358,7 +358,8 @@ Item {
 
         objectName: "fieldMap"
         visible: hud.commander_rpg_mode && !hud.commander_finale && hud.width >= 620
-        width: Math.round(hud.height * 0.16)
+        // Leave the middle of narrow screens clear for the foe tablet.
+        width: Math.round(Math.min(hud.height * 0.16, hud.width * 0.20))
         height: width
         anchors.right: parent.right
         anchors.top: parent.top
@@ -461,7 +462,8 @@ Item {
         id: left_stack
 
         anchors.top: parent.top
-        anchors.topMargin: Design.Metrics.space8
+        // A long objective may extend past the left edge of the foe's shield.
+        anchors.topMargin: Design.Metrics.space8 + (hud.left_stack_right + Design.Metrics.space8 > foeTablet.x ? Math.ceil(foeTablet.reach) : 0)
         anchors.left: parent.left
         anchors.leftMargin: Design.Metrics.hudZoneMargin
         z: 1
@@ -853,7 +855,7 @@ Item {
         anchors.horizontalCenterOffset: -hud.appeal_clearance_shift
         anchors.right: hud.appeal_docked ? parent.right : undefined
         anchors.rightMargin: Design.Metrics.hudZoneMargin
-        anchors.topMargin: hud.appeal_docked ? Math.max(Design.Metrics.space8, hud.right_message_bottom + Design.Metrics.space8) : Design.Metrics.space8
+        anchors.topMargin: (hud.appeal_docked ? hud.right_message_bottom : foeTablet.reach) + Design.Metrics.space8
 
         gate: !hud.commander_rpg_mode
 
@@ -1037,7 +1039,18 @@ Item {
         commander: typeof game !== 'undefined' && game !== null ? game.commander : null
         projector: worldProjector
         plantingFlag: hud.commander_rally_overlay_blocked
+        foeReach: foeTablet.reach
         visible: hud.commander_rpg_mode && !hud.commander_finale
+    }
+
+    FoeTablet {
+        id: foeTablet
+
+        objectName: "foeTablet"
+        anchors.top: parent.top
+        anchors.horizontalCenter: parent.horizontalCenter
+        unit: Math.min(WallStyle.unit_for(hud.height), hud.width / 1290)
+        foe: match_facts.game_ready() && game.victory_state === "" && !hud.overlay_active && !hud.commander_finale && !hud.commander_equipment_open ? game.activity.great_foe : null
     }
 
     RpgFinaleOverlay {
@@ -1079,7 +1092,8 @@ Item {
         combatEnabled: Design.A11y.damageNumbers
         tacticsEnabled: !hud.commander_rpg_mode && !hud.commander_finale && !hud.overlay_active && (typeof game === "undefined" || game.victory_state === "")
         economyEnabled: Design.A11y.economyNumbers
-        visible: !hud.commander_rally_overlay_blocked
+        // The lens leaves the field it stood over.
+        visible: !hud.commander_rally_overlay_blocked && !hud.commander_finale
     }
 
     CommanderMessagePanel {

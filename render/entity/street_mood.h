@@ -4,6 +4,7 @@
 
 #include <array>
 #include <optional>
+#include <unordered_map>
 #include <vector>
 
 #include "game/core/entity_id.h"
@@ -51,6 +52,23 @@ public:
   [[nodiscard]] auto celebration_age(float time) const -> float {
     return m_victory ? time - *m_victory : -1.0F;
   }
+  // The dead come up to the public.
+  [[nodiscard]] auto panic() const -> bool { return !m_dead.empty(); }
+  // Away from the nearest of them: 1 for somebody at arm's length, nothing for those
+  // who are out of danger.
+  [[nodiscard]] auto terror(const QVector3D& place) const -> QVector3D;
+  // How many people so far away cannot keep their seats any more, from 0 to 1.
+  [[nodiscard]] auto dread(const QVector3D& place) const -> float;
+  // Every blow that came down among the people since the games began, oldest first.
+  struct Slaughter {
+    QVector3D place;
+    float time{};
+  };
+  [[nodiscard]] auto slaughter() const -> const std::vector<Slaughter>& {
+    return m_slaughter;
+  }
+  // Goes up when the stands fill afresh.
+  [[nodiscard]] auto games() const -> int { return m_games; }
   // The general, for those close enough to turn their heads, and how much.
   [[nodiscard]] auto notice(const QVector3D& place) const -> float;
   [[nodiscard]] auto general() const -> const std::optional<QVector3D>& {
@@ -67,6 +85,7 @@ private:
     int health{};
     int max_health{};
     bool challenger{};
+    bool commander{};
   };
   struct Cheer {
     QVector3D origin;
@@ -74,16 +93,23 @@ private:
     float strength{};
     float duration{};
   };
-  using Fighters = std::array<Fighter, 2>;
-  void watch_bout(const Fighters& now, float time);
+  void watch_bout(std::vector<Fighter> now, float time);
+  void watch_the_dead(const Engine::Core::World& snapshot, float time);
+  [[nodiscard]] auto
+  nearest_dead(const QVector3D& place) const -> std::optional<QVector3D>;
   // How warm the stands are after the blows up to then.
   [[nodiscard]] auto heat(float at) const -> float;
   const Engine::Core::World* m_games_world{};
   float m_last_time{};
-  Fighters m_fighters{};
+  int m_games{};
+  std::vector<Fighter> m_fighters;
   std::array<Cheer, 12> m_cheers{};
   std::optional<float> m_victory;
   std::optional<QVector3D> m_focus;
+  // The dead who are up on the stands, and how many blows of each have been seen.
+  std::vector<QVector3D> m_dead;
+  std::unordered_map<Engine::Core::EntityID, int> m_blows_seen;
+  std::vector<Slaughter> m_slaughter;
 
   struct Soldier {
     QVector3D position;

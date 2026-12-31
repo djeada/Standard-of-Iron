@@ -292,14 +292,14 @@ struct EffectBatchCmd {
     BuildingFlame,
     BurningFlame,
     Fireball,
-    BloodPool,
     StoneImpact,
     MetalSpark,
     ShockRing,
     BladeTrail,
     HearthSmoke,
     Lightning,
-    DarkPortal
+    DarkPortal,
+    Spatter
   };
 
   Kind kind = Kind::HealerAura;
@@ -311,9 +311,6 @@ struct EffectBatchCmd {
   float radius = 1.0F;
   float intensity = 1.0F;
   float time = 0.0F;
-  float alpha_scale = 1.0F;
-  float rotation = 0.0F;
-  float aspect_ratio = 1.0F;
   float seed = 0.0F;
 
   float progress = 1.0F;
@@ -369,6 +366,7 @@ struct RiggedCreatureCmd {
   std::uint32_t role_color_count = 0;
   QVector3D color{1.0F, 1.0F, 1.0F};
   QVector4D wear_params{0.0F, 0.0F, 0.0F, 0.0F};
+  QVector4D cuts{0.0F, 0.0F, 0.0F, 0.0F};
   CharacterMotion character_motion{};
   float eyelid_closure = 0.0F;
   float alpha = 1.0F;

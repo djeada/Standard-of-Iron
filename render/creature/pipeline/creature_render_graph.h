@@ -66,6 +66,7 @@ struct CreatureGraphOutput {
   QVector3D floor_normal{};
   QVector2D trunk_give_degrees{};
   float trunk_turn_degrees{0.0F};
+  QVector4D cuts{};
 
   EntityId entity_id{0};
   std::uint16_t instance_index{0U};

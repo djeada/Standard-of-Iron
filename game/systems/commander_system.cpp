@@ -8,10 +8,13 @@
 
 #include "../core/ambient_session.h"
 #include "../core/commander_ability.h"
+#include "../core/commander_climb.h"
 #include "../core/commander_flight.h"
 #include "../core/component_gameplay.h"
 #include "../core/duellist.h"
 #include "../core/event_manager.h"
+#include "../core/own_feet.h"
+#include "../core/own_strength.h"
 #include "../core/world.h"
 #include "combat_actions/commander_combo.h"
 #include "commander_equipment.h"
@@ -246,8 +249,9 @@ void reset_commander_modified_stats(Engine::Core::World* world) {
     unit->speed = profile.combat.speed;
 
     if (auto* attack = world->try_get<Engine::Core::AttackComponent>(entity_id)) {
-      attack->damage = profile.combat.ranged_damage;
-      attack->melee_damage = profile.combat.melee_damage;
+      auto const* own = world->try_get<Engine::Core::OwnStrengthComponent>(entity_id);
+      attack->damage = own != nullptr ? own->damage : profile.combat.ranged_damage;
+      attack->melee_damage = own != nullptr ? own->damage : profile.combat.melee_damage;
     }
   }
 
@@ -410,15 +414,19 @@ void CommanderSystem::update(Engine::Core::World* world, float delta_time) {
         commander_entity->get_component<Engine::Core::RpgCommanderActionComponent>(),
         delta_time);
 
+    auto const& registry = *commander_entity->registry();
+    auto const id = commander_entity->get_id();
     if (!commander->fpv_controlled &&
-        !commander_entity->get_component<Engine::Core::WallWalkerComponent>()) {
+        !registry.has<Engine::Core::WallWalkerComponent>(id) &&
+        !registry.has<Engine::Core::CommanderClimbComponent>(id)) {
       auto const& at = transform->position;
       auto& feet = commander->jump_height_offset;
       float const floor = LedGround::building_elevation(at.x, at.z, feet);
       if (!commander->jump_active) {
         if (feet <= floor + LedGround::k_step_height) {
           feet = floor;
-        } else if (is_movement_point_allowed({at.x, 0.0F, at.z}, *commander_entity)) {
+        } else if (Engine::Core::own_feet(registry, id) ||
+                   is_movement_point_allowed({at.x, 0.0F, at.z}, *commander_entity)) {
           // A roof has no RTS path. Let recovery reach the edge before
           // starting a fall, since flight suspends the ground motor.
           Game::Commander::begin_flight(*commander, 0.0F);

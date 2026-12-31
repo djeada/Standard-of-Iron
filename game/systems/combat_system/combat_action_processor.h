@@ -8,10 +8,8 @@ class World;
 
 namespace Game::Systems::Combat {
 
-void process_authored_combat_action(
-    Engine::Core::World* world,
-    Engine::Core::Entity& entity,
-    Engine::Core::CombatStateComponent* presentation_state,
-    float delta_time);
+void process_authored_combat_action(Engine::Core::World* world,
+                                    Engine::Core::Entity& entity,
+                                    float delta_time);
 
 }

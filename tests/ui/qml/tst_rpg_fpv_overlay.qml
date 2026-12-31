@@ -186,12 +186,10 @@ TestCase {
         var overlay = host.overlay;
         var vitals = findChild(overlay, "rpgVitalsPlate");
         var abilities = findChild(overlay, "rpgAbilityCooldowns");
-        var target = findChild(overlay, "rpgTargetPlate");
         var posture = findChild(overlay, "rpgPostureBar");
         var combo = findChild(overlay, "rpgComboIndicator");
         verify(vitals !== null, "vitals plate is missing");
         verify(abilities !== null, "ability cooldown row is missing");
-        verify(target !== null, "target plate is missing");
         verify(posture !== null, "posture bar is missing");
         verify(combo !== null, "combo indicator is missing");
         var vitalsRect = rectIn(overlay, vitals);
@@ -199,11 +197,6 @@ TestCase {
         verify(!overlaps(vitalsRect, abilitiesRect), "the vitals plate collides with the ability row at " + data.tag);
         verify(!overlaps(rectIn(overlay, posture), abilitiesRect), "posture bar collides with the ability row at " + data.tag);
         verify(!overlaps(rectIn(overlay, combo), abilitiesRect), "combo indicator collides with the ability row at " + data.tag);
-        if (target.visible) {
-            var targetRect = rectIn(overlay, target);
-            verify(!overlaps(targetRect, vitalsRect), "the target plate collides with the vitals plate at " + data.tag);
-            verify(!overlaps(targetRect, abilitiesRect), "the target plate collides with the ability row at " + data.tag);
-        }
         host.destroy();
     }
 
@@ -217,7 +210,7 @@ TestCase {
         overlay.topInset = 50;
         overlay.bottomInset = 96;
         wait(1);
-        var names = ["rpgHudBand", "rpgVitalsPlate", "rpgAbilityCooldowns", "rpgPostureBar", "rpgComboIndicator", "rpgTargetPlate", "rpgWeaponStanceChip", "rpgLeftThreatPip", "rpgRightThreatPip"];
+        var names = ["rpgHudBand", "rpgVitalsPlate", "rpgAbilityCooldowns", "rpgPostureBar", "rpgComboIndicator", "rpgWeaponStanceChip", "rpgLeftThreatPip", "rpgRightThreatPip"];
         var tolerance = 1.0;
         var checked = 0;
         for (var i = 0; i < names.length; ++i) {
@@ -313,6 +306,12 @@ TestCase {
         return visibleDirectChildCount(overlay) - baseline;
     }
 
+    function withABow() {
+        return Object.assign(quietStatus(), {
+                "weapon_stance": "bow"
+            });
+    }
+
     function test_only_contact_lights_the_hit_marker() {
         var host = makeOverlay(1280, 720, quietStatus());
         var overlay = host.overlay;
@@ -323,11 +322,15 @@ TestCase {
         verify(!marker.visible, "a swing can still miss");
         var contact = quietStatus();
         contact.hit_confirm_sequence = 1;
+        overlay.status = contact;
+        verify(!marker.visible, "a blade shows for itself what it met");
+        contact = withABow();
+        contact.hit_confirm_sequence = 2;
         contact.recent_hit_blocked = true;
         overlay.status = contact;
         verify(marker.visible && marker.blocked && !marker.killed);
-        contact = quietStatus();
-        contact.hit_confirm_sequence = 2;
+        contact = withABow();
+        contact.hit_confirm_sequence = 3;
         contact.recent_hit_killed = true;
         overlay.status = contact;
         verify(marker.visible && !marker.blocked && marker.killed);
@@ -365,6 +368,7 @@ TestCase {
     function test_feedback_starts_fresh_when_control_changes() {
         var initial = struckStatus(8, 2, 0, 1);
         initial.id = 42;
+        initial.weapon_stance = "bow";
         initial.hit_confirm_sequence = 7;
         var host = makeOverlay(1280, 720, initial);
         var overlay = host.overlay;
@@ -482,6 +486,14 @@ TestCase {
         verify(tell.visible && !window.visible);
         compare(tell.rotation, -65);
         verify(label.text.indexOf(overlay.key_for("commander.dodge")) >= 0);
+        overlay.status = Object.assign({}, overlay.status, {
+                "incoming_tell_bearing": 12
+            });
+        verify(tell.says === null, "he can see that man's weapon for himself");
+        verify(label.text.indexOf(overlay.key_for("commander.dodge")) >= 0);
+        overlay.status = Object.assign({}, overlay.status, {
+                "incoming_tell_bearing": -65
+            });
         overlay.status = Object.assign({}, overlay.status, {
                 "mount": "horse"
             });
@@ -2118,33 +2130,42 @@ TestCase {
         host.destroy();
     }
 
-    function facing(id, name, ratio) {
-        return Object.assign(quietStatus(), {
-                "focus_target_id": id,
-                "focus_target_name": name,
-                "focus_target_hp": 200 * ratio,
-                "focus_target_max_hp": 200,
-                "focus_target_hp_ratio": ratio
-            });
-    }
-
     function test_what_goes_keeps_its_words_until_it_has_gone() {
-        var broken = facing(7, "Hanno", 0.5);
-        broken.guard_broken = true;
+        var broken = Object.assign(quietStatus(), {
+                "guard_broken": true
+            });
         var host = makeOverlay(1280, 720, broken);
         var overlay = host.overlay;
         var callout = findChild(overlay, "rpgCombatCallout");
         var label = findChild(overlay, "rpgCombatCalloutLabel");
-        var plate = findChild(overlay, "rpgTargetPlate");
-        verify(callout.visible && plate.visible);
+        verify(callout.visible);
         var words = label.text;
         overlay.status = quietStatus();
-        verify(callout.visible && plate.visible, "they left within a frame");
+        verify(callout.visible, "it left within a frame");
         compare(label.text, words);
-        compare(plate.said.name, "Hanno");
         tryVerify(function () {
-                return !callout.visible && !plate.visible;
+                return !callout.visible;
             }, 500);
+        host.destroy();
+    }
+
+    function test_the_word_to_dodge_grows_with_the_blow_and_is_white_at_the_last() {
+        var far = Object.assign(quietStatus(), {
+                "incoming_tell": 1,
+                "incoming_tell_intensity": 0.2,
+                "incoming_unblockable": true
+            });
+        var host = makeOverlay(1280, 720, far);
+        var overlay = host.overlay;
+        var label = findChild(overlay, "rpgCombatCalloutLabel");
+        var early = label.scale;
+        verify(Qt.colorEqual(label.color, overlay.ember));
+        overlay.status = Object.assign({}, far, {
+                "incoming_tell": 2,
+                "incoming_tell_intensity": 1
+            });
+        verify(label.scale > early * 1.3);
+        verify(Qt.colorEqual(label.color, overlay.lime));
         host.destroy();
     }
 
@@ -2169,5 +2190,22 @@ TestCase {
         Item {
             property var overlay: null
         }
+    }
+
+    function test_the_compass_makes_way_for_a_great_foe() {
+        var host = makeOverlay(1920, 1080, Object.assign(quietStatus(), {
+                    "has_commander": true
+                }));
+        var overlay = host.overlay;
+        var strip = findChild(overlay, "rpgBearingStrip");
+        tryVerify(() => strip.visible, 500);
+        var open_top = overlay.reservedTop;
+        overlay.foeReach = 90;
+        compare(overlay.reservedTop, 90);
+        tryVerify(() => !strip.visible, 500, "two things at the top of the screen");
+        overlay.foeReach = 0;
+        compare(overlay.reservedTop, open_top);
+        tryVerify(() => strip.visible, 500);
+        host.destroy();
     }
 }

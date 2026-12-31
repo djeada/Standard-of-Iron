@@ -564,26 +564,6 @@
         <translation>ابدأ الوضع اللانهائي</translation>
     </message>
     <message>
-        <source>Cinder Warden · %1 / %2</source>
-        <translation>حارس الجمر · %1 / %2</translation>
-    </message>
-    <message>
-        <source>Breath in %1 s · Clear the marked ground!</source>
-        <translation>نفث النار بعد %1 ث · أخلِ المنطقة المحددة!</translation>
-    </message>
-    <message>
-        <source>III · Frenzy</source>
-        <translation>III · الهيجان</translation>
-    </message>
-    <message>
-        <source>II · Lingering fire</source>
-        <translation>II · نار مستمرة</translation>
-    </message>
-    <message>
-        <source>I · High passes</source>
-        <translation>I · تحليق عالٍ</translation>
-    </message>
-    <message>
         <source>South road · %1/%2 safe · +%3 pts</source>
         <translation>طريق الجنوب · نجا %1/%2 · +%3 نقطة</translation>
     </message>
@@ -5049,6 +5029,49 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Incendiary Barrel</source>
         <translation>برميل حارق</translation>
     </message>
+    <message>
+        <source>Cinder Warden</source>
+        <translation>حارس الجمر</translation>
+    </message>
+</context>
+<context>
+    <name>FoeTablet</name>
+    <message>
+        <source>Razed</source>
+        <translation>دُمّر</translation>
+    </message>
+    <message>
+        <source>Slain</source>
+        <translation>قُتل</translation>
+    </message>
+    <message>
+        <source>III · Frenzy</source>
+        <translation>III · هياج</translation>
+    </message>
+    <message>
+        <source>II · Lingering fire</source>
+        <translation>II · نار لا تنطفئ</translation>
+    </message>
+    <message>
+        <source>I · High passes</source>
+        <translation>I · تحليق عالٍ</translation>
+    </message>
+    <message>
+        <source>Breath in %1 s · Clear the marked ground!</source>
+        <translation>النَّفَس بعد %1 ث · أخلِ الأرض المعلَّمة!</translation>
+    </message>
+    <message>
+        <source>Guard broken</source>
+        <translation>انكسرت الحراسة</translation>
+    </message>
+    <message>
+        <source>Staggered</source>
+        <translation>مترنّح</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1٪</translation>
+    </message>
 </context>
 <context>
     <name>Formation</name>
@@ -9161,8 +9184,8 @@ Unseen: never scouted.</source>
         <translation>سقط %1. ضُمّدت جراحك. خذ غنيمتك.</translation>
     </message>
     <message>
-        <source>%1 falls. The crowd calls your name.</source>
-        <translation>سقط %1. الحشد يهتف باسمك.</translation>
+        <source>The sand is yours. The crowd calls your name.</source>
+        <translation>الرمل لك. الحشد يهتف باسمك.</translation>
     </message>
 </context>
 <context>
@@ -11771,20 +11794,8 @@ Unseen: never scouted.</source>
         <translation>اقطع على حصدربعل طريق الانسحاب.</translation>
     </message>
     <message>
-        <source>Defeat Hannibal, entering from the west.</source>
-        <translation>اهزم حنبعل الداخل من الغرب.</translation>
-    </message>
-    <message>
-        <source>Defeat all three champions in single combat.</source>
-        <translation>اهزم الأبطال الثلاثة في مبارزة فردية.</translation>
-    </message>
-    <message>
         <source>Face the spear at the south gate.</source>
         <translation>واجه الرمح عند البوابة الجنوبية.</translation>
-    </message>
-    <message>
-        <source>Guard just as his blade arrives. Counter immediately, then follow two light hits with a heavy finish.</source>
-        <translation>صدّ في لحظة وصول نصله تمامًا. ردّ فورًا، ثم أتبع ضربتين خفيفتين بضربة ثقيلة.</translation>
     </message>
     <message>
         <source>Hannibal Barca</source>
@@ -11859,24 +11870,12 @@ Unseen: never scouted.</source>
         <translation>تراجعوا. الختم ينكسر.</translation>
     </message>
     <message>
-        <source>Take Scipio onto the sand alone. Get past Hanno’s spear, close on Hasdrubal before he can draw again, then meet Hannibal sword to sword. Between bouts you recover up to half your health and can claim the fallen man’s weapon.</source>
-        <translation>انزل بسكيبيو وحده إلى الرمل. تجاوز رمح حنون، وابلغ حصدربعل قبل أن يشدّ قوسه ثانية، ثم واجه حنبعل سيفًا بسيف. بين النزالات تستعيد حتى نصف صحتك ويمكنك أخذ سلاح الصريع.</translation>
-    </message>
-    <message>
         <source>The archer at the east gate</source>
         <translation>الرامي عند البوابة الشرقية</translation>
     </message>
     <message>
-        <source>The last gate</source>
-        <translation>البوابة الأخيرة</translation>
-    </message>
-    <message>
         <source>They’ve given the next man a bow. How wide did they say this place was?</source>
         <translation>أعطوا التالي قوسًا. كم قالوا إن عرض هذا المكان؟</translation>
-    </message>
-    <message>
-        <source>Three Duels in the Colosseum</source>
-        <translation>ثلاث مبارزات في الكولوسيوم</translation>
     </message>
     <message>
         <source>Titus. You have your father’s voice. Take this shield and stand with me.</source>
@@ -11885,6 +11884,50 @@ Unseen: never scouted.</source>
     <message>
         <source>Your men can weaken him. Only Fabius can strike the final blow.</source>
         <translation>يستطيع رجالك إضعافه. وحده فابيوس يستطيع توجيه الضربة الأخيرة.</translation>
+    </message>
+    <message>
+        <source>Defeat Hannibal and both elephants. Each comes in by a gate of its own.</source>
+        <translation>اهزم حنبعل والفيلين. كلٌّ منهم يدخل من بوابته.</translation>
+    </message>
+    <message>
+        <source>Four Bouts in the Colosseum</source>
+        <translation>أربعة نزالات في الكولوسيوم</translation>
+    </message>
+    <message>
+        <source>Hannibal and his elephants</source>
+        <translation>حنبعل وفيلاه</translation>
+    </message>
+    <message>
+        <source>Keep moving so that the elephants get in his way. Guard just as his blade arrives, then counter at once.</source>
+        <translation>واصل الحركة حتى يعيقه الفيلان. صدّ في لحظة وصول نصله تمامًا، ثم ردّ فورًا.</translation>
+    </message>
+    <message>
+        <source>Kill the priests first. The stands break up a crowd, but the dead can climb too.</source>
+        <translation>اقتل الكهنة أولًا. المدرّجات تفرّق الجموع، لكن الموتى يتسلّقون أيضًا.</translation>
+    </message>
+    <message>
+        <source>Put the dead of the arena back in the ground.</source>
+        <translation>أعد موتى الحلبة إلى التراب.</translation>
+    </message>
+    <message>
+        <source>Take Scipio onto the sand alone. Get past Hanno’s spear, close on Hasdrubal before he can draw again, then face Hannibal and the two elephants he brings. The last bout is not on the programme. Between bouts you recover up to half your health and can claim the fallen man’s weapon.</source>
+        <translation>انزل بسكيبيو وحده إلى الرمل. تجاوز رمح حنون، وابلغ حصدربعل قبل أن يشدّ قوسه ثانية، ثم واجه حنبعل والفيلين اللذين يأتي بهما. النزال الأخير ليس في البرنامج. بين النزالات تستعيد حتى نصف صحتك ويمكنك أخذ سلاح الصريع.</translation>
+    </message>
+    <message>
+        <source>The Unburied</source>
+        <translation>غير المدفونين</translation>
+    </message>
+    <message>
+        <source>The unburied</source>
+        <translation>غير المدفونين</translation>
+    </message>
+    <message>
+        <source>Those men lost their bouts years ago. Has nobody told them?</source>
+        <translation>هؤلاء الرجال خسروا نزالاتهم منذ سنين. ألم يخبرهم أحد؟</translation>
+    </message>
+    <message>
+        <source>Win all four bouts.</source>
+        <translation>اربح النزالات الأربعة.</translation>
     </message>
 </context>
 <context>
@@ -16052,10 +16095,6 @@ Build time: %3s</source>
         <translation>أفلت للسحب من جديد</translation>
     </message>
     <message>
-        <source>Guard broken</source>
-        <translation>انكسرت الحراسة</translation>
-    </message>
-    <message>
         <source>Take %1</source>
         <translation>التقاط %1</translation>
     </message>
@@ -16176,10 +16215,6 @@ Build time: %3s</source>
         <translation>لا شيء لامتطائه في المتناول</translation>
     </message>
     <message>
-        <source>Staggered</source>
-        <translation>مترنّح</translation>
-    </message>
-    <message>
         <source>BLOCK</source>
         <translation>صدّ</translation>
     </message>
@@ -16210,21 +16245,6 @@ Build time: %3s</source>
     <message>
         <source>NO ROOM TO GET DOWN</source>
         <translation>لا مكان للنزول</translation>
-    </message>
-</context>
-<context>
-    <name>RpgOpponent</name>
-    <message>
-        <source>Guard</source>
-        <translation>حراسة</translation>
-    </message>
-    <message>
-        <source>Slain</source>
-        <translation>قُتل</translation>
-    </message>
-    <message>
-        <source>%1 of %2</source>
-        <translation>%1 من %2</translation>
     </message>
 </context>
 <context>

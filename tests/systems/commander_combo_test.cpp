@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <gtest/gtest.h>
 
 #include "game/core/commander_flight.h"
@@ -72,7 +73,7 @@ protected:
     ASSERT_NE(action, nullptr);
     auto* state = actor.get_component<CombatStateComponent>();
     for (int tick = 0; action->action_running && tick < 160; ++tick) {
-      Combat::process_authored_combat_action(&world, actor, state, 1.0F / 60.0F);
+      Combat::process_authored_combat_action(&world, actor, 1.0F / 60.0F);
     }
     EXPECT_FALSE(action->action_running);
     state->animation_state = CombatAnimationState::Idle;
@@ -115,8 +116,6 @@ TEST_F(CommanderComboTest, StaggerExpiresOncePerWorldTickRegardlessOfViewers) {
 TEST_F(CommanderComboTest, ABlowDuringWindUpSpendsPoiseOnlyOnce) {
   auto* player = hero(1, 1.0F, Type::RomanVeteranConsul);
   auto* rival = hero(2, 0.0F);
-  player->get_component<CombatStateComponent>()->animation_state =
-      CombatAnimationState::WindUp;
   auto* poise = player->add_component<PoiseComponent>(200.0F);
   auto const* slash = Actions::find_combat_action_definition(Id::RpgSwordSlashLeft);
   ASSERT_NE(slash, nullptr);
@@ -124,6 +123,10 @@ TEST_F(CommanderComboTest, ABlowDuringWindUpSpendsPoiseOnlyOnce) {
   // The opening costs 4 x 30 poise. Applying the reaction must not deduct
   // a second cost, either on a trade or after poise refills on a break.
   for (int i = 0; i < 2; ++i) {
+    // The blow that checks him lets his weapon down. He gathers another each time.
+    player->get_component<CombatStateComponent>()->animation_state =
+        CombatAnimationState::WindUp;
+    player->remove_component<StaggerComponent>();
     auto const hit = Combat::resolve_commander_action_hit(
         &world,
         {.contact = {.attacker_id = rival->get_id(),
@@ -134,10 +137,11 @@ TEST_F(CommanderComboTest, ABlowDuringWindUpSpendsPoiseOnlyOnce) {
          .explicit_raw_damage = 10});
     ASSERT_TRUE(hit.applied());
     EXPECT_EQ(hit.damage.poise_broken, i == 1);
-    Combat::apply_authored_action_reaction(
-        world, *rival, *player, *slash, hit, {0.0F, 1.0F, 0.5F}, 1.0F);
+    Combat::apply_authored_action_reaction(world, *rival, *player, *slash, hit);
     EXPECT_FLOAT_EQ(poise->current, i == 0 ? 80.0F : 100.0F);
-    EXPECT_EQ(player->has_component<StaggerComponent>(), i == 1);
+    auto const* stagger = player->get_component<StaggerComponent>();
+    ASSERT_NE(stagger, nullptr) << "a rival's own blow always checks him";
+    EXPECT_EQ(stagger->off_balance(), i == 1);
   }
 }
 
@@ -249,8 +253,7 @@ TEST_F(CommanderComboTest, ABlowCatchesInTheBodyAndStillEndsOnTime) {
     Swing seen;
     for (int tick = 1; action->action_running && tick < 160; ++tick) {
       float const before = action->normalized_action_time;
-      Combat::process_authored_combat_action(
-          &world, striker, striker.get_component<CombatStateComponent>(), k_tick);
+      Combat::process_authored_combat_action(&world, striker, k_tick);
       float const moved =
           (action->normalized_action_time - before) * action->action_duration / k_tick;
       EXPECT_GT(moved, 0.0F) << "the blade never backs out of the cut";
@@ -451,13 +454,17 @@ TEST_F(CommanderComboTest,
   EXPECT_EQ(Actions::confirmed_hits(*commander), 2);
   auto* fx = hero_ai->get_component<CommanderSignaturePresentationComponent>();
   ASSERT_NE(fx, nullptr);
-  ASSERT_FALSE(fx->entries.empty());
-  EXPECT_EQ(fx->entries.back().form, CommanderSignatureForm::Sweep);
-  float const as_it_landed = fx->entries.back().intensity;
+  auto const sweep = [&] {
+    return std::ranges::find(fx->entries,
+                             CommanderSignatureForm::Sweep,
+                             &CommanderSignaturePresentationComponent::Entry::form);
+  };
+  ASSERT_NE(sweep(), fx->entries.end());
+  float const as_it_landed = sweep()->intensity;
   Combat::begin_rts_melee_action(world, hero_ai, front, 70);
   EXPECT_EQ(static_cast<Id>(action->combat_action_id), Id::RpgSwordFinisher);
   EXPECT_EQ(commander->combo_step, 2);
-  EXPECT_FLOAT_EQ(fx->entries.back().intensity, as_it_landed)
+  EXPECT_FLOAT_EQ(sweep()->intensity, as_it_landed)
       << "a new link must not recolour the burst of the one before it";
 }
 
@@ -498,7 +505,7 @@ TEST_F(CommanderComboTest, ADefendedContactCannotDetonateOrEarnTheNextStep) {
     EXPECT_EQ(Actions::combo_source(*enemy, action), nullptr);
     EXPECT_FALSE(player->has_component<CombatLaunchComponent>());
     if (outcome == RpgContactOutcome::PerfectGuard) {
-      Combat::process_authored_combat_action(&world, *rival, nullptr, 0.016F);
+      Combat::process_authored_combat_action(&world, *rival, 0.016F);
       EXPECT_FALSE(action->action_running);
       EXPECT_EQ(enemy->combo_step, 0);
       EXPECT_EQ(player->get_component<CommanderComponent>()->riposte_target_id,

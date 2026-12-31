@@ -36,6 +36,7 @@
 #include "app/world/minimap_events.h"
 #include "app/world/visibility_coordinator.h"
 #include "game/command/replay.h"
+#include "game/commander/rampage_system.h"
 #include "game/core/component_core.h"
 #include "game/core/ownership_constants.h"
 #include "game/core/render_phase.h"
@@ -415,10 +416,11 @@ void GameEngine::simulate(float dt) {
   const auto* replay = m_session->replay_player();
   const float game_speed = networked ? 1.0F : m_runtime.time_scale;
   // Once the verdict is in and its closing shot is over, the field is held as
-  // the battle report describes it.
+  // the battle report describes it. The dead do not wait for the report.
   const bool settled = !networked && replay == nullptr &&
                        !m_runtime.victory_state.isEmpty() &&
-                       !m_commander_view_model->finale_active();
+                       !m_commander_view_model->finale_active() &&
+                       !(m_world && Game::Commander::the_dead_run_amok(*m_world));
   App::Core::GameSpeed::Pacing pace{
       .loading_overlay = overlay_up, .paused = m_runtime.paused, .settled = settled};
   if (networked) {
@@ -577,7 +579,7 @@ void GameEngine::update_presentation(float dt) {
     sync_economy_state();
     m_presentation_frame.update_targets(dt,
                                         *m_activity_view_model,
-                                        m_commander_view_model->active(),
+                                        m_commander_view_model->led_commander_id(),
                                         *m_environment,
                                         m_hover_tracker.get());
     m_mission->update_tutorial(dt,

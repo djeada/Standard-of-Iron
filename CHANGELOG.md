@@ -9,6 +9,47 @@ may change in any release — see [Save compatibility](#save-compatibility).
 
 ## [Unreleased]
 
+### Added
+
+- **A fourth bout in the Colosseum.** Hannibal now brings two elephants, and each of them
+  comes in by a gate of its own. After him the dead rise from the sand: ten swordsmen, five
+  archers and three grave priests.
+
+### Changed
+
+- **No more blood.** Fights are fit for younger players, in every mode and without a
+  setting. A fighter loses paint and shows bare plaster, as the figures on the wall do.
+  Blood no longer sprays, stains the ground or soaks into clothes, and the sounds of a hit
+  no longer tear or break bones.
+- **Blows land.** This holds for every fight in direct control, for your blows and for
+  theirs.
+    - Weapon and target hold together at the moment of contact, and the body that was struck
+      gives way in the direction of the blow.
+    - A blow knocks the paint off the body where the edge landed, and the bare plaster
+      stays to be seen. Chips, dust, splinters or sparks fly from that same place,
+      depending on what was hit.
+    - A blow that lands interrupts a commander who was still drawing back. A heavy blow
+      cannot be stopped by a light one, and it drives a man back even through his guard.
+    - Both feet stay planted while the weapon comes through. The guard has a stance of its
+      own for each weapon.
+    - A glint and the sound of the draw warn you of a heavy blow, and a step across its line
+      makes it miss.
+- **The public in the Colosseum is made of the game's own people.** They rise, cheer and
+  groan with the fight.
+- **Each Colosseum bout has its own music.** The drums give way to a low pulse between
+  fights. The stands answer the first blow, cheer when Scipio gains ground and groan
+  when he falters. A choir greets the final wave.
+- **One tablet for every great foe.** The champion in the arena, the Cinder Warden and the
+  barracks your troops attack are all named on the same stone at the top of the screen.
+  Their life is red paint that flakes off with every blow. It replaces the plate in the
+  corner and the Warden's own bar.
+
+### Fixed
+
+- Climbing onto the stands, or right out of the Colosseum, no longer gets you away from your
+  opponents. They climb after you and find their way back in through the gates.
+- A champion no longer waits outside when you back into a gateway. He comes in after you.
+
 ## [0.6.0] — 2026-12-31
 
 ### Added

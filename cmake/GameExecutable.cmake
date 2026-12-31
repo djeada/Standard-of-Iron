@@ -126,7 +126,8 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/Battlements.qml
             ui/qml/BreakingShield.qml
             ui/qml/CommanderWall.qml
-            ui/qml/RpgOpponent.qml
+            ui/qml/FoeTablet.qml
+            ui/qml/FlakingPaint.qml
             ui/qml/WallEnd.qml
             ui/qml/WallStone.qml
             ui/qml/WallTile.qml

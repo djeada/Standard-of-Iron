@@ -59,6 +59,7 @@ set(RENDER_CREATURE_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/runtime/humanoid_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/runtime/humanoid_renderer_frames.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/runtime/instance_prepare.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/runtime/instance_prepare_combat_root.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/runtime/instance_prepare_motion.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/runtime/instance_prepare_soldier.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/creature/humanoid/runtime/instance_prepare_unit.cpp

@@ -34,6 +34,8 @@ struct HitManner {
   std::optional<float> projectile_multiplier{};
   std::optional<std::uint16_t> soldier_slot{};
   float weapon_speed{0.0F};
+  // Which way the weapon was going, as a unit vector. Null when nobody knows.
+  QVector3D travel{0.0F, 0.0F, 0.0F};
   Engine::Core::HitReactionKind reaction{Engine::Core::HitReactionKind::Flinch};
   // For blows nobody struck (a rockfall), the kind of attacker to sound like.
   std::optional<Game::Units::SpawnType> sourceless_as{};
@@ -66,12 +68,14 @@ void apply_hit_feedback(Engine::Core::Entity* target,
                         Engine::Core::World* world,
                         const HitManner& manner = {});
 
-// Where the wound was given, or somewhere under the target when nobody knows.
-void spawn_blood_stain(Engine::Core::World* world,
-                       const Engine::Core::Entity* target,
-                       float spread = 0.0F,
-                       std::uint32_t variation = 0U,
-                       const std::optional<QVector3D>& wound = std::nullopt);
+// The instant a weapon bites, the man it bites stays as he is. Only another commander
+// can do that to a commander led in person.
+void hold_at_contact(Engine::Core::Entity& struck,
+                     const Engine::Core::Entity* attacker,
+                     float seconds);
+
+// A man on his own two feet, whom a blow can shove about and stop in what he is doing.
+[[nodiscard]] auto gives_to_a_blow(const Engine::Core::Entity& body) -> bool;
 
 // Takes `amount` from a body's poise, giving it a pool sized to what it is the
 // first time. Returns true when that empties the pool: the body is staggered,

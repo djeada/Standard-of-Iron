@@ -202,6 +202,40 @@ TEST(WorldFeedbackStoreTest, BlowsAroundTheCommanderOutrankRtsChatterOfTheSameDa
   EXPECT_EQ(store.pending().front().style, FeedbackStyle::Struck);
 }
 
+// Half a second late, it would belong to no blow at all.
+TEST(WorldFeedbackStoreTest, TheNumberOfHisOwnBlowIsThereAtOnce) {
+  WorldFeedbackStore store;
+  auto struck = hit_on(1, 145, false);
+  struck.style = FeedbackStyle::Struck;
+  store.push(struck);
+  store.push(hit_on(2, 40, false));
+  auto const ready = store.pop_ready();
+  ASSERT_EQ(ready.size(), 1U) << "a battle's numbers are still gathered first";
+  EXPECT_EQ(ready.front().amount, 145);
+}
+
+TEST(WorldFeedbackStoreTest, TheNumberStandsOverTheManHeStruck) {
+  Engine::Core::World world;
+  auto* man = world.create_entity();
+  man->add_component<Engine::Core::TransformComponent>(10.0F, 0.0F, 5.0F);
+  man->add_component<Engine::Core::UnitComponent>(3000, 3000);
+  Engine::Core::CombatHitEvent event(
+      0, man->get_id(), 145, Game::Units::SpawnType::RomanVeteranConsul, false);
+  event.contact_point = QVector3D(10.4F, 0.8F, 5.0F);
+  auto const on_his_arm =
+      App::Core::combat_feedback_tick(world, event, FeedbackStyle::Struck);
+  ASSERT_TRUE(on_his_arm.has_value());
+  EXPECT_NEAR(on_his_arm->x, 10.16F, 1.0e-3F);
+  EXPECT_GT(on_his_arm->y, 1.1F);
+
+  // The flank of an elephant or the far end of a file is a good way from its middle.
+  event.contact_point = QVector3D(12.0F, 0.8F, 5.0F);
+  auto const far_out =
+      App::Core::combat_feedback_tick(world, event, FeedbackStyle::Struck);
+  ASSERT_TRUE(far_out.has_value());
+  EXPECT_FLOAT_EQ(far_out->x, 12.0F);
+}
+
 TEST(WorldFeedbackStoreTest, EconomyTicksNeverEvictCombatTicks) {
   WorldFeedbackStore store(WorldFeedbackStore::Limits{.max_pending_per_kind = 2,
                                                       .damage_coalesce_window = 0.1F,

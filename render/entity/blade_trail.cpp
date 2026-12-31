@@ -6,6 +6,7 @@
 #include "game/accessibility/motion_settings.h"
 #include "game/core/component.h"
 #include "game/core/entity.h"
+#include "game/systems/combat_actions/combat_action_events.h"
 #include "game/systems/combat_actions/weapon_trace.h"
 #include "game/systems/combat_system/commander_signature_effects.h"
 
@@ -38,6 +39,8 @@ auto trail_brightness(const Engine::Core::Entity& fighter,
 auto blade_trail_of(const Engine::Core::Entity& fighter) -> std::optional<BladeTrail> {
   constexpr float k_seconds = 0.13F;
   constexpr float k_gathering_seconds = 0.045F;
+  // It has gone through somebody, and what comes out behind him is slower.
+  constexpr float k_after_contact = 0.45F;
 
   auto const* action =
       fighter.get_component<Engine::Core::RpgCommanderActionComponent>();
@@ -48,32 +51,37 @@ auto blade_trail_of(const Engine::Core::Entity& fighter) -> std::optional<BladeT
   }
 
   auto const stroke = CA::action_timing(*blow);
-  float const now = action->normalized_action_time;
-  float const lasts = k_seconds / action->action_duration;
-  float const oldest = std::max(stroke.strike, now - lasts);
-  float const newest = std::min(stroke.strike_end, now);
-  if (newest <= oldest) {
+  float const met = action->contact_normalized_time;
+  float const over = action->turned_aside() ? met : stroke.strike_end;
+  float const now = action->action_elapsed_time;
+  float const begins = stroke.strike * action->action_duration;
+  float const oldest = std::max(begins, now - k_seconds);
+  if (now <= oldest || CA::stroke_at(*action, *blow, oldest) >= over) {
     return std::nullopt;
   }
 
   float const brightness = trail_brightness(fighter, *blow);
   // It gathers with the stroke and dies away behind it, so neither end is an edge.
-  float const gathers = k_gathering_seconds / action->action_duration;
-  auto const light_at = [&](float instant) {
-    float const left = std::clamp(1.0F - ((now - instant) / lasts), 0.0F, 1.0F);
-    float const gathered = std::clamp((instant - stroke.strike) / gathers, 0.0F, 1.0F);
-    return left * left * gathered * brightness;
+  auto const light_at = [&](float instant, float phase) {
+    float const left = std::clamp(1.0F - ((now - instant) / k_seconds), 0.0F, 1.0F);
+    float const gathered =
+        std::clamp((instant - begins) / k_gathering_seconds, 0.0F, 1.0F);
+    float const spent = met > 0.0F && phase > met ? k_after_contact : 1.0F;
+    return phase < over ? left * left * gathered * spent * brightness : 0.0F;
   };
 
   BladeTrail trail;
   float from = oldest;
+  float from_phase = CA::stroke_at(*action, *blow, oldest);
   for (std::size_t i = 0; i < trail.size(); ++i) {
     float const to = std::lerp(
-        oldest, newest, static_cast<float>(i + 1U) / static_cast<float>(trail.size()));
+        oldest, now, static_cast<float>(i + 1U) / static_cast<float>(trail.size()));
+    float const to_phase = CA::stroke_at(*action, *blow, to);
     auto const cut = CA::sample_authored_weapon_trace_segment(
         fighter,
         *blow,
-        {.previous_normalized_time = from, .current_normalized_time = to});
+        {.previous_normalized_time = std::min(from_phase, over),
+         .current_normalized_time = std::min(to_phase, over)});
     if (!cut.valid) {
       return std::nullopt;
     }
@@ -81,9 +89,10 @@ auto blade_trail_of(const Engine::Core::Entity& fighter) -> std::optional<BladeT
                 .from_tip = cut.previous_tip,
                 .to_base = lit_from(cut.current_base, cut.current_tip),
                 .to_tip = cut.current_tip,
-                .from_light = light_at(from),
-                .to_light = light_at(to)};
+                .from_light = light_at(from, from_phase),
+                .to_light = light_at(to, to_phase)};
     from = to;
+    from_phase = to_phase;
   }
   return trail;
 }

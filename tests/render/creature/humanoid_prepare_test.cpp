@@ -233,7 +233,7 @@ TEST(HumanoidPrepare, SeedMissingWearProfileIsDeterministic) {
   EXPECT_FLOAT_EQ(first.scarring, second.scarring);
   EXPECT_FLOAT_EQ(first.weathering, second.weathering);
   EXPECT_FLOAT_EQ(first.grime, second.grime);
-  EXPECT_FLOAT_EQ(first.bloodiness, second.bloodiness);
+  EXPECT_FLOAT_EQ(first.paint_lost, 0.0F) << "a fresh soldier has all his paint";
   EXPECT_FLOAT_EQ(first.pattern_seed, second.pattern_seed);
   EXPECT_GT(first.weathering, 0.0F);
   EXPECT_GT(first.grime, 0.0F);
@@ -2511,16 +2511,18 @@ TEST(AnimationCoreActionManifest, AHitKeepsItsStrengthAndDirectionWhileItIsPlaye
               .reaction_time = 0.075F,
               .reaction_duration = 0.30F,
               .intensity = 2.0F,
-              .knockback_x = 4.0F,
-              .knockback_z = -2.0F,
+              .direction_x = 0.6F,
+              .direction_z = -0.8F,
+              .twist = -0.4F,
           },
   });
 
   EXPECT_TRUE(sample.is_hit_reacting);
   EXPECT_FLOAT_EQ(sample.hit_reaction_progress, 0.25F);
   EXPECT_FLOAT_EQ(sample.hit_reaction_intensity, 2.0F);
-  EXPECT_FLOAT_EQ(sample.hit_recoil_x, 4.0F);
-  EXPECT_FLOAT_EQ(sample.hit_recoil_z, -2.0F);
+  EXPECT_FLOAT_EQ(sample.hit_recoil_x, 0.6F);
+  EXPECT_FLOAT_EQ(sample.hit_recoil_z, -0.8F);
+  EXPECT_FLOAT_EQ(sample.hit_twist, -0.4F);
 }
 
 TEST(AnimationCoreActionManifest, ALongStaggerIsAsSuddenAsAShortOne) {
@@ -6592,6 +6594,16 @@ TEST(HumanoidPrepare, HitReactionSelectionPlaysTheReactionClip) {
   ASSERT_TRUE(block.clip_id.has_value());
   EXPECT_EQ(*block.clip_id, Animation::k_humanoid_react_block_clip);
 
+  anim.inputs.is_guarding = true;
+  anim.inputs.guard_pose_progress = 1.0F;
+  anim.inputs.is_commander = true;
+  auto const on_guard = resolve_humanoid_animation_selection(spec, anim, 19U);
+  EXPECT_EQ(on_guard.clip_id, Animation::k_humanoid_guard_struck_clip)
+      << "the blow goes into the guard he already has up";
+  anim.inputs.is_commander = false;
+  anim.inputs.is_guarding = false;
+  anim.inputs.guard_pose_progress = 0.0F;
+
   anim.inputs.hit_reaction_kind = Engine::Core::HitReactionKind::Stagger;
   auto const stagger = resolve_humanoid_animation_selection(spec, anim, 19U);
   ASSERT_TRUE(stagger.clip_id.has_value());
@@ -7403,6 +7415,12 @@ TEST(HumanoidPrepare, AReadySoldierWhoIsShovedStepsWithHisWeaponUp) {
   EXPECT_EQ(guard.upper_body_overlay.mode, PlaybackLayerMode::ArmsOverlay);
   EXPECT_EQ(guard.upper_body_overlay.state, AnimationStateId::Hold);
   EXPECT_EQ(guard.upper_body_overlay.clip_id, Animation::k_humanoid_hold_clip);
+  anim.inputs.is_commander = true;
+  EXPECT_EQ(
+      resolve_humanoid_animation_selection(spec, anim, 41U).upper_body_overlay.clip_id,
+      Animation::k_humanoid_guard_clip)
+      << "one man alone covers himself with his whole body";
+  anim.inputs.is_commander = false;
   anim.inputs.is_guarding = false;
   anim.inputs.guard_pose_progress = 0.0F;
 
@@ -9400,25 +9418,27 @@ TEST(HumanoidPrepare, MovingCombatRecoveryUsesAttackClipInsteadOfWalkClip) {
   EXPECT_EQ(requests.front().state, Render::Creature::AnimationStateId::Walk);
 }
 
-TEST(HumanoidPrepare, APlayersGuardIsUpAtOnceAndARanksAtItsOwnPace) {
-  auto const raised_after = [](bool led, float seconds) {
-    Engine::Core::StandaloneEntity scratch(led ? 143U : 144U);
+TEST(HumanoidPrepare, ACommandersGuardIsUpAtOnceAndARanksAtItsOwnPace) {
+  auto const raised_after = [](bool commander, float seconds) {
+    Engine::Core::StandaloneEntity scratch(commander ? 143U : 144U);
     Engine::Core::Entity& entity = scratch.entity();
     auto* unit = entity.add_component<Engine::Core::UnitComponent>(100, 100, 1, 12);
     unit->owner_id = 1;
     unit->spawn_type = Game::Units::SpawnType::Swordsman;
-    entity.add_component<Engine::Core::CommanderComponent>()->fpv_controlled = led;
-    auto* commander_guard =
-        entity.add_component<Engine::Core::CommanderGuardComponent>();
-    auto* rank_guard = entity.add_component<Engine::Core::GuardModeComponent>();
-    rank_guard->active = false;
+    bool* guard = nullptr;
+    if (commander) {
+      entity.add_component<Engine::Core::CommanderComponent>()->fpv_controlled = true;
+      guard = &entity.add_component<Engine::Core::CommanderGuardComponent>()->active;
+    } else {
+      guard = &entity.add_component<Engine::Core::GuardModeComponent>()->active;
+    }
+    *guard = false;
     Render::GL::DrawContext ctx{};
     ctx.world_view = Render::WorldView::of(Game::Session::SessionContext::active());
     ctx.entity = &entity;
     ctx.animation_time = 10.0F;
     (void)Render::GL::sample_anim_state(ctx);
-    commander_guard->active = led;
-    rank_guard->active = !led;
+    *guard = true;
     ctx.animation_time += seconds;
     return Render::GL::sample_anim_state(ctx).guard_pose_progress;
   };
@@ -10212,13 +10232,13 @@ TEST(HumanoidPrepare, StationaryCommanderGuardUsesHoldClipButMovingGuardKeepsWal
 
   Render::GL::HumanoidAnimationContext guard_idle{};
   guard_idle.inputs.is_guarding = true;
+  guard_idle.inputs.is_commander = true;
   guard_idle.inputs.guard_pose_progress = 1.0F;
   guard_idle.gait.state = Render::GL::HumanoidMotionState::Idle;
   auto const idle_playback = humanoid_bpat_playback_for_anim(
       roman_id, Render::Creature::Bpat::k_species_humanoid, guard_idle);
   ASSERT_TRUE(idle_playback.has_value());
-  EXPECT_EQ(idle_playback->clip_id,
-            registry.bpat_clip(roman_id, AnimationStateId::Hold));
+  EXPECT_EQ(idle_playback->clip_id, Animation::k_humanoid_hold_clip);
 
   Render::GL::HumanoidAnimationContext guard_walk{};
   guard_walk.inputs.is_guarding = true;
@@ -13088,6 +13108,12 @@ TEST(HumanoidPrepare, AStruckManGivesOverHisHipsAndStandsWhereHeStood) {
   EXPECT_LT((struck.world.column(3) - standing.world.column(3)).length(), 1.0e-4F);
   EXPECT_LT((struck.world.column(1) - standing.world.column(1)).length(), 1.0e-4F)
       << "a flinch bends the man, it does not tip or squash him";
+  EXPECT_FLOAT_EQ(struck.trunk_turn_degrees, 0.0F);
+
+  anim.hit_twist = 1.0F;
+  EXPECT_NEAR(drawn().trunk_turn_degrees, 17.0F, 0.1F)
+      << "a cut across him brings his shoulders round with it";
+  anim.hit_twist = 0.0F;
 
   // The simulation goes on calling him the hero of his last action after it is
   // over. That used to cost a rival every recoil from his first blow on.
@@ -13681,7 +13707,8 @@ auto sword_bearer_clip_frames()
 
 auto is_guard_clip(std::string_view clip) -> bool {
   return clip == "hold" || clip == "combat_ready" || clip == "react_block" ||
-         clip.starts_with("testudo_") || clip.starts_with("carthage_shield_wall_") ||
+         clip.starts_with("guard") || clip.starts_with("testudo_") ||
+         clip.starts_with("carthage_shield_wall_") ||
          clip.starts_with("attack_sword_") || clip.starts_with("rpg_sword_") ||
          clip == "riding_sword_strike";
 }
@@ -13708,7 +13735,7 @@ TEST(HumanoidGuardShield, CarryAndStrikesKeepTheHandleInThePalmAndTheViewClear) 
           name == "riding_idle" || name == "riding_charge" ||
           name == "riding_sword_strike" || name.starts_with("attack_sword_") ||
           name.starts_with("rpg_sword_") || name == "hold" ||
-          name.starts_with("react_"))) {
+          name.starts_with("guard") || name.starts_with("react_"))) {
       continue;
     }
     for (std::uint32_t frame = 0; frame < clip.frame_count; ++frame) {
@@ -13722,7 +13749,8 @@ TEST(HumanoidGuardShield, CarryAndStrikesKeepTheHandleInThePalmAndTheViewClear) 
         auto const handle = board.map(QVector3D(0.0F, 0.0F, shield.handle_z));
         EXPECT_LT(handle.distanceToPoint(hand.column(3).toVector3D()), 1.0e-4F);
 
-        if (name == "react_block" || name == "hold" || name == "combat_ready") {
+        if (name == "react_block" || name == "hold" || name == "combat_ready" ||
+            name.starts_with("guard")) {
           auto const top = board.map(QVector3D(0.0F, shield.half_height, 0.0F));
           EXPECT_LT(top.y(), palette.at(k_head).map(sight).y() - 0.05F);
         }

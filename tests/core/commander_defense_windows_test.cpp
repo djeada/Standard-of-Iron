@@ -347,6 +347,34 @@ TEST_F(CommanderDefenseWindowsTest, GuardFeedbackWaitsForAContactToBlock) {
       << "a contact resolved as perfect must publish exactly one PerfectGuard";
 }
 
+TEST_F(CommanderDefenseWindowsTest, AFlinchLeavesHimHisShieldAndHisLegs) {
+  constexpr float k_dt = 1.0F / 60.0F;
+  auto const after = [](Engine::Core::StaggerTier tier, bool leaps) {
+    Engine::Core::World world;
+    auto* commander = make_commander(world);
+    commander->add_component<Engine::Core::StaggerComponent>(0.5F)->tier = tier;
+    CommanderControlController controller;
+    controller.set_view_yaw(0.0F);
+    if (leaps) {
+      controller.request_dodge(QVector3D(0.0F, 0.0F, -1.0F));
+    } else {
+      controller.secondary_action_down();
+    }
+    EXPECT_TRUE(controller.update_simulation(world, commander->get_id(), 1, k_dt));
+    auto const* guard =
+        commander->get_component<Engine::Core::CommanderGuardComponent>();
+    return leaps ? commander->get_component<Engine::Core::RpgHealthComponent>()
+                           ->dodge_grace_remaining > 0.0F
+                 : guard != nullptr && guard->active;
+  };
+  using Tier = Engine::Core::StaggerTier;
+  for (bool const leaps : {false, true}) {
+    EXPECT_TRUE(after(Tier::LightFlinch, leaps))
+        << "a stroke thrown back would leave him open to the counter whatever he did";
+    EXPECT_FALSE(after(Tier::HeavyStagger, leaps));
+  }
+}
+
 TEST_F(CommanderDefenseWindowsTest, SimultaneousContactsEachResolveOnTheirOwnMerits) {
   constexpr float k_dt = 1.0F / 60.0F;
   Engine::Core::World world;

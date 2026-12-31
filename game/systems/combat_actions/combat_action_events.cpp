@@ -10,8 +10,8 @@ namespace {
 // It is behind for as long as the weapon is held and has caught up at `recovery`,
 // fastest as the weapon breaks free and at its own pace again by then.
 auto stroke_time(float elapsed, float contact, float held, float recovery) -> float {
-  constexpr float k_creep = 0.10F;
-  constexpr float k_longest_hold_share = 0.35F;
+  constexpr float k_creep = 0.06F;
+  constexpr float k_longest_hold_share = 0.45F;
   if (contact <= 0.0F || elapsed <= contact || elapsed >= recovery) {
     return elapsed;
   }
@@ -28,21 +28,22 @@ auto stroke_time(float elapsed, float contact, float held, float recovery) -> fl
   return released_at + (left * u * (1.0F + lag - (lag * u)));
 }
 
-auto shown_time(const Engine::Core::RpgCommanderActionComponent& action,
-                const CombatActionDefinition& definition) -> float {
+} // namespace
+
+auto stroke_at(const Engine::Core::RpgCommanderActionComponent& action,
+               const CombatActionDefinition& definition,
+               float seconds) -> float {
   float const duration = action.action_duration;
   if (duration <= 0.0F) {
     return 1.0F;
   }
-  return std::clamp(stroke_time(action.action_elapsed_time / duration,
+  return std::clamp(stroke_time(seconds / duration,
                                 action.contact_normalized_time,
                                 hit_stop_seconds(definition) / duration,
                                 action_timing(definition).recovery),
                     0.0F,
                     1.0F);
 }
-
-} // namespace
 
 auto crossed_events_between(const CombatActionDefinition& definition,
                             float previous_normalized_time,
@@ -88,7 +89,7 @@ auto advance_combat_action_events(Engine::Core::RpgCommanderActionComponent& act
                                                          : definition.duration_seconds;
   action.action_elapsed_time = std::min(
       action.action_duration, action.action_elapsed_time + std::max(0.0F, delta_time));
-  float const current = shown_time(action, definition);
+  float const current = stroke_at(action, definition, action.action_elapsed_time);
   if (current < action.normalized_action_time) {
     // The clock was wound back, as a jolted bow draw is.
     action.next_event_index = 0U;
@@ -135,6 +136,7 @@ void reset_combat_action_event_runtime(
   action.normalized_action_time = entry;
   action.previous_normalized_action_time = entry;
   action.contact_normalized_time = 0.0F;
+  action.exchange_outcome = Animation::MeleeExchangeOutcome::Clean;
   action.action_elapsed_time = action.action_duration * entry;
   action.next_event_index = 0U;
   action.action_running = true;

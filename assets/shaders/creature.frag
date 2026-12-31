@@ -1,4 +1,5 @@
 #version 330 core
+#include "body_cuts.glsl"
 #include "character_shading.glsl"
 #include "character_surfaces.glsl"
 #include "directional_shadows.glsl"
@@ -19,6 +20,7 @@ flat in int v_color_role;
 flat in int v_role_color_count;
 flat in vec3 v_team_color;
 flat in vec4 v_wear_params;
+flat in vec4 v_cuts;
 flat in float v_team_emphasis;
 flat in float v_eyelid_closure;
 flat in float v_mouth_gap;
@@ -62,6 +64,7 @@ vec4 shade_creature() {
     base = apply_face_features(
         base, v_material_id, color_role, v_tex, v_eyelid_closure, v_mouth_gap);
   }
+  base = apply_cuts(base, v_material_id, color_role, v_pos_local, v_cuts);
   vec3 surface_normal = normalize(v_normal_ws);
   vec3 color = shade_low_character(
       base, surface_normal, v_pos_ws, v_material_id, color_role, blade_glow, zoom);
@@ -79,7 +82,7 @@ vec4 shade_creature() {
   vec4 readable_wear = v_wear_params;
   readable_wear.x *= mix(1.0, k_readable_wear_far, zoom);
   readable_wear.y *= mix(1.0, k_readable_grime_far, zoom);
-  readable_wear.z *= mix(1.0, k_readable_blood_far, zoom);
+  readable_wear.z *= mix(1.0, k_readable_bare_far, zoom);
 #if SOI_SURFACE_DETAIL
   base = apply_wear(base, v_material_id, color_role, v_pos_local, readable_wear);
 #if SOI_CHARACTER_WANTS(SOI_CHARACTER_HUMANOID)
@@ -89,6 +92,7 @@ vec4 shade_creature() {
   }
 #endif
 #endif
+  base = apply_cuts(base, v_material_id, color_role, v_pos_local, v_cuts);
 
   vec3 mesh_normal = normalize(v_normal_ws);
   vec3 surface_normal = mesh_normal;

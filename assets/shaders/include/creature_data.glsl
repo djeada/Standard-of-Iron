@@ -2,7 +2,7 @@
 #define CREATURE_DATA_GLSL
 
 // Everything about the creatures of a frame lies in one buffer, which
-// render/backend/creature_frame.cpp fills. Each creature takes eight texels:
+// render/backend/creature_frame.cpp fills. Each creature takes nine texels:
 //   0-2  rows of its world matrix
 //   3    color and opacity
 //   4    scale of the body, material
@@ -12,6 +12,7 @@
 //        or is ready-made:                     1, first bone, first bone of the pose it
 //                                              turns into, how far it has got
 //        or is the one it had last:            2, first texel in u_last_poses
+//   8    where it has been cut (body_cuts.glsl)
 uniform samplerBuffer u_creatures;
 // The same buffer again, but in the 16-bit texels of a pose (packed_pose.h), and the
 // one of the frame before.

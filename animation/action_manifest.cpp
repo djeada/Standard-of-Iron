@@ -81,8 +81,9 @@ auto resolve_humanoid_action_sample(const HumanoidActionSampleInputs& inputs) no
                        inputs.hit_reaction.reaction_time,
                        inputs.hit_reaction.reaction_duration);
     sample.hit_reaction_intensity = inputs.hit_reaction.intensity;
-    sample.hit_recoil_x = inputs.hit_reaction.knockback_x;
-    sample.hit_recoil_z = inputs.hit_reaction.knockback_z;
+    sample.hit_recoil_x = inputs.hit_reaction.direction_x;
+    sample.hit_recoil_z = inputs.hit_reaction.direction_z;
+    sample.hit_twist = inputs.hit_reaction.twist;
   }
 
   if (sample.is_attacking && !sample.is_melee && !sample.is_in_melee_lock &&

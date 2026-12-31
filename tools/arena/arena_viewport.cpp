@@ -579,7 +579,6 @@ void ArenaViewport::submit_world_effects(const Render::GL::DrawResources* res) {
       !m_scenario_runner->definition().suppress_combat_dust) {
     Render::GL::render_combat_dust(m_renderer.get(), res, m_world.get());
   }
-  Render::GL::render_blood_stains(m_renderer.get(), res, m_world.get());
   Render::GL::render_wading_effects(m_renderer.get(), res, m_world.get());
 
   // The game's own rule: marks belong to the view from above.

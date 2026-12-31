@@ -26,8 +26,8 @@ namespace {
   constexpr float k_duel_health = 1800.0F;
   // In the arena two men have nobody but each other to wear them down, and the crowd
   // wants to see a fight. How long a champion lasts is for his own health to say.
-  constexpr float k_arena_health = 2700.0F;
-  constexpr float k_weight_on_a_champion = 2.2F;
+  constexpr float k_arena_health = 2000.0F;
+  constexpr float k_weight_on_a_champion = 1.8F;
   if (world.has<Engine::Core::DuellistComponent>(struck)) {
     return k_weight_on_a_champion;
   }

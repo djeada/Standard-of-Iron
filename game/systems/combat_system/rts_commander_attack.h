@@ -32,6 +32,11 @@ void begin_duel_blow(Engine::Core::World& world,
                      Engine::Core::CommanderCombatIntentType intent,
                      bool outside_reach);
 
+// A blow at nobody in the game: at the people on the stands. It runs its course and
+// hurts no fighter.
+void begin_blow_at_the_people(Engine::Core::World& world,
+                              Engine::Core::Entity& attacker);
+
 [[nodiscard]] auto resolve_melee_swing_cadence(Engine::Core::Entity* attacker,
                                                Engine::Core::Entity* target,
                                                float cooldown) -> float;

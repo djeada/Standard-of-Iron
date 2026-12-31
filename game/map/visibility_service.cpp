@@ -17,11 +17,13 @@
 #include "../core/ambient_session.h"
 #include "../core/component_commander.h"
 #include "../core/component_gameplay.h"
+#include "../core/death_sequence.h"
 #include "../core/ownership_constants.h"
 #include "../core/world.h"
 #include "../systems/owner_registry.h"
 #include "game/core/presentation_coverage.h"
 #include "terrain.h"
+#include "terrain_service.h"
 
 namespace Game::Map {
 
@@ -42,6 +44,19 @@ constexpr std::chrono::milliseconds k_min_job_interval{50};
 
 auto index_static(int grid_x, int grid_z, int width) -> int {
   return grid_z * width + grid_x;
+}
+
+// Whoever has just fallen still shows who did it. Without this the victor vanishes
+// along with the eyes of his last enemy.
+auto still_sees(const Engine::Core::Entity& entity,
+                const Engine::Core::UnitComponent& unit) -> bool {
+  constexpr float k_last_look_seconds = 3.0F;
+  if (unit.health > 0) {
+    return true;
+  }
+  const auto* death = entity.get_component<Engine::Core::DeathAnimationComponent>();
+  return death != nullptr &&
+         Engine::Core::death_sequence_elapsed(*death) < k_last_look_seconds;
 }
 
 } // namespace
@@ -172,7 +187,8 @@ auto VisibilityService::gather_vision_sources(
   std::vector<VisionSource> sources;
   const float range_padding = m_tile_size * k_half_cell_offset;
   const float inverse_tile_size_sq = 1.0F / (m_tile_size * m_tile_size);
-  const auto& owner_registry = *Game::Session::services_for(world).owners;
+  const auto& services = Game::Session::services_for(world);
+  const auto& owner_registry = *services.owners;
 
   auto cells_within = [&](float range) {
     return std::max(1, static_cast<int>(std::ceil(range / m_tile_size)));
@@ -191,10 +207,16 @@ auto VisibilityService::gather_vision_sources(
         return true;
       };
 
+  // An arena is there to be looked at, and hides nobody from anybody.
+  if (services.terrain != nullptr && services.terrain->arena_games()) {
+    const float whole = static_cast<float>(m_width + m_height) * m_tile_size;
+    add_source(0.0F, 0.0F, cells_within(whole), cells_within_sq(whole));
+  }
+
   for (auto [entity, transform, unit] :
        world.entity_view<const Engine::Core::TransformComponent,
                          const Engine::Core::UnitComponent>()) {
-    if (Game::Core::is_neutral_owner(unit.owner_id) || unit.health <= 0 ||
+    if (Game::Core::is_neutral_owner(unit.owner_id) || !still_sees(entity, unit) ||
         (unit.owner_id != player_id &&
          !owner_registry.are_allies(player_id, unit.owner_id))) {
       continue;

@@ -232,9 +232,11 @@ TEST_F(CampaignPlaythroughTest, CrossingTheRhoneIsWinnable) {
 }
 
 TEST_F(CampaignPlaythroughTest, CrossingTheAlpsIsWinnable) {
+  // Keep two companies at camp and send the rest up the passes in threes
+  // so reinforcements reach the column before the final counterattack.
   expect_victory(play("crossing_the_alps",
                       Plan{fill_the_ranks(), gather_quota(400, 175, 135)} +
-                          general({.order = {2, 3, 4}})));
+                          general({.order = {2, 3, 4}, .home_guard = 2, .relief = 3})));
 }
 
 TEST_F(CampaignPlaythroughTest, BattleOfTicinoIsWinnable) {

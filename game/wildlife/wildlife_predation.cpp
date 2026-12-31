@@ -27,26 +27,10 @@ constexpr float k_wolf_bite_facing_degrees = 12.0F;
 constexpr float k_wolf_contact_facing_degrees = 15.0F;
 constexpr float k_wolf_contact_facing_max_degrees = 60.0F;
 constexpr float k_wolf_bite_flinch_seconds = 0.30F;
-constexpr float k_wolf_bite_blood_spread = 0.55F;
 
-struct Strike {
-  const char* cue;
-  float blood_chance;
-};
-
-auto strike_of(Species species) -> Strike {
-  return species == Species::Sheep
-             ? Strike{Game::Audio::Cue::k_wildlife_sheep_alarm, 0.0F}
-             : Strike{Game::Audio::Cue::k_wildlife_wolf_bite, 0.34F};
-}
-
-auto hash_unit_interval(std::uint32_t value) -> float {
-  value ^= value >> 16U;
-  value *= 2246822519U;
-  value ^= value >> 13U;
-  value *= 3266489917U;
-  value ^= value >> 16U;
-  return static_cast<float>(value & 0xFFFFFFU) / 16777216.0F;
+auto cue_of_a_strike(Species species) -> const char* {
+  return species == Species::Sheep ? Game::Audio::Cue::k_wildlife_sheep_alarm
+                                   : Game::Audio::Cue::k_wildlife_wolf_bite;
 }
 
 auto is_fighting_back(const Engine::Core::World& world,
@@ -221,11 +205,10 @@ void WildlifePredation::hurt_prey(Engine::Core::World& world,
                                   const AnimalRef& animal,
                                   const PreyRef& prey,
                                   int melee_damage) {
-  const auto damage = Game::Systems::Combat::apply_unit_damage(
+  Game::Systems::Combat::apply_unit_damage(
       &world, prey.entity, melee_damage, animal.entity->get_id());
-  Strike const strike = strike_of(animal.species);
   auto bite = Engine::Core::AudioCueEvent::for_owner(
-      Engine::Core::owner_id_of(prey.entity), strike.cue);
+      Engine::Core::owner_id_of(prey.entity), cue_of_a_strike(animal.species));
   bite.at(prey.x, 0.0F, prey.z);
   Engine::Core::EventManager::instance().publish(bite);
 
@@ -236,14 +219,6 @@ void WildlifePredation::hurt_prey(Engine::Core::World& world,
         prey.entity,
         k_wolf_bite_flinch_seconds,
         Engine::Core::StaggerTier::LightFlinch);
-  }
-
-  auto const bite_salt =
-      static_cast<std::uint32_t>((animal.id * 2654435761ULL) + m_stats.bites);
-  if (damage.applied_damage > 0 && !damage.killed &&
-      hash_unit_interval(bite_salt) < strike.blood_chance) {
-    Game::Systems::Combat::spawn_blood_stain(
-        &world, prey.entity, k_wolf_bite_blood_spread, bite_salt);
   }
 }
 

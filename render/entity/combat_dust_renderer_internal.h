@@ -21,20 +21,6 @@
 namespace Render::GL::combat_dust_detail {
 
 constexpr float k_visibility_check_radius = 3.0F;
-constexpr float k_blood_y_offset = 0.02F;
-
-inline auto blood_alpha_scale(float elapsed_time, float lifetime) -> float {
-  if (lifetime <= 0.0F) {
-    return 0.0F;
-  }
-
-  float const fade_window = std::max(1.0F, lifetime * 0.25F);
-  float const remaining_time = lifetime - elapsed_time;
-  if (remaining_time >= fade_window) {
-    return 1.0F;
-  }
-  return std::clamp(remaining_time / fade_window, 0.0F, 1.0F);
-}
 
 // Where an effect may be drawn: on what the camera sees and no fog hides.
 class EffectSight {
@@ -57,8 +43,15 @@ struct GroundDustAppearance {
   float intensity_scale{1.0F};
 };
 
-// The light behind a commander's weapon, and the bursts where his blows landed or
-// he did.
+// Chips, splinters or sparks from every place where a weapon met somebody or something.
+void render_weapon_contacts(FrameSubmitter& renderer,
+                            Engine::Core::World& world,
+                            const EffectSight& sight,
+                            const GroundDustAppearance& dust,
+                            float animation_time);
+
+// The streak behind a commander's weapon, and the dust where a hard blow of his or he
+// himself came down.
 void render_commander_strikes(FrameSubmitter& renderer,
                               Engine::Core::World& world,
                               const EffectSight& sight,

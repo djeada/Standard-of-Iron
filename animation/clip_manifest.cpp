@@ -393,6 +393,16 @@ auto resolve_humanoid_clip_variant(const HumanoidClipVariantInputs& inputs) noex
   return std::min(requested_humanoid_clip_variant(inputs), last);
 }
 
+auto planted_in_blow(const ClipMarkers& blow, float phase) noexcept -> float {
+  auto const eased = [phase](float from, float to) {
+    float const t =
+        std::clamp((phase - from) / std::max(1.0e-4F, to - from), 0.0F, 1.0F);
+    return t * t * (3.0F - (2.0F * t));
+  };
+  return eased(blow.weapon_release, blow.contact) *
+         (1.0F - eased(blow.recover_unlocked, blow.exit_safe));
+}
+
 auto authored_humanoid_clip_markers(
     std::uint16_t clip_id, HumanoidClipProfile profile) noexcept -> ClipMarkers {
   if (humanoid_traversal_move(clip_id) != TraversalMove::None) {

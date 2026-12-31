@@ -255,29 +255,6 @@ TEST_F(LayoutIndicatorPlacement, StaysReadableAtDifferentCameraDistances) {
   }
 }
 
-TEST_F(SceneRendererEffects, BloodPoolEnqueuesEffectBatchCommand) {
-  Render::GL::Renderer renderer;
-  QVector3D const position(1.0F, 0.02F, 3.0F);
-
-  renderer.blood_pool(position, 0.6F, 0.75F, 0.4F, 1.2F, 0.33F);
-
-  ASSERT_NE(renderer.m_active_queue, nullptr);
-  auto const& items = renderer.m_active_queue->items();
-  ASSERT_EQ(items.size(), 1U);
-  ASSERT_TRUE(std::holds_alternative<Render::GL::EffectBatchCmd>(items.front()));
-
-  auto const& cmd = std::get<Render::GL::EffectBatchCmd>(items.front());
-  EXPECT_EQ(cmd.kind, Render::GL::EffectBatchCmd::Kind::BloodPool);
-  EXPECT_FLOAT_EQ(cmd.position.x(), position.x());
-  EXPECT_FLOAT_EQ(cmd.position.y(), position.y());
-  EXPECT_FLOAT_EQ(cmd.position.z(), position.z());
-  EXPECT_FLOAT_EQ(cmd.radius, 0.6F);
-  EXPECT_FLOAT_EQ(cmd.alpha_scale, 0.75F);
-  EXPECT_FLOAT_EQ(cmd.rotation, 0.4F);
-  EXPECT_FLOAT_EQ(cmd.aspect_ratio, 1.2F);
-  EXPECT_FLOAT_EQ(cmd.seed, 0.33F);
-}
-
 TEST_F(SceneRendererEffects, FireballEnqueuesDedicatedEffectBatchCommand) {
   Render::GL::Renderer renderer;
   QVector3D const position(2.0F, 1.1F, -4.0F);
@@ -296,29 +273,6 @@ TEST_F(SceneRendererEffects, FireballEnqueuesDedicatedEffectBatchCommand) {
   EXPECT_FLOAT_EQ(cmd.position.z(), position.z());
   EXPECT_FLOAT_EQ(cmd.radius, 0.32F);
   EXPECT_FLOAT_EQ(cmd.intensity, 1.25F);
-}
-
-TEST_F(SceneRendererEffects, BloodStainUsesTerrainAlignedHeight) {
-  Render::GL::Renderer renderer;
-  Engine::Core::World world;
-
-  auto* blood_entity = world.create_entity();
-  blood_entity->add_component<Engine::Core::TransformComponent>(4.0F, 1.75F, -2.0F);
-  blood_entity->add_component<Engine::Core::BloodStainComponent>(
-      0.8F, 8.0F, 0.2F, 1.1F, 0.4F);
-
-  Render::GL::render_blood_stains(&renderer, nullptr, &world);
-
-  ASSERT_NE(renderer.m_active_queue, nullptr);
-  auto const& items = renderer.m_active_queue->items();
-  ASSERT_EQ(items.size(), 1U);
-  ASSERT_TRUE(std::holds_alternative<Render::GL::EffectBatchCmd>(items.front()));
-
-  auto const& cmd = std::get<Render::GL::EffectBatchCmd>(items.front());
-  EXPECT_EQ(cmd.kind, Render::GL::EffectBatchCmd::Kind::BloodPool);
-  EXPECT_FLOAT_EQ(cmd.position.x(), 4.0F);
-  EXPECT_FLOAT_EQ(cmd.position.y(), 1.77F);
-  EXPECT_FLOAT_EQ(cmd.position.z(), -2.0F);
 }
 
 TEST_F(SceneRendererEffects, CombatDustUsesStrongerDefaultsForMeleeLockUnits) {

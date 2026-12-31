@@ -66,15 +66,6 @@ auto CombatDustPipeline::initialize() -> bool {
     return false;
   }
 
-  m_blood_shader =
-      m_shader_cache->load("blood_pool",
-                           QStringLiteral(":/assets/shaders/blood_pool.vert"),
-                           QStringLiteral(":/assets/shaders/blood_pool.frag"));
-  if (m_blood_shader == nullptr) {
-    qWarning() << "CombatDustPipeline: Blood pools disabled; failed to load "
-                  "blood_pool shader";
-  }
-
   m_blade_shader =
       m_shader_cache->load("blade_trail",
                            QStringLiteral(":/assets/shaders/blade_trail.vert"),
@@ -92,8 +83,12 @@ auto CombatDustPipeline::initialize() -> bool {
     return false;
   }
 
-  if (!create_hearth_smoke_geometry()) {
-    qWarning() << "CombatDustPipeline: Failed to create hearth smoke geometry";
+  constexpr int k_wisps = 20;
+  // combat_dust.vert deals these out as chips and dust.
+  constexpr int k_spatter_pieces = 32;
+  if (!create_swarm_geometry(m_hearth_smoke_mesh, "hearth smoke", k_wisps) ||
+      !create_swarm_geometry(m_spatter_mesh, "spatter", k_spatter_pieces)) {
+    qWarning() << "CombatDustPipeline: Failed to create the swarms";
     return false;
   }
 
@@ -122,20 +117,12 @@ auto CombatDustPipeline::initialize() -> bool {
     return false;
   }
 
-  if (m_blood_shader != nullptr && !create_blood_geometry()) {
-    qWarning() << "CombatDustPipeline: Blood pools disabled; failed to create "
-                  "blood geometry";
-    m_blood_mesh.reset();
-    m_blood_shader = nullptr;
-  }
-
   return is_initialized();
 }
 
 void CombatDustPipeline::shutdown() {
   release_geometry();
   m_blade_shader = nullptr;
-  m_blood_shader = nullptr;
   m_dust_shader = nullptr;
 }
 
@@ -148,7 +135,7 @@ void CombatDustPipeline::release_geometry() {
                                   &m_shock_ring_mesh,
                                   &m_blade_trail_mesh,
                                   &m_lightning_mesh,
-                                  &m_blood_mesh}) {
+                                  &m_spatter_mesh}) {
     mesh->reset();
   }
 }
@@ -172,7 +159,7 @@ auto CombatDustPipeline::is_initialized() const -> bool {
          m_coarse_dust_mesh.drawable() && m_hearth_smoke_mesh.drawable() &&
          m_fireball_mesh.drawable() && m_metal_spark_mesh.drawable() &&
          m_shock_ring_mesh.drawable() && m_blade_trail_mesh.drawable() &&
-         m_lightning_mesh.drawable();
+         m_lightning_mesh.drawable() && m_spatter_mesh.drawable();
 }
 
 struct DustVertex {
@@ -262,17 +249,18 @@ auto CombatDustPipeline::create_dust_geometry(StaticMeshBuffers& mesh,
   return upload_dust_mesh(*this, mesh, "dust", vertices, indices);
 }
 
-auto CombatDustPipeline::create_hearth_smoke_geometry() -> bool {
+auto CombatDustPipeline::create_swarm_geometry(StaticMeshBuffers& mesh,
+                                               const char* name,
+                                               int count) -> bool {
   initializeOpenGLFunctions();
-  m_hearth_smoke_mesh.reset();
+  mesh.reset();
   clear_gl_errors();
 
-  constexpr int wisp_count = 20;
   std::vector<DustVertex> vertices;
   std::vector<unsigned int> indices;
-  vertices.reserve(wisp_count * 4);
-  indices.reserve(wisp_count * 6);
-  for (int wisp = 0; wisp < wisp_count; ++wisp) {
+  vertices.reserve(static_cast<std::size_t>(count) * 4U);
+  indices.reserve(static_cast<std::size_t>(count) * 6U);
+  for (int piece = 0; piece < count; ++piece) {
     const auto first = static_cast<unsigned int>(vertices.size());
     for (int corner = 0; corner < 4; ++corner) {
       const float u = static_cast<float>(corner % 2);
@@ -280,7 +268,7 @@ auto CombatDustPipeline::create_hearth_smoke_geometry() -> bool {
       DustVertex vertex{};
       vertex.position[0] = u * 2.0F - 1.0F;
       vertex.position[1] = v * 2.0F - 1.0F;
-      vertex.normal[0] = static_cast<float>(wisp) / wisp_count;
+      vertex.normal[0] = static_cast<float>(piece) / static_cast<float>(count);
       vertex.normal[2] = 1.0F;
       vertex.tex_coord[0] = u;
       vertex.tex_coord[1] = v;
@@ -289,8 +277,7 @@ auto CombatDustPipeline::create_hearth_smoke_geometry() -> bool {
     indices.insert(indices.end(),
                    {first, first + 1U, first + 2U, first + 2U, first + 1U, first + 3U});
   }
-  return upload_dust_mesh(
-      *this, m_hearth_smoke_mesh, "hearth smoke", vertices, indices);
+  return upload_dust_mesh(*this, mesh, name, vertices, indices);
 }
 
 auto CombatDustPipeline::create_fireball_geometry() -> bool {
@@ -542,59 +529,6 @@ auto CombatDustPipeline::create_lightning_geometry() -> bool {
   return upload_dust_mesh(*this, m_lightning_mesh, "lightning", vertices, indices);
 }
 
-auto CombatDustPipeline::create_blood_geometry() -> bool {
-  initializeOpenGLFunctions();
-  m_blood_mesh.reset();
-  clear_gl_errors();
-
-  std::vector<DustVertex> vertices;
-  std::vector<unsigned int> indices;
-
-  constexpr int segments = 16;
-  constexpr float pi = std::numbers::pi_v<float>;
-
-  vertices.reserve(static_cast<size_t>(segments + 1));
-  indices.reserve(static_cast<size_t>(segments * 3));
-
-  DustVertex center{};
-  center.position[0] = 0.0F;
-  center.position[1] = 0.0F;
-  center.position[2] = 0.0F;
-  center.normal[0] = 0.0F;
-  center.normal[1] = 1.0F;
-  center.normal[2] = 0.0F;
-  center.tex_coord[0] = 0.5F;
-  center.tex_coord[1] = 0.5F;
-  vertices.push_back(center);
-
-  for (int i = 0; i < segments; ++i) {
-    float const angle =
-        static_cast<float>(i) / static_cast<float>(segments) * pi * 2.0F;
-    float const x = std::cos(angle);
-    float const z = std::sin(angle);
-
-    DustVertex vertex{};
-    vertex.position[0] = x;
-    vertex.position[1] = 0.0F;
-    vertex.position[2] = z;
-    vertex.normal[0] = 0.0F;
-    vertex.normal[1] = 1.0F;
-    vertex.normal[2] = 0.0F;
-    vertex.tex_coord[0] = 0.5F + 0.5F * x;
-    vertex.tex_coord[1] = 0.5F + 0.5F * z;
-    vertices.push_back(vertex);
-  }
-
-  for (int i = 1; i <= segments; ++i) {
-    auto const next = static_cast<unsigned int>((i % segments) + 1);
-    indices.push_back(0);
-    indices.push_back(static_cast<unsigned int>(i));
-    indices.push_back(next);
-  }
-
-  return upload_dust_mesh(*this, m_blood_mesh, "blood", vertices, indices);
-}
-
 void CombatDustPipeline::draw_instances(const StaticMeshBuffers& mesh,
                                         FrameStream::Place instances,
                                         std::size_t stride,
@@ -634,6 +568,8 @@ auto billboard_effect_type(EffectBatchCmd::Kind kind) -> EffectType {
     return EffectType::HearthSmoke;
   case EffectBatchCmd::Kind::Lightning:
     return EffectType::Lightning;
+  case EffectBatchCmd::Kind::Spatter:
+    return EffectType::Spatter;
   default:
     return EffectType::Dust;
   }
@@ -651,6 +587,8 @@ auto CombatDustPipeline::effect_mesh(EffectType type) -> StaticMeshBuffers& {
     return m_shock_ring_mesh;
   case EffectType::Lightning:
     return m_lightning_mesh;
+  case EffectType::Spatter:
+    return m_spatter_mesh;
   case EffectType::HearthSmoke:
   case EffectType::Flame:
     return m_hearth_smoke_mesh;
@@ -683,6 +621,9 @@ void CombatDustPipeline::draw_dust_effects(const PreparedBatch& prepared,
       model = spark_model_matrix(cmd.position, cmd.radius, cmd.direction);
     } else if (type == EffectType::Lightning) {
       model = lightning_model_matrix(cmd.position, cmd.direction);
+    } else if (type == EffectType::Spatter) {
+      model = facing_matrix(cmd.position, cmd.direction);
+      model.scale(cmd.radius);
     } else {
       model.translate(cmd.position);
       model.scale(cmd.radius);
@@ -725,55 +666,6 @@ void CombatDustPipeline::draw_dust_effects(const PreparedBatch& prepared,
                  sizeof(DustInstance),
                  k_attribs,
                  m_dust_instances.size());
-  context.state.bound_shader = nullptr;
-}
-
-void CombatDustPipeline::draw_blood_pools(const PreparedBatch& prepared,
-                                          PipelineDrawContext& context) {
-  if (!is_initialized() || m_blood_shader == nullptr || !m_blood_mesh.drawable()) {
-    return;
-  }
-  // Draw the sorted run in order, preserving blending. Previously each mark
-  // changed six uniforms and issued its own indexed draw, even in a batch.
-  m_blood_instances.clear();
-  m_blood_instances.reserve(prepared.count);
-  for (std::size_t idx = prepared.start; idx < prepared.end(); ++idx) {
-    const auto& blood = std::get<EffectBatchCmdIndex>(context.queue.get_sorted(idx));
-    if (blood.alpha_scale <= 0.0F || blood.radius <= 0.0F) {
-      continue;
-    }
-    QMatrix4x4 model;
-    model.translate(blood.position);
-    model.scale(blood.radius, 1.0F, blood.radius);
-    const auto mvp = context.frame.view_proj * model;
-    auto& instance = m_blood_instances.emplace_back();
-    std::copy_n(mvp.constData(), instance.mvp.size(), instance.mvp.begin());
-    instance.shape = {
-        blood.radius, blood.alpha_scale, blood.rotation, blood.aspect_ratio};
-    instance.seed = blood.seed;
-  }
-  if (m_blood_instances.empty()) {
-    return;
-  }
-
-  EffectStateScope const effect(k_alpha_blend_source);
-  PolygonOffsetScope const poly(-1.0F, -1.0F);
-
-  m_blood_shader->use();
-  constexpr std::size_t k_column = 4U * sizeof(float);
-  static constexpr std::array k_attribs{
-      InstanceAttrib{3, 4, offsetof(BloodInstance, mvp)},
-      InstanceAttrib{4, 4, offsetof(BloodInstance, mvp) + k_column},
-      InstanceAttrib{5, 4, offsetof(BloodInstance, mvp) + 2U * k_column},
-      InstanceAttrib{6, 4, offsetof(BloodInstance, mvp) + 3U * k_column},
-      InstanceAttrib{7, 4, offsetof(BloodInstance, shape)},
-      InstanceAttrib{8, 1, offsetof(BloodInstance, seed)}};
-  draw_instances(m_blood_mesh,
-                 context.stream.write(m_blood_instances.data(),
-                                      m_blood_instances.size() * sizeof(BloodInstance)),
-                 sizeof(BloodInstance),
-                 k_attribs,
-                 m_blood_instances.size());
   context.state.bound_shader = nullptr;
 }
 

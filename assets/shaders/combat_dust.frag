@@ -1,4 +1,5 @@
 #version 330 core
+#include "environment_lighting.glsl"
 #include "fire_surface.glsl"
 #include "noise.glsl"
 
@@ -309,6 +310,26 @@ void main() {
                     dust_color * 0.55 * glow;
     frag_color = vec4(radiance * v_alpha,
                       clamp((core * 0.9 + sheath * 0.35) * v_alpha, 0.0, 0.92));
+  } else if (u_effect_type == 9) {
+    float kind = floor(v_smoke_data.x);
+    float age = fract(v_smoke_data.x);
+    float seed = v_smoke_data.y;
+    vec2 uv = v_texcoord * 2.0 - 1.0;
+    float coverage;
+    float shine = 1.0;
+    if (kind < 0.5) {
+      float body = soi_fbm_23e5ab(uv * 1.9 + seed * 23.0);
+      coverage = (1.0 - smoothstep(0.10, 1.0, length(uv))) * (0.35 + body);
+    } else {
+      // A chip has corners, and one face in the light.
+      vec2 cut = abs(vec2(uv.x + 0.45 * uv.y * (seed - 0.5), uv.y));
+      coverage = 1.0 - smoothstep(0.78, 0.92, max(cut.x + 0.45 * cut.y, cut.y));
+      shine = uv.y + (seed - 0.5) * uv.x > 0.0 ? 1.45 : 0.42;
+    }
+    float scene_light =
+        dot(soi_surface_lighting(vec3(0.0, 1.0, 0.0)), vec3(0.2126, 0.7152, 0.0722));
+    color = dust_color * mix(0.72, 1.18, seed) * shine * clamp(scene_light, 0.14, 1.15);
+    frag_color = vec4(color, clamp(coverage * v_alpha, 0.0, 0.96));
   } else {
 
     color = dust_color;

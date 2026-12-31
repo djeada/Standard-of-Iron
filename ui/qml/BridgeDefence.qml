@@ -1,8 +1,8 @@
 import QtQuick 2.15
 import StandardOfIron.Design 1.0 as Design
 
-// The stand at the bridge: the time left to get ready, the Warden's strength, and the
-// road south for the civilians.
+// The stand at the bridge: the time left to get ready, and the road south for the
+// civilians.
 Item {
     id: root
 
@@ -17,8 +17,6 @@ Item {
     readonly property bool breached: !!facts.gate_breached
     readonly property bool preparing: !!facts.preparing
     readonly property bool rescuing: breached && facts.evacuation_waiting > 0
-    readonly property bool warden: facts.warden_health > 0
-    readonly property bool warned: warden && facts.breath_tenths > 0
     readonly property bool gathering: !!facts.warning && facts.current === facts.total
     readonly property bool motion: !Design.A11y.reducedMotion
     readonly property bool tracking: visible && rescuing
@@ -107,8 +105,8 @@ Item {
 
         anchors.horizontalCenter: parent.horizontalCenter
         y: root.topMargin + Design.Metrics.space8
-        visible: root.preparing || root.warden || root.rescuing
-        width: Math.max(Design.A11y.scaled(220), Math.min(Design.A11y.scaled(root.warden ? 380 : 320), root.width - 2 * root.sideMargin - Design.Metrics.space24))
+        visible: root.preparing || root.rescuing
+        width: Math.max(Design.A11y.scaled(220), Math.min(Design.A11y.scaled(320), root.width - 2 * root.sideMargin - Design.Metrics.space24))
         height: rows.height + 2 * contentPadding
         contentPadding: Design.Metrics.space12
         accessibleName: heading.text
@@ -123,8 +121,8 @@ Item {
                 id: heading
 
                 width: parent.width
-                visible: root.preparing || root.warden
-                text: root.warden ? qsTr("Cinder Warden · %1 / %2").arg(root.facts.warden_health || 0).arg(root.facts.warden_max || 0) : qsTr("Prepare the bridge · %1 s").arg(root.facts.seconds_until_next || 0)
+                visible: root.preparing
+                text: qsTr("Prepare the bridge · %1 s").arg(root.facts.seconds_until_next || 0)
                 color: Design.Theme.rubric
                 font.family: Design.Typography.displayFamily
                 font.pixelSize: Design.Typography.body
@@ -162,26 +160,6 @@ Item {
                     compact: true
                     onClicked: root.waves.start_assault(true)
                 }
-            }
-
-            Design.IronProgressBar {
-                width: parent.width
-                visible: root.warden
-                to: Math.max(1, root.facts.warden_max || 1)
-                value: root.facts.warden_health || 0
-                fillColor: Design.Theme.pigment
-            }
-
-            Text {
-                width: parent.width
-                visible: root.warden
-                text: root.warned ? qsTr("Breath in %1 s · Clear the marked ground!").arg((root.facts.breath_tenths / 10).toFixed(1)) : root.facts.warden_phase === 3 ? qsTr("III · Frenzy") : root.facts.warden_phase === 2 ? qsTr("II · Lingering fire") : qsTr("I · High passes")
-                color: root.warned ? Design.Theme.danger : Design.Theme.ink
-                font.family: Design.Typography.family
-                font.pixelSize: Design.Typography.label
-                font.weight: root.warned ? Design.Typography.bold : Design.Typography.regular
-                horizontalAlignment: Text.AlignHCenter
-                wrapMode: Text.WordWrap
             }
 
             Design.IronButton {

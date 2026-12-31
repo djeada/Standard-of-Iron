@@ -103,6 +103,21 @@ struct SegmentDistance {
   return best;
 }
 
+// Which way the stretch of the blade nearest to `point` was going.
+[[nodiscard]] auto way_of_the_blade(const WeaponTraceSegment& segment,
+                                    const QVector3D& point) -> QVector3D {
+  QVector3D const blade = segment.current_tip - segment.current_base;
+  float const along =
+      std::clamp(QVector3D::dotProduct(point - segment.current_base, blade) /
+                     std::max(1.0e-6F, blade.lengthSquared()),
+                 0.0F,
+                 1.0F);
+  QVector3D const now = segment.current_base + (blade * along);
+  QVector3D const before =
+      segment.previous_base + ((segment.previous_tip - segment.previous_base) * along);
+  return (now - before).normalized();
+}
+
 [[nodiscard]] auto make_local_sample(
     const AttackerFrame& frame,
     const Game::Systems::RpgCombat::SoldierTarget& target) -> LocalTargetSample {
@@ -341,6 +356,7 @@ void scan_swept_contact(Engine::Core::World& world,
             sample,
             Game::Systems::RpgCombat::hurt_body_contact_point(soldier, distance.point));
         best_contact.contact_speed = tip_speed;
+        best_contact.travel = way_of_the_blade(segment, best_contact.contact_point);
       });
 }
 
@@ -368,6 +384,17 @@ auto weapon_being_swung(const Engine::Core::Entity& attacker) -> WeaponTraceSegm
       *blow,
       {.previous_normalized_time = action->previous_normalized_action_time,
        .current_normalized_time = action->normalized_action_time});
+}
+
+auto weapon_of_his_blow(const Engine::Core::Entity& attacker) -> WeaponTraceSegment {
+  auto const* action =
+      attacker.get_component<Engine::Core::RpgCommanderActionComponent>();
+  auto const* blow = running_blow(action);
+  return blow != nullptr ? sample_held_weapon(attacker_frame(attacker, *blow),
+                                              *blow,
+                                              live_intent_of(attacker, *blow),
+                                              action->normalized_action_time)
+                         : WeaponTraceSegment{};
 }
 
 auto find_weapon_trace_contact(

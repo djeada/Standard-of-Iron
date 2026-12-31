@@ -36,6 +36,14 @@ auto body_is_free(const Render::GL::AnimationInputs& inputs) noexcept -> bool;
 
 void update_clip_id(HumanoidAnimationSelection& selection) noexcept;
 
+// A man at the ready breathes at one steady pace, whatever his feet do.
+[[nodiscard]] auto ready_breath_phase(const Render::GL::HumanoidAnimationContext& anim,
+                                      std::uint32_t seed) noexcept -> float;
+
+// A blow stopped by a raised guard drives the guard in and leaves it up.
+[[nodiscard]] auto
+reaction_clip_for(const Render::GL::AnimationInputs& inputs) noexcept -> std::uint16_t;
+
 void apply_named_sword_attack_state(
     HumanoidAnimationSelection& selection,
     const Render::GL::HumanoidAnimationContext& anim) noexcept;

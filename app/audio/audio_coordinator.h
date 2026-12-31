@@ -36,7 +36,8 @@ public:
   void ensure_result_audio_ready(const QString& state, int local_owner_id);
   void apply_mission_ambience(const Game::Mission::MissionDefinition* mission,
                               const QString& map_path,
-                              int local_owner_id);
+                              int local_owner_id,
+                              const QVariantMap& wave_status = {});
   void update_mission_ambience(float dt,
                                const Engine::Core::World* world,
                                float darkness_amount,

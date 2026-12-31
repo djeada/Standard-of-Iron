@@ -5,6 +5,7 @@
 #include "app/viewmodels/commander_view_model.h"
 #include "game/accessibility/motion_settings.h"
 #include "game/commander/commander_trace_json.h"
+#include "game/commander/rampage_system.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/event_manager.h"
 #include "game/core/height_over_ground.h"
@@ -79,6 +80,19 @@ void CommanderViewModel::update_camera_presentation(float dt) {
 
 void CommanderViewModel::update_finale_camera(float dt) {
   m_finale.advance(dt);
+  if (m_finale.kind() == App::Core::CommanderFinale::Kind::Fallen) {
+    if (auto const scene = Game::Commander::scene_of_the_rampage(
+            *m_context.world, m_finale.pose().target)) {
+      constexpr float k_away = 4.8F;
+      constexpr float k_eye_above = 1.3F;
+      constexpr float k_look_above = 0.6F;
+      m_finale.look_over_to(
+          {.eye = scene->place - scene->up_the_stands * k_away +
+                  QVector3D(0.0F, k_eye_above, 0.0F),
+           .target = scene->place + QVector3D(0.0F, k_look_above, 0.0F)},
+          dt);
+    }
+  }
   auto pose = m_finale.pose();
 
   constexpr float k_ground_clearance = 0.9F;

@@ -19,10 +19,9 @@ struct CommanderSpearPoseKey {
   PoseVec3 right_hand{};
   PoseVec3 spear_dir{0.05F, 0.55F, 0.85F};
   PoseVec3 pelvis_delta{};
-  PoseVec3 shoulder_r_delta{};
-  PoseVec3 shoulder_l_delta{};
-  PoseVec3 neck_delta{};
-  PoseVec3 head_delta{};
+  // How he carries his trunk over his hips, in degrees: bent forward, bent to his
+  // right, and turned until his right shoulder leads.
+  PoseVec3 trunk{};
   PoseVec3 foot_r_delta{};
   PoseVec3 knee_r_delta{};
   PoseVec3 foot_l_delta{};

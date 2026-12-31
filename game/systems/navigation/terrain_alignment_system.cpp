@@ -13,6 +13,7 @@
 #include "core/component_core.h"
 #include "core/component_gameplay.h"
 #include "core/entity.h"
+#include "core/scrambler.h"
 #include "core/system_context.h"
 #include "core/vessel.h"
 #include "core/world.h"
@@ -81,6 +82,14 @@ void TerrainAlignmentSystem::run(Engine::Core::SystemContext& context) {
       footing.building_revision = 0U;
       footing.building_elevation = 0.0F;
     }
+    bool const commander = context.has<Engine::Core::CommanderComponent>(entity_id);
+    auto const* scrambler =
+        context.try_get<Engine::Core::ScramblerComponent>(entity_id);
+    if (scrambler != nullptr && !commander) {
+      transform.building_elevation = scrambler->height;
+      transform.position.y += scrambler->height;
+      continue;
+    }
     auto const* walker = context.try_get<Engine::Core::WallWalkerComponent>(entity_id);
     auto const* rider = context.try_get<Engine::Core::RaftRiderComponent>(entity_id);
     if (walker) {
@@ -89,7 +98,7 @@ void TerrainAlignmentSystem::run(Engine::Core::SystemContext& context) {
     if (rider) {
       transform.position.y = std::max(transform.position.y, rider->deck_y);
     }
-    if (walker || rider || context.has<Engine::Core::CommanderComponent>(entity_id)) {
+    if (walker || rider || commander) {
       continue;
     }
     auto const* unit = context.try_get<Engine::Core::UnitComponent>(entity_id);
@@ -123,6 +132,7 @@ auto TerrainAlignmentSystem::access() const -> Engine::Core::SystemAccess {
                                      VesselComponent,
                                      CommanderRideComponent,
                                      CommanderComponent,
+                                     ScramblerComponent,
                                      UnitComponent>{},
                                Writes<TransformComponent>{});
 }

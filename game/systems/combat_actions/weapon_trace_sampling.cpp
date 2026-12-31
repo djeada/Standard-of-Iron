@@ -146,25 +146,14 @@ inline constexpr float k_weapon_arm_reach =
 // drawn for it carries it. A body is drawn from its clip and nothing else, so
 // the trace reads the clip and nothing else. Only when there is no clip to
 // read does it fall back to the pose the clip was baked from.
-[[nodiscard]] auto sweep_of(const CombatActionDefinition& definition,
-                            const Engine::Core::MeleeIntent& intent,
-                            WeaponTraceTimeSpan time_span) -> WeaponSweep {
+[[nodiscard]] auto path_of(const CombatActionDefinition& definition,
+                           const Engine::Core::MeleeIntent& intent,
+                           float previous,
+                           float current) -> WeaponSweep {
   if (definition.weapon_family != WeaponFamily::Sword &&
       definition.weapon_family != WeaponFamily::Spear) {
     return {};
   }
-  float const window_start = trace_window_start(definition);
-  float const window_end = trace_window_end(definition);
-  if (time_span.current_normalized_time < window_start ||
-      time_span.previous_normalized_time > window_end) {
-    return {};
-  }
-  float const current =
-      std::clamp(time_span.current_normalized_time, window_start, window_end);
-  float const previous = std::min(
-      current,
-      std::clamp(time_span.previous_normalized_time, window_start, window_end));
-
   auto const baked = definition.weapon_family == WeaponFamily::Spear
                          ? sample_baked_spear_sweep(definition, previous, current)
                          : sample_baked_sword_sweep(definition, previous, current);
@@ -177,6 +166,24 @@ inline constexpr float k_weapon_arm_reach =
   return is_mounted_weapon_action(definition.id)
              ? WeaponSweep{}
              : sample_authored_pose_sweep(definition, intent, previous, current);
+}
+
+// The part of its path in which it can wound.
+[[nodiscard]] auto sweep_of(const CombatActionDefinition& definition,
+                            const Engine::Core::MeleeIntent& intent,
+                            WeaponTraceTimeSpan time_span) -> WeaponSweep {
+  float const window_start = trace_window_start(definition);
+  float const window_end = trace_window_end(definition);
+  if (time_span.current_normalized_time < window_start ||
+      time_span.previous_normalized_time > window_end) {
+    return {};
+  }
+  float const current =
+      std::clamp(time_span.current_normalized_time, window_start, window_end);
+  float const previous = std::min(
+      current,
+      std::clamp(time_span.previous_normalized_time, window_start, window_end));
+  return path_of(definition, intent, previous, current);
 }
 
 // A weapon at the instant its blow carries it furthest in front of the body,
@@ -373,6 +380,14 @@ auto sample_segment_in_frame(const AttackerFrame& frame,
                              const Engine::Core::MeleeIntent& intent,
                              WeaponTraceTimeSpan time_span) -> WeaponTraceSegment {
   return segment_as_drawn(frame, definition, sweep_of(definition, intent, time_span));
+}
+
+auto sample_held_weapon(const AttackerFrame& frame,
+                        const CombatActionDefinition& definition,
+                        const Engine::Core::MeleeIntent& intent,
+                        float normalized_time) -> WeaponTraceSegment {
+  return segment_as_drawn(
+      frame, definition, path_of(definition, intent, normalized_time, normalized_time));
 }
 
 } // namespace Game::Systems::CombatActions

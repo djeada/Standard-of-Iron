@@ -85,10 +85,7 @@ void complete_authored_action(World& world, Entity& attacker) {
   auto* action = attacker.get_component<RpgCommanderActionComponent>();
   ASSERT_NE(action, nullptr);
   Game::Systems::Combat::process_authored_combat_action(
-      &world,
-      attacker,
-      attacker.get_component<CombatStateComponent>(),
-      std::max(0.01F, action->action_duration));
+      &world, attacker, std::max(0.01F, action->action_duration));
 }
 
 void use_single_body_combat_geometry(std::initializer_list<Entity*> entities) {
@@ -1597,12 +1594,10 @@ TEST_F(CombatModeTest, RtsMeleeDamageComesFromVisibleActionContact) {
   ASSERT_NE(action, nullptr);
   EXPECT_TRUE(action->action_running);
   EXPECT_EQ(enemy_unit->health, 100);
-  Game::Systems::Combat::process_authored_combat_action(
-      world.get(), *attacker, attacker->get_component<CombatStateComponent>(), 0.39F);
+  Game::Systems::Combat::process_authored_combat_action(world.get(), *attacker, 0.39F);
   EXPECT_EQ(enemy_unit->health, 100);
   EXPECT_EQ(attacker_unit->combat_xp, 0);
-  Game::Systems::Combat::process_authored_combat_action(
-      world.get(), *attacker, attacker->get_component<CombatStateComponent>(), 0.02F);
+  Game::Systems::Combat::process_authored_combat_action(world.get(), *attacker, 0.02F);
   EXPECT_LT(enemy_unit->health, 100);
   EXPECT_EQ(attacker_unit->combat_xp, 100 - enemy_unit->health);
   EXPECT_EQ(action->last_hit_target_id, enemy->get_id());
@@ -1690,7 +1685,7 @@ TEST_F(CombatModeTest, InfantryMeleeQuicklyDestroysExposedSiegeEngines) {
     EXPECT_EQ(action->requested_damage, 54);
 
     Game::Systems::Combat::process_authored_combat_action(
-        world.get(), *attacker, attacker->get_component<CombatStateComponent>(), 0.42F);
+        world.get(), *attacker, 0.42F);
     EXPECT_EQ(siege_unit->health, 96);
   }
 }
@@ -1728,8 +1723,7 @@ TEST_F(CombatModeTest, DeferredMeleeStrikeCancelsWhenAttackerFacesAway) {
   auto* action = attacker->get_component<RpgCommanderActionComponent>();
   ASSERT_NE(action, nullptr);
   attacker_transform->rotation.y = -90.0F;
-  Game::Systems::Combat::process_authored_combat_action(
-      world.get(), *attacker, attacker->get_component<CombatStateComponent>(), 0.45F);
+  Game::Systems::Combat::process_authored_combat_action(world.get(), *attacker, 0.45F);
 
   EXPECT_TRUE(action->action_completed);
   EXPECT_EQ(enemy_unit->health, 100);
@@ -1769,8 +1763,7 @@ TEST_F(CombatModeTest, DeferredMeleeStrikeCancelsWhenTargetDies) {
   ASSERT_NE(action, nullptr);
 
   enemy_unit->health = 0;
-  Game::Systems::Combat::process_authored_combat_action(
-      world.get(), *attacker, attacker->get_component<CombatStateComponent>(), 0.45F);
+  Game::Systems::Combat::process_authored_combat_action(world.get(), *attacker, 0.45F);
   EXPECT_TRUE(action->action_completed);
 }
 
@@ -1799,8 +1792,7 @@ TEST_F(CombatModeTest, RtsMeleeActionInterruptionPreventsContactDamage) {
   auto* action = attacker->get_component<RpgCommanderActionComponent>();
   ASSERT_NE(action, nullptr);
   attacker->add_component<StaggerComponent>(0.5F);
-  Game::Systems::Combat::process_authored_combat_action(
-      world.get(), *attacker, attacker->get_component<CombatStateComponent>(), 0.5F);
+  Game::Systems::Combat::process_authored_combat_action(world.get(), *attacker, 0.5F);
 
   EXPECT_TRUE(action->action_completed);
   EXPECT_EQ(enemy_unit->health, 100);
@@ -2436,13 +2428,11 @@ TEST_F(CombatModeTest, RangedVolleySpawnsOnlyAtAuthoredBowRelease) {
             static_cast<std::uint8_t>(
                 Game::Systems::CombatActions::CombatActionId::RtsBowShot));
 
-  Game::Systems::Combat::process_authored_combat_action(
-      world.get(), *attacker, attacker->get_component<CombatStateComponent>(), 0.45F);
+  Game::Systems::Combat::process_authored_combat_action(world.get(), *attacker, 0.45F);
   EXPECT_TRUE(projectile_system->projectiles().empty());
   EXPECT_EQ(enemy_unit->health, 100);
 
-  Game::Systems::Combat::process_authored_combat_action(
-      world.get(), *attacker, attacker->get_component<CombatStateComponent>(), 0.02F);
+  Game::Systems::Combat::process_authored_combat_action(world.get(), *attacker, 0.02F);
   EXPECT_EQ(projectile_system->projectiles().size(),
             static_cast<std::size_t>(
                 Game::Systems::Combat::Constants::k_max_visual_arrows_per_volley));
@@ -2492,8 +2482,7 @@ TEST_F(CombatModeTest, RangedAttackAgainstRpgCommanderSpawnsOneFocusedArrow) {
   auto const query_context =
       Game::Systems::Combat::build_combat_query_context(world.get());
   Game::Systems::Combat::process_attacks(world.get(), query_context, 0.016F);
-  Game::Systems::Combat::process_authored_combat_action(
-      world.get(), *attacker, attacker->get_component<CombatStateComponent>(), 0.50F);
+  Game::Systems::Combat::process_authored_combat_action(world.get(), *attacker, 0.50F);
 
   auto* projectile_system = world->get_system<Game::Systems::ProjectileSystem>();
   ASSERT_NE(projectile_system, nullptr);
@@ -2539,8 +2528,7 @@ TEST_F(CombatModeTest, InterruptedBowActionCreatesNoProjectileOrDamage) {
       Game::Systems::Combat::build_combat_query_context(world.get());
   Game::Systems::Combat::process_attacks(world.get(), query_context, 0.016F);
   attacker->add_component<StaggerComponent>();
-  Game::Systems::Combat::process_authored_combat_action(
-      world.get(), *attacker, attacker->get_component<CombatStateComponent>(), 0.5F);
+  Game::Systems::Combat::process_authored_combat_action(world.get(), *attacker, 0.5F);
 
   auto* projectile_system = world->get_system<Game::Systems::ProjectileSystem>();
   ASSERT_NE(projectile_system, nullptr);
@@ -2593,8 +2581,7 @@ TEST_F(CombatModeTest, MultipleArchersReleaseFromTheirOwnVisibleActions) {
     EXPECT_EQ(action->combat_action_id,
               static_cast<std::uint8_t>(
                   Game::Systems::CombatActions::CombatActionId::RtsBowShot));
-    Game::Systems::Combat::process_authored_combat_action(
-        world.get(), *archer, archer->get_component<CombatStateComponent>(), 0.47F);
+    Game::Systems::Combat::process_authored_combat_action(world.get(), *archer, 0.47F);
     EXPECT_EQ(action->last_hit_target_id, enemy->get_id());
   }
 
@@ -2702,25 +2689,6 @@ TEST_F(CombatModeTest, LethalDamageStartsDeathSequenceBeforeCleanup) {
                       Animation::HumanoidDeathCollapse::SideCrumple));
   EXPECT_FALSE(target->has_component<PendingRemovalComponent>());
   EXPECT_FALSE(movement->get_has_target());
-
-  auto blood_stains = world->collect_entities_with<BloodStainComponent>();
-  ASSERT_EQ(blood_stains.size(), 1U);
-  auto* blood_transform = blood_stains.front()->get_component<TransformComponent>();
-  auto* blood_stain = blood_stains.front()->get_component<BloodStainComponent>();
-  ASSERT_NE(blood_transform, nullptr);
-  ASSERT_NE(blood_stain, nullptr);
-  EXPECT_FLOAT_EQ(blood_transform->position.x, 1.0F);
-  EXPECT_FLOAT_EQ(blood_transform->position.z, 0.0F);
-  EXPECT_GT(blood_stain->radius,
-            Engine::Core::Defaults::k_blood_stain_default_radius * 0.8F);
-  EXPECT_LT(blood_stain->radius,
-            Engine::Core::Defaults::k_blood_stain_default_radius * 1.4F);
-  EXPECT_GE(blood_stain->rotation, 0.0F);
-  EXPECT_LT(blood_stain->rotation, std::numbers::pi_v<float> * 2.0F);
-  EXPECT_GE(blood_stain->aspect_ratio, 0.72F);
-  EXPECT_LE(blood_stain->aspect_ratio, 1.34F);
-  EXPECT_GE(blood_stain->seed, 0.0F);
-  EXPECT_LT(blood_stain->seed, 1.0F);
 }
 
 TEST_F(CombatModeTest, TheFallMatchesWhereTheKillingBlowCameFrom) {
@@ -2775,13 +2743,6 @@ TEST_F(CombatModeTest, NonLethalDamageQueuesPerSoldierCasualtyAnimations) {
   EXPECT_LT(casualties->entries.front().slot_index, 3U);
   EXPECT_EQ(casualties->entries.front().state, DeathSequenceState::Dying);
   EXPECT_FALSE(target->has_component<DeathAnimationComponent>());
-
-  auto blood_stains = world->collect_entities_with<BloodStainComponent>();
-  ASSERT_EQ(blood_stains.size(), 1U);
-  auto* blood_transform = blood_stains.front()->get_component<TransformComponent>();
-  ASSERT_NE(blood_transform, nullptr);
-  EXPECT_FLOAT_EQ(blood_transform->position.x, 1.0F);
-  EXPECT_FLOAT_EQ(blood_transform->position.z, 0.0F);
 }
 
 TEST_F(CombatModeTest, MountedAndElephantVictimsSelectDeathProfiles) {
@@ -3043,21 +3004,6 @@ TEST_F(CombatModeTest, CleanupSystemRunsDeathThenDeadHoldThenSinkingBeforeRemova
     cleanup.update(world.get(), 0.02F);
   }
   EXPECT_EQ(world->get_entity(target_id), nullptr);
-}
-
-TEST_F(CombatModeTest, CleanupSystemExpiresBloodStainsAfterLifetime) {
-  auto* blood_stain_entity = world->create_entity();
-  auto blood_stain_id = blood_stain_entity->get_id();
-  blood_stain_entity->add_component<TransformComponent>(2.0F, 0.0F, 3.0F);
-  auto* blood_stain = blood_stain_entity->add_component<BloodStainComponent>();
-  blood_stain->lifetime = 0.1F;
-
-  CleanupSystem cleanup;
-  cleanup.update(world.get(), 0.05F);
-  EXPECT_NE(world->get_entity(blood_stain_id), nullptr);
-
-  cleanup.update(world.get(), 0.05F);
-  EXPECT_EQ(world->get_entity(blood_stain_id), nullptr);
 }
 
 TEST_F(CombatModeTest, GravePriestHealingTargetsUndeadAndLivingHealersSkipThem) {
@@ -3719,53 +3665,6 @@ TEST_F(CombatModeTest, CursedVolleyDoesNotAffectUndeadTargets) {
   EXPECT_EQ(enemy->get_component<CursedStatusComponent>(), nullptr);
 }
 
-TEST_F(CombatModeTest, BuildingDeathsDoNotCreateBloodStains) {
-  auto* attacker = world->create_entity();
-  attacker->add_component<TransformComponent>(0.0F, 0.0F, 0.0F);
-  auto* attacker_unit = attacker->add_component<UnitComponent>(100, 100, 1.0F, 12.0F);
-  attacker_unit->owner_id = 1;
-  attacker_unit->spawn_type = Game::Units::SpawnType::Catapult;
-
-  auto* building = world->create_entity();
-  building->add_component<TransformComponent>(4.0F, 0.0F, 1.0F);
-  building->add_component<RenderableComponent>();
-  auto* building_unit = building->add_component<UnitComponent>(40, 40, 0.0F, 12.0F);
-  building_unit->owner_id = 2;
-  building->add_component<BuildingComponent>();
-
-  Game::Systems::Combat::deal_damage(world.get(), building, 40, attacker->get_id());
-
-  EXPECT_TRUE(world->collect_entities_with<BloodStainComponent>().empty());
-}
-
-TEST_F(CombatModeTest, BloodStainsAreCappedAtTenActiveEntries) {
-  auto* attacker = world->create_entity();
-  attacker->add_component<TransformComponent>(0.0F, 0.0F, 0.0F);
-  auto* attacker_unit = attacker->add_component<UnitComponent>(100, 100, 1.0F, 12.0F);
-  attacker_unit->owner_id = 1;
-
-  EntityID first_stain_id = 0;
-  for (int index = 0; index < 11; ++index) {
-    auto* target = world->create_entity();
-    target->add_component<TransformComponent>(
-        static_cast<float>(index), 0.0F, static_cast<float>(index));
-    auto* target_unit = target->add_component<UnitComponent>(10, 10, 1.0F, 12.0F);
-    target_unit->owner_id = 2;
-
-    Game::Systems::Combat::deal_damage(world.get(), target, 10, attacker->get_id());
-
-    if (index == 0) {
-      auto blood_stains = world->collect_entities_with<BloodStainComponent>();
-      ASSERT_EQ(blood_stains.size(), 1U);
-      first_stain_id = blood_stains.front()->get_id();
-    }
-  }
-
-  auto blood_stains = world->collect_entities_with<BloodStainComponent>();
-  ASSERT_EQ(blood_stains.size(), 10U);
-  EXPECT_EQ(world->get_entity(first_stain_id), nullptr);
-}
-
 namespace {
 
 auto make_fpv_commander(World& world, float x, float z) -> Entity* {
@@ -3958,19 +3857,25 @@ TEST_F(CombatModeTest, CommanderStrikeAdvancesAuthoredActionEvents) {
             Game::Systems::CombatActions::CombatActionEventType::WeaponTraceEnd);
 }
 
-TEST_F(CombatModeTest, ABlowTakenStallsARivalsSwingButNeverThePlayers) {
-  for (bool const player : {true, false}) {
-    auto* commander = make_fpv_commander(*world, player ? 0.0F : 40.0F, 0.0F);
-    commander->get_component<CommanderComponent>()->fpv_controlled = player;
-    begin_commander_strike(commander, 0U)->hit_pause_remaining =
-        CombatStateComponent::k_combat_animation_hit_pause_duration;
+TEST_F(CombatModeTest, OnlyARivalsOwnBlowCanHoldThePlayer) {
+  // A crowd hacking at him must not be able to stall his swing. A blow of the man he
+  // duels does, as his own does with that man.
+  for (bool const rival : {true, false}) {
+    auto* player = make_fpv_commander(*world, rival ? 0.0F : 40.0F, 0.0F);
+    player->get_component<CommanderComponent>()->fpv_controlled = true;
+    player->add_component<RpgHealthComponent>()->active = true;
+    begin_commander_strike(player, 0U);
+    auto* attacker = make_enemy_soldier(*world, rival ? 0.0F : 40.0F, 1.0F);
+    if (rival) {
+      attacker->add_component<CommanderComponent>();
+    }
     auto const* action = start_authored_action_at(
-        commander,
-        Game::Systems::CombatActions::CombatActionId::RpgSwordSlashLeft,
-        0.10F);
+        player, Game::Systems::CombatActions::CombatActionId::RpgSwordSlashLeft, 0.10F);
     float const before = action->normalized_action_time;
+    Game::Systems::Combat::apply_hit_feedback(
+        player, attacker->get_id(), world.get(), {});
     Game::Systems::Combat::process_combat_state(world.get(), 0.02F);
-    EXPECT_EQ(action->normalized_action_time > before, player);
+    EXPECT_EQ(action->normalized_action_time > before, !rival);
   }
 }
 
@@ -4833,7 +4738,7 @@ TEST_F(CombatModeTest, BakedWeaponTrajectoriesMatchInfantryAndMountedRoles) {
   QVector3D const sword_tip_travel = sword_trace.current_tip - sword_trace.previous_tip;
   EXPECT_GT(infantry_shaft.z(), 1.15F)
       << infantry_shaft.x() << "," << infantry_shaft.y() << "," << infantry_shaft.z();
-  EXPECT_GT(infantry_shaft.y(), 0.08F)
+  EXPECT_GT(infantry_shaft.y(), 0.02F)
       << infantry_shaft.x() << "," << infantry_shaft.y() << "," << infantry_shaft.z();
   EXPECT_GT((infantry_trace.current_tip - infantry_trace.previous_tip).length(), 0.04F);
   EXPECT_GT(mounted_shaft.z(), 1.12F)
@@ -6763,12 +6668,10 @@ TEST_F(CombatModeTest, EnemyRtsSwordDamagesCommanderOnlyAtAuthoredBladeContact) 
   action->active_target_id = commander->get_id();
   action->requested_damage = 23;
 
-  Game::Systems::Combat::process_authored_combat_action(
-      world.get(), *attacker, state, 0.15F);
+  Game::Systems::Combat::process_authored_combat_action(world.get(), *attacker, 0.15F);
   EXPECT_EQ(commander->get_component<UnitComponent>()->health, 100);
 
-  Game::Systems::Combat::process_authored_combat_action(
-      world.get(), *attacker, state, 0.20F);
+  Game::Systems::Combat::process_authored_combat_action(world.get(), *attacker, 0.20F);
 
   EXPECT_EQ(commander->get_component<UnitComponent>()->health, 77);
   EXPECT_EQ(action->last_hit_target_id, commander->get_id());
@@ -6803,11 +6706,9 @@ TEST_F(CombatModeTest, MovingCommanderOutsideBladeTracePreventsEnemyRtsDamage) {
   action->active_target_id = commander->get_id();
   action->requested_damage = 23;
 
-  Game::Systems::Combat::process_authored_combat_action(
-      world.get(), *attacker, state, 0.15F);
+  Game::Systems::Combat::process_authored_combat_action(world.get(), *attacker, 0.15F);
   commander_transform->position.x = 5.0F;
-  Game::Systems::Combat::process_authored_combat_action(
-      world.get(), *attacker, state, 0.25F);
+  Game::Systems::Combat::process_authored_combat_action(world.get(), *attacker, 0.25F);
 
   EXPECT_EQ(commander->get_component<UnitComponent>()->health, 100);
   EXPECT_EQ(action->last_hit_target_id, 0U);

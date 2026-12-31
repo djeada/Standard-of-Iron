@@ -52,9 +52,9 @@ The ElevenLabs renders were generated under a licence held by the project author
 
 | Licence | Files |
 | --- | ---: |
-| CC0 1.0 | 137 |
+| CC0 1.0 | 163 |
+| ElevenLabs licence held by the project author; commercial use permitted | 76 |
 | Own work (MIT) | 72 |
-| ElevenLabs licence held by the project author; commercial use permitted | 71 |
 | CC Public Domain Mark 1.0 | 22 |
 | Public Domain Mark 1.0 | 11 |
 | Public domain | 9 |
@@ -86,6 +86,7 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `city_square_crowd.ogg` | Cut by `tools/audio_field/build_beds.py` from radio aporee ::: maps, Aristotelous Square, Thessaloniki, Greece, 'piazza'; radio aporee ::: maps, Villars-sur-Var, France, 'Relaxed weekend café ambience'; radio aporee ::: maps, Fès, Morocco, 'Médina de Fes Déambulation - Ambiance' | CC Public Domain Mark 1.0 |
 | `city_street_day.ogg` | Cut by `tools/audio_field/build_beds.py` from radio aporee ::: maps, Fès, Morocco, 'Médina de Fes Déambulation - Ambiance'; radio aporee ::: maps, Strada Bucur, Bucharest, Romania, 'Parada Foundation Courtyard'; The Designer's Choice UCS Collection - FOOTSTEPS, 'FEETHmn-…CU_Footsteps, Rocky Surface', by Nicholas A. Judy | CC Public Domain Mark 1.0 / CC0 1.0 |
 | `city_street_night.ogg` | Cut by `tools/audio_field/build_beds.py` from The Designer's Choice UCS Collection - AMBIENCES, 'AMBAir-Samsung Galaxy Smartphone, MCU_Quiet, Nighttime', by Nicholas A. Judy; radio aporee ::: maps, 'dry hillside, parched wind'; radio aporee ::: maps, Pod Lipą, Borsuki, Poland, '(835a AB) midnight crickets' | CC0 1.0 / CC Public Domain Mark 1.0 |
+| `colosseum_crowd.ogg` | Edited by `tools/audio_field/build_arena.py` from [Football Crowd - Reaction To Goal](https://freesound.org/people/D.jones/sounds/528799/) by D.jones | CC0 1.0 |
 | `desert_army_march.ogg` | Cut by `tools/audio_field/build_beds.py` from radio aporee ::: maps, Cafe Tissardmine, Morocco, 'Desert Wind'; TDC FOOTSTEPS, '…MCU_Running, Rocky Road' | Public Domain Mark 1.0 + CC0 1.0 |
 | `drill_field.ogg` | Cut from radio aporee Pic du Canigou wind, Buryanek camp fire, Siegburg smithy & TDC chains (Public Domain / CC0 1.0) | CC0 1.0 / CC Public Domain Mark 1.0 |
 | `forest_ambush.ogg` | Cut by `tools/audio_field/build_beds.py` from radio aporee ::: maps, Planina Razor, Tolmin, Slovenia, 'Birds in forest'; TDC WIND, 'CU_Thru Trees, Rustling, Faint Crickets' | Public Domain Mark 1.0 + CC0 1.0 |
@@ -105,6 +106,15 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `temple_precinct.ogg` | Cut by `tools/audio_field/build_beds.py` from radio aporee ::: maps, 'dry hillside, parched wind'; radio aporee ::: maps, Fès, Morocco, 'Médina de Fes Déambulation - Ambiance'; radio aporee ::: maps, Tyneham, UK, 'Jackdaws, Rooks and Crows' | CC Public Domain Mark 1.0 |
 | `weather_rain.ogg` | Cut by `tools/audio_field/build_beds.py` from TDC RAIN, 'CU_Raining' | CC0 1.0 |
 | `weather_snow.ogg` | Cut by `tools/audio_field/build_beds.py` from TDC WIND, 'CU_Blizzard, Old Recording' | CC0 1.0 |
+
+### `music/arena/`
+
+| File | Origin | Licence |
+| --- | --- | --- |
+| `hannibal.ogg` | Edited by `tools/audio_field/build_arena.py` from the project track `music.combat.siege_at_dawn` | ElevenLabs licence held by the project author; commercial use permitted |
+| `hanno.ogg` | Edited by `tools/audio_field/build_arena.py` from the project track `music.base.march_of_the_old_gods` | ElevenLabs licence held by the project author; commercial use permitted |
+| `hasdrubal.ogg` | Edited by `tools/audio_field/build_arena.py` from the project track `music.combat.dust_of_cannae` | ElevenLabs licence held by the project author; commercial use permitted |
+| `unburied.ogg` | Edited by `tools/audio_field/build_arena.py` from the project track `music.event.skeletons_awaken` | ElevenLabs licence held by the project author; commercial use permitted |
 
 ### `music/base/`
 
@@ -180,6 +190,25 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `reinforcements_arrived.ogg` | Composed by `tools/audio_field/build_battle.py` from Wikimedia Commons, 'File:Hunting horn tone.ogg', by Alon-De-Lon | CC0 1.0 |
 | `unit_lost.ogg` | ElevenLabs render `Unit_Lost_Signal`, imported by `tools/audio_import/import_cues.py` | ElevenLabs licence held by the project author; commercial use permitted |
 
+### `sfx/arena/`
+
+| File | Origin | Licence |
+| --- | --- | --- |
+| `bout_won.ogg` | Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, Excited](https://freesound.org/people/itmightgetloud/sounds/829453/) and [Millerntor Stadium Crowd Reaction, General Ambience](https://freesound.org/people/itmightgetloud/sounds/829454/) by Philipp Feit | CC0 1.0 |
+| `challenge.ogg` | Edited by `tools/audio_field/build_arena.py` from the project's drum and horn `sfx.order.stop` and `sfx.order.attack` | ElevenLabs licence held by the project author; commercial use permitted |
+| `cheer.ogg` | Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, Excited](https://freesound.org/people/itmightgetloud/sounds/829453/) by Philipp Feit | CC0 1.0 |
+| `cheer_alt.ogg` | Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, Chance Missed](https://freesound.org/people/itmightgetloud/sounds/829452/) by Philipp Feit | CC0 1.0 |
+| `defeat.ogg` | Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, Chance Missed](https://freesound.org/people/itmightgetloud/sounds/829452/) by Philipp Feit | CC0 1.0 |
+| `entrance.ogg` | Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, Excited](https://freesound.org/people/itmightgetloud/sounds/829453/) by Philipp Feit | CC0 1.0 |
+| `first_blow.ogg` | Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, Excited](https://freesound.org/people/itmightgetloud/sounds/829453/) by Philipp Feit | CC0 1.0 |
+| `gasp.ogg` | Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, Chance Missed](https://freesound.org/people/itmightgetloud/sounds/829452/) by Philipp Feit | CC0 1.0 |
+| `gasp_alt.ogg` | Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, Chance Missed](https://freesound.org/people/itmightgetloud/sounds/829452/) by Philipp Feit | CC0 1.0 |
+| `gate_close.ogg` | Edited by `tools/audio_field/build_arena.py` from the project's CC0 door and bolt recordings `sfx.city.door_close_01`, `sfx.city.door_close_03` and `sfx.order.gate_mode` | CC0 1.0 |
+| `gate_open.ogg` | Edited by `tools/audio_field/build_arena.py` from the project's CC0 door and bolt recordings `sfx.city.door_close_01`, `sfx.city.door_close_03` and `sfx.order.gate_mode` | CC0 1.0 |
+| `last_stand.ogg` | Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, Excited](https://freesound.org/people/itmightgetloud/sounds/829453/) by Philipp Feit | CC0 1.0 |
+| `panic.ogg` | Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, Chance Missed](https://freesound.org/people/itmightgetloud/sounds/829452/) by Philipp Feit | CC0 1.0 |
+| `parry.ogg` | Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, General Ambience](https://freesound.org/people/itmightgetloud/sounds/829454/) by Philipp Feit | CC0 1.0 |
+
 ### `sfx/build/`
 
 | File | Origin | Licence |
@@ -245,10 +274,19 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `arrows_overhead_dark.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC SWOOSHES, 'CU_Swishes, Big, Low' | CC0 1.0 |
 | `battlefield_crowd_chaos.ogg` | Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis | CC0 1.0 / Own work (MIT) |
 | `battlefield_distant_mass_01.ogg` | Composed from catalogued CC0 / Public Domain field & foley recordings (`tools/audio_field`) and `tools/audio_synth` physical synthesis | CC0 1.0 / Own work (MIT) |
+| `blade_bite_01.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC FIGHT, 'CU_Boxing Glove Hits'; TDC CLOTH, 'CU_Swish, Impact, Fight'; TDC PAPER, 'CU_Paper, Punch, Rip' | CC0 1.0 |
+| `blade_bite_02.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC FIGHT, 'CU_Boxing Glove Hits'; TDC CLOTH, 'CU_Swish, Impact, Fight'; TDC PAPER, 'CU_Paper, Punch, Rip' | CC0 1.0 |
+| `blade_bite_03.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC FIGHT, 'CU_Boxing Glove Hits'; TDC CLOTH, 'CU_Swish, Impact, Fight'; TDC PAPER, 'CU_Paper, Punch, Rip' | CC0 1.0 |
+| `blade_bite_04.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC FIGHT, 'CU_Boxing Glove Hits'; TDC CLOTH, 'CU_Swish, Impact, Fight'; TDC PAPER, 'CU_Paper, Punch, Rip' | CC0 1.0 |
 | `blade_clash_01.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings'; retoned by `tools/audio_field/soften_hits.py` | CC0 1.0 |
 | `blade_clash_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings'; retoned by `tools/audio_field/soften_hits.py` | CC0 1.0 |
 | `blade_clash_03.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings'; retoned by `tools/audio_field/soften_hits.py` | CC0 1.0 |
 | `blade_clash_04.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from TDC WEAPONS, 'Sword, Hits, Scrapes, Shings'; retoned by `tools/audio_field/soften_hits.py` | CC0 1.0 |
+| `body_blow_01.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC FIGHT, 'CU_Boxing Glove Hits' | CC0 1.0 |
+| `body_blow_02.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC FIGHT, 'CU_Boxing Glove Hits' | CC0 1.0 |
+| `bone_crack_01.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC GORE, 'MCU_Breaking Bones, Simulated Using Celery Sticks'; TDC WOOD, 'CU_Stick, Small, Breaks, X3' | CC0 1.0 |
+| `bone_crack_02.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC GORE, 'MCU_Breaking Bones, Simulated Using Celery Sticks'; TDC WOOD, 'CU_Stick, Small, Breaks, X3' | CC0 1.0 |
+| `bone_crack_03.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC GORE, 'MCU_Breaking Bones, Simulated Using Celery Sticks'; TDC WOOD, 'CU_Stick, Small, Breaks, X3' | CC0 1.0 |
 | `bow_draw_creak.ogg` | Leather and cord stretching, generated with OpenAI Sound for this project, layered and filtered for a 450 ms draw | MIT (project licence) |
 | `bow_full_draw_seat.ogg` | Soft leather contact, generated with OpenAI Sound for this project, pitched down and trimmed to 102 ms | MIT (project licence) |
 | `bow_hold_strain.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC WOOD, 'CU_Ship, Creaking, Sound Design' | CC0 1.0 |
@@ -283,6 +321,9 @@ The ElevenLabs renders were generated under a licence held by the project author
 | `melee_swing_heavy_02.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from The Designer's Choice UCS Collection - SWOOSHES, 'SWSH-Blue Snowball Microphone, CU_Swishes, Big, Low', by Nicholas A. Judy | CC0 1.0 |
 | `melee_swing_heavy_03.ogg` | Sliced by `tools/audio_field/build_oneshots.py` from The Designer's Choice UCS Collection - SWOOSHES, 'SWSH-Blue Snowball Microphone, CU_Swishes, Big, Low', by Nicholas A. Judy | CC0 1.0 |
 | `perfect_guard.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC METAL, 'Metal, Clang, Thin 01' | CC0 1.0 |
+| `point_bite_01.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC FIGHT, 'CU_Boxing Glove Hits'; TDC CLOTH, 'CU_Swish, Impact, Fight' | CC0 1.0 |
+| `point_bite_02.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC FIGHT, 'CU_Boxing Glove Hits'; TDC CLOTH, 'CU_Swish, Impact, Fight' | CC0 1.0 |
+| `point_bite_03.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC FIGHT, 'CU_Boxing Glove Hits'; TDC CLOTH, 'CU_Swish, Impact, Fight' | CC0 1.0 |
 | `roman_shield_wall_impact.ogg` | Recorded import supplied by the project owner, generated with ElevenLabs sound effects on 2026-09-17 and converted to Vorbis; it replaces the composed CC0 cue that was here. | Proprietary -- supplied by the project owner |
 | `roman_war_horns_orders.ogg` | Composed by `tools/audio_field/build_battle.py` from Wikimedia Commons, 'File:Hunting horn tone.ogg', by Alon-De-Lon | CC0 1.0 |
 | `second_wind.ogg` | Composed by `tools/audio_field/build_battle.py` from TDC CLOTH, 'CU_Swish, Impact, Fight'; TDC METAL, 'Metal, Clang, Thin 01' | CC0 1.0 |

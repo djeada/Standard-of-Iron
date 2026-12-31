@@ -396,7 +396,6 @@ void render_effects(const RenderEffectsContext& context) {
   Render::GL::render_combat_dust(context.renderer, res, context.snapshot);
   Render::GL::render_weapon_magic_statuses(context.renderer, context.snapshot);
   Render::GL::render_wading_effects(context.renderer, res, context.snapshot);
-  Render::GL::render_blood_stains(context.renderer, res, context.snapshot);
 
   if (!context.renderer->command_marks_visible()) {
     Render::GL::render_rpg_telegraphs(

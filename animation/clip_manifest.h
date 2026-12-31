@@ -19,6 +19,12 @@ struct ClipMarkers {
   float exit_safe{-1.0F};
 };
 
+// How firmly a blow holds the feet of the man who strikes it, from 0 to 1. He strides
+// into it, stands in his lunge while the weapon goes through, and is free to step off
+// again as he recovers.
+[[nodiscard]] auto planted_in_blow(const ClipMarkers& blow,
+                                   float phase) noexcept -> float;
+
 enum class HumanoidClipProfile : std::uint8_t {
   Default,
   SwordReady,
@@ -381,7 +387,12 @@ inline constexpr std::uint16_t k_humanoid_spectate_cheer_clip = 148U;
 inline constexpr std::uint16_t k_humanoid_spectate_fist_clip = 149U;
 inline constexpr std::uint8_t k_humanoid_spectate_clip_count = 7U;
 
-inline constexpr std::uint16_t k_humanoid_clip_count = 150U;
+// A commander behind his shield, his barred spear or his blade, and under a blow he
+// stops with it.
+inline constexpr std::uint16_t k_humanoid_guard_clip = 150U;
+inline constexpr std::uint16_t k_humanoid_guard_struck_clip = 151U;
+
+inline constexpr std::uint16_t k_humanoid_clip_count = 152U;
 
 [[nodiscard]] auto
 humanoid_ambient_clip(HumanoidAmbientIdle idle,

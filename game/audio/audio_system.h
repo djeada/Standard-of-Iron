@@ -105,10 +105,11 @@ public:
                   std::string cue_id = {},
                   std::string cue_source = {},
                   const Game::Audio::WorldPoint* position = nullptr);
-  void play_music(const std::string& music_id,
-                  float volume = AudioConstants::DEFAULT_VOLUME,
-                  Game::Audio::MusicTransition transition =
-                      Game::Audio::MusicTransition::Crossfade);
+  void play_music(
+      const std::string& music_id,
+      float volume = AudioConstants::DEFAULT_VOLUME,
+      Game::Audio::MusicTransition transition = Game::Audio::MusicTransition::Crossfade,
+      bool loop = true);
   void stop_sound(const std::string& sound_id);
   void stop_all_sounds();
 

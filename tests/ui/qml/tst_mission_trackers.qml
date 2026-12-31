@@ -76,12 +76,6 @@ TestCase {
         compare(hud.waves.requested, 1);
         hud.waves.bridge = {
             "bridge": true,
-            "warden_health": 320,
-            "warden_max": 500
-        };
-        verify(hud.warden && !hud.rescuing && !start.visible);
-        hud.waves.bridge = {
-            "bridge": true,
             "gate_breached": true,
             "gate_x": 0,
             "gate_z": 0,
@@ -89,7 +83,7 @@ TestCase {
             "evacuation_waiting": 6,
             "evacuation_reward": 1000
         };
-        verify(hud.rescuing && !hud.warden);
+        verify(hud.rescuing && !start.visible);
         var road = findChild(hud, "showSouthRoad");
         verify(road.visible && road.text.indexOf("1000") >= 0);
         hud.waves.bridge = Object.assign({}, hud.waves.bridge, {

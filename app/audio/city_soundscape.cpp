@@ -85,7 +85,14 @@ auto is_interior_bed(const std::string& bed) -> bool {
 
 auto is_garden_or_sand_bed(const std::string& bed) -> bool {
   return bed == "ambient.city_garden_day" || bed == "ambient.city_garden_dusk" ||
-         bed == "ambient.livestock_market" || bed == "ambient.temple_precinct";
+         bed == "ambient.livestock_market" || bed == "ambient.temple_precinct" ||
+         bed == "ambient.colosseum_crowd";
+}
+
+auto is_market(const Game::Map::StructureEntry& entry) -> bool {
+  // The Colosseum's seating arcades reuse the marketplace structure.
+  return entry.type == Game::Units::SpawnType::Marketplace &&
+         !entry.style.startsWith(QStringLiteral("colosseum"));
 }
 
 auto structure_xz(const Game::Map::StructureEntry& entry) -> std::pair<float, float> {
@@ -277,7 +284,7 @@ void CitySoundscape::build_derived_zones(const Game::Map::MapDefinition& map_def
 
   // 1. Marketplaces -> market bed
   for (const auto& s : map_def.structures) {
-    if (s.type != Game::Units::SpawnType::Marketplace) {
+    if (!is_market(s)) {
       continue;
     }
     const auto [sx, sz] = structure_xz(s);
@@ -458,7 +465,7 @@ void CitySoundscape::build_static_emitters(const Game::Map::MapDefinition& map_d
   std::size_t home_stride = 0;
   for (const auto& s : map_def.structures) {
     const auto [sx, sz] = structure_xz(s);
-    if (s.type == Game::Units::SpawnType::Marketplace) {
+    if (is_market(s)) {
       m_static_emitters.push_back(StaticEmitter{
           StaticEmitter::Kind::Hawker, sx, sz, 32.0F, next_random(1.0F, 6.0F)});
     } else if (s.type == Game::Units::SpawnType::Temple) {

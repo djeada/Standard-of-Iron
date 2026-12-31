@@ -7,7 +7,9 @@
 #include "../../core/commander_ride.h"
 #include "../../core/component_gameplay.h"
 #include "../../core/world.h"
+#include "../combat_rules.h"
 #include "../formation_combat_geometry.h"
+#include "combat_action_predicates.h"
 #include "combat_hit_resolver.h"
 #include "combat_utils.h"
 #include "damage_application.h"
@@ -17,15 +19,37 @@ namespace Game::Systems::Combat {
 
 namespace {
 
-void apply_hit_stop(
-    Engine::Core::Entity& target,
-    const Game::Systems::CombatActions::CombatActionDefinition& definition) {
-  if (auto* target_combat =
-          target.get_component<Engine::Core::CombatStateComponent>()) {
-    target_combat->hit_pause_remaining =
-        std::max(target_combat->hit_pause_remaining,
-                 Game::Systems::CombatActions::hit_stop_seconds(definition));
+// A weapon already on its way lands whatever happens to the man behind it, and nobody
+// gives up a heavy blow he is gathering for a light one.
+[[nodiscard]] auto carries_on_with_his_blow(
+    const Engine::Core::RpgCommanderActionComponent* action,
+    const Game::Systems::CombatActions::CombatActionDefinition& struck_with) -> bool {
+  auto const* his = CombatActions::running_blow(action);
+  if (his == nullptr) {
+    return false;
   }
+  bool const gathering =
+      action->normalized_action_time < CombatActions::action_timing(*his).strike;
+  return CombatActions::weapon_on_its_way(action) ||
+         (gathering &&
+          CombatActions::blow_weight(*his) > CombatActions::blow_weight(struck_with));
+}
+
+// A commander's own blow stops the man it lands on. What he was about to do comes to
+// nothing, and until he has taken it he can do nothing else.
+void check_in_his_tracks(
+    Engine::Core::Entity& struck,
+    const Game::Systems::CombatActions::CombatActionDefinition& definition) {
+  auto const* action =
+      struck.get_component<Engine::Core::RpgCommanderActionComponent>();
+  if (!gives_to_a_blow(struck) || carries_on_with_his_blow(action, definition)) {
+    return;
+  }
+  break_off_blow(struck);
+  add_or_extend_stagger(
+      &struck,
+      Engine::Core::hit_reaction_duration(Engine::Core::HitReactionKind::Flinch),
+      Engine::Core::StaggerTier::LightFlinch);
 }
 
 void stagger_target(
@@ -33,15 +57,15 @@ void stagger_target(
     Engine::Core::Entity& attacker,
     Engine::Core::Entity& target,
     const Game::Systems::CombatActions::CombatActionDefinition& definition,
-    const QVector3D& contact_point,
-    float contact_speed) {
+    const CombatHitContact& contact) {
   add_or_extend_stagger(
       &target, definition.reaction.stagger_seconds, definition.reaction.stagger_tier);
   apply_hit_feedback(&target,
                      attacker.get_id(),
                      &world,
-                     {.contact_point = contact_point,
-                      .weapon_speed = std::max(0.0F, contact_speed),
+                     {.contact_point = contact.contact_point,
+                      .weapon_speed = std::max(0.0F, contact.relative_speed),
+                      .travel = contact.travel,
                       .reaction = Engine::Core::HitReactionKind::Stagger});
 }
 
@@ -100,9 +124,7 @@ void apply_authored_action_reaction(
     Engine::Core::Entity& attacker,
     Engine::Core::Entity& target,
     const Game::Systems::CombatActions::CombatActionDefinition& definition,
-    const CombatHitResult& result,
-    const QVector3D& contact_point,
-    float contact_speed) {
+    const CombatHitResult& result) {
   if (!result.applied() || result.damage.blocked() || is_building(&target)) {
     return;
   }
@@ -119,7 +141,7 @@ void apply_authored_action_reaction(
     // Only the struck soldier reacts. Never lift or stagger his whole unit.
     return;
   }
-  apply_hit_stop(target, definition);
+  hold_at_contact(target, &attacker, CombatActions::hit_stop_seconds(definition));
   auto const* fighter = attacker.get_component<Engine::Core::CommanderComponent>();
   bool const linked_launcher =
       definition.role == CombatActions::CommanderActionRole::Launcher &&
@@ -128,10 +150,13 @@ void apply_authored_action_reaction(
   // A clean launcher earned through a previous hit bypasses that check.
   if (!linked_launcher && definition.damage.posture_damage > 0.0F &&
       !result.damage.poise_broken) {
+    if (CombatRules::is_personal_blow(&attacker, &target)) {
+      check_in_his_tracks(target, definition);
+    }
     return;
   }
   if (reaction.stagger_seconds > 0.0F) {
-    stagger_target(world, attacker, target, definition, contact_point, contact_speed);
+    stagger_target(world, attacker, target, definition, result.contact);
   }
   if (reaction.launch_impulse > 0.0F) {
     launch_target(attacker, target, definition);

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QVector2D>
+#include <QVector4D>
 
 #include <algorithm>
 #include <array>
@@ -98,6 +99,8 @@ struct HumanoidUnitSnapshot {
   const Engine::Core::PortalArrivalComponent* portal_arrival{nullptr};
   Engine::Core::SoldierCasualtyAnimationComponent* casualties_comp{nullptr};
   const Render::Creature::RiderSeatComponent* seat{nullptr};
+  // Only a man who fights alone has any.
+  QVector4D cuts{};
 
   FormationParams formation{};
   std::uint32_t seed{0U};
@@ -491,14 +494,21 @@ auto wanted_combat_root(const SoldierScope& sc,
                         const SoldierBasis& basis,
                         const SoldierReaction& reaction) -> CombatRootPose;
 
-// Stands him there, and returns how far his trunk bends over his hips: degrees
-// in his own frame, x to his side and y ahead.
+// What a blow does to his trunk over his hips, in degrees. The bend is in his own
+// frame, x to his side and y ahead, and the turn brings his shoulders round to his
+// right.
+struct TrunkGive {
+  QVector2D bend_degrees{};
+  float turn_degrees{0.0F};
+};
+
+// Stands him there, and returns how his trunk gives.
 [[nodiscard]] auto apply_soldier_combat_root(const SoldierScope& sc,
                                              const SoldierPlacement& p,
                                              const SoldierBasis& basis,
                                              const SoldierPersistentState& persistent,
                                              const SoldierReaction& reaction,
-                                             DrawContext& inst_ctx) -> QVector2D;
+                                             DrawContext& inst_ctx) -> TrunkGive;
 
 auto select_soldier_animation(const SoldierScope& sc,
                               const DrawContext& inst_ctx,

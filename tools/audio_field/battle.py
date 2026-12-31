@@ -220,6 +220,18 @@ TARGET_RMS_DB: dict[str, float] = {
     "roman_war_horns_orders": -18.8,
     "elephant_charge_carthage": -15.1,
     "elephant_panic": -10.3,
+    "blade_bite_01": -19.5,
+    "blade_bite_02": -19.5,
+    "blade_bite_03": -19.5,
+    "blade_bite_04": -19.5,
+    "point_bite_01": -19.5,
+    "point_bite_02": -19.5,
+    "point_bite_03": -19.5,
+    "bone_crack_01": -20.0,
+    "bone_crack_02": -20.0,
+    "bone_crack_03": -20.0,
+    "body_blow_01": -17.0,
+    "body_blow_02": -17.0,
     "wolf_bite_snap": -14.0,
     "wolf_snarl_bark": -16.9,
     "order_move": -30.0,
@@ -509,6 +521,161 @@ CARD_RIP = tdc(
 def cc0(source: tuple[str, str], start: float, **shaping: float) -> Layer:
     """One layer of a CC0 recording, for the short order and build cues."""
     return Layer(url=source[0], origin=source[1], licence=CC0, start=start, **shaping)
+
+
+BONES_CELERY = tdc(
+    "Gore",
+    "GORE/BONE/GOREBone-Blue Snowball Microphone, "
+    "MCU_Breaking Bones, Simulated Using Celery Sticks_Nicholas Judy_TDC.wav",
+)
+"""Celery broken one stick after another: bright snaps with a dry knock in some."""
+
+
+def onto_a_body(name: str, thud: float, cloth: float, *, edge: bool) -> Cue:
+    """A weapon landing on a man rather than ringing on another weapon.
+
+    The thud says how hard, his clothes say what it met, and an edge knocks the paint
+    off him with one dry tear of paper. Nothing in it is wet and nothing breaks: the
+    game is for young players too. Nothing rings either: steel on steel belongs to the
+    blows somebody stopped, and the two must never be confused.
+    """
+    layers = [
+        cc0(BOXING, thud, gain=1.5, highpass=60.0, lowpass=1500.0, length=0.20),
+        cc0(
+            CLOTH_FIGHT,
+            cloth,
+            gain=0.9,
+            highpass=300.0,
+            lowpass=5000.0,
+            length=0.16,
+            delay=0.004,
+        ),
+    ]
+    if edge:
+        layers.append(
+            cc0(
+                PAPER_PUNCH,
+                0.0,
+                gain=0.35,
+                highpass=500.0,
+                lowpass=5600.0,
+                speed=0.9 + 0.05 * (int(name[-1]) % 4),
+                length=0.18,
+                delay=0.008,
+            )
+        )
+    return Cue(
+        path=f"sfx/combat/{name}",
+        seconds=0.40 if edge else 0.32,
+        layers=layers,
+        attack=0.001,
+        release=0.14,
+        notes="The commander's own weapon on a body. Dull, close and short, so that "
+        "a blow that got through is never taken for one that was stopped.",
+    )
+
+
+def on_bone(name: str, snap: float, knock: float, *, rattle: float) -> Cue:
+    """A blow on the risen dead: a dry crack over a hollow knock, and no flesh."""
+    return Cue(
+        path=f"sfx/combat/{name}",
+        seconds=0.42,
+        layers=[
+            Layer(
+                url=BONES_CELERY[0],
+                origin=BONES_CELERY[1],
+                licence=CC0,
+                start=snap,
+                gain=1.0,
+                highpass=500.0,
+                lowpass=7500.0,
+                speed=0.82,
+                length=0.16,
+            ),
+            Layer(
+                url=BONES_CELERY[0],
+                origin=BONES_CELERY[1],
+                licence=CC0,
+                start=knock,
+                gain=1.6,
+                highpass=120.0,
+                lowpass=1800.0,
+                length=0.12,
+            ),
+            Layer(
+                url=WOOD_BREAK[0],
+                origin=WOOD_BREAK[1],
+                licence=CC0,
+                start=0.13,
+                gain=0.35,
+                highpass=900.0,
+                lowpass=6500.0,
+                speed=0.8,
+                delay=rattle,
+            ),
+        ],
+        attack=0.001,
+        release=0.16,
+        notes="Dry sticks knocked together, and a splinter settling after them.",
+    )
+
+
+def body_blow(name: str, thud: float, after: float) -> Cue:
+    """The weight under a heavy blow. A layer: the edge is heard above it."""
+    return Cue(
+        path=f"sfx/combat/{name}",
+        seconds=0.45,
+        layers=[
+            Layer(
+                url=BOXING[0],
+                origin=BOXING[1],
+                licence=CC0,
+                start=thud,
+                gain=1.6,
+                highpass=38.0,
+                lowpass=260.0,
+                speed=0.62,
+                length=0.32,
+            ),
+            Layer(
+                url=BOXING[0],
+                origin=BOXING[1],
+                licence=CC0,
+                start=after,
+                gain=0.7,
+                highpass=60.0,
+                lowpass=700.0,
+                speed=0.8,
+                length=0.2,
+                delay=0.012,
+            ),
+        ],
+        attack=0.001,
+        release=0.18,
+        notes="Deep and short. Two gloves played slow: one alone has no floor to it.",
+    )
+
+
+BLOWS_ON_A_BODY: dict[str, Cue] = {
+    name: onto_a_body(name, thud, cloth, edge=name.startswith("blade"))
+    for name, thud, cloth in (
+        ("blade_bite_01", 0.165, 0.42),
+        ("blade_bite_02", 1.215, 3.945),
+        ("blade_bite_03", 39.025, 5.50),
+        ("blade_bite_04", 46.105, 11.685),
+        ("point_bite_01", 7.985, 7.045),
+        ("point_bite_02", 23.845, 16.315),
+        ("point_bite_03", 33.495, 25.515),
+    )
+} | {
+    "bone_crack_01": on_bone("bone_crack_01", 2.365, 14.125, rattle=0.055),
+    "bone_crack_02": on_bone("bone_crack_02", 9.865, 28.855, rattle=0.075),
+    "bone_crack_03": on_bone("bone_crack_03", 13.055, 58.685, rattle=0.065),
+    "body_blow_01": body_blow("body_blow_01", 0.165, 46.105),
+    "body_blow_02": body_blow("body_blow_02", 7.985, 1.215),
+}
+"""Where each hit starts in its recording, measured once and kept: the takes are long
+performances and most of what lies between the hits is handling noise."""
 
 
 def order_move(chain: float, step: float, cloth: float) -> list[Layer]:
@@ -1691,4 +1858,5 @@ CUES: dict[str, Cue] = {
         "binding a wound actually sounds like.",
     ),
     **ORDER_CUES,
+    **BLOWS_ON_A_BODY,
 }

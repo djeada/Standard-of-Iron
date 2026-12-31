@@ -61,6 +61,54 @@ auto resolve_humanoid_ready_stance(const HumanoidReadyStanceInputs& inputs) noex
   return sample;
 }
 
+auto resolve_humanoid_guard_stance(const HumanoidReadyStanceInputs& inputs,
+                                   float driven_in) noexcept
+    -> HumanoidFightPoseSample {
+  auto sample = resolve_humanoid_ready_stance(inputs);
+  sample.crouch += 0.062F + (0.055F * driven_in);
+  sample.torso_forward += 0.075F - (0.190F * driven_in);
+  sample.torso_twist += 0.20F - (0.34F * driven_in);
+  sample.hip_twist += 0.06F - (0.16F * driven_in);
+  sample.head_back += 0.055F * driven_in;
+  sample.body_delta = {0.0F, 0.0F, 0.020F - (0.110F * driven_in)};
+  sample.foot_l_delta = add(sample.foot_l_delta, {-0.020F, 0.0F, 0.115F});
+  sample.foot_r_delta = add(sample.foot_r_delta, {0.030F, 0.0F, -0.105F});
+  switch (inputs.weapon) {
+  case HumanoidReadyWeapon::SwordAndShield:
+    // The rim under his eyes, the blade back and ready beside it.
+    sample.shield_raise = 1.0F;
+    sample.hand_l_delta = {
+        0.080F, 0.100F - (0.060F * driven_in), 0.090F - (0.250F * driven_in)};
+    sample.hand_r_delta = {0.080F, 0.030F, -0.150F - (0.060F * driven_in)};
+    break;
+  case HumanoidReadyWeapon::Spear:
+    // The shaft bars the way from his right hip to over his left shoulder.
+    sample.hand_l_delta = {
+        -0.280F, 0.300F - (0.060F * driven_in), 0.020F - (0.170F * driven_in)};
+    sample.hand_r_delta = {0.060F, -0.060F, 0.120F - (0.150F * driven_in)};
+    break;
+  case HumanoidReadyWeapon::None:
+    sample.hand_l_delta = {0.020F, 0.060F, 0.060F - (0.160F * driven_in)};
+    sample.hand_r_delta = {-0.020F, 0.060F, 0.060F - (0.160F * driven_in)};
+    break;
+  }
+  return sample;
+}
+
+auto resolve_humanoid_guard_struck_pose(
+    const HumanoidReadyStanceInputs& inputs) noexcept -> HumanoidFightPoseSample {
+  float const q = clamp01(inputs.phase);
+  auto sample = resolve_humanoid_guard_stance(
+      {.weapon = inputs.weapon}, impact_response(HitReactionKind::Block, q));
+  // He catches himself on his rear foot and brings it home behind the shield again.
+  float const out = smooth01(segment(q, 0.03F, 0.30F));
+  float const back = smooth01(segment(q, 0.60F, 0.94F));
+  sample.foot_r_delta =
+      add(sample.foot_r_delta, {0.030F * (out - back), 0.0F, -0.190F * (out - back)});
+  sample.foot_r_delta.y += 0.080F * (pose_arc(out) + (0.70F * pose_arc(back)));
+  return sample;
+}
+
 auto resolve_humanoid_reaction_pose(const HumanoidReactionPoseInputs& inputs) noexcept
     -> HumanoidFightPoseSample {
   float const q = clamp01(inputs.phase);

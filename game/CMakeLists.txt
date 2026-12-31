@@ -205,6 +205,7 @@ add_library(
     systems/navigation/walkability.cpp
     systems/navigation/route_corridor_planner.cpp
     systems/navigation/gate_service.cpp
+    systems/navigation/arena_gates.cpp
     systems/navigation/wall_network_service.cpp
     systems/navigation/wall_town_side.cpp
     systems/navigation/wall_walk_file.cpp
@@ -418,7 +419,6 @@ add_library(
     systems/combat_system/damage_application.cpp
     systems/combat_system/death_variant.cpp
     systems/combat_system/formation_casualties.cpp
-    systems/combat_system/blood_stains.cpp
     systems/combat_system/damage_processor.cpp
     systems/combat_system/combat_mode_processor.cpp
     systems/combat_system/formation_contact_processor.cpp
@@ -438,6 +438,7 @@ add_library(
     systems/combat_system/threat_alert.cpp
     systems/combat_system/hit_feedback_processor.cpp
     systems/combat_system/combat_hit_resolver.cpp
+    systems/combat_system/weapon_contact_marks.cpp
     systems/combat_system/combat_action_processor.cpp
     systems/combat_system/combat_action_predicates.cpp
     systems/combat_system/commander_signature_effects.cpp
@@ -454,6 +455,7 @@ add_library(
     systems/combat_system/iron_dragon_breath.cpp
     systems/combat_system/attack_control.cpp
     systems/combat_system/attack_chase.cpp
+    systems/combat_system/scramble_after.cpp
     systems/combat_system/attack_eligibility.cpp
     systems/combat_system/attack_stat_modifiers.cpp
     systems/combat_system/arrow_volley.cpp
@@ -559,6 +561,8 @@ add_library(
     commander/commander_lunge.cpp
     commander/commander_motor.cpp
     commander/commander_traversal.cpp
+    commander/rampage_system.cpp
+    commander/scramble_system.cpp
     commander/commander_primary_scan.cpp
     commander/commander_runtime.cpp
     commander/commander_strike.cpp

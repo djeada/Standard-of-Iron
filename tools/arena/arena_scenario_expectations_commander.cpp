@@ -290,7 +290,10 @@ void ArenaScenarioRunner::Impl::check_commander_expectation(
     for (auto const* frame : simulation_frames()) {
       auto const& motor = frame->commander.motor;
       bool const airborne = !motor.grounded;
-      if ((airborne || was_airborne) && !motor.static_walkable) {
+      // Hands on the wall and over its edge: there he belongs inside the footprint.
+      bool const climbs = motor.displacement_source ==
+                          Game::Commander::CommanderDisplacementSource::Climb;
+      if ((airborne || was_airborne) && !climbs && !motor.static_walkable) {
         add_issue(
             QStringLiteral("commander_jump_entered_obstacle"),
             QStringLiteral("the %1 body stood in an obstacle at %2 s")

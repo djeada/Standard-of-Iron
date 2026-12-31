@@ -179,14 +179,6 @@ auto apply_action_timeline_phase(
   return true;
 }
 
-// A blow checks the man it lands on. The player is excused: a crowd hacking at
-// him must not be able to stall the swing he is throwing.
-[[nodiscard]] auto hit_pause_holds_timeline(
-    const Engine::Core::Entity& unit,
-    const Engine::Core::CombatStateComponent& combat_state) -> bool {
-  return combat_state.is_hit_paused() && !CombatRules::is_player_driven(&unit);
-}
-
 void reset_action_events_if_present(Engine::Core::Entity& unit) {
   auto* action = unit.get_component<Engine::Core::RpgCommanderActionComponent>();
   if (action == nullptr) {
@@ -218,18 +210,19 @@ void process_combat_state(Engine::Core::World* world, float delta_time) {
     if (unit.has_component<Engine::Core::PendingRemovalComponent>()) {
       continue;
     }
-    auto* presentation_state = unit.get_component<Engine::Core::CombatStateComponent>();
-    if (presentation_state != nullptr &&
-        hit_pause_holds_timeline(unit, *presentation_state)) {
+    // The weapon in him holds whatever he was about.
+    auto const* combat_state =
+        world->try_get<Engine::Core::CombatStateComponent>(unit.get_id());
+    if (combat_state != nullptr && combat_state->is_hit_paused()) {
       continue;
     }
-    process_authored_combat_action(world, unit, presentation_state, delta_time);
+    process_authored_combat_action(world, unit, delta_time);
   }
 
   for (auto [unit, combat_state] :
        world->entity_view<Engine::Core::CombatStateComponent>()) {
     if (unit.has_component<Engine::Core::PendingRemovalComponent>() ||
-        hit_pause_holds_timeline(unit, combat_state)) {
+        combat_state.is_hit_paused()) {
       continue;
     }
 

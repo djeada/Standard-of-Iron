@@ -250,6 +250,36 @@ TEST_F(RpgBlowRulesTest, ABrokenGuardIsItsOwnOutcomeAndLetsTheBlowThrough) {
   EXPECT_TRUE(guard->rearm_requires_release);
 }
 
+TEST_F(RpgBlowRulesTest, RivalsAreWonAgainstByTheirOpenings) {
+  using Game::Units::SpawnType;
+  auto const wound = [](SpawnType type, bool rival, bool reels) {
+    Engine::Core::World world;
+    auto* hero = make_fighter(world);
+    auto* struck = make_unit(world, 0.0F, 1.5F, 2, type);
+    if (rival) {
+      struck->add_component<Engine::Core::CommanderComponent>();
+      struck->add_component<Engine::Core::RpgHealthComponent>()->active = true;
+    }
+    if (reels) {
+      struck->add_component<Engine::Core::StaggerComponent>(0.5F)->tier =
+          Engine::Core::StaggerTier::HeavyStagger;
+    }
+    return deal_commander_attack_damage(
+               &world,
+               struck,
+               100,
+               hero->get_id(),
+               {.swing = Engine::Core::AttackDirection::LeftSlash})
+        .effective_damage;
+  };
+  EXPECT_GT(wound(SpawnType::RomanVeteranConsul, true, true),
+            wound(SpawnType::RomanVeteranConsul, true, false) * 3 / 2)
+      << "it does not pay to wait for him to lose his balance";
+  EXPECT_EQ(wound(SpawnType::Archer, false, true),
+            wound(SpawnType::Archer, false, false))
+      << "a crowd falls as fast as it always did";
+}
+
 TEST_F(RpgBlowRulesTest, OrdinaryBlowsCannotHoldAFighterStaggered) {
   Engine::Core::World world;
   auto* fighter = make_fighter(world);

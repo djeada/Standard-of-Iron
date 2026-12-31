@@ -548,6 +548,70 @@
       "scale": 0.72
     },
     {
+      "name": "troops/grave_priest",
+      "only": "rome",
+      "always_painted": true,
+      "cast": [
+        {
+          "unit": "grave_priest",
+          "nation": "iron_sepulcher",
+          "pose": "stand",
+          "moment": 0,
+          "turn": 28,
+          "at": [0, 0]
+        }
+      ],
+      "scale": 1.2
+    },
+    {
+      "name": "troops/skeleton_swordsman",
+      "only": "rome",
+      "always_painted": true,
+      "cast": [
+        {
+          "unit": "skeleton_swordsman",
+          "nation": "iron_sepulcher",
+          "pose": "guard",
+          "moment": 0,
+          "turn": 28,
+          "at": [0, 0]
+        }
+      ],
+      "scale": 1.2
+    },
+    {
+      "name": "troops/skeleton_archer",
+      "only": "rome",
+      "always_painted": true,
+      "cast": [
+        {
+          "unit": "skeleton_archer",
+          "nation": "iron_sepulcher",
+          "pose": "stand",
+          "moment": 0,
+          "turn": 34,
+          "at": [0, 0]
+        }
+      ],
+      "scale": 1.2
+    },
+    {
+      "name": "troops/iron_dragon",
+      "only": "rome",
+      "always_painted": true,
+      "wide": 280,
+      "tall": 310,
+      "cast": [
+        {
+          "unit": "iron_dragon",
+          "pose": "stand",
+          "moment": 0,
+          "turn": 38,
+          "at": [0, 0]
+        }
+      ]
+    },
+    {
       "name": "troops/elephant",
       "cast": [
         {

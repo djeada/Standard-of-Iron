@@ -22,6 +22,7 @@
 #include "game/core/component_commander.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/world.h"
+#include "game/map/terrain_service.h"
 #include "game/session/session_context.h"
 #include "game/session/simulation_clock.h"
 #include "game/systems/match_snapshot.h"
@@ -275,6 +276,8 @@ void CommanderViewModel::exit_mode() {
 void CommanderViewModel::leave_commander_mode() {
   const auto frame_lock = m_host.lock_frame();
   const bool was_active = active();
+  const bool arena_finale = finale_active() && m_context.session != nullptr &&
+                            m_context.session->terrain().arena_games();
   if (was_active && !follows_replay()) {
     center_army_camera_on_commander();
   }
@@ -310,7 +313,9 @@ void CommanderViewModel::leave_commander_mode() {
       event.type = App::Core::PlayerFeedbackType::CommanderModeExited;
       m_context.feedback->publish(std::move(event));
     }
-    Game::Audio::play_cue(Game::Audio::Cue::k_state_commander_exit);
+    if (!arena_finale) {
+      Game::Audio::play_cue(Game::Audio::Cue::k_state_commander_exit);
+    }
   }
 }
 

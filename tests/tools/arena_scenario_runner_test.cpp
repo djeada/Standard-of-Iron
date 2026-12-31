@@ -635,33 +635,44 @@ TEST(ArenaScenarioRunnerTest, PromotionPreservesMeasuredMeleeDamage) {
   }
 }
 
-TEST(ArenaScenarioRunnerTest, RenderProbeRejectsAliveSoldierWithFallenSubmittedBody) {
-  Engine::Core::World world;
-  auto scenario = minimal_definition();
-  scenario.groups.resize(1);
-  scenario.steps.clear();
-  scenario.expectations = {
-      {Arena::ArenaExpectationKind::NoUnexpectedFallPose, QStringLiteral("blue")}};
-  Arena::ArenaScenarioRunner runner(world, make_entity_host(world), scenario);
-  ASSERT_TRUE(runner.start());
+TEST(ArenaScenarioRunnerTest, ABodyMayOnlyLieOverWhenItRollsOrClimbs) {
+  using Animation::TraversalMove;
+  for (auto const move : {TraversalMove::None,
+                          TraversalMove::Leap,
+                          TraversalMove::Tumble,
+                          TraversalMove::Mantle}) {
+    SCOPED_TRACE(static_cast<int>(move));
+    Engine::Core::World world;
+    auto scenario = minimal_definition();
+    scenario.groups.resize(1);
+    scenario.steps.clear();
+    scenario.expectations = {
+        {Arena::ArenaExpectationKind::NoUnexpectedFallPose, QStringLiteral("blue")}};
+    Arena::ArenaScenarioRunner runner(world, make_entity_host(world), scenario);
+    ASSERT_TRUE(runner.start());
 
-  auto const entity_id = runner.group_entities(QStringLiteral("blue")).front();
-  auto& diagnostics = Render::Profiling::CombatAnimationDiagnostics::instance();
-  diagnostics.set_enabled(true);
-  diagnostics.begin_frame(1);
-  Render::Profiling::SoldierAnimationDebugSample sample;
-  sample.soldier_index = 0;
-  sample.root_position = QVector3D(-2.0F, 0.0F, 0.0F);
-  sample.root_up_y = 1.0F;
-  sample.visual_state = Render::Profiling::SoldierVisualState::Idle;
-  diagnostics.record_soldier_sample(entity_id, sample);
-  diagnostics.record_submitted_body_pose(entity_id, 0U, 0.1F, 0.55F);
-  runner.observe_rendered_frame(4.0);
+    auto const entity_id = runner.group_entities(QStringLiteral("blue")).front();
+    auto& diagnostics = Render::Profiling::CombatAnimationDiagnostics::instance();
+    diagnostics.set_enabled(true);
+    diagnostics.begin_frame(1);
+    Render::Profiling::SoldierAnimationDebugSample sample;
+    sample.soldier_index = 0;
+    sample.root_position = QVector3D(-2.0F, 0.0F, 0.0F);
+    sample.root_up_y = 1.0F;
+    sample.visual_state = Render::Profiling::SoldierVisualState::Idle;
+    sample.animation_clip = Animation::humanoid_traversal_clip(move);
+    diagnostics.record_soldier_sample(entity_id, sample);
+    diagnostics.record_submitted_body_pose(entity_id, 0U, 0.1F, 0.55F);
+    runner.observe_rendered_frame(4.0);
 
-  ASSERT_FALSE(runner.report().passed());
-  EXPECT_EQ(runner.report().issues.front().code,
-            QStringLiteral("unexpected_fall_pose"));
-  diagnostics.set_enabled(false);
+    auto const& issues = runner.report().issues;
+    bool const has_fallen =
+        std::any_of(issues.begin(), issues.end(), [](auto const& issue) {
+          return issue.code == QStringLiteral("unexpected_fall_pose");
+        });
+    EXPECT_EQ(has_fallen, move == TraversalMove::None || move == TraversalMove::Leap);
+    diagnostics.set_enabled(false);
+  }
 }
 
 TEST(ArenaScenarioRunnerTest, IdleReviewRequiresAnInvertedHandstandSupportedAtTheSeat) {
@@ -2182,22 +2193,18 @@ TEST(ArenaScenarioRunnerTest, ReloadSweepsEntitiesTheGameCreatedOnItsOwn) {
   raised_home->add_component<Engine::Core::BuildingComponent>();
   auto* wall_site = world.create_entity();
   wall_site->add_component<Engine::Core::WallConstructionSiteComponent>();
-  auto* stain = world.create_entity();
-  stain->add_component<Engine::Core::BloodStainComponent>();
   auto* embers = world.create_entity();
   embers->add_component<Engine::Core::FirePatchComponent>();
   auto* scenery = world.create_entity();
   const Engine::Core::EntityID raised_id = raised_home->get_id();
   const Engine::Core::EntityID site_id = wall_site->get_id();
-  const Engine::Core::EntityID stain_id = stain->get_id();
   const Engine::Core::EntityID embers_id = embers->get_id();
   const Engine::Core::EntityID scenery_id = scenery->get_id();
 
-  EXPECT_EQ(Arena::destroy_remaining_gameplay_entities(world), 4U);
+  EXPECT_EQ(Arena::destroy_remaining_gameplay_entities(world), 3U);
 
   EXPECT_EQ(world.get_entity(raised_id), nullptr);
   EXPECT_EQ(world.get_entity(site_id), nullptr);
-  EXPECT_EQ(world.get_entity(stain_id), nullptr);
   EXPECT_EQ(world.get_entity(embers_id), nullptr);
   EXPECT_NE(world.get_entity(scenery_id), nullptr)
       << "reloading a scenario should preserve persistent scenery";

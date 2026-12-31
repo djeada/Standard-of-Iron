@@ -483,27 +483,14 @@ void MissionWaveDirector::note_spawned(
   wave.spawned_entity_ids = std::move(spawned_entity_ids);
 }
 
-void MissionWaveDirector::publish_warden(QVariantMap& status) const {
-  if (m_world == nullptr) {
-    return;
-  }
-  for (const auto id : m_waves->back().spawned_entity_ids) {
-    const auto* unit = m_world->try_get<Engine::Core::UnitComponent>(id);
-    if (!unit || unit->spawn_type != Game::Units::SpawnType::IronDragon ||
-        unit->health <= 0) {
-      continue;
-    }
-    const auto* undead = m_world->try_get<Engine::Core::UndeadComponent>(id);
-    status["warden_health"] = unit->health;
-    status["warden_max"] = unit->max_health;
-    status["warden_phase"] = undead ? std::max(1, undead->warden_phase) : 1;
-    const auto* action =
-        m_world->try_get<Engine::Core::RpgCommanderActionComponent>(id);
-    const float warning =
-        action ? Game::Systems::Combat::dragon_warning_seconds(*action) : 0.0F;
-    status["breath_tenths"] = static_cast<int>(std::ceil(warning * 10.0F));
-    return;
-  }
+auto MissionWaveDirector::warden_is_up() const -> bool {
+  return m_world != nullptr &&
+         std::ranges::any_of(
+             m_waves->back().spawned_entity_ids, [this](Engine::Core::EntityID id) {
+               auto const* unit = m_world->try_get<Engine::Core::UnitComponent>(id);
+               return unit != nullptr && unit->health > 0 &&
+                      unit->spawn_type == Game::Units::SpawnType::IronDragon;
+             });
 }
 
 auto MissionWaveDirector::status() const -> QVariantMap {
@@ -517,7 +504,7 @@ auto MissionWaveDirector::status() const -> QVariantMap {
     map["endless"] = m_endless;
     map["endless_unlocked"] = m_endless_unlocked;
     map["best_run"] = m_best_run;
-    publish_warden(map);
+    map["warden"] = warden_is_up();
   }
 
   if (phases.empty() || m_waves == nullptr) {

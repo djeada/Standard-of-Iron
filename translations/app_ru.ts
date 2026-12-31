@@ -564,26 +564,6 @@
         <translation>Бесконечный режим</translation>
     </message>
     <message>
-        <source>Cinder Warden · %1 / %2</source>
-        <translation>Страж Пепла · %1 / %2</translation>
-    </message>
-    <message>
-        <source>Breath in %1 s · Clear the marked ground!</source>
-        <translation>Огненное дыхание через %1 с · Покиньте отмеченную зону!</translation>
-    </message>
-    <message>
-        <source>III · Frenzy</source>
-        <translation>III · Ярость</translation>
-    </message>
-    <message>
-        <source>II · Lingering fire</source>
-        <translation>II · Затяжной пожар</translation>
-    </message>
-    <message>
-        <source>I · High passes</source>
-        <translation>I · Высокие пролёты</translation>
-    </message>
-    <message>
         <source>South road · %1/%2 safe · +%3 pts</source>
         <translation>Южная дорога · спасено %1/%2 · +%3 очк.</translation>
     </message>
@@ -5046,6 +5026,49 @@ This may be a skirmish, or objectives have not been configured.</source>
         <source>Incendiary Barrel</source>
         <translation>Зажигательная бочка</translation>
     </message>
+    <message>
+        <source>Cinder Warden</source>
+        <translation>Страж Пепла</translation>
+    </message>
+</context>
+<context>
+    <name>FoeTablet</name>
+    <message>
+        <source>Razed</source>
+        <translation>Разрушено</translation>
+    </message>
+    <message>
+        <source>Slain</source>
+        <translation>Убит</translation>
+    </message>
+    <message>
+        <source>III · Frenzy</source>
+        <translation>III · Неистовство</translation>
+    </message>
+    <message>
+        <source>II · Lingering fire</source>
+        <translation>II · Негаснущий огонь</translation>
+    </message>
+    <message>
+        <source>I · High passes</source>
+        <translation>I · Высокие заходы</translation>
+    </message>
+    <message>
+        <source>Breath in %1 s · Clear the marked ground!</source>
+        <translation>Дыхание через %1 с · Уйдите с отмеченной земли!</translation>
+    </message>
+    <message>
+        <source>Guard broken</source>
+        <translation>Защита сломана</translation>
+    </message>
+    <message>
+        <source>Staggered</source>
+        <translation>Пошатнулся</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1 %</translation>
+    </message>
 </context>
 <context>
     <name>Formation</name>
@@ -9155,8 +9178,8 @@ Unseen: never scouted.</source>
         <translation>%1 повержен. Ваши раны перевязаны. Заберите свою награду.</translation>
     </message>
     <message>
-        <source>%1 falls. The crowd calls your name.</source>
-        <translation>%1 повержен. Толпа выкрикивает ваше имя.</translation>
+        <source>The sand is yours. The crowd calls your name.</source>
+        <translation>Песок ваш. Толпа выкрикивает ваше имя.</translation>
     </message>
 </context>
 <context>
@@ -11765,20 +11788,8 @@ Unseen: never scouted.</source>
         <translation>Отрежьте Гасдрубалу путь к отступлению.</translation>
     </message>
     <message>
-        <source>Defeat Hannibal, entering from the west.</source>
-        <translation>Победите Ганнибала, который выходит с запада.</translation>
-    </message>
-    <message>
-        <source>Defeat all three champions in single combat.</source>
-        <translation>Победите всех трёх бойцов в поединке.</translation>
-    </message>
-    <message>
         <source>Face the spear at the south gate.</source>
         <translation>Встретьте копьё у южных ворот.</translation>
-    </message>
-    <message>
-        <source>Guard just as his blade arrives. Counter immediately, then follow two light hits with a heavy finish.</source>
-        <translation>Закройтесь точно в миг его удара. Сразу контратакуйте, а после двух лёгких ударов нанесите тяжёлый.</translation>
     </message>
     <message>
         <source>Hannibal Barca</source>
@@ -11853,24 +11864,12 @@ Unseen: never scouted.</source>
         <translation>Отойдите. Печать ломается.</translation>
     </message>
     <message>
-        <source>Take Scipio onto the sand alone. Get past Hanno’s spear, close on Hasdrubal before he can draw again, then meet Hannibal sword to sword. Between bouts you recover up to half your health and can claim the fallen man’s weapon.</source>
-        <translation>Выведите Сципиона одного на песок. Пройдите мимо копья Ганнона, настигните Гасдрубала, пока он снова не натянул лук, и встретьтесь с Ганнибалом мечом к мечу. Между боями вы восстанавливаете до половины здоровья и можете забрать оружие павшего.</translation>
-    </message>
-    <message>
         <source>The archer at the east gate</source>
         <translation>Лучник у восточных ворот</translation>
     </message>
     <message>
-        <source>The last gate</source>
-        <translation>Последние ворота</translation>
-    </message>
-    <message>
         <source>They’ve given the next man a bow. How wide did they say this place was?</source>
         <translation>Следующему дали лук. Какой, говорили, ширины это место?</translation>
-    </message>
-    <message>
-        <source>Three Duels in the Colosseum</source>
-        <translation>Три поединка в Колизее</translation>
     </message>
     <message>
         <source>Titus. You have your father’s voice. Take this shield and stand with me.</source>
@@ -11879,6 +11878,50 @@ Unseen: never scouted.</source>
     <message>
         <source>Your men can weaken him. Only Fabius can strike the final blow.</source>
         <translation>Ваши люди могут его ослабить. Последний удар может нанести только Фабий.</translation>
+    </message>
+    <message>
+        <source>Defeat Hannibal and both elephants. Each comes in by a gate of its own.</source>
+        <translation>Победите Ганнибала и обоих слонов. Каждый выходит из своих ворот.</translation>
+    </message>
+    <message>
+        <source>Four Bouts in the Colosseum</source>
+        <translation>Четыре боя в Колизее</translation>
+    </message>
+    <message>
+        <source>Hannibal and his elephants</source>
+        <translation>Ганнибал и его слоны</translation>
+    </message>
+    <message>
+        <source>Keep moving so that the elephants get in his way. Guard just as his blade arrives, then counter at once.</source>
+        <translation>Не стойте на месте, чтобы слоны мешали ему. Закройтесь точно в миг его удара и сразу контратакуйте.</translation>
+    </message>
+    <message>
+        <source>Kill the priests first. The stands break up a crowd, but the dead can climb too.</source>
+        <translation>Сначала убейте жрецов. На трибунах толпа растягивается, но мертвецы тоже умеют лазать.</translation>
+    </message>
+    <message>
+        <source>Put the dead of the arena back in the ground.</source>
+        <translation>Верните мертвецов арены в землю.</translation>
+    </message>
+    <message>
+        <source>Take Scipio onto the sand alone. Get past Hanno’s spear, close on Hasdrubal before he can draw again, then face Hannibal and the two elephants he brings. The last bout is not on the programme. Between bouts you recover up to half your health and can claim the fallen man’s weapon.</source>
+        <translation>Выведите Сципиона одного на песок. Пройдите мимо копья Ганнона, настигните Гасдрубала, пока он снова не натянул лук, и встретьте Ганнибала с двумя слонами, которых он приведёт. Последнего боя в программе нет. Между боями вы восстанавливаете до половины здоровья и можете забрать оружие павшего.</translation>
+    </message>
+    <message>
+        <source>The Unburied</source>
+        <translation>Непогребённые</translation>
+    </message>
+    <message>
+        <source>The unburied</source>
+        <translation>Непогребённые</translation>
+    </message>
+    <message>
+        <source>Those men lost their bouts years ago. Has nobody told them?</source>
+        <translation>Эти люди проиграли свои бои много лет назад. Им никто не сказал?</translation>
+    </message>
+    <message>
+        <source>Win all four bouts.</source>
+        <translation>Выиграйте все четыре боя.</translation>
     </message>
 </context>
 <context>
@@ -16043,10 +16086,6 @@ Build time: %3s</source>
         <translation>Отпустите, чтобы начать заново</translation>
     </message>
     <message>
-        <source>Guard broken</source>
-        <translation>Защита сломана</translation>
-    </message>
-    <message>
         <source>Take %1</source>
         <translation>Взять: %1</translation>
     </message>
@@ -16167,10 +16206,6 @@ Build time: %3s</source>
         <translation>НЕКОГО ОСЕДЛАТЬ ПОБЛИЗОСТИ</translation>
     </message>
     <message>
-        <source>Staggered</source>
-        <translation>Пошатнулся</translation>
-    </message>
-    <message>
         <source>BLOCK</source>
         <translation>БЛОК</translation>
     </message>
@@ -16201,21 +16236,6 @@ Build time: %3s</source>
     <message>
         <source>NO ROOM TO GET DOWN</source>
         <translation>НЕКУДА СОЙТИ</translation>
-    </message>
-</context>
-<context>
-    <name>RpgOpponent</name>
-    <message>
-        <source>Guard</source>
-        <translation>Охрана</translation>
-    </message>
-    <message>
-        <source>Slain</source>
-        <translation>Убит</translation>
-    </message>
-    <message>
-        <source>%1 of %2</source>
-        <translation>%1 из %2</translation>
     </message>
 </context>
 <context>

@@ -40,7 +40,7 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/civilian_actor_prewarm.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/combat_dust_casters.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/combat_dust_commander.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/entity/combat_dust_marks.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/entity/combat_dust_contacts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/combat_dust_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/commander_weapon_specs.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/commander_aura_renderer.cpp

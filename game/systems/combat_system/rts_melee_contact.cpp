@@ -6,7 +6,9 @@
 #include <cmath>
 #include <numbers>
 
+#include "../../core/rampager.h"
 #include "../../core/world.h"
+#include "../combat_rules.h"
 #include "../formation_combat_geometry.h"
 #include "../rpg_combat_system/rpg_targeting.h"
 #include "action_contact_damage.h"
@@ -20,6 +22,7 @@
 #include "game/util/planar_math.h"
 #include "melee_exchange.h"
 #include "ridden_animal.h"
+#include "weapon_contact_marks.h"
 
 namespace Game::Systems::Combat {
 
@@ -77,23 +80,33 @@ void present_melee_exchange(Engine::Core::World& world,
     return;
   }
   auto const& point = *hit.contact_point;
+  auto const show = [&](Outcome outcome, float intensity) {
+    show_weapon_contact(
+        world,
+        target,
+        {.point = point,
+         .travel = hit.travel,
+         .outcome = outcome,
+         .intensity = intensity,
+         .personal = CombatRules::is_personal_blow(&attacker, &target)});
+  };
   switch (beat.outcome) {
   case MeleeExchangeOutcome::Blocked:
-    queue_melee_contact_burst(target, point, Outcome::Block, 0.90F);
+    show(Outcome::Block, 0.90F);
     break;
   case MeleeExchangeOutcome::Evaded:
     // An evasion is the one beat with no damage to drive the reaction.
     apply_hit_feedback(&target, attacker.get_id(), &world, hit);
     publish_formation_hit(
         target, attacker.get_id(), hit.soldier_slot, hit.reaction, &world, point);
-    queue_melee_contact_burst(target, point, Outcome::Dodge, 0.60F);
+    show(Outcome::Dodge, 0.60F);
     break;
   case MeleeExchangeOutcome::Heavy:
-    queue_melee_contact_burst(target, point, Outcome::Damage, 1.25F);
+    show(Outcome::Damage, 1.25F);
     break;
   case MeleeExchangeOutcome::Clean:
   case MeleeExchangeOutcome::Plain:
-    queue_melee_contact_burst(target, point, Outcome::Damage, 0.72F);
+    show(Outcome::Damage, 0.72F);
     break;
   }
   if (beat.attacker_recoils) {
@@ -296,6 +309,9 @@ void deal_rts_melee_contact_damage(
     const Game::Systems::CombatActions::CombatActionDefinition& definition) {
   auto* attacker_transform =
       world.try_get<Engine::Core::TransformComponent>(attacker.get_id());
+  if (world.has<Engine::Core::RampagerComponent>(attacker.get_id())) {
+    return; // It came down among the people.
+  }
   auto* target = world.get_entity(action.active_target_id);
   if (attacker_transform == nullptr ||
       !rts_melee_target_still_stands(world, attacker, action)) {

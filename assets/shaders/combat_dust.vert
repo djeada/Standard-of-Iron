@@ -65,6 +65,75 @@ vec3 soi_bolt_point(float t, float seed) {
   return vec3(bend.x, t, bend.y);
 }
 
+// One piece of what a weapon struck loose: chips, large and small, under a breath of
+// dust. They fly on, fall and stay where they land. Worked out in metres of the world
+// and handed back in the axes of the model.
+vec3 soi_spatter_corner(
+    vec3 from, vec3 color, float size, float time, float force, float height) {
+  const int k_large = 12;
+  const int k_puffs = 3;
+  const float k_pieces = 32.0;
+  const float k_drag = 1.5;
+  int piece = int(a_normal.x * k_pieces + 0.5);
+  vec2 cell = floor(from.xz * 37.0) + floor(from.y * 53.0);
+  vec4 roll = vec4(soi_hash12_dbdbc1(cell + vec2(piece * 3, 1.7)),
+                   soi_hash12_dbdbc1(cell + vec2(piece * 5, 5.3)),
+                   soi_hash12_dbdbc1(cell + vec2(piece * 7, 9.1)),
+                   soi_hash12_dbdbc1(cell + vec2(piece * 11, 3.9)));
+  mat3 axes = mat3(a_model) / size;
+  float grown = size / 0.30;
+  vec3 aside = axes[1] * (roll.y - 0.5) + axes[2] * (roll.x - 0.5);
+
+  vec3 at;
+  vec3 along;
+  vec2 half_size;
+  float age;
+  float kind;
+  if (piece >= k_large && piece < k_large + k_puffs) {
+    kind = 0.0;
+    age = time / mix(0.18, 0.30, roll.z);
+    along = normalize(axes[0] + aside * 1.4);
+    at = along * (0.02 + (1.0 - exp(-10.0 * time)) * mix(0.08, 0.22, roll.w));
+    half_size = vec2(mix(0.04, 0.15, sqrt(min(age, 1.0))));
+    v_alpha = 0.55 * smoothstep(0.0, 0.08, age) * pow(max(1.0 - age, 0.0), 1.5);
+  } else {
+    kind = 1.0;
+    age = time / mix(0.42, 0.85, roll.z);
+    vec3 thrown = normalize(axes[0] + aside * 1.7) * mix(0.8, 3.4, roll.w * roll.w) +
+                  vec3(0.0, mix(0.2, 1.2, roll.y), 0.0);
+    float falls = max(height - 0.008, 0.0) / grown;
+    float lands = (thrown.y + sqrt(thrown.y * thrown.y + 19.62 * falls)) / 9.81;
+    float flown = min(time, lands);
+    float left = exp(-k_drag * flown);
+    vec3 level = vec3(thrown.x, 0.0, thrown.z);
+    at = level * (1.0 - left) / k_drag;
+    at.y = thrown.y * flown - 4.905 * flown * flown;
+    // It turns over as it goes.
+    float turned = roll.z * 6.28 + mix(9.0, 26.0, roll.x) * flown;
+    along = axes[2] * cos(turned) + axes[1] * sin(turned);
+    half_size.x =
+        piece < k_large ? mix(0.016, 0.040, roll.x) : mix(0.004, 0.013, roll.x);
+    half_size.y = half_size.x * mix(0.35, 0.90, abs(sin(turned * 0.7 + roll.y * 6.0)));
+    // A light blow throws fewer of them.
+    bool thrown_at_all = roll.y < 0.35 + 0.65 * force;
+    v_alpha = thrown_at_all ? 1.0 - smoothstep(0.72, 1.0, age) : 0.0;
+    // What flies past the lens would lie over the whole fight.
+    v_alpha *= smoothstep(0.45, 1.0, length(u_camera_pos - (from + at * grown)));
+  }
+  if (age >= 1.0 || v_alpha <= 0.0) {
+    v_alpha = 0.0;
+    half_size = vec2(0.0);
+  }
+  v_alpha *= min(force, 1.0);
+  v_smoke_data = vec2(kind + min(age, 0.999), roll.x);
+
+  vec3 across = cross(along, u_camera_pos - from);
+  across *= inversesqrt(max(dot(across, across), 1.0e-8));
+  vec3 corner =
+      along * a_position.x * half_size.x + across * a_position.y * half_size.y;
+  return (at + corner) * grown * axes / size;
+}
+
 void main() {
   v_center_radius = a_center_radius;
   v_color_time = a_color_time;
@@ -338,6 +407,13 @@ void main() {
     edge *= inversesqrt(max(dot(edge, edge), 1.0e-12));
     pos = here + edge * a_position.z * thickness * 2.6 * effect_span /
                      max(effect_radius, 0.01);
+  } else if (u_effect_type == 9) {
+    pos = soi_spatter_corner(effect_center,
+                             a_color_time.xyz,
+                             effect_radius,
+                             effect_time,
+                             effect_intensity,
+                             effect_span);
   } else {
     vec3 normal_dir = normalize(a_normal);
 

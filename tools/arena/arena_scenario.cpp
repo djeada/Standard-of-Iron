@@ -56,7 +56,6 @@ auto destroy_remaining_gameplay_entities(Engine::Core::World& world) -> std::siz
   };
   collect(world.entities_with<Engine::Core::UnitComponent>());
   collect(world.entities_with<Engine::Core::WallConstructionSiteComponent>());
-  collect(world.entities_with<Engine::Core::BloodStainComponent>());
   collect(world.entities_with<Engine::Core::FirePatchComponent>());
   std::sort(doomed.begin(), doomed.end());
   doomed.erase(std::unique(doomed.begin(), doomed.end()), doomed.end());

@@ -564,26 +564,6 @@
         <translation>Modo infinito</translation>
     </message>
     <message>
-        <source>Cinder Warden · %1 / %2</source>
-        <translation>Guardián de las Cenizas · %1 / %2</translation>
-    </message>
-    <message>
-        <source>Breath in %1 s · Clear the marked ground!</source>
-        <translation>Aliento en %1 s · ¡Despeja la zona marcada!</translation>
-    </message>
-    <message>
-        <source>III · Frenzy</source>
-        <translation>III · Frenesí</translation>
-    </message>
-    <message>
-        <source>II · Lingering fire</source>
-        <translation>II · Fuego persistente</translation>
-    </message>
-    <message>
-        <source>I · High passes</source>
-        <translation>I · Vuelos a gran altura</translation>
-    </message>
-    <message>
         <source>South road · %1/%2 safe · +%3 pts</source>
         <translation>Camino del sur · %1/%2 a salvo · +%3 pts.</translation>
     </message>
@@ -5045,6 +5025,49 @@ Puede tratarse de una escaramuza, o los objetivos no se han configurado.</transl
         <source>Incendiary Barrel</source>
         <translation>Barril incendiario</translation>
     </message>
+    <message>
+        <source>Cinder Warden</source>
+        <translation>Guardián de las Cenizas</translation>
+    </message>
+</context>
+<context>
+    <name>FoeTablet</name>
+    <message>
+        <source>Razed</source>
+        <translation>Arrasado</translation>
+    </message>
+    <message>
+        <source>Slain</source>
+        <translation>Muerto</translation>
+    </message>
+    <message>
+        <source>III · Frenzy</source>
+        <translation>III · Frenesí</translation>
+    </message>
+    <message>
+        <source>II · Lingering fire</source>
+        <translation>II · Fuego persistente</translation>
+    </message>
+    <message>
+        <source>I · High passes</source>
+        <translation>I · Pasadas altas</translation>
+    </message>
+    <message>
+        <source>Breath in %1 s · Clear the marked ground!</source>
+        <translation>Aliento en %1 s · ¡Sal del suelo marcado!</translation>
+    </message>
+    <message>
+        <source>Guard broken</source>
+        <translation>Guardia rota</translation>
+    </message>
+    <message>
+        <source>Staggered</source>
+        <translation>Aturdido</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1 %</translation>
+    </message>
 </context>
 <context>
     <name>Formation</name>
@@ -9153,8 +9176,8 @@ Sin ver: nunca explorado.</translation>
         <translation>%1 cae. Te han vendado las heridas. Reclama tu premio.</translation>
     </message>
     <message>
-        <source>%1 falls. The crowd calls your name.</source>
-        <translation>%1 cae. El público corea tu nombre.</translation>
+        <source>The sand is yours. The crowd calls your name.</source>
+        <translation>La arena es tuya. El público corea tu nombre.</translation>
     </message>
 </context>
 <context>
@@ -11763,20 +11786,8 @@ Sin ver: nunca explorado.</translation>
         <translation>Corta la retirada de Asdrúbal.</translation>
     </message>
     <message>
-        <source>Defeat Hannibal, entering from the west.</source>
-        <translation>Derrota a Aníbal, que entra por el oeste.</translation>
-    </message>
-    <message>
-        <source>Defeat all three champions in single combat.</source>
-        <translation>Derrota a los tres campeones en combate singular.</translation>
-    </message>
-    <message>
         <source>Face the spear at the south gate.</source>
         <translation>Enfréntate a la lanza en la puerta sur.</translation>
-    </message>
-    <message>
-        <source>Guard just as his blade arrives. Counter immediately, then follow two light hits with a heavy finish.</source>
-        <translation>Cúbrete justo cuando llegue su hoja. Contraataca al instante y remata dos golpes ligeros con uno pesado.</translation>
     </message>
     <message>
         <source>Hannibal Barca</source>
@@ -11851,24 +11862,12 @@ Sin ver: nunca explorado.</translation>
         <translation>Atrás. El sello se rompe.</translation>
     </message>
     <message>
-        <source>Take Scipio onto the sand alone. Get past Hanno’s spear, close on Hasdrubal before he can draw again, then meet Hannibal sword to sword. Between bouts you recover up to half your health and can claim the fallen man’s weapon.</source>
-        <translation>Lleva a Escipión solo a la arena. Supera la lanza de Hanón, alcanza a Asdrúbal antes de que vuelva a tensar el arco y mídete con Aníbal espada contra espada. Entre combates recuperas hasta la mitad de tu salud y puedes quedarte el arma del caído.</translation>
-    </message>
-    <message>
         <source>The archer at the east gate</source>
         <translation>El arquero de la puerta este</translation>
     </message>
     <message>
-        <source>The last gate</source>
-        <translation>La última puerta</translation>
-    </message>
-    <message>
         <source>They’ve given the next man a bow. How wide did they say this place was?</source>
         <translation>Al siguiente le han dado un arco. ¿Cuánto decían que medía este sitio de ancho?</translation>
-    </message>
-    <message>
-        <source>Three Duels in the Colosseum</source>
-        <translation>Tres duelos en el Coliseo</translation>
     </message>
     <message>
         <source>Titus. You have your father’s voice. Take this shield and stand with me.</source>
@@ -11877,6 +11876,50 @@ Sin ver: nunca explorado.</translation>
     <message>
         <source>Your men can weaken him. Only Fabius can strike the final blow.</source>
         <translation>Tus hombres pueden debilitarlo. Solo Fabio puede dar el golpe final.</translation>
+    </message>
+    <message>
+        <source>Defeat Hannibal and both elephants. Each comes in by a gate of its own.</source>
+        <translation>Derrota a Aníbal y a los dos elefantes. Cada uno entra por su propia puerta.</translation>
+    </message>
+    <message>
+        <source>Four Bouts in the Colosseum</source>
+        <translation>Cuatro combates en el Coliseo</translation>
+    </message>
+    <message>
+        <source>Hannibal and his elephants</source>
+        <translation>Aníbal y sus elefantes</translation>
+    </message>
+    <message>
+        <source>Keep moving so that the elephants get in his way. Guard just as his blade arrives, then counter at once.</source>
+        <translation>No dejes de moverte para que los elefantes le estorben. Cúbrete justo cuando llegue su hoja y contraataca al instante.</translation>
+    </message>
+    <message>
+        <source>Kill the priests first. The stands break up a crowd, but the dead can climb too.</source>
+        <translation>Mata primero a los sacerdotes. Las gradas dispersan a la multitud, pero los muertos también saben trepar.</translation>
+    </message>
+    <message>
+        <source>Put the dead of the arena back in the ground.</source>
+        <translation>Devuelve a la tierra a los muertos de la arena.</translation>
+    </message>
+    <message>
+        <source>Take Scipio onto the sand alone. Get past Hanno’s spear, close on Hasdrubal before he can draw again, then face Hannibal and the two elephants he brings. The last bout is not on the programme. Between bouts you recover up to half your health and can claim the fallen man’s weapon.</source>
+        <translation>Lleva a Escipión solo a la arena. Supera la lanza de Hanón, alcanza a Asdrúbal antes de que vuelva a tensar el arco y enfréntate luego a Aníbal y a los dos elefantes que trae. El último combate no está en el programa. Entre combates recuperas hasta la mitad de tu salud y puedes quedarte el arma del caído.</translation>
+    </message>
+    <message>
+        <source>The Unburied</source>
+        <translation>Los insepultos</translation>
+    </message>
+    <message>
+        <source>The unburied</source>
+        <translation>Los insepultos</translation>
+    </message>
+    <message>
+        <source>Those men lost their bouts years ago. Has nobody told them?</source>
+        <translation>Esos hombres perdieron sus combates hace años. ¿Nadie se lo ha dicho?</translation>
+    </message>
+    <message>
+        <source>Win all four bouts.</source>
+        <translation>Gana los cuatro combates.</translation>
     </message>
 </context>
 <context>
@@ -16040,10 +16083,6 @@ Tiempo de construcción: %3 s</translation>
         <translation>Suelta para volver a tensar</translation>
     </message>
     <message>
-        <source>Guard broken</source>
-        <translation>Guardia rota</translation>
-    </message>
-    <message>
         <source>Take %1</source>
         <translation>Recoger %1</translation>
     </message>
@@ -16164,10 +16203,6 @@ Tiempo de construcción: %3 s</translation>
         <translation>NINGUNA MONTURA AL ALCANCE</translation>
     </message>
     <message>
-        <source>Staggered</source>
-        <translation>Aturdido</translation>
-    </message>
-    <message>
         <source>BLOCK</source>
         <translation>BLOQUEO</translation>
     </message>
@@ -16198,21 +16233,6 @@ Tiempo de construcción: %3 s</translation>
     <message>
         <source>NO ROOM TO GET DOWN</source>
         <translation>NO HAY SITIO PARA BAJAR</translation>
-    </message>
-</context>
-<context>
-    <name>RpgOpponent</name>
-    <message>
-        <source>Guard</source>
-        <translation>Guardia</translation>
-    </message>
-    <message>
-        <source>Slain</source>
-        <translation>Muerto</translation>
-    </message>
-    <message>
-        <source>%1 of %2</source>
-        <translation>%1 de %2</translation>
     </message>
 </context>
 <context>

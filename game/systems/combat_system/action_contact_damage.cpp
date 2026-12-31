@@ -85,6 +85,9 @@ struct SweptWindow {
                                 const CA::CombatActionDefinition& definition)
     -> std::optional<SweptWindow> {
   using CA::CombatActionEventType;
+  if (action.turned_aside()) {
+    return std::nullopt;
+  }
   float const window_start = CA::action_event_normalized_time(
       definition, CombatActionEventType::WeaponTraceStart, 1.0F);
   float const window_end = CA::action_event_normalized_time(
@@ -148,7 +151,8 @@ resolve_trace_hit(Engine::Core::World& world,
                    .distance = contact.distance,
                    .local_forward = contact.local_forward,
                    .local_right = contact.local_right,
-                   .relative_speed = contact.contact_speed},
+                   .relative_speed = contact.contact_speed,
+                   .travel = contact.travel},
        .damage_profile = definition.damage,
 
        .explicit_raw_damage = is_rts_melee_action(definition.id)
@@ -217,7 +221,8 @@ resolve_rts_swing_contact(Engine::Core::World& world,
   }
   if (auto* struck = world.get_entity(contact.target_id); struck != nullptr) {
     HitManner hit{.contact_point = contact.contact_point,
-                  .weapon_speed = contact.contact_speed};
+                  .weapon_speed = contact.contact_speed,
+                  .travel = contact.travel};
     if (contact.target_soldier_slot !=
         Engine::Core::RpgCommanderTargetComponent::k_no_soldier_slot) {
       hit.soldier_slot = contact.target_soldier_slot;
@@ -241,6 +246,31 @@ void meet_resistance(const Engine::Core::Entity& attacker,
   action.pending_impact_speed = std::max(action.pending_impact_speed, speed);
   if (CA::is_heavy_blow(definition)) {
     Engine::Core::publish_cue(attacker, Game::Audio::Cue::k_combat_strike_heavy, point);
+  }
+}
+
+// Two men fight and one has got his shield in the way. A light stroke comes back up the
+// arm that threw it, and until he has the weapon in hand again the turn is the other
+// man's. A heavy one goes into the shield and wears down whoever stands behind it. A
+// parry has done worse to him already.
+void throw_back(Engine::Core::World& world,
+                Engine::Core::Entity& attacker,
+                ActionRef& action,
+                const CA::CombatActionDefinition& definition,
+                const Engine::Core::Entity& struck) {
+  if (!CombatRules::is_personal_blow(&attacker, &struck) || !gives_to_a_blow(struck) ||
+      is_off_balance(attacker)) {
+    return;
+  }
+  action.exchange_outcome = Animation::MeleeExchangeOutcome::Blocked;
+  apply_hit_feedback(&attacker,
+                     struck.get_id(),
+                     &world,
+                     {.reaction = Engine::Core::HitReactionKind::Recoil});
+  if (!CA::is_heavy_blow(definition)) {
+    constexpr float k_thrown_back_seconds = 0.55F;
+    add_or_extend_stagger(
+        &attacker, k_thrown_back_seconds, Engine::Core::StaggerTier::LightFlinch);
   }
 }
 
@@ -324,6 +354,7 @@ void strike_scenery(Engine::Core::World& world,
                     CA::WeaponTraceTimeSpan span) {
   namespace Ground = Game::Systems::LedGround;
   using Shown = Engine::Core::RpgContactPresentationComponent;
+  using Engine::Core::StruckMatter;
   constexpr float k_scenery_contact_speed = 3.0F;
   constexpr float k_blade_radius = 0.05F;
   if (!definition.melee_weapon() || action.hit_target_count > 0U ||
@@ -331,8 +362,9 @@ void strike_scenery(Engine::Core::World& world,
     return;
   }
   auto* shown = world.try_get<Shown>(attacker.get_id());
-  if (shown != nullptr &&
-      std::ranges::any_of(shown->entries, [](auto const& e) { return e.scenery; })) {
+  if (shown != nullptr && std::ranges::any_of(shown->entries, [](auto const& entry) {
+        return entry.matter == StruckMatter::Scenery;
+      })) {
     return;
   }
   auto const weapon =
@@ -361,16 +393,21 @@ void strike_scenery(Engine::Core::World& world,
     if (shown == nullptr) {
       return;
     }
-    if (shown->entries.size() >= Shown::k_max_entries) {
-      shown->entries.erase(shown->entries.begin());
-    }
-    shown->entries.push_back({.x = point.x(),
-                              .y = point.y(),
-                              .z = point.z(),
-                              .lifetime = 0.40F,
-                              .intensity = paving ? 0.7F : 1.0F,
-                              .outcome = Engine::Core::RpgContactOutcome::Block,
-                              .scenery = true});
+    // Grit flies back at him, off the face he struck.
+    auto const back = ((weapon.previous_tip - weapon.current_tip).normalized() +
+                       QVector3D(0, 0.7F, 0))
+                          .normalized();
+    shown->add({.x = point.x(),
+                .y = point.y(),
+                .z = point.z(),
+                .way_x = back.x(),
+                .way_y = back.y(),
+                .way_z = back.z(),
+                .height = std::max(0.0F, point.y() - ground),
+                .lifetime = 0.55F,
+                .intensity = paving ? 0.7F : 1.0F,
+                .outcome = Engine::Core::RpgContactOutcome::Block,
+                .matter = StruckMatter::Scenery});
     meet_resistance(attacker, action, definition, point, k_scenery_contact_speed);
     Engine::Core::publish_cue(
         attacker, Game::Audio::Cue::k_combat_strike_structure, point);
@@ -416,13 +453,7 @@ void deal_radial_action_damage(Engine::Core::World& world,
     if (!result.attempted) {
       continue;
     }
-    apply_authored_action_reaction(world,
-                                   attacker,
-                                   *body.entity,
-                                   definition,
-                                   result,
-                                   contact.contact_point,
-                                   contact.contact_speed);
+    apply_authored_action_reaction(world, attacker, *body.entity, definition, result);
     record_hit_on_action(
         action, body.entity_id, body.soldier_slot, result.damage.effective_damage);
     if (result.damage.perfect_guarded()) {
@@ -457,17 +488,15 @@ void land_weapon_contact(Engine::Core::World& world,
                   definition,
                   contact.contact_point,
                   contact.contact_speed * (result.damage.blocked() ? 0.5F : 1.0F));
+  auto* struck = world.get_entity(contact.target_id);
+  if (struck != nullptr && result.damage.blocked()) {
+    throw_back(world, attacker, action, definition, *struck);
+  }
   if (!result.applied() || result.damage.blocked()) {
     return;
   }
-  if (auto* struck = world.get_entity(contact.target_id)) {
-    apply_authored_action_reaction(world,
-                                   attacker,
-                                   *struck,
-                                   definition,
-                                   result,
-                                   contact.contact_point,
-                                   contact.contact_speed);
+  if (struck != nullptr) {
+    apply_authored_action_reaction(world, attacker, *struck, definition, result);
     record_commander_contact(
         world, attacker, *struck, action, contact.contact_point, definition);
   }

@@ -17,6 +17,7 @@
 #include "../../units/spawn_type.h"
 #include "../combat_actions/melee_intent_solver.h"
 #include "../combat_rules.h"
+#include "../combat_system/combat_action_predicates.h"
 #include "../combat_system/damage_application.h"
 #include "../combat_system/formation_casualties.h"
 #include "../combat_system/hit_feedback_processor.h"
@@ -172,6 +173,27 @@ auto has_punish_opening(const Engine::Core::Entity& target) -> bool {
          (guard != nullptr && guard->guard_break_remaining > 0.0F);
 }
 
+// How much more a blow is worth that catches its man open, 1 when it does not. Rivals
+// wait for each other's openings: that is where a duel is won.
+[[nodiscard]] auto worth_of_an_opening(const Engine::Core::Entity& target,
+                                       bool riposte,
+                                       bool finisher) -> float {
+  constexpr float k_riposte = 1.7F;
+  constexpr float k_finisher = 1.35F;
+  constexpr float k_rival_lies_open = 1.6F;
+  constexpr float k_drawing_back = 1.22F;
+  if (riposte) {
+    return k_riposte;
+  }
+  bool const rival_lies_open =
+      target.has_component<Engine::Core::CommanderComponent>() &&
+      Combat::lies_open(target);
+  if (!rival_lies_open && !has_punish_opening(target)) {
+    return 1.0F;
+  }
+  return finisher ? k_finisher : rival_lies_open ? k_rival_lies_open : k_drawing_back;
+}
+
 void play_guard_cue(const Engine::Core::World& world,
                     const Engine::Core::Entity& target,
                     const Engine::Core::Entity* attacker,
@@ -199,7 +221,8 @@ auto resolve_perfect_guard(Engine::Core::World* world,
                            Engine::Core::Entity* target,
                            Engine::Core::Entity* attacker,
                            Engine::Core::CommanderGuardComponent& guard,
-                           std::optional<QVector3D> contact_point) -> bool {
+                           std::optional<QVector3D> contact_point,
+                           const QVector3D& travel) -> bool {
   if (attacker == nullptr || guard.perfect_guard_remaining <= 0.0F ||
       !contact_meets_guard_plate(target, guard, contact_point)) {
     return false;
@@ -222,8 +245,10 @@ auto resolve_perfect_guard(Engine::Core::World* world,
       attacker,
       target->get_id(),
       world,
+      // His own weapon is thrown back at him.
       {.contact_point = contact_point,
        .weapon_speed = 6.5F,
+       .travel = -travel,
        .reaction = Engine::Core::HitReactionKind::Stagger});
   if (auto const parried_slot =
           Game::Systems::Combat::preferred_formation_hit_slot(attacker, target);
@@ -402,12 +427,9 @@ deal_commander_attack_damage(Engine::Core::World* world,
   bool const riposte = commander != nullptr &&
                        commander->riposte_window_remaining > 0.0F &&
                        commander->riposte_target_id == target->get_id();
-  bool const punish_opening = riposte || has_punish_opening(*target);
-  if (punish_opening) {
-    float const punish_multiplier = riposte ? 1.7F : (finisher_hit ? 1.35F : 1.22F);
-    damage =
-        static_cast<int>(std::roundf(static_cast<float>(damage) * punish_multiplier));
-  }
+  float const worth = worth_of_an_opening(*target, riposte, finisher_hit);
+  bool const punish_opening = worth > 1.0F;
+  damage = static_cast<int>(std::roundf(static_cast<float>(damage) * worth));
 
   auto const confirm_contact = [&]() {
     bool const blocked = result.blocked();
@@ -488,6 +510,7 @@ deal_commander_attack_damage(Engine::Core::World* world,
       {.contact_point = contact_point,
        .soldier_slot = target_soldier_slot,
        .weapon_speed = impact_speed,
+       .travel = profile.travel,
        .reaction = result.blocked() ? Engine::Core::HitReactionKind::Block
                                     : Engine::Core::HitReactionKind::Flinch,
        .direct_attack = true});
@@ -573,6 +596,7 @@ deal_damage_to_rpg_commander(Engine::Core::World* world,
            .projectile_multiplier =
                profile.projectile_origin ? std::optional(1.0F) : std::nullopt,
            .weapon_speed = impact_speed,
+           .travel = profile.travel,
            .direct_attack = profile.direct_attack})) {
     result.effective_damage = *taken;
     record_blow(
@@ -592,7 +616,8 @@ deal_damage_to_rpg_commander(Engine::Core::World* world,
                        contact_enters_guard_arc(
                            *transform, *origin, shield->frontal_arc_dot, contact_point);
   if (covered && !profile.unblockable &&
-      resolve_perfect_guard(world, commander, attacker, *shield, contact_point)) {
+      resolve_perfect_guard(
+          world, commander, attacker, *shield, contact_point, profile.travel)) {
     result.contact = RpgContactOutcome::PerfectGuard;
     play_guard_cue(
         *world, *commander, attacker, Game::Audio::Cue::k_combat_perfect_guard);
@@ -619,6 +644,7 @@ deal_damage_to_rpg_commander(Engine::Core::World* world,
       struck,
       {.contact_point = contact_point,
        .weapon_speed = impact_speed,
+       .travel = profile.travel,
        .reaction = result.blocked() ? Engine::Core::HitReactionKind::Block
                                     : Engine::Core::HitReactionKind::Flinch,
        .direct_attack = profile.direct_attack});

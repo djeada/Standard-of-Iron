@@ -93,11 +93,7 @@ protected:
     constexpr float step = 1.0F / 60.0F;
     for (int i = 0; i < frames; ++i) {
       ASSERT_TRUE(controller.update_simulation(world, commander.get_id(), 1, step));
-      Game::Systems::Combat::process_authored_combat_action(
-          &world,
-          commander,
-          commander.get_component<Engine::Core::CombatStateComponent>(),
-          step);
+      Game::Systems::Combat::process_authored_combat_action(&world, commander, step);
     }
   }
 

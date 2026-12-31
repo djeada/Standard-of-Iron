@@ -5,6 +5,8 @@
 #include <QVariantMap>
 #include <QVector3D>
 
+#include <cstdint>
+#include <span>
 #include <vector>
 
 #include "game/core/entity_id.h"
@@ -101,16 +103,21 @@ public:
 private:
   [[nodiscard]] auto fire_due_events(Engine::Core::World& world) -> QStringList;
   void offer_endless(const MissionWaveBinding& binding);
-  void watch_duel(const MissionWaveBinding& binding, Engine::Core::EntityID challenger);
+  void watch_duel(const MissionWaveBinding& binding,
+                  std::span<const Engine::Core::EntityID> challengers);
   void update_duel_crowd(Engine::Core::World& world, QStringList& audio_cues);
 
   struct DuelCrowd {
     Engine::Core::EntityID player = Engine::Core::NULL_ENTITY;
-    Engine::Core::EntityID challenger = Engine::Core::NULL_ENTITY;
+    std::vector<Engine::Core::EntityID> challengers;
+    // Of all who have come to fight him, now and when the bout began.
+    int challengers_health = 0;
+    int challengers_strength = 0;
     int player_health = 0;
-    int challenger_health = 0;
+    std::uint32_t perfect_guards = 0;
     bool first_blood = false;
     bool last_stand = false;
+    double next_reaction = 0.0;
   };
 
   DuelCrowd m_duel;

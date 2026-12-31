@@ -22,6 +22,7 @@
 #include "game/core/component_commander.h"
 #include "game/core/component_gameplay.h"
 #include "game/core/event_manager.h"
+#include "game/core/own_strength.h"
 #include "game/core/world.h"
 #include "game/map/map_context.h"
 #include "game/map/map_definition.h"
@@ -322,8 +323,7 @@ auto wave_cleared_announcement(const PendingMissionWave& wave) -> QString {
 auto all_waves_cleared_announcement(const PendingMissionWave& wave) -> QString {
   if (wave.trigger == WaveTriggerMode::Duel) {
     return QCoreApplication::translate("MissionSetupCoordinator",
-                                       "%1 falls. The crowd calls your name.")
-        .arg(wave_display_name(wave));
+                                       "The sand is yours. The crowd calls your name.");
   }
   if (wave.phase_count <= 1) {
     return QCoreApplication::translate(
@@ -352,6 +352,26 @@ void assign_assault(Engine::Core::World& world,
   assault->has_march_target = true;
   assault->march_target_x = wave.defense_reference_world_position.x();
   assault->march_target_z = wave.defense_reference_world_position.z();
+}
+
+// A mission can call one fighter where there would be a company, and say how long he
+// lasts and how hard he hits.
+void cut_to_measure(Engine::Core::World& world,
+                    Engine::Core::EntityID id,
+                    const WaveComposition& as) {
+  auto* unit = world.try_get<Engine::Core::UnitComponent>(id);
+  if (unit == nullptr) {
+    return;
+  }
+  if (as.lone) {
+    unit->render_individuals_per_unit_override = 1;
+  }
+  if (as.health > 0) {
+    unit->health = unit->max_health = as.health;
+  }
+  if (as.damage > 0) {
+    world.emplace<Engine::Core::OwnStrengthComponent>(id, as.damage);
+  }
 }
 
 constexpr float k_raising_duration = 2.0F;
@@ -660,9 +680,11 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
       }
 
       effects.spawned_entity_ids.push_back(unit->id());
-      if (auto* champion = duel ? ctx.world.get_entity(unit->id()) : nullptr) {
+      if (auto* fighter = duel && !is_of_the_dead(sp.nation_id)
+                              ? ctx.world.get_entity(unit->id())
+                              : nullptr) {
         Game::Systems::enter_the_arena(
-            ctx.world, *champion, {.x = entry.x(), .z = entry.z()});
+            ctx.world, *fighter, {.x = entry.x(), .z = entry.z()});
       }
       if (is_of_the_dead(sp.nation_id)) {
         // The barrow crews share the horde's fire vulnerability and immunity
@@ -684,6 +706,7 @@ auto MissionWaves::spawn(const MissionWaveContext& ctx,
         if (ai_controlled) {
           assign_assault(ctx.world, unit->id(), wave);
         }
+        cut_to_measure(ctx.world, unit->id(), comp);
         if (comp.elite) {
           if (is_barrows_assault(wave) &&
               sp.spawn_type == Game::Units::SpawnType::IronDragon) {

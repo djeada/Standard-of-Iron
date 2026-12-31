@@ -2,16 +2,25 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include <limits>
+#include <map>
 #include <vector>
 
 #include "game/command/command_queue.h"
 #include "game/command/commander_input.h"
+#include "game/commander/rampage_system.h"
+#include "game/core/arena_entrant.h"
 #include "game/core/component_combat.h"
 #include "game/core/component_commander.h"
 #include "game/core/component_structures.h"
 #include "game/core/duellist.h"
+#include "game/core/height_over_ground.h"
+#include "game/core/own_strength.h"
+#include "game/core/rampager.h"
 #include "game/systems/movement/body_profile.h"
+#include "game/systems/navigation/led_ground.h"
 #include "game/systems/navigation/walkability.h"
+#include "game/systems/owner_registry.h"
+#include "game/units/combat_role.h"
 #include "game/util/planar_math.h"
 #include "tests/core/campaign_playthrough_harness.h"
 
@@ -55,6 +64,49 @@ protected:
   auto challenger() -> EntityID {
     auto const rivals = m_mission.enemy_commanders();
     return rivals.empty() ? NULL_ENTITY : rivals.front();
+  }
+
+  // Everybody alive who has come to kill him.
+  auto enemies() -> std::vector<EntityID> {
+    std::vector<EntityID> found;
+    auto const& owners = m_mission.session().owners();
+    for (auto [id, unit] : m_mission.world().view<const UnitComponent>()) {
+      if (unit.health > 0 && Game::Units::is_combatant_spawn(unit.spawn_type) &&
+          owners.are_enemies(unit.owner_id, Playthrough::k_local_owner)) {
+        found.push_back(id);
+      }
+    }
+    return found;
+  }
+
+  // Runs the mission on until this bout is under way, with everybody before it beaten.
+  void skip_to_bout(int bout) {
+    m_mission.set_step_observer([this, bout](Playthrough::Mission& mission, float) {
+      steer({});
+      if (mission.waves_cleared() < bout - 1) {
+        for (auto const id : enemies()) {
+          of<UnitComponent>(id)->health = 0;
+        }
+      }
+    });
+    auto const patience = m_mission.seconds() + 120.0F;
+    while (m_mission.seconds() < patience &&
+           (m_mission.waves_cleared() < bout - 1 || enemies().empty())) {
+      (void)m_mission.run({}, m_mission.seconds() + 0.25F);
+    }
+    ASSERT_EQ(m_mission.waves_cleared(), bout - 1);
+    ASSERT_FALSE(enemies().empty());
+  }
+
+  // Puts Scipio on the benches of the stands, out of reach of anybody who stays below.
+  void put_him_on_the_stands() {
+    auto* transform = of<TransformComponent>(m_player);
+    transform->position.x = 14.0F;
+    transform->position.z = -20.0F;
+    float const bench =
+        Game::Systems::LedGround::building_elevation(14.0F, -20.0F, 30.0F);
+    ASSERT_GT(bench, 2.0F) << "there are no stands here";
+    of<CommanderComponent>(m_player)->jump_height_offset = bench;
   }
 
   auto at(EntityID id) -> Game::Systems::PlanarPoint {
@@ -128,12 +180,14 @@ TEST_F(ColosseumDuel, EveryChampionWalksInThroughOpenDoorsAndSalutesHisMan) {
           Game::Systems::yaw_degrees_from_direction(way.x, way.z)));
     }
     if (duellist->stance == DuelStance::Measure) {
-      of<UnitComponent>(he)->health = 0;
+      for (auto const id : enemies()) {
+        of<UnitComponent>(id)->health = 0;
+      }
     }
   });
-  (void)m_mission.run({}, 150.0F);
+  (void)m_mission.run({}, 110.0F);
 
-  EXPECT_EQ(m_mission.outcome(), "victory");
+  EXPECT_EQ(m_mission.waves_cleared(), 3);
   ASSERT_EQ(entries.size(), 3U);
   for (auto const& entry : entries) {
     SCOPED_TRACE(&entry - entries.data());
@@ -146,6 +200,48 @@ TEST_F(ColosseumDuel, EveryChampionWalksInThroughOpenDoorsAndSalutesHisMan) {
     EXPECT_EQ(entry.stances[1], DuelStance::Salute);
     EXPECT_EQ(entry.stances[2], DuelStance::Measure);
   }
+}
+
+TEST_F(ColosseumDuel, NobodyPinsAChampionInTheGateHeComesThrough) {
+  float deepest = 0.0F;
+  float next_blow = 0.0F;
+  float waited = 0.0F;
+  bool out = false;
+  m_mission.set_step_observer([&](Playthrough::Mission&, float dt) {
+    auto* mine = of<UnitComponent>(m_player);
+    mine->health = mine->max_health;
+    auto const he = challenger();
+    if (he == NULL_ENTITY) {
+      steer({});
+      return;
+    }
+    // Scipio waits for him behind the doors and hacks at him as he comes.
+    if (waited == 0.0F) {
+      auto& mine_at = of<TransformComponent>(m_player)->position;
+      mine_at.x = 0.0F;
+      mine_at.z = 24.0F;
+    }
+    waited += dt;
+    out = out || at(he).z < 17.0F;
+    deepest = out ? std::max(deepest, at(he).z) : deepest;
+    auto const way = at(he) - at(m_player);
+    Frame frame;
+    frame.view_yaw = Game::Systems::yaw_degrees_from_direction(way.x, way.z);
+    frame.set(Frame::Forward, true);
+    next_blow -= dt;
+    if (Game::Systems::planar_length(way) < 1.8F && next_blow <= 0.0F) {
+      frame.set(Frame::PrimaryPressed, true);
+      frame.set(Frame::PrimaryHeld, true);
+      next_blow = 0.3F;
+    }
+    if (!out) {
+      EXPECT_LT(waited, 9.0F) << "he is stuck in his gate at z " << at(he).z;
+    }
+    steer(frame);
+  });
+  (void)m_mission.run({}, 40.0F);
+  EXPECT_TRUE(out) << "he never came out onto the sand";
+  EXPECT_LT(deepest, 21.0F) << "he was driven back up the passage";
 }
 
 TEST_F(ColosseumDuel, ABoutSavedHalfWayIsFoughtOnAfterTheLoad) {
@@ -268,4 +364,203 @@ TEST_F(ColosseumDuel, AManWhoNeverLetsUpIsAnsweredAndCannotDriveHimIntoAWall) {
   EXPECT_GE(scipio_hurt, 3) << "his blows never landed";
   EXPECT_EQ(in_a_wall, 0)
       << "he was knocked into the masonry, where no step of his counts";
+}
+
+TEST_F(ColosseumDuel, HannibalAndHisElephantsEachHaveAGateOfTheirOwn) {
+  struct Beast {
+    EntityID id{NULL_ENTITY};
+    Game::Systems::PlanarPoint from;
+    float open_when_it_passed{1.0F};
+    float came_as_near_as{99.0F};
+  };
+  skip_to_bout(3);
+  std::vector<Beast> beasts;
+  auto const all = enemies();
+  EXPECT_EQ(all.size(), 3U);
+  for (auto const id : all) {
+    if (of<UnitComponent>(id)->spawn_type == Game::Units::SpawnType::Elephant) {
+      beasts.push_back({.id = id, .from = at(id)});
+    }
+  }
+  ASSERT_EQ(beasts.size(), 2U);
+  m_mission.set_step_observer([&](Playthrough::Mission&, float) {
+    steer({});
+    auto* mine = of<UnitComponent>(m_player);
+    mine->health = mine->max_health;
+    for (auto& beast : beasts) {
+      if (auto const doors = nearest_doors(beast.id); doors.away < 0.6F) {
+        beast.open_when_it_passed = std::min(beast.open_when_it_passed, doors.open);
+      }
+      beast.came_as_near_as =
+          std::min(beast.came_as_near_as,
+                   Game::Systems::planar_length(at(beast.id) - at(m_player)));
+    }
+  });
+  (void)m_mission.run({}, m_mission.seconds() + 20.0F);
+
+  auto const he = challenger();
+  ASSERT_NE(he, NULL_ENTITY);
+  EXPECT_NE(of<DuellistComponent>(he), nullptr);
+  EXPECT_GT(Game::Systems::planar_length(beasts[0].from - beasts[1].from), 40.0F)
+      << "they came in by the same gate";
+  for (auto const& beast : beasts) {
+    SCOPED_TRACE(&beast - beasts.data());
+    EXPECT_GT(Game::Systems::planar_length(beast.from), 23.0F);
+    EXPECT_GT(beast.open_when_it_passed, 0.8F);
+    EXPECT_LT(beast.came_as_near_as, 4.5F) << "it never went for him";
+    EXPECT_EQ(of<DuellistComponent>(beast.id), nullptr);
+    EXPECT_FALSE(m_mission.world().has<ArenaEntrantComponent>(beast.id));
+  }
+}
+
+TEST_F(ColosseumDuel, TheLastBoutIsAgainstTheDead) {
+  skip_to_bout(4);
+  std::map<Game::Units::SpawnType, int> there;
+  for (auto const id : enemies()) {
+    auto const* unit = of<UnitComponent>(id);
+    ++there[unit->spawn_type];
+    EXPECT_NE(of<UndeadComponent>(id), nullptr);
+    if (unit->spawn_type != Game::Units::SpawnType::GravePriest) {
+      EXPECT_EQ(unit->render_individuals_per_unit_override, 1);
+    }
+  }
+  EXPECT_EQ(there[Game::Units::SpawnType::SkeletonSwordsman], 10);
+  EXPECT_EQ(there[Game::Units::SpawnType::SkeletonArcher], 5);
+  EXPECT_EQ(there[Game::Units::SpawnType::GravePriest], 3);
+  EXPECT_NE(m_mission.outcome(), "victory");
+  for (auto const id : enemies()) {
+    of<UnitComponent>(id)->health = 0;
+  }
+  (void)m_mission.run({}, m_mission.seconds() + 8.0F);
+  EXPECT_EQ(m_mission.outcome(), "victory");
+}
+
+TEST_F(ColosseumDuel, NobodyIsSafeFromThemOnTheStands) {
+  for (int bout = 1; bout <= 4; ++bout) {
+    SCOPED_TRACE(bout);
+    skip_to_bout(bout);
+    (void)m_mission.run({}, m_mission.seconds() + 12.0F);
+    put_him_on_the_stands();
+    int wounds = 0;
+    float highest = 0.0F;
+    m_mission.set_step_observer([&](Playthrough::Mission& mission, float) {
+      steer({});
+      auto* mine = of<UnitComponent>(m_player);
+      wounds += mine->health < mine->max_health ? 1 : 0;
+      mine->health = mine->max_health;
+      for (auto const id : enemies()) {
+        highest = std::max(highest, height_over_ground(mission.world().registry(), id));
+      }
+    });
+    (void)m_mission.run({}, m_mission.seconds() + 25.0F);
+    EXPECT_GE(wounds, 2) << "they left him alone up there";
+    bool const shoots = bout == 2;
+    EXPECT_EQ(highest > 2.0F, !shoots)
+        << (shoots ? "an archer has no need to climb" : "nobody climbed after him");
+    // Back on the sand, for the next bout.
+    of<CommanderComponent>(m_player)->jump_height_offset = 0.0F;
+    of<TransformComponent>(m_player)->position.x = 0.0F;
+    of<TransformComponent>(m_player)->position.z = 0.0F;
+  }
+}
+
+TEST_F(ColosseumDuel, NorWithHisBackToAGate) {
+  for (int bout = 1; bout <= 4; ++bout) {
+    SCOPED_TRACE(bout);
+    skip_to_bout(bout);
+    (void)m_mission.run({}, m_mission.seconds() + 12.0F);
+    // Between the walls of a gateway, as deep as he can go.
+    of<TransformComponent>(m_player)->position.x = 0.0F;
+    of<TransformComponent>(m_player)->position.z = 24.3F;
+    int wounds = 0;
+    m_mission.set_step_observer([&](Playthrough::Mission&, float) {
+      steer({});
+      auto* mine = of<UnitComponent>(m_player);
+      wounds += mine->health < mine->max_health ? 1 : 0;
+      mine->health = mine->max_health;
+    });
+    (void)m_mission.run({}, m_mission.seconds() + 25.0F);
+    EXPECT_GE(wounds, 2) << "they left him alone in there";
+    of<TransformComponent>(m_player)->position.z = 0.0F;
+    wounds = 0;
+    (void)m_mission.run({}, m_mission.seconds() + 14.0F);
+    EXPECT_GE(wounds, 1) << "they stayed behind in the gateway";
+  }
+}
+
+TEST_F(ColosseumDuel, NorOutsideAndTheyComeInAgainByTheGates) {
+  for (int bout = 1; bout <= 4; ++bout) {
+    SCOPED_TRACE(bout);
+    skip_to_bout(bout);
+    (void)m_mission.run({}, m_mission.seconds() + 12.0F);
+    // He goes over the top of the stands and away.
+    of<TransformComponent>(m_player)->position.x = 20.0F;
+    of<TransformComponent>(m_player)->position.z = -42.0F;
+    int wounds = 0;
+    m_mission.set_step_observer([&](Playthrough::Mission&, float) {
+      steer({});
+      auto* mine = of<UnitComponent>(m_player);
+      wounds += mine->health < mine->max_health ? 1 : 0;
+      mine->health = mine->max_health;
+    });
+    (void)m_mission.run({}, m_mission.seconds() + 32.0F);
+    EXPECT_GE(wounds, 2) << "he got away from them";
+
+    of<TransformComponent>(m_player)->position.x = 0.0F;
+    of<TransformComponent>(m_player)->position.z = 0.0F;
+    (void)m_mission.run({}, m_mission.seconds() + 45.0F);
+    for (auto const id : enemies()) {
+      if (Game::Systems::has_soft_body(*of<UnitComponent>(id))) {
+        EXPECT_LT(Game::Systems::planar_length(at(id)), 24.0F)
+            << "one of them never found the way in again";
+      }
+    }
+  }
+}
+
+TEST_F(ColosseumDuel, TheMissionSaysHowHardAFighterHits) {
+  skip_to_bout(3);
+  (void)m_mission.run({}, m_mission.seconds() + 2.0F);
+  // An aura or a new level of his kind must not put it back.
+  for (auto const id : enemies()) {
+    auto const* own = of<OwnStrengthComponent>(id);
+    ASSERT_NE(own, nullptr);
+    EXPECT_EQ(of<AttackComponent>(id)->melee_damage, own->damage);
+  }
+}
+
+TEST_F(ColosseumDuel, OnceScipioHasFallenTheDeadGoForThePublic) {
+  skip_to_bout(4);
+  (void)m_mission.run({}, m_mission.seconds() + 5.0F);
+  of<UnitComponent>(m_player)->health = 0;
+  m_mission.set_step_observer({});
+  auto& world = m_mission.world();
+  // The mission is over, but not for them.
+  for (int tick = 0; tick < 40 * 60; ++tick) {
+    world.update(1.0F / 60.0F);
+  }
+  int up_there = 0;
+  int blows = 0;
+  for (auto const id : enemies()) {
+    up_there += height_over_ground(world.registry(), id) > 1.3F ? 1 : 0;
+    auto const* rage = of<RampagerComponent>(id);
+    blows += rage != nullptr ? rage->blows : 0;
+  }
+  EXPECT_GE(up_there, 12);
+  EXPECT_GE(blows, 40);
+  EXPECT_TRUE(Game::Commander::the_dead_run_amok(world));
+  auto const scene = Game::Commander::scene_of_the_rampage(world, {});
+  ASSERT_TRUE(scene.has_value());
+  EXPECT_GT(scene->place.y(), 1.0F) << "the lens looks at the empty sand";
+}
+
+TEST_F(ColosseumDuel, TheirChampionsLeaveThePublicAlone) {
+  skip_to_bout(3);
+  (void)m_mission.run({}, m_mission.seconds() + 5.0F);
+  of<UnitComponent>(m_player)->health = 0;
+  auto& world = m_mission.world();
+  for (int tick = 0; tick < 10 * 60; ++tick) {
+    world.update(1.0F / 60.0F);
+  }
+  EXPECT_FALSE(Game::Commander::the_dead_run_amok(world));
 }
