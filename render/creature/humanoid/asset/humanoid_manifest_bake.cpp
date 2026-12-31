@@ -317,8 +317,9 @@ void turn_sword_edge(const HumanoidClipSpec& clip,
     return;
   }
   bool const reverse = clip.attack_variant == 1U;
-  float const chamber = is_rpg_sword_clip(clip) ? (reverse ? 40.0F : -34.0F)
-                                                : (reverse ? 65.0F : -24.0F);
+  float const army = reverse ? 65.0F : -24.0F;
+  float const commander = reverse ? 40.0F : -34.0F;
+  float const chamber = is_rpg_sword_clip(clip) ? commander : army;
   float const wind = smooth01((phase - 0.12F) / 0.26F);
   float const cut = smooth01((phase - 0.44F) / 0.14F);
   float const recover = smooth01((phase - 0.64F) / 0.32F);
