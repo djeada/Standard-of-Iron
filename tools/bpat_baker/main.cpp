@@ -21,6 +21,7 @@
 
 #include "animation/bpat/asset_compression.h"
 #include "animation/bpat/bpat_format.h"
+#include "animation/bpat/bpat_registry.h"
 #include "animation/bpat/bpat_writer.h"
 #include "animation/clip_manifest.h"
 #include "creature_meshes.h"
@@ -198,6 +199,11 @@ bool bake_species_manifest(const std::filesystem::path& out_dir,
   }
   const Render::Creature::CreatureRuntimeManifest& manifest = *recipe.runtime;
 
+  auto const file_name = bpat::BpatRegistry::asset_name(manifest.species_id);
+  if (file_name.empty()) {
+    std::cerr << "[bpat_baker] unknown species ID " << manifest.species_id << '\n';
+    return false;
+  }
   auto const bind_palette = manifest.bind_palette();
   if (bind_palette.empty()) {
     std::cerr << "[bpat_baker] " << manifest.species_name
@@ -288,7 +294,7 @@ bool bake_species_manifest(const std::filesystem::path& out_dir,
   }
 
   std::filesystem::create_directories(out_dir);
-  std::filesystem::path const out_path = out_dir / std::string(manifest.bpat_file_name);
+  std::filesystem::path const out_path = out_dir / file_name;
   std::ostringstream out(std::ios::binary);
   if (!writer.write(out)) {
     std::cerr << "[bpat_baker] write failed for " << out_path << "\n";
