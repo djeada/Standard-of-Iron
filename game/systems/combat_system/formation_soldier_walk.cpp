@@ -87,7 +87,9 @@ constexpr float k_rejoin_turn_degrees = 300.0F;
 constexpr float k_aside_progress = 0.02F;
 constexpr float k_aside_patience = 0.4F;
 constexpr float k_road_look_seconds = 0.5F;
-constexpr float k_road_point_reached = 0.3F;
+// Reach the actual corner before choosing another one. The margin around
+// a prop is smaller than the distance between two ordinary road points.
+constexpr float k_road_point_reached = 0.05F;
 constexpr std::size_t k_road_look_ahead_cells = 14U;
 constexpr int k_road_end_cells = 2;
 constexpr float k_road_detour_ratio = 2.5F;
@@ -317,16 +319,19 @@ void step_aside(const SlotWalk& walk,
                 Soldier& soldier,
                 float dt) {
   PlanarPoint const was{.x = previous.crowd_offset_x, .z = previous.crowd_offset_z};
-  // On the march he keeps the space he made. Once the ranks stand still and the
-  // last man has passed, he can step back as readily as he stepped aside.
-  bool const clear = walk.in_the_way.empty();
-  bool const returning = clear && company_place(walk) == company_place_before(walk) &&
-                         company_turn(walk) == 0.0F;
+  // A passing column makes way for ranks already standing in place.
+  // Otherwise it can keep moving their slots long after they have halted.
+  bool const still =
+      company_place(walk) == company_place_before(walk) && company_turn(walk) == 0.0F;
+  bool const holding = still && walk.squad_speed < k_standing_speed && !walk.engaged &&
+                       !walk.worker && !walk.stair_foot;
+  bool const clear = holding || walk.in_the_way.empty();
+  bool const returning = clear && still;
   float const ease = returning ? k_sidestep_ease_seconds : k_crowd_offset_relax_seconds;
   float const back = std::exp(-dt / ease) - 1.0F;
+  auto const aside = clear ? PlanarPoint{} : make_way(walk, previous, soldier);
   PlanarPoint const step =
-      no_longer_than(was * back + make_way(walk, previous, soldier) * dt,
-                     std::max(0.0F, walk.crowd_step_budget));
+      no_longer_than(was * back + aside * dt, std::max(0.0F, walk.crowd_step_budget));
   PlanarPoint const stands =
       no_longer_than(was + step, walk.spacing * k_crowd_offset_max_spacing);
   float const creep = clear ? k_sidestep_creep : k_squeezed_creep;
@@ -502,6 +507,11 @@ auto open_to_him(const SlotWalk& walk, PlanarPoint from, PlanarPoint corner) -> 
   return first_blockage(walk.walls, from, corner, berth_of(walk)).box == nullptr;
 }
 
+auto clear_leg(const SlotWalk& walk, PlanarPoint from, PlanarPoint to) -> bool {
+  return open_to_him(walk, from, to) &&
+         first_blockage(walk.obstacles, from, to, berth_of(walk)).box == nullptr;
+}
+
 // Round the corner of the wall or the obstacle between him and his place. That is as
 // far as he looks for a way of his own.
 auto way_round_wall(const SlotWalk& walk,
@@ -518,7 +528,10 @@ auto way_round_wall(const SlotWalk& walk,
 auto way_round_obstacle(const SlotWalk& walk,
                         PlanarPoint from,
                         PlanarPoint to) -> std::optional<PlanarPoint> {
-  if (walk.worker) {
+  // A corner of the expanded box can be in the way even though the
+  // soldier's round body passes clear. Only detour for a real collision.
+  if (walk.worker ||
+      first_blockage(walk.obstacles, from, to, berth_of(walk)).box == nullptr) {
     return std::nullopt;
   }
   return way_round(walk.obstacles,
@@ -526,7 +539,7 @@ auto way_round_obstacle(const SlotWalk& walk,
                    to,
                    berth_of(walk),
                    k_obstacle_corner_margin,
-                   [&](PlanarPoint corner) { return open_to_him(walk, from, corner); });
+                   [&](PlanarPoint corner) { return clear_leg(walk, from, corner); });
 }
 
 // Whether he can stand here, out of everything's way and off the places of the others.
@@ -669,7 +682,7 @@ auto road_length(const Pathfinding& grid, const std::vector<Point>& road) -> flo
   return cells * grid.grid_cell_size();
 }
 
-// The nearest ground of the navigation grid that no wall parts him from.
+// The nearest ground of the navigation grid he can reach in a straight line.
 auto onto_the_road(const SlotWalk& walk,
                    const Pathfinding& grid,
                    PlanarPoint from) -> std::optional<PlanarPoint> {
@@ -683,7 +696,7 @@ auto onto_the_road(const SlotWalk& walk,
       bool const nearer = !nearest.has_value() ||
                           planar_length(place - from) < planar_length(*nearest - from);
       if (nearer && grid.is_walkable(other.x, other.y, walk.passability) &&
-          open_to_him(walk, from, place)) {
+          clear_leg(walk, from, place)) {
         nearest = place;
       }
     }
@@ -709,7 +722,7 @@ auto road_back(const SlotWalk& walk,
   auto const straight_to = [&](PlanarPoint place) {
     return grid->is_world_segment_walkable(
                here, on_his_level(walk, place), walk.passability) &&
-           open_to_him(walk, from, place);
+           clear_leg(walk, from, place);
   };
   if (on_the_road && straight_to(goal)) {
     return goal;
@@ -741,10 +754,13 @@ auto road_back(const SlotWalk& walk,
     }
     --ahead;
   }
+  // A road cell can lie inside a tree's clearance. Aiming at that cell
+  // disables the corner detour because the obstacle holds the destination.
+  // Aim beyond it and let the local walk find a way around the obstruction.
   if (!on_the_road) {
-    return onto_the_road(walk, *grid, from).value_or(point(0U));
+    return onto_the_road(walk, *grid, from).value_or(goal);
   }
-  return road.size() > 1U ? std::optional(point(1U)) : std::nullopt;
+  return road.size() > 1U ? std::optional(goal) : std::nullopt;
 }
 
 // The step along the face of what he touched, in whichever sense leads on down the
@@ -782,7 +798,15 @@ void rejoin_step(const SlotWalk& walk,
   auto const corner = way_round_wall(walk, from, waypoint);
   auto const next = corner.value_or(waypoint);
   auto const detour = way_round_obstacle(walk, from, next);
-  PlanarPoint const way = detour.value_or(next) - from;
+  PlanarPoint const target = detour.value_or(next);
+  // Keep the chosen corner as the current leg. Picking a new one every
+  // tick can send a rider back and forth between two neighbouring props.
+  if (detour || corner) {
+    soldier.route_x = target.x;
+    soldier.route_z = target.z;
+    soldier.route_hold = k_road_look_seconds;
+  }
+  PlanarPoint const way = target - from;
   float const distance = planar_length(way);
   float const pace = rejoin_speed(walk, timing);
   float mobility = 1.0F;
@@ -1068,10 +1092,14 @@ void steer_mounted(Soldier& soldier,
                    const Steering& steering,
                    const WalkTiming& timing) {
   // Back onto a nearby slot behind the horse without wheeling around.
-  bool const backs_up =
-      steering.responding && aim.distance < k_mounted_slot_behind_distance &&
-      std::abs(signed_yaw_delta(timing.desired_facing, steering.travel_yaw)) >
-          k_mounted_slot_behind_degrees;
+  // At a crawl travel_yaw already faces the ranks. The last few centimetres
+  // can still be behind him, so use the direction he actually wants to go.
+  auto const facing = direction_from_yaw_degrees(timing.desired_facing);
+  bool const backs_up = steering.responding &&
+                        aim.distance < k_mounted_slot_behind_distance &&
+                        planar_dot(steering.desired, facing) <
+                            std::cos(radians(k_mounted_slot_behind_degrees)) *
+                                planar_length(steering.desired);
   PlanarPoint const rides = velocity_of(soldier);
   if (steering.responding) {
     float const arc_rate = planar_length(rides) / k_mounted_turn_radius * 180.0F /
