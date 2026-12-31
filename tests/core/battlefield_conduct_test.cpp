@@ -705,20 +705,6 @@ private:
                 ? 1
                 : 0);
       }
-      const auto probe = [&](const char* reason) {
-        std::printf(
-            "[conduct-probe] %s t=%.2f id=%llu:%d state=%d pos=(%.3f,%.3f) "
-            "unit=(%.2f,%.2f) goal=(%.3f,%.3f) route=(%.3f,%.3f) rejoin=%d "
-            "hold=%.2f held=%.2f blocked=%d yaw=%.1f v=(%.2f,%.2f) "
-            "crowd=(%.2f,%.2f) astray=%.2f flips=%d reversals=%d\n",
-            reason, now, static_cast<unsigned long long>(id), soldier.slot_index,
-            state, soldier.world_x, soldier.world_z, t.x, t.z, soldier.goal_x,
-            soldier.goal_z, soldier.route_x, soldier.route_z, int(soldier.rejoining),
-            soldier.route_hold, soldier.held_seconds, int(soldier.relocation_blocked),
-            soldier.world_yaw, soldier.world_velocity_x, soldier.world_velocity_z,
-            soldier.crowd_offset_x, soldier.crowd_offset_z, st.stranded_seconds,
-            st.yaw_flips, st.step_reversals);
-      };
       const float step_x = soldier.world_x - st.x;
       const float step_z = soldier.world_z - st.z;
       const float step = std::hypot(step_x, step_z);
@@ -747,9 +733,6 @@ private:
             ((step_x * st.last_step_x) + (step_z * st.last_step_z)) / (step * last) <
                 -0.5F) {
           ++st.step_reversals;
-          if (st.step_reversals % 100 == 0) {
-            probe("reversal");
-          }
           ++m_totals.reversals_by_state[state];
           soldier_incident(
               "soldier-step-reversal", m, id, soldier.slot_index, t, soldier);
@@ -813,11 +796,6 @@ private:
                               company_reach + 3.0F;
       if (astray) {
         st.stranded_seconds += dt;
-        for (const float mark : {2.95F, 5.0F, 12.0F, 30.0F}) {
-          if (st.stranded_seconds >= mark && st.stranded_seconds - dt < mark) {
-            probe("stray");
-          }
-        }
       } else if (st.stranded_seconds > 0.0F) {
         close_stranded(id, soldier.slot_index, t, st, now, soldier);
       }

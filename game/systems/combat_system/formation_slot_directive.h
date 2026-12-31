@@ -76,7 +76,6 @@ struct EntityFrame {
   Pathfinding::Passability passability{Pathfinding::Passability::Light};
   bool mounted{false};
   Boxes obstacles;
-  Boxes moving_obstacles{};
   Boxes walls;
   // Half-width of the square around the company known to have neither
   // building floors nor walls within reach of a soldier's rendered pose.

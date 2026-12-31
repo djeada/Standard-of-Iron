@@ -1,4 +1,3 @@
-#include <cstdlib>
 #include "formation_soldier_walk.h"
 
 #include <QVector3D>
@@ -6,7 +5,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
-#include <limits>
 #include <numbers>
 #include <optional>
 #include <vector>
@@ -666,12 +664,8 @@ auto worker_way(const SlotWalk& walk,
 
 [[nodiscard]] auto rejoin_speed(const SlotWalk& walk,
                                 const WalkTiming& timing) -> float {
-  // A gap in a moving column closes behind him. Sprint while crossing
-  // it, then return to the ordinary rejoining pace.
-  const float pace =
-      !walk.mounted && !walk.moving_obstacles.empty() && std::getenv("SOI_CONVOY") != nullptr && *std::getenv("SOI_CONVOY") == '3' ? 1.8F : k_rejoin_pace;
   return std::max(k_rejoin_min_speed,
-                  std::max(walk.march_speed, walk.squad_speed) * pace) *
+                  std::max(walk.march_speed, walk.squad_speed) * k_rejoin_pace) *
          (0.94F + timing.variation * 0.12F);
 }
 
@@ -683,76 +677,6 @@ auto road_length(const Pathfinding& grid, const std::vector<Point>& road) -> flo
                            static_cast<float>(road[i].y - road[i - 1U].y));
   }
   return cells * grid.grid_cell_size();
-}
-
-// A soldier can be wedged between two props with neither corner of
-// the one ahead accessible. Find a short chain of visible corners to
-// leave the cluster. Only the first leg is kept, just as on the road.
-auto round_cluster(const SlotWalk& walk,
-                   const Pathfinding& grid,
-                   PlanarPoint from,
-                   PlanarPoint goal) -> std::optional<PlanarPoint> {
-  float const berth = berth_of(walk);
-  auto const probe = from + no_longer_than(goal - from, k_obstacle_awareness);
-  if (walk.obstacles.size() < 2U ||
-      first_blockage(walk.obstacles, from, probe, berth).box == nullptr) {
-    return std::nullopt;
-  }
-
-  constexpr float k_reach = 2.0F * k_obstacle_awareness;
-  constexpr std::size_t k_limit = 48U;
-  struct Corner {
-    PlanarPoint at;
-    PlanarPoint first;
-    float walked = std::numeric_limits<float>::infinity();
-    bool closed = false;
-  };
-  std::vector<Corner> corners{{.at = from, .first = from, .walked = 0.0F}};
-  for (auto const& box : walk.obstacles) {
-    auto const grown = box.grown(berth + k_obstacle_corner_margin);
-    for (float x : {-grown.half_x, grown.half_x}) {
-      for (float z : {-grown.half_z, grown.half_z}) {
-        auto const at = box.world({x, z});
-        float const distance = planar_length(at - from);
-        if (distance > k_road_point_reached && distance <= k_reach &&
-            terrain_walkable_at(grid, at.x, at.z) && clears_solids(walk, at)) {
-          if (corners.size() == k_limit) {
-            return std::nullopt;
-          }
-          corners.push_back({.at = at, .first = at});
-        }
-      }
-    }
-  }
-
-  // Visit the cheapest estimated route first, as in the navigation grid.
-  for (;;) {
-    Corner* next = nullptr;
-    float best = std::numeric_limits<float>::infinity();
-    for (auto& corner : corners) {
-      float const cost = corner.walked + planar_length(goal - corner.at);
-      if (!corner.closed && cost < best) {
-        next = &corner;
-        best = cost;
-      }
-    }
-    if (next == nullptr) {
-      return std::nullopt;
-    }
-    next->closed = true;
-    auto const ahead = next->at + no_longer_than(goal - next->at, k_reach);
-    if (next->at != from && clear_leg(walk, next->at, ahead)) {
-      return next->first;
-    }
-    for (auto& corner : corners) {
-      float const cost = next->walked + planar_length(corner.at - next->at);
-      if (!corner.closed && cost < corner.walked &&
-          clear_leg(walk, next->at, corner.at)) {
-        corner.walked = cost;
-        corner.first = next->at == from ? corner.at : next->first;
-      }
-    }
-  }
 }
 
 // The nearest ground of the navigation grid he can reach in a straight line.
@@ -814,9 +738,6 @@ auto road_back(const SlotWalk& walk,
            planar_length(company - from) * k_road_detour_ratio + k_road_detour_slack)) {
     return goal;
   }
-  if (auto const corner = round_cluster(walk, *grid, from, goal)) {
-    return corner;
-  }
   auto const point = [&](std::size_t index) {
     return on_the_ground(grid->path_waypoint_world_position(road[index]));
   };
@@ -861,43 +782,6 @@ auto step_past(const SlotWalk& walk,
   return gains ? std::optional(aside) : std::nullopt;
 }
 
-// A gap between passing wagons travels with them. Aim through the gap once
-// abreast of it, or a soldier can chase its near corner the whole way down
-// the road. The lead is for steering only. Every step still sweeps all boxes.
-auto through_gap(const SlotWalk& walk,
-                 PlanarPoint from,
-                 PlanarPoint goal) -> std::optional<PlanarPoint> {
-  const int probe = std::getenv("SOI_CONVOY") != nullptr ? std::atoi(std::getenv("SOI_CONVOY")) : 3;
-  const float k_lead = probe == 1 ? 1.0F / 3.0F : probe == 2 ? 0.5F : probe == 4 ? 0.25F : 0.4F;
-  constexpr float k_front_margin = 0.1F;
-  float const berth = berth_of(walk);
-  for (auto const& box : walk.moving_obstacles) {
-    auto const here = box.local(from);
-    auto const there = box.local(goal);
-    float const side = box.half_x + berth;
-    float const end = box.half_z + berth;
-    if (std::abs(here.x) > side + 2.0F * berth ||
-        std::abs(here.z) > end + 2.0F * k_min_berth || std::abs(there.x) < side ||
-        (here.x * there.x > 0.0F && std::abs(here.x) >= side)) {
-      continue;
-    }
-    // When walking against the traffic, let the wagon pass and take its rear.
-    bool const crossing = here.z < -end + berth || here.z >= end - k_front_margin ||
-                          std::abs(here.x) < side - k_obstacle_corner_margin;
-    float const turn = there.z < here.z ? end : box.half_x;
-    float const x = crossing ? there.x : here.x;
-    float const z = crossing ? here.z : here.z - turn;
-    float const across = std::copysign(side + k_obstacle_corner_margin, x);
-    float const along = std::copysign(end + k_min_berth, z);
-    auto const corner = box.world({.x = across, .z = along});
-    if (clears_solids(walk, corner) && open_to_him(walk, from, corner)) {
-      float const lead = crossing ? k_lead * planar_length(corner - from) : 0.0F;
-      return corner + box.out_of_body(0.0F, lead);
-    }
-  }
-  return std::nullopt;
-}
-
 // One tick of the way back: he turns to the road and runs along it, faster
 // than the company marches, so the gap can only close. An obstacle beside the road
 // turns him aside. Even a stale waypoint cannot lead him through a wall.
@@ -911,11 +795,10 @@ void rejoin_step(const SlotWalk& walk,
   auto const corner = way_round_wall(walk, from, waypoint);
   auto const next = corner.value_or(waypoint);
   auto const detour = way_round_obstacle(walk, from, next);
-  auto const gap = through_gap(walk, from, {.x = soldier.goal_x, .z = soldier.goal_z});
-  PlanarPoint const target = gap.value_or(detour.value_or(next));
+  PlanarPoint const target = detour.value_or(next);
   // Keep the chosen corner as the current leg. Picking a new one every
   // tick can send a rider back and forth between two neighbouring props.
-  if (!gap && (detour || corner)) {
+  if (detour || corner) {
     soldier.route_x = target.x;
     soldier.route_z = target.z;
     soldier.route_hold = k_road_look_seconds;
@@ -1495,12 +1378,7 @@ void walk_formation_slot(const SlotWalk& walk,
   inherit_previous_motion(*previous, soldier);
   // A new building can cover an existing slot. Start from the nearest
   // free face, even when the company itself did not move.
-  auto start = clear_of_walls(walk, place_of(*previous));
-  // A wagon can roll into him even while he waits to turn.
-  if (auto const free = clear_place(walk.moving_obstacles, start, berth_of(walk))) {
-    auto const step = no_longer_than(*free - start, timing.max_speed * timing.dt);
-    start = start + step_clear_of_solids(walk, start, step);
-  }
+  auto const start = clear_of_walls(walk, place_of(*previous));
   soldier.world_x = start.x;
   soldier.world_z = start.z;
   step_aside(walk, *previous, soldier, timing.dt);

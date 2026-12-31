@@ -92,7 +92,6 @@ struct Tick {
   const BoxField& rails;
   // Wagons and stairs, which come and go without a prop or a house changing.
   const BoxField& standing;
-  const std::vector<bool>& moved;
   // The tick, the props and the houses, as one number.
   std::uint64_t rest_key{0U};
   float delta_time{0.0F};
@@ -120,7 +119,6 @@ auto bridge_rails(const Game::Map::TerrainService* terrain) -> const BoxField& {
 // What stands round one company while it is published.
 struct Surroundings {
   std::vector<TurnedBox> obstacles;
-  std::size_t moving{0U};
   std::vector<TurnedBox> walls;
 };
 
@@ -167,24 +165,13 @@ auto soldier_reach(const EntityFrame& frame) -> float {
 
 // The wagons and stairs his men could walk into. A company does not rest through a
 // change of these, so they are looked for before it is asked whether it may.
-void look_for_standing(EntityFrame& frame, const Tick& tick, Surroundings& around) {
+void look_for_standing(EntityFrame& frame,
+                       const BoxField& standing,
+                       Surroundings& around) {
   around.obstacles.clear();
-  around.moving = 0U;
-  if (frame.actor != nullptr && !tick.standing.boxes().empty()) {
+  if (frame.actor != nullptr && !standing.boxes().empty()) {
     float const reach = soldier_reach(frame) + k_obstacle_awareness;
-    thread_local std::vector<std::uint32_t> found;
-    found.clear();
-    tick.standing.for_each_near(
-        place_of(*frame.actor), reach, [](std::uint32_t i) { found.push_back(i); });
-    // Moving bodies first, preserving the field's order within each group.
-    std::ranges::sort(
-        found, {}, [&](std::uint32_t i) { return std::pair{!tick.moved[i], i}; });
-    for (auto const i : found) {
-      around.obstacles.push_back(tick.standing.boxes()[i]);
-      if (tick.moved[i]) {
-        ++around.moving;
-      }
-    }
+    standing.gather_near(place_of(*frame.actor), reach, around.obstacles);
   }
   frame.obstacles = around.obstacles;
 }
@@ -203,7 +190,6 @@ void look_round(EntityFrame& frame, const Tick& tick, Surroundings& around) {
   tick.walls.gather_near(company, wall_reach, around.walls);
   tick.rails.gather_near(company, wall_reach, around.walls);
   frame.obstacles = around.obstacles;
-  frame.moving_obstacles = frame.obstacles.first(around.moving);
   frame.walls = around.walls;
   // One lookup covers the whole company on open ground. A walkable
   // platform can have a floor without any solid walls.
@@ -768,7 +754,7 @@ void publish_entity(Engine::Core::World& world,
   thread_local Surroundings around;
   auto const unrest = rest_obstacle(frame, facts);
   if (!unrest) {
-    look_for_standing(frame, tick, around);
+    look_for_standing(frame, tick.standing, around);
   }
   std::uint64_t const rest_key =
       unrest.has_value() ? 0U : resting_key(frame, attack, tick.rest_key);
@@ -818,7 +804,7 @@ void publish_entity(Engine::Core::World& world,
   }
 
   if (unrest) {
-    look_for_standing(frame, tick, around);
+    look_for_standing(frame, tick.standing, around);
   }
   look_round(frame, tick, around);
   bool const soldiers_changed = publish_soldiers(frame);
@@ -857,16 +843,7 @@ void publish_formation_presentation(Engine::Core::World& world, float delta_time
   crowd.survey(world);
   enlist_surrounders(world, layouts, surrounds);
   auto const props = Game::Map::shared_world_prop_clearance_index();
-  // A convoy places its wagons directly, without issuing movement orders.
-  // Compare before replacing the field, so no second copy of the boxes is needed.
-  auto grounds = standing_grounds(world);
-  thread_local std::vector<bool> moved;
-  moved.resize(grounds.size());
-  for (std::size_t i = 0; i < grounds.size(); ++i) {
-    moved[i] =
-        grounds.size() == standing.boxes().size() && grounds[i] != standing.boxes()[i];
-  }
-  standing.build(std::move(grounds), k_standing_cell);
+  standing.build(standing_grounds(world), k_standing_cell);
   auto const* services = Game::Session::services_for_or_null(world);
   Tick const tick{
       .layouts = layouts,
@@ -877,7 +854,6 @@ void publish_formation_presentation(Engine::Core::World& world, float delta_time
       .walls = Pathfinding::building_collisions().solid_bodies(),
       .rails = bridge_rails(services != nullptr ? services->terrain : nullptr),
       .standing = standing,
-      .moved = moved,
       .rest_key = still_world_key(world, props.get(), delta_time),
       .delta_time = delta_time};
   for (auto [entity_ref, entity_unit] :

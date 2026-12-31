@@ -34,8 +34,6 @@ struct SlotWalk {
   const std::vector<Passerby>& in_the_way;
   // Trees, stones and carts: he steps round them on the side that is nearer.
   Boxes obstacles;
-  // The subset that can move from one tick to the next.
-  Boxes moving_obstacles{};
   // Houses, towers and runs of wall: he stays on the side his company is on.
   Boxes walls;
   // How far ahead he looks for somebody he would walk into. None in a fight, where
