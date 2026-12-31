@@ -24,7 +24,6 @@
 #include "game/units/factory.h"
 #include "game/units/spawn_type.h"
 #include "game/wildlife/wildlife_config.h"
-#include "game/wildlife/wildlife_predation.h"
 #include "game/wildlife/wildlife_species.h"
 #include "game/wildlife/wildlife_system.h"
 
@@ -447,15 +446,11 @@ TEST_F(WildlifeFightMotionTest, EveryBiteStartsFacingItsCommittedTargetAtContact
       if (!started) {
         continue;
       }
+      auto const* target = m_session->world().get_entity(wildlife->bite_target_id);
+      ASSERT_NE(target, nullptr);
       auto const* hunter = animal->get_component<TransformComponent>();
-      ASSERT_NE(hunter, nullptr);
-      // A wolf can commit to a slightly farther soldier in the same front rank.
-      auto const prey = Game::Wildlife::resolve_prey(m_session->world(),
-                                                     wildlife->bite_target_id,
-                                                     hunter->position.x,
-                                                     hunter->position.z,
-                                                     animal);
-      ASSERT_TRUE(prey.valid());
+      BodyPoint const prey =
+          nearest_body_to(*target, hunter->position.x, hunter->position.z);
       float const dx = prey.x - hunter->position.x;
       float const dz = prey.z - hunter->position.z;
       float const yaw = std::atan2(dx, dz) * 180.0F / 3.14159265F;

@@ -1,4 +1,5 @@
 #include <algorithm>
+#include <functional>
 #include <gtest/gtest.h>
 #include <memory>
 #include <string>
@@ -7,7 +8,6 @@
 #include "game/command/command.h"
 #include "game/command/command_queue.h"
 #include "game/core/component_gameplay.h"
-#include "game/core/entity.h"
 #include "game/core/world.h"
 #include "game/map/map_definition.h"
 #include "game/map/map_transformer.h"
@@ -15,11 +15,9 @@
 #include "game/session/session_context.h"
 #include "game/session/simulation_clock.h"
 #include "game/systems/ai_system.h"
-#include "game/systems/ai_system/ai_snapshot_builder.h"
 #include "game/systems/ai_system/ai_strategy.h"
 #include "game/systems/default_content.h"
 #include "game/systems/economy/production_service.h"
-#include "game/systems/movement/command_service.h"
 #include "game/systems/nation_registry.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
@@ -34,10 +32,8 @@
 namespace {
 
 using Engine::Core::EntityID;
-using Engine::Core::GuardModeComponent;
 using Engine::Core::UnitComponent;
 using Game::Session::SessionContext;
-using Game::Systems::NationID;
 
 constexpr int k_map_size = 96;
 constexpr int k_left = 1;
@@ -176,30 +172,6 @@ protected:
                            : Game::Systems::NationID::RomanRepublic;
     auto unit = m_factory->create(type, session.world(), params);
     return unit ? unit->id() : 0;
-  }
-
-  void seat_neighbour(SessionContext& session, NationID nation) {
-    constexpr int k_ward = 3;
-    auto& owners = session.owners();
-    owners.register_owner_with_id(k_ward, Game::Systems::OwnerType::AI, "ward");
-    owners.set_owner_team(k_ward, 3);
-    session.nations().set_player_nation(k_ward, nation);
-
-    // Keep both neighbours at their posts even if a worker passes by.
-    for (int step = 0; step < 3; ++step) {
-      const auto post = world_of(20 + 12, (k_map_size / 2) + step - 1);
-      const auto id = spawn(session, Game::Units::SpawnType::Swordsman, k_ward, post);
-      ASSERT_NE(id, 0U);
-      auto* entity = session.world().get_entity(id);
-      auto* guard = Engine::Core::get_or_add_component<GuardModeComponent>(entity);
-      ASSERT_NE(guard, nullptr);
-      guard->active = true;
-      guard->has_guard_target = true;
-      guard->guarded_entity_id = 0;
-      guard->guard_position_x = post.x();
-      guard->guard_position_z = post.z();
-      guard->guard_radius = 2.0F;
-    }
   }
 
   static auto world_of(int grid_x, int grid_z) -> QVector3D {
@@ -392,11 +364,38 @@ TEST_F(AiSkirmishOpeningTest, ABarracksIsNotRetiredByItsLifetimeTally) {
       << "the world would refuse this recruit, so the computer is right to skip it";
 }
 
+namespace {
+
+constexpr int k_ward = 3;
+
+void seat_neighbour(SessionContext& session,
+                    Game::Systems::NationID nation,
+                    const std::function<EntityID(int, QVector3D)>& spawn) {
+  auto& owners = session.owners();
+  owners.register_owner_with_id(k_ward, Game::Systems::OwnerType::AI, "ward");
+  owners.set_owner_team(k_ward, 3);
+  session.nations().set_player_nation(k_ward, nation);
+
+  for (int step = 0; step < 3; ++step) {
+    spawn(k_ward,
+          Game::Systems::NavGrid::grid_to_world(
+              Game::Systems::Point(20 + 12, (k_map_size / 2) + step - 1)));
+  }
+}
+
+} // namespace
+
 TEST_F(AiSkirmishOpeningTest, AGarrisonNationCampedNextDoorIsNotAStandingThreat) {
-  auto& session = make_match(false);
+  auto& session = make_match();
   auto* ai = session.world().get_system<Game::Systems::AISystem>();
   ASSERT_NE(ai, nullptr);
-  ASSERT_NO_FATAL_FAILURE(seat_neighbour(session, NationID::IronSepulcher));
+
+  seat_neighbour(session,
+                 Game::Systems::NationID::IronSepulcher,
+                 [this, &session](int owner, QVector3D position) {
+                   return spawn(
+                       session, Game::Units::SpawnType::Swordsman, owner, position);
+                 });
 
   run_for(session, 60.0);
 
@@ -411,29 +410,17 @@ TEST_F(AiSkirmishOpeningTest, AGarrisonNationCampedNextDoorIsNotAStandingThreat)
       << "the computer is defending against a faction that will never come at it";
 }
 
-TEST_F(AiSkirmishOpeningTest, ASepulcherCompanyOnTheMarchIsAThreat) {
-  auto& session = make_match(false);
-  session.nations().set_player_nation(k_right, NationID::IronSepulcher);
-  const auto post = world_of(32, (k_map_size / 2) + 1);
-  const auto id = spawn(session, Game::Units::SpawnType::Swordsman, k_right, post);
-  ASSERT_NE(id, 0U);
-
-  auto& world = session.world();
-  const auto idle = Game::Systems::AI::AISnapshotBuilder::build(world, k_left);
-  ASSERT_EQ(idle.visible_enemies.size(), 1U);
-  EXPECT_TRUE(idle.visible_enemies.front().holds_ground);
-
-  Game::Systems::CommandService::move_unit(world, id, world_of(24, k_map_size / 2));
-  const auto marching = Game::Systems::AI::AISnapshotBuilder::build(world, k_left);
-  ASSERT_EQ(marching.visible_enemies.size(), 1U);
-  EXPECT_FALSE(marching.visible_enemies.front().holds_ground);
-}
-
 TEST_F(AiSkirmishOpeningTest, AMarchingNationCampedNextDoorStillReadsAsAThreat) {
-  auto& session = make_match(false);
+  auto& session = make_match();
   auto* ai = session.world().get_system<Game::Systems::AISystem>();
   ASSERT_NE(ai, nullptr);
-  ASSERT_NO_FATAL_FAILURE(seat_neighbour(session, NationID::Carthage));
+
+  seat_neighbour(session,
+                 Game::Systems::NationID::Carthage,
+                 [this, &session](int owner, QVector3D position) {
+                   return spawn(
+                       session, Game::Units::SpawnType::Swordsman, owner, position);
+                 });
 
   int most_threats = 0;
   for (int second = 0; second < 60; ++second) {

@@ -144,8 +144,8 @@ auto ferry(std::function<bool(Mission&)> when,
           5.0F};
 }
 
-// Keep the watch on the walls. The legions meet each assault at the threatened
-// gate and march on the enemy camp once the last wave is spent.
+// The watch keeps to its walls, the legions meet whoever breaks in, and they march out
+// when the last of the five waves is spent.
 auto defend_the_city() -> Plan {
   const auto legions = [](Mission& m) {
     Ids ids = m.army();
@@ -156,19 +156,9 @@ auto defend_the_city() -> Plan {
     });
     return ids;
   };
-  const auto intercept = [](Mission& m) -> std::optional<G> {
-    if (m.waves_cleared() >= 5) {
-      return std::nullopt;
-    }
-    Ids attackers = m.enemy_troops();
-    std::erase_if(attackers, [&](EntityID id) {
-      return !m.world().has<Engine::Core::AssaultWaveComponent>(id);
-    });
-    const auto nearest = m.nearest(attackers, m.home());
-    return nearest ? m.position(*nearest) : m.home();
-  };
-  return Plan{fill_the_ranks()} +
-         general({.companies = legions, .waits_at = intercept, .home_guard = 0});
+  return Plan{fill_the_ranks()} + general({.companies = legions,
+                                           .waits_at = home_until_cleared(5),
+                                           .home_guard = 0});
 }
 
 auto gather_quota(int wood, int stone, int iron) -> Step {
@@ -224,12 +214,11 @@ TEST_F(CampaignPlaythroughTest, CrossingTheRhoneIsWinnable) {
     std::erase_if(ids, [&](EntityID id) { return over_there(m, id); });
     return ids;
   };
-  // The commander leaves a neutral camp. Hold its yard before boarding the raft.
-  const auto fort_fallen = once([](Mission& m) {
-    return !m.commander_alive(2) && m.captured_camps() > 0;
-  });
-  const auto fort_stands = [=](Mission& m) {
-    return !fort_fallen(m);
+  const auto fort_stands = [](Mission& m) {
+    return m.commander_alive(2);
+  };
+  const auto fort_fallen = [](Mission& m) {
+    return !m.commander_alive(2);
   };
   const auto army_is_over = once([=](Mission& m) {
     return fort_fallen(m) && landed(m).size() > waiting(m).size() * 4;
@@ -334,12 +323,10 @@ TEST_F(CampaignPlaythroughTest, BattleOfZamaIsWinnable) {
     }
     return std::nullopt;
   };
-  // Both shrines are beyond the column's rescue range. Leave a stronger guard
-  // to meet the Numidian horse while the army is away.
   expect_victory(play(
       "battle_of_zama",
       Plan{fill_the_ranks()} +
-          general({.order = {5, 2, 4, 3}, .waits_at = unpurified, .home_guard = 8})));
+          general({.order = {5, 2, 4, 3}, .waits_at = unpurified, .home_guard = 5})));
 }
 
 // The citizens keep their posts on the walls. The legions meet whoever breaks in.

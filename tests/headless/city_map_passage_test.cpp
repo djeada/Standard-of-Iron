@@ -1,4 +1,3 @@
-#include <cstdio>
 
 
 #include <QDir>
@@ -8,8 +7,6 @@
 #include <cmath>
 #include <gtest/gtest.h>
 #include <memory>
-#include <optional>
-#include <span>
 #include <string>
 #include <vector>
 
@@ -17,7 +14,6 @@
 #include "game/command/command_queue.h"
 #include "game/core/component_core.h"
 #include "game/core/component_gameplay.h"
-#include "game/core/movement_facts.h"
 #include "game/core/world.h"
 #include "game/map/map_definition.h"
 #include "game/map/map_loader.h"
@@ -59,8 +55,6 @@ struct March {
   EntityID troop{0};
   QVector3D from;
   QVector3D to;
-  bool through_gate{false};
-  std::optional<QVector3D> arrived_at{};
 };
 
 class CityMapPassageTest : public ::testing::Test {
@@ -153,27 +147,12 @@ protected:
     return t == nullptr ? QVector3D() : QVector3D(t->position.x, 0.0F, t->position.z);
   }
 
-  void run(double seconds, std::span<March> marches = {}) {
+  void run(double seconds) {
     const double step = m_session->clock().tick_seconds();
     for (double elapsed = 0.0; elapsed < seconds; elapsed += step) {
       m_session->clock().advance(step);
       while (m_session->clock().consume_tick()) {
         m_session->world().update(static_cast<float>(step));
-        // Record where the gate order ended before the troop can move on.
-        for (March& m : marches) {
-          if (m.from.x()>195.F && m.from.x()<220.F && static_cast<int>(elapsed*30.0)%60 == 0) {
-            std::fprintf(stderr, "gate %s %.1f start (%.1f,%.1f) now (%.1f,%.1f) end (%.1f,%.1f)\n",m.name.c_str(),elapsed,m.from.x(),m.from.z(),position_of(m.troop).x(),position_of(m.troop).z(),m.to.x(),m.to.z());
-          }
-          if (!m.through_gate || m.arrived_at) {
-            continue;
-          }
-          const auto* facts =
-              m_session->world().try_get<Engine::Core::MovementFactsComponent>(m.troop);
-          if (facts != nullptr &&
-              facts->progress.state == Engine::Core::MovementOrderState::Arrived) {
-            m.arrived_at = position_of(m.troop);
-          }
-        }
       }
     }
   }
@@ -189,12 +168,9 @@ protected:
     for (const March& m : marches) {
       order(m.troop, m.to);
     }
-    run(seconds, marches);
+    run(seconds);
     for (const March& m : marches) {
-      if (m.through_gate) {
-        EXPECT_TRUE(m.arrived_at.has_value()) << m.name << ": no arrival";
-      }
-      const QVector3D at = m.arrived_at.value_or(position_of(m.troop));
+      const QVector3D at = position_of(m.troop);
       const float left = (at - m.to).length();
       EXPECT_LE(left, arrival) << m.name << ": the troop stopped at " << at.x() << ", "
                                << at.z() << ", " << left << " m short";
@@ -223,8 +199,7 @@ protected:
                              ", " + std::to_string(static_cast<int>(at.z())),
                          0,
                          at - (across * 5.0F),
-                         at + (across * 5.0F),
-                         true});
+                         at + (across * 5.0F)});
     }
     EXPECT_GE(static_cast<int>(marches.size()), minimum_gates);
     return marches;

@@ -225,16 +225,9 @@ void RouteChurnDetector::observe(const SampleFrame& frame, const DetectorEnv& en
     }
   }
 
-  // Waypoint indices belong to a road. Reaching a slot can clear the road,
-  // and a detour can replace it, without ending the formation's order.
-  auto const* previous = frame.previous;
-  if (previous != nullptr && !frame.new_order && sample.waypoint_count > 0U &&
-      sample.waypoint_count == previous->waypoint_count &&
-      sample.repath_count == previous->repath_count &&
-      sample.road_length == previous->road_length &&
-      sample.resolved_goal_x == previous->resolved_goal_x &&
-      sample.resolved_goal_z == previous->resolved_goal_z &&
-      sample.waypoint_index < previous->waypoint_index) {
+  if (frame.previous != nullptr &&
+      sample.command_sequence == frame.previous->command_sequence &&
+      sample.waypoint_index < frame.previous->waypoint_index) {
     ++m_waypoint_regressions;
     if (static_cast<int>(m_waypoint_regressions) >
         thresholds.waypoint_regression_allowance) {
@@ -242,7 +235,7 @@ void RouteChurnDetector::observe(const SampleFrame& frame, const DetectorEnv& en
                  sample,
                  static_cast<float>(m_waypoint_regressions),
                  text("waypoint index fell %u -> %u within one order",
-                      previous->waypoint_index,
+                      frame.previous->waypoint_index,
                       sample.waypoint_index));
     }
   }
