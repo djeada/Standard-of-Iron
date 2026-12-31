@@ -11,6 +11,7 @@
 #include "game/systems/ai_system/ai_reasoner.h"
 #include "game/systems/ai_system/ai_settlement_frame.h"
 #include "game/systems/ai_system/ai_strategy.h"
+#include "game/systems/ai_system/behaviors/builder_affordability.h"
 #include "game/systems/ai_system/behaviors/builder_behavior.h"
 #include "game/systems/ai_system/behaviors/builder_catalog.h"
 #include "game/systems/ai_system/behaviors/builder_ledger.h"
@@ -18,6 +19,7 @@
 #include "game/systems/ai_system/behaviors/builder_site_planner.h"
 #include "game/systems/ai_system/behaviors/builder_town_plan.h"
 #include "game/systems/economy/build_site.h"
+#include "game/systems/harvest_yields.h"
 #include "game/systems/navigation/nav_grid.h"
 #include "game/systems/navigation/pathfinding.h"
 #include "tests/systems/ai_system/ai_system_fixture.h"
@@ -637,6 +639,38 @@ TEST_F(AISystemTest, ForwardPlanClearsFailureCountOnceOutpostStructureExists) {
   EXPECT_EQ(context.forward_plan.failed_attempts, 0);
   EXPECT_FALSE(context.forward_plan.attempt_in_flight);
   EXPECT_TRUE(context.abandoned_expansion_sites.empty());
+}
+
+TEST_F(AISystemTest, WallLinksExcludeTowersAndLadders) {
+  using namespace Game::Systems::AI;
+  EXPECT_FALSE(is_fortification(nullptr));
+  for (const auto* link : {"wall_segment", "wall_gate"}) {
+    EXPECT_TRUE(is_fortification(link));
+    EXPECT_TRUE(is_fortification_or_tower(link));
+  }
+  EXPECT_FALSE(is_fortification("defense_tower"));
+  EXPECT_TRUE(is_fortification_or_tower("defense_tower"));
+  for (const auto* other : {"home", "wall_ladder", "unknown"}) {
+    EXPECT_FALSE(is_fortification(other));
+    EXPECT_FALSE(is_fortification_or_tower(other));
+  }
+}
+
+TEST_F(AISystemTest, NodeOrdersExcludeFoodAndRetainBothFoodRewards) {
+  using namespace Game::Systems;
+  using AI::harvest_type_for_resource;
+  EXPECT_STREQ(harvest_type_for_resource(ResourceType::Wood), "cut_tree");
+  EXPECT_STREQ(harvest_type_for_resource(ResourceType::Iron), "collect_iron_ore");
+  EXPECT_STREQ(harvest_type_for_resource(ResourceType::Stone), "collect_stone");
+  for (auto type : {ResourceType::Food, ResourceType::Gold, ResourceType::Count}) {
+    EXPECT_EQ(harvest_type_for_resource(type), nullptr);
+  }
+  EXPECT_EQ(harvest_product_for_resource(ResourceType::Food), "harvest_grain");
+  EXPECT_EQ(resource_for_harvest_product("slaughter_sheep"), ResourceType::Food);
+  EXPECT_EQ(harvest_product_yield("slaughter_sheep"), 35);
+  EXPECT_EQ(harvest_yield(ResourceType::Food), 60);
+  EXPECT_FALSE(resource_for_harvest_product("").has_value());
+  EXPECT_EQ(harvest_product_yield("unknown"), 0);
 }
 
 TEST_F(AISystemTest, BuilderCatalogPreservesConstructionNameIdentity) {
