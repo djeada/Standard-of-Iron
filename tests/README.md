@@ -84,8 +84,10 @@ python3 scripts/check-test-speed.py --build-dir build \
 ```
 
 `SOI_TEST_JOBS` controls how many suites can run concurrently. The speed
-check uses the JSON reports to flag slow cases and patterns that no longer
-match a test. Measure the cost before adding a pattern to the extended
+check expects a fresh JSON report for each suite. To measure a subset,
+export the same space-separated `SOI_TEST_SUITES` list for both commands.
+The manifest check still lists all nine binaries so it can flag patterns
+that no longer match a test. Measure the cost before adding a pattern to the extended
 list and record why the test needs a longer run.
 
 ## Adding a test
