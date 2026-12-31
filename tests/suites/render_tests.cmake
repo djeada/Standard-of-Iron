@@ -150,7 +150,10 @@ add_executable(
     render/rig_dsl/barracks_rig_test.cpp
     render/bpat/bpat_format_test.cpp
     render/bpat/asset_compression_test.cpp
-    render/bpat/bpat_registry_test.cpp
+    render/bpat/bpat_registry/assets_and_palettes_test.cpp
+    render/bpat/bpat_registry/attack_clips_test.cpp
+    render/bpat/bpat_registry/idle_and_hold_test.cpp
+    render/bpat/bpat_registry/mounted_and_sockets_test.cpp
     render/formation_locomotion_state_test.cpp
     render/humanoid/skeleton_test.cpp
     render/humanoid/humanoid_spec_test.cpp
