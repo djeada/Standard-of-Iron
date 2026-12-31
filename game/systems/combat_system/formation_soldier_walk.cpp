@@ -319,19 +319,16 @@ void step_aside(const SlotWalk& walk,
                 Soldier& soldier,
                 float dt) {
   PlanarPoint const was{.x = previous.crowd_offset_x, .z = previous.crowd_offset_z};
-  // A passing column makes way for ranks already standing in place.
-  // Otherwise it can keep moving their slots long after they have halted.
-  bool const still =
-      company_place(walk) == company_place_before(walk) && company_turn(walk) == 0.0F;
-  bool const holding = still && walk.squad_speed < k_standing_speed && !walk.engaged &&
-                       !walk.worker && !walk.stair_foot;
-  bool const clear = holding || walk.in_the_way.empty();
-  bool const returning = clear && still;
+  // On the march he keeps the space he made. Once the ranks stand still and the
+  // last man has passed, he can step back as readily as he stepped aside.
+  bool const clear = walk.in_the_way.empty();
+  bool const returning = clear && company_place(walk) == company_place_before(walk) &&
+                         company_turn(walk) == 0.0F;
   float const ease = returning ? k_sidestep_ease_seconds : k_crowd_offset_relax_seconds;
   float const back = std::exp(-dt / ease) - 1.0F;
-  auto const aside = clear ? PlanarPoint{} : make_way(walk, previous, soldier);
   PlanarPoint const step =
-      no_longer_than(was * back + aside * dt, std::max(0.0F, walk.crowd_step_budget));
+      no_longer_than(was * back + make_way(walk, previous, soldier) * dt,
+                     std::max(0.0F, walk.crowd_step_budget));
   PlanarPoint const stands =
       no_longer_than(was + step, walk.spacing * k_crowd_offset_max_spacing);
   float const creep = clear ? k_sidestep_creep : k_squeezed_creep;
