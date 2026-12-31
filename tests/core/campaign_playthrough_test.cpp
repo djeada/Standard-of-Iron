@@ -144,8 +144,9 @@ auto ferry(std::function<bool(Mission&)> when,
           5.0F};
 }
 
-// Keep the watch on the walls while the legions intercept the opening assaults.
-auto defend_the_city(int waves_before_sortie = 5) -> Plan {
+// The watch keeps to its walls, the legions meet whoever breaks in, and they march out
+// when the last of the five waves is spent.
+auto defend_the_city() -> Plan {
   const auto legions = [](Mission& m) {
     Ids ids = m.army();
     std::erase_if(ids, [&](EntityID id) {
@@ -155,19 +156,9 @@ auto defend_the_city(int waves_before_sortie = 5) -> Plan {
     });
     return ids;
   };
-  const auto intercept = [waves_before_sortie](Mission& m) -> std::optional<G> {
-    if (m.waves_cleared() >= waves_before_sortie) {
-      return std::nullopt;
-    }
-    Ids attackers = m.enemy_troops();
-    std::erase_if(attackers, [&](EntityID id) {
-      return !m.world().has<Engine::Core::AssaultWaveComponent>(id);
-    });
-    const auto nearest = m.nearest(attackers, m.home());
-    return nearest ? m.position(*nearest) : m.home();
-  };
-  return Plan{fill_the_ranks()} +
-         general({.companies = legions, .waits_at = intercept, .home_guard = 0});
+  return Plan{fill_the_ranks()} + general({.companies = legions,
+                                           .waits_at = home_until_cleared(5),
+                                           .home_guard = 0});
 }
 
 auto gather_quota(int wood, int stone, int iron) -> Step {
@@ -223,11 +214,11 @@ TEST_F(CampaignPlaythroughTest, CrossingTheRhoneIsWinnable) {
     std::erase_if(ids, [&](EntityID id) { return over_there(m, id); });
     return ids;
   };
-  // The commander leaves a neutral camp. Hold its yard before boarding the raft.
-  const auto fort_fallen =
-      once([](Mission& m) { return !m.commander_alive(2) && m.captured_camps() > 0; });
-  const auto fort_stands = [=](Mission& m) {
-    return !fort_fallen(m);
+  const auto fort_stands = [](Mission& m) {
+    return m.commander_alive(2);
+  };
+  const auto fort_fallen = [](Mission& m) {
+    return !m.commander_alive(2);
   };
   const auto army_is_over = once([=](Mission& m) {
     return fort_fallen(m) && landed(m).size() > waiting(m).size() * 4;
@@ -332,27 +323,15 @@ TEST_F(CampaignPlaythroughTest, BattleOfZamaIsWinnable) {
     }
     return std::nullopt;
   };
-  // Guard home while the column clears the shrines and takes the northern camp.
-  // Its recruits can then march east to the Numidians and south through Scipio's
-  // town instead of crossing the map to reinforce the old camp.
-  const auto north_stands = [](Mission& m) {
-    return m.commander_alive(5);
-  };
-  const auto north_fallen = [=](Mission& m) {
-    return !north_stands(m);
-  };
   expect_victory(play(
       "battle_of_zama",
       Plan{fill_the_ranks()} +
-          general({.order = {5}, .waits_at = unpurified, .home_guard = 8},
-                  north_stands) +
-          general({.order = {3, 2, 4}, .home_guard = 0, .relief = 1}, north_fallen)));
+          general({.order = {5, 2, 4, 3}, .waits_at = unpurified, .home_guard = 5})));
 }
 
-// Once the Colline assault breaks, the legions are already on the Anio road.
-// Strike the camp before the next wave draws them back to the Esquiline.
+// The citizens keep their posts on the walls. The legions meet whoever breaks in.
 TEST_F(CampaignPlaythroughTest, HannibalAdPortasIsWinnable) {
-  expect_victory(play("hannibal_ad_portas", defend_the_city(2)));
+  expect_victory(play("hannibal_ad_portas", defend_the_city()));
 }
 
 TEST_F(CampaignPlaythroughTest, HannibalComesHomeIsWinnable) {

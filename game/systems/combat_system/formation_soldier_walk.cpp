@@ -319,16 +319,19 @@ void step_aside(const SlotWalk& walk,
                 Soldier& soldier,
                 float dt) {
   PlanarPoint const was{.x = previous.crowd_offset_x, .z = previous.crowd_offset_z};
-  // On the march he keeps the space he made. Once the ranks stand still and the
-  // last man has passed, he can step back as readily as he stepped aside.
-  bool const clear = walk.in_the_way.empty();
-  bool const returning = clear && company_place(walk) == company_place_before(walk) &&
-                         company_turn(walk) == 0.0F;
+  // A passing column makes way for ranks already standing in place.
+  // Otherwise it can keep moving their slots long after they have halted.
+  bool const still = company_place(walk) == company_place_before(walk) &&
+                     company_turn(walk) == 0.0F;
+  bool const holding = still && walk.squad_speed < k_standing_speed && !walk.engaged &&
+                       !walk.worker && !walk.stair_foot;
+  bool const clear = holding || walk.in_the_way.empty();
+  bool const returning = clear && still;
   float const ease = returning ? k_sidestep_ease_seconds : k_crowd_offset_relax_seconds;
   float const back = std::exp(-dt / ease) - 1.0F;
+  auto const aside = clear ? PlanarPoint{} : make_way(walk, previous, soldier);
   PlanarPoint const step =
-      no_longer_than(was * back + make_way(walk, previous, soldier) * dt,
-                     std::max(0.0F, walk.crowd_step_budget));
+      no_longer_than(was * back + aside * dt, std::max(0.0F, walk.crowd_step_budget));
   PlanarPoint const stands =
       no_longer_than(was + step, walk.spacing * k_crowd_offset_max_spacing);
   float const creep = clear ? k_sidestep_creep : k_squeezed_creep;
@@ -751,10 +754,13 @@ auto road_back(const SlotWalk& walk,
     }
     --ahead;
   }
+  // A road cell can lie inside a tree's clearance. Aiming at that cell
+  // disables the corner detour because the obstacle holds the destination.
+  // Aim beyond it and let the local walk find a way around the obstruction.
   if (!on_the_road) {
-    return onto_the_road(walk, *grid, from).value_or(point(0U));
+    return onto_the_road(walk, *grid, from).value_or(goal);
   }
-  return road.size() > 1U ? std::optional(point(1U)) : std::nullopt;
+  return road.size() > 1U ? std::optional(goal) : std::nullopt;
 }
 
 // The step along the face of what he touched, in whichever sense leads on down the
@@ -1086,10 +1092,14 @@ void steer_mounted(Soldier& soldier,
                    const Steering& steering,
                    const WalkTiming& timing) {
   // Back onto a nearby slot behind the horse without wheeling around.
+  // At a crawl travel_yaw already faces the ranks. The last few centimetres
+  // can still be behind him, so use the direction he actually wants to go.
+  auto const facing = direction_from_yaw_degrees(timing.desired_facing);
   bool const backs_up =
       steering.responding && aim.distance < k_mounted_slot_behind_distance &&
-      std::abs(signed_yaw_delta(timing.desired_facing, steering.travel_yaw)) >
-          k_mounted_slot_behind_degrees;
+      planar_dot(steering.desired, facing) <
+          std::cos(radians(k_mounted_slot_behind_degrees)) *
+              planar_length(steering.desired);
   PlanarPoint const rides = velocity_of(soldier);
   if (steering.responding) {
     float const arc_rate = planar_length(rides) / k_mounted_turn_radius * 180.0F /

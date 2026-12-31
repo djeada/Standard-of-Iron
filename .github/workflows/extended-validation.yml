@@ -11,17 +11,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: campaign-check-${{ github.ref }}
+  group: keepup-check-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   QT_VERSION: "6.8.2"
 
 jobs:
-  campaign-strategy:
-    name: Check campaign battle plans
+  regressions:
+    name: Check returning riders and formation movement
     runs-on: ubuntu-24.04
-    timeout-minutes: 130
+    timeout-minutes: 75
     env:
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
       CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
@@ -51,9 +51,9 @@ jobs:
       - name: ccache
         uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03 # v1.2.23
         with:
-          key: extended-sim-release
+          key: verification-formation-release
           max-size: 1G
-          save: false
+          save: always
 
       - name: Cache CMake FetchContent dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
@@ -61,10 +61,6 @@ jobs:
           path: build/_deps
           key: googletest-ubuntu-24.04-${{ hashFiles('cmake/GoogleTestSetup.cmake') }}
 
-      - name: Check changed line wrapping
-        run: |
-          file=tests/core/campaign_playthrough_test.cpp
-          clang-format-18 "$file" | diff -u "$file" - || true
       - name: Configure
         run: |
           cmake -S . -B build -G Ninja \
@@ -72,19 +68,18 @@ jobs:
             -DDEFAULT_LANG=en \
             -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
 
-      - name: Build the playthrough binary
+      - name: Check changed line wrapping
         run: |
-          cmake --build build --parallel --target app_tests bake_creature_assets translations_qm > compile.log 2>&1 || { tail -100 compile.log; exit 1; }
-      - name: Play the affected missions
+          for f in game/systems/combat_system/formation_soldier_walk.cpp tests/systems/formation_combat_geometry/soldier_movement_test.cpp; do
+            diff -u "$f" <(clang-format-18 "$f") | head -80 || true
+          done
+      - name: Build the test binaries
+        run: |
+          cmake --build build --parallel --target combat_balance_tests bake_creature_assets translations_qm -- -k 0 > compile.log 2>&1 || { grep -C4 -E 'error:|FAILED:' compile.log | head -150; exit 1; }
+      - name: Replay affected scenarios
         env:
           QT_QPA_PLATFORM: offscreen
-          SOI_PLAYTHROUGH_NARRATE: "1"
         run: |
           status=0
-          for mission in 'HannibalAdPortas' 'BattleOfZama'; do
-            build/bin/app_tests --gtest_brief=1 --gtest_filter="CampaignPlaythroughTest.$mission*" > "$mission.log" 2>&1 &
-            pids+=("$!")
-          done
-          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
-          cat Hannibal*.log Battle*.log
+          build/bin/combat_balance_tests --gtest_brief=1 --gtest_filter='FormationCombatGeometry.*:GateSystemTest.*:SoldierKeepUp.*:BattleOrderBehaviourTest.*:WildlifeFightMotionTest.*:MeleeEngagementTest.*' || status=1
           exit "$status"
