@@ -133,6 +133,8 @@ TestCase {
         numbers.sample_tactics();
         var mark = findChild(numbers, "formationTacticalMark");
         verify(mark !== null);
+        verify(mark.flanked);
+        compare(Math.round(mark.x + mark.width / 2), 400);
         var before = mark.x;
         stubCamera.pan = 60;
         stubCamera.view++;

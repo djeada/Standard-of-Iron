@@ -352,6 +352,8 @@ Item {
 
     // Keep urgent formation labels independent of the damage-number setting.
     // Cull offscreen and overlapping labels before allocating any delegates.
+    readonly property int markSpacing: Design.Typography.label * 10
+
     function sample_tactics() {
         if (!root.source || !root.projector || typeof root.source.tactical_frame !== "function")
             return;
@@ -361,7 +363,7 @@ Item {
         const marks = frame.marks || [];
         const visibleMarks = [];
         const placed = [];
-        const gap = Design.Typography.label * 10;
+        const gap = root.markSpacing;
         for (let i = 0; i < marks.length && visibleMarks.length < 16; ++i) {
             const m = marks[i];
             const pt = root.projector.project(m.x, m.y, m.z);
@@ -414,7 +416,7 @@ Item {
         Repeater {
             model: root.tacticalMarks.length
 
-            delegate: Lime {
+            delegate: Inscription {
                 required property int index
 
                 objectName: "formationTacticalMark"
@@ -427,6 +429,7 @@ Item {
                 }
 
                 visible: point !== null && point.x >= 0 && point.x <= root.width
+                width: Math.max(implicitWidth, Math.min(fullWidth, root.markSpacing))
                 x: point ? root.view_x(point.x - width / 2, width) : 0
                 y: point ? point.y - playfield.y - height - 14 : 0
                 text: mark.label ? (mark.routing ? "⇊  " : "") + mark.label : ""

@@ -330,7 +330,7 @@ Item {
         anchors.horizontalCenter: parent.horizontalCenter
         anchors.top: parent.bottom
         anchors.topMargin: Math.round(6 * root.unit)
-        width: Math.min(root.width, captionLabel.implicitWidth + Math.round(18 * root.unit))
+        width: Math.min(root.width, captionLabel.fullWidth + Math.round(18 * root.unit))
         height: captionLabel.implicitHeight + Math.round(6 * root.unit)
         opacity: entry !== null || arrival.running ? 1.0 : 0.0
         visible: opacity > 0.0
@@ -341,14 +341,13 @@ Item {
             }
         }
 
-        Lime {
+        Inscription {
             id: captionLabel
 
             objectName: "rpgBearingCaptionLabel"
 
             anchors.centerIn: parent
             width: parent.width - Math.round(18 * root.unit)
-            horizontalAlignment: Text.AlignHCenter
             elide: Text.ElideRight
             text: caption.entry !== null ? root.caption_for(caption.entry) : arrival.running ? arrival.name : ""
             color: caption.entry !== null ? Qt.lighter(root.color_for(caption.entry.kind), 1.25) : root.lime

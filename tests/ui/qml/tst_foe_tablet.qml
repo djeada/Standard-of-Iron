@@ -62,6 +62,7 @@ TestCase {
         tryCompare(tablet, "opacity", 1);
         verify(tablet.reach > 0);
         compare(part("foeName").text, "Hanno the Great");
+        verify(part("foeName").flanked);
         compare(part("foeLife").held, 42);
         verify(part("foeGuard").visible && !part("foePicture").visible);
         compare(part("foeNews").text, "Master of the Libyan Spears");
@@ -133,6 +134,9 @@ TestCase {
         tablet.foe = but(hanno, {
                 "name": "Quintus Fabius Maximus Verrucosus Cunctator"
             });
-        verify(part("foeName").paintedWidth <= 480 * tablet.unit + 1);
+        const name = part("foeName");
+        verify(!name.flanked);
+        verify(!name.truncated);
+        verify(name.paintedWidth <= 480 * tablet.unit + 1);
     }
 }

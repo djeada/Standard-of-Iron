@@ -470,10 +470,12 @@ TestCase {
         tryVerify(() => stones("groupStone_").length === 1);
         const squad = stones("groupStone_")[0];
         verify(squad.two_lines);
+        verify(!findChild(squad, "wallInscription").flanked);
         tryVerify(() => squad.width <= Math.max(squad.most_width + 30, squad.least_width) * squad.unit, 500, "the stone is " + squad.width / squad.unit + " units long");
         verify(!squad.cut_off);
         game.select(1, 18, "Hastati");
         tryVerify(() => !stones("groupStone_")[0].two_lines);
+        tryVerify(() => findChild(stones("groupStone_")[0], "wallInscription").flanked);
     }
 
     function test_the_names_of_a_mixed_army_are_written_out_data() {

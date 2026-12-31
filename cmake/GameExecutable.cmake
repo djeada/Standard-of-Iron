@@ -112,6 +112,7 @@ if(QT_VERSION_MAJOR EQUAL 6)
             ui/qml/ErrandTracker.qml
             ui/qml/MatchClock.qml
             ui/qml/Lime.qml
+            ui/qml/Inscription.qml
             ui/qml/QuestLog.qml
             ui/qml/WatchField.qml
             ui/qml/WatchEpilogue.qml

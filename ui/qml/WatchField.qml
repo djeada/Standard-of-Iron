@@ -84,20 +84,15 @@ Item {
             width: title.width + 12
             height: title.height + 12
 
-            Text {
+            Inscription {
                 id: title
 
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: marker.entry.label || ""
-                width: Math.min(implicitWidth, Design.A11y.scaled(226))
+                width: Math.min(fullWidth, Design.A11y.scaled(226))
                 wrapMode: Text.WordWrap
-                horizontalAlignment: Text.AlignHCenter
-                style: Text.Outline
-                styleColor: Design.Theme.limewashEdge
                 color: marker.entry.son ? Design.Theme.limewashGood : Design.Theme.limewash
-                font.family: Design.Typography.family
                 font.pixelSize: Design.Typography.caption
-                font.bold: true
             }
 
             Rectangle {
