@@ -128,8 +128,8 @@ auto MapCatalog::load_single_map(const QString& file_path) -> QVariantMap {
   return entry;
 }
 
-auto MapCatalog::save_generated_map(QJsonObject map, const QString& directory)
-    -> QVariantMap {
+auto MapCatalog::save_generated_map(QJsonObject map,
+                                    const QString& directory) -> QVariantMap {
   if (!QDir::isAbsolutePath(directory) || QFileInfo(directory).isSymLink()) {
     return {};
   }

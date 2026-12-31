@@ -19,8 +19,8 @@ public:
   static auto available_maps() -> QVariantList;
   static auto load_single_map(const QString& file_path) -> QVariantMap;
 
-  static auto save_generated_map(QJsonObject map, const QString& directory)
-      -> QVariantMap;
+  static auto save_generated_map(QJsonObject map,
+                                 const QString& directory) -> QVariantMap;
 
   // The player's own battlefields. There can be many, so they are read one at a time.
   void load_player_maps_async(const QString& directory);

@@ -118,7 +118,9 @@ TestCase {
         var dialog = findChild(screen, "skirmishMapGenerator");
         dialog.setup = {
             "save_generated_map": function () {
-                return { "error": "No space" };
+                return {
+                    "error": "No space"
+                };
             }
         };
         dialog.open();
