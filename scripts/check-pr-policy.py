@@ -5,10 +5,9 @@ The same command is used locally and by GitHub Actions:
 
     python3 scripts/check-pr-policy.py
 
-A pull request is responsible for regressions it introduces, not policy debt
-already present on its target branch. Each failing head check is therefore run
-against the resolved base ref too: an identical base failure is reported as
-inherited debt and does not block the PR; a new or changed failure still fails.
+For a policy violation (exit 1), run the check against the resolved base ref
+as well. The same violation with identical nonempty diagnostics on both refs
+counts as inherited debt. Signals, usage errors and silent failures block the PR.
 Release/tag runs remain strict because they have no pull-request base ref.
 """
 
@@ -253,16 +252,17 @@ def classify_against_base(
     head_root: Path,
     base_root: Path | None,
 ) -> Result:
-    if head.raw_ok or base_root is None:
+    if head.returncode != 1 or base_root is None:
         return head
 
     base = run_check(base_root, head.check)
-    if base.raw_ok:
+    # A crash, a usage error or a silent exit cannot identify inherited debt.
+    if base.returncode != head.returncode:
         return head
 
     head_output = normalize_output(head.output, (head_root, base_root))
     base_output = normalize_output(base.output, (head_root, base_root))
-    if head_output == base_output:
+    if head_output and head_output == base_output:
         head.inherited = True
     return head
 
@@ -424,16 +424,25 @@ def self_test() -> int:
         return 1
 
     check = Check("fixture", "Fixture", "fixture.py", ())
-    inherited = Result(check, 1, "same failure")
-    baseline = Result(check, 1, "same failure")
-    if normalize_output(inherited.output, (root,)) != normalize_output(
-        baseline.output, (root,)
-    ):
-        print("self-test: output normalization failed", file=sys.stderr)
-        return 1
-
     with tempfile.TemporaryDirectory() as tmp:
         fixture = Path(tmp)
+        script = fixture / check.script
+        for status, output, expected in (
+            (1, "same failure", True),
+            (1, "other failure", False),
+            (1, "  ", False),
+            (2, "same failure", False),
+            (-9, "same failure", False),
+        ):
+            baseline = "same failure" if output.strip() else ""
+            script.write_text(
+                f"print({baseline!r})\nraise SystemExit(1)\n", encoding="utf-8"
+            )
+            result = classify_against_base(Result(check, status, output), root, fixture)
+            if result.inherited != expected:
+                print(f"self-test: misclassified {result}", file=sys.stderr)
+                return 1
+
         passing = fixture / "pass.py"
         failing = fixture / "fail.py"
         passing.write_text("print('fixture pass')\n", encoding="utf-8")
