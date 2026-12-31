@@ -1,4 +1,3 @@
-#include <cstdio>
 #include <QDir>
 #include <QVector3D>
 
@@ -259,9 +258,6 @@ protected:
           bool const restless =
               speed > k_still_speed || declared > k_still_speed || soldier.reforming;
           if (at_rest && restless) {
-            if (static_cast<int>(elapsed*30.0) % 30 == 0) {
-              std::fprintf(stderr, "restless %u %d %.1f (%.1f,%.1f) (%.1f,%.1f) speed %.2f declared %.2f reforming %d under_way %d goal %.2f %.2f route %.2f %.2f held %.2f route_hold %.2f rejoining %d yaw %.1f blocked %d\n", static_cast<unsigned>(id), int(soldier.slot_index), rested, stood.x, stood.z, soldier.world_x, soldier.world_z, speed, declared, int(soldier.reforming), int(movement->is_under_way()), soldier.goal_x,soldier.goal_z,soldier.route_x,soldier.route_z,soldier.held_seconds,soldier.route_hold,int(soldier.rejoining),soldier.world_yaw,int(soldier.relocation_blocked));
-            }
             conduct.restless_soldier_seconds += dt;
             conduct.worst_restless_speed =
                 std::max({conduct.worst_restless_speed, speed, declared});

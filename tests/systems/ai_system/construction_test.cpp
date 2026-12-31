@@ -15,6 +15,7 @@
 #include "game/systems/ai_system/behaviors/builder_behavior.h"
 #include "game/systems/ai_system/behaviors/builder_catalog.h"
 #include "game/systems/ai_system/behaviors/builder_ledger.h"
+#include "game/systems/ai_system/behaviors/builder_orders.h"
 #include "game/systems/ai_system/behaviors/builder_site_geometry.h"
 #include "game/systems/ai_system/behaviors/builder_site_planner.h"
 #include "game/systems/ai_system/behaviors/builder_town_plan.h"
@@ -707,6 +708,26 @@ TEST_F(AISystemTest, AuthoredTownPlanAdvancesPastCompletedHomes) {
   ASSERT_TRUE(authored_plan_step(context, {}, town, nullptr, {}, choice));
   EXPECT_STREQ(choice.building, "farm");
   EXPECT_EQ(choice.slot, 1);
+}
+
+TEST_F(AISystemTest, TheNearestCrewRaisesEachEndOfTheWall) {
+  using namespace Game::Systems::AI;
+  AISnapshot snapshot;
+  snapshot.friendly_units = {make_builder(11, -16.0F, 10.0F),
+                             make_builder(12, 16.0F, 10.0F)};
+  snapshot.friendly_units[0].squad_strength = 12;
+  snapshot.friendly_units[1].squad_strength = 4;
+  auto pool = BuilderPool::gather(snapshot, WorkerStallWatch{});
+  std::vector<AICommand> orders;
+  ASSERT_TRUE(order_construction(
+      snapshot, {}, pool, BUILDING_TYPE_WALL_SEGMENT, 16.0F, 12.0F, 0.0F, orders));
+  ASSERT_TRUE(order_construction(
+      snapshot, {}, pool, BUILDING_TYPE_WALL_SEGMENT, -16.0F, 12.0F, 0.0F, orders));
+  ASSERT_EQ(orders.size(), 2U);
+  ASSERT_EQ(orders.front().units.size(), 1U);
+  ASSERT_EQ(orders.back().units.size(), 1U);
+  EXPECT_EQ(orders.front().units.front(), 12U);
+  EXPECT_EQ(orders.back().units.front(), 11U);
 }
 
 TEST_F(AISystemTest, BuilderBehaviorTurnsPlannedWallsIntoTheSettlementFrame) {

@@ -315,12 +315,31 @@ protected:
     return Game::Systems::NavGrid::grid_to_world(Game::Systems::Point(grid_x, grid_z));
   }
 
-  static void run_for(SessionContext& session, double seconds) {
+  static void run_for(SessionContext& session,
+                      double seconds,
+                      SideHistory& north,
+                      SideHistory& south) {
+    // A rush can depart and be spent between the minute-by-minute reports.
+    // Sample every published plan, including the census of homes still standing.
+    const auto* ai = session.world().get_system<Game::Systems::AISystem>();
+    const auto record_plan = [ai](int owner, SideHistory& history) {
+      const auto* plan = ai != nullptr ? ai->plan_for(owner) : nullptr;
+      if (plan == nullptr) {
+        return;
+      }
+      history.most_homes = std::max(history.most_homes, plan->home_count);
+      if (plan->wave.committed) {
+        history.biggest_wave =
+            std::max(history.biggest_wave, static_cast<int>(plan->wave.members.size()));
+      }
+    };
     const double step = session.clock().tick_seconds();
     for (double elapsed = 0.0; elapsed < seconds; elapsed += step) {
       session.clock().advance(step);
       while (session.clock().consume_tick()) {
         session.world().update(static_cast<float>(step));
+        record_plan(k_north, north);
+        record_plan(k_south, south);
       }
     }
   }
@@ -467,8 +486,6 @@ protected:
   static void
   observe(SessionContext& session, int owner, float minute, SideHistory& history) {
     const auto report = survey(session, owner);
-    auto* ai = session.world().get_system<Game::Systems::AISystem>();
-    const auto* plan = ai != nullptr ? ai->plan_for(owner) : nullptr;
     if (report.commander_alive) {
       history.commander_last_distance_from_home =
           commander_distance_from_home(session, owner);
@@ -494,11 +511,6 @@ protected:
     history.most_catapults = std::max(history.most_catapults, report.catapults);
     history.most_ballistas = std::max(history.most_ballistas, report.ballistas);
     history.harvested = harvested_total(session, owner);
-
-    if (plan != nullptr && plan->wave.committed) {
-      history.biggest_wave =
-          std::max(history.biggest_wave, static_cast<int>(plan->wave.members.size()));
-    }
 
     if (!report.commander_alive && history.commander_lost_at < 0.0F) {
       history.commander_lost_at = minute;
@@ -824,7 +836,7 @@ protected:
     auto& session = *m_session;
     DuelOutcome outcome;
     for (int minute = 1; minute <= minutes; ++minute) {
-      run_for(session, 60.0);
+      run_for(session, 60.0, outcome.north, outcome.south);
       const auto now = static_cast<float>(minute);
       observe(session, k_north, now, outcome.north);
       observe(session, k_south, now, outcome.south);

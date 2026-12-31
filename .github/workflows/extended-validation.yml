@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: keepup-check-${{ github.ref }}
+  group: ai-scenarios-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -19,7 +19,7 @@ env:
 
 jobs:
   regressions:
-    name: Check returning riders and formation movement
+    name: Check castle construction and duel histories
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     env:
@@ -51,7 +51,7 @@ jobs:
       - name: ccache
         uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03 # v1.2.23
         with:
-          key: verification-formation-release
+          key: extended-sim-release
           max-size: 1G
           save: false
 
@@ -68,18 +68,36 @@ jobs:
             -DDEFAULT_LANG=en \
             -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
 
-      - name: Check changed line wrapping
+      - name: Check source formatting
         run: |
-          for f in game/systems/combat_system/formation_soldier_walk.cpp tests/systems/formation_combat_geometry/soldier_movement_test.cpp; do
+          for f in tests/headless/ai_duel_match_test.cpp game/systems/ai_system/behaviors/builder_intent.cpp game/systems/ai_system/behaviors/builder_orders.cpp tests/systems/ai_system/construction_test.cpp; do
             diff -u "$f" <(clang-format-18 "$f") | head -80 || true
           done
-      - name: Build the test binaries
-        run: |
-          cmake --build build --parallel --target combat_balance_tests bake_creature_assets translations_qm -- -k 0 > compile.log 2>&1 || { grep -C4 -E 'error:|FAILED:' compile.log | head -150; exit 1; }
-      - name: Replay affected scenarios
+      - name: Build the AI simulations
+        run: python scripts/ci-run.py build cmake --build build --parallel --target ai_tests bake_creature_assets translations_qm
+      - name: Record the failing scenarios
         env:
           QT_QPA_PLATFORM: offscreen
+          SOI_TOWN_MAP: "1"
+          SOI_TOWN_CREW: "1"
+          SOI_DUEL_NARRATE: "1"
+          SOI_DUEL_WAVE: "1"
+          SOI_DUEL_BUILDERS: "1"
         run: |
           status=0
-          build/bin/combat_balance_tests --gtest_brief=1 --gtest_filter='FormationCombatGeometry.*:GateSystemTest.*:SoldierKeepUp.*:BattleOrderBehaviourTest.*:WildlifeFightMotionTest.*:MeleeEngagementTest.*' || status=1
+          mkdir -p ci-logs
+          build/bin/ai_tests --gtest_brief=1 --gtest_filter='AISystemTest.*:*MovementQualityGateTest*' > ci-logs/system.log 2>&1 &
+          pids+=("$!")
+          for town in hannibal scipio fabius; do
+            SOI_TOWN_ONLY=$town build/bin/ai_tests --gtest_filter='AiTownPlanTest.AWalledCommanderClosesItsCircuitGivenTime' > "ci-logs/$town.log" 2>&1 &
+            pids+=("$!")
+          done
+          build/bin/ai_tests --gtest_filter='AiDuelMatchTest.*' > ci-logs/duels.log 2>&1 || status=1
+          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+          tail -n 25 ci-logs/{duels,hannibal,scipio,fabius}.log
           exit "$status"
+      - name: Capture the simulation reports
+        if: always()
+        uses: ./.github/actions/upload-diagnostics
+        with:
+          label: commander-plans
