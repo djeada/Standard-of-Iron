@@ -1,3 +1,4 @@
+#include <cstdio>
 #include <QTemporaryDir>
 #include <QVector3D>
 
@@ -263,6 +264,7 @@ protected:
     if (formation == nullptr) {
       return {};
     }
+    EXPECT_TRUE(formation->is_formed());
     EXPECT_EQ(formation->intent, ArmyFormationIntent::ConvexCrescent);
     QVector3D const forward = Game::Formation::planning::rotate_offset(
         QVector3D(0.0F, 0.0F, 1.0F), formation->facing);
@@ -334,6 +336,9 @@ protected:
       if (state.centre_yield < 0.5F) {
         for (auto const id : wings) {
           if (alive(id)) {
+            if ((position_of(id) - start[id]).length() > result.wing_drift_while_holding+0.02F) {
+              std::fprintf(stderr, "drift %u %.2f yield %.2f wheel %.2f ordered %d active %d on_wing %d\n", static_cast<unsigned>(id), (position_of(id) - start[id]).length(), state.centre_yield, state.wing_wheel, int(state.wheel_ordered), int(state.yielding),int(live->find_slot_for(id) != nullptr && live->find_slot_for(id)->band == BattleBand::CrescentWing));
+            }
             result.wing_drift_while_holding =
                 std::max(result.wing_drift_while_holding,
                          (position_of(id) - start[id]).length());

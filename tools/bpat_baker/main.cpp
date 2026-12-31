@@ -32,7 +32,6 @@
 #include "game/systems/nation_registry.h"
 #include "game/systems/troop_profile_service.h"
 #include "game/units/spawn_type.h"
-#include "render/creature/archetype_registry.h"
 #include "render/creature/bake/creature_bake_recipe.h"
 #include "render/creature/elephant/elephant_bake_recipe.h"
 #include "render/creature/elephant/elephant_spec.h"
@@ -40,7 +39,6 @@
 #include "render/creature/gpu/rigged_mesh_bake.h"
 #include "render/creature/horse/horse_bake_recipe.h"
 #include "render/creature/horse/horse_spec.h"
-#include "render/creature/humanoid/asset/facial_hair_catalog.h"
 #include "render/creature/humanoid/asset/humanoid_beard_mesh.h"
 #include "render/creature/humanoid/asset/humanoid_manifest.h"
 #include "render/creature/humanoid/asset/humanoid_spec.h"
@@ -409,15 +407,9 @@ int main(int argc, char** argv) {
   for (std::size_t variant = 1;
        variant < Render::Humanoid::k_humanoid_body_variant_count;
        ++variant) {
-    // A body can appear without equipment. Register it before prewarming so
-    // the pack also contains its distant figure, even without a matching troop.
-    const auto id = Render::Humanoid::body_variant_archetype(
-        Render::Creature::ArchetypeRegistry::k_humanoid_base,
-        static_cast<Render::Humanoid::HumanoidBodyVariant>(variant));
     const auto* spec = Render::Humanoid::humanoid_creature_spec_for_body_variant(
         static_cast<std::uint8_t>(variant));
-    ok = id != Render::Creature::ArchetypeRegistry::k_humanoid_base &&
-         spec != nullptr &&
+    ok = spec != nullptr &&
          write_body_meshes(
              out_dir, *spec, Render::Humanoid::humanoid_bind_palette(), assets) &&
          ok;

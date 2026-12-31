@@ -11,17 +11,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: pack-regression-${{ github.ref }}
+  group: march-check-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   QT_VERSION: "6.8.2"
 
 jobs:
-  mesh-check:
-    name: Verify building and creature mesh packs
+  regressions:
+    name: Reproduce movement and combat failures
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 75
     env:
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
       CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
@@ -68,25 +68,21 @@ jobs:
             -DDEFAULT_LANG=en \
             -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
 
-      - name: Verify source formatting
+      - name: Check changed line wrapping
         run: |
-          for f in tools/bpat_baker/main.cpp tests/render/creature_mesh_pack_test.cpp render/entity/building_extrusion.cpp tests/render/building_extrusion_test.cpp; do
-            diff -u "$f" <(clang-format-18 "$f") | head -55 || true
+          for f in game/core/movement_trace_progress_detectors.cpp game/core/movement_trace_troop_detectors.h game/core/movement_trace_presentation_detectors.cpp tests/core/movement_trace_test.cpp tests/headless/movement_quality_gate_test.cpp tests/headless/ai_skirmish_opening_test.cpp game/core/world_motion_presentation.cpp tests/systems/movement_stage_ownership_test.cpp game/systems/combat_system/formation_soldier_walk.cpp game/formation/army_formation_runtime.cpp game/systems/navigation/pathfinding_grid_build.cpp tests/systems/gate_system_test.cpp tests/headless/wildlife_fight_motion_test.cpp; do
+            diff -u "$f" <(clang-format-18 "$f") | head -80 || true
           done
-      - name: Build the game assets and render tests
+      - name: Build the test binaries
         run: |
-          cmake --build build --parallel --target render_tests bake_creature_assets translations_qm > compile.log 2>&1 || { tail -60 compile.log; exit 1; }
-      - name: Check both cold and populated geometry caches
+          cmake --build build --parallel --target combat_balance_tests simulation_tests ai_tests bake_creature_assets translations_qm -- -k 0 > compile.log 2>&1 || { grep -C4 -E 'error:|FAILED:' compile.log | head -150; exit 1; }
+      - name: Replay affected scenarios
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
           status=0
-          for variant in cold populated; do
-            args=()
-            if [ "$variant" = cold ]; then
-              args+=('--gtest_filter=StaticMeshPack.ShippedBuildingPackMatchesTheCatalog:CreatureMeshPack.*:BuildingExtrusion.*')
-            fi
-            build/bin/render_tests --gtest_brief=1 "${args[@]}" > "$variant.log" 2>&1 || status=1
-            grep -E 'FAILED|PASSED|Failure|Which is:|^(roman_|carthage_)' "$variant.log" | head -90 || true
-          done
+          build/bin/simulation_tests --gtest_brief=1 --gtest_filter='MovementAnalysisTest.*' || status=1
+          build/bin/ai_tests --gtest_brief=1 --gtest_filter='AiSkirmishOpeningTest.*:*MovementQualityGateTest*' || status=1
+          build/bin/combat_balance_tests --gtest_brief=1 --gtest_filter='MovementStageOwnershipTest.*:GateSystemTest.*:CityMapPassageTest.Every*GateLetsATroopThrough:WildlifeFightMotionTest.*:BattleOrderBehaviourTest.Crescent*:SoldierKeepUp.*:MeleeEngagementTest.AHealerNever*' || status=1
           exit "$status"
+

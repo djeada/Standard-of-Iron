@@ -91,25 +91,6 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug" AND CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clan
     )
 endif()
 
-# The baker and the catalog check link the same geometry into different
-# executables. Reassociating a transform changes the low bits of a corner,
-# which can change the triangles retained by the detail reducer. Compile the
-# building mesh pipeline once, with the same arithmetic for both consumers.
-if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang" AND NOT MSVC AND NOT CMAKE_BUILD_TYPE STREQUAL "Debug")
-    set_source_files_properties(
-        cache/static_building_batch.cpp
-        entity/building_archetype_desc.cpp
-        entity/building_blocks.cpp
-        entity/building_decay.cpp
-        frame/render_archetype.cpp
-        geom/transforms.cpp
-        geom/detail_build.cpp
-        geom/detail_corners.cpp
-        geom/detail_facets.cpp
-        PROPERTIES COMPILE_OPTIONS "-fno-lto;-fno-fast-math" SKIP_PRECOMPILE_HEADERS ON
-    )
-endif()
-
 # Bake recipes: how a species' animation assets are produced from its source
 # asset. Deliberately a separate library so the game executable never links the
 # source-clip samplers or the bake clip tables — drawing a creature must not
