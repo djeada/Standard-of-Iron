@@ -2,7 +2,7 @@
 
 Command Rome or Carthage in a free, open-source real-time strategy game set during the Second Punic War. In single-player, order a cavalry charge from above, then press **Enter** to fight alongside your troops. They’ll keep following your orders.
 
-[Download the latest release](https://github.com/djeada/Standard-of-Iron/releases/latest) or [play the free Steam demo](https://store.steampowered.com/app/5345900/Standard_of_Iron_Demo/). The demo includes the whole game as it stands, from Hannibal’s campaign to multiplayer skirmishes you can host yourself.
+[Download the latest release](https://github.com/djeada/Standard-of-Iron/releases/latest) or [play the free Steam demo](https://store.steampowered.com/app/5345900/Standard_of_Iron_Demo/). The demo includes the whole game as it stands, from Hannibal’s campaign to LAN skirmishes you can host yourself.
 
 [Trailer](https://www.youtube.com/watch?v=Yp4H5qeMjlE) · [Play a challenge or contribute](docs/COMMUNITY.md) · [Make a mod](docs/MODS.md) · [Build](#building-from-source) · [How the engine works](docs/ARCHITECTURE.md)
 
@@ -57,7 +57,9 @@ Build barracks near the woods to shorten the trip for your woodcutters. As Carth
 
 ## Multiplayer and replays
 
-Choose **Multiplayer** to host a skirmish or join by address. You’ll need the same build, operating system and maps. The default port is TCP `47624`. Pick a base and mark yourself **Ready**. **Shift+Enter** opens chat with everyone, including opponents.
+You can play a skirmish for free on your local network (LAN). Everyone needs the same build, operating system and maps.
+
+Choose **Multiplayer** on each computer. One player hosts the skirmish and the others enter the host’s local IP address to join. The default port is TCP `47624`. Pick a base and mark yourself **Ready**. **Shift+Enter** opens chat with everyone, including opponents.
 
 Network matches disable direct commander control, saves and replays. To replay a single-player battle, enable **Record match** before you start and open **Replays** afterwards.
 

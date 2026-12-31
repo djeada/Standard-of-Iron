@@ -41,9 +41,10 @@ fire-casting grave priests wake when an army walks too close, in wave after
 wave, through snow and river mist.
 
 **Play the whole game in the free demo.** Choose the campaign, a standalone
-mission or a skirmish. You can also host a multiplayer match. Friends can
-join by address with the same game version, operating system and maps.
-Multiplayer uses the overhead command view.
+mission or a skirmish. Host a match on your local network (LAN). Friends
+can join by entering your computer’s IP address. Everyone needs the same
+game version, operating system and maps. Multiplayer uses the overhead
+command view.
 
 Standard of Iron is open source. You can read the code, build the game
 yourself and contribute changes.
@@ -57,7 +58,7 @@ yourself and contribute changes.
 - City building and a full economy: gathering, construction and recruitment
 - An eight-mission Second Punic War campaign, plus standalone missions and
   skirmish
-- Self-hosted multiplayer skirmishes
+- Player-hosted LAN skirmishes
 - The Iron Sepulcher: an undead faction that rises from cursed zones
 - Weather and light: snow, rain, river mist, and a day/night cycle
 - Interface in eight languages
