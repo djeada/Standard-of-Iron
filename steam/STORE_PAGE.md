@@ -1,15 +1,18 @@
 # Store page draft
 
-A working draft for the Steamworks store page (App 5129960). Every claim below
-is checked against the repository as of the Steam-readiness branch. Anything
-marked **confirm** needs the author's answer before submission.
+The [main store page](https://store.steampowered.com/app/5129960/Standard_of_Iron/)
+uses **To be announced** for the public release date. Keep the Steamworks target
+date private. Describe what the
+[free demo](https://store.steampowered.com/app/5345900/Standard_of_Iron_Demo/)
+includes today.
+The notes marked **confirm** below still need review.
 
 ## Short description (≤ 300 characters)
 
-> Command thousands of soldiers in the Second Punic War. Grow a colony into a
-> city, march Rome's legions or Carthage's host against each other, take the
-> field yourself as a commander in close combat, and face the Iron Sepulcher,
-> the dead that rise from cursed ground.
+> Command thousands in the war between Rome and Carthage, then draw your sword
+> and join them. Build a settlement, form a shield wall and stop the dead from
+> turning barracks into shrines. The free demo includes every map, mission and
+> mode in this open-source RTS.
 
 ## About this game
 
@@ -37,20 +40,29 @@ missions and skirmish battles fill the space around it.
 fire-casting grave priests wake when an army walks too close, in wave after
 wave, through snow and river mist.
 
+**Play the whole game in the free demo.** Choose the campaign, a standalone
+mission or a skirmish. You can also host a multiplayer match. Friends can
+join by address with the same game version, operating system and maps.
+Multiplayer uses the overhead command view.
+
+Standard of Iron is open source. You can read the code, build the game
+yourself and contribute changes.
+
 ## Feature list (shipping only)
 
 - Battles with thousands of individually rendered soldiers
-- Direct-control commander combat: combos, specials, lock-on, rally and aura
+- Direct control of your commander in single-player, with combos, specials,
+  lock-on, rally and aura
 - Six historical commanders across Rome and Carthage
 - City building and a full economy: gathering, construction and recruitment
 - An eight-mission Second Punic War campaign, plus standalone missions and
   skirmish
+- Self-hosted multiplayer skirmishes
 - The Iron Sepulcher: an undead faction that rises from cursed zones
 - Weather and light: snow, rain, river mist, and a day/night cycle
 - Interface in eight languages
 
-Do **not** add: multiplayer, controller support, achievements, Steam Workshop,
-or mod support. None of them ship.
+Only list Steam features that have been verified in the current build.
 
 ## Languages
 
@@ -102,7 +114,8 @@ Real-Time Strategy, Strategy, Historical, City Builder, Medieval/Ancient
   `assets/visuals/load_screen_*.png`, are AI-generated (ChatGPT image
   generation) and must be disclosed. **confirm** the provenance of the
   emblems, the `standard_of_iron.png` banner, and the commander portraits.
-- No content is generated at runtime, and the game makes no network requests.
+- No content is generated at runtime. Multiplayer matches connect players
+  directly to the host.
 
 ## Steam Deck
 

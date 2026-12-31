@@ -1,8 +1,10 @@
 # Standard of Iron
 
-Command Rome or Carthage in an open-source real-time strategy game set during the Second Punic War. In single-player, order a cavalry charge from above, then press **Enter** to fight alongside your troops. They’ll keep following your orders.
+Command Rome or Carthage in a free, open-source real-time strategy game set during the Second Punic War. In single-player, order a cavalry charge from above, then press **Enter** to fight alongside your troops. They’ll keep following your orders.
 
-[Download](https://github.com/djeada/Standard-of-Iron/releases) · [Steam demo](https://store.steampowered.com/app/5345900/Standard_of_Iron_Demo/) · [Trailer](https://www.youtube.com/watch?v=Yp4H5qeMjlE) · [Play a challenge or contribute](docs/COMMUNITY.md) · [Make a mod](docs/MODS.md) · [Build](#building-from-source) · [How the engine works](docs/ARCHITECTURE.md)
+[Download the latest release](https://github.com/djeada/Standard-of-Iron/releases/latest) or [play the free Steam demo](https://store.steampowered.com/app/5345900/Standard_of_Iron_Demo/). The demo includes the whole game as it stands, from Hannibal’s campaign to multiplayer skirmishes you can host yourself.
+
+[Trailer](https://www.youtube.com/watch?v=Yp4H5qeMjlE) · [Play a challenge or contribute](docs/COMMUNITY.md) · [Make a mod](docs/MODS.md) · [Build](#building-from-source) · [How the engine works](docs/ARCHITECTURE.md)
 
 ![Carthaginian war elephants tower over Roman infantry as arrows fly across the valley](docs/screenshots/battle.webp)
 

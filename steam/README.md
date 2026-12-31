@@ -122,7 +122,7 @@ Steam uploads apply their own rules, whatever the variable says:
 
 - **macOS:** `steam-upload.yml` fails unless the bundle is Developer-ID-signed,
   stapled and accepted by Gatekeeper. Steam requires notarization for new Mac
-  apps, and that needs the paid Apple Developer Program. There is no free route.
+  apps, which requires an Apple Developer Program membership.
 - **Windows:** Steam does not require Authenticode. An unsigned executable ships
   with a warning in the run summary. A signature that is present but invalid
   fails the upload, and so does an unsigned executable when
@@ -288,10 +288,15 @@ On each advertised OS, on a machine with no development tools installed:
 
 These are not repository tasks, but they decide what the build must prove:
 
-- Advertise only what ships. The game is single-player. Do not claim
-  multiplayer, controller support, achievements or Workshop until they exist.
-  Supported languages must match `translations/`. A platform appears on the
-  page only once its depot passes the checklist above.
+- Describe the free, open-source game available today. The
+  [Steam demo](https://store.steampowered.com/app/5345900/Standard_of_Iron_Demo/)
+  includes the current campaign, missions and skirmishes. Players can host
+  multiplayer matches themselves. Direct commander control is single-player
+  only. Keep the public release date set to **To be announced** while the
+  schedule is undecided.
+- Advertise only features that ship. Supported languages must match
+  `translations/`. A platform appears on the page only once its depot passes
+  the checklist above.
 - Required art: header 920×430, small 462×174, main 1232×706, vertical 748×896,
   library 600×900, hero 3840×1240, logo, and screenshots at 1920×1080 or
   larger. At least one gameplay trailer, showing only the shipping game.
@@ -306,8 +311,9 @@ These are not repository tasks, but they decide what the build must prove:
     > recordings; the remaining sound effects are synthesised or cut from CC0 and
     > public-domain recordings. No content is generated while the game runs.
 
-- **Privacy.** The game makes no network requests and collects no player data.
-  Everything it stores is local: saves, settings and exports.
+- **Privacy.** Players connect directly to the host for multiplayer. Saves,
+  settings and exports are stored locally. Verify network and data handling
+  against the current build before completing the store review.
 - **Licences.** Every depot carries `LICENSE` and `THIRD_PARTY_LICENSES.md`, and
   `verify` fails without them. Every depot links Qt dynamically (LGPL v3).
 - Submit the store page for review first. It must then be public as Coming
