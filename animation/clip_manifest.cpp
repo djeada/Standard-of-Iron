@@ -111,12 +111,6 @@ rpg_spear_markers(std::uint16_t clip_id) noexcept -> ClipMarkers {
   };
 }
 
-[[nodiscard]] constexpr auto
-is_sword_ready(HumanoidClipProfile profile) noexcept -> bool {
-  return profile == HumanoidClipProfile::SwordReady ||
-         profile == HumanoidClipProfile::Skeleton;
-}
-
 struct IdleClip {
   HumanoidAmbientIdle idle;
   std::string_view name;

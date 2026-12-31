@@ -112,31 +112,33 @@ struct ClipVariantSlot {
   std::uint8_t ordinal{0U};
 };
 
-auto clip_manifests_for_species(std::uint32_t species_id)
+using Render::Creature::Pipeline::CreatureKind;
+
+auto clip_manifests_for_kind(CreatureKind kind)
     -> std::vector<Animation::ClipManifest> {
-  switch (species_id) {
-  case bpat::k_species_horse:
+  switch (kind) {
+  case CreatureKind::Horse:
     return {Animation::horse_clip_manifest()};
-  case bpat::k_species_elephant:
+  case CreatureKind::Elephant:
     return {Animation::elephant_clip_manifest()};
-  case bpat::k_species_sheep:
+  case CreatureKind::Sheep:
     return {Animation::wildlife_clip_manifest(Animation::k_sheep_clip_states)};
-  case bpat::k_species_wolf:
+  case CreatureKind::Wolf:
     return {Animation::wildlife_clip_manifest(Animation::k_wolf_clip_states)};
-  case bpat::k_species_monkey:
+  case CreatureKind::Monkey:
     return {Animation::wildlife_clip_manifest(Animation::k_monkey_clip_states)};
   default:
     return {Animation::humanoid_clip_manifest(), Animation::rider_clip_manifest()};
   }
 }
 
-auto build_clip_variant_table(std::uint32_t species_id,
+auto build_clip_variant_table(CreatureKind kind,
                               std::size_t clip_count) -> std::vector<ClipVariantSlot> {
   std::vector<ClipVariantSlot> table(clip_count);
   for (std::size_t i = 0; i < clip_count; ++i) {
     table[i].family = static_cast<std::uint16_t>(i);
   }
-  for (auto const& manifest : clip_manifests_for_species(species_id)) {
+  for (auto const& manifest : clip_manifests_for_kind(kind)) {
     for (std::size_t state = 0; state < manifest.clips.size(); ++state) {
       auto const base = manifest.clips[state];
       if (base == Animation::k_unmapped_clip || base >= clip_count) {
@@ -239,8 +241,9 @@ bool bake_species_manifest(const std::filesystem::path& out_dir,
     writer.add_socket(std::move(s));
   }
 
-  auto const variant_table =
-      build_clip_variant_table(manifest.species_id, recipe.clips.size());
+  auto const kind =
+      Render::Creature::Pipeline::creature_kind_for_bpat_species(manifest.species_id);
+  auto const variant_table = build_clip_variant_table(kind, recipe.clips.size());
   for (std::size_t i = 0; i < recipe.clips.size(); ++i) {
     auto const& clip = recipe.clips[i];
     bpat::ClipDescriptor desc{};
@@ -279,8 +282,6 @@ bool bake_species_manifest(const std::filesystem::path& out_dir,
       writer.append_clip_socket_transforms(sockets);
     }
 
-    auto const kind =
-        Render::Creature::Pipeline::creature_kind_for_bpat_species(manifest.species_id);
     std::vector<bpat::BpatFrameContact> contacts(clip.frame_count);
     for (std::uint32_t f = 0; f < clip.frame_count; ++f) {
       std::span<const QMatrix4x4> const frame{

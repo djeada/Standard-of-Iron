@@ -34,6 +34,12 @@ enum class HumanoidClipProfile : std::uint8_t {
   StaveCaster
 };
 
+[[nodiscard]] constexpr auto
+is_sword_ready(HumanoidClipProfile profile) noexcept -> bool {
+  return profile == HumanoidClipProfile::SwordReady ||
+         profile == HumanoidClipProfile::Skeleton;
+}
+
 enum class AttackClipFamily : std::uint8_t {
   Unarmed,
   Sword,
