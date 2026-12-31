@@ -84,9 +84,7 @@ function(soi_add_pch_owner name header)
         target_link_libraries(${name} PRIVATE ${ARGN})
     endif()
     if(TARGET Qt6::Gui AND NOT name STREQUAL "soi_pch_plain")
-        # The header names QtGui value types; their include path is all the
-        # owner needs, and linking Qt::Gui would add QT_GUI_LIB, a definition
-        # that Core-only targets do not have.
+        # The owner only needs the include path for QtGui value types.
         target_include_directories(
             ${name}
             SYSTEM
@@ -155,6 +153,11 @@ function(soi_precompile_common_headers)
                 set(qt_libraries ${closure})
                 list(FILTER qt_libraries INCLUDE REGEX "^Qt6::")
                 if(qt_libraries)
+                    # Core-only tools cannot parse the QtGui headers if GCC
+                    # falls back to the textual header.
+                    if(NOT "Qt6::Gui" IN_LIST closure)
+                        continue()
+                    endif()
                     if(
                         target MATCHES "_tests$"
                         AND ("GTest::gtest" IN_LIST closure OR "gtest" IN_LIST closure)
@@ -170,12 +173,10 @@ function(soi_precompile_common_headers)
         endif()
 
         if(owner STREQUAL "")
-            if(source_count GREATER_EQUAL 3)
-                target_precompile_headers(
-                    ${target}
-                    PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${pch_header}>"
-                )
+            if(source_count LESS 3)
+                continue()
             endif()
+            target_precompile_headers(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${pch_header}>")
             continue()
         endif()
         if(NOT owner IN_LIST owners_created)

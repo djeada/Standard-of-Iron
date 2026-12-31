@@ -178,6 +178,7 @@ jobs:
       # dropping the renderer, application, arena and tool suites would have
       # cost a pull request its only check on four of the nine domains.
       - name: Build the test binaries
+        id: compile
         # A full cache can evict objects this build has yet to ask for. Give
         # the restored build and its replacement room to coexist until all
         # targets have run. Pull requests discard this cache after the job.
@@ -188,7 +189,9 @@ jobs:
             --target soi_test_binaries content_validator standard_of_iron
 
       - name: Trim the compiler cache before saving
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: >-
+          always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+          && steps.compile.outcome != 'skipped'
         # The step override is gone now. Apply the action's 3G limit with
         # this build's used objects at the front of the LRU.
         run: ccache --cleanup

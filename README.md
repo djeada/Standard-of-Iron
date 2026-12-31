@@ -89,7 +89,7 @@ If you need packages, `make install` runs the [dependency installer](scripts/set
 
 On Linux, launch `./build/bin/standard_of_iron`. On macOS, use `open build/bin/standard_of_iron.app`.
 
-For everyday builds, `make build-app`, `make build` and `make test` keep compiler optimizations and skip link-time optimization (LTO) on GCC and Clang. Use `make release` for a shipping build with LTO. Switching LTO on or off recompiles the tree. To keep both builds, use `make release BUILD_DIR=build-release`. Direct CMake builds still enable LTO by default.
+For everyday builds, `make build-app`, `make build` and `make test` keep compiler optimizations and skip link-time optimization (LTO) on GCC and Clang. Use `make release` for an optimized build with LTO. Switching LTO on or off recompiles the tree. To keep both builds, use `make release BUILD_DIR=build-release`. Direct CMake builds still enable LTO by default.
 
 For quick edits, run `make build-fast` and launch the game from `build-fast/bin/`. This builds only the game and its assets, with line numbers for backtraces. It skips GoogleTest, leaves QML compilation to startup and tries mold or lld on Linux. The first launch can take longer. Use `make build-app` for the optimized game.
 
