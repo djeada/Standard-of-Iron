@@ -15,6 +15,7 @@
 #include "game/core/component_combat.h"
 #include "game/core/component_structures.h"
 #include "game/core/world.h"
+#include "game/map/terrain_service.h"
 #include "game/mission/mission_waves.h"
 #include "game/systems/combat_system/iron_dragon_breath.h"
 #include "game/systems/economy/nation_collapse_service.h"
@@ -35,6 +36,41 @@ auto is_entity_alive(Engine::Core::World& world,
   }
   auto* unit = entity->get_component<Engine::Core::UnitComponent>();
   return unit != nullptr && unit->health > 0;
+}
+
+// One warning for the whole pack when its first survivor steps onto the bridge.
+// Dead runners are never replaced, even if a priest raises their company.
+auto sound_bridge_rush(Engine::Core::World& world,
+                       const PendingMissionWave& wave,
+                       const Game::Map::TerrainService& terrain) -> bool {
+  using namespace Engine::Core;
+  const auto ready = [&](EntityID id) {
+    return is_entity_alive(world, id) && !world.has<PortalArrivalComponent>(id) &&
+           !world.has<PendingRemovalComponent>(id);
+  };
+  const auto on_bridge = [&](EntityID id) {
+    auto const* undead = world.try_get<UndeadComponent>(id);
+    if (!undead || !undead->bridge_rush.waiting || !ready(id)) {
+      return false;
+    }
+    auto const* at = world.try_get<TransformComponent>(id);
+    return at && terrain.is_on_bridge(at->position.x, at->position.z);
+  };
+  if (!std::ranges::any_of(wave.spawned_entity_ids, on_bridge)) {
+    return false;
+  }
+  for (const auto id : wave.spawned_entity_ids) {
+    auto* undead = world.try_get<UndeadComponent>(id);
+    if (!undead || !undead->bridge_rush.waiting) {
+      continue;
+    }
+    if (ready(id)) {
+      undead->bridge_rush.start();
+    } else {
+      undead->bridge_rush.waiting = false;
+    }
+  }
+  return true;
 }
 
 auto beat_of(const PendingMissionWave& wave) -> WaveBeat {
@@ -323,7 +359,7 @@ void MissionWaveDirector::refresh_ready_times() {
   }
 }
 
-auto MissionWaveDirector::advance() -> Effects {
+auto MissionWaveDirector::advance(const Game::Map::TerrainService* terrain) -> Effects {
   Effects effects;
   if (m_waves == nullptr || m_world == nullptr || m_waves->empty()) {
     return effects;
@@ -336,6 +372,10 @@ auto MissionWaveDirector::advance() -> Effects {
       continue;
     }
     if (is_bridge()) {
+      if (terrain && sound_bridge_rush(*m_world, wave, *terrain)) {
+        effects.audio_cues.append(
+            QString::fromLatin1(Game::Audio::Cue::k_alert_undead_awakening));
+      }
       raise_fallen_undead(*m_world, wave, m_elapsed);
     }
     if (wave_is_cleared(wave)) {

@@ -18,6 +18,7 @@
 #include "../units/spawn_type.h"
 #include "../units/troop_type.h"
 #include "../wildlife/wildlife_species.h"
+#include "bridge_rush.h"
 #include "component_combat.h"
 #include "entity.h"
 #include "melee_intent.h"
@@ -118,7 +119,11 @@ public:
   // once, even when several priests reach it or a saved assault resumes.
   int warden_phase{0};
   bool raised_by_priest{false};
+  // While a priest has a target this is the cast deadline, otherwise the
+  // next time the priest can start a cast.
   float next_raising_at{0.0F};
+  EntityID raising_target{NULL_ENTITY};
+  BridgeRush bridge_rush;
 };
 
 class CursedStatusComponent {

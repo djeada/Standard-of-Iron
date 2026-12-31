@@ -7,6 +7,7 @@
 #include "../core/component_structures.h"
 #include "../core/world.h"
 #include "../map/render_visibility_rules.h"
+#include "../units/spawn_type.h"
 #include "attack_targeting.h"
 #include "combat_system/target_rules.h"
 #include "owner_registry.h"
@@ -55,6 +56,31 @@ auto make_marker(Engine::Core::Entity& entity,
   marker.radius =
       unit != nullptr ? attack_marker_radius(entity, *unit, marker.is_building) : 0.5F;
   return marker;
+}
+
+auto is_skeleton(const Engine::Core::UnitComponent& unit) -> bool {
+  using Game::Units::SpawnType;
+  return unit.nation_id == NationID::IronSepulcher &&
+         (unit.spawn_type == SpawnType::SkeletonSwordsman ||
+          unit.spawn_type == SpawnType::SkeletonArcher);
+}
+
+auto overlaps_incoming_skeleton(const Engine::Core::World& world,
+                                const std::vector<TargetFocusMarker>& markers,
+                                const TargetFocusMarker& candidate) -> bool {
+  return std::ranges::any_of(markers, [&](const TargetFocusMarker& shown) {
+    if (shown.role != TargetFocusRole::IncomingAttacker) {
+      return false;
+    }
+    const float dx = candidate.world_x - shown.world_x;
+    const float dz = candidate.world_z - shown.world_z;
+    const float separation = candidate.radius + shown.radius;
+    if (dx * dx + dz * dz >= separation * separation) {
+      return false;
+    }
+    const auto* other = world.try_get<Engine::Core::UnitComponent>(shown.entity_id);
+    return other != nullptr && is_skeleton(*other);
+  });
 }
 
 } // namespace
@@ -170,7 +196,12 @@ auto collect_target_focus_markers(const TargetFocusRequest& request)
     if (alive_unit(entity.get_id()) == nullptr) {
       continue;
     }
-    markers.push_back(make_marker(entity, TargetFocusRole::IncomingAttacker, true));
+    const auto marker = make_marker(entity, TargetFocusRole::IncomingAttacker, true);
+    // Let a packed rank share a chevron so a distant attacker can still be marked.
+    if (is_skeleton(unit) && overlaps_incoming_skeleton(*world, markers, marker)) {
+      continue;
+    }
+    markers.push_back(marker);
     ++incoming_count;
   }
 

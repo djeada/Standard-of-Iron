@@ -155,6 +155,35 @@ auto is_commander_contact(const ContactSnapshot& contact) -> bool {
   return troop.has_value() && Game::Units::is_commander_troop(*troop);
 }
 
+auto breach_shot(const EntitySnapshot& archer, const AISnapshot& snapshot)
+    -> const ContactSnapshot* {
+  if (archer.ranged_reach <= 0.0F) {
+    return nullptr;
+  }
+  const ContactSnapshot* best = nullptr;
+  const float reach_sq = archer.ranged_reach * archer.ranged_reach;
+  float nearest = std::numeric_limits<float>::infinity();
+  for (const auto& enemy : snapshot.visible_enemies) {
+    if (enemy.is_building || !is_wave_quarry(enemy) ||
+        !Game::Units::is_combatant_spawn(enemy.spawn_type)) {
+      continue;
+    }
+    const float distance = distance_squared(
+        archer.pos_x, 0.0F, archer.pos_z, enemy.pos_x, 0.0F, enemy.pos_z);
+    if (distance > reach_sq) {
+      continue;
+    }
+    if (enemy.id == archer.attack_target_id) {
+      return &enemy;
+    }
+    if (distance < nearest) {
+      nearest = distance;
+      best = &enemy;
+    }
+  }
+  return best;
+}
+
 auto raid_target_score(const ContactSnapshot& contact,
                        float from_x,
                        float from_z) -> float {
@@ -168,6 +197,7 @@ auto raid_target_score(const ContactSnapshot& contact,
 struct Engagement {
   Engine::Core::EntityID target_id = 0;
   std::vector<Engine::Core::EntityID> units;
+  bool should_chase = true;
 };
 
 auto all_on(Engine::Core::EntityID target_id,
@@ -240,6 +270,18 @@ auto spread_engagements(const std::vector<const EntitySnapshot*>& engaging,
       if (distance < best_distance) {
         best_distance = distance;
         best = index;
+      }
+    }
+    // Once every share is full, send spare skeletons to the least crowded
+    // defender so the commander stays capped while a line still stands.
+    if (best == quarries.size() &&
+        unit->spawn_type == Game::Units::SpawnType::SkeletonSwordsman) {
+      for (std::size_t index = 0; index < quarries.size(); ++index) {
+        if (!is_commander_contact(*quarries[index]) &&
+            (best == quarries.size() ||
+             engagements[index].units.size() < engagements[best].units.size())) {
+          best = index;
+        }
       }
     }
     if (best == quarries.size()) {
@@ -435,6 +477,7 @@ void AssaultBehavior::execute(const AISnapshot& snapshot,
   }
 
   std::vector<const EntitySnapshot*> engaging;
+  std::vector<Engagement> engagements;
   std::vector<Engine::Core::EntityID> advance_ids;
   std::vector<float> advance_x;
   std::vector<float> advance_y;
@@ -448,8 +491,13 @@ void AssaultBehavior::execute(const AISnapshot& snapshot,
   float lateral_x = 0.0F;
   float lateral_z = 0.0F;
   if (breaching) {
-    float outward_x = center_x - advance_goal_x;
-    float outward_z = center_z - advance_goal_z;
+    // At a gate or barricade only covering archers need move orders. Face
+    // the barrier itself so an off-axis camp cannot swing a flank through it.
+    const bool face_barrier =
+        breach_on_sight &&
+        std::hypot(center_x - attack_point_x, center_z - attack_point_z) > 1.0e-3F;
+    float outward_x = center_x - (face_barrier ? attack_point_x : advance_goal_x);
+    float outward_z = center_z - (face_barrier ? attack_point_z : advance_goal_z);
     const float span = std::sqrt((outward_x * outward_x) + (outward_z * outward_z));
     if (span > 1.0e-3F) {
       outward_x /= span;
@@ -488,8 +536,18 @@ void AssaultBehavior::execute(const AISnapshot& snapshot,
                                               enemy.pos_z) <= engage_keep_sq;
                     });
 
-    if (target != nullptr && (distance_to_target_sq <= engage_radius_sq ||
-                              already_fighting_quarry || breach_on_sight)) {
+    // Skeleton arrows cannot damage timber. Cover the breach from the sides
+    // and take a shot at a visible defender without chasing through the gate.
+    const bool covering =
+        breaching && unit->spawn_type == Game::Units::SpawnType::SkeletonArcher;
+    if (covering) {
+      if (const auto* shot = breach_shot(*unit, snapshot)) {
+        engagements.push_back(
+            {.target_id = shot->id, .units = {unit->id}, .should_chase = false});
+        continue;
+      }
+    } else if (target != nullptr && (distance_to_target_sq <= engage_radius_sq ||
+                                     already_fighting_quarry || breach_on_sight)) {
       engaging.push_back(unit);
       continue;
     }
@@ -510,7 +568,13 @@ void AssaultBehavior::execute(const AISnapshot& snapshot,
 
     advance_ids.push_back(unit->id);
     if (breaching) {
-      const float offset = (static_cast<float>(index % 4) - 1.5F) * k_breach_spread;
+      float offset = (static_cast<float>(index % 4) - 1.5F) * k_breach_spread;
+      if (covering) {
+        // Keep the side each archer approached from as the front ranks die.
+        const float side = (unit->pos_x - attack_point_x) * lateral_x +
+                           (unit->pos_z - attack_point_z) * lateral_z;
+        offset = std::copysign(barrier_half_extent(*lane_barrier), side);
+      }
       advance_x.push_back(approach_x + (lateral_x * offset));
       advance_y.push_back(0.0F);
       advance_z.push_back(approach_z + (lateral_z * offset));
@@ -525,27 +589,28 @@ void AssaultBehavior::execute(const AISnapshot& snapshot,
   }
 
   if (!engaging.empty()) {
-    const auto engagements =
-        breaching || target->is_building
-            ? std::vector<Engagement>{all_on(target->id, engaging)}
-            : spread_engagements(engaging, snapshot, *target, engage_radius);
-    for (const auto& engagement : engagements) {
-      auto claimed = claim_units(engagement.units,
-                                 get_priority(),
-                                 "assaulting",
-                                 context,
-                                 snapshot.game_time,
-                                 1.0F);
-      if (claimed.empty()) {
-        continue;
-      }
-      AICommand attack;
-      attack.type = AICommandType::AttackTarget;
-      attack.units = std::move(claimed);
-      attack.target_id = engagement.target_id;
-      attack.should_chase = true;
-      out_commands.push_back(std::move(attack));
+    if (breaching || target->is_building) {
+      engagements.push_back(all_on(target->id, engaging));
+    } else {
+      engagements = spread_engagements(engaging, snapshot, *target, engage_radius);
     }
+  }
+  for (const auto& engagement : engagements) {
+    auto claimed = claim_units(engagement.units,
+                               get_priority(),
+                               "assaulting",
+                               context,
+                               snapshot.game_time,
+                               1.0F);
+    if (claimed.empty()) {
+      continue;
+    }
+    AICommand attack;
+    attack.type = AICommandType::AttackTarget;
+    attack.units = std::move(claimed);
+    attack.target_id = engagement.target_id;
+    attack.should_chase = engagement.should_chase;
+    out_commands.push_back(std::move(attack));
   }
 
   if (advance_ids.empty()) {

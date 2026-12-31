@@ -318,7 +318,7 @@ auto MissionWaveRuntime::advance(const MissionWaveBinding& binding,
   }
 
   m_director.set_elapsed(static_cast<float>(m_elapsed));
-  const auto director_effects = m_director.advance();
+  const auto director_effects = m_director.advance(binding.terrain);
   update_duel_crowd(*binding.world, effects.audio_cues);
   if (director_effects.dress_wounds) {
     // One field dressing between bouts. A double knockout cannot revive anyone.

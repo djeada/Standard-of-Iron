@@ -146,6 +146,15 @@ void status_fields(Archive archive) {
     if (field.reading || undead.next_raising_at > 0.0F) {
       field("next_raising_at", undead.next_raising_at, 0.0F);
     }
+    if (field.reading || undead.raising_target != NULL_ENTITY) {
+      field.integer_id("raising_target", undead.raising_target);
+    }
+    if (field.reading || undead.bridge_rush.waiting) {
+      field("waiting_for_bridge", undead.bridge_rush.waiting, false);
+    }
+    if (field.reading || undead.bridge_rush.remaining > 0.0F) {
+      field("bridge_rush_remaining", undead.bridge_rush.remaining, 0.0F);
+    }
   });
 
   component<CursedStatusComponent>(

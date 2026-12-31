@@ -1970,6 +1970,93 @@ TEST_F(AISystemTest, AssaultBehaviorImmediatelyBreachesHostileGateAcrossAttackLa
   EXPECT_TRUE(commands.front().should_chase);
 }
 
+TEST_F(AISystemTest, SkeletonArchersCoverTheBreachWithoutChasingThroughTheGate) {
+  using namespace Game::Systems::AI;
+  using Game::Units::SpawnType;
+  auto sword = make_unit(1, 0.0F, 0.0F);
+  sword.is_assault = true;
+  sword.spawn_type = SpawnType::SkeletonSwordsman;
+  sword.has_march_target = true;
+  sword.march_target_x = 20.0F;
+  auto bow = sword;
+  bow.id = 2;
+  bow.spawn_type = SpawnType::SkeletonArcher;
+  bow.ranged_reach = 7.0F;
+  auto gate = make_enemy_building(101, 3.0F, 0.0F);
+  gate.spawn_type = SpawnType::WallGate;
+  auto defender = make_enemy(102, 6.0F, 0.0F);
+  auto fallen = make_enemy(103, 1.0F, 0.0F);
+  fallen.health = 0;
+  auto wagon = make_enemy(104, 2.0F, 0.0F);
+  wagon.spawn_type = SpawnType::SupplyWagon;
+  auto builder = make_enemy(105, 3.0F, 1.0F);
+  builder.spawn_type = SpawnType::Builder;
+  auto civilian = make_enemy(106, 4.0F, 0.0F);
+  civilian.spawn_type = SpawnType::Civilian;
+  AISnapshot snapshot;
+  snapshot.friendly_units = {sword, bow};
+  snapshot.visible_enemies = {gate, defender, fallen, wagon, builder, civilian};
+  AIContext context;
+  context.player_id = 3;
+  AssaultBehavior behavior;
+  std::vector<AICommand> orders;
+  behavior.execute(snapshot, context, 1.1F, orders);
+  ASSERT_EQ(orders.size(), 2U);
+  for (const auto& order : orders) {
+    ASSERT_EQ(order.type, AICommandType::AttackTarget);
+    ASSERT_EQ(order.units.size(), 1U);
+    const bool shoots = order.units.front() == bow.id;
+    EXPECT_EQ(order.target_id, shoots ? defender.id : gate.id);
+    EXPECT_EQ(order.should_chase, !shoots);
+  }
+
+  // The defender withdrew. Seek a firing position instead of shooting timber.
+  snapshot.game_time = 5.0F;
+  snapshot.friendly_units = {bow};
+  defender.pos_x = 10.0F;
+  snapshot.visible_enemies = {gate, defender, wagon, builder, civilian};
+  orders.clear();
+  behavior.execute(snapshot, context, 1.1F, orders);
+  ASSERT_EQ(orders.size(), 1U);
+  EXPECT_EQ(orders.front().type, AICommandType::MoveUnits);
+  ASSERT_EQ(orders.front().move_target_x.size(), 1U);
+  EXPECT_LT(orders.front().move_target_x.front(), gate.pos_x);
+}
+
+TEST_F(AISystemTest, SkeletonArchersStayOutsideTheGateWhenTheCampIsOffAxis) {
+  using namespace Game::Systems::AI;
+  using Game::Units::SpawnType;
+  auto west = make_unit(1, 47.0F, 59.0F);
+  west.is_assault = true;
+  west.spawn_type = SpawnType::SkeletonArcher;
+  west.ranged_reach = 7.0F;
+  west.has_march_target = true;
+  west.march_target_x = 59.5F;
+  west.march_target_z = 86.0F;
+  auto east = west;
+  east.id = 2;
+  east.pos_x = 49.0F;
+  auto gate = make_enemy_building(101, 48.0F, 61.0F);
+  gate.spawn_type = SpawnType::WallGate;
+  AISnapshot snapshot;
+  snapshot.friendly_units = {west, east};
+  snapshot.visible_enemies = {gate};
+  AIContext context;
+  context.player_id = 3;
+  AssaultBehavior behavior;
+  std::vector<AICommand> orders;
+  behavior.execute(snapshot, context, 1.1F, orders);
+  ASSERT_EQ(orders.size(), 1U);
+  const auto& move = orders.front();
+  ASSERT_EQ(move.type, AICommandType::MoveUnits);
+  ASSERT_EQ(move.move_target_x.size(), 2U);
+  ASSERT_EQ(move.move_target_z.size(), 2U);
+  EXPECT_LT(move.move_target_x[0], gate.pos_x);
+  EXPECT_GT(move.move_target_x[1], gate.pos_x);
+  EXPECT_LT(move.move_target_z[0], gate.pos_z);
+  EXPECT_LT(move.move_target_z[1], gate.pos_z);
+}
+
 TEST_F(AISystemTest, IronDragonFliesOverTheGateWhileTheColumnBreachesIt) {
   using namespace Game::Systems::AI;
   AssaultBehavior behavior;
@@ -4130,6 +4217,32 @@ TEST_F(AISystemTest, AssaultSpreadsAWaveOverTheDefendersItReached) {
   EXPECT_GT(assailants[202], 0U);
 }
 
+TEST_F(AISystemTest, SpareSkeletonSwordsPressTheLineWhenTheCommanderIsSurrounded) {
+  using namespace Game::Systems::AI;
+  AISnapshot snapshot;
+  for (Engine::Core::EntityID id = 1; id <= 12; ++id) {
+    auto sword = make_unit(id, 0.0F, 0.0F);
+    sword.spawn_type = Game::Units::SpawnType::SkeletonSwordsman;
+    sword.is_assault = true;
+    snapshot.friendly_units.push_back(sword);
+  }
+  auto commander = make_enemy(101, 1.0F, 0.0F);
+  commander.spawn_type = Game::Units::SpawnType::RomanFieldCommander;
+  snapshot.visible_enemies = {commander, make_enemy(102, 4.0F, 0.0F)};
+  AIContext context;
+  context.player_id = 3;
+  AssaultBehavior behavior;
+  std::vector<AICommand> orders;
+  behavior.execute(snapshot, context, 1.1F, orders);
+  std::map<Engine::Core::EntityID, std::size_t> attackers;
+  for (const auto& order : orders) {
+    ASSERT_EQ(order.type, AICommandType::AttackTarget);
+    attackers[order.target_id] += order.units.size();
+  }
+  EXPECT_EQ(attackers[commander.id], 3U);
+  EXPECT_EQ(attackers[102], 9U);
+}
+
 TEST_F(AISystemTest, AssaultKeepsAUnitOnTheDefenderItIsAlreadyFighting) {
   Game::Systems::AI::AssaultBehavior behavior;
 
@@ -4698,6 +4811,9 @@ TEST_F(AISystemTest, SnapshotBuilderMarksAssaultWaveUnitsFromTheirComponent) {
   auto* garrison = add_world_unit(world, 3, 40.0F, 40.0F, 20.0F, true);
   auto* wave_unit = add_world_unit(world, 3, 90.0F, 90.0F, 20.0F, true);
   (void)wave_unit->add_component<Engine::Core::AssaultWaveComponent>();
+  auto* attack = wave_unit->add_component<Engine::Core::AttackComponent>();
+  attack->can_ranged = true;
+  attack->range = 7.5F;
 
   auto snapshot = Game::Systems::AI::AISnapshotBuilder::build(world, 3);
   ASSERT_EQ(snapshot.friendly_units.size(), 2U);
@@ -4705,6 +4821,7 @@ TEST_F(AISystemTest, SnapshotBuilderMarksAssaultWaveUnitsFromTheirComponent) {
   for (const auto& entity : snapshot.friendly_units) {
     if (entity.id == wave_unit->get_id()) {
       EXPECT_TRUE(entity.is_assault);
+      EXPECT_FLOAT_EQ(entity.ranged_reach, attack->range);
     } else {
       EXPECT_EQ(entity.id, garrison->get_id());
       EXPECT_FALSE(entity.is_assault);

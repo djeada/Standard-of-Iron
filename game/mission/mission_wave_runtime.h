@@ -51,6 +51,7 @@ struct MissionWaveBinding {
   CampaignManager* campaign = nullptr;
   Game::Systems::VictoryService* victory_service = nullptr;
   int local_owner_id = 1;
+  const Game::Map::TerrainService* terrain = nullptr;
 };
 
 class MissionWaveRuntime {

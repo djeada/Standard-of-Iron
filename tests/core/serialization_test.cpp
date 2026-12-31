@@ -1023,6 +1023,9 @@ TEST_F(SerializationTest, UndeadComponentRoundTrip) {
   undead->priest_damage_multiplier = 1.45F;
   undead->cavalry_charge_damage_multiplier = 1.3F;
   undead->counts_for_economy = true;
+  undead->raising_target = 17;
+  undead->next_raising_at = 21.5F;
+  undead->bridge_rush.remaining = 8.25F;
 
   QJsonObject const json = Serialization::serialize_entity(original_entity);
 
@@ -1036,6 +1039,21 @@ TEST_F(SerializationTest, UndeadComponentRoundTrip) {
   EXPECT_FLOAT_EQ(deserialized->priest_damage_multiplier, 1.45F);
   EXPECT_FLOAT_EQ(deserialized->cavalry_charge_damage_multiplier, 1.3F);
   EXPECT_TRUE(deserialized->counts_for_economy);
+  EXPECT_EQ(deserialized->raising_target, 17U);
+  EXPECT_FLOAT_EQ(deserialized->next_raising_at, 21.5F);
+  EXPECT_FLOAT_EQ(deserialized->bridge_rush.remaining, 8.25F);
+  EXPECT_TRUE(deserialized->bridge_rush.winding_up());
+}
+
+TEST_F(SerializationTest, WaitingRunnerRetainsTheSignalAcrossSave) {
+  auto* runner = world->create_entity();
+  runner->add_component<UndeadComponent>()->bridge_rush.waiting = true;
+  auto* copy = world->create_entity();
+  Serialization::deserialize_entity(copy, Serialization::serialize_entity(runner));
+  auto const* undead = copy->get_component<UndeadComponent>();
+  ASSERT_NE(undead, nullptr);
+  EXPECT_TRUE(undead->bridge_rush.waiting);
+  EXPECT_FLOAT_EQ(undead->bridge_rush.remaining, 0.0F);
 }
 
 TEST_F(SerializationTest, ProductionComponentRoundTrip) {
