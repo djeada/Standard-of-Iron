@@ -53,7 +53,7 @@ jobs:
         with:
           key: verification-formation-release
           max-size: 1G
-          save: always
+          save: false
 
       - name: Cache CMake FetchContent dependencies
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
