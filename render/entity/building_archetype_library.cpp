@@ -3,6 +3,9 @@
 #include <QDebug>
 
 #include <array>
+#include <fstream>
+#include <functional>
+#include <string_view>
 #include <memory>
 #include <mutex>
 #include <unordered_map>
@@ -251,7 +254,26 @@ auto bake_building_meshes() -> std::vector<MergedBuildingMesh> {
       }
     }
   }
+  std::ofstream report("geometry.txt");
+  const auto describe = [&](const auto& model) {
+    auto hash = [](const auto& items) {
+      return std::hash<std::string_view>{}(std::string_view(
+          reinterpret_cast<const char*>(items.data()), items.size() * sizeof(items.front())));
+    };
+    report << model.vertices.size() << " " << model.indices.size() << " "
+           << hash(model.vertices) << " " << hash(model.indices);
+  };
+  for (const auto& model : out) {
+    report << model.name << " input ";
+    describe(model);
+    report << "\n";
+  }
   in_parallel(out.size(), [&out](std::size_t i) { add_detail_levels(out[i]); });
+  for (const auto& model : out) {
+    report << model.name << " result ";
+    describe(model);
+    report << "\n";
+  }
   return out;
 }
 
