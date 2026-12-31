@@ -11,17 +11,17 @@ permissions:
   contents: read
 
 concurrency:
-  group: mesh-check-${{ github.ref }}
+  group: movement-check-${{ github.ref }}
   cancel-in-progress: true
 
 env:
   QT_VERSION: "6.8.2"
 
 jobs:
-  mesh-check:
-    name: Compare baked and freshly generated geometry
+  regressions:
+    name: Reproduce movement and combat failures
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 75
     env:
       CMAKE_CXX_COMPILER_LAUNCHER: ccache
       CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
@@ -68,26 +68,87 @@ jobs:
             -DDEFAULT_LANG=en \
             -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
 
+      - name: Check changed line wrapping
+        run: |
+          for f in game/core/movement_trace_progress_detectors.cpp game/core/movement_trace_troop_detectors.h game/core/movement_trace_presentation_detectors.cpp tests/core/movement_trace_test.cpp tests/headless/movement_quality_gate_test.cpp tests/headless/ai_skirmish_opening_test.cpp tests/core/campaign_playthrough_test.cpp tests/headless/wildlife_fight_motion_test.cpp; do
+            diff -u "$f" <(clang-format-18 "$f") | head -80 || true
+          done
       - name: Build the test binaries
-        run: python scripts/ci-run.py build cmake --build build --parallel --target render_tests bake_creature_assets translations_qm
-
-
-      - name: Check both cold and populated geometry caches
+        run: |
+          cmake --build build --parallel --target combat_balance_tests simulation_tests ai_tests bake_creature_assets translations_qm -- -k 0 > compile.log 2>&1 || { grep -C4 -E 'error:|FAILED:' compile.log | head -150; exit 1; }
+      - name: Replay affected scenarios
         env:
           QT_QPA_PLATFORM: offscreen
         run: |
           status=0
-          mv geometry.txt baked.txt
-          for variant in cold populated; do
-            args=()
-            if [ "$variant" = cold ]; then
-              args+=('--gtest_filter=StaticMeshPack.ShippedBuildingPackMatchesTheCatalog:CreatureMeshPack.*')
-            fi
-            build/bin/render_tests --gtest_brief=1 "${args[@]}" > "$variant.log" 2>&1 || status=1
-            grep -E 'FAILED|PACK_MISS|PASSED' "$variant.log" | sort | uniq -c | head -80 || true
-            for stage in input result; do
-              diff -U0 <(grep " $stage " baked.txt) <(grep " $stage " geometry.txt) | head -20 || true
-            done
-            mv geometry.txt "$variant.txt"
+          build/bin/simulation_tests --gtest_brief=1 --gtest_filter='MovementAnalysisTest.*' || status=1
+          build/bin/ai_tests --gtest_brief=1 --gtest_filter='AiSkirmishOpeningTest.*:*MovementQualityGateTest*' || status=1
+          build/bin/combat_balance_tests --gtest_brief=1 --gtest_filter='CityMapPassageTest.Every*GateLetsATroopThrough:WildlifeFightMotionTest.EveryBite*:BattleOrderBehaviourTest.CrescentCentre*:SoldierKeepUp.AnArmy*:MeleeEngagementTest.AHealerNever*' || status=1
+          exit "$status"
+
+  campaign-strategy:
+    name: Check campaign battle plans
+    runs-on: ubuntu-24.04
+    timeout-minutes: 130
+    env:
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
+      CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: "3.12"
+
+      - uses: jurplel/install-qt-action@48d3ad6db93f3627c8ee7a0454bc6f3744f7e730 # v4.3.1
+        with:
+          version: ${{ env.QT_VERSION }}
+          host: linux
+          cache: true
+          modules: qt5compat qtmultimedia
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get -qq update
+          sudo apt-get -qq install -y --no-install-recommends \
+            ninja-build libgl1-mesa-dev libegl1 ffmpeg
+
+      - name: ccache
+        uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03 # v1.2.23
+        with:
+          key: extended-sim-release
+          max-size: 1G
+          save: false
+
+      - name: Cache CMake FetchContent dependencies
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: build/_deps
+          key: googletest-ubuntu-24.04-${{ hashFiles('cmake/GoogleTestSetup.cmake') }}
+
+      - name: Configure
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DDEFAULT_LANG=en \
+            -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
+
+      - name: Build the playthrough binary
+        run: |
+          cmake --build build --parallel --target app_tests bake_creature_assets translations_qm > compile.log 2>&1 || { tail -100 compile.log; exit 1; }
+      - name: Play the affected missions
+        env:
+          QT_QPA_PLATFORM: offscreen
+          SOI_PLAYTHROUGH_NARRATE: "1"
+        run: |
+          status=0
+          for mission in 'HannibalAdPortas' 'HannibalComesHome' 'CrossingTheRhone*:CampaignPlaythroughTest.BattleOfZama*:CampaignPlaythroughTest.VictumulaeGarrison'; do
+            build/bin/app_tests --gtest_brief=1 --gtest_filter="CampaignPlaythroughTest.$mission*" > "$mission.log" 2>&1 &
+            pids+=("$!")
           done
+          for pid in "${pids[@]}"; do wait "$pid" || status=1; done
+          cat Hannibal*.log Crossing*.log
           exit "$status"

@@ -4,7 +4,6 @@
 
 #include <algorithm>
 #include <array>
-#include <iostream>
 #include <cstring>
 #include <iterator>
 #include <limits>
@@ -190,7 +189,6 @@ auto RiggedMeshCache::create_rigged_asset(
   }
 
   if (body == nullptr) {
-    if (library.size() != 0U) std::cerr << "PACK_MISS " << body_name << "\n";
     ++m_meshes_not_in_packs;
     Render::Creature::BakedRiggedMeshCpu made;
     if (prebaked != nullptr) {
@@ -217,7 +215,6 @@ auto RiggedMeshCache::create_rigged_asset(
 
   if (!attachments.empty()) {
     if (attachment == nullptr) {
-      if (library.size() != 0U) std::cerr << "PACK_MISS " << attachment_name << "\n";
       ++m_meshes_not_in_packs;
       Render::Creature::BakeInput input{};
       input.bind_pose = rest_palette;
@@ -252,7 +249,6 @@ auto RiggedMeshCache::create_rigged_asset(
     if (auto figure = library.load(entry.far_figure_name)) {
       entry.from_afar = share_geometry(std::move(figure), true);
     } else {
-      if (library.size() != 0U) std::cerr << "PACK_MISS " << entry.far_figure_name << "\n";
       ++m_meshes_not_in_packs;
     }
   }

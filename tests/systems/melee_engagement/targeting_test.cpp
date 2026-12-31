@@ -1,3 +1,4 @@
+#include <cstdio>
 #include <algorithm>
 #include <array>
 #include <string>
@@ -110,6 +111,12 @@ TEST_F(MeleeEngagementTest, AHealerNeverPicksItsOwnFight) {
 
   for (int tick = 0; tick < 200; ++tick) {
     world.update(0.05F);
+    if (tick % 20 == 0) {
+      for (auto* subject : {healer, bystander}) {
+        const auto& position = subject->get_component<Engine::Core::TransformComponent>()->position;
+        std::fprintf(stderr, "position %d %u %f %f\n", tick, static_cast<unsigned>(subject->get_id()), position.x, position.z);
+      }
+    }
     const auto* target = healer->get_component<Engine::Core::AttackTargetComponent>();
     ASSERT_TRUE(target == nullptr || target->target_id == 0)
         << "the healer went hunting on its own at tick " << tick;
