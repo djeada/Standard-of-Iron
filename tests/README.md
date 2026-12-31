@@ -95,6 +95,19 @@ Put the source beside similar tests and add it to the relevant
 second copy of a production source can let the test pass against different
 build settings from the game.
 
+When a fixture covers several behaviours, group its cases in a directory
+and give each behaviour its own `*_test.cpp`. For example, the
+[commander motor tests](core/commander_motor/) separate steering, obstacles,
+actions and jumps. Keep a shared GoogleTest fixture in a header in a named
+namespace so every translation unit uses the same fixture type. Put
+helpers used by only one file in that file. Compile shared non-inline
+helpers once in the same suite.
+
+List each GoogleTest source once in a default suite. The
+[module boundary tests](architecture/module_boundary_test.cpp) check
+the lists for missing or duplicate entries. When moving a case, keep its
+suite and case names so filters and the extended profile still find it.
+
 Some simulation and combat tests round-trip state through a save, so both
 binaries link `soi_persistence`. The simulation library itself still has
 to build without that dependency. The [module checker](../scripts/check-modules.py)

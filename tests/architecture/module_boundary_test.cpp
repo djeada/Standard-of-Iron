@@ -12,6 +12,7 @@
 #include <algorithm>
 #include <filesystem>
 #include <gtest/gtest.h>
+#include <map>
 #include <set>
 #include <string>
 #include <utility>
@@ -235,6 +236,42 @@ TEST(ModuleBoundaries, TestBinariesLinkProductionCodeRatherThanRecompilingIt) {
            }
            return joined;
          }();
+}
+
+TEST(ModuleBoundaries, EachGoogleTestSourceHasOneDefaultSuite) {
+  const auto dir = find_repo_root() / "tests";
+  const auto suites = cmake_suite_list(read_text(dir / "CMakeLists.txt"));
+  ASSERT_FALSE(suites.isEmpty());
+
+  // Count only the binaries run by default. The standalone model targets
+  // intentionally reuse two of the render suite's sources.
+  std::map<QString, QStringList> owners;
+  const QRegularExpression separators(R"(["\s()]+)");
+  for (const auto& suite : suites) {
+    const auto lists = read_text(dir / "suites" / (suite.toStdString() + ".cmake"));
+    ASSERT_FALSE(lists.isEmpty()) << suite.toStdString();
+    for (const auto& line : lists.split('\n')) {
+      const auto code = line.section('#', 0, 0);
+      for (const auto& path : code.split(separators, Qt::SkipEmptyParts)) {
+        if (path.endsWith("_test.cpp")) {
+          owners[path].push_back(suite);
+        }
+      }
+    }
+  }
+
+  for (const auto& entry : fs::recursive_directory_iterator(dir)) {
+    const auto path =
+        QString::fromStdString(entry.path().lexically_relative(dir).generic_string());
+    // The QML driver uses QtQuickTest and has its own optional target.
+    if (!path.endsWith("_test.cpp") || path == "ui/design_system_qml_test.cpp") {
+      continue;
+    }
+    const auto& matches = owners[path];
+    EXPECT_EQ(matches.size(), 1)
+        << path.toStdString() << " must appear in one default suite. Found ["
+        << matches.join(", ").toStdString() << "]";
+  }
 }
 
 TEST(ModuleBoundaries, TheSuiteListsCiRunsAndCmakeBuildsAgree) {

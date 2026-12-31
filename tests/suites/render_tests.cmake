@@ -223,7 +223,6 @@ add_executable(
     render/orientation_arrow_mesh_test.cpp
     render/unit_torso_orientation_test.cpp
     render/creature/rigged_mesh_asset_test.cpp
-    render/creature/static_attachment_bake_test.cpp
     render/creature/per_unit_archetype_test.cpp
     render/creature/riding_clip_test.cpp
     render/creature/baked_attachment_world_position_test.cpp
