@@ -119,6 +119,24 @@ auto sections() -> std::vector<std::pair<std::string, BuildingOutline>> {
       {"vault", Outline::heap({0.0F, 0.0F}, 0.5F, 0.2F)}};
 }
 
+TEST(BuildingExtrusion, NearbyProfilesKeepTheirOwnCorners) {
+  const auto profile = [](float y) {
+    const BuildingOutline outline{
+        {-1.0F, -1.0F}, {1.0F, -1.0F}, {1.0F, 1.0F}, {0.0F, y}, {-1.0F, 1.0F}};
+    return building_extrusion_mesh(outline, 2, {1.0F, 1.0F, 1.0F}, 0.0F);
+  };
+  const auto* first = profile(0.49998F);
+  const auto* second = profile(0.50002F);
+  ASSERT_NE(first, nullptr);
+  ASSERT_NE(second, nullptr);
+  EXPECT_EQ(first, profile(0.49998F));
+  EXPECT_NE(first, second);
+  const auto& corners = second->get_vertices();
+  EXPECT_TRUE(std::any_of(corners.begin(), corners.end(), [](const auto& corner) {
+    return std::abs(corner.position[1] - 0.50002F) < 1.0e-6F;
+  }));
+}
+
 TEST(BuildingExtrusion, EverySectionMakesAClosedBodyThatFacesOutwards) {
   constexpr float k_length = 4.6F;
   struct Finish {
