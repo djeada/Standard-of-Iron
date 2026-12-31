@@ -272,6 +272,7 @@ Item {
                     visible: tick.killingBlow && !tick.struck
                     anchors.verticalCenter: parent.verticalCenter
                     text: "☠"
+                    font.family: Design.Typography.family
                     color: tick.ink
                     font.pixelSize: tick.fontSize
                     font.bold: true
@@ -283,6 +284,7 @@ Item {
                     visible: tick.resource >= 0
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.resource_glyph(tick.resource)
+                    font.family: Design.Typography.family
                     color: tick.ink
                     font.pixelSize: tick.fontSize
                     font.bold: true
@@ -318,6 +320,7 @@ Item {
                     visible: tick.caption.length > 0
                     anchors.verticalCenter: parent.verticalCenter
                     text: tick.caption
+                    font.family: Design.Typography.family
                     color: tick.ink
                     font.pixelSize: Math.max(Design.Typography.minimumSize, tick.fontSize - 6)
                     font.bold: true
@@ -329,6 +332,7 @@ Item {
                     visible: tick.pairedResource >= 0
                     anchors.verticalCenter: parent.verticalCenter
                     text: "→ " + root.resource_glyph(tick.pairedResource) + root.signed(tick.pairedAmount)
+                    font.family: Design.Typography.family
                     color: tick.ink
                     font.pixelSize: Math.max(Design.Typography.minimumSize, tick.fontSize - 3)
                     font.bold: true
@@ -340,6 +344,7 @@ Item {
                     visible: tick.hits > 1 && tick.kind === "damage"
                     anchors.verticalCenter: parent.verticalCenter
                     text: "×" + tick.hits
+                    font.family: Design.Typography.family
                     color: tick.ink
                     font.pixelSize: Math.max(Design.Typography.minimumSize, tick.fontSize - 6)
                     font.bold: true

@@ -146,6 +146,7 @@ Item {
                 color: Design.Theme.limewash
                 style: Text.Outline
                 styleColor: Design.Theme.limewashEdge
+                font.family: Design.Typography.family
                 font.pixelSize: Math.round(badge.size * 0.75)
                 font.bold: true
             }

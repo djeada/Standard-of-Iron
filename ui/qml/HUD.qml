@@ -344,7 +344,7 @@ Item {
         visible: Core.UiPreferences.showFps
         text: ""
         color: Design.Theme.inkMuted
-        font.family: "monospace"
+        font.family: Design.Typography.family
         font.pixelSize: Design.Typography.caption
     }
 

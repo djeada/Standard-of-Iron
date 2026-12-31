@@ -699,8 +699,15 @@ vec3 apply_garment_detail(vec3 base, vec2 tex) {
     float crest = abs(y - 0.56) * 0.37 + x;
     float brooch = woven_stripe(crest, 0.078, 0.016, aa.x + aa.y * 0.37);
     float stud = 1.0 - smoothstep(0.016, 0.043, crest);
+    // A pair of swept leaves, like the gold on the scutum. The dark cut
+    // around each leaf keeps the brass legible on pale linen as well as mail.
+    float leaf = abs(y - 0.45 + 0.85 * (x - 0.23)) + 0.55 * abs(x - 0.23);
+    float blur = aa.y + 1.4 * aa.x;
+    float wing = 1.0 - smoothstep(0.062 - blur, 0.062 + blur, leaf);
+    float cut = woven_stripe(leaf, 0.078, 0.016, blur);
     vec3 dyed = base * mix(0.72, 1.05, smoothstep(0.03, 0.52, y));
-    return mix(dyed, brass, max(edge, brooch + stud) * detail * 0.92);
+    dyed *= 1.0 - 0.42 * cut * detail;
+    return mix(dyed, brass, max(max(edge, wing), brooch + stud) * detail * 0.92);
   }
   if (y < 0.0) {
     return base;
@@ -709,7 +716,11 @@ vec3 apply_garment_detail(vec3 base, vec2 tex) {
   float rim = woven_stripe(buckle, 0.064, 0.017, max(aa.x, 0.2 * aa.y));
   float dots = length(vec2(abs(x - 0.225) - 0.075, (y - 0.5) * 0.16));
   float studs = 1.0 - smoothstep(0.017 - aa.x, 0.017 + aa.x, dots);
-  return mix(base, brass, max(studs, rim) * detail);
+  // A lozenge punched between each pair of studs.
+  float stamp = abs(x - 0.225) + abs(y - 0.5) * 0.16;
+  float groove = woven_stripe(stamp, 0.036, 0.009, aa.x + 0.16 * aa.y);
+  vec3 leather = base * (1.0 - 0.48 * groove * detail);
+  return mix(leather, brass, max(studs, rim) * detail);
 }
 
 const float k_pelt_uv_offset = -16.0;
