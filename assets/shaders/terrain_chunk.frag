@@ -1201,14 +1201,23 @@ const float k_arena_gate_half_width = 3.1;
 const float k_rake_pitch = 0.235;
 const float k_rake_width = 7.0 * k_rake_pitch;
 
-// 1 on the sand of the arena, 0 out in the street.
+// The same opening interrupts the sand's edge and the shade under the wall.
+float arena_gate_amount(vec2 p) {
+  float strip = min(abs(p.x), abs(p.y));
+  return 1.0 - smoothstep(k_arena_gate_half_width - 0.5,
+                          k_arena_gate_half_width + 0.5,
+                          strip);
+}
+
 float arena_floor_amount(vec2 p) {
   float within = length(p / k_arena_radii);
-  float strip = min(abs(p.x), abs(p.y));
-  return max(1.0 - smoothstep(1.10, 1.16, within),
-             1.0 - smoothstep(k_arena_gate_half_width - 0.5,
-                              k_arena_gate_half_width + 0.5,
-                              strip));
+  return max(1.0 - smoothstep(1.10, 1.16, within), arena_gate_amount(p));
+}
+
+float arena_wall_foot(vec2 p) {
+  float within = length(p / k_arena_radii);
+  float foot = smoothstep(0.90, 0.995, within) * (1.0 - smoothstep(1.0, 1.05, within));
+  return foot * (1.0 - arena_gate_amount(p));
 }
 
 // Slaves draw the rake along the wall, ring inside ring, and each turn leaves a low
@@ -1218,7 +1227,7 @@ vec3 arena_sand() {
   vec2 p = v_world_pos.xz;
   vec2 broad = micro_sample(p * 0.17 + vec2(5.0, -9.0)).rg;
   float churned = micro_sample(p * 0.62 + vec2(-3.0, 14.0)).g;
-  float grain = micro_sample(p * 9.0).r - 0.5;
+  float grain = micro_sample(p * 9.0).r;
 
   vec2 scaled = p / k_arena_radii;
   float within = length(scaled);
@@ -1227,27 +1236,30 @@ vec3 arena_sand() {
   float pixel = max(fwidth(ring), 1e-4);
   vec2 outward = normalize(scaled / k_arena_radii + vec2(1e-6));
 
-  float gate_way = 1.0 - smoothstep(0.6, 2.7, min(abs(p.x), abs(p.y)));
+  // Foot traffic fans out from each passage and merges into the churned centre.
+  float across = min(abs(p.x), abs(p.y)) + 0.55 * broad.y + 0.28 * churned;
+  float path = smoothstep(0.38, 0.88, within) *
+               (1.0 - smoothstep(0.55, k_arena_gate_half_width, across));
   float trodden = smoothstep(0.45,
                              1.05,
                              1.30 * (1.0 - smoothstep(0.34, 0.96, within)) +
-                                 0.85 * churned + 0.30 * gate_way + 0.35 * broad.y);
-  trodden = mix(trodden, 1.0, 0.75 * smoothstep(1.0, 1.06, within));
+                                 0.85 * churned + 0.35 * broad.y);
+  trodden = mix(trodden, 1.0, max(path, smoothstep(0.97, 1.06, within)));
 
   float lines = 1.0 - smoothstep(0.22, 0.62, pixel / k_rake_pitch);
   float phase = 6.2831853 * ring / k_rake_pitch;
-  // He leans on the rake more here and less there.
-  float raked = lines * (1.0 - trodden) * (0.35 + 0.65 * broad.x);
+  // The noise is signed. A light pass should never invert the furrows.
+  float pressure = clamp(0.52 + 0.65 * broad.x, 0.08, 1.0);
+  float raked = lines * (1.0 - trodden) * pressure;
   float turn = ring / k_rake_width;
-  float seam = abs(fract(turn) - 0.5) * k_rake_width;
-  float seams = (1.0 - smoothstep(0.10, 0.40, pixel)) * (1.0 - trodden * 0.85);
-  float ridge = (1.0 - smoothstep(0.03, 0.11 + pixel, seam)) * seams;
-  // Every other ring was drawn the other way round and takes the light differently.
-  float swath = (step(0.5, fract(turn * 0.5 + 0.25)) - 0.5) *
-                (1.0 - smoothstep(0.25, 0.9, pixel)) * (1.0 - 0.8 * trodden);
-
-  vec2 slope =
-      outward * (0.27 * sin(phase) * raked + 0.24 * sign(fract(turn) - 0.5) * ridge);
+  float flank = (fract(turn) - 0.5) * k_rake_width;
+  float seams = (1.0 - smoothstep(0.10, 0.40, pixel)) * (1.0 - trodden);
+  float ridge = (1.0 - smoothstep(0.03, 0.11 + pixel, abs(flank))) * seams;
+  // Round the crest where the rake turns. The two sides catch opposite light.
+  float crest = 1.0 - 2.0 * smoothstep(-0.04 - pixel, 0.04 + pixel, flank);
+  float swath = 0.5 * cos(3.14159265 * turn) *
+                (1.0 - smoothstep(0.25, 0.9, pixel)) * (1.0 - trodden);
+  vec2 slope = outward * (0.27 * sin(phase) * raked + 0.24 * crest * ridge);
 #if SOI_SURFACE_DETAIL
   // Heels and shields leave soft hollows with a little wall of sand round each.
   SoiPlace place = ground_place(v_world_pos);
@@ -1258,17 +1270,19 @@ vec3 arena_sand() {
   slope += trodden * (0.55 * heaps.xy + 0.42 * steps.xy);
   float relief = trodden * (0.40 * heaps.z + 0.28 * steps.z);
 #else
-  float relief = trodden * (churned - 0.5) * 0.10;
+  float relief = trodden * churned * 0.10;
 #endif
+  // Fine sand packs down in the gate tracks.
+  float loose = 1.0 - 0.38 * path;
+  slope *= loose;
   vec3 normal = normalize(vec3(-slope.x, 1.0, -slope.y));
 
-  float damp = 0.20 + 0.16 * broad.x + 0.15 * trodden +
+  float damp = 0.20 + 0.16 * broad.x + 0.15 * trodden + 0.10 * path +
                0.10 * raked * (0.5 - 0.5 * cos(phase)) - 0.07 * ridge;
   vec3 sand = mix(u_grass_dry, u_soil_color, clamp(damp, 0.0, 1.0)) * u_tint;
-  sand *= 1.0 + 0.035 * swath + relief + 0.10 * grain;
+  sand *= 1.0 + 0.035 * swath + (relief + 0.10 * grain) * loose;
   // The foot of the wall sees half the sky, and the broom never quite reaches it.
-  float foot = smoothstep(0.90, 0.995, within) * (1.0 - smoothstep(1.0, 1.05, within));
-  sand *= 1.0 - 0.30 * foot;
+  sand *= 1.0 - 0.30 * arena_wall_foot(p);
 
   vec3 lit = sand * soi_surface_lighting_scaled(normal, 0.86) * u_ambient_boost;
 #if SOI_QUALITY_TIER > SOI_TIER_LOW
@@ -2464,6 +2478,7 @@ void main() {
   }
   vec2 paving_gradient = vec2(0.0);
   float paving_occlusion = 1.0;
+  float worn_stone = 0.0;
   // Let patches of grass run into the verge. Use the existing filtered
   // turf field so the worn shoulder follows the tussocks as the view recedes.
   float encroachment = clamp(0.65 * tuft + 0.45 * graze_drift + 0.3 * sod, -0.5, 0.5);
@@ -2552,6 +2567,9 @@ void main() {
           float shoulder = 1.0 - smoothstep(0.02, 0.18, stone.z);
           float crown = smoothstep(0.07, 0.31, stone.z);
           float wear = (0.055 * crown - 0.095 * shoulder) * (1.0 - drift);
+          // Only the exposed tops are rubbed smooth. Leave grit in the joints.
+          worn_stone = crown * resolved * paving * town_edge * (1.0 - drift) *
+                       (1.0 - snow_cover) * (1.0 - rock_mask);
           stone_tone += ((stone.w - 0.5) * 0.31 + wear) * resolved;
           stone_tone *= 1.0 - 0.20 * step(0.90, stone.w) * resolved;
           mineral = mix(vec3(0.91, 0.975, 1.055),
@@ -2622,6 +2640,7 @@ void main() {
       max(max(trodden, max(yard_ground, wall_foot)),
           max(smoothstep(0.0, 0.3, town_ground), smoothstep(0.2, 0.7, tilled_ground)));
   float paved_calm = 1.0 - 0.55 * smoothstep(0.40, 0.74, town_ground);
+  paved_calm *= 1.0 - 0.65 * worn_stone;
   paint = ground_paint(place,
                        clumps,
                        projection_weights,
@@ -2672,14 +2691,15 @@ void main() {
 #endif
 
   float material_roughness =
-      clamp(0.30 + u_soil_roughness * 0.48 + rock_mask * 0.18 - wet_surface * 0.30,
+      clamp(0.30 + u_soil_roughness * 0.48 + rock_mask * 0.18 - wet_surface * 0.30 -
+                0.16 * worn_stone,
             0.18,
             0.96);
   float relief_amp = 0.055 + (0.055 + 0.060 * u_soil_roughness) * soil_mix +
                      0.07 * rock_mask + 0.025 * exposed_ground + 0.040 * bare_patch +
                      0.050 * talus_weight;
   relief_amp *= mix(1.0, 0.75, tactical);
-  relief_amp *= k_soi_terrain_relief_damping;
+  relief_amp *= k_soi_terrain_relief_damping * (1.0 - 0.60 * worn_stone);
   relief_amp *= 1.0 - snow_cover * 0.70;
   vec3 relief_offset =
       vec3(relief_gradient.x, 0.0, relief_gradient.y) * projection_weights.y +

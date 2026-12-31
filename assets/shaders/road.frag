@@ -227,7 +227,11 @@ void main() {
     base_color = mix(base_color, vec3(0.28, 0.29, 0.18), settled_soil * 0.42);
     base_color *= 1.0 + center_wear * traveled * 0.045;
     // Traffic polishes exposed stones while the recessed joints stay rough.
-    float polish = stone_mask * ruts * mix(0.55, 1.0, traveled);
+    float crown = smoothstep(0.08, 0.36, edge_metric) * resolved;
+    float foot_wear = crown * center_wear * (1.0 - verge);
+    float polish = stone_mask * max(ruts, 0.60 * foot_wear) * mix(0.55, 1.0, traveled);
+    // Worn tops catch the daylight. The shoulders keep their quarry colour.
+    base_color *= 1.0 + 0.055 * foot_wear;
     ao = mix(0.92, 1.0, stone_mask);
     base_height = (grain - 0.5) * 0.004;
     h = (base_height * stone_mask - mortar_mask * 0.010) * resolved;

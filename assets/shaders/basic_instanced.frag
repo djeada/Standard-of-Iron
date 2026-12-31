@@ -136,11 +136,15 @@ void main() {
       max(color.r, max(color.g, color.b)) - min(color.r, min(color.g, color.b));
   float plaster =
       smoothstep(0.55, 0.70, tint_luma) * (1.0 - smoothstep(0.10, 0.22, tint_chroma));
-  float terracotta = smoothstep(0.18, 0.30, color.r - color.b) *
-                     (1.0 - smoothstep(0.62, 0.80, tint_luma));
   if (soi_material == k_material_mineral || soi_material == k_material_ceramic) {
     color *= mix(vec3(1.0), v_instance_tint.rgb, plaster);
+  }
 
+  // Ochre walls and shaded limestone can be as red as tile. Keep the roof's
+  // firing and age off the masonry, especially where two arcade bays meet.
+  if (soi_material == k_material_ceramic) {
+    float terracotta = smoothstep(0.18, 0.30, color.r - color.b) *
+                       (1.0 - smoothstep(0.62, 0.80, tint_luma));
 #if SOI_QUALITY_TIER == SOI_TIER_LOW
     color *= mix(1.0, v_instance_tint.a, terracotta);
 #else
@@ -153,7 +157,7 @@ void main() {
     vec3 roof_color = mix(
         vec3(roof_luma) * k_roof_faded, color, mix(k_roof_colour_low, 1.0, roof_age));
     color = mix(color, roof_color * roof_tone, terracotta);
-    if (soi_material == k_material_ceramic && u_has_material_detail) {
+    if (u_has_material_detail) {
       // Broad patches cross tile boundaries and remain stable during flyovers.
       float firing = soi_detail_coarse(v_world_pos.xz * 0.38);
       vec3 clay = mix(vec3(0.88, 0.83, 0.80), vec3(1.05, 1.09, 1.12), firing);
