@@ -37,8 +37,10 @@ Item {
     property real curtain: showing ? 1.0 : 0.0
 
     Behavior on curtain  {
+        id: drawing
+
         NumberAnimation {
-            duration: Design.Motion.reducedMotion ? 0 : (root.showing ? 620 : 260)
+            duration: Design.Motion.reducedMotion ? 0 : (drawing.targetValue > 0 ? 620 : 260)
             easing.type: Easing.OutCubic
         }
     }
@@ -100,12 +102,14 @@ Item {
         property real titleReveal: root.showing ? 1.0 : 0.0
 
         Behavior on titleReveal  {
+            id: writing
+
             SequentialAnimation {
                 PauseAnimation {
-                    duration: root.showing && !Design.Motion.reducedMotion ? 380 : 0
+                    duration: writing.targetValue > 0 && !Design.Motion.reducedMotion ? 380 : 0
                 }
                 NumberAnimation {
-                    duration: Design.Motion.reducedMotion ? 0 : (root.showing ? 700 : 200)
+                    duration: Design.Motion.reducedMotion ? 0 : (writing.targetValue > 0 ? 700 : 200)
                     easing.type: Easing.OutCubic
                 }
             }

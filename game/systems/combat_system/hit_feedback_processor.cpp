@@ -4,13 +4,19 @@
 #include <cmath>
 #include <numbers>
 
+#include "../../core/commander_climb.h"
+#include "../../core/commander_flight.h"
+#include "../../core/commander_ride.h"
 #include "../../core/component_gameplay.h"
-#include "../../core/duellist.h"
 #include "../../core/event_manager.h"
 #include "../../core/world.h"
+#include "../../units/spawn_type.h"
+#include "../combat_actions/combat_action_definition.h"
 #include "../combat_rules.h"
 #include "../formation_combat_geometry.h"
 #include "../movement/movement_system_collision.h"
+#include "combat_action_predicates.h"
+#include "commander_signature_effects.h"
 #include "damage_application.h"
 #include "target_rules.h"
 
@@ -29,48 +35,26 @@ locked_commander_holds_ground(const Engine::Core::Entity& unit) -> bool {
   if (attack == nullptr || !attack->in_melee_lock) {
     return false;
   }
-  auto const* stagger = unit.get_component<Engine::Core::StaggerComponent>();
-  return stagger == nullptr || !stagger->off_balance();
+  return !is_off_balance(unit);
 }
 
-[[nodiscard]] auto knockback_moves_body(const Engine::Core::Entity& unit) -> bool {
-  const auto* registry = unit.registry();
-  if (is_building(&unit) || unit.has_component<Engine::Core::ElephantComponent>() ||
-      (registry != nullptr &&
-       registry->has<Engine::Core::WildlifeComponent>(unit.get_id()))) {
-
+[[nodiscard]] auto
+knockback_moves_body(Engine::Core::World& world,
+                     const Engine::Core::Entity& unit,
+                     const Engine::Core::HitFeedbackComponent& feedback) -> bool {
+  if (!gives_to_a_blow(unit)) {
     return false;
   }
-  // Nobody holds a champion's feet to the ground. A blow drives him back.
-  if (registry != nullptr &&
-      registry->has<Engine::Core::DuellistComponent>(unit.get_id())) {
+  if (CombatRules::is_personal_blow(world.get_entity(feedback.source_attacker_id),
+                                    &unit)) {
     return true;
   }
-  if (Game::Systems::CombatRules::uses_rpg_combat_rules(&unit)) {
+  if (CombatRules::uses_rpg_combat_rules(&unit) ||
+      locked_commander_holds_ground(unit)) {
     return false;
   }
-  // The driver holds the wagon on the road during an ambush. Repeated hits
-  // would otherwise push it metres away before the convoy starts moving again.
-  if (const auto* unit_component =
-          registry != nullptr
-              ? registry->try_get<Engine::Core::UnitComponent>(unit.get_id())
-              : nullptr;
-      unit_component != nullptr &&
-      (Game::Units::is_siege_engine_spawn(unit_component->spawn_type) ||
-       unit_component->spawn_type == Game::Units::SpawnType::SupplyWagon)) {
-    return false;
-  }
-  if (FormationCombat::has_formation_slots(unit)) {
-    return false;
-  }
-  if (locked_commander_holds_ground(unit)) {
-    return false;
-  }
-  auto const* movement = unit.get_component<Engine::Core::MovementComponent>();
-  if (movement != nullptr && movement->get_has_target()) {
-    return false;
-  }
-  return true;
+  auto const* movement = world.try_get<Engine::Core::MovementComponent>(unit.get_id());
+  return movement == nullptr || !movement->get_has_target();
 }
 
 [[nodiscard]] auto
@@ -90,29 +74,34 @@ knockback_travel_scale(Engine::Core::HitReactionKind kind) noexcept -> float {
   return 1.0F;
 }
 
-void apply_knockback_step(Engine::Core::Entity& unit,
+// How far a body driven back by `distance` has got after so long. Its feet stop it,
+// so it goes fastest as the blow lets go of it.
+[[nodiscard]] auto driven_back(float distance, float seconds) -> float {
+  constexpr float k_footing_mps2 = 12.0F;
+  float const stands_after = std::sqrt(2.0F * distance / k_footing_mps2);
+  float const left = 1.0F - std::clamp(seconds / stands_after, 0.0F, 1.0F);
+  return distance * (1.0F - (left * left));
+}
+
+void apply_knockback_step(Engine::Core::World& world,
+                          Engine::Core::Entity& unit,
                           Engine::Core::HitFeedbackComponent& feedback,
-                          float progress) {
-  float const total_x =
-      feedback.knockback_x * knockback_travel_scale(feedback.reaction_kind);
-  float const total_z =
-      feedback.knockback_z * knockback_travel_scale(feedback.reaction_kind);
+                          float since_the_shock) {
+  float const travel = knockback_travel_scale(feedback.reaction_kind);
+  float const total_x = feedback.knockback_x * travel;
+  float const total_z = feedback.knockback_z * travel;
   float const total = std::hypot(total_x, total_z);
   if (total <= 0.0005F) {
     return;
   }
-  float const clamped = std::clamp(progress, 0.0F, 1.0F);
-  float const remaining = 1.0F - clamped;
-  float const eased = 1.0F - remaining * remaining * remaining;
-  float const desired = eased * total;
-  auto* transform = unit.get_component<Engine::Core::TransformComponent>();
-  if (transform == nullptr || !knockback_moves_body(unit)) {
-
-    feedback.knockback_applied = std::max(feedback.knockback_applied, desired);
-    return;
-  }
+  float const desired = driven_back(total, since_the_shock);
   float const step = desired - feedback.knockback_applied;
   if (step <= 0.0F) {
+    return;
+  }
+  feedback.knockback_applied = desired;
+  auto* transform = unit.get_component<Engine::Core::TransformComponent>();
+  if (transform == nullptr || !knockback_moves_body(world, unit, feedback)) {
     return;
   }
   // What stops his own steps stops this one. Driven into a wall he would never come
@@ -122,7 +111,6 @@ void apply_knockback_step(Engine::Core::Entity& unit,
                                    transform->position.x + (total_x / total * step),
                                    transform->position.z + (total_z / total * step),
                                    true);
-  feedback.knockback_applied = desired;
 }
 
 } // namespace
@@ -141,12 +129,19 @@ void process_hit_feedback(Engine::Core::World* world, float delta_time) {
       continue;
     }
 
-    feedback.reaction_time += delta_time;
-    float const progress = feedback.reaction_time / feedback.reaction_duration;
+    // While the weapon still holds him he shows the shock and nothing that follows it.
+    float const shock =
+        Animation::shock_seconds(feedback.reaction_kind, feedback.reaction_duration);
+    auto const* combat =
+        world->try_get<Engine::Core::CombatStateComponent>(unit.get_id());
+    bool const held = combat != nullptr && combat->is_hit_paused();
+    float const next = feedback.reaction_time + delta_time;
+    feedback.reaction_time =
+        held ? std::min(next, std::max(feedback.reaction_time, shock)) : next;
 
-    apply_knockback_step(unit, feedback, progress);
+    apply_knockback_step(*world, unit, feedback, feedback.reaction_time - shock);
 
-    if (progress >= 1.0F) {
+    if (feedback.reaction_time >= feedback.reaction_duration) {
       feedback.is_reacting = false;
       feedback.reaction_time = 0.0F;
       feedback.reaction_intensity = 0.0F;
@@ -217,7 +212,7 @@ struct StaggerForce {
   case Engine::Core::StaggerTier::HeavyStagger:
     return {.intensity = 0.75F};
   case Engine::Core::StaggerTier::GuardBreak:
-    return {.intensity = 0.85F};
+    return {.intensity = 0.85F, .thrown = 0.30F};
   case Engine::Core::StaggerTier::Knockback:
     return {.intensity = 1.0F, .thrown = 0.18F};
   case Engine::Core::StaggerTier::Knockdown:
@@ -229,11 +224,20 @@ struct StaggerForce {
 struct ImpactStrength {
   float knockback_scale{1.0F};
   float intensity{0.85F};
+  // How much longer than usual the body shows it.
+  float lasts{1.0F};
 };
+
+[[nodiscard]] auto weight_of_his_blow(const Engine::Core::Entity& attacker) -> float {
+  auto const* blow = CombatActions::blow_of(
+      attacker.get_component<Engine::Core::RpgCommanderActionComponent>());
+  return blow != nullptr ? CombatActions::blow_weight(*blow) : 1.0F;
+}
 
 [[nodiscard]] auto impact_strength(const Engine::Core::Entity& attacker,
                                    Engine::Core::HitReactionKind kind,
-                                   float weapon_weight) -> ImpactStrength {
+                                   float weapon_weight,
+                                   bool personal) -> ImpactStrength {
   auto const* attack = attacker.get_component<Engine::Core::AttackComponent>();
   auto const* unit = attacker.get_component<Engine::Core::UnitComponent>();
   ImpactStrength strength;
@@ -252,6 +256,21 @@ struct ImpactStrength {
     strength.intensity = std::max(strength.intensity, 1.25F);
   } else if (kind == Engine::Core::HitReactionKind::Recoil) {
     strength.intensity = 0.6F;
+  }
+  if (personal) {
+    // Two men fight and everybody looks at them. The whole body shows such a blow,
+    // whatever it was struck with, and it costs the man ground.
+    constexpr float k_shows = 1.6F;
+    constexpr float k_costs_ground = 1.25F;
+    // The arm behind a shield gives and the feet do not: the whole blow goes into them.
+    constexpr float k_shoves_a_shield = 1.7F;
+    constexpr float k_lasts = 1.4F;
+    float const heft = weight_of_his_blow(attacker);
+    strength.intensity = std::max(k_shows, strength.intensity * k_shows);
+    strength.knockback_scale *= kind == Engine::Core::HitReactionKind::Block
+                                    ? k_shoves_a_shield * heft
+                                    : k_costs_ground;
+    strength.lasts = k_lasts * heft;
   }
   return strength;
 }
@@ -286,6 +305,48 @@ void turn_toward_attacker(Engine::Core::Entity& target,
   }
 }
 
+// A body gives away from the blow and along the cut at once.
+void give_way(Engine::Core::HitFeedbackComponent& feedback,
+              float away_x,
+              float away_z,
+              const QVector3D& travel) {
+  constexpr float k_away = 0.55F;
+  constexpr float k_along = 0.65F;
+  float const x = (away_x * k_away) + (travel.x() * k_along);
+  float const z = (away_z * k_away) + (travel.z() * k_along);
+  float const length = std::hypot(x, z);
+  bool const undecided = length < 0.05F;
+  feedback.hit_direction_x = undecided ? away_x : x / length;
+  feedback.hit_direction_z = undecided ? away_z : z / length;
+}
+
+// A cut across the chest, or a thrust that finds a shoulder, wrings the body round.
+// `arm_x` and `arm_z` lead from the middle of the body to where the weapon met it.
+[[nodiscard]] auto
+wrung_round(float arm_x, float arm_z, const QVector3D& travel, float scale) -> float {
+  constexpr float k_half_a_chest = 0.24F;
+  float const turn = (arm_z * travel.x()) - (arm_x * travel.z());
+  return std::clamp(turn / (k_half_a_chest * std::max(0.05F, scale)), -1.0F, 1.0F);
+}
+
+// A man driven back over open ground scuffs it up where he stood.
+void scuff_the_ground(Engine::Core::Entity& driven_back,
+                      const Engine::Core::TransformComponent& stands,
+                      float metres) {
+  constexpr float k_seen_from = 0.12F;
+  constexpr float k_thickest_at = 0.45F;
+  auto const* commander = driven_back.get_component<Engine::Core::CommanderComponent>();
+  if (commander == nullptr || metres < k_seen_from || !gives_to_a_blow(driven_back)) {
+    return;
+  }
+  add_burst(driven_back,
+            {.x = stands.position.x,
+             .y = Game::Commander::feet_height(commander, stands),
+             .z = stands.position.z,
+             .intensity = std::clamp(metres / k_thickest_at, 0.35F, 0.85F),
+             .form = Engine::Core::CommanderSignatureForm::Landing});
+}
+
 void apply_attacker_impulse(Engine::Core::Entity& target,
                             Engine::Core::TransformComponent& target_transform,
                             const Engine::Core::Entity& attacker,
@@ -293,8 +354,11 @@ void apply_attacker_impulse(Engine::Core::Entity& target,
                             Engine::Core::HitFeedbackComponent& feedback,
                             const HitManner& manner,
                             float weapon_weight) {
-  auto const strength = impact_strength(attacker, manner.reaction, weapon_weight);
+  bool const personal = CombatRules::is_personal_blow(&attacker, &target);
+  auto const strength =
+      impact_strength(attacker, manner.reaction, weapon_weight, personal);
   feedback.reaction_intensity = strength.intensity;
+  feedback.reaction_duration *= strength.lasts;
 
   bool const from_weapon_contact =
       manner.contact_point.has_value() && manner.weapon_speed > 0.0F;
@@ -312,23 +376,26 @@ void apply_attacker_impulse(Engine::Core::Entity& target,
   if (dist <= 0.001F) {
     return;
   }
-  feedback.hit_direction_x = dx / dist;
-  feedback.hit_direction_z = dz / dist;
+  give_way(feedback, dx / dist, dz / dist, manner.travel);
+  if (from_weapon_contact) {
+    feedback.hit_twist = wrung_round(-dx, -dz, manner.travel, target_transform.scale.y);
+  }
   float const knockback = std::clamp(
       Engine::Core::HitFeedbackComponent::k_max_knockback * strength.knockback_scale,
       0.0F,
-      Engine::Core::HitFeedbackComponent::k_max_knockback * 2.8F);
+      Engine::Core::HitFeedbackComponent::k_max_knockback * (personal ? 4.0F : 2.8F));
   feedback.knockback_x = (dx / dist) * knockback;
   feedback.knockback_z = (dz / dist) * knockback;
+  if (personal) {
+    scuff_the_ground(target, target_transform, knockback);
+  }
   if (!shrugs_off_hit(target, &attacker)) {
     turn_toward_attacker(target, target_transform, attacker_transform);
   }
 }
 
-void announce_new_stagger(const Engine::Core::Entity* entity, bool was_staggered) {
-  if (entity == nullptr || was_staggered) {
-    return;
-  }
+// It is heard when a man loses his footing, and not at every blow that makes him blink.
+void announce_new_stagger(const Engine::Core::Entity* entity) {
   Engine::Core::AudioCueEvent cue("combat.stagger");
   if (const auto* transform =
           entity->get_component<Engine::Core::TransformComponent>()) {
@@ -338,6 +405,40 @@ void announce_new_stagger(const Engine::Core::Entity* entity, bool was_staggered
 }
 
 } // namespace
+
+auto gives_to_a_blow(const Engine::Core::Entity& body) -> bool {
+  using Game::Units::SpawnType;
+  auto const* registry = body.registry();
+  auto const id = body.get_id();
+  if (registry == nullptr) {
+    return false;
+  }
+  auto const* unit = registry->try_get<Engine::Core::UnitComponent>(id);
+  // The driver holds the wagon on the road during an ambush. Repeated hits
+  // would otherwise push it metres away before the convoy starts moving again.
+  bool const rolls_or_flies =
+      unit != nullptr && (Game::Units::is_siege_engine_spawn(unit->spawn_type) ||
+                          unit->spawn_type == SpawnType::SupplyWagon ||
+                          unit->spawn_type == SpawnType::IronDragon);
+  return !is_building(&body) && !rolls_or_flies &&
+         !registry->has<Engine::Core::ElephantComponent>(id) &&
+         !registry->has<Engine::Core::WildlifeComponent>(id) &&
+         !registry->has<Engine::Core::CommanderClimbComponent>(id) &&
+         !Engine::Core::is_on_horseback(body) && !Engine::Core::mount_under(body) &&
+         !FormationCombat::has_formation_slots(body);
+}
+
+void hold_at_contact(Engine::Core::Entity& struck,
+                     const Engine::Core::Entity* attacker,
+                     float seconds) {
+  auto* combat = struck.get_component<Engine::Core::CombatStateComponent>();
+  bool const carries_on = shrugs_off_hit(struck, attacker) ||
+                          (CombatRules::is_player_driven(&struck) &&
+                           !CombatRules::is_personal_blow(attacker, &struck));
+  if (combat != nullptr && !carries_on) {
+    combat->hit_pause_remaining = std::max(combat->hit_pause_remaining, seconds);
+  }
+}
 
 auto spend_poise(Engine::Core::Entity& body, float amount) -> bool {
   auto const* unit = body.get_component<Engine::Core::UnitComponent>();
@@ -380,11 +481,15 @@ void add_or_extend_stagger(Engine::Core::Entity* entity,
     return;
   }
   stagger->remaining = std::max(stagger->remaining, duration);
+  bool const had_lost_his_footing =
+      existing && stagger->tier != StaggerTier::LightFlinch;
   if (existing && tier <= stagger->tier) {
     return;
   }
   stagger->tier = tier;
-  announce_new_stagger(entity, existing);
+  if (stagger->off_balance() && !had_lost_his_footing) {
+    announce_new_stagger(entity);
+  }
   auto* feedback = get_or_add_component<HitFeedbackComponent>(entity);
   if (feedback == nullptr) {
     return;
@@ -394,12 +499,15 @@ void add_or_extend_stagger(Engine::Core::Entity* entity,
     return;
   }
   // One reaction, at contact. Extending a stagger must not restart it every
-  // frame or every time another commander sees it.
+  // frame or every time another commander sees it. The blow that did it is shown as
+  // hard as it was.
   auto const force = stagger_force(tier);
-  begin_reaction(*entity,
-                 *feedback,
-                 flinches ? HitReactionKind::Flinch : HitReactionKind::Stagger,
-                 force.intensity);
+  bool const just_struck = feedback->is_reacting && feedback->reaction_time <= 0.0F;
+  begin_reaction(
+      *entity,
+      *feedback,
+      flinches ? HitReactionKind::Flinch : HitReactionKind::Stagger,
+      std::max(force.intensity, just_struck ? feedback->reaction_intensity : 0.0F));
   feedback->knockback_x = feedback->hit_direction_x * force.thrown;
   feedback->knockback_z = feedback->hit_direction_z * force.thrown;
 }
@@ -421,6 +529,9 @@ void apply_hit_feedback(Engine::Core::Entity* target,
     return;
   }
   begin_reaction(*target, *feedback, manner.reaction, 0.85F);
+  feedback->hit_direction_x = 0.0F;
+  feedback->hit_direction_z = 0.0F;
+  feedback->hit_twist = 0.0F;
   feedback->source_attacker_id = attacker_id;
   feedback->recent_damage_remaining =
       Engine::Core::HitFeedbackComponent::k_recent_damage_window;
@@ -441,11 +552,11 @@ void apply_hit_feedback(Engine::Core::Entity* target,
                            weapon_weight);
   }
 
-  auto* combat_state = target->get_component<Engine::Core::CombatStateComponent>();
-  if (combat_state != nullptr && reaction_pauses_swing(manner.reaction) &&
-      !shrugs_off_hit(*target, attacker)) {
-    combat_state->hit_pause_remaining =
-        Engine::Core::CombatStateComponent::k_combat_animation_hit_pause_duration;
+  if (reaction_pauses_swing(manner.reaction)) {
+    hold_at_contact(
+        *target,
+        attacker,
+        Engine::Core::CombatStateComponent::k_combat_animation_hit_pause_duration);
   }
 }
 

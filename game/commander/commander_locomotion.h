@@ -136,6 +136,8 @@ struct MotionTickInput {
   QVector3D slope_downhill{0.0F, 0.0F, 0.0F};
   bool slope_too_steep{false};
   bool holds_footing{false};
+  // How firmly the blow he is striking holds his feet, from 0 to 1.
+  float planted{0.0F};
   float dt{0.0F};
 };
 

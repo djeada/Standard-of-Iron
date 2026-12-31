@@ -51,7 +51,7 @@ auto variant_hash(const Render::GL::HumanoidVariant& variant) noexcept
   h = hash_combine(h, hash_float(variant.scarring));
   h = hash_combine(h, hash_float(variant.weathering));
   h = hash_combine(h, hash_float(variant.grime));
-  h = hash_combine(h, hash_float(variant.bloodiness));
+  h = hash_combine(h, hash_float(variant.paint_lost));
   h = hash_combine(h, hash_float(variant.pattern_seed));
   return h;
 }
@@ -248,7 +248,7 @@ void add_humanoid(CreatureRenderBatch& batch,
   }
   req.wear_params = QVector4D(variant.weathering,
                               variant.grime,
-                              variant.bloodiness,
+                              variant.paint_lost,
                               variant.pattern_seed + soldier_skin_variant(output));
   apply_character_motion(req, output, anim, selection);
   req.full_body_blend.archetype = selection.full_body_blend.archetype;

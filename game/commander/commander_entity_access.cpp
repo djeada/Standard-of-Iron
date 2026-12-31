@@ -5,7 +5,7 @@
 #include "game/core/world.h"
 #include "game/systems/combat_actions/combat_action_definition.h"
 #include "game/systems/combat_actions/melee_intent_solver.h"
-#include "game/systems/rpg_combat_system/rpg_bow_draw.h"
+#include "game/systems/combat_system/combat_action_predicates.h"
 
 namespace Game::Commander {
 
@@ -38,27 +38,13 @@ auto position_of(const Engine::Core::TransformComponent& transform) -> QVector3D
 }
 
 void cancel_current_attack(Engine::Core::Entity& commander) {
+  Game::Systems::Combat::break_off_blow(commander);
   auto* registry = commander.registry();
-  if (registry == nullptr) {
-    return;
-  }
-  auto const id = commander.get_id();
-  if (auto* data = registry->try_get<Engine::Core::CommanderComponent>(id)) {
-    data->break_combo();
-  }
-  if (auto* aim = registry->try_get<Engine::Core::RpgCommanderAimComponent>(id)) {
-    Game::Systems::RpgCombat::clear_bow_draw(*aim);
-  }
-  auto* action = registry->try_get<Engine::Core::RpgCommanderActionComponent>(id);
-  if (action != nullptr && action->action_running) {
-    action->action_running = false;
-    action->action_completed = true;
-    action->phase = Engine::Core::RpgCommanderActionPhase::None;
-  }
-  if (auto* combat = registry->try_get<Engine::Core::CombatStateComponent>(id)) {
-    combat->animation_state = Engine::Core::CombatAnimationState::Idle;
-    combat->state_time = 0.0F;
-    combat->state_duration = 0.0F;
+  auto* combat =
+      registry != nullptr
+          ? registry->try_get<Engine::Core::CombatStateComponent>(commander.get_id())
+          : nullptr;
+  if (combat != nullptr) {
     combat->hit_pause_remaining = 0.0F;
   }
 }

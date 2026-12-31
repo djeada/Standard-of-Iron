@@ -318,6 +318,32 @@ TestCase {
         compare(findChild(numbers, "floatingNumberPlate"), null, "a badge hangs over the man he just struck");
     }
 
+    function test_a_heavy_blow_reads_heavier_than_a_light_one() {
+        tryVerify(function () {
+                return numbers.activeTicks === 0;
+            }, 4000, "numbers from the previous case are still rising");
+        testCase.pendingBatches = [[tick({
+                        "amount": 145,
+                        "severity": 0.04
+                    }), tick({
+                        "style": "struck",
+                        "amount": 145,
+                        "severity": 0.04,
+                        "x": -150
+                    }), tick({
+                        "style": "struck",
+                        "amount": 420,
+                        "severity": 0.11,
+                        "x": 150
+                    })]];
+        tryVerify(function () {
+                return numbers.activeTicks === 3;
+            }, 3000);
+        var drawn = findChild(numbers, "floatingNumbersPlayfield").children[0].children;
+        verify(drawn[1].fontSize > drawn[0].fontSize * 1.3, "the blow of a duel is no larger than a tally over a squad");
+        verify(drawn[2].fontSize > drawn[1].fontSize * 1.2, "a heavy blow looks like any other");
+    }
+
     function test_a_loss_near_the_top_bar_stays_below_it() {
         tryVerify(function () {
                 return numbers.activeTicks === 0;

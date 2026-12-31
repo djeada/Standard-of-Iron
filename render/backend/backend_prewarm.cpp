@@ -35,7 +35,6 @@ void add_effect_samples(DrawQueue& samples) {
                           Kind::ShockRing,
                           Kind::BladeTrail,
                           Kind::Lightning,
-                          Kind::BloodPool,
                           Kind::BuildingFlame,
                           Kind::BurningFlame,
                           Kind::StoneImpact,
@@ -43,7 +42,8 @@ void add_effect_samples(DrawQueue& samples) {
                           Kind::HearthSmoke,
                           Kind::HealingBeam,
                           Kind::HealerAura,
-                          Kind::DarkPortal}) {
+                          Kind::DarkPortal,
+                          Kind::Spatter}) {
     EffectBatchCmd effect;
     effect.kind = kind;
     effect.end_pos = {1.0F, 1.0F, 1.0F};

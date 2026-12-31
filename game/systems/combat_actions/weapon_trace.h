@@ -28,6 +28,9 @@ struct WeaponTraceContact {
   float local_right{0.0F};
 
   float contact_speed{0.0F};
+  // Which way the part of the weapon that met him was going, as a unit vector. Null
+  // when nobody followed it there.
+  QVector3D travel{0.0F, 0.0F, 0.0F};
 };
 
 struct WeaponTraceIgnoredTarget {
@@ -46,6 +49,10 @@ struct WeaponTraceIgnoredTarget {
 // picture is held to: the hand drawn holding the weapon has to be this hand.
 [[nodiscard]] auto
 weapon_being_swung(const Engine::Core::Entity& attacker) -> WeaponTraceSegment;
+
+// The same weapon through the whole of his blow, from the moment he draws it back.
+[[nodiscard]] auto
+weapon_of_his_blow(const Engine::Core::Entity& attacker) -> WeaponTraceSegment;
 
 [[nodiscard]] auto find_weapon_trace_contact(
     Engine::Core::World& world,

@@ -2,10 +2,11 @@
 #include <QKeyEvent>
 
 #include <algorithm>
+#include <optional>
 
-#include "app/commander/champion_foe.h"
 #include "app/commander/commander_control_controller.h"
 #include "app/commander/commander_status_builder.h"
+#include "app/world/great_foe.h"
 #include "arena_scenario.h"
 #include "arena_viewport.h"
 #include "arena_viewport_internal.h"
@@ -19,6 +20,14 @@ using namespace arena_viewport_internal;
 namespace {
 
 constexpr int k_scripted_attack_hold_ticks = 3;
+
+auto great_foe_of(const Engine::Core::World& world,
+                  Engine::Core::EntityID led) -> std::optional<App::World::GreatFoe> {
+  auto const* leader = world.try_get<Engine::Core::UnitComponent>(led);
+  return App::World::great_foe_of({.world = world,
+                                   .owner_id = leader != nullptr ? leader->owner_id : 1,
+                                   .led_commander = led});
+}
 
 } // namespace
 
@@ -115,7 +124,11 @@ auto ArenaViewport::rpg_commander_status() const -> QVariantMap {
   auto const& refusal = m_rpg_commander_controller->last_refusal();
   input.refusal_sequence = refusal.sequence;
   input.refusal_action = refusal.action;
-  return App::Core::build_controlled_commander_status(input);
+  auto status = App::Core::build_controlled_commander_status(input);
+  if (auto const foe = great_foe_of(*m_world, m_rpg_commander_id)) {
+    status.insert(QStringLiteral("great_foe"), App::World::to_variant(*foe));
+  }
+  return status;
 }
 
 auto ArenaViewport::duel_sample() const -> QJsonObject {
@@ -134,7 +147,7 @@ auto ArenaViewport::duel_sample() const -> QJsonObject {
     duel.insert(QStringLiteral("hp"), hero->health);
     duel.insert(QStringLiteral("max_hp"), hero->max_health);
   }
-  if (auto const foe = App::Core::find_champion_foe(*m_world, m_rpg_commander_id)) {
+  if (auto const foe = great_foe_of(*m_world, m_rpg_commander_id)) {
     duel.insert(QStringLiteral("foe"), foe->name);
     duel.insert(QStringLiteral("foe_hp"), foe->health);
     duel.insert(QStringLiteral("foe_max_hp"), foe->max_health);

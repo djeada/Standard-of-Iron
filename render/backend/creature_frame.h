@@ -52,7 +52,7 @@ struct CreatureBatch {
 // assets/shaders/include/creature_data.glsl reads what this writes.
 class CreatureFrame {
 public:
-  static constexpr std::size_t k_creature_texels = 8;
+  static constexpr std::size_t k_creature_texels = 9;
 
   // Nearly every computer takes a frame as one page. Where a shader cannot see that
   // much of a buffer, the creatures are spread over several. The poses of the frame

@@ -47,6 +47,9 @@ struct CommanderCameraInputs {
   int move_right_axis{0};
   bool bow_ready{false};
   bool aiming_bow{false};
+  // Where his weapon is seen from behind him: 1 to the right of the picture, -1 to
+  // the left. The lens stands over that shoulder, or his own back hides every blow.
+  float weapon_side{1.0F};
   bool close_camera_mode{false};
   bool airborne{false};
   bool dodge_rolling{false};
@@ -156,11 +159,23 @@ private:
                    const View& view,
                    const QVector3D& anchor,
                    float motion_scale);
+  // Over which shoulder the lens stands, and how much of its boom it has there.
+  struct Stand {
+    float swing{0.0F};
+    float room{0.0F};
+  };
+  [[nodiscard]] static auto
+  stand_over(float shoulder,
+             const Game::Systems::CameraObstructionField& obstruction,
+             const QVector3D& pivot,
+             const Framing& framing,
+             const CommanderCameraInputs& inputs) -> Stand;
   void choose_shoulder(const Game::Systems::CameraObstructionField& obstruction,
                        const QVector3D& pivot,
                        const View& view,
                        const Framing& framing,
                        const CommanderCameraInputs& inputs);
+  void trail_the_duel(const CommanderCameraInputs& inputs);
   void swing_round(const Game::Systems::CameraObstructionField& obstruction,
                    const QVector3D& pivot,
                    const Framing& framing,
@@ -171,6 +186,11 @@ private:
                              const Framing& framing,
                              const Comfort& comfort,
                              float scale) const -> Shot;
+  // Turns the sight to between the two who fight, from wherever the lens has room.
+  void look_between_them(const View& view,
+                         const QVector3D& anchor,
+                         float scale,
+                         Shot& shot) const;
   void converge_bow(const View& view,
                     const QVector3D& anchor,
                     float scale,
@@ -207,7 +227,7 @@ private:
   float m_crowd{0.0F};
   Spring<QVector3D> m_push{};
 
-  float m_shoulder{1.0F};
+  Spring<float> m_shoulder{1.0F};
   float m_shoulder_target{1.0F};
   float m_shoulder_swap_cooldown{0.0F};
 

@@ -246,19 +246,28 @@ until the preceding wave for the same opponent is clear and a grace
 period has passed. A capture, a cleared zone or a convoy checkpoint can
 also trigger a wave.
 
-In [Three Duels in the Colosseum](../assets/missions/colosseum_duels.json),
-you start in direct control of Scipio. Hanno brings a spear, Hasdrubal a
-bow and Hannibal a sword. You have twelve seconds between bouts to pick
-up a weapon or spend a skill point. A field dressing restores up to half
-your maximum health. With the default bindings, press T to lock on, C to
-change the camera distance and G near a fallen weapon to pick it up.
-See [guarding and countering](COMBAT_SYSTEM.md#guard-dodge-and-stamina).
+In [Four Bouts in the Colosseum](../assets/missions/colosseum_duels.json),
+you start in direct control of Scipio. Hanno brings a spear and Hasdrubal
+a bow. Hannibal brings a sword and two elephants, each through a gate of its
+own. In the last bout the dead rise from the sand: ten swordsmen, five
+archers and three grave priests. You have twelve seconds or a little more
+between bouts to pick up a weapon or spend a skill point. A field dressing
+restores up to half your maximum health. With the default bindings, press T
+to lock on, C to change the camera distance and G near a fallen weapon to
+pick it up. See [guarding and countering](COMBAT_SYSTEM.md#guard-dodge-and-stamina).
+
+![Scipio faces an African war elephant as it comes through its gate in the third bout](screenshots/colosseum.webp)
+
+The stands are no refuge, and neither is a gateway. Climb the wall and your opponents climb after you,
+or shoot at you from the sand. Leave the arena over the top and they follow
+you out, then come in again by the nearest gate once you go back. Should the
+dead win the last bout, watch what they do next.
 
 On the [arena map](../assets/maps/map_colosseum.json), `"arena_games": true`
 fills the stands and flies the pennants. [The audience](../render/entity/colosseum_crowd.cpp)
 is drawn with the same civilian models as the people in the streets, and
 the graphics preset decides how many seats are taken. Watch the section
-closest to a strike react first. The crowd roars at the first wound and
+closest to a strike react first. The crowd roars at the first hit and
 again when a fighter drops to a quarter of his health. When a challenger
 falls, the spectators shower the sand with petals. The city of Rome keeps
 its usual smaller audience outside the games.
@@ -266,13 +275,19 @@ its usual smaller audience outside the games.
 The biome's `ground_type` of `arena_sand` lays raked sand and keeps grass,
 stones and puddles off it. Use it for any other yard where people fight.
 
-The `duel` trigger calls one commander at the marked entrance, even in
-plain sight. Give each bout a distinct `phase` and use the same opponent
-for the series. The first uses `timing`. Each later challenger waits
-`grace_seconds` after the previous fighter falls. Difficulty cannot add
-extra fighters, and a retreating champion still has to be beaten. A gate
-at the entrance opens for him and closes once he is on the sand. How he
-then fights is described under [champions](COMBAT_SYSTEM.md#champions).
+The `duel` trigger calls a bout at the marked entrances, even in plain
+sight. Give each bout a distinct `phase` and use the same opponent for the
+series. The first uses `timing`. Each later bout waits `grace_seconds` after
+the last fighter of the one before it falls. Difficulty cannot add extra
+fighters, and a retreating champion still has to be beaten.
+
+A bout has one commander at most, and he comes first in the `composition`.
+Company can follow him, or fight without him. Every group takes the entry
+point with its own number, and a gate there opens for it and closes once it
+is on the sand. Troops marked `"lone": true` come as single fighters instead
+of squads. For anybody in the wave, `health` and `damage` set how long he lasts
+and how hard he hits. Upgrades and auras leave that `damage` alone. How a
+commander then fights is described under [champions](COMBAT_SYSTEM.md#champions).
 
 A wave can list troops directly or name a [built-in archetype](../game/map/wave_archetype_catalog.cpp).
 For example, `probe` supplies four swordsman units and two archer units.

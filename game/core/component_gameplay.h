@@ -408,27 +408,6 @@ public:
   PendingRemovalComponent() = default;
 };
 
-class BloodStainComponent {
-public:
-  BloodStainComponent(float radius = Defaults::k_blood_stain_default_radius,
-                      float lifetime = Defaults::k_blood_stain_default_lifetime,
-                      float rotation = 0.0F,
-                      float aspect_ratio = Defaults::k_blood_stain_default_aspect_ratio,
-                      float seed = 0.0F)
-      : radius(radius)
-      , lifetime(lifetime)
-      , rotation(rotation)
-      , aspect_ratio(aspect_ratio)
-      , seed(seed) {}
-
-  float radius;
-  float elapsed_time{0.0F};
-  float lifetime;
-  float rotation{0.0F};
-  float aspect_ratio{Defaults::k_blood_stain_default_aspect_ratio};
-  float seed{0.0F};
-};
-
 class FirePatchComponent {
 public:
   FirePatchComponent() = default;

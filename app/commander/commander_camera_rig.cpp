@@ -51,8 +51,10 @@ constexpr float k_run_share_omega = 3.0F;
 constexpr float k_run_pull_back = 0.60F;
 
 // The closer view, as a turn of the wheel. The wheel draws the lens up and aside
-// with the distance, so that he keeps his place in the picture.
+// with the distance, so that he keeps his place in the picture. A duel is seen from
+// near by anyway.
 constexpr float k_close_view = 0.70F;
+constexpr float k_close_duel_view = 0.86F;
 constexpr float k_zoom_omega = 12.0F;
 constexpr float k_zoom_rise_share = 0.85F;
 constexpr float k_zoom_side_share = 0.70F;
@@ -86,9 +88,9 @@ constexpr float k_aim_blend_rate = 9.0F;
 constexpr float k_aim_sway_damping = 0.72F;
 
 // Move in low, then across the shoulder while holding both fighters in frame.
-constexpr float k_finishing_back_share = 0.70F;
+constexpr float k_finishing_back_share = 0.80F;
 constexpr float k_finishing_up_share = 0.62F;
-constexpr float k_finishing_fov_share = 0.78F;
+constexpr float k_finishing_fov_share = 0.84F;
 constexpr float k_finishing_side_start = 0.80F;
 constexpr float k_finishing_side_end = 0.45F;
 constexpr float k_finishing_foe_share = 0.65F;
@@ -112,7 +114,7 @@ constexpr float k_threat_bias_follow = 3.0F;
 
 constexpr float k_shoulder_swap_below = 0.55F;
 constexpr float k_shoulder_swap_margin = 0.30F;
-constexpr float k_shoulder_follow = 5.0F;
+constexpr float k_shoulder_omega = 8.0F;
 constexpr float k_shoulder_swap_dwell = 0.6F;
 
 constexpr float k_crowd_follow = 1.6F;
@@ -128,6 +130,7 @@ constexpr float k_lock_release_cos = 0.0872F;
 // On a wall the lens stays where it is with this much of its boom.
 constexpr float k_swing_room = 0.80F;
 constexpr float k_swing_omega = 5.0F;
+constexpr float k_duel_swing_omega = 12.0F;
 
 // What the lens keeps clear of, in the world's metres.
 
@@ -234,16 +237,18 @@ auto on_his_feet(const CommanderCameraInputs& inputs) -> bool {
   return goes_over_ground(inputs) && !inputs.mount;
 }
 
-// The right shoulder, unless what stands there leaves much less of the boom than
-// the left one does, or none at all.
+// The shoulder over his weapon, unless what stands there leaves much less of the boom
+// than the other one does, or none at all. The way back to it is behind him.
 template <typename Clearance>
-auto better_shoulder(float held, Clearance&& clearance) -> float {
+auto better_shoulder(float held, float weapon, Clearance&& clearance) -> float {
   float best = held;
   float best_clear = clearance(held);
   if (best_clear >= k_shoulder_swap_below) {
-    return held < 1.0F && clearance(1.0F) >= 1.0F ? 1.0F : held;
+    bool const goes_back = held != weapon && clearance(weapon) >= 1.0F &&
+                           clearance(0.0F) >= k_shoulder_swap_below;
+    return goes_back ? weapon : held;
   }
-  for (float const side : {1.0F, -1.0F, 0.0F}) {
+  for (float const side : {weapon, -weapon, 0.0F}) {
     float const clear = side == held ? best_clear : clearance(side);
     if (clear > best_clear + k_shoulder_swap_margin) {
       best = side;
@@ -322,9 +327,10 @@ auto CommanderCameraRig::style_of(CommanderFramingState state) -> Style {
   switch (state) {
   case CommanderFramingState::BowAim:
     return {{2.10F, 0.58F, 0.70F, 48.0F, 0.0F, k_leash_on_foot, 0.0F}, 12.0F};
-  // Low enough to see over the other man's head to what lies behind him.
+  // Low enough to see over the other man's head to what lies behind him, and near
+  // enough that the two of them fill half the picture.
   case CommanderFramingState::DuelLock:
-    return {{3.40F, 0.62F, 1.90F, 56.0F, 5.0F, k_leash_on_foot, 0.0F}, 6.0F};
+    return {{2.80F, 0.66F, 1.45F, 52.0F, 5.0F, k_leash_on_foot, 0.0F}, 6.0F};
   case CommanderFramingState::Melee:
     return {{4.20F, 1.75F, 1.50F, 60.0F, 16.5F, k_leash_on_foot, 0.0F}, 5.0F};
   // Low and further off, to see the wall above him.
@@ -396,8 +402,10 @@ auto CommanderCameraRig::choose_framing(const CommanderCameraInputs& inputs)
     style.framing.back = 3.35F;
     style.framing.fov = 60.0F;
   }
+  float const close_view =
+      state == CommanderFramingState::DuelLock ? k_close_duel_view : k_close_view;
   float const zoom = Game::Accessibility::CommanderInput::camera_distance_scale() *
-                     (inputs.close_camera_mode ? k_close_view : 1.0F);
+                     (inputs.close_camera_mode ? close_view : 1.0F);
   if (!m_trace.valid) {
     m_framing.value = style.framing;
     m_zoom.value = zoom;
@@ -598,25 +606,84 @@ void CommanderCameraRig::follow_lock(const CommanderCameraInputs& inputs,
   m_lead.pull(0.0F, k_lock_omega, inputs.dt);
 }
 
+// With a wall at his back the lens would be drawn in until he hides the man he fights.
+// So in a duel it goes round on its own side of him, along the wall, no further than to
+// where it sees the two of them from the side.
+auto CommanderCameraRig::stand_over(float shoulder,
+                                    const Obstruction& obstruction,
+                                    const QVector3D& pivot,
+                                    const Framing& framing,
+                                    const CommanderCameraInputs& inputs) -> Stand {
+  constexpr float k_furthest_degrees = 60.0F;
+  constexpr int k_steps = 12;
+  constexpr float k_worth_a_step = 0.02F;
+  // Skimming a curved wall the lens would be drawn in and let out again with every
+  // step, so its boom leads away from the wall he stands at.
+  constexpr float k_berth = CommanderCameraClearance::k_body_radius + 0.17F;
+  auto const wall_at = [&](const QVector3D& point) {
+    return Game::Systems::camera_body_clearance(obstruction, point);
+  };
+  float const beside_him = std::clamp(wall_at(pivot), 0.05F, k_berth);
+  Stand best;
+  int const steps = shoulder == 0.0F ? 0 : k_steps;
+  for (int step = 0; step <= steps && best.room < 1.0F; ++step) {
+    float const swing =
+        shoulder * k_furthest_degrees * static_cast<float>(step) / k_steps;
+    auto const lens = View(inputs, swing).to_lens(framing, framing.side * shoulder);
+    QVector3D const eye = pivot + (lens * inputs.commander_scale);
+    float room = Game::Systems::camera_boom_clear_fraction(obstruction, pivot, eye);
+    for (float const along : {0.35F, 0.65F, 1.0F}) {
+      room = std::min(room,
+                      wall_at(pivot + ((eye - pivot) * along)) /
+                          std::lerp(beside_him, k_berth, along));
+    }
+    if (room > best.room + k_worth_a_step) {
+      best = {.swing = swing, .room = room};
+    }
+  }
+  return best;
+}
+
 void CommanderCameraRig::choose_shoulder(const Obstruction& obstruction,
                                          const QVector3D& pivot,
                                          const View& view,
                                          const Framing& framing,
                                          const CommanderCameraInputs& inputs) {
+  if (!m_trace.valid) {
+    m_shoulder.value = m_shoulder_target = inputs.weapon_side;
+  }
   m_shoulder_swap_cooldown = std::max(0.0F, m_shoulder_swap_cooldown - inputs.dt);
   if (m_shoulder_swap_cooldown <= 0.0F) {
-    float const side = better_shoulder(m_shoulder_target, [&](float shoulder) {
-      return Game::Systems::camera_boom_clear_fraction(
-          obstruction,
-          pivot,
-          pivot + (view.to_lens(framing, framing.side * shoulder) *
-                   inputs.commander_scale));
-    });
+    bool const in_a_duel = m_trace.framing_state == CommanderFramingState::DuelLock;
+    auto const clearance = [&](float shoulder) {
+      return in_a_duel ? stand_over(shoulder, obstruction, pivot, framing, inputs).room
+                       : Game::Systems::camera_boom_clear_fraction(
+                             obstruction,
+                             pivot,
+                             pivot + (view.to_lens(framing, framing.side * shoulder) *
+                                      inputs.commander_scale));
+    };
+    float const side =
+        better_shoulder(m_shoulder_target, inputs.weapon_side, clearance);
     m_shoulder_swap_cooldown = side != m_shoulder_target ? k_shoulder_swap_dwell : 0.0F;
     m_shoulder_target = side;
   }
-  m_shoulder +=
-      (m_shoulder_target - m_shoulder) * smooth_alpha(k_shoulder_follow, inputs.dt);
+  m_shoulder.pull(m_shoulder_target, k_shoulder_omega, inputs.dt);
+}
+
+// In a duel his look is tied to the other man, and a leap past him would whip the lens
+// round with it. So the lens keeps to the world and comes after the two of them. The
+// further it has fallen behind, the more of the turn it follows, or the nearer man
+// would come to stand before the other.
+void CommanderCameraRig::trail_the_duel(const CommanderCameraInputs& inputs) {
+  constexpr float k_furthest_behind = 25.0F;
+  if (m_trace.framing_state != CommanderFramingState::DuelLock) {
+    return;
+  }
+  float const behind = std::abs(m_swing.value - m_swing_target) / k_furthest_behind;
+  m_swing.value -= std::max(0.0F, 1.0F - behind) *
+                   Game::Systems::signed_yaw_delta(m_looked, inputs.view_yaw_degrees);
+  m_looked = inputs.view_yaw_degrees;
 }
 
 // A man on a wall leaps from it to one at his back, and there the lens would be in his
@@ -660,13 +727,17 @@ void CommanderCameraRig::swing_round(const Obstruction& obstruction,
   // Gone round, it turns with his look until the next step would have a wall draw it
   // in. There, and on its way round, it keeps to the world while his look goes on.
   constexpr float k_there = 2.0F;
+  bool const in_a_duel = m_trace.framing_state == CommanderFramingState::DuelLock;
   bool const turns_with_him = std::abs(m_swing_target - m_swing.value) < k_there &&
                               room(m_swing.value + turned) >= 1.0F;
   if (m_swing_target != 0.0F && !turns_with_him) {
     m_swing_target -= turned;
     m_swing.value -= turned;
   }
-  if (m_trace.framing_state != CommanderFramingState::Climb) {
+  if (in_a_duel) {
+    m_swing_target =
+        stand_over(m_shoulder_target, obstruction, pivot, framing, inputs).swing;
+  } else if (m_trace.framing_state != CommanderFramingState::Climb) {
     m_swing_target = 0.0F;
   } else if (inputs.wall_ahead && must_go_round(*inputs.wall_ahead)) {
     float const wall = Game::Systems::yaw_degrees_from_direction(
@@ -681,7 +752,8 @@ void CommanderCameraRig::swing_round(const Obstruction& obstruction,
     auto const open = std::ranges::find_if(ways, has_room);
     m_swing_target = open != ways.end() ? *open : m_swing_target;
   }
-  m_swing.pull(m_swing_target, k_swing_omega, inputs.dt);
+  m_swing.pull(
+      m_swing_target, in_a_duel ? k_duel_swing_omega : k_swing_omega, inputs.dt);
 }
 
 auto CommanderCameraRig::compose(const QVector3D& pivot,
@@ -689,8 +761,8 @@ auto CommanderCameraRig::compose(const QVector3D& pivot,
                                  const Framing& framing,
                                  const Comfort& comfort,
                                  float scale) const -> Shot {
-  float const side =
-      (framing.side * m_shoulder) + (k_threat_bias_side * m_threat_bias * from_hip());
+  float const side = (framing.side * m_shoulder.value) +
+                     (k_threat_bias_side * m_threat_bias * from_hip());
   // The stride and, standing still, the breath.
   float const sway = comfort.bob * (1.0F - (k_aim_sway_damping * m_aim_blend));
   float const sway_up =
@@ -699,22 +771,30 @@ auto CommanderCameraRig::compose(const QVector3D& pivot,
   float const sway_right =
       sway * std::sin(m_bob_phase * 0.5F) * k_bob_lat_amp * m_stride;
 
-  Shot shot{.eye = pivot + (view.to_lens(framing, side) + view.up * sway_up +
-                            view.right * (sway_right + m_lead.value) +
-                            m_push.value * comfort.impulse) *
-                               scale,
-            .sight =
-                at_elevation(view.ahead, view.pitch - (framing.look_down * k_deg2rad))};
+  return {.eye = pivot + (view.to_lens(framing, side) + view.up * sway_up +
+                          view.right * (sway_right + m_lead.value) +
+                          m_push.value * comfort.impulse) *
+                             scale,
+          .sight =
+              at_elevation(view.ahead, view.pitch - (framing.look_down * k_deg2rad))};
+}
+
+// It turns level, without pitching down as the gap closes, even at point blank range.
+void CommanderCameraRig::look_between_them(const View& view,
+                                           const QVector3D& anchor,
+                                           float scale,
+                                           Shot& shot) const {
   float const duel = lock_weight() * from_hip();
   if (!m_foe.has_value() || duel <= 0.001F) {
-    return shot;
+    return;
   }
-  // Look between the two bodies from the actual shoulder. Turn horizontally
-  // without pitching down as the gap closes, even at point blank range.
   QVector3D const between = m_foe->at * k_foe_look_share;
-  float const reach = std::max(0.5F, framing.back + between.z());
+  QVector3D const to_them = ((anchor - shot.eye) / scale) + view.right * between.x() +
+                            view.ahead * between.z();
+  float const reach = std::max(0.5F, QVector3D::dotProduct(to_them, view.ahead));
   QVector3D const toward_pair =
-      (view.ahead * reach + view.right * (between.x() - side)).normalized();
+      (view.ahead * reach + view.right * QVector3D::dotProduct(to_them, view.right))
+          .normalized();
   float const level = std::hypot(shot.sight.x(), shot.sight.z());
   float const elevation = std::clamp(between.y() / reach, -0.20F, 0.20F);
   float const far = std::clamp((m_foe->at.z() - 4.5F) / 9.0F, 0.0F, 1.0F);
@@ -722,7 +802,6 @@ auto CommanderCameraRig::compose(const QVector3D& pivot,
   QVector3D const at_pair =
       toward_pair * level + QVector3D(0.0F, shot.sight.y() + (tilt * level), 0.0F);
   shot.sight = (shot.sight + ((at_pair - shot.sight) * duel)).normalized();
-  return shot;
 }
 
 // The lens is beside the bow. At rest, converge on the locked body's chest
@@ -778,6 +857,7 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
                         .impulse =
                             Settings::camera_impulse_enabled() ? motion_scale : 0.0F,
                         .fov = Settings::field_of_view_scale()};
+  trail_the_duel(inputs);
   View const view(inputs, m_swing.value);
 
   CommanderCameraTrace frame;
@@ -821,6 +901,7 @@ auto CommanderCameraRig::update(Render::GL::Camera& camera,
       m_clearance.resolve(obstruction, inputs, course, !m_trace.valid, frame);
   frame.target_unconstrained = frame.eye_unconstrained + (shot.sight * k_look_distance);
   shot.eye = frame.eye_resolved;
+  look_between_them(view, frame.visual_anchor, scale, shot);
   shot.sight = kept_in_frame(
       frame.pivot, shot.eye, frame.eye_lift + (boom_rise * from_hip()), shot.sight);
   shot.sight = kept_beside(shot.sight,

@@ -403,6 +403,17 @@ TEST(ArenaCommanderMetricsTest, AJumpMustLandOnGroundItCanStandOn) {
       });
   EXPECT_TRUE(has_code(tunnelled, QStringLiteral("commander_jump_entered_obstacle")));
 
+  auto const climbed = run_with_trace(
+      {metric(Expect::CommanderJumpLandsClean, 1.0F)},
+      [&jump](int frame, Game::Commander::CommanderPresentationTrace& trace) {
+        jump(frame, trace);
+        trace.motor.static_walkable = frame != 30;
+        trace.motor.displacement_source =
+            Game::Commander::CommanderDisplacementSource::Climb;
+      });
+  EXPECT_FALSE(has_code(climbed, QStringLiteral("commander_jump_entered_obstacle")))
+      << "a man who climbs onto a house has to get over its edge";
+
   auto const walked_in = run_with_trace(
       {metric(Expect::CommanderJumpLandsClean, 1.0F)},
       [&jump](int frame, Game::Commander::CommanderPresentationTrace& trace) {

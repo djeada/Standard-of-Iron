@@ -80,7 +80,7 @@ private:
   [[nodiscard]] auto wave_is_cleared(const PendingMissionWave& wave) const -> bool;
   [[nodiscard]] auto deed_is_done(const PendingMissionWave& wave) const -> bool;
   [[nodiscard]] auto ready_time_for(std::size_t index) const -> float;
-  void publish_warden(QVariantMap& status) const;
+  [[nodiscard]] auto warden_is_up() const -> bool;
   void begin_endless();
   void next_rising_cycle();
   void refresh_ready_times();

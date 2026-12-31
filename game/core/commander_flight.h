@@ -1,5 +1,7 @@
 #pragma once
 
+#include <QVector3D>
+
 #include <algorithm>
 #include <cmath>
 #include <limits>
@@ -111,6 +113,13 @@ feet_height(const Engine::Core::CommanderComponent* fighter,
             const Engine::Core::TransformComponent& transform) -> float {
   return transform.position.y +
          (fighter != nullptr ? fighter->jump_height_offset : 0.0F);
+}
+
+// Where he stands, at the height of his feet.
+[[nodiscard]] inline auto
+feet_of(const Engine::Core::CommanderComponent* fighter,
+        const Engine::Core::TransformComponent& transform) -> QVector3D {
+  return {transform.position.x, feet_height(fighter, transform), transform.position.z};
 }
 
 } // namespace Game::Commander

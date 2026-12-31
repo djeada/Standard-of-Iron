@@ -15,6 +15,7 @@ Item {
     property string tacticalNotice: ""
 
     readonly property bool reducedMotion: Design.A11y.reducedMotion
+    readonly property real unit: Math.max(height / 1440, 0.68) * Design.A11y.uiScale
     readonly property int maxTicks: reducedMotion ? 12 : 18
     readonly property int maxTicksPerAnchor: 2
     readonly property int maxStruckPerAnchor: 4
@@ -216,16 +217,20 @@ Item {
             }
 
             property real progress: 0.0
-            readonly property real weight: Math.max(0.0, Math.min(1.0, severity * 1.4))
-            readonly property real rise: root.reducedMotion ? 6 : (struck ? 26 : 46 + weight * 28 + (killingBlow ? 16 : 0))
+            // One blow of a duel takes a twentieth of a champion's life, a heavy one a tenth.
+            readonly property real weight: Math.max(0.0, Math.min(1.0, severity * (struck ? 8 : 1.4)))
+            readonly property real rise: root.reducedMotion ? 6 : (struck ? 34 : 46 + weight * 28 + (killingBlow ? 16 : 0))
             readonly property real drift: root.reducedMotion ? 0 : lane * (struck ? 7 : 12)
-            readonly property int life: root.reducedMotion ? 800 : (struck ? 720 : 1150) + (killingBlow ? 200 : 0)
+            readonly property int life: root.reducedMotion ? 800 : (struck ? 900 : 1150) + (killingBlow ? 200 : 0)
             readonly property color accent: root.accent_for(tick.event)
-            readonly property real fontSize: Design.Typography.display((focused ? 21 : 18) + (killingBlow ? 4 : 0) + weight * 4)
+            // In his own fight the player reads it out of the corner of his eye, and the men
+            // grow with the window.
+            readonly property real fontSize: struck ? Design.Typography.painted(42 + weight * 24 + (killingBlow ? 10 : 0), root.unit) : Design.Typography.display((focused ? 21 : 18) + (killingBlow ? 4 : 0) + weight * 4)
             readonly property bool loud: tick.incoming && tick.kind === "damage"
             readonly property color ink: tick.struck || tick.loud ? root.bare_ink_for(tick.event) : root.ink_for(tick.accent)
             property real stackOffset: 0
-            readonly property real pop: root.reducedMotion ? 1.0 : (progress < 0.08 ? 0.55 + progress * 8.0 : (progress < 0.2 ? 1.18 - (progress - 0.08) * 1.5 : 1.0))
+            // The blow drives it in at full size; a tally over a squad swells up instead.
+            readonly property real pop: root.reducedMotion ? 1.0 : struck ? 1.0 + 0.45 * Math.max(0.0, 1.0 - progress / 0.22) : (progress < 0.08 ? 0.55 + progress * 8.0 : (progress < 0.2 ? 1.18 - (progress - 0.08) * 1.5 : 1.0))
 
             width: label.implicitWidth + 20
             height: label.implicitHeight + 6
@@ -286,6 +291,8 @@ Item {
                 }
 
                 Text {
+                    id: figure
+
                     anchors.verticalCenter: parent.verticalCenter
                     text: root.body_for(tick.event)
                     color: tick.ink
@@ -293,7 +300,18 @@ Item {
                     font.pixelSize: tick.fontSize
                     font.bold: true
                     style: Text.Outline
-                    styleColor: "#cc000000"
+                    styleColor: tick.struck ? Design.Theme.limewashEdge : "#cc000000"
+
+                    // Lettering this large needs more than a hairline against sunlit sand.
+                    Text {
+                        visible: tick.struck
+                        x: Math.round(tick.fontSize / 16)
+                        y: x
+                        z: -1
+                        text: figure.text
+                        color: Design.Theme.limewashEdge
+                        font: figure.font
+                    }
                 }
 
                 Text {

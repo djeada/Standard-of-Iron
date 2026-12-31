@@ -86,7 +86,6 @@ auto with_variant_palette(const void* variant_void,
         variant.pattern_seed * 131.0F + static_cast<float>(slot_index) * 17.0F;
     float const wear_noise = hash01(std::sin(seed + 0.37F) * 43758.5453F);
     float const grime_noise = hash01(std::sin(seed * 1.73F + 1.91F) * 24634.6345F);
-    float const blood_noise = hash01(std::sin(seed * 2.17F + 5.13F) * 15384.1837F);
     float const fade_noise = hash01(std::sin(seed * 2.81F + 0.83F) * 31415.9265F);
     float const contrast_noise = hash01(std::sin(seed * 3.71F + 2.63F) * 27182.8183F);
 
@@ -94,8 +93,6 @@ auto with_variant_palette(const void* variant_void,
         std::clamp(variant.weathering * (0.75F + 0.55F * wear_noise), 0.0F, 1.0F);
     float const grime =
         std::clamp(variant.grime * (0.65F + 0.65F * grime_noise), 0.0F, 1.0F);
-    float const blood = std::clamp(
-        variant.bloodiness * std::max(0.0F, blood_noise - 0.58F) / 0.42F, 0.0F, 1.0F);
     float const fading = wear * (0.45F + 0.55F * fade_noise);
     float const slot_variation = 0.82F + 0.36F * contrast_noise;
 
@@ -111,8 +108,6 @@ auto with_variant_palette(const void* variant_void,
              (wear * metallicness * 0.34F);
     color += (color * QVector3D(0.70F, 0.54F, 0.40F) - color) *
              (grime * leatherness * 0.28F);
-    color += (QVector3D(0.45F, 0.08F, 0.06F) - color) *
-             (blood * (0.26F + 0.50F * clothness + 0.22F * leatherness));
     return clamp_color(color);
   };
 

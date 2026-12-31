@@ -20,7 +20,7 @@ out float v_line_side;
 out float v_light;
 flat out vec3 v_color;
 
-const float k_line_half_width = 0.013;
+const float k_line_half_width = 0.009;
 
 void main() {
   vec4 base = mix(a_from_base, a_to_base, a_place.x);

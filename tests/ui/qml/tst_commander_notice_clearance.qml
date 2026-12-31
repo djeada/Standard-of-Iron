@@ -68,7 +68,7 @@ TestCase {
     function test_reserved_bottom_covers_the_commander_hud_band(data) {
         var overlay = make_overlay(data.w, data.h);
         verify(overlay.reservedBottom !== undefined, "the overlay must publish how much of the bottom edge it occupies");
-        var names = ["rpgAbilityCooldowns", "rpgVitalsPlate", "rpgTargetPlate", "rpgWeaponStanceChip", "rpgAbilityTile_commander.rally"];
+        var names = ["rpgAbilityCooldowns", "rpgVitalsPlate", "rpgWeaponStanceChip", "rpgAbilityTile_commander.rally"];
         for (var i = 0; i < names.length; ++i) {
             var item = findChild(overlay, names[i]);
             verify(item !== null, names[i] + " is missing");

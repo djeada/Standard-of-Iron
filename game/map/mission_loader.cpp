@@ -164,8 +164,25 @@ auto MissionLoader::parse_wave_composition(const QJsonObject& obj) -> WaveCompos
   comp.count = obj["count"].toInt(1);
   comp.nation = parse_unit_nation(obj, comp.type);
   comp.elite = obj["elite"].toBool(false);
+  comp.lone = obj["lone"].toBool(false);
+  comp.health = obj["health"].toInt(0);
+  comp.damage = obj["damage"].toInt(0);
   comp.title = obj["title"].toString();
   return comp;
+}
+
+[[nodiscard]] auto is_a_bout(const Wave& wave) -> bool {
+  if (!wave.archetype.isEmpty() || wave.composition.empty()) {
+    return false;
+  }
+  return std::ranges::all_of(wave.composition, [&](const WaveComposition& group) {
+    Game::Units::TroopType fighter{};
+    if (!Game::Units::try_parse_troop_type(group.type, fighter)) {
+      return false;
+    }
+    return !Game::Units::is_commander_troop(fighter) ||
+           (group.count == 1 && &group == &wave.composition.front());
+  });
 }
 
 auto parse_wave_trigger(const QString& value) -> WaveTriggerMode {
@@ -889,16 +906,10 @@ auto MissionLoader::load_from_json_file(const QString& file_path,
       return false;
     }
     for (const auto& wave : ai.waves) {
-      if (wave.trigger != WaveTriggerMode::Duel) {
-        continue;
-      }
-      Game::Units::TroopType fighter{};
-      if (!wave.archetype.isEmpty() || wave.composition.size() != 1 ||
-          wave.composition.front().count != 1 ||
-          !Game::Units::try_parse_troop_type(wave.composition.front().type, fighter) ||
-          !Game::Units::is_commander_troop(fighter)) {
+      if (wave.trigger == WaveTriggerMode::Duel && !is_a_bout(wave)) {
         if (error_msg != nullptr) {
-          *error_msg = QStringLiteral("A duel requires exactly one commander.");
+          *error_msg =
+              QStringLiteral("A duel has one commander at most, and he comes first.");
         }
         return false;
       }

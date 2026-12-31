@@ -620,63 +620,150 @@
     },
     {
       "id": "arena.challenge",
-      "description": "Horns call the next challenger to the arena.",
+      "description": "The herald sounds a drum and a short horn call for the next challenger.",
       "category": "sfx",
       "importance": "optional",
-      "volume": 0.44,
+      "volume": 1.16,
       "priority": 6,
       "cooldown_ms": 4000,
       "resources": [
-        "sfx.combat.carthage_prepare_battle",
-        "sfx.combat.roman_war_horns_orders"
+        "sfx.arena.challenge"
       ]
     },
     {
-      "id": "arena.entrance",
-      "description": "The gate swings open as a challenger steps onto the sand.",
+      "id": "arena.gate_open",
+      "description": "The bolt slides back and the wooden arena doors swing open.",
       "category": "sfx",
       "importance": "optional",
-      "volume": 0.52,
+      "volume": 1.5,
+      "priority": 5,
+      "cooldown_ms": 2200,
+      "resources": [
+        "sfx.arena.gate_open"
+      ],
+      "spatial": true
+    },
+    {
+      "id": "arena.gate_close",
+      "description": "The wooden arena doors slam shut and the bolt falls.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 1.0,
+      "priority": 5,
+      "cooldown_ms": 2200,
+      "resources": [
+        "sfx.arena.gate_close"
+      ],
+      "spatial": true
+    },
+    {
+      "id": "arena.entrance",
+      "description": "The stands roar as a challenger steps onto the sand.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 1.64,
       "priority": 5,
       "cooldown_ms": 2500,
       "resources": [
-        "sfx.build.gate_open"
+        "sfx.arena.entrance"
       ]
     },
     {
       "id": "arena.first_blood",
-      "description": "A short roar from the terraces greets the first wound of a duel.",
+      "description": "A short shout from the terraces greets the first blow of a duel.",
       "category": "sfx",
       "importance": "ambient",
-      "volume": 0.32,
-      "priority": 4,
+      "volume": 1.54,
+      "priority": 5,
       "cooldown_ms": 4000,
       "resources": [
-        "sfx.combat.charge"
+        "sfx.arena.first_blow"
+      ]
+    },
+    {
+      "id": "arena.cheer",
+      "description": "The crowd cheers a run of hits against a challenger.",
+      "category": "sfx",
+      "importance": "ambient",
+      "volume": 1.14,
+      "priority": 4,
+      "cooldown_ms": 4500,
+      "resources": [
+        "sfx.arena.cheer",
+        "sfx.arena.cheer_alt"
+      ]
+    },
+    {
+      "id": "arena.gasp",
+      "description": "The crowd gasps when the champion takes a beating.",
+      "category": "sfx",
+      "importance": "ambient",
+      "volume": 1.22,
+      "priority": 4,
+      "cooldown_ms": 4500,
+      "resources": [
+        "sfx.arena.gasp",
+        "sfx.arena.gasp_alt"
+      ]
+    },
+    {
+      "id": "arena.parry",
+      "description": "A burst of applause rewards the champion's perfect guard.",
+      "category": "sfx",
+      "importance": "ambient",
+      "volume": 1.65,
+      "priority": 5,
+      "cooldown_ms": 4500,
+      "resources": [
+        "sfx.arena.parry"
       ]
     },
     {
       "id": "arena.last_stand",
-      "description": "The stands rumble when either fighter is close to falling.",
+      "description": "The stands rise as a fighter comes close to falling.",
       "category": "sfx",
       "importance": "ambient",
-      "volume": 0.38,
-      "priority": 4,
+      "volume": 1.48,
+      "priority": 6,
       "cooldown_ms": 6000,
       "resources": [
-        "sfx.combat.battlefield_crowd_chaos"
+        "sfx.arena.last_stand"
+      ]
+    },
+    {
+      "id": "arena.panic",
+      "description": "The dead have climbed the stands and the public runs for its life.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 1.05,
+      "priority": 7,
+      "cooldown_ms": 6500,
+      "resources": [
+        "sfx.arena.panic"
       ]
     },
     {
       "id": "arena.bout_won",
-      "description": "Spectators cheer the survivor between bouts.",
+      "description": "The arena applauds its champion at the end of a bout.",
       "category": "sfx",
       "importance": "optional",
-      "volume": 0.45,
+      "volume": 1.65,
       "priority": 6,
       "cooldown_ms": 5000,
       "resources": [
-        "sfx.combat.soldiers_victory_cheer"
+        "sfx.arena.bout_won"
+      ]
+    },
+    {
+      "id": "arena.defeat",
+      "description": "A groan rolls through the stands as the champion falls.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 1.58,
+      "priority": 6,
+      "cooldown_ms": 5000,
+      "resources": [
+        "sfx.arena.defeat"
       ]
     },
     {
@@ -855,33 +942,32 @@
     },
     {
       "id": "combat.strike.sword",
-      "description": "The controlled commander's blade lands on a body. His own blows are never paced against the soldiers around him.",
+      "description": "The controlled commander's blade lands on a man. No ring in it: a ring says the blow was stopped. His own blows are never paced against the soldiers around him.",
       "category": "sfx",
       "importance": "required",
       "volume": 1.15,
       "priority": 6,
       "cooldown_ms": 40,
       "resources": [
-        "sfx.combat.sword_hit_01",
-        "sfx.combat.sword_hit_02",
-        "sfx.combat.sword_hit_03",
-        "sfx.combat.sword_hit_04"
+        "sfx.combat.blade_bite_01",
+        "sfx.combat.blade_bite_02",
+        "sfx.combat.blade_bite_03",
+        "sfx.combat.blade_bite_04"
       ],
-      "spatial": true,
-      "wanted": "An edge biting through cloth and mail with the arm behind it. No ring: a ring says the blow was parried."
+      "spatial": true
     },
     {
       "id": "combat.strike.spear",
-      "description": "The controlled commander's spear lands on a body.",
+      "description": "The controlled commander's spear lands on a man.",
       "category": "sfx",
       "importance": "required",
       "volume": 1.15,
       "priority": 6,
       "cooldown_ms": 40,
       "resources": [
-        "sfx.combat.spear_impact_01",
-        "sfx.combat.spear_impact_02",
-        "sfx.combat.armour_hit_01"
+        "sfx.combat.point_bite_01",
+        "sfx.combat.point_bite_02",
+        "sfx.combat.point_bite_03"
       ],
       "spatial": true
     },
@@ -897,6 +983,53 @@
         "sfx.combat.arrow_impact_01",
         "sfx.combat.arrow_impact_02",
         "sfx.combat.arrow_impact_03"
+      ],
+      "spatial": true
+    },
+    {
+      "id": "combat.strike.bone",
+      "description": "The controlled commander's weapon knocks on one of the risen dead.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 1.15,
+      "priority": 6,
+      "cooldown_ms": 40,
+      "resources": [
+        "sfx.combat.bone_crack_01",
+        "sfx.combat.bone_crack_02",
+        "sfx.combat.bone_crack_03"
+      ],
+      "spatial": true
+    },
+    {
+      "id": "combat.strike.iron",
+      "description": "The controlled commander's weapon rings on an iron hide.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 1.15,
+      "priority": 6,
+      "cooldown_ms": 40,
+      "resources": [
+        "sfx.combat.sword_hit_01",
+        "sfx.combat.sword_hit_02",
+        "sfx.combat.sword_hit_03",
+        "sfx.combat.sword_hit_04"
+      ],
+      "spatial": true
+    },
+    {
+      "id": "combat.strike.blade",
+      "description": "The controlled commander's stroke is turned on another blade.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 1.1,
+      "priority": 6,
+      "cooldown_ms": 40,
+      "resources": [
+        "sfx.combat.blade_clash_01",
+        "sfx.combat.blade_clash_02",
+        "sfx.combat.blade_clash_03",
+        "sfx.combat.blade_clash_04"
       ],
       "spatial": true
     },
@@ -938,11 +1071,10 @@
       "priority": 6,
       "cooldown_ms": 90,
       "resources": [
-        "sfx.combat.armour_hit_02",
-        "sfx.combat.block"
+        "sfx.combat.body_blow_01",
+        "sfx.combat.body_blow_02"
       ],
-      "spatial": true,
-      "wanted": "A deep, short body blow under 200 Hz. It is a layer: the edge of the weapon is heard above it."
+      "spatial": true
     },
     {
       "id": "combat.struck",
@@ -1393,7 +1525,7 @@
       "resources": [
         "sfx.combat.block"
       ],
-      "wanted": "Blade on shield boss, heavy and damped, no ring-out. Distinct from combat.hit.sword, which lands on flesh."
+      "wanted": "Blade on shield boss, heavy and damped, no ring-out. Distinct from combat.hit.sword, which lands on a body."
     },
     {
       "id": "combat.perfect_guard",
@@ -1910,6 +2042,62 @@
         "sfx.combat.melee_swing_heavy_02",
         "sfx.combat.melee_swing_heavy_03"
       ]
+    },
+    {
+      "id": "combat.rival_swing",
+      "description": "A rival's weapon comes at the controlled commander. It is heard from where he stands, a moment before it lands.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 0.8,
+      "priority": 5,
+      "cooldown_ms": 90,
+      "resources": [
+        "sfx.combat.melee_swing_01",
+        "sfx.combat.melee_swing_02",
+        "sfx.combat.melee_swing_03"
+      ],
+      "spatial": true
+    },
+    {
+      "id": "combat.rival_swing_heavy",
+      "description": "A rival's heavy blow comes at the controlled commander.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 0.95,
+      "priority": 6,
+      "cooldown_ms": 90,
+      "resources": [
+        "sfx.combat.melee_swing_heavy_01",
+        "sfx.combat.melee_swing_heavy_02",
+        "sfx.combat.melee_swing_heavy_03"
+      ],
+      "spatial": true
+    },
+    {
+      "id": "combat.rival_gathers",
+      "description": "A rival puts his whole body into a heavy blow. The warning to get out of its way.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 1.0,
+      "priority": 6,
+      "cooldown_ms": 300,
+      "resources": [
+        "sfx.combat.jump"
+      ],
+      "spatial": true
+    },
+    {
+      "id": "combat.rival_draws",
+      "description": "A rival draws his bow on the controlled commander. The arrow is half a second behind it.",
+      "category": "sfx",
+      "importance": "optional",
+      "volume": 1.0,
+      "priority": 6,
+      "cooldown_ms": 240,
+      "resources": [
+        "sfx.combat.bow_draw"
+      ],
+      "spatial": true
     },
     {
       "id": "move.footstep_gravel",

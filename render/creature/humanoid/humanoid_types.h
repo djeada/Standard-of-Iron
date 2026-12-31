@@ -141,7 +141,8 @@ struct HumanoidVariant {
   float scarring = 0.0F;
   float weathering = 0.0F;
   float grime = 0.0F;
-  float bloodiness = 0.0F;
+  // How much of his paint a fight has knocked off him.
+  float paint_lost = 0.0F;
   float pattern_seed = 0.0F;
 };
 
@@ -157,9 +158,6 @@ inline void seed_missing_humanoid_wear(HumanoidVariant& variant,
       next_seeded_unit_float(rng) * next_seeded_unit_float(rng) * 0.42F;
   float const generated_weathering = 0.30F + next_seeded_unit_float(rng) * 0.55F;
   float const generated_grime = 0.18F + next_seeded_unit_float(rng) * 0.52F;
-  float const generated_blood = next_seeded_unit_float(rng) *
-                                next_seeded_unit_float(rng) *
-                                next_seeded_unit_float(rng) * 0.34F;
   float const generated_pattern = next_seeded_unit_float(rng);
 
   if (variant.scarring <= 0.0F) {
@@ -170,9 +168,6 @@ inline void seed_missing_humanoid_wear(HumanoidVariant& variant,
   }
   if (variant.grime <= 0.0F) {
     variant.grime = generated_grime;
-  }
-  if (variant.bloodiness <= 0.0F) {
-    variant.bloodiness = generated_blood;
   }
   if (variant.pattern_seed <= 0.0F) {
     variant.pattern_seed = generated_pattern;

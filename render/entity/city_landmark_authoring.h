@@ -66,6 +66,7 @@ constexpr auto row_top(int row) -> float {
 inline constexpr float k_bench_front = 0.5F * k_row_depth;
 inline constexpr float k_foothold = 0.24F;
 inline constexpr float k_gallery_floor = 10.92F;
+inline constexpr float k_gallery_half_width = 2.36F;
 
 // The four tiers around the tunnel mouth have an open aisle, all others a stair.
 constexpr auto has_stair(int row) -> bool {

@@ -48,4 +48,8 @@ step_into_blow(const Engine::Core::RpgCommanderActionComponent& action,
                float way = k_open_ground,
                float stretch = 0.0F) -> float;
 
+// How firmly the blow he is striking holds his feet, from 0 to 1.
+[[nodiscard]] auto
+planted_in_blow(const Engine::Core::RpgCommanderActionComponent* action) -> float;
+
 } // namespace Game::Systems::CombatActions

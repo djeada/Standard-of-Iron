@@ -1965,8 +1965,13 @@ void ArenaScenarioRunner::Impl::observe_soldiers(Engine::Core::EntityID entity_i
             soldier.animation_clip == Animation::k_humanoid_riding_handstand_bow_clip) {
           previous.handstand_until = elapsed + Animation::k_ambient_blend_out_duration;
         }
+        auto const move = Animation::humanoid_traversal_move(
+            soldier.animation_clip.value_or(Animation::k_unmapped_clip));
+        bool const goes_over = move == Animation::TraversalMove::Tumble ||
+                               move == Animation::TraversalMove::Vault ||
+                               move == Animation::TraversalMove::Mantle;
         bool const legitimate_fall =
-            elapsed <= previous.handstand_until ||
+            elapsed <= previous.handstand_until || goes_over ||
             soldier.visual_state == Render::Profiling::SoldierVisualState::Dying ||
             soldier.visual_state == Render::Profiling::SoldierVisualState::Dead ||
             (soldier.visual_state ==

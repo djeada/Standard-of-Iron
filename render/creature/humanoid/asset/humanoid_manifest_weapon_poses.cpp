@@ -1,3 +1,7 @@
+#include <QtMath>
+
+#include <array>
+
 #include "render/creature/humanoid/asset/humanoid_manifest_internal.h"
 
 namespace Render::Humanoid {
@@ -108,238 +112,182 @@ auto rpg_sword_guard_key(float phase) -> AuthoredSwordPoseKey {
 
 auto rpg_sword_pose_keys(std::uint8_t variant) -> const AuthoredSwordPoseKeys& {
 
-  // Finish the wind-up in time for the swept blade to cross the target
-  // during the action's contact window, on both cuts and the spinning cut.
+  // He coils away from the blow behind his shield, throws his weight after the blade
+  // and pulls the shield back to his hip as the counterweight. Finish the wind-up in
+  // time for the swept blade to cross the target during the action's contact window,
+  // on both cuts and the spinning cut.
   static const AuthoredSwordPoseKeys slash_left{{
       rpg_sword_guard_key(0.00F),
       {.phase = 0.16F,
-       .right_hand = {0.58F, 1.57F, -0.28F},
-       .left_hand = {-0.30F, 0.94F, 0.365F},
-       .blade_dir = {0.46F, 0.74F, -0.49F},
-       .pelvis_delta = {0.03F, -0.02F, -0.08F},
-       .shoulder_r_delta = {0.10F, 0.03F, -0.16F},
-       .shoulder_l_delta = {-0.06F, -0.01F, 0.08F},
-       .neck_delta = {0.02F, 0.00F, -0.05F},
-       .head_delta = {0.02F, 0.00F, -0.04F},
+       .right_hand = {0.60F, 1.50F, -0.42F},
+       .left_hand = {-0.16F, 1.16F, 0.46F},
+       .blade_dir = {0.45F, 0.58F, -0.70F},
+       .pelvis_delta = {0.03F, -0.04F, -0.10F},
+       .trunk = {-6.0F, 4.0F, -38.0F},
        .knee_r_delta = {0.00F, 0.00F, -0.04F}},
-
       {.phase = 0.37F,
-       .right_hand = {0.46F, 1.54F, -0.14F},
-       .left_hand = {-0.29F, 0.93F, 0.42F},
-       .blade_dir = {0.32F, 0.90F, -0.30F},
-       .pelvis_delta = {0.03F, -0.04F, 0.00F},
-       .shoulder_r_delta = {0.14F, 0.04F, -0.18F},
-       .shoulder_l_delta = {-0.08F, -0.02F, 0.10F},
-       .neck_delta = {0.02F, -0.01F, -0.03F},
-       .head_delta = {0.02F, -0.01F, -0.02F},
+       .right_hand = {0.56F, 1.58F, -0.06F},
+       .left_hand = {-0.26F, 1.08F, 0.50F},
+       .blade_dir = {0.30F, 0.80F, -0.52F},
+       .pelvis_delta = {0.03F, -0.07F, 0.10F},
+       .trunk = {2.0F, 4.0F, -34.0F},
        .knee_r_delta = {0.00F, 0.05F, 0.10F}},
       {.phase = 0.525F,
-       .right_hand = {-0.30F, 0.80F, 1.10F},
-       .left_hand = {-0.39F, 0.865F, 0.40F},
+       .right_hand = {-0.24F, 0.88F, 1.22F},
+       .left_hand = {-0.42F, 0.90F, 0.28F},
        .blade_dir = {-0.56F, -0.32F, 0.76F},
-       .pelvis_delta = {0.02F, -0.13F, 0.34F},
-       .shoulder_r_delta = {-0.16F, -0.18F, 0.44F},
-       .shoulder_l_delta = {-0.14F, 0.02F, 0.10F},
-       .neck_delta = {-0.02F, -0.10F, 0.24F},
-       .head_delta = {-0.02F, -0.08F, 0.18F},
-       .foot_r_delta = {0.00F, 0.00F, 0.44F},
-       .knee_r_delta = {0.00F, 0.02F, 0.28F},
+       .pelvis_delta = {0.02F, -0.17F, 0.42F},
+       .trunk = {24.0F, -6.0F, 40.0F},
+       .foot_r_delta = {0.00F, 0.00F, 0.50F},
+       .knee_r_delta = {0.00F, 0.02F, 0.32F},
        .knee_l_delta = {0.00F, -0.02F, 0.06F}},
       {.phase = 0.76F,
-       .right_hand = {-0.44F, 0.68F, 0.92F},
-       .left_hand = {-0.38F, 0.875F, 0.375F},
+       .right_hand = {-0.46F, 0.74F, 0.92F},
+       .left_hand = {-0.44F, 0.92F, 0.22F},
        .blade_dir = {-0.84F, -0.44F, 0.32F},
-       .pelvis_delta = {-0.02F, -0.10F, 0.28F},
-       .shoulder_r_delta = {-0.22F, -0.14F, 0.30F},
-       .shoulder_l_delta = {-0.08F, 0.00F, 0.02F},
-       .neck_delta = {-0.03F, -0.07F, 0.16F},
-       .head_delta = {-0.03F, -0.05F, 0.12F},
-       .knee_r_delta = {0.00F, 0.02F, 0.28F},
+       .pelvis_delta = {-0.02F, -0.14F, 0.36F},
+       .trunk = {20.0F, -8.0F, 46.0F},
+       .knee_r_delta = {0.00F, 0.02F, 0.32F},
        .knee_l_delta = {0.00F, -0.02F, 0.04F}},
       rpg_sword_guard_key(1.00F),
   }};
   static const AuthoredSwordPoseKeys slash_right{{
       rpg_sword_guard_key(0.00F),
       {.phase = 0.16F,
-       .right_hand = {-0.26F, 1.44F, 0.28F},
-       .left_hand = {-0.37F, 0.915F, 0.22F},
-       .blade_dir = {-0.46F, 0.74F, -0.49F},
-       .pelvis_delta = {-0.03F, -0.02F, -0.08F},
-       .shoulder_r_delta = {-0.08F, 0.03F, 0.02F},
-       .shoulder_l_delta = {0.10F, -0.02F, -0.16F},
-       .neck_delta = {-0.02F, 0.00F, -0.05F},
-       .head_delta = {-0.02F, 0.00F, -0.04F},
+       .right_hand = {-0.34F, 1.40F, 0.16F},
+       .left_hand = {-0.46F, 0.98F, 0.06F},
+       .blade_dir = {-0.55F, 0.62F, -0.56F},
+       .pelvis_delta = {-0.03F, -0.04F, -0.08F},
+       .trunk = {-4.0F, -4.0F, 40.0F},
        .knee_l_delta = {0.00F, 0.00F, -0.04F}},
       {.phase = 0.37F,
-       .right_hand = {-0.26F, 1.52F, 0.26F},
-       .left_hand = {-0.39F, 0.90F, 0.195F},
-       .blade_dir = {-0.32F, 0.90F, -0.30F},
-       .pelvis_delta = {-0.03F, -0.04F, 0.00F},
-       .shoulder_r_delta = {-0.10F, 0.04F, 0.04F},
-       .shoulder_l_delta = {0.14F, -0.02F, -0.18F},
-       .neck_delta = {-0.02F, -0.01F, -0.03F},
-       .head_delta = {-0.02F, -0.01F, -0.02F},
+       .right_hand = {-0.30F, 1.46F, 0.36F},
+       .left_hand = {-0.46F, 0.96F, 0.34F},
+       .blade_dir = {-0.40F, 0.82F, -0.42F},
+       .pelvis_delta = {-0.03F, -0.07F, 0.10F},
+       .trunk = {2.0F, -4.0F, 38.0F},
        .knee_l_delta = {0.00F, 0.05F, 0.10F}},
       {.phase = 0.525F,
-       .right_hand = {0.66F, 0.82F, 1.08F},
-       .left_hand = {-0.3F, 0.91F, 0.465F},
+       .right_hand = {0.50F, 0.90F, 1.10F},
+       .left_hand = {-0.40F, 0.90F, 0.90F},
        .blade_dir = {0.56F, -0.32F, 0.76F},
-       .pelvis_delta = {-0.02F, -0.13F, 0.34F},
-       .shoulder_r_delta = {0.20F, -0.16F, 0.42F},
-       .shoulder_l_delta = {0.14F, 0.02F, 0.12F},
-       .neck_delta = {0.02F, -0.10F, 0.24F},
-       .head_delta = {0.02F, -0.08F, 0.18F},
+       .pelvis_delta = {-0.02F, -0.17F, 0.42F},
+       .trunk = {22.0F, 6.0F, -10.0F},
        .knee_r_delta = {0.00F, -0.02F, 0.06F},
-       .foot_l_delta = {0.00F, 0.00F, 0.44F},
-       .knee_l_delta = {0.00F, 0.02F, 0.28F}},
+       .foot_l_delta = {0.00F, 0.00F, 0.50F},
+       .knee_l_delta = {0.00F, 0.02F, 0.32F}},
       {.phase = 0.76F,
-       .right_hand = {0.72F, 0.72F, 0.90F},
-       .left_hand = {-0.29F, 0.905F, 0.415F},
+       .right_hand = {0.74F, 0.86F, 0.72F},
+       .left_hand = {-0.34F, 0.98F, 0.86F},
        .blade_dir = {0.84F, -0.44F, 0.32F},
-       .pelvis_delta = {0.02F, -0.10F, 0.28F},
-       .shoulder_r_delta = {0.26F, -0.12F, 0.28F},
-       .shoulder_l_delta = {0.08F, 0.00F, 0.04F},
-       .neck_delta = {0.03F, -0.07F, 0.16F},
-       .head_delta = {0.03F, -0.05F, 0.12F},
+       .pelvis_delta = {0.02F, -0.14F, 0.36F},
+       .trunk = {18.0F, 8.0F, -34.0F},
        .knee_r_delta = {0.00F, -0.02F, 0.04F},
-       .knee_l_delta = {0.00F, 0.02F, 0.28F}},
+       .knee_l_delta = {0.00F, 0.02F, 0.32F}},
       rpg_sword_guard_key(1.00F),
   }};
   static const AuthoredSwordPoseKeys overhead{{
       rpg_sword_guard_key(0.00F),
       {.phase = 0.18F,
-       .right_hand = {0.20F, 1.62F, -0.44F},
-       .left_hand = {-0.32F, 0.91F, 0.27F},
-       .blade_dir = {0.10F, 0.97F, -0.22F},
-       .pelvis_delta = {0.00F, -0.01F, -0.10F},
-       .shoulder_r_delta = {0.06F, 0.10F, -0.14F},
-       .shoulder_l_delta = {-0.04F, 0.015F, -0.035F},
-       .neck_delta = {0.00F, 0.02F, -0.08F},
-       .head_delta = {0.00F, 0.02F, -0.06F},
+       .right_hand = {0.48F, 1.56F, -0.36F},
+       .left_hand = {-0.14F, 1.24F, 0.34F},
+       .blade_dir = {0.10F, 0.72F, -0.68F},
+       .pelvis_delta = {0.00F, -0.02F, -0.12F},
+       .trunk = {-10.0F, 3.0F, -30.0F},
        .knee_r_delta = {0.00F, 0.00F, -0.04F}},
       {.phase = 0.42F,
-       .right_hand = {0.23F, 1.80F, -0.16F},
-       .left_hand = {-0.31F, 0.90F, 0.26F},
-       .blade_dir = {0.04F, 0.99F, -0.10F},
-       .pelvis_delta = {0.00F, -0.03F, -0.02F},
-       .shoulder_r_delta = {0.06F, 0.16F, -0.10F},
-       .shoulder_l_delta = {-0.04F, 0.015F, -0.035F},
-       .neck_delta = {0.00F, 0.04F, -0.06F},
-       .head_delta = {0.00F, 0.04F, -0.04F},
+       .right_hand = {0.30F, 1.86F, -0.24F},
+       .left_hand = {-0.18F, 1.20F, 0.46F},
+       .blade_dir = {0.04F, 0.84F, -0.54F},
+       .pelvis_delta = {0.00F, -0.05F, 0.04F},
+       .trunk = {-14.0F, 3.0F, -26.0F},
        .knee_r_delta = {0.00F, 0.06F, 0.12F}},
       {.phase = 0.60F,
-       .right_hand = {0.02F, 0.70F, 1.46F},
-       .left_hand = {-0.38F, 0.83F, 0.515F},
+       .right_hand = {0.04F, 0.72F, 1.34F},
+       .left_hand = {-0.36F, 0.86F, 0.36F},
        .blade_dir = {-0.04F, -0.50F, 0.87F},
-       .pelvis_delta = {0.00F, -0.18F, 0.38F},
-       .shoulder_r_delta = {0.04F, -0.30F, 0.46F},
-       .shoulder_l_delta = {-0.04F, -0.14F, 0.30F},
-       .neck_delta = {0.00F, -0.18F, 0.32F},
-       .head_delta = {0.00F, -0.14F, 0.24F},
-       .foot_r_delta = {0.00F, 0.00F, 0.50F},
-       .knee_r_delta = {0.00F, 0.02F, 0.32F},
+       .pelvis_delta = {0.00F, -0.22F, 0.46F},
+       .trunk = {34.0F, -4.0F, 30.0F},
+       .foot_r_delta = {0.00F, 0.00F, 0.58F},
+       .knee_r_delta = {0.00F, 0.02F, 0.36F},
        .knee_l_delta = {0.00F, -0.03F, 0.06F}},
       {.phase = 0.82F,
-       .right_hand = {-0.02F, 0.56F, 0.84F},
-       .left_hand = {-0.36F, 0.845F, 0.49F},
+       .right_hand = {-0.04F, 0.62F, 0.96F},
+       .left_hand = {-0.30F, 0.86F, 0.36F},
        .blade_dir = {-0.10F, -0.78F, 0.62F},
-       .pelvis_delta = {0.00F, -0.14F, 0.30F},
-       .shoulder_r_delta = {0.02F, -0.24F, 0.30F},
-       .shoulder_l_delta = {-0.02F, -0.12F, 0.20F},
-       .neck_delta = {0.00F, -0.14F, 0.22F},
-       .head_delta = {0.00F, -0.10F, 0.16F},
-       .knee_r_delta = {0.00F, 0.02F, 0.32F},
+       .pelvis_delta = {0.00F, -0.19F, 0.38F},
+       .trunk = {30.0F, -6.0F, 34.0F},
+       .knee_r_delta = {0.00F, 0.02F, 0.36F},
        .knee_l_delta = {0.00F, -0.02F, 0.04F}},
       rpg_sword_guard_key(1.00F),
   }};
   static const AuthoredSwordPoseKeys thrust{{
       rpg_sword_guard_key(0.00F),
       {.phase = 0.14F,
-       .right_hand = {0.32F, 1.16F, -0.42F},
-       .left_hand = {-0.285F, 0.92F, 0.34F},
-       .blade_dir = {0.22F, 0.66F, 0.72F},
-       .pelvis_delta = {0.02F, -0.02F, -0.10F},
-       .shoulder_r_delta = {0.06F, 0.00F, -0.16F},
-       .shoulder_l_delta = {-0.04F, 0.00F, 0.02F},
-       .neck_delta = {0.00F, 0.00F, -0.06F},
-       .head_delta = {0.00F, 0.00F, -0.04F},
+       .right_hand = {0.46F, 1.08F, -0.42F},
+       .left_hand = {-0.14F, 1.14F, 0.42F},
+       .blade_dir = {0.10F, 0.22F, 0.97F},
+       .pelvis_delta = {0.02F, -0.05F, -0.12F},
+       .trunk = {-2.0F, 3.0F, -42.0F},
        .knee_r_delta = {0.00F, 0.00F, -0.04F}},
       {.phase = 0.34F,
-       .right_hand = {0.20F, 1.10F, 0.14F},
-       .left_hand = {-0.285F, 0.90F, 0.40F},
-       .blade_dir = {0.10F, 0.32F, 0.94F},
-       .pelvis_delta = {0.02F, -0.04F, 0.02F},
-       .shoulder_r_delta = {0.04F, -0.02F, -0.04F},
+       .right_hand = {0.32F, 1.10F, -0.20F},
+       .left_hand = {-0.20F, 1.10F, 0.54F},
+       .blade_dir = {0.06F, 0.12F, 0.99F},
+       .pelvis_delta = {0.02F, -0.08F, 0.10F},
+       .trunk = {8.0F, 2.0F, -38.0F},
        .knee_r_delta = {0.00F, 0.05F, 0.12F}},
       {.phase = 0.48F,
-       .right_hand = {0.06F, 1.12F, 1.84F},
-       .left_hand = {-0.34F, 0.89F, 0.54F},
-       .blade_dir = {0.03F, 0.08F, 1.00F},
-       .pelvis_delta = {0.00F, -0.14F, 0.44F},
-       .shoulder_r_delta = {0.00F, -0.10F, 0.56F},
-       .shoulder_l_delta = {0.00F, -0.04F, 0.18F},
-       .neck_delta = {0.00F, -0.08F, 0.26F},
-       .head_delta = {0.00F, -0.06F, 0.18F},
-       .foot_r_delta = {0.00F, 0.00F, 0.54F},
-       .knee_r_delta = {0.00F, 0.02F, 0.34F},
+       .right_hand = {0.06F, 1.14F, 1.84F},
+       .left_hand = {-0.46F, 0.96F, 0.34F},
+       .blade_dir = {0.03F, 0.04F, 1.00F},
+       .pelvis_delta = {0.00F, -0.18F, 0.48F},
+       .trunk = {24.0F, -2.0F, 52.0F},
+       .foot_r_delta = {0.00F, 0.00F, 0.60F},
+       .knee_r_delta = {0.00F, 0.02F, 0.38F},
        .knee_l_delta = {0.00F, -0.03F, 0.04F}},
       {.phase = 0.72F,
-       .right_hand = {0.08F, 1.00F, 1.16F},
-       .left_hand = {-0.345F, 0.885F, 0.45F},
-       .blade_dir = {0.06F, 0.28F, 0.96F},
-       .pelvis_delta = {0.00F, -0.10F, 0.34F},
-       .shoulder_r_delta = {0.00F, -0.06F, 0.36F},
-       .shoulder_l_delta = {0.00F, -0.02F, 0.12F},
-       .neck_delta = {0.00F, -0.05F, 0.18F},
-       .head_delta = {0.00F, -0.04F, 0.12F},
-       .knee_r_delta = {0.00F, 0.02F, 0.34F},
+       .right_hand = {0.12F, 1.04F, 1.14F},
+       .left_hand = {-0.42F, 0.96F, 0.36F},
+       .blade_dir = {0.06F, 0.20F, 0.97F},
+       .pelvis_delta = {0.00F, -0.14F, 0.40F},
+       .trunk = {16.0F, -2.0F, 34.0F},
+       .knee_r_delta = {0.00F, 0.02F, 0.38F},
        .knee_l_delta = {0.00F, -0.02F, 0.03F}},
       rpg_sword_guard_key(1.00F),
   }};
   static const AuthoredSwordPoseKeys finisher{{
       rpg_sword_guard_key(0.00F),
       {.phase = 0.18F,
-       .right_hand = {0.30F, 1.70F, -0.56F},
-       .left_hand = {-0.315F, 0.91F, 0.25F},
-       .blade_dir = {0.14F, 0.96F, -0.24F},
-       .pelvis_delta = {0.02F, -0.02F, -0.14F},
-       .shoulder_r_delta = {0.08F, 0.12F, -0.20F},
-       .shoulder_l_delta = {-0.04F, 0.015F, -0.035F},
-       .neck_delta = {0.00F, 0.02F, -0.10F},
-       .head_delta = {0.00F, 0.02F, -0.08F},
+       .right_hand = {0.52F, 1.54F, -0.44F},
+       .left_hand = {-0.10F, 1.22F, 0.36F},
+       .blade_dir = {0.22F, 0.66F, -0.72F},
+       .pelvis_delta = {0.02F, -0.06F, -0.16F},
+       .trunk = {-14.0F, 5.0F, -46.0F},
        .knee_r_delta = {0.00F, 0.00F, -0.05F}},
       {.phase = 0.50F,
-       .right_hand = {0.25F, 1.92F, -0.28F},
-       .left_hand = {-0.315F, 0.905F, 0.25F},
-       .blade_dir = {0.06F, 0.99F, -0.12F},
-       .pelvis_delta = {0.02F, -0.05F, -0.04F},
-       .shoulder_r_delta = {0.10F, 0.20F, -0.16F},
-       .shoulder_l_delta = {-0.04F, 0.015F, -0.035F},
-       .neck_delta = {0.00F, 0.06F, -0.08F},
-       .head_delta = {0.00F, 0.06F, -0.06F},
+       .right_hand = {0.34F, 1.96F, -0.24F},
+       .left_hand = {-0.14F, 1.30F, 0.42F},
+       .blade_dir = {0.05F, 0.93F, -0.37F},
+       .pelvis_delta = {0.02F, 0.02F, 0.02F},
+       .trunk = {-13.0F, 4.0F, -34.0F},
        .knee_r_delta = {0.00F, 0.08F, 0.14F}},
       {.phase = 0.66F,
-       .right_hand = {-0.10F, 0.48F, 1.66F},
-       .left_hand = {-0.41F, 0.80F, 0.57F},
+       .right_hand = {-0.06F, 0.52F, 1.50F},
+       .left_hand = {-0.36F, 0.84F, 0.36F},
        .blade_dir = {-0.06F, -0.62F, 0.78F},
-       .pelvis_delta = {0.00F, -0.24F, 0.46F},
-       .shoulder_r_delta = {0.02F, -0.40F, 0.56F},
-       .shoulder_l_delta = {-0.06F, -0.20F, 0.36F},
-       .neck_delta = {0.00F, -0.26F, 0.40F},
-       .head_delta = {0.00F, -0.20F, 0.30F},
-       .foot_r_delta = {0.00F, 0.00F, 0.60F},
-       .knee_r_delta = {0.00F, 0.02F, 0.38F},
+       .pelvis_delta = {0.00F, -0.25F, 0.54F},
+       .trunk = {38.0F, -6.0F, 36.0F},
+       .foot_r_delta = {0.00F, 0.00F, 0.66F},
+       .knee_r_delta = {0.00F, 0.02F, 0.42F},
        .knee_l_delta = {0.00F, -0.04F, 0.08F}},
       {.phase = 0.80F,
-       .right_hand = {-0.26F, 0.46F, 0.92F},
-       .left_hand = {-0.385F, 0.82F, 0.52F},
-       .blade_dir = {-0.14F, -0.86F, 0.48F},
-       .pelvis_delta = {-0.02F, -0.18F, 0.36F},
-       .shoulder_r_delta = {-0.06F, -0.32F, 0.38F},
-       .shoulder_l_delta = {-0.04F, -0.16F, 0.24F},
-       .neck_delta = {0.00F, -0.20F, 0.28F},
-       .head_delta = {0.00F, -0.14F, 0.20F},
-       .knee_r_delta = {0.00F, 0.02F, 0.38F},
+       .right_hand = {-0.22F, 0.50F, 1.04F},
+       .left_hand = {-0.30F, 0.84F, 0.40F},
+       .blade_dir = {-0.14F, -0.80F, 0.58F},
+       .pelvis_delta = {-0.02F, -0.22F, 0.46F},
+       .trunk = {34.0F, -8.0F, 42.0F},
+       .knee_r_delta = {0.00F, 0.02F, 0.42F},
        .knee_l_delta = {0.00F, -0.03F, 0.06F}},
       rpg_sword_guard_key(1.00F),
   }};
@@ -449,10 +397,7 @@ auto sample_authored_sword_pose_key(const AuthoredSwordPoseKeys& keys,
       .left_hand = hermite(&AuthoredSwordPoseKey::left_hand),
       .blade_dir = blade,
       .pelvis_delta = hermite(&AuthoredSwordPoseKey::pelvis_delta),
-      .shoulder_r_delta = hermite(&AuthoredSwordPoseKey::shoulder_r_delta),
-      .shoulder_l_delta = hermite(&AuthoredSwordPoseKey::shoulder_l_delta),
-      .neck_delta = hermite(&AuthoredSwordPoseKey::neck_delta),
-      .head_delta = hermite(&AuthoredSwordPoseKey::head_delta),
+      .trunk = hermite(&AuthoredSwordPoseKey::trunk),
       .foot_r_delta = foot_r,
       .knee_r_delta = knee_r,
       .foot_l_delta = foot_l,
@@ -472,6 +417,48 @@ void apply_bow_pose(Render::GL::HumanoidPoseController& ctrl,
   ctrl.aim_bow(phase);
 }
 
+namespace {
+
+// Bends and turns the trunk over the hips. The hips follow the shoulders round, and
+// the leading foot, while the eyes stay on the enemy.
+void carry_trunk(Render::GL::HumanoidPose& pose,
+                 const QVector3D& pelvis_delta,
+                 const QVector3D& trunk,
+                 float leading_stride) {
+  auto const [lean, side, turn] = std::array{trunk.x(), trunk.y(), trunk.z()};
+  QVector3D const old_hips = pose.pelvis_pos;
+  QVector3D const hips = old_hips + pelvis_delta;
+  QMatrix4x4 bend;
+  bend.rotate(-side, 0.0F, 0.0F, 1.0F);
+  bend.rotate(lean, 1.0F, 0.0F, 0.0F);
+  QMatrix4x4 ribs = bend;
+  ribs.rotate(-turn, 0.0F, 1.0F, 0.0F);
+  constexpr float k_head_gives = 0.45F;
+  QMatrix4x4 nod;
+  nod.rotate(-side * k_head_gives, 0.0F, 0.0F, 1.0F);
+  nod.rotate(lean * k_head_gives, 1.0F, 0.0F, 0.0F);
+
+  QVector3D const old_neck = pose.neck_base;
+  pose.pelvis_pos = hips;
+  pose.neck_base = hips + bend.map(old_neck - old_hips);
+  pose.head_pos = pose.neck_base + nod.map(pose.head_pos - old_neck);
+  for (auto* shoulder : {&pose.shoulder_l, &pose.shoulder_r}) {
+    *shoulder = pose.neck_base + ribs.map(*shoulder - old_neck);
+  }
+
+  constexpr float k_most_the_hips_turn = 0.55F;
+  float const yaw =
+      std::clamp((qDegreesToRadians(turn) * 0.35F) + (leading_stride * 0.35F),
+                 -k_most_the_hips_turn,
+                 k_most_the_hips_turn);
+  float const half = Render::GL::HumanProportions::HIP_LATERAL_OFFSET;
+  QVector3D const swing(half * (std::cos(yaw) - 1.0F), 0.0F, half * std::sin(yaw));
+  pose.hip_r_delta += swing;
+  pose.hip_l_delta -= swing;
+}
+
+} // namespace
+
 void apply_authored_rpg_sword_pose(Render::GL::HumanoidPoseController& ctrl,
                                    const HumanoidClipSpec& clip,
                                    float phase,
@@ -481,11 +468,7 @@ void apply_authored_rpg_sword_pose(Render::GL::HumanoidPoseController& ctrl,
   // The spin continues the backhand's torso turn. Take its hip lead from
   // the authored cut before switching the pivot foot, or the hips unwind
   // against the whole-body turn as the right foot lands.
-  float const hip_yaw =
-      std::clamp(0.55F * (sample.shoulder_r_delta.z() - sample.shoulder_l_delta.z()) +
-                     0.35F * (sample.foot_r_delta.z() - sample.foot_l_delta.z()),
-                 -0.55F,
-                 0.55F);
+  float const leading_stride = sample.foot_r_delta.z() - sample.foot_l_delta.z();
 
   float pivot_drop = 0.0F;
   if (std::string_view{clip.name} == "rpg_sword_spin") {
@@ -501,21 +484,11 @@ void apply_authored_rpg_sword_pose(Render::GL::HumanoidPoseController& ctrl,
     pose.knee_r += QVector3D(-0.06F, 0.08F, 0.10F) * lift;
   }
 
-  pose.pelvis_pos += sample.pelvis_delta;
-  pose.shoulder_r += sample.shoulder_r_delta;
-  pose.shoulder_l += sample.shoulder_l_delta;
-  pose.neck_base += sample.neck_delta;
-  pose.head_pos += sample.head_delta;
+  carry_trunk(pose, sample.pelvis_delta, sample.trunk, leading_stride);
   pose.foot_r += sample.foot_r_delta;
   pose.knee_r += sample.knee_r_delta;
   pose.foot_l += sample.foot_l_delta;
   pose.knee_l += sample.knee_l_delta;
-
-  float const half_hip = Render::GL::HumanProportions::HIP_LATERAL_OFFSET;
-  pose.hip_r_delta += QVector3D(
-      half_hip * (std::cos(hip_yaw) - 1.0F), 0.0F, half_hip * std::sin(hip_yaw));
-  pose.hip_l_delta += QVector3D(
-      -half_hip * (std::cos(hip_yaw) - 1.0F), 0.0F, -half_hip * std::sin(hip_yaw));
 
   ctrl.place_hand_at(Render::GL::Side::Right, sample.right_hand);
   // The shield follows the hips down into the pivot instead of rising
@@ -546,28 +519,14 @@ void apply_authored_rpg_spear_pose(Render::GL::HumanoidPoseController& ctrl,
   auto const sample = Animation::resolve_commander_spear_pose(
       commander_spear_move_for_variant(clip.attack_variant), phase);
 
-  pose.pelvis_pos += q(sample.pelvis_delta);
-  pose.shoulder_r += q(sample.shoulder_r_delta);
-  pose.shoulder_l += q(sample.shoulder_l_delta);
-  pose.neck_base += q(sample.neck_delta);
-  pose.head_pos += q(sample.head_delta);
+  carry_trunk(pose,
+              q(sample.pelvis_delta),
+              q(sample.trunk),
+              sample.foot_r_delta.z - sample.foot_l_delta.z);
   pose.foot_r += q(sample.foot_r_delta);
   pose.knee_r += q(sample.knee_r_delta);
   pose.foot_l += q(sample.foot_l_delta);
   pose.knee_l += q(sample.knee_l_delta);
-
-  float const spear_hip_yaw =
-      std::clamp(0.55F * (sample.shoulder_r_delta.z - sample.shoulder_l_delta.z) +
-                     0.35F * (sample.foot_r_delta.z - sample.foot_l_delta.z),
-                 -0.55F,
-                 0.55F);
-  float const spear_half_hip = Render::GL::HumanProportions::HIP_LATERAL_OFFSET;
-  pose.hip_r_delta += QVector3D(spear_half_hip * (std::cos(spear_hip_yaw) - 1.0F),
-                                0.0F,
-                                spear_half_hip * std::sin(spear_hip_yaw));
-  pose.hip_l_delta += QVector3D(-spear_half_hip * (std::cos(spear_hip_yaw) - 1.0F),
-                                0.0F,
-                                -spear_half_hip * std::sin(spear_hip_yaw));
 
   ctrl.place_spear_grip(q(sample.right_hand), q(sample.spear_dir), 0.44F);
 }

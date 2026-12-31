@@ -311,24 +311,20 @@ TEST(MissionWaveDirectorTest, EndlessReusesFourSlotsAndRestoresTheNextCycle) {
   EXPECT_EQ(restored.advance().waves_to_spawn.size(), 1U);
 }
 
-TEST(MissionWaveDirectorTest, WardenBarFollowsLivingBossOnly) {
+TEST(MissionWaveDirectorTest, TheWardenIsUpWhileHeLives) {
   Engine::Core::World world;
   auto waves = bridge_schedule();
   MissionWaveDirector director;
   director.bind(&waves, &world);
-  EXPECT_FALSE(director.status().contains("warden_health"));
+  EXPECT_FALSE(director.status()["warden"].toBool());
   const auto id = spawn_unit(world);
   auto* boss = world.try_get<Engine::Core::UnitComponent>(id);
   boss->spawn_type = Game::Units::SpawnType::IronDragon;
   boss->health = 47;
-  world.emplace<Engine::Core::UndeadComponent>(id)->warden_phase = 2;
   director.note_spawned(3, {id});
-  const auto status = director.status();
-  EXPECT_EQ(status["warden_health"].toInt(), 47);
-  EXPECT_EQ(status["warden_max"].toInt(), 100);
-  EXPECT_EQ(status["warden_phase"].toInt(), 2);
+  EXPECT_TRUE(director.status()["warden"].toBool());
   kill(world, id);
-  EXPECT_FALSE(director.status().contains("warden_health"));
+  EXPECT_FALSE(director.status()["warden"].toBool());
 }
 
 TEST(MissionWaveDirectorTest, LastRisingRequiresTheWardenToFall) {

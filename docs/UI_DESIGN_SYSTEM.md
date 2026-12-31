@@ -83,6 +83,10 @@ open to the eye and to the mouse.
   figure loses its paint as it is wounded and is painted from the feet up as a skill
   comes back or a recruit is trained. A shield breaks, jugs of stamina are emptied, and
   a commander's life is a row of battlements. There are no bars.
+- **One great foe at a time has a tablet.** His name is cut into a stone at the top of
+  the screen, and under it his life is a band of red paint that flakes off with every
+  blow. `FoeTablet` shows the champion, the dragon and the barracks under attack alike.
+  Never add a second bar for anybody's life.
 - **Painted means ready, bare plaster means not yet.** A red ring lies round what is
   chosen. Red letters mean that something runs short.
 - **What you command is on stone, what is told to you is on parchment.** Tooltips, tasks
@@ -117,6 +121,7 @@ from another building tells the player something false. After a change to a mode
 cmake --build build --target miniatures
 build/bin/miniatures --help
 python3 tools/miniatures/paint_stones.py assets/ui/wall
+python3 tools/miniatures/paint_tablet.py assets/ui/wall
 ```
 
 ## Controls explain themselves

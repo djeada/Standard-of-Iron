@@ -318,15 +318,14 @@ TEST_F(MeleeEngagementTest, IronDragonReleasesFireFromItsJawsAndBurnsEnemyRanks)
   auto* projectiles = world.get_system<ProjectileSystem>();
   ASSERT_NE(projectiles, nullptr);
   EXPECT_TRUE(projectiles->projectiles().empty());
-  auto* state = world.try_get<Engine::Core::CombatStateComponent>(dragon->get_id());
   auto const* action =
       world.try_get<Engine::Core::RpgCommanderActionComponent>(dragon->get_id());
   ASSERT_NE(action, nullptr);
   float const windup = action->action_duration * Dragon::k_breath_release;
   EXPECT_GT(windup, 1.F);
-  Combat::process_authored_combat_action(&world, *dragon, state, windup - .01F);
+  Combat::process_authored_combat_action(&world, *dragon, windup - .01F);
   EXPECT_TRUE(projectiles->projectiles().empty());
-  Combat::process_authored_combat_action(&world, *dragon, state, .02F);
+  Combat::process_authored_combat_action(&world, *dragon, .02F);
   ASSERT_EQ(projectiles->projectiles().size(), 1U);
   auto const& shot = projectiles->projectiles().front();
   EXPECT_EQ(shot->get_kind(), ProjectileKind::Fireball);
@@ -370,8 +369,7 @@ TEST_F(MeleeEngagementTest, ScatteringLeavesTheDragonBurningEmptyGround) {
   // Escape both the marked ground and the dragon's range during the wind-up.
   world.try_get<TransformComponent>(enemy)->position.x = 8.F;
   Combat::process_attacks(&world, query, .3F);
-  auto* state = world.try_get<CombatStateComponent>(dragon->get_id());
-  Combat::process_authored_combat_action(&world, *dragon, state, 1.15F);
+  Combat::process_authored_combat_action(&world, *dragon, 1.15F);
   auto* projectiles = world.get_system<ProjectileSystem>();
   ASSERT_NE(projectiles, nullptr);
   ASSERT_EQ(projectiles->projectiles().size(), 1U);
@@ -535,8 +533,7 @@ TEST_F(MeleeEngagementTest, IronDragonEscapesMeleeButArchersCanShootItDown) {
   EXPECT_FALSE(Combat::is_in_range(sword, dragon, 1.5F));
   EXPECT_TRUE(Combat::is_ranged_mode(world.try_get<AttackComponent>(dragon->get_id())));
 
-  auto* state = world.try_get<Engine::Core::CombatStateComponent>(archer->get_id());
-  Combat::process_authored_combat_action(&world, *archer, state, 0.5F);
+  Combat::process_authored_combat_action(&world, *archer, 0.5F);
   auto* projectiles = world.get_system<ProjectileSystem>();
   ASSERT_NE(projectiles, nullptr);
   ASSERT_FALSE(projectiles->projectiles().empty());

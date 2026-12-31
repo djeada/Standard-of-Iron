@@ -208,25 +208,26 @@ auto Renderer::compute_rpg_lens_gap(Engine::Core::World& world) const
   const float to_focus_z = focus_transform->position.z - eye.z();
   const float focus_distance = std::hypot(to_focus_x, to_focus_z);
   const float gap_length = focus_distance - k_rpg_lens_gap_slack;
-  if (gap_length <= 0.0F || focus_distance <= 0.0001F) {
+
+  rpg_lens_gap.focus_entity_id = focus;
+  rpg_lens_gap.eye_x = eye.x();
+  rpg_lens_gap.eye_z = eye.z();
+  rpg_lens_gap.focus_x = focus_transform->position.x;
+  rpg_lens_gap.focus_z = focus_transform->position.z;
+  if (gap_length <= 0.0F) {
     return rpg_lens_gap;
   }
 
   rpg_lens_gap.enabled = true;
-  rpg_lens_gap.focus_entity_id = focus;
-  rpg_lens_gap.eye_x = eye.x();
-  rpg_lens_gap.eye_z = eye.z();
   rpg_lens_gap.axis_x = to_focus_x / focus_distance;
   rpg_lens_gap.axis_z = to_focus_z / focus_distance;
   rpg_lens_gap.length = gap_length;
   rpg_lens_gap.focus_radius = k_rpg_lens_gap_focus_radius;
-  rpg_lens_gap.focus_x = focus_transform->position.x;
   rpg_lens_gap.focus_y = focus_transform->position.y;
   if (auto const* pose =
           world.try_get<Engine::Core::CreaturePresentationComponent>(focus)) {
     rpg_lens_gap.focus_y += pose->jump_height_offset;
   }
-  rpg_lens_gap.focus_z = focus_transform->position.z;
   return rpg_lens_gap;
 }
 

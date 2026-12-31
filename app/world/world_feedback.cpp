@@ -73,8 +73,12 @@ auto WorldFeedbackStore::priority(const WorldFeedbackTick& tick) -> float {
   return score;
 }
 
-auto WorldFeedbackStore::coalesce_window(FeedbackKind kind) const -> float {
-  switch (kind) {
+auto WorldFeedbackStore::coalesce_window(const WorldFeedbackTick& tick) const -> float {
+  // In his own fight the number belongs to the moment the blow lands.
+  if (tick.style == FeedbackStyle::Struck) {
+    return 0.0F;
+  }
+  switch (tick.kind) {
   case FeedbackKind::Damage:
   case FeedbackKind::Heal:
     return m_limits.damage_coalesce_window;
@@ -186,7 +190,7 @@ auto WorldFeedbackStore::pop_ready() -> std::vector<WorldFeedbackTick> {
   std::vector<WorldFeedbackTick> keep;
   keep.reserve(m_pending.size());
   for (auto& tick : m_pending) {
-    if (tick.killing_blow || tick.age >= coalesce_window(tick.kind)) {
+    if (tick.killing_blow || tick.age >= coalesce_window(tick)) {
       ready.push_back(tick);
     } else {
       keep.push_back(tick);

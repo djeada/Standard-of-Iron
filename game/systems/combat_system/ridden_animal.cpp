@@ -15,6 +15,7 @@
 #include "../combat_rules.h"
 #include "../formation_combat_geometry.h"
 #include "../rpg_combat_system/rpg_targeting.h"
+#include "combat_action_predicates.h"
 #include "combat_hit_resolver.h"
 #include "combat_utils.h"
 #include "damage_processor.h"
@@ -35,8 +36,7 @@ auto front_of(const Mount& mount) -> QVector3D {
 
 // A lone body that has just been knocked over.
 auto is_down(const SoldierTarget& foe) -> bool {
-  return !foe.has_soldier_slot() &&
-         foe.entity->has_component<Engine::Core::StaggerComponent>();
+  return !foe.has_soldier_slot() && is_off_balance(*foe.entity);
 }
 
 // The enemies before an animal, up to this far from its body, that are slighter than
@@ -227,7 +227,6 @@ auto strike_animal(Engine::Core::World& world,
   Engine::Core::publish_cue(
       rider, Game::Audio::Cue::k_combat_struck, manner.contact_point);
   if (horse->health <= 0) {
-    spawn_blood_stain(&world, animal, 0.0F, 0U, manner.contact_point);
     begin_death_sequence(animal, attacker);
   }
   return taken;

@@ -564,26 +564,6 @@
         <translation>Tryb bez końca</translation>
     </message>
     <message>
-        <source>Cinder Warden · %1 / %2</source>
-        <translation>Strażnik Żaru · %1 / %2</translation>
-    </message>
-    <message>
-        <source>Breath in %1 s · Clear the marked ground!</source>
-        <translation>Zionie ogniem za %1 s · Opuść oznaczony teren!</translation>
-    </message>
-    <message>
-        <source>III · Frenzy</source>
-        <translation>III · Szał</translation>
-    </message>
-    <message>
-        <source>II · Lingering fire</source>
-        <translation>II · Długotrwały ogień</translation>
-    </message>
-    <message>
-        <source>I · High passes</source>
-        <translation>I · Wysokie przeloty</translation>
-    </message>
-    <message>
         <source>South road · %1/%2 safe · +%3 pts</source>
         <translation>Droga na południe · ocaleni %1/%2 · +%3 pkt</translation>
     </message>
@@ -5046,6 +5026,49 @@ To może być potyczka albo cele nie zostały skonfigurowane.</translation>
         <source>Incendiary Barrel</source>
         <translation>Beczka zapalająca</translation>
     </message>
+    <message>
+        <source>Cinder Warden</source>
+        <translation>Strażnik Żaru</translation>
+    </message>
+</context>
+<context>
+    <name>FoeTablet</name>
+    <message>
+        <source>Razed</source>
+        <translation>Zburzony</translation>
+    </message>
+    <message>
+        <source>Slain</source>
+        <translation>Zabity</translation>
+    </message>
+    <message>
+        <source>III · Frenzy</source>
+        <translation>III · Szał</translation>
+    </message>
+    <message>
+        <source>II · Lingering fire</source>
+        <translation>II · Trwały ogień</translation>
+    </message>
+    <message>
+        <source>I · High passes</source>
+        <translation>I · Wysokie przeloty</translation>
+    </message>
+    <message>
+        <source>Breath in %1 s · Clear the marked ground!</source>
+        <translation>Oddech za %1 s · Zejdź z oznaczonej ziemi!</translation>
+    </message>
+    <message>
+        <source>Guard broken</source>
+        <translation>Garda złamana</translation>
+    </message>
+    <message>
+        <source>Staggered</source>
+        <translation>Zachwiany</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
 </context>
 <context>
     <name>Formation</name>
@@ -9155,8 +9178,8 @@ Nieznane: nigdy nie rozpoznane.</translation>
         <translation>%1 pada. Twoje rany są opatrzone. Odbierz nagrodę.</translation>
     </message>
     <message>
-        <source>%1 falls. The crowd calls your name.</source>
-        <translation>%1 pada. Tłum skanduje twoje imię.</translation>
+        <source>The sand is yours. The crowd calls your name.</source>
+        <translation>Piasek należy do ciebie. Tłum skanduje twoje imię.</translation>
     </message>
 </context>
 <context>
@@ -11765,20 +11788,8 @@ Nieznane: nigdy nie rozpoznane.</translation>
         <translation>Odetnij Hazdrubalowi odwrót.</translation>
     </message>
     <message>
-        <source>Defeat Hannibal, entering from the west.</source>
-        <translation>Pokonaj Hannibala, który wchodzi od zachodu.</translation>
-    </message>
-    <message>
-        <source>Defeat all three champions in single combat.</source>
-        <translation>Pokonaj wszystkich trzech czempionów w pojedynku.</translation>
-    </message>
-    <message>
         <source>Face the spear at the south gate.</source>
         <translation>Staw czoła włóczni przy południowej bramie.</translation>
-    </message>
-    <message>
-        <source>Guard just as his blade arrives. Counter immediately, then follow two light hits with a heavy finish.</source>
-        <translation>Zasłoń się dokładnie wtedy, gdy nadchodzi jego ostrze. Od razu skontruj, a po dwóch lekkich ciosach zadaj ciężki.</translation>
     </message>
     <message>
         <source>Hannibal Barca</source>
@@ -11853,24 +11864,12 @@ Nieznane: nigdy nie rozpoznane.</translation>
         <translation>Cofnąć się. Pieczęć pęka.</translation>
     </message>
     <message>
-        <source>Take Scipio onto the sand alone. Get past Hanno’s spear, close on Hasdrubal before he can draw again, then meet Hannibal sword to sword. Between bouts you recover up to half your health and can claim the fallen man’s weapon.</source>
-        <translation>Wyprowadź Scypiona samego na piasek. Przejdź obok włóczni Hannona, dopadnij Hazdrubala, zanim znów napnie łuk, a potem zmierz się z Hannibalem na miecze. Między walkami odzyskujesz do połowy zdrowia i możesz zabrać broń pokonanego.</translation>
-    </message>
-    <message>
         <source>The archer at the east gate</source>
         <translation>Łucznik przy wschodniej bramie</translation>
     </message>
     <message>
-        <source>The last gate</source>
-        <translation>Ostatnia brama</translation>
-    </message>
-    <message>
         <source>They’ve given the next man a bow. How wide did they say this place was?</source>
         <translation>Następnemu dali łuk. Jak szerokie, mówili, jest to miejsce?</translation>
-    </message>
-    <message>
-        <source>Three Duels in the Colosseum</source>
-        <translation>Trzy pojedynki w Koloseum</translation>
     </message>
     <message>
         <source>Titus. You have your father’s voice. Take this shield and stand with me.</source>
@@ -11879,6 +11878,50 @@ Nieznane: nigdy nie rozpoznane.</translation>
     <message>
         <source>Your men can weaken him. Only Fabius can strike the final blow.</source>
         <translation>Twoi ludzie mogą go osłabić. Tylko Fabiusz może zadać ostatni cios.</translation>
+    </message>
+    <message>
+        <source>Defeat Hannibal and both elephants. Each comes in by a gate of its own.</source>
+        <translation>Pokonaj Hannibala i oba słonie. Każde z nich wchodzi własną bramą.</translation>
+    </message>
+    <message>
+        <source>Four Bouts in the Colosseum</source>
+        <translation>Cztery walki w Koloseum</translation>
+    </message>
+    <message>
+        <source>Hannibal and his elephants</source>
+        <translation>Hannibal i jego słonie</translation>
+    </message>
+    <message>
+        <source>Keep moving so that the elephants get in his way. Guard just as his blade arrives, then counter at once.</source>
+        <translation>Bądź w ruchu, żeby słonie wchodziły mu w drogę. Zasłoń się dokładnie wtedy, gdy nadchodzi jego ostrze, i od razu skontruj.</translation>
+    </message>
+    <message>
+        <source>Kill the priests first. The stands break up a crowd, but the dead can climb too.</source>
+        <translation>Najpierw zabij kapłanów. Na trybunach gromada się rozciąga, ale umarli też umieją się wspinać.</translation>
+    </message>
+    <message>
+        <source>Put the dead of the arena back in the ground.</source>
+        <translation>Poślij umarłych z areny z powrotem do ziemi.</translation>
+    </message>
+    <message>
+        <source>Take Scipio onto the sand alone. Get past Hanno’s spear, close on Hasdrubal before he can draw again, then face Hannibal and the two elephants he brings. The last bout is not on the programme. Between bouts you recover up to half your health and can claim the fallen man’s weapon.</source>
+        <translation>Wyprowadź Scypiona samego na piasek. Przejdź obok włóczni Hannona, dopadnij Hazdrubala, zanim znów napnie łuk, a potem staw czoło Hannibalowi i dwóm słoniom, które prowadzi. Ostatniej walki nie ma w programie. Między walkami odzyskujesz do połowy zdrowia i możesz zabrać broń pokonanego.</translation>
+    </message>
+    <message>
+        <source>The Unburied</source>
+        <translation>Niepogrzebani</translation>
+    </message>
+    <message>
+        <source>The unburied</source>
+        <translation>Niepogrzebani</translation>
+    </message>
+    <message>
+        <source>Those men lost their bouts years ago. Has nobody told them?</source>
+        <translation>Ci ludzie przegrali swoje walki lata temu. Nikt im nie powiedział?</translation>
+    </message>
+    <message>
+        <source>Win all four bouts.</source>
+        <translation>Wygraj wszystkie cztery walki.</translation>
     </message>
 </context>
 <context>
@@ -16043,10 +16086,6 @@ Czas budowy: %3 s</translation>
         <translation>Puść, by ponownie naciągnąć</translation>
     </message>
     <message>
-        <source>Guard broken</source>
-        <translation>Garda złamana</translation>
-    </message>
-    <message>
         <source>Take %1</source>
         <translation>Weź: %1</translation>
     </message>
@@ -16167,10 +16206,6 @@ Czas budowy: %3 s</translation>
         <translation>BRAK WIERZCHOWCA W ZASIĘGU</translation>
     </message>
     <message>
-        <source>Staggered</source>
-        <translation>Zachwiany</translation>
-    </message>
-    <message>
         <source>BLOCK</source>
         <translation>BLOK</translation>
     </message>
@@ -16201,21 +16236,6 @@ Czas budowy: %3 s</translation>
     <message>
         <source>NO ROOM TO GET DOWN</source>
         <translation>BRAK MIEJSCA, BY ZSIĄŚĆ</translation>
-    </message>
-</context>
-<context>
-    <name>RpgOpponent</name>
-    <message>
-        <source>Guard</source>
-        <translation>Strzeż</translation>
-    </message>
-    <message>
-        <source>Slain</source>
-        <translation>Zabity</translation>
-    </message>
-    <message>
-        <source>%1 of %2</source>
-        <translation>%1 z %2</translation>
     </message>
 </context>
 <context>

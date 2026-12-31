@@ -173,6 +173,38 @@ TEST_F(CitySoundscapeTest, MapLoaderReadsCircleAndPolygonAmbienceZones) {
   EXPECT_GE(carthage.ambience_zones.size(), 8U);
 }
 
+TEST_F(CitySoundscapeTest, ColosseumArcadesSurroundSandAndStoneTunnelsWithoutVendors) {
+  RenderedClockScope const clock;
+  Game::Map::MapDefinition map;
+  QString error;
+  ASSERT_TRUE(Game::Map::MapLoader::load_from_json_file(
+      QStringLiteral("assets/maps/map_colosseum.json"), map, &error))
+      << error.toStdString();
+  ASSERT_TRUE(map.arena_games);
+  Engine::Core::World world;
+  auto& scape = CitySoundscape::instance();
+  scape.configure(
+      &map, QStringLiteral("ambient.colosseum_crowd"), QStringLiteral("roman"));
+  EXPECT_EQ(CitySoundscape::classify_footstep_surface(world, 0.0F, 0.0F),
+            FootstepSurface::Gravel);
+  EXPECT_EQ(CitySoundscape::classify_footstep_surface(world, 32.0F, 0.0F),
+            FootstepSurface::StoneInterior);
+  for (int step = 0; step < 120; ++step) {
+    Game::Audio::Clock::advance_rendered(0.25F);
+    scape.update(0.25F, &world, 0.0F);
+  }
+  EXPECT_TRUE(contains_bed(scape.active_bed_ids(), "ambient.colosseum_crowd"));
+  for (const char* cue : {Game::Audio::Cue::k_city_hawker_call,
+                          Game::Audio::Cue::k_wildlife_pigeon_flutter}) {
+    EXPECT_EQ(CueTrace::instance().record_for(cue).requests, 0U) << cue;
+  }
+  set_listener_xz(32.0F, 0.0F);
+  for (int step = 0; step < 12; ++step) {
+    scape.update(0.25F, &world, 0.0F);
+  }
+  EXPECT_TRUE(contains_bed(scape.active_bed_ids(), "ambient.stone_tunnel"));
+}
+
 TEST_F(CitySoundscapeTest, RomeWalkCrossfadesDistinctDistrictZonesSmoothly) {
   Game::Map::MapDefinition rome;
   QString error;
@@ -658,8 +690,7 @@ TEST_F(CitySoundscapeTest, FootstepSurfacesAndFpvMeleeSwingPlayDistinctCues) {
   action->action_running = true;
 
   Game::Audio::Clock::advance_rendered(1.0);
-  Game::Systems::Combat::process_authored_combat_action(
-      &world, *commander, nullptr, 0.45F);
+  Game::Systems::Combat::process_authored_combat_action(&world, *commander, 0.45F);
 
   AudioSystem::get_instance().wait_until_idle();
   EXPECT_GT(

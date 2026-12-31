@@ -103,6 +103,7 @@ void knock_back(const Game::Systems::RpgCombat::SoldierTarget& target,
               target.entity)) {
     feedback->hit_direction_x = way.x();
     feedback->hit_direction_z = way.z();
+    feedback->hit_twist = 0.0F;
   }
   Game::Systems::Combat::add_or_extend_stagger(
       target.entity, stagger_seconds, Engine::Core::StaggerTier::Knockback);
@@ -183,7 +184,7 @@ auto CommanderAbilities::shield_bash(const CommanderAbilityContext& context) -> 
     return std::nullopt;
   }
 
-  QVector3D const stands = position_of(context.body.transform);
+  QVector3D const stands = feet_of(context.body.commander_data, context.body.transform);
   QVector3D const way = looking(context.view_yaw);
   PrimaryScan const scan{world, &commander, context.owner, stands, way, k_bash_range};
   auto& spatial = world.spatial_index();
@@ -217,7 +218,7 @@ auto CommanderAbilities::shield_bash(const CommanderAbilityContext& context) -> 
 auto CommanderAbilities::vanguard_rush(const CommanderAbilityContext& context) -> Deed {
   auto& commander = context.body.entity;
   auto* data = context.body.commander_data;
-  QVector3D const start = position_of(context.body.transform);
+  QVector3D const start = feet_of(data, context.body.transform);
   QVector3D way = looking(context.view_yaw);
 
   if (Game::Units::is_cavalry(context.body.unit.spawn_type) &&
@@ -313,8 +314,7 @@ void CommanderAbilities::resolve_rush(Engine::Core::World& world,
                                          {.allow_buildings = false})) {
     return;
   }
-  auto const& pos = body.transform.position;
-  QVector3D const resolved(pos.x, pos.y, pos.z);
+  QVector3D const resolved = feet_of(body.commander_data, body.transform);
   auto const target =
       Game::Systems::RpgCombat::resolve_soldier_target(*enemy, rush.target_slot);
   if (!target || target->soldier_slot != rush.target_slot ||

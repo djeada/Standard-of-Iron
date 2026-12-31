@@ -580,8 +580,7 @@ TEST_F(CommanderDuelTest, APlayedCommanderLeavesTheSameBurstAsAnOrderedOne) {
   ASSERT_NE(transform, nullptr);
   transform->rotation.y = 0.0F;
 
-  auto* combat_state =
-      Engine::Core::get_or_add_component<Engine::Core::CombatStateComponent>(commander);
+  Engine::Core::get_or_add_component<Engine::Core::CombatStateComponent>(commander);
   auto* action =
       Engine::Core::get_or_add_component<RpgCommanderActionComponent>(commander);
   ASSERT_NE(action, nullptr);
@@ -591,8 +590,7 @@ TEST_F(CommanderDuelTest, APlayedCommanderLeavesTheSameBurstAsAnOrderedOne) {
 
   int bursts = 0;
   for (int tick = 0; tick < 40; ++tick) {
-    Game::Systems::Combat::process_authored_combat_action(
-        &world, *commander, combat_state, 0.02F);
+    Game::Systems::Combat::process_authored_combat_action(&world, *commander, 0.02F);
     auto const* presentation =
         commander
             ->get_component<Engine::Core::CommanderSignaturePresentationComponent>();

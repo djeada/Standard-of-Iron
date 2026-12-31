@@ -147,6 +147,10 @@ public:
 
   void publish_frame();
 
+  // The commander led in person, or nobody while the player looks down on his army.
+  [[nodiscard]] auto led_commander_id() const -> Engine::Core::EntityID {
+    return active() ? m_controlled_commander_id : Engine::Core::NULL_ENTITY;
+  }
   [[nodiscard]] auto controlled_commander_id() const -> Engine::Core::EntityID {
     return m_controlled_commander_id;
   }

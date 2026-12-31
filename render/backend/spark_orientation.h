@@ -12,15 +12,13 @@ inline constexpr float k_spark_along_stretch = 1.90F;
 inline constexpr float k_spark_across_squash = 0.62F;
 inline constexpr float k_min_spark_direction_length_squared = 1.0e-6F;
 
-[[nodiscard]] inline auto spark_model_matrix(const QVector3D& position,
-                                             float radius,
-                                             const QVector3D& direction) -> QMatrix4x4 {
+// Its own +X looks along `direction`, or stays as it is when there is none.
+[[nodiscard]] inline auto facing_matrix(const QVector3D& position,
+                                        const QVector3D& direction) -> QMatrix4x4 {
   QMatrix4x4 model;
   model.setToIdentity();
   model.translate(position);
-
   if (direction.lengthSquared() <= k_min_spark_direction_length_squared) {
-    model.scale(radius);
     return model;
   }
 
@@ -48,6 +46,17 @@ inline constexpr float k_min_spark_direction_length_squared = 1.0e-6F;
                       0.0F,
                       0.0F,
                       1.0F);
+  return model;
+}
+
+[[nodiscard]] inline auto spark_model_matrix(const QVector3D& position,
+                                             float radius,
+                                             const QVector3D& direction) -> QMatrix4x4 {
+  auto model = facing_matrix(position, direction);
+  if (direction.lengthSquared() <= k_min_spark_direction_length_squared) {
+    model.scale(radius);
+    return model;
+  }
   model.scale(radius * k_spark_along_stretch,
               radius * k_spark_across_squash,
               radius * k_spark_across_squash);

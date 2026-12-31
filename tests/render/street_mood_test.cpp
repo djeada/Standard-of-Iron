@@ -5,6 +5,7 @@
 #include "game/core/component_combat.h"
 #include "game/core/component_commander.h"
 #include "game/core/component_core.h"
+#include "game/core/rampager.h"
 #include "game/core/world.h"
 #include "game/systems/owner_registry.h"
 #include "render/entity/colosseum_petals.h"
@@ -195,3 +196,50 @@ TEST_F(StreetMoodTest, OnlyAnEnemyAtTheDoorEmptiesTheStreet) {
 }
 
 } // namespace
+
+TEST_F(StreetMoodTest, ThePublicFearsTheDeadOnTheStandsAndNobodyElse) {
+  led_general();
+  auto* dead = soldier(2, 10.0F);
+  mood.begin_frame(&world, &owners, {.world = &world, .player = 1, .time = 1.0F});
+  EXPECT_FALSE(mood.panic()) << "one of Hannibal's men";
+
+  dead->get_component<UnitComponent>()->nation_id =
+      Game::Systems::NationID::IronSepulcher;
+  mood.begin_frame(&world, &owners, {.world = &world, .player = 1, .time = 1.1F});
+  EXPECT_FALSE(mood.panic()) << "he is still down on the sand";
+
+  dead->get_component<TransformComponent>()->position.y = 3.0F;
+  mood.begin_frame(&world, &owners, {.world = &world, .player = 1, .time = 1.2F});
+  ASSERT_TRUE(mood.panic());
+  EXPECT_GT(mood.terror({11.0F, 3.0F, 0.0F}).x(), 0.9F) << "away from him";
+  EXPECT_LT(mood.terror({9.0F, 3.0F, 0.0F}).x(), -0.9F);
+  EXPECT_FLOAT_EQ(mood.terror({20.0F, 3.0F, 0.0F}).length(), 0.0F);
+  EXPECT_FLOAT_EQ(mood.dread({11.0F, 3.0F, 0.0F}), 1.0F);
+  EXPECT_GT(mood.dread({30.0F, 3.0F, 0.0F}), mood.dread({45.0F, 3.0F, 0.0F}));
+
+  dead->get_component<UnitComponent>()->health = 0;
+  mood.begin_frame(&world, &owners, {.world = &world, .player = 1, .time = 1.3F});
+  EXPECT_FALSE(mood.panic());
+}
+
+TEST_F(StreetMoodTest, EveryBlowAmongThePublicIsSeenOnce) {
+  led_general();
+  auto* dead = soldier(2, 10.0F);
+  dead->get_component<UnitComponent>()->nation_id =
+      Game::Systems::NationID::IronSepulcher;
+  dead->get_component<TransformComponent>()->position.y = 3.0F;
+  auto* rage = dead->add_component<RampagerComponent>();
+  float time = 1.0F;
+  auto const watch = [&] {
+    mood.begin_frame(
+        &world, &owners, {.world = &world, .player = 1, .time = time += 0.1F});
+    return mood.slaughter().size();
+  };
+  EXPECT_EQ(watch(), 0U);
+  *rage = {.blows = 1, .x = 10.5F, .y = 3.0F, .z = 0.0F};
+  EXPECT_EQ(watch(), 1U);
+  EXPECT_EQ(watch(), 1U);
+  EXPECT_FLOAT_EQ(mood.slaughter().back().place.x(), 10.5F);
+  *rage = {.blows = 2, .x = 12.0F, .y = 3.0F, .z = 0.0F};
+  EXPECT_EQ(watch(), 2U);
+}

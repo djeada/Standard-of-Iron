@@ -121,7 +121,7 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
       anim.time, sc.layout.inst_seed, ctx.prewarming_via_runtime_path);
 
   // Sample the surface at the final foot position, including a lunge or recoil.
-  QVector2D const trunk_give =
+  TrunkGive const trunk =
       apply_soldier_combat_root(sc, placement, basis, persistent, reaction, inst_ctx);
   SoldierGrounding const grounding =
       ground_soldier(sc, placement, basis, anim_ctx, inst_ctx);
@@ -134,8 +134,10 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
   QVector3D const soldier_world_pos = anim_ctx.instance_position;
   SoldierDebugRoot debug_root;
   if (record_animation_diagnostics) {
-    debug_root = measure_debug_root(
-        inst_ctx.model, soldier_world_pos, placement.yaw_degrees, trunk_give.length());
+    debug_root = measure_debug_root(inst_ctx.model,
+                                    soldier_world_pos,
+                                    placement.yaw_degrees,
+                                    trunk.bend_degrees.length());
   }
 
   RCP::HumanoidLodStateInputs lod_inputs{};
@@ -177,9 +179,10 @@ void append_prepared_soldier(const HumanoidUnitSnapshot& s,
   if (!dodging) {
     graph_output.floor_normal = grounding.floor_normal;
   }
-  graph_output.trunk_give_degrees = trunk_give;
+  graph_output.cuts = s.cuts;
+  graph_output.trunk_give_degrees = trunk.bend_degrees;
   graph_output.trunk_turn_degrees =
-      soldier_render_anim.astride ? s.seat->turn_degrees : 0.0F;
+      trunk.turn_degrees + (soldier_render_anim.astride ? s.seat->turn_degrees : 0.0F);
   // Aim the whole upper body about the hips. Rotating either arm on its
   // own would pull the hand off the string or break the cheek anchor.
   auto const& selection = *graph_output.humanoid_selection;

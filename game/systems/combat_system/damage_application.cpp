@@ -361,9 +361,6 @@ void present_formation_hit(const HitContext& hit,
                                                               result.new_health,
                                                               preferred_hit_slot,
                                                               previous_layout);
-  if (result.queued_soldier_casualties > 0 && !hit.killing_blow && !hit.structure) {
-    spawn_blood_stain(hit.world, hit.target, 0.0F, 0U, hit.manner.contact_point);
-  }
 }
 
 // The bell that tells a player one of his own has risen.
@@ -502,9 +499,6 @@ void resolve_death(const HitContext& hit) {
   if (target_selector != nullptr) {
     target_selector->target_id = 0;
     target_selector->should_chase = false;
-  }
-  if (!hit.structure && hit.killing_blow) {
-    spawn_blood_stain(world, target, 0.0F, 0U, hit.manner.contact_point);
   }
   begin_death_sequence(target, hit.attacker.entity);
 }

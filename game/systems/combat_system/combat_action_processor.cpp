@@ -1,9 +1,13 @@
 #include "combat_action_processor.h"
 
+#include <QVector3D>
+
 #include <algorithm>
+#include <optional>
 #include <span>
 
 #include "../../audio/cue_ids.h"
+#include "../../core/commander_flight.h"
 #include "../../core/commander_ride.h"
 #include "../../core/component_gameplay.h"
 #include "../../core/duellist.h"
@@ -11,6 +15,7 @@
 #include "../../core/fighter_cue.h"
 #include "../../core/world.h"
 #include "../../units/iron_dragon_geometry.h"
+#include "../../util/planar_math.h"
 #include "../combat_actions/combat_action_definition.h"
 #include "../combat_actions/combat_action_events.h"
 #include "../combat_actions/projectile_release.h"
@@ -33,17 +38,6 @@ namespace Game::Systems::Combat {
 namespace {
 
 namespace CA = Game::Systems::CombatActions;
-
-void cancel_authored_action(Engine::Core::RpgCommanderActionComponent& action,
-                            Engine::Core::CombatStateComponent* presentation_state) {
-  halt_action(action);
-  action.phase = Engine::Core::RpgCommanderActionPhase::None;
-  if (presentation_state != nullptr) {
-    presentation_state->animation_state = Engine::Core::CombatAnimationState::Idle;
-    presentation_state->state_time = 0.0F;
-    presentation_state->state_duration = 0.0F;
-  }
-}
 
 auto update_commander_bow_draw(
     Engine::Core::Entity& entity,
@@ -192,14 +186,71 @@ void handle_projectile_release_event(Engine::Core::World& world,
   }
 }
 
-void sound_the_swing(const Engine::Core::Entity& entity,
-                     const CA::CombatActionDefinition& definition) {
-  if (CombatRules::is_player_driven(&entity) && !is_rts_attack_action(definition.id)) {
-    Engine::Core::publish_cue(entity,
-                              CA::is_heavy_blow(definition)
-                                  ? Game::Audio::Cue::k_combat_melee_swing_heavy
-                                  : Game::Audio::Cue::k_combat_melee_swing);
+// What a player hears of a rival's blow before it lands: a string drawn back, the
+// breath he puts into a heavy one, and the weapon on its way.
+[[nodiscard]] auto
+warning_of(const CA::CombatActionDefinition& definition,
+           CA::CombatActionEventType moment) -> std::optional<const char*> {
+  bool const heavy = CA::is_heavy_blow(definition);
+  bool const shot = definition.requires_projectile_release;
+  if (moment == CA::CombatActionEventType::WindupStart && (shot || heavy)) {
+    return shot ? Game::Audio::Cue::k_combat_rival_draws
+                : Game::Audio::Cue::k_combat_rival_gathers;
   }
+  if (moment == CA::CombatActionEventType::WeaponTraceStart && !shot) {
+    return heavy ? Game::Audio::Cue::k_combat_rival_swing_heavy
+                 : Game::Audio::Cue::k_combat_rival_swing;
+  }
+  return std::nullopt;
+}
+
+void sound_the_swing(Engine::Core::World& world,
+                     const Engine::Core::Entity& entity,
+                     const Engine::Core::RpgCommanderActionComponent& action,
+                     const CA::CombatActionDefinition& definition,
+                     CA::CombatActionEventType moment) {
+  if (CombatRules::is_player_driven(&entity)) {
+    if (moment == CA::CombatActionEventType::WeaponTraceStart &&
+        !is_rts_attack_action(definition.id)) {
+      Engine::Core::publish_cue(entity,
+                                CA::is_heavy_blow(definition)
+                                    ? Game::Audio::Cue::k_combat_melee_swing_heavy
+                                    : Game::Audio::Cue::k_combat_melee_swing);
+    }
+    return;
+  }
+  auto const* aimed_at = world.get_entity(action.active_target_id);
+  auto const* stands = world.try_get<Engine::Core::TransformComponent>(entity.get_id());
+  auto const warning = warning_of(definition, moment);
+  if (warning && stands != nullptr && CombatRules::is_player_driven(aimed_at) &&
+      CombatRules::is_personal_blow(&entity, aimed_at)) {
+    auto const& at = stands->position;
+    Engine::Core::publish_cue(*aimed_at, *warning, QVector3D(at.x, at.y, at.z));
+  }
+}
+
+// The foot he throws forward comes down as the blow lands.
+void stamp_on_the_ground(Engine::Core::World& world,
+                         Engine::Core::Entity& entity,
+                         const CA::CombatActionDefinition& definition) {
+  constexpr float k_lead_foot = 0.52F;
+  constexpr float k_ordinary = 0.42F;
+  auto const* commander =
+      world.try_get<Engine::Core::CommanderComponent>(entity.get_id());
+  auto const* stands = world.try_get<Engine::Core::TransformComponent>(entity.get_id());
+  if (commander == nullptr || stands == nullptr || !definition.commander_only ||
+      definition.step <= 0.0F || commander->jump_active ||
+      Engine::Core::is_on_horseback(entity)) {
+    return;
+  }
+  auto const [ahead_x, ahead_z] = direction_from_yaw_degrees(stands->rotation.y);
+  float const ahead = k_lead_foot * stands->scale.x;
+  add_burst(entity,
+            {.x = stands->position.x + (ahead_x * ahead),
+             .y = Game::Commander::feet_height(commander, *stands),
+             .z = stands->position.z + (ahead_z * ahead),
+             .intensity = k_ordinary * CA::blow_weight(definition),
+             .form = Engine::Core::CommanderSignatureForm::Landing});
 }
 
 // Both sides need to hear the warning. A cancelled attack never gets the
@@ -231,8 +282,9 @@ void handle_action_events(Engine::Core::World& world,
         definition.id == CA::CombatActionId::RtsBowShot) {
       sound_dragon_inhale(world, entity.get_id());
     }
-    if (event.type == CA::CombatActionEventType::WeaponTraceStart) {
-      sound_the_swing(entity, definition);
+    sound_the_swing(world, entity, action, definition, event.type);
+    if (event.type == CA::CombatActionEventType::WeaponTraceEnd) {
+      stamp_on_the_ground(world, entity, definition);
     }
     if (event.type == contact_event &&
         (is_rts_melee_action(definition.id) || advanced_rts_melee) &&
@@ -275,11 +327,9 @@ void deal_contact_damage_for_tick(Engine::Core::World& world,
 
 } // namespace
 
-void process_authored_combat_action(
-    Engine::Core::World* world,
-    Engine::Core::Entity& entity,
-    Engine::Core::CombatStateComponent* presentation_state,
-    float delta_time) {
+void process_authored_combat_action(Engine::Core::World* world,
+                                    Engine::Core::Entity& entity,
+                                    float delta_time) {
   if (world == nullptr) {
     return;
   }
@@ -288,15 +338,9 @@ void process_authored_combat_action(
   auto* aim = world->try_get<Engine::Core::RpgCommanderAimComponent>(entity.get_id());
   // The contact resolver finishes reporting a parried blow before this tick.
   // Stop a live swing and clear any link still waiting after recovery.
-  auto const* stagger = entity.get_component<Engine::Core::StaggerComponent>();
-  auto* interrupted = stagger != nullptr && stagger->off_balance()
-                          ? entity.get_component<Engine::Core::CommanderComponent>()
-                          : nullptr;
-  if (interrupted != nullptr) {
-    interrupted->break_combo();
-    if (action != nullptr && action->action_running) {
-      cancel_authored_action(*action, presentation_state);
-    }
+  if (is_off_balance(entity) &&
+      world->has<Engine::Core::CommanderComponent>(entity.get_id())) {
+    break_off_blow(entity);
   }
   auto const* definition = CA::running_blow(action);
   if (definition == nullptr) {
@@ -319,7 +363,7 @@ void process_authored_combat_action(
     auto const draw =
         update_commander_bow_draw(entity, *action, *definition, delta_time);
     if (draw.relaxed) {
-      cancel_authored_action(*action, presentation_state);
+      abandon_blow(entity);
       return;
     }
     action_delta = draw.allowed_delta;
@@ -327,7 +371,8 @@ void process_authored_combat_action(
   if (world->has<Engine::Core::DuellistComponent>(entity.get_id())) {
     auto const* champion =
         world->try_get<Engine::Core::CommanderComponent>(entity.get_id());
-    action_delta *= Duel::windup_pace(*definition,
+    action_delta *= Duel::windup_pace(Duel::style_of(entity),
+                                      *definition,
                                       action->normalized_action_time,
                                       champion != nullptr ? champion->combo_step : 0);
   }

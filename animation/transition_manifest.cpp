@@ -25,6 +25,12 @@ constexpr float k_stance_exit_seconds = 0.28F;
 constexpr float k_work_exit_seconds = 0.24F;
 constexpr float k_hit_recovery_seconds = 0.24F;
 constexpr float k_hit_reaction_footing_seconds = 0.28F;
+// A man struck hard is out of his pose at once. A blow in the ranks only eases him
+// out of his.
+constexpr float k_struck_hard_seconds = 0.06F;
+constexpr float k_struck_hard_footing_seconds = 0.12F;
+constexpr float k_eased_strength = 1.25F;
+constexpr float k_struck_hard_strength = 1.6F;
 // He is in the air at once, and his feet take his weight at once.
 constexpr float k_traversal_entry_seconds = 0.10F;
 constexpr float k_landing_entry_seconds = 0.06F;
@@ -115,10 +121,16 @@ auto humanoid_transition_timing(const HumanoidTransitionInputs& inputs) noexcept
   float upper = k_locomotion_seconds;
   float lower = -1.0F;
   switch (to) {
-  case TransitionFamily::HitReaction:
-    upper = k_hit_reaction_seconds;
-    lower = k_hit_reaction_footing_seconds;
+  case TransitionFamily::HitReaction: {
+    float const hard = std::clamp((inputs.hit_strength - k_eased_strength) /
+                                      (k_struck_hard_strength - k_eased_strength),
+                                  0.0F,
+                                  1.0F);
+    upper = std::lerp(k_hit_reaction_seconds, k_struck_hard_seconds, hard);
+    lower =
+        std::lerp(k_hit_reaction_footing_seconds, k_struck_hard_footing_seconds, hard);
     break;
+  }
   case TransitionFamily::Death:
     upper = k_death_seconds;
     break;

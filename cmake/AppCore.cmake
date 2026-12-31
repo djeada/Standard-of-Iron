@@ -86,7 +86,6 @@ add_library(
     app/commander/commander_battle_orders.cpp
     app/commander/commander_presentation.cpp
     app/commander/commander_bearings.cpp
-    app/commander/champion_foe.cpp
     app/commander/commander_finale.cpp
     app/commander/commander_finishing_blow.cpp
     app/commander/commander_equipment_status.cpp
@@ -150,6 +149,7 @@ add_library(
     app/world/battle_stats.cpp
     app/world/focus_target.cpp
     app/world/focus_tracker.cpp
+    app/world/great_foe.cpp
     app/world/minimap_manager.cpp
     app/world/minimap_events.cpp
     app/world/targeting_presentation.cpp

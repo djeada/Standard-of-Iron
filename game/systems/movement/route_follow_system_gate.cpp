@@ -5,9 +5,11 @@
 #include <numbers>
 
 #include "body_profile.h"
+#include "game/core/arena_entrant.h"
 #include "game/core/component_structures.h"
 #include "game/core/duellist.h"
 #include "game/core/ford_rules.h"
+#include "game/core/own_feet.h"
 #include "systems/builder_product_types.h"
 #include "systems/building_collision_registry.h"
 #include "systems/combat_rules.h"
@@ -272,12 +274,12 @@ auto classify_movement_gate(const Engine::Core::Entity& entity) -> MovementGate 
   }
 
   auto const* commander = entity.get_component<Engine::Core::CommanderComponent>();
-  bool const led_by_hand =
-      commander != nullptr && (commander->jump_active || commander->fpv_controlled);
+  bool const in_the_air = commander != nullptr && commander->jump_active;
   auto const* registry = entity.registry();
-  bool const champion = registry != nullptr &&
-                        registry->has<Engine::Core::DuellistComponent>(entity.get_id());
-  if (led_by_hand || champion) {
+  if (in_the_air ||
+      (registry != nullptr &&
+       (Engine::Core::own_feet(*registry, entity.get_id()) ||
+        registry->has<Engine::Core::ArenaEntrantComponent>(entity.get_id())))) {
     return MovementGate::DirectControl;
   }
 

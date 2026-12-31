@@ -21,6 +21,8 @@ struct HumanoidTransitionInputs {
   StateId from_state{StateId::Idle};
   StateId to_state{StateId::Idle};
   bool to_hit_reaction{false};
+  // How hard the blow he reacts to shakes him.
+  float hit_strength{0.0F};
   bool to_dying{false};
   bool to_working{false};
   TraversalMove from_move{TraversalMove::None};

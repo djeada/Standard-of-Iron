@@ -204,6 +204,7 @@
         "game/systems/navigation/nav_grid",
         "game/systems/navigation/navigation_service",
         "game/systems/navigation/gate_service",
+        "game/systems/navigation/arena_gates",
         "game/systems/navigation/wall_network_service",
         "game/systems/navigation/wall_town_side",
         "game/systems/navigation/wall_walk_file",

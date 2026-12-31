@@ -206,7 +206,7 @@ vec3 polished_plate(vec3 color,
                     vec3 key,
                     float edge,
                     CharacterFinish finish) {
-  // Read the alloy from the original palette, before dirt and blood tint it.
+  // Read the alloy from the original palette, before dirt and wear tint it.
   float bronze = smoothstep(0.08, 0.32, finish.palette.r - finish.palette.b);
   float inlay = smoothstep(0.57, 0.89, finish.palette.r) * bronze;
 

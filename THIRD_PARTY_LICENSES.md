@@ -223,11 +223,9 @@ stingers — rather than to cues that fire every ninety milliseconds.
 
 ### Recorded ambience beds (`assets/audio/ambience/`)
 
-All twenty-one looping beds are cut from recordings; nothing in
-`assets/audio/ambience/` is generated any more. One of them is the project's own
-recording and carries no obligation either. The
-windows, gains and filtering are in `tools/audio_field/sources.py`, and
-`make audio-field-ambience` rebuilds any bed from the sources below.
+The looping beds are cut from recordings. The windows, gains and filtering for
+the sources below are in `tools/audio_field/sources.py`. Use `make audio-field-ambience`
+to rebuild them. The Colosseum crowd has a separate recipe described below.
 
 | Bed                                             | Source                                                                                                                                                                                                                                                                                                                                                                        | Licence                               |
 | ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------- |
@@ -275,11 +273,29 @@ Choice collections are the uploader's own recordings, released for commercial
 use; the aporee recordings are the contributors' own, released into the public
 domain through the aporee project.
 
+### Colosseum crowd and gates
+
+The arena uses four [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
+field recordings from Freesound.
+
+- D.jones's [Football Crowd – Reaction To Goal](https://freesound.org/people/D.jones/sounds/528799/)
+  supplies the continuous murmur in `ambience/colosseum_crowd.ogg`.
+- Philipp Feit's Millerntor Stadium recordings
+  [General Ambience](https://freesound.org/people/itmightgetloud/sounds/829454/),
+  [Excited](https://freesound.org/people/itmightgetloud/sounds/829453/) and
+  [Chance Missed](https://freesound.org/people/itmightgetloud/sounds/829452/)
+  supply the roars, applause and gasps in `sfx/arena/`.
+
+`tools/audio_field/build_arena.py` trims, filters and changes the speed of these
+recordings. It also layers the existing CC0 door and bolt sounds for the arena
+gates and the project's licensed drum and horn for the challenge call.
+[AUDIO_LICENSES.md](AUDIO_LICENSES.md) lists the sources for each file.
+
 ### Music (`assets/audio/music/`)
 
-The twenty tracks that used to sit here have been **replaced**. The thirty tracks now
-shipped were generated for this project in August and September 2026 with **ElevenLabs**,
-under a licence held by the project author that permits commercial use.
+The thirty source tracks were generated for this project in August and September
+2026 with **ElevenLabs**, under a licence held by the project author that permits
+commercial use. The four arena loops are edits of these same recordings.
 
 | Directory   | Tracks | Covers                                                            |
 | ----------- | -----: | ----------------------------------------------------------------- |
@@ -288,17 +304,17 @@ under a licence held by the project author that permits commercial use.
 | `base/`     |     11 | peaceful and tense beds, including two four-minute beds           |
 | `events/`   |      1 | the Iron Sepulcher awakening                                      |
 | `combat/`   |      7 | three neutral, two Roman, two Carthaginian                        |
+| `arena/`    |      4 | Hanno, Hasdrubal, Hannibal and the Unburied                       |
 | `stingers/` |      6 | victory, Carthaginian triumph, three defeats and a retreat signal |
 
-Selection is entirely tag-driven from `assets/audio/audio_manifest.json` — `screen_context`
-for the frontend, `ambient_state` in mission, `faction` to bias a nation's own music. No
-track id appears in C++ or QML, so the set can be replaced again without touching code.
+The manifest uses `screen_context` for the frontend, `ambient_state` for the battlefield,
+`faction` to favour a nation's own music and `arena_slot` for the bouts, interval and
+outcomes. The arena edits use mono Vorbis at 32 kHz and quality 5.
 
-Format matches what the mixer wants and what every earlier track used: Vorbis, 32 kHz, mono,
-`-q:a 4`. Level is the part that is easy to get wrong — `game/audio/audio_mastering.cpp`
-normalises music to −15 LUFS but with only ±6 dB of authority, further capped by
+The original imports use mono Vorbis at 32 kHz and quality 4.
+`game/audio/audio_mastering.cpp` normalises music to −16.5 LUFS with up to ±6 dB of gain, capped by
 `ceiling_db − peak + MAX_LIMITING_DB`, so a −1 dBTP file gets at most 4 dB of lift. A track
-baked below about −19 LUFS plays under the rest of the library for good.
+baked too quietly can play below the rest of the library.
 `tools/audio_import/import_music.py` is the recipe that lands them there, and its `BATCHES`
 table records what each import renamed each master to. The September 2026 batch
 (`2026-09-iron`) added three: the `menu/` anthem, a third tense base bed and a third neutral
@@ -393,6 +409,7 @@ what shaping — and `tools/audio_field/build_battle.py` renders it.
 | `charge_roar`, `vanguard_rush`                                                                                                                                                                                       | CROWDS, the same applause recording high-passed off its claps, over FOOTSTEPS, `FEETHmn-…Running, Rocky Road` ranked at incommensurate offsets so a shout has a column behind it                                                                                                                                                                                                                                 |
 | `siege_launch`                                                                                                                                                                                                       | WOOD, `WOODFric-…Ship, Creaking` and `WOODBrk-…Stick, Small, Breaks`; SWOOSHES, `SWSH-…Rope, Twirling` for the arm                                                                                                                                                                                                                                                                                               |
 | `shield_bash`, `shield_block`, `guard_break`, `guard_raise`, `perfect_guard`                                                                                                                                         | METAL, `METLImpt-…Metal, Clang 01` and `…Clang, Thin 01`; CLOTH, `CLOTHImpt-…Glove Slap` and `…Swish, Impact, Fight`; WOOD, `WOODBrk-…Stick, Small, Breaks` for the guard failing; FIGHT, `FGHTImpt-…Boxing Glove Hits`                                                                                                                                                                                          |
+| `blade_bite`, `point_bite`, `bone_crack`, `body_blow`                                                                                                                                                                | FIGHT, `FGHTImpt-…Boxing Glove Hits` for the weight; GORE, `GOREBone-…Breaking Bones, Flesh Crunching`, `…Simulated Using Celery Sticks` and `…Neck, Snap`                                                                                                                                                                                                                                                       |
 | `bow_hold_strain`, `bow_release_single`                                                                                                                                                                              | WOOD, `WOODFric-…Ship, Creaking` for sustained strain, SWOOSHES, `SWSH-…Stick, Small, Swishes` and METAL, `METLImpt-…Bolt, Drop` for release                                                                                                                                                                                                                                                                     |
 | `dodge_roll`, `jump_effort`, `land_thud`                                                                                                                                                                             | CLOTH, `CLOTHImpt-…Swish, Impact, Fight`; FIGHT, `FGHTBf-…Bodyfall, On Grass`; FOOTSTEPS, `FEETHmn-…Running, Rocky Road`                                                                                                                                                                                                                                                                                         |
 | the order and build acknowledgements (`orders/move_kit_shuffle`, `run_kit_rattle`, `formation_pole_shift`, `gate_bolt_slide`, `rally_banner_peg`; `build/placement_begin`, `unit_queued`, `gate_open`, `gate_close`) | CHAINS, `CHAINMvmt-…Chains, Rattling, Rustling` for mail; FOOTSTEPS, `FEETHmn-…Footsteps, Rocky Surface`; HUMAN, `HMNBrth-…Panting, Fast`; CLOTH, `CLOTHFlp-…Flag, Large, Flapping`; DOORS, `DOORHdwr-…Door Lock`, `DOORCreak-…Two, Long`, `DOORWood-…Shed, Open, Close`; METAL, `METLImpt-…Stake, Hammer, Hit, Tent`; WOOD, `WOODImpt-…Board Drop 03`; PAPER, `PAPRImpt-…Paper, Punch, Rip` and `PAPRRip-…Card` |

@@ -61,6 +61,8 @@ add_executable(
     systems/melee_engagement_test.cpp
     systems/melee_exchange_test.cpp
     systems/melee_intent_test.cpp
+    systems/weapon_contact_marks_test.cpp
+    systems/commander_blow_test.cpp
     systems/weapon_trace_test.cpp
     systems/archer_bonus_test.cpp
     systems/arrow_system_test.cpp
@@ -73,6 +75,7 @@ add_executable(
     systems/siege_tower_system_test.cpp
     systems/wall_walk_system_test.cpp
     systems/battle_movement_refactor_test.cpp
+    systems/duel_standoff_test.cpp
     systems/battlefield_capture_test.cpp
     headless/headless_simulation_test.cpp
     headless/gate_traversal_test.cpp

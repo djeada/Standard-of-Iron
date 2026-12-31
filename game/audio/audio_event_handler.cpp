@@ -14,6 +14,7 @@
 #include "../core/component_core.h"
 #include "../core/component_gameplay.h"
 #include "../core/entity.h"
+#include "../core/struck_matter.h"
 #include "../core/world.h"
 #include "audio_clock.h"
 #include "audio_cues.h"
@@ -204,24 +205,35 @@ auto is_led_in_person(const Engine::Core::World* world,
   return commander != nullptr && commander->fpv_controlled;
 }
 
+// A blow that got through never rings and one that was stopped always does.
 auto own_blow_cue(const Engine::Core::World* world,
                   const Engine::Core::CombatHitEvent& event) -> const char* {
+  using Engine::Core::CombatAttackFamily;
+  using Engine::Core::StruckMatter;
   if (event.target_is_structure) {
     return Cue::k_combat_strike_structure;
   }
   if (event.on_shield) {
-    return Cue::k_combat_strike_shield;
+    return Engine::Core::guards_with_a_blade(world->registry(), event.target_id)
+               ? Cue::k_combat_strike_blade
+               : Cue::k_combat_strike_shield;
   }
-  switch (striking_family(world, event.attacker_id, event.attacker_type)) {
-  case Engine::Core::CombatAttackFamily::Spear:
-    return Cue::k_combat_strike_spear;
-  case Engine::Core::CombatAttackFamily::Bow:
+  auto const family = striking_family(world, event.attacker_id, event.attacker_type);
+  if (family == CombatAttackFamily::Bow) {
     return Cue::k_combat_strike_arrow;
-  case Engine::Core::CombatAttackFamily::Sword:
-  case Engine::Core::CombatAttackFamily::None:
+  }
+  switch (Engine::Core::matter_of(world->registry(), event.target_id)) {
+  case StruckMatter::Bone:
+    return Cue::k_combat_strike_bone;
+  case StruckMatter::Iron:
+    return Cue::k_combat_strike_iron;
+  case StruckMatter::Scenery:
+    return Cue::k_combat_strike_structure;
+  case StruckMatter::Flesh:
     break;
   }
-  return Cue::k_combat_strike_sword;
+  return family == CombatAttackFamily::Spear ? Cue::k_combat_strike_spear
+                                             : Cue::k_combat_strike_sword;
 }
 
 // One answer to "what did that blow sound like": whose it was, then the thing
@@ -412,6 +424,8 @@ void AudioEventHandler::shutdown() {
   m_final_assault_music.clear();
   m_final_assault = false;
   m_wave_music.reset();
+  m_arena_score.reset();
+  m_arena_finished = false;
 
   m_initialized = false;
 }
@@ -635,9 +649,49 @@ auto AudioEventHandler::play_final_assault_music() -> bool {
   return true;
 }
 
+void AudioEventHandler::set_arena_score(std::optional<ArenaScore> score,
+                                        int current_bout) {
+  if (!score && !m_arena_score) {
+    return;
+  }
+  m_arena_score = std::move(score);
+  m_arena_finished = false;
+  m_current_music_id.clear();
+  m_current_music_group.clear();
+  if (m_arena_score) {
+    play_arena_bout(current_bout);
+  } else {
+    AudioSystem::get_instance().stop_music();
+  }
+}
+
+void AudioEventHandler::play_arena_bout(int phase) {
+  // Phase zero is the short interval between the applause and the next call.
+  if (m_arena_finished || phase < 0 ||
+      static_cast<std::size_t>(phase) > m_arena_score->bouts.size()) {
+    return;
+  }
+  const auto& id = phase == 0
+                       ? m_arena_score->interval
+                       : m_arena_score->bouts[static_cast<std::size_t>(phase - 1)];
+  if (id == m_current_music_id) {
+    return;
+  }
+  AudioSystem::get_instance().play_music(id, phase == 0 ? 0.8F : 1.0F);
+  m_current_music_id = id;
+  qInfo().noquote() << "Arena music:" << QString::fromStdString(id);
+}
+
 void AudioEventHandler::on_wave_incoming(
     const Engine::Core::MissionWaveIncomingEvent& event) {
-  if (!event.final_wave || m_audience.is_local(event.owner_id)) {
+  if (m_audience.is_local(event.owner_id)) {
+    return;
+  }
+  if (m_arena_score) {
+    play_arena_bout(event.phase_index);
+    return;
+  }
+  if (!event.final_wave) {
     return;
   }
   m_final_assault = true;
@@ -646,6 +700,12 @@ void AudioEventHandler::on_wave_incoming(
 
 void AudioEventHandler::on_wave_cleared(
     const Engine::Core::MissionWaveClearedEvent& event) {
+  if (m_arena_score) {
+    if (!event.final_wave && !m_audience.is_local(event.owner_id)) {
+      play_arena_bout(0);
+    }
+    return;
+  }
   if (event.final_wave) {
     m_final_assault = false;
   }
@@ -666,6 +726,20 @@ void AudioEventHandler::set_wave_music(std::optional<Engine::Core::AmbientState>
 auto AudioEventHandler::rotate_ambient_music(Engine::Core::AmbientState state) -> bool {
   const bool decided = state == Engine::Core::AmbientState::VICTORY ||
                        state == Engine::Core::AmbientState::DEFEAT;
+  if (m_arena_score) {
+    // The match result and the ambient state can arrive in either order. Hold
+    // the score through combat lulls and play the closing cue exactly once.
+    if (!decided || m_arena_finished) {
+      return false;
+    }
+    m_arena_finished = true;
+    const bool won = state == Engine::Core::AmbientState::VICTORY;
+    m_current_music_id = won ? m_arena_score->victory : m_arena_score->defeat;
+    AudioSystem::get_instance().play_music(
+        m_current_music_id, won ? 1.55F : 1.18F, MusicTransition::Crossfade, false);
+    play_cue(won ? Cue::k_arena_bout_won : Cue::k_arena_defeat, won ? 0.8F : 1.0F);
+    return true;
+  }
   if (decided) {
     m_wave_music.reset();
     m_final_assault = false;
@@ -717,7 +791,7 @@ auto AudioEventHandler::rotate_ambient_music(Engine::Core::AmbientState state) -
 void AudioEventHandler::on_ambient_state_changed(
     const Engine::Core::AmbientStateChangedEvent& event) {
   rotate_ambient_music(event.new_state);
-  if (m_final_assault) {
+  if (m_arena_score || m_final_assault) {
     return;
   }
 

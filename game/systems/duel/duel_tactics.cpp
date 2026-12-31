@@ -4,8 +4,12 @@
 #include <cmath>
 #include <numbers>
 
+#include "../../core/component_commander.h"
+#include "../../core/component_core.h"
+#include "../../core/entity.h"
 #include "../combat_actions/combat_action_definition.h"
 #include "../combat_system/combat_random.h"
+#include "champions_gate.h"
 
 namespace Game::Systems::Duel {
 
@@ -32,7 +36,8 @@ constexpr Style k_spear{.measure = 1.05F,
                         .parries = 0.05F,
                         .leaps = 0.08F,
                         .punishes = 0.40F,
-                        .poise = 58.0F};
+                        .poise = 58.0F,
+                        .force = 0.9F};
 
 // The blade wants to be close. He waits little, stays longer and turns a blow back.
 constexpr Style k_sword{.measure = 0.90F,
@@ -51,7 +56,7 @@ constexpr Style k_sword{.measure = 0.90F,
                         .poise = 66.0F};
 
 // An archer has no shield. He keeps his distance and leaps out of reach. Whoever
-// follows him then has him before he gets his breath back.
+// follows him then has him before he gets his breath back. An arrow goes deep.
 constexpr Style k_bow{.measure = 6.4F,
                       .circling = 0.62F,
                       .closing = 0.90F,
@@ -61,7 +66,26 @@ constexpr Style k_bow{.measure = 6.4F,
                       .recovers = {0.3F, 0.6F},
                       .leaps = 0.62F,
                       .punishes = 0.55F,
-                      .poise = 56.0F};
+                      .poise = 56.0F,
+                      .force = 1.8F};
+
+// The same archer with a man upon him. He turns what he can on the blade, cuts at him
+// to be rid of him and leaps away to where the bow is good again.
+constexpr Style k_archers_blade{.measure = 2.40F,
+                                .circling = 0.60F,
+                                .closing = 1.15F,
+                                .giving_ground = 1.00F,
+                                .waits = {0.3F, 0.8F},
+                                .presses = {0.7F, 1.5F},
+                                .recovers = {0.3F, 0.6F},
+                                .guards = 0.12F,
+                                .parries = 0.06F,
+                                .leaps = 0.20F,
+                                .punishes = 0.60F,
+                                .poise = 56.0F,
+                                .force = 2.2F,
+                                .told = 0.34F,
+                                .cuts_and_leaps = true};
 
 // Farther out than this beyond his measure he walks up, he does not circle.
 constexpr float k_walks_up = 2.2F;
@@ -76,9 +100,6 @@ constexpr float k_breaks_out = 1.10F;
 // In and out by this much while he circles, so that he is never quite where he was.
 constexpr float k_probe = 0.32F;
 constexpr float k_probe_seconds = 1.3F;
-
-// A man this near has not come to be saluted.
-constexpr float k_too_near_to_salute = 3.2F;
 
 // By how much each stroke in a row raises his mind to do something about the next, and
 // to go in over it.
@@ -97,7 +118,7 @@ constexpr float k_least_patience = 0.55F;
 
 } // namespace
 
-auto style_of(CombatAttackFamily weapon) noexcept -> const Style& {
+auto style_of(CombatAttackFamily weapon, bool is_archer) noexcept -> const Style& {
   switch (weapon) {
   case CombatAttackFamily::Spear:
     return k_spear;
@@ -107,7 +128,31 @@ auto style_of(CombatAttackFamily weapon) noexcept -> const Style& {
   case CombatAttackFamily::None:
     break;
   }
-  return k_sword;
+  return is_archer ? k_archers_blade : k_sword;
+}
+
+auto style_of(const Engine::Core::Entity& champion) -> const Style& {
+  auto const* unit = champion.get_component<Engine::Core::UnitComponent>();
+  auto const* attack = champion.get_component<Engine::Core::AttackComponent>();
+  if (unit == nullptr || attack == nullptr) {
+    return k_sword;
+  }
+  return style_of(
+      Engine::Core::attack_family_of(champion, unit->spawn_type, attack->current_mode),
+      attack->can_ranged);
+}
+
+auto force_of(const Engine::Core::Entity& fighter) -> float {
+  auto const* registry = fighter.registry();
+  return registry != nullptr && registry->has<DuellistComponent>(fighter.get_id())
+             ? style_of(fighter).force
+             : 1.0F;
+}
+
+auto takes_to_the_blade(bool holds_it, float distance) noexcept -> bool {
+  constexpr float k_caught = 1.9F;
+  constexpr float k_room_for_the_bow = 3.2F;
+  return distance < (holds_it ? k_room_for_the_bow : k_caught);
 }
 
 auto Dice::roll(Question question) const noexcept -> float {
@@ -119,20 +164,34 @@ auto next_stance(const Style& style,
                  const Sight& sight,
                  const Dice& dice) noexcept -> std::optional<DuelStance> {
   bool const over = duellist.stance_left <= 0.0F;
-  bool const met = sight.distance < k_too_near_to_salute;
+  bool const met = sight.distance < k_too_near_to_salute && !sight.hemmed_in;
   auto const goes_in_over_a_spent_blow = [&] {
     float const counters = k_counters_per_stroke * static_cast<float>(duellist.pressed);
     return sight.opening && dice.roll(Question::Opening) < style.punishes + counters;
   };
+  if (sight.hemmed_in && duellist.on_guard() && !sight.striking) {
+    return DuelStance::Entrance; // Out onto the sand first. No gateway has room to
+                                 // fight.
+  }
+  if (sight.threw_him_back && duellist.on_guard() &&
+      duellist.stance != DuelStance::Press) {
+    return DuelStance::Press;
+  }
   switch (duellist.stance) {
-  case DuelStance::Entrance:
+  case DuelStance::Entrance: {
+    if (has_come_in(duellist)) {
+      return over || !sight.hemmed_in ? std::optional(DuelStance::Measure)
+                                      : std::nullopt;
+    }
     return met    ? std::optional(DuelStance::Measure)
            : over ? std::optional(DuelStance::Salute)
                   : std::nullopt;
+  }
   case DuelStance::Salute:
     return met || over ? std::optional(DuelStance::Measure) : std::nullopt;
   case DuelStance::Measure: {
-    bool const within = sight.distance <= sight.reach + style.measure + k_goes_in;
+    bool const within = sight.shoots_from_here ||
+                        sight.distance <= sight.reach + style.measure + k_goes_in;
     return within && (over || goes_in_over_a_spent_blow())
                ? std::optional(DuelStance::Press)
                : std::nullopt;
@@ -157,6 +216,8 @@ auto seconds_in(DuelStance stance,
   float const roll = dice.roll(Question::HowLong);
   float const patience = std::lerp(k_least_patience, 1.0F, life);
   switch (stance) {
+  case DuelStance::Entrance:
+    return k_longest_entrance;
   case DuelStance::Salute:
     return k_salute_seconds;
   case DuelStance::Measure:
@@ -165,7 +226,6 @@ auto seconds_in(DuelStance stance,
     return style.presses.at(roll);
   case DuelStance::Recover:
     return style.recovers.at(roll) * patience;
-  case DuelStance::Entrance:
   case DuelStance::Triumph:
     break;
   }
@@ -173,6 +233,7 @@ auto seconds_in(DuelStance stance,
 }
 
 auto next_blow(const Style& style,
+               const DuellistComponent& duellist,
                const Sight& sight,
                const CA::CombatActionDefinition* landed,
                bool man_guards,
@@ -188,7 +249,8 @@ auto next_blow(const Style& style,
   }
   bool const outside = sight.distance > sight.reach * k_strike_from;
   bool const lunge = outside && dice.roll(Question::Lunge) < style.lunges;
-  return lunge || heavy || man_guards ? Intent::Heavy : Intent::Light;
+  bool const breaks_through = duellist.pressed >= k_fed_up && !style.cuts_and_leaps;
+  return lunge || heavy || man_guards || breaks_through ? Intent::Heavy : Intent::Light;
 }
 
 auto footwork(const Style& style,
@@ -262,10 +324,10 @@ auto answer_to_blow(const Style& style,
   return DuelAnswer::None;
 }
 
-auto windup_pace(const CA::CombatActionDefinition& blow,
+auto windup_pace(const Style& style,
+                 const CA::CombatActionDefinition& blow,
                  float normalized_time,
                  int combo_step) noexcept -> float {
-  constexpr float k_told = 0.50F;
   constexpr float k_told_per_weight = 0.57F;
   constexpr float k_told_shot = 0.85F;
   auto const timing = CA::action_timing(blow);
@@ -280,7 +342,7 @@ auto windup_pace(const CA::CombatActionDefinition& blow,
   float const told =
       blow.requires_projectile_release
           ? k_told_shot
-          : k_told + (k_told_per_weight * (CA::blow_weight(blow) - 1.0F));
+          : style.told + (k_told_per_weight * (CA::blow_weight(blow) - 1.0F));
   return std::min(1.0F, on_its_way * blow.duration_seconds / told);
 }
 

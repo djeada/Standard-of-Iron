@@ -34,6 +34,7 @@ flat out int v_color_role;
 flat out int v_role_color_count;
 flat out vec3 v_team_color;
 flat out vec4 v_wear_params;
+flat out vec4 v_cuts;
 flat out float v_team_emphasis;
 flat out float v_eyelid_closure;
 flat out float v_mouth_gap;
@@ -80,6 +81,7 @@ void main() {
                      ? creature_color(first_color, k_humanoid_role_cloth - 1)
                      : vec3(0.0);
   v_wear_params = wear;
+  v_cuts = texelFetch(u_creatures, creature + 8);
   v_team_emphasis = float(int(traits.z) & 1);
   v_eyelid_closure = traits.w;
   v_mouth_gap = spoken_gap(traits.z);

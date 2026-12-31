@@ -23,7 +23,7 @@ TEST(EffectBatchDispatch, RunsOfOneKindCollapseIntoAnInstancedBatch) {
   for (const auto kind : {EffectBatchCmd::Kind::HealingBeam,
                           EffectBatchCmd::Kind::HealerAura,
                           EffectBatchCmd::Kind::CombatDust,
-                          EffectBatchCmd::Kind::BloodPool}) {
+                          EffectBatchCmd::Kind::Spatter}) {
     DrawQueue queue;
     submit_effect(queue, kind);
     submit_effect(queue, kind);

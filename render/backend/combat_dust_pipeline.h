@@ -31,7 +31,8 @@ enum class EffectType {
   MetalSpark = 5,
   ShockRing = 6,
   HearthSmoke = 7,
-  Lightning = 8
+  Lightning = 8,
+  Spatter = 9
 };
 
 class CombatDustPipeline final : public IPipeline {
@@ -50,7 +51,6 @@ public:
   }
 
   void draw_dust_effects(const PreparedBatch& prepared, PipelineDrawContext& context);
-  void draw_blood_pools(const PreparedBatch& prepared, PipelineDrawContext& context);
   void draw_blade_trails(const PreparedBatch& prepared, PipelineDrawContext& context);
 
 private:
@@ -63,18 +63,18 @@ private:
                       std::span<const InstanceAttrib> attribs,
                       std::size_t count);
   auto effect_mesh(EffectType type) -> StaticMeshBuffers&;
-  auto create_hearth_smoke_geometry() -> bool;
+  // `count` squares that the shader places and turns to the eye one by one.
+  auto
+  create_swarm_geometry(StaticMeshBuffers& mesh, const char* name, int count) -> bool;
   auto create_fireball_geometry() -> bool;
   auto create_metal_spark_geometry() -> bool;
   auto create_shock_ring_geometry() -> bool;
   auto create_blade_trail_geometry() -> bool;
   auto create_lightning_geometry() -> bool;
-  auto create_blood_geometry() -> bool;
   void release_geometry();
 
   GL::ShaderCache* m_shader_cache = nullptr;
   GL::Shader* m_dust_shader = nullptr;
-  GL::Shader* m_blood_shader = nullptr;
   GL::Shader* m_blade_shader = nullptr;
 
   StaticMeshBuffers m_dust_mesh;
@@ -85,7 +85,7 @@ private:
   StaticMeshBuffers m_shock_ring_mesh;
   StaticMeshBuffers m_blade_trail_mesh;
   StaticMeshBuffers m_lightning_mesh;
-  StaticMeshBuffers m_blood_mesh;
+  StaticMeshBuffers m_spatter_mesh;
 
   struct DustUniforms {
     GL::Shader::UniformHandle effect_type{GL::Shader::InvalidUniform};
@@ -104,11 +104,6 @@ private:
     std::array<float, 4> color_time;
     std::array<float, 2> intensity_span;
   };
-  struct BloodInstance {
-    std::array<float, 16> mvp;
-    std::array<float, 4> shape;
-    float seed;
-  };
   // A corner carries the light left there in its fourth part.
   struct BladeInstance {
     std::array<float, 4> from_base;
@@ -119,7 +114,6 @@ private:
   };
 
   std::vector<DustInstance> m_dust_instances;
-  std::vector<BloodInstance> m_blood_instances;
   std::vector<BladeInstance> m_blade_instances;
 
   QVector3D m_view_position;

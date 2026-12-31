@@ -38,6 +38,8 @@ struct CombatRootMotionInputs {
 
   float recoil_dir_x{0.0F};
   float recoil_dir_z{0.0F};
+  // How far the blow he took wrings him round: 1 is all the way to his right.
+  float recoil_twist{0.0F};
 
   bool simulation_owns_lunge{false};
   std::uint32_t seed{0U};
@@ -51,6 +53,8 @@ struct CombatRootMotionSample {
   // The way his trunk bends over his hips under it, and how far.
   float give_x_degrees{0.0F};
   float give_z_degrees{0.0F};
+  // How far his shoulders come round with it, to his right.
+  float turn_degrees{0.0F};
   // The lean of his own swing, about his feet.
   float pitch_degrees{0.0F};
 };
@@ -59,6 +63,10 @@ struct CombatRootMotionSample {
 // weights, hit timing, and any weapon swept by the simulation.
 [[nodiscard]] auto deflected_swing_phase(CombatAttackFamily family,
                                          float phase) noexcept -> float;
+
+// The same for a stroke on its own clock and clip, which met a shield or a blade at
+// `contact`. The weapon springs back the way it came and is taken home from there.
+[[nodiscard]] auto turned_swing_phase(float contact, float phase) noexcept -> float;
 
 [[nodiscard]] auto melee_lunge_offset(CombatAttackFamily family,
                                       float attack_phase,

@@ -56,7 +56,7 @@ add_executable(
     core/commander_accessibility_test.cpp
     core/commander_lifecycle_soak_test.cpp
     core/commander_bearings_test.cpp
-    core/champion_foe_test.cpp
+    core/great_foe_test.cpp
     core/commander_finale_test.cpp
     core/commander_finishing_blow_test.cpp
     core/commander_lock_on_test.cpp

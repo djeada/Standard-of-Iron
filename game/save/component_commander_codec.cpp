@@ -5,11 +5,15 @@
 #include <tuple>
 #include <vector>
 
+#include "../core/arena_entrant.h"
 #include "../core/commander_climb.h"
 #include "../core/commander_ride.h"
 #include "../core/component.h"
 #include "../core/duellist.h"
 #include "../core/entity.h"
+#include "../core/own_strength.h"
+#include "../core/rampager.h"
+#include "../core/scrambler.h"
 #include "../util/checkpoint_values.h"
 #include "component_fields.h"
 #include "entity_codec.h"
@@ -270,6 +274,36 @@ void commander_fields(Archive archive, bool replay_checkpoint = false) {
     field("stroke_seen", duellist.stroke_seen);
     field.bounded("answer", duellist.answer, static_cast<int>(DuelAnswer::Leap));
     field("pressed", duellist.pressed);
+  });
+
+  component<ArenaEntrantComponent>(
+      archive, "arena_entrant", [](auto field, auto& entrant) {
+        field("mark_x", entrant.mark_x);
+        field("mark_z", entrant.mark_z);
+      });
+
+  component<OwnStrengthComponent>(archive, "own_strength", [](auto field, auto& own) {
+    field("damage", own.damage);
+  });
+
+  component<RampagerComponent>(archive, "rampager", [](auto field, auto& rage) {
+    field("blows", rage.blows);
+    field("on_the_way_to", rage.on_the_way_to);
+    field("x", rage.x);
+    field("y", rage.y);
+    field("z", rage.z);
+  });
+
+  component<ScramblerComponent>(archive, "scrambler", [](auto field, auto& scrambler) {
+    field("goal_x", scrambler.goal_x);
+    field("goal_z", scrambler.goal_z);
+    field("close_enough", scrambler.close_enough);
+    field("sent_for", scrambler.sent_for);
+    field("height", scrambler.height);
+    field("fall_speed", scrambler.fall_speed);
+    field("held_up", scrambler.held_up);
+    field("detour", scrambler.detour);
+    field("detours", scrambler.detours);
   });
 
   // Omit absent equipment so the equipment system can supply starting weapons.

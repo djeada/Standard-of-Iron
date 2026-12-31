@@ -51,6 +51,17 @@ struct HumanoidFightPoseSample {
 [[nodiscard]] auto resolve_humanoid_ready_stance(
     const HumanoidReadyStanceInputs& inputs) noexcept -> HumanoidFightPoseSample;
 
+// Behind his guard, on bent knees. `driven_in` is how far a blow he stops with it has
+// driven it back at him, from 0 to 1.
+[[nodiscard]] auto resolve_humanoid_guard_stance(
+    const HumanoidReadyStanceInputs& inputs,
+    float driven_in = 0.0F) noexcept -> HumanoidFightPoseSample;
+
+// The blow comes in on his guard at the start of the phase and he has it up again at
+// the end.
+[[nodiscard]] auto resolve_humanoid_guard_struck_pose(
+    const HumanoidReadyStanceInputs& inputs) noexcept -> HumanoidFightPoseSample;
+
 // Every blow meets him in his guard and leaves him in it.
 [[nodiscard]] auto resolve_humanoid_reaction_pose(
     const HumanoidReactionPoseInputs& inputs) noexcept -> HumanoidFightPoseSample;

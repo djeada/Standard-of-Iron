@@ -188,9 +188,11 @@ void apply_presentation_sample(
   anim.hit_reaction_kind = presentation.hit_reaction_kind;
   anim.hit_recoil_x = presentation.hit_recoil_x;
   anim.hit_recoil_z = presentation.hit_recoil_z;
+  anim.hit_twist = presentation.hit_twist;
   anim.gesture_bow = presentation.gesture_bow;
   anim.attack_from_melee_lock = presentation.attack_from_melee_lock;
   anim.attack_exchange_outcome = presentation.authored_action_exchange_outcome;
+  anim.authored_action_turned_at = presentation.authored_action_turned_at;
   anim.is_healing = presentation.is_healing;
   anim.healing_target_dx = presentation.healing_target_dx;
   anim.healing_target_dz = presentation.healing_target_dz;
@@ -344,6 +346,7 @@ void apply_persistent_stance(
     const Animation::HumanoidStanceTargets& stance,
     const Engine::Core::CreaturePresentationComponent& presentation,
     AnimationInputs& anim) {
+  anim.is_commander = presentation.has_commander;
   anim.is_in_hold_mode = stance.hold;
   anim.is_exiting_hold = stance.exiting_hold;
   anim.hold_entry_progress = stance.hold_entry_progress;
@@ -394,9 +397,9 @@ void apply_persistent_stance(
     }
   }
 
-  // A rank closes its wall at its own pace. The arm of a man whom a player drives is up
-  // as soon as he says so, and one pose passes into the next as it always does.
-  bool const at_his_word = presentation.fpv_controlled;
+  // A rank closes its wall at its own pace. The arm of a man who fights for himself is
+  // up as soon as he wants it, and one pose passes into the next as it always does.
+  bool const at_his_word = presentation.has_commander;
   auto const persistent_stance = Animation::resolve_humanoid_persistent_stance_state({
       .sample_time = anim.time,
       .previous_initialized = previous_initialized,
@@ -571,6 +574,7 @@ auto sample_anim_state(const DrawContext& ctx) -> AnimationInputs {
     anim.hit_reaction_intensity = 0.0F;
     anim.hit_recoil_x = 0.0F;
     anim.hit_recoil_z = 0.0F;
+    anim.hit_twist = 0.0F;
   }
 
   if (anim.is_dying || anim.is_dead) {

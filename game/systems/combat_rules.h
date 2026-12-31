@@ -84,6 +84,16 @@ uses_rpg_combat_rules(const Engine::Core::Entity* entity) -> bool {
   return (rpg != nullptr) && rpg->active;
 }
 
+// A commander's own blow at one body, seen from the ground by either of the two. It is
+// the only kind that can hold a commander where he stands, shove him or knock a stroke
+// out of his hands: a crowd hacking at him must never be able to stall him.
+[[nodiscard]] inline auto is_personal_blow(const Engine::Core::Entity* attacker,
+                                           const Engine::Core::Entity* struck) -> bool {
+  return attacker != nullptr &&
+         attacker->has_component<Engine::Core::CommanderComponent>() &&
+         (uses_rpg_combat_rules(attacker) || uses_rpg_combat_rules(struck));
+}
+
 [[nodiscard]] inline auto
 participates_in_rts_melee_lock(const Engine::Core::Entity* entity) -> bool {
   return !uses_rpg_combat_rules(entity);

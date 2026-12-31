@@ -85,11 +85,8 @@ auto live_soldier_targets(Engine::Core::Entity& entity) -> std::vector<SoldierTa
   result.push_back({
       .entity = &entity,
       .entity_id = entity.get_id(),
-      .position = {transform->position.x,
-                   Game::Commander::feet_height(
-                       entity.get_component<Engine::Core::CommanderComponent>(),
-                       *transform),
-                   transform->position.z},
+      .position = Game::Commander::feet_of(
+          entity.get_component<Engine::Core::CommanderComponent>(), *transform),
       .yaw_degrees = transform->rotation.y,
       .scale = scale,
       .body_radius = body_radius,
@@ -108,6 +105,9 @@ auto nearby_melee_foes(Engine::Core::World& world,
     return foes;
   }
 
+  float const feet = Game::Commander::feet_height(
+      attacker.get_component<Engine::Core::CommanderComponent>(), *transform);
+  QVector3D const from(origin.x(), feet, origin.z());
   auto const distance_sq = [&](const SoldierTarget& body) {
     float const dx = body.position.x() - origin.x();
     float const dz = body.position.z() - origin.z();
@@ -133,9 +133,9 @@ auto nearby_melee_foes(Engine::Core::World& world,
         }
         for (auto const& body : live_soldier_targets(*candidate)) {
           if (distance_sq(body) <= radius * radius &&
-              std::abs(body.position.y() - transform->position.y) <= 1.5F &&
+              std::abs(body.position.y() - feet) <= 1.5F &&
               Game::Commander::has_clear_sight(
-                  world, origin, body.position, body.entity_id)) {
+                  world, from, body.position, body.entity_id)) {
             foes.push_back(body);
           }
         }

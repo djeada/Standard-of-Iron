@@ -40,6 +40,23 @@ rts_melee_reach(const Engine::Core::AttackComponent* attack,
     const Game::Systems::CombatActions::CombatActionDefinition& definition,
     const Engine::Core::RpgCommanderActionComponent& action) -> bool;
 
+// Struck out of his stance, not just made to blink.
+[[nodiscard]] auto is_off_balance(const Engine::Core::Entity& fighter) -> bool;
+
+// A light stroke of his has come back at him off a shield, and he has not got the
+// weapon in hand again.
+[[nodiscard]] auto is_thrown_back(const Engine::Core::Entity& fighter) -> bool;
+
+// The moment his man waits for: he is off his balance, has nothing left to cover
+// himself with, or his stroke is spent.
+[[nodiscard]] auto lies_open(const Engine::Core::Entity& fighter) -> bool;
+
 void halt_action(Engine::Core::RpgCommanderActionComponent& action);
+
+// The weapon is let down again and the body is free.
+void abandon_blow(Engine::Core::Entity& fighter);
+
+// The same, and the string of blows it belonged to is at an end.
+void break_off_blow(Engine::Core::Entity& fighter);
 
 } // namespace Game::Systems::Combat

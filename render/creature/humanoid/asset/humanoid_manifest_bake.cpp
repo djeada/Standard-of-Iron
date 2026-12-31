@@ -109,6 +109,11 @@ void bake_death_pose(Animation::HumanoidDeathCollapse collapse,
     return under(Animation::HitReactionKind::Evade);
   case BakerCombatPoseType::ReactStagger:
     return under(Animation::HitReactionKind::Stagger);
+  case BakerCombatPoseType::Guard:
+    return Animation::resolve_humanoid_guard_stance({.phase = phase, .weapon = weapon});
+  case BakerCombatPoseType::GuardStruck:
+    return Animation::resolve_humanoid_guard_struck_pose(
+        {.phase = phase, .weapon = weapon});
   case BakerCombatPoseType::ReadyStance:
   case BakerCombatPoseType::None:
     break;

@@ -30,6 +30,26 @@ TEST(CombatRootMotion, ABlockStopsTheWeaponAndTransfersWeightBack) {
   }
 }
 
+TEST(CombatRootMotion, ATurnedStrokeSpringsBackFromWhereItMetTheShield) {
+  using Animation::turned_swing_phase;
+  constexpr float k_met = 0.52F;
+  EXPECT_FLOAT_EQ(turned_swing_phase(0.0F, 0.7F), 0.7F) << "nothing turned this one";
+  EXPECT_FLOAT_EQ(turned_swing_phase(k_met, 0.3F), 0.3F);
+  EXPECT_FLOAT_EQ(turned_swing_phase(k_met, k_met), k_met);
+  float furthest_back = k_met;
+  float before = k_met;
+  for (int i = 1; i <= 200; ++i) {
+    float const phase = std::lerp(k_met, 1.0F, static_cast<float>(i) / 200.0F);
+    float const shown = turned_swing_phase(k_met, phase);
+    EXPECT_LE(shown, k_met) << "it went on through the shield at " << phase;
+    EXPECT_LT(std::abs(shown - before), 0.02F) << "it jumps at " << phase;
+    furthest_back = std::min(furthest_back, shown);
+    before = shown;
+  }
+  EXPECT_LT(turned_swing_phase(k_met, 0.66F), k_met - 0.05F) << "nobody would see it";
+  EXPECT_LT(furthest_back, 0.12F) << "and it is taken home, not left in the air";
+}
+
 TEST(CombatRootMotion, HitReactionsLeadWithTheArmsAndSettleOntoTheFeet) {
   for (auto kind :
        {HitReactionKind::Block, HitReactionKind::Flinch, HitReactionKind::Stagger}) {
@@ -162,6 +182,33 @@ TEST(CombatRootMotion, TheHeavierTheReactionTheFurtherTheTrunkGives) {
   EXPECT_GT(give(HitReactionKind::Flinch, 1.4F), give(HitReactionKind::Flinch, 0.7F));
 }
 
+TEST(CombatRootMotion, ACutAcrossHimBringsHisShouldersRound) {
+  auto const at_the_height_of_it = [](HitReactionKind kind, float twist, float force) {
+    CombatRootMotionInputs inputs{};
+    inputs.hit_reacting = true;
+    inputs.reaction = kind;
+    inputs.reaction_progress = Animation::impact_peak(kind);
+    inputs.reaction_intensity = force;
+    inputs.recoil_dir_z = -1.0F;
+    inputs.recoil_twist = twist;
+    return resolve_combat_root_motion(inputs);
+  };
+  auto const right = at_the_height_of_it(HitReactionKind::Flinch, 1.0F, 1.0F);
+  auto const left = at_the_height_of_it(HitReactionKind::Flinch, -1.0F, 1.0F);
+  EXPECT_GT(right.turn_degrees, 12.0F);
+  EXPECT_FLOAT_EQ(left.turn_degrees, -right.turn_degrees);
+  EXPECT_FLOAT_EQ(at_the_height_of_it(HitReactionKind::Flinch, 0.0F, 1.0F).turn_degrees,
+                  0.0F);
+  EXPECT_LT(at_the_height_of_it(HitReactionKind::Block, 1.0F, 1.0F).turn_degrees,
+            0.6F * right.turn_degrees)
+      << "a shield takes most of it";
+
+  // However hard it was, a trunk only bends so far.
+  auto const crushing = at_the_height_of_it(HitReactionKind::Stagger, 0.0F, 9.0F);
+  EXPECT_GT(-crushing.give_z_degrees, 30.0F);
+  EXPECT_LE(-crushing.give_z_degrees, 36.0F);
+}
+
 TEST(CombatRootMotion, WhatHeDoesOfHisOwnWillStartsAndEndsUpright) {
   using Animation::BodyGesture;
   using Animation::gesture_bow_degrees;
@@ -272,6 +319,35 @@ TEST(ReactionPose, EveryBlowMeetsHimInHisGuardAndLeavesHimInIt) {
        .phase = 0.38F,
        .weapon = Animation::HumanoidReadyWeapon::Spear});
   EXPECT_GT(evade.crouch, 0.32F) << "a roll needs a compact silhouette, not a fall";
+}
+
+TEST(ReactionPose, AGuardIsLowerThanTheReadyStanceAndABlowDrivesItIn) {
+  using Weapon = Animation::HumanoidReadyWeapon;
+  for (auto const weapon : {Weapon::None, Weapon::SwordAndShield, Weapon::Spear}) {
+    SCOPED_TRACE(static_cast<int>(weapon));
+    auto const ready = Animation::resolve_humanoid_ready_stance({.weapon = weapon});
+    auto const guard = Animation::resolve_humanoid_guard_stance({.weapon = weapon});
+    EXPECT_GT(guard.crouch, ready.crouch + 0.05F);
+    EXPECT_GT(guard.foot_l_delta.z - guard.foot_r_delta.z,
+              ready.foot_l_delta.z - ready.foot_r_delta.z + 0.15F)
+        << "he stands wider behind it";
+
+    auto const at = [weapon](float phase) {
+      return Animation::resolve_humanoid_guard_struck_pose(
+          {.phase = phase, .weapon = weapon});
+    };
+    for (float const phase : {0.0F, 1.0F}) {
+      EXPECT_NEAR(at(phase).crouch, guard.crouch, 1.0e-4F);
+      EXPECT_NEAR(at(phase).hand_l_delta.z, guard.hand_l_delta.z, 1.0e-4F);
+      EXPECT_NEAR(at(phase).body_delta.z, guard.body_delta.z, 1.0e-4F);
+      EXPECT_NEAR(at(phase).foot_r_delta.z, guard.foot_r_delta.z, 1.0e-4F);
+    }
+    auto const driven_in = at(Animation::impact_peak(HitReactionKind::Block));
+    EXPECT_LT(driven_in.hand_l_delta.z, guard.hand_l_delta.z - 0.12F);
+    EXPECT_LT(driven_in.body_delta.z, guard.body_delta.z - 0.08F);
+    EXPECT_LT(at(0.45F).foot_r_delta.z, guard.foot_r_delta.z - 0.15F)
+        << "his rear foot catches him";
+  }
 }
 
 } // namespace

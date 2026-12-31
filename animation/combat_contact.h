@@ -73,12 +73,18 @@ hit_reaction_duration(HitReactionKind kind) noexcept -> float {
   return 1.0F - t * t * (3.0F - 2.0F * t);
 }
 
-// How far a body is through a reaction that lasts `lasting` seconds. The shock takes
-// its own time whatever follows. Only the recovery is drawn out.
+// How long the shock of a blow takes to go through a body. It takes its own time
+// whatever follows. Only the recovery is drawn out.
+[[nodiscard]] constexpr auto shock_seconds(HitReactionKind kind,
+                                           float lasting) noexcept -> float {
+  return impact_peak(kind) * std::min(hit_reaction_duration(kind), lasting);
+}
+
+// How far a body is through a reaction that lasts `lasting` seconds.
 [[nodiscard]] constexpr auto
 reaction_phase(HitReactionKind kind, float seconds, float lasting) noexcept -> float {
   float const peak = impact_peak(kind);
-  float const shock = peak * std::min(hit_reaction_duration(kind), lasting);
+  float const shock = shock_seconds(kind, lasting);
   if (seconds < shock) {
     return peak * std::max(seconds, 0.0F) / shock;
   }

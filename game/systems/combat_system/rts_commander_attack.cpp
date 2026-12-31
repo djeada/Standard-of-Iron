@@ -13,6 +13,7 @@
 #include "../combat_actions/combat_action_events.h"
 #include "../combat_actions/commander_combo.h"
 #include "../combat_rules.h"
+#include "../duel/duel_tactics.h"
 #include "../rpg_combat_system/rpg_targeting.h"
 #include "attack_control.h"
 #include "combat_action_predicates.h"
@@ -126,7 +127,7 @@ auto choose_commander_intent(Engine::Core::World& world,
     return Intent::Heavy;
   }
   if (heavy != nullptr && heavy->role == Role::Launcher && opponent != nullptr &&
-      !target.has_component<Engine::Core::StaggerComponent>()) {
+      !is_off_balance(target)) {
     return Intent::Heavy;
   }
   return Intent::Light;
@@ -146,10 +147,8 @@ auto choose_bow_intent(const Engine::Core::Entity& target,
       (motion != nullptr && motion->get_has_target()) ||
       (fighter != nullptr && (fighter->fpv_motion_requested || fighter->jump_active ||
                               fighter->dodge_active));
-  return !moving && (fighter != nullptr ||
-                     target.has_component<Engine::Core::StaggerComponent>())
-             ? Intent::Heavy
-             : Intent::Light;
+  return !moving && (fighter != nullptr || is_off_balance(target)) ? Intent::Heavy
+                                                                   : Intent::Light;
 }
 
 auto rts_commander_blow(Engine::Core::World& world,
@@ -407,15 +406,18 @@ void begin_duel_blow(Engine::Core::World& world,
     return;
   }
   begin_attack_animation(&attacker);
-  int damage = attack->get_current_damage();
+  int damage = static_cast<int>(std::lround(
+      static_cast<float>(attack->get_current_damage()) * Duel::force_of(attacker)));
   if (!attack->attacks_in_melee()) {
     begin_rts_bow_action(
         world, &attacker, &target, damage, attack->get_current_cooldown());
     return;
   }
-  auto const signature = outside_reach || follows_a_hit(commander, *action)
-                             ? std::nullopt
-                             : claim_commander_signature(&attacker, damage);
+  // An archer's own move is a shot, and here he has the blade in his hand.
+  auto const signature =
+      outside_reach || attack->can_ranged || follows_a_hit(commander, *action)
+          ? std::nullopt
+          : claim_commander_signature(&attacker, damage);
   auto const blow = signature
                         ? CA::CommanderBlow{.id = *signature}
                         : CA::plan_commander_blow(
@@ -427,8 +429,24 @@ void begin_duel_blow(Engine::Core::World& world,
                               outside_reach);
   if (blow.id != Id::None) {
     launch_melee_blow(target.get_id(), commander, *action, blow, blow.id, damage);
-    action->exchange_outcome = MeleeExchangeBeat{}.outcome;
   }
+}
+
+void begin_blow_at_the_people(Engine::Core::World& world,
+                              Engine::Core::Entity& attacker) {
+  auto* attack = world.try_get<Engine::Core::AttackComponent>(attacker.get_id());
+  auto* action =
+      Engine::Core::get_or_add_component<Engine::Core::RpgCommanderActionComponent>(
+          &attacker);
+  if (attack == nullptr || action == nullptr) {
+    return;
+  }
+  // An archer has no time to draw here.
+  attack->current_mode = Engine::Core::AttackComponent::CombatMode::Melee;
+  attack->time_since_last = 0.0F;
+  begin_attack_animation(&attacker);
+  launch_melee_blow(
+      0, nullptr, *action, {}, CA::opening_blow(CA::WeaponFamily::Sword, false), 0);
 }
 
 } // namespace Game::Systems::Combat

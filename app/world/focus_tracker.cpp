@@ -225,12 +225,25 @@ void FocusTracker::sync_target_focus_markers(const FocusInputs& inputs) {
       (snapshot != nullptr && snapshot->initialized) ? snapshot.get() : nullptr;
   request.owners = inputs.session != nullptr ? &inputs.session->owners() : nullptr;
   m_markers = Game::Systems::collect_target_focus_markers(request);
-  if (inputs.commander_active) {
+  if (inputs.led_commander != Engine::Core::NULL_ENTITY) {
     std::erase_if(m_markers, [](const Game::Systems::TargetFocusMarker& marker) {
       return marker.role == Game::Systems::TargetFocusRole::LockedTarget ||
              marker.role == Game::Systems::TargetFocusRole::IncomingAttacker;
     });
   }
+}
+
+void FocusTracker::sync_great_foe(const FocusInputs& inputs, float dt) {
+  if (inputs.world == nullptr || inputs.activity == nullptr) {
+    return;
+  }
+  auto const& selection = Game::Session::session_for(*inputs.world).selection();
+  auto const& foe = m_foe_watch.look({.world = *inputs.world,
+                                      .owner_id = inputs.local_owner_id,
+                                      .led_commander = inputs.led_commander,
+                                      .selection = selection.get_selected_units()},
+                                     dt);
+  inputs.activity->set_great_foe(foe ? to_variant(*foe) : QVariantMap{});
 }
 
 } // namespace App::World

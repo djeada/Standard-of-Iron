@@ -427,12 +427,6 @@ public:
                 float radius,
                 float intensity,
                 float time) override;
-  void blood_pool(const QVector3D& position,
-                  float radius,
-                  float alpha_scale,
-                  float rotation = 0.0F,
-                  float aspect_ratio = 1.0F,
-                  float seed = 0.0F) override;
   void stone_impact(const QVector3D& position,
                     const QVector3D& color,
                     float radius,
@@ -445,6 +439,13 @@ public:
                    float intensity,
                    float time,
                    const QVector3D& direction = {}) override;
+  void spatter(const QVector3D& position,
+               const QVector3D& color,
+               float radius,
+               float intensity,
+               float time,
+               const QVector3D& way,
+               float height) override;
   void shock_ring(const QVector3D& position,
                   const QVector3D& color,
                   float radius,

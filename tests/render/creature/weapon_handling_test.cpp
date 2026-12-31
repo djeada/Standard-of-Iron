@@ -339,8 +339,9 @@ TEST(WeaponHandling, BakedTraceFollowsTheEquippedMeshThroughEveryFrame) {
     int clips = 0;
     for (std::size_t c = 0; c < recipe.clips.size(); ++c) {
       auto const& clip = recipe.clips[c];
-      bool const carriage =
-          clip.name == "combat_ready" || clip.name.starts_with("react_");
+      bool const carriage = clip.name == "combat_ready" ||
+                            clip.name.starts_with("react_") ||
+                            clip.name.starts_with("guard");
       if (!carriage &&
           clip.name.find(is_spear ? "spear" : "sword") == std::string_view::npos) {
         continue;

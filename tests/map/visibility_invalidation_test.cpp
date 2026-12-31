@@ -6,6 +6,7 @@
 #include "game/core/component_gameplay.h"
 #include "game/core/world.h"
 #include "game/map/map_definition.h"
+#include "game/map/terrain_service.h"
 #include "game/map/visibility_service.h"
 #include "game/session/session_context.h"
 
@@ -161,6 +162,34 @@ TEST_F(VisibilityInvalidationTest, AStationaryScoutThatSeesLessGivesGroundBack) 
       << "a scout that can no longer see that far still lights it";
   EXPECT_EQ(visibility.state_at(k_centre, k_centre), VisibilityState::Visible)
       << "the scout stopped lighting its own cell";
+}
+
+TEST_F(VisibilityInvalidationTest, TheFallenShowsForAMomentWhoStruckHim) {
+  auto const id = spawn_scout(world(), 0.0F, 0.0F, k_short_sight);
+  ASSERT_TRUE(settle_until(world(), k_centre, k_centre, VisibilityState::Visible));
+  world().try_get<Engine::Core::UnitComponent>(id)->health = 0;
+  auto* death = world().emplace<Engine::Core::DeathAnimationComponent>(id);
+  death->state_time = 0.5F;
+  for (int attempt = 0; attempt < 20; ++attempt) {
+    (void)VisibilityService::instance().update(world(), k_player);
+    std::this_thread::sleep_for(std::chrono::milliseconds(5));
+  }
+  EXPECT_EQ(VisibilityService::instance().state_at(k_centre, k_centre),
+            VisibilityState::Visible);
+  death->state = Engine::Core::DeathSequenceState::DeadHold;
+  death->state_time = 4.0F;
+  EXPECT_TRUE(settle_until(world(), k_centre, k_centre, VisibilityState::Explored));
+}
+
+TEST_F(VisibilityInvalidationTest, AnArenaHidesNobody) {
+  Game::Map::MapDefinition arena;
+  arena.grid.width = k_grid;
+  arena.grid.height = k_grid;
+  arena.grid.tile_size = 1.0F;
+  arena.arena_games = true;
+  m_session->terrain().initialize(arena);
+  EXPECT_TRUE(settle_until(world(), k_far, k_far, VisibilityState::Visible))
+      << "with nobody left alive";
 }
 
 } // namespace

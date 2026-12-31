@@ -183,15 +183,6 @@ inline auto fields(Record<DeathAnimationComponent> auto& component) {
                   component.sequence_variant);
 }
 
-inline auto fields(Record<BloodStainComponent> auto& component) {
-  return std::tie(component.radius,
-                  component.elapsed_time,
-                  component.lifetime,
-                  component.rotation,
-                  component.aspect_ratio,
-                  component.seed);
-}
-
 inline auto fields(Record<CombatLaunchComponent> auto& component) {
   return std::tie(component.velocity_y,
                   component.velocity_x,

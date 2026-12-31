@@ -564,26 +564,6 @@
         <translation>Start endless</translation>
     </message>
     <message>
-        <source>Cinder Warden · %1 / %2</source>
-        <translation>Cinder Warden · %1 / %2</translation>
-    </message>
-    <message>
-        <source>Breath in %1 s · Clear the marked ground!</source>
-        <translation>Breath in %1 s · Clear the marked ground!</translation>
-    </message>
-    <message>
-        <source>III · Frenzy</source>
-        <translation>III · Frenzy</translation>
-    </message>
-    <message>
-        <source>II · Lingering fire</source>
-        <translation>II · Lingering fire</translation>
-    </message>
-    <message>
-        <source>I · High passes</source>
-        <translation>I · High passes</translation>
-    </message>
-    <message>
         <source>South road · %1/%2 safe · +%3 pts</source>
         <translation>South road · %1/%2 safe · +%3 pts</translation>
     </message>
@@ -5045,6 +5025,49 @@ This may be a skirmish, or objectives have not been configured.</translation>
         <source>Incendiary Barrel</source>
         <translation>Incendiary Barrel</translation>
     </message>
+    <message>
+        <source>Cinder Warden</source>
+        <translation>Cinder Warden</translation>
+    </message>
+</context>
+<context>
+    <name>FoeTablet</name>
+    <message>
+        <source>Razed</source>
+        <translation>Razed</translation>
+    </message>
+    <message>
+        <source>Slain</source>
+        <translation>Slain</translation>
+    </message>
+    <message>
+        <source>III · Frenzy</source>
+        <translation>III · Frenzy</translation>
+    </message>
+    <message>
+        <source>II · Lingering fire</source>
+        <translation>II · Lingering fire</translation>
+    </message>
+    <message>
+        <source>I · High passes</source>
+        <translation>I · High passes</translation>
+    </message>
+    <message>
+        <source>Breath in %1 s · Clear the marked ground!</source>
+        <translation>Breath in %1 s · Clear the marked ground!</translation>
+    </message>
+    <message>
+        <source>Guard broken</source>
+        <translation>Guard broken</translation>
+    </message>
+    <message>
+        <source>Staggered</source>
+        <translation>Staggered</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%1%</translation>
+    </message>
 </context>
 <context>
     <name>Formation</name>
@@ -9153,8 +9176,8 @@ Unseen: never scouted.</translation>
         <translation>%1 falls. Your wounds are dressed. Claim your prize.</translation>
     </message>
     <message>
-        <source>%1 falls. The crowd calls your name.</source>
-        <translation>%1 falls. The crowd calls your name.</translation>
+        <source>The sand is yours. The crowd calls your name.</source>
+        <translation>The sand is yours. The crowd calls your name.</translation>
     </message>
 </context>
 <context>
@@ -11763,20 +11786,8 @@ Unseen: never scouted.</translation>
         <translation>Cut off Hasdrubal’s retreat.</translation>
     </message>
     <message>
-        <source>Defeat Hannibal, entering from the west.</source>
-        <translation>Defeat Hannibal, entering from the west.</translation>
-    </message>
-    <message>
-        <source>Defeat all three champions in single combat.</source>
-        <translation>Defeat all three champions in single combat.</translation>
-    </message>
-    <message>
         <source>Face the spear at the south gate.</source>
         <translation>Face the spear at the south gate.</translation>
-    </message>
-    <message>
-        <source>Guard just as his blade arrives. Counter immediately, then follow two light hits with a heavy finish.</source>
-        <translation>Guard just as his blade arrives. Counter immediately, then follow two light hits with a heavy finish.</translation>
     </message>
     <message>
         <source>Hannibal Barca</source>
@@ -11851,24 +11862,12 @@ Unseen: never scouted.</translation>
         <translation>Stand back. The seal is breaking.</translation>
     </message>
     <message>
-        <source>Take Scipio onto the sand alone. Get past Hanno’s spear, close on Hasdrubal before he can draw again, then meet Hannibal sword to sword. Between bouts you recover up to half your health and can claim the fallen man’s weapon.</source>
-        <translation>Take Scipio onto the sand alone. Get past Hanno’s spear, close on Hasdrubal before he can draw again, then meet Hannibal sword to sword. Between bouts you recover up to half your health and can claim the fallen man’s weapon.</translation>
-    </message>
-    <message>
         <source>The archer at the east gate</source>
         <translation>The archer at the east gate</translation>
     </message>
     <message>
-        <source>The last gate</source>
-        <translation>The last gate</translation>
-    </message>
-    <message>
         <source>They’ve given the next man a bow. How wide did they say this place was?</source>
         <translation>They’ve given the next man a bow. How wide did they say this place was?</translation>
-    </message>
-    <message>
-        <source>Three Duels in the Colosseum</source>
-        <translation>Three Duels in the Colosseum</translation>
     </message>
     <message>
         <source>Titus. You have your father’s voice. Take this shield and stand with me.</source>
@@ -11877,6 +11876,50 @@ Unseen: never scouted.</translation>
     <message>
         <source>Your men can weaken him. Only Fabius can strike the final blow.</source>
         <translation>Your men can weaken him. Only Fabius can strike the final blow.</translation>
+    </message>
+    <message>
+        <source>Defeat Hannibal and both elephants. Each comes in by a gate of its own.</source>
+        <translation>Defeat Hannibal and both elephants. Each comes in by a gate of its own.</translation>
+    </message>
+    <message>
+        <source>Four Bouts in the Colosseum</source>
+        <translation>Four Bouts in the Colosseum</translation>
+    </message>
+    <message>
+        <source>Hannibal and his elephants</source>
+        <translation>Hannibal and his elephants</translation>
+    </message>
+    <message>
+        <source>Keep moving so that the elephants get in his way. Guard just as his blade arrives, then counter at once.</source>
+        <translation>Keep moving so that the elephants get in his way. Guard just as his blade arrives, then counter at once.</translation>
+    </message>
+    <message>
+        <source>Kill the priests first. The stands break up a crowd, but the dead can climb too.</source>
+        <translation>Kill the priests first. The stands break up a crowd, but the dead can climb too.</translation>
+    </message>
+    <message>
+        <source>Put the dead of the arena back in the ground.</source>
+        <translation>Put the dead of the arena back in the ground.</translation>
+    </message>
+    <message>
+        <source>Take Scipio onto the sand alone. Get past Hanno’s spear, close on Hasdrubal before he can draw again, then face Hannibal and the two elephants he brings. The last bout is not on the programme. Between bouts you recover up to half your health and can claim the fallen man’s weapon.</source>
+        <translation>Take Scipio onto the sand alone. Get past Hanno’s spear, close on Hasdrubal before he can draw again, then face Hannibal and the two elephants he brings. The last bout is not on the programme. Between bouts you recover up to half your health and can claim the fallen man’s weapon.</translation>
+    </message>
+    <message>
+        <source>The Unburied</source>
+        <translation>The Unburied</translation>
+    </message>
+    <message>
+        <source>The unburied</source>
+        <translation>The unburied</translation>
+    </message>
+    <message>
+        <source>Those men lost their bouts years ago. Has nobody told them?</source>
+        <translation>Those men lost their bouts years ago. Has nobody told them?</translation>
+    </message>
+    <message>
+        <source>Win all four bouts.</source>
+        <translation>Win all four bouts.</translation>
     </message>
 </context>
 <context>
@@ -16040,10 +16083,6 @@ Build time: %3s</translation>
         <translation>Release to reset</translation>
     </message>
     <message>
-        <source>Guard broken</source>
-        <translation>Guard broken</translation>
-    </message>
-    <message>
         <source>Take %1</source>
         <translation>Take %1</translation>
     </message>
@@ -16164,10 +16203,6 @@ Build time: %3s</translation>
         <translation>NOTHING TO RIDE IN REACH</translation>
     </message>
     <message>
-        <source>Staggered</source>
-        <translation>Staggered</translation>
-    </message>
-    <message>
         <source>BLOCK</source>
         <translation>BLOCK</translation>
     </message>
@@ -16198,21 +16233,6 @@ Build time: %3s</translation>
     <message>
         <source>NO ROOM TO GET DOWN</source>
         <translation>NO ROOM TO GET DOWN</translation>
-    </message>
-</context>
-<context>
-    <name>RpgOpponent</name>
-    <message>
-        <source>Guard</source>
-        <translation>Guard</translation>
-    </message>
-    <message>
-        <source>Slain</source>
-        <translation>Slain</translation>
-    </message>
-    <message>
-        <source>%1 of %2</source>
-        <translation>%1 of %2</translation>
     </message>
 </context>
 <context>

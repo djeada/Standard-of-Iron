@@ -19,8 +19,10 @@ Item {
     property color tint: hud.ember
     // How far in from the edge the light reaches, as a share of the way to
     // the centre. A blow from one side may reach deep; light on every edge
-    // at once has to stay thin or it covers the fight.
-    readonly property real depth: sided ? 0.48 : 0.26
+    // at once has to stay thin or it covers the fight, and so has light from ahead,
+    // where the man who struck stands in plain sight.
+    readonly property bool fromAhead: sided && Math.cos(bearing * Math.PI / 180) > 0.64
+    readonly property real depth: sided && !fromAhead ? 0.48 : 0.24
     readonly property real reach: Math.sqrt(width * width + height * height)
 
     // Lights the edge for a hit of `strength` 0..1. The newest blow always

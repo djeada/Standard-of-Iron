@@ -96,6 +96,7 @@ add_executable(
     render/draw_queue_sort_cost_test.cpp
     render/effect_batch_dispatch_test.cpp
     render/blade_trail_test.cpp
+    render/cut_marks_test.cpp
     render/spark_direction_test.cpp
     render/linear_feature_geometry_test.cpp
     render/bridge_water_clearance_test.cpp
@@ -108,6 +109,7 @@ add_executable(
     render/tree_mesh_test.cpp
     render/waterbird_mesh_test.cpp
     render/local_lighting_test.cpp
+    render/rpg_telegraph_test.cpp
     render/seen_effects_test.cpp
     render/ambient_people_grounding_test.cpp
     render/ambient_reach_test.cpp

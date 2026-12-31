@@ -62,10 +62,17 @@ inline constexpr const char* k_alert_unit_lost = "alert.unit_lost";
 inline constexpr const char* k_alert_commander_message = "alert.commander_message";
 
 inline constexpr const char* k_arena_challenge = "arena.challenge";
+inline constexpr const char* k_arena_gate_open = "arena.gate_open";
+inline constexpr const char* k_arena_gate_close = "arena.gate_close";
 inline constexpr const char* k_arena_entrance = "arena.entrance";
 inline constexpr const char* k_arena_first_blood = "arena.first_blood";
+inline constexpr const char* k_arena_cheer = "arena.cheer";
+inline constexpr const char* k_arena_gasp = "arena.gasp";
+inline constexpr const char* k_arena_parry = "arena.parry";
+inline constexpr const char* k_arena_panic = "arena.panic";
 inline constexpr const char* k_arena_last_stand = "arena.last_stand";
 inline constexpr const char* k_arena_bout_won = "arena.bout_won";
+inline constexpr const char* k_arena_defeat = "arena.defeat";
 
 inline constexpr const char* k_combat_hit_sword = "combat.hit.sword";
 inline constexpr const char* k_combat_hit_spear = "combat.hit.spear";
@@ -82,6 +89,9 @@ inline constexpr const char* k_combat_hit_shield = "combat.hit.shield";
 inline constexpr const char* k_combat_strike_sword = "combat.strike.sword";
 inline constexpr const char* k_combat_strike_spear = "combat.strike.spear";
 inline constexpr const char* k_combat_strike_arrow = "combat.strike.arrow";
+inline constexpr const char* k_combat_strike_bone = "combat.strike.bone";
+inline constexpr const char* k_combat_strike_iron = "combat.strike.iron";
+inline constexpr const char* k_combat_strike_blade = "combat.strike.blade";
 inline constexpr const char* k_combat_strike_shield = "combat.strike.shield";
 inline constexpr const char* k_combat_strike_structure = "combat.strike.structure";
 inline constexpr const char* k_combat_strike_heavy = "combat.strike.heavy";
@@ -131,6 +141,11 @@ inline constexpr const char* k_combat_ability_refused = "combat.ability_refused"
 inline constexpr const char* k_combat_lock_on = "combat.lock_on";
 inline constexpr const char* k_combat_melee_swing = "combat.melee_swing";
 inline constexpr const char* k_combat_melee_swing_heavy = "combat.melee_swing_heavy";
+// A blow on its way to the controlled commander, heard from where it comes.
+inline constexpr const char* k_combat_rival_swing = "combat.rival_swing";
+inline constexpr const char* k_combat_rival_swing_heavy = "combat.rival_swing_heavy";
+inline constexpr const char* k_combat_rival_gathers = "combat.rival_gathers";
+inline constexpr const char* k_combat_rival_draws = "combat.rival_draws";
 
 inline constexpr const char* k_move_footstep = "move.footstep";
 inline constexpr const char* k_move_footstep_hard = "move.footstep_hard";
@@ -187,7 +202,7 @@ inline constexpr const char* k_loot_weapon_taken = "loot.weapon_taken";
 inline constexpr const char* k_move_army_march = "move.army_march";
 inline constexpr const char* k_move_cavalry_march = "move.cavalry_march";
 
-inline constexpr std::array<const char*, 157> k_all = {
+inline constexpr std::array<const char*, 171> k_all = {
     k_ui_hover,
     k_ui_click,
     k_ui_back,
@@ -236,10 +251,17 @@ inline constexpr std::array<const char*, 157> k_all = {
     k_alert_unit_lost,
     k_alert_commander_message,
     k_arena_challenge,
+    k_arena_gate_open,
+    k_arena_gate_close,
     k_arena_entrance,
     k_arena_first_blood,
+    k_arena_cheer,
+    k_arena_gasp,
+    k_arena_parry,
+    k_arena_panic,
     k_arena_last_stand,
     k_arena_bout_won,
+    k_arena_defeat,
     k_combat_hit_sword,
     k_combat_hit_spear,
     k_combat_hit_arrow,
@@ -252,6 +274,9 @@ inline constexpr std::array<const char*, 157> k_all = {
     k_combat_strike_sword,
     k_combat_strike_spear,
     k_combat_strike_arrow,
+    k_combat_strike_bone,
+    k_combat_strike_iron,
+    k_combat_strike_blade,
     k_combat_strike_shield,
     k_combat_strike_structure,
     k_combat_strike_heavy,
@@ -325,6 +350,10 @@ inline constexpr std::array<const char*, 157> k_all = {
     k_state_commander_exit,
     k_combat_melee_swing,
     k_combat_melee_swing_heavy,
+    k_combat_rival_swing,
+    k_combat_rival_swing_heavy,
+    k_combat_rival_gathers,
+    k_combat_rival_draws,
     k_move_footstep_gravel,
     k_move_footstep_stone_interior,
     k_city_hawker_call,

@@ -13,6 +13,7 @@
 #include "game/commander/commander_entity_access.h"
 #include "game/commander/commander_heading.h"
 #include "game/commander/commander_primary_scan.h"
+#include "game/core/commander_flight.h"
 #include "game/core/component.h"
 #include "game/core/duellist.h"
 #include "game/core/fighter_cue.h"
@@ -246,7 +247,8 @@ auto CommanderTargeting::cycle_lock(Engine::Core::World& world,
     return false;
   }
 
-  const QVector3D origin(transform->position.x, 0.0F, transform->position.z);
+  const QVector3D origin =
+      feet_of(commander->get_component<Engine::Core::CommanderComponent>(), *transform);
   auto candidates =
       collect_lock_candidates(world, commander_id, local_owner_id, origin, view_yaw);
 
@@ -323,7 +325,8 @@ auto CommanderTargeting::switch_lock(Engine::Core::World& world,
   if (!locked.has_value()) {
     return false;
   }
-  const QVector3D origin(transform->position.x, 0.0F, transform->position.z);
+  const QVector3D origin =
+      feet_of(commander->get_component<Engine::Core::CommanderComponent>(), *transform);
 
   float const locked_bearing =
       std::atan2(locked->x() - origin.x(), locked->z() - origin.z()) *
@@ -388,7 +391,7 @@ auto CommanderTargeting::switch_lock(Engine::Core::World& world,
 }
 
 auto CommanderTargeting::measure_lock(Engine::Core::World& world,
-                                      const Engine::Core::TransformComponent& body,
+                                      const QVector3D& feet,
                                       int owner,
                                       float view_yaw) -> std::optional<LockGeometry> {
   auto* target = world.get_entity(m_locked_target_id);
@@ -409,12 +412,11 @@ auto CommanderTargeting::measure_lock(Engine::Core::World& world,
   }
 
   LockGeometry geometry;
-  geometry.dx = target_sample->position.x() - body.position.x;
-  geometry.dz = target_sample->position.z() - body.position.z;
+  geometry.dx = target_sample->position.x() - feet.x();
+  geometry.dz = target_sample->position.z() - feet.z();
   geometry.let_go_at = lock_reach(world, m_locked_target_id).drop;
-  const QVector3D origin(body.position.x, 0.0F, body.position.z);
   geometry.visible =
-      has_clear_sight(world, origin, target_sample->position, m_locked_target_id);
+      has_clear_sight(world, feet, target_sample->position, m_locked_target_id);
   geometry.yaw_error = Game::Systems::signed_yaw_delta(
       view_yaw, std::atan2(geometry.dx, geometry.dz) * k_radians_to_degrees);
   return geometry;
@@ -538,7 +540,9 @@ auto CommanderTargeting::steer_view_toward_lock(Engine::Core::World& world,
   if (body == nullptr || unit == nullptr) {
     return input.view_yaw;
   }
-  auto const geometry = measure_lock(world, *body, unit->owner_id, input.view_yaw);
+  auto const feet =
+      feet_of(commander.get_component<Engine::Core::CommanderComponent>(), *body);
+  auto const geometry = measure_lock(world, feet, unit->owner_id, input.view_yaw);
   if (!geometry.has_value()) {
     return input.view_yaw;
   }
@@ -583,7 +587,8 @@ auto CommanderTargeting::find_primary_target(Engine::Core::World& world,
       world,
       commander,
       local_owner_id,
-      QVector3D(commander_transform->position.x, 0.0F, commander_transform->position.z),
+      feet_of(commander->get_component<Engine::Core::CommanderComponent>(),
+              *commander_transform),
       QVector3D(std::sin(yaw_rad), 0.0F, std::cos(yaw_rad)),
       max_range};
 

@@ -10,7 +10,6 @@
 #include <optional>
 
 #include "app/audio/city_soundscape.h"
-#include "app/commander/champion_foe.h"
 #include "app/commander/commander_bearings.h"
 #include "app/world/unit_queries.h"
 #include "game/commander/commander_heading.h"
@@ -56,24 +55,6 @@ auto followup_name(const Actions::CombatActionDefinition& move) -> QString {
                ? QStringLiteral("thrust")
                : QStringLiteral("cut");
   }
-}
-
-void write_champion(QVariantMap& result, const std::optional<ChampionFoe>& foe) {
-  result["champion_present"] = foe.has_value();
-  if (!foe) {
-    return;
-  }
-  result["champion_id"] = static_cast<int>(foe->id);
-  result["champion_name"] = foe->name;
-  result["champion_epithet"] = foe->epithet;
-  result["champion_nation"] = foe->nation;
-  result["champion_hp"] = foe->health;
-  result["champion_max_hp"] = foe->max_health;
-  result["champion_hp_ratio"] =
-      static_cast<double>(foe->health) / static_cast<double>(foe->max_health);
-  result["champion_poise"] = static_cast<double>(foe->poise);
-  result["champion_staggered"] = foe->staggered;
-  result["champion_guard_broken"] = foe->guard_broken;
 }
 
 void write_combo(QVariantMap& result,
@@ -586,24 +567,6 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
     result["can_switch_weapon"] = attack->can_ranged && attack->can_melee;
   }
 
-  result["locked_target_name"] = QString();
-  result["locked_target_hp"] = 0;
-  result["locked_target_max_hp"] = 0;
-  result["locked_target_hp_ratio"] = 0.0;
-  result["locked_target_staggered"] = false;
-  result["locked_target_guard_broken"] = false;
-
-  result["focus_target_name"] = QString();
-  result["focus_target_nation"] = QString();
-  result["focus_target_hp"] = 0;
-  result["focus_target_max_hp"] = 0;
-  result["focus_target_hp_ratio"] = 0.0;
-  result["focus_target_staggered"] = false;
-  result["focus_target_guard_broken"] = false;
-
-  result["focus_target_id"] = 0;
-  result["champion_present"] = false;
-
   result["focus_marker_valid"] = false;
   result["focus_marker_locked"] = false;
   result["focus_marker_x"] = 0.0;
@@ -666,50 +629,7 @@ auto build_controlled_commander_status(const CommanderStatusInput& input)
         result["focus_marker_height"] = static_cast<double>(
             sample->scale * Game::Systems::RpgCombat::k_aim_body_height);
       }
-
-      App::World::UnitDescription focus;
-      if (App::World::describe_unit(world, focus_id, focus)) {
-        QString focus_name = focus.name;
-        const int focus_hp = focus.health;
-        const int focus_max_hp = focus.max_health;
-        if (auto const* focus_commander =
-                world->try_get<Engine::Core::CommanderComponent>(focus_id);
-            focus_commander != nullptr && !focus_commander->display_name.empty()) {
-          focus_name = Game::Util::tr_asset(Game::Util::k_commanders_context,
-                                            focus_commander->display_name);
-        } else if (auto const* foe =
-                       world->try_get<Engine::Core::PersonalFoeComponent>(focus_id)) {
-          focus_name = Game::Util::tr_asset(Game::Util::k_missions_context, foe->name);
-        }
-        result["focus_target_id"] = static_cast<int>(focus_id);
-        result["focus_target_name"] = focus_name;
-        result["focus_target_nation"] = focus.nation;
-        result["focus_target_hp"] = focus_hp;
-        result["focus_target_max_hp"] = focus_max_hp;
-        result["focus_target_hp_ratio"] =
-            focus_max_hp > 0
-                ? static_cast<double>(focus_hp) / static_cast<double>(focus_max_hp)
-                : 0.0;
-      }
-      auto const* focus_stagger =
-          world->try_get<Engine::Core::StaggerComponent>(focus_id);
-      result["focus_target_staggered"] =
-          focus_stagger != nullptr && focus_stagger->off_balance();
-      auto const* focus_guard =
-          world->try_get<Engine::Core::CommanderGuardComponent>(focus_id);
-      result["focus_target_guard_broken"] =
-          focus_guard != nullptr && focus_guard->guard_break_remaining > 0.0F;
     }
-  }
-  write_champion(result, find_champion_foe(*world, self_id));
-  // The strategic commander panel reads the same locked fighter.
-  if (locked_id != 0) {
-    result["locked_target_name"] = result.value("focus_target_name");
-    result["locked_target_hp"] = result.value("focus_target_hp");
-    result["locked_target_max_hp"] = result.value("focus_target_max_hp");
-    result["locked_target_hp_ratio"] = result.value("focus_target_hp_ratio");
-    result["locked_target_staggered"] = result.value("focus_target_staggered");
-    result["locked_target_guard_broken"] = result.value("focus_target_guard_broken");
   }
 
   return result;

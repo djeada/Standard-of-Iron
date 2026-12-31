@@ -18,7 +18,7 @@ const float k_readable_rim_near = 0.032;
 const float k_readable_rim_far = 0.055;
 const float k_readable_wear_far = 0.30;
 const float k_readable_grime_far = 0.20;
-const float k_readable_blood_far = 0.75;
+const float k_readable_bare_far = 0.75;
 const float k_readable_shadow_floor = 0.49;
 // From the height of command a soldier is a few pixels of cloth and skin. His colours
 // carry over the ground he stands on and over the shade between the ranks.
@@ -444,8 +444,6 @@ vec3 apply_team_accent(vec3 color,
   color += accent * edge * strength * (cloth ? 1.0 : 0.55);
   return clamp(color, 0.0, 1.0);
 }
-
-const int k_humanoid_hair_role = 8;
 
 vec3 apply_hair_tone(vec3 base, int material_id, int color_role, vec2 tex) {
   if (material_id == 0 && color_role == k_humanoid_hair_role) {

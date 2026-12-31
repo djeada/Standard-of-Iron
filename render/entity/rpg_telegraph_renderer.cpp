@@ -6,6 +6,7 @@
 
 #include "game/core/component.h"
 #include "game/core/world.h"
+#include "game/systems/combat_actions/weapon_trace.h"
 #include "game/systems/rpg_combat_system/rpg_targeting.h"
 #include "render/frame/frame_submitter.h"
 
@@ -14,13 +15,27 @@ namespace Render::GL {
 namespace {
 
 using Game::Systems::RpgCombat::k_telegraph_range;
-// Where a weapon is when it is drawn back, in the 1.8 m figure's own space.
-constexpr float k_raised_weapon_height = 1.75F;
 constexpr float k_glint_radius = 0.10F;
 constexpr float k_glint_growth = 0.12F;
 
 constexpr QVector3D k_steel_glint{1.0F, 0.90F, 0.62F};
 constexpr QVector3D k_unblockable_glint{1.0F, 0.16F, 0.06F};
+
+// Near the point of the weapon he draws back. A soldier's blow has no path of its own:
+// there it is where a raised weapon would be.
+[[nodiscard]] auto
+glint_on(const Engine::Core::Entity& attacker,
+         const Game::Systems::RpgCombat::SoldierTarget& body) -> QVector3D {
+  constexpr float k_along_the_blade = 0.88F;
+  // In the 1.8 m figure's own space.
+  constexpr float k_raised_weapon_height = 1.75F;
+  auto const weapon = Game::Systems::CombatActions::weapon_of_his_blow(attacker);
+  return weapon.valid
+             ? weapon.current_base +
+                   ((weapon.current_tip - weapon.current_base) * k_along_the_blade)
+             : body.position +
+                   QVector3D(0.0F, k_raised_weapon_height * body.scale, 0.0F);
+}
 
 } // namespace
 
@@ -60,8 +75,7 @@ void render_rpg_telegraphs(FrameSubmitter* renderer,
              .fog_visible) {
       continue;
     }
-    QVector3D const raised(0.0F, k_raised_weapon_height * body.scale, 0.0F);
-    renderer->metal_spark(body.position + raised,
+    renderer->metal_spark(glint_on(*attacker, body),
                           strike->unblockable ? k_unblockable_glint : k_steel_glint,
                           k_glint_radius + (k_glint_growth * state.telegraph_intensity),
                           state.telegraph_intensity,

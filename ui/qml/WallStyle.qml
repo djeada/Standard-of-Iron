@@ -90,9 +90,23 @@ QtObject {
         return "qrc:/assets/ui/wall/rubble_" + style.quarry_of(nation) + ".png";
     }
 
+    // The tablet of a great foe: the "tablet" itself, all of its "paint", or its "flakes".
+    function tablet(layer, quarry) {
+        return "qrc:/assets/ui/wall/" + layer + "_" + quarry + ".png";
+    }
+
     // What there is one picture of: only one people has it, and whoever takes it from them
     // still has theirs, or it looks the same in everybody's hands.
     readonly property var pictured_once: ({
+            "commanders/carthage_bow_commander": "carthage",
+            "commanders/carthage_spear_commander": "carthage",
+            "commanders/carthage_sword_commander": "carthage",
+            "commanders/roman_field_commander": "rome",
+            "commanders/roman_legion_organizer": "rome",
+            "commanders/roman_veteran_consul": "rome",
+            "troops/grave_priest": "rome",
+            "troops/skeleton_archer": "rome",
+            "troops/skeleton_swordsman": "rome",
             "troops/elephant": "carthage",
             "buildings/elephant_stables": "carthage",
             "buildings/mercenary_camp": "carthage",

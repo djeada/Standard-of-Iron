@@ -57,7 +57,6 @@ auto visit_tuples(Visit visit) -> bool {
          visit(std::type_identity<TargetCommitmentComponent>{}, "target_commitment") &&
          visit(std::type_identity<CohortMembershipComponent>{}, "cohort") &&
          visit(std::type_identity<DeathAnimationComponent>{}, "death") &&
-         visit(std::type_identity<BloodStainComponent>{}, "blood_stain") &&
          visit(std::type_identity<CombatLaunchComponent>{}, "combat_launch") &&
          visit(std::type_identity<AttackComponent>{}, "attack_extras") &&
          visit(std::type_identity<CombatStateComponent>{}, "combat_state_extras") &&

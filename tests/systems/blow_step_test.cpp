@@ -111,6 +111,27 @@ TEST(BlowStep, ItReachesOutNoFurtherThanItsLengthAndTheStretchForAMan) {
   }
 }
 
+TEST(BlowStep, HisFeetArePlantedWhileTheWeaponComesThroughAndFreeAfterwards) {
+  auto const* cut =
+      CA::find_combat_action_definition(CA::CombatActionId::RpgSwordSlashLeft);
+  ASSERT_NE(cut, nullptr);
+  auto const timing = CA::action_timing(*cut);
+  Engine::Core::RpgCommanderActionComponent action;
+  action.combat_action_id = static_cast<std::uint32_t>(cut->id);
+  auto const at = [&action](float phase) {
+    action.normalized_action_time = phase;
+    return CA::planted_in_blow(&action);
+  };
+  EXPECT_FLOAT_EQ(CA::planted_in_blow(nullptr), 0.0F);
+  EXPECT_FLOAT_EQ(at(0.5F), 0.0F) << "nothing is being struck";
+
+  action.action_running = true;
+  EXPECT_FLOAT_EQ(at(0.0F), 0.0F) << "he can still walk into the wind-up";
+  EXPECT_FLOAT_EQ(at(0.5F * (timing.strike + timing.strike_end)), 1.0F);
+  EXPECT_FLOAT_EQ(at(timing.recovery), 1.0F);
+  EXPECT_FLOAT_EQ(at(timing.exit_safe), 0.0F);
+}
+
 TEST(BlowStep, ItIsTheSameStepAtEveryTickRate) {
   auto const* cut =
       CA::find_combat_action_definition(CA::CombatActionId::RpgSwordSlashLeft);

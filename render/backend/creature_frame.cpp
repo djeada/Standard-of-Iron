@@ -168,6 +168,7 @@ auto CreatureFrame::place_creature(const RiggedCreatureCmd& cmd) -> std::uint32_
             cmd.character_motion.packed(),
             cmd.eyelid_closure};
   out[7] = pose;
+  out[8] = {cmd.cuts.x(), cmd.cuts.y(), cmd.cuts.z(), cmd.cuts.w()};
   return creature;
 }
 

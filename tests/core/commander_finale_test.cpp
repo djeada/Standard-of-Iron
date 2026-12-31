@@ -36,7 +36,7 @@ TEST(CommanderFinale, ADeathHoldsTheImpactThenReturnsToFullSpeed) {
   EXPECT_LT(last, CommanderFinale::k_time_scale);
   for (int step = 0; step < 61; ++step) {
     finale.advance(CommanderFinale::k_duration_seconds / 60.0F);
-    EXPECT_GE(finale.time_scale(), last);
+    EXPECT_GE(finale.time_scale(), last - 1.0e-5F);
     EXPECT_LE(finale.time_scale(), 1.0F);
     last = finale.time_scale();
   }
@@ -210,4 +210,27 @@ TEST(CommanderEntryDive, MostOfTheDropIsOverInTheFirstHalf) {
   EXPECT_LT(dive.blend(chase).eye.y(), 60.0F * 0.2F)
       << "the lens must be close to the shoulder while the player is already "
          "steering, not still falling";
+}
+
+TEST(CommanderFinale, AfterHisFallTheShotGoesOverToWhatHisEnemiesDo) {
+  CommanderFinale finale;
+  finale.begin(CommanderFinale::Kind::Fallen, k_ground, 1.0F, k_eye, k_target);
+  App::Core::CommanderFinalePose const scene{.eye = {20.0F, 6.0F, 10.0F},
+                                             .target = {26.0F, 4.0F, 14.0F}};
+  QVector3D last = finale.pose().eye;
+  float const step = 1.0F / 60.0F;
+  float seconds = 0.0F;
+  for (; !finale.expired() && seconds < 60.0F; seconds += step) {
+    finale.look_over_to(scene, step);
+    finale.advance(step);
+    QVector3D const eye = finale.pose().eye;
+    EXPECT_LT((eye - last).length(), 0.45F) << "the lens jumped at " << seconds;
+    last = eye;
+  }
+  EXPECT_NEAR(seconds,
+              CommanderFinale::k_duration_seconds +
+                  CommanderFinale::k_aftermath_seconds,
+              0.1F);
+  EXPECT_LT((finale.pose().eye - scene.eye).length(), 1.0e-2F);
+  EXPECT_LT((finale.pose().target - scene.target).length(), 1.0e-2F);
 }

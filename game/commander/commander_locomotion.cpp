@@ -57,6 +57,7 @@ constexpr float k_fpv_walk_speed_scale = 1.25F;
 constexpr float k_fpv_backpedal_speed_scale = 0.72F;
 constexpr float k_fpv_strafe_speed_scale = 0.86F;
 constexpr float k_drawn_bow_move_scale = 0.55F;
+constexpr float k_blow_holds_him = 0.85F;
 constexpr float k_commander_rest_speed = 0.05F;
 constexpr float k_accepted_speed_follow_rate = 8.0F;
 
@@ -144,6 +145,11 @@ auto plan_walk(const CommanderHandles& body,
   }
   speed *= Game::Systems::FordRules::speed_multiplier(input.wading);
   speed *= slope_speed_scale(input, move);
+  if (!input.jump_active) {
+    // His weight is in the blow. The step it takes him into carries him, not his
+    // stride.
+    speed *= 1.0F - (k_blow_holds_him * input.planted);
+  }
   plan.speed = speed;
   return plan;
 }

@@ -278,8 +278,8 @@ void GameEngine::wire_view_models() {
           this,
           [this] {
             emit selected_units_changed();
-            m_presentation_frame.refresh_focus(*m_activity_view_model,
-                                               m_commander_view_model->active());
+            m_presentation_frame.refresh_focus(
+                *m_activity_view_model, m_commander_view_model->led_commander_id());
           });
   connect(
       m_commander_message_view_model.get(),

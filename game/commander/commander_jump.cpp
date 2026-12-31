@@ -231,7 +231,7 @@ auto CommanderRuntime::advance_jump_stage(Engine::Core::World& world,
   }
   bool const hands =
       body.commander_data->fpv_controlled && hands_free(tick) && !tick.dodge_pressed &&
-      !facts.attack_animation_active && !facts.drawing_bow && !facts.staggered() &&
+      !facts.attack_animation_active && !facts.drawing_bow && !facts.off_balance &&
       !move.jump_followup_pending() && move.dodge_state() == DodgeState::None;
   auto const hold =
       hands ? hold_in_reach(world, body, basis, tick.jump_pressed) : std::nullopt;
@@ -252,7 +252,7 @@ auto CommanderRuntime::advance_jump_stage(Engine::Core::World& world,
        .primary_held = tick.primary_held,
        .guard_held = tick.guard_held,
        .ability_requested = tick.abilities.any(),
-       .staggered = facts.staggered(),
+       .staggered = facts.off_balance,
        .slipping = slipping,
        .leap = leaps ? leap_across(world,
                                    body,

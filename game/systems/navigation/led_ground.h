@@ -57,6 +57,10 @@ struct Contact {
 [[nodiscard]] auto
 contact(float x, float z, float radius, float feet, float lift = 0.0F) -> Contact;
 
+// Whether a man gets straight from here to there on his feet alone: over sand, up
+// steps and down a drop, but with no wall to climb. Heights are those of the feet.
+[[nodiscard]] auto walks_across(const QVector3D& from, const QVector3D& to) -> bool;
+
 // A continuous check of the solid parts between two ground samples.
 [[nodiscard]] auto clears_buildings(const QVector3D& from,
                                     const QVector3D& to,

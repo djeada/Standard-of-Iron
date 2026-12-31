@@ -2,7 +2,9 @@
 
 #include <QVector3D>
 
+#include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <unordered_map>
 #include <vector>
 
@@ -43,6 +45,17 @@ private:
     std::uint16_t clip{};
     float rate{};
   };
+  // What the dead do to somebody who has them come up to his bench.
+  struct Fright {
+    // How far he is on his feet.
+    float up{};
+    // Where he has run to along his row, how fast he goes and how many strides it took.
+    float place{};
+    float speed{};
+    float strides{};
+    // When one of their blows struck him down.
+    std::optional<float> fell;
+  };
   struct Fan {
     StreetMood::Spectator temper;
     Habit quiet;
@@ -50,10 +63,20 @@ private:
     float offset{};
     float scale{};
     bool has_bench{};
+    // How far he can get along his row to either side of his place.
+    float left{};
+    float right{};
+    Fright fright;
   };
   struct Section {
     std::vector<Fan> fans;
     std::vector<Render::Creature::CreatureRenderRequest> requests;
+    // The games he came for, and what he has seen of them.
+    int games{};
+    std::size_t blows_seen{};
+    float time{};
+    // Somebody here has left his place.
+    bool disturbed{};
   };
   static auto take_seats(const DrawContext& ctx, const ColosseumBay& bay) -> Section;
   static void act(const Fan& fan,
@@ -61,6 +84,13 @@ private:
                   float applause,
                   float time,
                   Render::Creature::CreatureRenderRequest& request);
+
+  // Brings the section up to this moment of a panic.
+  static void
+  frighten(Section& stand, const QVector3D& along, const StreetMood& mood, float time);
+  static void run_for_it(const Fan& fan,
+                         float time,
+                         Render::Creature::CreatureRenderRequest& request);
 
   std::unordered_map<std::uint64_t, Section> m_sections;
 };

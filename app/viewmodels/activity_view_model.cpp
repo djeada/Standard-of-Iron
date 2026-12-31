@@ -555,6 +555,14 @@ void ActivityViewModel::set_focus_targets(const QVariantMap& inspect,
   emit focus_targets_changed();
 }
 
+void ActivityViewModel::set_great_foe(const QVariantMap& foe) {
+  if (m_great_foe == foe) {
+    return;
+  }
+  m_great_foe = foe;
+  emit great_foe_changed();
+}
+
 void ActivityViewModel::set_attack_target_hint(const QVariantMap& hint) {
   if (m_attack_target_hint == hint) {
     return;

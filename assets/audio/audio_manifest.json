@@ -619,7 +619,8 @@
       "tags": {
         "ambient_state": "peaceful",
         "faction": "roman",
-        "variant": "dusk"
+        "variant": "dusk",
+        "arena_slot": "defeat"
       },
       "provenance": {
         "origin": "ElevenLabs render `Echoes_of_the_Legion_at_Dusk_2026-08-28T205219`, batch `2026-08-punic` of `tools/audio_import/import_music.py`",
@@ -775,7 +776,8 @@
       "tags": {
         "ambient_state": "defeat",
         "faction": "roman",
-        "variant": "last_stand"
+        "variant": "last_stand",
+        "arena_slot": "interval"
       },
       "provenance": {
         "origin": "ElevenLabs render `The_Last_Defensive_Wall_2026-08-28T210210`, batch `2026-08-punic` of `tools/audio_import/import_music.py`",
@@ -834,7 +836,8 @@
       "tags": {
         "ambient_state": "victory",
         "faction": "carthage",
-        "variant": "triumph"
+        "variant": "triumph",
+        "arena_slot": "victory"
       },
       "provenance": {
         "origin": "ElevenLabs render `Triumph_of_Carthage_2026-08-28T210547`, batch `2026-08-punic` of `tools/audio_import/import_music.py`",
@@ -937,6 +940,66 @@
       },
       "provenance": {
         "origin": "ElevenLabs render `Siege_at_Dawn_2026-09-01T083842`, batch `2026-09-iron` of `tools/audio_import/import_music.py`",
+        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+      }
+    },
+    {
+      "id": "music.arena.hanno",
+      "path": "music/arena/hanno.ogg",
+      "category": "music",
+      "volume": 1.28,
+      "load_policy": "lazy",
+      "tags": {
+        "event": "arena",
+        "arena_slot": "bout_1"
+      },
+      "provenance": {
+        "origin": "Edited by `tools/audio_field/build_arena.py` from the project track `music.base.march_of_the_old_gods`",
+        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+      }
+    },
+    {
+      "id": "music.arena.hasdrubal",
+      "path": "music/arena/hasdrubal.ogg",
+      "category": "music",
+      "volume": 1.28,
+      "load_policy": "lazy",
+      "tags": {
+        "event": "arena",
+        "arena_slot": "bout_2"
+      },
+      "provenance": {
+        "origin": "Edited by `tools/audio_field/build_arena.py` from the project track `music.combat.dust_of_cannae`",
+        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+      }
+    },
+    {
+      "id": "music.arena.hannibal",
+      "path": "music/arena/hannibal.ogg",
+      "category": "music",
+      "volume": 1.28,
+      "load_policy": "lazy",
+      "tags": {
+        "event": "arena",
+        "arena_slot": "bout_3"
+      },
+      "provenance": {
+        "origin": "Edited by `tools/audio_field/build_arena.py` from the project track `music.combat.siege_at_dawn`",
+        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+      }
+    },
+    {
+      "id": "music.arena.unburied",
+      "path": "music/arena/unburied.ogg",
+      "category": "music",
+      "volume": 1.28,
+      "load_policy": "lazy",
+      "tags": {
+        "event": "arena",
+        "arena_slot": "bout_4"
+      },
+      "provenance": {
+        "origin": "Edited by `tools/audio_field/build_arena.py` from the project track `music.event.skeletons_awaken`",
         "licence": "ElevenLabs licence held by the project author; commercial use permitted"
       }
     },
@@ -1342,6 +1405,23 @@
       "provenance": {
         "origin": "Cut by `tools/audio_field/build_beds.py` from radio aporee ::: maps, Metzler Park, Frankfurt am Main, Germany, 'fountain'; radio aporee ::: maps, Pod Lipą, Borsuki, Poland, '(835a AB) midnight crickets'; radio aporee ::: maps, Planina Razor, Tolmin, Slovenia, 'Birds in forest'",
         "licence": "CC Public Domain Mark 1.0"
+      }
+    },
+    {
+      "id": "ambient.colosseum_crowd",
+      "path": "ambience/colosseum_crowd.ogg",
+      "category": "ambience",
+      "volume": 0.86,
+      "priority": 1,
+      "max_instances": 1,
+      "load_policy": "lazy",
+      "tags": {
+        "biome": "arena",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Edited by `tools/audio_field/build_arena.py` from [Football Crowd - Reaction To Goal](https://freesound.org/people/D.jones/sounds/528799/) by D.jones",
+        "licence": "CC0 1.0"
       }
     },
     {
@@ -2361,6 +2441,244 @@
       }
     },
     {
+      "id": "sfx.arena.challenge",
+      "path": "sfx/arena/challenge.ogg",
+      "category": "sfx",
+      "priority": 6,
+      "cooldown_ms": 4000,
+      "max_instances": 1,
+      "load_policy": "mission",
+      "tags": {
+        "source": "recorded",
+        "role": "arena"
+      },
+      "provenance": {
+        "origin": "Edited by `tools/audio_field/build_arena.py` from the project's drum and horn `sfx.order.stop` and `sfx.order.attack`",
+        "licence": "ElevenLabs licence held by the project author; commercial use permitted"
+      }
+    },
+    {
+      "id": "sfx.arena.gate_open",
+      "path": "sfx/arena/gate_open.ogg",
+      "category": "sfx",
+      "priority": 5,
+      "cooldown_ms": 2200,
+      "max_instances": 1,
+      "load_policy": "mission",
+      "tags": {
+        "source": "field",
+        "role": "arena"
+      },
+      "provenance": {
+        "origin": "Edited by `tools/audio_field/build_arena.py` from the project's CC0 door and bolt recordings `sfx.city.door_close_01`, `sfx.city.door_close_03` and `sfx.order.gate_mode`",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.arena.gate_close",
+      "path": "sfx/arena/gate_close.ogg",
+      "category": "sfx",
+      "priority": 5,
+      "cooldown_ms": 2200,
+      "max_instances": 1,
+      "load_policy": "mission",
+      "tags": {
+        "source": "field",
+        "role": "arena"
+      },
+      "provenance": {
+        "origin": "Edited by `tools/audio_field/build_arena.py` from the project's CC0 door and bolt recordings `sfx.city.door_close_01`, `sfx.city.door_close_03` and `sfx.order.gate_mode`",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.arena.entrance",
+      "path": "sfx/arena/entrance.ogg",
+      "category": "sfx",
+      "priority": 5,
+      "cooldown_ms": 2500,
+      "max_instances": 1,
+      "load_policy": "mission",
+      "tags": {
+        "source": "field",
+        "role": "arena"
+      },
+      "provenance": {
+        "origin": "Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, Excited](https://freesound.org/people/itmightgetloud/sounds/829453/) by Philipp Feit",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.arena.first_blow",
+      "path": "sfx/arena/first_blow.ogg",
+      "category": "sfx",
+      "priority": 5,
+      "cooldown_ms": 4000,
+      "max_instances": 1,
+      "load_policy": "mission",
+      "tags": {
+        "source": "field",
+        "role": "arena"
+      },
+      "provenance": {
+        "origin": "Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, Excited](https://freesound.org/people/itmightgetloud/sounds/829453/) by Philipp Feit",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.arena.cheer",
+      "path": "sfx/arena/cheer.ogg",
+      "category": "sfx",
+      "priority": 4,
+      "cooldown_ms": 4500,
+      "max_instances": 1,
+      "load_policy": "mission",
+      "tags": {
+        "source": "field",
+        "role": "arena"
+      },
+      "provenance": {
+        "origin": "Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, Excited](https://freesound.org/people/itmightgetloud/sounds/829453/) by Philipp Feit",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.arena.cheer_alt",
+      "path": "sfx/arena/cheer_alt.ogg",
+      "category": "sfx",
+      "priority": 4,
+      "cooldown_ms": 4500,
+      "max_instances": 1,
+      "load_policy": "mission",
+      "tags": {
+        "source": "field",
+        "role": "arena"
+      },
+      "provenance": {
+        "origin": "Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, Chance Missed](https://freesound.org/people/itmightgetloud/sounds/829452/) by Philipp Feit",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.arena.gasp",
+      "path": "sfx/arena/gasp.ogg",
+      "category": "sfx",
+      "priority": 4,
+      "cooldown_ms": 4500,
+      "max_instances": 1,
+      "load_policy": "mission",
+      "tags": {
+        "source": "field",
+        "role": "arena"
+      },
+      "provenance": {
+        "origin": "Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, Chance Missed](https://freesound.org/people/itmightgetloud/sounds/829452/) by Philipp Feit",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.arena.gasp_alt",
+      "path": "sfx/arena/gasp_alt.ogg",
+      "category": "sfx",
+      "priority": 4,
+      "cooldown_ms": 4500,
+      "max_instances": 1,
+      "load_policy": "mission",
+      "tags": {
+        "source": "field",
+        "role": "arena"
+      },
+      "provenance": {
+        "origin": "Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, Chance Missed](https://freesound.org/people/itmightgetloud/sounds/829452/) by Philipp Feit",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.arena.parry",
+      "path": "sfx/arena/parry.ogg",
+      "category": "sfx",
+      "priority": 5,
+      "cooldown_ms": 4500,
+      "max_instances": 1,
+      "load_policy": "mission",
+      "tags": {
+        "source": "field",
+        "role": "arena"
+      },
+      "provenance": {
+        "origin": "Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, General Ambience](https://freesound.org/people/itmightgetloud/sounds/829454/) by Philipp Feit",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.arena.last_stand",
+      "path": "sfx/arena/last_stand.ogg",
+      "category": "sfx",
+      "priority": 6,
+      "cooldown_ms": 6000,
+      "max_instances": 1,
+      "load_policy": "mission",
+      "tags": {
+        "source": "field",
+        "role": "arena"
+      },
+      "provenance": {
+        "origin": "Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, Excited](https://freesound.org/people/itmightgetloud/sounds/829453/) by Philipp Feit",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.arena.panic",
+      "path": "sfx/arena/panic.ogg",
+      "category": "sfx",
+      "priority": 7,
+      "cooldown_ms": 6500,
+      "max_instances": 1,
+      "load_policy": "mission",
+      "tags": {
+        "source": "field",
+        "role": "arena"
+      },
+      "provenance": {
+        "origin": "Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, Chance Missed](https://freesound.org/people/itmightgetloud/sounds/829452/) by Philipp Feit",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.arena.bout_won",
+      "path": "sfx/arena/bout_won.ogg",
+      "category": "sfx",
+      "priority": 6,
+      "cooldown_ms": 5000,
+      "max_instances": 1,
+      "load_policy": "mission",
+      "tags": {
+        "source": "field",
+        "role": "arena"
+      },
+      "provenance": {
+        "origin": "Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, Excited](https://freesound.org/people/itmightgetloud/sounds/829453/) and [Millerntor Stadium Crowd Reaction, General Ambience](https://freesound.org/people/itmightgetloud/sounds/829454/) by Philipp Feit",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.arena.defeat",
+      "path": "sfx/arena/defeat.ogg",
+      "category": "sfx",
+      "priority": 6,
+      "cooldown_ms": 5000,
+      "max_instances": 1,
+      "load_policy": "mission",
+      "tags": {
+        "source": "field",
+        "role": "arena"
+      },
+      "provenance": {
+        "origin": "Edited by `tools/audio_field/build_arena.py` from [Millerntor Stadium Crowd Reaction, Chance Missed](https://freesound.org/people/itmightgetloud/sounds/829452/) by Philipp Feit",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
       "id": "sfx.build.placement_begin",
       "path": "sfx/build/placement_begin.ogg",
       "category": "sfx",
@@ -3305,6 +3623,222 @@
       },
       "provenance": {
         "origin": "Sliced by `tools/audio_field/build_oneshots.py` from TDC WOOD, 'CU_Board Drop 01'; TDC WOOD, 'CU_Board Drop 02'",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.combat.blade_bite_01",
+      "path": "sfx/combat/blade_bite_01.ogg",
+      "category": "sfx",
+      "volume": 0.85,
+      "priority": 4,
+      "cooldown_ms": 90,
+      "max_instances": 4,
+      "load_policy": "startup",
+      "tags": {
+        "attack_family": "sword",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC FIGHT, 'CU_Boxing Glove Hits'; TDC CLOTH, 'CU_Swish, Impact, Fight'; TDC PAPER, 'CU_Paper, Punch, Rip'",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.combat.blade_bite_02",
+      "path": "sfx/combat/blade_bite_02.ogg",
+      "category": "sfx",
+      "volume": 0.85,
+      "priority": 4,
+      "cooldown_ms": 90,
+      "max_instances": 4,
+      "load_policy": "startup",
+      "tags": {
+        "attack_family": "sword",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC FIGHT, 'CU_Boxing Glove Hits'; TDC CLOTH, 'CU_Swish, Impact, Fight'; TDC PAPER, 'CU_Paper, Punch, Rip'",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.combat.blade_bite_03",
+      "path": "sfx/combat/blade_bite_03.ogg",
+      "category": "sfx",
+      "volume": 0.85,
+      "priority": 4,
+      "cooldown_ms": 90,
+      "max_instances": 4,
+      "load_policy": "startup",
+      "tags": {
+        "attack_family": "sword",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC FIGHT, 'CU_Boxing Glove Hits'; TDC CLOTH, 'CU_Swish, Impact, Fight'; TDC PAPER, 'CU_Paper, Punch, Rip'",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.combat.blade_bite_04",
+      "path": "sfx/combat/blade_bite_04.ogg",
+      "category": "sfx",
+      "volume": 0.85,
+      "priority": 4,
+      "cooldown_ms": 90,
+      "max_instances": 4,
+      "load_policy": "startup",
+      "tags": {
+        "attack_family": "sword",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC FIGHT, 'CU_Boxing Glove Hits'; TDC CLOTH, 'CU_Swish, Impact, Fight'; TDC PAPER, 'CU_Paper, Punch, Rip'",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.combat.point_bite_01",
+      "path": "sfx/combat/point_bite_01.ogg",
+      "category": "sfx",
+      "volume": 0.85,
+      "priority": 4,
+      "cooldown_ms": 90,
+      "max_instances": 4,
+      "load_policy": "startup",
+      "tags": {
+        "attack_family": "spear",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC FIGHT, 'CU_Boxing Glove Hits'; TDC CLOTH, 'CU_Swish, Impact, Fight'",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.combat.point_bite_02",
+      "path": "sfx/combat/point_bite_02.ogg",
+      "category": "sfx",
+      "volume": 0.85,
+      "priority": 4,
+      "cooldown_ms": 90,
+      "max_instances": 4,
+      "load_policy": "startup",
+      "tags": {
+        "attack_family": "spear",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC FIGHT, 'CU_Boxing Glove Hits'; TDC CLOTH, 'CU_Swish, Impact, Fight'",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.combat.point_bite_03",
+      "path": "sfx/combat/point_bite_03.ogg",
+      "category": "sfx",
+      "volume": 0.85,
+      "priority": 4,
+      "cooldown_ms": 90,
+      "max_instances": 4,
+      "load_policy": "startup",
+      "tags": {
+        "attack_family": "spear",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC FIGHT, 'CU_Boxing Glove Hits'; TDC CLOTH, 'CU_Swish, Impact, Fight'",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.combat.bone_crack_01",
+      "path": "sfx/combat/bone_crack_01.ogg",
+      "category": "sfx",
+      "volume": 0.85,
+      "priority": 4,
+      "cooldown_ms": 90,
+      "max_instances": 4,
+      "load_policy": "startup",
+      "tags": {
+        "attack_family": "generic",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC GORE, 'MCU_Breaking Bones, Simulated Using Celery Sticks'; TDC WOOD, 'CU_Stick, Small, Breaks, X3'",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.combat.bone_crack_02",
+      "path": "sfx/combat/bone_crack_02.ogg",
+      "category": "sfx",
+      "volume": 0.85,
+      "priority": 4,
+      "cooldown_ms": 90,
+      "max_instances": 4,
+      "load_policy": "startup",
+      "tags": {
+        "attack_family": "generic",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC GORE, 'MCU_Breaking Bones, Simulated Using Celery Sticks'; TDC WOOD, 'CU_Stick, Small, Breaks, X3'",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.combat.bone_crack_03",
+      "path": "sfx/combat/bone_crack_03.ogg",
+      "category": "sfx",
+      "volume": 0.85,
+      "priority": 4,
+      "cooldown_ms": 90,
+      "max_instances": 4,
+      "load_policy": "startup",
+      "tags": {
+        "attack_family": "generic",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC GORE, 'MCU_Breaking Bones, Simulated Using Celery Sticks'; TDC WOOD, 'CU_Stick, Small, Breaks, X3'",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.combat.body_blow_01",
+      "path": "sfx/combat/body_blow_01.ogg",
+      "category": "sfx",
+      "volume": 0.85,
+      "priority": 4,
+      "cooldown_ms": 90,
+      "max_instances": 4,
+      "load_policy": "startup",
+      "tags": {
+        "attack_family": "generic",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC FIGHT, 'CU_Boxing Glove Hits'",
+        "licence": "CC0 1.0"
+      }
+    },
+    {
+      "id": "sfx.combat.body_blow_02",
+      "path": "sfx/combat/body_blow_02.ogg",
+      "category": "sfx",
+      "volume": 0.85,
+      "priority": 4,
+      "cooldown_ms": 90,
+      "max_instances": 4,
+      "load_policy": "startup",
+      "tags": {
+        "attack_family": "generic",
+        "source": "field"
+      },
+      "provenance": {
+        "origin": "Composed by `tools/audio_field/build_battle.py` from TDC FIGHT, 'CU_Boxing Glove Hits'",
         "licence": "CC0 1.0"
       }
     },

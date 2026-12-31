@@ -568,7 +568,7 @@ TEST(CreatureRenderBatch, HumanoidWearParamsPropagateToRequests) {
   Render::GL::HumanoidVariant variant{};
   variant.weathering = 0.35F;
   variant.grime = 0.20F;
-  variant.bloodiness = 0.10F;
+  variant.paint_lost = 0.10F;
   variant.pattern_seed = 0.75F;
   Render::GL::HumanoidAnimationContext const anim{};
 
@@ -578,7 +578,7 @@ TEST(CreatureRenderBatch, HumanoidWearParamsPropagateToRequests) {
   auto const& req = batch.requests()[0];
   EXPECT_FLOAT_EQ(req.wear_params.x(), variant.weathering);
   EXPECT_FLOAT_EQ(req.wear_params.y(), variant.grime);
-  EXPECT_FLOAT_EQ(req.wear_params.z(), variant.bloodiness);
+  EXPECT_FLOAT_EQ(req.wear_params.z(), variant.paint_lost);
   EXPECT_FLOAT_EQ(req.wear_params.w(), variant.pattern_seed);
 }
 

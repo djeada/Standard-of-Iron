@@ -103,7 +103,7 @@ private:
   };
 
   [[nodiscard]] auto measure_lock(Engine::Core::World& world,
-                                  const Engine::Core::TransformComponent& body,
+                                  const QVector3D& feet,
                                   int owner,
                                   float view_yaw) -> std::optional<LockGeometry>;
 

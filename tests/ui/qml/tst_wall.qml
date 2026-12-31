@@ -609,4 +609,12 @@ TestCase {
                 verify(WallStyle.picture("buildings/" + house, nation, false).endsWith("/" + house + "_" + builders + ".png"), house + " for " + nation);
         verify(WallStyle.picture("buildings/temple", "carthage", false).endsWith("/temple_carthage.png"));
     }
+
+    function test_changing_bouts_keeps_the_foes_own_picture() {
+        // The nation and figure bindings can update in either order.
+        const hannibal = WallStyle.figure("carthage_sword_commander");
+        const priest = WallStyle.figure("grave_priest");
+        compare(WallStyle.picture(hannibal, "iron_sepulcher", false), WallStyle.picture(hannibal, "carthage", false));
+        compare(WallStyle.picture(priest, "carthage", false), WallStyle.picture(priest, "iron_sepulcher", false));
+    }
 }

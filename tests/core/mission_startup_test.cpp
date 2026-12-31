@@ -213,7 +213,7 @@ protected:
   Game::Mission::MissionWaveRuntime m_waves;
 };
 
-TEST_F(MissionStartupTest, ColosseumCallsOneChallengerAtATimeEvenAfterReload) {
+TEST_F(MissionStartupTest, ColosseumCallsOneBoutAtATimeEvenAfterReload) {
   using namespace Engine::Core;
   using Game::Units::SpawnType;
   ASSERT_TRUE(prepare_mission(k_duels_mission)) << m_error.toStdString();
@@ -225,52 +225,67 @@ TEST_F(MissionStartupTest, ColosseumCallsOneChallengerAtATimeEvenAfterReload) {
   victory.update(m_world, 1.0F);
   ASSERT_FALSE(victory.is_game_over());
 
-  constexpr std::array opponents{SpawnType::CarthageSpearCommander,
-                                 SpawnType::CarthageBowCommander,
-                                 SpawnType::CarthageSwordCommander};
-  ASSERT_EQ(m_waves.pending_waves().size(), opponents.size());
-  for (std::size_t round = 0; round < opponents.size(); ++round) {
+  // Who leads each bout and how many come with him. The dead have no champion.
+  struct Bout {
+    SpawnType first;
+    std::size_t fighters;
+  };
+  constexpr std::array bouts{Bout{SpawnType::CarthageSpearCommander, 1U},
+                             Bout{SpawnType::CarthageBowCommander, 1U},
+                             Bout{SpawnType::CarthageSwordCommander, 3U},
+                             Bout{SpawnType::SkeletonSwordsman, 18U}};
+  ASSERT_EQ(m_waves.pending_waves().size(), bouts.size());
+  for (std::size_t round = 0; round < bouts.size(); ++round) {
     SCOPED_TRACE(round);
     const auto& bout = m_waves.pending_waves()[round];
     ASSERT_FALSE(bout.spawned);
-    const auto entrance = m_waves.advance(binding, 6.0F, false);
+    const auto entrance = m_waves.advance(binding, 8.0F, false);
     EXPECT_TRUE(entrance.audio_cues.contains(QStringLiteral("arena.entrance")));
-    ASSERT_EQ(bout.spawned_entity_ids.size(), 1U);
-    const auto rival = bout.spawned_entity_ids.front();
-    ASSERT_TRUE(m_world.has<CommanderComponent>(rival));
-    ASSERT_TRUE(m_world.has<AssaultWaveComponent>(rival));
-    EXPECT_EQ(m_world.try_get<UnitComponent>(rival)->spawn_type, opponents[round]);
-    // He waits behind his gate and walks from there to the place he was sent to.
-    const auto* champion = m_world.try_get<DuellistComponent>(rival);
-    ASSERT_NE(champion, nullptr);
-    EXPECT_EQ(champion->stance, DuelStance::Entrance);
-    EXPECT_FLOAT_EQ(champion->mark_x, bout.entry_world_position.x());
-    EXPECT_FLOAT_EQ(champion->mark_z, bout.entry_world_position.z());
-    const auto position = m_world.try_get<TransformComponent>(rival)->position;
-    EXPECT_GT(std::hypot(position.x, position.z),
-              std::hypot(champion->mark_x, champion->mark_z) + 8.0F);
-    EXPECT_TRUE(
-        Game::Systems::Walkability::can_stand({position.x, 0.0F, position.z}, {}));
+    const auto fighters = bout.spawned_entity_ids;
+    ASSERT_EQ(fighters.size(), bouts[round].fighters);
+    const auto first = fighters.front();
+    ASSERT_TRUE(m_world.has<AssaultWaveComponent>(first));
+    EXPECT_EQ(m_world.try_get<UnitComponent>(first)->spawn_type, bouts[round].first);
+    if (m_world.has<CommanderComponent>(first)) {
+      // He waits behind his gate and walks from there to the place he was sent to.
+      const auto* champion = m_world.try_get<DuellistComponent>(first);
+      ASSERT_NE(champion, nullptr);
+      EXPECT_EQ(champion->stance, DuelStance::Entrance);
+      EXPECT_FLOAT_EQ(champion->mark_x, bout.entry_world_position.x());
+      EXPECT_FLOAT_EQ(champion->mark_z, bout.entry_world_position.z());
+      const auto position = m_world.try_get<TransformComponent>(first)->position;
+      EXPECT_GT(std::hypot(position.x, position.z),
+                std::hypot(champion->mark_x, champion->mark_z) + 8.0F);
+      EXPECT_TRUE(
+          Game::Systems::Walkability::can_stand({position.x, 0.0F, position.z}, {}));
+    }
     EXPECT_FALSE(m_waves.status().value("challenger").toString().isEmpty());
 
     // Let the fight run well past the interval. Time alone cannot win a bout.
     EXPECT_TRUE(m_waves.advance(binding, 60.0F, false).audio_cues.isEmpty());
-    EXPECT_EQ(m_waves.status().value("live_enemies").toInt(), 1);
+    EXPECT_EQ(m_waves.status().value("live_enemies").toUInt(), fighters.size());
     EXPECT_EQ(m_waves.director().cleared_wave_count(), static_cast<int>(round));
+    // The bout goes on as long as one of them is on his feet.
+    for (const auto id : fighters) {
+      EXPECT_EQ(m_waves.director().cleared_wave_count(), static_cast<int>(round));
+      m_world.try_get<UnitComponent>(id)->health = 0;
+      if (id != fighters.back()) {
+        (void)m_waves.advance(binding, 0.1F, false);
+      }
+    }
     auto* scipio = m_world.try_get<UnitComponent>(player);
     const int wounded = round == 0 ? scipio->max_health / 4 : scipio->max_health - 1;
     scipio->health = wounded;
-    m_world.try_get<UnitComponent>(rival)->health = 0;
     const auto finish = m_waves.advance(binding, 0.1F, false);
     victory.update(m_world, 1.0F);
     EXPECT_EQ(m_waves.director().cleared_wave_count(), static_cast<int>(round + 1));
-    if (round + 1 < opponents.size()) {
+    if (round + 1 < bouts.size()) {
       EXPECT_EQ(finish.audio_cues, QStringList{QStringLiteral("arena.bout_won")});
       EXPECT_FALSE(victory.is_game_over());
       const auto dressed =
           round == 0 ? wounded + scipio->max_health / 2 : scipio->max_health;
       EXPECT_EQ(scipio->health, dressed);
-      (void)m_waves.advance(binding, 6.1F, false);
+      (void)m_waves.advance(binding, 8.1F, false);
       EXPECT_TRUE(m_waves.status().value("warning").toBool());
       const auto saved = m_waves.serialize();
       m_waves.restore(binding, saved);
@@ -311,6 +326,84 @@ TEST_F(MissionStartupTest, ColosseumCrowdReactsOncePerMilestoneAcrossReload) {
   m_waves.restore(binding, m_waves.serialize());
   m_world.try_get<UnitComponent>(player)->health = 1;
   EXPECT_TRUE(heard(k_tick).isEmpty());
+}
+
+TEST_F(MissionStartupTest, ColosseumCrowdStillCountsAFallenElephantAfterReload) {
+  using namespace Engine::Core;
+  ASSERT_TRUE(prepare_mission(k_duels_mission)) << m_error.toStdString();
+  auto victory = victory_service();
+  const auto binding = bind_mission(victory);
+  const auto heard = [&](float seconds) {
+    return m_waves.advance(binding, seconds, false).audio_cues;
+  };
+  ASSERT_GE(m_waves.pending_waves().size(), 3U);
+  for (int round = 0; round < 2; ++round) {
+    (void)heard(8.0F);
+    const auto& fighters = m_waves.pending_waves()[round].spawned_entity_ids;
+    ASSERT_EQ(fighters.size(), 1U);
+    m_world.try_get<UnitComponent>(fighters.front())->health = 0;
+    (void)heard(k_tick);
+    (void)heard(8.1F);
+  }
+  (void)heard(8.0F);
+  const auto fighters = m_waves.pending_waves()[2].spawned_entity_ids;
+  ASSERT_EQ(fighters.size(), 3U);
+  const auto health = [&](EntityID id) {
+    return m_world.try_get<UnitComponent>(id)->health;
+  };
+  const int remaining = health(fighters[0]) + health(fighters[1]);
+  const int opening = remaining + health(fighters[2]);
+  m_world.destroy_entity(fighters[2]);
+  EXPECT_EQ(heard(k_tick), QStringList{QStringLiteral("arena.first_blood")});
+  m_waves.restore(binding, m_waves.serialize());
+  EXPECT_TRUE(heard(5.0F).isEmpty());
+
+  // The elephant costs just under a fifth of the original force. A small
+  // follow-up hit should now carry the bout across the first cheer threshold.
+  const int damage = remaining - opening * 4 / 5;
+  ASSERT_GT(damage, 0);
+  m_world.try_get<UnitComponent>(fighters[0])->health -= damage;
+  EXPECT_EQ(heard(k_tick), QStringList{QStringLiteral("arena.cheer")});
+}
+
+TEST_F(MissionStartupTest, ColosseumCrowdFollowsTheExchangeWithoutStackingShouts) {
+  using namespace Engine::Core;
+  ASSERT_TRUE(prepare_mission(k_duels_mission)) << m_error.toStdString();
+  auto victory = victory_service();
+  const auto binding = bind_mission(victory);
+  const auto heard = [&](float seconds) {
+    return m_waves.advance(binding, seconds, false).audio_cues;
+  };
+  (void)heard(5.1F);
+  ASSERT_NE(local_commander(), nullptr);
+  auto* player = m_world.try_get<UnitComponent>(local_commander()->get_id());
+  const auto& ids = m_waves.pending_waves().front().spawned_entity_ids;
+  ASSERT_EQ(ids.size(), 1U);
+  auto* rival = m_world.try_get<UnitComponent>(ids.front());
+  --rival->health;
+  EXPECT_EQ(heard(k_tick), QStringList{QStringLiteral("arena.first_blood")});
+  player->health = player->max_health * 4 / 5;
+  EXPECT_TRUE(heard(k_tick).isEmpty());
+  EXPECT_TRUE(heard(5.0F).isEmpty());
+  rival->health = rival->max_health * 4 / 5;
+  EXPECT_EQ(heard(k_tick), QStringList{QStringLiteral("arena.cheer")});
+  m_waves.restore(binding, m_waves.serialize());
+  player->health = player->max_health * 3 / 5;
+  EXPECT_TRUE(heard(k_tick).isEmpty());
+  EXPECT_TRUE(heard(5.0F).isEmpty());
+  player->health = player->max_health * 2 / 5;
+  EXPECT_EQ(heard(k_tick), QStringList{QStringLiteral("arena.gasp")});
+  EXPECT_TRUE(heard(5.0F).isEmpty());
+  auto* defence = local_commander()->get_component<RpgHealthComponent>();
+  if (!defence) {
+    defence = local_commander()->add_component<RpgHealthComponent>();
+  }
+  defence->record({.outcome = RpgContactOutcome::PerfectGuard});
+  EXPECT_EQ(heard(k_tick), QStringList{QStringLiteral("arena.parry")});
+  m_waves.restore(binding, m_waves.serialize());
+  EXPECT_TRUE(heard(5.0F).isEmpty());
+  rival->health = rival->max_health / 4;
+  EXPECT_EQ(heard(k_tick), QStringList{QStringLiteral("arena.last_stand")});
 }
 
 TEST_F(MissionStartupTest, ColosseumCannotReviveAFallenChampion) {

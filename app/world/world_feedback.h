@@ -84,7 +84,7 @@ public:
 
   [[nodiscard]] static auto priority(const WorldFeedbackTick& tick) -> float;
 
-  [[nodiscard]] auto coalesce_window(FeedbackKind kind) const -> float;
+  [[nodiscard]] auto coalesce_window(const WorldFeedbackTick& tick) const -> float;
 
   [[nodiscard]] static auto
   to_variant(const std::vector<WorldFeedbackTick>& ticks) -> QVariantList;

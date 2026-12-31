@@ -564,26 +564,6 @@
         <translation>Sonsuz modu başlat</translation>
     </message>
     <message>
-        <source>Cinder Warden · %1 / %2</source>
-        <translation>Köz Muhafızı · %1 / %2</translation>
-    </message>
-    <message>
-        <source>Breath in %1 s · Clear the marked ground!</source>
-        <translation>Alev nefesine %1 sn · İşaretli alandan çık!</translation>
-    </message>
-    <message>
-        <source>III · Frenzy</source>
-        <translation>III · Çılgınlık</translation>
-    </message>
-    <message>
-        <source>II · Lingering fire</source>
-        <translation>II · Kalıcı ateş</translation>
-    </message>
-    <message>
-        <source>I · High passes</source>
-        <translation>I · Yüksek uçuşlar</translation>
-    </message>
-    <message>
         <source>South road · %1/%2 safe · +%3 pts</source>
         <translation>Güney yolu · %1/%2 güvende · +%3 puan</translation>
     </message>
@@ -5044,6 +5024,49 @@ Bu bir çatışma olabilir ya da hedefler tanımlanmamıştır.</translation>
         <source>Incendiary Barrel</source>
         <translation>Yangın fıçısı</translation>
     </message>
+    <message>
+        <source>Cinder Warden</source>
+        <translation>Köz Muhafızı</translation>
+    </message>
+</context>
+<context>
+    <name>FoeTablet</name>
+    <message>
+        <source>Razed</source>
+        <translation>Yıkıldı</translation>
+    </message>
+    <message>
+        <source>Slain</source>
+        <translation>Öldürüldü</translation>
+    </message>
+    <message>
+        <source>III · Frenzy</source>
+        <translation>III · Çılgınlık</translation>
+    </message>
+    <message>
+        <source>II · Lingering fire</source>
+        <translation>II · Sönmeyen ateş</translation>
+    </message>
+    <message>
+        <source>I · High passes</source>
+        <translation>I · Yüksek geçişler</translation>
+    </message>
+    <message>
+        <source>Breath in %1 s · Clear the marked ground!</source>
+        <translation>Nefes %1 sn sonra · İşaretli yeri boşalt!</translation>
+    </message>
+    <message>
+        <source>Guard broken</source>
+        <translation>Siper kırıldı</translation>
+    </message>
+    <message>
+        <source>Staggered</source>
+        <translation>Sendeledi</translation>
+    </message>
+    <message>
+        <source>%1%</source>
+        <translation>%%1</translation>
+    </message>
 </context>
 <context>
     <name>Formation</name>
@@ -9151,8 +9174,8 @@ Görülmemiş: hiç gözetlenmedi.</translation>
         <translation>%1 düştü. Yaraların sarıldı. Ödülünü al.</translation>
     </message>
     <message>
-        <source>%1 falls. The crowd calls your name.</source>
-        <translation>%1 düştü. Kalabalık adını haykırıyor.</translation>
+        <source>The sand is yours. The crowd calls your name.</source>
+        <translation>Kum senin. Kalabalık adını haykırıyor.</translation>
     </message>
 </context>
 <context>
@@ -11761,20 +11784,8 @@ Görülmemiş: hiç gözetlenmedi.</translation>
         <translation>Hasdrubal’ın geri çekilme yolunu kes.</translation>
     </message>
     <message>
-        <source>Defeat Hannibal, entering from the west.</source>
-        <translation>Batıdan giren Hannibal’ı yen.</translation>
-    </message>
-    <message>
-        <source>Defeat all three champions in single combat.</source>
-        <translation>Üç savaşçıyı da teke tek dövüşte yen.</translation>
-    </message>
-    <message>
         <source>Face the spear at the south gate.</source>
         <translation>Güney kapısındaki mızrakla yüzleş.</translation>
-    </message>
-    <message>
-        <source>Guard just as his blade arrives. Counter immediately, then follow two light hits with a heavy finish.</source>
-        <translation>Kılıcı tam ulaştığı anda savun. Hemen karşılık ver, iki hafif darbeyi ağır bir vuruşla bitir.</translation>
     </message>
     <message>
         <source>Hannibal Barca</source>
@@ -11849,24 +11860,12 @@ Görülmemiş: hiç gözetlenmedi.</translation>
         <translation>Geri çekilin. Mühür kırılıyor.</translation>
     </message>
     <message>
-        <source>Take Scipio onto the sand alone. Get past Hanno’s spear, close on Hasdrubal before he can draw again, then meet Hannibal sword to sword. Between bouts you recover up to half your health and can claim the fallen man’s weapon.</source>
-        <translation>Scipio’yu tek başına kuma çıkar. Hanno’nun mızrağını aş, Hasdrubal yayını yeniden germeden ona ulaş, sonra Hannibal’la kılıç kılıca dövüş. Dövüşler arasında canının yarısına kadarını geri kazanır, ölenin silahını alabilirsin.</translation>
-    </message>
-    <message>
         <source>The archer at the east gate</source>
         <translation>Doğu kapısındaki okçu</translation>
     </message>
     <message>
-        <source>The last gate</source>
-        <translation>Son kapı</translation>
-    </message>
-    <message>
         <source>They’ve given the next man a bow. How wide did they say this place was?</source>
         <translation>Sıradakine yay vermişler. Burası ne kadar geniş demişlerdi?</translation>
-    </message>
-    <message>
-        <source>Three Duels in the Colosseum</source>
-        <translation>Kolezyum’da Üç Düello</translation>
     </message>
     <message>
         <source>Titus. You have your father’s voice. Take this shield and stand with me.</source>
@@ -11875,6 +11874,50 @@ Görülmemiş: hiç gözetlenmedi.</translation>
     <message>
         <source>Your men can weaken him. Only Fabius can strike the final blow.</source>
         <translation>Adamların onu zayıflatabilir. Son darbeyi yalnızca Fabius vurabilir.</translation>
+    </message>
+    <message>
+        <source>Defeat Hannibal and both elephants. Each comes in by a gate of its own.</source>
+        <translation>Hannibal’ı ve iki fili yen. Her biri kendi kapısından girer.</translation>
+    </message>
+    <message>
+        <source>Four Bouts in the Colosseum</source>
+        <translation>Kolezyum’da Dört Dövüş</translation>
+    </message>
+    <message>
+        <source>Hannibal and his elephants</source>
+        <translation>Hannibal ve filleri</translation>
+    </message>
+    <message>
+        <source>Keep moving so that the elephants get in his way. Guard just as his blade arrives, then counter at once.</source>
+        <translation>Hareket et ki filler onun yoluna çıksın. Kılıcı tam ulaştığı anda savun, hemen karşılık ver.</translation>
+    </message>
+    <message>
+        <source>Kill the priests first. The stands break up a crowd, but the dead can climb too.</source>
+        <translation>Önce rahipleri öldür. Tribünler kalabalığı dağıtır, ama ölüler de tırmanabilir.</translation>
+    </message>
+    <message>
+        <source>Put the dead of the arena back in the ground.</source>
+        <translation>Arenanın ölülerini yeniden toprağa göm.</translation>
+    </message>
+    <message>
+        <source>Take Scipio onto the sand alone. Get past Hanno’s spear, close on Hasdrubal before he can draw again, then face Hannibal and the two elephants he brings. The last bout is not on the programme. Between bouts you recover up to half your health and can claim the fallen man’s weapon.</source>
+        <translation>Scipio’yu tek başına kuma çıkar. Hanno’nun mızrağını aş, Hasdrubal yayını yeniden germeden ona ulaş, sonra Hannibal’ın ve getirdiği iki filin karşısına çık. Son dövüş programda yok. Dövüşler arasında canının yarısına kadarını geri kazanır, ölenin silahını alabilirsin.</translation>
+    </message>
+    <message>
+        <source>The Unburied</source>
+        <translation>Gömülmeyenler</translation>
+    </message>
+    <message>
+        <source>The unburied</source>
+        <translation>Gömülmeyenler</translation>
+    </message>
+    <message>
+        <source>Those men lost their bouts years ago. Has nobody told them?</source>
+        <translation>Bu adamlar dövüşlerini yıllar önce kaybetti. Kimse onlara söylemedi mi?</translation>
+    </message>
+    <message>
+        <source>Win all four bouts.</source>
+        <translation>Dört dövüşü de kazan.</translation>
     </message>
 </context>
 <context>
@@ -16037,10 +16080,6 @@ Bedel: %2
         <translation>Yeniden germek için bırak</translation>
     </message>
     <message>
-        <source>Guard broken</source>
-        <translation>Siper kırıldı</translation>
-    </message>
-    <message>
         <source>Take %1</source>
         <translation>%1 al</translation>
     </message>
@@ -16161,10 +16200,6 @@ Bedel: %2
         <translation>YAKINDA BİNECEK HAYVAN YOK</translation>
     </message>
     <message>
-        <source>Staggered</source>
-        <translation>Sendeledi</translation>
-    </message>
-    <message>
         <source>BLOCK</source>
         <translation>BLOK</translation>
     </message>
@@ -16195,21 +16230,6 @@ Bedel: %2
     <message>
         <source>NO ROOM TO GET DOWN</source>
         <translation>İNECEK YER YOK</translation>
-    </message>
-</context>
-<context>
-    <name>RpgOpponent</name>
-    <message>
-        <source>Guard</source>
-        <translation>Nöbet</translation>
-    </message>
-    <message>
-        <source>Slain</source>
-        <translation>Öldü</translation>
-    </message>
-    <message>
-        <source>%1 of %2</source>
-        <translation>%1 / %2</translation>
     </message>
 </context>
 <context>

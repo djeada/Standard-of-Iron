@@ -99,10 +99,9 @@ struct AuthoredSwordPoseKey {
   QVector3D left_hand;
   QVector3D blade_dir{0.12F, 0.86F, 0.50F};
   QVector3D pelvis_delta;
-  QVector3D shoulder_r_delta;
-  QVector3D shoulder_l_delta;
-  QVector3D neck_delta;
-  QVector3D head_delta;
+  // How he carries his trunk over his hips, in degrees: bent forward, bent to his
+  // right, and turned until his right shoulder leads.
+  QVector3D trunk;
   QVector3D foot_r_delta;
   QVector3D knee_r_delta;
   QVector3D foot_l_delta;

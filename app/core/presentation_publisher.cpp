@@ -53,7 +53,7 @@ void PresentationPublisher::record_motion(
 }
 
 auto PresentationPublisher::focus_inputs(ViewModels::ActivityViewModel& activity,
-                                         bool commander_active) const
+                                         Engine::Core::EntityID led_commander) const
     -> World::FocusInputs {
   return {.world = m_client.world,
           .session = m_client.session,
@@ -61,21 +61,21 @@ auto PresentationPublisher::focus_inputs(ViewModels::ActivityViewModel& activity
           .activity = &activity,
           .local_owner_id = m_client.local_owner_id,
           .spectator_mode = m_client.level->is_spectator_mode,
-          .commander_active = commander_active};
+          .led_commander = led_commander};
 }
 
 void PresentationPublisher::refresh_focus(ViewModels::ActivityViewModel& activity,
-                                          bool commander_active) {
-  m_focus.sync_focus_targets(focus_inputs(activity, commander_active));
+                                          Engine::Core::EntityID led_commander) {
+  m_focus.sync_focus_targets(focus_inputs(activity, led_commander));
 }
 
 void PresentationPublisher::update_targets(
     float dt,
     ViewModels::ActivityViewModel& activity,
-    bool commander_active,
+    Engine::Core::EntityID led_commander,
     const Session::EnvironmentRuntime& environment,
     const HoverTracker* hover) {
-  const auto focus = focus_inputs(activity, commander_active);
+  const auto focus = focus_inputs(activity, led_commander);
   const World::TargetingInputs targeting{
       .attack = {.world = focus.world,
                  .hover = hover,
@@ -87,7 +87,7 @@ void PresentationPublisher::update_targets(
       .shown_world_props = environment.shown_world_props(),
       .production = m_client.production,
       .activity = focus.activity,
-      .commander_active = focus.commander_active,
+      .commander_active = focus.led_commander != Engine::Core::NULL_ENTITY,
       .cursor_screen = m_client.cursor->last_position(),
       .screen_to_ground = [this](const QPointF& screen, QVector3D& ground) {
         return Utils::screen_to_ground(m_client.picking,
@@ -103,6 +103,7 @@ void PresentationPublisher::update_targets(
   m_targeting.sync_attack_range_rings(targeting);
   m_focus.sync_focus_targets(focus);
   m_focus.sync_target_focus_markers(focus);
+  m_focus.sync_great_foe(focus, dt);
 }
 
 void PresentationPublisher::publish(const ViewModels::CommanderViewModel& commander,
@@ -162,6 +163,7 @@ auto PresentationPublisher::acquire() const
 }
 
 void PresentationPublisher::clear() {
+  m_focus.forget_great_foe();
   std::atomic_store_explicit(
       &m_latest, std::shared_ptr<const PresentationFrame>{}, std::memory_order_release);
   m_motion.track.clear();

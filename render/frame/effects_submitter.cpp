@@ -141,27 +141,6 @@ void EffectsSubmitter::fireball(DrawQueue* queue,
   }
 }
 
-void EffectsSubmitter::blood_pool(DrawQueue* queue,
-                                  const QVector3D& position,
-                                  float radius,
-                                  float alpha_scale,
-                                  float rotation,
-                                  float aspect_ratio,
-                                  float seed) const {
-  EffectBatchCmd cmd;
-  cmd.kind = EffectBatchCmd::Kind::BloodPool;
-  cmd.position = position;
-  cmd.radius = radius;
-  cmd.alpha_scale = alpha_scale;
-  cmd.rotation = rotation;
-  cmd.aspect_ratio = aspect_ratio;
-  cmd.seed = seed;
-  cmd.priority = CommandPriority::Low;
-  if (queue != nullptr) {
-    queue->submit(std::move(cmd));
-  }
-}
-
 void EffectsSubmitter::stone_impact(DrawQueue* queue,
                                     const QVector3D& position,
                                     const QVector3D& color,
@@ -200,6 +179,29 @@ void EffectsSubmitter::metal_spark(DrawQueue* queue,
   cmd.intensity = intensity;
   cmd.time = time;
   cmd.direction = direction;
+  cmd.priority = CommandPriority::High;
+  if (queue != nullptr) {
+    queue->submit(std::move(cmd));
+  }
+}
+
+void EffectsSubmitter::spatter(DrawQueue* queue,
+                               const QVector3D& position,
+                               const QVector3D& color,
+                               float radius,
+                               float intensity,
+                               float time,
+                               const QVector3D& way,
+                               float height) const {
+  EffectBatchCmd cmd;
+  cmd.kind = EffectBatchCmd::Kind::Spatter;
+  cmd.position = position;
+  cmd.color = color;
+  cmd.radius = radius;
+  cmd.intensity = intensity;
+  cmd.time = time;
+  cmd.direction = way;
+  cmd.span = height;
   cmd.priority = CommandPriority::High;
   if (queue != nullptr) {
     queue->submit(std::move(cmd));

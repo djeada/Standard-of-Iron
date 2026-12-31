@@ -1,3 +1,4 @@
+#include "bare_plaster.glsl"
 #include "character_roles.glsl"
 #include "noise.glsl"
 
@@ -219,7 +220,7 @@ vec3 apply_wear(vec3 base, int material_id, int color_role, vec3 pos_local, vec4
 #if SOI_CHARACTER_WANTS(SOI_CHARACTER_HUMANOID)
   float wear_amount = clamp(wear.x * 1.35, 0.0, 1.0);
   float grime_amount = clamp(wear.y * 1.35, 0.0, 1.0);
-  float blood_amount = clamp(wear.z * 1.75, 0.0, 1.0);
+  float bare_amount = clamp(wear.z * 1.75, 0.0, 1.0);
   float seed = wear.w + float(material_id) * 0.173;
 
   vec3 abs_pos = abs(pos_local);
@@ -239,7 +240,7 @@ vec3 apply_wear(vec3 base, int material_id, int color_role, vec3 pos_local, vec4
   float wear_mask =
       max(edge_mask * 0.75, smoothstep(0.34, 0.86, blotch * 0.55 + micro * 0.45));
   float fade_mask = smoothstep(0.28, 0.82, blotch_bands.y);
-  float blood_mask = smoothstep(0.66, 0.94, blotch_bands.z);
+  float bare_mask = smoothstep(0.70, 0.76, blotch_bands.z);
 
   float max_component = max(base.r, max(base.g, base.b));
   float min_component = min(base.r, min(base.g, base.b));
@@ -262,7 +263,6 @@ vec3 apply_wear(vec3 base, int material_id, int color_role, vec3 pos_local, vec4
   if (color_role == 2) {
     wear_amount *= 0.45;
     grime_amount *= 0.18;
-    blood_amount *= 0.08;
   }
 
   vec3 worn = base;
@@ -289,10 +289,9 @@ vec3 apply_wear(vec3 base, int material_id, int color_role, vec3 pos_local, vec4
     float bruise_mask = smoothstep(0.74, 0.96, blotch_bands.w);
     worn = mix(worn, worn * vec3(0.82, 0.68, 0.68), wear_amount * bruise_mask * 0.22);
   }
-  worn =
-      mix(worn,
-          vec3(0.42, 0.09, 0.07),
-          blood_amount * blood_mask * (0.18 + 0.60 * cloth_like + 0.24 * leather_like));
+  if (can_lose_paint(material_id, color_role)) {
+    worn = mix(worn, k_bare_plaster, 0.85 * bare_amount * bare_mask);
+  }
   return clamp(worn, 0.0, 1.0);
 #else
   return base;

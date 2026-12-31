@@ -1179,11 +1179,7 @@ TEST_F(FormationCombatGeometry, AuthoredImpactDamagesAtVisibleFormationContact) 
   ASSERT_NE(action, nullptr);
   auto* target_unit = target->get_component<Engine::Core::UnitComponent>();
   int const initial_health = target_unit->health;
-  Game::Systems::Combat::process_authored_combat_action(
-      &world,
-      *attacker,
-      attacker->get_component<Engine::Core::CombatStateComponent>(),
-      0.45F);
+  Game::Systems::Combat::process_authored_combat_action(&world, *attacker, 0.45F);
 
   EXPECT_LT(target_unit->health, initial_health);
   EXPECT_EQ(action->last_hit_target_id, target->get_id());

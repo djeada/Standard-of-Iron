@@ -7,6 +7,7 @@ const int k_humanoid_role_leather = 3;
 const int k_humanoid_role_leather_dark = 4;
 const int k_humanoid_role_metal = 6;
 const int k_humanoid_role_cloth_dark = 7;
+const int k_humanoid_hair_role = 8;
 const int k_humanoid_last_body_role = 8;
 
 const int k_wildlife_material = 7;
