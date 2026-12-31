@@ -128,8 +128,6 @@ Item {
             room: 480
             text: tablet.said.name || ""
             color: WallStyle.ink(tablet.said.nation || "")
-            style: Text.Raised
-            styleColor: Qt.rgba(1, 0.95, 0.84, 0.55)
         }
 
         // The verdict is written where his life was.
@@ -190,22 +188,18 @@ Item {
         }
     }
 
-    component Letters: Text {
+    component Letters: Inscription {
         property real size: 27
         property real room: 1
-        readonly property int tall: Design.Typography.painted(size, tablet.unit)
-        readonly property real gap: 0.085 * tall
 
         anchors.horizontalCenter: parent.horizontalCenter
-        anchors.horizontalCenterOffset: gap / 2
         width: room * tablet.unit
-        horizontalAlignment: Text.AlignHCenter
-        textFormat: Text.PlainText
-        font.family: Design.Typography.family
-        font.pixelSize: tall
-        font.bold: true
+        carved: true
+        font.family: Design.Typography.titleFamily
+        font.hintingPreference: Design.Typography.titleHinting
+        font.kerning: true
+        font.pixelSize: Design.Typography.painted(size, tablet.unit)
         font.capitalization: Font.AllUppercase
-        font.letterSpacing: gap
         fontSizeMode: Text.HorizontalFit
         minimumPixelSize: Math.max(10, Math.round(0.6 * size * tablet.unit))
         elide: Text.ElideRight

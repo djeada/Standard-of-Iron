@@ -53,6 +53,7 @@ vec4 shade_creature() {
                                v_wear_params.y);
     return vec4(dragon, 1.0);
   }
+  float seed = v_wear_params.w;
   int finish = v_color_role & k_role_finish_mask;
   bool blade_glow = finish == k_role_blade_glow_flag;
   int color_role = v_color_role & ~k_role_finish_mask;
@@ -62,20 +63,20 @@ vec4 shade_creature() {
   float zoom = readable_zoom(v_pos_ws);
   if (zoom < 0.5) {
     base = apply_face_features(
-        base, v_material_id, color_role, v_tex, v_eyelid_closure, v_mouth_gap);
+        base, v_material_id, color_role, seed, v_tex, v_eyelid_closure, v_mouth_gap);
   }
   base = apply_cuts(base, v_material_id, color_role, v_pos_local, v_cuts);
   vec3 surface_normal = normalize(v_normal_ws);
   vec3 color = shade_low_character(
       base, surface_normal, v_pos_ws, v_material_id, color_role, blade_glow, zoom);
 #else
-  base = soi_vary_skin(base, v_material_id, color_role, v_wear_params.w);
+  base = soi_vary_skin(base, v_material_id, color_role, seed);
   base = apply_hair_tone(base, v_material_id, color_role, v_tex);
   base = apply_cloak_trim(base, v_tex);
   base = apply_garment_detail(base, v_tex);
   base = apply_pelt_pattern(base, v_tex);
   base = apply_face_features(
-      base, v_material_id, color_role, v_tex, v_eyelid_closure, v_mouth_gap);
+      base, v_material_id, color_role, seed, v_tex, v_eyelid_closure, v_mouth_gap);
   float zoom = readable_zoom(v_pos_ws);
 
   int lighting_role = color_role;

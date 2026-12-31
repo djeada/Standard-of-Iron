@@ -6,7 +6,12 @@ add_executable(
     save/snapshot_contract_test.cpp
     save/component_fields_test.cpp
     save/serialization_golden_test.cpp
-    core/serialization_test.cpp
+    core/serialization/entity_codec_test.cpp
+    core/serialization/production_and_buildings_test.cpp
+    core/serialization/movement_and_orders_test.cpp
+    core/serialization/combat_and_status_test.cpp
+    core/serialization/world_state_test.cpp
+    core/serialization/presentation_and_creatures_test.cpp
     core/save_capture_coherence_test.cpp
     core/save_load_render_snapshot_test.cpp
     core/commander_state_round_trip_test.cpp

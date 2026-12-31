@@ -219,7 +219,10 @@ auto build_humanoid_head_shell_mesh(HumanoidHeadShell shell, HumanoidHeadStyle s
                            bump((eye_y - 0.010F) / 0.032F);
       float const brow =
           bump((std::abs(p.x()) - 0.049F) / 0.043F) * bump((eye_y - 0.028F) / 0.016F);
-      float const shade = 0.19F * smooth((y - 0.028F) / 0.040F);
+      // The planes below the cheekbones turn away from the sky.
+      float const hollow =
+          bump((std::abs(p.x()) - 0.079F) / 0.041F) * bump((eye_y + 0.066F) / 0.025F);
+      float const shade = 0.19F * smooth((y - 0.028F) / 0.040F) + 0.29F * hollow;
       float const warmth = p.z() > 0.05F ? std::max(blush * 0.79F, nose * 0.51F) -
                                                shadow * 0.54F - brow * 0.43F - shade
                                          : 0.0F;
@@ -270,7 +273,8 @@ public:
       // same surface. Use the unskewed coordinates to drive a full blink.
       float const tilt = side * unit.x() * 0.0028F;
       float const arch = 0.00125F * std::max(0.0F, 1.0F - unit.x() * unit.x());
-      add(centre + local + QVector2D(0.0F, tilt + arch),
+      float const aperture = 1.0F - 0.34F * unit.x() * unit.x();
+      add(centre + QVector2D(local.x(), local.y() * aperture + tilt + arch),
           k_eye_rim_lift + bulge + lift,
           feature_uv(tone, unit),
           k_skin_role,
@@ -340,7 +344,7 @@ public:
       float const x = 2.0F * static_cast<float>(i) / steps - 1.0F;
       float const outward = side * x;
       float const arch = (woman ? 0.0090F : 0.0083F) * (1.0F - x * x);
-      float const rise = (woman ? 0.039F : 0.035F) - 0.0025F * outward;
+      float const rise = woman ? 0.039F - 0.0015F * outward : 0.035F + 0.002F * outward;
       float const taper = std::sqrt(std::clamp(2.1F * (1.0F - x * x), 0.018F, 1.0F));
       float const thickness = (woman ? 0.00375F : 0.00525F) * taper *
                               std::min(1.0F, 1.03F - 0.32F * outward);

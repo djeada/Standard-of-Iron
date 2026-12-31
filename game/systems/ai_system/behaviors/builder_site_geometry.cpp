@@ -30,8 +30,7 @@ auto slot_clearance(const char* building_type,
     return k_slot_gap;
   }
   const std::string_view type_view(building_type);
-  if ((type_view == BUILDING_TYPE_WALL_SEGMENT ||
-       type_view == BUILDING_TYPE_WALL_GATE) &&
+  if (is_wall_link_building_type(type_view) &&
       Game::Units::is_wall_network_spawn(standing)) {
     return k_wall_slot_clearance;
   }

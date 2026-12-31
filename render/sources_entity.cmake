@@ -92,7 +92,6 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/builder_parts.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/builder_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/builder_style.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/catapult_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/defense_tower_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/defense_tower_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/carthage/elephant_renderer.cpp
@@ -131,7 +130,6 @@ set(RENDER_ENTITY_SOURCES
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/builder_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/builder_style.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/castra_authoring.cpp
-    ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/catapult_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/defense_tower_authoring.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/defense_tower_renderer.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/entity/nations/roman/fabrica_authoring.cpp

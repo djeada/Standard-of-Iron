@@ -69,11 +69,9 @@ struct Rig {
   }
 
   static auto manifest() noexcept -> const RC::CreatureRuntimeManifest& {
-    static const std::string poses = std::string(k_breed.name) + ".bpat";
     static const RC::CreatureRuntimeManifest manifest{
         .species_name = k_breed.name,
         .species_id = k_breed.bpat_species,
-        .bpat_file_name = poses,
         .topology = &wildlife_topology(),
         .lod_full = whole_mesh(SkinDetail::Full, RC::k_lod_full),
         .lod_minimal = whole_mesh(SkinDetail::Minimal, RC::k_lod_minimal),

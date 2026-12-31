@@ -17,15 +17,15 @@ inline auto find_creature_assets_dir(std::string_view marker_file) -> std::strin
           ? fs::path{QCoreApplication::applicationDirPath().toStdString()}
           : fs::path{};
 
-  std::array<fs::path, 8> const candidates{
-      fs::current_path() / "assets" / "creatures",
-      fs::current_path() / ".." / "assets" / "creatures",
-      fs::current_path() / ".." / ".." / "assets" / "creatures",
+  auto const cwd = fs::current_path();
+  std::array<fs::path, 7> const candidates{
+      cwd / "assets" / "creatures",
+      cwd / ".." / "assets" / "creatures",
+      cwd / ".." / ".." / "assets" / "creatures",
       app_dir / "assets" / "creatures",
       app_dir / ".." / "assets" / "creatures",
       app_dir / ".." / ".." / "assets" / "creatures",
       fs::path{"build"} / "bin" / "assets" / "creatures",
-      fs::path{"assets"} / "creatures",
   };
 
   for (auto const& candidate : candidates) {

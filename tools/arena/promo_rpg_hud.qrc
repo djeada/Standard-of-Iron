@@ -27,6 +27,7 @@
         <file alias="Battlements.qml">../../ui/qml/Battlements.qml</file>
         <file alias="BreakingShield.qml">../../ui/qml/BreakingShield.qml</file>
         <file alias="CommanderWall.qml">../../ui/qml/CommanderWall.qml</file>
+        <file alias="Inscription.qml">../../ui/qml/Inscription.qml</file>
         <file alias="Lime.qml">../../ui/qml/Lime.qml</file>
         <file alias="Miniature.qml">../../ui/qml/Miniature.qml</file>
         <file alias="FoeTablet.qml">../../ui/qml/FoeTablet.qml</file>

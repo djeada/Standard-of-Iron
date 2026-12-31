@@ -95,7 +95,7 @@ GridLayout {
                             Layout.fillWidth: true
                             text: full_invite
                             color: Design.Theme.ink
-                            font.family: "monospace"
+                            font.family: Design.Typography.family
                             font.pixelSize: Design.Typography.caption
                             fontSizeMode: Text.HorizontalFit
                             minimumPixelSize: Design.Typography.minimumSize

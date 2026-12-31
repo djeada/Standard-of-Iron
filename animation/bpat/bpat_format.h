@@ -3,25 +3,27 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <string_view>
 
 namespace Render::Creature::Bpat {
 
 inline constexpr std::array<std::uint8_t, 4> k_magic{'B', 'P', 'A', 'T'};
 inline constexpr std::uint32_t k_version = 3U;
 
-inline constexpr std::uint32_t k_species_humanoid = 0U;
-inline constexpr std::uint32_t k_species_horse = 1U;
-inline constexpr std::uint32_t k_species_elephant = 2U;
-inline constexpr std::uint32_t k_species_humanoid_sword = 3U;
-inline constexpr std::uint32_t k_species_humanoid_spear = 4U;
-inline constexpr std::uint32_t k_species_humanoid_skeleton = 5U;
-inline constexpr std::uint32_t k_species_humanoid_caster = 6U;
-inline constexpr std::uint32_t k_species_humanoid_stave_caster = 7U;
-inline constexpr std::uint32_t k_species_sheep = 8U;
-inline constexpr std::uint32_t k_species_wolf = 9U;
-inline constexpr std::uint32_t k_species_monkey = 10U;
-inline constexpr std::uint32_t k_species_count = 11U;
-inline constexpr std::uint32_t k_max_species_id = k_species_monkey;
+// IDs are part of the on-disk format. Append new rows to species.def.
+// The baker also reads this table to declare its outputs to the build.
+#define SOI_BPAT_SPECIES(name, id) inline constexpr std::uint32_t k_species_##name = id;
+#include "species.def"
+#undef SOI_BPAT_SPECIES
+
+inline constexpr auto k_species_asset_names = std::to_array<std::string_view>({
+#define SOI_BPAT_SPECIES(name, id) #name ".bpat",
+#include "species.def"
+#undef SOI_BPAT_SPECIES
+});
+inline constexpr std::uint32_t k_species_count =
+    static_cast<std::uint32_t>(k_species_asset_names.size());
+inline constexpr std::uint32_t k_max_species_id = k_species_count - 1U;
 
 inline constexpr std::size_t k_matrix_floats = 16U;
 inline constexpr std::size_t k_socket_matrix_floats = 12U;

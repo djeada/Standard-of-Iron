@@ -1,5 +1,6 @@
 #pragma once
 
+#include <array>
 #include <optional>
 #include <string_view>
 
@@ -16,82 +17,65 @@ inline constexpr int k_slaughter_sheep_food_reward = 35;
 
 inline constexpr float k_farm_growth_cycle_seconds = 60.0F;
 
-[[nodiscard]] constexpr auto is_gatherable_resource(ResourceType type) -> bool {
-  return type == ResourceType::Wood || type == ResourceType::Stone ||
-         type == ResourceType::Iron || type == ResourceType::Food;
-}
+struct HarvestProduct {
+  ResourceType resource;
+  std::string_view product;
+  int reward;
+};
 
-[[nodiscard]] constexpr auto harvest_yield(ResourceType type) -> int {
-  switch (type) {
-  case ResourceType::Wood:
-    return k_cut_tree_wood_reward;
-  case ResourceType::Stone:
-    return k_collect_stone_reward;
-  case ResourceType::Iron:
-    return k_collect_iron_ore_reward;
-  case ResourceType::Food:
-    return k_harvest_grain_food_reward;
-  case ResourceType::Gold:
-  case ResourceType::Count:
-    break;
-  }
-  return 0;
-}
+// Grain is the default food order. Slaughter requires a specific animal.
+inline constexpr std::array k_harvest_products{
+    HarvestProduct{
+        ResourceType::Wood, k_builder_product_cut_tree, k_cut_tree_wood_reward},
+    HarvestProduct{
+        ResourceType::Stone, k_builder_product_collect_stone, k_collect_stone_reward},
+    HarvestProduct{ResourceType::Iron,
+                   k_builder_product_collect_iron_ore,
+                   k_collect_iron_ore_reward},
+    HarvestProduct{ResourceType::Food,
+                   k_builder_product_harvest_grain,
+                   k_harvest_grain_food_reward},
+    HarvestProduct{ResourceType::Food,
+                   k_builder_product_slaughter_sheep,
+                   k_slaughter_sheep_food_reward},
+};
 
 [[nodiscard]] constexpr auto
 harvest_product_for_resource(ResourceType type) -> std::string_view {
-  switch (type) {
-  case ResourceType::Wood:
-    return k_builder_product_cut_tree;
-  case ResourceType::Stone:
-    return k_builder_product_collect_stone;
-  case ResourceType::Iron:
-    return k_builder_product_collect_iron_ore;
-  case ResourceType::Food:
-    return k_builder_product_harvest_grain;
-  case ResourceType::Gold:
-  case ResourceType::Count:
-    break;
+  for (const auto& entry : k_harvest_products) {
+    if (entry.resource == type) {
+      return entry.product;
+    }
   }
   return {};
 }
 
-[[nodiscard]] inline auto resource_for_harvest_product(std::string_view product_type)
+[[nodiscard]] constexpr auto is_gatherable_resource(ResourceType type) -> bool {
+  return !harvest_product_for_resource(type).empty();
+}
+
+[[nodiscard]] constexpr auto resource_for_harvest_product(std::string_view product_type)
     -> std::optional<ResourceType> {
-  if (product_type == k_builder_product_cut_tree) {
-    return ResourceType::Wood;
-  }
-  if (product_type == k_builder_product_collect_stone) {
-    return ResourceType::Stone;
-  }
-  if (product_type == k_builder_product_collect_iron_ore) {
-    return ResourceType::Iron;
-  }
-  if (product_type == k_builder_product_harvest_grain ||
-      product_type == k_builder_product_slaughter_sheep) {
-    return ResourceType::Food;
+  for (const auto& entry : k_harvest_products) {
+    if (entry.product == product_type) {
+      return entry.resource;
+    }
   }
   return std::nullopt;
 }
 
 [[nodiscard]] constexpr auto
 harvest_product_yield(std::string_view product_type) -> int {
-  if (product_type == k_builder_product_cut_tree) {
-    return k_cut_tree_wood_reward;
-  }
-  if (product_type == k_builder_product_collect_stone) {
-    return k_collect_stone_reward;
-  }
-  if (product_type == k_builder_product_collect_iron_ore) {
-    return k_collect_iron_ore_reward;
-  }
-  if (product_type == k_builder_product_harvest_grain) {
-    return k_harvest_grain_food_reward;
-  }
-  if (product_type == k_builder_product_slaughter_sheep) {
-    return k_slaughter_sheep_food_reward;
+  for (const auto& entry : k_harvest_products) {
+    if (entry.product == product_type) {
+      return entry.reward;
+    }
   }
   return 0;
+}
+
+[[nodiscard]] constexpr auto harvest_yield(ResourceType type) -> int {
+  return harvest_product_yield(harvest_product_for_resource(type));
 }
 
 } // namespace Game::Systems

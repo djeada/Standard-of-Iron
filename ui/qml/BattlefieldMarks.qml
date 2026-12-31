@@ -48,7 +48,7 @@ Item {
     }
 
     // A few words over a place on the field, on the pixel so that they stay sharp.
-    component FieldNote: Lime {
+    component FieldNote: Inscription {
         required property var place
         readonly property var anchor: marks.project(place)
 
@@ -104,6 +104,7 @@ Item {
             required property int index
             readonly property var entry: marks.displayed[index]
             readonly property var info: entry ? entry.unit : ({})
+            readonly property bool enemy: info.enemy === true
             readonly property bool detailed: marks.banners || info.leader === true
             readonly property int size: Math.round((detailed ? 21 : 9) * marks.scaleUnit)
 
@@ -116,7 +117,7 @@ Item {
                 width: badge.size + 3
                 height: width
                 color: Design.Theme.limewashEdge
-                rotation: badge.info.enemy ? 45 : 0
+                rotation: badge.enemy ? 45 : 0
                 border.color: Design.Theme.limewash
 
                 Rectangle {
@@ -126,6 +127,18 @@ Item {
                 }
             }
 
+            // The crossbar of a standard, reduced to its bronze tip on a diamond.
+            Rectangle {
+                visible: badge.detailed
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: -Math.round(badge.size * (badge.enemy ? 0.8 : 0.5) + height / 2)
+                width: badge.enemy ? height : Math.round(badge.size * 1.4)
+                height: Math.max(4, Math.round(badge.size * (badge.enemy ? 0.3 : 0.2)))
+                rotation: badge.enemy ? 45 : 0
+                color: Design.Theme.ochre
+                border.color: Design.Theme.limewashEdge
+            }
+
             Text {
                 anchors.centerIn: parent
                 visible: badge.detailed
@@ -133,6 +146,7 @@ Item {
                 color: Design.Theme.limewash
                 style: Text.Outline
                 styleColor: Design.Theme.limewashEdge
+                font.family: Design.Typography.family
                 font.pixelSize: Math.round(badge.size * 0.75)
                 font.bold: true
             }
@@ -156,7 +170,7 @@ Item {
             Rectangle {
                 anchors.top: parent.bottom
                 anchors.horizontalCenter: parent.horizontalCenter
-                width: Math.max(parent.width, Design.A11y.scaled(88))
+                width: Math.max(note.contentWidth, Design.A11y.scaled(88))
                 height: Design.A11y.scaled(6)
                 color: Design.Theme.limewashEdge
 

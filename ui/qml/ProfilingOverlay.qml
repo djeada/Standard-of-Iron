@@ -42,7 +42,7 @@ Item {
             anchors.centerIn: parent
             text: profiling_overlay.available ? profiling_hud.overlay_text : ""
             color: "#e8f0f4"
-            font.family: "monospace"
+            font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
             textFormat: Text.PlainText
         }
@@ -86,7 +86,7 @@ Item {
             anchors.centerIn: parent
             text: profiling_overlay.audio_available ? audio_hud.overlay_text : ""
             color: "#e8f0f4"
-            font.family: "monospace"
+            font.family: Design.Typography.family
             font.pixelSize: Design.Typography.caption
             textFormat: Text.PlainText
         }

@@ -2,12 +2,16 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <gtest/gtest.h>
 #include <limits>
 #include <set>
 #include <string>
+#include <string_view>
 #include <vector>
 
+#include "animation/bpat/bpat_format.h"
+#include "animation/bpat/bpat_registry.h"
 #include "render/creature/bake/creature_bake_recipe.h"
 #include "render/creature/elephant/elephant_bake_recipe.h"
 #include "render/creature/elephant/elephant_manifest.h"
@@ -37,7 +41,6 @@ TEST(SpeciesManifestParityTest, EveryManifestIsBakeable) {
   for (const auto* manifest : all_manifests()) {
     SCOPED_TRACE(std::string(manifest->runtime->species_name));
     EXPECT_FALSE(manifest->runtime->species_name.empty());
-    EXPECT_FALSE(manifest->runtime->bpat_file_name.empty());
     ASSERT_NE(manifest->runtime->bind_palette, nullptr);
     ASSERT_NE(manifest->runtime->creature_spec, nullptr);
     ASSERT_NE(manifest->bake_clip_frame, nullptr);
@@ -54,15 +57,25 @@ TEST(SpeciesManifestParityTest, EveryManifestIsBakeable) {
 }
 
 TEST(SpeciesManifestParityTest, SpeciesIdsAndFileNamesAreUnique) {
-  std::set<std::uint32_t> ids;
-  std::set<std::string> files;
-  for (const auto* manifest : all_manifests()) {
-    SCOPED_TRACE(std::string(manifest->runtime->species_name));
-    EXPECT_TRUE(ids.insert(manifest->runtime->species_id).second)
-        << "duplicate species id " << manifest->runtime->species_id;
-    EXPECT_TRUE(files.insert(std::string(manifest->runtime->bpat_file_name)).second)
-        << "duplicate bpat file " << manifest->runtime->bpat_file_name;
+  namespace Bpat = Render::Creature::Bpat;
+  auto recipes = all_manifests();
+  for (auto const& assets : Render::Wildlife::breed_assets()) {
+    recipes.push_back(assets.recipe);
   }
+  std::set<std::uint32_t> ids;
+  std::set<std::string_view> files;
+  for (const auto* recipe : recipes) {
+    ASSERT_NE(recipe, nullptr);
+    ASSERT_NE(recipe->runtime, nullptr);
+    SCOPED_TRACE(std::string(recipe->runtime->species_name));
+    auto const id = recipe->runtime->species_id;
+    auto const file = Bpat::BpatRegistry::asset_name(id);
+    ASSERT_FALSE(file.empty()) << "missing bpat file for species " << id;
+    EXPECT_TRUE(ids.insert(id).second) << "duplicate species id " << id;
+    EXPECT_TRUE(files.insert(file).second) << "duplicate bpat file " << file;
+  }
+  EXPECT_EQ(ids.size(), Bpat::k_species_count);
+  EXPECT_TRUE(Bpat::BpatRegistry::asset_name(Bpat::k_species_count).empty());
 }
 
 TEST(SpeciesManifestParityTest, ClipFrameHookFillsOnePalettePerBone) {

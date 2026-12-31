@@ -2,12 +2,7 @@
 #include <QSettings>
 #include <QTemporaryDir>
 
-#include <filesystem>
-#include <gtest/gtest.h>
-
-#include "animation/bpat/bpat_format.h"
-#include "animation/bpat/bpat_registry.h"
-#include "game/session/session_context.h"
+#include "tests/support/test_session.h"
 
 int main(int argc, char** argv) {
   qputenv("QT_QPA_PLATFORM", "offscreen");
@@ -21,29 +16,5 @@ int main(int argc, char** argv) {
   QSettings::setPath(
       QSettings::IniFormat, QSettings::UserScope, settings_sandbox.path());
 
-  namespace fs = std::filesystem;
-  const fs::path app_dir = fs::path(app.applicationDirPath().toStdString());
-  const std::array<fs::path, 8> roots{
-      fs::current_path() / "assets" / "creatures",
-      fs::current_path() / ".." / "assets" / "creatures",
-      fs::current_path() / ".." / ".." / "assets" / "creatures",
-      app_dir / "assets" / "creatures",
-      app_dir / ".." / "assets" / "creatures",
-      app_dir / ".." / ".." / "assets" / "creatures",
-      fs::path("build") / "bin" / "assets" / "creatures",
-      fs::path("assets") / "creatures",
-  };
-  auto& reg = Render::Creature::Bpat::BpatRegistry::instance();
-  for (const auto& root : roots) {
-    if (fs::exists(root / "humanoid.bpat")) {
-      reg.load_all(root.string());
-      break;
-    }
-  }
-
-  Game::Session::SessionContext session;
-  Game::Session::ScopedSession const active_session(session);
-
-  ::testing::InitGoogleTest(&argc, argv);
-  return RUN_ALL_TESTS();
+  return TestSupport::run_session_tests(argc, argv);
 }

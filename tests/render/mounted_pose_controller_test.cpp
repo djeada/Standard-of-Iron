@@ -244,6 +244,9 @@ TEST_F(MountedPoseControllerTest, RidingMeleeStrikeTiltsGripIntoSlash) {
   ASSERT_GT(grip_axis.lengthSquared(), 1e-6F);
   grip_axis.normalize();
 
+  EXPECT_NEAR(pose.weapon_grip.right.length(), 1.0F, 0.001F);
+  EXPECT_NEAR(QVector3D::dotProduct(pose.weapon_grip.right, grip_axis), 0.0F, 0.001F);
+
   // At the cut the blade lies along the slash -- forward, out to the sword side
   // and down -- with the wrist turned off the forearm, not along the arm.
   QVector3D const slash =

@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import re
 import subprocess
@@ -31,8 +32,14 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from test_profile import (
+    DEFAULT_MANIFEST,
+    default_suites,
+    read_manifest,
+    selected_suites,
+)
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_MANIFEST = REPO_ROOT / "tests" / "extended_tests.txt"
 
 DEFAULT_BUDGET_MS = 10000
 """A ceiling for one test on a shared CI runner, not a target.
@@ -54,29 +61,6 @@ pull-request runner when this was written; the ceiling leaves room for a slow
 neighbour and trips when the profile has roughly doubled, which a per-test
 budget never would: a hundred tests of nine seconds each pass it.
 """
-
-SUITES = (
-    "simulation_tests",
-    "combat_balance_tests",
-    "ai_tests",
-    "campaign_tests",
-    "persistence_tests",
-    "render_tests",
-    "app_tests",
-    "arena_tests",
-    "tools_tests",
-)
-"""Kept in step with the suites array in scripts/run-tests.sh."""
-
-
-def read_manifest(path: Path) -> list[str]:
-    """The manifest's filter patterns, comments and blank lines removed."""
-    patterns: list[str] = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        stripped = line.split("#", 1)[0].strip()
-        if stripped:
-            patterns.append(stripped)
-    return patterns
 
 
 def pattern_to_regex(pattern: str) -> re.Pattern[str]:
@@ -106,8 +90,11 @@ def list_tests(binary: Path) -> list[str]:
     """
     environment = dict(os.environ)
     environment.setdefault("QT_QPA_PLATFORM", "offscreen")
+    # Discovery must list the whole binary, regardless of a developer's filter.
+    environment.pop("GTEST_FILTER", None)
+    environment.pop("GTEST_OUTPUT", None)
     completed = subprocess.run(
-        [str(binary), "--gtest_list_tests"],
+        [str(binary.resolve()), "--gtest_list_tests"],
         cwd=REPO_ROOT,
         env=environment,
         capture_output=True,
@@ -123,51 +110,66 @@ def list_tests(binary: Path) -> list[str]:
     names: list[str] = []
     suite = ""
     for raw in completed.stdout.splitlines():
-        if not raw.strip() or raw.lstrip().startswith("Running main("):
+        # Typed suites have a TypeParam comment on the header as well.
+        line = raw.partition("#")[0].rstrip()
+        if not line:
             continue
-        if not raw[0].isspace():
-            suite = raw.strip()
-            continue
-        if not suite:
-            continue
-        test = raw.split("#", 1)[0].strip()
-        if test:
-            names.append(suite + test)
+        if not line[0].isspace():
+            suite = line if line.endswith(".") else ""
+        elif suite:
+            names.append(suite + line.strip())
+    if not names:
+        raise RuntimeError(f"{binary} --gtest_list_tests returned no test names")
     return names
 
 
 def parse_seconds(value: str | float | int) -> float:
-    """GoogleTest reports a duration as a string like "1.234s"."""
-    if isinstance(value, (int, float)):
-        return float(value)
-    return float(str(value).rstrip("s") or 0.0)
+    """Accept numeric seconds and the duration strings produced by GoogleTest."""
+    if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+        raise ValueError(f"invalid duration {value!r}")
+    seconds = float(value.removesuffix("s") if isinstance(value, str) else value)
+    if seconds < 0 or not math.isfinite(seconds * 1000.0):
+        raise ValueError(f"invalid duration {value!r}")
+    return seconds
 
 
 def timings_from_report(path: Path) -> list[tuple[str, float]]:
-    """Every `(name, milliseconds)` pair in one GoogleTest JSON report."""
-    document = json.loads(path.read_text(encoding="utf-8"))
+    """Read executed cases. An unreadable or empty report cannot prove a budget."""
     timings: list[tuple[str, float]] = []
-    for suite in document.get("testsuites", []):
-        suite_name = suite.get("name", "")
-        for case in suite.get("testsuite", []):
-            name = f"{suite_name}.{case.get('name', '')}"
-            timings.append((name, parse_seconds(case.get("time", 0)) * 1000.0))
+    try:
+        document = json.loads(path.read_text(encoding="utf-8"))
+        for suite in document["testsuites"]:
+            for case in suite["testsuite"]:
+                if case.get("status") == "NOTRUN":
+                    continue
+                name = f"{suite['name']}.{case['name']}"
+                try:
+                    seconds = parse_seconds(case["time"])
+                except (KeyError, ValueError, OverflowError) as error:
+                    raise ValueError(f"{name}: invalid or missing time") from error
+                timings.append((name, seconds * 1000.0))
+    except (OSError, KeyError, TypeError, ValueError, AttributeError) as error:
+        raise RuntimeError(f"{path}: invalid GoogleTest report: {error}") from error
+    if not timings:
+        raise RuntimeError(f"{path}: no executed GoogleTest cases")
     return timings
 
 
 def check_budget(
-    report_dir: Path, budget_ms: int, total_budget_ms: int
+    report_dir: Path,
+    budget_ms: int,
+    total_budget_ms: int,
+    suites: tuple[str, ...] | None = None,
 ) -> tuple[list[str], list[str], list[str], str | None]:
-    """Overspending tests, the slowest few, per-suite totals, and a total overrun.
-
-    The last item is a message when the summed test time is over
-    `total_budget_ms`, otherwise None.
-    """
-    reports = sorted(report_dir.glob("*.json"))
-    if not reports:
+    """Check only the requested suites and require a report for each one."""
+    if suites is None:
+        suites = default_suites()
+    reports = [report_dir / f"{suite}.json" for suite in suites]
+    missing = [report.name for report in reports if not report.is_file()]
+    if missing:
         raise RuntimeError(
-            f"no GoogleTest JSON reports in {report_dir}. The test step has to "
-            "run with SOI_TEST_REPORT_DIR set to this directory."
+            f"missing GoogleTest reports in {report_dir}: {', '.join(missing)}. "
+            "Run with SOI_TEST_REPORT_DIR set to this directory."
         )
 
     measured: list[tuple[float, str, str]] = []
@@ -209,13 +211,11 @@ def check_budget(
 def check_manifest(manifest: Path, build_dir: Path) -> list[str]:
     """Manifest patterns that no longer name a test in any binary."""
     patterns = read_manifest(manifest)
-    if not patterns:
-        raise RuntimeError(f"{manifest} lists no patterns.")
 
     known: set[str] = set()
     missing_binaries: list[str] = []
     binaries: list[Path] = []
-    for suite in SUITES:
+    for suite in default_suites():
         binary = build_dir / "bin" / suite
         if not binary.exists():
             binary = build_dir / "bin" / f"{suite}.exe"
@@ -292,12 +292,14 @@ def self_test() -> int:
             ),
             encoding="utf-8",
         )
-        over, _, totals, total_over = check_budget(Path(scratch), 2500, 10000)
+        over, _, totals, total_over = check_budget(
+            Path(scratch), 2500, 10000, ("demo_tests",)
+        )
         if over != ["S.B (3000 ms in demo_tests)"] or total_over is not None:
             failures.append(f"check_budget misjudged a 5 s total: {over} {total_over}")
         if not totals[-1].strip().startswith("5.0 s"):
             failures.append(f"check_budget summed the suite wrongly: {totals}")
-        _, _, _, total_over = check_budget(Path(scratch), 2500, 4000)
+        _, _, _, total_over = check_budget(Path(scratch), 2500, 4000, ("demo_tests",))
         if total_over is None:
             failures.append("check_budget missed a total over the aggregate budget")
 
@@ -372,7 +374,7 @@ def main() -> int:
 
     try:
         stale = check_manifest(arguments.manifest, arguments.build_dir)
-    except RuntimeError as error:
+    except (OSError, RuntimeError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     if stale:
@@ -384,10 +386,14 @@ def main() -> int:
 
     if arguments.report_dir is not None:
         try:
+            suites = selected_suites(os.environ.get("SOI_TEST_SUITES", ""))
             over, slowest, suite_totals, total_over = check_budget(
-                arguments.report_dir, arguments.budget_ms, arguments.total_budget_ms
+                arguments.report_dir,
+                arguments.budget_ms,
+                arguments.total_budget_ms,
+                suites,
             )
-        except RuntimeError as error:
+        except (OSError, RuntimeError, ValueError) as error:
             print(f"error: {error}", file=sys.stderr)
             return 1
         if over:

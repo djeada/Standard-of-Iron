@@ -42,18 +42,25 @@ set(_soi_bake_metadata_dir "${CMAKE_BINARY_DIR}/baked-asset-metadata")
 set(_soi_creature_assets_source_dir "${CMAKE_SOURCE_DIR}/assets/creatures")
 set(_soi_creature_assets_build_dir "${CMAKE_BINARY_DIR}/bin/assets/creatures")
 
-set(_soi_creature_asset_names
-    humanoid.bpat
-    humanoid_sword.bpat
-    humanoid_spear.bpat
-    humanoid_skeleton.bpat
-    humanoid_caster.bpat
-    humanoid_stave_caster.bpat
-    horse.bpat
-    elephant.bpat
-    sheep.bpat
-    wolf.bpat
-    monkey.bpat
+# Species IDs index the registry's array. Require consecutive, explicit IDs
+# so a reordered row cannot silently change the meaning of a baked asset.
+set(_species_file "${CMAKE_SOURCE_DIR}/animation/bpat/species.def")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${_species_file}")
+file(STRINGS "${_species_file}" _species_entries)
+set(_soi_creature_asset_names)
+foreach(entry IN LISTS _species_entries)
+    list(LENGTH _soi_creature_asset_names next_id)
+    if(NOT entry MATCHES "^SOI_BPAT_SPECIES[(]([a-z][a-z0-9_]*), ([0-9]+)[)]$")
+        message(FATAL_ERROR "Invalid species entry in ${_species_file} [${entry}]")
+    endif()
+    if(NOT CMAKE_MATCH_2 STREQUAL "${next_id}")
+        message(FATAL_ERROR "Expected species ID ${next_id} in ${_species_file} [${entry}]")
+    endif()
+    list(APPEND _soi_creature_asset_names "${CMAKE_MATCH_1}.bpat")
+endforeach()
+
+list(
+    APPEND _soi_creature_asset_names
     # Bodies, baked from the species' C++ part graphs. Named after the graph, so
     # the humanoid stances that share one share a file.
     humanoid_full.bprm

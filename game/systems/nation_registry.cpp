@@ -17,6 +17,15 @@
 
 namespace Game::Systems {
 
+auto TroopType::base_resource_costs() const -> ResourceAmounts {
+  if (!resource_costs.empty()) {
+    return resource_costs;
+  }
+  return Game::Units::TroopCatalog::instance()
+      .get_class_or_fallback(unit_type)
+      .production.resource_costs;
+}
+
 auto NationRegistry::instance() -> NationRegistry& {
   return *Game::Session::ambient_services().nations;
 }

@@ -1,7 +1,7 @@
 # Every translation unit parses roughly 120k lines of standard library and Qt
 # headers before it reaches its own code. Precompiling that shared prefix cuts
-# compile time by about a third. For one- and two-source targets, generating the
-# PCH costs more than the parsing it saves, so they compile normally. Count C++
+# compile time by about a third. Small targets can reuse an existing PCH but
+# generating a private one costs more than the parsing it saves. Count C++
 # sources, not headers, resources or AUTOMOC's empty generated translation unit.
 # The header holds only stable library headers.
 # Configure with -DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON to build without it.
@@ -78,15 +78,14 @@ endfunction()
 function(soi_add_pch_owner name header)
     set(owner_source "${CMAKE_BINARY_DIR}/pch/${name}.cpp")
     file(GENERATE OUTPUT "${owner_source}" CONTENT "namespace soi_pch {}\n")
+    set(CMAKE_AUTOMOC OFF)
     add_library(${name} STATIC "${owner_source}")
     target_precompile_headers(${name} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${header}>")
     if(ARGN)
         target_link_libraries(${name} PRIVATE ${ARGN})
     endif()
     if(TARGET Qt6::Gui AND NOT name STREQUAL "soi_pch_plain")
-        # The header names QtGui value types; their include path is all the
-        # owner needs, and linking Qt::Gui would add QT_GUI_LIB, a definition
-        # that Core-only targets do not have.
+        # The owner only needs the include path for QtGui value types.
         target_include_directories(
             ${name}
             SYSTEM
@@ -119,13 +118,14 @@ function(soi_precompile_common_headers)
         if(in_build_tree EQUAL 0)
             continue()
         endif()
-        if(target MATCHES "^soi_pch_")
+        get_target_property(disabled ${target} DISABLE_PRECOMPILE_HEADERS)
+        if(disabled OR target MATCHES "^soi_pch_")
             continue()
         endif()
         get_target_property(sources ${target} SOURCES)
         list(FILTER sources INCLUDE REGEX "\\.(cc|cpp|cxx)(>|$)")
         list(LENGTH sources source_count)
-        if(source_count LESS 3)
+        if(source_count EQUAL 0)
             continue()
         endif()
 
@@ -137,10 +137,8 @@ function(soi_precompile_common_headers)
             if(NOT target_options)
                 set(target_options "")
             endif()
-            # The owners are created here, so they carry the root directory's
-            # definitions (DEFAULT_LANG). GCC refuses a .gch built with a macro
-            # the translation unit does not define; a directory added before
-            # that definition (animation/) keeps its own PCH.
+            # GCC refuses a .gch built with a macro missing from the consumer.
+            # A subdirectory may have been added before a root definition.
             set(has_root_definitions ON)
             foreach(definition IN LISTS root_definitions)
                 if(NOT definition IN_LIST target_definitions)
@@ -156,6 +154,11 @@ function(soi_precompile_common_headers)
                 set(qt_libraries ${closure})
                 list(FILTER qt_libraries INCLUDE REGEX "^Qt6::")
                 if(qt_libraries)
+                    # Core-only tools cannot parse the QtGui headers if GCC
+                    # falls back to the textual header.
+                    if(NOT "Qt6::Gui" IN_LIST closure)
+                        continue()
+                    endif()
                     if(
                         target MATCHES "_tests$"
                         AND ("GTest::gtest" IN_LIST closure OR "gtest" IN_LIST closure)
@@ -171,6 +174,9 @@ function(soi_precompile_common_headers)
         endif()
 
         if(owner STREQUAL "")
+            if(source_count LESS 3)
+                continue()
+            endif()
             target_precompile_headers(${target} PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:${pch_header}>")
             continue()
         endif()

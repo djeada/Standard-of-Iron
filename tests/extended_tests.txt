@@ -42,6 +42,19 @@ BoatingTest.CarthageQuayCarriesTheCommanderAboveTheBankBothWays
 # ---- headless battles, sieges and AI matches --------------------------------
 # Each of these runs a real world forward for thousands of ticks.
 
+# app_tests
+# Simulating all Colosseum bouts took 11.5, 27.0, 23.8 and 35.5 seconds
+# in PR Debug CI. Each scenario also runs its first bout on every PR using
+# the same assertions.
+ColosseumDuel.EveryChampionWalksInThroughOpenDoorsAndSalutesHisMan
+ColosseumDuel.NobodyIsSafeFromThemOnTheStands
+ColosseumDuel.NorWithHisBackToAGate
+ColosseumDuel.NorOutsideAndTheyComeInAgainByTheGates
+
+# Following 18 attackers for 40 simulated seconds after the final bout took
+# 19.8 s in Debug. PRs check rampage activation and the camera immediately.
+ColosseumDuel.OnceScipioHasFallenTheDeadGoForThePublic
+
 # ai_tests
 # A four-unit column raids an AI camp over up to 40 s of simulated time.
 # The full battle took 11.4 s on a pull-request runner in Debug.

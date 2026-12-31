@@ -3,7 +3,12 @@
 if(NOT DEFINED DEFAULT_LANG)
     set(DEFAULT_LANG "en")
 endif()
-add_compile_definitions(DEFAULT_LANG="${DEFAULT_LANG}")
+# Only the language manager reads this value. Keep it out of the shared PCH.
+set_property(
+    SOURCE app/core/language_manager.cpp
+    APPEND
+    PROPERTY COMPILE_DEFINITIONS DEFAULT_LANG="${DEFAULT_LANG}"
+)
 
 # Strings the player reads that live in assets/ instead of source. lupdate only
 # parses code, so scripts/extract-asset-strings.py mirrors them into a generated

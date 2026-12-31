@@ -1,6 +1,5 @@
 #include "commander_voice_bank.h"
 
-#include <QCoreApplication>
 #include <QDebug>
 #include <QDir>
 #include <QFile>
@@ -11,33 +10,11 @@
 #include <utility>
 
 #include "game/map/commander_message_grammar.h"
+#include "game/util/data_path.h"
 
 namespace Game::Mission {
 
 namespace {
-
-auto resolve_data_path(const QString& relative) -> QString {
-  const QString direct = QDir::current().filePath(relative);
-  if (QFile::exists(direct)) {
-    return direct;
-  }
-  const QString app_dir = QCoreApplication::applicationDirPath();
-  if (!app_dir.isEmpty()) {
-    const QString from_app = QDir(app_dir).filePath(relative);
-    if (QFile::exists(from_app)) {
-      return from_app;
-    }
-    const QString parent = QDir(app_dir).filePath("../" + relative);
-    if (QFile::exists(parent)) {
-      return QDir(parent).canonicalPath();
-    }
-  }
-  const QString resource_path = QStringLiteral(":/") + relative;
-  if (QFile::exists(resource_path)) {
-    return resource_path;
-  }
-  return {};
-}
 
 void set_error(QString* error, const QString& text) {
   if (error != nullptr) {
@@ -156,7 +133,7 @@ auto CommanderVoiceLibrary::load_from_directory(
 }
 
 auto CommanderVoiceLibrary::default_directory() -> QString {
-  return resolve_data_path(QLatin1String(k_commander_voices_relative_dir));
+  return Game::Util::resolve_data_path(QLatin1String(k_commander_voices_relative_dir));
 }
 
 auto CommanderVoiceLibrary::load_default(QString* error) -> CommanderVoiceLibrary {

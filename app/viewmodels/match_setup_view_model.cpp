@@ -3,6 +3,7 @@
 #include <QCoreApplication>
 #include <QDebug>
 #include <QDir>
+#include <QJsonObject>
 #include <QPointF>
 #include <QProcess>
 #include <QSet>
@@ -106,6 +107,19 @@ MatchSetupViewModel::MatchSetupViewModel(const App::Core::ClientContext& context
 
 void MatchSetupViewModel::refresh_player_maps() {
   m_player_catalog.load_player_maps_async(Game::Map::PlayerMaps::directory());
+}
+
+auto MatchSetupViewModel::save_generated_map(const QVariantMap& map) -> QVariantMap {
+  if (map.isEmpty()) {
+    return {{QStringLiteral("error"), tr("Invalid map settings.")}};
+  }
+  const auto entry = Game::Map::MapCatalog::save_generated_map(
+      QJsonObject::fromVariantMap(map), Game::Map::PlayerMaps::directory());
+  if (entry.isEmpty()) {
+    const QString message = tr("Could not save this battlefield in My Maps.");
+    return {{QStringLiteral("error"), message}};
+  }
+  return entry;
 }
 
 auto MatchSetupViewModel::open_map_editor() -> bool {
@@ -451,9 +465,9 @@ void MatchSetupViewModel::start_skirmish(const QString& map_path,
 auto MatchSetupViewModel::build_observer_player_configs(
     const QString& map_path, bool seat_human) const -> QVariantList {
   QVariantList configs;
-  const QVariantList seats = Game::Map::MapCatalog::load_single_map(map_path)
-                                 .value(QStringLiteral("player_ids"))
-                                 .toList();
+  const auto map = Game::Map::MapCatalog::load_single_map(map_path);
+  const QVariantList seats = map.value(QStringLiteral("player_ids")).toList();
+  const bool prefer_homes = map.value(QStringLiteral("preferHomeBases")).toBool();
   if (seats.size() < 2) {
     return configs;
   }
@@ -501,7 +515,7 @@ auto MatchSetupViewModel::build_observer_player_configs(
       QString chosen_key;
       QPointF chosen_pt(0.5, 0.5);
       const QVector<QPointF>& enemy_pts = (side == 0) ? team2_pts : team1_pts;
-      if (enemy_pts.isEmpty()) {
+      if (enemy_pts.isEmpty() || prefer_homes) {
         for (const QVariant& mv : markers) {
           const QVariantMap m = mv.toMap();
           const QString key = m.value(QStringLiteral("key")).toString();

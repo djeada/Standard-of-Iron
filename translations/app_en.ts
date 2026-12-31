@@ -8905,6 +8905,14 @@ Unseen: never scouted.</translation>
         <source>This battlefield has fewer than two slots to play</source>
         <translation>This battlefield has fewer than two slots to play</translation>
     </message>
+    <message>
+        <source>Invalid map settings.</source>
+        <translation>Invalid map settings.</translation>
+    </message>
+    <message>
+        <source>Could not save this battlefield in My Maps.</source>
+        <translation>Could not save this battlefield in My Maps.</translation>
+    </message>
 </context>
 <context>
     <name>MediterraneanMapPanel</name>
@@ -17447,6 +17455,185 @@ Build time: %3s</translation>
     <message>
         <source>Economy only requires one human player.</source>
         <translation>Economy only requires one human player.</translation>
+    </message>
+</context>
+<context>
+    <name>SkirmishMapGenerator</name>
+    <message>
+        <source>New Map</source>
+        <translation>New Map</translation>
+    </message>
+    <message>
+        <source>Generate</source>
+        <translation>Generate</translation>
+    </message>
+    <message>
+        <source>%1 · %2 · %3</source>
+        <translation>%1 · %2 · %3</translation>
+    </message>
+    <message>
+        <source>%1 × %1 · %2 players · %3 barracks · Seed %4</source>
+        <translation>%1 × %1 · %2 players · %3 barracks · Seed %4</translation>
+    </message>
+    <message>
+        <source>Live preview</source>
+        <translation>Live preview</translation>
+    </message>
+    <message>
+        <source>Starting camp %1</source>
+        <translation>Starting camp %1</translation>
+    </message>
+    <message>
+        <source>Starting camps</source>
+        <translation>Starting camps</translation>
+    </message>
+    <message>
+        <source>Neutral barracks</source>
+        <translation>Neutral barracks</translation>
+    </message>
+    <message>
+        <source>Gold veins</source>
+        <translation>Gold veins</translation>
+    </message>
+    <message>
+        <source>Map size</source>
+        <translation>Map size</translation>
+    </message>
+    <message>
+        <source>Biome</source>
+        <translation>Biome</translation>
+    </message>
+    <message>
+        <source>Meadow</source>
+        <translation>Meadow</translation>
+    </message>
+    <message>
+        <source>Pine forest</source>
+        <translation>Pine forest</translation>
+    </message>
+    <message>
+        <source>Alpine</source>
+        <translation>Alpine</translation>
+    </message>
+    <message>
+        <source>Olive groves</source>
+        <translation>Olive groves</translation>
+    </message>
+    <message>
+        <source>Canyon</source>
+        <translation>Canyon</translation>
+    </message>
+    <message>
+        <source>Random</source>
+        <translation>Random</translation>
+    </message>
+    <message>
+        <source>Landscape</source>
+        <translation>Landscape</translation>
+    </message>
+    <message>
+        <source>River</source>
+        <translation>River</translation>
+    </message>
+    <message>
+        <source>Lakes</source>
+        <translation>Lakes</translation>
+    </message>
+    <message>
+        <source>Highlands</source>
+        <translation>Highlands</translation>
+    </message>
+    <message>
+        <source>Twin rivers</source>
+        <translation>Twin rivers</translation>
+    </message>
+    <message>
+        <source>Mountain pass</source>
+        <translation>Mountain pass</translation>
+    </message>
+    <message>
+        <source>Woodland</source>
+        <translation>Woodland</translation>
+    </message>
+    <message>
+        <source>Sparse</source>
+        <translation>Sparse</translation>
+    </message>
+    <message>
+        <source>Natural</source>
+        <translation>Natural</translation>
+    </message>
+    <message>
+        <source>Dense</source>
+        <translation>Dense</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>Players</translation>
+    </message>
+    <message>
+        <source>Start time</source>
+        <translation>Start time</translation>
+    </message>
+    <message>
+        <source>Dawn</source>
+        <translation>Dawn</translation>
+    </message>
+    <message>
+        <source>Midday</source>
+        <translation>Midday</translation>
+    </message>
+    <message>
+        <source>Sunset</source>
+        <translation>Sunset</translation>
+    </message>
+    <message>
+        <source>Total barracks</source>
+        <translation>Total barracks</translation>
+    </message>
+    <message>
+        <source>Choose a red camp to start there. Capture neutral barracks during battle.</source>
+        <translation>Choose a red camp to start there. Capture neutral barracks during battle.</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>Seed</translation>
+    </message>
+    <message>
+        <source>Previous seed</source>
+        <translation>Previous seed</translation>
+    </message>
+    <message>
+        <source>Next seed</source>
+        <translation>Next seed</translation>
+    </message>
+    <message>
+        <source>Reroll</source>
+        <translation>Reroll</translation>
+    </message>
+    <message>
+        <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
+        <translation>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>Seed copied</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>Copy seed</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>Unpin</translation>
+    </message>
+    <message>
+        <source>Pin map</source>
+        <translation>Pin map</translation>
+    </message>
+    <message>
+        <source>Swap maps</source>
+        <translation>Swap maps</translation>
     </message>
 </context>
 <context>

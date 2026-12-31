@@ -22,17 +22,29 @@ replay="$scratch/match.soireplay"
 checkpoint_interval=240
 "$bin" "${launch[@]}" --seconds "$seconds" --seed "${3:-7}" "${orders[@]}" \
   --record "$replay" --digest-every 30 --checkpoint-every "$checkpoint_interval" | tee "$scratch/live.log"
-digest() { sed -n 's/.*; digest \([0-9]*\);.*/\1/p' "$1"; }
-live_digest=$(digest "$scratch/live.log")
+# A missing tick count would otherwise be zero in Bash arithmetic, silently
+# skipping every checkpoint. Compare the final tick and digest as one pair.
+result() {
+  sed -n 's/^soi_headless: .* ran \([0-9][0-9]*\) ticks .*; digest \([0-9][0-9]*\);.*/\1 \2/p' "$1"
+}
+recorded=$(result "$scratch/live.log")
+if [[ ! "$recorded" =~ ^[1-9][0-9]*[[:blank:]][0-9]+$ ]]; then
+  echo "Expected one recorded match with a positive tick count and digest" >&2
+  exit 12
+fi
+ticks=${recorded%% *}
+verified() {
+  grep -q '^SOI_HEADLESS_REPLAY: PASS - ' "$1" && [[ "$(result "$1")" == "$recorded" ]]
+}
+
 for run in 1 2; do
   "$bin" --replay "$replay" --verify | tee "$scratch/replay-$run.log"
-  if [[ -z "$live_digest" || "$(digest "$scratch/replay-$run.log")" != "$live_digest" ]]; then
-    echo "Replay $run ended with a different digest than the recorded match" >&2
+  if ! verified "$scratch/replay-$run.log"; then
+    echo "Replay $run did not verify the recorded tick count and digest" >&2
     exit 12
   fi
 done
 
-ticks=$(sed -n 's/.* ran \([0-9]*\) ticks .*/\1/p' "$scratch/live.log")
 last_checkpoint=$(((ticks - 1) / checkpoint_interval * checkpoint_interval))
 middle_checkpoint=$((ticks / 2 / checkpoint_interval * checkpoint_interval))
 checkpoints=("$checkpoint_interval")
@@ -48,8 +60,8 @@ for checkpoint in "${checkpoints[@]}"; do
   fi
   seek_tick=$((checkpoint + 1))
   "$bin" --replay "$replay" --seek "$seek_tick" --verify | tee "$scratch/seek.log"
-  if ! grep -Fq "sought to tick $seek_tick from checkpoint $checkpoint" "$scratch/seek.log" ||
-    [[ "$(digest "$scratch/seek.log")" != "$live_digest" ]]; then
+  if ! grep -Fxq "soi_headless: sought to tick $seek_tick from checkpoint $checkpoint" "$scratch/seek.log" ||
+    ! verified "$scratch/seek.log"; then
     echo "Replay seek from checkpoint $checkpoint did not reproduce the match" >&2
     exit 12
   fi

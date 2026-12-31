@@ -12,7 +12,6 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <span>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -83,12 +82,6 @@ constexpr std::uint32_t k_carthage_civilian_sash_role_count = 2U;
 
 constexpr std::uint32_t k_civilian_pack_role_count = 3U;
 
-constexpr std::uint32_t k_civilian_cudgel_role_count = 2U;
-
-constexpr std::uint8_t k_civilian_cudgel_wood_slot = 0U;
-
-constexpr std::uint8_t k_civilian_cudgel_band_slot = 1U;
-
 enum CivilianPackSlot : std::uint8_t {
   k_pack_clay_slot = 0U,
   k_pack_strap_slot = 1U,
@@ -144,11 +137,6 @@ auto carthage_robes_make_static_attachment(std::uint16_t chest_bone,
 
 auto carthage_robes_contribution_attachments(std::uint8_t base_role)
     -> std::vector<Render::Creature::StaticAttachmentSpec>;
-
-auto carthage_tool_make_static_attachment(const RenderArchetype& archetype,
-                                          std::uint8_t base_role,
-                                          std::span<const std::uint8_t> slot_indices)
-    -> Render::Creature::StaticAttachmentSpec;
 
 auto carthage_civilian_sash_make_static_attachment(std::uint16_t chest_bone,
                                                    std::uint8_t base_role)

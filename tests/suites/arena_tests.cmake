@@ -4,14 +4,27 @@
 # All linked from the libraries the arena ships.
 add_executable(
     arena_tests
-    tools/arena_scenarios_test.cpp
+    tools/arena_scenarios/catalog_test.cpp
+    tools/arena_scenarios/battlefields_test.cpp
+    tools/arena_scenarios/iron_sepulcher_test.cpp
+    tools/arena_scenarios/formation_and_siege_test.cpp
+    tools/arena_scenarios/settlements_test.cpp
+    tools/arena_scenarios/terrain_and_crossings_test.cpp
     tools/arena_scenario_selection_test.cpp
     tools/arena_interactive_takeover_test.cpp
     tools/arena_rpg_gate_manifest_test.cpp
     tools/arena_commander_metrics_test.cpp
     tools/arena_presentation_clock_test.cpp
     tools/arena_commander_course_test.cpp
-    tools/arena_scenario_runner_test.cpp
+    tools/arena_scenario_runner/runner_support.cpp
+    tools/arena_scenario_runner/undead_zones_test.cpp
+    tools/arena_scenario_runner/definitions_test.cpp
+    tools/arena_scenario_runner/render_probes_test.cpp
+    tools/arena_scenario_runner/lifecycle_test.cpp
+    tools/arena_scenario_runner/report_and_budget_test.cpp
+    tools/arena_scenario_runner/pose_churn_test.cpp
+    tools/arena_scenario_runner/joint_tracking_test.cpp
+    tools/arena_scenario_runner/motion_probes_test.cpp
     tools/arena_frame_continuity_test.cpp
     tools/arena_panel_population_test.cpp
     tools/arena_feedback_test.cpp

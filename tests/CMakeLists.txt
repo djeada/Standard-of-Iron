@@ -45,9 +45,11 @@
 
 # Registers a binary with CTest and parks it beside the other executables.
 function(soi_register_test_binary target)
+    # The GoogleTest suites have no Qt meta-objects. The separate QuickTest
+    # executable enables AUTOMOC in suites/design_system_qml_tests.cmake.
     set_target_properties(
         ${target}
-        PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin" AUTOMOC ON
+        PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin" AUTOMOC OFF
     )
     target_include_directories(${target} PRIVATE ${CMAKE_SOURCE_DIR} ${CMAKE_SOURCE_DIR}/game)
     # DISCOVERY_TIMEOUT defaults to 5 seconds, which is the time budget for
@@ -68,37 +70,29 @@ endfunction()
 
 include(GoogleTest)
 
-# One file per suite under suites/, each include()d into this scope. A suite's
-# file owns its executable, its sources and its link line; this file owns the
-# shared registration function and soi_test_binaries below, which names every
-# suite scripts/run-tests.sh runs.
-include(${CMAKE_CURRENT_SOURCE_DIR}/suites/simulation_tests.cmake)
-include(${CMAKE_CURRENT_SOURCE_DIR}/suites/combat_balance_tests.cmake)
-include(${CMAKE_CURRENT_SOURCE_DIR}/suites/ai_tests.cmake)
-include(${CMAKE_CURRENT_SOURCE_DIR}/suites/campaign_tests.cmake)
-include(${CMAKE_CURRENT_SOURCE_DIR}/suites/persistence_tests.cmake)
-include(${CMAKE_CURRENT_SOURCE_DIR}/suites/render_tests.cmake)
-include(${CMAKE_CURRENT_SOURCE_DIR}/suites/app_tests.cmake)
-include(${CMAKE_CURRENT_SOURCE_DIR}/suites/arena_tests.cmake)
-include(${CMAKE_CURRENT_SOURCE_DIR}/suites/tools_tests.cmake)
+# tests/suites.txt also supplies the runner and the timing gate. Each line
+# names one executable and its matching CMake fragment.
+set(manifest "${CMAKE_CURRENT_SOURCE_DIR}/suites.txt")
+set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${manifest}")
+file(STRINGS "${manifest}" soi_test_suites)
+if(NOT soi_test_suites)
+    message(FATAL_ERROR "No test suites in ${manifest}")
+endif()
+foreach(suite IN LISTS soi_test_suites)
+    if(NOT suite MATCHES "^[a-z][a-z0-9_]*_tests$")
+        message(FATAL_ERROR "Invalid test suite name in ${manifest} [${suite}]")
+    endif()
+    include("${CMAKE_CURRENT_SOURCE_DIR}/suites/${suite}.cmake")
+    if(NOT TARGET ${suite})
+        message(FATAL_ERROR "Missing test target ${suite} from ${suite}.cmake")
+    endif()
+endforeach()
+
+# Standalone model binaries and optional QtQuickTest have separate entry points.
 include(${CMAKE_CURRENT_SOURCE_DIR}/suites/model_tests.cmake)
 include(${CMAKE_CURRENT_SOURCE_DIR}/suites/design_system_qml_tests.cmake)
 
-# Everything `make test` runs. Keep this list and scripts/run-tests.sh in step;
-# tests/architecture/module_boundary_test.cpp fails if they drift.
-add_custom_target(
-    soi_test_binaries
-    DEPENDS
-        simulation_tests
-        combat_balance_tests
-        ai_tests
-        campaign_tests
-        persistence_tests
-        render_tests
-        app_tests
-        arena_tests
-        tools_tests
-)
+add_custom_target(soi_test_binaries DEPENDS ${soi_test_suites})
 add_dependencies(soi_test_binaries translations_qm)
 if(TARGET design_system_qml_tests)
     add_dependencies(soi_test_binaries design_system_qml_tests)

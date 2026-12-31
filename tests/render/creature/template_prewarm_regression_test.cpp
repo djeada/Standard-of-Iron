@@ -1363,7 +1363,9 @@ TEST(TemplatePrewarmRegression, WorldPrewarmBakesBuilderToolsAndActorBodies) {
                            Animation::HumanoidWorkJob::Reap,
                            Animation::HumanoidWorkJob::Butcher}) {
       auto const role = Animation::humanoid_construction_role_for_job(job);
-      auto const index = Animation::humanoid_construction_variant_for_role(role);
+      auto const index =
+          Animation::humanoid_construction_tool_variant_for_job(job, role);
+      ASSERT_LT(index, spec.animation_manifest.variant_table->variant_stride);
       auto const archetype =
           spec.animation_manifest.variant_table->archetype_for_variant[index];
       ASSERT_NE(archetype, Render::Creature::k_invalid_archetype);

@@ -33,14 +33,14 @@ from glyph_composites import ACCENTED, MARKS
 from glyph_cyrillic import ALIASES, CYRILLIC, CYRILLIC_DIAGONAL, CYRILLIC_ROUND
 from glyph_geometry import ASCENDER, CAP, DESCENDER, SIDEBEARING, UPM
 from glyph_kerning import pairs as kerning_pairs
-from glyph_punctuation import PUNCTUATION
+from glyph_punctuation import DOT, PUNCTUATION
 from glyph_shapes import DIAGONAL_SIDES, LETTERS, ROUND_SIDES
 from pathops import Path as SkiaPath
 from pathops import PathOp, op
 
 FAMILY = "Standard Iron Display"
 STYLE = "Bold"
-VERSION = "1.200"
+VERSION = "1.210"
 
 OUTPUT = (
     Path(__file__).resolve().parents[2]
@@ -336,6 +336,28 @@ def build() -> Path:
         advances[name] = advances[base_name]
         cmap[ord(character)] = name
         glyph_order.append(name)
+
+    # Reuse the chisel-cut stops for the interpunct and typographic quotes.
+    # This keeps names such as HANNIBAL’S and campaign headings in one face.
+    cmap[0x00A0] = "space"
+    cmap[0x2212] = "endash"
+    for character, base, count, turn, lift in [
+        ("·", "period", 1, 1, (CAP - DOT) / 2),
+        ("‘", "comma", 1, -1, CAP - DOT * 0.86),
+        ("’", "comma", 1, 1, CAP - DOT),
+        ("“", "comma", 2, -1, CAP - DOT * 0.86),
+        ("”", "comma", 2, 1, CAP - DOT),
+        ("„", "comma", 2, 1, 0),
+    ]:
+        name = glyph_name_for(character)
+        pen = TTGlyphPen(outlines)
+        for index in range(count):
+            dx = advances[base] * (index + (1 if turn < 0 else 0))
+            pen.addComponent(base, (turn, 0, 0, turn, dx, round(lift)))
+        outlines[name] = pen.glyph()
+        advances[name] = advances[base] * count
+        glyph_order.append(name)
+        cmap[ord(character)] = name
 
     builder = FontBuilder(UPM, isTTF=True)
     builder.setupGlyphOrder(glyph_order)

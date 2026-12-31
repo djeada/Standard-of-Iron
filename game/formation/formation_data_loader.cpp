@@ -1,6 +1,5 @@
 #include "formation_data_loader.h"
 
-#include <QCoreApplication>
 #include <QDir>
 #include <QDirIterator>
 #include <QFile>
@@ -13,38 +12,13 @@
 #include <utility>
 
 #include "../units/troop_catalog.h"
+#include "game/util/data_path.h"
 
 namespace Game::Formation {
 
 namespace {
 
 Q_LOGGING_CATEGORY(formation_data_logger, "soi.formation.data")
-
-auto resolve_data_path(const QString& relative) -> QString {
-  const QString direct = QDir::current().filePath(relative);
-  if (QFile::exists(direct)) {
-    return direct;
-  }
-
-  const QString app_dir = QCoreApplication::applicationDirPath();
-  if (!app_dir.isEmpty()) {
-    const QString from_app = QDir(app_dir).filePath(relative);
-    if (QFile::exists(from_app)) {
-      return from_app;
-    }
-    const QString parent = QDir(app_dir).filePath("../" + relative);
-    if (QFile::exists(parent)) {
-      return QDir(parent).canonicalPath();
-    }
-  }
-
-  const QString resource_path = QStringLiteral(":/") + relative;
-  if (QFile::exists(resource_path)) {
-    return resource_path;
-  }
-
-  return {};
-}
 
 auto read_float(const QJsonObject& obj, const char* key, float fallback) -> float {
   auto const value = obj.value(QLatin1String(key));
@@ -221,7 +195,7 @@ void load_directory(const QString& root,
 
 auto data_root(const QString& root_path) -> QString {
   return root_path.isEmpty()
-             ? resolve_data_path(QStringLiteral("assets/data/formations"))
+             ? Game::Util::resolve_data_path(QStringLiteral("assets/data/formations"))
              : root_path;
 }
 

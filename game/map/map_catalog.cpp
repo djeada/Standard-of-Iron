@@ -1,5 +1,6 @@
 #include "map_catalog.h"
 
+#include <QCryptographicHash>
 #include <QDebug>
 #include <QDir>
 #include <QFile>
@@ -7,6 +8,7 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QTemporaryFile>
 #include <QTimer>
 
 #include <set>
@@ -47,7 +49,9 @@ auto describe(const QJsonObject& map, const QString& path) -> QVariantMap {
     city_nations[QString::number(side)] = nation;
   }
 
+  const bool homes = map.value(QStringLiteral("prefer_home_bases")).toBool();
   return {
+      {QStringLiteral("preferHomeBases"), homes},
       {NAME, map.value(NAME).toString()},
       {DESCRIPTION, map.value(DESCRIPTION).toString()},
       {QStringLiteral("path"), path},
@@ -124,6 +128,49 @@ auto MapCatalog::load_single_map(const QString& file_path) -> QVariantMap {
       Util::tr_asset(Util::k_maps_context, map.value(DESCRIPTION).toString());
   entry[THUMBNAIL] = map.value(THUMBNAIL).toString();
   return entry;
+}
+
+auto MapCatalog::save_generated_map(QJsonObject map,
+                                    const QString& directory) -> QVariantMap {
+  if (!QDir::isAbsolutePath(directory) || QFileInfo(directory).isSymLink()) {
+    return {};
+  }
+  map.insert(QLatin1String(PlayerMaps::k_version_key), PlayerMaps::k_version);
+  // The generator provisions the player starts and leaves the other
+  // barracks as neutral objectives, even when the map is reopened.
+  map.insert(QStringLiteral("prefer_home_bases"), true);
+  map.remove(THUMBNAIL);
+  const auto bytes = QJsonDocument(map).toJson(QJsonDocument::Compact);
+  if (!PlayerMaps::validation_error(map, bytes).isEmpty() ||
+      !QDir().mkpath(directory)) {
+    return {};
+  }
+
+  // Restarts and recordings open the original path again. Reuse an identical
+  // world, but never overwrite an edited map or a previous roll of the dice.
+  const auto digest = QCryptographicHash::hash(bytes, QCryptographicHash::Sha256);
+  const QDir folder(directory);
+  const QString path = folder.filePath(
+      QStringLiteral("generated-%1.json").arg(QString::fromLatin1(digest.toHex())));
+  const QFileInfo target(path);
+  if (target.isSymLink()) {
+    return {};
+  }
+  if (target.exists()) {
+    QFile existing(path);
+    if (!target.isFile() || target.size() != bytes.size() ||
+        !existing.open(QIODevice::ReadOnly) || existing.readAll() != bytes) {
+      return {};
+    }
+  } else {
+    QTemporaryFile output(folder.filePath(QStringLiteral(".battlefield-XXXXXX")));
+    if (!output.open() || output.write(bytes) != bytes.size() || !output.flush() ||
+        !output.rename(path)) {
+      return {};
+    }
+    output.setAutoRemove(false);
+  }
+  return describe(map, path);
 }
 
 void MapCatalog::load_player_maps_async(const QString& directory) {

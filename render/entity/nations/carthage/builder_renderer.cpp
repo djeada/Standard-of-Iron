@@ -12,18 +12,13 @@
 #include <cmath>
 #include <cstdint>
 #include <memory>
-#include <optional>
 #include <span>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <vector>
 
 #include "animation/clip_manifest.h"
 #include "animation/rig/humanoid_proportions.h"
-#include "game/core/component_core.h"
-#include "game/core/entity.h"
-#include "game/systems/nation_id.h"
 #include "render/cache/static_attachment_spec.h"
 #include "render/creature/archetype_registry.h"
 #include "render/creature/humanoid/asset/bind_skeleton.h"
@@ -34,6 +29,7 @@
 #include "render/creature/humanoid/runtime/style_palette.h"
 #include "render/creature/humanoid/schema/humanoid_proportion_profiles.h"
 #include "render/creature/pipeline/unit_visual_spec.h"
+#include "render/entity/builder_renderer_common.h"
 #include "render/entity/civilian_actor.h"
 #include "render/entity/nations/builder_tool_palette.h"
 #include "render/entity/nations/carthage/builder_parts.h"
@@ -70,21 +66,6 @@ using namespace builder_parts_detail;
 
 namespace {
 
-constexpr std::string_view k_default_style_key = "default";
-
-auto style_registry() -> std::unordered_map<std::string, BuilderStyleConfig>& {
-  static std::unordered_map<std::string, BuilderStyleConfig> styles;
-  return styles;
-}
-
-void ensure_builder_styles_registered() {
-  static const bool registered = []() {
-    register_carthage_builder_style();
-    return true;
-  }();
-  (void)registered;
-}
-
 constexpr auto k_builder_profile =
     Render::GL::Humanoid::k_laborer_proportion_profile.with_offset(
         {.x = -0.02F, .y = 0.01F, .z = -0.02F});
@@ -95,26 +76,6 @@ constexpr auto k_civilian_profile =
 } // namespace
 
 namespace {
-
-auto register_builder_tool_variant_archetype(
-    std::string_view debug_name,
-    Render::Creature::ArchetypeId base_archetype_id,
-    const Render::Creature::StaticAttachmentSpec& tool_spec,
-    Render::Creature::ArchetypeDescriptor::ExtraRoleColorsFn tool_role_colors,
-    std::uint8_t tool_role_count) -> Render::Creature::ArchetypeId {
-  auto& registry = Render::Creature::ArchetypeRegistry::instance();
-  const auto* base_desc = registry.get(base_archetype_id);
-  if (base_desc == nullptr) {
-    return Render::Creature::k_invalid_archetype;
-  }
-
-  auto desc = *base_desc;
-  desc.debug_name = debug_name;
-  desc.bake_attachments[desc.bake_attachment_count++] = tool_spec;
-  desc.role_count = static_cast<std::uint8_t>(desc.role_count + tool_role_count);
-  desc.append_extra_role_colors_fn(tool_role_colors);
-  return registry.register_archetype(desc);
-}
 
 auto carthage_builder_base_archetype() -> Render::Creature::ArchetypeId {
   static const auto archetype = []() {
@@ -255,84 +216,39 @@ void ensure_carthage_civilian_equipment_contributions_registered() {
 
 auto carthage_builder_hammer_unit_archetype() -> Render::Creature::ArchetypeId {
   static constexpr std::array<std::uint8_t, 2> k_slots{0U, 1U};
-  static const auto k_tool_spec = carthage_tool_make_static_attachment(
-      carthage_hammer_archetype(),
-      Render::Creature::ArchetypeRegistry::instance()
-          .get(carthage_builder_idle_archetype())
-          ->role_count,
-      k_slots);
-  static const auto k_archetype = register_builder_tool_variant_archetype(
+  static_assert(k_slots.size() == k_carthage_hammer_role_count);
+  static const auto k_archetype = WorkerTools::register_hand_tool(
       "troops/carthage/builder/construction_hammer",
       carthage_builder_idle_archetype(),
-      k_tool_spec,
-      +[](const void* variant_void,
-          QVector3D* out,
-          std::uint32_t base_count,
-          std::size_t max_count) -> std::uint32_t {
-        if (variant_void == nullptr || max_count <= base_count) {
-          return base_count;
-        }
-        const auto& v = *static_cast<const HumanoidVariant*>(variant_void);
-        return base_count + carthage_hammer_fill_role_colors(
-                                v.palette, out + base_count, max_count - base_count);
-      },
-      static_cast<std::uint8_t>(k_carthage_hammer_role_count));
+      carthage_hammer_archetype(),
+      k_slots,
+      &append_tool_colors<carthage_hammer_fill_role_colors>);
   return k_archetype;
 }
 
 auto carthage_builder_saw_unit_archetype() -> Render::Creature::ArchetypeId {
   static constexpr std::array<std::uint8_t, 4> k_slots{
       k_saw_wood_slot, k_saw_metal_slot, k_saw_metal_dark_slot, k_saw_leather_slot};
-  static const auto k_tool_spec = carthage_tool_make_static_attachment(
-      carthage_saw_archetype(),
-      Render::Creature::ArchetypeRegistry::instance()
-          .get(carthage_builder_idle_archetype())
-          ->role_count,
-      k_slots);
-  static const auto k_archetype = register_builder_tool_variant_archetype(
+  static_assert(k_slots.size() == k_carthage_saw_role_count);
+  static const auto k_archetype = WorkerTools::register_hand_tool(
       "troops/carthage/builder/construction_saw",
       carthage_builder_idle_archetype(),
-      k_tool_spec,
-      +[](const void* variant_void,
-          QVector3D* out,
-          std::uint32_t base_count,
-          std::size_t max_count) -> std::uint32_t {
-        if (variant_void == nullptr || max_count <= base_count) {
-          return base_count;
-        }
-        const auto& v = *static_cast<const HumanoidVariant*>(variant_void);
-        return base_count + carthage_saw_fill_role_colors(
-                                v.palette, out + base_count, max_count - base_count);
-      },
-      static_cast<std::uint8_t>(k_carthage_saw_role_count));
+      carthage_saw_archetype(),
+      k_slots,
+      &append_tool_colors<carthage_saw_fill_role_colors>);
   return k_archetype;
 }
 
 auto carthage_builder_chisel_unit_archetype() -> Render::Creature::ArchetypeId {
   static constexpr std::array<std::uint8_t, 2> k_slots{k_chisel_wood_slot,
                                                        k_chisel_metal_slot};
-  static const auto k_tool_spec = carthage_tool_make_static_attachment(
-      carthage_chisel_archetype(),
-      Render::Creature::ArchetypeRegistry::instance()
-          .get(carthage_builder_idle_archetype())
-          ->role_count,
-      k_slots);
-  static const auto k_archetype = register_builder_tool_variant_archetype(
+  static_assert(k_slots.size() == k_carthage_chisel_role_count);
+  static const auto k_archetype = WorkerTools::register_hand_tool(
       "troops/carthage/builder/construction_chisel",
       carthage_builder_idle_archetype(),
-      k_tool_spec,
-      +[](const void* variant_void,
-          QVector3D* out,
-          std::uint32_t base_count,
-          std::size_t max_count) -> std::uint32_t {
-        if (variant_void == nullptr || max_count <= base_count) {
-          return base_count;
-        }
-        const auto& v = *static_cast<const HumanoidVariant*>(variant_void);
-        return base_count + carthage_chisel_fill_role_colors(
-                                v.palette, out + base_count, max_count - base_count);
-      },
-      static_cast<std::uint8_t>(k_carthage_chisel_role_count));
+      carthage_chisel_archetype(),
+      k_slots,
+      &append_tool_colors<carthage_chisel_fill_role_colors>);
   return k_archetype;
 }
 
@@ -340,26 +256,13 @@ auto register_sickle(std::string_view name, Render::Creature::ArchetypeId base)
     -> Render::Creature::ArchetypeId {
   static constexpr std::array<std::uint8_t, 2> k_slots{k_sickle_wood_slot,
                                                        k_sickle_metal_slot};
-  const auto k_tool_spec = carthage_tool_make_static_attachment(
-      carthage_sickle_archetype(),
-      Render::Creature::ArchetypeRegistry::instance().get(base)->role_count,
-      k_slots);
-  return register_builder_tool_variant_archetype(
+  static_assert(k_slots.size() == k_carthage_sickle_role_count);
+  return WorkerTools::register_hand_tool(
       name,
       base,
-      k_tool_spec,
-      +[](const void* variant_void,
-          QVector3D* out,
-          std::uint32_t base_count,
-          std::size_t max_count) -> std::uint32_t {
-        if (variant_void == nullptr || max_count <= base_count) {
-          return base_count;
-        }
-        const auto& v = *static_cast<const HumanoidVariant*>(variant_void);
-        return base_count + carthage_sickle_fill_role_colors(
-                                v.palette, out + base_count, max_count - base_count);
-      },
-      static_cast<std::uint8_t>(k_carthage_sickle_role_count));
+      carthage_sickle_archetype(),
+      k_slots,
+      &append_tool_colors<carthage_sickle_fill_role_colors>);
 }
 
 auto carthage_builder_sickle_unit_archetype() -> Render::Creature::ArchetypeId {
@@ -370,43 +273,14 @@ auto carthage_builder_sickle_unit_archetype() -> Render::Creature::ArchetypeId {
 
 auto carthage_builder_variant_table()
     -> const Render::Creature::ArchetypeVariantTable& {
-  static const Render::Creature::ArchetypeVariantTable k_table = []() {
-    Render::Creature::ArchetypeVariantTable t{};
-    t.variant_trigger_pose = Render::Creature::PoseIntent::Construct;
-    t.variant_stride = 7;
-
-    t.state_for_pose[static_cast<std::size_t>(
-        Render::Creature::PoseIntent::AttackMelee)] =
-        Render::Creature::AnimationStateId::AttackMelee;
-    t.variant_is_seed_based = true;
-    t.seed_variant_limit = 4;
-
-    t.archetype_for_variant[0] = carthage_builder_hammer_unit_archetype();
-    t.state_for_variant[0] = Render::Creature::AnimationStateId::AttackSword;
-
-    t.archetype_for_variant[1] = carthage_builder_saw_unit_archetype();
-    t.state_for_variant[1] = Render::Creature::AnimationStateId::AttackSword;
-
-    t.archetype_for_variant[2] = carthage_builder_chisel_unit_archetype();
-    t.state_for_variant[2] = Render::Creature::AnimationStateId::AttackSword;
-
-    t.archetype_for_variant[3] = carthage_builder_chisel_unit_archetype();
-    t.state_for_variant[3] = Render::Creature::AnimationStateId::AttackSword;
-
-    t.archetype_for_variant[4] = carthage_builder_sickle_unit_archetype();
-    t.state_for_variant[4] = Render::Creature::AnimationStateId::AttackSword;
-
-    t.archetype_for_variant[Animation::k_humanoid_felling_axe_variant] =
-        carthage_builder_axe_unit_archetype();
-    t.state_for_variant[Animation::k_humanoid_felling_axe_variant] =
-        Render::Creature::AnimationStateId::AttackSword;
-
-    t.archetype_for_variant[Animation::k_humanoid_quarry_pick_variant] =
-        carthage_builder_pick_unit_archetype();
-    t.state_for_variant[Animation::k_humanoid_quarry_pick_variant] =
-        Render::Creature::AnimationStateId::AttackSword;
-    return t;
-  }();
+  static const auto k_table = builder_tool_variants({
+      .hammer = carthage_builder_hammer_unit_archetype(),
+      .saw = carthage_builder_saw_unit_archetype(),
+      .chisel = carthage_builder_chisel_unit_archetype(),
+      .sickle = carthage_builder_sickle_unit_archetype(),
+      .axe = carthage_builder_axe_unit_archetype(),
+      .pick = carthage_builder_pick_unit_archetype(),
+  });
   return k_table;
 }
 
@@ -431,44 +305,21 @@ auto carthage_civilian_idle_archetype() -> Render::Creature::ArchetypeId {
 auto carthage_civilian_cudgel_unit_archetype() -> Render::Creature::ArchetypeId {
   static constexpr std::array<std::uint8_t, 2> k_slots{k_civilian_cudgel_wood_slot,
                                                        k_civilian_cudgel_band_slot};
-  static const auto k_tool_spec = carthage_tool_make_static_attachment(
-      civilian_cudgel_archetype(),
-      Render::Creature::ArchetypeRegistry::instance()
-          .get(carthage_civilian_idle_archetype())
-          ->role_count,
-      k_slots);
-  static const auto k_archetype = register_builder_tool_variant_archetype(
+  static_assert(k_slots.size() == k_civilian_cudgel_role_count);
+  static const auto k_archetype = WorkerTools::register_hand_tool(
       "troops/carthage/civilian/cudgel",
       carthage_civilian_idle_archetype(),
-      k_tool_spec,
-      +[](const void* variant_void,
-          QVector3D* out,
-          std::uint32_t base_count,
-          std::size_t max_count) -> std::uint32_t {
-        if (variant_void == nullptr || max_count <= base_count) {
-          return base_count;
-        }
-        const auto& v = *static_cast<const HumanoidVariant*>(variant_void);
-        return base_count + civilian_cudgel_fill_role_colors(
-                                v.palette, out + base_count, max_count - base_count);
-      },
-      static_cast<std::uint8_t>(k_civilian_cudgel_role_count));
+      civilian_cudgel_archetype(),
+      k_slots,
+      &append_tool_colors<civilian_cudgel_fill_role_colors>);
   static const auto outfit = register_civilian_outfit(k_archetype, true);
   return outfit;
 }
 
 auto carthage_civilian_variant_table()
     -> const Render::Creature::ArchetypeVariantTable& {
-  static const Render::Creature::ArchetypeVariantTable k_table = []() {
-    Render::Creature::ArchetypeVariantTable t{};
-    t.archetype_for_pose[static_cast<std::size_t>(
-        Render::Creature::PoseIntent::AttackMelee)] =
-        carthage_civilian_cudgel_unit_archetype();
-    t.state_for_pose[static_cast<std::size_t>(
-        Render::Creature::PoseIntent::AttackMelee)] =
-        Render::Creature::AnimationStateId::AttackSword;
-    return t;
-  }();
+  static const auto k_table =
+      civilian_tool_variants(carthage_civilian_cudgel_unit_archetype());
   return k_table;
 }
 
@@ -478,35 +329,7 @@ void ensure_civilian_equipment_registered() {
   ensure_carthage_civilian_equipment_contributions_registered();
 }
 
-void register_builder_style(const std::string& nation_id,
-                            const BuilderStyleConfig& style) {
-  style_registry()[nation_id] = style;
-}
-
 using Render::GL::Humanoid::mix_palette_color;
-
-auto resolve_builder_style(const DrawContext& ctx) -> const BuilderStyleConfig& {
-  ensure_builder_styles_registered();
-  auto& styles = style_registry();
-  std::string nation_id;
-  if (ctx.entity != nullptr) {
-    if (auto* unit = ctx.entity->get_component<Engine::Core::UnitComponent>()) {
-      nation_id = Game::Systems::nation_id_to_string(unit->nation_id);
-    }
-  }
-  if (!nation_id.empty()) {
-    auto it = styles.find(nation_id);
-    if (it != styles.end()) {
-      return it->second;
-    }
-  }
-  auto fallback = styles.find(std::string(k_default_style_key));
-  if (fallback != styles.end()) {
-    return fallback->second;
-  }
-  static const BuilderStyleConfig default_style{};
-  return default_style;
-}
 
 constexpr float k_punic_skin_depth = 0.45F;
 
@@ -595,7 +418,7 @@ public:
   fill_crew_variant(const DrawContext& ctx, std::uint32_t seed, HumanoidVariant& v) {
     QVector3D const team_tint = resolve_team_tint(ctx);
     v.palette = make_humanoid_palette(team_tint, seed);
-    auto const& style = resolve_builder_style(ctx);
+    auto const& style = builder_style();
     apply_builder_palette_overrides(style, team_tint, seed, v);
     apply_carthage_beard(seed, 0.75F, style.force_beard, v);
     seed_missing_humanoid_wear(v, seed);
@@ -606,7 +429,7 @@ public:
                    HumanoidVariant& v) const override {
     QVector3D const team_tint = resolve_team_tint(ctx);
     v.palette = make_humanoid_palette(team_tint, seed);
-    auto const& style = resolve_builder_style(ctx);
+    auto const& style = builder_style();
     apply_builder_palette_overrides(style, team_tint, seed, v);
     apply_carthage_beard(seed, 0.75F, style.force_beard, v);
   }
@@ -670,7 +493,6 @@ void register_civilian_rig_for_nation() {
 }
 
 void register_builder_renderer(Render::GL::EntityRendererRegistry& registry) {
-  ensure_builder_styles_registered();
   register_crew_rig_for_nation();
   register_humanoid_renderer(
       registry, "troops/carthage/builder", std::make_shared<BuilderRenderer const>());
@@ -696,7 +518,6 @@ void register_builder_renderer(Render::GL::EntityRendererRegistry& registry) {
 }
 
 void register_civilian_renderer(Render::GL::EntityRendererRegistry& registry) {
-  ensure_builder_styles_registered();
   register_civilian_rig_for_nation();
   register_humanoid_renderer(
       registry, "troops/carthage/civilian", std::make_shared<CivilianRenderer const>());

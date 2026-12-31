@@ -432,4 +432,14 @@ public:
   }
 };
 
+// The definitions live in component.cpp.
+extern template auto Registry::storage() -> ComponentStorage<TransformComponent>&;
+extern template auto Registry::emplace(EntityID) -> TransformComponent*;
+extern template auto Registry::storage() -> ComponentStorage<UnitComponent>&;
+extern template auto Registry::emplace(EntityID) -> UnitComponent*;
+extern template auto Registry::storage() -> ComponentStorage<MovementComponent>&;
+extern template auto Registry::emplace(EntityID) -> MovementComponent*;
+extern template auto Registry::storage() -> ComponentStorage<RenderableComponent>&;
+extern template auto Registry::emplace(EntityID) -> RenderableComponent*;
+
 } // namespace Engine::Core

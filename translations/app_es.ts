@@ -8905,6 +8905,14 @@ Sin ver: nunca explorado.</translation>
         <source>This battlefield has fewer than two slots to play</source>
         <translation>Este campo de batalla tiene menos de dos plazas para jugar</translation>
     </message>
+    <message>
+        <source>Invalid map settings.</source>
+        <translation>Ajustes de mapa no válidos.</translation>
+    </message>
+    <message>
+        <source>Could not save this battlefield in My Maps.</source>
+        <translation>No se pudo guardar este campo de batalla en Mis mapas.</translation>
+    </message>
 </context>
 <context>
     <name>MediterraneanMapPanel</name>
@@ -17447,6 +17455,185 @@ Tiempo de construcción: %3 s</translation>
     <message>
         <source>Economy only requires one human player.</source>
         <translation>El modo «Solo economía» requiere un único jugador humano.</translation>
+    </message>
+</context>
+<context>
+    <name>SkirmishMapGenerator</name>
+    <message>
+        <source>New Map</source>
+        <translation>Nuevo mapa</translation>
+    </message>
+    <message>
+        <source>Generate</source>
+        <translation>Generar</translation>
+    </message>
+    <message>
+        <source>%1 · %2 · %3</source>
+        <translation>%1 · %2 · %3</translation>
+    </message>
+    <message>
+        <source>%1 × %1 · %2 players · %3 barracks · Seed %4</source>
+        <translation>%1 × %1 · %2 jugadores · %3 cuarteles · Semilla %4</translation>
+    </message>
+    <message>
+        <source>Live preview</source>
+        <translation>Vista previa en vivo</translation>
+    </message>
+    <message>
+        <source>Starting camp %1</source>
+        <translation>Campamento inicial %1</translation>
+    </message>
+    <message>
+        <source>Starting camps</source>
+        <translation>Campamentos iniciales</translation>
+    </message>
+    <message>
+        <source>Neutral barracks</source>
+        <translation>Cuarteles neutrales</translation>
+    </message>
+    <message>
+        <source>Gold veins</source>
+        <translation>Vetas de oro</translation>
+    </message>
+    <message>
+        <source>Map size</source>
+        <translation>Tamaño del mapa</translation>
+    </message>
+    <message>
+        <source>Biome</source>
+        <translation>Bioma</translation>
+    </message>
+    <message>
+        <source>Meadow</source>
+        <translation>Pradera</translation>
+    </message>
+    <message>
+        <source>Pine forest</source>
+        <translation>Pinar</translation>
+    </message>
+    <message>
+        <source>Alpine</source>
+        <translation>Alta montaña</translation>
+    </message>
+    <message>
+        <source>Olive groves</source>
+        <translation>Olivares</translation>
+    </message>
+    <message>
+        <source>Canyon</source>
+        <translation>Cañón</translation>
+    </message>
+    <message>
+        <source>Random</source>
+        <translation>Al azar</translation>
+    </message>
+    <message>
+        <source>Landscape</source>
+        <translation>Paisaje</translation>
+    </message>
+    <message>
+        <source>River</source>
+        <translation>Río</translation>
+    </message>
+    <message>
+        <source>Lakes</source>
+        <translation>Lagos</translation>
+    </message>
+    <message>
+        <source>Highlands</source>
+        <translation>Tierras altas</translation>
+    </message>
+    <message>
+        <source>Twin rivers</source>
+        <translation>Ríos gemelos</translation>
+    </message>
+    <message>
+        <source>Mountain pass</source>
+        <translation>Paso de montaña</translation>
+    </message>
+    <message>
+        <source>Woodland</source>
+        <translation>Bosque</translation>
+    </message>
+    <message>
+        <source>Sparse</source>
+        <translation>Disperso</translation>
+    </message>
+    <message>
+        <source>Natural</source>
+        <translation>Natural</translation>
+    </message>
+    <message>
+        <source>Dense</source>
+        <translation>Denso</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>Jugadores</translation>
+    </message>
+    <message>
+        <source>Start time</source>
+        <translation>Hora de inicio</translation>
+    </message>
+    <message>
+        <source>Dawn</source>
+        <translation>Amanecer</translation>
+    </message>
+    <message>
+        <source>Midday</source>
+        <translation>Mediodía</translation>
+    </message>
+    <message>
+        <source>Sunset</source>
+        <translation>Atardecer</translation>
+    </message>
+    <message>
+        <source>Total barracks</source>
+        <translation>Total de cuarteles</translation>
+    </message>
+    <message>
+        <source>Choose a red camp to start there. Capture neutral barracks during battle.</source>
+        <translation>Elige un campamento rojo para empezar allí. Captura cuarteles neutrales durante la batalla.</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>Semilla</translation>
+    </message>
+    <message>
+        <source>Previous seed</source>
+        <translation>Semilla anterior</translation>
+    </message>
+    <message>
+        <source>Next seed</source>
+        <translation>Semilla siguiente</translation>
+    </message>
+    <message>
+        <source>Reroll</source>
+        <translation>Al azar</translation>
+    </message>
+    <message>
+        <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
+        <translation>Usa los mismos ajustes y la misma semilla para recrear este mapa. Solo los mapas generados se guardan en Mis mapas.</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>Semilla copiada</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>Copiar semilla</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>Desfijar</translation>
+    </message>
+    <message>
+        <source>Pin map</source>
+        <translation>Fijar mapa</translation>
+    </message>
+    <message>
+        <source>Swap maps</source>
+        <translation>Intercambiar mapas</translation>
     </message>
 </context>
 <context>

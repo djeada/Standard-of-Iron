@@ -14,6 +14,7 @@
 #include <unordered_map>
 #include <vector>
 
+#include "animation/bpat/bpat_format.h"
 #include "render/cache/static_attachment_spec.h"
 #include "render/creature/pipeline/unit_visual_spec.h"
 #include "render/creature/render_request.h"
@@ -53,18 +54,25 @@ using FillRoleColorsFn = std::uint32_t (*)(const void* variant,
 using BodyVariantSpecFn =
     const Render::Creature::CreatureSpec* (*)(std::uint8_t body_variant) noexcept;
 
-inline constexpr CreatureAssetId k_humanoid_asset = 0;
-inline constexpr CreatureAssetId k_horse_asset = 1;
-inline constexpr CreatureAssetId k_elephant_asset = 2;
-inline constexpr CreatureAssetId k_humanoid_sword_asset = 3;
-inline constexpr CreatureAssetId k_humanoid_spear_asset = 4;
-inline constexpr CreatureAssetId k_skeleton_humanoid_asset = 5;
-inline constexpr CreatureAssetId k_caster_humanoid_asset = 6;
-inline constexpr CreatureAssetId k_stave_caster_humanoid_asset = 7;
-inline constexpr CreatureAssetId k_sheep_asset = 8;
-inline constexpr CreatureAssetId k_wolf_asset = 9;
-inline constexpr CreatureAssetId k_monkey_asset = 10;
-inline constexpr std::size_t k_creature_asset_count = 11;
+// The registry indexes the same stable species IDs that the baker serializes.
+static_assert(Bpat::k_max_species_id < k_invalid_creature_asset);
+inline constexpr CreatureAssetId k_humanoid_asset = Bpat::k_species_humanoid;
+inline constexpr CreatureAssetId k_horse_asset = Bpat::k_species_horse;
+inline constexpr CreatureAssetId k_elephant_asset = Bpat::k_species_elephant;
+inline constexpr CreatureAssetId k_humanoid_sword_asset =
+    Bpat::k_species_humanoid_sword;
+inline constexpr CreatureAssetId k_humanoid_spear_asset =
+    Bpat::k_species_humanoid_spear;
+inline constexpr CreatureAssetId k_skeleton_humanoid_asset =
+    Bpat::k_species_humanoid_skeleton;
+inline constexpr CreatureAssetId k_caster_humanoid_asset =
+    Bpat::k_species_humanoid_caster;
+inline constexpr CreatureAssetId k_stave_caster_humanoid_asset =
+    Bpat::k_species_humanoid_stave_caster;
+inline constexpr CreatureAssetId k_sheep_asset = Bpat::k_species_sheep;
+inline constexpr CreatureAssetId k_wolf_asset = Bpat::k_species_wolf;
+inline constexpr CreatureAssetId k_monkey_asset = Bpat::k_species_monkey;
+inline constexpr std::size_t k_creature_asset_count = Bpat::k_species_count;
 
 struct CreatureAsset {
   CreatureAssetId id{k_invalid_creature_asset};

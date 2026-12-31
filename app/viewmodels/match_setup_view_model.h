@@ -61,6 +61,7 @@ public:
     return m_player_catalog.isLoading();
   }
   Q_INVOKABLE bool open_map_editor();
+  Q_INVOKABLE [[nodiscard]] QVariantMap save_generated_map(const QVariantMap& map);
   Q_INVOKABLE [[nodiscard]] QVariantList maps() const { return m_maps; }
   [[nodiscard]] auto nations() const -> QVariantList;
   Q_INVOKABLE [[nodiscard]] QVariantList

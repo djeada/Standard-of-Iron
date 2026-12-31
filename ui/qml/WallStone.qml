@@ -183,8 +183,12 @@ Item {
         }
     }
 
-    Text {
+    Inscription {
         id: main_line
+
+        objectName: "wallInscription"
+        carved: true
+        adorned: !stone.words_fitted && stone.possible
 
         // Two lines of a name stand on the same two lines in every script, however tall its letters.
         y: stone.two_lines ? Math.round((stone.words_at + 2) * stone.unit - stone.two_line_step / 2 - baselineOffset) : Math.round(stone.words_at * stone.unit - height / 2)
@@ -192,11 +196,8 @@ Item {
         height: stone.words_fitted ? stone.words_height * stone.unit : implicitHeight
         verticalAlignment: Text.AlignVCenter
         anchors.horizontalCenter: parent.horizontalCenter
-        horizontalAlignment: Text.AlignHCenter
         text: stone.set_words
-        textFormat: Text.PlainText
         color: stone.pressing && stone.possible ? WallStyle.paint : stone.possible ? WallStyle.ink(stone.nation) : WallStyle.faded_ink(stone.nation)
-        font.family: Design.Typography.family
         font.pixelSize: stone.two_lines ? stone.two_line_size : Design.Typography.painted(stone.letters, stone.unit)
         fontSizeMode: stone.words_fitted ? Text.Fit : stone.two_lines ? Text.FixedSize : Text.HorizontalFit
         lineHeightMode: stone.two_lines ? Text.FixedHeight : Text.ProportionalHeight
@@ -206,7 +207,6 @@ Item {
         // only so does Qt make the letters smaller before it cuts the words off.
         maximumLineCount: stone.words_fitted ? 9 : stone.two_lines ? 2 : 1
         minimumPixelSize: Math.max(stone.words_fitted ? 12 : 10, Math.round((stone.words_fitted ? 0.6 : 0.7) * stone.letters * stone.unit))
-        font.bold: true
         elide: stone.two_lines ? Text.ElideNone : Text.ElideRight
     }
 

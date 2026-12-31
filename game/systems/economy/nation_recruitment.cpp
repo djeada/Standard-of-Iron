@@ -26,6 +26,26 @@ auto owner_nation(const Engine::Core::World& world, int owner_id) -> const Natio
   return services.nations->get_nation(services.nations->default_nation_id());
 }
 
+auto production_nation_id(const Engine::Core::World& world, int owner_id) -> NationID {
+  if (const auto* nation = owner_nation(world, owner_id)) {
+    return nation->id;
+  }
+  const auto* registry = Game::Session::services_for(world).nations;
+  return registry != nullptr ? registry->default_nation_id() : NationID::RomanRepublic;
+}
+
+auto recruit_resource_costs(const Nation& nation,
+                            const TroopType& troop,
+                            bool has_fabrica) -> ResourceAmounts {
+  auto costs = troop.base_resource_costs();
+  const auto multiplier = nation.economy.fabrica_iron_multiplier;
+  if (has_fabrica && troop.fabrica_discount && multiplier < 1.0F) {
+    const auto iron = static_cast<float>(costs.get(ResourceType::Iron));
+    costs.set(ResourceType::Iron, static_cast<int>(std::lround(iron * multiplier)));
+  }
+  return costs;
+}
+
 auto nation_may_build(const Nation* nation,
                       Game::Session::MatchRules rules,
                       Game::Units::SpawnType type,
@@ -143,20 +163,17 @@ auto quote_recruit(const Engine::Core::World& world,
   quote.offered = troop != nullptr ? troop->recruitable : true;
   quote.building = nation->recruiting_building(unit_type);
   quote.manpower = profile.production.cost;
-  quote.resources = profile.production.resource_costs;
   quote.build_time = profile.production.build_time;
   quote.individuals = std::max(1, profile.individuals_per_unit);
   if (troop != nullptr) {
     quote.max_squads = recruit_squad_limit(unit_type, troop->max_squads);
     quote.requires_building = troop->requires_building;
-    if (troop->fabrica_discount && nation->economy.fabrica_iron_multiplier < 1.0F &&
-        owner_has_standing(world, owner_id, Game::Units::SpawnType::Fabrica)) {
-      const int iron = quote.resources.get(ResourceType::Iron);
-      quote.resources.set(
-          ResourceType::Iron,
-          static_cast<int>(std::lround(static_cast<float>(iron) *
-                                       nation->economy.fabrica_iron_multiplier)));
-    }
+    const bool has_fabrica =
+        troop->fabrica_discount &&
+        owner_has_standing(world, owner_id, Game::Units::SpawnType::Fabrica);
+    quote.resources = recruit_resource_costs(*nation, *troop, has_fabrica);
+  } else {
+    quote.resources = profile.production.resource_costs;
   }
   return quote;
 }

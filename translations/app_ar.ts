@@ -8913,6 +8913,14 @@ Unseen: never scouted.</source>
         <source>This battlefield has fewer than two slots to play</source>
         <translation>هذه ساحة المعركة فيها أقل من موقعين للعب</translation>
     </message>
+    <message>
+        <source>Invalid map settings.</source>
+        <translation>إعدادات الخريطة غير صالحة.</translation>
+    </message>
+    <message>
+        <source>Could not save this battlefield in My Maps.</source>
+        <translation>تعذّر حفظ ساحة المعركة في «خرائطي».</translation>
+    </message>
 </context>
 <context>
     <name>MediterraneanMapPanel</name>
@@ -17463,6 +17471,185 @@ Build time: %3s</source>
     <message>
         <source>Economy only requires one human player.</source>
         <translation>يتطلّب وضع «الاقتصاد فقط» لاعبًا بشريًا واحدًا.</translation>
+    </message>
+</context>
+<context>
+    <name>SkirmishMapGenerator</name>
+    <message>
+        <source>New Map</source>
+        <translation>خريطة جديدة</translation>
+    </message>
+    <message>
+        <source>Generate</source>
+        <translation>توليد</translation>
+    </message>
+    <message>
+        <source>%1 · %2 · %3</source>
+        <translation>%1 · %2 · %3</translation>
+    </message>
+    <message>
+        <source>%1 × %1 · %2 players · %3 barracks · Seed %4</source>
+        <translation>%1 × %1 · اللاعبون %2 · الثكنات %3 · البذرة %4</translation>
+    </message>
+    <message>
+        <source>Live preview</source>
+        <translation>معاينة مباشرة</translation>
+    </message>
+    <message>
+        <source>Starting camp %1</source>
+        <translation>معسكر البداية %1</translation>
+    </message>
+    <message>
+        <source>Starting camps</source>
+        <translation>معسكرات البداية</translation>
+    </message>
+    <message>
+        <source>Neutral barracks</source>
+        <translation>ثكنات محايدة</translation>
+    </message>
+    <message>
+        <source>Gold veins</source>
+        <translation>عروق الذهب</translation>
+    </message>
+    <message>
+        <source>Map size</source>
+        <translation>حجم الخريطة</translation>
+    </message>
+    <message>
+        <source>Biome</source>
+        <translation>البيئة</translation>
+    </message>
+    <message>
+        <source>Meadow</source>
+        <translation>مرج</translation>
+    </message>
+    <message>
+        <source>Pine forest</source>
+        <translation>غابة صنوبر</translation>
+    </message>
+    <message>
+        <source>Alpine</source>
+        <translation>جبال الألب</translation>
+    </message>
+    <message>
+        <source>Olive groves</source>
+        <translation>بساتين زيتون</translation>
+    </message>
+    <message>
+        <source>Canyon</source>
+        <translation>أخدود</translation>
+    </message>
+    <message>
+        <source>Random</source>
+        <translation>عشوائي</translation>
+    </message>
+    <message>
+        <source>Landscape</source>
+        <translation>التضاريس</translation>
+    </message>
+    <message>
+        <source>River</source>
+        <translation>نهر</translation>
+    </message>
+    <message>
+        <source>Lakes</source>
+        <translation>بحيرات</translation>
+    </message>
+    <message>
+        <source>Highlands</source>
+        <translation>مرتفعات</translation>
+    </message>
+    <message>
+        <source>Twin rivers</source>
+        <translation>نهران توأمان</translation>
+    </message>
+    <message>
+        <source>Mountain pass</source>
+        <translation>ممر جبلي</translation>
+    </message>
+    <message>
+        <source>Woodland</source>
+        <translation>الغابات</translation>
+    </message>
+    <message>
+        <source>Sparse</source>
+        <translation>متناثرة</translation>
+    </message>
+    <message>
+        <source>Natural</source>
+        <translation>طبيعية</translation>
+    </message>
+    <message>
+        <source>Dense</source>
+        <translation>كثيفة</translation>
+    </message>
+    <message>
+        <source>Players</source>
+        <translation>اللاعبون</translation>
+    </message>
+    <message>
+        <source>Start time</source>
+        <translation>وقت البدء</translation>
+    </message>
+    <message>
+        <source>Dawn</source>
+        <translation>الفجر</translation>
+    </message>
+    <message>
+        <source>Midday</source>
+        <translation>الظهيرة</translation>
+    </message>
+    <message>
+        <source>Sunset</source>
+        <translation>الغروب</translation>
+    </message>
+    <message>
+        <source>Total barracks</source>
+        <translation>إجمالي الثكنات</translation>
+    </message>
+    <message>
+        <source>Choose a red camp to start there. Capture neutral barracks during battle.</source>
+        <translation>اختر معسكرًا أحمر لتبدأ فيه. استولِ على الثكنات المحايدة أثناء المعركة.</translation>
+    </message>
+    <message>
+        <source>Seed</source>
+        <translation>البذرة</translation>
+    </message>
+    <message>
+        <source>Previous seed</source>
+        <translation>البذرة السابقة</translation>
+    </message>
+    <message>
+        <source>Next seed</source>
+        <translation>البذرة التالية</translation>
+    </message>
+    <message>
+        <source>Reroll</source>
+        <translation>عشوائي</translation>
+    </message>
+    <message>
+        <source>Use the same settings and seed to recreate this map. Only generated maps are saved in My Maps.</source>
+        <translation>استخدم الإعدادات والبذرة نفسها لإعادة إنشاء هذه الخريطة. تُحفظ الخرائط المولّدة فقط في «خرائطي».</translation>
+    </message>
+    <message>
+        <source>Seed copied</source>
+        <translation>نُسخت البذرة</translation>
+    </message>
+    <message>
+        <source>Copy seed</source>
+        <translation>نسخ البذرة</translation>
+    </message>
+    <message>
+        <source>Unpin</source>
+        <translation>إلغاء التثبيت</translation>
+    </message>
+    <message>
+        <source>Pin map</source>
+        <translation>تثبيت الخريطة</translation>
+    </message>
+    <message>
+        <source>Swap maps</source>
+        <translation>تبديل الخريطتين</translation>
     </message>
 </context>
 <context>
