@@ -19,6 +19,7 @@
 #include "render/creature/pipeline/creature_pipeline.h"
 #include "render/creature/pipeline/creature_render_graph.h"
 #include "render/entity/building_state.h"
+#include "render/entity/farm_activity_internal.h"
 #include "render/entity/farm_worker_props.h"
 #include "render/equipment/generated_equipment.h"
 #include "render/equipment/humanoid_equipment_archetype.h"
@@ -27,35 +28,12 @@
 
 namespace Render::GL {
 
+using namespace farm_activity_detail;
+
 namespace {
 
-constexpr float k_tend_cycle_seconds = 2.6F;
-constexpr float k_reap_cycle_seconds = 2.2F;
-constexpr float k_kneel_cycle_seconds = 3.0F;
-constexpr float k_idle_cycle_seconds = 8.0F;
-constexpr float k_soil_y = 0.035F;
-
-constexpr float k_lane_jitter = 0.03F;
 constexpr float k_lane_clear_half_width = 0.075F;
 constexpr float k_headland_x = 0.80F;
-
-constexpr auto mix = ambient_hash;
-
-auto salt(std::uint32_t seed, std::uint32_t tag) -> std::uint32_t {
-  return mix(seed ^ (tag * 0x9E3779B9U));
-}
-
-auto unit(std::uint32_t hash) -> float {
-  return static_cast<float>(hash & 0xFFFFU) / 65536.0F;
-}
-
-auto field_seed(std::uint64_t id) -> std::uint32_t {
-  return mix(static_cast<std::uint32_t>(id) ^ static_cast<std::uint32_t>(id >> 32U));
-}
-
-auto fract(float value) -> float {
-  return value - std::floor(value);
-}
 
 auto derive_visual(bool carthage) -> FarmWorkerVisual {
 
@@ -196,29 +174,6 @@ auto sample_worker(const WorkerPlan& plan, float time) -> FarmWorkerBeat {
   return beat;
 }
 
-struct GathererPlan {
-  float bundle{0.0F};
-  float lift{0.0F};
-  float drop{0.0F};
-  float walk_speed{0.0F};
-  float offset_fraction{0.0F};
-  float bundle_z{0.0F};
-  bool hatted{true};
-};
-
-auto gatherer_plan(std::uint64_t field_id) -> GathererPlan {
-  const auto w = salt(field_seed(field_id), 601U);
-  GathererPlan plan{};
-  plan.bundle = 5.5F + 5.0F * unit(salt(w, 1U));
-  plan.lift = 0.9F + 0.3F * unit(salt(w, 2U));
-  plan.drop = 1.0F + 0.4F * unit(salt(w, 3U));
-  plan.walk_speed = 0.66F + 0.20F * unit(salt(w, 4U));
-  plan.offset_fraction = unit(salt(w, 5U));
-  plan.bundle_z = 0.02F + 0.28F * unit(salt(w, 6U));
-  plan.hatted = (salt(w, 7U) % 5U) != 0U;
-  return plan;
-}
-
 } // namespace
 
 auto farm_worker_visual(bool carthage) -> const FarmWorkerVisual& {
@@ -314,10 +269,24 @@ auto farm_worker_stays_put(
          later.kind != FarmWorkerBeat::Kind::Step && now.advance == later.advance;
 }
 
-auto farm_gatherer_beat(std::uint64_t field_id,
-                        float trip_metres,
-                        float time) -> FarmGathererBeat {
-  const auto plan = gatherer_plan(field_id);
+namespace farm_activity_detail {
+
+auto gatherer_plan(std::uint64_t field_id) -> GathererPlan {
+  const auto w = salt(field_seed(field_id), 601U);
+  GathererPlan plan{};
+  plan.bundle = 5.5F + 5.0F * unit(salt(w, 1U));
+  plan.lift = 0.9F + 0.3F * unit(salt(w, 2U));
+  plan.drop = 1.0F + 0.4F * unit(salt(w, 3U));
+  plan.walk_speed = 0.66F + 0.20F * unit(salt(w, 4U));
+  plan.offset_fraction = unit(salt(w, 5U));
+  plan.bundle_z = 0.02F + 0.28F * unit(salt(w, 6U));
+  plan.hatted = (salt(w, 7U) % 5U) != 0U;
+  return plan;
+}
+
+auto sample_gatherer(const GathererPlan& plan,
+                     float trip_metres,
+                     float time) -> FarmGathererBeat {
   const float walk = std::max(trip_metres, 0.01F) / plan.walk_speed;
   const float period = plan.bundle + plan.lift + walk + plan.drop + walk;
   float local = std::fmod(std::max(0.0F, time) + plan.offset_fraction * period, period);
@@ -349,12 +318,20 @@ auto farm_gatherer_beat(std::uint64_t field_id,
   return beat;
 }
 
+} // namespace farm_activity_detail
+
+auto farm_gatherer_beat(std::uint64_t field_id,
+                        float trip_metres,
+                        float time) -> FarmGathererBeat {
+  return sample_gatherer(gatherer_plan(field_id), trip_metres, time);
+}
+
 void FarmActivity::begin_frame(Engine::Core::World* snapshot,
                                float time,
                                Engine::Core::World* identity) {
   auto* next_world = identity != nullptr ? identity : snapshot;
   if (world != next_world || time < frame_time || !gag_seen ||
-      time - gag_started >= 9.0F) {
+      time - gag_started >= Nap::k_sequence_end) {
     gag_field = 0;
   }
   previous_time = world == next_world && time >= frame_time ? frame_time : time;
@@ -425,8 +402,9 @@ auto FarmActivity::gag(std::uint64_t id,
     const float jitter = std::max(0.0F, interval - 305.0F);
     const auto cycle =
         static_cast<std::uint32_t>(std::max(0.0F, std::floor(time / interval)));
-    const auto seed = mix(static_cast<std::uint32_t>(id) ^
-                          static_cast<std::uint32_t>(id >> 32U) ^ mix(cycle));
+    const auto seed =
+        ambient_hash(static_cast<std::uint32_t>(id) ^
+                     static_cast<std::uint32_t>(id >> 32U) ^ ambient_hash(cycle));
     const float start = (static_cast<float>(cycle) * interval) +
                         ((static_cast<float>(seed % 1000U) / 1000.0F) * jitter);
     if (may_start && (seed & 3U) == 0 && previous_time < start && time >= start &&
