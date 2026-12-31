@@ -32,8 +32,14 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+from test_profile import (
+    DEFAULT_MANIFEST,
+    default_suites,
+    read_manifest,
+    selected_suites,
+)
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_MANIFEST = REPO_ROOT / "tests" / "extended_tests.txt"
 
 DEFAULT_BUDGET_MS = 10000
 """A ceiling for one test on a shared CI runner, not a target.
@@ -55,29 +61,6 @@ pull-request runner when this was written; the ceiling leaves room for a slow
 neighbour and trips when the profile has roughly doubled, which a per-test
 budget never would: a hundred tests of nine seconds each pass it.
 """
-
-SUITES = (
-    "simulation_tests",
-    "combat_balance_tests",
-    "ai_tests",
-    "campaign_tests",
-    "persistence_tests",
-    "render_tests",
-    "app_tests",
-    "arena_tests",
-    "tools_tests",
-)
-"""Kept in step with the suites array in scripts/run-tests.sh."""
-
-
-def read_manifest(path: Path) -> list[str]:
-    """The manifest's filter patterns, comments and blank lines removed."""
-    patterns: list[str] = []
-    for line in path.read_text(encoding="utf-8").splitlines():
-        stripped = line.split("#", 1)[0].strip()
-        if stripped:
-            patterns.append(stripped)
-    return patterns
 
 
 def pattern_to_regex(pattern: str) -> re.Pattern[str]:
@@ -176,9 +159,11 @@ def check_budget(
     report_dir: Path,
     budget_ms: int,
     total_budget_ms: int,
-    suites: tuple[str, ...] = SUITES,
+    suites: tuple[str, ...] | None = None,
 ) -> tuple[list[str], list[str], list[str], str | None]:
     """Check only the requested suites and require a report for each one."""
+    if suites is None:
+        suites = default_suites()
     reports = [report_dir / f"{suite}.json" for suite in suites]
     missing = [report.name for report in reports if not report.is_file()]
     if missing:
@@ -226,13 +211,11 @@ def check_budget(
 def check_manifest(manifest: Path, build_dir: Path) -> list[str]:
     """Manifest patterns that no longer name a test in any binary."""
     patterns = read_manifest(manifest)
-    if not patterns:
-        raise RuntimeError(f"{manifest} lists no patterns.")
 
     known: set[str] = set()
     missing_binaries: list[str] = []
     binaries: list[Path] = []
-    for suite in SUITES:
+    for suite in default_suites():
         binary = build_dir / "bin" / suite
         if not binary.exists():
             binary = build_dir / "bin" / f"{suite}.exe"
@@ -391,7 +374,7 @@ def main() -> int:
 
     try:
         stale = check_manifest(arguments.manifest, arguments.build_dir)
-    except (OSError, RuntimeError) as error:
+    except (OSError, RuntimeError, ValueError) as error:
         print(f"error: {error}", file=sys.stderr)
         return 1
     if stale:
@@ -403,21 +386,14 @@ def main() -> int:
 
     if arguments.report_dir is not None:
         try:
-            selection = os.environ.get("SOI_TEST_SUITES")
-            suites = tuple(selection.split()) if selection else SUITES
-            if (
-                not suites
-                or set(suites) - set(SUITES)
-                or len(set(suites)) != len(suites)
-            ):
-                raise RuntimeError(f"invalid SOI_TEST_SUITES selection: {selection!r}")
+            suites = selected_suites(os.environ.get("SOI_TEST_SUITES", ""))
             over, slowest, suite_totals, total_over = check_budget(
                 arguments.report_dir,
                 arguments.budget_ms,
                 arguments.total_budget_ms,
                 suites,
             )
-        except RuntimeError as error:
+        except (OSError, RuntimeError, ValueError) as error:
             print(f"error: {error}", file=sys.stderr)
             return 1
         if over:

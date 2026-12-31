@@ -57,6 +57,28 @@ class SuiteRunnerTest(unittest.TestCase):
         ran = (self.root / "ran").read_text().splitlines()
         self.assertEqual([Path(p).name for p in ran], ["ai_tests", "render_tests"])
 
+    def test_pr_filter_reaches_the_binary_before_a_manual_override(self):
+        self.executable("ai_tests", 'printf "%s\\n" "$@" > arguments')
+        override = "--gtest_filter=Orders.*"
+        result = self.invoke(
+            "run-tests.sh",
+            self.root,
+            override,
+            SOI_TEST_SUITES="ai_tests",
+            SOI_TEST_PROFILE="pr",
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+        manifest = SCRIPTS.parent / "tests" / "extended_tests.txt"
+        patterns = [
+            pattern
+            for line in manifest.read_text(encoding="utf-8").splitlines()
+            if (pattern := line.partition("#")[0].strip())
+        ]
+        self.assertEqual(
+            (self.root / "arguments").read_text().splitlines(),
+            ["--gtest_filter=-" + ":".join(patterns), override],
+        )
+
     def test_broken_report_directory_stops_before_execution(self):
         result = self.invoke(
             "run-tests.sh",

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs the project's C++ test binaries.
 #
-# There is one suite list, below, and both profiles build and run all of it.
+# Both profiles build and run every binary listed in tests/suites.txt.
 # The profiles differ only in which individual tests they execute:
 #
 #   full  everything. Extended validation and release verification use this,
@@ -34,21 +34,18 @@ fi
 bin_dir="${build_dir}/bin"
 repo_root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 
-# Keep in step with soi_test_binaries in tests/CMakeLists.txt.
-# tests/architecture/module_boundary_test.cpp parses the first suite-array
-# declaration below and fails if it drifts from CMake.
-suites=(
-  simulation_tests
-  combat_balance_tests
-  ai_tests
-  campaign_tests
-  persistence_tests
-  render_tests
-  app_tests
-  arena_tests
-  tools_tests
-)
+# tests/suites.txt lists the default binaries in scheduling order.
+profile_tool="${repo_root}/scripts/test_profile.py"
+python=${PYTHON:-python3}
+selected_suites=${SOI_TEST_SUITES:-}
+if [ -n "${selected_suites}" ] && [ "${SOI_REPLAY_ONLY:-0}" = "1" ]; then
+  echo "error: SOI_REPLAY_ONLY cannot be combined with SOI_TEST_SUITES" >&2
+  exit 2
+fi
+suite_names=$("${python}" "${profile_tool}") || exit 2
+read -r -a suites <<<"${suite_names}"
 
+gtest_filter=()
 profile=${SOI_TEST_PROFILE:-full}
 case "${profile}" in
   full)
@@ -56,68 +53,14 @@ case "${profile}" in
     ;;
   pr)
     run_extended=0
+    filter=$("${python}" "${profile_tool}" --pr-filter) || exit 2
+    gtest_filter=("${filter}")
     ;;
   *)
     echo "error: unknown SOI_TEST_PROFILE '${profile}' (expected 'pr' or 'full')" >&2
     exit 2
     ;;
 esac
-
-# One job per suite, for a caller that has to fit each suite inside its own
-# budget: SOI_TEST_SUITES narrows what this invocation runs, and the array above
-# stays the whole truth about which suites exist. A name that is not in it is an
-# error, not a silent no-op -- that is how a suite stops being run by anyone.
-selected_suites=${SOI_TEST_SUITES:-}
-if [ -n "${selected_suites}" ]; then
-  if [ "${SOI_REPLAY_ONLY:-0}" = "1" ]; then
-    echo "error: SOI_REPLAY_ONLY cannot be combined with SOI_TEST_SUITES" >&2
-    exit 2
-  fi
-  # read stops at the first newline. Validate the entire selection before
-  # starting any process, including lists copied from multiline CI output.
-  IFS=$' \t\r' read -r -a requested <<<"${selected_suites//$'\n'/ }"
-  if [ "${#requested[@]}" -eq 0 ]; then
-    echo "error: SOI_TEST_SUITES contains no suite names" >&2
-    exit 2
-  fi
-  seen=" "
-  for name in "${requested[@]}"; do
-    known=0
-    for suite in "${suites[@]}"; do
-      if [ "${name}" = "${suite}" ]; then
-        known=1
-        break
-      fi
-    done
-    if [ "${known}" -eq 0 ]; then
-      echo "error: SOI_TEST_SUITES names '${name}', which is not one of: ${suites[*]}" >&2
-      exit 2
-    fi
-    if [[ "${seen}" == *" ${name} "* ]]; then
-      echo "error: SOI_TEST_SUITES repeats '${name}'" >&2
-      exit 2
-    fi
-    seen+="${name} "
-  done
-  suites=("${requested[@]}")
-fi
-
-manifest="${repo_root}/tests/extended_tests.txt"
-gtest_filter=()
-if [ "${run_extended}" -eq 0 ]; then
-  if [ ! -f "${manifest}" ]; then
-    echo "error: ${manifest} is missing; the pr profile cannot subtract from it." >&2
-    exit 2
-  fi
-  # Comments and blank lines out, one ':'-joined negative filter in.
-  excluded=$(sed -e 's/#.*//' -e 's/[[:space:]]//g' "${manifest}" |
-    grep -v '^$' | paste -sd:)
-  if [ -z "${excluded}" ]; then
-    echo "error: ${manifest} lists no patterns." >&2
-    exit 2
-  fi
-  gtest_filter=("--gtest_filter=-${excluded}")
-fi
 
 export QT_QPA_PLATFORM=${QT_QPA_PLATFORM:-offscreen}
 
@@ -150,27 +93,6 @@ esac
 if [ "${test_jobs}" -gt 1 ] && [ "${SOI_REPLAY_ONLY:-0}" != "1" ] &&
   [ -z "${SOI_TEST_CHILD:-}" ] && [ "${#suites[@]}" -gt 0 ] &&
   { [ -z "${selected_suites}" ] || [ "${SOI_RUN_ACCEPTANCE:-0}" != "1" ]; }; then
-  heavy_first=(combat_balance_tests app_tests render_tests)
-  ordered=()
-  for suite in "${heavy_first[@]}"; do
-    for candidate in "${suites[@]}"; do
-      if [ "${candidate}" = "${suite}" ]; then
-        ordered+=("${suite}")
-      fi
-    done
-  done
-  for candidate in "${suites[@]}"; do
-    is_heavy=0
-    for suite in "${heavy_first[@]}"; do
-      if [ "${candidate}" = "${suite}" ]; then
-        is_heavy=1
-      fi
-    done
-    if [ "${is_heavy}" -eq 0 ]; then
-      ordered+=("${candidate}")
-    fi
-  done
-
   extra_args=""
   if [ $# -gt 0 ]; then
     extra_args=$(printf ' %q' "$@")
@@ -179,7 +101,7 @@ if [ "${test_jobs}" -gt 1 ] && [ "${SOI_REPLAY_ONLY:-0}" != "1" ] &&
   if [ -z "${selected_suites}" ]; then
     parallel_tasks+=("acceptance and replay::SOI_TEST_CHILD=1 SOI_REPLAY_ONLY=1 bash $(printf '%q' "${BASH_SOURCE[0]}") $(printf '%q' "${build_dir}")${extra_args}")
   fi
-  for suite in "${ordered[@]}"; do
+  for suite in "${suites[@]}"; do
     parallel_tasks+=("${suite}::SOI_TEST_CHILD=1 SOI_RUN_ACCEPTANCE=0 SOI_TEST_SUITES=${suite} bash $(printf '%q' "${BASH_SOURCE[0]}") $(printf '%q' "${build_dir}")${extra_args}")
   done
   exec bash "${repo_root}/scripts/run-parallel.sh" --jobs "${test_jobs}" \

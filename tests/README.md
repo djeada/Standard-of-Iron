@@ -24,11 +24,13 @@ SOI_TEST_SUITES=persistence_tests make test-only TEST_ARGS='--gtest_filter=SaveL
 ```
 
 `SOI_TEST_SUITES` selects which binaries run. `--gtest_filter` selects
-cases inside each binary. Using both avoids starting eight unrelated suites
+cases inside each binary. Using both avoids starting unrelated suites
 and running the full acceptance scenarios. To see the names available in a
 binary, run `./build/bin/persistence_tests --gtest_list_tests`.
 
-The [runner](../scripts/run-tests.sh) defaults `QT_QPA_PLATFORM` to
+The [runner](../scripts/run-tests.sh) uses `python3` to select suites and
+read filters. Set `PYTHON` to use another Python interpreter. The runner
+defaults `QT_QPA_PLATFORM` to
 `offscreen`. Set it yourself when starting a graphical test directly
 without a display.
 
@@ -38,9 +40,13 @@ QT_QPA_PLATFORM=offscreen ./build/bin/render_tests --gtest_filter='CarthageArmor
 
 ## Choosing a suite
 
-The links go to the source lists and link targets in [suites](suites/).
-Choose the smallest binary that already has the production dependencies
-your test needs.
+[suites.txt](suites.txt) lists the default GoogleTest binaries in launch
+order. Keep the longest suites near the top so parallel runs start them
+early. To add a binary, add one name to the list and its matching CMake
+file under [suites](suites/). CMake, the runner and the timing checker all
+read this list. The optional model and Qt Quick targets stay separate.
+
+Choose the smallest binary with the production dependencies your test needs.
 
 | Suite                                                     | What it exercises                                                                         |
 | --------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
@@ -62,7 +68,7 @@ one model test in isolation. Their tests also run in `render_tests`.
 
 ## Full and pull request profiles
 
-Both profiles run all nine GoogleTest binaries unless you select specific
+Both profiles run all default GoogleTest binaries unless you select specific
 suites. A missing required binary is an error.
 
 The default `full` profile runs every case, the battlefield verifier, the
@@ -86,9 +92,11 @@ python3 scripts/check-test-speed.py --build-dir build \
 `SOI_TEST_JOBS` controls how many suites can run concurrently. The speed
 check expects a fresh JSON report for each suite. To measure a subset,
 export the same space-separated `SOI_TEST_SUITES` list for both commands.
-The manifest check still lists all nine binaries so it can flag patterns
-that no longer match a test. Measure the cost before adding a pattern to the extended
-list and record why the test needs a longer run.
+The manifest check still lists all default binaries so it can flag patterns
+that no longer match a test. Measure the cost before adding a pattern to
+the extended list and record why the test needs a longer run. Each line
+of [extended_tests.txt](extended_tests.txt) holds one GoogleTest pattern.
+The runner and checker share the parser in [test_profile.py](../scripts/test_profile.py).
 
 ## Adding a test
 

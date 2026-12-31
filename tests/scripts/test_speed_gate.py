@@ -3,13 +3,15 @@
 import json
 import runpy
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
 CHECKER = Path(__file__).resolve().parents[2] / "scripts" / "check-test-speed.py"
-speed = runpy.run_path(str(CHECKER))
+with patch.object(sys, "path", [str(CHECKER.parent), *sys.path]):
+    speed = runpy.run_path(str(CHECKER))
 
 
 class SpeedGateTest(unittest.TestCase):
@@ -25,6 +27,35 @@ class SpeedGateTest(unittest.TestCase):
 
     def budget(self):
         return speed["check_budget"](self.root, 1000, 1500, ("ai_tests",))
+
+    def test_default_suites_are_distinct_valid_target_names(self):
+        manifest = self.root / "suites.txt"
+        for text in ("", "ai_tests\nai_tests\n", " bad_tests", "ai_tests\n\n", "a;b"):
+            with self.subTest(text=text):
+                manifest.write_text(text, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    speed["default_suites"](manifest)
+
+    def test_split_profile_covers_the_default_once(self):
+        suites = speed["default_suites"]()
+        select = speed["selected_suites"]
+        rest = select("", "ai_tests")
+        self.assertNotIn("ai_tests", rest)
+        self.assertCountEqual(("ai_tests", *rest), suites)
+        self.assertEqual(select("render_tests\nai_tests"), ("render_tests", "ai_tests"))
+        for selection in ("ai_tests", "render_tests"):
+            with self.assertRaises(ValueError):
+                select(selection, "ai_tests")
+
+    def test_exclusions_have_one_pattern_per_line(self):
+        manifest = self.root / "extended_tests.txt"
+        manifest.write_bytes(b"# slow\r\n  Rules.*  # scenario\r\nNav.Move/?\r\n")
+        self.assertEqual(speed["read_manifest"](manifest), ["Rules.*", "Nav.Move/?"])
+        for text in ("# empty", "A.* B.*", "A.*:B.*", "-A.*"):
+            with self.subTest(text=text):
+                manifest.write_text(text, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    speed["read_manifest"](manifest)
 
     def test_partial_run_cannot_pass_as_a_complete_profile(self):
         self.write_cases({"name": "Move", "time": "0s"})
