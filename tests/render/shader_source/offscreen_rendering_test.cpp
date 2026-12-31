@@ -17,6 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <gtest/gtest.h>
+#include <optional>
 #include <ranges>
 #include <string>
 #include <vector>
@@ -165,9 +166,10 @@ protected:
 
   void upload_frame(const QMatrix4x4& view_projection,
                     const QMatrix4x4* projection,
-                    const QVector3D& eye = {}) {
+                    const QVector3D& eye = {},
+                    std::optional<Render::GL::CameraDepthFit> fit = std::nullopt) {
     const auto frame =
-        Render::GL::pack_frame_data(view_projection, projection, eye, {});
+        Render::GL::pack_frame_data(view_projection, projection, eye, {}, fit);
     if (frame_buffer == 0) {
       gl.glGenBuffers(1, &frame_buffer);
     }
@@ -315,6 +317,68 @@ void main() { frag_color = vec4(u_marker, 0.0, 0.0, 1.0); }
     }
   }
   gl.glDeleteBuffers(2, buffers.data());
+}
+
+TEST_F(ShaderGeometry, AerialDepthSeparatesDistantWindowsAndReconstructsTheScene) {
+  Render::GL::Shader shader;
+  ASSERT_TRUE(load_probe(shader, "post_composite.frag", R"(
+uniform float u_range;
+float camera_depth(float distance_in_view) {
+  vec4 clip = soi_stable_depth(vec4(0.0, 0.0, 0.0, distance_in_view));
+  return clamp(0.5 * (clip.z / clip.w) + 0.5, 0.0, 1.0);
+}
+void main() {
+  float raw = camera_depth(u_range);
+  float inset = camera_depth(u_range + 0.012);
+  const float steps = 16777215.0;
+  frag_color = vec4(raw, soi_linear_depth(raw),
+                    round(inset * steps) - round(raw * steps), u_frame_depth.y);
+}
+)"));
+  QOpenGLFramebufferObjectFormat format;
+  format.setInternalTextureFormat(GL_RGBA32F);
+  QOpenGLFramebufferObject target(8, 8, format);
+  ASSERT_TRUE(target.bind());
+  gl.glViewport(0, 0, 8, 8);
+  shader.use();
+  // A portrait flight over the harbour with the same lens used on deck.
+  const Render::GL::CameraDepthFit fit{0.036F, 1006.2F, 16.02F};
+  QMatrix4x4 projection;
+  projection.perspective(70.0F, 9.0F / 16.0F, fit.near_plane, fit.far_plane);
+  shader.set_uniform("u_depth_range", QVector2D(fit.near_plane, fit.far_plane));
+  const auto at = [&](float distance) {
+    shader.set_uniform("u_range", distance);
+    return sample();
+  };
+  upload_frame(projection, &projection, {0, 1, 0}, fit);
+  EXPECT_EQ(at(1.0F)[3], 0.0F);
+  upload_frame(projection, &projection, {0, 23.5F, 0}, fit);
+  EXPECT_GT(at(1.0F)[3], 1.0F);
+  EXPECT_NEAR(at(fit.near_plane)[0], 0.0F, 1.0e-6F);
+  EXPECT_NEAR(at(fit.far_plane)[0], 1.0F, 1.0e-6F);
+  float last = -1.0F;
+  for (const float distance : {0.037F,
+                               0.1F,
+                               0.5F,
+                               1.0F,
+                               1.8F,
+                               2.0F,
+                               2.5F,
+                               4.0F,
+                               12.0F,
+                               90.0F,
+                               145.0F,
+                               200.0F,
+                               600.0F}) {
+    const auto pixel = at(distance);
+    EXPECT_GT(pixel[0], last) << distance;
+    EXPECT_NEAR(pixel[1], distance, 5.0e-5F * distance) << distance;
+    last = pixel[0];
+  }
+  for (int step = 0; step < 60; ++step) {
+    const float distance = 115.0F + 0.35F * static_cast<float>(step);
+    EXPECT_GT(at(distance)[2], 1.0F) << "window at " << distance;
+  }
 }
 
 TEST_F(ShaderGeometry, PostDepthMatchesPerspectiveAndOrthographicCameras) {

@@ -696,7 +696,8 @@ auto Backend::shadow_map_is_still_good(
 // Works out what each cascade covers and which creatures it takes, so that the list
 // of them can travel in the frame's one upload. Nothing is drawn here.
 auto Backend::plan_directional_shadows(const DrawQueue& queue,
-                                       const Camera& cam) -> ShadowPlan {
+                                       const Camera& cam,
+                                       const ShadowReceiverSlab& slab) -> ShadowPlan {
   const Render::DirectionalShadowSettings& settings = m_shadow_settings;
   ShadowPlan plan;
   if (!settings.enabled || m_environment_lighting.shadow_strength <= 0.0F ||
@@ -724,7 +725,6 @@ auto Backend::plan_directional_shadows(const DrawQueue& queue,
 
   const std::array<QVector3D, 5> view_rays =
       shadow_view_rays(inverse_view_projection, cam.get_forward_vector());
-  const ShadowReceiverSlab slab = measure_shadow_receiver_slab(queue);
 
   const float camera_near = std::max(cam.get_near(), 0.05F);
   const float shadow_reach =

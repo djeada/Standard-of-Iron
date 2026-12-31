@@ -495,12 +495,18 @@ void Backend::set_clear_color(float r, float g, float b, float a) {
 }
 
 void Backend::upload_frame_data(const QMatrix4x4& view_proj,
-                                const QMatrix4x4* projection) {
+                                const QMatrix4x4* projection,
+                                const ShadowReceiverSlab* slab) {
   if (!m_frame_ubo) {
     return;
   }
-  const auto block = pack_frame_data(
-      view_proj, projection, m_frame.camera->get_position(), m_lens_focus);
+  const auto& camera = *m_frame.camera;
+  std::optional<CameraDepthFit> fit;
+  if (slab != nullptr) {
+    fit = CameraDepthFit{camera.get_near(), camera.get_far(), slab->max_y};
+  }
+  const auto block =
+      pack_frame_data(view_proj, projection, camera.get_position(), m_lens_focus, fit);
   glBindBuffer(GL_UNIFORM_BUFFER, m_frame_ubo.id());
   glBufferSubData(
       GL_UNIFORM_BUFFER, 0, static_cast<GLsizeiptr>(k_frame_data_bytes), block.data());
@@ -703,7 +709,8 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
                      m_frame.detail,
                      m_creature_pipeline->texels_per_page(),
                      m_creature_pipeline->keeps_last_page());
-  const ShadowPlan shadow_plan = plan_directional_shadows(queue, cam);
+  const auto slab = measure_shadow_receiver_slab(queue);
+  const ShadowPlan shadow_plan = plan_directional_shadows(queue, cam, slab);
   gpu_breakdown_mark(frame_timing, GpuStage::Prepare);
   m_creature_pipeline->upload(m_creatures);
   gpu_breakdown_mark(frame_timing, GpuStage::SendCreatures);
@@ -717,7 +724,7 @@ void Backend::execute_scene(const DrawQueue& queue, const Camera& cam) {
   if (m_frame_timing_active) {
     glQueryCounter(frame_timing.timestamps[1].id(), GL_TIMESTAMP);
   }
-  upload_frame_data(m_frame.view_proj, &m_frame.projection);
+  upload_frame_data(m_frame.view_proj, &m_frame.projection, &slab);
   aim_post_process();
   m_gl_state.forget_bindings();
 
