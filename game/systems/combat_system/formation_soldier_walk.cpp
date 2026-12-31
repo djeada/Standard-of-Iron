@@ -87,9 +87,7 @@ constexpr float k_rejoin_turn_degrees = 300.0F;
 constexpr float k_aside_progress = 0.02F;
 constexpr float k_aside_patience = 0.4F;
 constexpr float k_road_look_seconds = 0.5F;
-// Reach the actual corner before choosing another one. The margin around
-// a prop is smaller than the distance between two ordinary road points.
-constexpr float k_road_point_reached = 0.05F;
+constexpr float k_road_point_reached = 0.3F;
 constexpr std::size_t k_road_look_ahead_cells = 14U;
 constexpr int k_road_end_cells = 2;
 constexpr float k_road_detour_ratio = 2.5F;
@@ -504,11 +502,6 @@ auto open_to_him(const SlotWalk& walk, PlanarPoint from, PlanarPoint corner) -> 
   return first_blockage(walk.walls, from, corner, berth_of(walk)).box == nullptr;
 }
 
-auto clear_leg(const SlotWalk& walk, PlanarPoint from, PlanarPoint to) -> bool {
-  return open_to_him(walk, from, to) &&
-         first_blockage(walk.obstacles, from, to, berth_of(walk)).box == nullptr;
-}
-
 // Round the corner of the wall or the obstacle between him and his place. That is as
 // far as he looks for a way of his own.
 auto way_round_wall(const SlotWalk& walk,
@@ -525,10 +518,7 @@ auto way_round_wall(const SlotWalk& walk,
 auto way_round_obstacle(const SlotWalk& walk,
                         PlanarPoint from,
                         PlanarPoint to) -> std::optional<PlanarPoint> {
-  // A corner of the expanded box can be in the way even though the
-  // soldier's round body passes clear. Only detour for a real collision.
-  if (walk.worker ||
-      first_blockage(walk.obstacles, from, to, berth_of(walk)).box == nullptr) {
+  if (walk.worker) {
     return std::nullopt;
   }
   return way_round(walk.obstacles,
@@ -536,7 +526,7 @@ auto way_round_obstacle(const SlotWalk& walk,
                    to,
                    berth_of(walk),
                    k_obstacle_corner_margin,
-                   [&](PlanarPoint corner) { return clear_leg(walk, from, corner); });
+                   [&](PlanarPoint corner) { return open_to_him(walk, from, corner); });
 }
 
 // Whether he can stand here, out of everything's way and off the places of the others.
@@ -679,7 +669,7 @@ auto road_length(const Pathfinding& grid, const std::vector<Point>& road) -> flo
   return cells * grid.grid_cell_size();
 }
 
-// The nearest ground of the navigation grid he can reach in a straight line.
+// The nearest ground of the navigation grid that no wall parts him from.
 auto onto_the_road(const SlotWalk& walk,
                    const Pathfinding& grid,
                    PlanarPoint from) -> std::optional<PlanarPoint> {
@@ -693,7 +683,7 @@ auto onto_the_road(const SlotWalk& walk,
       bool const nearer = !nearest.has_value() ||
                           planar_length(place - from) < planar_length(*nearest - from);
       if (nearer && grid.is_walkable(other.x, other.y, walk.passability) &&
-          clear_leg(walk, from, place)) {
+          open_to_him(walk, from, place)) {
         nearest = place;
       }
     }
@@ -719,7 +709,7 @@ auto road_back(const SlotWalk& walk,
   auto const straight_to = [&](PlanarPoint place) {
     return grid->is_world_segment_walkable(
                here, on_his_level(walk, place), walk.passability) &&
-           clear_leg(walk, from, place);
+           open_to_him(walk, from, place);
   };
   if (on_the_road && straight_to(goal)) {
     return goal;
@@ -792,15 +782,7 @@ void rejoin_step(const SlotWalk& walk,
   auto const corner = way_round_wall(walk, from, waypoint);
   auto const next = corner.value_or(waypoint);
   auto const detour = way_round_obstacle(walk, from, next);
-  PlanarPoint const target = detour.value_or(next);
-  // Keep the chosen corner as the current leg. Picking a new one every
-  // tick can send a rider back and forth between two neighbouring props.
-  if (detour || corner) {
-    soldier.route_x = target.x;
-    soldier.route_z = target.z;
-    soldier.route_hold = k_road_look_seconds;
-  }
-  PlanarPoint const way = target - from;
+  PlanarPoint const way = detour.value_or(next) - from;
   float const distance = planar_length(way);
   float const pace = rejoin_speed(walk, timing);
   float mobility = 1.0F;

@@ -146,9 +146,6 @@ public:
 
 private:
   bool m_pending{false};
-  bool m_has_goal{false};
-  float m_goal_x{0.0F};
-  float m_goal_z{0.0F};
   float m_seconds{0.0F};
 };
 

@@ -20,22 +20,26 @@ struct ScenarioBudget {
   int max_findings;
 };
 
+auto manifest_for(const char* scenario) -> Engine::Core::MovementTraceManifest {
+  Engine::Core::MovementTraceManifest manifest;
+  manifest.scenario = scenario;
+  manifest.fixed_step_seconds = 1.0F / 60.0F;
+  manifest.map_id = "battlefield_capture";
+  return manifest;
+}
+
 auto analyse(Game::BattlefieldCapture::ScenarioId scenario,
              double seconds) -> Engine::Core::MovementAnalysis {
+  Engine::Core::ScopedMovementTrace const session(
+      manifest_for(Game::BattlefieldCapture::scenario_name(scenario)));
+
   Game::BattlefieldCapture::RunnerConfig config;
   config.scenario = scenario;
   config.duration_seconds = seconds;
-
-  Engine::Core::MovementTraceManifest manifest;
-  manifest.scenario = Game::BattlefieldCapture::scenario_name(scenario);
-  manifest.fixed_step_seconds = static_cast<float>(config.fixed_step_seconds);
-  manifest.map_id = "battlefield_capture";
-  Engine::Core::ScopedMovementTrace const session(manifest);
   (void)Game::BattlefieldCapture::run(config);
 
   auto& trace = Engine::Core::MovementTrace::instance();
   Engine::Core::MovementGateThresholds thresholds;
-  thresholds.fixed_step_seconds = trace.manifest().fixed_step_seconds;
   return Engine::Core::analyze_movement_trace(
       trace.troop_samples(), trace.soldier_samples(), thresholds);
 }

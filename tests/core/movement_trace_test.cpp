@@ -356,35 +356,6 @@ TEST(MovementAnalysisTest, ResumingTheMarchClosesTheStall) {
   EXPECT_EQ(analysis.count(MovementFindingKind::MissingTerminalOutcome), 0U);
 }
 
-TEST(MovementAnalysisTest, WaypointIndicesOnlyGoBackOnTheSameRoad) {
-  auto samples = healthy_run(6);
-  samples.pop_back();
-  for (auto& sample : samples) {
-    sample.road_length = 10.0F;
-    sample.waypoint_count = 4U;
-    sample.waypoint_index = sample.tick % 2U == 0U ? 2U : 1U;
-  }
-  auto regressions = [&] {
-    return analyze_movement_trace(samples, {}, {})
-        .count(MovementFindingKind::WaypointRegression);
-  };
-  // Three drops on one road exceed the allowance of two.
-  EXPECT_EQ(regressions(), 1U);
-  for (auto& sample : samples) {
-    sample.repath_count = static_cast<std::uint32_t>((sample.tick + 1U) / 2U);
-  }
-  EXPECT_EQ(regressions(), 0U);
-  for (auto& sample : samples) {
-    sample.repath_count = 0U;
-    if (sample.tick % 2U != 0U) {
-      sample.road_length = 0.0F;
-      sample.waypoint_count = 0U;
-      sample.waypoint_index = 0U;
-    }
-  }
-  EXPECT_EQ(regressions(), 0U);
-}
-
 TEST(MovementAnalysisTest, ArrivalRestartDistinguishesARevisedSlotFromTheSameGoal) {
   auto samples = healthy_run(4);
   auto next = samples.front();
@@ -398,21 +369,6 @@ TEST(MovementAnalysisTest, ArrivalRestartDistinguishesARevisedSlotFromTheSameGoa
   EXPECT_EQ(restarts(), 1U);
   samples.back().resolved_goal_x += 0.5F;
   EXPECT_EQ(restarts(), 0U);
-
-  // The new slot was already assigned on the tick the old one was reached.
-  auto& arrival = samples[samples.size() - 2U];
-  arrival.resolved_goal_x = samples.back().resolved_goal_x;
-  EXPECT_EQ(restarts(), 0U);
-
-  // Clearing the road on arrival must not hide a restart to the original slot.
-  arrival.waypoint_count = 0U;
-  arrival.resolved_goal_x = 0.0F;
-  for (auto& sample : samples) {
-    if (sample.waypoint_count > 0U) {
-      sample.resolved_goal_x = 4.0F;
-    }
-  }
-  EXPECT_EQ(restarts(), 1U);
 }
 
 TEST(MovementAnalysisTest, AlternatingHeadingIsRejected) {

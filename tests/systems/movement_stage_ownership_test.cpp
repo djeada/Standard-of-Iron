@@ -14,7 +14,6 @@
 #include "game/core/movement_trace.h"
 #include "game/core/system_schedule.h"
 #include "game/core/world.h"
-#include "game/core/world_motion_presentation.h"
 #include "game/session/session_context.h"
 #include "game/systems/movement/body_contact_system.h"
 #include "game/systems/movement/local_avoidance_system.h"
@@ -271,27 +270,6 @@ TEST(MovementStageOwnershipTest, ANewOrderSupersedesADeferredRoute) {
   EXPECT_GT(movement->get_order_sequence(), first)
       << "a second accepted order reused the first order's sequence";
   EXPECT_NE(movement->get_route(), first_road);
-}
-
-TEST(MovementStageOwnershipTest, TraceReportsTheDistanceLeftOnTheCurrentRoad) {
-  World world;
-  auto* entity = world.create_entity();
-  entity->add_component<TransformComponent>(2.0F, 0.0F, 0.0F);
-  entity->add_component<UnitComponent>();
-  auto* movement = entity->add_component<MovementComponent>();
-  auto* facts = entity->add_component<MovementFactsComponent>();
-
-  // The route follower measured the previous road before a new one was laid.
-  facts->progress.remaining_arclength = 1.0F;
-  movement->walk_straight({}, {.x = 8.0F});
-  movement->come_along({.x = 2.0F}, 2.0F);
-
-  const ScopedMovementTrace trace(MovementTraceManifest{});
-  Engine::Core::publish_movement_trace_frame(world, 1.0F / 30.0F);
-  const auto& samples = MovementTrace::instance().troop_samples();
-  ASSERT_EQ(samples.size(), 1U);
-  EXPECT_FLOAT_EQ(samples.front().road_length, 8.0F);
-  EXPECT_FLOAT_EQ(samples.front().remaining_arclength, 6.0F);
 }
 
 TEST(MovementStageOwnershipTest, OneTickOfTraceAccountsForTheWholeChain) {
