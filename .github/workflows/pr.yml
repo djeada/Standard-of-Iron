@@ -121,15 +121,12 @@ jobs:
           # default-branch caches, but cannot read caches from other PRs.
           # Weekly, portability and extended Debug lanes restore this key too.
           key: pr-fast-ubuntu-24.04-${{ env.BUILD_TYPE }}
-          # At -g3 a Debug build of every test binary was ~1480 objects and
-          # ~1.3 GB compressed, and at 1G ccache evicted the build's own objects
-          # while compiling (1256 cleanups, 1 hit in 1479 on 27 Sep 2026), so
-          # the saved cache never held what the next run asked for. -g1 cut the
-          # raw objects from 5.0 to 1.3 GB. One whole build is now ~2 GB of
-          # cache (2,124 objects filled a 2G cache to 99.7% with 251 cleanups
-          # on 25 Nov 2026), so 2G evicted the build's own objects again; 3G
-          # is the size to save. Leave temporary room for churn during the build.
-          max-size: 3G
+          # Leave room for both builds, then save only files used in this
+          # job. ccache 4.9 splits an oversized cache's cleanup limit across
+          # 256 directories. A shared GCC .gch can exceed a whole directory's
+          # share of 3G. Rebuilding it invalidates almost every cached object.
+          max-size: 6G
+          evict-old-files: job
           # Only main writes it. The repository has 10 GB of Actions cache and
           # GitHub evicts the least recently used entry past that: a 1-2 GB
           # save per pull request or release tag, none of which any other ref
@@ -178,23 +175,9 @@ jobs:
       # dropping the renderer, application, arena and tool suites would have
       # cost a pull request its only check on four of the nine domains.
       - name: Build the test binaries
-        id: compile
-        # A full cache can evict objects this build has yet to ask for. Give
-        # the restored build and its replacement room to coexist until all
-        # targets have run. Pull requests discard this cache after the job.
-        env:
-          CCACHE_MAXSIZE: 6G
         run: |
           python scripts/ci-run.py build cmake --build build --parallel \
             --target soi_test_binaries content_validator standard_of_iron
-
-      - name: Trim the compiler cache before saving
-        if: >-
-          always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
-          && steps.compile.outcome != 'skipped'
-        # The step override is gone now. Apply the action's 3G limit with
-        # this build's used objects at the front of the LRU.
-        run: ccache --cleanup
 
       # The shared precompiled headers (cmake/PrecompiledHeaders.cmake) are
       # reused silently: GCC ignores a .gch whose flags drifted, and the build
@@ -245,39 +228,27 @@ jobs:
       # the suite list still runs. SOI_TEST_REPORT_DIR collects the GoogleTest
       # JSON the speed gate below reads, which costs the run nothing.
       #
-      # The suites are independent processes with their own reports, so they run
-      # three at a time on the runner's four cores (combat_balance_tests alone
-      # is ~200 s of the ~430 s the nine took one after another). The
-      # acceptance and short replay task runs beside them, once. A speed
-      # regression from contention shows up in the per-test budget below.
-      # Use the fourth core to validate the asset tree and the validator's
-      # negative cases. Wait for both processes so either failure keeps its log.
-      - name: Fast PR tests and content validation
+      # Three workers run the suites and short replay. Use the fourth for
+      # the validator and then Mesa, so GL can start while the long combat
+      # and app suites finish. Keep Xvfb separate from the offscreen tests.
+      - name: Fast PR tests, content validation and GL context tests
         id: fast-tests
         env:
-          QT_QPA_PLATFORM: offscreen
           SOI_TEST_REPORT_DIR: artifacts/test-reports
           SOI_TEST_JOBS: "3"
         run: |
-          nice -n 10 python scripts/ci-run.py validator bash tests/validator_integration_test.sh &
-          validator_pid=$!
+          QT_QPA_PLATFORM=offscreen python scripts/ci-run.py fast-tests bash scripts/run-tests.sh build --gtest_brief=1 &
+          tests_pid=$!
           status=0
-          python scripts/ci-run.py fast-tests bash scripts/run-tests.sh build --gtest_brief=1 || status=1
-          wait "$validator_pid" || status=1
-          exit "$status"
+          QT_QPA_PLATFORM=offscreen nice -n 10 python scripts/ci-run.py validator bash tests/validator_integration_test.sh || status=1
 
-      # The fast lane has no display, so every test that needs a GL context
-      # skips there. These run on Mesa's software rasteriser under Xvfb, and
-      # SOI_REQUIRE_GL turns a missing context into a failure: the GL-ownership
-      # leak test is only a guarantee while it actually runs.
-      - name: GL context tests (Mesa, Xvfb)
-        env:
-          SOI_REQUIRE_GL: "1"
-          LIBGL_ALWAYS_SOFTWARE: "1"
-        run: |
-          python scripts/ci-run.py gl-tests xvfb-run -a -s "-screen 0 640x480x24" \
-            build/bin/render_tests --gtest_brief=1 \
-            --gtest_filter='GlOwnership*:GlContextLifetime*:GlDeferredDelete*'
+          # A missing GL context must fail the ownership checks.
+          SOI_REQUIRE_GL=1 LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=xcb \
+            python scripts/ci-run.py gl-tests xvfb-run -a -s "-screen 0 640x480x24" \
+              build/bin/render_tests --gtest_brief=1 \
+              --gtest_filter='GlOwnership*:GlContextLifetime*:GlDeferredDelete*' || status=1
+          wait "$tests_pid" || status=1
+          exit "$status"
 
       # The split is only worth anything while it stays true. This fails if a
       # test that ran took longer than the per-test budget -- the way this lane
