@@ -11,7 +11,6 @@
 #include <utility>
 #include <vector>
 
-#include "core/ambient_session.h"
 #include "core/component_economy.h"
 #include "core/component_gameplay.h"
 #include "core/death_sequence.h"
@@ -38,27 +37,6 @@
 namespace Game::Systems::ProductionTasks {
 
 namespace {
-
-void apply_production_profile(Engine::Core::ProductionComponent* prod,
-                              Game::Systems::NationID nation_id,
-                              Game::Units::TroopType troop_type) {
-  if (prod == nullptr) {
-    return;
-  }
-  const auto& profile =
-      TroopProfileService::instance().get_profile_ref(nation_id, troop_type);
-  prod->build_time = profile.production.build_time;
-  prod->villager_cost = profile.production.cost;
-}
-
-auto resolve_nation_id(const Engine::Core::World& world,
-                       int owner_id) -> Game::Systems::NationID {
-  auto& registry = *Game::Session::services_for(world).nations;
-  if (const auto* nation = registry.get_nation_for_player(owner_id)) {
-    return nation->id;
-  }
-  return registry.default_nation_id();
-}
 
 auto production_count_increment(const Engine::Core::UnitComponent* unit_comp,
                                 int production_cost) -> int {
@@ -174,7 +152,10 @@ void start_next_queued_job(Engine::Core::ProductionComponent& prod,
   prod.product_type = prod.production_queue.front();
   prod.production_queue.erase(prod.production_queue.begin());
   prod.has_product_nation = false;
-  apply_production_profile(&prod, nation_id, prod.product_type);
+  const auto& profile =
+      TroopProfileService::instance().get_profile_ref(nation_id, prod.product_type);
+  prod.build_time = profile.production.build_time;
+  prod.villager_cost = profile.production.cost;
   prod.time_remaining = prod.build_time;
   prod.in_progress = true;
 }
@@ -243,7 +224,7 @@ void advance_training_job(Engine::Core::World& world,
                           const Engine::Core::UnitComponent* unit_comp,
                           float delta_time) {
   const int owner_id = (unit_comp != nullptr) ? unit_comp->owner_id : -1;
-  const auto nation_id = resolve_nation_id(world, owner_id);
+  const auto nation_id = production_nation_id(world, owner_id);
   const auto& current_profile = TroopProfileService::instance().get_profile_ref(
       prod.has_product_nation ? prod.product_nation : nation_id, prod.product_type);
   int const capacity_increment =
@@ -280,7 +261,7 @@ auto cancel_temple_training(Engine::Core::World& world,
   } else if (prod->in_progress && prod->product_type == product) {
     clear_current_job(*prod);
     const auto& unit = *world.try_get<Engine::Core::UnitComponent>(building_id);
-    start_next_queued_job(*prod, resolve_nation_id(world, unit.owner_id));
+    start_next_queued_job(*prod, production_nation_id(world, unit.owner_id));
   } else {
     return false;
   }
@@ -341,7 +322,7 @@ void reconcile_temple_limits(Engine::Core::World& world) {
       return is_temple_recruit(product) && !reserve_slot(owner_id, product);
     });
     if (interrupted) {
-      start_next_queued_job(prod, resolve_nation_id(world, owner_id));
+      start_next_queued_job(prod, production_nation_id(world, owner_id));
     }
   }
 }

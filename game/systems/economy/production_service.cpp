@@ -16,7 +16,6 @@
 #include "systems/owner_queries.h"
 #include "systems/player_feedback.h"
 #include "systems/player_resource_registry.h"
-#include "systems/troop_profile_service.h"
 #include "units/commander_catalog.h"
 #include "units/spawn_type.h"
 #include "units/troop_catalog.h"
@@ -25,81 +24,23 @@
 
 namespace Game::Systems {
 
-static auto
-find_first_selected_barracks(Engine::Core::World& world,
-                             const std::vector<Engine::Core::EntityID>& selected,
-                             int owner_id) -> Engine::Core::Entity* {
-  for (auto id : selected) {
-    if (auto* e = world.get_entity(id)) {
-      auto* u = e->get_component<Engine::Core::UnitComponent>();
-      if ((u == nullptr) || u->owner_id != owner_id) {
-        continue;
-      }
-      if (u->spawn_type == Game::Units::SpawnType::Barracks) {
-        return e;
-      }
-    }
-  }
-  return nullptr;
-}
-
-static auto
-find_first_selected_home(Engine::Core::World& world,
-                         const std::vector<Engine::Core::EntityID>& selected,
-                         int owner_id) -> Engine::Core::Entity* {
-  for (auto id : selected) {
-    if (auto* e = world.get_entity(id)) {
-      auto* u = e->get_component<Engine::Core::UnitComponent>();
-      if ((u == nullptr) || u->owner_id != owner_id) {
-        continue;
-      }
-      if (u->spawn_type == Game::Units::SpawnType::Home) {
-        return e;
-      }
-    }
-  }
-  return nullptr;
-}
-
-static auto
-find_first_selected_temple(Engine::Core::World& world,
-                           const std::vector<Engine::Core::EntityID>& selected,
-                           int owner_id) -> Engine::Core::Entity* {
-  for (auto id : selected) {
-    if (auto* e = world.get_entity(id)) {
-      auto* u = e->get_component<Engine::Core::UnitComponent>();
-      if ((u == nullptr) || u->owner_id != owner_id) {
-        continue;
-      }
-      if (u->spawn_type == Game::Units::SpawnType::Temple) {
-        return e;
-      }
-    }
-  }
-  return nullptr;
-}
-
 namespace {
 
-auto resolve_nation_id(const Engine::Core::World& world,
-                       int owner_id) -> Game::Systems::NationID {
-  auto& registry = *Game::Session::services_for(world).nations;
-  if (const auto* nation = registry.get_nation_for_player(owner_id)) {
-    return nation->id;
+auto find_selected_building(Engine::Core::World& world,
+                            const std::vector<Engine::Core::EntityID>& selected,
+                            int owner_id,
+                            Game::Units::SpawnType type) -> Engine::Core::Entity* {
+  for (auto id : selected) {
+    auto* entity = world.get_entity(id);
+    if (entity == nullptr) {
+      continue;
+    }
+    const auto* unit = entity->get_component<Engine::Core::UnitComponent>();
+    if (unit != nullptr && unit->owner_id == owner_id && unit->spawn_type == type) {
+      return entity;
+    }
   }
-  return registry.default_nation_id();
-}
-
-void apply_production_profile(Engine::Core::ProductionComponent* prod,
-                              Game::Systems::NationID nation_id,
-                              Game::Units::TroopType unit_type) {
-  if (prod == nullptr) {
-    return;
-  }
-  const auto& profile =
-      TroopProfileService::instance().get_profile_ref(nation_id, unit_type);
-  prod->build_time = profile.production.build_time;
-  prod->villager_cost = profile.production.cost;
+  return nullptr;
 }
 
 auto home_committed_civilian_count(const Engine::Core::ProductionComponent* prod)
@@ -225,14 +166,13 @@ auto ProductionService::start_production(Engine::Core::World& world,
   }
   const auto* unit = building->get_component<Engine::Core::UnitComponent>();
   const int owner_id = unit->owner_id;
-  const auto nation_id = resolve_nation_id(world, owner_id);
   const RecruitQuote quote = quote_recruit(world, owner_id, unit_type, band);
 
   if (p->in_progress) {
     p->production_queue.push_back(unit_type);
   } else {
     p->product_type = unit_type;
-    apply_production_profile(p, nation_id, unit_type);
+    p->villager_cost = quote.manpower;
     p->build_time = quote.build_time;
     p->time_remaining = p->build_time;
     p->in_progress = true;
@@ -353,7 +293,8 @@ auto ProductionService::find_selected_barracks(
     Engine::Core::World& world,
     const std::vector<Engine::Core::EntityID>& selected,
     int owner_id) -> Engine::Core::EntityID {
-  auto* e = find_first_selected_barracks(world, selected, owner_id);
+  auto* e = find_selected_building(
+      world, selected, owner_id, Game::Units::SpawnType::Barracks);
   return e != nullptr ? e->get_id() : Engine::Core::NULL_ENTITY;
 }
 
@@ -361,7 +302,8 @@ auto ProductionService::find_selected_home(
     Engine::Core::World& world,
     const std::vector<Engine::Core::EntityID>& selected,
     int owner_id) -> Engine::Core::EntityID {
-  auto* e = find_first_selected_home(world, selected, owner_id);
+  auto* e =
+      find_selected_building(world, selected, owner_id, Game::Units::SpawnType::Home);
   return e != nullptr ? e->get_id() : Engine::Core::NULL_ENTITY;
 }
 
@@ -369,7 +311,8 @@ auto ProductionService::find_selected_temple(
     Engine::Core::World& world,
     const std::vector<Engine::Core::EntityID>& selected,
     int owner_id) -> Engine::Core::EntityID {
-  auto* e = find_first_selected_temple(world, selected, owner_id);
+  auto* e =
+      find_selected_building(world, selected, owner_id, Game::Units::SpawnType::Temple);
   return e != nullptr ? e->get_id() : Engine::Core::NULL_ENTITY;
 }
 
@@ -422,7 +365,8 @@ auto ProductionService::get_selected_barracks_state(
     const std::vector<Engine::Core::EntityID>& selected,
     int owner_id,
     ProductionState& out_state) -> bool {
-  auto* e = find_first_selected_barracks(world, selected, owner_id);
+  auto* e = find_selected_building(
+      world, selected, owner_id, Game::Units::SpawnType::Barracks);
   if (e == nullptr) {
     out_state = {};
     return false;
@@ -430,7 +374,7 @@ auto ProductionService::get_selected_barracks_state(
   out_state = {};
   out_state.has_barracks = true;
   if (e->get_component<Engine::Core::UnitComponent>() != nullptr) {
-    out_state.nation_id = resolve_nation_id(world, owner_id);
+    out_state.nation_id = production_nation_id(world, owner_id);
   } else {
     out_state.nation_id =
         Game::Session::services_for(world).nations->default_nation_id();
@@ -461,7 +405,8 @@ auto ProductionService::get_selected_home_state(
     const std::vector<Engine::Core::EntityID>& selected,
     int owner_id,
     ProductionState& out_state) -> bool {
-  auto* e = find_first_selected_home(world, selected, owner_id);
+  auto* e =
+      find_selected_building(world, selected, owner_id, Game::Units::SpawnType::Home);
   if (e == nullptr) {
     out_state = {};
     return false;
@@ -470,7 +415,7 @@ auto ProductionService::get_selected_home_state(
   out_state = {};
   out_state.has_home = true;
   if (e->get_component<Engine::Core::UnitComponent>() != nullptr) {
-    out_state.nation_id = resolve_nation_id(world, owner_id);
+    out_state.nation_id = production_nation_id(world, owner_id);
   } else {
     out_state.nation_id =
         Game::Session::services_for(world).nations->default_nation_id();
@@ -496,7 +441,8 @@ auto ProductionService::get_selected_temple_state(
     const std::vector<Engine::Core::EntityID>& selected,
     int owner_id,
     ProductionState& out_state) -> bool {
-  auto* e = find_first_selected_temple(world, selected, owner_id);
+  auto* e =
+      find_selected_building(world, selected, owner_id, Game::Units::SpawnType::Temple);
   if (e == nullptr) {
     out_state = {};
     return false;
@@ -505,7 +451,7 @@ auto ProductionService::get_selected_temple_state(
   out_state = {};
   out_state.has_temple = true;
 
-  out_state.nation_id = resolve_nation_id(world, owner_id);
+  out_state.nation_id = production_nation_id(world, owner_id);
 
   if (auto* p = e->get_component<Engine::Core::ProductionComponent>()) {
     out_state.in_progress = p->in_progress;

@@ -19,6 +19,7 @@ class Entity;
 namespace Game::Systems {
 
 struct Nation;
+struct TroopType;
 struct MercenaryBand;
 
 struct RecruitQuote {
@@ -37,6 +38,14 @@ struct RecruitQuote {
 
 [[nodiscard]] auto owner_nation(const Engine::Core::World& world,
                                 int owner_id) -> const Nation*;
+
+[[nodiscard]] auto production_nation_id(const Engine::Core::World& world,
+                                        int owner_id) -> NationID;
+
+// Snapshots and live orders differ only in how they establish building ownership.
+[[nodiscard]] auto recruit_resource_costs(const Nation& nation,
+                                          const TroopType& troop,
+                                          bool has_fabrica) -> ResourceAmounts;
 
 // Shared by the build palette and the resource/cost overview.
 inline constexpr std::array k_buildable_items = {

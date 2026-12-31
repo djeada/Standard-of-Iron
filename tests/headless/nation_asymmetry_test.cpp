@@ -299,6 +299,9 @@ TEST_F(NationAsymmetryTest, CarthageHiresAGallicWarbandForGoldAtTheCamp) {
   ASSERT_EQ(Game::Systems::ProductionService::start_production(
                 world(), camp, TroopType::Swordsman, NationID::Gauls),
             ProductionResult::Success);
+  const auto* job = world().try_get<Engine::Core::ProductionComponent>(camp);
+  ASSERT_NE(job, nullptr);
+  EXPECT_EQ(job->villager_cost, 0) << "hired bands consume gold alone";
   EXPECT_EQ(gold(k_carthage), gold_before - 110);
   EXPECT_EQ(m_session->economy().get(k_carthage, ResourceType::Iron), iron_before)
       << "a band costs gold only";
@@ -425,6 +428,31 @@ TEST_F(NationAsymmetryTest, TheFabricaCutsIronAndArmsTheTriarii) {
                 world(), barracks, TroopType::Spearman),
             ProductionResult::Success);
   EXPECT_FALSE(Game::Systems::nation_may_build(world(), k_carthage, "fabrica"));
+}
+
+TEST_F(NationAsymmetryTest, SnapshotRecruitmentPricesMatchTheLiveFabricaQuote) {
+  const auto* nation = Game::Systems::owner_nation(world(), k_rome);
+  ASSERT_NE(nation, nullptr);
+  const auto* troop = nation->get_troop(TroopType::Swordsman);
+  ASSERT_NE(troop, nullptr);
+  const auto base = Game::Systems::recruit_resource_costs(*nation, *troop, false);
+  EXPECT_EQ(base.get(ResourceType::Iron), 20);
+  ASSERT_NE(spawn(SpawnType::Fabrica, k_rome, 40, 20), 0U);
+  const auto live = Game::Systems::quote_recruit(world(), k_rome, TroopType::Swordsman);
+  const auto discounted = Game::Systems::recruit_resource_costs(*nation, *troop, true);
+  EXPECT_EQ(discounted.values, live.resources.values);
+  EXPECT_EQ(discounted.get(ResourceType::Wood), base.get(ResourceType::Wood));
+
+  auto stock = base;
+  stock.set(ResourceType::Iron, 12);
+  EXPECT_FALSE(stock.can_cover(discounted));
+  stock.set(ResourceType::Iron, 13);
+  EXPECT_TRUE(stock.can_cover(discounted));
+
+  auto ineligible = *troop;
+  ineligible.fabrica_discount = false;
+  EXPECT_EQ(Game::Systems::recruit_resource_costs(*nation, ineligible, true).values,
+            base.values);
 }
 
 TEST_F(NationAsymmetryTest, TheLevyCallsUpMenForEveryHomeNearABarracks) {
