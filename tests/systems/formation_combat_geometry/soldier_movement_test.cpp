@@ -557,6 +557,54 @@ TEST_F(FormationCombatGeometry, ARejoiningRiderSkirtsAPropOnTheNextRoadCell) {
   EXPECT_FALSE(previous.reforming);
 }
 
+TEST_F(FormationCombatGeometry, ARejoiningSoldierCrossesBetweenMovingWagons) {
+  using namespace Game::Systems;
+  constexpr float k_dt = 1.0F / 60.0F;
+  constexpr float k_radius = 0.31F;
+  Engine::Core::TransformComponent root;
+  root.position.z = -5.0F;
+  Engine::Core::FormationPresentationComponent formation;
+  formation.motion_root_valid = true;
+  formation.motion_root_z = root.position.z;
+  Engine::Core::FormationSoldierPresentation previous;
+  previous.alive = true;
+  previous.world_motion_valid = true;
+  previous.world_yaw = 90.0F;
+  previous.world_z = 1.19F;
+  // Three wagons at convoy spacing. Their gaps pass across his way home.
+  std::vector<TurnedBox> wagons(3);
+  for (int tick = 0; tick < 180; ++tick) {
+    float x = 3.0F + 1.2F * k_dt * static_cast<float>(tick);
+    for (auto& wagon : wagons) {
+      wagon = {.center_x = x,
+               .half_x = 0.82F,
+               .half_z = 2.23F,
+               .cosine = 0.0F,
+               .sine = 1.0F};
+      x -= 5.6F;
+    }
+    Engine::Core::FormationSoldierPresentation next;
+    next.alive = true;
+    Combat::walk_formation_slot({.actor = root,
+                                 .formation = formation,
+                                 .in_the_way = {},
+                                 .obstacles = wagons,
+                                 .moving_obstacles = wagons,
+                                 .march_speed = 2.08F,
+                                 .spacing = 1.0F,
+                                 .body_radius = k_radius,
+                                 .delta_time = k_dt},
+                                &previous,
+                                next);
+    for (auto const& wagon : wagons) {
+      ASSERT_GE(wagon.distance_to({next.world_x, next.world_z}), k_radius - 1.0e-3F)
+          << "tick " << tick;
+    }
+    previous = next;
+  }
+  EXPECT_NEAR(previous.world_z, root.position.z, 0.1F);
+}
+
 TEST_F(FormationCombatGeometry, ARejoiningRiderCannotRunThroughANewWall) {
   std::vector<Game::Systems::TurnedBox> const wall{{.half_x = 0.05F, .half_z = 2.0F}};
   std::vector<Game::Systems::Combat::Passerby> others;

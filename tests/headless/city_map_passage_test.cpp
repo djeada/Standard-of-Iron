@@ -4,9 +4,11 @@
 #include <QString>
 #include <QVector3D>
 
+#include <algorithm>
 #include <cmath>
 #include <gtest/gtest.h>
 #include <memory>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -14,6 +16,7 @@
 #include "game/command/command_queue.h"
 #include "game/core/component_core.h"
 #include "game/core/component_gameplay.h"
+#include "game/core/movement_facts.h"
 #include "game/core/world.h"
 #include "game/map/map_definition.h"
 #include "game/map/map_loader.h"
@@ -147,12 +150,23 @@ protected:
     return t == nullptr ? QVector3D() : QVector3D(t->position.x, 0.0F, t->position.z);
   }
 
-  void run(double seconds) {
+  void run(double seconds, std::span<const March> marches = {}) {
+    const auto arrived = [this](const March& m) {
+      const auto* facts =
+          m_session->world().try_get<Engine::Core::MovementFactsComponent>(m.troop);
+      return facts != nullptr &&
+             facts->progress.state == Engine::Core::MovementOrderState::Arrived;
+    };
     const double step = m_session->clock().tick_seconds();
     for (double elapsed = 0.0; elapsed < seconds; elapsed += step) {
       m_session->clock().advance(step);
       while (m_session->clock().consume_tick()) {
         m_session->world().update(static_cast<float>(step));
+        // Measure the march when the last company arrives. In a live city
+        // new combat orders can draw troops away from the square again.
+        if (!marches.empty() && std::ranges::all_of(marches, arrived)) {
+          return;
+        }
       }
     }
   }
@@ -168,7 +182,7 @@ protected:
     for (const March& m : marches) {
       order(m.troop, m.to);
     }
-    run(seconds);
+    run(seconds, marches);
     for (const March& m : marches) {
       const QVector3D at = position_of(m.troop);
       const float left = (at - m.to).length();
