@@ -69,7 +69,18 @@ esac
 # error, not a silent no-op -- that is how a suite stops being run by anyone.
 selected_suites=${SOI_TEST_SUITES:-}
 if [ -n "${selected_suites}" ]; then
-  read -r -a requested <<<"${selected_suites}"
+  if [ "${SOI_REPLAY_ONLY:-0}" = "1" ]; then
+    echo "error: SOI_REPLAY_ONLY cannot be combined with SOI_TEST_SUITES" >&2
+    exit 2
+  fi
+  # read stops at the first newline. Validate the entire selection before
+  # starting any process, including lists copied from multiline CI output.
+  IFS=$' \t\r' read -r -a requested <<<"${selected_suites//$'\n'/ }"
+  if [ "${#requested[@]}" -eq 0 ]; then
+    echo "error: SOI_TEST_SUITES contains no suite names" >&2
+    exit 2
+  fi
+  seen=" "
   for name in "${requested[@]}"; do
     known=0
     for suite in "${suites[@]}"; do
@@ -82,6 +93,11 @@ if [ -n "${selected_suites}" ]; then
       echo "error: SOI_TEST_SUITES names '${name}', which is not one of: ${suites[*]}" >&2
       exit 2
     fi
+    if [[ "${seen}" == *" ${name} "* ]]; then
+      echo "error: SOI_TEST_SUITES repeats '${name}'" >&2
+      exit 2
+    fi
+    seen+="${name} "
   done
   suites=("${requested[@]}")
 fi
@@ -107,7 +123,7 @@ export QT_QPA_PLATFORM=${QT_QPA_PLATFORM:-offscreen}
 
 report_dir=${SOI_TEST_REPORT_DIR:-}
 if [ -n "${report_dir}" ]; then
-  mkdir -p "${report_dir}"
+  mkdir -p -- "${report_dir}" || exit 1
 fi
 
 resolve() {
@@ -126,7 +142,7 @@ resolve() {
 # the run ends when the longest one does rather than a long one after the rest.
 test_jobs=${SOI_TEST_JOBS:-1}
 case "${test_jobs}" in
-  '' | *[!0-9]* | 0)
+  '' | *[!0-9]* | 0*)
     echo "error: SOI_TEST_JOBS must be a positive integer, got '${test_jobs}'" >&2
     exit 2
     ;;
@@ -188,7 +204,14 @@ for suite in "${suites[@]+"${suites[@]}"}"; do
 
   report=()
   if [ -n "${report_dir}" ]; then
-    report=("--gtest_output=json:${report_dir}/${suite}.json")
+    # Only a report produced by this invocation can satisfy the reporting
+    # contract. Preserve the previous file if the new process exits early.
+    if ! pending=$(mktemp "${report_dir}/.${suite}.XXXXXX"); then
+      status=1
+      failed+=("${suite} (report setup)")
+      continue
+    fi
+    report=("--gtest_output=json:${pending}")
   fi
 
   echo "--- ${suite} (${profile}) ---"
@@ -198,6 +221,14 @@ for suite in "${suites[@]+"${suites[@]}"}"; do
     "${report[@]+"${report[@]}"}" "$@"; then
     status=1
     failed+=("${suite}")
+  fi
+  if [ -n "${report_dir}" ]; then
+    if [ ! -s "${pending}" ] || ! mv -f -- "${pending}" "${report_dir}/${suite}.json"; then
+      echo "error: ${suite} did not produce a new JSON report in ${report_dir}" >&2
+      rm -f -- "${pending}"
+      status=1
+      failed+=("${suite} (report)")
+    fi
   fi
 done
 
