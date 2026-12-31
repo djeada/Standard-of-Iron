@@ -501,6 +501,7 @@ vec4 inside_the_mouth(float deep, float gap, float across, float soft) {
 vec3 apply_face_features(vec3 base,
                          int material_id,
                          int color_role,
+                         float pattern,
                          vec2 tex,
                          float closure,
                          float mouth_gap) {
@@ -573,7 +574,9 @@ vec3 apply_face_features(vec3 base,
     vec2 p = vec2(across, height + 0.16 * across * across);
     vec2 eye = (p - vec2(0.0, 0.07)) / vec2(0.60, 0.995);
     float to_lid = sqrt(max(0.0, 1.0 - across * across)) - p.y;
-    feature = portrait_eye(eye, 0.0, eye_pixel, to_lid);
+    // The existing per-soldier pattern keeps both eyes the same colour.
+    float hazel = 0.48 * smoothstep(0.35, 1.0, fract(pattern * 0.618));
+    feature = portrait_eye(eye, hazel, eye_pixel, to_lid);
     feature += vec3(1.52, 1.42, 1.31) * portrait_sky_spot(eye, eye_pixel);
   }
 #else

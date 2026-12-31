@@ -50,36 +50,39 @@ public:
     if (m_skeletal) {
       return skeletal_grip();
     }
-    sweep<8, 6>({{{{1, -40, -26}, 18, 11},
-                  {{2, -34, -26}, 31, 16},
-                  {{6, -8, -30}, 42, 22},
-                  {{9, 21, -27}, 39, 20},
-                  {{9, 34, -23}, 34, 15},
-                  {{8, 39, -21}, 22, 10}}},
+    sweep<8, 6>({{{{1, -44, -29}, 18, 11},
+                  {{2, -38, -30}, 31, 16},
+                  {{6, -15, -34}, 41, 18},
+                  {{9, 8, -33}, 39, 18},
+                  {{9, 15, -28}, 31, 14},
+                  {{8, 19, -26}, 13, 9}}},
                 {1, 0, 0});
-    constexpr std::array<float, 4> centres{31, 10, -11, -30};
-    constexpr std::array<float, 4> radii{10.7F, 11, 10.1F, 8.7F};
+    // Leave room for the guard above the index finger. The shorter fingers
+    // turn in earlier, with their tips tucked back into the palm.
+    constexpr std::array<float, 4> centres{17, -2, -21, -38};
+    constexpr std::array<float, 4> radii{9.4F, 10, 9.5F, 8.4F};
     constexpr std::array<float, 4> reaches{0.94F, 1, 0.95F, 0.77F};
     for (unsigned int i = 0; i < centres.size(); ++i) {
       float const y = centres[i];
       float const r = radii[i];
       float const reach = reaches[i];
-      sweep<6, 6>({{{{28, y, -18}, r, r * 1.4F},
-                    {{33, y, 6}, r, r * 1.28F},
-                    {{24, y, 24}, r, r * 1.14F},
-                    {{0, y - 1, 31}, r * 0.94F, r},
-                    {{-25 * reach, y - 3, 21}, r * 0.86F, r},
-                    {{-29 * reach, y - 3, 12}, r * 0.62F, r * 0.74F}}},
+      float const tip_z = 6 + 17 * (1 - reach);
+      sweep<6, 6>({{{{25, y, -22}, r, r * 1.4F},
+                    {{31, y, 3}, r, r * 1.28F},
+                    {{21 + 4 * reach, y, 21}, r, r * 1.14F},
+                    {{2, y - 2, 20 + 10 * reach}, r * 0.94F, r},
+                    {{-24 * reach, y - 4, 17}, r * 0.86F, r},
+                    {{-22 * reach, y - 5, tip_z}, r * 0.62F, r * 0.74F}}},
                   {0, 1, 0});
     }
-    sweep<7, 8>({{{{-12, -3, -26}, 20, 17},
-                  {{-26, 10, -18}, 19, 16},
-                  {{-32, 21, -6}, 16, 15},
-                  {{-34, 28, 12}, 13, 14},
-                  {{-32, 26, 28}, 12, 13},
-                  {{-26, 21, 37}, 12, 12},
-                  {{-14, 14, 42}, 10, 11},
-                  {{-8, 10, 43}, 7, 7}}},
+    sweep<7, 8>({{{{-12, -11, -29}, 20, 17},
+                  {{-26, 0, -18}, 19, 16},
+                  {{-32, 10, -6}, 16, 15},
+                  {{-34, 17, 12}, 13, 14},
+                  {{-32, 15, 28}, 12, 13},
+                  {{-26, 10, 37}, 12, 12},
+                  {{-14, 3, 41}, 10, 11},
+                  {{-4, -3, 40}, 7, 7}}},
                 {0, 1, 0});
     return std::make_unique<GL::Mesh>(m_vertices, m_indices);
   }
