@@ -361,7 +361,10 @@ void publish_movement_trace_sample(World& world,
     sample.requested_goal_z = destination.z;
     sample.resolved_goal_x = route.end().x;
     sample.resolved_goal_z = route.end().z;
+    // A formation can replace the road after the route follower ran.
+    // Read both distances from the road that owns these waypoints.
     sample.road_length = route.length();
+    sample.remaining_arclength = route.remaining();
     sample.waypoint_index =
         static_cast<std::uint32_t>(corners - route.corners_ahead().size());
     sample.waypoint_count = static_cast<std::uint32_t>(corners);
@@ -392,7 +395,6 @@ void publish_movement_trace_sample(World& world,
   sample.rejected_dx = facts.motor.rejected_dx;
   sample.rejected_dz = facts.motor.rejected_dz;
   sample.penetration_depth = facts.motor.penetration_depth;
-  sample.remaining_arclength = facts.progress.remaining_arclength;
   sample.route_advance = facts.progress.route_advance;
   sample.lateral_route_error = facts.progress.lateral_route_error;
   sample.order_seconds = facts.progress.order_seconds;
