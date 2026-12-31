@@ -5,7 +5,6 @@
 
 #include <algorithm>
 #include <cmath>
-#include <numbers>
 #include <vector>
 
 #include "game/systems/arrow_instance.h"
@@ -13,6 +12,7 @@
 #include "render/frame/frame_submitter.h"
 #include "render/geom/arrow.h"
 #include "render/geom/mesh.h"
+#include "render/overlay/arrow_drawing.h"
 
 namespace Render {
 
@@ -20,8 +20,9 @@ namespace GL {
 
 namespace {
 
-constexpr float k_rad_to_deg = 180.0F / std::numbers::pi_v<float>;
-constexpr float k_streak_xy_scale = 0.62F;
+using ArrowDrawing::k_rad_to_deg;
+using ArrowDrawing::k_streak_xy_scale;
+using ArrowDrawing::scaled_color;
 
 auto remap_alpha(float value, float begin, float end) -> float {
   if (end <= begin) {
@@ -46,12 +47,6 @@ auto sample_arrow_tangent(const Game::Systems::ArrowInstance& arrow,
   QVector3D tangent = arrow.end - arrow.start;
   tangent.setY(tangent.y() + (4.0F * arrow.arc_height * (1.0F - 2.0F * clamped_t)));
   return tangent;
-}
-
-auto scaled_color(const QVector3D& color, float scale) -> QVector3D {
-  return {std::clamp(color.x() * scale, 0.0F, 1.0F),
-          std::clamp(color.y() * scale, 0.0F, 1.0F),
-          std::clamp(color.z() * scale, 0.0F, 1.0F)};
 }
 
 auto trail_segments_for_style(Game::Systems::ArrowVisualStyle style) -> int {
@@ -97,36 +92,8 @@ auto build_arrow_model(const Game::Systems::ArrowInstance& arrow,
   model.rotate(pitch_deg, QVector3D(1, 0, 0));
   model.rotate(roll_deg, QVector3D(0, 0, 1));
 
-  constexpr float arrow_z_scale = Geom::Arrow::k_arrow_z_scale;
-  constexpr float arrow_xy_scale = Geom::Arrow::k_arrow_xy_scale;
-  constexpr float arrow_z_translate_factor = Geom::Arrow::k_arrow_z_translate_factor;
-  float const final_scale = arrow.scale * scale_multiplier;
-  model.translate(0.0F, 0.0F, -arrow_z_scale * arrow_z_translate_factor);
-  model.scale(arrow_xy_scale * final_scale,
-              arrow_xy_scale * final_scale,
-              arrow_z_scale * final_scale * arrow.length_scale);
+  ArrowDrawing::scale_arrow(model, arrow.scale * scale_multiplier, arrow.length_scale);
   return model;
-}
-
-void draw_arrow_glow(FrameSubmitter* renderer,
-                     GL::Mesh* shaft,
-                     GL::Mesh* tip,
-                     const QMatrix4x4& model,
-                     const QVector3D& glow,
-                     float alpha_scale) {
-  using Geom::Arrow;
-
-  QMatrix4x4 sheath = model;
-  sheath.scale(Arrow::k_shaft_glow_xy_scale, Arrow::k_shaft_glow_xy_scale, 1.0F);
-  renderer->mesh(shaft, sheath, glow, nullptr, Arrow::k_shaft_glow_alpha * alpha_scale);
-
-  QMatrix4x4 head = model;
-  head.translate(0.0F, 0.0F, Arrow::k_head_center_z);
-  head.scale(Arrow::k_head_glow_xy_scale,
-             Arrow::k_head_glow_xy_scale,
-             Arrow::k_head_glow_z_scale);
-  head.translate(0.0F, 0.0F, -Arrow::k_head_center_z);
-  renderer->mesh(tip, head, glow, nullptr, Arrow::k_head_glow_alpha * alpha_scale);
 }
 
 void draw_arrow_mesh(FrameSubmitter* renderer,
@@ -145,15 +112,8 @@ void draw_arrow_mesh(FrameSubmitter* renderer,
     renderer->mesh(arrow_tip_mesh, model, tip_color, nullptr, alpha);
   }
   if (render_fletch) {
-    QMatrix4x4 fletch_model = model;
-    fletch_model.translate(0.0F,
-                           0.0F,
-                           -Geom::Arrow::k_arrow_z_scale *
-                               Geom::Arrow::k_fletch_z_offset_factor);
-    fletch_model.scale(Geom::Arrow::k_fletch_xy_scale,
-                       Geom::Arrow::k_fletch_xy_scale,
-                       Geom::Arrow::k_fletch_z_scale);
-    renderer->mesh(arrow_fletching_mesh, fletch_model, fletch_color, nullptr, alpha);
+    ArrowDrawing::draw_fletching(
+        renderer, arrow_fletching_mesh, model, fletch_color, alpha);
   }
 }
 
@@ -226,12 +186,12 @@ void render_arrows(FrameSubmitter* renderer,
                         arrow.style != Game::Systems::ArrowVisualStyle::Javelin);
 
     if (arrow.style != Game::Systems::ArrowVisualStyle::Marker) {
-      draw_arrow_glow(renderer,
-                      arrow_shaft_mesh,
-                      arrow_tip_mesh,
-                      model,
-                      Geom::Arrow::glow_color(arrow.color),
-                      main_alpha * arrow.brightness);
+      ArrowDrawing::draw_arrow_glow(renderer,
+                                    arrow_shaft_mesh,
+                                    arrow_tip_mesh,
+                                    model,
+                                    Geom::Arrow::glow_color(arrow.color),
+                                    main_alpha * arrow.brightness);
     }
   }
 }
