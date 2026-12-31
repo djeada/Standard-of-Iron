@@ -174,7 +174,24 @@ add_executable(
     render/creature/combat_root_motion_test.cpp
     render/creature/soldier_turn_smoothing_test.cpp
     render/creature/soldier_ground_motion_test.cpp
-    render/creature/humanoid_prepare_test.cpp
+    render/creature/humanoid_prepare/prepare_test_support.cpp
+    render/creature/humanoid_prepare/submission_and_prewarm_test.cpp
+    render/creature/humanoid_prepare/animation_playback_test.cpp
+    render/creature/humanoid_prepare/animation_state_test.cpp
+    render/creature/humanoid_prepare/attack_pose_test.cpp
+    render/creature/humanoid_prepare/posture_and_mounted_pose_test.cpp
+    render/creature/humanoid_prepare/locomotion_test.cpp
+    render/creature/humanoid_prepare/clip_selection_test.cpp
+    render/creature/humanoid_prepare/motion_quality_test.cpp
+    render/creature/humanoid_prepare/movement_intent_test.cpp
+    render/creature/humanoid_prepare/formation_and_gait_test.cpp
+    render/creature/humanoid_prepare/construction_test.cpp
+    render/creature/humanoid_prepare/weapon_playback_test.cpp
+    render/creature/humanoid_prepare/guard_formation_test.cpp
+    render/creature/humanoid_prepare/guard_shield_test.cpp
+    render/creature/humanoid_prepare/equipment_roles_test.cpp
+    render/creature/humanoid_prepare/grounding_test.cpp
+    render/creature/humanoid_prepare/casualties_test.cpp
     render/creature/weapon_handling_test.cpp
     render/creature/humanoid_golden_parity_test.cpp
     render/creature/humanoid_asset_key_test.cpp
