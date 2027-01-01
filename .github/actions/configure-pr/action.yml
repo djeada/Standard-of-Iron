@@ -40,6 +40,7 @@ runs:
           -DCMAKE_C_COMPILER_LAUNCHER=ccache \
           -DDEFAULT_LANG=en \
           -DSOI_DEBUG_INFO=lines \
+          -DSOI_OPTIMIZE_DEBUG=ON \
           -DSOI_LINKER=mold \
           -DSOI_REUSE_CREATURE_BAKE=ON \
           -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
