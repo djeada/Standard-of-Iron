@@ -29,10 +29,13 @@ runs:
         key: googletest-ubuntu-24.04-${{ hashFiles('cmake/GoogleTestSetup.cmake') }}
 
     - name: Configure
+      # Qt's moc scans the sources and headers. Inheriting every link
+      # dependency would compile whole libraries on every cold worker.
       shell: bash
       run: |
         cmake -S . -B build -G Ninja \
           -DCMAKE_BUILD_TYPE="${BUILD_TYPE}" \
+          -DCMAKE_AUTOGEN_ORIGIN_DEPENDS=OFF \
           -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
           -DCMAKE_C_COMPILER_LAUNCHER=ccache \
           -DDEFAULT_LANG=en \
