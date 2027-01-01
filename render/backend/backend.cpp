@@ -556,8 +556,11 @@ void Backend::upload_lighting(const DrawQueue& queue) {
     const auto budget = m_shader_tier == Render::ShaderTier::Low
                             ? Render::k_low_local_lights
                             : Render::k_max_local_lights;
-    auto selected = m_local_light_fader.update(
-        candidates, m_frame.camera->get_position(), m_animation_time, budget);
+    auto selected = m_local_light_fader.update(candidates,
+                                               m_frame.camera->get_position(),
+                                               m_animation_time,
+                                               budget,
+                                               m_local_light_time);
     put_out_unseen(selected, CameraVisibility(m_frame.camera));
     const Render::LocalLightingBlock block = Render::pack_local_lights(selected);
     glBindBuffer(GL_UNIFORM_BUFFER, m_local_lighting_ubo.id());

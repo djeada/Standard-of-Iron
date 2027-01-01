@@ -154,6 +154,7 @@ void RuntimeFrameOrchestrator::update(const AppSceneContext& scene,
 
   if (state.look != nullptr) {
     state.look->animation_time += dt;
+    state.look->presentation_time += frame_seconds;
   }
 
   if (scene.active_camera != nullptr) {

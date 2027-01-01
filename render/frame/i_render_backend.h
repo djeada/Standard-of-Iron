@@ -92,6 +92,7 @@ public:
     return nullptr;
   }
   virtual void set_world_render_mode(WorldRenderMode /*mode*/) noexcept {}
+  virtual void set_local_light_time(float /*seconds*/) noexcept {}
   virtual void reset_local_lights() noexcept {}
   virtual void set_mist_volumes(const std::vector<Render::MistVolume>& /*volumes*/) {}
   virtual void set_ground_fog(const Render::GroundFogSettings& /*fog*/) noexcept {}

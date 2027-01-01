@@ -169,6 +169,55 @@ TEST(LocalLightingTest, RepaintingAPausedFrameDoesNotFinishAFade) {
   EXPECT_FLOAT_EQ(fader.update({camp}, {}, 0.0F)[0].intensity, camp.intensity);
 }
 
+TEST(LocalLightingTest, PausedCameraCanReverseALightFade) {
+  Render::LocalLightFader fader;
+  Render::LocalLight camp;
+  Render::LocalLight torch;
+  torch.position = QVector3D(0.0F, 0.0F, 10.0F);
+  const std::vector<Render::LocalLight> lights{camp, torch};
+
+  const auto first = fader.update(lights, camp.position, 0.0F, 1, 0.0F);
+  ASSERT_FLOAT_EQ(first.front().intensity, 1.0F);
+  const auto fading = fader.update(lights, torch.position, 0.0F, 1, 0.05F);
+  ASSERT_GT(fading.front().intensity, 0.0F);
+  ASSERT_LT(fading.front().intensity, 1.0F);
+
+  const auto repeated = fader.update(lights, torch.position, 0.0F, 1, 0.05F);
+  EXPECT_EQ(repeated.front().position, camp.position);
+  EXPECT_FLOAT_EQ(repeated.front().intensity, fading.front().intensity);
+
+  const auto reversed = fader.update(lights, camp.position, 0.0F, 1, 0.1F);
+  EXPECT_FLOAT_EQ(reversed.front().intensity, 1.0F);
+}
+
+TEST(LocalLightingTest, AStillPreviewCanAddALightAtTheSameAnimationTime) {
+  Render::LocalLightFader fader;
+  const auto empty = fader.update({}, QVector3D(), 0.0F);
+  ASSERT_FLOAT_EQ(empty.front().intensity, 0.0F);
+  const auto lit = fader.update({Render::LocalLight{}}, QVector3D(), 0.0F);
+  EXPECT_FLOAT_EQ(lit.front().intensity, 1.0F);
+}
+
+TEST(LocalLightingTest, ANewCampfireFadesInWhileTheBattleIsPaused) {
+  Render::LocalLightFader fader;
+  Render::LocalLight camp;
+  (void)fader.update({}, {}, 8.0F, 1, 0.0F);
+  const auto partial = fader.update({camp}, {}, 8.0F, 1, 0.1F);
+  EXPECT_GT(partial[0].intensity, 0.0F);
+  EXPECT_LT(partial[0].intensity, camp.intensity);
+  const auto lit =
+      fader.update({camp}, {}, 8.0F, 1, Render::k_local_light_fade_seconds);
+  EXPECT_FLOAT_EQ(lit[0].intensity, camp.intensity);
+}
+
+TEST(LocalLightingTest, AReplaySeekClearsLightsEvenIfTheCameraClockAdvances) {
+  Render::LocalLightFader fader;
+  Render::LocalLight camp;
+  (void)fader.update({camp}, {}, 8.0F, 1, 1.0F);
+  const auto after_seek = fader.update({}, {}, 2.0F, 1, 1.05F);
+  EXPECT_FLOAT_EQ(after_seek[0].intensity, 0.0F);
+}
+
 TEST(LocalLightingTest, FadingNeighbourCannotClaimTheRemainingLight) {
   Render::LocalLightFader fader;
   Render::LocalLight left;

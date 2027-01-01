@@ -59,7 +59,7 @@ void BattlefieldPresenter::present_look(const BattlefieldLook& look,
   using WorldRenderMode = Render::GL::Renderer::WorldRenderMode;
   auto& renderer = *m_stage.renderer;
 
-  renderer.advance_animation_to(motion.animation_time);
+  renderer.advance_animation_to(motion.animation_time, look.presentation_time);
   renderer.set_world_render_mode(look.commander_view ? WorldRenderMode::Rpg
                                                      : WorldRenderMode::Rts);
   renderer.set_rpg_camera_focus(look.followed_commander);

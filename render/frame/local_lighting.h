@@ -8,6 +8,8 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
+#include <ranges>
 #include <span>
 #include <vector>
 
@@ -157,17 +159,25 @@ class LocalLightFader {
 public:
   [[nodiscard]] auto update(const std::vector<LocalLight>& candidates,
                             const QVector3D& camera_position,
-                            float elapsed_seconds,
-                            std::size_t budget = k_max_local_lights)
+                            float animation_time,
+                            std::size_t budget = k_max_local_lights,
+                            std::optional<float> presentation_time = std::nullopt)
       -> std::array<LocalLight, k_max_local_lights> {
-    // A new map (or a replay seek) has no previous light field. Repainting
-    // an existing instant, on the other hand, must not advance any fades.
-    const bool initialize = !m_has_previous_time || elapsed_seconds < m_previous_time;
+    // The camera keeps moving during a pause. A replay seek can rewind the
+    // animation even while the presentation clock keeps moving forward.
+    const float now = presentation_time.value_or(animation_time);
+    const float delta = now - m_previous_time;
+    // A still preview can show its first light without running either clock.
+    const bool still_preview = !presentation_time && delta == 0.0F &&
+                               std::ranges::none_of(m_slots, &Slot::occupied);
+    const bool initialize = !m_has_previous_time ||
+                            animation_time < m_previous_animation_time ||
+                            delta < 0.0F || still_preview;
     if (initialize) {
       m_slots = {};
     }
-    const float delta = elapsed_seconds - m_previous_time;
-    m_previous_time = elapsed_seconds;
+    m_previous_time = now;
+    m_previous_animation_time = animation_time;
     m_has_previous_time = true;
 
     // Rank and fade within the same budget the shader sees. Otherwise a
@@ -262,6 +272,7 @@ public:
   void reset() noexcept {
     m_slots = {};
     m_previous_time = 0.0F;
+    m_previous_animation_time = 0.0F;
     m_has_previous_time = false;
   }
 
@@ -275,6 +286,7 @@ private:
 
   std::array<Slot, k_max_local_lights> m_slots{};
   float m_previous_time = 0.0F;
+  float m_previous_animation_time = 0.0F;
   bool m_has_previous_time = false;
 };
 

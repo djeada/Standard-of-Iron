@@ -4,6 +4,7 @@
 #include <gtest/gtest.h>
 #include <vector>
 
+#include "app/core/battlefield_look.h"
 #include "app/core/runtime_frame_orchestrator.h"
 #include "app/world/minimap_manager.h"
 #include "game/command/command.h"
@@ -191,8 +192,10 @@ TEST(RuntimeFrameOrchestratorTest, APausedMatchHoldsTheHour) {
   Game::Map::EnvironmentClock clock(definition);
 
   RuntimeFrameOrchestrator orchestrator;
+  App::Core::BattlefieldLook look;
   RuntimeFrameState state;
   state.simulation_time_scale = 0.0F;
+  state.look = &look;
   EntityCache entity_cache;
 
   for (int i = 0; i < 600; ++i) {
@@ -210,6 +213,8 @@ TEST(RuntimeFrameOrchestratorTest, APausedMatchHoldsTheHour) {
 
   EXPECT_FLOAT_EQ(clock.hour(), 13.0F)
       << "the sun kept moving while the match was paused";
+  EXPECT_FLOAT_EQ(look.animation_time, 0.0F);
+  EXPECT_NEAR(look.presentation_time, 10.0F, 0.001F);
 }
 
 TEST(RuntimeFrameOrchestratorTest, HigherSpeedsRunProportionallyMoreFixedSteps) {

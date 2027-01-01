@@ -158,9 +158,13 @@ public:
   }
   // Moves the clock to where the presented frame says it stands. The step is what
   // passed since the last picture, so it is right at any frame rate.
-  void advance_animation_to(float seconds) {
+  void advance_animation_to(float seconds, float presentation_time) {
     m_last_frame_delta = std::max(0.0F, seconds - m_accumulated_time);
     m_accumulated_time = seconds;
+    // The camera can bring different lights into view while the battle is paused.
+    if (m_backend) {
+      m_backend->set_local_light_time(presentation_time);
+    }
   }
   auto get_animation_time() const -> float override { return m_accumulated_time; }
 
