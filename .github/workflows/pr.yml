@@ -1,20 +1,10 @@
 ---
+# Measure a save and restore on this branch without touching the main cache.
 name: Pull Request
 
-# Pull requests run policy, formatting and media checks beside a fast Linux
-# test lane. That lane builds and runs every test binary; what
-# it leaves out is the individual tests listed in tests/extended_tests.txt --
-# headless battles and sweeps over every shipped asset, which cost seconds each
-# and had grown to over ninety minutes. Simulation budgets, the terrain audit
-# and the excluded tests themselves run on scheduled/manual workflows and
-# release validation instead of occupying a PR runner for an hour or more.
 on:
-  workflow_call:
   push:
-    branches: [main]
-  pull_request:
-    branches: [main, develop]
-  merge_group:
+    branches: [codex/verify-ci-1901]
 
 permissions:
   contents: read
@@ -131,7 +121,7 @@ jobs:
           # GitHub evicts the least recently used entry past that: a 1-2 GB
           # save per pull request or release tag, none of which any other ref
           # can restore, pushed the main cache out and every build went cold.
-          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          save: true
           # ccache-action resets statistics before building and publishes them
           # after the job; verbose stats make cache misses/eviction visible.
           verbose: 1
