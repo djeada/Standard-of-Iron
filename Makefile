@@ -180,8 +180,8 @@ check-deps:
 build-dir:
 	@mkdir -p $(BUILD_DIR)
 
-# Keep compiler optimizations for daily work. Reserve whole-program LTO for
-# make release so editing one file does not run it for every test and tool.
+# Keep optimized C++ for daily work, but leave QML as embedded source and
+# avoid whole-program LTO. Reset all three cached settings in make release.
 .PHONY: configure
 configure: build-dir
 	@echo "$(BOLD)$(BLUE)Configuring build with CMake...$(RESET)"
@@ -202,7 +202,8 @@ configure: build-dir
 	fi
 	@$(call prefer_ninja,$(BUILD_DIR)); \
 	$(CMAKE) -S . -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=Release -DENABLE_CLANG_TIDY=OFF \
-		-DSOI_ENABLE_LTO=OFF -DDEFAULT_LANG=$(DEFAULT_LANG) $(CMAKE_ARGS)
+		-DSOI_ENABLE_LTO=OFF -DSOI_PRECOMPILE_QML=OFF -DSOI_LINKER=auto \
+		-DDEFAULT_LANG=$(DEFAULT_LANG) $(CMAKE_ARGS)
 	@echo "$(GREEN)✓ Configuration complete$(RESET)"
 
 # Build the project
@@ -635,7 +636,8 @@ debug:
 .PHONY: release
 release: build-dir
 	@echo "$(BOLD)$(BLUE)Configuring release build...$(RESET)"
-	@$(CMAKE) -S . -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=Release -DENABLE_CLANG_TIDY=OFF -DSOI_ENABLE_LTO=ON $(CMAKE_ARGS)
+	@$(CMAKE) -S . -B $(BUILD_DIR) -DCMAKE_BUILD_TYPE=Release -DENABLE_CLANG_TIDY=OFF \
+		-DSOI_ENABLE_LTO=ON -DSOI_PRECOMPILE_QML=ON -DSOI_LINKER= $(CMAKE_ARGS)
 	@$(CMAKE) --build $(BUILD_DIR) --parallel $(BUILD_JOBS)
 	@echo "$(GREEN)✓ Release build complete$(RESET)"
 

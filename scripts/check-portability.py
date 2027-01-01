@@ -811,8 +811,8 @@ def check_includes():
     return errors, [f"{len(sources)} sources checked for unincluded standard headers"]
 
 
-def check_apple(build_dir, require):
-    """Reparse every first-party TU with Clang and libc++."""
+def check_apple(build_dir, require, shard=(1, 1)):
+    """Reparse a deterministic share of the first-party sources with Clang."""
     clang = shutil.which("clang++") or shutil.which("clang++-18")
     if clang is None:
         msg = "clang++ not found (install clang)"
@@ -852,6 +852,13 @@ def check_apple(build_dir, require):
         seen.add(entry["file"])
         units.append(entry)
 
+    # CMake can emit the database in a different order on each runner.
+    part, total = shard
+    units.sort(key=lambda entry: entry["file"])
+    units = units[part - 1 :: total]
+    if not units:
+        return [f"{db_path} has no first-party sources for part {part}/{total}"], []
+
     def compile_one(entry):
         args, skip_next = [], False
         for arg in shlex.split(entry["command"])[1:]:
@@ -865,7 +872,9 @@ def check_apple(build_dir, require):
                 continue
             args.append(arg)
         cmd = [clang, "-nostdinc++", "-isystem", str(libcxx)]
-        cmd += CLANG_FLAGS + args + [entry["file"]]
+        # Removing -c leaves the original source operand in args. Appending
+        # entry["file"] would ask Clang to parse the same file twice.
+        cmd += CLANG_FLAGS + args
         proc = subprocess.run(
             cmd, cwd=entry["directory"], capture_output=True, text=True
         )
@@ -1080,14 +1089,24 @@ def main():
     parser.add_argument("--build-dir", default="build")
     parser.add_argument("--require-all", action="store_true")
     parser.add_argument("--only", default="apple,glsl,windows,includes")
+    parser.add_argument(
+        "--apple-shard",
+        nargs=2,
+        type=int,
+        metavar=("PART", "TOTAL"),
+        default=(1, 1),
+        help="check one of TOTAL equal groups of C++ sources (PART starts at 1)",
+    )
     args = parser.parse_args()
+    if not 1 <= args.apple_shard[0] <= args.apple_shard[1]:
+        parser.error("--apple-shard requires 1 <= PART <= TOTAL")
 
     selected = {name.strip() for name in args.only.split(",") if name.strip()}
     failures = 0
 
     if "apple" in selected:
         print("[apple]   Clang + libc++ reparse  (macOS toolchain)")
-        errors, notes = check_apple(args.build_dir, args.require_all)
+        errors, notes = check_apple(args.build_dir, args.require_all, args.apple_shard)
         failures += report(errors, notes)
 
     if "glsl" in selected:
