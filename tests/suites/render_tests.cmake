@@ -9,7 +9,6 @@ add_executable(
     render/tent_mesh_test.cpp
     render/gl_deferred_delete_test.cpp
     render/gl_context_lifetime_test.cpp
-    render/shader_disk_cache_test.cpp
     render/gl_ownership_leak_test.cpp
     render/ground_under_roads_test.cpp
     render/creature_frame_test.cpp

@@ -5,7 +5,7 @@
 #include <QFileInfo>
 #include <QStandardPaths>
 
-namespace Render::GL {
+namespace App::Bootstrap {
 
 // Run before Qt opens the first GL context. The game and arena use the same
 // shaders. A dedicated directory keeps unrelated programs from evicting them.
@@ -32,4 +32,4 @@ inline void prepare_shader_disk_cache() {
 #endif
 }
 
-} // namespace Render::GL
+} // namespace App::Bootstrap

@@ -13,6 +13,7 @@
 #include <optional>
 #include <vector>
 
+#include "app/bootstrap/shader_disk_cache.h"
 #include "arena_batch_runner.h"
 #include "arena_scenarios.h"
 #include "arena_viewport.h"
@@ -27,7 +28,6 @@
 #include "promo_spec.h"
 #include "render/frame/graphics_settings.h"
 #include "render/gl/context_requirements.h"
-#include "render/gl/shader_disk_cache.h"
 #include "render/profiling/frame_profile.h"
 #include "ui/theme.h"
 #include "ui/widget_shell.h"
@@ -73,7 +73,7 @@ auto parse_graphics_quality(const QString& value)
 
 auto main(int argc, char** argv) -> int {
 
-  Render::GL::prepare_shader_disk_cache();
+  App::Bootstrap::prepare_shader_disk_cache();
   Game::Session::SessionContext session;
   Game::Session::ScopedSession const active_session(session);
   QSurfaceFormat fmt;

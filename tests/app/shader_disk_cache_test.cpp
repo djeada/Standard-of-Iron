@@ -4,7 +4,7 @@
 
 #include <gtest/gtest.h>
 
-#include "render/gl/shader_disk_cache.h"
+#include "app/bootstrap/shader_disk_cache.h"
 
 #if defined(Q_OS_LINUX) && !defined(Q_OS_ANDROID)
 namespace {
@@ -44,31 +44,31 @@ private:
 };
 
 TEST_F(ShaderDiskCache, CreatesOneReusableDirectoryAndLeavesPolicyAlone) {
-  Render::GL::prepare_shader_disk_cache();
+  App::Bootstrap::prepare_shader_disk_cache();
   const auto path = qgetenv(k_path);
   EXPECT_EQ(path, QFile::encodeName(root.filePath("standard_of_iron")));
   EXPECT_TRUE(QDir(QFile::decodeName(path)).exists());
   EXPECT_FALSE(qEnvironmentVariableIsSet(k_enabled));
 
   qunsetenv(k_path);
-  Render::GL::prepare_shader_disk_cache();
+  App::Bootstrap::prepare_shader_disk_cache();
   EXPECT_EQ(qgetenv(k_path), path);
 }
 
 TEST_F(ShaderDiskCache, PreservesExplicitSettingsAndHonoursOptOut) {
   qputenv(k_path, "launcher-cache");
-  Render::GL::prepare_shader_disk_cache();
+  App::Bootstrap::prepare_shader_disk_cache();
   EXPECT_EQ(qgetenv(k_path), "launcher-cache");
   qunsetenv(k_path);
   qputenv(k_enabled, "0");
-  Render::GL::prepare_shader_disk_cache();
+  App::Bootstrap::prepare_shader_disk_cache();
   EXPECT_FALSE(qEnvironmentVariableIsSet(k_path));
   EXPECT_FALSE(QDir(root.filePath("standard_of_iron")).exists());
 }
 
 TEST_F(ShaderDiskCache, HonoursEvenAnEmptyExplicitPath) {
   qputenv(k_path, "");
-  Render::GL::prepare_shader_disk_cache();
+  App::Bootstrap::prepare_shader_disk_cache();
   EXPECT_TRUE(qEnvironmentVariableIsSet(k_path));
   EXPECT_TRUE(qgetenv(k_path).isEmpty());
   EXPECT_FALSE(QDir(root.filePath("standard_of_iron")).exists());
@@ -83,7 +83,7 @@ TEST_F(ShaderDiskCache, ReusesExistingDirectoryAndKeepsOtherData) {
   marker.close();
 
   qputenv(k_enabled, "1");
-  Render::GL::prepare_shader_disk_cache();
+  App::Bootstrap::prepare_shader_disk_cache();
   EXPECT_EQ(qgetenv(k_path), QFile::encodeName(path));
   EXPECT_EQ(qgetenv(k_enabled), "1");
   ASSERT_TRUE(marker.open(QIODevice::ReadOnly));
@@ -93,7 +93,7 @@ TEST_F(ShaderDiskCache, ReusesExistingDirectoryAndKeepsOtherData) {
 TEST_F(ShaderDiskCache, FallsBackWhenTheDirectoryCannotBeCreated) {
   QFile in_the_way(root.filePath("standard_of_iron"));
   ASSERT_TRUE(in_the_way.open(QIODevice::WriteOnly));
-  Render::GL::prepare_shader_disk_cache();
+  App::Bootstrap::prepare_shader_disk_cache();
   EXPECT_FALSE(qEnvironmentVariableIsSet(k_path));
   EXPECT_TRUE(in_the_way.exists());
 }

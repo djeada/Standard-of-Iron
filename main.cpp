@@ -54,6 +54,7 @@
 #include "app/bootstrap/log_handler.h"
 #include "app/bootstrap/screenshot_capture.h"
 #include "app/bootstrap/self_test_driver.h"
+#include "app/bootstrap/shader_disk_cache.h"
 #include "app/bootstrap/startup_self_test.h"
 #include "app/bootstrap/startup_supervisor.h"
 #include "app/bootstrap/version_info.h"
@@ -85,7 +86,6 @@
 #include "render/frame/graphics_settings.h"
 #include "render/frame/i_render_backend.h"
 #include "render/gl/context_requirements.h"
-#include "render/gl/shader_disk_cache.h"
 #include "render/profiling/frame_swap_clock.h"
 #include "render/profiling/presentation_cycle.h"
 #include "render/profiling/profiling_hud.h"
@@ -230,7 +230,7 @@ auto main(int argc, char* argv[]) -> int {
   }
 
   qInfo() << "Setting OpenGL environment...";
-  Render::GL::prepare_shader_disk_cache();
+  App::Bootstrap::prepare_shader_disk_cache();
 
   if (!qEnvironmentVariableIsSet("QT_OPENGL")) {
     qputenv("QT_OPENGL", "desktop");
