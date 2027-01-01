@@ -85,6 +85,7 @@
 #include "render/frame/graphics_settings.h"
 #include "render/frame/i_render_backend.h"
 #include "render/gl/context_requirements.h"
+#include "render/gl/shader_disk_cache.h"
 #include "render/profiling/frame_swap_clock.h"
 #include "render/profiling/presentation_cycle.h"
 #include "render/profiling/profiling_hud.h"
@@ -229,6 +230,7 @@ auto main(int argc, char* argv[]) -> int {
   }
 
   qInfo() << "Setting OpenGL environment...";
+  Render::GL::prepare_shader_disk_cache();
 
   if (!qEnvironmentVariableIsSet("QT_OPENGL")) {
     qputenv("QT_OPENGL", "desktop");

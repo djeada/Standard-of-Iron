@@ -129,6 +129,34 @@ cannot depend on a draw context, a submitter or the scene, so the baker can
 run it independently. [The frame-lock check](../scripts/check-frame-lock.py)
 guards access to simulation and renderer state across threads.
 
+## Reusing compiled shaders on Linux
+
+The game and Arena set the NVIDIA OpenGL shader cache directory to
+`$XDG_CACHE_HOME/standard_of_iron` (normally `~/.cache/standard_of_iron`)
+before Qt creates a context. This keeps other applications from evicting
+the game's shaders. The driver owns the files and decides when to compile
+them again. Expect a cold run after a driver change.
+
+Set `__GL_SHADER_DISK_CACHE_PATH` to choose another directory, or
+`__GL_SHADER_DISK_CACHE=0` to disable the cache. An existing setting wins.
+The [performance harness](../scripts/perf/README.md) already supplies a
+separate cache for controlled runs. Measure the first launch and repeat
+launches separately.
+
+## Capturing offline frames
+
+Arena initializes promo and matchup captures at their requested quality
+(Ultra by default). This avoids compiling a second set of shaders as the
+first scenario loads. Consecutive fixed-step promo frames reuse the
+widget's GL context and rebind its framebuffer. If Qt has switched
+contexts, Arena makes the widget current again.
+
+The game's `--film` recorder compresses PNGs on a private pool of three to
+eight workers, depending on the available CPU threads. At most nine frames
+are queued or being encoded at once. The recorder waits for the last write
+before reporting success. An image write failure returns exit code 21,
+including when it occurs on the final frame.
+
 ## Graphics presets
 
 The defaults in [graphics_settings.h](../render/frame/graphics_settings.h)

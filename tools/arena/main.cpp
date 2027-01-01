@@ -27,6 +27,7 @@
 #include "promo_spec.h"
 #include "render/frame/graphics_settings.h"
 #include "render/gl/context_requirements.h"
+#include "render/gl/shader_disk_cache.h"
 #include "render/profiling/frame_profile.h"
 #include "ui/theme.h"
 #include "ui/widget_shell.h"
@@ -72,6 +73,7 @@ auto parse_graphics_quality(const QString& value)
 
 auto main(int argc, char** argv) -> int {
 
+  Render::GL::prepare_shader_disk_cache();
   Game::Session::SessionContext session;
   Game::Session::ScopedSession const active_session(session);
   QSurfaceFormat fmt;
@@ -517,8 +519,12 @@ auto main(int argc, char** argv) -> int {
   }
 
   ArenaWindow window(session);
-  if (!parser.isSet(batch_option) && !parser.isSet(promo_spec_option) &&
-      !parser.isSet(terrain_map_option) && !parser.isSet(matchup_option)) {
+  if (parser.isSet(promo_spec_option) || parser.isSet(matchup_option)) {
+    // Match the quality Promo::run will request before show() initializes GL.
+    // Switching tiers on the first scenario would recompile every program.
+    window.viewport()->set_sandbox_quality(
+        graphics_quality_override.value_or(Render::GraphicsQuality::Ultra));
+  } else if (!parser.isSet(batch_option) && !parser.isSet(terrain_map_option)) {
     window.viewport()->set_sandbox_quality(
         graphics_quality_override.value_or(Render::GraphicsQuality::Medium));
   }
