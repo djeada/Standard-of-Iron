@@ -1,301 +1,50 @@
 ---
-# Measure a save and restore on this branch without touching the main cache.
-name: Pull Request
-
+name: Inspect Ninja prerequisites
 on:
   push:
     branches: [codex/verify-ci-1901]
-
 permissions:
   contents: read
-
-# A push cancels only the obsolete run for this PR; unrelated PRs keep running.
-# Runs on main are never cancelled: the main run is what saves the ccache that
-# every PR restores, and a cancelled run saves nothing, so a burst of merges
-# used to leave main without a cache for the next one (2.9% hits, 25 Nov 2026).
-# GitHub keeps one pending run per group, so a burst still collapses.
-concurrency:
-  group: pr-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   QT_VERSION: "6.8.2"
   BUILD_TYPE: Debug
+  PR_CACHE: pr-fast-ubuntu-24.04-Debug-v2
+  CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
+  BUILD_TARGETS: soi_test_binaries content_validator standard_of_iron
 
 jobs:
-  quality:
-    name: Quality and source policy
-    # Direct main pushes seed ccache after PR checks have passed. Release tags
-    # also invoke this reusable workflow, so their quality gate must still run.
-    if: github.event_name != 'push' || github.ref != 'refs/heads/main'
-    uses: ./.github/workflows/quality.yml
-
-  media:
-    name: Audio and promo checks
+  inspect:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
         with:
           persist-credentials: false
-
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
-        with:
-          python-version: "3.12"
-
-      - name: Install FFmpeg
-        run: |
-          sudo apt-get -qq update
-          sudo apt-get -qq install -y --no-install-recommends ffmpeg
-
-      # Both checks use checked-in files and can start before Qt is installed.
-      - name: Check audio wiring and promo first frames
-        run: |
-          python scripts/ci-run.py media bash scripts/run-parallel.sh --jobs 2 --title "Media checks" \
-            "Audio wiring::make audio-check" \
-            "Promo first-frame tests::bash tests/promo_first_frame_test.sh"
-
-      - name: Upload failure diagnostics
-        if: failure() && hashFiles('ci-logs/*.log') != ''
-        uses: ./.github/actions/upload-diagnostics
-        with:
-          label: pr-media
-
-  test:
-    name: Fast build and test (ubuntu-24.04)
-    # Starts beside the quality lane. Waiting for it cost every good pull
-    # request its four minutes; a formatting failure still fails the run through
-    # the readiness job, and the build then reports its own result as well.
-    runs-on: ubuntu-24.04
-    # This lane also runs on main so a cache saved on the default branch is
-    # available to new PR branches. Previously only PR branches saved caches,
-    # so every new PR started cold: 33 minutes of build on 21 Sep 2026 versus
-    # roughly 11 minutes with a warm ccache. Keep a cold-build-safe timeout for
-    # the first main run, cache misses and substantial source changes: a pull
-    # request that touched 994 files was still building after 45 minutes.
-    timeout-minutes: 90
-    env:
-      CMAKE_CXX_COMPILER_LAUNCHER: ccache
-      CCACHE_SLOPPINESS: pch_defines,time_macros,include_file_mtime,include_file_ctime
-      CMAKE_C_COMPILER_LAUNCHER: ccache
-      SOI_TEST_PROFILE: pr
-    steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
-        with:
-          persist-credentials: false
-          # The pull request's base, to see which maps it changes.
-          fetch-depth: 2
-
-      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
-        with:
-          python-version: "3.12"
-
-      - uses: jurplel/install-qt-action@48d3ad6db93f3627c8ee7a0454bc6f3744f7e730 # v4.3.1
-        with:
-          version: ${{ env.QT_VERSION }}
-          host: linux
-          cache: true
-          modules: qt5compat qtmultimedia
-
-      - name: Install build dependencies
-        run: |
-          sudo apt-get -qq update
-          sudo apt-get -qq install -y --no-install-recommends \
-            ninja-build libgl1-mesa-dev libegl1 ffmpeg mold \
-            xvfb libgl1-mesa-dri
-
-      - name: ccache
-        uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03 # v1.2.23
-        with:
-          # The identical key on main and PRs is essential: PRs can restore
-          # default-branch caches, but cannot read caches from other PRs.
-          # The extended terrain audit restores this key too.
-          key: pr-fast-ubuntu-24.04-${{ env.BUILD_TYPE }}
-          # Leave room for both builds, then save only files used in this
-          # job. ccache 4.9 splits an oversized cache's cleanup limit across
-          # 256 directories. A shared GCC .gch can exceed a whole directory's
-          # share of 3G. Rebuilding it invalidates almost every cached object.
-          max-size: 6G
-          evict-old-files: job
-          # Only main writes it. The repository has 10 GB of Actions cache and
-          # GitHub evicts the least recently used entry past that: a 1-2 GB
-          # save per pull request or release tag, none of which any other ref
-          # can restore, pushed the main cache out and every build went cold.
-          save: true
-          # ccache-action resets statistics before building and publishes them
-          # after the job; verbose stats make cache misses/eviction visible.
-          verbose: 1
-
-      - name: Cache CMake FetchContent dependencies
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: build/_deps
-          key: googletest-ubuntu-24.04-${{ hashFiles('cmake/GoogleTestSetup.cmake') }}
-
-      - name: Restore baked assets
-        id: baked-assets
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            build/baked-asset-metadata
-            build/bin/assets/creatures/*.bpat
-            build/bin/assets/creatures/*.bprm
-            build/bin/assets/meshes/*.smpk
-            build/bin/assets/meshes/*.rmpk
-          key: baked-assets-v1-ubuntu-24.04-${{ github.sha }}
-          # ci-bake.py verifies the baker, its inputs and every output before
-          # reuse. A partial hit falls back to the baker's per-frame checks.
-          restore-keys: baked-assets-v1-ubuntu-24.04-
-
-      # Line-table debug info and mold: see cmake/BuildSpeed.cmake.
-      # The lanes that restore this job's cache configure identically; a flag
-      # added here and not there turns their builds cold.
-      - name: Configure
-        run: |
-          cmake -S . -B build -G Ninja \
-            -DCMAKE_BUILD_TYPE="${BUILD_TYPE}" \
-            -DDEFAULT_LANG=en \
-            -DSOI_DEBUG_INFO=lines \
-            -DSOI_LINKER=mold \
-            -DSOI_REUSE_CREATURE_BAKE=ON \
-            -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
-
-      # Every test binary, because linking them is not what made this lane
-      # slow: with a warm ccache the whole build is a couple of minutes, and
-      # dropping the renderer, application, arena and tool suites would have
-      # cost a pull request its only check on four of the nine domains.
-      - name: Build the test binaries
-        run: |
-          python scripts/ci-run.py build cmake --build build --parallel \
-            --target soi_test_binaries content_validator standard_of_iron
-
-      # The shared precompiled headers (cmake/PrecompiledHeaders.cmake) are
-      # reused silently: GCC ignores a .gch whose flags drifted, and the build
-      # only gets slower and the compiler cache fills up again.
-      - name: Shared PCH stays shared
-        run: python3 scripts/check-shared-pch.py --build-dir build --jobs 4
-
-      - name: Save baked assets
-        # Seed new PRs from main. Key by the outputs so unrelated commits
-        # do not consume more of the cache quota.
-        if: >-
-          github.event_name == 'push' && github.ref == 'refs/heads/main'
-          && steps.baked-assets.outputs.cache-matched-key != format(
-            'baked-assets-v1-ubuntu-24.04-{0}', hashFiles('build/baked-asset-metadata/*.sha256'))
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          path: |
-            build/baked-asset-metadata
-            build/bin/assets/creatures/*.bpat
-            build/bin/assets/creatures/*.bprm
-            build/bin/assets/meshes/*.smpk
-            build/bin/assets/meshes/*.rmpk
-          key: baked-assets-v1-ubuntu-24.04-${{ hashFiles('build/baked-asset-metadata/*.sha256') }}
-
-      # Extended validation audits every map; this holds a pull request to the
-      # same rules on the ones it changes. See docs/WORLD_AND_MISSIONS.md.
-      - name: Placement audit of changed maps
-        if: github.event_name == 'pull_request'
-        run: |
-          git diff --name-only -z --diff-filter=AMR HEAD^1 HEAD \
-            -- 'assets/maps/map_*.json' > "$RUNNER_TEMP/changed-maps"
-          mapfile -d '' -t changed < "$RUNNER_TEMP/changed-maps"
-          if [ "${#changed[@]}" -eq 0 ]; then
-            echo "No map changed."
-            exit 0
-          fi
-          python scripts/ci-run.py terrain cmake --build build --parallel --target terrain_probe
-          python3 scripts/fix-map-prop-overlaps.py \
-            --check --report --surface require "${changed[@]}"
-
-      - name: Polish startup regression
+      - uses: ./.github/actions/configure-pr
+      - name: Check prerequisite counts before compiling
         env:
-          # Use the same software-renderer settings as the Linux package check.
-          GALLIVM_PERF: nopt
-          LP_NUM_THREADS: "2"
-        run: bash scripts/verify-polish-startup.sh build/bin/standard_of_iron
-
-      - name: Version option
-        run: bash tests/version_option_test.sh build/bin/standard_of_iron
-
-      # SOI_TEST_PROFILE=pr subtracts tests/extended_tests.txt; every binary in
-      # the suite list still runs. SOI_TEST_REPORT_DIR collects the GoogleTest
-      # JSON the speed gate below reads, which costs the run nothing.
-      #
-      # Three workers run the suites and short replay. Use the fourth for
-      # the validator and then Mesa, so GL can start while the long combat
-      # and app suites finish. Keep Xvfb separate from the offscreen tests.
-      - name: Fast PR tests, content validation and GL context tests
-        id: fast-tests
-        env:
-          SOI_TEST_REPORT_DIR: artifacts/test-reports
-          SOI_TEST_JOBS: "3"
+          TOTAL: 8
         run: |
-          QT_QPA_PLATFORM=offscreen python scripts/ci-run.py fast-tests bash scripts/run-tests.sh build --gtest_brief=1 &
-          tests_pid=$!
-          status=0
-          QT_QPA_PLATFORM=offscreen nice -n 10 python scripts/ci-run.py validator bash tests/validator_integration_test.sh || status=1
-
-          # A missing GL context must fail the ownership checks.
-          SOI_REQUIRE_GL=1 LIBGL_ALWAYS_SOFTWARE=1 QT_QPA_PLATFORM=xcb GALLIVM_PERF=nopt LP_NUM_THREADS=2 \
-            python scripts/ci-run.py gl-tests xvfb-run -a -s "-screen 0 640x480x24" \
-              build/bin/render_tests --gtest_brief=1 \
-              --gtest_filter='GlOwnership*:GlContextLifetime*:GlDeferredDelete*' || status=1
-          wait "$tests_pid" || status=1
-          exit "$status"
-
-      # The split is only worth anything while it stays true. This fails if a
-      # test that ran took longer than the per-test budget -- the way this lane
-      # grew to ninety minutes in the first place -- and if a pattern in the
-      # manifest has stopped matching anything, which would silently retire
-      # the gate it names.
-      - name: Fast profile stays fast
-        if: ${{ !cancelled() && steps.fast-tests.outcome != 'skipped' }}
-        run: |
-          python scripts/check-test-speed.py \
-            --build-dir build \
-            --report-dir artifacts/test-reports
-
-      - name: Translation coverage
-        run: python scripts/ci-run.py translations make translations-check
-
-      - name: Upload failure diagnostics
-        if: failure() && hashFiles('ci-logs/*.log') != ''
-        uses: ./.github/actions/upload-diagnostics
-        with:
-          label: pr
-
-  readiness:
-    name: PR diagnostics complete
-    # Keep release-tag preflight gating intact; main-only pushes seed the cache.
-    if: (github.event_name != 'push' || github.ref != 'refs/heads/main') && always()
-    needs: [quality, media, test]
-    runs-on: ubuntu-24.04
-    timeout-minutes: 5
-    steps:
-      - name: Summarize required lanes
-        env:
-          QUALITY_RESULT: ${{ needs.quality.result }}
-          MEDIA_RESULT: ${{ needs.media.result }}
-          TEST_RESULT: ${{ needs.test.result }}
-        run: |
-          {
-            echo "## PR diagnostics"
-            echo
-            echo "| Lane | Result |"
-            echo "| --- | --- |"
-            echo "| Quality and source policy | ${QUALITY_RESULT} |"
-            echo "| Audio and promo checks | ${MEDIA_RESULT} |"
-            echo "| Fast build and test | ${TEST_RESULT} |"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-          status=0
-          for result in "$QUALITY_RESULT" "$MEDIA_RESULT" "$TEST_RESULT"; do
-            if [ "$result" != "success" ]; then
-              status=1
+          ninja -C build -t inputs $BUILD_TARGETS > inputs.txt
+          grep -c '\.o$' inputs.txt
+          for PART in {1..8}; do
+            export PART
+            mapfile -t objects < <(awk '/\.o$/ && (i++ % ENVIRON["TOTAL"]) + 1 == ENVIRON["PART"]' inputs.txt)
+            echo "Part $PART requested ${#objects[@]}"
+            ninja -C build -t commands "${objects[@]}" > commands.txt
+            grep -c ' -c ' commands.txt
+            grep -E ' -o .*\.o -c ' commands.txt | sed -E 's#^.* -o .*/?CMakeFiles/([^/]+)\.dir/.*\.o -c .*#\1#' | sort | uniq -c | sort -rn | head -n 15
+            if [ "$PART" -eq 1 ]; then
+              for t in "${objects[@]}"; do
+                echo "$(ninja -C build -t commands "$t" | grep -c ' -c ') $t"
+              done | sort -rn > counts.txt
+              head -n 24 counts.txt
             fi
           done
-          if [ "$status" -ne 0 ]; then
-            echo "One or more required PR lanes did not complete successfully."
-          fi
-          exit "$status"
+          ninja -C build -t compdb > compdb.json
+          python - <<'PY'
+          import json
+          cmds=json.load(open("compdb.json"))
+          print({k: v[:300] for k, v in next(c for c in cmds if " -c " in c["command"] and c["output"].endswith(".cpp.o")).items()})
+          PY

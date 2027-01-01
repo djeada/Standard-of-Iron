@@ -1,0 +1,45 @@
+---
+name: Configure the Linux PR build
+description: Use identical compiler inputs for cache preparation and the final build.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+      with:
+        python-version: "3.12"
+
+    - uses: jurplel/install-qt-action@48d3ad6db93f3627c8ee7a0454bc6f3744f7e730 # v4.3.1
+      with:
+        version: ${{ env.QT_VERSION }}
+        host: linux
+        cache: true
+        modules: qt5compat qtmultimedia
+
+    - name: Install build dependencies
+      shell: bash
+      run: |
+        sudo apt-get -qq install -y --no-install-recommends \
+          ccache ninja-build libgl1-mesa-dev libegl1 ffmpeg mold \
+          xvfb libgl1-mesa-dri
+
+    - name: Cache CMake FetchContent dependencies
+      uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: build/_deps
+        key: googletest-ubuntu-24.04-${{ hashFiles('cmake/GoogleTestSetup.cmake') }}
+
+    - name: Configure
+      # Qt's moc scans the sources and headers. Inheriting every link
+      # dependency would compile whole libraries on every cold worker.
+      shell: bash
+      run: |
+        cmake -S . -B build -G Ninja \
+          -DCMAKE_BUILD_TYPE="${BUILD_TYPE}" \
+          -DCMAKE_AUTOGEN_ORIGIN_DEPENDS=OFF \
+          -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
+          -DCMAKE_C_COMPILER_LAUNCHER=ccache \
+          -DDEFAULT_LANG=en \
+          -DSOI_DEBUG_INFO=lines \
+          -DSOI_LINKER=mold \
+          -DSOI_REUSE_CREATURE_BAKE=ON \
+          -DENABLE_GENERATED_CAMPAIGN_MAP_ASSETS=OFF
