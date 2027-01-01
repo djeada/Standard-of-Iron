@@ -35,6 +35,7 @@ runs:
       run: |
         cmake -S . -B build -G Ninja \
           -DCMAKE_BUILD_TYPE="${BUILD_TYPE}" \
+          -DCMAKE_GLOBAL_AUTOGEN_TARGET=ON \
           -DCMAKE_AUTOGEN_ORIGIN_DEPENDS=OFF \
           -DCMAKE_CXX_COMPILER_LAUNCHER=ccache \
           -DCMAKE_C_COMPILER_LAUNCHER=ccache \

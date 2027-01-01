@@ -141,10 +141,7 @@ jobs:
           TOTAL: ${{ strategy.job-total }}
           CCACHE_REMOTE_STORAGE: file://${{ runner.temp }}/headers|read-only file://${{ runner.temp }}/objects
         run: |
-          ninja -C build -t inputs $BUILD_TARGETS > inputs.txt
-          mapfile -t objects < <(awk '/\.o$/ && (i++ % ENVIRON["TOTAL"]) + 1 == ENVIRON["PART"]' inputs.txt)
-          test "${#objects[@]}" -gt 0
-          python scripts/ci-run.py build cmake --build build --parallel --target "${objects[@]}"
+          python scripts/ci-compile.py "$PART" "$TOTAL" $BUILD_TARGETS
           ccache -s
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
