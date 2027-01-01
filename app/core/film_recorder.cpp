@@ -34,12 +34,8 @@ namespace {
 
 constexpr int k_warmup_frames = 4;
 
-constexpr int k_writer_threads = 3;
-constexpr std::size_t k_max_pending_saves = 6;
-
 constexpr int k_audio_sample_rate = 48000;
 constexpr int k_audio_channels = 2;
-constexpr int k_png_quality = 85;
 constexpr int k_parked_visible_pixels = 8;
 
 constexpr double k_cursor_lead_seconds = 0.9;
@@ -66,60 +62,9 @@ FilmRecorder::FilmRecorder(GameEngine* engine,
   m_timer = new QTimer(this);
   m_timer->setInterval(0);
   connect(m_timer, &QTimer::timeout, this, &FilmRecorder::pump);
-  for (int i = 0; i < k_writer_threads; ++i) {
-    m_writers.emplace_back([this]() {
-      for (;;) {
-        PendingSave job;
-        {
-          std::unique_lock<std::mutex> lock(m_pending_mutex);
-          m_pending_changed.wait(
-              lock, [this]() { return m_writers_stop || !m_pending.empty(); });
-          if (m_pending.empty()) {
-            return;
-          }
-          job = std::move(m_pending.front());
-          m_pending.pop_front();
-        }
-        const bool ok = job.frame.save(job.path, "PNG", k_png_quality);
-        {
-          const std::lock_guard<std::mutex> lock(m_pending_mutex);
-          if (!ok) {
-            m_save_failed = true;
-          }
-        }
-        m_pending_changed.notify_all();
-      }
-    });
-  }
 }
 
-FilmRecorder::~FilmRecorder() {
-  drain_saves();
-  {
-    const std::lock_guard<std::mutex> lock(m_pending_mutex);
-    m_writers_stop = true;
-  }
-  m_pending_changed.notify_all();
-  for (auto& writer : m_writers) {
-    if (writer.joinable()) {
-      writer.join();
-    }
-  }
-}
-
-void FilmRecorder::enqueue_save(QString path, QImage frame) {
-  std::unique_lock<std::mutex> lock(m_pending_mutex);
-  m_pending_changed.wait(lock,
-                         [this]() { return m_pending.size() < k_max_pending_saves; });
-  m_pending.push_back({std::move(path), std::move(frame)});
-  lock.unlock();
-  m_pending_changed.notify_all();
-}
-
-void FilmRecorder::drain_saves() {
-  std::unique_lock<std::mutex> lock(m_pending_mutex);
-  m_pending_changed.wait(lock, [this]() { return m_pending.empty(); });
-}
+FilmRecorder::~FilmRecorder() = default;
 
 void FilmRecorder::start() {
   if (m_window == nullptr || m_engine == nullptr) {
@@ -181,13 +126,10 @@ auto FilmRecorder::grab_frame() -> bool {
   const QString path = QStringLiteral("%1/frame_%2.png")
                            .arg(m_config.directory)
                            .arg(m_frames_written, 6, 10, QLatin1Char('0'));
-  {
-    const std::lock_guard<std::mutex> lock(m_pending_mutex);
-    if (m_save_failed) {
-      qCritical() << "SOI_FILM: FAIL - a frame could not be written under"
-                  << m_config.directory;
-      return false;
-    }
+  if (m_writer.failed()) {
+    qCritical() << "SOI_FILM: FAIL - a frame could not be written under"
+                << m_config.directory;
+    return false;
   }
   if (m_commander_trace.isOpen()) {
     const auto* commander = qobject_cast<App::ViewModels::CommanderViewModel*>(
@@ -206,9 +148,9 @@ auto FilmRecorder::grab_frame() -> bool {
   if (m_config.draw_cursor && m_cursor_valid) {
     QImage painted = frame.convertToFormat(QImage::Format_ARGB32);
     paint_cursor(painted);
-    enqueue_save(path, std::move(painted));
+    m_writer.enqueue(path, std::move(painted));
   } else {
-    enqueue_save(path, frame);
+    m_writer.enqueue(path, frame);
   }
   ++m_frames_written;
   return true;
@@ -469,7 +411,11 @@ auto FilmRecorder::write_audio() const -> bool {
 
 void FilmRecorder::finish(int exit_code) {
   m_timer->stop();
-  drain_saves();
+  if (!m_writer.finish() && exit_code == 0) {
+    qCritical() << "SOI_FILM: FAIL - a frame could not be written under"
+                << m_config.directory;
+    exit_code = 21;
+  }
   if (m_commander_trace.isOpen() && !m_commander_trace.flush()) {
     qCritical() << "SOI_FILM: FAIL - could not flush commander trace";
     exit_code = 21;
@@ -477,12 +423,6 @@ void FilmRecorder::finish(int exit_code) {
   if (m_config.audio && !write_audio() && exit_code == 0) {
     qCritical() << "SOI_FILM: FAIL - the soundtrack could not be written";
     exit_code = 21;
-  }
-  {
-    const std::lock_guard<std::mutex> lock(m_pending_mutex);
-    if (m_save_failed && exit_code == 0) {
-      exit_code = 21;
-    }
   }
   QJsonObject manifest;
   manifest.insert(QStringLiteral("fps"), m_config.fps);

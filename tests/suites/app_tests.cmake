@@ -5,6 +5,8 @@ add_executable(
     app_tests
     ${SOI_TRANSLATIONS_QRC}
     app/benchmark_action_fixture_test.cpp
+    app/film_frame_writer_test.cpp
+    app/shader_disk_cache_test.cpp
     app/achievement_tracker_test.cpp
     app/battlefield_presentation_test.cpp
     app/match_stats_reporter_test.cpp

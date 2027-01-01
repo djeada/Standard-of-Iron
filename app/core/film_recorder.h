@@ -7,13 +7,11 @@
 #include <QPointer>
 #include <QString>
 
-#include <condition_variable>
-#include <deque>
 #include <memory>
-#include <mutex>
 #include <optional>
-#include <thread>
 #include <vector>
+
+#include "app/core/film_frame_writer.h"
 
 class GameEngine;
 class QQuickWindow;
@@ -59,8 +57,6 @@ private:
   void pump();
   auto grab_frame() -> bool;
   void finish(int exit_code);
-  void enqueue_save(QString path, QImage frame);
-  void drain_saves();
   void advance_cursor(double dt);
   void follow_replay_pointer();
   void paint_cursor(QImage& frame) const;
@@ -89,16 +85,7 @@ private:
   QPointF m_drag_origin;
   int m_replay_pointer_buttons{0};
 
-  struct PendingSave {
-    QString path;
-    QImage frame;
-  };
-  std::vector<std::thread> m_writers;
-  std::deque<PendingSave> m_pending;
-  std::mutex m_pending_mutex;
-  std::condition_variable m_pending_changed;
-  bool m_writers_stop{false};
-  bool m_save_failed{false};
+  FilmFrameWriter m_writer;
 
   void mix_audio(double dt, bool record);
   auto write_audio() const -> bool;

@@ -135,11 +135,21 @@ ArenaViewport::ArenaViewport(Game::Session::SessionContext& session, QWidget* pa
     if (m_batch_fixed_step > 0.0F) {
 
       if (context() != nullptr && context()->isValid()) {
+        // Keep the widget context across consecutive offline frames. On a
+        // remote display switching it out and back can cost more than drawing.
+        // Qt or another widget may have taken it since the last timer tick.
+        if (m_promo_mode && QOpenGLContext::currentContext() == context()) {
+          context()->functions()->glBindFramebuffer(GL_FRAMEBUFFER,
+                                                    defaultFramebufferObject());
+        } else {
+          makeCurrent();
+        }
         m_batch_frame_in_progress = true;
-        makeCurrent();
         paintGL();
-        doneCurrent();
         m_batch_frame_in_progress = false;
+        if (!m_promo_mode || (!m_capture_active && !m_batch_render_suppressed)) {
+          doneCurrent();
+        }
       }
     } else if (!m_paused || m_pan_up_pressed || m_pan_down_pressed ||
                m_pan_left_pressed || m_pan_right_pressed || m_yaw_left_pressed ||
