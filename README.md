@@ -6,7 +6,7 @@ Command Rome or Carthage in a free, open-source real-time strategy game set duri
 
 [Trailer](https://www.youtube.com/watch?v=Yp4H5qeMjlE) · [Play a challenge or contribute](docs/COMMUNITY.md) · [Make a mod](docs/MODS.md) · [Build](#building-from-source) · [How the engine works](docs/ARCHITECTURE.md)
 
-![Carthaginian war elephants tower over Roman infantry as arrows fly across the valley](docs/screenshots/battle.webp)
+![Carthaginian war elephants carry archers above the infantry as the two armies meet in a mountain valley](docs/screenshots/battle.webp)
 
 ## Your first battle
 
@@ -28,18 +28,24 @@ Before the enemy cavalry charges, select your spearmen and press **Ctrl+1** to s
 Press **Enter** to take control, then **T** to lock onto an enemy. A gold diamond means they’re in reach. With a sword, land two left-click attacks, then middle-click to [finish the combo](docs/COMBAT_SYSTEM.md#the-commander-in-person). Right-click to guard or press **Enter** to return to your army.
 
 <p align="center">
-  <img src="docs/screenshots/commander-duel.gif" alt="Scipio and Hannibal trade sword blows and launch each other into the air">
+  <img src="docs/screenshots/commander-duel.gif" alt="Scipio trades sword and shield blows with Hannibal in front of the Roman line">
 </p>
 
 In [The Barcid Road](docs/BARCID_SCENARIOS.md), you lead Hannibal through eight battles. At the Rhône, you can push across the pontoon, send rafts south or wait for reinforcements to appear behind the guards.
 
+|                                                   The Barcid Road                                                    |                                              Crossing the Alps                                               |
+| :------------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------: |
+| ![Hannibal’s route into Italy with the next mission selected on the campaign map](docs/screenshots/barcid-road.webp) | ![Elephants and infantry approach a timber fort on a snowy mountain pass](docs/screenshots/alpine-pass.webp) |
+
 For a fight against the dead, try [Iron Sepulcher Watch](docs/WORLD_AND_MISSIONS.md#iron-sepulcher-watch). Lead Fabius to Barrow Field, survive two risings and purify the shrine.
 
-![Roman shields face the undead on a snowy shore lit by the fires of the Iron Sepulcher](docs/screenshots/iron-sepulcher.webp)
+![Fabius leads a Roman patrol through the snow toward a firelit outpost at night](docs/screenshots/iron-sepulcher.webp)
 
 ## Walking the city
 
-![A legion marches down the Forum Romanum toward the Temple of Saturn, with the Capitol above it and a basilica colonnade along the square](docs/screenshots/city-walk.webp)
+|                                          Rome · Hannibal ad Portas                                           |                                              Carthage · Hannibal Comes Home                                               |
+| :----------------------------------------------------------------------------------------------------------: | :-----------------------------------------------------------------------------------------------------------------------: |
+| ![Legionaries gather between the temples and colonnades of the Roman Forum](docs/screenshots/city-walk.webp) | ![The circular harbour and its island lighthouse sit below the walls of Carthage](docs/screenshots/carthage-harbour.webp) |
 
 Open **Missions** and start **Hannibal ad Portas** to defend Rome or **Hannibal Comes Home** to defend Carthage. Press **Enter** to take control, walk with **WASD** and hold **Shift** to run. Press **J** beside a horse at a stable, or beside one of your own elephants, to ride it. Watch the compass for district names and the diamond that points to your nearest market.
 
@@ -50,6 +56,8 @@ Fight enemy troops in person to earn XP. Your first 40 XP earn a skill point. Op
 ## Building a settlement
 
 For a peaceful settlement, choose **Skirmish** and tick **Economy only**. Pick a base and build, farm and trade for as long as you like. There are no opponents or victory conditions.
+
+![Builders work on new foundations while the player recruits troops at the barracks](docs/screenshots/settlement.webp)
 
 If your barracks run out of recruits, check the farms. Builders harvest grain, households spend food to raise civilians, and those civilians walk to the barracks to join the reserve.
 
