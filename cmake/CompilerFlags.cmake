@@ -20,6 +20,7 @@ option(
 # take minutes. A development tree that is rebuilt after each edit can switch
 # it off; nothing that is packaged should.
 option(SOI_ENABLE_LTO "Link-time optimisation in optimised GCC/Clang builds" ON)
+option(SOI_OPTIMIZE_DEBUG "Use -Og for faster GCC/Clang Debug test runs" OFF)
 
 # ---- Compiler Optimization Flags ----
 if(CMAKE_BUILD_TYPE STREQUAL "Debug")
@@ -28,21 +29,28 @@ if(CMAKE_BUILD_TYPE STREQUAL "Debug")
         set(CMAKE_CXX_FLAGS_DEBUG "/Od /Zi /DDEBUG")
         set(CMAKE_C_FLAGS_DEBUG "/Od /Zi /DDEBUG")
     else()
-        # GCC/Clang Debug flags
+        # CI exercises thousands of simulation ticks. Keep assertions, frame
+        # pointers and debug info while letting GCC simplify the hot loops.
+        if(SOI_OPTIMIZE_DEBUG)
+            set(debug_optimization -Og)
+        else()
+            set(debug_optimization -O0)
+        endif()
         if(SOI_DEBUG_INFO STREQUAL "lines")
             # File and line tables only: enough for backtraces and sanitizer
             # reports, a third smaller per object than -g3 (no macro records,
             # no variable locations), which is what CI links and caches.
-            set(CMAKE_CXX_FLAGS_DEBUG "-g1 -O0 -DDEBUG")
-            set(CMAKE_C_FLAGS_DEBUG "-g1 -O0 -DDEBUG")
+            set(CMAKE_CXX_FLAGS_DEBUG "-g1 ${debug_optimization} -DDEBUG")
         else()
-            set(CMAKE_CXX_FLAGS_DEBUG "-g3 -O0 -DDEBUG")
-            set(CMAKE_C_FLAGS_DEBUG "-g3 -O0 -DDEBUG")
+            set(CMAKE_CXX_FLAGS_DEBUG "-g3 ${debug_optimization} -DDEBUG")
             # Additional GDB-friendly flags
             add_compile_options(-ggdb3) # Maximum debug info for GDB
         endif()
+        set(CMAKE_C_FLAGS_DEBUG "${CMAKE_CXX_FLAGS_DEBUG}")
         add_compile_options(-fno-omit-frame-pointer) # Keep frame pointers for better backtraces
-        add_compile_options(-fno-inline) # Don't inline functions for easier debugging
+        if(NOT SOI_OPTIMIZE_DEBUG)
+            add_compile_options(-fno-inline)
+        endif()
         # Disable optimizations that make debugging harder
         add_compile_options(-fno-optimize-sibling-calls)
     endif()

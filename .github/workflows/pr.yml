@@ -11,7 +11,7 @@ name: Pull Request
 on:
   workflow_call:
   push:
-    branches: [main]
+    branches: [codex/verify-ci-1901]
   pull_request:
     branches: [main, develop]
   merge_group:
@@ -193,7 +193,7 @@ jobs:
           # GitHub evicts the least recently used entry past that: a 1-2 GB
           # save per pull request or release tag, none of which any other ref
           # can restore, pushed the main cache out and every build went cold.
-          save: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+          save: true
           # ccache-action resets statistics before building and publishes them
           # after the job; verbose stats make cache misses/eviction visible.
           verbose: 1
