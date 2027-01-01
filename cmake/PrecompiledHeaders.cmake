@@ -26,8 +26,8 @@
 # its own (strategic_json.cpp's -fno-fast-math) just parses the header. A
 # mismatch is never an error: GCC ignores the .gch and parses the header, so the
 # worst case is the old cost. PCH_WARN_INVALID is off for that reason;
-# scripts/check-shared-pch.py compiles one unit per target with -Winvalid-pch to
-# prove the sharing took.
+# scripts/check-shared-pch.py checks GCC's include trace with the flags from
+# one unit per target to prove the compiler loaded the shared header.
 #
 # Clang and MSVC keep one PCH per target: their rules for reuse are stricter and
 # the cache pressure is a Linux CI matter.

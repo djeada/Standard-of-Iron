@@ -171,7 +171,12 @@ jobs:
 
       - uses: ./.github/actions/configure-pr
 
+      # Only the test runner needs the media codecs and a virtual display.
+      - name: Install runtime dependencies
+        run: sudo apt-get -qq install -y --no-install-recommends ffmpeg xvfb libgl1-mesa-dri
+
       - name: ccache
+        id: ccache
         uses: hendrikmuhs/ccache-action@d62db5f07c26379fc4b4e0916f098a92573c3b03 # v1.2.23
         with:
           # The identical key on main and PRs is essential: PRs can restore
@@ -221,6 +226,7 @@ jobs:
       # dropping the renderer, application, arena and tool suites would have
       # cost a pull request its only check on four of the nine domains.
       - name: Build the test binaries
+        id: compile
         run: |
           # Let ccache validate the results and populate the local cache.
           # The full target build compiles any misses and links on this runner.
@@ -229,6 +235,14 @@ jobs:
           fi
           python scripts/ci-run.py build cmake --build build --parallel \
             --target $BUILD_TARGETS
+
+      # The action also saves after failures, unless its local cache is
+      # empty. An incomplete save would skip the cold build on the next PR.
+      - name: Discard incomplete runner cache
+        if: >-
+          failure() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+          && steps.ccache.outcome == 'success' && steps.compile.outcome != 'success'
+        run: ccache --clear
 
       # The shared precompiled headers (cmake/PrecompiledHeaders.cmake) are
       # reused silently: GCC ignores a .gch whose flags drifted, and the build

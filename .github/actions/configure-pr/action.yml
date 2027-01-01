@@ -19,8 +19,7 @@ runs:
       shell: bash
       run: |
         sudo apt-get -qq install -y --no-install-recommends \
-          ccache ninja-build libgl1-mesa-dev libegl1 ffmpeg mold \
-          xvfb libgl1-mesa-dri
+          ccache ninja-build libgl1-mesa-dev libegl1 mold
 
     - name: Cache CMake FetchContent dependencies
       uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

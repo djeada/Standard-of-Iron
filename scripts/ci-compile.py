@@ -1,7 +1,7 @@
 """Populate a cold ccache with one share of the PR build's object commands.
 
-Requesting just one app_tests object through Ninja also builds 1,505 other
-objects through order-only dependencies. Run Ninja's actual compiler commands
+Requesting one app_tests object through Ninja also builds entire libraries
+through order-only dependencies. Run Ninja's actual compiler commands
 after generating Qt headers and restoring the common PCHs instead. The final
 job builds the complete graph, including generated sources and all links.
 """
@@ -59,7 +59,8 @@ def main():
     if not commands:
         parser.error("no object commands selected")
     print(
-        f"Compiling {len(commands)} objects in part {args.part}/{args.total}", flush=True
+        f"Compiling {len(commands)} objects in part {args.part}/{args.total}",
+        flush=True,
     )
     with concurrent.futures.ThreadPoolExecutor(os.cpu_count() or 4) as pool:
         for index, _ in enumerate(pool.map(compile_one, commands), 1):
