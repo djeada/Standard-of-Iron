@@ -11,7 +11,7 @@ name: Pull Request
 on:
   workflow_call:
   push:
-    branches: [codex/verify-ci-1901]
+    branches: [main]
   pull_request:
     branches: [main, develop]
   merge_group:
